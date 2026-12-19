@@ -153,6 +153,8 @@ namespace sw
         PROPERTY( Transient )
         uint64 _appliedHash;
         PROPERTY( Transient )
+        uint32 _appliedRevision; ///< 프로필을 건 때의 외형 데이터 판(`AppearanceDatabase::getRevision`)
+        PROPERTY( Transient )
         float32 _pendingSeconds;
         PROPERTY( Transient, ReadOnly, Watch = "Body.FootLift", Tooltip = "Heel foot lift (m) the target's body dynamics hands to foot IK" )
         float32 _footLift{ 0.0f };

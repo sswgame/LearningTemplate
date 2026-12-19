@@ -116,13 +116,12 @@ namespace sw
                 bOk                  = ZoneProfileInternal::mergeModule( merged, module, path );
                 module               = merged;
             }
-            for ( size_t otherIndex = 0; bOk && otherIndex < moduleIndex; ++otherIndex )
+            const optional<size_t> firstIndex = VectorUtil::findIndexBy<&ZoneModuleDef::_name>( _listModule, module._name );
+            const bool             bRepeated  = firstIndex.has_value() && *firstIndex < moduleIndex;
+            if ( bOk && bRepeated )
             {
-                if ( _listModule[otherIndex]._name == module._name )
-                {
-                    SW_LOG_ERROR_ID( "Zone.ModuleDuplicate", "%#: module '%#' appears twice", path, module._name.c_str() );
-                    bOk = false;
-                }
+                SW_LOG_ERROR_ID( "Zone.ModuleDuplicate", "%#: module '%#' appears twice", path, module._name.c_str() );
+                bOk = false;
             }
             if ( bOk && module._kind.empty() )
             {
@@ -141,58 +140,43 @@ namespace sw
 
     bool ZoneModuleDef::setOverrideParam( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName, string_view value )
     {
-        auto found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
-        { return over._name == moduleName; } );
-        if ( found == inoutListOverride.end() )
+        ZoneModuleDef* pOver = VectorUtil::findBy<&ZoneModuleDef::_name>( inoutListOverride, moduleName );
+        if ( pOver == nullptr )
         {
             ZoneModuleDef over;
             over._name = moduleName;
             over._op   = ZoneOverrideOp::Merge;
             inoutListOverride.push_back( std::move( over ) );
-            found = inoutListOverride.end() - 1;
+            pOver = &inoutListOverride.back();
         }
-        if ( found->_op != ZoneOverrideOp::Merge )
+        if ( pOver->_op != ZoneOverrideOp::Merge )
             return false; // 통째로 바꾸기 · 빼기는 매개변수 하나를 얹는 항목이 아니다
-        for ( ZoneParamDef& param : found->_listParam )
+        ZoneParamDef* const pParam = VectorUtil::findBy<&ZoneParamDef::_name>( pOver->_listParam, paramName );
+        if ( pParam != nullptr )
         {
-            if ( param._name == paramName )
-            {
-                param._value = string( value );
-                return true;
-            }
+            pParam->_value = string( value );
+            return true;
         }
         ZoneParamDef param;
         param._name  = paramName;
         param._value = string( value );
-        found->_listParam.push_back( std::move( param ) );
+        pOver->_listParam.push_back( std::move( param ) );
         return true;
     }
 
     bool ZoneModuleDef::revertOverrideParam( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName )
     {
-        const auto found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
-        { return over._name == moduleName; } );
-        if ( found == inoutListOverride.end() )
+        const optional<size_t> overIndex = VectorUtil::findIndexBy<&ZoneModuleDef::_name>( inoutListOverride, moduleName );
+        if ( overIndex.has_value() == false || VectorUtil::removeSingleBy<&ZoneParamDef::_name>( inoutListOverride[*overIndex]._listParam, paramName ) == 0 )
             return false;
-        vector<ZoneParamDef>& listParam = found->_listParam;
-        const auto            param     = std::find_if( listParam.begin(), listParam.end(), [&paramName]( const ZoneParamDef& item )
-                       { return item._name == paramName; } );
-        if ( param == listParam.end() )
-            return false;
-        listParam.erase( param );
-        if ( found->isEmptyOverride() )
-            inoutListOverride.erase( found ); // 빈 합치기 항목은 남기지 않는다 — "바꿈" 으로 보이면 안 된다
+        if ( inoutListOverride[*overIndex].isEmptyOverride() )
+            VectorUtil::removeAt( inoutListOverride, *overIndex ); // 빈 합치기 항목은 남기지 않는다 — "바꿈" 으로 보이면 안 된다
         return true;
     }
 
     bool ZoneModuleDef::revertOverrideModule( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName )
     {
-        const auto found = std::find_if( inoutListOverride.begin(), inoutListOverride.end(), [&moduleName]( const ZoneModuleDef& over )
-        { return over._name == moduleName; } );
-        if ( found == inoutListOverride.end() )
-            return false;
-        inoutListOverride.erase( found );
-        return true;
+        return VectorUtil::removeSingleBy<&ZoneModuleDef::_name>( inoutListOverride, moduleName ) > 0;
     }
 
     bool ZoneProfile::applyOverrides( const vector<ZoneModuleDef>& listOverride, string_view sourceName )

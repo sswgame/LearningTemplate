@@ -1896,8 +1896,14 @@ namespace sw
         }
         _fitTablesReload.markSeen();
         _fitPartReload.markSeen();
-        // 같은 차림이면 이미 베이크한 것을 나눈다 — 키는 메시에 들어가는 해석(메시 해시) · 부품 · 원본 내용 · 데이터 판이다.
-        job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._resolved._meshHash, _fitTablesReload.getSeenCount() + _fitPartReload.getSeenCount() );
+        // 같은 차림이면 이미 베이크한 것을 나눈다. 키는 메시에 들어가는 해석(메시 해시) · 체형 모프 · 부품 · 원본 내용 · 데이터 판이다.
+        // 메시 해시는 체형 모프를 더하기 전에 셌으므로 체형 축을 다시 읽어 모프만 바뀌어도 옛 메시를 받지 않게 따로 섞는다.
+        Hasher shapeHash{};
+        for ( const BodyMorphWeight& shapeMorph : _listShapeMorph )
+        {
+            shapeHash.add( shapeMorph._morph ).add( shapeMorph._weight );
+        }
+        job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._resolved._meshHash, shapeHash.finish(), _fitTablesReload.getSeenCount() + _fitPartReload.getSeenCount() );
         for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )
         {
             job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._bakeKey, load._partIndex, load._sourceContentID.getKey() ); // 키는 토큰 주소 — 캐시 항목이 토큰을 들어 겹치지 않는다

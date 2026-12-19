@@ -24,8 +24,6 @@ namespace sw
     {
         struct SurfaceQueryInternal
         {
-            static constexpr uint32 kAllLayers = 0xFFFFFFFFu;
-
             /**
              * @brief 맞은 바디가 지형이면 그 점의 가장 무거운 레이어가 적은 재질과 그 레이어의 늘 젖음을 @p inoutSample 에 씁니다. 지형이 아니거나 레이어가 재질을 적지 않았으면 그대로 둡니다.
              * @details 가장 무거운 레이어 하나다(언리얼 Landscape Physical Material Output · 유니티 Terrain 의 가장 큰 알파맵 레이어와 같다) — 섞인 경계는 무게가 큰 쪽이 이긴다.
@@ -83,8 +81,8 @@ namespace sw
         const float3    direction = to - from;
         const float32   distance  = direction.getLength();
         CharacterRayHit hit;
-        const bool      bHit = bIs2D ? CharacterRayHit::raycast2D( manager, from, direction, distance, SurfaceQueryInternal::kAllLayers, ignoreObjectID, hit )
-                                     : CharacterRayHit::raycast3D( manager, from, direction, distance, SurfaceQueryInternal::kAllLayers, ignoreObjectID, hit );
+        const bool      bHit = bIs2D ? CharacterRayHit::raycast2D( manager, from, direction, distance, CharacterRayHit::kAllLayers, ignoreObjectID, hit )
+                                     : CharacterRayHit::raycast3D( manager, from, direction, distance, CharacterRayHit::kAllLayers, ignoreObjectID, hit );
         return bHit && resolveHit( manager, pTable, hit, outSample );
     }
 

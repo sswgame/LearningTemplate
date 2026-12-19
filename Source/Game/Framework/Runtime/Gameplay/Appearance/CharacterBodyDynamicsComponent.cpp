@@ -41,7 +41,6 @@ namespace sw
     {
         struct CharacterBodyDynamicsInternal
         {
-            static constexpr uint32     kAllLayers = 0xFFFFFFFFu;
             static constexpr FormatDesc kStateFormat{ "BDYN" };
             static constexpr uint16     kSmearResolution = 64;    ///< 번짐 격자(굽기 텍스처보다 성기다 — 번짐은 부드럽다)
             static constexpr float32    kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
@@ -63,6 +62,7 @@ namespace sw
         , _listSmearResistance{}
         , _pendingImpulse{}
         , _appliedHash{ 0 }
+        , _appliedRevision{ 0 }
         , _pendingSeconds{ 0.0f }
         , _motionScale{ 1.0f }
         , _pendingWipe{ 0.0f }
@@ -230,8 +230,13 @@ namespace sw
         const AppearanceDatabase*      pDatabase = pAppearance->findDatabase();
         const ResolvedAppearance&      resolved  = pAppearance->getResolvedAppearance();
         const CharacterBodyProfileDef* pProfile  = pDatabase != nullptr && resolved._bodyProfile.empty() == false ? pDatabase->getBodyProfiles().findProfile( resolved._bodyProfile ) : nullptr;
-        if ( resolved._hash != _appliedHash )
+        // 해시는 프로필 id 만 담는다. 프로필 데이터를 다시 읽으면(판이 오르면) 같은 id 라도 다시 건다.
+        const uint32 revision = pDatabase != nullptr ? pDatabase->getRevision() : 0;
+        if ( resolved._hash != _appliedHash || revision != _appliedRevision )
+        {
             applyProfile( *pAppearance, pProfile, resolved._hash );
+            _appliedRevision = revision;
+        }
 
         // 리그 몸 입력: 굽 높이 · 지글 물성 · 동작 배율 · 충격. 리그가 아직 묶이지 않았으면 묶인 뒤 첫 프레임에 건다.
         _footLift                        = pAppearance->getFootLift();
@@ -274,7 +279,7 @@ namespace sw
             // 해 쪽으로 쏜 광선이 막히면 그늘 · 실내다 — 주변광만 받는다. 시간대(`DaylightComponent`) · 날씨(카탈로그의 SunIntensity 바인딩)는 해 세기에 이미 들어 있다.
             const float3    towardSun = -pSun->getLightDirection();
             CharacterRayHit blocker;
-            const bool      bShaded = _sunTraceDistance > 0.0f && CharacterRayHit::raycast3D( manager, eye, towardSun, _sunTraceDistance, CharacterBodyDynamicsInternal::kAllLayers, ownerID, blocker );
+            const bool      bShaded = _sunTraceDistance > 0.0f && CharacterRayHit::raycast3D( manager, eye, towardSun, _sunTraceDistance, CharacterRayHit::kAllLayers, ownerID, blocker );
             const float32   ambient = pSun->getAmbient() * pSun->getIntensity();
             luminance += ( bShaded ? 0.0f : pSun->getIntensity() ) + ambient;
         }

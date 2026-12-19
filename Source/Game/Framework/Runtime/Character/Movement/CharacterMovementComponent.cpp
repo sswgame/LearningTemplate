@@ -140,7 +140,7 @@ namespace sw
 
         // 몸 방향 — 조종 요, 또는 움직이는 쪽.
         float32       targetYaw   = inoutState._facingYaw;
-        const float32 movingSpeed = MathUtil::sqrt( inoutState._velocity._x * inoutState._velocity._x + inoutState._velocity._z * inoutState._velocity._z );
+        const float32 movingSpeed = inoutState._velocity.getHorizontal().getLength();
         if ( _facingMode == PawnFacingMode::ControlYaw )
             targetYaw = intent._controlYaw;
         else if ( movingSpeed > Internal::kMinFacingSpeed )

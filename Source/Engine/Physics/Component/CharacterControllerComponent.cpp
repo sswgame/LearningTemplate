@@ -707,6 +707,12 @@ namespace sw
         return PhysicsComponent::makeScaledShape( capsule, _worldScale );
     }
 
+    float32 CharacterControllerComponent::getScaledCapsuleHeight() const
+    {
+        const PhysicsShapeDesc3D capsule = getScaledCapsule();
+        return 2.0f * ( capsule._halfHeight + capsule._radius );
+    }
+
     void CharacterControllerComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _character.isValid() == false )

@@ -104,11 +104,11 @@ namespace sw
         _grabIndex                  = PawnComponent::findOwnerButton( *this, _grabButton );
         GameObjectManager* pManager = findMutableManager();
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
-            watchHeld( *pHeld ); // 쥔 채 되살아났다
-        if ( _grabButton.empty() == false && _grabIndex.has_value() == false )
+            watchHeld( *pHeld );                                                                // 쥔 채 되살아났다
+        if ( _grabButton.empty() == false && findSiblingComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
         {
-            SW_LOG_ERROR_ID( "GrabberComponent.GrabButtonNotOnPawn", "Grabber on '%#' listens to button '%#' but its object has no pawn with that button - the button does nothing",
-                             getOwnerName().c_str(), _grabButton.c_str() );
+            SW_LOG_ERROR_ID( "GrabberComponent.GrabButtonNotOnPawn", "Grabber on '%#' listens to button '%#' but its object has no pawn - the button does nothing", getOwnerName().c_str(),
+                             _grabButton.c_str() );
         }
     }
 

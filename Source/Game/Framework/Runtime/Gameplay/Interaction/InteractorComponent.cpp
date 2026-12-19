@@ -174,10 +174,9 @@ namespace sw
         (void)_restore.open( *this );
         if ( pOwner == nullptr || _interactButton.empty() )
             return;
-        const PawnComponent* pPawn = pOwner->getComponent<PawnComponent>();
-        _interactIndex             = pPawn != nullptr ? pPawn->findButton( _interactButton ) : nullopt;
-        if ( _interactIndex.has_value() == false )
-            SW_LOG_ERROR_ID( "Interactor.ButtonNotOnPawn", "Interactor '%#' reads the intent button '%#', which its pawn does not have - it never interacts", pOwner->getName().c_str(), _interactButton.c_str() );
+        _interactIndex = PawnComponent::findOwnerButton( *this, _interactButton ); // 폰에 없는 버튼 이름은 거기서 알린다
+        if ( findSiblingComponent<PawnComponent>() == nullptr )
+            SW_LOG_ERROR_ID( "Interactor.ButtonNotOnPawn", "Interactor '%#' reads the intent button '%#' but has no pawn - it never interacts", pOwner->getName().c_str(), _interactButton.c_str() );
     }
 
     void InteractorComponent::onEndPlay()

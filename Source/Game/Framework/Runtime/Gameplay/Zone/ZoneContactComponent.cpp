@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneContactComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
@@ -34,7 +35,6 @@ namespace sw
     {
         struct ZoneContactComponentInternal
         {
-            static constexpr uint32  kAllLayers  = 0xFFFFFFFFu;
             static constexpr float32 kProbeLift  = 0.1f; ///< 발 조금 위에서 쏜다(바닥에 박힌 발이 바닥을 놓치지 않게)
             static constexpr float32 kWaistRatio = 0.5f; ///< 부딪힘 광선의 높이(키의 비율)
         };
@@ -105,24 +105,29 @@ namespace sw
         contact._object      = collision._pOther->getHandle();
         contact._impactSpeed = mass > 0.0f ? collision._impulse / mass : 0.0f;
         contact._normalUp    = -collision._normal._y; // 법선은 이쪽에서 상대를 향한다 — 디딘 바닥이면 아래(-y), 위쪽 성분은 그 반대
-        for ( ContactRecord& existing : _listCollision )
+        mergeContact( _listCollision, contact );
+    }
+
+    void ZoneContactComponent::mergeContact( vector<ContactRecord>& inoutList, const ContactRecord& contact )
+    {
+        // 같은 종류의 접촉은 칸마다 큰 값으로 합친다. 사건이 온 순서와 무관하게 같은 값이 나온다.
+        ContactRecord* const pExisting = VectorUtil::findBy<&ContactRecord::_kind>( inoutList, contact._kind );
+        if ( pExisting == nullptr )
         {
-            if ( existing._kind == contact._kind )
-            {
-                existing._impactSpeed = MathUtil::max( existing._impactSpeed, contact._impactSpeed );
-                return;
-            }
+            inoutList.push_back( contact );
+            return;
         }
-        _listCollision.push_back( contact );
+        pExisting->_immersion   = MathUtil::max( pExisting->_immersion, contact._immersion );
+        pExisting->_impactSpeed = MathUtil::max( pExisting->_impactSpeed, contact._impactSpeed );
+        pExisting->_normalUp    = MathUtil::max( pExisting->_normalUp, contact._normalUp );
+        if ( pExisting->_object.isValid() == false )
+            pExisting->_object = contact._object;
     }
 
     float32 ZoneContactComponent::computeBodyHeight() const
     {
         const CharacterControllerComponent* const pController = findSiblingComponent<CharacterControllerComponent>();
-        if ( pController == nullptr )
-            return _bodyHeight;
-        const PhysicsShapeDesc3D capsule = pController->getScaledCapsule();
-        return 2.0f * ( capsule._halfHeight + capsule._radius );
+        return pController != nullptr ? pController->getScaledCapsuleHeight() : _bodyHeight;
     }
 
     void ZoneContactComponent::addContact( vector<ContactRecord>& inoutList, const SurfaceKindTable& table, const ContactRecord& contact )
@@ -130,18 +135,7 @@ namespace sw
         const SurfaceKindDef* pKind = table.findKind( contact._kind );
         if ( pKind == nullptr || pKind->hasZoneProfile() == false )
             return; // 프로필이 없는 표면(돌 · 나무)은 지역이 아니다
-        for ( ContactRecord& existing : inoutList )
-        {
-            if ( existing._kind != contact._kind )
-                continue;
-            existing._immersion   = MathUtil::max( existing._immersion, contact._immersion );
-            existing._impactSpeed = MathUtil::max( existing._impactSpeed, contact._impactSpeed );
-            existing._normalUp    = MathUtil::max( existing._normalUp, contact._normalUp );
-            if ( existing._object.isValid() == false )
-                existing._object = contact._object;
-            return;
-        }
-        inoutList.push_back( contact );
+        mergeContact( inoutList, contact );
     }
 
     ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceKindTable& table, const hashed_string& kind )
@@ -167,9 +161,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );
         else if ( pZone->_compiled.compile( *pProfile, sourceName, game::findSubsystem<const AbilityCatalog>() ) )
             pZone->_bValid = SW_TRUE;
-        const bool bInWorld = findManager() != nullptr;
-        if ( pZone->_bValid == SW_TRUE && bInWorld )
-            ZoneTracker::onZoneOpened( *pOwner->getMutableManager(), pZone->_compiled );
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pZone->_bValid == SW_TRUE && pManager != nullptr )
+            ZoneTracker::onZoneOpened( *pManager, pZone->_compiled );
         _listSurfaceZone.push_back( std::move( pZone ) );
         return *_listSurfaceZone.back();
     }
@@ -235,7 +229,7 @@ namespace sw
             {
                 CharacterRayHit hit;
                 SurfaceSample   touched;
-                if ( CharacterRayHit::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, Internal::kAllLayers, pOwner->getObjectID(), hit ) == false ||
+                if ( CharacterRayHit::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterRayHit::kAllLayers, pOwner->getObjectID(), hit ) == false ||
                      SurfaceSample::resolveHit( manager, pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;

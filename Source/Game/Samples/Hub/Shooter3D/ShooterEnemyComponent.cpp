@@ -402,7 +402,7 @@ namespace sw
             (void)pMovement->stepMovement( pGameMode->getBoxes(), pGameMode->getFloorSteps(), step );
             _position              = pMovement->getFeetPosition()._value;
             const float3& velocity = pMovement->getMoveVelocity();
-            const float32 speed    = MathUtil::sqrt( velocity._x * velocity._x + velocity._z * velocity._z );
+            const float32 speed    = velocity.getHorizontal().getLength();
             if ( speed > _walkClipSpeed )
                 moveCode = speed >= _runSpeed ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
         }

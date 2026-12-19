@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
@@ -189,7 +190,7 @@ namespace sw
             // XY 평면(2D)은 화면 위가 +Y, 오른쪽이 +X 다.
             const float32 yaw     = def._view._yaw.radians() + inoutState._yawOffset + inoutState._rotateYawShown;
             const bool    bPlanar = def._view._mode == CameraPresetMode::FollowXY;
-            const float3  forward = bPlanar ? float3{ 0.0f, 1.0f, 0.0f } : float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+            const float3  forward = bPlanar ? float3{ 0.0f, 1.0f, 0.0f } : OrientationUtil::computeLookDirection( yaw, 0.0f );
             const float3  right   = bPlanar ? float3{ 1.0f, 0.0f, 0.0f } : float3{ forward._z, 0.0f, -forward._x };
             const float32 zoom    = inoutState._zoom > 0.0f ? inoutState._zoom : def._lens._orthoHeight;
             const float32 scale   = ( bOrtho && def._lens._orthoHeight > 0.0f ) ? zoom / def._lens._orthoHeight : 1.0f;

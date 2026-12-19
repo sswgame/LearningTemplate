@@ -46,8 +46,6 @@ namespace sw
     {
         struct AnimationNotifyHandlersInternal
         {
-            static constexpr uint32 kAllLayers = 0xFFFFFFFFu;
-
             /** @brief 처리기가 한 일 하나를 컴포넌트에 적습니다. */
             static void record( AnimationNotifyContext& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase )
             {
@@ -164,7 +162,7 @@ namespace sw
                     const shared_ptr<const SurfaceKindTable> pTable   = pManager != nullptr ? SurfaceKindTable::findDefault() : nullptr;
                     CharacterRayHit                          hit;
                     SurfaceSample                            sample;
-                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, pTable, hit, sample );
+                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, CharacterRayHit::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, pTable, hit, sample );
                     if ( bSampled == false )
                     {
                         record( context, hashed_string{}, foot, 0, AnimationNotifyPhase::Instant );
@@ -261,7 +259,7 @@ namespace sw
                     params._radius    = MathUtil::max( context._entry.getFloatParam( s_radius ), 0.0f );
                     params._damage    = context._entry.getFloatParam( s_damage );
                     params._impulse   = context._entry.getFloatParam( s_impulse );
-                    params._layerMask = kAllLayers;
+                    params._layerMask = CharacterRayHit::kAllLayers;
                     params._bIs2D     = context._component.is2D();
                     vector<MeleeHit> listHit;
                     (void)MeleeHit::sweep( context._owner, state._listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(),

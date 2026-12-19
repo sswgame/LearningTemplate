@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -186,7 +187,7 @@ namespace sw
             if ( bLooked || input._roll != 0.0f )
                 _rotation = quaternion::makeFromYawPitchRoll( _yaw, _pitch, _roll );
             // 수평 이동은 요 기준(앞 +Z, 오른쪽 +X 에서 돈다), 오르내림은 월드 위다.
-            const float3  forward  = float3{ MathUtil::sin( _yaw ), 0.0f, MathUtil::cos( _yaw ) };
+            const float3  forward  = OrientationUtil::computeLookDirection( _yaw, 0.0f );
             const float3  right    = float3{ MathUtil::cos( _yaw ), 0.0f, -MathUtil::sin( _yaw ) };
             const float3  up       = float3{ 0.0f, 1.0f, 0.0f };
             const float32 distance = _settings._moveSpeed * elapsed;

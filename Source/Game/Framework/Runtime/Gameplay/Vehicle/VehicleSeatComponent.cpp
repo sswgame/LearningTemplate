@@ -35,13 +35,8 @@ namespace sw
             static constexpr Duration kBumpDecaySeconds  = Duration::fromSeconds( 0.12 );
             static constexpr float32  kBumpRotationScale = 0.6f;
 
-            /** @brief 행벡터 행렬의 행 @p row(0 오른쪽, 1 위, 2 앞)를 단위 축으로 냅니다. */
-            static float3 makeAxis( const float4x4& matrix, int32 row )
-            {
-                const float3  axis   = row == 0 ? float3{ matrix._11, matrix._12, matrix._13 } : ( row == 1 ? float3{ matrix._21, matrix._22, matrix._23 } : float3{ matrix._31, matrix._32, matrix._33 } );
-                const float32 length = MathUtil::sqrt( axis.dot( axis ) );
-                return length > MathUtil::kEpsilon ? axis * ( 1.0f / length ) : float3{};
-            }
+            /** @brief 로컬 단위 축 @p localAxis 를 @p matrix 로 옮긴 월드 단위 축입니다(배율을 걷는다). */
+            static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizeOr( float3{}, MathUtil::kEpsilon ); }
         };
     } // namespace
 } // namespace sw
@@ -146,7 +141,8 @@ namespace sw
         if ( _rideSampleCount >= 2 )
         {
             const float3 acceleration = ( velocity - _lastSeatVelocity ) * ( 1.0f / context.getDeltaTime().count() );
-            rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, 0 ) ), acceleration.dot( Internal::makeAxis( world, 1 ) ), acceleration.dot( Internal::makeAxis( world, 2 ) ) };
+            rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, float3{ 1.0f, 0.0f, 0.0f } ) ), acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 1.0f, 0.0f } ) ),
+                               acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 0.0f, 1.0f } ) ) };
             const float32 blend       = _rideFeel._smoothingTime > Duration::zero() ? context.getDeltaTime().count() / ( _rideFeel._smoothingTime.toSecondsFloat32() + context.getDeltaTime().count() ) : 1.0f;
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
