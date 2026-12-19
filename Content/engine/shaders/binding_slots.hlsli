@@ -567,6 +567,7 @@
 #define SW_CANVAS_MARKER_ROW_LIMITS          6u
 #define SW_CANVAS_MARKER_ROW_FIRST_MARKER    8u
 #define SW_CANVAS_MARKER_ROW_COUNT           3u
+#define SW_CANVAS_MARKER_FLAG_CLAMP          0x1u        // 화면 밖이면 가장자리에 붙인다(CanvasMarkerFlag::Clamp)
 #define SW_CANVAS_MARKER_FLAG_ACTIVE         0x80000000u // 마커 비트의 켜짐 비트(CanvasMarkerFlag 위)
 // 점유 복셀 칠하기의 일 배치(scene_voxelize.hlsl · C++ SceneVoxelizer) — 일 하나의 행 수, 머리 행의 일 종류, 발광 칸이 없는 격자의 발광 단어 번호(probe_update.hlsl 도 읽는다).
 #define SW_VOXEL_JOB_ROW_COUNT    9u

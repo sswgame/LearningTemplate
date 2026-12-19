@@ -9,12 +9,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -38,91 +38,54 @@ namespace sw
 
     bool Render2DSettings::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "Render2DSettings.DRenderSettingsNot", "2D render settings '%#' not found", path );
-            return false;
-        }
-        // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
-        XMLDocument doc;
-        if ( doc.parseAssetText( text, assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "Render2DSettings.ParseFailed", "%#", doc.getLastError() );
-            return false;
-        }
-        return loadFromDocument( doc, path );
+        // 판정이 끝난 뒤에 옮긴다. 실패하면 설정은 그대로다.
+        return StagedRead::into( *this, [&assetID]( Render2DSettings& loaded )
+        { return XMLReadUtil::readAssetDocument( assetID, "Render2DSettings", [&loaded]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+          { return loaded.readRoot( root, context ); } ); } );
     }
 
-    bool Render2DSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    bool Render2DSettings::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다. 예전의 `parse` 는 조건을 풀지 않았다.
-        XMLDocument doc;
-        if ( doc.parseData( xmlText, sourceName ) == false )
+        using Internal  = Render2DSettingsInternal;
+        bool bHasLayers = false;
+        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            SW_LOG_ERROR_ID( "Render2DSettings.ParseFailed", "%#", doc.getLastError() );
+            bool bRead = false;
+            if ( child.isNamed( "TransparencySort" ) )
+            {
+                bRead = readTransparencySort( child, context );
+            }
+            else if ( child.isNamed( "SortingLayers" ) )
+            {
+                bHasLayers = true;
+                bRead      = readSortingLayers( child, context );
+            }
+            else
+            {
+                context.addError( "Render2DSettings.UnknownElementTransparencySortSortingLayers", "unknown element <%#> (TransparencySort, SortingLayers)", child.getName() );
+            }
+            if ( bRead == false )
+                return false;
+        }
+
+        if ( bHasLayers == false )
+        {
+            context.addError( "Render2DSettings.SortingLayersMissingMustList", "<SortingLayers> is missing (it must list at least 'Default')" );
             return false;
         }
-        return loadFromDocument( doc, sourceName );
-    }
-
-    bool Render2DSettings::loadFromDocument( const XMLDocument& doc, string_view sourceName )
-    {
-        // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
-        ValidationContext context( sourceName );
-        const bool        bRead = StagedRead::into( *this, [&]( Render2DSettings& loaded )
-               {
-            using Internal     = Render2DSettingsInternal;
-            const XMLNode root = doc.getRoot( "Render2DSettings" );
-            if ( root.isValid() == false )
-            {
-                context.addError( "Render2DSettings.RootElementMustRender2DSettings", "the root element must be <Render2DSettings>" );
-                return false;
-            }
-
-            bool bHasLayers = false;
-            for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
-            {
-                bool bRead = false;
-                if ( child.isNamed( "TransparencySort" ) )
-                {
-                    bRead = loaded.readTransparencySort( child, context );
-                }
-                else if ( child.isNamed( "SortingLayers" ) )
-                {
-                    bHasLayers = true;
-                    bRead      = loaded.readSortingLayers( child, context );
-                }
-                else
-                {
-                    context.addError( "Render2DSettings.UnknownElementTransparencySortSortingLayers", "unknown element <%#> (TransparencySort, SortingLayers)", child.getName() );
-                }
-                if ( bRead == false )
-                    return false;
-            }
-
-            if ( bHasLayers == false )
-            {
-                context.addError( "Render2DSettings.SortingLayersMissingMustList", "<SortingLayers> is missing (it must list at least 'Default')" );
-                return false;
-            }
-            if ( loaded._listSortingLayer.size() > kMaxSortingLayerCount )
-            {
-                context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", loaded._listSortingLayer.size(), kMaxSortingLayerCount );
-                return false;
-            }
-            const optional<uint32> defaultIndex = loaded.findSortingLayer( hashed_string( Internal::kDefaultLayerName ) );
-            if ( defaultIndex.has_value() == false )
-            {
-                context.addError( "Render2DSettings.SortingLayerListMust", "the sorting layer list must contain 'Default' (renderers without a layer use it)" );
-                return false;
-            }
-            loaded._defaultLayerIndex = *defaultIndex;
-            return true;
-        } );
-        (void)context.report();
-        return bRead;
+        if ( _listSortingLayer.size() > kMaxSortingLayerCount )
+        {
+            context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", _listSortingLayer.size(), kMaxSortingLayerCount );
+            return false;
+        }
+        const optional<uint32> defaultIndex = findSortingLayer( hashed_string( Internal::kDefaultLayerName ) );
+        if ( defaultIndex.has_value() == false )
+        {
+            context.addError( "Render2DSettings.SortingLayerListMust", "the sorting layer list must contain 'Default' (renderers without a layer use it)" );
+            return false;
+        }
+        _defaultLayerIndex = *defaultIndex;
+        return true;
     }
 
     bool Render2DSettings::readTransparencySort( const XMLNode& node, ValidationContext& context )

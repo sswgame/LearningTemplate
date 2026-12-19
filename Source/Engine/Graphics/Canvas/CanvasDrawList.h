@@ -12,13 +12,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Text/GlyphAtlas.h"
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 
 #include "binding_slots.hlsli"
 #include "canvas_quad.hlsli"
@@ -83,18 +82,6 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 캔버스 일괄의 가위 사각형입니다(렌더 타깃 픽셀, 원점 왼쪽 위). 렌더러가 `RHIScissorRect` 로 옮긴다(`CanvasRenderer`).
-     * @details 게임이 보는 캔버스 헤더가 RHI 헤더를 include 하지 않도록 주인 형식으로 둔다(타깃 가드). 일괄을 합칠 때 바이트로 비교해 패딩이 없다.
-     */
-    struct CanvasScissorRect
-    {
-        uint32 _x{ 0 };      ///< 왼쪽 위 X (px)
-        uint32 _y{ 0 };      ///< 왼쪽 위 Y (px)
-        uint32 _width{ 0 };  ///< 너비 (px). 0 이면 아무것도 그리지 않는다
-        uint32 _height{ 0 }; ///< 높이 (px). 0 이면 아무것도 그리지 않는다
-    };
-
-    /**
      * @brief 같은 텍스처 그룹(최대 4개)과 같은 가위로 그리는 연속 사각형입니다. 드로우 하나(`drawInstanced( 6, _quadCount )`)로 그립니다.
      * @details 텍스처 수 한도(`kMaxTextureCount`)는 에뮬레이션 백엔드(DX11, GL)가 머티리얼 텍스처 슬롯 t16..t19 에 서수로 바인딩하는 수와 같다 —
      *          셰이더 칸 표(`shaderslot::kCanvasTextureCount`)와 `CanvasDrawList.cpp` 의 static_assert 가 맞춘다(게임이 보는 이 헤더는 셰이더 칸 헤더를 include 하지 않는다).
@@ -105,12 +92,21 @@ namespace sw
         /** @brief 일괄 하나가 묶는 텍스처 수 한도입니다(클래스 설명). */
         static constexpr uint32 kMaxTextureCount = 4;
 
-        CanvasTextureRef  _arrTexture[kMaxTextureCount]{};
-        CanvasScissorRect _scissor{}; ///< `_bScissor` 일 때만 쓴다(렌더 타깃 픽셀).
-        uint32            _firstQuad{ 0 };
-        uint32            _quadCount{ 0 };
-        uint8             _textureCount{ 0 };
-        uint8             _bScissor{ SW_FALSE }; ///< 0이면 대상 전체
+        CanvasTextureRef _arrTexture[kMaxTextureCount]{};
+        RHILogicalRect   _scissor{}; ///< `_bScissor` 일 때만 쓴다(렌더 타깃 논리 픽셀. 렌더러가 `mapLogicalRect` 로 옮긴다).
+        uint32           _firstQuad{ 0 };
+        uint32           _quadCount{ 0 };
+        uint8            _textureCount{ 0 };
+        uint8            _bScissor{ SW_FALSE }; ///< 0이면 대상 전체
+
+        /** @brief 가위가 @p scissor 와 같은지입니다(비었으면 "가위 없음" 과 견준다). 가위가 다르면 일괄이 끊긴다. */
+        bool hasScissor( const optional<RHILogicalRect>& scissor ) const;
+        /** @brief 두 일괄의 가위가 같은지입니다. */
+        bool hasSameScissor( const CanvasBatch& other ) const;
+        /** @brief @p texture 를 묶은 칸 번호입니다. 없으면 비어 있다. */
+        optional<uint32> findTexture( const CanvasTextureRef& texture ) const;
+        /** @brief @p texture 의 칸 번호입니다. 없으면 빈 칸에 넣는다. 칸이 다 찼으면 비어 있고 일괄은 그대로다. */
+        optional<uint32> addTexture( const CanvasTextureRef& texture );
     };
 } // namespace sw
 
@@ -169,11 +165,11 @@ namespace sw
 } // namespace sw
 namespace sw
 {
-    /** @brief 마커 기록의 `_flags` 비트입니다. 숫자는 `canvas_marker.hlsl` 의 `kMarkerFlag*` 와 같아야 합니다. */
+    /** @brief 마커 기록의 `_flags` 비트입니다. 값은 `canvas_marker.hlsl` 과 같은 정의(binding_slots.hlsli)다. */
     enum class CanvasMarkerFlag : uint32
     {
         None  = 0,
-        Clamp = BitUtil::bit( 0 ), ///< 화면 밖이면 가장자리에 붙인다(끄면 숨긴다)
+        Clamp = SW_CANVAS_MARKER_FLAG_CLAMP, ///< 화면 밖이면 가장자리에 붙인다(끄면 숨긴다)
     };
 
     /**

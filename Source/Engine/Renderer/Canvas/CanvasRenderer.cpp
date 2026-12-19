@@ -106,8 +106,7 @@ namespace sw
         {
             if ( batch._quadCount == 0 )
                 continue;
-            const CanvasScissorRect& scissor = batch._scissor;
-            cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( RHILogicalRect{ scissor._x, scissor._y, scissor._width, scissor._height } ) : wholeTarget );
+            cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( batch._scissor ) : wholeTarget );
 
             CanvasRendererInternal::RootConstants root{};
             root._quadBase     = quadBase + batch._firstQuad;

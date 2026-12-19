@@ -3488,6 +3488,8 @@
     "RenderFeatureAsset": "RenderFeatureDesc — 읽기 하나짜리 클래스였다. 묶음 서술은 RenderPipelineAsset::mergeRenderPassRefs 가 바로 읽는다",
     "kSkipsWithoutPostProcess": "RenderPassKindInfo::shouldSkipWithoutPostProcess — 빠지는 방법 깃발(kBypassesToSource · kOmittedWhenOff)에서 나온다",
     "getComputeParameterCount": "RenderPassKindInfo::getComputeParameterTable — 표 하나(ComputeShaderParameterTable)로 돌려준다",
+    "CanvasScissorRect": "RHILogicalRect — 같은 칸 넷의 논리 방향 사각형이다(GraphicsCore/RHISurfaceExtent.h, 게임이 보는 헤더도 include 한다)",
+    "foldFixedExceptFloat": "RenderStateInternal::foldValueBytes — 렌더 상태 해시는 바이트를 접는다(칸을 더해도 따라온다)",
     "_listRenderPassRef": "_listRenderFeatureRef — RenderFeatureDesc 개명을 따른다",
     "RenderPassSpec": "VulkanRenderPassKey — VkRenderPass 캐시 키다. Spec 은 GAS 뜻(Def 에서 펼친 실행 값)만 쓴다",
     "SimulationOnlyFrameQueue": "SimulationOnlyFrameCounterSubsystem — 큐가 아니라 남은 프레임 수 · 번호로 그릴지 정한다",

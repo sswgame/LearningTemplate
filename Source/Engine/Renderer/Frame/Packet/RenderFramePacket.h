@@ -20,6 +20,7 @@
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Visual/Component/DecalComponent.h"
 
 namespace sw

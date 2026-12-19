@@ -36,6 +36,25 @@ namespace sw
     using RHIPhysicalExtent = RHISurfaceExtent<RHISurfaceSpace::Physical>;
 
     /**
+     * @struct RHISurfaceRect
+     * @brief @p Space 방향의 픽셀 사각형(왼쪽 위 원점)입니다. 다른 방향의 사각형과는 대입되지 않는다.
+     * @details 미리 돌린 화면에 논리 방향으로 잡은 사각형은 `RHISurfaceRotation::mapLogicalRect` 를 거쳐야 실제 이미지 사각형이 된다.
+     *          캔버스 그리기 목록(게임이 보는 헤더)도 가위를 이 형식으로 든다. 일괄을 합칠 때 바이트로 비교해 패딩이 없다.
+     */
+    template <RHISurfaceSpace Space>
+    struct RHISurfaceRect
+    {
+        uint32 _x{ 0 };      ///< 왼쪽 위 X (px)
+        uint32 _y{ 0 };      ///< 왼쪽 위 Y (px)
+        uint32 _width{ 0 };  ///< 너비 (px). 0 이면 아무것도 그리지 않는다
+        uint32 _height{ 0 }; ///< 높이 (px). 0 이면 아무것도 그리지 않는다
+    };
+    /** @brief 사용자가 보는 방향의 사각형입니다(UI · 캔버스 클리핑). */
+    using RHILogicalRect = RHISurfaceRect<RHISurfaceSpace::Logical>;
+    /** @brief 대상 이미지 방향의 사각형입니다(텍스처 대상 · 스왑체인 이미지). */
+    using RHIPhysicalRect = RHISurfaceRect<RHISurfaceSpace::Physical>;
+
+    /**
      * @brief 표면의 창 시스템입니다. 같은 리눅스에서도 X11 과 Wayland 는 핸들의 뜻이 다르다(WSI 확장 · GL 문맥을 고르는 기준).
      * @details 스왑체인 서술(`RHISwapChainDesc`)이 들고 창 표면(`IRenderSurface::getSurfaceKind`)이 낸다. 그래서 스왑체인 서술도 창 헤더 없이 선다.
      */

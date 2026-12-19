@@ -184,7 +184,7 @@
     "Source/Engine/Environment/Water/WaterBodyComponent.h": {"try-out": 8},
     "Source/Engine/Environment/Water/WaterWaveMath.cpp": {"try-out": 1},
     "Source/Engine/Graphics/2D/Render2DSettings.h": {"try-out": 1},
-    "Source/Engine/Graphics/Canvas/CanvasPainter.h": {"try-out": 2},
+    "Source/Engine/Graphics/Canvas/CanvasPainter.h": {"try-out": 1},
     "Source/Engine/Graphics/Debug/GPUBreadcrumbs.h": {"try-out": 2},
     "Source/Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h": {"try-out": 1},
     "Source/Engine/Graphics/Lighting/SceneVoxelGrid.h": {"try-out": 1},

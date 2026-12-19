@@ -36,7 +36,7 @@ static const uint kMarkerRowCount    = SW_CANVAS_MARKER_ROW_COUNT;
 static const uint kNoInstance        = 0xFFFFFFFFu;
 
 // 마커 비트(C++ CanvasMarkerFlag + 켜짐 비트).
-static const uint kMarkerFlagClamp  = 1u;
+static const uint kMarkerFlagClamp  = SW_CANVAS_MARKER_FLAG_CLAMP;
 static const uint kMarkerFlagActive = SW_CANVAS_MARKER_FLAG_ACTIVE;
 
 static const float kBigReach = 3.402823e38f;

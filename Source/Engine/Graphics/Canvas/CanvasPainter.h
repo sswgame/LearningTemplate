@@ -14,13 +14,13 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 #include "Engine/Text/FontFaceMetrics.h"
 
 namespace sw
 {
     struct CanvasDrawList;
     struct CanvasQuad;
-    struct CanvasScissorRect;
     struct CanvasTextureRef;
     class FontSubsystem;
     class GlyphCache;
@@ -67,8 +67,6 @@ namespace sw
         float2 _axisY{ 0.0f, 1.0f };
         float2 _translation{};
 
-        /** @brief 평행 이동만 있는 변환을 만듭니다. */
-        static CanvasTransform makeTranslation( const float2& offset );
         /** @brief 점을 변환합니다. */
         float2 transformPoint( const float2& point ) const;
         /** @brief 방향(평행 이동 없이)을 변환합니다. */
@@ -174,15 +172,14 @@ namespace sw
             float4  _bounds{};              ///< x0, y0, x1, y1. 가위가 되는 축 정렬 사각형이다.
             float4  _roundedBounds{};       ///< 둥근 자르기의 사각형(x0, y0, x1, y1)
             float32 _roundedRadius{ 0.0f }; ///< 0이면 둥근 자르기가 없다.
-            uint8   _bClipped{ SW_FALSE };  ///< 0이면 자르기가 없다(대상 전체).
         };
 
         /** @brief 사각형 하나에 지금 변환, 자르기, 불투명도를 적용해 목록에 넣고 일괄을 고릅니다. 전부 잘리면 넣지 않습니다. */
         void appendQuad( CanvasQuad& quad, const CanvasTextureRef* pTexture );
         /** @brief 지금 일괄에 그 텍스처와 가위로 이어 붙일 수 있으면 그 일괄을, 아니면 새 일괄을 엽니다. 사각형의 텍스처 번호를 반환합니다. 텍스처가 없으면 비어 있습니다. */
         optional<uint32> selectBatch( const CanvasTextureRef* pTexture );
-        /** @brief 지금 가위 사각형을 만듭니다(픽셀 정수이며 대상 안으로 자릅니다). 전부 잘렸으면 false 입니다. */
-        [[nodiscard]] bool computeScissor( CanvasScissorRect& outScissor, bool& outHasScissor ) const;
+        /** @brief 자르기 스택 맨 위의 가위 사각형입니다(픽셀 정수이며 대상 안으로 자릅니다). 스택이 비지 않았을 때만 부르고, 전부 잘렸으면 비어 있습니다. */
+        optional<RHILogicalRect> computeScissor() const;
         /** @brief UI 단위 사각형을 지금 변환으로 옮겨 물리 픽셀 사각형(위치, 크기, 축)을 채웁니다. */
         void placeRect( const float2& position, const float2& size, CanvasQuad& outQuad ) const;
 

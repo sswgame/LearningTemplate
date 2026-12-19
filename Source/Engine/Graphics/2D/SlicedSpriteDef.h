@@ -37,6 +37,12 @@ namespace sw
         /** @brief 한 축의 타일 수 상한입니다. 넘으면 타일을 더 만들지 않고 마지막 타일을 늘려 채웁니다. 정점 수를 제한하기 위해서입니다. */
         static constexpr uint32 kMaxTileCountPerAxis = 64;
 
+        /**
+         * @brief 한 축의 길이 @p length 가 두 테두리 합보다 작으면 테두리를 비율대로 줄입니다. 모서리 텍스처는 그대로 다 보인다(유니티 9-slice 와 같다).
+         * @details 월드 9-slice 메시와 캔버스 9-slice 가 함께 쓴다.
+         */
+        static void fitBordersToLength( float32 length, float32& inoutStart, float32& inoutEnd );
+
         /** @brief 앞면과 뒷면 삼각형 목록(인덱스 없음)을 만듭니다. 앞면이 먼저이고 사각형마다 정점이 여섯 개입니다. */
         static void makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outListVertex );
 

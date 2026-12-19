@@ -9,52 +9,31 @@
 namespace sw
 {
     static_assert( CanvasBatch::kMaxTextureCount == shaderslot::kCanvasTextureCount, "CanvasBatch::kMaxTextureCount must match SW_CANVAS_TEXTURE_COUNT (binding_slots.hlsli)" );
-    static_assert( sizeof( CanvasScissorRect ) == sizeof( uint32 ) * 4, "batches compare scissors as bytes - CanvasScissorRect must have no padding" );
+    static_assert( sizeof( RHILogicalRect ) == sizeof( uint32 ) * 4, "batches compare scissors as bytes - RHILogicalRect must have no padding" );
 
     namespace
     {
         struct CanvasDrawListInternal
         {
-            static bool isSameScissor( const CanvasBatch& lhs, const CanvasBatch& rhs )
-            {
-                return lhs._bScissor == rhs._bScissor && ( lhs._bScissor == SW_FALSE || Memory::compare( &lhs._scissor, &rhs._scissor, sizeof( CanvasScissorRect ) ) == 0 );
-            }
-
             /**
              * @brief @p source 의 텍스처를 @p target 에 넣을 슬롯을 정합니다. 모두 들어가면 true 를 반환하고 @p outArrSlot 에 원래 번호 → 새 번호가 담깁니다.
-             * @details 들어가지 않으면 @p target 을 바꾸지 않는다. 배치를 복사하지 않는 이유는, 복사하면 위젯 캐시마다 텍스처 참조(shared_ptr)의 원자적 증감이 발생하기 때문이다.
+             * @details 들어가지 않으면 @p target 을 바꾸지 않는다(새로 넣을 수를 먼저 센다). 배치를 복사하지 않는 이유는, 복사하면 위젯 캐시마다 텍스처 참조(shared_ptr)의
+             *          원자적 증감이 발생하기 때문이다. 한 일괄의 텍스처는 서로 다르다(칠하기 도구가 addTexture 로 넣는다).
              */
             static bool mergeTextures( CanvasBatch& target, const CanvasBatch& source, uint32 ( &outArrSlot )[CanvasBatch::kMaxTextureCount] )
             {
-                const CanvasTextureRef* arrPending[CanvasBatch::kMaxTextureCount]{};
-                uint32                  mergedCount = target._textureCount;
+                uint32 missingCount = 0;
                 for ( uint32 index = 0; index < source._textureCount; ++index )
                 {
-                    const CanvasTextureRef& texture = source._arrTexture[index];
-                    uint32                  slot    = mergedCount;
-                    for ( uint32 existing = 0; existing < mergedCount; ++existing )
-                    {
-                        const CanvasTextureRef& candidate = existing < target._textureCount ? target._arrTexture[existing] : *arrPending[existing];
-                        if ( candidate.isEqual( texture ) )
-                        {
-                            slot = existing;
-                            break;
-                        }
-                    }
-                    if ( slot == mergedCount )
-                    {
-                        if ( mergedCount >= CanvasBatch::kMaxTextureCount )
-                            return false;
-                        arrPending[slot] = &texture;
-                        ++mergedCount;
-                    }
-                    outArrSlot[index] = slot;
+                    if ( target.findTexture( source._arrTexture[index] ).has_value() == false )
+                        ++missingCount;
                 }
-                for ( uint32 index = target._textureCount; index < mergedCount; ++index )
+                if ( target._textureCount + missingCount > CanvasBatch::kMaxTextureCount )
+                    return false;
+                for ( uint32 index = 0; index < source._textureCount; ++index )
                 {
-                    target._arrTexture[index] = *arrPending[index];
+                    outArrSlot[index] = *target.addTexture( source._arrTexture[index] );
                 }
-                target._textureCount = static_cast<uint8>( mergedCount );
                 return true;
             }
 
@@ -79,6 +58,39 @@ namespace sw
         return _texture == other._texture && _texturePath == other._texturePath && _atlasPage == other._atlasPage;
     }
 
+    bool CanvasBatch::hasScissor( const optional<RHILogicalRect>& scissor ) const
+    {
+        if ( ( _bScissor != SW_FALSE ) != scissor.has_value() )
+            return false;
+        return scissor.has_value() == false || Memory::compare( &_scissor, &*scissor, sizeof( RHILogicalRect ) ) == 0;
+    }
+
+    bool CanvasBatch::hasSameScissor( const CanvasBatch& other ) const
+    {
+        if ( other._bScissor == SW_FALSE )
+            return hasScissor( nullopt );
+        return hasScissor( other._scissor );
+    }
+
+    optional<uint32> CanvasBatch::findTexture( const CanvasTextureRef& texture ) const
+    {
+        for ( uint32 slot = 0; slot < _textureCount; ++slot )
+        {
+            if ( _arrTexture[slot].isEqual( texture ) )
+                return slot;
+        }
+        return nullopt;
+    }
+
+    optional<uint32> CanvasBatch::addTexture( const CanvasTextureRef& texture )
+    {
+        const optional<uint32> slot = findTexture( texture );
+        if ( slot.has_value() || _textureCount >= kMaxTextureCount )
+            return slot;
+        _arrTexture[_textureCount] = texture;
+        return _textureCount++;
+    }
+
     void CanvasDrawList::clear()
     {
         _listQuad.clear();
@@ -94,7 +106,7 @@ namespace sw
                 continue;
             uint32 arrSlot[CanvasBatch::kMaxTextureCount]{};
             bool   bMerged = false;
-            if ( _listBatch.empty() == false && CanvasDrawListInternal::isSameScissor( _listBatch.back(), sourceBatch ) )
+            if ( _listBatch.empty() == false && _listBatch.back().hasSameScissor( sourceBatch ) )
                 bMerged = CanvasDrawListInternal::mergeTextures( _listBatch.back(), sourceBatch, arrSlot );
             if ( bMerged == false )
             {
@@ -135,7 +147,7 @@ namespace sw
             const CanvasBatch& lhs            = _listBatch[index];
             const CanvasBatch& rhs            = other._listBatch[index];
             const bool         bBatchMismatch = lhs._firstQuad != rhs._firstQuad || lhs._quadCount != rhs._quadCount || lhs._textureCount != rhs._textureCount ||
-                                        CanvasDrawListInternal::isSameScissor( lhs, rhs ) == false;
+                                        lhs.hasSameScissor( rhs ) == false;
             if ( bBatchMismatch )
                 return false;
             for ( uint32 slot = 0; slot < lhs._textureCount; ++slot )
