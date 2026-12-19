@@ -82,9 +82,6 @@ namespace sw
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
         FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )
         RestaurantPhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "Restaurant.Result", Tooltip = "MatchResult name of the restaurant" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 오늘이 몇째 날인지입니다(1 부터). */
         int32 getDay() const { return _day; }
         int32 getDayCount() const { return _dayCount; }

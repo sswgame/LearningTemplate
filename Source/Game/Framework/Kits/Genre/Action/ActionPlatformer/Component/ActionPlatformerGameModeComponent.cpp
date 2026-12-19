@@ -147,6 +147,7 @@ namespace sw
         const ActionStageResult result = _run.computeResult();
         SW_LOG_INFO_ID( "ActionPlatformer.Cleared", "[ActionPlatformer] cleared in %# s - score %#, grade '%#', secrets %#/%#, deaths %#", result._clearTime, result._score,
                         result._grade.empty() ? "-" : result._grade.c_str(), result._secretFound, result._secretTotal, result._deathCount );
+        finishMatch( MatchResult::Win );
     }
 
     bool ActionPlatformerGameModeComponent::isAcceptingInput() const
@@ -172,6 +173,7 @@ namespace sw
         if ( _run.getResult() == MatchResult::Lose )
         {
             SW_LOG_INFO_ID( "ActionPlatformer.GameOver", "[ActionPlatformer] game over" );
+            finishMatch( MatchResult::Lose );
             return true;
         }
         (void)_respawn.notifyDied( float3{ position._x, position._y, 0.0f }, 0.0f );
@@ -200,7 +202,7 @@ namespace sw
                         respawn->_pointID.empty() ? "-" : respawn->_pointID.c_str() );
     }
 
-    void ActionPlatformerGameModeComponent::updateGame( GameSeconds frameTime )
+    void ActionPlatformerGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
         if ( _run.getState() != ActionStageState::Playing )

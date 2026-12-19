@@ -25,7 +25,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
@@ -36,9 +36,10 @@ namespace sw
     /**
      * @class ActionPlatformerGameModeComponent
      * @brief 시작 → 체크포인트 · 비밀 → 골(또는 게임 오버)을 플레이어 입력 명령으로 진행합니다.
+     * @details 판의 끝은 다른 키트 디렉터처럼 `finishMatch` 다 — 깨면 Win, 목숨이 다 떨어지면 Lose 로 미니게임을 끝낸다. 진행(`ActionStageRun`)의 결과와 같은 값이다.
      */
     REFLECT( Category = "ActionPlatformer", DisplayName = "Action Platformer Game Mode", Tooltip = "Runs one ActionPlatformer stage (checkpoints, secrets, goal, grade) from player input commands" )
-    class SW_KIT_API ActionPlatformerGameModeComponent : public GameModeComponent
+    class SW_KIT_API ActionPlatformerGameModeComponent : public MatchGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -51,7 +52,7 @@ namespace sw
 
         // ---- 명령(게임 스레드) ----
         /**
-         * @brief 이번 프레임의 플레이어 입력(가로 이동 축, 점프 키를 누른 채인가)을 넘깁니다. 다음 규칙 걸음(`updateGame`)이 몸에 넣는다 — 점프 누름(눌린 순간)은 디렉터가 누른 채 깃발로 가린다.
+         * @brief 이번 프레임의 플레이어 입력(가로 이동 축, 점프 키를 누른 채인가)을 넘깁니다. 다음 규칙 걸음(`updateMatch`)이 몸에 넣는다 — 점프 누름(눌린 순간)은 디렉터가 누른 채 깃발로 가린다.
          * @return 판이 열렸고 진행 중이라 입력을 받으면 true 입니다(죽어 있는 동안도 받는다 — 되살아난 뒤 첫 걸음이 쓴다). 아니면 받지 않고 false 입니다.
          */
         [[nodiscard]] bool submitPlayerInput( float32 moveX, bool bJumpHeld );
@@ -69,8 +70,6 @@ namespace sw
         float2                getPlayerPosition() const { return _body.getPosition(); }
         FUNCTION( Watch = "ActionPlatformer.State", Tooltip = "ActionStageState name of the action platformer run" )
         ActionStageState getRunState() const { return _run.getState(); }
-        FUNCTION( Watch = "ActionPlatformer.Result", Tooltip = "MatchResult name of the action platformer run (Win cleared, Lose game over)" )
-        MatchResult getRunResult() const { return _run.getResult(); }
         FUNCTION( Watch = "ActionPlatformer.Checkpoint", Tooltip = "Last checkpoint index passed (-1 = the stage start)" )
         int32 getCheckpointIndex() const { return _run.getCheckpointIndex(); }
         FUNCTION( Watch = "ActionPlatformer.Secrets", Tooltip = "Secrets picked up (committed and carried)" )
@@ -95,7 +94,7 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
-        void               updateGame( GameSeconds frameTime ) override;
+        void               updateMatch( GameSeconds frameTime ) override;
 
     private:
         /** @brief 씬의 지형 줄로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */

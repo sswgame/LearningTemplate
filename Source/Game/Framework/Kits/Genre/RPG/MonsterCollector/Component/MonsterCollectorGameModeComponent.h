@@ -82,9 +82,6 @@ namespace sw
         const MonsterBattle&           getBattle() const { return _battle; }
         FUNCTION( Watch = "MonsterCollector.Phase", Tooltip = "MonsterCollectorPhase name of the monster collector game" )
         MonsterCollectorPhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "MonsterCollector.Result", Tooltip = "MatchResult name of the monster collector game" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */

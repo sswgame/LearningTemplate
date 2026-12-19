@@ -78,10 +78,7 @@ namespace sw
         int32 getPhaseTeam() const { return _field.getPhaseTeam(); }
         FUNCTION( Watch = "SRPG.Turn", Tooltip = "Battle turn (1 = first)" )
         int32 getTurn() const { return _field.getTurn(); }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "SRPG.Result", Tooltip = "MatchResult name of the battle" )
-        MatchResult getResult() const { return getMatchResult(); }
-        int32       getSelectedUnit() const { return _selectedUnit; }
+        int32 getSelectedUnit() const { return _selectedUnit; }
         FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
         int32 getEnemiesAlive() const { return _field.countAlive( kSRPGEnemyTeam ); }
         FUNCTION( Watch = "SRPG.PlayersAlive", Tooltip = "Living player units" )

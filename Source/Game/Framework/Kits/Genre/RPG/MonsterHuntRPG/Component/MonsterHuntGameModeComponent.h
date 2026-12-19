@@ -107,9 +107,6 @@ namespace sw
         const MonsterHuntAlchemy&       getAlchemy() const { return _alchemy; }
         FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
         MonsterHuntPhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "MonsterHunt.Result", Tooltip = "MatchResult name of the monster hunt" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. */
         FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
         int32 getReward() const { return _haggle.isClosed() ? _haggle.getFinalReward() : _haggle.getOffer(); }

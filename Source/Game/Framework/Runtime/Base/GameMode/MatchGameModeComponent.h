@@ -41,7 +41,11 @@ namespace sw
         bool isMatchEnded() const { return _matchResult != MatchResult::Ongoing; }
         /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
         bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
-        /** @brief 판의 결과입니다. 도는 판이면 `Ongoing` 입니다. 키트는 결과를 따로 들지 않고 이것을 읽는다(HUD · 감시 값). */
+        /**
+         * @brief 판의 결과입니다. 도는 판이면 `Ongoing` 입니다. 키트는 결과를 따로 들지 않고 이것을 읽는다(HUD · 감시 값).
+         * @details 감시 값은 키트마다 두지 않고 여기 하나다 — 씬에서 오브젝트 번호가 가장 작은 판 디렉터를 고른다(`ReflectedDevEntrySubsystem`, 미니게임 씬은 디렉터가 하나다).
+         */
+        FUNCTION( Watch = "Match.Result", Tooltip = "MatchResult name of the active match director (Ongoing until finishMatch)" )
         MatchResult getMatchResult() const { return _matchResult; }
         /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */
         static const utf8* findResultName( MatchResult result );

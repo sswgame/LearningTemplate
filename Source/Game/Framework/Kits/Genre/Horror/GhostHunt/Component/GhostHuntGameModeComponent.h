@@ -107,9 +107,6 @@ namespace sw
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
         float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
-        /** @brief 사냥의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "GhostHunt.Result", Tooltip = "MatchResult name of the hunt" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
         int32 getRemainingGhosts() const { return _mansion.getEncounter().countRemaining(); }
         int32 getCaughtBoos() const { return _mansion.countCaughtBoos(); }

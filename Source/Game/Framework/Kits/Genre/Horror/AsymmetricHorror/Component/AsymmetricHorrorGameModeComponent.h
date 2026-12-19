@@ -65,9 +65,6 @@ namespace sw
         bool isHuman( int32 survivor ) const;
         /** @brief 무대의 자리(절대)를 형식으로 감쌉니다. */
         static AbsolutePosition toAbsolute( const float3& stagePosition ) { return AbsolutePosition{ stagePosition }; }
-        /** @brief 생존자 편의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "AsymmetricHorror.Result", Tooltip = "MatchResult name of the match for the survivors" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "AsymmetricHorror.Generators", Tooltip = "Generators repaired" )
         int32 getCompletedGenerators() const { return _match.getCompletedGeneratorCount(); }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔거나 판이 열리지 않았으면 0). */

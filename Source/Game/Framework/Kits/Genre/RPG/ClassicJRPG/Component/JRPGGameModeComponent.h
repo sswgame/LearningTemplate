@@ -37,7 +37,7 @@
 
 namespace sw
 {
-    /** @brief 클래식 JRPG 판의 진행 단계입니다(감시 값 `JRPG.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `JRPG.Result`)다. */
+    /** @brief 클래식 JRPG 판의 진행 단계입니다(감시 값 `JRPG.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `Match.Result`)다. */
     ENUM()
     enum class JRPGGamePhase : uint8
     {
@@ -94,9 +94,6 @@ namespace sw
         bool isAcceptingInput() const override { return isMatchInProgress() && isAutoPlayOn() == false; }
         FUNCTION( Watch = "JRPG.Phase", Tooltip = "JRPGGamePhase name of the JRPG game" )
         JRPGGamePhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "JRPG.Result", Tooltip = "MatchResult name of the JRPG game" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 명령을 기다리는 멤버 번호입니다. 전투 중이 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findCommandMember() const;
         /** @brief 명령을 기다리는 멤버 번호입니다(감시 값). 기다리지 않으면 -1 입니다. */

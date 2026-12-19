@@ -164,9 +164,6 @@ namespace sw
         bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && _mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
         MetroidvaniaPhase    getExplorePhase() const { return _phase; }
-        /** @brief 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "Metroidvania.Result", Tooltip = "MatchResult name of the metroidvania game" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
         MetroidvaniaPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )

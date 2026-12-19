@@ -89,9 +89,6 @@ namespace sw
         int32 getRound() const { return _match.getRound(); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
         int32 getMatchWinner() const { return _match.getMatchWinner(); }
-        /** @brief 플레이어 쪽에서 본 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "Fighting.MatchWinner", Tooltip = "MatchResult name of the fighting match seen from the player" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
         FighterState getPlayerState() const { return _match.getFighter( kPlayer )._state; }
 
