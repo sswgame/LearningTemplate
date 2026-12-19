@@ -113,7 +113,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool importChangedTokenFile( const AssetPaths& assetPaths, string_view relativePath ); ///< 임포터 함수 형식(`AssetSourceImporterFunc`)에 맞춘다 — 경로 상태는 쓰지 않는다
         /** @brief 바뀐 토큰이 있었으면 true 를 돌려주고 표시를 지웁니다. */
-        bool consumeTokensChanged()
+        bool takeTokensChanged()
         {
             const bool bChanged = _bTokensChanged == SW_TRUE;
             _bTokensChanged     = SW_FALSE;

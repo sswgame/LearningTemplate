@@ -352,7 +352,7 @@ namespace sw::editor
         // 브러시 미리보기 — 커서 아래 셀, Rect · Line 도구로 끄는 중이면 그 모양(지우기면 빨강).
         const ImU32 previewColor = EditorColorUtil::toImU32( _document.isErase() ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "Highlight" ) );
         int2        dragStartCell{};
-        const bool  bDragging = _document.readDragStart( dragStartCell );
+        const bool  bDragging = _document.tryGetDragStart( dragStartCell );
         if ( bDragging && _document.getTool() == PaintTool::Line )
         {
             vector<int2> listLineCell;

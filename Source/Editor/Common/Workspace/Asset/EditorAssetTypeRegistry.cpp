@@ -392,7 +392,7 @@ namespace sw::editor
         return focused;
     }
 
-    bool EditorAssetTypeRegistry::consumeWorkspaceFocusKey( string& ioLastKey, uint64 extraToken )
+    bool EditorAssetTypeRegistry::syncWorkspaceFocusKey( string& ioLastKey, uint64 extraToken )
     {
         string scanKey = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         scanKey += '|';

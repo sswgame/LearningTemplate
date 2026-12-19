@@ -250,7 +250,7 @@ namespace sw::editor
         return EditorListFilter{ _arrTraceSearch }.matches( pName != nullptr ? string_view{ pName } : string_view{} );
     }
 
-    bool ProfilerTimelineViewModel::consumeTimelineTabRequest()
+    bool ProfilerTimelineViewModel::takeTimelineTabRequest()
     {
         const bool bRequested = _bSelectTimelineTab == SW_TRUE;
         _bSelectTimelineTab   = SW_FALSE;

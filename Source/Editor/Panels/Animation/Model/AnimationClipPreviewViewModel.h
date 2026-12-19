@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 몸이 읽은 클립 @p clipPath 의 요약을 채웁니다. 몸이 없거나 클립을 아직(또는 끝내) 읽지 못했으면 false 입니다. */
         [[nodiscard]] bool gatherClipInfo( Scene* pScene, string_view clipPath, AnimationClipPreviewInfo& outInfo ) const;
         /** @brief 몸의 재생 시각(초, `foldPlayTime` 으로 접는다)입니다. 몸이 없거나 재생을 걸지 못했으면 false 입니다. */
-        [[nodiscard]] bool readPlayTime( Scene* pScene, float32& outSeconds ) const;
+        [[nodiscard]] bool tryGetPlayTime( Scene* pScene, float32& outSeconds ) const;
         /** @brief 애니메이터의 상태 시간 @p stateTime 을 클립 안 시각으로 접습니다. `Once` 는 [0, @p length] 로 자르고 반복은 [0, @p length) 로 감습니다. @p length 는 0 보다 크다. */
         [[nodiscard]] static float32 foldPlayTime( float32 stateTime, float32 length, LoopMode loopMode );
         /** @brief 몸의 재생 시각을 @p seconds 로 옮깁니다(0 ~ 길이로 자른다). 몸이 없으면 아무것도 하지 않습니다. 미리보기 씬이라 되돌리기에 남지 않는다. */

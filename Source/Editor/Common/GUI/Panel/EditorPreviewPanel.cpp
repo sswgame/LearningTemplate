@@ -118,7 +118,7 @@ namespace sw::editor
 
             float32 time{ 0.0f };
             float32 duration{ 0.0f };
-            if ( readPreviewTimeline( time, duration ) && duration > 0.0f )
+            if ( tryGetPreviewTimeline( time, duration ) && duration > 0.0f )
             {
                 ImGui::SameLine();
                 StringBuilder<constant::buffer::kMax128> scrubMark;

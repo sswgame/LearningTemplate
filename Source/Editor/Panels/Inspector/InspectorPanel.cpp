@@ -474,7 +474,7 @@ namespace sw::editor
             if ( bScrollTo )
             {
                 ImGui::SetNextItemOpen( true );
-                _viewModel.consumeScrollTo();
+                _viewModel.clearScrollTo();
             }
             else if ( _propertyGrid.getOpenAllRequest() != OpenAllRequest::None )
             {

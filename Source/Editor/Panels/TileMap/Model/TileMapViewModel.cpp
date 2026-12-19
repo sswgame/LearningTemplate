@@ -741,7 +741,7 @@ namespace sw::editor
         _bDragActive   = SW_FALSE;
     }
 
-    bool TileMapViewModel::readDragStart( int2& outCell ) const
+    bool TileMapViewModel::tryGetDragStart( int2& outCell ) const
     {
         if ( _bDragActive == false )
             return false;

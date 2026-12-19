@@ -297,13 +297,13 @@ SW_TEST_CASE( TileMapViewModelTest, RectAppliesOnRelease )
     press._bButtonDown = true;
     SW_EXPECT_FALSE( document.applyToolInput( press ) );
     int2 start{};
-    SW_EXPECT_TRUE( document.readDragStart( start ) );
+    SW_EXPECT_TRUE( document.tryGetDragStart( start ) );
     SW_EXPECT_EQUAL( 1, start._x );
 
     TileMapToolInput release;
     release._hoverCell = int2{ 2, 2 };
     SW_EXPECT_TRUE( document.applyToolInput( release ) );
-    SW_EXPECT_FALSE( document.readDragStart( start ) );
+    SW_EXPECT_FALSE( document.tryGetDragStart( start ) );
     SW_EXPECT_EQUAL( 60u, document.countSelectedFlagCells() );
 
     SW_EXPECT_FALSE( document.applyToolInput( release ) ); // 놓은 뒤에는 다시 칠하지 않는다
@@ -343,7 +343,7 @@ SW_TEST_CASE( TileMapViewModelTest, SwitchingToolDropsTheActiveDrag )
     (void)document.applyToolInput( press );
     document.setTool( TileMapViewModel::PaintTool::Fill );
     int2 start{};
-    SW_EXPECT_FALSE( document.readDragStart( start ) );
+    SW_EXPECT_FALSE( document.tryGetDragStart( start ) );
 
     document.editErase() = true;
     document.setTool( TileMapViewModel::PaintTool::Brush );

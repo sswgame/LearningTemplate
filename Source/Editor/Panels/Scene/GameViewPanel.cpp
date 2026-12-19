@@ -107,7 +107,7 @@ namespace sw::editor
             EditorWidgets::image( pTextureID, EditorSize::measured( imageSize ) );
             // 에디터에서는 ImGui 가 OS 커서를 쥐어 엔진이 창에 건 커서가 덮이므로, 게임 UI 가 호버한 위젯의 모양(손 · 글 상자 …)을 ImGui 커서로 낸다.
             CursorShape cursorShape{};
-            if ( ImGui::IsItemHovered() && GameViewModel::readGameCursorShape( cursorShape ) )
+            if ( ImGui::IsItemHovered() && GameViewModel::tryGetGameCursorShape( cursorShape ) )
                 ImGui::SetMouseCursor( ImGuiCursorShape::kArrImGuiCursor[cursorShape] );
         }
         else

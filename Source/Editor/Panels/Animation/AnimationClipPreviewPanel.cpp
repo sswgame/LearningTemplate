@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
         bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
         /** @brief 문지르기 막대의 시각 · 길이 — 몸이 재생하는 클립입니다. */
-        bool readPreviewTimeline( float32& outTime, float32& outDuration ) const override;
+        bool tryGetPreviewTimeline( float32& outTime, float32& outDuration ) const override;
         /** @brief 문지르기 막대가 고른 시각으로 몸의 클립을 옮깁니다. */
         void seekPreviewTimeline( float32 seconds ) override;
         void drawClipInfo();
@@ -177,9 +177,9 @@ namespace sw::editor
         return true;
     }
 
-    bool AnimationClipPreviewPanel::readPreviewTimeline( float32& outTime, float32& outDuration ) const
+    bool AnimationClipPreviewPanel::tryGetPreviewTimeline( float32& outTime, float32& outDuration ) const
     {
-        if ( _model.readPlayTime( getPreviewScene(), outTime ) == false )
+        if ( _model.tryGetPlayTime( getPreviewScene(), outTime ) == false )
             return false;
         outDuration = _model.getClipLength().toSecondsFloat32();
         return true;

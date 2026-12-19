@@ -8510,6 +8510,14 @@
     "getOrScanChildFolders": "acquireChildFolders — 얻되 없으면 디스크에서 읽어 캐시에 두고 공유하는 조회는 acquire(NamingCpp 동사 표 — getOrLoad 금지와 같은 꼴)",
     "eraseFrom": "removeActiveFrom — 목록에서 지금 항목을 빼는 일은 remove(erase 는 컨테이너 · 저장소 연산 API 와 지우개만 — NamingCpp 용어 표). 호출처가 모두 removeSelected*",
     "onErased": "onItemRemoved — 목록에서 항목이 빠졌다는 알림 — 지우기 동사는 remove(NamingCpp 용어 표)",
+    "consumeTokensChanged": "takeTokensChanged — 표시를 읽고 지우는 일은 take(에디터의 takeViewRequest · takeCommentRequest · takeScrollTo 와 같은 꼴, Engine takeChanged)",
+    "consumeTimelineTabRequest": "takeTimelineTabRequest — 요청 표시를 읽고 지우는 일은 take(takeViewRequest · takeCommentRequest 와 같은 꼴)",
+    "consumeScrollTo": "clearScrollTo — 돌려주는 값 없이 스크롤 요청을 지우는 일은 clear(돌려주며 지우는 EditorListScrollFollow::takeScrollTo 와 다른 일)",
+    "consumeWorkspaceFocusKey": "syncWorkspaceFocusKey — 호출자가 든 포커스 열쇠 사본을 작업 공간 값에 맞추고 바뀌었으면 true — 두 사본 맞추기는 sync(NamingCpp 동사 표). 소비하는 것이 없다",
+    "readPreviewTimeline": "tryGetPreviewTimeline — bool + 출력 인자 조회는 tryGet(read* 는 바이트 스트림 · Archive 만 — NamingCpp 용어 표)",
+    "readPlayTime": "tryGetPlayTime — bool + 출력 인자 조회는 tryGet(read* 는 바이트 스트림 · Archive 만 — NamingCpp 용어 표)",
+    "readDragStart": "tryGetDragStart — bool + 출력 인자 조회는 tryGet(read* 는 바이트 스트림 · Archive 만 — NamingCpp 용어 표)",
+    "readGameCursorShape": "tryGetGameCursorShape — bool + 출력 인자 조회는 tryGet(read* 는 바이트 스트림 · Archive 만 — NamingCpp 용어 표)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -384,7 +384,7 @@ namespace sw::editor
         _lockedObjectID = _lockedObjectID != 0 ? 0 : InspectorViewModelInternal::getWorkspace().getSelectedObjectID();
     }
 
-    void InspectorViewModel::consumeScrollTo()
+    void InspectorViewModel::clearScrollTo()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
         InspectorViewModelInternal::getWorkspace().setScrollToComponentID( 0 );

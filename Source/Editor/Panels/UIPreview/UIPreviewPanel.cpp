@@ -77,7 +77,7 @@ namespace sw::editor
      *          지운 위젯은 되돌리기 항목이 쥔다. 구조 편집은 입력 흉내 · 애니메이션과 달리 문서를 바꾸는 편집이라 저장을 막지 않는다.
      *          판단(뷰포트 · 맞춤 · 점 옮기기 · 트리 줄 · 언어 목록 · 속성 텍스트 · 끼우기 · 분리하기 · 슬롯 끌기)은 `UIPreviewLogic`(ImGui 없음 — EditorTest).
      *          여는 길은 문서 기반(`EditorDocumentPanel`, UIDocument 종류)이다 — 경로 칸 · 콘텐츠 브라우저 · Quick Open · `asset.openScratch` 가 모두 워크스페이스 포커스로 열고,
-     *          미저장 편집이 있으면 바꾸기 전에 묻는다. 예전에는 포커스 확인을 모델이 따로 들고(`consumeWorkspaceFocusKey`) 다른 문서를 열면 편집을 경고만 남기고 버렸다.
+     *          미저장 편집이 있으면 바꾸기 전에 묻는다. 예전에는 포커스 확인을 모델이 따로 들고(`syncWorkspaceFocusKey`) 다른 문서를 열면 편집을 경고만 남기고 버렸다.
      *          상태 · 명령(문서 · 화면 · 보기 설정 · 고름 · 입력 흉내 · 애니메이션 · 되돌리기 · 저장)은 모델(`UIPreviewViewModel`, ImGui 없음)이 갖고, 이 패널은 ImGui 로 그리고
      *          입력을 모델 명령으로 옮기며 ImGui 텍스처 등록만 직접 든다(뷰).
      */

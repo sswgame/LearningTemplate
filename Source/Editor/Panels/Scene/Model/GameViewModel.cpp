@@ -107,7 +107,7 @@ namespace sw::editor
         return pTexture != nullptr && pTexture->isRHIValid() ? pTexture->getHandle() : RHITextureHandle{ 0 };
     }
 
-    bool GameViewModel::readGameCursorShape( CursorShape& outShape )
+    bool GameViewModel::tryGetGameCursorShape( CursorShape& outShape )
     {
         const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )

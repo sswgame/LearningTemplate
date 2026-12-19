@@ -236,7 +236,7 @@ namespace sw::editor
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Counters" ) ) )
                 drawScopeTab( ProfilerScopeKind::Counter );
 #if !defined( SW_SHIPPING )
-            const ImGuiTabItemFlags timelineFlags = _timeline.consumeTimelineTabRequest() ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+            const ImGuiTabItemFlags timelineFlags = _timeline.takeTimelineTabRequest() ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
 #else
             constexpr ImGuiTabItemFlags timelineFlags = ImGuiTabItemFlags_None;
 #endif
