@@ -1,5 +1,5 @@
 <?asset guid="29bd9c89679642489fb09ddf6497bde4"?>
-<!-- 허브 미니게임 입구의 미리 읽기 볼륨 — MinigamePortalSpawnerComponent 가 입구마다 하나씩 세우고 _minigame 을 채운다. 입구보다 넓다(앞뒤 6 m, 옆은 이웃 입구와 겹치지 않는다). -->
+<!-- 허브 미니게임 입구의 미리 읽기 볼륨 — MinigamePortalSpawnerComponent 가 입구마다 하나씩 세우고 진입 동작 minigame.preload(<미니게임>) 을 넣는다. 입구보다 넓다(앞뒤 6 m, 옆은 이웃 입구와 겹치지 않는다). -->
 <Prefab formatVersion="0" name="MinigamePreload">
 	<GameObject _schemaVersion="0" _name="MinigamePreload" _bActive="true" _bAlwaysLoaded="true">
 		<_listComponent>
@@ -11,7 +11,7 @@
 					</PhysicsShapeDesc3D>
 				</_listShape>
 			</RigidBodyComponent>
-			<MinigamePreloadTriggerComponent _localID="4132149105006913374" _activatorTag="Player" _bOnce="false" _bIgnoreSpawnInside="true" _minigame="" />
+			<TriggerComponent _localID="4132149105006913374" _activatorTag="Player" _bOnce="false" _bIgnoreSpawnInside="true" />
 		</_listComponent>
 	</GameObject>
 </Prefab>
