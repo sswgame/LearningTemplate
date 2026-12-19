@@ -56,19 +56,33 @@ namespace sw
      *          그래프 파일로 채운다. 채우지 않은 슬롯은 얹지 않는다 — 무기가 없는 캐릭터처럼 비어 있는 것이 정상인 자리다.
      *          "weight_param" 이 있으면 매 프레임 그 파라미터 값(0..1 로 자름)이 가중치다(게임 코드가 레이어 번호를 몰라도 파라미터로 켜고 끈다).
      *          언리얼 Layered Blend Per Bone, 유니티 Animator 레이어(마스크, 가중치, Override/Additive)에 해당한다.
+     *          PROPERTY 가 `<layers><layer>` 의 키 · 필수 · 범위의 정본이다(칸 순서가 쓰는 속성 순서다).
      */
-    struct AnimationGraphLayerDef
+    REFLECT()
+    struct SW_API AnimationGraphLayerDef
     {
-        hashed_string       _name{};
-        hashed_string       _clipName{};
-        hashed_string       _slotName{};        ///< 비어 있지 않으면 `_clipName` 대신 쓰는 쪽이 채우는 연결 레이어 슬롯이다.
-        hashed_string       _maskName{};        ///< 비었으면 모든 본이다.
-        hashed_string       _weightParameter{}; ///< 비었으면 `_weight` 를 그대로 쓴다.
-        float32             _weight{ 1.0f };
-        Duration            _halfLife{};    ///< XML "halfLife"(선택, 0 이상). 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기다. 0 이면 즉시 새 포즈다
-        optional<int32>     _maxLODGrade{}; ///< XML "max_lod"(선택). 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다)
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Name = "clip" )
+        hashed_string _clipName{}; ///< 이 레이어가 재생할 클립 이름이다. `slot` 과 둘 중 하나만 적는다.
+        PROPERTY( Name = "slot" )
+        hashed_string _slotName{}; ///< 비어 있지 않으면 `_clipName` 대신 쓰는 쪽이 채우는 연결 레이어 슬롯이다(`SkeletalAnimatorComponent::_listLinkedLayer`). 비어 있는 슬롯은 아무것도 얹지 않는다.
+        PROPERTY( Name = "mask" )
+        hashed_string _maskName{}; ///< 비었으면 모든 본이다.
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _weight{ 1.0f };
+        PROPERTY( Required )
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
-        LoopMode            _loopMode{ LoopMode::Loop };
+        PROPERTY( Tooltip = "Once or Loop (PingPong is rejected on load)" )
+        LoopMode _loopMode{ LoopMode::Loop };
+        PROPERTY( Name = "weight_param" )
+        hashed_string _weightParameter{}; ///< 비었으면 `_weight` 를 그대로 쓴다.
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _halfLife{}; ///< 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기다. 0 이면 즉시 새 포즈다
+        PROPERTY( Name = "max_lod", Min = 0 )
+        optional<int32> _maxLODGrade{}; ///< 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다)
     };
 } // namespace sw
 
@@ -129,14 +143,23 @@ namespace sw
      * @brief `Montage` 포즈 노드의 섹션 하나입니다(XML `<sections><section name="Loop" start="0.4" next="Loop" branch_param="Release" branch="End" />`).
      * @details 언리얼 AnimMontage 섹션과 같다. 섹션은 시작 시각만 적고 다음 섹션의 시작(마지막은 입력 클립 끝)에서 끝난다. 끝에 닿으면 `next` 로 간다(비면 그 자리에서 멈춘다 — 노드의 끝).
      *          분기: `branch_param` 의 불 파라미터가 켜져 있으면 `next` 대신 `branch` 로 간다(언리얼에서 게임 코드가 `Montage_SetNextSection` 으로 바꾸는 자리를 그래프 파라미터로 둔다).
+     *          PROPERTY 가 `<sections><section>` 의 키 정본이다.
      */
-    struct AnimationMontageSection
+    REFLECT()
+    struct SW_API AnimationMontageSection
     {
-        hashed_string _name{};               /**< 섹션 이름입니다. 노드 안에서 유일합니다. */
-        float32       _startSeconds{ 0.0f }; /**< 입력 클립에서의 시작 시각(초)입니다. 앞 섹션보다 커야 합니다. */
-        hashed_string _next{};               /**< 끝에 닿으면 갈 섹션입니다. 비면 멈춥니다. */
-        hashed_string _branchParameter{};    /**< 켜져 있으면 `_branch` 로 가는 불 파라미터입니다(선택). */
-        hashed_string _branch{};             /**< 분기할 섹션입니다(`_branchParameter` 와 함께 적는다). */
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{}; /**< 섹션 이름입니다. 노드 안에서 유일합니다. */
+        PROPERTY( Name = "start", Required, Min = 0.0, Units = s )
+        float32 _startSeconds{ 0.0f }; /**< 입력 클립에서의 시작 시각(초)입니다. 앞 섹션보다 커야 합니다. */
+        PROPERTY()
+        hashed_string _next{}; /**< 끝에 닿으면 갈 섹션입니다. 비면 멈춥니다. */
+        PROPERTY( Name = "branch_param" )
+        hashed_string _branchParameter{}; /**< 켜져 있으면 `_branch` 로 가는 불 파라미터입니다(선택). */
+        PROPERTY()
+        hashed_string _branch{}; /**< 분기할 섹션입니다(`_branchParameter` 와 함께 적는다). */
     };
 
     /**
@@ -145,13 +168,20 @@ namespace sw
      * @details XML 형식은 `<pose_node type="BlendPoses" weight="WaveWeight"><inputs><item>Idle</item><item>Wave</item></inputs></pose_node>` 이다.
      *          종류는 포즈 노드 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이고, 입력 수와 종류가 요구하는 칸(`BlendPoses` 의 weight, `Mirror` 의 mirror_axis, `Montage` 의 sections)은
      *          그 종류의 계약이다(`AnimationPoseNodeType::_validate`). 모르는 종류 · 계약 위반은 로드 오류다(기본값으로 채우지 않는다).
+     *          PROPERTY 가 `<pose_node>` 속성의 정본이다. 입력(`<inputs><item>`)과 섹션(`<sections>`)은 자식 원소라 손으로 읽는다.
      */
-    struct AnimationGraphPoseNodeDef
+    REFLECT()
+    struct SW_API AnimationGraphPoseNodeDef
     {
-        hashed_string                   _type{};                                  /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
-        vector<hashed_string>           _listInput;                               /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
-        hashed_string                   _weightParameter;                         /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
-        AnimationMirrorAxis             _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다(XML "mirror_axis"). */
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string         _type{};    /**< 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)입니다. 비면 포즈 노드 상태가 아닙니다. */
+        vector<hashed_string> _listInput; /**< 입력 클립 이름입니다(그래프 플레이어의 클립 풀이로 찾습니다). */
+        PROPERTY( Name = "weight" )
+        hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
+        PROPERTY( Name = "mirror_axis" )
+        AnimationMirrorAxis             _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
         vector<AnimationMontageSection> _listSection;                             /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
 } // namespace sw
@@ -223,20 +253,32 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 애니메이션 그래프 링크(상태 전이)입니다. */
+    /**
+     * @brief 애니메이션 그래프 링크(상태 전이)입니다.
+     * @details PROPERTY 가 `<link>` 속성의 정본이다(칸 순서가 쓰는 속성 순서다). 조건은 자식 원소(`<condition>` · `<trigger>`)라 손으로 읽는다.
+     */
+    REFLECT()
     struct SW_API AnimationGraphLink
     {
-        uint32             _id{ 0 };       /**< 그래프 안에서 유일한 링크 id 입니다. 1 이상이어야 합니다. */
-        uint32             _fromNode{ 0 }; /**< 출발 노드 id 입니다. */
-        uint32             _toNode{ 0 };   /**< 도착 노드 id 입니다. */
-        optional<Duration> _blend{};       /**< 크로스페이드 길이(XML "blend", 선택)입니다. 비면 플레이어 기본값입니다. */
-        /** @brief inertialization 반감기(XML "halfLife")입니다. "blend_mode" 가 "inertialization" 이면 반드시 0 보다 큰 값을 적어야 합니다(없으면 로드 오류). */
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        uint32 _id{ 0 }; /**< 그래프 안에서 유일한 링크 id 입니다. */
+        PROPERTY( Name = "from", Required )
+        uint32 _fromNode{ 0 }; /**< 출발 노드 id 입니다. */
+        PROPERTY( Name = "to", Required )
+        uint32 _toNode{ 0 }; /**< 도착 노드 id 입니다. */
+        PROPERTY( Min = 0.0, Units = s )
+        optional<Duration> _blend{}; /**< 크로스페이드 길이입니다. 적지 않으면 비어 플레이어 기본값을 쓰고, 적은 0 은 바로 바꾼다. */
+        PROPERTY( Name = "blend_mode" )
+        AnimationBlendMode _blendMode{ AnimationBlendMode::Crossfade }; /**< 포즈를 잇는 방식입니다. */
+        /** @brief inertialization 반감기입니다. "blend_mode" 가 "inertialization" 이면 반드시 0 보다 큰 값을 적어야 합니다(없으면 로드 오류). */
+        PROPERTY( Min = 0.0, Units = s )
         Duration               _halfLife{};
         hashed_string          _parameter;         /**< 조건 파라미터 이름(XML "condition" · "trigger" 의 "param")입니다. */
         float32                _threshold{ 0.0f }; /**< 조건 비교값(XML "condition"."value")입니다. */
         AnimationConditionKind _condition{ AnimationConditionKind::None };
-        CompareOp              _compare{ CompareOp::Equal };                /**< `Compare` 조건의 비교(XML "condition"."op")입니다. */
-        AnimationBlendMode     _blendMode{ AnimationBlendMode::Crossfade }; /**< 포즈를 잇는 방식(XML "blend_mode", 선택)입니다. */
+        CompareOp              _compare{ CompareOp::Equal }; /**< `Compare` 조건의 비교(XML "condition"."op")입니다. */
 
         /** @brief 조건이 지금 파라미터 값으로 참인지 봅니다. 조건이 없으면 false 입니다(끝나면 다음은 따로 봅니다). */
         bool isConditionMet( float32 parameterValue ) const;

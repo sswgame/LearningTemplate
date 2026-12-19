@@ -1,6 +1,7 @@
 /**
  * @file AnimationGraphParams.h
- * @brief 애니메이션 그래프 파일(`*.animgraph.xml`)의 원소마다 적을 수 있는 칸의 스키마입니다(`parameter` · `node` · `blend_space` · `sample` · `pose_node` · 몽타주 `section` · `link` · `condition` · `trigger` · `layer` · `comment` · `bone_mask` · 본 마스크의 `entry`).
+ * @brief 애니메이션 그래프 파일(`*.animgraph.xml`)에서 런타임 형식과 모양이 달라 옮겨 담는 원소의 스키마입니다(`parameter` · `node` · `blend_space` · `sample` · `condition` · `trigger` · `comment` · `bone_mask` · 본 마스크의 `entry`).
+ *        모양이 같은 원소(`layer` · `pose_node` · 몽타주 `section` · `link`)는 런타임 형식(`AnimationGraphAsset.h`)이 PROPERTY 를 들고 바로 읽힌다.
  * @details 속성 이름 · 필수 · 범위 · 기본값은 여기 `PROPERTY` 가 정본이고, 읽기 · 쓰기는 카탈로그 · 행동 트리와 같은 `XMLFields::readProperties` · `writeProperties` 다
  *          (속성 이름은 칸 이름에서 앞의 `_` 와 불리언 `b` 를 뗀 것, 다르면 `Name =`). 열거 값은 열거자 이름 그대로다(`op="GreaterEqual"`).
  *          칸 사이의 의미(블렌드 스페이스와 포즈 노드를 함께 적음, 레이어가 없는 마스크를 가리킴, inertialization 의 반감기)는 `AnimationGraphAsset` 이 본다.
@@ -120,59 +121,6 @@ namespace sw
         float32 _y{ 0.0f };
     };
 
-    /** @brief `<pose_node>` 입니다. 입력은 자식 `<inputs><item>` 이다. */
-    REFLECT()
-    struct SW_API AnimationGraphPoseNodeParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _type{}; ///< 포즈 노드 종류 이름(`AnimationPoseNodeRegistrySubsystem`)
-        PROPERTY()
-        hashed_string _weight{};
-        PROPERTY( Name = "mirror_axis" )
-        AnimationMirrorAxis _mirrorAxis{ AnimationMirrorAxis::None };
-    };
-
-    /** @brief `<pose_node><sections><section>` 입니다(`Montage` — `AnimationMontageSection`). */
-    REFLECT()
-    struct SW_API AnimationGraphMontageSectionParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY( Required, Min = 0.0, Units = s )
-        float32 _start{ 0.0f };
-        PROPERTY()
-        hashed_string _next{};
-        PROPERTY( Name = "branch_param" )
-        hashed_string _branchParam{};
-        PROPERTY()
-        hashed_string _branch{};
-    };
-
-    /** @brief `<link>` 입니다. 조건은 자식 `<condition>` 이다(없으면 "끝나면 다음"). */
-    REFLECT()
-    struct SW_API AnimationGraphLinkParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 1 )
-        uint32 _id{ 0 };
-        PROPERTY( Required )
-        uint32 _from{ 0 };
-        PROPERTY( Required )
-        uint32 _to{ 0 };
-        /** @brief 크로스페이드 길이입니다. 적지 않으면 비어 플레이어 기본값을 쓰고, 적은 0 은 바로 바꾼다. */
-        PROPERTY( Min = 0.0, Units = s )
-        optional<Duration> _blend{};
-        PROPERTY( Name = "blend_mode" )
-        AnimationBlendMode _blendMode{ AnimationBlendMode::Crossfade };
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _halfLife{};
-    };
-
     /** @brief `<link><condition>` 입니다. */
     REFLECT()
     struct SW_API AnimationGraphConditionParams
@@ -195,39 +143,6 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _param{};
-    };
-
-    /** @brief `<layers><layer>` 입니다. */
-    REFLECT()
-    struct SW_API AnimationGraphLayerParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        /** @brief 이 레이어가 재생할 클립 이름입니다. `slot` 과 둘 중 하나만 적는다. */
-        PROPERTY()
-        hashed_string _clip{};
-        /** @brief 쓰는 쪽이 다른 그래프로 채우는 연결 레이어 슬롯 이름입니다(`SkeletalAnimatorComponent::_listLinkedLayer`). 비어 있는 슬롯은 아무것도 얹지 않는다. */
-        PROPERTY()
-        hashed_string _slot{};
-        /** @brief 비었으면 모든 본이다. */
-        PROPERTY()
-        hashed_string _mask{};
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
-        float32 _weight{ 1.0f };
-        PROPERTY( Required )
-        AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
-        PROPERTY( Tooltip = "Once or Loop (PingPong is rejected on load)" )
-        LoopMode _loopMode{ LoopMode::Loop };
-        PROPERTY( Name = "weight_param" )
-        hashed_string _weightParam{};
-        /** @brief 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기입니다. 0 이면 즉시 새 포즈다. */
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _halfLife{};
-        /** @brief 이 레이어를 얹는 가장 높은 LOD 등급입니다. 넘으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다). */
-        PROPERTY( Name = "max_lod", Min = 0 )
-        optional<int32> _maxLod{};
     };
 
     /** @brief `<comments><comment>` 입니다(`GraphCommentBox` 의 파일 모양 — 자리와 크기를 칸 넷으로 적는다). */
