@@ -127,6 +127,8 @@ namespace sw
             if ( pGameMode != nullptr && pGameMode->isAutoPlayOn() )
                 pPawn->setAutoPossess( PawnAutoPossess::None );
         }
+        // 설정은 몸을 놓는 시점과 따로 넣는다. 세이브 복원이 `_bBodyPlaced` 만 켜면 `initializeBody` 가 불리지 않아 `_maxStep` 0 → 걸음 수 INT_MAX 로 틱이 멈춘다.
+        _body.setSettings( _bodySettings );
         if ( pGameMode != nullptr && pGameMode->isStarted() )
             initializeBody( *pGameMode );
         // 시작 시점은 새 판에서만 둔다. 코덱 상태를 받은 플레이어는 폰이 상태로 받은 조종 회전에서 잇는다.
@@ -255,7 +257,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     void VoxelPlayerComponent::initializeBody( const VoxelGameModeComponent& gameMode )
     {
-        _body.setSettings( _bodySettings );
         _startPosition = gameMode.findSpawnPosition();
         _body.setPosition( _startPosition._value );
         _bBodyPlaced                        = SW_TRUE;
