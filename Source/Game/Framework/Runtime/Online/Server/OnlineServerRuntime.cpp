@@ -58,9 +58,12 @@ namespace sw
                 return {};
             }
 
-            /** @brief 서버 설정의 항목 표에서 @p name 을 찾습니다. 비었거나 없으면 오류입니다(첫 항목이나 메모리로 대신하지 않는다). */
+            /**
+             * @brief 서버 설정의 항목 표에서 @p name 을 찾고 그 항목의 비밀을 @p outSecret 에 읽습니다.
+             *        비었거나 없거나 비밀 환경 변수가 비었으면 오류입니다(첫 항목이나 메모리로 대신하지 않는다).
+             */
             template <typename TEntry>
-            [[nodiscard]] static expected<const TEntry*> findEntry( const map<string, TEntry>& mapEntry, const string& name, const utf8* pNameField, const utf8* pMapField )
+            [[nodiscard]] static expected<const TEntry*> findEntry( const map<string, TEntry>& mapEntry, const string& name, const utf8* pNameField, const utf8* pMapField, SecretText& outSecret )
             {
                 if ( name.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config must name its entry (use a 'memory' driver entry for an in-process one)", pNameField } );
@@ -71,6 +74,8 @@ namespace sw
                     error.appendDetail( " (" ).appendDetail( pNameField ).appendDetail( " in " ).appendDetail( pMapField ).appendDetail( ")" );
                     return unexpected( error );
                 }
+                if ( ServerSecret::read( iter->second._secretEnvironment, Requirement::Optional, outSecret ) == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the entry is not set", name } );
                 return &iter->second;
             }
 
@@ -105,12 +110,6 @@ namespace sw
                 addBaseRule( listRule, ServiceMail::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
                 addBaseRule( listRule, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfter() ), config._scheduleRunTTL );
                 return listRule;
-            }
-
-            /** @brief 설정의 키트 목록에 @p name 이 있는지입니다. */
-            static bool isKitListed( const OnlineServerConfig& config, string_view name )
-            {
-                return config._mapKit.find( string( name ) ) != config._mapKit.end();
             }
         };
 
@@ -170,47 +169,37 @@ namespace sw
              */
             static void chainReverseNameOrder( vector<unique_ptr<OnlineServerKitSubsystem>>& inoutListNode )
             {
-                const size_t  nodeCount = inoutListNode.size();
-                vector<uint8> listPlaced( nodeCount, SW_FALSE );
-                const utf8*   pPrevious = nullptr;
-                for ( size_t placedCount = 0; placedCount < nodeCount; ++placedCount )
+                vector<string_view> listPlacedName; // 키트 이름은 노드마다 하나다(설정 표의 키)
+                const utf8*         pPrevious = nullptr;
+                while ( listPlacedName.size() < inoutListNode.size() )
                 {
-                    size_t pick = nodeCount;
-                    for ( size_t index = 0; index < nodeCount; ++index )
+                    OnlineServerKitSubsystem* pPick = nullptr;
+                    for ( const unique_ptr<OnlineServerKitSubsystem>& node : inoutListNode )
                     {
-                        const bool bCandidate = listPlaced[index] == SW_FALSE && isReady( inoutListNode, listPlaced, index );
-                        const bool bLaterName = pick == nodeCount || string_view( inoutListNode[index]->_pName ) > string_view( inoutListNode[pick]->_pName );
+                        const bool bCandidate = VectorUtil::contains( listPlacedName, string_view( node->_pName ) ) == false && node->isReady( listPlacedName );
+                        const bool bLaterName = pPick == nullptr || string_view( node->_pName ) > string_view( pPick->_pName );
                         if ( bCandidate && bLaterName )
-                            pick = index;
+                            pPick = node.get();
                     }
-                    if ( pick == nodeCount )
+                    if ( pPick == nullptr )
                         return;
                     if ( pPrevious != nullptr )
-                        inoutListNode[pick]->_listDependency.push_back( pPrevious );
-                    listPlaced[pick] = SW_TRUE;
-                    pPrevious        = inoutListNode[pick]->_pName;
+                        pPick->_listDependency.push_back( pPrevious );
+                    listPlacedName.push_back( pPick->_pName );
+                    pPrevious = pPick->_pName;
                 }
             }
 
         private:
-            /** @brief @p index 노드의 의존(기반 노드 말고)이 모두 놓였는지입니다. */
-            static bool isReady( const vector<unique_ptr<OnlineServerKitSubsystem>>& listNode, const vector<uint8>& listPlaced, size_t index )
+            /** @brief 의존(기반 노드 말고)이 모두 @p listPlacedName 에 있는지입니다. */
+            bool isReady( const vector<string_view>& listPlacedName ) const
             {
-                for ( const utf8* pDependency : listNode[index]->_listDependency )
-                {
-                    if ( string_view( pDependency ) == OnlineServerKitName::kBase )
-                        continue;
-                    bool bPlaced = false;
-                    for ( size_t other = 0; other < listNode.size(); ++other )
-                    {
-                        bPlaced = bPlaced || ( listPlaced[other] == SW_TRUE && string_view( listNode[other]->_pName ) == pDependency );
-                    }
-                    if ( bPlaced == false )
-                        return false;
-                }
-                return true;
+                const auto isWaiting = [&listPlacedName]( const utf8* pDependency )
+                { return string_view( pDependency ) != OnlineServerKitName::kBase && VectorUtil::contains( listPlacedName, string_view( pDependency ) ) == false; };
+                return VectorUtil::containsIf( _listDependency, isWaiting ) == false;
             }
 
+        private:
             unique_ptr<IOnlineServerKit> _kit;
             OnlineServerKitEntry         _entry;
             vector<const utf8*>          _listDependency; ///< 이 노드가 살아 있는 동안 컬렉션이 읽는다
@@ -250,10 +239,10 @@ namespace sw
         vector<OnlineServerKitSubsystem*> _listKit{};      ///< 초기화한 키트(초기화 순서). 소유는 `_kitScope`
         optional<Error>                   _startupError{}; ///< 노드가 남긴 기동 오류(어느 키트 · 무엇)
         ServiceHealthRegistry*            _pHealthRegistry{ nullptr };
-        ServicePeriodicJob                _remoteConfigReload{};  ///< 벽시계 틱이라 되돌림을 견디는 주기 작업 상태로 잰다
-        optional<int32>                   _gameConnectionCount{}; ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
-        optional<int32>                   _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
-        int32                             _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
+        UnixMilliseconds                  _nextRemoteConfigReloadMs{ 0 }; ///< 벽시계 틱이라 `ServicePeriodicJob::isPeriodDue` 로 되돌림을 견뎌 잰다
+        optional<int32>                   _gameConnectionCount{};         ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
+        optional<int32>                   _healthCheckIndex;              ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
+        int32                             _reportedLoad{ 0 };             ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
         Parts( const IClock& clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
             , _metricRegistry{ metricRegistry }
@@ -340,17 +329,14 @@ namespace sw
 
     expected<void> OnlineServerRuntime::resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeDesc& outSettings )
     {
-        using Internal                                 = OnlineServerRuntimeInternal;
-        const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._mapStore, onlineConfig._storeName, "_storeName", "_mapStore" );
+        using Internal = OnlineServerRuntimeInternal;
+        // 비밀은 런타임이 드라이버에 넘긴 뒤 지운다
+        const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._mapStore, onlineConfig._storeName, "_storeName", "_mapStore", outSettings._store._secret );
         if ( pStore.has_value() == false )
             return unexpected( pStore.error() );
-        outSettings._store._driver     = ( *pStore )->_driver;
-        outSettings._store._connection = ( *pStore )->_connection;
-        SecretText secret;
-        if ( ServerSecret::read( ( *pStore )->_secretEnvironment, Requirement::Optional, secret ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", onlineConfig._storeName } );
-        outSettings._store._secret                     = secret; // 런타임이 드라이버에 넘긴 뒤 지운다
-        const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._mapCache, onlineConfig._cacheName, "_cacheName", "_mapCache" );
+        outSettings._store._driver                     = ( *pStore )->_driver;
+        outSettings._store._connection                 = ( *pStore )->_connection;
+        const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._mapCache, onlineConfig._cacheName, "_cacheName", "_mapCache", outSettings._cache._secret );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
         outSettings._cache._driver          = ( *pCache )->_driver;
@@ -359,9 +345,6 @@ namespace sw
         if ( linkDelayCheck.has_value() == false )
             return unexpected( linkDelayCheck.error() );
         outSettings._cacheLinkDelay = ( *pCache )->_linkDelay;
-        if ( ServerSecret::read( ( *pCache )->_secretEnvironment, Requirement::Optional, secret ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", onlineConfig._cacheName } );
-        outSettings._cache._secret = secret;
         return {};
     }
 
@@ -431,15 +414,9 @@ namespace sw
             parts._pHealthRegistry->setCheck( *parts._healthCheckIndex, HealthState::Ok, "" );
         vector<string> listKitName;
         collectKitNames( listKitName );
-        StringBuilder<constant::buffer::kMax512> kitText;
-        for ( const string& name : listKitName )
-        {
-            if ( kitText.size() > 0 )
-                kitText.append( ", " );
-            kitText.append( name );
-        }
+        const string kitText = StringUtil::join( listKitName, ", " );
         SW_LOG_INFO_ID( "OnlineServerRuntime.OnlineServicesListeningPort", "Online services listening on port %# (admin port %#, server %#, kits: %#)", parts._host.getListenPort(), parts._host.getAdminListenPort(),
-                        parts._context._serverID, kitText.size() == 0 ? "none" : kitText.c_str() );
+                        parts._context._serverID, kitText.empty() ? "none" : kitText.c_str() );
         return {};
     }
 
@@ -498,10 +475,9 @@ namespace sw
         parts._bus            = make_unique<CacheServerBus>( nullptr, serverID ); // 라우터는 호스트가 연 뒤에 묶는다
         parts._busFront       = make_unique<ServerBus>( *parts._bus, parts._busReadLog );
         parts._scheduler.initialize( *parts._store, serverID );
-        parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
-        parts._remoteConfigReload.setPeriod( Internal::kRemoteConfigReload );
-        (void)parts._remoteConfigReload.tryStart( now ); // 첫 주기는 기동 때 읽는 이것이다. 다시 읽기는 맡기기만 하므로 바로 끝낸다
-        parts._remoteConfigReload.finish();
+        // 키트가 구간 작업을 등록하기 전이다. 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
+        parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() );
+        parts._nextRemoteConfigReloadMs = now + Internal::kRemoteConfigReload; // 첫 주기는 기동 때 읽는 이것이다
         parts._remoteConfig.requestReload( *parts._store );
 
         OnlineServerKitContext& context = parts._context;
@@ -541,29 +517,19 @@ namespace sw
         }
         for ( const auto& [name, settings] : parts._config._mapKit )
         {
-            bool bFound = false;
-            for ( size_t factoryIndex = 0; factoryIndex < listFactory.size(); ++factoryIndex )
+            const optional<size_t> factoryIndex = VectorUtil::findIndexIf( listFactory, [&name]( const OnlineServerKitFactory* pFactory )
+            { return string_view( pFactory->_pName ) == name; } );
+            if ( factoryIndex.has_value() == false )
             {
-                if ( string_view( listFactory[factoryIndex]->_pName ) != name )
-                    continue;
-                listEntryByFactory[factoryIndex]._name     = name;
-                listEntryByFactory[factoryIndex]._settings = settings;
-                bFound                                     = true;
-                break;
-            }
-            if ( bFound == false )
-            {
-                StringBuilder<constant::buffer::kMax512> known;
-                for ( const OnlineServerKitFactory* pFactory : listFactory )
-                {
-                    if ( known.size() > 0 )
-                        known.append( ", " );
-                    known.append( pFactory->_pName );
-                }
+                string known;
+                StringUtil::appendJoined( known, listFactory, ", ", []( const OnlineServerKitFactory* pFactory )
+                { return string_view( pFactory->_pName ); } );
                 Error error{ ErrorKind::NotFound, "the online kit is not in this build", name };
-                error.appendDetail( " (registered: " ).appendDetail( known.size() == 0 ? string_view( "none" ) : known.view() ).appendDetail( ")" );
+                error.appendDetail( " (registered: " ).appendDetail( known.empty() ? string_view( "none" ) : string_view( known ) ).appendDetail( ")" );
                 return unexpected( error );
             }
+            listEntryByFactory[*factoryIndex]._name     = name;
+            listEntryByFactory[*factoryIndex]._settings = settings;
         }
         // 순서는 설정에 적힌 순서가 아니라 노드의 이름 의존이 정한다(컬렉션의 위상 정렬).
         vector<unique_ptr<OnlineServerKitSubsystem>> listNode;
@@ -579,16 +545,15 @@ namespace sw
             vector<const utf8*> listDependency{ OnlineServerKitName::kBase };
             const auto          addDependency = [&listDependency]( const utf8* pName )
             {
-                for ( const utf8* pListed : listDependency )
-                {
-                    if ( string_view( pListed ) == pName )
-                        return;
-                }
-                listDependency.push_back( pName );
+                if ( VectorUtil::containsIf( listDependency, [pName]( const utf8* pListed )
+                { return string_view( pListed ) == pName; } ) == false )
+                    listDependency.push_back( pName );
             };
+            const auto isKitListed = [&parts]( const utf8* pName )
+            { return parts._config._mapKit.find( string( pName ) ) != parts._config._mapKit.end(); };
             for ( const utf8* pRequired : kit->getRequiredKits() )
             {
-                if ( OnlineServerRuntimeInternal::isKitListed( parts._config, pRequired ) == false )
+                if ( isKitListed( pRequired ) == false )
                 {
                     Error error{ ErrorKind::NotFound, "the online kit needs a kit the online service config does not list (_mapKit)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pRequired );
@@ -599,7 +564,7 @@ namespace sw
             // 서버끼리 나누는 인터페이스는 서버 여러 대에서 선택이 아니다 — 빠진 채 서면 서버마다 따로 돈다.
             for ( const utf8* pShared : kit->getMultiServerKits() )
             {
-                const bool bMissing = parts._config._topology == OnlineServerTopology::MultiServer && OnlineServerRuntimeInternal::isKitListed( parts._config, pShared ) == false;
+                const bool bMissing = parts._config._topology == OnlineServerTopology::MultiServer && isKitListed( pShared ) == false;
                 if ( bMissing )
                 {
                     Error error{ ErrorKind::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _mapKit)", pEntry->_name };
@@ -609,7 +574,7 @@ namespace sw
             }
             for ( const utf8* pOptional : kit->getOptionalKits() )
             {
-                if ( OnlineServerRuntimeInternal::isKitListed( parts._config, pOptional ) )
+                if ( isKitListed( pOptional ) )
                     addDependency( pOptional );
             }
             listNode.push_back(
@@ -692,7 +657,7 @@ namespace sw
         expected<void> host = parts._host.initialize( pTransport, hostSettings );
         if ( host.has_value() == false )
             return host;
-        parts._context._pRouter                  = parts._host.getCacheRouter();
+        parts._context._pRouter                  = &parts._host.getCacheRouter();
         [[maybe_unused]] const bool bRouterBound = parts._bus->linkRouter( parts._context._pRouter );
         SW_ASSERT( bRouterBound ); // 호스트를 띄우기 전에는 아무도 버스를 구독하지 않았다
         return {};
@@ -758,9 +723,9 @@ namespace sw
             parts._reportedLoad = load;
             parts._registration.update( now );
         }
-        if ( parts._remoteConfigReload.tryStart( now ) )
+        if ( ServicePeriodicJob::isPeriodDue( now, parts._nextRemoteConfigReloadMs, OnlineServerRuntimeInternal::kRemoteConfigReload ) )
         {
-            parts._remoteConfigReload.finish();
+            parts._nextRemoteConfigReloadMs = now + OnlineServerRuntimeInternal::kRemoteConfigReload;
             parts._remoteConfig.requestReload( *parts._store );
         }
     }

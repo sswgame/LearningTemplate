@@ -138,7 +138,7 @@ namespace sw
     ServiceScheduler::ServiceScheduler()
         : _listJob{}
         , _serverID{ 0 }
-        , _lastTickMs{ 0 }
+        , _lastUpdateMs{ 0 }
         , _runTTL{}
         , _store{}
     {
@@ -198,7 +198,7 @@ namespace sw
     {
         if ( _store.hasStore() == false )
             return;
-        _lastTickMs = now;
+        _lastUpdateMs = now;
         for ( size_t jobIndex = 0; jobIndex < _listJob.size(); ++jobIndex )
         {
             Job& job = _listJob[jobIndex];
@@ -223,7 +223,7 @@ namespace sw
     {
         if ( _store.hasStore() == false )
             return;
-        _store.submit( [run, serverID = _serverID, bSucceeded, now = _lastTickMs]( IServiceStoreConnection& connection )
+        _store.submit( [run, serverID = _serverID, bSucceeded, now = _lastUpdateMs]( IServiceStoreConnection& connection )
         { return writeFinish( connection, run, serverID, bSucceeded, now ); },
                        [jobID = run._jobID]( ServiceStoreResult result, ServiceStoreCompletion completion )
         {
@@ -337,7 +337,7 @@ namespace sw
             case ClaimResult::Retry:
             {
                 job._retryOccurrence = occurrence;
-                job._retryAt         = _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
+                job._retryAt         = _lastUpdateMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
                 break;
             }
         }

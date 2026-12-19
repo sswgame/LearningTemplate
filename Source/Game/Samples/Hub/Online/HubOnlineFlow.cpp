@@ -136,7 +136,7 @@ namespace sw
             return false;
         }
         const bool bTicketHub = netSession.getRole() == NetSessionRole::Client && netSession.isTicketBound();
-        if ( bTicketHub && pSession->getHubServerID().empty() )
+        if ( bTicketHub && pSession->getGameSettings()._onlineHubServerID.empty() )
         {
             // 돌아올 길 없이 허브를 떠나지 않는다 — 티켓은 되쓰지 않으므로 허브 서버 이름이 있어야 새 티켓을 청한다.
             SW_LOG_ERROR_ID( "Hub.MatchNoHubServerID", "[Hub] match '%#' is refused - GameSettings onlineHubServerID is empty, the client could not return to the hub server", definition._name.c_str() );
@@ -261,7 +261,7 @@ namespace sw
 
     bool HubOnlineFlow::requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address )
     {
-        const bool bCanJoin = session.getHubServerID().empty() == false && _matchState == HubMatchState::None;
+        const bool bCanJoin = session.getGameSettings()._onlineHubServerID.empty() == false && _matchState == HubMatchState::None;
         if ( bCanJoin == false || address.isValid() == false )
         {
             SW_LOG_WARNING_ID( "Hub.JoinRefused", "[Hub] joining the hub %# is refused - it needs GameSettings onlineHubServerID, a valid address and no running match", address.toString() );
@@ -270,7 +270,7 @@ namespace sw
         _hubAddress = address;
         _bHubTicket = SW_TRUE;
         _matchState = HubMatchState::HubTicket;
-        (void)session.get<AccountClient>().issueGameTicket( session.getHubServerID() );
+        (void)session.get<AccountClient>().issueGameTicket( session.getGameSettings()._onlineHubServerID );
         return true;
     }
 
@@ -388,8 +388,9 @@ namespace sw
     bool HubOnlineFlow::canReturnToHub( OnlineSessionSubsystem& session ) const
     {
         const AccountClient* const pAccount = session.find<AccountClient>();
-        return session.getHubReconnectTimeout() > Duration::zero() &&
-               ( _bHubTicket == SW_FALSE || ( pAccount != nullptr && pAccount->isLoggedIn() && session.getHubServerID().empty() == false ) );
+        const GameSettings&        settings = session.getGameSettings();
+        return settings._onlineHubReconnect > Duration::zero() &&
+               ( _bHubTicket == SW_FALSE || ( pAccount != nullptr && pAccount->isLoggedIn() && settings._onlineHubServerID.empty() == false ) );
     }
 
     void HubOnlineFlow::leaveHub()
@@ -463,11 +464,11 @@ namespace sw
             return;
         }
         if ( _reconnectDeadline == MonotonicNanoseconds{} )
-            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().now() + session.getHubReconnectTimeout();
+            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().now() + session.getGameSettings()._onlineHubReconnect;
         if ( _bHubTicket == SW_TRUE )
         {
             _matchState = HubMatchState::HubTicket;
-            (void)session.get<AccountClient>().issueGameTicket( session.getHubServerID() );
+            (void)session.get<AccountClient>().issueGameTicket( session.getGameSettings()._onlineHubServerID );
             return;
         }
         NetSessionParams params;

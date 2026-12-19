@@ -166,7 +166,9 @@
     "secondsToIntervalCount": "TickTurn::countIntervals. 주기와 길이를 Duration 으로 받아 정수 나노초로 센다",
     "_warmupTime": "MatchRules::_warmup. 길이 칸은 Duration 이다(2026-12-01)",
     "nowSeconds": "MonotonicClock::now — 시각은 MonotonicNanoseconds, 두 시각의 차는 Duration 이다. 초 실수가 필요한 표시 값만 Duration::toSeconds 로 꺼낸다",
-    "getHubReconnectSeconds": "OnlineSessionSubsystem::getHubReconnectTimeout — 다시 붙기 한도는 Duration 으로 돌려준다",
+    "getHubReconnectSeconds": "GameSettings::_onlineHubReconnect — 다시 붙기 한도는 Duration 칸을 getGameSettings 로 읽는다",
+    "getHubReconnectTimeout": "GameSettings::_onlineHubReconnect — 설정 칸을 그대로 넘기는 접근자를 두지 않고 getGameSettings 로 읽는다",
+    "getHubServerID": "GameSettings::_onlineHubServerID — 설정 칸을 그대로 넘기는 접근자를 두지 않고 getGameSettings 로 읽는다",
     "readNowSecondsWithoutCompile": "AutomationRunner::readNowWithoutCompile — 자동화 실행기 시각은 MonotonicNanoseconds 로 잇는다",
     "readElapsedSecondsWithoutCompile": "AutomationRunner::readElapsedWithoutCompile — 자동화 실행기 경과는 Duration 으로 잇는다",
     "_readingSecondsPerCharacter": "SubtitleSettings::_readingPerCharacter — 글자당 읽기 길이는 Duration 이고 이름 끝이 Seconds 다(2026-12-01)",
@@ -3753,6 +3755,8 @@
     "createFromSpec": "createFromKey — VulkanRenderPassKey 로 VkRenderPass 를 만든다(N3 의 RenderPassSpec → VulkanRenderPassKey 를 따른다)",
     "getEphemeralRouter": "getCacheRouter — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)",
     "getEphemeralStore": "getCacheStore — 휘발 키-값(TTL · 임대)은 Cache 하나로(키트 CacheStore · 폴더 Online/Cache 와 같게)",
+    "ServiceClientCallTable": "OnlineProtocolClient — 키트 클라이언트가 제 호출 id 로 표에 먼저 넣고 보낸다(보내는 중 id 맞추기 우회를 두지 않는다)",
+    "peekNextRequestID": "OnlineProtocolClient — 키트 클라이언트가 제 호출 id 로 표에 먼저 넣고 보낸다(보내는 중 id 맞추기 우회를 두지 않는다)",
     "pSevering": "pDismemberment — 사지 절단의 업계 용어는 Dismemberment",
     "s_sqliteLocalStoreBackendRegistration": "s_sqliteLocalStoreFactoryRegistration — 로컬 저장 백엔드는 Backend 하나로(인터페이스의 구현), 설정에서 앞면을 만드는 공장은 Factory",
     "AccountTicketConnectInternal": "AccountTicketSubsystemInternal — AccountTicketSubsystem 를 담은 파일 줄기를 형식 이름에 맞춘다",
@@ -8291,6 +8295,7 @@
     "makeMemberOwnerName": "joinScope — 범위 이름 잇기는 TypeSpelling::joinScope 하나다(파서 TypeMap 도 쓴다)",
     "computeQuantizedIndexCount": "tryComputeQuantizedIndexCount — bool 과 출력 인자로 답하는 함수는 try 로 시작한다(LayoutFieldCodec 를 제 헤더로 옮기며 드러남)",
     "isExemptMessage": "isRunnerMessage — 실행기 줄(kRunnerPrefix)인지 보는 함수다 — 게이트 면제 판정에 쓰이지 않는다(감사 109)",
+    "_lastTickMs": "_lastUpdateMs — 메서드가 update 다 — 마지막 update 시각",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

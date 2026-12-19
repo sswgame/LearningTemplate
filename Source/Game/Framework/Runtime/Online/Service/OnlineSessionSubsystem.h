@@ -100,11 +100,7 @@ namespace sw
         /** @brief 안에 세운 서버(`startLocalServer`)의 저장소입니다. 없으면 nullptr 입니다. 개발 명령 · 시나리오의 준비 단계가 게임 스레드에서 작업을 맡깁니다. */
         [[nodiscard]] ServiceStore* findLocalServerStore() const;
 
-        /** @brief gamesettings 의 허브 서버 접속 티켓 이름(`_onlineHubServerID`)입니다. 적지 않았으면 빈 글입니다. */
-        const string& getHubServerID() const;
-        /** @brief gamesettings 의 허브에 다시 붙기 한도(`_onlineHubReconnect`)입니다. 0 이면 다시 붙지 않습니다. */
-        Duration getHubReconnectTimeout() const;
-        /** @brief 세션이 선 게임의 설정(gamesettings)입니다 — 온라인 지역 · 상품 카탈로그 · 재화 · 순위표 칸을 게임이 읽는다. */
+        /** @brief 세션이 선 게임의 설정(gamesettings)입니다 — 온라인 지역 · 허브 서버 · 상품 카탈로그 · 재화 · 순위표 칸을 게임이 읽는다. */
         const GameSettings& getGameSettings() const { return _settings; }
 
         OnlineServiceClient& getServiceClient() { return _client; }
@@ -132,6 +128,5 @@ namespace sw
         unique_ptr<IStreamTransport>   _transport;
         OnlineServiceClient            _client;
         vector<ClientEntry>            _listClient; ///< `_client` 보다 먼저 지워진다 - 소멸자가 스스로 등록을 푼다
-        uint8                          _bConnected : 1;
     };
 } // namespace sw

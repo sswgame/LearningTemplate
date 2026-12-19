@@ -14,8 +14,8 @@
  *            그러면 상태가 `VersionMismatch` 가 되고 다시 연결하지 않는다. 모은 요청과 이 뒤의 요청은 모두 `kVersionMismatch` 로 끝난다.
  *            "업데이트 필요" 를 보이는 신호는 `getState()` 와 응답의 `_errorCode`(`kVersionMismatch` · `kUpdateRequired`)이다.
  *            지금 이 신호를 화면으로 보이는 게임 UI 는 없다.
- *          - Hello 에 다른 오류 코드나 깨진 답이 오면 `HandshakeFailed` 로 멈추고 요청은 `kInvalidRequest` 로 끝난다. 시한 초과와 과부하는 연결을 닫아 물러남 뒤 다시 연결한다.
- *          - 모든 콜백은 `tick`(공유 모드는 `handleFrame`, `handleClosed`)을 부른 스레드에서 불린다.
+ *          - Hello 에 다른 오류 코드가 오면 `HandshakeFailed` 로 멈추고 요청은 `kInvalidRequest` 로 끝난다. 시한 초과와 과부하는 연결을 닫아 물러남 뒤 다시 연결한다.
+ *          - 모든 콜백은 `update`(공유 모드는 `handleFrame`, `handleClosed`)를 부른 스레드에서 불린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -103,8 +103,8 @@ namespace sw
     private:
         friend class OnlineServiceClient;
 
-        vector<OnlineServiceClient*> _listRegisteredClient{}; ///< 등록한 서비스 클라이언트들(테스트는 한 키트를 여럿에 등록한다). 소멸자에서 해제할 때 쓴다
-        uint16                       _registeredRange{ 0 };   ///< 올릴 때의 영역. 기반 소멸자에서는 가상 함수를 부를 수 없어 담아 둔다
+        OnlineServiceClient* _pRegisteredClient{ nullptr }; ///< 등록한 서비스 클라이언트(하나뿐이다). 소멸자에서 해제할 때 쓴다
+        uint16               _registeredRange{ 0 };         ///< 올릴 때의 영역. 기반 소멸자에서는 가상 함수를 부를 수 없어 담아 둔다
     };
 } // namespace sw
 
@@ -119,7 +119,7 @@ namespace sw
         Negotiating, ///< 열렸고 Hello 를 기다린다
         Ready,
         VersionMismatch, ///< 온라인 스키마 해시가 다르다. 다시 연결하지 않는다
-        HandshakeFailed  ///< Hello 응답이 예상 밖이다(다른 오류 코드, 깨진 답). 같은 빌드에서는 결함이므로 다시 연결하지 않는다
+        HandshakeFailed  ///< Hello 응답이 예상 밖이다(다른 오류 코드). 같은 빌드에서는 결함이므로 다시 연결하지 않는다
     };
 
     /**
@@ -179,7 +179,7 @@ namespace sw
 
         OnlineClientSecurity _security;
         OnlineRetryPolicy    _retryPolicy;
-        StreamTransportDesc  _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `tick` 이 전송을 처리한다
+        StreamTransportDesc  _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `update` 가 전송을 처리한다
         StreamEndpointDesc   _endpointSettings{};
         NetAddress           _serverAddress{};
         string               _gameBuild{}; ///< Hello 에 싣는 게임 빌드 글(64 B 이하)
@@ -218,7 +218,7 @@ namespace sw
         OnlineServiceClient( const OnlineServiceClient& )            = delete;
         OnlineServiceClient& operator=( const OnlineServiceClient& ) = delete;
 
-        /** @brief 키트를 등록합니다. 빌려 쓰며 초기화 전에 불러야 합니다. 영역이 겹치면 false 입니다. */
+        /** @brief 키트를 등록합니다. 빌려 쓰며 초기화 전에 불러야 합니다. 영역이 겹치거나 키트가 이미 다른 서비스 클라이언트에 올랐으면 false 입니다. */
         [[nodiscard]] bool registerClientService( OnlineClientService* pService );
         /**
          * @brief 키트를 해제하고 그 영역의 요청을 `cancelRequests` 로 버립니다. 등록하지 않은 키트면 아무것도 하지 않습니다.
@@ -248,21 +248,6 @@ namespace sw
 
         /** @brief 요청을 보내고 id 를 반환합니다. Hello 전이거나 세션 요청을 보류 중이면(세션 요청만) 모아 둡니다. id 는 콜백의 `_requestID` 와 같으며, 콜백은 정확히 한 번 불립니다. */
         uint64 sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse );
-        /** @brief 세션 요청(`OnlineRequestKind::Session`)으로 보냅니다. */
-        uint64 sendRequest( uint16 method, const BitWriter& body, const NetRequestParams& params, OnlineResponseDelegate onResponse )
-        {
-            OnlineRequestParams sessionParams;
-            static_cast<NetRequestParams&>( sessionParams ) = params;
-            return sendRequest( method, body, sessionParams, std::move( onResponse ) );
-        }
-        /**
-         * @brief 보내지 않은 요청 하나를 @p errorCode 응답으로 끝내고 id 를 반환합니다. 본문을 쓰지 못한 요청(범위 밖 값)이 씁니다(`ServiceClientCallTable::sendMessage`).
-         * @details `sendRequest` 가 즉시 끝내는 실패(초기화 전, 멈춤)와 같은 계약입니다. id 는 `sendRequest` 와 같은 순서에서 나오며 0 이 아니고,
-         *          @p onResponse 는 이 함수 안에서 정확히 한 번 불립니다. 서버가 같은 본문을 거절한 응답과 구별되지 않습니다.
-         */
-        uint64 rejectRequest( uint16 errorCode, const OnlineResponseDelegate& onResponse );
-        /** @brief 다음 `sendRequest` 가 돌려줄 id 입니다. 보내는 중에 바로 온 응답을 그 요청의 것으로 맞춰 보는 데 씁니다(`ServiceClientCallTable`). */
-        uint64 peekNextRequestID() const { return _requestIDAllocator.getNextValue(); }
         /**
          * @brief 세션 요청을 보류합니다(재접속 게이트). 해제(`releaseSessionRequests`)까지 모든 키트의 세션 요청을 모으고, 익명 요청(로그인 · 재접속)은 바로 보냅니다.
          * @details 다시 연결한 뒤 재접속 응답이 오기 전에 세션 요청이 서버에 닿으면 "로그인 안 됨" 으로 끝난다. 계정 키트가 재접속을 보내기 전에 보류하고 응답에서 해제한다.
@@ -277,13 +262,13 @@ namespace sw
         void handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize );
         void handleClosed( StreamCloseReason reason );
 
+        /** @brief `initialize` · `initializeOnSharedEndpoint` 뒤 `shutdown` 전이면 true 입니다(연결이 끊겨 다시 거는 중에도). */
+        bool                   isInitialized() const { return _bInitialized == SW_TRUE; }
         bool                   isReady() const { return _state == OnlineClientState::Ready; }
         OnlineClientState      getState() const { return _state; }
         StreamConnectionHandle getConnection() const { return _connection; }
-        UnixMilliseconds       getServerTime() const { return _serverTime; }
-        uint64                 getRemoteConfigHash() const { return _remoteConfigHash; }
 
-        // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `tick` 안에서 불린다.
+        // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
@@ -302,12 +287,6 @@ namespace sw
             uint16                 _method{ 0 };
             OnlineRequestKind      _kind{ OnlineRequestKind::Session };
             uint8                  _bCancelled{ SW_FALSE }; ///< 꺼내 처리하던 중 `cancelRequests` 가 취소 표시했다. 부르지도 보내지도 않는다
-        };
-
-        /** @brief 보낸 요청입니다. 재시도할 수 있게 보낸 그대로를 쥔다(재시도 정책이 없으면 몸은 비운다). */
-        struct PendingCall
-        {
-            QueuedCall _call{};
         };
 
         /** @brief 서버 답 @p response 가 다시 보낼 범주이고 정책 · 시한 안이면 @p inoutCall 을 재시도 대기열에 넣고 true 입니다. */
@@ -329,33 +308,33 @@ namespace sw
         void        onHelloResponse( const NetResponse& response );
         void        onNetResponse( const NetResponse& response );
         static void deliver( const OnlineResponseDelegate& onResponse, uint64 requestID, const NetResponse& response );
+        /** @brief 보내지 않은 요청 하나를 @p status · @p errorCode 응답으로 끝냅니다(초기화 전, 멈춤, 끊김, 재접속 실패). */
+        static void deliverFailure( const OnlineResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode );
         void        dispatchPush( const uint8* pBody, int32 bodySize );
         void        notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) );
 
     private:
-        OnlineServiceClientDesc            _settings; ///< `initialize` 전에는 자리표시(공유 엔드포인트 값)다
-        vector<OnlineClientService*>       _listService;
-        vector<QueuedCall>                 _listQueuedCall;
-        vector<QueuedCall>                 _listRetryCall;    ///< 서버가 다시 하라고 답해 백오프를 기다리는 요청이다
-        vector<vector<QueuedCall>*>        _listDrainingCall; ///< `flushQueuedCalls` · `failQueuedCalls` 가 꺼내 도는 지역 목록(겹쳐 불리면 여럿)
-        unordered_map<uint64, PendingCall> _mapPendingCall;   ///< 요청 클라이언트의 id → 부른 쪽
-        unique_ptr<StreamMessageEndpoint>  _ownedEndpoint;
-        unique_ptr<NetRequestClient>       _ownedRequestClient;
-        StreamMessageEndpoint*             _pEndpoint;
-        NetRequestClient*                  _pRequestClient;
-        IStreamTransport*                  _pTransport;
-        const QueuedCall*                  _pSendingCall; ///< `sendRequest` 가 즉시 실패를 부를 때의 대상
-        StreamConnectionHandle             _connection;
-        MonotonicMilliseconds              _now;
-        MonotonicMilliseconds              _nextConnectMs;
-        ExponentialBackoff                 _backoff;
-        UnixMilliseconds                   _serverTime;
-        uint64                             _remoteConfigHash;
-        uint64                             _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
-        IDAllocator<uint64>                _requestIDAllocator;
-        OnlineClientState                  _state;
-        uint8                              _bSessionHeld;
-        uint8                              _bSharedEndpoint;
-        uint8                              _bInitialized;
+        OnlineServiceClientDesc           _settings; ///< `initialize` 전에는 자리표시(공유 엔드포인트 값)다
+        vector<OnlineClientService*>      _listService;
+        vector<QueuedCall>                _listQueuedCall;
+        vector<QueuedCall>                _listRetryCall;    ///< 서버가 다시 하라고 답해 백오프를 기다리는 요청이다
+        vector<vector<QueuedCall>*>       _listDrainingCall; ///< `flushQueuedCalls` · `failQueuedCalls` 가 꺼내 도는 지역 목록(겹쳐 불리면 여럿)
+        unordered_map<uint64, QueuedCall> _mapPendingCall;   ///< 요청 클라이언트의 id → 보낸 요청. 재시도할 수 있게 보낸 그대로를 쥔다(재시도 정책이 없으면 몸은 비운다)
+        unique_ptr<StreamMessageEndpoint> _ownedEndpoint;
+        unique_ptr<NetRequestClient>      _ownedRequestClient;
+        StreamMessageEndpoint*            _pEndpoint;
+        NetRequestClient*                 _pRequestClient;
+        IStreamTransport*                 _pTransport;
+        const QueuedCall*                 _pSendingCall; ///< `sendRequest` 가 즉시 실패를 부를 때의 대상
+        StreamConnectionHandle            _connection;
+        MonotonicMilliseconds             _now;
+        MonotonicMilliseconds             _nextConnectMs;
+        ExponentialBackoff                _backoff;
+        uint64                            _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
+        IDAllocator<uint64>               _requestIDAllocator;
+        OnlineClientState                 _state;
+        uint8                             _bSessionHeld;
+        uint8                             _bSharedEndpoint;
+        uint8                             _bInitialized;
     };
 } // namespace sw
