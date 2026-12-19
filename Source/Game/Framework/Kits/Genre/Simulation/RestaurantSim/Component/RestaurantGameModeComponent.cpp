@@ -210,15 +210,9 @@ namespace sw
         }
         finishMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
         if ( _targetProfit <= _totalProfit )
-        {
-            getSoundQueue().queueEvent( _wonSound );
             SW_LOG_INFO_ID( "Restaurant.Victory", "[Restaurant] the target %# is reached", _targetProfit );
-        }
         else
-        {
-            getSoundQueue().queueEvent( _lostSound );
             SW_LOG_INFO_ID( "Restaurant.Defeat", "[Restaurant] the target %# is not reached", _targetProfit );
-        }
     }
 
     void RestaurantGameModeComponent::reportEvents()
@@ -247,6 +241,7 @@ namespace sw
 
     void RestaurantGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         addMoneyResult( outListValue, _totalProfit );
     }
 

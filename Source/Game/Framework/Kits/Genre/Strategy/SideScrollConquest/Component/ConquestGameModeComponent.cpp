@@ -161,12 +161,6 @@ namespace sw
             finishMatch( _world.getResult() );
     }
 
-    void ConquestGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( getMatchResult() == MatchResult::Win )
-            addMoneyResult( outListValue, _winReward );
-    }
-
     void ConquestGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( ConquestGameModeComponentInternal::kStateFormat );

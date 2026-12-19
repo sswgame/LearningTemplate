@@ -121,10 +121,10 @@ namespace sw
         hashed_string _goSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Wrong Way Sound" )
         hashed_string _wrongWaySound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Finish First Sound", Tooltip = "Sound event when the player crosses the line first (the match ends when every kart is in)" )
+        hashed_string _finishFirstSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Finish Behind Sound", Tooltip = "Sound event when the player crosses the line behind the first kart" )
+        hashed_string _finishBehindSound;
 
         BoundAssetRef<KartTrackCatalog>         _pTrackCatalog;
         BoundAssetRef<ItemCatalog>              _pItemCatalog;       ///< `KartItem` 조각(게임 범위의 아이템 카탈로그). 아이템을 끈 경기면 비었다

@@ -36,7 +36,7 @@ namespace sw
     /**
      * @class WesternGameModeComponent
      * @brief 레드 데드 리뎀션 2 · 젤다 BotW 식 오픈월드 승마 한 판입니다. 걷는 기수(`_player`)가 가까운 말에 상호작용 버튼으로 올라타고(`MountInteractionComponent`),
-     *        말을 몰고(`MountMovementComponent` · `WesternHorseMountComponent`), 같은 버튼으로 내립니다(`VehicleExitComponent`). 이 디렉터는 그 흐름을 돌리지 않고 둘레만 맡습니다.
+     *        말을 몰고(`MountMovementComponent` · `WesternHorseComponent`), 같은 버튼으로 내립니다(`VehicleExitComponent`). 이 디렉터는 그 흐름을 돌리지 않고 둘레만 맡습니다.
      * @details 타기 · 몰기 · 내리기는 키트와 기반 컴포넌트가 하고, 말 한 마리의 상태(`WesternHorse`)는 말 오브젝트의 `WesternHorseComponent` 가 가진다(품종은 이 디렉터의 카탈로그에서 찾는다).
      *          이 디렉터가 하는 일은 셋이다. 판을 열 때 서부극 카탈로그 · 날씨를 읽고 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞)와 플레이어 상태 오브젝트(`_playerState` — 조종자)의 평판(`ReputationComponent`)을 열고 지갑(`WalletComponent`)을 찾는다(없으면 판을 열지 않는다).
      *          기수가 걷는 동안 휘파람 버튼이 발동하면 그 기수를 주인으로 둔 말 AI(`FollowOwnerAIControllerComponent`)를 모두 부른다. 행동 버튼이 발동하면 곁의 자리(`WesternDeedComponent`)를 쓴다.

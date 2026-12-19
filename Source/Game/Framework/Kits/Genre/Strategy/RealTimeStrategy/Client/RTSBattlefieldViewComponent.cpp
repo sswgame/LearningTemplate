@@ -203,7 +203,7 @@ namespace sw
                     _listCliff.push_back( pCliff->getHandle() );
                 if ( pRoot == nullptr )
                     continue;
-                pRoot->setLocalPosition( manager.getWorldOrigin().toLocal( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ) ); // RTS 월드는 절대 자리다
+                pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ); // RTS 월드는 절대 자리다
                 pRoot->setLocalRotation( float3{ 0.0f, DeterministicRandom32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
             }
         }

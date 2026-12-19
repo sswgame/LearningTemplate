@@ -59,7 +59,7 @@ namespace sw
             return;
         const float32 extent = static_cast<float32>( size );
         const float3  center{ static_cast<float32>( tile._x ) + extent * 0.5f, _height, static_cast<float32>( tile._y ) + extent * 0.5f };
-        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( center ) );
+        pMesh->setZeroOriginPosition( center );
         pMesh->setLocalScale( float3{ extent, _thickness, extent } );
     }
 } // namespace sw

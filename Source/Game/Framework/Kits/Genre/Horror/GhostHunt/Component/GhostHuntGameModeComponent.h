@@ -184,10 +184,6 @@ namespace sw
         hashed_string _hurtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coins Sound" )
         hashed_string _coinsSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<GhostCatalog> _pCatalog;
         BoundAssetRef<AreaGraph>    _pGraphAsset;

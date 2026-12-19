@@ -208,7 +208,6 @@ namespace sw
             else if ( event._value == kOpponent )
                 result = MatchResult::Lose;
             finishMatch( result );
-            getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound : _lostSound );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }
     }
@@ -223,12 +222,6 @@ namespace sw
             _match.advanceFrame( playerInput, makeCPUInput( kOpponent ) );
         }
         settle();
-    }
-
-    void FightingGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( getMatchWinner() == kPlayer )
-            addMoneyResult( outListValue, _victoryMoney );
     }
 
     void FightingGameModeComponent::serializeGameState( StateIO& io )

@@ -119,12 +119,6 @@ namespace sw
             finishMatch( _session.getState() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
     }
 
-    void RhythmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( _session.getState() == MatchResult::Win )
-            addMoneyResult( outListValue, _clearReward );
-    }
-
     void RhythmGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( RhythmGameModeComponentInternal::kStateFormat );

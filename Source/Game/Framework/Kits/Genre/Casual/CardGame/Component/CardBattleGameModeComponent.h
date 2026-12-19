@@ -39,7 +39,6 @@ namespace sw
         ~CardBattleGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 손의 @p handIndex 번째 카드를 냅니다. 명령을 받지 않는 때(`isAwaitingCommand`)이거나 낼 수 없는 카드(없는 자리 · 에너지 부족)면 false 입니다. */
@@ -97,8 +96,6 @@ namespace sw
         uint32 _seed{ GameRandom::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
         Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
-        PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the battle", Min = 0 )
-        int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
         hashed_string _playSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
@@ -111,10 +108,6 @@ namespace sw
         hashed_string _hurtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
         PROPERTY( CustomState )

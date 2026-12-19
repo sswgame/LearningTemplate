@@ -199,12 +199,12 @@ namespace sw
         if ( winner == _match.getSurvivorTeam() )
             result = MatchResult::Win;
         finishMatch( result );
-        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
     }
 
     void AsymmetricHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         addMoneyResult( outListValue, static_cast<int64>( countEscaped() ) * _escapeReward );
     }
 

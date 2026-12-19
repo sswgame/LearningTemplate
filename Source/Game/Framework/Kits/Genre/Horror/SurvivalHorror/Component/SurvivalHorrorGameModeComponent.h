@@ -81,7 +81,6 @@ namespace sw
         ~SurvivalHorrorGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
         // ---- 명령(게임 스레드) ----
@@ -184,8 +183,6 @@ namespace sw
         float32 _damagePerPoint{ 10.0f };
         PROPERTY( Category = "Fight", DisplayName = "Turn Interval", Min = 0.01, Units = s )
         Duration _turnDuration{ Duration::fromSeconds( 0.5 ) };
-        PROPERTY( Category = "Result", DisplayName = "Win Reward", Tooltip = "Money the base game gets for getting out", Min = 0 )
-        int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "SurvivalHorrorEventKind Sounds", Tooltip = "Sound event per SurvivalHorrorEventKind; an empty value is silent (every key must be written)" )
         EnumArray<SurvivalHorrorEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Flashlight Sound" )
@@ -200,10 +197,6 @@ namespace sw
         hashed_string _shotSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
         hashed_string _hurtSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<SurvivalHorrorCatalog> _pCatalog;
         BoundAssetRef<AreaGraph>             _pGraphAsset;

@@ -171,7 +171,7 @@ namespace sw
         using Internal              = KartGameModeComponentInternal;
         const hashed_string* pSound = &_arrEventSound[event._kind];
         if ( event._kind == KartRaceEvent::Kind::Finished )
-            pSound = event._value == Internal::kFirstPlace ? &_wonSound : &_lostSound;
+            pSound = event._value == Internal::kFirstPlace ? &_finishFirstSound : &_finishBehindSound;
         else if ( event._kind == KartRaceEvent::Kind::WrongWay && event._value != 0 )
             pSound = &_wrongWaySound;
         getSoundQueue().queueEvent( *pSound );
@@ -217,6 +217,7 @@ namespace sw
 
     void KartGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         const int32 placesBehind = getPlayerFinishPlace() - KartGameModeComponentInternal::kFirstPlace;
         if ( placesBehind >= 0 ) // 순위가 정해지지 않았으면 음수다
             addMoneyResult( outListValue, _firstReward - _rewardStep * placesBehind );

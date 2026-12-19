@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
  *          (`Game_Client_MechArena` 의 `MechArenaViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          조종사 번호는 플레이어(0) → 동료 → 적 순서다. 기체는 게임 기능이 건 `MechCatalog`, 무기 · 탄은 게임 범위의 `WeaponCatalog` · `ProjectileCatalog`, 근접 기술은 씬이 가리키는 `MoveCatalog` 다.
- *          판이 끝나면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_victoryMoney`). 자동 플레이면 플레이어도 컴퓨터가 쥔다.
+ *          판이 끝나면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_winReward`). 자동 플레이면 플레이어도 컴퓨터가 쥔다.
  *          장르 완결 루프 시나리오: `game/mecharena/automation/mecharena_slice.scenario.xml`.
  */
 #pragma once
@@ -113,8 +113,6 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
-        /** @brief 이겼으면 결과 값 `money`(`_victoryMoney`)를 냅니다. 지거나 비기면 넘길 값이 없다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 false 입니다. */
@@ -157,14 +155,8 @@ namespace sw
         float32 _botDashChance{ 0.25f };
         PROPERTY( Category = "Computer", DisplayName = "Special Chance", Tooltip = "Chance to use the special weapon at a decision", Min = 0.0, Max = 1.0 )
         float32 _botSpecialChance{ 0.3f };
-        PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
-        int32 _victoryMoney{ 50 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventKind Sounds", Tooltip = "Sound event per MechArenaEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MechArenaEventKind, hashed_string> _arrEventSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<MechCatalog>       _pMechs;
         BoundAssetRef<WeaponCatalog>     _pWeapons;

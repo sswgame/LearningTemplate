@@ -303,12 +303,12 @@ namespace sw
         if ( bLost == false && countLitRooms() != countRooms() )
             return;
         finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
-        getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
     }
 
     void GhostHuntGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         addMoneyResult( outListValue, getCoins() );
     }
 

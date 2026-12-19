@@ -279,7 +279,7 @@ namespace sw
             return GameObjectHandle{}; // 읽지 못한 까닭은 프리팹 캐시가 남겼다
         SceneComponent* const pRoot = pView->getComponent<SceneComponent>();
         if ( pRoot != nullptr )
-            pRoot->setLocalPosition( manager.getWorldOrigin().toLocal( float3{ _townOrigin._x + center._x, _townOrigin._y, _townOrigin._z + center._y } ) ); // 마을 자리는 절대 자리다
+            pRoot->setZeroOriginPosition( float3{ _townOrigin._x + center._x, _townOrigin._y, _townOrigin._z + center._y } ); // 마을 자리는 절대 자리다
         return pView->getHandle();
     }
 } // namespace sw

@@ -136,7 +136,6 @@ namespace sw
         if ( _battle.getPhase() == MatchResult::Ongoing )
             return;
         finishMatch( _battle.getPhase() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( _battle.getPhase() == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == MatchResult::Win ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
     }
 
@@ -148,12 +147,6 @@ namespace sw
             _autoPlayTimer.start( _autoPlayInterval );
             settle();
         }
-    }
-
-    void CardBattleGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( _battle.getPhase() == MatchResult::Win )
-            addMoneyResult( outListValue, _winReward );
     }
 
     void CardBattleGameModeComponent::serializeGameState( StateIO& io )

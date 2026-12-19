@@ -42,7 +42,7 @@ namespace sw
             return;
         const CityWalker& walker   = listWalker.data()[_walkerIndex];
         const float2      position = CitySimulation::computeWalkerPosition( walker );
-        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( float3{ position._x, _height, position._y } ) );
+        pMesh->setZeroOriginPosition( float3{ position._x, _height, position._y } );
         const shared_ptr<MaterialInstance>& look = pCityView->findWalkerLook( walker );
         if ( look != nullptr )
             pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다

@@ -285,7 +285,6 @@ namespace sw
                 else if ( _world.getMatch().getWinningTeam() == kEnemyTeam )
                     result = MatchResult::Lose;
                 finishMatch( result );
-                getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
         }
@@ -305,12 +304,6 @@ namespace sw
             _world.update( _timer.getStep() );
         }
         settle();
-    }
-
-    void MechArenaGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( getMatchResult() == MatchResult::Win )
-            addMoneyResult( outListValue, _victoryMoney );
     }
 
     void MechArenaGameModeComponent::serializeGameState( StateIO& io )

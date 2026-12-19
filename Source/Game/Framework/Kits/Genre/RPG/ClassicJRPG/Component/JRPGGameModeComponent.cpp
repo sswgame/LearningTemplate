@@ -514,7 +514,6 @@ namespace sw
     void JRPGGameModeComponent::finishGame( MatchResult result )
     {
         finishMatch( result );
-        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "JRPG.Victory", "[JRPG] the boss fell in %# rounds", _battle.getRound() );
         else
@@ -571,6 +570,7 @@ namespace sw
 
     void JRPGGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( getMatchResult() != MatchResult::Lose )
             addMoneyResult( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold );
     }
