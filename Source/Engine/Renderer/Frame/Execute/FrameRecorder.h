@@ -806,6 +806,9 @@ namespace sw
          *          칸 번호는 그래프 패스 번호(`RenderGraphPassContext::_payload`)다 — 파이프라인 패스 차례, 그 뒤가 모듈 확장 패스다.
          */
         FramePassContextSlots _passContextSlots;
+        /// @brief 그래프 밖 그리기(비 가림 맵 · 빛 쿠키 아틀라스)가 프레임 시드를 대입해 쓰는 컨텍스트입니다. 지역 복사본은 값 목록 · 레지스트리 맵을 프레임마다 새로 늘린다.
+        ///        두 그리기는 `submitGraph` 의 기록 스레드에서 차례로 돌아 하나를 같이 쓴다.
+        FramePassContext _scratchPassContext;
         /// @brief 그래프 실행 상태(이름별 리소스 상태 추적)입니다. 디바이스가 바뀌면 버린다(`clearDevice`).
         RenderGraphExecutionContext _graphContext;
         /// @brief 프레임 끝 타임스탬프(`GPUFrameClock::writeFrameEnd`)만 기록하는 리스트입니다. 모든 뷰를 낸 뒤에 제출한다. 시계가 재지 않으면 만들지 않는다.

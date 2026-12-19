@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Audio/AudioSpatializer.h"
@@ -28,11 +29,13 @@ namespace
     class CountingOcclusionQuery final : public IAudioOcclusionQuery
     {
     public:
-        mutable uint32 _callCount{ 0 };
+        mutable uint32          _callCount{ 0 };
+        mutable vector<float32> _listEmitterX{}; ///< 잰 에미터의 월드 X(측정 순서)
 
-        AudioPropagation computePropagation( const float3&, const float3& ) const override
+        AudioPropagation computePropagation( const float3&, const float3& emitterPosition ) const override
         {
             ++_callCount;
+            _listEmitterX.push_back( emitterPosition._x );
             return AudioPropagation::makeOcclusion( 0.0f );
         }
     };
@@ -76,6 +79,54 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
         query._callCount                       = 0;
         sceneAudio.update( 0.016f, nullptr, nullptr );
         SW_EXPECT_EQUAL( 3u, query._callCount );
+
+        sceneAudio.setOcclusionQuery( nullptr );
+        sceneAudio.setAudioEngine( nullptr );
+    }
+}
+
+/**
+ * @brief [SceneAudioOcclusionBudgetTest] 가림 측정 순환은 등록한 에미터를 컴포넌트 id 순으로 돈다(포인터 해시 순서가 아니다)
+ * @details 변이: `collectEmitters` 의 정렬을 빼면 집합 순회 순서(주소 해시)를 따라 순서가 실행마다 달라진다.
+ */
+SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder )
+{
+    EngineConfig        config{};
+    SubsystemCollection scope{ engine::getEngineSubsystems() };
+    config._audio._occlusionChecksPerFrame = 1;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
+    SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    services._pEngineSubsystems    = &scope;
+
+    test::OfflineAudioEngine offline;
+    CountingOcclusionQuery   query;
+    {
+        GameObjectManager    manager{ services };
+        SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
+        sceneAudio.setAudioEngine( &offline.getEngine() );
+        sceneAudio.setOcclusionQuery( &query );
+        constexpr uint32 kEmitterCount = 8;
+        for ( uint32 index = 0; index < kEmitterCount; ++index )
+        {
+            GameObject* const pObject = manager.createGameObject( hashed_string( "Emitter" ) );
+            SW_REQUIRE_NOT_NULL( pObject );
+            AudioEmitterComponent* const pEmitter = pObject->addComponent<AudioEmitterComponent>();
+            SW_REQUIRE_NOT_NULL( pEmitter );
+            pEmitter->setOcclusion( true );
+            pEmitter->setWorldPosition( float3{ static_cast<float32>( index + 1 ), 0.0f, 0.0f } ); // X = 만든 순서 + 1
+        }
+        manager.mergePendingAdds();
+        manager.beginPlay();
+
+        for ( uint32 frame = 0; frame < kEmitterCount; ++frame )
+        {
+            sceneAudio.update( 0.016f, nullptr, nullptr );
+        }
+        SW_REQUIRE_EQUAL( kEmitterCount, static_cast<uint32>( query._listEmitterX.size() ) );
+        for ( uint32 index = 0; index < kEmitterCount; ++index )
+        {
+            SW_EXPECT_EQUAL( static_cast<float32>( index + 1 ), query._listEmitterX[index] );
+        }
 
         sceneAudio.setOcclusionQuery( nullptr );
         sceneAudio.setAudioEngine( nullptr );

@@ -13,7 +13,6 @@
 - 전수 감사(구조 · 성능 · 결함, 청크 목록은 감사 작업 폴더 `audit/index.txt` 104 개, 청크마다 파일을 모두 읽고 "읽은 파일 N / 전체 M" 을 보고):
   - Core 청크 006–013 은 끝났고 고침 셋(컨테이너 · 문자열 · 직렬화 · 수학 / 동시성 · 메모리 · 파일 / 로그 · 크래시 · 이벤트 · run_process)이 도는 중이다.
   - 아직 안 읽은 청크: Scripts 001–005 · 104, Dev 014–019, Editor 020–033, Engine 034–069, Foundation 070–074, Game 075–101, Host · Programs 102–103. 8 개씩 물결로 돌리고 찾은 것은 파일별로 묶어 고침 갈래에 맡긴다.
-  - 영역 감사에서 나온 갈래 미배정 몫: 오디오 방출기 포인터 해시 결정성(`SceneAudioSubsystem.cpp`), `FramePassContext` 복사, 채팅 전달 복사(`ChatLogic.cpp`) · 신고 중복.
 - Content 배치 재설계 남은 것(게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)

@@ -527,11 +527,12 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "RT.RainOcclusion" );
         // 그림자 타일과 같은 그리기다 — 그림자 PSO · 머티리얼 변형이 루트 상수 행렬(g_SwDrawMatrix)로 투영한다. 컬링만 맵의 슬롯이다.
-        FramePassContext context = _state._frameContext;
-        context._pCmd            = _pCmd;
-        context._passType        = RenderPassKind::Shadow;
-        context._pPassDesc       = pShadowPass;
-        context._cullViewIndex   = rain.getCullSlot();
+        FramePassContext& context = _scratchPassContext;
+        context                   = _state._frameContext;
+        context._pCmd             = _pCmd;
+        context._passType         = RenderPassKind::Shadow;
+        context._pPassDesc        = pShadowPass;
+        context._cullViewIndex    = rain.getCullSlot();
         context._resourceRegistry.reset();
         registerLightBuffer( context );
         registerSurfaceDeformLayer( context );
@@ -1175,8 +1176,9 @@ namespace sw
         _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize } ) );
 
         // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본 번호는 루트 상수라(g_SwDrawSource) PassCB 칸은 이 패스에 하나다.
-        FramePassContext context = _state._frameContext;
-        context._pCmd            = _pCmd;
+        FramePassContext& context = _scratchPassContext;
+        context                   = _state._frameContext;
+        context._pCmd             = _pCmd;
         for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             uint32 cellX{ 0 };
