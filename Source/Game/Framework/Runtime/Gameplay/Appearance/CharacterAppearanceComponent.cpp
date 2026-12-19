@@ -499,7 +499,7 @@ namespace sw
         // 베이크한 메시는 틱이 받아 건다 — 플레이하지 않는 씬에 입히면 영영 걸리지 않으므로 오류로 알린다(그 자리에서 기다리지 않는다).
         if ( pManager == nullptr || pManager->hasBegunPlay() == false )
         {
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePreviewNeedsPlaying", "Appearance preview needs a playing scene (ScenePreviewPolicy::_bPlay) - '%#' is not dressed", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePreviewNeedsPlaying", "Appearance preview needs a playing scene (ScenePreviewPolicy::_bPlay) - '%#' is not dressed", getOwnerName().c_str() );
             return;
         }
         if ( _bStarted == SW_TRUE )
@@ -541,7 +541,7 @@ namespace sw
 
     bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationKind kind )
     {
-        const utf8* const   pOwnerName = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
+        const utf8* const   pOwnerName = getOwnerName().c_str();
         AppearanceSelection selection;
         captureSelection( selection );
         if ( selection._basePresetID.empty() )
@@ -604,7 +604,7 @@ namespace sw
             const expected<void> decoded = AppearanceSelection::decode( code, *pDatabase, selection );
             if ( decoded.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "CharacterAppearance.SavedSelectionUnreadable", "Saved appearance of '%#' is not a readable share code: %#", getOwner() != nullptr ? getOwner()->getName().c_str() : "?",
+                SW_LOG_WARNING_ID( "CharacterAppearance.SavedSelectionUnreadable", "Saved appearance of '%#' is not a readable share code: %#", getOwnerName().c_str(),
                                    decoded.error() );
                 io.fail();
                 return;
@@ -1009,7 +1009,7 @@ namespace sw
         const AppearanceDatabase* pDatabase = findDatabase();
         if ( pManager == nullptr || pBody == nullptr )
         {
-            SW_LOG_WARNING_ID( "CharacterAppearance.NoSkeletalMeshWear", "'%#' has no skeletal mesh to wear appearance '%#'", pOwner != nullptr ? pOwner->getName().c_str() : "?", _presetID.c_str() );
+            SW_LOG_WARNING_ID( "CharacterAppearance.NoSkeletalMeshWear", "'%#' has no skeletal mesh to wear appearance '%#'", getOwnerName().c_str(), _presetID.c_str() );
             return;
         }
         if ( pDatabase == nullptr )

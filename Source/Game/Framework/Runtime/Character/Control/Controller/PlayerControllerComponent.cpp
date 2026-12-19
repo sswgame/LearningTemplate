@@ -174,7 +174,7 @@ namespace sw
 
     void PlayerControllerComponent::warnMissingActions( const PawnComponent& pawn, const InputMap& inputMap )
     {
-        const utf8* pPawnName = pawn.getOwner() != nullptr ? pawn.getOwner()->getName().c_str() : "?";
+        const utf8* pPawnName = pawn.getOwnerName().c_str();
         // 폰이 제 레이어를 쌓으면 그 밖의 레이어는 꺼진다 — 목록에서 빠진 레이어의 액션은 로그 없이 영영 눌리지 않는다.
         const bool bOwnLayers   = pawn.getInputLayers().empty() == false;
         const auto warnLayerOff = [&inputMap, pPawnName, bOwnLayers]( const hashed_string& name )

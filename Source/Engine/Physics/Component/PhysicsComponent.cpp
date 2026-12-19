@@ -197,8 +197,7 @@ namespace sw
         // 행렬 축 길이로 지은 셰이프는 회전한 채 다시 지으면(키 복원) 처음 지은 바디와 크기 · 관성이 ulp 만큼 달라 다음 스텝부터 갈린다.
         if ( component.decomposeWorldMatrix( position, rotation, scale ) == false )
         {
-            const GameObject*   pOwner = component.getOwner();
-            const hashed_string name   = pOwner != nullptr ? pOwner->getName() : hashed_string{};
+            const hashed_string name = component.getOwnerName();
             SW_LOG_ERROR_ONCE_FOR_ID( "PhysicsComponent.ZeroWorldScale", std::string_view( name.c_str(), name.size() ),
                                       "'%#' has a zero world scale axis (%#, %#, %#) - physics skips it until the scale is non-zero", name.c_str(), scale._x, scale._y,
                                       scale._z );
@@ -217,8 +216,7 @@ namespace sw
         const bool bFinitePose = position.isFinite() && rotation.isFinite() && scale.isFinite();
         if ( bFinitePose == false )
         {
-            const GameObject*   pOwner = component.getOwner();
-            const hashed_string name   = pOwner != nullptr ? pOwner->getName() : hashed_string{};
+            const hashed_string name = component.getOwnerName();
             SW_LOG_ERROR_ONCE_FOR_ID( "PhysicsComponent.NonFiniteBodyPose", name.view(),
                                       "Physics wrote a non-finite pose to '%#' (position %#, %#, %#; rotation %#, %#, %#, %#) - check the body's mass, constraints and applied forces",
                                       name.c_str(), position._x, position._y, position._z, rotation._x, rotation._y, rotation._z, rotation._w );

@@ -105,7 +105,7 @@ namespace sw
         const bool bFinite = MathUtil::isFinite( worldVelocity._x ) && MathUtil::isFinite( worldVelocity._y ) && MathUtil::isFinite( worldVelocity._z );
         if ( bFinite == false )
         {
-            SW_LOG_ERROR_ID( "BodyDynamics.ImpulseNotFinite", "'%#': 유한하지 않은 지글 충격을 버린다", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            SW_LOG_ERROR_ID( "BodyDynamics.ImpulseNotFinite", "'%#': 유한하지 않은 지글 충격을 버린다", getOwnerName().c_str() );
             return;
         }
         _pendingImpulse += worldVelocity;
@@ -223,7 +223,7 @@ namespace sw
         if ( pAppearance == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
-                                  pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+                                  getOwnerName().c_str() );
             return;
         }
         const AppearanceDatabase*      pDatabase = pAppearance->findDatabase();

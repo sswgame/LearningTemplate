@@ -94,22 +94,20 @@ namespace sw
         _horse.update( context.getDeltaTime(), context.getDeltaTime().count() * _gameHoursPerSecond );
         vector<WesternHorseEvent> listEvent;
         _horse.pollEvents( listEvent );
-        const GameObject* pOwner = getOwner();
         for ( const WesternHorseEvent& horseEvent : listEvent )
         {
-            logHorseEvent( pOwner != nullptr ? pOwner->getName().c_str() : "?", horseEvent );
+            logHorseEvent( getOwnerName().c_str(), horseEvent );
         }
     }
 
     bool WesternHorseComponent::initializeHorse()
     {
-        GameObject*                     pOwner    = getOwner();
         const GameObjectManager*        pManager  = findManager();
         const WesternGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<WesternGameModeComponent>( *pManager, _gameMode ) : nullptr;
         const WesternCatalog*           pCatalog  = pGameMode != nullptr ? pGameMode->findWesternCatalog() : nullptr;
         const ItemCatalog*              pItems    = pGameMode != nullptr ? pGameMode->findItemCatalog() : nullptr;
         WesternHorseMountComponent*     pMount    = findSiblingComponent<WesternHorseMountComponent>();
-        const utf8*                     pName     = pOwner != nullptr ? pOwner->getName().c_str() : "?";
+        const utf8*                     pName     = getOwnerName().c_str();
         if ( pCatalog == nullptr || pItems == nullptr ) // 둘은 디렉터가 함께 연다
         {
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternCatalog", "[Western] horse '%#' has no western catalog - %#", pName, pGameMode == nullptr ? "Game Mode does not point at a western game mode" : "the game mode did not start" );

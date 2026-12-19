@@ -676,12 +676,11 @@ namespace sw::editor
             return;
         for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
         {
-            const GameObject* pOwner = pFoliage->getOwner();
             for ( uint32 layerIndex = 0; layerIndex < pFoliage->getLayerCount(); ++layerIndex )
             {
                 const FoliageLayer&                      layer = pFoliage->getLayer( layerIndex );
                 StringBuilder<constant::buffer::kMax256> label;
-                label.appendFormat( "%# / %#", pOwner != nullptr ? pOwner->getName().c_str() : "", layer._name );
+                label.appendFormat( "%# / %#", pFoliage->getOwnerName().c_str(), layer._name );
                 TerrainBrushFoliageLayer& row = outListLayer.emplace_back();
                 row._label                    = string( label.view() );
                 if ( layer._rule._densityLayerIndex >= 0 )

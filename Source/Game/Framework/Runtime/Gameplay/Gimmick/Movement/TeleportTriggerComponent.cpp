@@ -112,7 +112,7 @@ namespace sw
         if ( pRoot == nullptr || pPlace == nullptr )
         {
             SW_LOG_WARNING_ID( "TeleportTrigger.CannotMove", "Teleport trigger '%#' could not move '%#' (no destination or no transform)",
-                               getOwner() != nullptr ? getOwner()->getName().c_str() : "", activator.getName().c_str() );
+                               getOwnerName().c_str(), activator.getName().c_str() );
             return false;
         }
         pRoot->teleportTo( pPlace->getWorldPosition(), TeleportType::ResetPhysics );

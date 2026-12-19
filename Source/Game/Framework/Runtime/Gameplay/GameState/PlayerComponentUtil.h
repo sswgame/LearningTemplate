@@ -65,8 +65,7 @@ namespace sw
                 if ( pFound != nullptr )
                 {
                     SW_LOG_ERROR_ID( "PlayerComponent.SeveralOpen", "the scene has more than one open %# ('%#', '%#') - a single-player reader cannot pick one", T::StaticType()->_name.c_str(),
-                                     pFound->getOwner() != nullptr ? pFound->getOwner()->getName().c_str() : "?",
-                                     pComponent->getOwner() != nullptr ? pComponent->getOwner()->getName().c_str() : "?" );
+                                     pFound->getOwnerName().c_str(), pComponent->getOwnerName().c_str() );
                     return nullptr;
                 }
                 pFound = pComponent;

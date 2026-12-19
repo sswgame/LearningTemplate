@@ -48,7 +48,7 @@ namespace sw
         // 카메라 디렉터는 뒤 그룹(PostPhysics)의 틱 뒤에 이 초점을 읽는다. 탔으면 기수 루트가 말 좌석에 붙어 있으므로 같은 자리를 따라간다.
         GameObject* const              pRigObject  = _cameraRig.isValid() ? manager.resolveGameObject( _cameraRig ) : nullptr;
         CameraDirectorComponent* const pRig        = pRigObject != nullptr ? pRigObject->getComponent<CameraDirectorComponent>() : nullptr;
-        const SceneComponent* const    pPlayerRoot = playerPawn.getOwner() != nullptr ? playerPawn.getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const    pPlayerRoot = playerPawn.findOwnerScene();
         if ( pRig == nullptr || pPlayerRoot == nullptr )
             return;
         const float3 position = pPlayerRoot->getWorldPosition();

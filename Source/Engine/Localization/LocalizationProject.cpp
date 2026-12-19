@@ -79,7 +79,7 @@ namespace sw
                 return XMLElementReadResult::readChildren( outList, listNode, context, kArrElement, source ).isClean();
             }
 
-            /** @brief 경로 목록(`<item>`)을 읽습니다. 글은 참조 글 처리기("DataPath")가 풀고, 풀지 못한 글은 모두 알린다. */
+            /** @brief 경로 목록(`<item>`)을 읽습니다. 글은 참조 글 처리기(`DataPath::kTypeName`)가 풀고, 풀지 못한 글은 모두 알린다. */
             [[nodiscard]] static bool readPathList( const XMLSourceText& source, const XMLNode& listNode, vector<DataPath>& outList, ValidationContext& context )
             {
                 vector<string> listText;
@@ -88,7 +88,7 @@ namespace sw
                 for ( const string& text : listText )
                 {
                     DataPath path;
-                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, hashed_string( "DataPath" ), text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
+                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, hashed_string( DataPath::kTypeName ), text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
                         outList.push_back( std::move( path ) );
                     else
                         bRead = source.addErrorFormat( context, kLogID, listNode, "<%#> item '%#' is not a data path", listNode.getName(), text );

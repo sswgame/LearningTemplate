@@ -316,7 +316,6 @@ namespace sw
     {
         if ( _playerMovement != SequencePlayerMovement::Confined )
             return true;
-        const GameObject*        pOwner     = getOwner();
         const GameObjectManager* pManager   = findManager();
         const bool               bTarget    = pManager != nullptr && pManager->resolveGameObject( _confineTarget ) != nullptr;
         const bool               bCenter    = pManager != nullptr && pManager->resolveGameObject( _confineCenter ) != nullptr;
@@ -325,7 +324,7 @@ namespace sw
             return true;
         const utf8* pMissing = bTarget == false ? "a live _confineTarget" : ( bCenter == false ? "a live _confineCenter" : "a _confineRadius above 0" );
         SW_LOG_ERROR_ID( "SequencePlayer.ConfineIncomplete", "Sequence '%#' on '%#' confines the player but lacks %# - the sequence does not play", _sequencePath.c_str(),
-                         pOwner != nullptr ? pOwner->getName().c_str() : "?", pMissing );
+                         getOwnerName().c_str(), pMissing );
         return false;
     }
 
@@ -453,7 +452,6 @@ namespace sw
 
     bool SequencePlayerComponent::validateBindings()
     {
-        GameObject*    pOwner = getOwner();
         vector<uint32> listUnbound;
         SequenceTimelineUtil::collectUnboundBindings( findMutableManager(), _player.getAsset(), makeBindingView(), listUnbound );
         for ( const uint32 bindingID : listUnbound )
@@ -461,7 +459,7 @@ namespace sw
             const SequenceBinding* pBinding = _player.getAsset().findBinding( bindingID );
             const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : "?";
             SW_LOG_ERROR_ID( "SequencePlayer.BindingUnbound", "Sequence '%#' on '%#': binding %# ('%#') is not bound to a live object - the sequence does not play", _sequencePath.c_str(),
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", bindingID, pName );
+                             getOwnerName().c_str(), bindingID, pName );
             _history.record( SequenceHistoryKind::UnboundBinding, _player.getCurrentFrame(), bindingID, pName );
         }
         return listUnbound.empty();

@@ -92,9 +92,8 @@ namespace sw
         using Internal = ShooterAutoAimControllerComponentInternal;
         (void)context;
         Blackboard&                     blackboard = getBlackboard();
-        const GameObject*               pPawnOwner = pawn.getOwner();
         const GameObjectManager*        pManager   = pawn.findManager();
-        const ShooterPlayerComponent*   pPlayer    = pPawnOwner != nullptr ? pPawnOwner->getComponent<ShooterPlayerComponent>() : nullptr;
+        const ShooterPlayerComponent*   pPlayer    = pawn.findSiblingComponent<ShooterPlayerComponent>();
         const ShooterGameModeComponent* pGameMode =
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
         if ( pGameMode == nullptr || pPlayer->isAlive() == false )

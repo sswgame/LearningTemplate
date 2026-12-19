@@ -629,7 +629,7 @@ namespace sw
             if ( bSocketRoot == false && targetBone.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PoseModifier.RigTargetNamesBone", "Rig '%#': target '%#' names bone '%#' that skeletalMesh '%#' does not have", label, def._name.c_str(), boneName.c_str(),
-                                 pTargetUnit->getOwner() != nullptr ? pTargetUnit->getOwner()->getName().c_str() : "" );
+                                 pTargetUnit->getOwnerName().c_str() );
                 continue;
             }
             external._skeletalMeshBone = targetBone;
@@ -644,7 +644,7 @@ namespace sw
             if ( hasCycleWith( pTargetUnit ) )
             {
                 SW_LOG_ERROR_ID( "PoseModifier.RigTargetUnitWould", "Rig '%#': target '%#' on skeletalMesh '%#' would create an animation dependency cycle - the target is disabled", label, def._name.c_str(),
-                                 pTargetUnit->getOwner() != nullptr ? pTargetUnit->getOwner()->getName().c_str() : "" );
+                                 pTargetUnit->getOwnerName().c_str() );
                 continue;
             }
             _phaseTaskLink.findSkeletalMesh()->addAnimationDependency( pTargetUnit );

@@ -153,9 +153,8 @@ namespace sw
         const SurfaceKindDef*                    pKind    = table.findKind( kind );
         const string                             path     = pKind != nullptr ? pKind->_zoneProfile.path() : string{};
         shared_ptr<const ZoneProfile>            pProfile = path.empty() ? nullptr : SharedAssetCache<ZoneProfile>::acquire( path ).snapshot();
-        const GameObject* const                  pOwner   = getOwner();
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
-        sourceNameBuilder.appendFormat( "%# (surface %# on '%#')", path, kind.c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+        sourceNameBuilder.appendFormat( "%# (surface %# on '%#')", path, kind.c_str(), getOwnerName().c_str() );
         const string sourceName{ sourceNameBuilder.view() };
         if ( pProfile == nullptr )
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );

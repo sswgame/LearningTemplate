@@ -45,6 +45,7 @@
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -1051,7 +1052,7 @@ namespace sw::editor
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, AssetRefBase::kTypeName );
-        (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, "DataPath" ); // 종류를 가르지 않는 에셋 경로다 — 같은 칸을 쓴다
+        (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, DataPath::kTypeName ); // 종류를 가르지 않는 에셋 경로다 — 같은 칸을 쓴다
         (void)_registry.addOwnedLogged( make_unique<CatalogKeyProperty>(), kRegistryLabel, CatalogKeyBase::kTypeName );
     }
 

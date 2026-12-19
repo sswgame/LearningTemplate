@@ -277,8 +277,7 @@ namespace sw
 
     void RagdollComponent::linkToUnit()
     {
-        GameObject*            pOwner = getOwner();
-        SkeletalMeshComponent* pUnit  = findSiblingComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pUnit = findSiblingComponent<SkeletalMeshComponent>();
         if ( pUnit != nullptr && pUnit == _phaseTaskLink.findSkeletalMesh() )
             return;
         unlinkFromUnit();
@@ -294,7 +293,7 @@ namespace sw
         }
         else
         {
-            SW_LOG_WARNING_ID( "Ragdoll.RagdollNoSkeletalMeshComponentObject", "'%#': ragdoll has no SkeletalMeshComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+            SW_LOG_WARNING_ID( "Ragdoll.RagdollNoSkeletalMeshComponentObject", "'%#': ragdoll has no SkeletalMeshComponent on its object", getOwnerName().c_str() );
         }
         requirePhysicsBones();
     }

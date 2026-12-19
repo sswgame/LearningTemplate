@@ -542,13 +542,12 @@ namespace sw
     bool SkeletalDismembermentComponent::severRegion( const hashed_string& region, const float3& impulse )
     {
         using Internal                     = SkeletalDismembermentComponentInternal;
-        GameObject*            pOwner      = getOwner();
         GameObjectManager*     pManager    = findMutableManager();
         SkeletalMeshComponent* pUnit       = findSiblingComponent<SkeletalMeshComponent>();
         const optional<uint32> foundRegion = findRegionIndex( region );
         if ( foundRegion.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "SkeletalDismemberment.SeverUnknownRegion", "'%#': cannot sever region '%#' - it is not in '%#'", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)", region.c_str(),
+            SW_LOG_ERROR_ID( "SkeletalDismemberment.SeverUnknownRegion", "'%#': cannot sever region '%#' - it is not in '%#'", getOwnerName().c_str(), region.c_str(),
                              _regionTablePath.c_str() );
             return false;
         }

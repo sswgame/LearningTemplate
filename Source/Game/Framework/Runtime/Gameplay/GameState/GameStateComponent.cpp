@@ -83,10 +83,8 @@ namespace sw
         {
             if ( pRegistered == this || pRegistered->_bRefusedInScene == SW_TRUE )
                 continue;
-            const GameObject* const pOwner = getOwner();
-            const GameObject* const pFirst = pRegistered->getOwner();
             SW_LOG_ERROR_ID( "GameState.SecondInScene", "GameState: refused to register on '%#' - '%#' already holds the world state of this scene (one per scene)",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", pFirst != nullptr ? pFirst->getName().c_str() : "?" );
+                             getOwnerName().c_str(), pRegistered->getOwnerName().c_str() );
             _bRefusedInScene = SW_TRUE;
             return;
         }

@@ -108,9 +108,8 @@ namespace sw
                     return 0;
                 return forEachEmptyRequiredName( *pType, &component, [&component, pType]( const PropertyInfo& prop )
                 {
-                    const GameObject* pOwner = component.getOwner();
                     SW_LOG_ERROR_ID( "ObjectValidation.RequiredEmptyAtBeginPlay", "%# on '%#' begins play with its required property %# empty - fill it where the component is added",
-                                     pType->_name.c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "", prop._name.c_str() );
+                                     pType->_name.c_str(), component.getOwnerName().c_str(), prop._name.c_str() );
                 } );
             }
 

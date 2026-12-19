@@ -392,7 +392,7 @@ namespace sw
         AnimationRewindTrack track{};
         track._target = handle;
         track._kind   = kind;
-        track._label  = ( target.getOwner() != nullptr ) ? string( target.getOwner()->getName().c_str() ) : string( "(no owner)" );
+        track._label  = string( target.getOwnerName().c_str() );
         _mapTrackIndex.emplace( handle, static_cast<uint32>( _listTrack.size() ) );
         _listTrack.push_back( std::move( track ) );
         return _listTrack.back();

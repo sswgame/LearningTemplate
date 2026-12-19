@@ -26,7 +26,9 @@
         "Helpers": "잡동사니 이름 — 주인 형식의 멤버나 하는 일 이름으로(폴더 Helpers 금지와 같다)",
         "Misc": "잡동사니 이름 — 하는 일 이름으로"
     },
-    "_multiTypeHeaders": {},
+    "_multiTypeHeaders": {
+        "Source/Engine/Object/HasSerializeState.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다. 이름 판정 HasSerializeState 는 StateIO.h 와 함께 쓰려고 Engine/Base/EngineFwd.h 로 옮겼다(이름을 바꾸면 생성기와 생성 단위 전부가 바뀐다)"
+    },
     "_registrationFileSuffixes": [
         "Watches",
         "Commands",

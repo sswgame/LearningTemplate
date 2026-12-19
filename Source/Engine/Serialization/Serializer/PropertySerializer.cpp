@@ -370,15 +370,14 @@ namespace sw
             return false;
 
         // 원소가 다시 컨테이너면 안으로 내려간다. 소유 포인터 원소는 런타임 팩토리가 타입을 정한다(이름에 `*`).
-        const NestedContainerInfo* pLevel = &prop._container;
-        while ( true )
+        for ( const NestedContainerInfo& level : prop._container.getLevels() )
         {
-            if ( pLevel->_keyTypeName.empty() == false && ValueSerializer::canCarryValueType( pLevel->_keyTypeName, context ) == false )
+            if ( level._keyTypeName.empty() == false && ValueSerializer::canCarryValueType( level._keyTypeName, context ) == false )
                 return false;
-            if ( pLevel->_elementNested == nullptr )
-                return ValueSerializer::isOwnedPointerElementType( pLevel->_elementTypeName ) || ValueSerializer::canCarryValueType( pLevel->_elementTypeName, context );
-            pLevel = pLevel->_elementNested;
+            if ( level._elementNested == nullptr )
+                return ValueSerializer::isOwnedPointerElementType( level._elementTypeName ) || ValueSerializer::canCarryValueType( level._elementTypeName, context );
         }
+        return false; // 닿지 않는다: 마지막 단계는 `_elementNested` 가 비어 위에서 돌아간다
     }
 
     string PropertySerializer::formatPropertyText( const PropertyInfo& prop, ObjectAddress instance, const SerializeContext& context )

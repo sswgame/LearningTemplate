@@ -59,7 +59,6 @@ namespace sw
         Component::onBeginPlay();
         _endedElapsed = 0.0f;
 
-        GameObject*         pOwner  = getOwner();
         const NetLinkValue* pLink   = SceneNetLinkSubsystem::findBoundFor( *this ); // 이 컴포넌트의 월드의 넷 링크(전역 세션을 찾지 않는다)
         const bool          bClient = pLink != nullptr && pLink->_role == NetPeerRole::Client;
         if ( bClient )
@@ -69,7 +68,7 @@ namespace sw
         }
         if ( findSiblingComponent<PairedAnimationComponent>() == nullptr )
         {
-            SW_LOG_ERROR_ID( "PairedAnimationNetStarterComponent.PairedAnimationNetStarter", "'%#': the paired animation net starter needs a PairedAnimationComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+            SW_LOG_ERROR_ID( "PairedAnimationNetStarterComponent.PairedAnimationNetStarter", "'%#': the paired animation net starter needs a PairedAnimationComponent on its object", getOwnerName().c_str() );
             _bStarts = SW_FALSE;
             return;
         }
