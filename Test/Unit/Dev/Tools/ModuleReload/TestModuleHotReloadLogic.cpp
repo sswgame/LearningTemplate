@@ -124,8 +124,11 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
     SW_EXPECT_EQUAL( 0u, ModuleShadowCopy::removeCopies( folder.join( "Missing" ) ) );
 }
 
-/** @brief [ModuleHotReloadLogicTest] 종료는 모듈을 내린 뒤 사본 폴더를 한 번 훑어 남은 사본(Windows 의 복사본 폴더와 심볼 · 리눅스의 파일)을 지운다. 모듈마다 사본을 지우지 않는다 */
-SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownRemovesCopiesAfterUnloading )
+/**
+ * @brief [ModuleHotReloadLogicTest] 종료의 마지막 한 번 훑기가 남은 사본(Windows 의 복사본 폴더와 심볼 · 리눅스의 파일)과 사본 폴더를 모두 지우고, 종료를 두 번 불러도 안전하다
+ * @details 모듈마다 지우던 것을 끝 한 번으로 모은 고침은 끝 상태가 같아 이 테스트로 가를 수 없다. 그 회귀 신호는 로그 `ModuleHotReloadManager.ShutdownPhases` 의 단계 시간이다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsSafely )
 {
     FileChangeWatcher      fileWatch;
     ModuleHotReloadManager manager( fileWatch, ModuleOpenMode::Direct );

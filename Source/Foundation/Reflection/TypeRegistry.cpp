@@ -414,6 +414,13 @@ namespace sw
             inoutClash = string( assigned.error().detail() );
     }
 
+    bool TypeRegistry::eraseWireTypeNameLocked( const hashed_string& name, const WireTypeKind kind )
+    {
+        const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
+        const bool                 bSameKind = pExisting != nullptr && pExisting->_kind == kind;
+        return bSameKind && _wireTypeNameIndex.erase( name.view(), name.getHash() );
+    }
+
     void TypeRegistry::registerRetiredTypeName( const utf8* pRetiredName )
     {
         if ( StringUtil::isNullOrEmpty( pRetiredName ) )
@@ -421,7 +428,7 @@ namespace sw
         const hashed_string      retiredName{ pRetiredName };
         string                   wireNameClash;
         UniqueLock<shared_mutex> lock{ _mutex };
-        VectorUtil::addUnique( _listRetiredTypeName, retiredName );
+        // 지운 이름은 모듈을 내려도 빼지 않는다(`eraseWireTypeNameLocked` 는 종류가 다른 항목을 두므로 늘 남는다).
         assignWireTypeNameLocked( retiredName, hashed_string{}, WireTypeKind::Retired, wireNameClash );
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
@@ -864,11 +871,14 @@ namespace sw
         // 지우지 않고 묘비를 남긴다. 밖에서 가진 포인터(`TypeLookupCache` 의 정적 슬롯, 다른 모듈 타입의 부모 포인터)가
         // 허공을 가리키지 않도록 객체는 그 자리에 둔다. `findType` 은 해제된 타입을 nullptr 로 답하고, 같은 FQN 이
         // 다시 로드되면 새 객체가 서고 묘비는 물러난 판으로 남는다(`registerClass`).
+        // 해시 표는 내려가는 이름만 뺀다. 남은 이름 전체로 다시 지으면 모듈 하나 내리기가 모든 타입 수에 비례하고, 종료는 모듈 수만큼 그것을 되풀이했다.
+        // 다시 지을 때만 들던 경우는 충돌로 거절된 이름이 비는 해시를 얻는 것뿐인데, 그 거절은 등록에서 이미 오류다(`Reflection.TypeNameHashClash`).
         for ( auto& [fqn, pInfo] : _mapFqnToClassType )
         {
-            (void)fqn;
             if ( pInfo->_moduleName != hashModule )
                 continue;
+            if ( ContainerUtil::contains( uniqueUnloading, pInfo.get() ) ) // 이미 묘비였던 판의 이름은 앞선 내리기가 뺐다
+                (void)eraseWireTypeNameLocked( fqn, WireTypeKind::Class );
             // 내용은 지금 비운다. 모듈 코드를 가리키는 델리게이트를 모듈이 언로드된 뒤에 파괴하면 안 된다.
             pInfo->clearContent();
             pInfo->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
@@ -887,9 +897,14 @@ namespace sw
         {
             const auto typeIt = _mapFqnToClassType.find( it->second );
             if ( typeIt == _mapFqnToClassType.end() || typeIt->second->isAlive() == false )
+            {
+                (void)eraseWireTypeNameLocked( it->first, WireTypeKind::Class );
                 it = _mapAliasToFqn.erase( it );
+            }
             else
+            {
                 ++it;
+            }
         }
 
         // enum 은 이름만 정리한다. 객체는 `_mapFqnToEnum` 에 남는다(묘비). 반환한 포인터가 허공을 가리키지 않고, 다시 로드되면 그 위치에 덮어쓴다.
@@ -897,42 +912,22 @@ namespace sw
         for ( auto it = _mapNameToEnum.begin(); it != _mapNameToEnum.end(); )
         {
             if ( it->second->_moduleName == hashModule )
+            {
+                (void)eraseWireTypeNameLocked( it->first, WireTypeKind::Enum );
                 it = _mapNameToEnum.erase( it );
+            }
             else
+            {
                 ++it;
+            }
         }
 
-        // 남은 이름으로 해시 표를 다시 짓는다(지운 이름의 해시가 비어 다른 이름이 쓸 수 있다).
-        _wireTypeNameIndex.clear();
-        string wireNameClash;
-        for ( const auto& [fqn, pInfo] : _mapFqnToClassType )
-        {
-            if ( pInfo->isAlive() == false )
-                continue;
-            assignWireTypeNameLocked( fqn, pInfo->getCanonicalName(), WireTypeKind::Class, wireNameClash );
-        }
-        for ( const auto& [alias, fqn] : _mapAliasToFqn )
-        {
-            const auto typeIt = _mapFqnToClassType.find( fqn );
-            if ( typeIt == _mapFqnToClassType.end() )
-                continue;
-            assignWireTypeNameLocked( alias, typeIt->second->getCanonicalName(), WireTypeKind::Class, wireNameClash );
-        }
-        for ( const auto& [name, pEnumInfo] : _mapNameToEnum )
-        {
-            assignWireTypeNameLocked( name, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
-        }
-        for ( const hashed_string& retiredName : _listRetiredTypeName )
-        {
-            assignWireTypeNameLocked( retiredName, hashed_string{}, WireTypeKind::Retired, wireNameClash );
-        }
         // 자손의 부모 포인터는 해제된 부모를 가리킨다. 이름으로 다시 찾아 바꾼다(해제된 타입은 찾지 못해 사슬은 거기서 끝난다).
         // 상속 목록은 내려가는 모듈의 프로퍼티를 가리킨다 — 모듈이 아직 살아 있는 지금 버린다(`clearContent` 와 같은 이유).
         relinkAffectedLocked( listAffected );
         s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel );
         lock.unlock();
         rebuildAffected( listAffected );
-        TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
     }
 
     void TypeRegistry::registerTypeAlias( const utf8* pAliasName, const utf8* pCanonicalName )

@@ -60,6 +60,16 @@ namespace sw
             return it != _mapEntry.end() ? &it->second._value : nullptr;
         }
 
+        /** @brief @p hash 에 @p name(대소문자 무시)이 들어 있으면 뺍니다. 같은 해시의 다른 이름이면 그대로 둡니다(그 이름의 주인이 뺀다). @return 뺐으면 true 입니다. */
+        bool erase( string_view name, HashT hash )
+        {
+            const auto it = _mapEntry.find( hash );
+            if ( it == _mapEntry.end() || StringUtil::equals( string_view{ it->second._name }, name, TextCase::IgnoreCase ) == false )
+                return false;
+            _mapEntry.erase( it );
+            return true;
+        }
+
         void   clear() { _mapEntry.clear(); }
         size_t size() const { return _mapEntry.size(); }
 

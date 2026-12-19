@@ -4,6 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -175,23 +176,29 @@ namespace sw
         const AbsolutePath shadowDir = getCopyFolder();
 
         // 원본을 한 번 읽어 대조하고(리눅스는 고치고) 복사본으로 쓴다. 대조에 걸리면 복사본을 만들기 전이라 치울 것이 없다.
+        // 단계 시간은 모듈마다 한 줄 남긴다 — 시작 · 리로드의 사본 비용(읽기 재시도 · PDB 복사)을 어느 단계가 쓰는지 가른다.
+        PhaseTimings timings;
+        timings.begin();
         vector<uint8> bytes;
         if ( readModuleFile( params._originalModulePath, bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedReadModuleShadow", "Failed to read the module for a shadow copy (locked): %#", params._originalModulePath.str() );
             return false;
         }
+        timings.mark( "read" );
 
         // 첫 로드면 지킬 옛 모듈이 없다. 엔진과 모듈 중 한쪽만 다시 빌드된 것이므로 둘을 함께 빌드해야 한다.
         const utf8* pHint = params._bReplacingLoadedLibrary ? "keeping the old module; restart to pick up the engine change"
                                                             : "rebuild the engine and its modules together";
         if ( validateModuleBytes( params._moduleName, params._originalModulePath.str(), bytes, pHint ) == false )
             return false;
+        timings.mark( "validate" );
         if ( ModuleShadowCopyInternal::rewriteLibraryNames( params, inoutSerials, inoutLibraryName, bytes ) == false )
         {
             inoutLibraryName._current = inoutLibraryName._loaded;
             return false;
         }
+        timings.mark( "rewrite" );
 
 #if defined( SW_PLATFORM_WINDOWS )
         // 로더는 import 를 파일 이름으로 맞춘다 — 복사본 파일 이름이 곧 세대 이름이다. 같은 모듈의 앞 세대와 겹치지 않게 복사본마다 제 폴더에 둔다.
@@ -207,8 +214,11 @@ namespace sw
             removeArtifacts( shadowPath );
             return false;
         }
+        timings.mark( "write" );
 
         ModuleShadowCopyInternal::copyDebugSymbolsIfPresent( params._originalModulePath, shadowPath );
+        timings.mark( "pdbCopy" );
+        SW_LOG_INFO_ID( "ModuleHotReloadManager.ShadowCopyPhases", "모듈 %# 사본 단계(%# 바이트): %#", params._moduleName, static_cast<uint64>( bytes.size() ), timings.describe() );
         outShadowPath = shadowPath;
         return true;
     }

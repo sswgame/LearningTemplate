@@ -273,6 +273,8 @@ namespace sw
          * @details 로그는 잠금 밖에서 남긴다(`reportWireTypeNameClash`) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
          */
         void assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, WireTypeKind kind, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p kind 가 아니면 남의 항목이라 두고 false 입니다. */
+        bool eraseWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
         /** @brief @p listType 마다 상속 포함 필드 이름 · 옛 이름의 32 비트 해시가 겹치는지 보고 겹치면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
         static void reportFieldNameHashClashes( const vector<TypeInfo*>& listType );
 
@@ -318,8 +320,6 @@ namespace sw
          *          언리얼은 태그에 FName(이름 풀 번호 + 글)을, Godot 은 StringName 을 실어 충돌이 없다. 여기는 4 바이트 해시를 싣는 대신 등록에서 충돌을 막는다.
          */
         NameHashIndex<uint32, WireTypeEntry> _wireTypeNameIndex SW_GUARDED_BY( _mutex );
-        /** @brief 지운 타입 이름입니다(`registerRetiredTypeName`). 모듈을 내려 해시 표를 다시 지을 때도 다시 넣는다 — 지운 이름은 모듈과 상관없이 남는다. */
-        vector<hashed_string> _listRetiredTypeName SW_GUARDED_BY( _mutex );
         /** @brief 타입 FQN 마다 붙인 에디터 메타데이터 묶음입니다(`attachEditorMetadata`). 배포 구성은 비어 있다. */
         unordered_map<hashed_string, unique_ptr<TypeEditorMetadataSet>> _mapTypeEditorMetadata SW_GUARDED_BY( _mutex );
         /** @brief 열거형 FQN 마다 붙인 에디터 메타데이터입니다. */
