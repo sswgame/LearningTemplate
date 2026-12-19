@@ -112,6 +112,8 @@ namespace sw
          *          언리얼 Transient 패키지의 아키타입(월드에 등록하지 않은 컴포넌트) · Godot 트리에 들지 않은 노드(`_enter_tree` 없음) 자리다.
          */
         explicit GameObjectManager( TransientTag );
+        /** @brief @p services 를 받는 씬 밖 매니저입니다(`GameObjectManager( TransientTag )` 와 같고 서비스 묶음만 부르는 쪽이 고른다 — 상태 복원의 검증용 매니저가 라이브 씬의 묶음을 받는다). */
+        GameObjectManager( const SceneEngineSubsystems& services, TransientTag );
         /** @brief 등록된 오브젝트를 모두 파괴합니다. */
         ~GameObjectManager();
 
@@ -271,6 +273,8 @@ namespace sw
         void registerComponent( Component& comp );
         /** @brief 값을 다 읽은 컴포넌트의 `onPostLoad` 를 부릅니다(`ObjectStateBatch`). 미루는 중이면 줄에 세우고, 씬 밖 매니저면 부르지 않습니다. 스레드 규칙은 `registerComponent` 와 같다. */
         void postLoadComponent( Component& comp );
+        /** @brief 씬 밖 매니저(`TransientTag`)면 true 입니다. 읽은 뒤 검증(`ObjectStateBatch::finish`)이 건너뛴다 — 그 상태를 받는 산 오브젝트가 다시 검증한다. */
+        bool isTransient() const { return _bTransient == SW_TRUE; }
 
         /** @brief 플레이 중(`beginPlay` 뒤, `endPlay` 전)이면 true 입니다. 이때 붙는 컴포넌트는 다음 틱 단계에서 onBeginPlay 를 받습니다. */
         bool hasBegunPlay() const;

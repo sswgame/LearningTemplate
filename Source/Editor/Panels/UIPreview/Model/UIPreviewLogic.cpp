@@ -352,7 +352,7 @@ namespace sw::editor
     const PropertyInfo* UIPreviewLogic::findWidgetProperty( const Widget& widget, string_view name )
     {
         const TypeInfo* pType = widget.getTypeInfo();
-        return pType != nullptr ? pType->findPropertyInHierarchy( hashed_string( string( name ).c_str() ) ) : nullptr;
+        return pType != nullptr ? pType->findPropertyInHierarchy( hashed_string( name ) ) : nullptr;
     }
 
     string UIPreviewLogic::formatWidgetProperty( const Widget& widget, const PropertyInfo& prop )

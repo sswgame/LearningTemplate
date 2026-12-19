@@ -577,10 +577,25 @@ namespace sw
             // 분리된 매니저 — 같은 엔진 서비스를 받되 활성 씬과 오브젝트를 나누지 않는다(프리팹 원형이 쓰는 손수 만든 매니저와 같다). 풀어 본 것은 여기서 버린다.
             // 구간 `GT.Game.restore.*` 은 허브 복귀(미니게임 나오기)의 복원 봉우리를 검증 · 교체 · 상태 · 시작으로 가른다.
             SW_PROFILE_SCOPE( "GT.Game.restore.probe" );
-            GameObjectManager             probeManager( pLiveManager->getSceneEngineSubsystems() );
-            vector<RestoredState>         listProbeState;
-            unordered_map<uint64, uint64> mapProbeObjectID;
-            if ( deserializeSceneObjects( purpose, bytesScene.data(), bytesScene.size(), format, probeManager, listProbeState, mapProbeObjectID ) == false )
+            // 씬 밖 매니저(훅 없음)라 풀어 본 오브젝트의 등록 · 로드 뒤 처리 훅(메시 · 머티리얼 요청, 물리 · 내비 등록)을 부르지 않는다 — 버릴 사본이 그 일을 두 번 하게 하지 않는다.
+            // 하위 구간은 짓기(씬 서브시스템 생성 · 시작) · 풀기 · 버리기를 가른다. 매니저는 오브젝트 풀 · id 표를 매니저마다 들어 산 매니저로 옮기지 못한다(`GameObjectRegistry`).
+            unique_ptr<GameObjectManager> pProbeManager;
+            {
+                SW_PROFILE_SCOPE( "GT.Game.restore.probe.manager" );
+                pProbeManager = make_unique<GameObjectManager>( pLiveManager->getSceneEngineSubsystems(), GameObjectManager::TransientTag{} );
+            }
+            bool bProbeRead = false;
+            {
+                SW_PROFILE_SCOPE( "GT.Game.restore.probe.read" );
+                vector<RestoredState>         listProbeState;
+                unordered_map<uint64, uint64> mapProbeObjectID;
+                bProbeRead = deserializeSceneObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pProbeManager, listProbeState, mapProbeObjectID );
+            }
+            {
+                SW_PROFILE_SCOPE( "GT.Game.restore.probe.release" );
+                pProbeManager.reset();
+            }
+            if ( bProbeRead == false )
                 return rejected;
         }
 
@@ -644,10 +659,17 @@ namespace sw
         if ( bytesScene.empty() == false )
         {
             SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay" ); // 입구 스포너가 다시 세우는 몫이 여기 든다
-            do
+            // 하위 구간: 병합(계층 활성 맞추기)과 시작(onBeginPlay · 파생 스폰 · 동기 프리팹 로드)을 가른다 — 고칠 몫을 재고 고른다.
+            bool bStarted = true;
+            while ( bStarted )
             {
-                pLiveManager->mergePendingAdds();
-            } while ( pLiveManager->dispatchPendingBeginPlay() );
+                {
+                    SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.merge" );
+                    pLiveManager->mergePendingAdds();
+                }
+                SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.dispatch" );
+                bStarted = pLiveManager->dispatchPendingBeginPlay();
+            }
         }
         if ( pPartScene != nullptr )
             ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );
@@ -783,9 +805,12 @@ namespace sw
         // 잘린 데이터에서 어차피 멈추지만, 그 전에 이 `reserve` 가 먼저 터진다. `count` 가
         // 40억이면 이 한 줄이 수십 기가를 요구한다. `SceneDocument::readBinary` 가 같은 이유로
         // 같은 계산을 한다.
-        constexpr size_t kMinBytesPerObject = sizeof( uint32 );
-        const size_t     maxPossibleObject  = reader.getRemainingByteCount() / kMinBytesPerObject;
-        listRestoredObject.reserve( MathUtil::min( static_cast<size_t>( count ), maxPossibleObject ) );
+        constexpr size_t kMinBytesPerObject  = sizeof( uint32 );
+        const size_t     maxPossibleObject   = reader.getRemainingByteCount() / kMinBytesPerObject;
+        const size_t     reservedObjectCount = MathUtil::min( static_cast<size_t>( count ), maxPossibleObject );
+        listRestoredObject.reserve( reservedObjectCount );
+        outMapObjectID.reserve( reservedObjectCount ); // 오브젝트마다 맵 칸을 늘리며 다시 해시하지 않는다
+        outListState.reserve( reservedObjectCount );
 
         // 모든 게임오브젝트를 만들고 읽은 뒤에 묶음이 계층을 한 번에 잇는다.
         // 같은 프로세스의 스냅샷이면 원래 id 로 만들고 컴포넌트 id 도 복원한다.

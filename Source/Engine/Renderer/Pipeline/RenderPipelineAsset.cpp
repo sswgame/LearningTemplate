@@ -1277,7 +1277,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> builder;
                 builder.appendFormat( format, pName );
-                return hashed_string( string( builder.view() ).c_str() );
+                return hashed_string( builder.view() );
             }
 
             /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`_resolvedRole`)이다. */

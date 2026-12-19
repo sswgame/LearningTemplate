@@ -895,16 +895,15 @@ namespace sw
         outIdentity._listComponent.reserve( componentCount );
         for ( uint32 entryIndex = 0; entryIndex < componentCount; ++entryIndex )
         {
-            string                         typeName;
             ObjectIdentity::ComponentEntry entry;
-            typeName              = reader.readString();
-            entry._componentID    = reader.readPod<decltype( entry._componentID )>();
-            entry._stableKey      = reader.readString();
-            const bool bEntryRead = reader.hasFailed() == false;
+            const string_view              typeName = reader.readStringView(); // 컴포넌트마다 도는 길이라 형식 이름 글을 복사하지 않는다
+            entry._componentID                      = reader.readPod<decltype( entry._componentID )>();
+            entry._stableKey                        = reader.readString();
+            const bool bEntryRead                   = reader.hasFailed() == false;
             if ( bEntryRead == false )
                 return 0;
-            entry._typeFqn = hashed_string( typeName.data(), static_cast<uint32>( typeName.size() ) );
-            outIdentity._listComponent.push_back( entry );
+            entry._typeFqn = hashed_string( typeName );
+            outIdentity._listComponent.push_back( std::move( entry ) );
         }
         return reader.getOffset();
     }
@@ -1025,9 +1024,14 @@ namespace sw
         }
 
         // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `SceneValidationIssuesSubsystem` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
+        //    씬 밖 매니저(복원 검증 · 프리팹 원형 · 기본값 견본)는 건너뛴다. 결과 표는 그 매니저와 함께 버려지고, 같은 상태를 받는 산 오브젝트의 배치가
+        //    다시 검증한다 — 남기면 같은 경고가 두 번 찍히고 복원마다 검증을 두 번 돈다.
         for ( const Entry& entry : _listEntry )
         {
-            if ( entry._loadedPurpose.has_value() && entry._pObject->isPendingDestroy() == false )
+            const GameObjectManager* pManager       = entry._pObject->getManager();
+            const bool               bScratchObject = pManager != nullptr && pManager->isTransient();
+            const bool               bValidate      = entry._loadedPurpose.has_value() && entry._pObject->isPendingDestroy() == false && bScratchObject == false;
+            if ( bValidate )
                 (void)ObjectValidation::reportGameObject( *entry._pObject, true );
         }
         return _bReferencesResolved;

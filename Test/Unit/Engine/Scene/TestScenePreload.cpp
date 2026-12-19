@@ -6,12 +6,30 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Asset/AssetRef.h"
+#include "Engine/Object/Component/Component.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScenePreloadList.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+
+namespace sw
+{
+    /** @brief 프리팹을 가리키는 칸을 가진 컴포넌트입니다 — 씬의 미리 읽기 모음(`Scene::collectPreloadAssetPaths`)이 컴포넌트 칸을 보는지 본다. */
+    REFLECT( HideInMenu )
+    struct PreloadRefTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        AssetRef<PrefabAsset> _prefab;
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestScenePreload )
 
@@ -153,4 +171,24 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SW_EXPECT_FALSE( sceneManager.preloadScene( test::ScopedScratchDomain::makeID( "none.scene.xml" ).str() ) );
 }
 
+/**
+ * @brief [ScenePreloadTest] 씬의 미리 읽기 모음은 컴포넌트의 에셋 참조 칸(프리팹)을 담는다 — 쿠킹 목록이 없는 실행은 비동기 로드 워커가 이 모음으로 미리 읽기를 세운다.
+ *        없으면 프리팹이 등록 훅에서 하나씩 동기로 읽혔다(farmsoil 9.9 ms)
+ */
+SW_TEST_CASE( ScenePreloadTest, SceneCollectsComponentAssetReferences )
+{
+    Scene             scene{ "PreloadCollect" };
+    GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "Field" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    PreloadRefTestComponent* const pComp = pObject->addComponent<PreloadRefTestComponent>();
+    SW_REQUIRE_NOT_NULL( pComp );
+    SW_REQUIRE_TRUE( pComp->_prefab.assign( "game/a/soil.prefab.xml" ) );
+
+    vector<string> listPath{ "stale" };
+    scene.collectPreloadAssetPaths( listPath );
+    SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/a/soil.prefab.xml" } ) );
+}
+
 SW_TEST_FILE_END()
+
+#include "TestScenePreload.cpp.gen.inl"

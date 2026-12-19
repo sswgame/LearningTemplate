@@ -54,7 +54,7 @@ namespace sw
         shared_ptr<MaterialInstance> instance;
         if ( pMaterial != nullptr && texturePath.empty() == false )
         {
-            instance = SpriteRenderUtil::acquireTextureInstance( pMaterial, hashed_string( string{ texturePath }.c_str() ),
+            instance = SpriteRenderUtil::acquireTextureInstance( pMaterial, hashed_string( texturePath ),
                                                                  normalMapPath.empty() ? hashed_string{} : hashed_string( normalMapPath ) );
         }
 

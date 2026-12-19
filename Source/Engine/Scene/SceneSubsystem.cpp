@@ -393,12 +393,38 @@ namespace sw
         if ( listPath.empty() || AssetIO::hasAsset( AssetID{ listPath } ) == false )
             return nullptr;
         vector<string> listAsset;
-        if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false || listAsset.empty() )
+        if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false )
             return nullptr; // 읽지 못한 이유는 읽기가 남겼다. 로드는 그대로 간다
+        return createScenePreload( std::move( listAsset ) );
+    }
+
+    unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( vector<string> listAsset ) const
+    {
+        if ( listAsset.empty() )
+            return nullptr;
         unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
         if ( _services._pAssetManager != nullptr )
             pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;
+    }
+
+    void SceneSubsystem::beginCollectedScenePreload()
+    {
+        vector<string> listAsset;
+        {
+            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+            listAsset.swap( _asyncLoad->_listPreloadAsset );
+        }
+        // 쿠킹 목록 · 앞선 미리 읽기가 이미 섰거나 다른 씬이 대기열에 들었으면(이 결과를 버린다) 세우지 않는다.
+        const bool bBegin = listAsset.empty() == false && _pScenePreload == nullptr && _queuedPath.empty();
+        if ( bBegin == false )
+            return;
+        _pScenePreload     = createScenePreload( std::move( listAsset ) );
+        _preloadHeldFrames = 0;
+        // 첫 요청을 지금 낸다 — 등록을 한 프레임에 다 부르면(결정적 실행) 다음 프레임의 `updateScenePreload` 는 등록 훅의 동기 로드보다 늦다.
+        AssetStreamingQueueSubsystem* const pQueue = engine::findSubsystem<AssetStreamingQueueSubsystem>();
+        if ( pQueue != nullptr && _pScenePreload != nullptr )
+            _pScenePreload->update( *pQueue );
     }
 
     void SceneSubsystem::beginScenePreload( string_view path )
@@ -504,9 +530,20 @@ namespace sw
             return; // 지은 씬(중간에 멈춘 부분 씬 포함)은 여기서 소멸하며 정리된다
 
         const bool bSuccess = ( newScene != nullptr );
+        // 쿠킹 목록이 없는 씬(소스 Dev 실행)은 지은 씬에서 쿠커와 같은 모음을 여기서 만든다 — 없으면 프리팹 · 메시가 등록 훅에서 하나씩 동기로 읽혔다.
+        // 워커가 짓는 동안 씬은 워커 것이라 순회가 겹치지 않는다(등록은 쥐었다).
+        vector<string> listPreloadAsset;
+        const string   preloadListPath = ScenePreloadList::makeListPath( pathString );
+        const bool     bCollectPreload = bSuccess && gv_scenePreload && preloadListPath.empty() == false && AssetIO::hasAsset( AssetID{ preloadListPath } ) == false;
+        if ( bCollectPreload )
+        {
+            ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
+            newScene->collectPreloadAssetPaths( listPreloadAsset );
+        }
         {
             ScopedLock<mutex> lock{ slot->_mutex };
-            slot->_scene = std::move( newScene );
+            slot->_scene            = std::move( newScene );
+            slot->_listPreloadAsset = std::move( listPreloadAsset );
         }
         slot->_bReady.store( true, std::memory_order_release );
         if ( bSuccess )
@@ -738,6 +775,10 @@ namespace sw
         }
         if ( _asyncLoad == nullptr || _asyncLoad->_bReady.load( std::memory_order_acquire ) == false )
             return;
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.transitions.collectedPreload" );
+            beginCollectedScenePreload();
+        }
         bool bRegistrationDone = false;
         {
             SW_PROFILE_SCOPE( "GT.Scene.transitions.register" );

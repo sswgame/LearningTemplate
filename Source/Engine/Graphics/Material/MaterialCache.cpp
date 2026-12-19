@@ -11,16 +11,19 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
+#include "Engine/Content/CookJob.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -72,11 +75,11 @@ namespace sw
         atomic<std::thread::id> _initOwner;
         uint32                  _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
 
-        /** @brief @p material 을 초기화하고 남긴 바이트를 칸에 적습니다(그 사이 칸이 지워졌으면 적지 않는다). `_mutex` 를 쥐지 않고 부릅니다. */
-        [[nodiscard]] bool initializeMaterial( Material& material, const string& key, IRHIDevice* pDevice )
+        /** @brief @p material 을 파일 글 @p assetText 로 초기화하고 남긴 바이트를 칸에 적습니다(그 사이 칸이 지워졌으면 적지 않는다). `_mutex` 를 쥐지 않고 부릅니다. */
+        [[nodiscard]] bool initializeMaterial( Material& material, const string& key, IRHIDevice* pDevice, const optional<string>& assetText )
         {
             const ScopedAllocationMeter meter;
-            const bool                  bInitialized = material.initialize( pDevice, AssetID{ key } );
+            const bool                  bInitialized = material.initialize( pDevice, AssetID{ key }, assetText );
             const uint64                bytes        = meter.getRetainedBytes();
             if constexpr ( kMemoryTagScopesEnabled )
             {
@@ -350,27 +353,52 @@ namespace sw
 
         // 초기화하는 동안(파일 읽기와 버퍼 생성)에는 잠그지 않는다. 소유권을 하나 빌려 그 사이 참조가 0 이 되어도 머티리얼이 살아 있게 한다.
         // 프레임당 상한을 넘는 키는 줄 앞에 되돌려 다음 프레임이 이어 한다(게임 스레드가 한 프레임에 파일을 여럿 읽지 않게 한다).
-        size_t processed = 0;
-        for ( ; processed < listKey.size() && processed < maxCount; ++processed )
+        const size_t                 processed = MathUtil::min( listKey.size(), static_cast<size_t>( maxCount ) );
+        vector<shared_ptr<Material>> listMaterial( processed );
+        for ( size_t index = 0; index < processed; ++index )
         {
-            const string&        key = listKey[processed];
-            shared_ptr<Material> material;
+            ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+            const auto                     it = _impl->_entryTable.find( listKey[index] );
+            if ( it != _impl->_entryTable.end() && it->second._material->getInitState() != AsyncLoadState::Ready ) // 그 사이 해제됐거나 이미 올랐으면 빈 칸
+                listMaterial[index] = it->second._material;
+        }
+
+        // 파일 글은 워커에서 앞당겨 읽는다 — 머티리얼마다 게임 스레드에서 차례로 읽던 몫이다(씬을 받을 때 수십 개가 한 프레임에 몰린다, `GT.Scene.apply.defaults`).
+        // 본문은 키 · 머티리얼 목록을 읽기만 하고 제 칸(`outText`)에만 쓴다. 쿠킹 세션은 읽은 파일을 부른 스레드의 기록에 적어야 해 차례로 읽는다.
+        vector<optional<string>> listText( processed );
+        {
+            SW_PROFILE_SCOPE( "GT.Material.readTexts" );
+            const auto readText = [&listKey, &listMaterial]( uint32 index, optional<string>& outText )
             {
-                ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-                const auto                     it = _impl->_entryTable.find( key );
-                if ( it == _impl->_entryTable.end() )
-                    continue; // 그 사이에 해제됐다
-                material = it->second._material;
+                if ( listMaterial[index] != nullptr )
+                    outText = Material::readAssetText( AssetID{ listKey[index] } );
+            };
+            if ( CookJob::needsCallingThreadRead() )
+            {
+                for ( uint32 index = 0; index < static_cast<uint32>( processed ); ++index )
+                {
+                    readText( index, listText[index] );
+                }
             }
-            if ( material->getInitState() == AsyncLoadState::Ready )
+            else
+            {
+                engine::parallelFor( span<optional<string>>( listText ), ParallelSchedule::byCost(), readText );
+            }
+        }
+
+        for ( size_t index = 0; index < processed; ++index )
+        {
+            Material* const pMaterial = listMaterial[index].get();
+            if ( pMaterial == nullptr )
                 continue;
+            const string& key = listKey[index];
             // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
-            if ( _impl->initializeMaterial( *material, key, pDevice ) == false )
+            if ( _impl->initializeMaterial( *pMaterial, key, pDevice, listText[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "MaterialCache.FailedInitializeMaterial", "Failed to initialize Material %#", key.c_str() );
                 continue;
             }
-            appendRuntimeSwitchWarmEntries( *material );
+            appendRuntimeSwitchWarmEntries( *pMaterial );
         }
         if ( processed < listKey.size() )
         {
@@ -531,7 +559,7 @@ namespace sw
             material->releaseRHI( pDevice );
         }
 
-        if ( _impl->initializeMaterial( *material, key, pDevice ) == false )
+        if ( _impl->initializeMaterial( *material, key, pDevice, Material::readAssetText( AssetID{ key } ) ) == false )
         {
             SW_LOG_ERROR_ID( "MaterialCache.HotReloadFailedMaterial", "Hot-Reload failed for Material %#", key.c_str() );
             return ReloadResult::Failed;
