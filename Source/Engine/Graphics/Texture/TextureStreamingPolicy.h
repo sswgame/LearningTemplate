@@ -5,6 +5,7 @@
  *          올리기 · 내리기를 실제로 내는 쪽(R6-6 — bindless 번호를 지키는 rebind 뒤)은 이 결정을 그대로 따른다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -37,6 +38,15 @@ namespace sw
         uint32 _targetFirstMip{ 0 };
     };
 
+    /** @brief 밉 올리기 줄 원소 하나의 정렬 키입니다(`TextureStreamingPolicy::sortUpgradeOrder`). 줄을 정렬하기 전에 한 번 채운다 — 비교마다 키 글로 표를 찾지 않는다. */
+    struct TextureUpgradeOrderKey
+    {
+        uint32   _queueIndex{ 0 };              ///< 줄 안의 원래 번호
+        float32  _screenSize{ 0.0f };           ///< 이번 프레임 알림의 화면 크기(알림이 없으면 0)
+        Priority _priority{ Priority::Lowest }; ///< 이번 프레임 알림의 우선순위(알림이 없으면 `Lowest`)
+        bool     _bDemotion{ false };           ///< 이번에 내리기로 한 텍스처
+    };
+
     /**
      * @class TextureStreamingPolicy
      * @brief 예산 안에서 무엇을 올리고 내릴지 정합니다.
@@ -59,5 +69,10 @@ namespace sw
          * @details 밉 0 너비 @p topWidth, 밉 수 @p mipCount. 요구가 0 이하이면 가장 작은 밉이다. 언리얼 `FStreamingRenderAsset::GetWantedMipsFromSize` 자리(화면 텍셀 크기 → 밉 수).
          */
         [[nodiscard]] static uint32 computeWantedFirstMip( uint32 topWidth, uint32 mipCount, float32 requiredTexels );
+        /**
+         * @brief 밉 올리기 줄의 차례를 정합니다 — 내리기 먼저, 그다음 급한 우선순위(큰 값), 같으면 화면에서 큰 것. 같은 키끼리는 원래 차례를 지킨다(안정 정렬).
+         * @details 내리기가 풀을 비워야 올리기가 들어온다. 우선순위는 셀 로드와 같은 값이다(언리얼 텍스처 스트리머의 wanted mip 앞에 스트리밍 소스 우선순위를 둔 꼴).
+         */
+        static void sortUpgradeOrder( vector<TextureUpgradeOrderKey>& inoutListKey );
     };
 } // namespace sw

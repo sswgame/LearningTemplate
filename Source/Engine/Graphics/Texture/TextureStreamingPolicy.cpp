@@ -116,4 +116,16 @@ namespace sw
             outListDecision.push_back( TextureStreamingDecision{ index, wanted } );
         }
     }
+
+    void TextureStreamingPolicy::sortUpgradeOrder( vector<TextureUpgradeOrderKey>& inoutListKey )
+    {
+        VectorUtil::sort<SortStability::Stable>( inoutListKey, []( const TextureUpgradeOrderKey& lhs, const TextureUpgradeOrderKey& rhs )
+        {
+            if ( lhs._bDemotion != rhs._bDemotion )
+                return lhs._bDemotion;
+            if ( lhs._priority != rhs._priority )
+                return lhs._priority > rhs._priority; // 급한 것(큰 값)부터
+            return lhs._screenSize > rhs._screenSize;
+        } );
+    }
 } // namespace sw
