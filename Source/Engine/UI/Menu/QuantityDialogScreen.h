@@ -44,9 +44,9 @@ namespace sw
     /**
      * @class QuantityDialogScreen
      * @brief 모달 수량 고르기입니다(겹친 아이템 나누기 · 여러 개 사기 · 버리기 수 — 디아블로 · 와우의 스택 나누기 창, 유니티 · Godot 의 SpinBox 대화 상자).
-     * @details 문서는 슬라이더 `Amount` 와 명령 `Accept` · `Cancel` 단추를 가진다. 답은 확인 대화 상자와 같이 정확히 한 번이며, 뒤로 가기는 취소다.
+     * @details 문서는 슬라이더 `Amount` 와 명령 `Accept` · `Cancel` 단추를 가진다. 답은 확인 대화 상자와 같이 정확히 한 번이며, 뒤로 가기는 취소다(`AnswerDialogScreen`).
      */
-    class SW_API QuantityDialogScreen : public UIScreen
+    class SW_API QuantityDialogScreen : public AnswerDialogScreen
     {
     public:
         /** @brief 답입니다. 확인이면 고른 수(1 ~ 최대)이고, 취소면 수는 0 입니다. */
@@ -66,22 +66,20 @@ namespace sw
         /** @brief 글 · 범위 · 답을 받을 쪽을 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답했으면 아무것도 하지 않습니다. */
         void present( const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
-        bool onBack() override;
         /** @brief 슬라이더 값을 보이는 수에 옮깁니다. */
         void onTick( float32 deltaSeconds ) override;
 
         /** @brief 지금 고른 수입니다(1 ~ 최대). */
         int32 getCount() const;
 
-    private:
-        void finish( ConfirmDialogResult result );
+    protected:
+        /** @brief 고른 수를 읽고 닫은 뒤 답을 알립니다(취소면 수는 0). */
+        void answer( ConfirmDialogResult result ) override;
 
     private:
         QuantityDialogViewModel _viewModel;
         ResultDelegate          _onResult;
         int32                   _maxCount;
         int32                   _initialCount;
-        uint8                   _bFinished;
     };
 } // namespace sw

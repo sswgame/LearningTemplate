@@ -29,11 +29,47 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _cancelText, desc._cancelText );
     }
 
-    ConfirmDialogScreen::ConfirmDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
+    AnswerDialogScreen::AnswerDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
+        , _bFinished{ SW_FALSE }
+    {
+    }
+
+    AnswerDialogScreen::~AnswerDialogScreen() = default;
+
+    bool AnswerDialogScreen::onCommand( const hashed_string& command, Widget& source )
+    {
+        if ( command == hashed_string( kAcceptCommand ) )
+        {
+            finish( ConfirmDialogResult::Accepted );
+            return true;
+        }
+        if ( command == hashed_string( kCancelCommand ) )
+        {
+            finish( ConfirmDialogResult::Cancelled );
+            return true;
+        }
+        return UIScreen::onCommand( command, source );
+    }
+
+    bool AnswerDialogScreen::onBack()
+    {
+        finish( ConfirmDialogResult::Cancelled );
+        return true;
+    }
+
+    void AnswerDialogScreen::finish( ConfirmDialogResult result )
+    {
+        if ( _bFinished == SW_TRUE )
+            return; // 답은 한 번 — 닫기 애니메이션 중 다시 누른 것 · 같은 프레임의 두 번째 단추
+        _bFinished = SW_TRUE;
+        answer( result );
+    }
+
+    ConfirmDialogScreen::ConfirmDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
+        : AnswerDialogScreen{ desc, std::move( root ) }
         , _viewModel{}
         , _onResult{}
-        , _bFinished{ SW_FALSE }
     {
         setViewModel( &_viewModel );
     }
@@ -61,43 +97,15 @@ namespace sw
 
     void ConfirmDialogScreen::present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult )
     {
-        if ( _bFinished == SW_TRUE )
+        if ( hasFinished() )
             return;
         _viewModel.apply( desc );
         _onResult = onResult;
     }
 
-    bool ConfirmDialogScreen::onCommand( const hashed_string& command, Widget& source )
+    void ConfirmDialogScreen::answer( ConfirmDialogResult result )
     {
-        if ( command == hashed_string( kAcceptCommand ) )
-        {
-            finish( ConfirmDialogResult::Accepted );
-            return true;
-        }
-        if ( command == hashed_string( kCancelCommand ) )
-        {
-            finish( ConfirmDialogResult::Cancelled );
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
-    }
-
-    bool ConfirmDialogScreen::onBack()
-    {
-        finish( ConfirmDialogResult::Cancelled );
-        return true;
-    }
-
-    void ConfirmDialogScreen::finish( ConfirmDialogResult result )
-    {
-        if ( _bFinished == SW_TRUE )
-            return; // 답은 한 번 — 닫기 애니메이션 중 다시 누른 것 · 같은 프레임의 두 번째 단추
-        _bFinished = SW_TRUE;
         close();
-        // 델리게이트를 복사해 두고 부른다 — 받는 쪽이 새 화면을 열어도 이 객체의 칸을 읽지 않게.
-        const ResultDelegate onResult = _onResult;
-        _onResult                     = ResultDelegate{};
-        if ( onResult.isBound() )
-            onResult( result );
+        invokeOnce( _onResult, result );
     }
 } // namespace sw

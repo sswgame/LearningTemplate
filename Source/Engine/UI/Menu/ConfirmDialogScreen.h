@@ -66,19 +66,57 @@ namespace sw
 namespace sw
 {
     /**
+     * @class AnswerDialogScreen
+     * @brief 확인 · 취소로 한 번 답하는 모달 창의 바탕입니다(`ConfirmDialogScreen` · `QuantityDialogScreen`). 명령 `Accept` · `Cancel` 과 뒤로 가기를 답으로 바꾼다.
+     * @details 답은 정확히 한 번이다 — 같은 프레임에 두 단추를 눌러도, 닫기 애니메이션 동안 다시 눌러도 두 번째는 버린다(구매 확인의 중복 누름).
+     *          파생은 `answer` 에서 화면을 닫고 델리게이트를 부른다(`invokeOnce`).
+     */
+    class SW_API AnswerDialogScreen : public UIScreen
+    {
+    public:
+        static constexpr const utf8* kAcceptCommand = "Accept";
+        static constexpr const utf8* kCancelCommand = "Cancel";
+
+        AnswerDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
+        ~AnswerDialogScreen() override;
+
+        bool onCommand( const hashed_string& command, Widget& source ) override;
+        /** @brief 뒤로 가기는 취소입니다. */
+        bool onBack() override;
+
+        /** @brief 답을 이미 냈는지입니다(닫기 애니메이션 동안 true). */
+        bool hasFinished() const { return _bFinished == SW_TRUE; }
+
+    protected:
+        /** @brief 처음 한 번만 답합니다(`answer`). */
+        void finish( ConfirmDialogResult result );
+        /** @brief 첫 답입니다. 파생이 화면을 닫고 답을 알린다. */
+        virtual void answer( ConfirmDialogResult result ) = 0;
+
+        /** @brief @p inoutDelegate 를 비우고 그 사본을 부릅니다 — 받는 쪽이 새 화면을 열어도 이 객체의 칸을 읽지 않게 한다. */
+        template <typename TDelegate, typename... TArgs>
+        static void invokeOnce( TDelegate& inoutDelegate, TArgs... args )
+        {
+            const TDelegate onResult = inoutDelegate;
+            inoutDelegate            = TDelegate{};
+            if ( onResult.isBound() )
+                onResult( args... );
+        }
+
+    private:
+        uint8 _bFinished;
+    };
+
+    /**
      * @class ConfirmDialogScreen
      * @brief 모달 확인 대화 상자입니다(언리얼 CommonUI 의 `UCommonGameDialog` · Lyra 의 `ULyraConfirmationScreen`, 유니티 · Godot 의 `ConfirmationDialog`).
-     * @details 키트 · 게임이 저마다 "정말 끝낼까요?" 창을 다시 만들지 않게 엔진에 하나 둔다. 문서는 명령 `Accept` · `Cancel` 단추를 가진다.
-     *          답은 정확히 한 번 알린다 — 같은 프레임에 두 단추를 눌러도, 닫기 애니메이션 동안 다시 눌러도 두 번째는 버린다(구매 확인의 중복 누름).
+     * @details 키트 · 게임이 저마다 "정말 끝낼까요?" 창을 다시 만들지 않게 엔진에 하나 둔다. 문서는 명령 `Accept` · `Cancel` 단추를 가진다. 답은 한 번이다(`AnswerDialogScreen`).
      *          덮였던 화면의 포커스는 닫힐 때 화면 스택이 돌려준다(`UIScreen::_lastFocused`). 델리게이트는 닫기를 요청한 뒤에 부르므로 그 안에서 새 화면을 열어도 된다.
      */
-    class SW_API ConfirmDialogScreen : public UIScreen
+    class SW_API ConfirmDialogScreen : public AnswerDialogScreen
     {
     public:
         using ResultDelegate = Delegate<void( ConfirmDialogResult result )>;
-
-        static constexpr const utf8* kAcceptCommand = "Accept";
-        static constexpr const utf8* kCancelCommand = "Cancel";
 
         ConfirmDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~ConfirmDialogScreen() override;
@@ -92,20 +130,12 @@ namespace sw
         /** @brief 이 창에 글 @p desc 와 답을 받을 @p onResult 를 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답을 냈으면 아무것도 하지 않습니다. */
         void present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
-        /** @brief 뒤로 가기는 취소입니다. */
-        bool onBack() override;
-
-        /** @brief 답을 이미 냈는지입니다(닫기 애니메이션 동안 true). */
-        bool hasFinished() const { return _bFinished == SW_TRUE; }
-
-    private:
-        /** @brief 처음 한 번만 닫고 답을 알립니다. */
-        void finish( ConfirmDialogResult result );
+    protected:
+        /** @brief 닫고 답을 알립니다. */
+        void answer( ConfirmDialogResult result ) override;
 
     private:
         ConfirmDialogViewModel _viewModel;
         ResultDelegate         _onResult;
-        uint8                  _bFinished;
     };
 } // namespace sw
