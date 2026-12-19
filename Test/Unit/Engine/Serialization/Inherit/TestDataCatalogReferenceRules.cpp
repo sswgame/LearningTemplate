@@ -152,6 +152,18 @@ SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
     SW_EXPECT_FALSE( rules.isCookedRoot( "Minigame" ) ); // 카탈로그 프레임의 루트가 아니다
 }
 
+/**
+ * @brief [DataCatalogReferencesTest] 표 글이 그대로면 `load` 는 푼 표 한 벌을 나눠 준다 — 부를 때마다 표를 다시 풀거나 통째로 베끼지 않는다
+ * @details 변이: 캐시 서브시스템이 칸에 담지 않거나 담은 표를 사본으로 돌려주면 두 포인터가 달라 진다. 단위 테스트 호스트는 엔진 서브시스템을 세우므로 칸이 있다.
+ */
+SW_TEST_CASE( DataCatalogReferencesTest, LoadSharesTheParsedTable )
+{
+    const shared_ptr<const DataCatalogReferenceRules> pFirst = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    const shared_ptr<const DataCatalogReferenceRules> pSecond = DataCatalogReferenceRules::load();
+    SW_EXPECT_TRUE( pSecond == pFirst );
+}
+
 /** @brief [DataCatalogReferencesTest] 겹침 줄(`<Unique>`)은 한 파일 안의 같은 값을 하나마다 알리고 false 다. 다른 원소 종류의 같은 값은 겹침이 아니다 */
 SW_TEST_CASE( DataCatalogReferencesTest, UniqueRowRejectsDuplicates )
 {
