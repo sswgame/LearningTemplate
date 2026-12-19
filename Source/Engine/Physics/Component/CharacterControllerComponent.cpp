@@ -49,9 +49,7 @@ namespace sw
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
         , _reserved{ 0 }
-        , _suspendCount{ 0 }
-        , _suspensionIDAllocator{}
-        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
+        , _suspensionCounter{}
     {
     }
 
@@ -120,17 +118,6 @@ namespace sw
             command._pendingLaunch     = float3{};
             command._pendingRootMotion = float3{};
         } );
-    }
-
-    Subscription CharacterControllerComponent::suspend()
-    {
-        _suspendCount.fetch_add( 1, std::memory_order_relaxed );
-        return _suspensionSubscriptions.issue( _suspensionIDAllocator.allocate() );
-    }
-
-    void CharacterControllerComponent::releaseSuspension( uint64 /*suspensionID*/ )
-    {
-        _suspendCount.fetch_sub( 1, std::memory_order_relaxed );
     }
 
     void CharacterControllerComponent::discardPendingCommands()

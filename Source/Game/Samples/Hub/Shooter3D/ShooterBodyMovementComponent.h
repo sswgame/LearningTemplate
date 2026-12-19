@@ -158,8 +158,8 @@ namespace sw
          * @brief 멈춰 둡니다 — 구독이 하나라도 살아 있는 동안 의도를 버리고 제자리(수평 속도 0)입니다. 자기 오브젝트의 틱이나 틱 밖 게임 스레드에서 부릅니다.
          * @details 멈추는 까닭(적의 단계 · 입력 초점 …)이 여럿이어도 저마다 자기 구독만 풀어, 남이 멈춘 것을 풀지 않는다(`CharacterControllerComponent::suspend` 와 같은 모양).
          */
-        [[nodiscard]] Subscription suspend();
-        bool                       isSuspended() const { return _suspendCount.load( std::memory_order_relaxed ) > 0; }
+        [[nodiscard]] Subscription suspend() { return _suspensionCounter.issue(); }
+        bool                       isSuspended() const { return _suspensionCounter.hasLiveSubscription(); }
 
         /** @brief 발 자리입니다. */
         AbsolutePosition getFeetPosition() const { return AbsolutePosition{ _position }; }
@@ -175,10 +175,6 @@ namespace sw
         void setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
         /** @brief 풀 반환: 속도 · 낙하 · 그리기 오프셋을 비우고 땅에 선 채 멈춘 몸으로 돌립니다. 멈춤(`suspend`)은 건 쪽이 푼다. 자리 · 걷기 빠르기는 꺼낸 쪽(`teleport` · `setWalkSpeed`)이 정합니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
-
-    private:
-        /** @brief `suspend` 구독이 풀렸습니다. */
-        void releaseSuspension( uint64 suspensionID );
 
     private:
         PROPERTY( Category = "Movement", DisplayName = "Sprint Button", Tooltip = "Intent button that sprints while held (empty: no sprint)" )
@@ -213,9 +209,6 @@ namespace sw
         uint8                  _bNetDriven : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
         PROPERTY( Transient )
-        atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
-        PROPERTY( Transient )
-        IDAllocator<uint64> _suspensionIDAllocator;
-        SubscriptionList<>  _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        SubscriptionCounter _suspensionCounter; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 } // namespace sw

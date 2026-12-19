@@ -96,4 +96,43 @@ namespace sw
 
     template <typename TKey = uint64>
     using SubscriptionList = SubscriptionSourceOf<SubscriptionListImpl<TKey>>;
+
+    /**
+     * @class SubscriptionCounterImpl
+     * @brief 내준 구독 가운데 살아 있는 수만 세는 출처입니다. 까닭마다 자기 구독을 쥐는 멈춤 표(`CharacterControllerComponent::suspend`)가 씁니다.
+     * @details 등록마다 값이 없어 열쇠를 가르지 않는다(모든 구독이 같은 id). 수는 원자라 다른 스레드(물리 스텝)가 잠금 없이 읽는다.
+     *          쓰는 이름은 별칭 `SubscriptionCounter` 이고, 주인은 이것을 맨 끝 멤버로 둔다(먼저 닫혀 진행 중인 해제가 끝난다).
+     */
+    class SubscriptionCounterImpl : public SubscriptionSource
+    {
+    public:
+        SubscriptionCounterImpl() noexcept = default;
+
+        SubscriptionCounterImpl( const SubscriptionCounterImpl& )            = delete;
+        SubscriptionCounterImpl& operator=( const SubscriptionCounterImpl& ) = delete;
+        SubscriptionCounterImpl( SubscriptionCounterImpl&& )                 = delete;
+        SubscriptionCounterImpl& operator=( SubscriptionCounterImpl&& )      = delete;
+
+        /** @brief 수를 하나 올리고, 놓으면 내리는 구독을 줍니다. */
+        [[nodiscard]] Subscription issue() noexcept
+        {
+            _liveCount.fetch_add( 1, std::memory_order_relaxed );
+            return issueSubscription( kHeldID );
+        }
+        /** @brief 살아 있는 구독이 하나라도 있으면 true 입니다. 아무 스레드에서 읽어도 된다. */
+        bool hasLiveSubscription() const noexcept { return _liveCount.load( std::memory_order_relaxed ) > 0; }
+
+    protected:
+        ~SubscriptionCounterImpl() override = default;
+
+    private:
+        static constexpr uint64 kHeldID = 1; ///< 모든 구독의 id — 0 은 빈 구독의 id 라 피한다
+
+        void releaseSubscription( const uint64 /*id*/ ) override { _liveCount.fetch_sub( 1, std::memory_order_relaxed ); }
+
+    private:
+        atomic<uint32> _liveCount{ 0 };
+    };
+
+    using SubscriptionCounter = SubscriptionSourceOf<SubscriptionCounterImpl>;
 } // namespace sw

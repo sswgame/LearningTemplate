@@ -149,8 +149,8 @@ namespace sw
          * @details 멈춘 동안 들어온 충격(점프 · 발사 · 루트 모션 · 필드)은 쌓지 않고 버린다 — 돌아온 첫 걸음에 몰아 나가지 않는다(언리얼 `MOVE_None` 이 대기 충격 · 루트 모션을 비우는 것과 같다).
          *          `setActive` 로 끄고 켜면 먼저 끈 쪽의 뜻을 나중에 켠 쪽이 지운다(래그돌이 일어나며 좌석에 앉은 몸의 캡슐을 켰다) — 까닭마다 자기 구독을 쥔다. 게임 스레드, 틱 밖에서 부른다.
          */
-        [[nodiscard]] Subscription suspend();
-        bool                       isSuspended() const { return _suspendCount.load( std::memory_order_relaxed ) > 0; }
+        [[nodiscard]] Subscription suspend() { return _suspensionCounter.issue(); }
+        bool                       isSuspended() const { return _suspensionCounter.hasLiveSubscription(); }
         /**
          * @brief 딛고 선 면의 속도(컨베이어 · 흐르는 물, 월드 m/s)를 이번 물리 프레임에 더합니다. 프레임마다 다시 불러야 이어집니다(여럿이면 합).
          * @details 아무 스레드에서 불러도 됩니다. 트랜스폼을 직접 옮기면 순간이동이라 벽을 지나므로, 면이 나르는 것은 이것으로 넘깁니다.
@@ -287,7 +287,6 @@ namespace sw
          * @details 물리 고정 스텝(`onPrePhysicsStep`)과 손으로 돌리는 걸음(`simulateMotion`)이 함께 쓴다.
          */
         float3 beginStep( const CharacterCommand3D& command, float32 moveScale, float32 gravityY, float32 fixedDeltaTime );
-        void   releaseSuspension( uint64 suspensionID );
         /** @brief 시뮬레이션 밖인 동안 쌓인 일회성 요청(점프 · 발사 · 루트 모션 · 면 속도 · 필드 · 오르기)을 버립니다. 이동 요청은 남긴다. */
         void discardPendingCommands();
         /** @brief 옮긴 결과(`_state`)에서 이동 방식 · 수직 속도 · 공중 관성 · 바닥 회전을 잇습니다. */
@@ -371,10 +370,7 @@ namespace sw
         uint8                  _bGrounded : 1; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
         [[maybe_unused]] uint8 _reserved  : 3;
         PROPERTY( Transient )
-        atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
-        PROPERTY( Transient )
-        IDAllocator<uint64> _suspensionIDAllocator;
-        SubscriptionList<>  _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        SubscriptionCounter _suspensionCounter; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 
     /**
