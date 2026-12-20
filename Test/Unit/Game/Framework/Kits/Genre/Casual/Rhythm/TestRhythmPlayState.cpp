@@ -308,6 +308,38 @@ SW_TEST_CASE_F( RhythmPlayStateTest, PlayDeterminism )
 }
 
 /**
+ * @brief [RhythmPlayStateTest] 결함: 놓침을 노트 시각 순으로 처리해, 갱신을 프레임마다 한 판과 입력 시각에만 한 판(입력 기록 다시 돌리기)의 콤보가 갈렸다.
+ *        롱노트의 끝(1.5 초)은 둘째 노트의 놓침(노트 1.45 초 + 창 0.1 초 = 1.55 초)보다 앞이다
+ */
+SW_TEST_CASE( RhythmPlayStateTest, UpdateGranularityDoesNotChangeTheResult )
+{
+    sw::RhythmChart chart;
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart title="Song" artist="Band" level="1" lanes="2">
+        <Bpm beat="0" bpm="120"/>
+        <Note lane="0" beat="2" endBeat="3"/>
+        <Note lane="1" beat="2.9"/>
+    </Chart>)",
+                                                 "RhythmPlayStateTest" ) );
+    sw::RhythmPlaySession perFrame;
+    SW_REQUIRE_TRUE( perFrame.initialize( chart, makeSettings(), false ) );
+    perFrame.press( 0, 1.0f );
+    perFrame.update( 1.52f ); // 끝은 지났고 놓침은 아직이다
+    perFrame.update( 1.6f );
+
+    sw::RhythmPlaySession atInputs;
+    SW_REQUIRE_TRUE( atInputs.initialize( chart, makeSettings(), false ) );
+    atInputs.press( 0, 1.0f );
+    atInputs.update( 1.6f );
+
+    SW_EXPECT_EQUAL( perFrame.getMaxCombo(), atInputs.getMaxCombo() );
+    SW_EXPECT_EQUAL( perFrame.getCombo(), atInputs.getCombo() );
+    SW_EXPECT_EQUAL( perFrame.getMissCount(), atInputs.getMissCount() );
+    SW_EXPECT_EQUAL( perFrame.getJudgedCount(), atInputs.getJudgedCount() );
+    SW_EXPECT_EQUAL( perFrame.getScore(), atInputs.getScore() );
+    SW_EXPECT_EQUAL( perFrame.getState(), atInputs.getState() );
+}
+
+/**
  * @brief [RhythmPlayStateTest] 판정 창이 없는 설정으로는 판을 열지 않는다 — 열면 오토플레이의 `update` 가 끝나지 않는다
  */
 SW_TEST_CASE( RhythmPlayStateTest, RefusesSettingsWithoutWindows )
