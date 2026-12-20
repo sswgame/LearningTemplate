@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyHandle.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeDesc.h"
