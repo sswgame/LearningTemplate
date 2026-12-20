@@ -82,16 +82,16 @@ namespace sw
             return kInvalidSlot;
 
         // 같은 이름이 이미 있으면 그 슬롯을 쓴다. 등록은 최초 1회뿐이라 선형 탐색으로 충분하다.
-        // 표 크기로 자른다. 표가 꽉 찬 뒤에도 아래 `fetch_add` 는 카운터를 계속 올리므로
-        // 그 값이 `kMaxScope` 를 넘어간다 — 자르지 않으면 이 순회가 고정 배열 밖을 읽고,
-        // 배열 바로 뒤에 있는 것이 `_scopeCount` 자신이라 그 비트가 `const utf8*` 로 읽혀
-        // 문자열 비교에 들어간다(프로세스가 죽는다). 이 파일의 다른 세 순회(`endFrame` · `report` · `reset`)도 자른다.
-        const uint32 count = MathUtil::min( _scopeCount.load( std::memory_order_acquire ), kMaxScope );
+        // 표가 꽉 찬 뒤에도 아래 `fetch_add` 는 카운터를 계속 올리므로 `getScopeCount` 가 `kMaxScope` 로 자른다.
+        const uint32 count = getScopeCount();
         for ( uint32 index = 0; index < count; ++index )
         {
-            // 아직 이름이 실리지 않은 칸일 수 있다. 슬롯을 잡는 것과 이름을 적는 것은 별개의 두 단계다.
-            const utf8* pExisting  = _arrScope[index]._pName.load( std::memory_order_acquire );
-            const bool  bSameGroup = pExisting != nullptr && _arrScope[index]._pGroup == pGroup;
+            // 슬롯을 잡는 것, 쪽을 올리는 것, 이름을 적는 것은 별개의 세 단계라 아직 아무것도 없는 칸일 수 있다.
+            const Scope* pScope = findScope( index );
+            if ( pScope == nullptr )
+                continue;
+            const utf8* pExisting  = pScope->_pName.load( std::memory_order_acquire );
+            const bool  bSameGroup = pExisting != nullptr && pScope->_pGroup == pGroup;
             if ( bSameGroup && StringUtil::equals( pExisting, pName ) )
                 return index;
         }
@@ -104,16 +104,44 @@ namespace sw
             _scopeCount.store( kMaxScope, std::memory_order_release );
 
             // 측정이 실행을 막으면 안 된다. 한 번만 알리고 조용히 무시한다. 여러 스레드가 함께 넘칠 수 있어 원자로 한 번을 고른다.
-            SW_LOG_WARNING_ONCE_ID( "FrameProfilerSubsystem.FrameProfilerMoreScopesIgnoring", "FrameProfilerSubsystem: more than %# scopes - ignoring '%#' and later ones (raise kMaxScope).", kMaxScope, pName );
+            SW_LOG_WARNING_ONCE_ID( "FrameProfilerSubsystem.FrameProfilerMoreScopesIgnoring", "FrameProfilerSubsystem: more than %# scopes - ignoring '%#' and later ones (a scope name built per instance grows without bound).", kMaxScope, pName );
             return kInvalidSlot;
         }
 
         // 부른 쪽의 포인터가 아니라 intern 한 사본을 든다(`registerScope` 설명). intern 아레나는 프로세스 끝까지 그대로다.
         const hashed_string stableName{ string_view( pName ) };
-        _arrScope[slot]._pGroup = pGroup;
-        _arrScope[slot]._device = pGroup != nullptr ? pGroup->_device : ProfileDevice::CPU;
-        _arrScope[slot]._pName.store( stableName.c_str(), std::memory_order_release );
+        Scope&              scope = requireScope( slot );
+        scope._pGroup             = pGroup;
+        scope._device             = pGroup != nullptr ? pGroup->_device : ProfileDevice::CPU;
+        scope._pName.store( stableName.c_str(), std::memory_order_release );
         return slot;
+    }
+
+    FrameProfilerSubsystem::Scope* FrameProfilerSubsystem::findScope( uint32 slot ) const
+    {
+        if ( slot >= kMaxScope )
+            return nullptr;
+        Scope* const pPage = _arrScopePage[slot >> kScopePageBit].load( std::memory_order_acquire );
+        return pPage != nullptr ? &pPage[slot & ( kScopePageSize - 1 )] : nullptr;
+    }
+
+    FrameProfilerSubsystem::Scope& FrameProfilerSubsystem::requireScope( uint32 slot )
+    {
+        const uint32 pageIndex = slot >> kScopePageBit;
+        Scope*       pPage     = _arrScopePage[pageIndex].load( std::memory_order_acquire );
+        if ( pPage == nullptr )
+        {
+            // 같은 쪽의 슬롯을 다른 스레드도 동시에 잡을 수 있다. 이긴 쪽만 소유하고 진 쪽은 만든 것을 버린다(잠금 없이 한 쪽만 선다).
+            unique_ptr<Scope[]> pNewPage = make_unique<Scope[]>( kScopePageSize );
+            Scope* const        pRaw     = pNewPage.get();
+            pPage                        = nullptr;
+            if ( _arrScopePage[pageIndex].compare_exchange_strong( pPage, pRaw, std::memory_order_acq_rel, std::memory_order_acquire ) )
+            {
+                _arrScopePageOwner[pageIndex] = std::move( pNewPage );
+                pPage                         = pRaw;
+            }
+        }
+        return pPage[slot & ( kScopePageSize - 1 )];
     }
 
     ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] const utf8* pFunction,
@@ -166,14 +194,14 @@ namespace sw
     {
         if ( slot >= getScopeCount() )
             return nullptr;
-        return _arrScope[slot]._pName.load( std::memory_order_acquire );
+        const Scope* pScope = findScope( slot );
+        return pScope != nullptr ? pScope->_pName.load( std::memory_order_acquire ) : nullptr;
     }
 
     bool FrameProfilerSubsystem::isCounterScope( uint32 slot ) const
     {
-        if ( slot >= kMaxScope )
-            return false;
-        return _arrScope[slot]._bCounter.load( std::memory_order_relaxed );
+        const Scope* pScope = findScope( slot );
+        return pScope != nullptr && pScope->_bCounter.load( std::memory_order_relaxed );
     }
 
     const ProfileStatGroup* FrameProfilerSubsystem::findScopeGroup( uint32 slot ) const
@@ -181,46 +209,46 @@ namespace sw
         // 이름을 acquire 로 본 뒤에야 그룹이 실린 것이 보장된다.
         if ( findScopeName( slot ) == nullptr )
             return nullptr;
-        return _arrScope[slot]._pGroup;
+        return findScope( slot )->_pGroup; // 이름이 실렸으면 쪽이 올라와 있다
     }
 
     ProfileDevice FrameProfilerSubsystem::getScopeDevice( uint32 slot ) const
     {
         if ( findScopeName( slot ) == nullptr )
             return ProfileDevice::CPU;
-        return _arrScope[slot]._device;
+        return findScope( slot )->_device;
     }
 
     uint64 FrameProfilerSubsystem::getLastFrameNanos( uint32 slot ) const
     {
-        if ( slot >= kMaxScope )
-            return 0;
-        return _arrScope[slot]._lastNanos.load( std::memory_order_relaxed );
+        const Scope* pScope = findScope( slot );
+        return pScope != nullptr ? pScope->_lastNanos.load( std::memory_order_relaxed ) : 0;
     }
 
     uint64 FrameProfilerSubsystem::getLastFrameCount( uint32 slot ) const
     {
-        if ( slot >= kMaxScope )
-            return 0;
-        return _arrScope[slot]._lastCalls.load( std::memory_order_relaxed );
+        const Scope* pScope = findScope( slot );
+        return pScope != nullptr ? pScope->_lastCalls.load( std::memory_order_relaxed ) : 0;
     }
 
     void FrameProfilerSubsystem::addSample( uint32 slot, uint64 nanos )
     {
-        if ( slot >= kMaxScope )
+        Scope* const pScope = findScope( slot );
+        if ( pScope == nullptr )
             return;
-        _arrScope[slot]._frameNanos.fetch_add( nanos, std::memory_order_relaxed );
-        _arrScope[slot]._frameCalls.fetch_add( 1, std::memory_order_relaxed );
+        pScope->_frameNanos.fetch_add( nanos, std::memory_order_relaxed );
+        pScope->_frameCalls.fetch_add( 1, std::memory_order_relaxed );
     }
 
     void FrameProfilerSubsystem::addCount( uint32 slot, uint64 count )
     {
-        if ( slot >= kMaxScope || isEnabled() == false )
+        Scope* const pScope = findScope( slot );
+        if ( pScope == nullptr || isEnabled() == false )
             return;
         // 표시만 한 번 세운다. 매번 store 하면 워커 여럿이 같은 캐시 줄을 두드린다.
-        if ( _arrScope[slot]._bCounter.load( std::memory_order_relaxed ) == false )
-            _arrScope[slot]._bCounter.store( true, std::memory_order_relaxed );
-        _arrScope[slot]._frameCalls.fetch_add( count, std::memory_order_relaxed );
+        if ( pScope->_bCounter.load( std::memory_order_relaxed ) == false )
+            pScope->_bCounter.store( true, std::memory_order_relaxed );
+        pScope->_frameCalls.fetch_add( count, std::memory_order_relaxed );
     }
 
     FrameProfilerToolEnableRequest::FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler )
@@ -265,10 +293,13 @@ namespace sw
         // 카운터는 외부 출력에 프레임당 합의 그래프로 나간다(시간 구간은 스코프가 직접 남긴다).
         IProfilerBackend* pBackend = ProfilerBackend::getActiveBackend();
 #endif
-        const uint32 count = _scopeCount.load( std::memory_order_acquire );
-        for ( uint32 index = 0; index < count && index < kMaxScope; ++index )
+        const uint32 count = getScopeCount();
+        for ( uint32 index = 0; index < count; ++index )
         {
-            Scope& scope = _arrScope[index];
+            Scope* const pScope = findScope( index );
+            if ( pScope == nullptr )
+                continue;
+            Scope& scope = *pScope;
             // 읽기와 비우기가 한 연산이어야 한다. 그 사이에 렌더 스레드가 더한 값이 사라지면 안 된다.
             const uint64 calls = scope._frameCalls.exchange( 0, std::memory_order_relaxed );
             const uint64 nanos = scope._frameNanos.exchange( 0, std::memory_order_relaxed );
@@ -295,9 +326,10 @@ namespace sw
 
     uint64 FrameProfilerSubsystem::getPercentileNanos( uint32 slot, uint32 percent ) const
     {
-        if ( slot >= kMaxScope || percent == 0 )
+        const Scope* const pScope = findScope( slot );
+        if ( pScope == nullptr || percent == 0 )
             return 0;
-        const Scope& scope = _arrScope[slot];
+        const Scope& scope = *pScope;
         if ( scope._sampledFrames == 0 )
             return 0;
 
@@ -347,10 +379,13 @@ namespace sw
     {
         const auto toMicro = []( uint64 nanos )
         { return static_cast<int64>( nanos / constant::time::kNanosecondsPerMicrosecond ); };
-        const uint32 count = _scopeCount.load( std::memory_order_acquire );
-        for ( uint32 index = 0; index < count && index < kMaxScope; ++index )
+        const uint32 count = getScopeCount();
+        for ( uint32 index = 0; index < count; ++index )
         {
-            const Scope& scope      = _arrScope[index];
+            const Scope* const pScope = findScope( index );
+            if ( pScope == nullptr )
+                continue;
+            const Scope& scope      = *pScope;
             const utf8*  pScopeName = scope._pName.load( std::memory_order_acquire );
             if ( scope._sampledFrames == 0 || pScopeName == nullptr )
                 continue;
@@ -368,10 +403,13 @@ namespace sw
 
     void FrameProfilerSubsystem::reset()
     {
-        const uint32 count = _scopeCount.load( std::memory_order_acquire );
-        for ( uint32 index = 0; index < count && index < kMaxScope; ++index )
+        const uint32 count = getScopeCount();
+        for ( uint32 index = 0; index < count; ++index )
         {
-            Scope& scope = _arrScope[index];
+            Scope* const pScope = findScope( index );
+            if ( pScope == nullptr )
+                continue;
+            Scope& scope = *pScope;
             scope._frameNanos.store( 0, std::memory_order_relaxed );
             scope._frameCalls.store( 0, std::memory_order_relaxed );
             scope._lastNanos.store( 0, std::memory_order_relaxed );

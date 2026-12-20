@@ -1,5 +1,8 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/String/StringBuilder.h"
+
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfileStatGroup.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
@@ -97,6 +100,32 @@ SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._name == "Opaque" );
     SW_EXPECT_NEAR( 1.0, listRow[0]._milliseconds, 1e-9 );
+}
+
+/**
+ * @brief [GPUTimingRowTest] 구간이 옛 고정 상한(512)을 넘게 쌓인 뒤에 등록한 `GPU.Frame` 도 슬롯을 받아 값을 읽는다(감시 값 `GPU.FrameMs` 가 비던 결함)
+ */
+SW_TEST_CASE( GPUTimingRowTest, FrameScopeRegistersAfterManyScopes )
+{
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
+    constexpr uint32 kManyScope = 1000;
+    for ( uint32 index = 0; index < kManyScope; ++index )
+    {
+        StringBuilder<constant::buffer::kMax128> name;
+        name.appendFormat( "Test.Scope.%#", index );
+        SW_REQUIRE_TRUE( pProfiler->registerScope( name.c_str() ) != FrameProfilerSubsystem::kInvalidSlot );
+    }
+    const uint32 slotFrame = pProfiler->registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
+    SW_REQUIRE_TRUE( slotFrame != FrameProfilerSubsystem::kInvalidSlot );
+    SW_EXPECT_EQUAL( kManyScope, slotFrame );
+    pProfiler->addSample( slotFrame, 2'500'000 );
+    pProfiler->endFrame();
+
+    float64 milliseconds = 0;
+    SW_REQUIRE_TRUE( GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, milliseconds ) );
+    SW_EXPECT_NEAR( 2.5, milliseconds, 1e-9 );
 }
 
 SW_TEST_FILE_END()
