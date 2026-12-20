@@ -12,8 +12,7 @@ namespace sw
         lock();
         for ( TaskNode* pNode : _listNode )
         {
-            if ( pNode != nullptr )
-                pNode->release();
+            pNode->release(); // `tryPushBack` 이 널을 받지 않는다(`runBefore` 가 대상을 거른다)
         }
         _listNode.clear(); // 넘쳐 늘린 힙 칸은 풀에서 다시 쓰는 노드가 그대로 든다(언리얼 `TArray::Reset`)
         _bClosed = false;
@@ -73,8 +72,6 @@ namespace sw
         for ( const MemoryBlock& slab : _listSlab )
         {
             TaskNode* pSlab = slab.getAs<TaskNode>();
-            if ( pSlab == nullptr )
-                continue;
             for ( uint32 index = 0; index < kSlabSize; ++index )
             {
                 pSlab[index].~TaskNode();
@@ -139,8 +136,6 @@ namespace sw
 
     void TaskNodePool::free( TaskNode* pNode )
     {
-        if ( pNode == nullptr )
-            return;
         pNode->_successors.clearAndRelease();
         // `whenAny` 트리거의 숨은 후속(사이클 검사가 따라간다)이 쥔 참조를 놓는다 — 노드가 더 이상 어느 목록에도 없어 검사가 닿지 않는다.
         TaskNode* const pAnyOfSuccessor = pNode->_pAnyOfSuccessor;
@@ -175,8 +170,6 @@ namespace sw
             for ( const MemoryBlock& slab : _listSlab )
             {
                 TaskNode* pSlab = slab.getAs<TaskNode>();
-                if ( pSlab == nullptr )
-                    continue;
                 for ( uint32 index = 0; index < kSlabSize && pHeld == nullptr; ++index )
                 {
                     TaskNode& node = pSlab[index];
@@ -241,8 +234,6 @@ namespace sw
 
     void TaskNodePool::freeStage( StageNode* pStage )
     {
-        if ( pStage == nullptr )
-            return;
         {
             ScopedLock<mutex> lock{ _stageMutex };
             _listStageFree.push_back( pStage );

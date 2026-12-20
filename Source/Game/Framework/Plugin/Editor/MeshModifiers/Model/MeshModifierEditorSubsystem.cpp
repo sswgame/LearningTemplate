@@ -337,7 +337,14 @@ namespace sw::editor
         , _mirrorAxis{ 0 }
     {
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
-        { return _stack.makeJSONText( -1 ).value_or( string{} ); } ),
+        {
+            const expected<string> text = _stack.makeJSONText( -1 );
+            if ( text.has_value() )
+                return *text;
+            // 스냅샷 형식이 글이라 실패를 실을 칸이 없다 — 빈 글은 `applyStackText` 가 거절해 이 단계의 되돌리기 · 다시 하기가 적용되지 않는다고 알린다
+            SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.UndoSnapshotNotWritable", "Mesh modifier undo snapshot could not be written as JSON: %# - undoing this edit will be refused", text.error() );
+            return string{};
+        } ),
                        SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
         { return applyStackText( text ); } ),
                        SW_DELEGATE_METHOD( EditSnapshotHistory<string>::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );

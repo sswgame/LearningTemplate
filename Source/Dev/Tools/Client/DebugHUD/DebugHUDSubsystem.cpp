@@ -18,10 +18,10 @@
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "Dev/Tools/DebugDraw/VisualLoggerSubsystem.h"
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"

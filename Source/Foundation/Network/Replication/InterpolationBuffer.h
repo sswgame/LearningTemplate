@@ -55,7 +55,7 @@ namespace sw
         static NetSampleRatio makeHeld() { return NetSampleRatio{ 0.0f, 0.0f }; }
 
         /** @brief 두 표본의 순간 이동 번호가 다르면 잇지 않습니다 — 뒤 표본의 시각이 되어야 옮겨진다. */
-        void breakAt( uint32 fromTeleportCount, uint32 toTeleportCount ) { _bContinuous = _bContinuous && fromTeleportCount == toTeleportCount; }
+        void breakAt( uint32 fromTeleportCount, uint32 toTeleportCount ) { _bContinuous = _bContinuous == SW_TRUE && fromTeleportCount == toTeleportCount ? SW_TRUE : SW_FALSE; }
 
         float32    interpolate( float32 from, float32 to ) const { return MathUtil::lerpDelta( from, to, getBlend() ); }
         float3     interpolate( const float3& from, const float3& to ) const { return float3::lerpDelta( from, to, getBlend() ); }
@@ -73,23 +73,23 @@ namespace sw
         /** @brief 두 자리 사이의 속도(초당)입니다. 멈춘 표본이거나 이어지지 않으면 0 입니다 — 화면 자리의 차이로 재면 첫 프레임 · 순간 이동에 튄다. */
         float3 computeVelocity( const float3& from, const float3& to, Duration tickInterval ) const
         {
-            return _bContinuous && _spanTicks > 0.0f && tickInterval > Duration::zero() ? ( to - from ) * ( 1.0f / ( _spanTicks * tickInterval.toSecondsFloat32() ) ) : float3{ 0.0f, 0.0f, 0.0f };
+            return _bContinuous == SW_TRUE && _spanTicks > 0.0f && tickInterval > Duration::zero() ? ( to - from ) * ( 1.0f / ( _spanTicks * tickInterval.toSecondsFloat32() ) ) : float3{ 0.0f, 0.0f, 0.0f };
         }
 
     private:
         NetSampleRatio( float32 ratio, float32 spanTicks )
             : _ratio{ ratio }
             , _spanTicks{ spanTicks }
-            , _bContinuous{ true }
+            , _bContinuous{ SW_TRUE }
         {
         }
 
-        float32 getBlend() const { return _bContinuous ? _ratio : choose( 0.0f, 1.0f ); }
+        float32 getBlend() const { return _bContinuous == SW_TRUE ? _ratio : choose( 0.0f, 1.0f ); }
 
     private:
         float32 _ratio;
-        float32 _spanTicks;   ///< 두 표본 사이의 틱 수. 멈춘 표본이면 0
-        bool    _bContinuous; ///< NOLINT(sw-bool-flag): 값 형식이다
+        float32 _spanTicks; ///< 두 표본 사이의 틱 수. 멈춘 표본이면 0
+        uint8   _bContinuous : 1;
     };
 } // namespace sw
 

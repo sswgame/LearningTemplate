@@ -39,7 +39,7 @@ namespace sw
      *        높으면 스태미나 코어가 벗어난 만큼 더 줄어듭니다. 게이지 회복 속도는 그 코어에 비례합니다. 데드아이는 켜 둔 동안 게이지를 쓰고,
      *        바닥나면 저절로 꺼집니다.
      */
-    REFLECT( ReadValidate = validateRead )
+    REFLECT( ReadValidate = validateRead, Abstract )
     class SW_KIT_API WesternSurvival
     {
     public:
@@ -47,16 +47,14 @@ namespace sw
 
         static constexpr float32 kCoreMax = 100.0f; ///< 코어 상한(말도 같은 값을 쓴다)
 
-        WesternSurvival();
-
         /** @brief 표시가 켜 둔 동안 단계의 개수까지만 있는지 봅니다. 단계를 읽은 뒤라야 상한을 아는 칸 사이 검사입니다(칸마다의 범위는 `PROPERTY( Min · Max )`). */
         void validateRead( ValidationContext& context ) const;
 
         /**
-         * @brief 카탈로그의 생존 수치로 시작합니다. 카탈로그가 없거나(대신 쓸 기본 수치는 없다) 게이지 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다.
+         * @brief 카탈로그의 생존 수치로 시작합니다(대신 쓸 기본 수치는 없다). 게이지 설정이 범위 밖이면 nullopt 를 반환합니다.
          * @param items 음식 · 옷을 찾는 공통 아이템 카탈로그입니다(`WesternFoodFragment` · `WesternClothingFragment`). 빌리므로 이 상태보다 오래 살아야 합니다.
          */
-        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const ItemCatalog& items );
+        [[nodiscard]] static optional<WesternSurvival> make( const WesternCatalog& catalog, const ItemCatalog& items );
         /**
          * @brief 시간을 흘립니다.
          * @param deltaTime 실제 초(게이지와 데드아이) @param gameHours 이번에 흐른 게임 시간(코어) @param airTemperature 지금 기온(섭씨)
@@ -97,6 +95,9 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_REFLECTED_STATE_IO()
+
+    private:
+        WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye );
 
     private:
         static constexpr size_t kCoreCount = kEnumCount<WesternCore>;

@@ -10,6 +10,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @brief 테스트만 읽는 스트림 창의 개발 카운터(되감은 횟수 · 푼 프레임 수)입니다. */
+    struct AudioStreamWindowTestAccess
+    {
+        static const DevCounter& getSeekCount( const AudioStreamWindow& window ) { return window._seekCount; }
+        static const DevCounter& getDecodedFrameCount( const AudioStreamWindow& window ) { return window._decodedFrameCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAudioStreamSource )
 
 using namespace sw;
@@ -396,29 +406,29 @@ SW_TEST_CASE( AudioStreamTest, WindowAppendsRetainsAndSeeks )
 
     SW_REQUIRE_TRUE( window.readFrame( 0, left, right ) ); // 첫 읽기는 되감기 하나로 창을 연다
     SW_EXPECT_NEAR( 0.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 1 }, window.getSeekCount().get() );
-    SW_EXPECT_EQUAL( uint64{ 4 }, window.getDecodedFrameCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, AudioStreamWindowTestAccess::getSeekCount( window ).get() );
+    SW_EXPECT_EQUAL( uint64{ 4 }, AudioStreamWindowTestAccess::getDecodedFrameCount( window ).get() );
 
     SW_REQUIRE_TRUE( window.readFrame( 3, left, right ) ); // 창 안: 더 풀지 않는다
     SW_EXPECT_NEAR( 3.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 4 }, window.getDecodedFrameCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 4 }, AudioStreamWindowTestAccess::getDecodedFrameCount( window ).get() );
 
     SW_REQUIRE_TRUE( window.readFrame( 4, left, right ) ); // 창 바로 뒤: 이어 푼다
     SW_EXPECT_NEAR( 4.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 1 }, window.getSeekCount().get() );
-    SW_EXPECT_EQUAL( uint64{ 8 }, window.getDecodedFrameCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, AudioStreamWindowTestAccess::getSeekCount( window ).get() );
+    SW_EXPECT_EQUAL( uint64{ 8 }, AudioStreamWindowTestAccess::getDecodedFrameCount( window ).get() );
 
     SW_REQUIRE_TRUE( window.readFrame( 2, left, right ) ); // 남긴 `kRetainFrames` 프레임: 되감지 않는다
     SW_EXPECT_NEAR( 2.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 1 }, window.getSeekCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, AudioStreamWindowTestAccess::getSeekCount( window ).get() );
 
     SW_REQUIRE_TRUE( window.readFrame( 1, left, right ) ); // 그 앞: 되감는다
     SW_EXPECT_NEAR( 1.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 2 }, window.getSeekCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, AudioStreamWindowTestAccess::getSeekCount( window ).get() );
 
     SW_REQUIRE_TRUE( window.readFrame( 50, left, right ) ); // 창에서 먼 뒤: 되감는다
     SW_EXPECT_NEAR( 50.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 3 }, window.getSeekCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 3 }, AudioStreamWindowTestAccess::getSeekCount( window ).get() );
 }
 
 /** @brief [AudioStreamTest] 끝을 넘은 읽기는 false 와 0 이고, 창은 남아 마지막 프레임을 다시 읽을 수 있다(보간이 그 자리를 다시 읽는다) */
@@ -459,8 +469,8 @@ SW_TEST_CASE( AudioStreamTest, WindowSeekExactlyToTheEndReadsNothing )
     float32 right{ 9.0f };
     SW_EXPECT_FALSE( window.readFrame( 6, left, right ) );
     SW_EXPECT_NEAR( 0.0f, left, 0.0f );
-    SW_EXPECT_EQUAL( uint64{ 1 }, window.getSeekCount().get() );
-    SW_EXPECT_EQUAL( uint64{ 0 }, window.getDecodedFrameCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, AudioStreamWindowTestAccess::getSeekCount( window ).get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, AudioStreamWindowTestAccess::getDecodedFrameCount( window ).get() );
     SW_EXPECT_TRUE( window.readFrame( 0, left, right ) ); // 빈 창에서 다시 연다
 }
 

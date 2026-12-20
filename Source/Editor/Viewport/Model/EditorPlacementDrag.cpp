@@ -26,7 +26,7 @@ namespace sw::editor
     EditorPlacementDrag::EditorPlacementDrag()
         : _pDragPhysics{}
         , _pDragManager{ nullptr }
-        , _bDragPrepared{ false }
+        , _bDragPrepared{ SW_FALSE }
     {
     }
 
@@ -36,14 +36,14 @@ namespace sw::editor
     {
         _pDragPhysics.reset();
         _pDragManager  = nullptr;
-        _bDragPrepared = false;
+        _bDragPrepared = SW_FALSE;
     }
 
     void EditorPlacementDrag::prepare( GameObjectManager* pManager, ViewDimension dimension )
     {
-        if ( _bDragPrepared && _pDragManager == pManager )
+        if ( _bDragPrepared == SW_TRUE && _pDragManager == pManager )
             return;
-        _bDragPrepared = true;
+        _bDragPrepared = SW_TRUE;
         _pDragManager  = pManager;
         _pDragPhysics.reset();
         if ( dimension == ViewDimension::Flat2D || pManager == nullptr )

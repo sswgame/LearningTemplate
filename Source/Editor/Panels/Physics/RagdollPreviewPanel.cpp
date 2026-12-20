@@ -130,7 +130,7 @@ namespace sw::editor
         EditorHandleDragTracker<PropertyShapeHandle>         _handleTracker;
         vector<PropertyShapeHandle>                          _listShapeHandle;   ///< 이번 그리기의 손잡이(재사용 버퍼)
         vector<EditorHandleDragCommand<PropertyShapeHandle>> _listHandleCommand; ///< 이번 그리기의 명령(재사용 버퍼)
-        bool                                                 _bHandleCapturing;  ///< NOLINT(sw-bool-flag): 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
+        uint8                                                _bHandleCapturing;  ///< 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
     };
 
 } // namespace sw::editor
@@ -159,7 +159,7 @@ namespace sw::editor
         , _handleTracker{}
         , _listShapeHandle{}
         , _listHandleCommand{}
-        , _bHandleCapturing{ false }
+        , _bHandleCapturing{ SW_FALSE }
     {
         _model.registerDocumentEditRecorder( getDocumentEditRecorder() );
     }
@@ -259,7 +259,7 @@ namespace sw::editor
             ImGui::GetWindowDrawList()->AddRectFilled( min, max, EditorColorUtil::toImU32( bHighlight ? SW_THEME_COLOR( "Viewport", "SelectionOutline" ) : SW_THEME_COLOR( "Base", "Text" ) ) );
             ImGui::GetWindowDrawList()->AddRect( min, max, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "HandleOutline" ) ) );
         }
-        _bHandleCapturing = _handleTracker.isDragging() || pHovered != nullptr;
+        _bHandleCapturing = _handleTracker.isDragging() || pHovered != nullptr ? SW_TRUE : SW_FALSE;
         if ( pHovered != nullptr && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
             _handleTracker.press( GameObjectHandle{}, *pHovered, _listHandleCommand );
     }
@@ -341,11 +341,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoBodyYetEnterAPrefabPathAnd" ) );
         }
 
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ), &_model.editDrawSkeleton() } );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ) }, _model.editDrawSkeleton() );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Bodies" ) ) );
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Bodies" ), &_model.editDrawBodies() } );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Bodies" ) }, _model.editDrawBodies() );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Joints" ) ) );
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ), &_model.editDrawJoints() } );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ) }, _model.editDrawJoints() );
         drawBodyTable();
 
         // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
@@ -356,7 +356,7 @@ namespace sw::editor
             viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
         else
             viewSize._y *= 0.5f;
-        drawPreviewViewport( viewSize, _bHandleCapturing ); // 손잡이 위에서는 궤도 카메라가 물러난다
+        drawPreviewViewport( viewSize, _bHandleCapturing == SW_TRUE ); // 손잡이 위에서는 궤도 카메라가 물러난다
         drawOverlay();
         EditorAutomationMarks::record( "ragdoll.previewScene" );
         if ( bSideBySide )

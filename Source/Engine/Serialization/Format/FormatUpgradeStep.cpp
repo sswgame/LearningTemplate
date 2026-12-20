@@ -134,17 +134,4 @@ namespace sw
             return pStep->_pFunction( payload ) ? StepResult::Done : StepResult::Failed;
         } );
     }
-
-    uint32 FormatUpgradeStep::countSteps( FormatUpgradeDomain domain, string_view kind )
-    {
-        const RegistrationList<const FormatUpgradeStep>& steps = getEntries();
-        uint32                                           count = 0;
-        for ( uint32 index = 0; index < steps.getCount(); ++index )
-        {
-            const FormatUpgradeStep* pStep = steps.getAt( index );
-            if ( pStep->_domain == domain && string_view{ pStep->_pKind } == kind )
-                ++count;
-        }
-        return count;
-    }
 } // namespace sw

@@ -38,10 +38,9 @@ namespace sw
             return _listSlot.back();
         }
 
-        /** @brief 만든 칸 수입니다(진단 · 테스트용). */
-        uint32 getSlotCount() const { return static_cast<uint32>( _listSlot.size() ); }
-
     private:
+        friend struct SharedVectorPoolTestAccess; ///< 테스트가 만든 칸 수를 읽는다
+
         vector<shared_ptr<vector<T>>> _listSlot;
     };
 } // namespace sw

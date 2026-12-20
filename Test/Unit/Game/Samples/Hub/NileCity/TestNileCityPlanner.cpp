@@ -38,21 +38,22 @@ namespace
 
     struct NileCityPlannerTest
     {
-        CityCatalog    _catalog{};
-        Wallet         _wallet{};
-        CitySimulation _city{};
-        TileMapXMLData _tileMap{};
+        CityCatalog              _catalog{};
+        Wallet                   _wallet{};
+        optional<CitySimulation> _city{};
+        TileMapXMLData           _tileMap{};
 
         NileCityPlannerTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kNileCityXML, "NileCityPlannerTest" ) );
             _wallet.add( _catalog.getRules()._currency, kStartingMoney );
-            SW_REQUIRE_TRUE( _city.initialize( _catalog, kTestWidth, kTestHeight, _wallet ) );
+            _city = CitySimulation::make( _catalog, kTestWidth, kTestHeight, _wallet );
+            SW_REQUIRE_TRUE( _city.has_value() );
             SW_REQUIRE_TRUE( _tileMap.resetTiles( kTestWidth, kTestHeight ) );
             SW_REQUIRE_TRUE( _tileMap.addDataLayer( NileCityPlanner::kTerrainLayer, 0 ) );
         }
 
-        string findTerrain( int32 x, int32 y ) const { return string( _catalog.getTerrainRows()[_city.findTile( x, y )->_terrain]._id.view() ); }
+        string findTerrain( int32 x, int32 y ) const { return string( _catalog.getTerrainRows()[_city->findTile( x, y )->_terrain]._id.view() ); }
     };
 } // namespace
 
@@ -63,12 +64,12 @@ SW_TEST_CASE_F( NileCityPlannerTest, PaintTerrainFollowsTheMapLayer )
 {
     SW_REQUIRE_TRUE( _tileMap.setCellData( 0, 2, 1, 1 ) );
     SW_REQUIRE_TRUE( _tileMap.setCellData( 0, 5, 3, 2 ) );
-    SW_REQUIRE_TRUE( NileCityPlanner::paintTerrain( _city, _tileMap, { hashed_string( "Grass" ), hashed_string( "Water" ), hashed_string( "Rock" ) } ) );
+    SW_REQUIRE_TRUE( NileCityPlanner::paintTerrain( *_city, _tileMap, { hashed_string( "Grass" ), hashed_string( "Water" ), hashed_string( "Rock" ) } ) );
     SW_EXPECT_EQUAL( string( "Grass" ), findTerrain( 0, 0 ) );
     SW_EXPECT_EQUAL( string( "Water" ), findTerrain( 2, 1 ) );
     SW_EXPECT_EQUAL( string( "Rock" ), findTerrain( 5, 3 ) );
 
-    SW_REQUIRE_TRUE( NileCityPlanner::paintTerrain( _city, _tileMap, { hashed_string( "Sand" ), hashed_string( "Floodplain" ), hashed_string( "Grass" ) } ) );
+    SW_REQUIRE_TRUE( NileCityPlanner::paintTerrain( *_city, _tileMap, { hashed_string( "Sand" ), hashed_string( "Floodplain" ), hashed_string( "Grass" ) } ) );
     SW_EXPECT_EQUAL( string( "Sand" ), findTerrain( 0, 0 ) );
     SW_EXPECT_EQUAL( string( "Floodplain" ), findTerrain( 2, 1 ) );
     SW_EXPECT_EQUAL( string( "Grass" ), findTerrain( 5, 3 ) );
@@ -84,14 +85,14 @@ SW_TEST_CASE_F( NileCityPlannerTest, IncompleteMapDataIsRefused )
     SW_EXPECT_LOG( "NileCityPlanner.TerrainValueUnknown" );
     TileMapXMLData withoutLayer;
     SW_REQUIRE_TRUE( withoutLayer.resetTiles( kTestWidth, kTestHeight ) );
-    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( _city, withoutLayer, { hashed_string( "Sand" ) } ) );
+    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( *_city, withoutLayer, { hashed_string( "Sand" ) } ) );
     TileMapXMLData otherSize;
     SW_REQUIRE_TRUE( otherSize.resetTiles( kTestWidth + 1, kTestHeight ) );
     SW_REQUIRE_TRUE( otherSize.addDataLayer( NileCityPlanner::kTerrainLayer, 0 ) );
-    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( _city, otherSize, { hashed_string( "Sand" ) } ) );
-    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( _city, _tileMap, { hashed_string( "Sand" ), hashed_string( "Lava" ) } ) );
+    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( *_city, otherSize, { hashed_string( "Sand" ) } ) );
+    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( *_city, _tileMap, { hashed_string( "Sand" ), hashed_string( "Lava" ) } ) );
     SW_REQUIRE_TRUE( _tileMap.setCellData( 0, 3, 2, 1 ) );
-    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( _city, _tileMap, { hashed_string( "Sand" ) } ) );
+    SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( *_city, _tileMap, { hashed_string( "Sand" ) } ) );
     SW_EXPECT_EQUAL( string( "Grass" ), findTerrain( 0, 0 ) );
 }
 
@@ -102,7 +103,7 @@ SW_TEST_CASE_F( NileCityPlannerTest, ProgressStateRoundTripsAndRefusesStepsOutsi
 {
     NileCityPlanner planner;
     SW_EXPECT_TRUE( planner.isFinished() );
-    SW_EXPECT_EQUAL( 0, planner.advance( _city, _wallet, kRoadCost ) );
+    SW_EXPECT_EQUAL( 0, planner.advance( *_city, _wallet, kRoadCost ) );
     SW_EXPECT_EQUAL( 0, planner.getStepCount() );
 
     Archive written;

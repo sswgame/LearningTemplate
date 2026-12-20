@@ -199,23 +199,6 @@ SW_TEST_CASE( ReflectionValidationTest, FixDefaultsToScopeProperty )
 }
 
 /**
- * @brief [ReflectionValidationTest] 고침은 경고에도 달린다 — 심각도만 다르고 고침 데이터는 오류의 것과 같은 규칙이다(프로퍼티를 적으면 그 프로퍼티)
- */
-SW_TEST_CASE( ReflectionValidationTest, WarningCarriesAFixToo )
-{
-    sw::ValidationContext context;
-    context.setSource( 7, "Lamp" );
-    context.setScope( sw::hashed_string( "sw::PointLightComponent" ), sw::hashed_string( "_radius" ) );
-    context.addWarningWithFix( "intensity looks too high", sw::ValidationPropertyEdit{ sw::hashed_string( "_intensity" ), "10", "Set Intensity to 10" } );
-    const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listIssue.size() );
-    SW_EXPECT_TRUE( listIssue[0]._severity == sw::LogLevel::Warning );
-    SW_EXPECT_TRUE( listIssue[0]._fix.isValid() );
-    SW_EXPECT_TRUE( listIssue[0]._fix._propertyName == sw::hashed_string( "_intensity" ) );
-    SW_EXPECT_EQUAL( sw::string( "10" ), listIssue[0]._fix._valueText );
-}
-
-/**
  * @brief [ReflectionValidationTest] 서로를 원소로 담는 타입 쌍(칸 둘씩)도 검증 판정이 곧 끝난다 — 닿는 타입마다 한 번만 본다
  * @details 깊이 한도(32)로만 끊으면 칸이 둘인 순환은 2^32 번 돌아 등록(`computeDerivedFlags`)에서 멈춘다. 순환은 원소 타입이 불완전해 반사 구조체로 못 지어 서술자로 등록한다.
  */

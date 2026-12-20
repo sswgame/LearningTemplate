@@ -41,7 +41,9 @@ namespace sw
         string            _filename;
 
         /** @brief 바뀐 파일의 디스크 경로입니다(`_folder` 아래 `_filename`). 리스캔 신호(이름 없음)는 감시 폴더다. */
-        [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _folder ).value_or( AbsolutePath{} ).join( _filename ); }
+        [[nodiscard]] AbsolutePath makePath() const { return makeFolderPath().join( _filename ); }
+        /** @brief 감시 폴더의 경로입니다. OS 가 준 폴더 글이 경로로 읽히지 않으면 빈 경로다(사건 경로가 절대 경로가 되지 못해 감시 폴더와 맞지 않는다). 읽는 규칙은 이 함수 하나다. */
+        [[nodiscard]] AbsolutePath makeFolderPath() const { return AbsolutePath::tryMake( _folder ).value_or( AbsolutePath{} ); }
         /** @brief 개별 알림을 잃어 @p folder 전체를 다시 훑으라는 신호입니다(파일 이름이 빈 `Modified`). 만드는 곳은 이것 하나다. */
         [[nodiscard]] static FileChangeEvent makeRescan( string_view folder ) { return FileChangeEvent{ FileWatcherAction::Modified, string( folder ), string{} }; }
         /** @brief `makeRescan` 이 만든 리스캔 신호이면 true 입니다. 받는 쪽은 스냅숏과 디스크를 견준다. */
@@ -181,6 +183,6 @@ namespace sw
         bool _bEventQueueOverflowed SW_GUARDED_BY( _eventMutex ){ false };
 
         /** @brief 워커가 감시를 잃었다는 표시입니다(`reportWatchLost`). 다음 폴링이 한 번 알리고 내립니다. */
-        bool _bWatchLost SW_GUARDED_BY( _eventMutex ){ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        bool _bWatchLost SW_GUARDED_BY( _eventMutex ){ false };
     };
 } // namespace sw

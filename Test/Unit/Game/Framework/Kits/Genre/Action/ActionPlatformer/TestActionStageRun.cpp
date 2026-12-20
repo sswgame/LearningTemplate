@@ -58,10 +58,10 @@ namespace
          * @brief `ActionStageRun::writeState` 와 같은 모양의 바이트를 씁니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다.
          * @details 리플렉션 머리(타입 판 + 칸 배치 해시)는 정상 `writeState` 바이트에서 그대로 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
          */
-        static void writeRunBytes( sw::Archive& outArchive, const sw::hashed_string& stageID, sw::ActionStageState state, sw::MatchResult result, int32 checkpointIndex,
-                                   const sw::vector<sw::hashed_string>& listCommitted, const sw::vector<sw::hashed_string>& listPending )
+        static void writeRunBytes( sw::Archive& outArchive, const sw::ActionPlatformerCatalog& catalog, const sw::hashed_string& stageID, sw::ActionStageState state, sw::MatchResult result,
+                                   int32 checkpointIndex, const sw::vector<sw::hashed_string>& listCommitted, const sw::vector<sw::hashed_string>& listPending )
         {
-            sw::StateBytesTestUtil::appendHeader<sw::ActionStageRun>( outArchive );
+            sw::StateBytesTestUtil::appendHeader( outArchive, sw::ActionStageRun{ catalog } );
             outArchive << static_cast<uint32>( listCommitted.size() ); // 비밀 두 목록은 리플렉션 칸의 맨 앞이다(선언 차례)
             for ( const sw::hashed_string& secretID : listCommitted )
             {
@@ -91,8 +91,8 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
-    SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
+    sw::ActionStageRun run{ catalog };
+    SW_REQUIRE_TRUE( run.start( kStage1 ) );
 
     run.update( 20.0f ); // 기준 시간의 두 배 → 시간 점수 0.5
     SW_REQUIRE_TRUE( run.collectSecret( kSecret1 ) );
@@ -122,8 +122,8 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
-    SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
+    sw::ActionStageRun run{ catalog };
+    SW_REQUIRE_TRUE( run.start( kStage1 ) );
     run.update( 10.0f );
     SW_REQUIRE_TRUE( run.collectSecret( kSecret1 ) );
     SW_REQUIRE_TRUE( run.collectSecret( kSecret2 ) );
@@ -153,8 +153,8 @@ SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
-    SW_REQUIRE_TRUE( run.start( catalog, kStageBare ) );
+    sw::ActionStageRun run{ catalog };
+    SW_REQUIRE_TRUE( run.start( kStageBare ) );
     run.update( -5.0f );
     run.update( 0.0f );
     SW_EXPECT_NEAR( 0.0f, run.getElapsed(), kStageTolerance );
@@ -175,9 +175,9 @@ SW_TEST_CASE( ActionStageRunTest, CheckpointsOnlyMoveForward )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
+    sw::ActionStageRun run{ catalog };
     SW_EXPECT_FALSE( run.reachCheckpoint( kCheckpoint1 ) ); // 시작 전
-    SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
+    SW_REQUIRE_TRUE( run.start( kStage1 ) );
     SW_EXPECT_EQUAL( -1, run.getCheckpointIndex() );
 
     SW_EXPECT_TRUE( run.reachCheckpoint( kCheckpoint2 ) );
@@ -195,8 +195,8 @@ SW_TEST_CASE( ActionStageRunTest, DeathReturnsOnlyUncommittedSecrets )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
-    SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
+    sw::ActionStageRun run{ catalog };
+    SW_REQUIRE_TRUE( run.start( kStage1 ) );
     SW_EXPECT_FALSE( run.collectSecret( sw::hashed_string( "unknown" ) ) );
     SW_REQUIRE_TRUE( run.collectSecret( kSecret1 ) );
     SW_EXPECT_FALSE( run.collectSecret( kSecret1 ) );
@@ -219,8 +219,8 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
-    SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
+    sw::ActionStageRun run{ catalog };
+    SW_REQUIRE_TRUE( run.start( kStage1 ) );
     run.update( 3.0f );
     SW_REQUIRE_TRUE( run.collectSecret( kSecret1 ) );
     SW_REQUIRE_TRUE( run.reachCheckpoint( kCheckpoint1 ) );
@@ -257,7 +257,7 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun run;
+    sw::ActionStageRun run{ catalog };
     run.restartStage();
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::NotStarted );
     SW_EXPECT_TRUE( run.die().empty() );
@@ -265,12 +265,12 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
     run.registerHit();
     SW_EXPECT_NEAR( 0.0f, run.computeResult()._score, kStageTolerance );
 
-    SW_EXPECT_FALSE( run.start( catalog, sw::hashed_string( "nowhere" ) ) );
+    SW_EXPECT_FALSE( run.start( sw::hashed_string( "nowhere" ) ) );
     SW_EXPECT_TRUE( run.getStage() == nullptr );
 
-    SW_REQUIRE_TRUE( run.start( catalog, kStage1 ) );
+    SW_REQUIRE_TRUE( run.start( kStage1 ) );
     run.update( 2.0f );
-    SW_EXPECT_FALSE( run.start( catalog, sw::hashed_string( "nowhere" ) ) );
+    SW_EXPECT_FALSE( run.start( sw::hashed_string( "nowhere" ) ) );
     SW_EXPECT_NEAR( 2.0f, run.getElapsed(), kStageTolerance );
     SW_EXPECT_EQUAL( kStage1, run.getStage()->_id );
 }
@@ -282,8 +282,8 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun original;
-    SW_REQUIRE_TRUE( original.start( catalog, kStage1 ) );
+    sw::ActionStageRun original{ catalog };
+    SW_REQUIRE_TRUE( original.start( kStage1 ) );
     original.update( 12.0f );
     original.registerHit();
     SW_REQUIRE_TRUE( original.collectSecret( kSecret1 ) );
@@ -293,12 +293,8 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
     sw::Archive written;
     original.writeState( written );
 
-    sw::ActionStageRun noCatalog;
-    sw::Archive        withoutCatalog( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( withoutCatalog ) );
-
-    sw::ActionStageRun restored;
-    restored.linkCatalog( catalog );
+    static_assert( std::is_default_constructible_v<sw::ActionStageRun> == false, "ActionStageRun 은 카탈로그와 함께만 만든다" );
+    sw::ActionStageRun restored{ catalog };
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getState() == sw::ActionStageState::Playing );
@@ -311,8 +307,7 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
     SW_EXPECT_TRUE( restored.isSecretFound( kSecret1 ) );
     SW_EXPECT_FALSE( restored.isSecretFound( kSecret2 ) );
 
-    sw::ActionStageRun truncatedTarget;
-    truncatedTarget.linkCatalog( catalog );
+    sw::ActionStageRun truncatedTarget{ catalog };
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( truncatedTarget.readState( truncated ) );
     SW_EXPECT_TRUE( truncatedTarget.getState() == sw::ActionStageState::NotStarted );
@@ -338,18 +333,16 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
     for ( const RunPair& pair : arrPair )
     {
         sw::Archive written;
-        ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, pair._state, pair._result, -1, {}, {} );
-        sw::ActionStageRun target;
-        target.linkCatalog( catalog );
+        ActionStageRunTestUtil::writeRunBytes( written, catalog, sw::hashed_string{}, pair._state, pair._result, -1, {}, {} );
+        sw::ActionStageRun target{ catalog };
         sw::Archive reading( written.getData(), written.getSize() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getState() == sw::ActionStageState::NotStarted );
     }
 
     sw::Archive written;
-    ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, sw::ActionStageState::NotStarted, sw::MatchResult::Ongoing, -1, {}, {} );
-    sw::ActionStageRun target;
-    target.linkCatalog( catalog );
+    ActionStageRunTestUtil::writeRunBytes( written, catalog, sw::hashed_string{}, sw::ActionStageState::NotStarted, sw::MatchResult::Ongoing, -1, {}, {} );
+    sw::ActionStageRun target{ catalog };
     sw::Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_TRUE( target.readState( reading ) );
 }
@@ -361,8 +354,8 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    sw::ActionStageRun target;
-    SW_REQUIRE_TRUE( target.start( catalog, kStage1 ) );
+    sw::ActionStageRun target{ catalog };
+    SW_REQUIRE_TRUE( target.start( kStage1 ) );
     target.update( 4.0f );
 
     const auto expectRejected = [&target]( const sw::Archive& written )
@@ -375,38 +368,37 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
 
     // 대조: 같은 도우미로 짠 맞는 판은 읽힌다(아래 거절이 바이트 모양 탓이 아님을 본다).
     sw::Archive consistent;
-    ActionStageRunTestUtil::writeRunBytes( consistent, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret2 } );
-    sw::ActionStageRun consistentTarget;
-    consistentTarget.linkCatalog( catalog );
+    ActionStageRunTestUtil::writeRunBytes( consistent, catalog, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret2 } );
+    sw::ActionStageRun consistentTarget{ catalog };
     sw::Archive consistentReading( consistent.getData(), consistent.getSize() );
     SW_EXPECT_TRUE( consistentTarget.readState( consistentReading ) );
 
     sw::Archive twiceCommitted;
-    ActionStageRunTestUtil::writeRunBytes( twiceCommitted, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1, kSecret1 }, {} );
+    ActionStageRunTestUtil::writeRunBytes( twiceCommitted, catalog, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1, kSecret1 }, {} );
     expectRejected( twiceCommitted );
 
     sw::Archive inBothLists;
-    ActionStageRunTestUtil::writeRunBytes( inBothLists, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret1 } );
+    ActionStageRunTestUtil::writeRunBytes( inBothLists, catalog, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret1 } );
     expectRejected( inBothLists );
 
     sw::Archive foreignSecret;
-    ActionStageRunTestUtil::writeRunBytes( foreignSecret, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { sw::hashed_string( "other" ) }, {} );
+    ActionStageRunTestUtil::writeRunBytes( foreignSecret, catalog, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { sw::hashed_string( "other" ) }, {} );
     expectRejected( foreignSecret );
 
     sw::Archive checkpointOutOfRange;
-    ActionStageRunTestUtil::writeRunBytes( checkpointOutOfRange, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, 2, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( checkpointOutOfRange, catalog, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, 2, {}, {} );
     expectRejected( checkpointOutOfRange );
 
     sw::Archive checkpointBelowStart;
-    ActionStageRunTestUtil::writeRunBytes( checkpointBelowStart, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -2, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( checkpointBelowStart, catalog, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -2, {}, {} );
     expectRejected( checkpointBelowStart );
 
     sw::Archive unknownStage;
-    ActionStageRunTestUtil::writeRunBytes( unknownStage, sw::hashed_string( "nowhere" ), sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( unknownStage, catalog, sw::hashed_string( "nowhere" ), sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, {}, {} );
     expectRejected( unknownStage );
 
     sw::Archive unknownState;
-    ActionStageRunTestUtil::writeRunBytes( unknownState, kStage1, static_cast<sw::ActionStageState>( 200 ), sw::MatchResult::Ongoing, -1, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( unknownState, catalog, kStage1, static_cast<sw::ActionStageState>( 200 ), sw::MatchResult::Ongoing, -1, {}, {} );
     expectRejected( unknownState );
 }
 
@@ -421,9 +413,8 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsResultThatDisagreesWithState )
     const auto readRun = [&catalog]( sw::ActionStageState state, sw::MatchResult result )
     {
         sw::Archive written;
-        ActionStageRunTestUtil::writeRunBytes( written, kStage1, state, result, -1, {}, {} );
-        sw::ActionStageRun target;
-        target.linkCatalog( catalog );
+        ActionStageRunTestUtil::writeRunBytes( written, catalog, kStage1, state, result, -1, {}, {} );
+        sw::ActionStageRun target{ catalog };
         return sw::StateBytesTestUtil::readFrom( written, target );
     };
 

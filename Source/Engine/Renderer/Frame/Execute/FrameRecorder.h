@@ -167,8 +167,6 @@ namespace sw
          *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
          */
         [[nodiscard]] static optional<float4> computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height );
-        /** @brief 패스 종류 @p type 이 실행 함수 표에 칸을 가졌는지 반환합니다. 뷰 패스 종류(`RenderPassKindInfo::isViewPass`)만 칸이 있다(테스트가 불러 공개). */
-        [[nodiscard]] static bool hasPassExecutor( RenderPassKind type );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 엔진 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
@@ -213,11 +211,10 @@ namespace sw
         uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
         uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 실제로 그린 추가 뷰 수입니다. */
-        uint32 getLastRenderedExtraViewCount() const { return _lastRenderedExtraViewCount; }
 
     private:
         friend class ExtensionPassContext;
+        friend struct PassKindExecutorTestAccess; ///< 테스트만 종류 → 실행 함수 표의 칸 유무를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
 
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상입니다. 지금 뷰가 정하며 `resolvePresentTarget` 이 구합니다. */
         struct PresentTarget
@@ -835,8 +832,6 @@ namespace sw
         atomic<uint32> _baseFallbackPSOBatchCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
         uint32 _disabledInputRoleMask;
-        /// @brief 지난 프레임에 그린 추가 뷰 수입니다.
-        uint32 _lastRenderedExtraViewCount;
 
         // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
         // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서

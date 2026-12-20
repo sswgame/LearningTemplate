@@ -40,7 +40,7 @@ namespace sw
      * @class RemoteCallClient
      * @brief 클라이언트 쪽입니다. 서버의 `Server` 함수를 부르고, 서버가 부른 `Client` · `Multicast` 함수를 등록한 대상에서 부릅니다.
      * @code
-     *     client.initialize( &peers, &router );
+     *     client.initialize( &peers, router );
      *     const uint32 sequence = client.callServer( avatarID, *HubAvatar::StaticType(), "attackCreature", { ReflectedValue::make( creatureID ) } );
      *     client.pollRejections( listNotification ); // sequence 가 있으면 서버가 받지 않았다
      * @endcode
@@ -50,11 +50,11 @@ namespace sw
     public:
         RemoteCallClient();
 
-        /** @param pRouter 월드 세대를 묻는 라우터. 없으면(직접 전달하는 테스트) 세대 0 이다 */
-        void initialize( INetPeers* pPeers, const NetMessageRouter* pRouter )
+        /** @param router 월드 세대를 묻는 라우터(필수). 직접 전달하는 테스트도 빈 라우터를 준다 */
+        void initialize( INetPeers* pPeers, const NetMessageRouter& router )
         {
             _pPeers  = pPeers;
-            _pRouter = pRouter;
+            _pRouter = &router;
         }
         /** @brief 서버가 부를 대상(`Client` · `Multicast` 함수를 가진)을 등록하고 그 등록을 소유하는 구독을 돌려줍니다(풀리면 내린다). 계약을 어기거나 같은 id 가 있으면 오류를 남기고 빈 구독입니다. */
         [[nodiscard]] Subscription registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance );

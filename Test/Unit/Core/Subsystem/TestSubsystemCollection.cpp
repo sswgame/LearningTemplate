@@ -400,11 +400,11 @@ SW_TEST_CASE( SubsystemCollectionTest, DependentsRestartWithTheSameBodies )
     SW_EXPECT_EQUAL( string( "SceneDevice RenderThread Renderer" ), recorder.joinEvents( 'S' ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 6 ), recorder._listEvent.size() );
     SW_EXPECT_TRUE( recorder._listEvent[2][0] == 'P' && recorder._listEvent[3][0] == 'S' ); // 모두 멈춘 뒤에 종료한다
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( collection.getStoppedIndices().size() ) );
 
     SW_EXPECT_TRUE( collection.restartStopped() );
     SW_EXPECT_EQUAL( string( "Renderer RenderThread SceneDevice" ), recorder.joinEvents( 'I' ) );
-    SW_EXPECT_TRUE( collection.getStoppedIndices().empty() );
+    SW_EXPECT_TRUE( collection.restartStopped() ); // 다시 세울 것이 남지 않았다
+    SW_EXPECT_EQUAL( string( "Renderer RenderThread SceneDevice" ), recorder.joinEvents( 'I' ) );
 
     // 다시 선 것도 성공한 초기화 한 번마다 stop · 종료를 한 번씩 받는다.
     recorder._listEvent.clear();

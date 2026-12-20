@@ -15,6 +15,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+namespace sw
+{
+    /** @brief 테스트만 보는 그래프 안쪽 값(실제 버퍼 칸 수)입니다. */
+    struct RenderGraphTestAccess
+    {
+        static uint32 getBufferSlotCount( const RenderGraph& graph ) { return RenderGraphTestAccess::getBufferSlotCount( graph ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRenderGraph )
 
 using namespace sw;
@@ -285,7 +294,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsEachPassOnceInLevelOrder 
     {
         SW_EXPECT_EQUAL( 1u, pList->_beginCount );
         SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -325,7 +334,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionChainsSinglePassLevelsIntoOneLis
     {
         SW_EXPECT_EQUAL( 1u, pList->_beginCount );
         SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -384,7 +393,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsInlineWhenTasksCannotBeQu
     {
         SW_EXPECT_EQUAL( 1u, pList->_beginCount );
         SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -547,7 +556,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesPlacesForksAndJoins )
     pGraphics->beginCommandList();
     SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get() ) );
     SW_EXPECT_EQUAL( 6, callCount.load() );
-    SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen ); // 열린 채로 돌려준다
+    SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen == SW_TRUE ); // 열린 채로 돌려준다
 
     // G F1 G F2 G J1 G J2 — 포크마다 그 앞의 그래픽스를 넘기고, 조인마다 넘긴 뒤 기다린다.
     const char   arrKind[]  = { 'G', 'F', 'G', 'F', 'G', 'J', 'G', 'J' };
@@ -788,7 +797,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterAParallelLeve
     SW_EXPECT_EQUAL( size_t{ 1 }, findBarriersFor( listBarrier, depth ).size() ); // 첨부 — 첫 쓰기만
     for ( const test::FakeRHICommandList* pList : device._listExecuted )
     {
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -814,7 +823,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
     SW_EXPECT_EQUAL( 1, countC.load() );
     SW_REQUIRE_EQUAL( size_t( 1 ), device._listExecuted.size() );
     SW_EXPECT_TRUE( device._listExecuted[0]->_passName == hashed_string( "B" ) );
-    SW_EXPECT_FALSE( device._listExecuted[0]->_bOpen );
+    SW_EXPECT_TRUE( device._listExecuted[0]->_bOpen == SW_FALSE );
 }
 
 /**
@@ -1136,10 +1145,10 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     graph.importResources( table );
     graph.createBuffer( buffer, RenderGraphBufferDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource } );
     graph.allocateBuffers( device, table );
-    SW_REQUIRE_EQUAL( 1u, graph.getBufferSlotCount() );
+    SW_REQUIRE_EQUAL( 1u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
-    SW_EXPECT_EQUAL( 1u, graph.getBufferSlotCount() );
+    SW_EXPECT_EQUAL( 1u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
     SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
     graph.releaseDeviceResources();
 }
@@ -1176,7 +1185,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
             graph.createBuffer( name, kDesc );
         }
         graph.allocateBuffers( device, table );
-        SW_EXPECT_EQUAL( 2u, graph.getBufferSlotCount() );
+        SW_EXPECT_EQUAL( 2u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
         SW_EXPECT_EQUAL( 2u, device._structuredCreateCount );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) == table.findBuffer( bufferC, 0 ) );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) != table.findBuffer( bufferB, 0 ) );
@@ -1192,7 +1201,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
         SW_EXPECT_TRUE( listA[0]._access == RenderGraphAccess::UnorderedAccess );
     }
     graph.releaseDeviceResources();
-    SW_EXPECT_EQUAL( 0u, graph.getBufferSlotCount() );
+    SW_EXPECT_EQUAL( 0u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
 }
 
 SW_TEST_FILE_END()

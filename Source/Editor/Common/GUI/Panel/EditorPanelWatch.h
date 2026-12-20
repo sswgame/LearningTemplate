@@ -50,13 +50,12 @@ namespace sw::editor
 
         /**
          * @brief @p TPanel 을 찾습니다. 패널이 없으면 nullptr 이고, @p bOpenOnly 면 닫힌 패널도 nullptr 입니다.
-         * @details 셸이 없으면 오류 로그를 남긴다(`getWatchPanelManager`). 에디터 감시 값을 셸 없는 실행에서 읽는 것은 시나리오 결함이다(언리얼 자동화도 EditorContext 테스트를 -game 실행에서 돌리지 않는다).
-         *          닫힌 패널은 시나리오가 일부러 만드는 상태라 조용히 값이 없다.
+         * @details 에디터 범위에 패널 관리자가 없으면(에디터를 켜지 않은 실행) 패널이 없는 것과 같이 값이 없다. 닫힌 패널은 시나리오가 일부러 만드는 상태라 조용히 값이 없다.
          */
         template <typename TPanel, bool bOpenOnly = true>
         [[nodiscard]] static const TPanel* findPanel()
         {
-            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( TPanel::kPanelID );
+            const EditorPanelRegistrySubsystem* pPanels = findWatchPanelManager();
             const TPanel*                       pPanel  = pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
             return pPanel != nullptr && ( bOpenOnly == false || pPanel->isOpen() ) ? pPanel : nullptr;
         }

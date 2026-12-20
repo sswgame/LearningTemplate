@@ -8,8 +8,9 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
-#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+
+#include "Engine/Text/SystemFontLocator.h"
 
 #include <imgui.h>
 #include <imgui_freetype.h>
@@ -46,7 +47,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    bool EditorFontSetup::apply( const EditorToolDefaults& toolDefaults, const EditorIconGlyphTable& iconTable )
+    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable )
     {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
@@ -55,25 +56,25 @@ namespace sw::editor
         io.Fonts->SetFontLoader( ImGuiFreeType::GetFontLoader() );
         io.Fonts->FontLoaderFlags = ImGuiFreeTypeLoaderFlags_LightHinting;
 
-        const EditorToolDefaults& data = toolDefaults;
-        float32                   fontSize{ 0.0f };
-        float32                   iconScale{ 0.0f };
+        float32 fontSize{ 0.0f };
+        float32 iconScale{ 0.0f };
         if ( EditorFontSetupInternal::readTypography( fontSize, iconScale ) == false )
             return false;
-        // 후보가 데이터다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
-        const DiskPath basePath   = findFontFile( data._listBaseFont );
-        const DiskPath monoPath   = findFontFile( data._listMonoFont );
-        const string   koreanPath = findFontFile( data._listKoreanFont ).str();
-        const string   kanaPath   = findFontFile( data._listJapaneseFont ).str();
-        const string   iconPath   = findFontFile( vector<string>{ EditorPaths::kIconFontFileName } ).str();
+        // 후보는 `SystemFontCandidates` 의 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
+        const string_view iconNames[] = { EditorPaths::kIconFontFileName };
+        const DiskPath    basePath    = findFontFile( SystemFontCandidates::kBase );
+        const DiskPath    monoPath    = findFontFile( SystemFontCandidates::kMono );
+        const string      koreanPath  = findFontFile( SystemFontCandidates::kKorean ).str();
+        const string      kanaPath    = findFontFile( SystemFontCandidates::kJapanese ).str();
+        const string      iconPath    = findFontFile( iconNames ).str();
         if ( basePath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "No base font from editortooldefaults.json _listBaseFont exists under editor/fonts or the OS font folders" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "SystemFontCandidates::kBase 의 본문 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( monoPath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoMonospaceFontEditortooldefaults", "No monospace font from editortooldefaults.json _listMonoFont exists under editor/fonts or the OS font folders" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoMonospaceFontEditortooldefaults", "SystemFontCandidates::kMono 의 고정폭 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( koreanPath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoKoreanFontEditortooldefaults", "No Korean font from editortooldefaults.json _listKoreanFont exists under editor/fonts or the OS font folders" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoKoreanFontEditortooldefaults", "SystemFontCandidates::kKorean 의 한글 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( kanaPath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoJapaneseFontEditortooldefaults", "No Japanese font from editortooldefaults.json _listJapaneseFont exists under editor/fonts or the OS font folders" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoJapaneseFontEditortooldefaults", "SystemFontCandidates::kJapanese 의 일본어 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( iconPath.empty() )
             SW_LOG_ERROR_ID( "EditorFontSetup.EditorIconFontNot", "Editor icon font '%#' not found under editor/fonts", EditorPaths::kIconFontFileName );
         const bool bFontMissing = basePath.empty() || monoPath.empty() || koreanPath.empty() || kanaPath.empty() || iconPath.empty();

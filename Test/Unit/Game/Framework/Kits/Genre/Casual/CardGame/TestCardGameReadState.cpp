@@ -634,16 +634,19 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
     sw::CardBattleEnemy enemy;
     enemy._hp = 10;
     enemy._listIntent.push_back( sw::CardBattleEffect{ 3, sw::CardBattleEffectKind::Damage } );
-    sw::CardBattle battle;
+    static_assert( std::is_default_constructible<sw::CardBattle>::value == false, "카탈로그 없는 전투가 형식으로 없어야 한다" );
     SW_EXPECT_LOG( "CardBattle.UnknownCard" );
-    SW_EXPECT_FALSE( battle.initialize( catalog, settings, { "strike", "nope" }, enemy, 51u ) ); // 모르는 카드를 빼고 열지 않는다
-    SW_REQUIRE_TRUE( battle.initialize( catalog, settings, { "strike", "strike", "strike" }, enemy, 51u ) );
+    SW_EXPECT_FALSE( sw::CardBattle::make( catalog, settings, { "strike", "nope" }, enemy, 51u ).has_value() ); // 모르는 카드를 빼고 열지 않는다
+    sw::optional<sw::CardBattle> opened = sw::CardBattle::make( catalog, settings, { "strike", "strike", "strike" }, enemy, 51u );
+    SW_REQUIRE_TRUE( opened.has_value() );
+    sw::CardBattle& battle = *opened;
     SW_REQUIRE_TRUE( battle.playCard( 0 ) );
 
     sw::Archive written;
     battle.writeState( written );
-    sw::CardBattle restored;
-    SW_REQUIRE_TRUE( restored.initialize( catalog, settings, { "strike" }, enemy, 52u ) );
+    sw::optional<sw::CardBattle> restoredMade = sw::CardBattle::make( catalog, settings, { "strike" }, enemy, 52u );
+    SW_REQUIRE_TRUE( restoredMade.has_value() );
+    sw::CardBattle& restored = *restoredMade;
     SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 4, restored.getEnemy()._hp );
 

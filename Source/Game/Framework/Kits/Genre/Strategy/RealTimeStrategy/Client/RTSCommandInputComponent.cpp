@@ -303,12 +303,12 @@ namespace sw
                 // A 다음 선택(왼쪽 클릭)이면 선택한 병력을 그 위치로 공격 이동시킨다.
                 _bAttackMovePending = SW_FALSE;
                 RTSCommand command;
-                command._kind                      = RTSCommandKind::GroupMove;
-                command._listUnit                  = _selection.getSelected();
-                command._target                    = point;
-                command._bAttackMove               = SW_TRUE;
-                command._bQueue                    = bShift ? SW_TRUE : SW_FALSE;
-                [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
+                command._kind        = RTSCommandKind::GroupMove;
+                command._listUnit    = _selection.getSelected();
+                command._target      = point;
+                command._bAttackMove = SW_TRUE;
+                command._bQueue      = bShift ? SW_TRUE : SW_FALSE;
+                const int32 count    = director.submitCommand( std::move( command ) );
                 SW_LOG_INFO_ID( "RTSCommandInput.UnitsAttackMove", "[Skirmish] %# units attack-move to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
                 return;
             }
@@ -410,11 +410,11 @@ namespace sw
             return;
         }
         RTSCommand command;
-        command._kind                      = RTSCommandKind::Build;
-        command._listUnit                  = { workerID };
-        command._defID                     = pDef->_id;
-        command._cell                      = cell;
-        [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
+        command._kind     = RTSCommandKind::Build;
+        command._listUnit = { workerID };
+        command._defID    = pDef->_id;
+        command._cell     = cell;
+        const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.Build", "[Skirmish] build %# at (%#, %#): %#", pDef->_name.c_str(), cell._x, cell._y, RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
@@ -429,10 +429,10 @@ namespace sw
             return;
         const RTSUnitDef& product = *listProduct[static_cast<size_t>( productIndex )];
         RTSCommand        command;
-        command._kind                      = RTSCommandKind::Train;
-        command._listUnit                  = { pPrimary->_id };
-        command._defID                     = product._id;
-        [[maybe_unused]] const int32 count = director.submitCommand( std::move( command ) );
+        command._kind     = RTSCommandKind::Train;
+        command._listUnit = { pPrimary->_id };
+        command._defID    = product._id;
+        const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
@@ -470,8 +470,8 @@ namespace sw
         {
             if ( event._player != director.getLocalPlayer() )
                 continue;
-            const RTSUnitDef*            pDef  = director.findCatalog()->find( event._defID );
-            [[maybe_unused]] const utf8* pName = pDef != nullptr ? pDef->_name.c_str() : "?";
+            const RTSUnitDef* pDef  = director.findCatalog()->find( event._defID );
+            const utf8*       pName = pDef != nullptr ? pDef->_name.c_str() : "?";
             switch ( event._kind )
             {
                 case RTSEvent::Kind::ConstructionComplete:

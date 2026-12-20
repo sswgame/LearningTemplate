@@ -13,8 +13,9 @@
 #include "Core/String/formatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/SceneIterationKey.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 
@@ -46,12 +47,6 @@ namespace sw
 
     namespace
     {
-        /// 씬을 도는 명령에 넘길 열쇠. 개발 층은 `SceneIterationKey` 의 친구 목록에 오르지 않고 위 층 길(`KeyIssuer`)로 연다.
-        struct DevCommandSceneKeyIssuer : private KeyIssuer<SceneIterationKey>
-        {
-            [[nodiscard]] static SceneIterationKey getKey() { return issueKey(); }
-        };
-
         struct DevCommandRegistrySubsystemInternal
         {
             /** @brief 읽기가 됐고(@p bParsed) @p value 가 범위 안이면 @p outValue 에 담고 true 입니다. 비교를 뒤집어 NaN 도 범위 밖으로 친다. */
@@ -140,7 +135,7 @@ namespace sw
             return DevCommandFailure::invalidArguments();
         if ( command._pBoundFunc != nullptr )
             return command._pBoundFunc( command, listArgument );
-        return command._pSceneFunc != nullptr ? command._pSceneFunc( DevCommandSceneKeyIssuer::getKey(), listArgument ) : command._pFunc( listArgument );
+        return command._pSceneFunc != nullptr ? command._pSceneFunc( DevSceneIterationAccess::getKey(), listArgument ) : command._pFunc( listArgument );
     }
 
     string DevCommandRegistrySubsystem::makeMaskedLine( const DevCommandRegistration& command, string_view line )

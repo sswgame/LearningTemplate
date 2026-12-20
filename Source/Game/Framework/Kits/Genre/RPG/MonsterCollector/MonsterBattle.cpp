@@ -44,17 +44,12 @@ namespace sw
 
 namespace sw
 {
-    MonsterBattle::MonsterBattle()
+    MonsterBattle::MonsterBattle( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed )
         : _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pChart{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pChart{ &chart }
+        , _bWild{ SW_FALSE }
     {
-    }
-
-    void MonsterBattle::initialize( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed )
-    {
-        _pCatalog = &catalog;
-        _pChart   = &chart;
         _random.setSeed( seed );
         _turnOrder.initialize( TurnOrderMode::Rounds, GameRandom::deriveSeed( seed, MonsterBattleInternal::kTurnOrderStream ) );
     }
@@ -65,7 +60,7 @@ namespace sw
         _arrTeam[kFoeTeam]                 = TeamState{};
         _arrTeam[kPlayerTeam]._listMonster = listPlayer;
         _arrTeam[kFoeTeam]._listMonster    = listFoe;
-        _bWild                             = bWild;
+        _bWild                             = bWild ? SW_TRUE : SW_FALSE;
         _result                            = MatchResult::Ongoing;
         _escapeAttempts                    = 0;
         _captured                          = MonsterInstance{};
@@ -98,7 +93,7 @@ namespace sw
             _weatherTurns = 0;
             return;
         }
-        if ( _pCatalog == nullptr || _pCatalog->findWeather( weatherID ) == nullptr )
+        if ( _pCatalog->findWeather( weatherID ) == nullptr )
         {
             // 없애면 오타 하나가 지금 날씨를 말없이 지운다.
             SW_LOG_ERROR_ID( "MonsterBattle.UnknownWeather", "MonsterBattle: refused unknown weather '%#'", weatherID.c_str() );
@@ -120,13 +115,12 @@ namespace sw
 
     const MonsterBattleRules& MonsterBattle::getRules() const
     {
-        static const MonsterBattleRules s_default{};
-        return _pCatalog != nullptr ? _pCatalog->getBattleRules() : s_default;
+        return _pCatalog->getBattleRules();
     }
 
     bool MonsterBattle::isInProgress() const
     {
-        return _result == MatchResult::Ongoing && _pCatalog != nullptr && _arrTeam[kPlayerTeam]._listMonster.empty() == false && _arrTeam[kFoeTeam]._listMonster.empty() == false;
+        return _result == MatchResult::Ongoing && _arrTeam[kPlayerTeam]._listMonster.empty() == false && _arrTeam[kFoeTeam]._listMonster.empty() == false;
     }
 
     bool MonsterBattle::setAction( int32 team, const MonsterAction& action )
@@ -164,7 +158,7 @@ namespace sw
             case MonsterActionKind::Ball:
             case MonsterActionKind::Run:
             {
-                if ( _bWild == false || team != kPlayerTeam )
+                if ( _bWild == SW_FALSE || team != kPlayerTeam )
                     return false;
                 if ( action._kind == MonsterActionKind::Ball && action._ballMultiplier <= 0.0f )
                     return false;
@@ -506,7 +500,7 @@ namespace sw
         if ( pDefeated == nullptr )
             return;
         MonsterInstance& winner = getActiveMutable( kPlayerTeam );
-        const int64      amount = MonsterInstance::computeXPYield( *pDefeated, defeated._level, _bWild == false );
+        const int64      amount = MonsterInstance::computeXPYield( *pDefeated, defeated._level, _bWild == SW_FALSE );
         pushEvent( MonsterBattleEvent::Kind::ExpGained, kPlayerTeam, static_cast<int32>( amount ), winner._speciesID );
         MonsterInstance::addEffortValues( *_pCatalog, winner, *pDefeated );
 
@@ -649,8 +643,7 @@ namespace sw
 
     float32 MonsterBattle::computeTypeMultiplier( const hashed_string& moveType, const MonsterInstance& defender ) const
     {
-        const bool bNoTypeMultiplier = _pChart == nullptr || _pCatalog == nullptr || moveType.empty();
-        if ( bNoTypeMultiplier )
+        if ( moveType.empty() )
             return 1.0f;
         return _pChart->computeMultiplier( moveType, MonsterBattleInternal::findTypes( *_pCatalog, defender ) );
     }
@@ -658,7 +651,7 @@ namespace sw
     float32 MonsterBattle::computeExpectedDamage( int32 attackerTeam, const MonsterInstance& attacker, const hashed_string& moveID, int32 defenderTeam,
                                                   const MonsterInstance& defender ) const
     {
-        const MonsterMoveDef* pMove = _pCatalog != nullptr ? _pCatalog->findMove( moveID ) : nullptr;
+        const MonsterMoveDef* pMove = _pCatalog->findMove( moveID );
         if ( pMove == nullptr || pMove->isDamaging() == false )
             return 0.0f;
         const bool         bPhysical = pMove->_category == MonsterMoveCategory::Physical;
@@ -701,7 +694,7 @@ namespace sw
 
     float32 MonsterBattle::computeWeatherMultiplier( const hashed_string& moveType ) const
     {
-        const bool bNoWeatherMultiplier = _weatherID.empty() || _pCatalog == nullptr || moveType.empty();
+        const bool bNoWeatherMultiplier = _weatherID.empty() || moveType.empty();
         if ( bNoWeatherMultiplier )
             return 1.0f;
         const MonsterWeatherDef* pWeather = _pCatalog->findWeather( _weatherID );
@@ -749,8 +742,6 @@ namespace sw
 
     void MonsterBattle::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 양쪽 · 난수 · 잡은 개체 · 턴 순서도 반사 칸이다. 능력 변화 범위는 칸의 `PROPERTY( Min · Max )`, 행동 종류는 열거자 검사가 지킨다
         if ( io.isWriting() || io.isOk() == false )
             return;

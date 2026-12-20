@@ -62,9 +62,8 @@ namespace sw
                         return unexpected( Error{ ErrorKind::NotFound, "the match mode catalog could not be read", kitConfig._catalog.path() } );
                     _listMode = _pCatalog->getModes();
                 }
-                _listMode.insert( _listMode.end(), kitConfig._listMode.begin(), kitConfig._listMode.end() );
                 if ( _listMode.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog or _listMode)" } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog)" } );
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;

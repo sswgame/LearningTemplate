@@ -25,8 +25,7 @@ namespace sw
     MonsterCollectorGameModeComponent::MonsterCollectorGameModeComponent()
         : _pCatalog{}
         , _pChart{}
-        , _storage{}
-        , _battle{}
+        , _run{}
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
         , _cameraFocusPort{}
@@ -35,23 +34,25 @@ namespace sw
 
     MonsterCollectorGameModeComponent::~MonsterCollectorGameModeComponent() = default;
 
-    bool MonsterCollectorGameModeComponent::initializeStorage()
+    optional<MonsterStorage> MonsterCollectorGameModeComponent::makeStorage()
     {
-        if ( _storage.initialize( *_pCatalog, _boxCapacity ) == false )
-            return false;
+        optional<MonsterStorage> storage = MonsterStorage::make( *_pCatalog, _boxCapacity );
+        if ( storage.has_value() == false )
+            return nullopt; // 까닭은 보관함이 남겼다
         for ( const CatalogKey<MonsterSpeciesDef>& starter : _listStarter )
         {
-            if ( _storage.add( MonsterInstance::createMonster( *_pCatalog, starter.key(), _starterLevel, _random ) ) == MonsterStoragePlace::Party )
+            if ( storage->add( MonsterInstance::createMonster( *_pCatalog, starter.key(), _starterLevel, _random ) ) == MonsterStoragePlace::Party )
                 continue;
             SW_LOG_ERROR_ID( "MonsterCollector.StarterNotAdded", "Monster collector game mode: starter '%#' cannot join - unknown species or more than %# starters; the outing does not open", starter.c_str(),
                              MonsterStorage::kPartySize );
-            return false;
+            return nullopt;
         }
-        return true;
+        return storage;
     }
 
     bool MonsterCollectorGameModeComponent::startGame()
     {
+        _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
         _random.setSeed( _seed );
@@ -64,9 +65,10 @@ namespace sw
                              _listStarter.size(), _area.c_str(), _timeOfDay.c_str() );
             return false;
         }
-        if ( initializeStorage() == false )
+        optional<MonsterStorage> storage = makeStorage();
+        if ( storage.has_value() == false )
             return false;
-        _battle = MonsterBattle{};
+        _run.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
         _encounterCounter.reset();
         _encounterCounter.markEncounter(); // 유예를 걸어 첫 걸음에 조우하지 않는다
         _playerPosition     = _startPosition;
@@ -83,19 +85,20 @@ namespace sw
 
     const MonsterInstance* MonsterCollectorGameModeComponent::findLead() const
     {
-        if ( isStarted() == false || _storage.getParty().empty() )
+        if ( isStarted() == false )
             return nullptr;
-        return _phase == MonsterCollectorPhase::Battle ? &_battle.getActive( MonsterBattle::kPlayerTeam ) : &_storage.getParty().front();
+        const MonsterCollectorRun& run = requireRun();
+        return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( MonsterBattle::kPlayerTeam ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
     }
 
     int32 MonsterCollectorGameModeComponent::getFoeHP() const
     {
-        return _phase == MonsterCollectorPhase::Battle ? _battle.getActive( MonsterBattle::kFoeTeam )._hp : 0;
+        return _phase == MonsterCollectorPhase::Battle ? getBattle().getActive( MonsterBattle::kFoeTeam )._hp : 0;
     }
 
     int32 MonsterCollectorGameModeComponent::getLeaderXP() const
     {
-        return _storage.getParty().empty() ? 0 : static_cast<int32>( _storage.getParty().front()._exp );
+        return static_cast<int32>( getStorage().getParty().front()._exp ); // 열린 판의 파티는 비지 않는다
     }
 
     bool MonsterCollectorGameModeComponent::isNearRest() const
@@ -137,7 +140,7 @@ namespace sw
     bool MonsterCollectorGameModeComponent::submitSwitch( int32 partyIndex )
     {
         if ( isAwaitingSwitch() )
-            return _battle.switchFainted( MonsterBattle::kPlayerTeam, partyIndex );
+            return requireRun()._battle.switchFainted( MonsterBattle::kPlayerTeam, partyIndex );
         return playRound( MonsterAction::makeSwitch( partyIndex ) );
     }
 
@@ -151,7 +154,7 @@ namespace sw
         const bool bCannotRest = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore || isNearRest() == false;
         if ( bCannotRest )
             return false;
-        _storage.restoreParty();
+        requireRun()._storage.restoreParty();
         _remainingBallCount = MathUtil::max( _remainingBallCount, _ballCount );
         _encounterCounter.markEncounter();
         getSoundQueue().queueEvent( _restSound );
@@ -189,8 +192,9 @@ namespace sw
         _commandMove = float2{ 0.0f, 0.0f };
         _stride.reset();
         ++_battleCount;
-        _battle.initialize( *_pCatalog, *_pChart, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) );
-        _battle.start( _storage.getParty(), listFoe, true );
+        MonsterCollectorRun& run = requireRun();
+        run._battle              = MonsterBattle{ *_pCatalog, *_pChart, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle.start( run._storage.getParty(), listFoe, true );
         _phase = MonsterCollectorPhase::Battle;
         getSoundQueue().queueEvent( _encounterSound );
         SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", _battleCount, speciesID.c_str(), level );
@@ -199,8 +203,9 @@ namespace sw
 
     optional<int32> MonsterCollectorGameModeComponent::findFoeMoveSlot() const
     {
-        const MonsterInstance& foe    = _battle.getActive( MonsterBattle::kFoeTeam );
-        const MonsterInstance& player = _battle.getActive( MonsterBattle::kPlayerTeam );
+        const MonsterBattle&   battle = getBattle();
+        const MonsterInstance& foe    = battle.getActive( MonsterBattle::kFoeTeam );
+        const MonsterInstance& player = battle.getActive( MonsterBattle::kPlayerTeam );
         optional<int32>        bestSlot;
         float32                bestDamage = 0.0f;
         for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
@@ -208,7 +213,7 @@ namespace sw
             const MonsterMoveSlot& move = foe._arrMove[slot];
             if ( move.isEmpty() || move._pp <= 0 )
                 continue;
-            const float32 damage = _battle.computeExpectedDamage( MonsterBattle::kFoeTeam, foe, move._moveID, MonsterBattle::kPlayerTeam, player );
+            const float32 damage = battle.computeExpectedDamage( MonsterBattle::kFoeTeam, foe, move._moveID, MonsterBattle::kPlayerTeam, player );
             if ( bestSlot.has_value() && damage <= bestDamage )
                 continue;
             bestSlot   = slot;
@@ -220,12 +225,15 @@ namespace sw
     bool MonsterCollectorGameModeComponent::playRound( const MonsterAction& action )
     {
         const bool bNoCommand = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Battle || isAwaitingSwitch();
-        if ( bNoCommand || _battle.setAction( MonsterBattle::kPlayerTeam, action ) == false )
+        if ( bNoCommand )
+            return false;
+        MonsterBattle& battle = requireRun()._battle;
+        if ( battle.setAction( MonsterBattle::kPlayerTeam, action ) == false )
             return false;
         const optional<int32> foeSlot = findFoeMoveSlot();
         if ( foeSlot.has_value() )
-            (void)_battle.setAction( MonsterBattle::kFoeTeam, MonsterAction::makeMove( *foeSlot ) ); // 빈 슬롯이 아닌 것을 골랐다
-        _battle.resolveRound();
+            (void)battle.setAction( MonsterBattle::kFoeTeam, MonsterAction::makeMove( *foeSlot ) ); // 빈 슬롯이 아닌 것을 골랐다
+        battle.resolveRound();
         settleBattle();
         return true;
     }
@@ -240,8 +248,9 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::settleBattle()
     {
+        MonsterCollectorRun& run = requireRun();
         _listBattleEvent.clear();
-        _battle.pollEvents( _listBattleEvent );
+        run._battle.pollEvents( _listBattleEvent );
         for ( const MonsterBattleEvent& event : _listBattleEvent )
         {
             queueBattleSound( event );
@@ -252,10 +261,10 @@ namespace sw
             else if ( event._kind == MonsterBattleEvent::Kind::BrokeFree )
                 SW_LOG_INFO_ID( "MonsterCollector.BrokeFree", "[MonsterCollector] '%#' broke free after %# shakes", event._id.c_str(), event._value );
         }
-        const MatchResult result = _battle.getResult();
+        const MatchResult result = run._battle.getResult();
         if ( result == MatchResult::Ongoing )
             return;
-        _storage.getParty() = _battle.getParty( MonsterBattle::kPlayerTeam ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
+        run._storage.getParty() = run._battle.getParty( MonsterBattle::kPlayerTeam ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
         evolveParty();
         if ( result == MatchResult::Lose )
         {
@@ -263,19 +272,19 @@ namespace sw
             return;
         }
         _phase = MonsterCollectorPhase::Explore;
-        if ( _battle.isCaptured() == false )
+        if ( run._battle.isCaptured() == false )
             return;
         ++_captureCount;
-        if ( _storage.add( _battle.getCaptured() ) == MonsterStoragePlace::Full )
-            SW_LOG_WARNING_ID( "MonsterCollector.StorageFull", "[MonsterCollector] the party and the box are full - '%#' goes free", _battle.getCaptured()._speciesID.c_str() );
-        SW_LOG_INFO_ID( "MonsterCollector.Captured", "[MonsterCollector] caught '%#' (%# of %#)", _battle.getCaptured()._speciesID.c_str(), _captureCount, _captureGoal );
+        if ( run._storage.add( run._battle.getCaptured() ) == MonsterStoragePlace::Full )
+            SW_LOG_WARNING_ID( "MonsterCollector.StorageFull", "[MonsterCollector] the party and the box are full - '%#' goes free", run._battle.getCaptured()._speciesID.c_str() );
+        SW_LOG_INFO_ID( "MonsterCollector.Captured", "[MonsterCollector] caught '%#' (%# of %#)", run._battle.getCaptured()._speciesID.c_str(), _captureCount, _captureGoal );
         if ( _captureGoal <= _captureCount )
             finishGame( MatchResult::Win );
     }
 
     void MonsterCollectorGameModeComponent::evolveParty()
     {
-        for ( MonsterInstance& monster : _storage.getParty() )
+        for ( MonsterInstance& monster : requireRun()._storage.getParty() )
         {
             const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, monster, hashed_string{} );
             if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
@@ -314,40 +323,43 @@ namespace sw
             return;
         // 자리 · 볼 · 잡은 수 · 단계 · 난수는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
-        const bool bStorage = io.valueInitialized( _storage, [this]( MonsterStorage& storage )
+        // 열린 판(`_run`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( _run.has_value() == false )
         {
-            const bool bDataLoaded = _pCatalog != nullptr && _pChart != nullptr;
-            if ( bDataLoaded && storage.initialize( *_pCatalog, _boxCapacity ) )
-                return true;
-            SW_LOG_ERROR_ID( "MonsterCollector.StateNeedsCatalog", "Monster collector game mode: state read before the catalog and the element chart are loaded - refused" );
-            return false;
-        } );
-        if ( bStorage == false )
+            SW_LOG_ERROR_ID( "MonsterCollector.StateNeedsRun", "Monster collector game mode: state read or written before the outing is open - refused" );
+            io.fail();
             return;
-        const bool bInBattle   = _phase == MonsterCollectorPhase::Battle;
-        const auto startBattle = [this]( MonsterBattle& battle )
-        {
-            battle.initialize( *_pCatalog, *_pChart, _seed );
-            return true;
-        };
-        if ( bInBattle )
-        {
-            if ( io.valueInitialized( _battle, startBattle ) == false )
-                return;
         }
-        else if ( io.isReading() )
+        const bool bInBattle = _phase == MonsterCollectorPhase::Battle;
+        if ( io.isWriting() )
         {
-            MonsterBattle battle;
-            (void)startBattle( battle ); // 늘 열린다
-            _battle = std::move( battle );
+            io.value( _run->_storage );
+            if ( bInBattle )
+                io.value( _run->_battle );
+        }
+        else
+        {
+            // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
+            optional<MonsterStorage> storage = MonsterStorage::make( *_pCatalog, _boxCapacity );
+            if ( io.check( storage.has_value() ) == false )
+                return;
+            optional<MonsterCollectorRun> made;
+            made.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
+            io.value( made->_storage );
+            if ( bInBattle )
+                io.value( made->_battle );
+            if ( io.isOk() == false )
+                return;
+            _run.emplace( std::move( *made ) );
         }
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
-                                 _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
+        const MonsterCollectorRun& run         = *_run;
+        const bool                 bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
+                                 run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
-        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField );
+        io.check( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField );
     }
 } // namespace sw

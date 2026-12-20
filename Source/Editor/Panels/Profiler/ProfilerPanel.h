@@ -75,10 +75,8 @@ namespace sw::editor
         void drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread );
         /** @brief 마우스 아래 구간의 이름 · 길이 · 같은 구간의 횟수 · 합계 · 최대를 툴팁으로 보입니다. */
         void drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect );
-#if !defined( SW_SHIPPING )
         /** @brief 저장한 트레이스를 불러오고 지우는 행과 구간 이름 검색란을 그립니다. */
         void drawTraceControls();
-#endif
 
         /** @brief 호출 트리 탭을 그립니다. 타임라인 녹화의 이벤트를 경로별로 합쳐 총 시간, 자기 시간, 호출 횟수를 보여 줍니다(유니티의 Profiler Hierarchy 에 해당). */
         void drawCallTreeTab();
@@ -94,7 +92,6 @@ namespace sw::editor
         uint64 getCapturedFrameCount() const { return _capture.getHistory().getCapturedFrameCount(); }
         /** @brief 감시 값용입니다. 마지막으로 그린 호출 트리의 노드 수를 반환합니다. */
         uint32 getCallTreeNodeCount() const { return _timeline.getCallTree().countLiveNodes(); }
-#if !defined( SW_SHIPPING )
         /** @brief 감시 값용입니다. 불러온 트레이스의 스레드 수를 반환합니다. 없으면 0 입니다. */
         uint32 getLoadedTraceThreadCount() const { return _timeline.getLoadedTraceThreadCount(); }
         /** @brief 감시 값용입니다. 마지막으로 그린 타임라인에서 검색어와 일치한 이벤트 수를 반환합니다. 검색어가 없으면 모든 이벤트입니다. */
@@ -104,7 +101,6 @@ namespace sw::editor
          * @details 멀티 프로세스 재생의 Stop 뒤에 합친 트레이스를 저절로 여는 곳이다(`EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace`, 이 창의 프레임 단계가 부른다 — 창이 닫혀 있어도 돈다).
          */
         [[nodiscard]] static bool openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path );
-#endif
 
     protected:
         /** @brief 프로파일러 UI를 그립니다. */

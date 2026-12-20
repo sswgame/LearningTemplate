@@ -32,7 +32,5 @@ namespace sw::editor
          * @details 주인이 끝났는지는 그 세션의 OS 잠금을 잡을 수 있는지로 정한다(`FileSession::recoverAbandoned`) — pid 는 다시 쓰여 살아 있는 남과 죽은 주인을 가르지 못한다.
          */
         static void releaseStaleLocks();
-        /** @brief 지금 잠근 파일 수입니다(테스트 확인용). */
-        [[nodiscard]] static uint32 getLockedCount();
     };
 } // namespace sw::editor

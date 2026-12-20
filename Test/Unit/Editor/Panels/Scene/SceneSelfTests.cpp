@@ -32,6 +32,12 @@
 
 namespace sw::editor
 {
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). 화면 밖 행 건너뛰기를 껐다 켜며 위치가 같은지 본다. */
+    struct HierarchyPanelTestAccess
+    {
+        static void setOffscreenRowSkip( HierarchyPanel& panel, bool bEnabled ) { panel._bSkipOffscreenRows = bEnabled; }
+    };
+
     SW_TEST_FILE_BEGIN( SceneSelfTests )
 
     namespace
@@ -288,7 +294,7 @@ namespace sw::editor
                             }
                             (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn anyway" );
                             probe._scrollMaxWithSkip = pTree->ScrollMax.y;
-                            pHierarchy->setOffscreenRowSkipEnabled( false );
+                            HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, false );
                             return test::TestStep::Continue;
                         }
                         case 3:
@@ -300,7 +306,7 @@ namespace sw::editor
                             // 빈 공간의 높이가 그린 행의 높이와 같아야 스크롤 길이가 같다. 다르면 스크롤이 튄다.
                             if ( pTree != nullptr )
                                 (void)context.expect( EditorSelfTestProbe::isNear( pTree->ScrollMax.y, probe._scrollMaxWithSkip, 0.5f ), "skipped rows changed the scroll length" );
-                            pHierarchy->setOffscreenRowSkipEnabled( true );
+                            HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, true );
                             if ( pTree != nullptr )
                                 ImGui::SetScrollY( pTree, pTree->ScrollMax.y ); // 맨 아래로 내린다. 다음 프레임에 반영된다
                             return test::TestStep::Continue;
@@ -320,7 +326,7 @@ namespace sw::editor
                     }
                     if ( bDone == false )
                         return test::TestStep::Continue;
-                    pHierarchy->setOffscreenRowSkipEnabled( true );
+                    HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, true );
                     if ( pTree != nullptr )
                         ImGui::SetScrollY( pTree, 0.0f );
                     for ( const uint64 objectID : probe._listObjectID )

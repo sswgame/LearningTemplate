@@ -174,9 +174,6 @@ namespace sw
          */
         static hashed_string findInterned( std::basic_string_view<value_type> text ) noexcept;
 
-        /** @brief 전역 테이블에 intern 된 문자열 수입니다(진단과 테스트용). 줄지 않습니다. */
-        static uint32 getInternedCount() noexcept;
-
         /**
          * @brief 비어 있는지 반환합니다. 비교 인덱스만 봅니다.
          * @details 길이 0 인 엔트리는 None 하나다 — 빈 글 · "none" 철자는 intern 이 None 을 돌려주고(`internInStorage`) 엔트리를 더하지 않는다. 그래서 표를 읽지 않는다.
@@ -238,6 +235,11 @@ namespace sw
         }
 
     private:
+        friend struct HashedStringTestAccess;
+
+        /** @brief 전역 테이블에 intern 된 문자열 수입니다(테스트만 부른다). 줄지 않습니다. */
+        static uint32 getInternedCount() noexcept;
+
         static constexpr value_type kNoneText[] = "None"; ///< 빈 이름의 표시 글(`toString`)이자 빈 이름으로 읽히는 철자입니다
 
         /** @brief intern 한 이름의 두 인덱스입니다. */
@@ -351,14 +353,18 @@ namespace sw
          *          합이 풀을 넘는다. 풀을 비우면 0 으로 돌아간다.
          */
         [[nodiscard]] static bool tryClaimNumberedName() noexcept;
-        /** @brief 번호 이름 몫에서 센 수입니다(진단 · 테스트). */
-        static uint32 getNumberedNameCount() noexcept;
 
         /**
          * @brief 풀의 블록(청크, 문자열 아레나, 샤드 맵)을 세는 할당 태그입니다. 새 이름을 넣는 느린 경로와 저장소를 만드는 곳이 `ScopedMemoryTag{ kPoolMemoryTag }` 로 잡는다.
          * @details 풀의 블록은 이름을 처음 넣은 하위 시스템의 것이 아니다. 둘러싼 스코프의 태그로 세면 같은 메모리가 "누가 먼저 넣었나"에 따라 태그를 옮겨 다닌다.
          */
         static constexpr MemoryTag kPoolMemoryTag = MemoryTag::EngineMisc;
+
+    private:
+        friend struct HashedStringTestAccess;
+
+        /** @brief 번호 이름 몫에서 센 수입니다(테스트만 부른다). */
+        static uint32 getNumberedNameCount() noexcept;
     };
 
     using NameHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다). 미리 구한 해시로 찾는 표의 키다

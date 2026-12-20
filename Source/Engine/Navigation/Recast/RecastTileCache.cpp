@@ -476,19 +476,4 @@ namespace sw
         _pParts->_bUpToDate           = bUpToDate;
         return true;
     }
-
-    uint32 RecastTileCache::getObstacleCount() const
-    {
-        if ( _pTileCache == nullptr )
-            return 0;
-        uint32 count{ 0 };
-        for ( int32 index = 0; index < _pTileCache->getObstacleCount(); ++index )
-        {
-            const dtTileCacheObstacle* pObstacle = _pTileCache->getObstacle( index );
-            const bool                 bLive     = pObstacle != nullptr && pObstacle->state != DT_OBSTACLE_EMPTY && pObstacle->state != DT_OBSTACLE_REMOVING;
-            if ( bLive )
-                ++count;
-        }
-        return count;
-    }
 } // namespace sw

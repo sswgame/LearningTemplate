@@ -38,9 +38,6 @@ namespace sw::editor
     private:
         /** @brief "Step" 이 한 번에 돌릴 수 있는 서버 틱 상한입니다. */
         static constexpr int32 kMaxStepTickCount = 600;
-        /** @brief 창 배치 크기 입력의 범위(픽셀)입니다. 아래는 `EditorNetPlayParams` 의 `Min` 과 같다. */
-        static constexpr int32 kMinWindowSide = 64;
-        static constexpr int32 kMaxWindowSide = 7680;
 
     public:
         MultiplayerSessionTab();
@@ -64,7 +61,7 @@ namespace sw::editor
         int32                        _stepTickCount;     ///< "Step" 이 서버를 돌릴 틱 수
         int32                        _logSource;         ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
         int32                        _gatheredLogSource; ///< `_listLogRow` 를 모은 때의 출처
-        bool                         _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                        _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤
         uint8                        _bLogGathered : 1;  ///< 한 번이라도 모았다(번호가 0 부터라 첫 프레임을 번호로 가를 수 없다)
     };
 } // namespace sw::editor
@@ -79,7 +76,7 @@ namespace sw::editor
         , _stepTickCount{ 1 }
         , _logSource{ constant::invalid_index::kInt32 }
         , _gatheredLogSource{ constant::invalid_index::kInt32 }
-        , _bFollowLog{ true }
+        , _bFollowLog{ SW_TRUE }
         , _bLogGathered{ SW_FALSE }
     {
     }
@@ -166,8 +163,8 @@ namespace sw::editor
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowColumns" ), &playParams._windowColumnCount, 1, 1 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowColumns" ) );
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
-        const int32 width   = MathUtil::clamp( playParams._windowWidth, kMinWindowSide, kMaxWindowSide );
-        const int32 height  = MathUtil::clamp( playParams._windowHeight, kMinWindowSide, kMaxWindowSide );
+        const int32 width   = MathUtil::clamp( playParams._windowWidth, EditorNetPlayParams::kMinWindowSide, EditorNetPlayParams::kMaxWindowSide );
+        const int32 height  = MathUtil::clamp( playParams._windowHeight, EditorNetPlayParams::kMinWindowSide, EditorNetPlayParams::kMaxWindowSide );
         const int32 columns = MathUtil::clamp( playParams._windowColumnCount, 1, EditorNetPlayParams::kMaxPlayerCount );
         bChanged |= width != playParams._windowWidth || height != playParams._windowHeight || columns != playParams._windowColumnCount;
         playParams._windowWidth       = width;
@@ -306,7 +303,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "LogSource" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Follow" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ), &_bFollowLog } );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ) }, _bFollowLog );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "FollowLog" ) );
         // 줄은 세션 로그가 바뀌었거나 출처를 바꿨을 때만 다시 모은다 — 프레임마다 4000 줄을 베꼈다.
         const bool bLogChanged = state._logSerial != _gatheredLogSerial || _logSource != _gatheredLogSource || _bLogGathered == SW_FALSE;
@@ -330,7 +327,7 @@ namespace sw::editor
                     ImGui::TextUnformatted( line._text.c_str() );
                 }
             }
-            if ( _bFollowLog && ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - ImGui::GetTextLineHeight() )
+            if ( _bFollowLog == SW_TRUE && ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - ImGui::GetTextLineHeight() )
                 ImGui::SetScrollHereY( 1.0f );
         }
     }

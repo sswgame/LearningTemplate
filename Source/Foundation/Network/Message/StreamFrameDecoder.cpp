@@ -48,9 +48,4 @@ namespace sw
         _bytes.markRead( 4 + static_cast<size_t>( length ) );
         return FrameDecodeResult::Frame;
     }
-
-    int32 StreamFrameDecoder::getBufferedBytes() const
-    {
-        return static_cast<int32>( _bytes.getUnreadSize() );
-    }
 } // namespace sw

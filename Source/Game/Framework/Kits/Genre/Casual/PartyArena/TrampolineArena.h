@@ -234,10 +234,11 @@ namespace sw
          * @param pItemCatalog 공통 아이템 카탈로그(효과는 `PartyItem` 조각, 수치는 `<Stats>`). 빌려 쓰므로 무대보다 오래 살아야 합니다. 아이템 없는 판이면 nullptr 이어도 됩니다.
          * @param pItems 나오는 아이템의 정의. 빌려 쓰므로 무대보다 오래 살아야 합니다. nullptr 이면 아이템이 나오지 않습니다.
          */
-        [[nodiscard]] bool            initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
-                                                  const PartyItemSpawner* pItems );
-        PartyItemSpawnProgress&       getItemSpawner() { return _itemSpawner; }
-        const PartyItemSpawnProgress& getItemSpawner() const { return _itemSpawner; }
+        [[nodiscard]] bool initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
+                                       const PartyItemSpawner* pItems );
+        /** @brief 놓인 아이템의 진행입니다. 아이템 없는 판(`initialize` 에 아이템 표나 카탈로그가 없다)이면 nullptr 입니다. */
+        PartyItemSpawnProgress*       findItemSpawner() { return _itemSpawner.has_value() ? &*_itemSpawner : nullptr; }
+        const PartyItemSpawnProgress* findItemSpawner() const { return _itemSpawner.has_value() ? &*_itemSpawner : nullptr; }
         void                          start();
 
         void setInput( int32 player, const TrampolineInput& input );
@@ -288,7 +289,7 @@ namespace sw
         [[nodiscard]] bool knockBack( int32 victim, int32 attacker, const float3& direction, float32 strength );
         void               ringOut( int32 player );
         void               respawn( int32 player );
-        void               pickUpItems();
+        void               pickUpItems( PartyItemSpawnProgress& spawner );
         void               applyItem( int32 player, const ItemDef& item, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
@@ -303,8 +304,8 @@ namespace sw
         TimingJudge _judge;
         /// 놓인 아이템을 카탈로그 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
         PROPERTY( CustomState )
-        PartyItemSpawnProgress _itemSpawner;
-        const ItemCatalog*     _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
+        optional<PartyItemSpawnProgress> _itemSpawner;  ///< 아이템 표와 카탈로그가 함께 있을 때만 있다(`initialize`)
+        const ItemCatalog*               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그. `_itemSpawner` 가 있으면 늘 있다
         PROPERTY( RuntimeState )
         TrampolineStep _stepCount{}; ///< 판이 돈 고정 걸음 수
         PROPERTY( RuntimeState )

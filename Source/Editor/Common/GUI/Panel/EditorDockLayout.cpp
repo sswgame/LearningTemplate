@@ -119,7 +119,6 @@ namespace sw::editor
         , _bApplied{ SW_FALSE }
         , _bResetDefault{ SW_FALSE }
         , _bFrontTabPending{ SW_FALSE }
-        , _bPanelOverrideRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

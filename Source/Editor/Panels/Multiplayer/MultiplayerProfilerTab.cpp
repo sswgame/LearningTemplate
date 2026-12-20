@@ -53,9 +53,9 @@ namespace sw::editor
     private:
         MultiplayerProfilerViewModel _viewModel;
         MultiplayerProfilerViewState _viewState;
-        bool                         _bAllProcessKinds; ///< 비중을 대상 대신 모든 프로세스의 합으로 본다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        bool                         _bSentKinds;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        bool                         _bRecordHidden;    ///< 다른 탭을 보는 동안에도 `net.stats` 를 묻는다(기본 꺼짐 — 자식 로그에 2 Hz 줄이 쌓인다) NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                        _bAllProcessKinds; ///< 비중을 대상 대신 모든 프로세스의 합으로 본다
+        uint8                        _bSentKinds;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다
+        uint8                        _bRecordHidden;    ///< 다른 탭을 보는 동안에도 `net.stats` 를 묻는다(기본 꺼짐 — 자식 로그에 2 Hz 줄이 쌓인다)
     };
 } // namespace sw::editor
 
@@ -64,16 +64,16 @@ namespace sw::editor
     MultiplayerProfilerTab::MultiplayerProfilerTab()
         : _viewModel{}
         , _viewState{}
-        , _bAllProcessKinds{ false }
-        , _bSentKinds{ false }
-        , _bRecordHidden{ false }
+        , _bAllProcessKinds{ SW_FALSE }
+        , _bSentKinds{ SW_FALSE }
+        , _bRecordHidden{ SW_FALSE }
     {
     }
 
     void MultiplayerProfilerTab::updateWhileHidden( const MultiplayerTabContext& context )
     {
         (void)context;
-        if ( _bRecordHidden == false )
+        if ( _bRecordHidden == SW_FALSE )
             return;
         _viewModel.update();
     }
@@ -147,8 +147,8 @@ namespace sw::editor
     {
         const MultiplayerSessionViewState& session = *context._pState;
         _viewModel.update();
-        _viewModel.gather( context._targetProcessIndex, _bAllProcessKinds, _bSentKinds, _viewState );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ), &_bRecordHidden } );
+        _viewModel.gather( context._targetProcessIndex, _bAllProcessKinds == SW_TRUE, _bSentKinds == SW_TRUE, _viewState );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ) }, _bRecordHidden );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerRecordHidden" ) );
         if ( _viewState._bHasData == SW_FALSE )
         {
@@ -175,10 +175,10 @@ namespace sw::editor
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EditorMultiplayer", "ProfilerKinds" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AllProcesses" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ), &_bAllProcessKinds } );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bAllProcessKinds );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsAllProcesses" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Sent" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ), &_bSentKinds } );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ) }, _bSentKinds );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsSent" ) );
         drawKindShares();
 

@@ -46,25 +46,33 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 내 턴이며 사람이 하면 true 입니다(자동 플레이면 false). */
-        bool              isAwaitingCommand() const;
-        bool              isAcceptingInput() const override { return isAwaitingCommand(); }
-        const CardBattle& getBattle() const { return _battle; }
+        bool isAwaitingCommand() const;
+        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        /** @brief 아래 전투 읽기는 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireBattle`). 열기 전에도 읽는 곳은 감시 값 `find…` 다. */
+        const CardBattle& getBattle() const { return requireBattle(); }
         /** @brief 손의 @p handIndex 번째 카드를 지금 낼 수 있으면 true 입니다(에너지가 된다). */
         bool isPlayable( int32 handIndex ) const;
         /** @brief 상대가 이번 턴 끝에 할 일입니다. 할 일이 없으면 nullptr 입니다. */
         const CardBattleEffect* findEnemyIntent() const;
+        MatchResult             getPhase() const { return requireBattle().getPhase(); }
+        int32                   getTurn() const { return requireBattle().getTurn(); }
+        int32                   getPlayerHP() const { return requireBattle().getPlayerHP(); }
+        int32                   getEnemyHP() const { return requireBattle().getEnemy()._hp; }
+        int32                   getHandCount() const { return requireBattle().getHand().getCount(); }
+        int32                   getEnergy() const { return requireBattle().getEnergy(); }
+        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
-        MatchResult getPhase() const { return _battle.getPhase(); }
+        optional<MatchResult> findPhase() const { return _battle.has_value() ? optional<MatchResult>( _battle->getPhase() ) : nullopt; }
         FUNCTION( Watch = "CardBattle.Turn", Tooltip = "Deck battle turn (1 = first)" )
-        int32 getTurn() const { return _battle.getTurn(); }
+        optional<int32> findTurn() const { return _battle.has_value() ? optional<int32>( _battle->getTurn() ) : nullopt; }
         FUNCTION( Watch = "CardBattle.PlayerHP", Tooltip = "Player HP" )
-        int32 getPlayerHP() const { return _battle.getPlayerHP(); }
+        optional<int32> findPlayerHP() const { return _battle.has_value() ? optional<int32>( _battle->getPlayerHP() ) : nullopt; }
         FUNCTION( Watch = "CardBattle.EnemyHP", Tooltip = "Enemy HP" )
-        int32 getEnemyHP() const { return _battle.getEnemy()._hp; }
+        optional<int32> findEnemyHP() const { return _battle.has_value() ? optional<int32>( _battle->getEnemy()._hp ) : nullopt; }
         FUNCTION( Watch = "CardBattle.HandCount", Tooltip = "Cards in hand" )
-        int32 getHandCount() const { return _battle.getHand().getCount(); }
+        optional<int32> findHandCount() const { return _battle.has_value() ? optional<int32>( _battle->getHand().getCount() ) : nullopt; }
         FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
-        int32 getEnergy() const { return _battle.getEnergy(); }
+        optional<int32> findEnergy() const { return _battle.has_value() ? optional<int32>( _battle->getEnergy() ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -73,8 +81,21 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 카탈로그의 덱 · 상대로 @p outBattle 을 엽니다. 없는 덱 · 상대이거나 덱이 비면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeBattle( CardBattle& outBattle ) const;
+        /** @brief 열린 판의 전투입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const CardBattle& requireBattle() const
+        {
+            if ( _battle.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_battle;
+        }
+        CardBattle& requireBattle()
+        {
+            if ( _battle.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_battle;
+        }
+        /** @brief 카탈로그의 덱 · 상대로 전투를 엽니다. 없는 덱 · 상대이거나 덱이 비면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */
+        [[nodiscard]] optional<CardBattle> makeBattle() const;
         /** @brief 자동 플레이의 한 수 — 낼 수 있는 앞 패를 내거나, 없으면 턴을 마칩니다. */
         void stepAutoPlay();
         /** @brief 패를 내고 그 결과의 소리를 쌓습니다(규칙이 알림을 내지 않아 앞뒤의 값을 견준다). 낼 수 없으면 false 입니다. */
@@ -110,7 +131,7 @@ namespace sw
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
         PROPERTY( CustomState )
-        CardBattle _battle; ///< 카탈로그 · 덱으로 연 뒤에 읽는다(valueInitialized)
+        optional<CardBattle> _battle; ///< 판이 열렸을 때만 있다. 상태는 같은 카탈로그 · 덱으로 새로 만든 전투에 읽는다
         PROPERTY( RuntimeState )
         Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수
     };

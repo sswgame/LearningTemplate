@@ -13,6 +13,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/FixedStepTickListTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFixedStepBatch )
 
@@ -100,7 +101,7 @@ SW_TEST_CASE( FixedStepBatchTest, RegisteredGroupsMatchComponents )
     SW_EXPECT_TRUE( list.isRegistered( *pFloat, FixedStepGroup::PreStep ) );
     SW_EXPECT_TRUE( list.isRegistered( *pJoint, FixedStepGroup::FrameBegin ) );
     SW_EXPECT_FALSE( list.isRegistered( *pJoint, FixedStepGroup::PreStep ) );
-    SW_EXPECT_EQUAL( 3u, list.getMemberCount() );
+    SW_EXPECT_EQUAL( 3u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 
 /**

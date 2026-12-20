@@ -819,8 +819,15 @@ SW_TEST_CASE( RHITrackedSubresourceStateTest, PartialTransitionSplitsAndCollapse
     SW_EXPECT_EQUAL( 1u, listBefore[0] );
     uint32 whole{ 0 };
     SW_EXPECT_FALSE( state.tryLoadWhole( whole ) );
-    SW_EXPECT_EQUAL( 9u, state.loadSubresource( 6u ) );
-    SW_EXPECT_EQUAL( 1u, state.loadSubresource( 2u ) );
+    // 갈라진 상태는 서브리소스 번호 순서로 전부 훑힌다(`forEachState`).
+    vector<uint32> listState;
+    state.forEachState( [&listState]( uint32, uint32 current )
+    {
+        listState.push_back( current );
+    } );
+    SW_REQUIRE_EQUAL( size_t{ 8 }, listState.size() );
+    SW_EXPECT_EQUAL( 9u, listState[6] );
+    SW_EXPECT_EQUAL( 1u, listState[2] );
 
     // 같은 서브리소스를 같은 상태로 — 낼 것이 없다.
     SW_EXPECT_EQUAL( 0u, state.transitionTo( RHISubresourceRange::makeSingle( 2u, 1u ), 9u, record ) );

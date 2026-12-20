@@ -90,8 +90,8 @@ namespace
                 }
             }
             // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 구조체 배치를 베끼지 않게 마을 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::CreatureTown          reflected;
-            const sw::TypeInfo* const pType                                                                          = sw::CreatureTown::StaticType();
+            sw::CreatureTown          reflected = inoutTown; // 빌린 카탈로그 · 공유 상태는 읽는 마을의 것을 쓰고 아래 칸만 바꾼다
+            const sw::TypeInfo* const pType                                                                         = sw::CreatureTown::StaticType();
             *pType->findProperty( "_listCreature" )->getValuePointer<sw::vector<sw::TownCreature>>( &reflected )     = _listCreature;
             *pType->findProperty( "_listHouse" )->getValuePointer<sw::vector<sw::CreatureHouse>>( &reflected )       = _listHouse;
             *pType->findProperty( "_listOpenRequest" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = _listOpenRequest;
@@ -103,19 +103,28 @@ namespace
         }
     };
 
-    struct CreatureTownReadStateTest
+    /** @brief 마을을 만듭니다. 만들지 못하면 멈춥니다. */
+    sw::CreatureTown requireTown( const sw::CreatureLifeCatalog& catalog, sw::ReputationState& reputation, sw::QuestLog& questLog, const sw::WorldClock& clock )
+    {
+        sw::optional<sw::CreatureTown> made = sw::CreatureTown::make( catalog, reputation, questLog, clock, kTownSize, kTownSize );
+        if ( made.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return std::move( *made );
+    }
+
+    struct CreatureTownReadStateBase
     {
         sw::CreatureLifeCatalog _catalog{};
         sw::ReputationState     _reputation{};
         sw::QuestLog            _questLog{};
         sw::WorldClock          _clock{};
-        sw::CreatureTown        _town{};
 
-        CreatureTownReadStateTest()
-        {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CreatureTownReadStateTest" ) );
-            SW_REQUIRE_TRUE( _town.initialize( _catalog, _reputation, _questLog, _clock, kTownSize, kTownSize ) );
-        }
+        CreatureTownReadStateBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CreatureTownReadStateTest" ) ); }
+    };
+
+    struct CreatureTownReadStateTest : CreatureTownReadStateBase
+    {
+        sw::CreatureTown _town{ requireTown( _catalog, _reputation, _questLog, _clock ) };
     };
 } // namespace
 
@@ -131,8 +140,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RealAndCraftedStatesRead )
 
     sw::Archive written;
     _town.writeState( written );
-    sw::CreatureTown restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog, _reputation, _questLog, _clock, kTownSize, kTownSize ) );
+    sw::CreatureTown restored = requireTown( _catalog, _reputation, _questLog, _clock );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getCreatures().size() );

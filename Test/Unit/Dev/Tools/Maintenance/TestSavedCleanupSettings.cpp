@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief 규칙 파일 스키마는 서브시스템의 private 중첩 형식이다 — 테스트만 이 창구로 이름을 본다. */
+    /** @brief 서브시스템의 private 정적 함수 · 상수를 테스트가 부르는 창구입니다(`Settings` 는 public 중첩 형식의 짧은 이름). */
     struct SavedCleanupTestAccess
     {
         using Settings = SavedCleanupSubsystem::RetentionSettings;

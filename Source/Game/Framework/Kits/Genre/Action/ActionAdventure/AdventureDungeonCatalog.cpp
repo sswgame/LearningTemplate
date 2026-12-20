@@ -96,7 +96,7 @@ namespace sw
         const XMLNode circuitNode = dungeonNode.findChild( "Gimmick" );
         if ( circuitNode )
         {
-            // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState::initialize`).
+            // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState` 생성자).
             const bool bCircuitRead = dungeon._circuit.load( circuitNode, context );
             bValid                  = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
             if ( circuitNode.findNextSibling( "Gimmick" ) )
@@ -122,19 +122,12 @@ namespace sw
         return GameDataXML::addUnique( dungeon, context, *this );
     }
 
-    AdventureDungeonState::AdventureDungeonState()
-        : _pCatalog{ nullptr }
+    AdventureDungeonState::AdventureDungeonState( const AdventureDungeonCatalog& catalog )
+        : _pCatalog{ &catalog }
         , _listRuntime{}
         , _eventBuffer{}
     {
-    }
-
-    void AdventureDungeonState::initialize( const AdventureDungeonCatalog& catalog )
-    {
-        _pCatalog = &catalog;
-        _listRuntime.clear();
         _listRuntime.resize( catalog.getAll().size() );
-        _eventBuffer.clear();
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
         for ( size_t index = 0; index < _listRuntime.size(); ++index )
         {
@@ -162,8 +155,6 @@ namespace sw
 
     const AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef ) const
     {
-        if ( _pCatalog == nullptr )
-            return nullptr;
         const optional<int32> found = _pCatalog->findIndex( dungeonID );
         if ( found.has_value() == false || static_cast<size_t>( *found ) >= _listRuntime.size() )
             return nullptr;
@@ -306,8 +297,6 @@ namespace sw
 
     void AdventureDungeonState::update( GameSeconds frameTime, GameFlags& flags )
     {
-        if ( _pCatalog == nullptr )
-            return;
         for ( size_t dungeonIndex = 0; dungeonIndex < _listRuntime.size(); ++dungeonIndex )
         {
             DungeonState& runtime   = _listRuntime[dungeonIndex];
@@ -360,8 +349,6 @@ namespace sw
 
     void AdventureDungeonState::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         uint32 dungeonCount = static_cast<uint32>( _listRuntime.size() );
         // 던전마다 id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩) 바이트 이상
         io.count( 27, dungeonCount );
@@ -369,7 +356,7 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            // 저장되지 않은 던전은 `initialize` 직후의 새 상태로 남는다
+            // 저장되지 않은 던전은 생성 직후의 새 상태로 남는다
             for ( DungeonState& runtime : _listRuntime )
             {
                 runtime._progress = AdventureDungeonProgress{};
@@ -379,7 +366,7 @@ namespace sw
         }
         for ( uint32 entry = 0; entry < dungeonCount; ++entry )
         {
-            hashed_string dungeonID = io.isWriting() && _pCatalog != nullptr ? _pCatalog->getAll()[entry]._id : hashed_string{};
+            hashed_string dungeonID = io.isWriting() ? _pCatalog->getAll()[entry]._id : hashed_string{};
             io.value( dungeonID );
             const optional<int32> dungeonIndex = io.isReading() ? _pCatalog->findIndex( dungeonID ) : optional<int32>{ static_cast<int32>( entry ) };
             if ( io.check( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _listRuntime.size() ) == false )

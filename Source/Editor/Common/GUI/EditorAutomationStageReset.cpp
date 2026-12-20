@@ -61,7 +61,8 @@ namespace sw::editor
 
             static void resetEditor()
             {
-                if ( editor::isEditorShellActive() == false ) // 선택: 편집기를 켜지 않은 체인(게임 시나리오)에는 없다
+                SubsystemCollection* const pScope = editor::findEditorScope();
+                if ( pScope == nullptr ) // 선택: 편집기를 켜지 않은 체인(게임 시나리오)에는 범위가 없다
                     return;
                 EditorAutomationPlayReset::stopSession();
                 if ( ImGui::GetCurrentContext() != nullptr )
@@ -84,8 +85,8 @@ namespace sw::editor
                 }
                 // 문서 포커스 · 선택 · 기즈모 · 뷰 타깃 · 상태 저장소(열린 테마 대화상자 · 앞 단계의 파일 잠금)까지 하위 객체가 스스로 되돌린다. 패널은 그 뒤에 새로 만든다 —
                 // 문서 패널은 열 때 지금 포커스를 받는다(앞 단계의 abilities.xml 을 다음 단계의 카탈로그 패널이 열었다).
-                EditorSubsystem::resetAllToFreshEditor( *editor::findEditorScope() ); // 셸이 서 있으면 지금 범위가 셸의 범위다
-                EditorSaveFileLock::releaseStaleLocks();                              // 죽은 앞 프로세스가 장부에 남긴 잠금 — 상태 소멸자가 돌지 못한 몫이다
+                EditorSubsystem::resetAllToFreshEditor( *pScope );
+                EditorSaveFileLock::releaseStaleLocks(); // 죽은 앞 프로세스가 장부에 남긴 잠금 — 상태 소멸자가 돌지 못한 몫이다
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().resetAllPanels();
                 EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
                 if ( pDock != nullptr )

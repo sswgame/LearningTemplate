@@ -11,9 +11,9 @@
 
 namespace sw
 {
-    ActionEnemyBrain::ActionEnemyBrain()
+    ActionEnemyBrain::ActionEnemyBrain( const ActionPlatformerCatalog& catalog )
         : _pPattern{ nullptr }
-        , _pCatalog{ nullptr }
+        , _pCatalog{ &catalog }
         , _stateIndex{}
     {
     }
@@ -110,7 +110,7 @@ namespace sw
     {
         io.reflected( *this ); // 상태 프레임 · 방향 · 들어섬 — 범위는 칸의 `PROPERTY( Min · Max )`
         io.reference( _pPattern, [this]( const hashed_string& id )
-        { return _pCatalog != nullptr ? _pCatalog->findPattern( id ) : nullptr; } );
+        { return _pCatalog->findPattern( id ); } );
         hashed_string stateID = io.isWriting() ? getStateID() : hashed_string{};
         io.value( stateID );
         io.check( _facing != 0 ); // 방향은 −1 · 1 뿐이다(Min · Max 사이의 0 만 손으로)

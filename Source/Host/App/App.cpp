@@ -100,8 +100,8 @@ namespace sw
             AbsolutePath reporterFolder;
             if ( commandLine.getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
                 return false;
-            NullCrashReportUploader       uploader;
-            [[maybe_unused]] const uint32 sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
+            NullCrashReportUploader uploader;
+            const uint32            sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
             SW_LOG_INFO_ID( "App.ReportSent", "[CrashReporter] %# report(s) sent from '%#'", sentCount, reporterFolder.c_str() );
             return true;
         }
@@ -190,7 +190,7 @@ namespace sw
         /**
          * @brief 기동 단계 `ModuleLoadStage` 의 호스트 로더입니다. 타입 공급자 모듈(GameFramework, 키트, SWGame)의 이미지를 로드해 그 타입을 등록합니다.
          * @details 헤드리스 작업(씬 쿠킹)도 이 단계를 지나므로 쿠킹이 게임과 키트 컴포넌트를 제 타입으로 쿠킹합니다. 인스턴스는 게임 호스트 서비스가 만듭니다.
-         *          명령줄을 처음 보는 호스트 자리라 여기서 `-EnableEditor` 를 읽고(에디터 관리자는 개발 계층이 만든다), 개발 계층이 없는 배포가 개발 전용 인자를 받았으면 오류로 멈춘다.
+         *          명령줄을 처음 보는 호스트 자리라 여기서 `-EnableEditor` 를 읽는다(에디터 관리자는 개발 계층이 만든다).
          */
         [[nodiscard]] bool loadModuleLibraries();
         /** @brief 창 콜백 · 개발 도구의 프레임 시작 훅을 연결합니다(호스트 서비스가 선 뒤). */
@@ -367,7 +367,7 @@ namespace sw
             return true;
         }, [this]()
         { _uiPlatformBinding.remove(); } );
-        _launch.addDevConsoleHostSubsystem( _hostKind );
+        _launch.addDevConsoleHostSubsystem();
         if ( _launch.startHostSubsystems() == false )
             return false;
         markStartupPhase( "modules" );
@@ -404,8 +404,8 @@ namespace sw
     {
         uint32 width  = engineConfig._window._width;
         uint32 height = engineConfig._window._height;
-        commandLine.getArgument( CommandLineArgument::WIDTH, width );
-        commandLine.getArgument( CommandLineArgument::HEIGHT, height );
+        commandLine.overrideIfGiven( CommandLineArgument::WIDTH, width );
+        commandLine.overrideIfGiven( CommandLineArgument::HEIGHT, height );
 
         // 주 창은 엔진 범위의 서브시스템(MainWindow)이 소유한다. 엔진 기동(RHI)이 기본 창을 만들어 넘겨 두었으면 그것을 쓰고, 없으면(헤드리스 작업 등) 여기서 만들어 넘긴다.
         // App 은 관찰 포인터만 든다 — 창은 엔진 종료 때 그 서브시스템이 파괴한다.
@@ -559,7 +559,7 @@ namespace sw
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( _launch.findDevLayer() != nullptr )
-            _launch.findDevLayer()->pollShellActions( frameTime._unscaledDeltaTime, _hostKind ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+            _launch.findDevLayer()->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 

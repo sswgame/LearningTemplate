@@ -11,7 +11,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -77,8 +76,7 @@ namespace sw
         /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 마감이 지난 요청에는 408 로, 모인 요청에는 처리기로 답합니다. `OnReceive` 서버도 마감을 보려면 주기적으로 부른다. */
         void update();
 
-        uint16            getListenPort() const;
-        const DevCounter& getHandledCount() const { return _handledCount; }
+        uint16 getListenPort() const;
 
         // IStreamHandler: I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
@@ -116,7 +114,6 @@ namespace sw
         OnceInit<HTTPServerDesc>                         _settings;
         OnceInit<HTTPRequestFunction>                    _onRequest;
         int32                                            _ioThreadCount;
-        DevCounter                                       _handledCount;
         atomic<bool>                                     _bInitialized; ///< 시작했는가 — 소유 스레드가 쓰고 update 가 읽는다(원자값)
     };
 } // namespace sw

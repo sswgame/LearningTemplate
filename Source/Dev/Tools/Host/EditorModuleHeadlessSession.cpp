@@ -232,11 +232,11 @@ namespace sw
                 bool   bExportPo   = false;
                 string importPoPath;
                 string projectPath;
-                commandLine.getArgument( DevToolsArguments::kGatherText, bGatherText );
-                commandLine.getArgument( DevToolsArguments::kCheckText, bCheckText );
-                commandLine.getArgument( DevToolsArguments::kExportPo, bExportPo );
-                commandLine.getArgument( DevToolsArguments::kImportPo, importPoPath );
-                commandLine.getArgument( DevToolsArguments::kLocProject, projectPath );
+                commandLine.overrideIfGiven( DevToolsArguments::kGatherText, bGatherText );
+                commandLine.overrideIfGiven( DevToolsArguments::kCheckText, bCheckText );
+                commandLine.overrideIfGiven( DevToolsArguments::kExportPo, bExportPo );
+                commandLine.overrideIfGiven( DevToolsArguments::kImportPo, importPoPath );
+                commandLine.overrideIfGiven( DevToolsArguments::kLocProject, projectPath );
                 const bool bNothingAsked = bGatherText == false && bCheckText == false && bExportPo == false && importPoPath.empty();
                 if ( bNothingAsked )
                     return true; // 꺼서 준 인자(`--gather-text=false`)뿐이다 — 할 일이 없다
@@ -272,7 +272,7 @@ namespace sw
             static bool runAssetReferenceCheck( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
             {
                 bool bCheck = false;
-                commandLine.getArgument( DevToolsArguments::kCheckAssetRefs, bCheck );
+                commandLine.overrideIfGiven( DevToolsArguments::kCheckAssetRefs, bCheck );
                 if ( bCheck == false )
                     return true;                       // 꺼서 준 인자다
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
@@ -290,7 +290,7 @@ namespace sw
             static bool runEditorUnitTests( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
             {
                 bool bRun = false;
-                commandLine.getArgument( DevToolsArguments::kTestEditor, bRun );
+                commandLine.overrideIfGiven( DevToolsArguments::kTestEditor, bRun );
                 if ( bRun == false )
                     return true;                       // 꺼서 준 인자다
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
@@ -313,8 +313,8 @@ namespace sw
             {
                 bool bImport = false;
                 bool bCheck  = false;
-                commandLine.getArgument( kImportArgument, bImport );
-                commandLine.getArgument( kCheckArgument, bCheck );
+                commandLine.overrideIfGiven( kImportArgument, bImport );
+                commandLine.overrideIfGiven( kCheckArgument, bCheck );
                 if ( bImport == false && bCheck == false )
                     return true; // 꺼서 준 인자다
                 if ( bImport && bCheck )

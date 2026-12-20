@@ -77,7 +77,7 @@ namespace sw
         /**
          * @brief 아래 경계와 위 경계를 각각 적었는지입니다(`PROPERTY( Min = … )`, `Max = …`). 적은 쪽만 막습니다.
          * @details 경계 표시를 하나로 합치면 `Min = 0` 만 적은 프로퍼티의 위 경계가 기본값 1 로 남아, 인스펙터가 그 값을 1 에서 막는다.
-         *          슬라이더는 두 경계가 모두 있을 때만 그린다(`hasFullRange`).
+         *          슬라이더는 두 경계가 모두 있을 때만 그린다(`PropertyEditorMetadata::hasFullUIRange`).
          */
         static constexpr uint32 kHasMinRange = 1u << 0;
         static constexpr uint32 kHasMaxRange = 1u << 1;
@@ -206,13 +206,6 @@ namespace sw
 
         /** @brief @p flag(`PropertyMetadataFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
         bool hasFlag( const uint32 flag ) const noexcept { return ( _flags & flag ) != 0; }
-
-        /** @brief 아래 경계와 위 경계가 모두 있으면(슬라이더로 그릴 수 있으면) true 입니다. */
-        bool hasFullRange() const noexcept
-        {
-            constexpr uint32 kBothRange = PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange;
-            return ( _flags & kBothRange ) == kBothRange;
-        }
 
         /** @brief 허용 범위의 경계를 하나라도 적었는지(숫자 경계든 필드 경계든)입니다. 인스턴스 없이 묻습니다. */
         bool hasAllowedRange() const noexcept

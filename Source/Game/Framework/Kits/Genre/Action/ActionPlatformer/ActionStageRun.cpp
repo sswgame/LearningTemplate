@@ -16,20 +16,19 @@
 
 namespace sw
 {
-    ActionStageRun::ActionStageRun()
-        : _pCatalog{ nullptr }
+    ActionStageRun::ActionStageRun( const ActionPlatformerCatalog& catalog )
+        : _pCatalog{ &catalog }
         , _pStage{ nullptr }
     {
         _checkpoints.setForwardOnly( true ); // 지난 체크포인트로 되돌아가지 않는다(건너뛴 것은 인정한다)
     }
 
-    bool ActionStageRun::start( const ActionPlatformerCatalog& catalog, const hashed_string& stageID )
+    bool ActionStageRun::start( const hashed_string& stageID )
     {
-        const ActionStageDef* pStage = catalog.findStage( stageID );
+        const ActionStageDef* pStage = _pCatalog->findStage( stageID );
         if ( pStage == nullptr )
             return false;
-        _pCatalog = &catalog;
-        _pStage   = pStage;
+        _pStage = pStage;
         restartStage();
         return true;
     }
@@ -124,8 +123,8 @@ namespace sw
     ActionStageResult ActionStageRun::computeResult() const
     {
         ActionStageResult result;
-        if ( _pStage == nullptr || _pCatalog == nullptr )
-            return result;
+        if ( _pStage == nullptr )
+            return result; // 시작하지 않은 판(NotStarted)
         const ActionGradingRules& grading = _pCatalog->getGrading();
         result._clearTime                 = _elapsed;
         result._hitCount                  = _hitCount;
@@ -170,7 +169,7 @@ namespace sw
         if ( io.check( bResultValid ) == false )
             return;
         io.reference( _pStage, [this]( const hashed_string& id )
-        { return _pCatalog != nullptr ? _pCatalog->findStage( id ) : nullptr; } );
+        { return _pCatalog->findStage( id ); } );
         // 시작한 판은 스테이지가 있어야 한다. 없으면 다음 `reachCheckpoint` · `collectSecret` · `die` 가 빈 정의를 읽는다.
         // 체크포인트 기록은 앞으로만 규칙을 지키고, 기록마다 순번이 스테이지 목록 안이며 그 자리의 이름이어야 한다(안쪽 반사 구조체는 범위만 검사된다).
         bool bCheckpointsValid = _checkpoints.isConsistent();

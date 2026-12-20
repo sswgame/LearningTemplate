@@ -159,7 +159,7 @@ namespace sw::editor
         hashed_string                           _selectedEvent;
         hashed_string                           _selectedLibrary; ///< 고른 이벤트가 들어 있는 라이브러리(에셋 경로)
         fixed_string<constant::buffer::kMax128> _filter;
-        bool                                    _bOnlySelectedEvent;      ///< 재생 중 목록을 고른 이벤트로 거른다. NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                                   _bOnlySelectedEvent;      ///< 재생 중 목록을 고른 이벤트로 거른다
         uint8                                   _bVisibleEventStale  : 1; ///< 이름 목록이 바뀌어 다시 걸러야 한다
         uint8                                   _bConfirmStopEditing : 1; ///< 저장하지 않은 사본을 버릴지 묻는 중이다
         const void*                             _pEventNameEngine;        ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
@@ -184,7 +184,7 @@ namespace sw::editor
         , _selectedEvent{}
         , _selectedLibrary{}
         , _filter{}
-        , _bOnlySelectedEvent{ false }
+        , _bOnlySelectedEvent{ SW_FALSE }
         , _bVisibleEventStale{ SW_TRUE }
         , _bConfirmStopEditing{ SW_FALSE }
         , _pEventNameEngine{ nullptr }
@@ -447,9 +447,9 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawPlayingInstances()
     {
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ), &_bOnlySelectedEvent } );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ) }, _bOnlySelectedEvent );
         AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus ); // 이 탭이 열린 프레임에만 오디오 스레드의 게시 사본을 복사한다
-        const hashed_string eventFilter = _bOnlySelectedEvent ? _selectedEvent : hashed_string{};
+        const hashed_string eventFilter = _bOnlySelectedEvent == SW_TRUE ? _selectedEvent : hashed_string{};
         AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
         if ( _listInstanceRow.empty() )
         {

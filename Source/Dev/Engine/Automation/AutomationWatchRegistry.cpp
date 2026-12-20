@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -24,10 +25,8 @@ namespace sw
 {
     namespace
     {
-        struct AutomationWatchInternal : private KeyIssuer<SceneIterationKey> // 씬을 도는 감시 값에 넘길 열쇠 — Engine 의 열쇠는 위 층 형식 이름을 모른다
+        struct AutomationWatchInternal
         {
-            static SceneIterationKey getSceneKey() { return issueKey(); }
-
             /**
              * @brief 밑이 @p baseName 인 살아 있는 오브젝트를 만든 순서(id 오름차순)로 모읍니다. 이름은 오브젝트 저장소처럼 대소문자를 가리지 않는다.
              * @details @p TObject 는 매니저의 상수성을 따른다(`GameObject` · `const GameObject`).
@@ -117,7 +116,7 @@ namespace sw
         else if ( registration._pQueryFunction != nullptr )
             bRead = registration._pQueryFunction( query, outValue );
         else if ( registration._pSceneFunction != nullptr )
-            bRead = registration._pSceneFunction( AutomationWatchInternal::getSceneKey(), query._pManager, outValue );
+            bRead = registration._pSceneFunction( DevSceneIterationAccess::getKey(), query._pManager, outValue );
         else
             bRead = registration._pFunction( query._pManager, outValue );
         // NaN 은 어떤 수 비교도 거짓이라 `differsFrom` 이 통과로 읽고, `<Record>` 는 "nan" 글끼리 같다고 본다. 유한하지 않은 수는 잰 값으로 치지 않는다(`AutomationDeferredValue::publish` 와 같은 규칙).

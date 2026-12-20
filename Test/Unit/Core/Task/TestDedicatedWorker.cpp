@@ -34,7 +34,6 @@ SW_TEST_CASE( DedicatedWorkerTest, ProcessesInOrderAndDrainsOnStop )
     {
         SW_EXPECT_EQUAL( index, listProcessed[static_cast<size_t>( index )] );
     }
-    SW_EXPECT_EQUAL( 0u, worker.getQueuedCount() );
 
     int32 lateJob = 7;
     SW_EXPECT_FALSE( worker.submit( lateJob ) );

@@ -11,12 +11,13 @@
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
+#include "Engine/Renderer/Frame/Resource/IMaterialPSODelay.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
@@ -78,15 +79,6 @@ namespace sw
             uint8                  _bAppliesViewMode  : 1; ///< 0 이면 보기 모드와 상관없는 패스다(어느 모드로 물어도 이 줄)
             uint8                  _bTransparentBatch : 1;
         };
-        /// @brief `-gv_psoVariantDelayFrames` 가 늦춘 변형 생성 요청입니다(개발 장치 — 배포는 늘 비어 있다). `pollMaterialPSOBuilds` 가 때가 된 것을 빌더 줄에 넣는다.
-        struct DelayedPSORequest
-        {
-            MaterialPSOKey       _key{};
-            RHIPipelineStateDesc _desc{};
-            uint64               _releaseFrame{ 0 };
-            Priority             _priority{ Priority::Low };
-        };
-
         /** @brief 패스 PSO 를 그대로 쓰는 조합(퍼뮤테이션 없음 · Lit · 거울 아님 · 기본 정점 형식)이면 true 입니다. 이 조합은 변형을 만들지도 찾지도 않는다. */
         static bool usesPassPSOAsIs( const MaterialPSORequest& request, RenderViewMode viewMode );
         /** @brief 보기 모드를 적용하지 않는 패스(그림자 · 깊이)는 Lit 한 벌만 둔다. */
@@ -114,9 +106,11 @@ namespace sw
         void               ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation, uint64 permutationHash,
                                                      bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority = Priority::High, bool bBaseVariant = false );
         ExecutionPlacement getMaterialPSOBuildPlacement() const;
-        void               submitDelayedPSORequests();
-        void               releaseDelayedPSORequest( const MaterialPSOKey& key );
-        GPUMeshBatchPSO    resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const;
+        /** @brief 개발 확장점(`_pDelay`)이 붙잡은 요청 가운데 때가 된 것을 빌더 줄에 넣습니다. 확장점이 없으면 아무것도 하지 않는다. */
+        void submitHeldPSORequests();
+        /** @brief 확장점이 같은 키를 붙잡고 있으면 지금 바로 빌더 줄에 넣습니다(기본 변형이 같은 키를 물었다). */
+        void            releaseHeldPSORequest( const MaterialPSOKey& key );
+        GPUMeshBatchPSO resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const;
 
     private:
         /// @brief `ensureMaterialPSOs` 가 이번 프레임 배치에서 모으는 변형 조건입니다. 중복이 없고, 프레임마다 다시 채웁니다.
@@ -131,12 +125,13 @@ namespace sw
         vector<GPUMeshBatchPSO>       _listBatchPSO;
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
         vector<MaterialPSOWarmEntry> _listPSOWarmEntryScratch;
-        vector<DelayedPSORequest>    _listDelayedPSORequest;
-        IRHIDevice* const&           _pDevice;
-        RenderPSOCache* const&       _pCache;
-        const RenderPipelineAsset&   _pipeline;
-        const GPUScene&              _gpuScene;
-        const RenderFrameSettings&   _frameSettings;
-        const vector<hashed_string>& _listPassPSOOwner;
+        /// @brief 개발 도구가 건 요청 붙잡기(`-gv_psoVariantDelayFrames`)입니다. 배포 · 전용 서버는 nullptr 입니다.
+        unique_ptr<IMaterialPSODelay> _pDelay;
+        IRHIDevice* const&            _pDevice;
+        RenderPSOCache* const&        _pCache;
+        const RenderPipelineAsset&    _pipeline;
+        const GPUScene&               _gpuScene;
+        const RenderFrameSettings&    _frameSettings;
+        const vector<hashed_string>&  _listPassPSOOwner;
     };
 } // namespace sw

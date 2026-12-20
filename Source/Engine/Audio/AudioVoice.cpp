@@ -43,24 +43,24 @@ namespace sw
             AudioStreamWindow& _window;
             float32&           _firstLeft;
             float32&           _firstRight;
-            bool&              _bHaveFirst;
+            uint8&             _bHaveFirst;
 
             void sample( uint32 index, uint32 next, float32 fraction, float32& outLeft, float32& outRight ) const
             {
                 float32 leftA{ 0.0f };
                 float32 rightA{ 0.0f };
                 (void)_window.readFrame( index, leftA, rightA ); // 끝을 넘으면 0 이다(무음)
-                if ( index == 0 && _bHaveFirst == false )
+                if ( index == 0 && _bHaveFirst == SW_FALSE )
                 {
                     _firstLeft  = leftA;
                     _firstRight = rightA;
-                    _bHaveFirst = true;
+                    _bHaveFirst = SW_TRUE;
                 }
                 float32 leftB{ leftA };
                 float32 rightB{ rightA };
                 if ( next == 0 && index != 0 )
                 {
-                    if ( _bHaveFirst )
+                    if ( _bHaveFirst == SW_TRUE )
                     {
                         leftB  = _firstLeft;
                         rightB = _firstRight;
@@ -84,7 +84,7 @@ namespace sw
         , _pGraph{ nullptr }
         , _firstFrameLeft{ 0.0f }
         , _firstFrameRight{ 0.0f }
-        , _bHaveFirstFrame{ false }
+        , _bHaveFirstFrame{ SW_FALSE }
         , _position{ 0.0 }
         , _rate{ 1.0 }
         , _arrGain{}

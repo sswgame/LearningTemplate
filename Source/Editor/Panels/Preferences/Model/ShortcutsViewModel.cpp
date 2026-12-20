@@ -45,8 +45,8 @@ namespace sw::editor
 
     void ShortcutsViewModel::setCommandsSuspended( bool bSuspended )
     {
-        const bool bEditorActive = editor::isEditorShellActive(); // 선택: 종료 경로에서 컨텍스트가 먼저 사라진다
-        if ( bEditorActive )
-            editor::getSubsystem<EditorInputActionSubsystem>().setCommandsSuspended( bSuspended );
+        EditorInputActionSubsystem* const pInput = editor::findSubsystem<EditorInputActionSubsystem>(); // 선택: 종료 경로에서 컨텍스트가 먼저 사라진다
+        if ( pInput != nullptr )
+            pInput->setCommandsSuspended( bSuspended );
     }
 } // namespace sw::editor

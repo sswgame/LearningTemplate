@@ -179,12 +179,11 @@ namespace sw::editor
 
             static int32 resizeStringCallback( ImGuiInputTextCallbackData* pData )
             {
-                if ( pData == nullptr || pData->EventFlag != ImGuiInputTextFlags_CallbackResize )
+                SW_ASSERT( pData != nullptr && pData->UserData != nullptr ); // ImGui 가 콜백에 늘 주는 값이고 UserData 는 이 파일의 호출이 `string` 으로 넘긴다
+                if ( pData->EventFlag != ImGuiInputTextFlags_CallbackResize )
                     return 0;
 
                 string* pText = static_cast<string*>( pData->UserData );
-                if ( pText == nullptr )
-                    return 0;
 
                 pText->resize( static_cast<size_t>( pData->BufTextLen ) );
                 pData->Buf = pText->data();
@@ -600,8 +599,7 @@ namespace sw::editor
 
     void EditorWidgets::drawEmptyHint( const utf8* pText )
     {
-        if ( pText == nullptr )
-            return;
+        SW_ASSERT( pText != nullptr ); // 안내문은 부르는 쪽이 현지화 글로 준다
         // 안내문은 패널 폭에서 줄바꿈한다. 한 줄로 두면 좁은 도크에서 다음 행동을 알려 주는 뒷부분이 잘린다(UX 감사).
         ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled ) );
         ImGui::TextWrapped( "%s", pText );
@@ -612,7 +610,6 @@ namespace sw::editor
     {
         if ( filter.empty() )
         {
-            recordNoSearchResultHint( 0 );
             drawEmptyHint( SW_LOCKEY( "EdCommon", "NoMatches" ) );
             return;
         }
@@ -648,10 +645,9 @@ namespace sw::editor
     bool EditorWidgets::drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, EditorWidth width,
                                          bool bShowClear, const utf8* pMark )
     {
-        if ( pBuffer == nullptr || bufferBytes == 0 )
-            return false;
+        SW_ASSERT( pID != nullptr && pBuffer != nullptr && bufferBytes > 0 ); // 버퍼 · id 는 필수다. 없으면 조용히 건너뛰지 않고 멈춘다
 
-        const EditorIDScope searchID( pID != nullptr ? pID : "##search" );
+        const EditorIDScope searchID( pID );
         if ( width.isFill() == false )
         {
             width.applyToNextItem();
@@ -750,8 +746,9 @@ namespace sw::editor
 
     bool EditorWidgets::beginAdvancedSection( const utf8* pID )
     {
+        SW_ASSERT( pID != nullptr ); // 펼침 상태 키는 필수다
         // 머리글 이름표는 "Advanced" 하나로 모든 패널이 같다(용어 일관성). 펼침 상태 키는 @p pID 라 언어를 바꿔도 유지된다.
-        return ImGui::CollapsingHeader( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "Advanced" ), pID != nullptr ? pID : "advanced" ), ImGuiTreeNodeFlags_None );
+        return ImGui::CollapsingHeader( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "Advanced" ), pID ), ImGuiTreeNodeFlags_None );
     }
 
     bool EditorWidgets::drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark )
@@ -778,7 +775,8 @@ namespace sw::editor
         width.applyToNextItem();
 
         // 버퍼로 `string` 을 그대로 넘긴다. 모자라면 아래 콜백이 늘려 주므로 길이 상한이 없다. id 는 이름표 전체(`###` 뒤만 — 언어와 무관)다.
-        const utf8* pID = pLabel != nullptr ? pLabel : "##text";
+        SW_ASSERT( pLabel != nullptr ); // id 가 되는 이름표는 필수다
+        const utf8* pID = pLabel;
         EditorWidgetsInternal::drawLeadingLabel( pID );
         const EditorIDScope fieldID( pID );
         return ImGui::InputText( "##value", text.data(), text.capacity() + 1, ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback, &text );
@@ -811,7 +809,8 @@ namespace sw::editor
     bool EditorWidgets::drawTextFieldMultiline( const utf8* pLabel, string& text, const uint32 lineCount, const utf8* pHint, const int32 flags )
     {
         const ImVec2 size( -1.0f, ImGui::GetTextLineHeight() * static_cast<float32>( lineCount ) + ImGui::GetStyle().FramePadding.y * 2.0f );
-        const utf8*  pID = pLabel != nullptr ? pLabel : "##text";
+        SW_ASSERT( pLabel != nullptr ); // id 가 되는 이름표는 필수다
+        const utf8* pID = pLabel;
         EditorWidgetsInternal::drawLeadingLabel( pID );
         const EditorIDScope fieldID( pID );
         const bool          bChanged     = ImGui::InputTextMultiline( "##value", text.data(), text.capacity() + 1, size, static_cast<ImGuiInputTextFlags>( flags ) | ImGuiInputTextFlags_CallbackResize,
@@ -926,8 +925,7 @@ namespace sw::editor
     EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark,
                                                                  bool bSubmitOnEnter )
     {
-        if ( pBuffer == nullptr || bufferBytes == 0 )
-            return HintFieldResult{};
+        SW_ASSERT( pBuffer != nullptr && bufferBytes > 0 ); // 버퍼는 필수다. 없으면 조용히 건너뛰지 않고 멈춘다
         const bool bEnter = ImGui::InputTextWithHint( pID, pHint != nullptr ? pHint : "", pBuffer, bufferBytes, bSubmitOnEnter ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_None );
         return EditorWidgetsInternal::finishHintField( bEnter, bSubmitOnEnter, pMark );
     }

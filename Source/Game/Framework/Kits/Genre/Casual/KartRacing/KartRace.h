@@ -392,11 +392,19 @@ namespace sw
         void                           pollEvents( vector<KartRaceEvent>& outListEvent );
 
     private:
+        /// 아이템에 쓰는 세 카탈로그입니다(빌린다). 아이템 없는 경기는 이 묶음 자체가 없어, 카탈로그마다 널을 검사하지 않는다.
+        struct ItemSources
+        {
+            const ItemCatalog*       _pItems;
+            const KartItemCatalog*   _pRankTable;
+            const ProjectileCatalog* _pProjectiles;
+        };
+
         bool isValidRacer( int32 racer ) const { return 0 <= racer && racer < static_cast<int32>( _listRacer.size() ); }
         bool isKnownItem( const hashed_string& itemID ) const; ///< 빈 id 이거나 `KartItem` 조각이 붙은 아이템인지 반환한다(상태 읽기에서 쓴다)
         /** @brief 아이템 @p itemID 의 `KartItem` 조각입니다. 아이템 카탈로그가 없거나 조각이 없으면 nullptr 입니다. */
         const KartItemFragment* findKartItem( const hashed_string& itemID ) const;
-        /** @brief 날거나 놓이는 아이템 @p item 의 탄 정의입니다. 탄 카탈로그가 없거나 그 탄이 없거나 탄을 쓰지 않는 종류면 nullptr 입니다. */
+        /** @brief 날거나 놓이는 아이템 @p item 의 탄 정의입니다. 그 탄이 없거나 탄을 쓰지 않는 종류면 nullptr 입니다. `findKartItem` 이 준 조각에만 부른다(아이템 있는 경기). */
         const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
         KinematicVehicleInput resolveInput( int32 racer, bool& outUseItem );
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
@@ -427,12 +435,11 @@ namespace sw
         PROPERTY( Transient )
         vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        KartRaceRules            _settings;
-        const KartTrack*         _pTrack;
-        const ItemCatalog*       _pItemCatalog;
-        const KartItemCatalog*   _pRankTableCatalog;
-        const ProjectileCatalog* _pProjectileCatalog;
-        KartGhost*               _pGhost;
+        KartRaceRules    _settings;
+        const KartTrack* _pTrack;
+        PROPERTY( Transient )
+        optional<ItemSources> _items; ///< 아이템을 켠 경기만 있다(`initialize` 가 세 카탈로그가 함께 올 때만 만든다)
+        KartGhost*            _pGhost;
         PROPERTY( RuntimeState )
         KartStep _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
         PROPERTY( RuntimeState, Min = 0 )

@@ -21,6 +21,7 @@
             "Source/Core/Predefined/ArgumentList.xxx",
             "Source/Engine/CoreSubsystems/EngineDevArgumentList.xxx",
             "Source/Dev/Tools/DevToolsArgumentList.xxx",
+            "Source/Dev/Engine/Network/FileServeArgumentList.xxx",
             "Source/Host/Server/ServerArgumentList.xxx"
         ],
         "macro": "SW_REGISTER_ARGUMENT",

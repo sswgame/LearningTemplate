@@ -8,6 +8,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/EngineShaderText.h"
 
 SW_TEST_FILE_BEGIN( TestOctahedralNormal )
 using namespace sw;
@@ -31,7 +32,7 @@ namespace
         }
 
         /**
-         * @brief `binding.hlsli` 의 `VertexAnimation::unpackNormal` 본문을 한 줄씩 옮긴 기준 식입니다. 아래 HLSL 과 어긋나면 이 함수를 같이 고칩니다.
+         * @brief `octahedral.hlsli` 의 `Octahedral::decode` 본문을 한 줄씩 옮긴 기준 식입니다(셰이더 글과의 일치는 `ShaderPairHasSameFormula` 가 본다).
          * @code
          *     float3       normal = float3( octant, 1.0f - abs( octant.x ) - abs( octant.y ) );
          *     const float2 signs  = float2( normal.x >= 0.0f ? 1.0f : -1.0f, normal.y >= 0.0f ? 1.0f : -1.0f );
@@ -146,8 +147,8 @@ SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
 }
 
 /**
- * @brief [OctahedralNormalTest] 풀이는 셰이더 `binding.hlsli` 의 `VertexAnimation::unpackNormal` 과 같은 식이다 — 모든 좌표 영역(접힘 · 부호 경계 포함)에서 일치
- * @details 두 쪽이 어긋나면 CPU 에서 만든 법선과 GPU 가 푼 법선이 달라진다. 셰이더 식을 바꾸면 `decodeLikeShader` 와 `OctahedralNormal::decodeOctant` 를 함께 바꾼다.
+ * @brief [OctahedralNormalTest] 풀이는 셰이더 `octahedral.hlsli` 의 `Octahedral::decode` 와 같은 식이다 — 모든 좌표 영역(접힘 · 부호 경계 포함)에서 일치
+ * @details 두 쪽이 어긋나면 CPU 에서 만든 법선과 GPU 가 푼 법선이 달라진다. 셰이더 글이 기준 식과 같은지는 `ShaderPairHasSameFormula` 가 본다.
  */
 SW_TEST_CASE( OctahedralNormalTest, DecodeMatchesShaderFormula )
 {
@@ -170,6 +171,30 @@ SW_TEST_CASE( OctahedralNormalTest, DecodeMatchesShaderFormula )
         worstDifference                     = sw::MathUtil::max( worstDifference, ( encoded.toNormal() - expected ).getLength() );
     }
     SW_EXPECT_TRUE( worstDifference <= 1.0e-6f );
+}
+
+/**
+ * @brief [OctahedralNormalTest] 셰이더 짝 — octahedral.hlsli 의 풀기 · 접기 글이 기준 식(`decodeLikeShader`)과 같은 줄을 갖는다(한쪽만 고치면 여기서 진다)
+ * @details Core 는 셰이더 헤더를 컴파일하지 못해(층 규칙) 두 벌이 남는다. `PackUtilTest::ShaderPairDefinesSameFunctions` 와 같은 길로 셰이더 글을 읽어 맞춘다.
+ */
+SW_TEST_CASE( OctahedralNormalTest, ShaderPairHasSameFormula )
+{
+    const string text = test::EngineShaderText::read( "octahedral.hlsli" );
+    SW_REQUIRE_FALSE( text.empty() );
+    const utf8* const arrLine[] = {
+        "float3( coordinate, 1.0f - abs( coordinate.x ) - abs( coordinate.y ) )",
+        "float2( normal.x >= 0.0f ? 1.0f : -1.0f, normal.y >= 0.0f ? 1.0f : -1.0f )",
+        "( 1.0f - abs( normal.yx ) ) * signs",
+        "( normal.z < 0.0f ) ? folded : normal.xy",
+        "return normalize( normal );",
+        "abs( direction.x ) + abs( direction.y ) + abs( direction.z )",
+        "sum > 0.0f ? direction.xy / sum : float2( 0.0f, 0.0f )",
+        "( direction.z < 0.0f ) ? folded : plane",
+    };
+    for ( const utf8* pLine : arrLine )
+    {
+        SW_EXPECT_TRUE( text.find( pLine ) != string::npos );
+    }
 }
 
 /**

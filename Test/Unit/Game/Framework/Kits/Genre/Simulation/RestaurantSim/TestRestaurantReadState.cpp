@@ -93,8 +93,16 @@ namespace
         {
             // 리플렉션 상태 칸(직원 · 손님 · 주문 · 스테이션 · 만족도 · 오늘 결산 · 날씨 · 분 · 폐기비 · 손님 번호 · 영업 중)은 식당 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다.
             // 머리 · 칸 순서 · 열거 폭을 베끼지 않는다. 조리 · 시장은 빈 새 값이다(테스트 식당의 가게 카탈로그가 비었다). 그 뒤 손 본문(메뉴)은 리플렉션 밖이라 남긴다
-            sw::RestaurantSimulation  reflected;
-            const sw::TypeInfo* const pType                                                                                          = sw::RestaurantSimulation::StaticType();
+            sw::RestaurantCatalog     catalog;
+            sw::RecipeCatalog         recipes;
+            sw::ItemCatalog           items;
+            sw::ShopCatalog           shops;
+            sw::Wallet                wallet;
+            sw::ReputationState       reputation;
+            sw::WorldClock            clock;
+            sw::Inventory             pantry;
+            sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
+            const sw::TypeInfo* const pType                                                                                         = sw::RestaurantSimulation::StaticType();
             *pType->findProperty( "_listStaff" )->getValuePointer<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
             *pType->findProperty( "_listCustomer" )->getValuePointer<sw::vector<sw::RestaurantCustomer>>( &reflected )               = _listCustomer;
             *pType->findProperty( "_listOrder" )->getValuePointer<sw::deque<sw::KitchenOrder>>( &reflected )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
@@ -132,21 +140,22 @@ namespace
     /** @brief 결정성 테스트의 판 하나입니다. 식당과 빌려 준 창고 · 지갑을 함께 싣는다 — 창고와 지갑은 식당 밖이라 식당 바이트에 없다. 창고를 먼저 읽어 재고가 가리킬 물건이 먼저 선다. */
     struct RestaurantRun
     {
-        sw::Inventory            _pantry{};
-        sw::Wallet               _wallet{};
-        sw::ReputationState      _reputation{};
-        sw::RestaurantSimulation _simulation{};
+        sw::Inventory                       _pantry{};
+        sw::Wallet                          _wallet{};
+        sw::ReputationState                 _reputation{};
+        sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
             io.value( _pantry );
             io.value( _wallet );
             io.value( _reputation );
-            io.value( _simulation );
+            io.value( *_simulation );
         }
     };
 
-    struct RestaurantReadStateTest
+    /** @brief 식당이 빌리는 카탈로그와 빌린 것들입니다. 생성자에서 카탈로그를 읽는다. */
+    struct RestaurantReadStateBase
     {
         sw::RestaurantCatalog    _catalog{};
         sw::RecipeCatalog        _recipes{};
@@ -156,13 +165,16 @@ namespace
         sw::ReputationState      _reputation{};
         sw::WorldClock           _clock{};
         sw::Inventory            _pantry{};
-        sw::RestaurantSimulation _simulation{};
 
-        RestaurantReadStateTest()
+        RestaurantReadStateBase()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "RestaurantReadStateTest" ) );
-            _simulation.initialize( _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantRules{} );
         }
+    };
+
+    struct RestaurantReadStateTest : RestaurantReadStateBase
+    {
+        sw::RestaurantSimulation _simulation{ _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantRules{} };
 
         bool read( const RestaurantFixture& fixture )
         {
@@ -207,12 +219,12 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
         run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );
-        run._simulation.initialize( _catalog, recipes, _items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
+        run._simulation.emplace( _catalog, recipes, _items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
         return true;
     };
     const auto step = []( RestaurantRun& run, int32 stepIndex )
     {
-        sw::RestaurantSimulation& simulation = run._simulation;
+        sw::RestaurantSimulation& simulation = *run._simulation;
         if ( stepIndex == 0 )
         {
             (void)simulation.hireStaff( "cook", sw::StaffRole::Cook, 10 );

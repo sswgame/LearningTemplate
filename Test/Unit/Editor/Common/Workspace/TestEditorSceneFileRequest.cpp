@@ -16,8 +16,9 @@ SW_TEST_FILE_BEGIN( TestEditorSceneFileRequest )
  */
 SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
 {
+    sw::editor::EditorSelectionSubsystem selection;
     sw::editor::EditorWorkspaceSubsystem workspace{
-        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
 
@@ -43,8 +44,9 @@ SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
  */
 SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
 {
+    sw::editor::EditorSelectionSubsystem selection;
     sw::editor::EditorWorkspaceSubsystem workspace{
-        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
 
@@ -64,8 +66,9 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
  */
 SW_TEST_CASE( EditorPanelOpenRequestTest, SameFrameRequestsAreAllKeptInOrder )
 {
+    sw::editor::EditorSelectionSubsystem selection;
     sw::editor::EditorWorkspaceSubsystem workspace{
-        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     workspace.requestOpenPanelByID( "material" );
     workspace.requestFloatPanelByID( "outputlog" );
@@ -85,8 +88,9 @@ SW_TEST_CASE( EditorPanelOpenRequestTest, SameFrameRequestsAreAllKeptInOrder )
  */
 SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
 {
+    sw::editor::EditorSelectionSubsystem selection;
     sw::editor::EditorWorkspaceSubsystem workspace{
-        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     const sw::editor::GizmoOperation freshGizmoOperation = workspace.getGizmoOperation();
     const bool                       bFreshLocalSpace    = workspace.isGizmoLocalSpace();

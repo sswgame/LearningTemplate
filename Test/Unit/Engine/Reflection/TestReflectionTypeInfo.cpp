@@ -28,6 +28,7 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Reflection/TypeInfoTestAccess.h"
 #include "Unit/Engine/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
@@ -275,7 +276,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
     SW_EXPECT_TRUE( copy._container._elementNested->_elementNested == nullptr );
     // 맨 바깥 단계의 묶음은 사본이 나눠 든 묶음을 가리킨다 — 원본이 사라져도 같은 자리다
     SW_EXPECT_TRUE( copy._container._pElementBinding == copy.findElementBinding() );
-    SW_EXPECT_TRUE( copy._container._pKeyBinding == copy.findKeyBinding() );
+    SW_EXPECT_TRUE( copy._container._pKeyBinding == ( copy._pValueBindings != nullptr ? &copy._pValueBindings->_key : nullptr ) );
 }
 
 /**
@@ -300,7 +301,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
     SW_EXPECT_EQUAL( sw::string( "Controls light intensity" ), prop._metadata->getEditor()._tooltip );
     SW_EXPECT_NEAR( 0.0f, prop._metadata->_minRange, 1e-4f );
     SW_EXPECT_NEAR( 100.0f, prop._metadata->_maxRange, 1e-4f );
-    SW_EXPECT_TRUE( prop._metadata->hasFullRange() );
+    SW_EXPECT_TRUE( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) && prop._metadata->hasFlag( sw::PropertyMetadataFlag::kHasMaxRange ) );
     SW_EXPECT_TRUE( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
 }
 
@@ -934,7 +935,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, LookupCachesAreBuiltAfterRegistrationB
     registry.forEachType( [&checkedCount, &coldCount]( const sw::TypeInfo& typeInfo )
     {
         ++checkedCount;
-        if ( typeInfo.isLookupCacheBuilt() == false )
+        if ( sw::TypeInfoTestAccess::isLookupCacheBuilt( typeInfo ) == false )
             ++coldCount;
     } );
 
@@ -990,7 +991,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
     SW_EXPECT_TRUE( pLoopA->isDerivedFrom( pLoopB ) );
     SW_EXPECT_TRUE( pLoopB->isDerivedFrom( pLoopA ) );
     // 순환은 조상 표를 세울 수 없다 — 그래도 위 답은 걷기가 냈다.
-    SW_EXPECT_FALSE( pLoopA->hasAncestorDisplay() );
+    SW_EXPECT_FALSE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pLoopA ) );
     sw::TypeInfo typeStranger;
     typeStranger._fullyQualifiedName = sw::hashed_string( "swtest::LoopStranger" );
     SW_EXPECT_FALSE( pLoopA->isDerivedFrom( &typeStranger ) );
@@ -1114,9 +1115,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     SW_REQUIRE_NOT_NULL( pOther );
 
     // 배치 끝에 표가 서 있다.
-    SW_EXPECT_TRUE( pRoot->hasAncestorDisplay() );
-    SW_EXPECT_TRUE( pMid->hasAncestorDisplay() );
-    SW_EXPECT_TRUE( pLeaf->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pRoot ) );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pMid ) );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pLeaf ) );
 
     // (1) 표의 답 — 자기·조상은 true, 자손·형제·무관·nullptr 은 false.
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pLeaf ) );
@@ -1139,17 +1140,17 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     SW_EXPECT_TRUE( midCopy.isDerivedFrom( pRoot ) );
     SW_EXPECT_FALSE( midCopy.isDerivedFrom( pLeaf ) );
     SW_EXPECT_FALSE( midCopy.isDerivedFrom( pOther ) );
-    SW_EXPECT_TRUE( midCopy.hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( midCopy ) );
     // 이름이 없는 TypeInfo 는 표를 세울 수 없다 — 아무와도 같지 않다.
     sw::TypeInfo nameless;
     SW_EXPECT_FALSE( nameless.isDerivedFrom( pRoot ) );
     SW_EXPECT_FALSE( pLeaf->isDerivedFrom( &nameless ) );
-    SW_EXPECT_FALSE( nameless.hasAncestorDisplay() );
+    SW_EXPECT_FALSE( sw::TypeInfoTestAccess::hasAncestorDisplay( nameless ) );
     // 레지스트리 항목의 복사본은 표가 비어 나온다 — 첫 조회가 다시 세운다.
     sw::TypeInfo leafCopy = *pLeaf;
-    SW_EXPECT_FALSE( leafCopy.hasAncestorDisplay() );
+    SW_EXPECT_FALSE( sw::TypeInfoTestAccess::hasAncestorDisplay( leafCopy ) );
     SW_EXPECT_TRUE( leafCopy.isDerivedFrom( pRoot ) );
-    SW_EXPECT_TRUE( leafCopy.hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( leafCopy ) );
     SW_EXPECT_FALSE( leafCopy.isDerivedFrom( pOther ) );
 
     // (2b) 표보다 깊은 사슬 — Deep7 까지는 표, Deep8 부터는 걷기. 답은 같다.
@@ -1161,9 +1162,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     SW_REQUIRE_NOT_NULL( pDeep7 );
     SW_REQUIRE_NOT_NULL( pDeep8 );
     SW_REQUIRE_NOT_NULL( pDeep9 );
-    SW_EXPECT_TRUE( pDeep7->hasAncestorDisplay() );
-    SW_EXPECT_FALSE( pDeep8->hasAncestorDisplay() );
-    SW_EXPECT_FALSE( pDeep9->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pDeep7 ) );
+    SW_EXPECT_FALSE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pDeep8 ) );
+    SW_EXPECT_FALSE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pDeep9 ) );
     SW_EXPECT_TRUE( pDeep9->isDerivedFrom( pDeep0 ) );
     SW_EXPECT_TRUE( pDeep9->isDerivedFrom( pDeep8 ) );
     SW_EXPECT_TRUE( pDeep8->isDerivedFrom( pDeep7 ) );
@@ -1179,12 +1180,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     pLeaf  = find( "swtest::DispLeaf" );
     pOther = find( "swtest::DispOther" );
     SW_REQUIRE_NOT_NULL( pLeaf );
-    SW_EXPECT_TRUE( pLeaf->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pLeaf ) );
     SW_EXPECT_FALSE( pLeaf->isDerivedFrom( pRoot ) );
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pOther ) );
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pMid ) );
     registry.populateLookupCaches();
-    SW_EXPECT_TRUE( pLeaf->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pLeaf ) );
     SW_EXPECT_FALSE( pLeaf->isDerivedFrom( pRoot ) );
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( pOther ) );
 
@@ -1197,7 +1198,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     pRoot                       = find( "swtest::DispRoot" );
     SW_REQUIRE_NOT_NULL( pOrphan );
     SW_REQUIRE_NOT_NULL( pRoot );
-    SW_EXPECT_TRUE( pOrphan->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pOrphan ) );
     // 못 푸는 부모는 같은 세대 동안 다시 찾지 않는다 — 두 번 물어도 nullptr 이고, 부모가 등록되면(세대가 오르면) 풀린다.
     SW_EXPECT_EQUAL( 1u, pOrphan->getTypeChain().size() );
     SW_EXPECT_EQUAL( 1u, pOrphan->getTypeChain().size() );
@@ -1208,9 +1209,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     pRoot   = find( "swtest::DispRoot" );
     SW_REQUIRE_NOT_NULL( pOrphan );
     SW_EXPECT_TRUE( pOrphan->getTypeChain().size() >= 2 && pOrphan->getTypeChain()[1] == find( "swtest::DispLateParent" ) );
-    SW_EXPECT_TRUE( pOrphan->hasAncestorDisplay() ); // 부모 등록이 자손의 표를 이어진 사슬로 다시 지었다
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pOrphan ) ); // 부모 등록이 자손의 표를 이어진 사슬로 다시 지었다
     SW_EXPECT_TRUE( pOrphan->isDerivedFrom( pRoot ) );
-    SW_EXPECT_TRUE( pOrphan->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pOrphan ) );
     SW_EXPECT_TRUE( pOrphan->isDerivedFrom( find( "swtest::DispLateParent" ) ) );
 
     // (4) 모듈 해제는 내려간 타입의 자손만 다시 짓는다 — 무관한 픽스처(DummySubject → DummyBase)의 표는 그대로 답한다.
@@ -1219,9 +1220,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     const sw::TypeInfo* pBase    = find( "sw::DummyBase" );
     SW_REQUIRE_NOT_NULL( pSubject );
     SW_REQUIRE_NOT_NULL( pBase );
-    SW_EXPECT_TRUE( pSubject->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pSubject ) );
     SW_EXPECT_TRUE( pSubject->isDerivedFrom( pBase ) );
-    SW_EXPECT_TRUE( pSubject->hasAncestorDisplay() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::hasAncestorDisplay( *pSubject ) );
     SW_EXPECT_FALSE( pBase->isDerivedFrom( pSubject ) );
     SW_EXPECT_NULL( find( "swtest::DispLeaf" ) );
 }
@@ -1670,13 +1671,13 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
     SW_REQUIRE_NOT_NULL( pIntensity );
     SW_EXPECT_TRUE( pIntensity->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) );
     SW_EXPECT_TRUE( pIntensity->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMaxRange ) == false );
-    SW_EXPECT_FALSE( pIntensity->_metadata->hasFullRange() );
+    SW_EXPECT_FALSE( pIntensity->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) && pIntensity->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMaxRange ) );
 
     const sw::TypeInfo* pSequence = registry.findType( sw::hashed_string( "sw::SequencePlayerComponent" ) );
     SW_REQUIRE_NOT_NULL( pSequence );
     const sw::PropertyInfo* pFPS = pSequence->findProperty( sw::hashed_string( "_framesPerSecond" ) );
     SW_REQUIRE_NOT_NULL( pFPS );
-    SW_EXPECT_TRUE( pFPS->_metadata->hasFullRange() );
+    SW_EXPECT_TRUE( pFPS->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) && pFPS->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMaxRange ) );
     SW_EXPECT_NEAR( 1.0f, pFPS->_metadata->_minRange, 1e-4f );
     SW_EXPECT_NEAR( 120.0f, pFPS->_metadata->_maxRange, 1e-4f );
 }

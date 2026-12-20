@@ -73,8 +73,9 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
-        const RestaurantCatalog*           findCatalog() const { return _pCatalog.get(); }
-        const RestaurantSimulation&        getSimulation() const { return _simulation; }
+        const RestaurantCatalog* findCatalog() const { return _pCatalog.get(); }
+        /** @brief 열린 판의 식당입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
+        const RestaurantSimulation&        getSimulation() const { return requireSimulation(); }
         const Inventory&                   getPantry() const { return _pantry; }
         const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
@@ -87,17 +88,17 @@ namespace sw
         int32 getGold() const;
         /** @brief 오늘 계산한 손님 수입니다. */
         FUNCTION( Watch = "Restaurant.Served", Tooltip = "Customers who paid today" )
-        int32 getServed() const { return _simulation.getToday()._served; }
+        optional<int32> findServed() const { return _simulation.has_value() ? optional<int32>( _simulation->getToday()._served ) : nullopt; }
         /** @brief 지난 결산까지의 이익 합입니다. */
         FUNCTION( Watch = "Restaurant.TotalProfit", Tooltip = "Profit of the closed days" )
         int32 getTotalProfit() const { return static_cast<int32>( _totalProfit ); }
         int32 getTargetProfit() const { return _targetProfit; }
         /** @brief 손님 평판(공유 평판의 세력 `_settings._reputationFaction`)입니다. */
         FUNCTION( Watch = "Restaurant.Reputation", Tooltip = "Reputation among the guests" )
-        int32 getReputation() const { return _simulation.getReputation(); }
+        optional<int32> findReputation() const { return _simulation.has_value() ? optional<int32>( _simulation->getReputation() ) : nullopt; }
         /** @brief 요리사 가운데 가장 높은 레벨입니다. */
         FUNCTION( Watch = "Restaurant.BestCookLevel", Tooltip = "Highest level among the cooks" )
-        int32 getBestCookLevel() const { return _simulation.findBestCookLevel(); }
+        optional<int32> findBestCookLevel() const { return _simulation.has_value() ? optional<int32>( _simulation->findBestCookLevel() ) : nullopt; }
         /** @brief 첫 요리의 조리 스테이션 수입니다(감시 값). 판이 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Restaurant.Stations", Tooltip = "Cooking stations for the first dish" )
         int32 getFirstStationCount() const;
@@ -114,8 +115,20 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 식당 @p outSimulation 을 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고로 엽니다(직원은 고용하지 않는다). */
-        void initializeSimulation( RestaurantSimulation& outSimulation );
+        /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌린 새 식당을 짓습니다(직원은 고용하지 않는다). */
+        [[nodiscard]] RestaurantSimulation  makeSimulation();
+        [[nodiscard]] RestaurantSimulation& requireSimulation()
+        {
+            if ( _simulation.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_simulation;
+        }
+        [[nodiscard]] const RestaurantSimulation& requireSimulation() const
+        {
+            if ( _simulation.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_simulation;
+        }
         /** @brief 카탈로그의 @p dishIndex 번째 요리를 만드는 스테이션입니다. 없는 요리이거나 아무 데서나 만드는 요리면 비어 있습니다. */
         hashed_string findDishStation( int32 dishIndex ) const;
         /** @brief 영업 시간이 지났고 남은 손님이 없으면 true 입니다. */
@@ -187,7 +200,7 @@ namespace sw
         PROPERTY( CustomState )
         Inventory _pantry; ///< 이 판의 창고(식당이 빌린다)
         PROPERTY( CustomState )
-        RestaurantSimulation _simulation;
+        optional<RestaurantSimulation> _simulation; ///< 판을 열 때 짓는다
         PROPERTY( Transient )
         vector<RestaurantEvent> _listEvent;
         PROPERTY( RuntimeState )

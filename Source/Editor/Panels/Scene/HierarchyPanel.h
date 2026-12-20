@@ -42,8 +42,6 @@ namespace sw::editor
         uint32 getDrawnRootCount() const { return _drawnRootCount; }
         /** @brief 마지막 프레임에 그린 마지막 루트의 오브젝트 id 입니다(없으면 0). */
         uint64 getLastDrawnRootID() const { return _lastDrawnRootID; }
-        /** @brief 화면 밖의 행을 빈 공간으로 둘지 정합니다(기본 켬). 에디터 자체 테스트가 껐다 켜며 위치가 같은지 본다. */
-        void setOffscreenRowSkipEnabled( bool bEnabled ) { _bSkipOffscreenRows = bEnabled; }
 
     protected:
         /** @brief Hierarchy UI를 그립니다. */
@@ -68,12 +66,14 @@ namespace sw::editor
         void handleHierarchyShortcuts();
 
     private:
+        friend struct HierarchyPanelTestAccess; ///< 테스트만 화면 밖 행 건너뛰기를 끈다(`_bSkipOffscreenRows`)
+
         HierarchyViewState                      _state;           ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
         uint64                                  _lastDrawnRootID; ///< 마지막 프레임에 그린 마지막 루트(`getLastDrawnRootID`)
         fixed_string<constant::buffer::kMax128> _filterBuffer;
         string                                  _renameBuffer;           ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
         uint32                                  _drawnRootCount;         ///< 마지막 프레임에 실제로 그린 루트 수(`getDrawnRootCount`)
         uint8                                   _bFocusRenameInput  : 1; ///< 이름 바꾸기 칸에 다음 그리기에서 초점을 둔다(한 번)
-        uint8                                   _bSkipOffscreenRows : 1; ///< 화면 밖의 행을 빈 공간으로 둔다(`setOffscreenRowSkipEnabled`)
+        uint8                                   _bSkipOffscreenRows : 1; ///< 화면 밖의 행을 빈 공간으로 둔다(기본 켬, 테스트 창구만 끈다)
     };
 } // namespace sw::editor

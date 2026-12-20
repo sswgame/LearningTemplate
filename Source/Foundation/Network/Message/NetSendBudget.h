@@ -58,7 +58,7 @@ namespace sw
         {
         }
 
-        /** @brief 반드시 쓰는 비트(이미 쓴 머리 · 끝 표시)를 셉니다. 넘쳐도 센다 — `hasExceeded` 로 본다. */
+        /** @brief 반드시 쓰는 비트(이미 쓴 머리 · 끝 표시)를 셉니다. 넘쳐도 센다. */
         void reserveBits( int32 bitCount ) { _usedBits += bitCount > 0 ? bitCount : 0; }
         /** @brief 남은 예산(첫 항목은 채널 상한)에 @p bitCount 가 들어가면 세고 true 입니다. 안 들어가면 세지 않는다(작은 다음 항목은 들어갈 수 있다). */
         [[nodiscard]] bool tryReserveBits( int32 bitCount )
@@ -71,12 +71,9 @@ namespace sw
             return true;
         }
 
-        int32 getMaxBits() const { return _maxBits; }
-        int32 getUsedBits() const { return _usedBits; }
-        int32 getRemainingBits() const { return _maxBits > _usedBits ? _maxBits - _usedBits : 0; }
-        bool  hasExceeded() const { return _usedBits > _maxBits; }
-
     private:
+        friend struct NetSendBudgetTestAccess;
+
         /** @brief @p maxBytes 를 [0, min( @p limitBytes, 신뢰 상한 )] 로 자릅니다. */
         static constexpr int32 clampBytes( int32 maxBytes, int32 limitBytes )
         {

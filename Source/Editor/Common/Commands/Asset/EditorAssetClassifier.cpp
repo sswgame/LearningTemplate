@@ -92,10 +92,10 @@ namespace sw::editor
 
     const EditorAssetIndex* EditorAssetClassifier::findReadyIndex()
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( bEditorActive == false )
+        AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        if ( pHotReload == nullptr )
             return nullptr;
-        const EditorAssetIndex& index = editor::getSubsystem<AssetHotReloadSubsystem>().getReferenceIndex();
+        const EditorAssetIndex& index = pHotReload->getReferenceIndex();
         return index.isReady() ? &index : nullptr;
     }
 

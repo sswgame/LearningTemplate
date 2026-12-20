@@ -9,8 +9,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DevToolsArguments.h"
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"

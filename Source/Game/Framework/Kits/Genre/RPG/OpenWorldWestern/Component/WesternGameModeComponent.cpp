@@ -41,22 +41,28 @@ namespace sw
     void WesternGameModeComponent::serializeGameState( StateIO& io )
     {
         // 플레이어의 삶만 싣는다 — 지갑 · 평판 · 시계 · 날씨는 판 상태가, 말 상태는 말 컴포넌트가, 자리는 씬 오브젝트가 싣는다.
+        if ( _outlaw.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.StateNeedsOutlaw", "[Western] state read or written before the game is open - refused" );
+            io.fail();
+            return;
+        }
         io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
         {
-            const bool bRegionKnown = _pWesternCatalog != nullptr && _pItemCatalog != nullptr && _pWesternCatalog->findRegion( _regionID.key() ) != nullptr;
-            if ( io.check( bRegionKnown ) == false )
+            if ( io.check( _pWesternCatalog->findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
-            _outlaw.relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+            _outlaw->relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         }
-        io.value( _outlaw );
+        io.value( *_outlaw );
         io.end();
     }
 
     bool WesternGameModeComponent::startGame()
     {
+        _outlaw.reset();
         if ( acquireRequired( _westernDataPath, _pWesternCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
             return false;
         const PawnComponent* pPlayerPawn = findPlayerPawn();
@@ -95,8 +101,9 @@ namespace sw
         AIPerceptionSettings      sight{};
         sight._sightRange = _witnessSightRange;
         // 전리품 카탈로그는 없다 — 프레리 동물은 전리품 테이블을 적지 않는다(적으면 손질이 오류를 낸다).
-        if ( _outlaw.initialize( *_pWesternCatalog, *_pItemCatalog, nullptr, pWallet->getWallet(), pReputation->getReputation(), pState->getClock(), pState->getFlags(), pState->getWeather(),
-                                 pBag != nullptr ? &pBag->getInventory() : nullptr, _regionID.key(), _regionBaseTemperature, sight ) == false )
+        _outlaw = WesternOutlaw::make( *_pWesternCatalog, *_pItemCatalog, nullptr, pWallet->getWallet(), pReputation->getReputation(), pState->getClock(), pState->getFlags(), pState->getWeather(),
+                                       pBag != nullptr ? &pBag->getInventory() : nullptr, _regionID.key(), _regionBaseTemperature, sight );
+        if ( _outlaw.has_value() == false )
             return false; // 까닭은 무법자가 남겼다
         if ( pWallet->isFreshGame() && _startingMoney > 0 )
             pWallet->getWallet().add( _pWesternCatalog->getCurrency(), _startingMoney );
@@ -110,7 +117,7 @@ namespace sw
 
     void WesternGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        _outlaw.update( frameTime );
+        requireOutlaw().update( frameTime );
         reportEvents();
         const PawnComponent* pPlayerPawn = findPlayerPawn();
         GameObjectManager*   pManager    = findMutableManager();
@@ -184,7 +191,7 @@ namespace sw
         const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
             return;
-        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), _outlaw );
+        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), requireOutlaw() );
         if ( pUsed != nullptr && pUsed->getOwner() != nullptr )
             SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner()->getName().c_str() );
     }
@@ -192,7 +199,7 @@ namespace sw
     void WesternGameModeComponent::reportEvents()
     {
         _listLawEvent.clear();
-        _outlaw.pollLawEvents( _listLawEvent );
+        requireOutlaw().pollLawEvents( _listLawEvent );
         for ( const WesternLawEvent& event : _listLawEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._kind] );
@@ -215,12 +222,13 @@ namespace sw
         const PawnComponent*  pPawn         = findPlayerPawn();
         const SceneComponent* pRoot         = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         const bool            bPlayerPlaced = pManager != nullptr && pRoot != nullptr;
-        if ( bPlayerPlaced == false || _outlaw.getWantedLevel() <= 0 )
+        WesternOutlaw&        outlaw        = requireOutlaw();
+        if ( bPlayerPlaced == false || outlaw.getWantedLevel() <= 0 )
             return;
         if ( TargetFilter::isSelectable( *pPawn->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
             _listWitness.clear();
         else
             WesternWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
-        _outlaw.updateSeenByLaw( pRoot->getWorldPosition(), _listWitness );
+        outlaw.updateSeenByLaw( pRoot->getWorldPosition(), _listWitness );
     }
 } // namespace sw

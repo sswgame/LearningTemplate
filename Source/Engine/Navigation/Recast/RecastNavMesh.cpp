@@ -915,10 +915,10 @@ namespace sw
     }
 
     // 잠갔는지가 값(`outLocked`)으로 `releaseQuery` 에 건너가는 조건부 잠금이라 잠금 분석이 따라가지 못한다.
-    SW_NO_THREAD_SAFETY_ANALYSIS dtNavMeshQuery* RecastNavMesh::acquireQuery( bool& outLocked ) const
+    SW_NO_THREAD_SAFETY_ANALYSIS dtNavMeshQuery* RecastNavMesh::acquireQuery( uint8& outLocked ) const
     {
         using Internal = RecastNavMeshInternal;
-        outLocked      = false;
+        outLocked      = SW_FALSE;
         if ( _pNavMesh == nullptr )
             return nullptr;
         const uint32 slot = engine::getParallelScratchSlot();
@@ -930,15 +930,15 @@ namespace sw
             return pQuery;
         }
         _sharedQueryMutex.lock();
-        outLocked = true;
+        outLocked = SW_TRUE;
         if ( _pSharedQuery == nullptr )
             _pSharedQuery = Internal::createQuery( _pNavMesh );
         return _pSharedQuery;
     }
 
-    SW_NO_THREAD_SAFETY_ANALYSIS void RecastNavMesh::releaseQuery( bool bLocked ) const
+    SW_NO_THREAD_SAFETY_ANALYSIS void RecastNavMesh::releaseQuery( uint8 bLocked ) const
     {
-        if ( bLocked )
+        if ( bLocked == SW_TRUE )
             _sharedQueryMutex.unlock();
     }
 

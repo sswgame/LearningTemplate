@@ -58,8 +58,6 @@ namespace sw
         void setSource( SkeletalMeshComponent* pSource );
         /** @brief 대상 레퍼런스 덮어쓰기(본 비율을 건 포즈)입니다. 본 수가 이 유닛 스켈레톤과 같아야 쓰입니다. */
         void setTargetReferencePose( const Pose& referencePose );
-        /** @brief 지금 묶인 리타기터입니다(테스트 · 진단). */
-        const PoseRetargeter& getRetargeter() const { return _retargeter; }
         /** @brief 이번 기본 포즈 단계가 원본을 옮겨 쓸지 반환합니다(프로필이 준비되고 원본을 찾을 수 있다). 포즈 접근 선언과 `populateBasePose` 가 같은 판정을 쓴다. 감시 값도 읽는다. */
         FUNCTION( Watch = "PoseRetarget.Retargeting", Tooltip = "1 while the first pose retarget component copies its source's pose through its profile" )
         bool isRetargeting() const;

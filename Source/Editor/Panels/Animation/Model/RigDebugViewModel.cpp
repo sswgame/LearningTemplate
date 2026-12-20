@@ -36,8 +36,8 @@ namespace sw::editor
             /** @brief 고른 오브젝트 id 입니다(에디터 범위가 없으면 0). */
             static uint64 getSelectedObjectID()
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                return bEditorActive ? editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID() : 0;
+                const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+                return pWorkspace != nullptr ? pWorkspace->getSelectedObjectID() : 0;
             }
 
             /** @brief 리그 컴포넌트와 같은 오브젝트의 스켈레탈 유닛입니다(없으면 nullptr). */

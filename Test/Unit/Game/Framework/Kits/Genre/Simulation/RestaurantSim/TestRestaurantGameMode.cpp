@@ -153,7 +153,7 @@ SW_TEST_CASE( RestaurantGameModeTest, TwoDaysOfBusinessReachTheTarget )
     SW_EXPECT_FALSE( fixture._pGameMode->submitPriceChange( 0, 1 ) ); // 영업 중에는 메뉴를 바꾸지 않는다
     fixture.runUntilClosed( 200 );
     SW_REQUIRE_EQUAL( RestaurantPhase::Closed, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 5, fixture._pGameMode->getServed() );
+    SW_EXPECT_EQUAL( 5, fixture._pGameMode->findServed().value_or( -1 ) );
     SW_EXPECT_TRUE( fixture._soundPlayer.countPosted( "RestaurantOrder" ) >= 5 ); // 낸 손님은 모두 시켰다
     SW_EXPECT_EQUAL( 155, fixture._pGameMode->getTotalProfit() );                 // 5 × 40 - 5 × 5 - 급여 20
     SW_EXPECT_EQUAL( 255, fixture._pGameMode->getGold() );                        // 75 + 200 - 20
@@ -163,7 +163,7 @@ SW_TEST_CASE( RestaurantGameModeTest, TwoDaysOfBusinessReachTheTarget )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() ); // 재료 없이 연다 — 손님은 시키지 않고 나간다
     fixture.runUntilClosed( 200 );
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getServed() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->findServed().value_or( -1 ) );
     SW_EXPECT_EQUAL( 135, fixture._pGameMode->getTotalProfit() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitBuy( 0 ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitNextDay() ); // 마지막 날을 닫은 판은 다음 날이 없다
@@ -218,8 +218,8 @@ SW_TEST_CASE( RestaurantGameModeTest, OpenDaySurvivesARoundTrip )
     SW_EXPECT_EQUAL( RestaurantPhase::Closed, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( source._pGameMode->getTotalProfit(), restored._pGameMode->getTotalProfit() );
     SW_EXPECT_EQUAL( source._pGameMode->getGold(), restored._pGameMode->getGold() );
-    SW_EXPECT_EQUAL( source._pGameMode->getReputation(), restored._pGameMode->getReputation() );
-    SW_EXPECT_EQUAL( source._pGameMode->getBestCookLevel(), restored._pGameMode->getBestCookLevel() );
+    SW_EXPECT_EQUAL( source._pGameMode->findReputation().value_or( -1 ), restored._pGameMode->findReputation().value_or( -2 ) );
+    SW_EXPECT_EQUAL( source._pGameMode->findBestCookLevel().value_or( -1 ), restored._pGameMode->findBestCookLevel().value_or( -2 ) );
     restored._manager.endPlay();
     source._manager.endPlay();
 }
@@ -243,8 +243,8 @@ SW_TEST_CASE( RestaurantGameModeTest, StationsStaffAndReputationGrow )
     SW_EXPECT_FALSE( fixture._pGameMode->submitAddStation( 0 ) ); // 영업 중에는 들이지 않는다
     fixture.runUntilClosed( 200 );
     SW_EXPECT_EQUAL( 140, fixture._pGameMode->getTotalProfit() ); // 5 × 40 - 5 × 5 - 급여 20 - 15
-    SW_EXPECT_EQUAL( 3, fixture._pGameMode->getBestCookLevel() ); // 요리 다섯 × 경험치 10 = 50, 레벨마다 20
-    SW_EXPECT_TRUE( fixture._pGameMode->getReputation() > 0 );
+    SW_EXPECT_EQUAL( 3, fixture._pGameMode->findBestCookLevel().value_or( -1 ) ); // 요리 다섯 × 경험치 10 = 50, 레벨마다 20
+    SW_EXPECT_TRUE( fixture._pGameMode->findReputation().value_or( 0 ) > 0 );
     fixture._manager.endPlay();
 }
 

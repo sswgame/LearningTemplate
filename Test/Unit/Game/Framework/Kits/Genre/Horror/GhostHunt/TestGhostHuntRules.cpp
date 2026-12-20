@@ -75,10 +75,10 @@ namespace
         uint8         _state{ static_cast<uint8>( GhostState::Hidden ) };
         uint8         _bTwice{ SW_FALSE }; ///< 같은 번호의 유령을 둘 쓴다
 
-        void write( Archive& outArchive ) const
+        void write( Archive& outArchive, const GhostEncounter& encounter ) const
         {
             // 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
-            sw::StateBytesTestUtil::appendHeader<GhostEncounter>( outArchive );
+            sw::StateBytesTestUtil::appendHeader( outArchive, encounter );
             outArchive << _strobe;
             outArchive << _surge;
             outArchive << _suctionTarget;
@@ -103,7 +103,7 @@ namespace
         [[nodiscard]] bool read( GhostEncounter& inoutEncounter ) const
         {
             Archive written;
-            write( written );
+            write( written, inoutEncounter );
             return sw::StateBytesTestUtil::readFrom( written, inoutEncounter );
         }
     };
@@ -129,29 +129,30 @@ namespace
     /** @brief 싸움 하나입니다. */
     struct GhostHuntTest
     {
-        GhostCatalog       _catalog{};
-        GhostEncounter     _encounter{};
-        vector<GhostEvent> _listEvent{};
+        GhostCatalog             _catalog{};
+        optional<GhostEncounter> _encounter{};
+        vector<GhostEvent>       _listEvent{};
 
         GhostHuntTest()
         {
             SW_REQUIRE_TRUE( loadGhostCatalog( _catalog, "GhostHuntTest" ) );
-            SW_REQUIRE_TRUE( _encounter.initialize( _catalog, 3u ) );
+            _encounter = GhostEncounter::make( _catalog, 3u );
+            SW_REQUIRE_TRUE( _encounter.has_value() );
         }
 
         /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( GhostEventKind type )
         {
-            _encounter.pollEvents( _listEvent );
+            _encounter->pollEvents( _listEvent );
             return VectorUtil::countBy<&GhostEvent::_type>( _listEvent, type );
         }
 
         /** @brief 유령을 앞 2 m 에 내어 공격 동작까지 시간을 흘립니다. */
         uint32 spawnAttacking( const hashed_string& kind )
         {
-            const uint32 ghostID = _encounter.spawnGhost( kind, float3{ 0.0f, 0.0f, 2.0f } );
-            _encounter.update( GameSeconds{ 1.0f } );
-            _encounter.update( GameSeconds{ 1.0f } );
+            const uint32 ghostID = _encounter->spawnGhost( kind, float3{ 0.0f, 0.0f, 2.0f } );
+            _encounter->update( GameSeconds{ 1.0f } );
+            _encounter->update( GameSeconds{ 1.0f } );
             return ghostID;
         }
 
@@ -159,8 +160,8 @@ namespace
         uint32 startSucking()
         {
             const uint32 ghostID = spawnAttacking( "goob" );
-            SW_EXPECT_EQUAL( 1, _encounter.shineBeam( float3{}, float3{ 0.0f, 0.0f, 1.0f } ) );
-            SW_EXPECT_TRUE( _encounter.startSuction( ghostID, float3{} ) );
+            SW_EXPECT_EQUAL( 1, _encounter->shineBeam( float3{}, float3{ 0.0f, 0.0f, 1.0f } ) );
+            SW_EXPECT_TRUE( _encounter->startSuction( ghostID, float3{} ) );
             return ghostID;
         }
     };
@@ -175,7 +176,7 @@ namespace
         ItemCatalog               _items{}; ///< 아이템 정의가 없는 판(겹침 수 1)
         Inventory                 _bag{};
         Wallet                    _wallet{};
-        GhostMansion              _mansion{};
+        optional<GhostMansion>    _mansion{};
         vector<GhostMansionEvent> _listEvent{};
 
         GhostHuntRulesTest()
@@ -184,27 +185,37 @@ namespace
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kGhostHuntLootXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kGhostHuntGraphXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
-            SW_REQUIRE_TRUE( open( _mansion, 5u ) );
+            SW_REQUIRE_TRUE( open( 5u ) );
         }
 
-        bool open( GhostMansion& outMansion, uint32 seed )
+        /** @brief 새 저택을 열어 `_mansion` 으로 삼습니다. 거절되면 앞 저택이 그대로입니다. */
+        bool open( uint32 seed )
         {
-            return outMansion.initialize( _catalog, _loot, _graph, _flags, _bag, _wallet, seed );
+            optional<GhostMansion> made = makeMansion( seed );
+            if ( made.has_value() == false )
+                return false;
+            _mansion.emplace( std::move( *made ) );
+            return true;
+        }
+
+        optional<GhostMansion> makeMansion( uint32 seed )
+        {
+            return GhostMansion::make( _catalog, _loot, _graph, _flags, _bag, _wallet, seed );
         }
 
         /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( GhostMansionEventKind type )
         {
-            _mansion.pollEvents( _listEvent );
+            _mansion->pollEvents( _listEvent );
             return VectorUtil::countBy<&GhostMansionEvent::_type>( _listEvent, type );
         }
 
         /** @brief 지금 방의 유령을 모두 잡습니다. 잡은 이벤트는 다음 `update` 나 방 옮기기가 처리합니다. */
         void catchRoomGhosts()
         {
-            _mansion.update( GameSeconds{ 1.0f } );
-            _mansion.update( GameSeconds{ 1.0f } );
-            GhostEncounter& encounter = _mansion.getEncounter();
+            _mansion->update( GameSeconds{ 1.0f } );
+            _mansion->update( GameSeconds{ 1.0f } );
+            GhostEncounter& encounter = _mansion->getEncounter();
             (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
             const vector<GhostInstance> listGhost = encounter.getGhosts();
             for ( const GhostInstance& ghost : listGhost )
@@ -219,7 +230,7 @@ namespace
         bool readFixture( const GhostFixtureBoo& boo, const hashed_string& currentRoom, uint32 booCount = 2u, uint32 searchedCount = 3u, uint8 searched = SW_FALSE )
         {
             Archive written;
-            sw::StateBytesTestUtil::appendHeader( written, _mansion );
+            sw::StateBytesTestUtil::appendHeader( written, *_mansion );
             written << static_cast<uint32>( 0 ); // 맡아 둔 열쇠
             written << static_cast<uint32>( 0 ); // 동전을 준 유령
             written << static_cast<uint32>( 0 ); // 어두운 방에서 잡은 유령
@@ -242,8 +253,8 @@ namespace
             {
                 written << searched;
             }
-            _mansion.getEncounter().writeState( written ); // 리플렉션 칸 뒤에 싸움을 싣는다
-            return sw::StateBytesTestUtil::readFrom( written, _mansion );
+            _mansion->getEncounter().writeState( written ); // 리플렉션 칸 뒤에 싸움을 싣는다
+            return sw::StateBytesTestUtil::readFrom( written, *_mansion );
         }
     };
 } // namespace
@@ -426,8 +437,8 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesVacuumWithoutStages )
 SW_TEST_CASE_F( GhostHuntTest, EncounterRefusesSeedZero )
 {
     SW_EXPECT_LOG( "GhostEncounter.RefusedInitialize" );
-    GhostEncounter encounter;
-    SW_EXPECT_FALSE( encounter.initialize( _catalog, 0u ) );
+    SW_EXPECT_FALSE( GhostEncounter::make( _catalog, 0u ).has_value() );
+    static_assert( std::is_default_constructible<GhostEncounter>::value == false, "싸움은 카탈로그 없이 만들 수 없어야 한다" );
 }
 
 /**
@@ -435,17 +446,17 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterRefusesSeedZero )
  */
 SW_TEST_CASE_F( GhostHuntTest, SpawnAssignsIDs )
 {
-    SW_EXPECT_EQUAL( 1u, _encounter.spawnGhost( "goob", float3{} ) );
-    SW_EXPECT_EQUAL( 2u, _encounter.spawnGhost( "shy", float3{} ) );
-    SW_EXPECT_EQUAL( 0u, _encounter.spawnGhost( "nobody", float3{} ) );
-    SW_EXPECT_EQUAL( 2, _encounter.countRemaining() );
-    SW_EXPECT_TRUE( _encounter.findGhost( 3u ) == nullptr );
-    SW_EXPECT_TRUE( _encounter.findGhost( 0u ) == nullptr );
-    _encounter.setGhostPosition( 1u, float3{ 1.0f, 0.0f, 0.0f } );
-    SW_EXPECT_NEAR( 1.0f, _encounter.findGhost( 1u )->_position._x, kGhostTolerance );
-    _encounter.clear();
-    SW_EXPECT_EQUAL( 0, _encounter.countRemaining() );
-    SW_EXPECT_EQUAL( 1u, _encounter.spawnGhost( "goob", float3{} ) );
+    SW_EXPECT_EQUAL( 1u, _encounter->spawnGhost( "goob", float3{} ) );
+    SW_EXPECT_EQUAL( 2u, _encounter->spawnGhost( "shy", float3{} ) );
+    SW_EXPECT_EQUAL( 0u, _encounter->spawnGhost( "nobody", float3{} ) );
+    SW_EXPECT_EQUAL( 2, _encounter->countRemaining() );
+    SW_EXPECT_TRUE( _encounter->findGhost( 3u ) == nullptr );
+    SW_EXPECT_TRUE( _encounter->findGhost( 0u ) == nullptr );
+    _encounter->setGhostPosition( 1u, float3{ 1.0f, 0.0f, 0.0f } );
+    SW_EXPECT_NEAR( 1.0f, _encounter->findGhost( 1u )->_position._x, kGhostTolerance );
+    _encounter->clear();
+    SW_EXPECT_EQUAL( 0, _encounter->countRemaining() );
+    SW_EXPECT_EQUAL( 1u, _encounter->spawnGhost( "goob", float3{} ) );
 }
 
 /**
@@ -453,17 +464,17 @@ SW_TEST_CASE_F( GhostHuntTest, SpawnAssignsIDs )
  */
 SW_TEST_CASE_F( GhostHuntTest, GhostCycles )
 {
-    const uint32 ghostID = _encounter.spawnGhost( "goob", float3{} );
-    _encounter.update( GameSeconds{ 0.0f } );
-    _encounter.update( GameSeconds{ -1.0f } );
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Hidden );
-    _encounter.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Visible );
+    const uint32 ghostID = _encounter->spawnGhost( "goob", float3{} );
+    _encounter->update( GameSeconds{ 0.0f } );
+    _encounter->update( GameSeconds{ -1.0f } );
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Hidden );
+    _encounter->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Visible );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::Appeared ) );
-    _encounter.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Attacking );
-    _encounter.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Hidden );
+    _encounter->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Attacking );
+    _encounter->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Hidden );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::AttackLanded ) );
     SW_EXPECT_NEAR( 8.0f, _listEvent.back()._amount, kGhostTolerance );
 }
@@ -475,13 +486,13 @@ SW_TEST_CASE_F( GhostHuntTest, ConeChecksRangeAndAngle )
 {
     const float3 eye{};
     const float3 forward{ 0.0f, 0.0f, 1.0f };
-    SW_EXPECT_TRUE( _encounter.isInCone( eye, forward, float3{ 0.0f, 0.0f, 5.0f }, false ) );
-    SW_EXPECT_TRUE( _encounter.isInCone( eye, forward, float3{ 0.0f, 3.0f, 5.0f }, false ) );
-    SW_EXPECT_FALSE( _encounter.isInCone( eye, forward, float3{ 0.0f, 0.0f, 9.0f }, false ) );
-    SW_EXPECT_TRUE( _encounter.isInCone( eye, forward, float3{ 0.0f, 0.0f, 9.0f }, true ) );
-    SW_EXPECT_FALSE( _encounter.isInCone( eye, forward, float3{ 3.0f, 0.0f, 5.0f }, false ) );
-    SW_EXPECT_TRUE( _encounter.isInCone( eye, forward, float3{ 3.0f, 0.0f, 5.0f }, true ) );
-    SW_EXPECT_FALSE( _encounter.isInCone( eye, forward, float3{ 0.0f, 0.0f, -5.0f }, true ) );
+    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, 5.0f }, false ) );
+    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 0.0f, 3.0f, 5.0f }, false ) );
+    SW_EXPECT_FALSE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, 9.0f }, false ) );
+    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, 9.0f }, true ) );
+    SW_EXPECT_FALSE( _encounter->isInCone( eye, forward, float3{ 3.0f, 0.0f, 5.0f }, false ) );
+    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 3.0f, 0.0f, 5.0f }, true ) );
+    SW_EXPECT_FALSE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, -5.0f }, true ) );
 }
 
 /**
@@ -490,19 +501,19 @@ SW_TEST_CASE_F( GhostHuntTest, ConeChecksRangeAndAngle )
 SW_TEST_CASE_F( GhostHuntTest, BeamStunsOnlyAttackers )
 {
     const float3 forward{ 0.0f, 0.0f, 1.0f };
-    const uint32 hiddenID = _encounter.spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } );
-    SW_EXPECT_EQUAL( 0, _encounter.shineBeam( float3{}, forward ) );
-    _encounter.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_EQUAL( 0, _encounter.shineBeam( float3{}, forward ) ); // 나타났을 뿐이다
-    _encounter.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_EQUAL( 0, _encounter.shineBeam( float3{}, float3{ 0.0f, 0.0f, -1.0f } ) ); // 뒤를 비췄다
-    SW_EXPECT_EQUAL( 1, _encounter.shineBeam( float3{}, forward ) );
-    SW_EXPECT_TRUE( _encounter.findGhost( hiddenID )->_state == GhostState::Stunned );
+    const uint32 hiddenID = _encounter->spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } );
+    SW_EXPECT_EQUAL( 0, _encounter->shineBeam( float3{}, forward ) );
+    _encounter->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0, _encounter->shineBeam( float3{}, forward ) ); // 나타났을 뿐이다
+    _encounter->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0, _encounter->shineBeam( float3{}, float3{ 0.0f, 0.0f, -1.0f } ) ); // 뒤를 비췄다
+    SW_EXPECT_EQUAL( 1, _encounter->shineBeam( float3{}, forward ) );
+    SW_EXPECT_TRUE( _encounter->findGhost( hiddenID )->_state == GhostState::Stunned );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::Stunned ) );
 
-    _encounter.clear();
+    _encounter->clear();
     (void)spawnAttacking( "shy" );
-    SW_EXPECT_EQUAL( 0, _encounter.shineBeam( float3{}, forward ) );
+    SW_EXPECT_EQUAL( 0, _encounter->shineBeam( float3{}, forward ) );
 }
 
 /**
@@ -512,17 +523,17 @@ SW_TEST_CASE_F( GhostHuntTest, StrobeNeedsFullCharge )
 {
     const float3 forward{ 0.0f, 0.0f, 1.0f };
     const uint32 shyID = spawnAttacking( "shy" );
-    _encounter.chargeStrobe( 0.5f );
-    SW_EXPECT_NEAR( 0.5f, _encounter.getStrobeCharge(), kGhostTolerance );
-    SW_EXPECT_EQUAL( 0, _encounter.releaseStrobe( float3{}, forward ) );
-    SW_EXPECT_NEAR( 0.0f, _encounter.getStrobeCharge(), kGhostTolerance );
+    _encounter->chargeStrobe( 0.5f );
+    SW_EXPECT_NEAR( 0.5f, _encounter->getStrobeCharge(), kGhostTolerance );
+    SW_EXPECT_EQUAL( 0, _encounter->releaseStrobe( float3{}, forward ) );
+    SW_EXPECT_NEAR( 0.0f, _encounter->getStrobeCharge(), kGhostTolerance );
 
-    _encounter.chargeStrobe( -1.0f );
-    SW_EXPECT_NEAR( 0.0f, _encounter.getStrobeCharge(), kGhostTolerance );
-    _encounter.chargeStrobe( 9.0f );
-    SW_EXPECT_NEAR( 1.0f, _encounter.getStrobeCharge(), kGhostTolerance ); // 최대에서 멈춘다
-    SW_EXPECT_EQUAL( 1, _encounter.releaseStrobe( float3{}, forward ) );
-    SW_EXPECT_TRUE( _encounter.findGhost( shyID )->_state == GhostState::Stunned );
+    _encounter->chargeStrobe( -1.0f );
+    SW_EXPECT_NEAR( 0.0f, _encounter->getStrobeCharge(), kGhostTolerance );
+    _encounter->chargeStrobe( 9.0f );
+    SW_EXPECT_NEAR( 1.0f, _encounter->getStrobeCharge(), kGhostTolerance ); // 최대에서 멈춘다
+    SW_EXPECT_EQUAL( 1, _encounter->releaseStrobe( float3{}, forward ) );
+    SW_EXPECT_TRUE( _encounter->findGhost( shyID )->_state == GhostState::Stunned );
 }
 
 /**
@@ -531,11 +542,11 @@ SW_TEST_CASE_F( GhostHuntTest, StrobeNeedsFullCharge )
 SW_TEST_CASE_F( GhostHuntTest, StunWearsOff )
 {
     const uint32 ghostID = spawnAttacking( "goob" );
-    SW_EXPECT_EQUAL( 1, _encounter.shineBeam( float3{}, float3{ 0.0f, 0.0f, 1.0f } ) );
-    _encounter.update( GameSeconds{ 2.0f } );
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Stunned );
-    _encounter.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Visible );
+    SW_EXPECT_EQUAL( 1, _encounter->shineBeam( float3{}, float3{ 0.0f, 0.0f, 1.0f } ) );
+    _encounter->update( GameSeconds{ 2.0f } );
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Stunned );
+    _encounter->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Visible );
 }
 
 /**
@@ -544,13 +555,13 @@ SW_TEST_CASE_F( GhostHuntTest, StunWearsOff )
 SW_TEST_CASE_F( GhostHuntTest, SuctionStartGuards )
 {
     const uint32 ghostID = spawnAttacking( "goob" );
-    SW_EXPECT_FALSE( _encounter.startSuction( ghostID, float3{} ) ); // 아직 공격 중이다
-    SW_EXPECT_EQUAL( 1, _encounter.shineBeam( float3{}, float3{ 0.0f, 0.0f, 1.0f } ) );
-    SW_EXPECT_FALSE( _encounter.startSuction( 99u, float3{} ) );
-    SW_EXPECT_FALSE( _encounter.startSuction( ghostID, float3{ 0.0f, 0.0f, 9.0f } ) ); // 거리 밖이다
-    SW_EXPECT_TRUE( _encounter.startSuction( ghostID, float3{} ) );
-    SW_EXPECT_EQUAL( ghostID, _encounter.getSuctionTarget() );
-    SW_EXPECT_FALSE( _encounter.startSuction( ghostID, float3{} ) );
+    SW_EXPECT_FALSE( _encounter->startSuction( ghostID, float3{} ) ); // 아직 공격 중이다
+    SW_EXPECT_EQUAL( 1, _encounter->shineBeam( float3{}, float3{ 0.0f, 0.0f, 1.0f } ) );
+    SW_EXPECT_FALSE( _encounter->startSuction( 99u, float3{} ) );
+    SW_EXPECT_FALSE( _encounter->startSuction( ghostID, float3{ 0.0f, 0.0f, 9.0f } ) ); // 거리 밖이다
+    SW_EXPECT_TRUE( _encounter->startSuction( ghostID, float3{} ) );
+    SW_EXPECT_EQUAL( ghostID, _encounter->getSuctionTarget() );
+    SW_EXPECT_FALSE( _encounter->startSuction( ghostID, float3{} ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::SuctionStarted ) );
 }
 
@@ -561,21 +572,21 @@ SW_TEST_CASE_F( GhostHuntTest, SuctionTugOfWar )
 {
     const uint32 ghostID = startSucking();
 
-    const GhostSuctionResult aligned = _encounter.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.25f } );
+    const GhostSuctionResult aligned = _encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.25f } );
     SW_EXPECT_EQUAL( SW_TRUE, aligned._bAligned );
     SW_EXPECT_NEAR( 1.0f, aligned._alignment, kGhostTolerance );
     SW_EXPECT_NEAR( 5.0f, aligned._damage, kGhostTolerance );   // 10 x 0.25 x 2
     SW_EXPECT_NEAR( 0.25f, aligned._drag._z, kGhostTolerance ); // 2 x 1 x 0.25 x 0.5
-    SW_EXPECT_NEAR( 0.25f, _encounter.getSurgeGauge(), kGhostTolerance );
-    SW_EXPECT_NEAR( 35.0f, _encounter.findGhost( ghostID )->_hp, kGhostTolerance );
+    SW_EXPECT_NEAR( 0.25f, _encounter->getSurgeGauge(), kGhostTolerance );
+    SW_EXPECT_NEAR( 35.0f, _encounter->findGhost( ghostID )->_hp, kGhostTolerance );
 
-    const GhostSuctionResult against = _encounter.updateSuction( float3{ 0.0f, 0.0f, 1.0f }, GameSeconds{ 0.25f } );
+    const GhostSuctionResult against = _encounter->updateSuction( float3{ 0.0f, 0.0f, 1.0f }, GameSeconds{ 0.25f } );
     SW_EXPECT_EQUAL( SW_FALSE, against._bAligned );
     SW_EXPECT_NEAR( 2.5f, against._damage, kGhostTolerance );
     SW_EXPECT_NEAR( 0.5f, against._drag._z, kGhostTolerance );
-    SW_EXPECT_NEAR( 0.25f, _encounter.getSurgeGauge(), kGhostTolerance );
+    SW_EXPECT_NEAR( 0.25f, _encounter->getSurgeGauge(), kGhostTolerance );
 
-    const GhostSuctionResult idle = _encounter.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.0f } );
+    const GhostSuctionResult idle = _encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.0f } );
     SW_EXPECT_NEAR( 0.0f, idle._damage, kGhostTolerance ); // 0 시간은 아무 일도 없다
 }
 
@@ -585,23 +596,23 @@ SW_TEST_CASE_F( GhostHuntTest, SuctionTugOfWar )
 SW_TEST_CASE_F( GhostHuntTest, SurgeNeedsFullGaugeAndCatches )
 {
     const uint32 ghostID = startSucking();
-    SW_EXPECT_FALSE( _encounter.triggerSurge() );
-    (void)_encounter.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } ); // 10 x 1 x 2 = 20, 게이지가 찬다
-    SW_EXPECT_NEAR( 1.0f, _encounter.getSurgeGauge(), kGhostTolerance );
-    SW_EXPECT_TRUE( _encounter.triggerSurge() );
+    SW_EXPECT_FALSE( _encounter->triggerSurge() );
+    (void)_encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } ); // 10 x 1 x 2 = 20, 게이지가 찬다
+    SW_EXPECT_NEAR( 1.0f, _encounter->getSurgeGauge(), kGhostTolerance );
+    SW_EXPECT_TRUE( _encounter->triggerSurge() );
 
-    const GhostInstance* pGhost = _encounter.findGhost( ghostID );
+    const GhostInstance* pGhost = _encounter->findGhost( ghostID );
     SW_EXPECT_TRUE( pGhost->_state == GhostState::Caught );
     SW_EXPECT_NEAR( 0.0f, pGhost->_hp, kGhostTolerance );
-    SW_EXPECT_EQUAL( 0u, _encounter.getSuctionTarget() );
-    SW_EXPECT_EQUAL( 0, _encounter.countRemaining() );
-    SW_EXPECT_FALSE( _encounter.triggerSurge() );
+    SW_EXPECT_EQUAL( 0u, _encounter->getSuctionTarget() );
+    SW_EXPECT_EQUAL( 0, _encounter->countRemaining() );
+    SW_EXPECT_FALSE( _encounter->triggerSurge() );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::Surge ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::Caught ) );
     SW_EXPECT_EQUAL( 10, _listEvent.back()._coins );
 
-    _encounter.update( GameSeconds{ 99.0f } ); // 잡힌 유령은 깨어나지 않는다
-    SW_EXPECT_TRUE( _encounter.findGhost( ghostID )->_state == GhostState::Caught );
+    _encounter->update( GameSeconds{ 99.0f } ); // 잡힌 유령은 깨어나지 않는다
+    SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Caught );
 }
 
 /**
@@ -610,15 +621,15 @@ SW_TEST_CASE_F( GhostHuntTest, SurgeNeedsFullGaugeAndCatches )
 SW_TEST_CASE_F( GhostHuntTest, StopSuctionLetsGhostEscape )
 {
     const uint32 ghostID = startSucking();
-    (void)_encounter.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.5f } );
-    _encounter.stopSuction();
-    const GhostInstance* pGhost = _encounter.findGhost( ghostID );
+    (void)_encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.5f } );
+    _encounter->stopSuction();
+    const GhostInstance* pGhost = _encounter->findGhost( ghostID );
     SW_EXPECT_TRUE( pGhost->_state == GhostState::Hidden );
     SW_EXPECT_NEAR( 30.0f, pGhost->_hp, kGhostTolerance );
-    SW_EXPECT_EQUAL( 0u, _encounter.getSuctionTarget() );
-    SW_EXPECT_NEAR( 0.0f, _encounter.getSurgeGauge(), kGhostTolerance );
+    SW_EXPECT_EQUAL( 0u, _encounter->getSuctionTarget() );
+    SW_EXPECT_NEAR( 0.0f, _encounter->getSurgeGauge(), kGhostTolerance );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::Escaped ) );
-    _encounter.stopSuction(); // 흡입이 없으면 아무 일도 없다
+    _encounter->stopSuction(); // 흡입이 없으면 아무 일도 없다
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventKind::Escaped ) );
 }
 
@@ -627,13 +638,13 @@ SW_TEST_CASE_F( GhostHuntTest, StopSuctionLetsGhostEscape )
  */
 SW_TEST_CASE_F( GhostHuntTest, VacuumStageClamps )
 {
-    SW_EXPECT_NEAR( 10.0f, _encounter.computeVacuumPower(), kGhostTolerance );
-    _encounter.setVacuumStage( 1 );
-    SW_EXPECT_NEAR( 20.0f, _encounter.computeVacuumPower(), kGhostTolerance );
-    _encounter.setVacuumStage( 9 );
-    SW_EXPECT_EQUAL( 1, _encounter.getVacuumStage() );
-    _encounter.setVacuumStage( -3 );
-    SW_EXPECT_EQUAL( 0, _encounter.getVacuumStage() );
+    SW_EXPECT_NEAR( 10.0f, _encounter->computeVacuumPower(), kGhostTolerance );
+    _encounter->setVacuumStage( 1 );
+    SW_EXPECT_NEAR( 20.0f, _encounter->computeVacuumPower(), kGhostTolerance );
+    _encounter->setVacuumStage( 9 );
+    SW_EXPECT_EQUAL( 1, _encounter->getVacuumStage() );
+    _encounter->setVacuumStage( -3 );
+    SW_EXPECT_EQUAL( 0, _encounter->getVacuumStage() );
 }
 
 /**
@@ -641,9 +652,9 @@ SW_TEST_CASE_F( GhostHuntTest, VacuumStageClamps )
  */
 SW_TEST_CASE_F( GhostHuntTest, SameSeedSameFight )
 {
-    GhostEncounter other;
-    SW_REQUIRE_TRUE( other.initialize( _catalog, 3u ) );
-    for ( GhostEncounter* pEncounter : { &_encounter, &other } )
+    optional<GhostEncounter> other = GhostEncounter::make( _catalog, 3u );
+    SW_REQUIRE_TRUE( other.has_value() );
+    for ( GhostEncounter* pEncounter : { &*_encounter, &*other } )
     {
         const uint32 ghostID = pEncounter->spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } );
         pEncounter->update( GameSeconds{ 2.0f } );
@@ -655,7 +666,7 @@ SW_TEST_CASE_F( GhostHuntTest, SameSeedSameFight )
             (void)pEncounter->updateSuction( float3{ 1.0f, 0.0f, 0.0f }, GameSeconds{ 0.5f } ); // 간격마다 도망 방향을 다시 고른다
         }
     }
-    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( _encounter, other ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *_encounter, *other ) );
 }
 
 /**
@@ -664,30 +675,24 @@ SW_TEST_CASE_F( GhostHuntTest, SameSeedSameFight )
 SW_TEST_CASE_F( GhostHuntTest, EncounterStateRoundTrip )
 {
     const uint32 ghostID = startSucking();
-    (void)_encounter.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.25f } );
-    _encounter.chargeStrobe( 0.25f );
-    _encounter.setVacuumStage( 1 );
+    (void)_encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 0.25f } );
+    _encounter->chargeStrobe( 0.25f );
+    _encounter->setVacuumStage( 1 );
 
-    GhostEncounter restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog, 9u ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _encounter, restored ) );
-    SW_EXPECT_EQUAL( ghostID, restored.getSuctionTarget() );
-    SW_EXPECT_EQUAL( 1, restored.getVacuumStage() );
-    SW_EXPECT_NEAR( 0.25f, restored.getStrobeCharge(), kGhostTolerance );
+    optional<GhostEncounter> restored = GhostEncounter::make( _catalog, 9u );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_encounter, *restored ) );
+    SW_EXPECT_EQUAL( ghostID, restored->getSuctionTarget() );
+    SW_EXPECT_EQUAL( 1, restored->getVacuumStage() );
+    SW_EXPECT_NEAR( 0.25f, restored->getStrobeCharge(), kGhostTolerance );
     vector<GhostEvent> listEvent;
-    restored.pollEvents( listEvent );
+    restored->pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
 
     // 복원한 쪽도 같은 싸움을 잇는다.
-    (void)_encounter.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } );
-    (void)restored.updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( _encounter, restored ) );
-
-    GhostEncounter noCatalog;
-    Archive        written;
-    _encounter.writeState( written );
-    Archive reading( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( reading ) );
+    (void)_encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } );
+    (void)restored->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *_encounter, *restored ) );
 }
 
 /**
@@ -696,78 +701,78 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterStateRoundTrip )
 SW_TEST_CASE_F( GhostHuntTest, EncounterReadRefusesCraftedBytes )
 {
     GhostFixtureEncounter good;
-    SW_REQUIRE_TRUE( good.read( _encounter ) ); // 형식은 맞다
-    SW_EXPECT_EQUAL( 1, _encounter.countRemaining() );
+    SW_REQUIRE_TRUE( good.read( *_encounter ) ); // 형식은 맞다
+    SW_EXPECT_EQUAL( 1, _encounter->countRemaining() );
 
     GhostFixtureEncounter fixture = good;
     fixture._kind                 = "nobody";
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture     = good;
     fixture._hp = 41.0f;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._hp = -1.0f;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._hp = 0.0f; // 체력 0 인데 잡히지 않았다
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture        = good;
     fixture._state = static_cast<uint8>( GhostState::Caught ); // 체력이 남았는데 잡혔다
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._hp = 0.0f;
-    SW_EXPECT_TRUE( fixture.read( _encounter ) ); // 잡힌 유령은 체력이 0 이다
+    SW_EXPECT_TRUE( fixture.read( *_encounter ) ); // 잡힌 유령은 체력이 0 이다
     fixture._state = 9;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture     = good;
     fixture._id = 0;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture     = good;
     fixture._id = 2; // 다음 번호와 겹친다
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture         = good;
     fixture._bTwice = SW_TRUE;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture       = good;
     fixture._flee = float3{ 5.0f, 0.0f, 0.0f };
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture        = good;
     fixture._stage = 2;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._stage = -1;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture         = good;
     fixture._strobe = 1.5f;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._strobe = -0.5f;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture        = good;
     fixture._surge = 1.5f;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._surge = -0.5f;
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     fixture                = good;
     fixture._suctionTarget = 7; // 없는 유령이다
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._suctionTarget = 1; // 흡입 중이 아니다
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
     fixture._state = static_cast<uint8>( GhostState::Sucking );
-    SW_EXPECT_TRUE( fixture.read( _encounter ) );
+    SW_EXPECT_TRUE( fixture.read( *_encounter ) );
     fixture._suctionTarget = 0; // 대상 없이 흡입 중이다
-    SW_EXPECT_FALSE( fixture.read( _encounter ) );
+    SW_EXPECT_FALSE( fixture.read( *_encounter ) );
 
     // 잘린 바이트와, 거절한 뒤 상태가 그대로인 것을 본다.
-    SW_REQUIRE_TRUE( good.read( _encounter ) );
+    SW_REQUIRE_TRUE( good.read( *_encounter ) );
     Archive written;
-    good.write( written );
+    good.write( written, *_encounter );
     Archive truncated( written.getData(), written.getSize() - 1 );
-    SW_EXPECT_FALSE( _encounter.readState( truncated ) );
-    SW_EXPECT_EQUAL( 1, _encounter.countRemaining() );
+    SW_EXPECT_FALSE( _encounter->readState( truncated ) );
+    SW_EXPECT_EQUAL( 1, _encounter->countRemaining() );
 }
 
 // ── 저택 ──────────────────────────────────────────────────────────────
@@ -778,9 +783,8 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterReadRefusesCraftedBytes )
 SW_TEST_CASE_F( GhostHuntRulesTest, MansionRefusesZeroSeed )
 {
     SW_EXPECT_LOG( "GhostEncounter.RefusedInitialize" );
-    GhostMansion mansion;
-    SW_EXPECT_FALSE( open( mansion, 0u ) );
-    SW_EXPECT_EQUAL( -1, mansion.enterRoom( "foyer" ) );
+    SW_EXPECT_FALSE( makeMansion( 0u ).has_value() );
+    static_assert( std::is_default_constructible<GhostMansion>::value == false, "저택은 카탈로그 없이 만들 수 없어야 한다" );
 }
 
 /**
@@ -790,8 +794,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, DerivedSeedIsNeverZero )
 {
     SW_EXPECT_EQUAL( GameRandom::kDefaultSeed, GameRandom::deriveSeed( 0xB00B00u, 0xB00B00u ) );
     SW_EXPECT_TRUE( GameRandom::deriveSeed( 1u, 2u ) != 0u );
-    GhostMansion mansion;
-    SW_EXPECT_TRUE( open( mansion, 0xB00B00u ) );
+    SW_EXPECT_TRUE( makeMansion( 0xB00B00u ).has_value() );
 }
 
 /**
@@ -799,19 +802,19 @@ SW_TEST_CASE_F( GhostHuntRulesTest, DerivedSeedIsNeverZero )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, EnterRoomSpawnsGhosts )
 {
-    SW_EXPECT_EQUAL( -1, _mansion.enterRoom( "nowhere" ) );
-    SW_EXPECT_TRUE( _mansion.getCurrentRoom().empty() );
-    SW_EXPECT_EQUAL( 2, _mansion.enterRoom( "parlor" ) );
-    SW_EXPECT_TRUE( _mansion.getCurrentRoom() == hashed_string( "parlor" ) );
-    SW_EXPECT_EQUAL( size_t{ 2 }, _mansion.getEncounter().getGhosts().size() );
+    SW_EXPECT_EQUAL( -1, _mansion->enterRoom( "nowhere" ) );
+    SW_EXPECT_TRUE( _mansion->getCurrentRoom().empty() );
+    SW_EXPECT_EQUAL( 2, _mansion->enterRoom( "parlor" ) );
+    SW_EXPECT_TRUE( _mansion->getCurrentRoom() == hashed_string( "parlor" ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, _mansion->getEncounter().getGhosts().size() );
     SW_EXPECT_TRUE( _graph.isVisited( "parlor" ) );
-    SW_EXPECT_FALSE( _mansion.isRoomLit( "parlor" ) );
+    SW_EXPECT_FALSE( _mansion->isRoomLit( "parlor" ) );
 
-    SW_EXPECT_EQUAL( 0, _mansion.enterRoom( "hall" ) );
-    SW_EXPECT_TRUE( _mansion.isRoomLit( "hall" ) );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
+    SW_EXPECT_TRUE( _mansion->isRoomLit( "hall" ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::RoomLit ) );
-    SW_EXPECT_TRUE( _mansion.getEncounter().getGhosts().empty() ); // 앞 방의 유령은 치웠다
-    SW_EXPECT_TRUE( _mansion.isRoomLit( "corridor" ) );            // 정의 없는 방은 늘 밝다
+    SW_EXPECT_TRUE( _mansion->getEncounter().getGhosts().empty() ); // 앞 방의 유령은 치웠다
+    SW_EXPECT_TRUE( _mansion->isRoomLit( "corridor" ) );            // 정의 없는 방은 늘 밝다
 }
 
 /**
@@ -819,11 +822,11 @@ SW_TEST_CASE_F( GhostHuntRulesTest, EnterRoomSpawnsGhosts )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) == 1 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) == 1 );
     catchRoomGhosts();
-    _mansion.update( GameSeconds{ 0.01f } );
+    _mansion->update( GameSeconds{ 0.01f } );
 
-    SW_EXPECT_TRUE( _mansion.isRoomLit( "foyer" ) );
+    SW_EXPECT_TRUE( _mansion->isRoomLit( "foyer" ) );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "lit.foyer" ) ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
@@ -831,12 +834,12 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::KeyAwarded ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::CoinsCollected ) );
     vector<GhostEvent> listGhostEvent;
-    _mansion.pollGhostEvents( listGhostEvent );
+    _mansion->pollGhostEvents( listGhostEvent );
     SW_EXPECT_EQUAL( 1, VectorUtil::countBy<&GhostEvent::_type>( listGhostEvent, GhostEventKind::Caught ) );
 
-    SW_EXPECT_EQUAL( 0, _mansion.enterRoom( "foyer" ) );
-    SW_EXPECT_EQUAL( 2, _mansion.enterRoom( "parlor" ) );
-    SW_EXPECT_EQUAL( 2, _mansion.enterRoom( "parlor" ) );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "foyer" ) );
+    SW_EXPECT_EQUAL( 2, _mansion->enterRoom( "parlor" ) );
+    SW_EXPECT_EQUAL( 2, _mansion->enterRoom( "parlor" ) );
 }
 
 /**
@@ -844,15 +847,15 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, LeavingRightAfterCatchKeepsTheCatch )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) == 1 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) == 1 );
     catchRoomGhosts();
-    SW_EXPECT_EQUAL( 0, _mansion.enterRoom( "hall" ) );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
 
-    SW_EXPECT_TRUE( _mansion.isRoomLit( "foyer" ) );
+    SW_EXPECT_TRUE( _mansion->isRoomLit( "foyer" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
     vector<GhostEvent> listGhostEvent;
-    _mansion.pollGhostEvents( listGhostEvent );
+    _mansion->pollGhostEvents( listGhostEvent );
     SW_EXPECT_EQUAL( 1, VectorUtil::countBy<&GhostEvent::_type>( listGhostEvent, GhostEventKind::Caught ) );
 }
 
@@ -861,19 +864,19 @@ SW_TEST_CASE_F( GhostHuntRulesTest, LeavingRightAfterCatchKeepsTheCatch )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, SavingRightAfterCatchKeepsTheCatch )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) == 1 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) == 1 );
     catchRoomGhosts();
-    GhostMansion restored;
-    SW_REQUIRE_TRUE( open( restored, 77u ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _mansion, restored ) );
-    restored.update( GameSeconds{ 0.01f } );
+    optional<GhostMansion> restored = makeMansion( 77u );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_mansion, *restored ) );
+    restored->update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
-    SW_EXPECT_TRUE( restored.isRoomLit( "foyer" ) );
+    SW_EXPECT_TRUE( restored->isRoomLit( "foyer" ) );
 
-    GhostMansion again;
-    SW_REQUIRE_TRUE( open( again, 77u ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( restored, again ) );
-    again.update( GameSeconds{ 0.01f } );
+    optional<GhostMansion> again = makeMansion( 77u );
+    SW_REQUIRE_TRUE( again.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *restored, *again ) );
+    again->update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
 }
 
@@ -882,16 +885,16 @@ SW_TEST_CASE_F( GhostHuntRulesTest, SavingRightAfterCatchKeepsTheCatch )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, PartialCatchKeepsRoomDark )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "parlor" ) == 2 );
-    _mansion.update( GameSeconds{ 1.0f } );
-    _mansion.update( GameSeconds{ 1.0f } );
-    GhostEncounter& encounter = _mansion.getEncounter();
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "parlor" ) == 2 );
+    _mansion->update( GameSeconds{ 1.0f } );
+    _mansion->update( GameSeconds{ 1.0f } );
+    GhostEncounter& encounter = _mansion->getEncounter();
     (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
     const uint32 firstID = encounter.getGhosts().front()._id;
     SW_REQUIRE_TRUE( encounter.startSuction( firstID, float3{} ) );
     (void)encounter.updateSuction( float3{}, GameSeconds{ 5.0f } );
-    _mansion.update( GameSeconds{ 0.01f } );
-    SW_EXPECT_FALSE( _mansion.isRoomLit( "parlor" ) );
+    _mansion->update( GameSeconds{ 0.01f } );
+    SW_EXPECT_FALSE( _mansion->isRoomLit( "parlor" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
 }
 
@@ -900,22 +903,22 @@ SW_TEST_CASE_F( GhostHuntRulesTest, PartialCatchKeepsRoomDark )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, ReenteringDarkRoomDoesNotRepayCaughtGhosts )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "parlor" ) == 2 );
-    _mansion.update( GameSeconds{ 1.0f } );
-    _mansion.update( GameSeconds{ 1.0f } );
-    GhostEncounter& encounter = _mansion.getEncounter();
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "parlor" ) == 2 );
+    _mansion->update( GameSeconds{ 1.0f } );
+    _mansion->update( GameSeconds{ 1.0f } );
+    GhostEncounter& encounter = _mansion->getEncounter();
     (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
     SW_REQUIRE_TRUE( encounter.startSuction( encounter.getGhosts().front()._id, float3{} ) );
     (void)encounter.updateSuction( float3{}, GameSeconds{ 5.0f } );
-    SW_REQUIRE_EQUAL( 0, _mansion.enterRoom( "hall" ) );
+    SW_REQUIRE_EQUAL( 0, _mansion->enterRoom( "hall" ) );
     SW_REQUIRE_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
 
-    GhostMansion restored;
-    SW_REQUIRE_TRUE( open( restored, 77u ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _mansion, restored ) );
-    SW_EXPECT_EQUAL( 1, restored.enterRoom( "parlor" ) );
-    SW_EXPECT_EQUAL( 1, _mansion.enterRoom( "parlor" ) );
-    SW_EXPECT_EQUAL( 1, _mansion.enterRoom( "parlor" ) ); // 들어가기만 하면 남은 유령이 그대로다
+    optional<GhostMansion> restored = makeMansion( 77u );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_mansion, *restored ) );
+    SW_EXPECT_EQUAL( 1, restored->enterRoom( "parlor" ) );
+    SW_EXPECT_EQUAL( 1, _mansion->enterRoom( "parlor" ) );
+    SW_EXPECT_EQUAL( 1, _mansion->enterRoom( "parlor" ) ); // 들어가기만 하면 남은 유령이 그대로다
 }
 
 /**
@@ -923,18 +926,18 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ReenteringDarkRoomDoesNotRepayCaughtGhosts )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, ReopenedMansionForgetsCaughtGhosts )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "parlor" ) == 2 );
-    _mansion.update( GameSeconds{ 1.0f } );
-    _mansion.update( GameSeconds{ 1.0f } );
-    GhostEncounter& encounter = _mansion.getEncounter();
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "parlor" ) == 2 );
+    _mansion->update( GameSeconds{ 1.0f } );
+    _mansion->update( GameSeconds{ 1.0f } );
+    GhostEncounter& encounter = _mansion->getEncounter();
     (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
     SW_REQUIRE_TRUE( encounter.startSuction( encounter.getGhosts().front()._id, float3{} ) );
     (void)encounter.updateSuction( float3{}, GameSeconds{ 5.0f } );
-    SW_REQUIRE_EQUAL( 0, _mansion.enterRoom( "hall" ) );
-    SW_REQUIRE_FALSE( _mansion.isRoomLit( "parlor" ) );
+    SW_REQUIRE_EQUAL( 0, _mansion->enterRoom( "hall" ) );
+    SW_REQUIRE_FALSE( _mansion->isRoomLit( "parlor" ) );
 
-    SW_REQUIRE_TRUE( open( _mansion, 9u ) );
-    SW_EXPECT_EQUAL( 2, _mansion.enterRoom( "parlor" ) );
+    SW_REQUIRE_TRUE( open( 9u ) );
+    SW_EXPECT_EQUAL( 2, _mansion->enterRoom( "parlor" ) );
 }
 
 /**
@@ -943,19 +946,19 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ReopenedMansionForgetsCaughtGhosts )
 SW_TEST_CASE_F( GhostHuntRulesTest, FullBagKeepsTheKeyForLater )
 {
     SW_REQUIRE_TRUE( _bag.initialize( _items, 0 ) );
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) == 1 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) == 1 );
     catchRoomGhosts();
-    _mansion.update( GameSeconds{ 0.01f } );
-    SW_EXPECT_TRUE( _mansion.isRoomLit( "foyer" ) );
+    _mansion->update( GameSeconds{ 0.01f } );
+    SW_EXPECT_TRUE( _mansion->isRoomLit( "foyer" ) );
     SW_EXPECT_EQUAL( 0, countEvents( GhostMansionEventKind::KeyAwarded ) );
     SW_EXPECT_EQUAL( 0, _bag.getItemCount( "parlorKey" ) );
 
     SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) ); // 자리가 났다
-    (void)_mansion.enterRoom( "foyer" );
+    (void)_mansion->enterRoom( "foyer" );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::KeyAwarded ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
 
-    (void)_mansion.enterRoom( "foyer" ); // 한 번만 준다
+    (void)_mansion->enterRoom( "foyer" ); // 한 번만 준다
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
 }
 
@@ -965,8 +968,8 @@ SW_TEST_CASE_F( GhostHuntRulesTest, FullBagKeepsTheKeyForLater )
 SW_TEST_CASE_F( GhostHuntRulesTest, SearchNeedsToBeInTheRoom )
 {
     sw::ItemStackList loot;
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) >= 0 );
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "desk", sw::GhostSearchMode::Vacuum, loot ) == sw::GhostSearchResult::WrongRoom );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "desk", sw::GhostSearchMode::Vacuum, loot ) == sw::GhostSearchResult::WrongRoom );
 }
 
 /**
@@ -974,18 +977,18 @@ SW_TEST_CASE_F( GhostHuntRulesTest, SearchNeedsToBeInTheRoom )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, DoorsUseKeysAndFlags )
 {
-    SW_EXPECT_TRUE( _mansion.unlockDoor( "nothing" ) == GhostDoorResult::UnknownDoor );
-    SW_EXPECT_TRUE( _mansion.unlockDoor( "parlorDoor" ) == GhostDoorResult::NeedKey );
+    SW_EXPECT_TRUE( _mansion->unlockDoor( "nothing" ) == GhostDoorResult::UnknownDoor );
+    SW_EXPECT_TRUE( _mansion->unlockDoor( "parlorDoor" ) == GhostDoorResult::NeedKey );
     SW_EXPECT_FALSE( _graph.canTraverse( "foyer", "parlor", _flags ) );
 
     SW_EXPECT_EQUAL( 1, _bag.addItem( "parlorKey", 1 ) );
-    SW_EXPECT_TRUE( _mansion.unlockDoor( "parlorDoor" ) == GhostDoorResult::Opened );
+    SW_EXPECT_TRUE( _mansion->unlockDoor( "parlorDoor" ) == GhostDoorResult::Opened );
     SW_EXPECT_EQUAL( 0, _bag.getItemCount( "parlorKey" ) );
     SW_EXPECT_TRUE( _graph.canTraverse( "foyer", "parlor", _flags ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::DoorOpened ) );
-    SW_EXPECT_TRUE( _mansion.unlockDoor( "parlorDoor" ) == GhostDoorResult::AlreadyOpen );
+    SW_EXPECT_TRUE( _mansion->unlockDoor( "parlorDoor" ) == GhostDoorResult::AlreadyOpen );
 
-    SW_EXPECT_TRUE( _mansion.unlockDoor( "openDoor" ) == GhostDoorResult::Opened );
+    SW_EXPECT_TRUE( _mansion->unlockDoor( "openDoor" ) == GhostDoorResult::Opened );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "doorOpen" ) ) );
 }
 
@@ -994,24 +997,24 @@ SW_TEST_CASE_F( GhostHuntRulesTest, DoorsUseKeysAndFlags )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, FurnitureSearchRules )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) >= 0 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
     ItemStackList loot;
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "nothing", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::UnknownFurniture );
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "dresser", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::WrongMode );
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::BooFound );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "nothing", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::UnknownFurniture );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "dresser", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::WrongMode );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::BooFound );
     SW_EXPECT_TRUE( loot.isEmpty() );
-    SW_EXPECT_FALSE( _mansion.isSearched( "dresser" ) );
+    SW_EXPECT_FALSE( _mansion->isSearched( "dresser" ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::BooRevealed ) );
 
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::Found );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::Found );
     SW_EXPECT_EQUAL( 1, loot.getItemCount( "gold" ) );
-    SW_EXPECT_TRUE( _mansion.isSearched( "dresser" ) );
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::AlreadySearched );
+    SW_EXPECT_TRUE( _mansion->isSearched( "dresser" ) );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::AlreadySearched );
     SW_EXPECT_EQUAL( 1, loot.getItemCount( "gold" ) );
 
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "curtain", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::Found ); // 전리품 표가 없다
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "curtain", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::Found ); // 전리품 표가 없다
     SW_EXPECT_EQUAL( 1, loot.getTotalCount() );
-    SW_EXPECT_FALSE( _mansion.isSearched( "nothing" ) );
+    SW_EXPECT_FALSE( _mansion->isSearched( "nothing" ) );
 }
 
 /**
@@ -1019,22 +1022,22 @@ SW_TEST_CASE_F( GhostHuntRulesTest, FurnitureSearchRules )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, BooCatchRules )
 {
-    SW_EXPECT_FALSE( _mansion.damageBoo( "nobody", 99.0f ) );
-    SW_EXPECT_FALSE( _mansion.damageBoo( "booB", 99.0f ) ); // 아직 숨어 있다
-    SW_EXPECT_TRUE( _mansion.findBoo( "nobody" ) == nullptr );
+    SW_EXPECT_FALSE( _mansion->damageBoo( "nobody", 99.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 99.0f ) ); // 아직 숨어 있다
+    SW_EXPECT_TRUE( _mansion->findBoo( "nobody" ) == nullptr );
 
-    SW_EXPECT_EQUAL( 0, _mansion.enterRoom( "hall" ) ); // 가구 없이 방에 숨은 부는 들어서면 나온다
-    SW_REQUIRE_TRUE( _mansion.findBoo( "booB" ) != nullptr );
-    SW_EXPECT_TRUE( _mansion.findBoo( "booB" )->_state == HidingGhostState::Revealed );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) ); // 가구 없이 방에 숨은 부는 들어서면 나온다
+    SW_REQUIRE_TRUE( _mansion->findBoo( "booB" ) != nullptr );
+    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Revealed );
 
-    SW_EXPECT_FALSE( _mansion.damageBoo( "booB", -5.0f ) );
-    SW_EXPECT_FALSE( _mansion.damageBoo( "booB", 4.0f ) );
-    SW_EXPECT_NEAR( 6.0f, _mansion.findBoo( "booB" )->_hp, kGhostTolerance );
-    SW_EXPECT_TRUE( _mansion.damageBoo( "booB", 6.0f ) );
-    SW_EXPECT_TRUE( _mansion.findBoo( "booB" )->_state == HidingGhostState::Caught );
-    SW_EXPECT_EQUAL( 1, _mansion.countCaughtBoos() );
+    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", -5.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 4.0f ) );
+    SW_EXPECT_NEAR( 6.0f, _mansion->findBoo( "booB" )->_hp, kGhostTolerance );
+    SW_EXPECT_TRUE( _mansion->damageBoo( "booB", 6.0f ) );
+    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Caught );
+    SW_EXPECT_EQUAL( 1, _mansion->countCaughtBoos() );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::BooCaught ) );
-    SW_EXPECT_FALSE( _mansion.damageBoo( "booB", 1.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 1.0f ) );
 }
 
 /**
@@ -1042,20 +1045,20 @@ SW_TEST_CASE_F( GhostHuntRulesTest, BooCatchRules )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, BooEscapesToNeighbourRoom )
 {
-    SW_EXPECT_EQUAL( 0, _mansion.enterRoom( "hall" ) );
-    _mansion.update( GameSeconds{ 4.0f } );
-    SW_EXPECT_TRUE( _mansion.findBoo( "booB" )->_state == HidingGhostState::Revealed );
-    _mansion.update( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
+    _mansion->update( GameSeconds{ 4.0f } );
+    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Revealed );
+    _mansion->update( GameSeconds{ 1.0f } );
 
-    const HidingGhostInstance* pBoo = _mansion.findBoo( "booB" );
+    const HidingGhostInstance* pBoo = _mansion->findBoo( "booB" );
     SW_EXPECT_TRUE( pBoo->_state == HidingGhostState::Hiding );
     SW_EXPECT_TRUE( pBoo->_room == hashed_string( "foyer" ) );        // 이웃은 현관 하나이다
     SW_EXPECT_TRUE( pBoo->_furniture == hashed_string( "curtain" ) ); // 서랍장에는 booA 가 있다
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::BooEscaped ) );
 
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) >= 0 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
     ItemStackList loot;
-    SW_EXPECT_TRUE( _mansion.searchFurniture( "curtain", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::BooFound );
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "curtain", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::BooFound );
 }
 
 /**
@@ -1063,26 +1066,26 @@ SW_TEST_CASE_F( GhostHuntRulesTest, BooEscapesToNeighbourRoom )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, MansionStateRoundTrip )
 {
-    SW_REQUIRE_TRUE( _mansion.enterRoom( "foyer" ) == 1 );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) == 1 );
     ItemStackList loot;
-    SW_REQUIRE_TRUE( _mansion.searchFurniture( "curtain", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::Found );
-    SW_REQUIRE_TRUE( _mansion.searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::BooFound );
-    _mansion.update( GameSeconds{ 1.0f } );
+    SW_REQUIRE_TRUE( _mansion->searchFurniture( "curtain", GhostSearchMode::Vacuum, loot ) == GhostSearchResult::Found );
+    SW_REQUIRE_TRUE( _mansion->searchFurniture( "dresser", GhostSearchMode::Shake, loot ) == GhostSearchResult::BooFound );
+    _mansion->update( GameSeconds{ 1.0f } );
 
-    GhostMansion restored;
-    SW_REQUIRE_TRUE( open( restored, 77u ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _mansion, restored ) );
-    SW_EXPECT_TRUE( restored.getCurrentRoom() == hashed_string( "foyer" ) );
-    SW_EXPECT_TRUE( restored.isSearched( "curtain" ) );
-    SW_EXPECT_TRUE( restored.findBoo( "booA" )->_state == HidingGhostState::Revealed );
-    SW_EXPECT_EQUAL( size_t{ 1 }, restored.getEncounter().getGhosts().size() );
+    optional<GhostMansion> restored = makeMansion( 77u );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_mansion, *restored ) );
+    SW_EXPECT_TRUE( restored->getCurrentRoom() == hashed_string( "foyer" ) );
+    SW_EXPECT_TRUE( restored->isSearched( "curtain" ) );
+    SW_EXPECT_TRUE( restored->findBoo( "booA" )->_state == HidingGhostState::Revealed );
+    SW_EXPECT_EQUAL( size_t{ 1 }, restored->getEncounter().getGhosts().size() );
     vector<GhostMansionEvent> listEvent;
-    restored.pollEvents( listEvent );
+    restored->pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
 
-    _mansion.update( GameSeconds{ 9.0f } );
-    restored.update( GameSeconds{ 9.0f } );
-    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( _mansion, restored ) );
+    _mansion->update( GameSeconds{ 9.0f } );
+    restored->update( GameSeconds{ 9.0f } );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *_mansion, *restored ) );
 }
 
 /**
@@ -1092,7 +1095,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionReadRefusesCraftedBytes )
 {
     const GhostFixtureBoo good;
     SW_REQUIRE_TRUE( readFixture( good, "foyer" ) ); // 형식은 맞다
-    SW_EXPECT_TRUE( _mansion.getCurrentRoom() == hashed_string( "foyer" ) );
+    SW_EXPECT_TRUE( _mansion->getCurrentRoom() == hashed_string( "foyer" ) );
     SW_EXPECT_TRUE( readFixture( good, hashed_string{} ) ); // 아직 방에 들어가지 않았다
     SW_REQUIRE_TRUE( readFixture( good, "foyer" ) );
 
@@ -1122,7 +1125,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( readFixture( good, "foyer", 1u ) );
     SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 2u ) );
     SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 3u, 2 ) );
-    SW_EXPECT_TRUE( _mansion.getCurrentRoom() == hashed_string( "foyer" ) );
+    SW_EXPECT_TRUE( _mansion->getCurrentRoom() == hashed_string( "foyer" ) );
 }
 
 /**
@@ -1130,16 +1133,27 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionReadRefusesCraftedBytes )
  */
 SW_TEST_CASE_F( GhostHuntTest, EncounterDeterminism )
 {
-    const auto setup = [this]( GhostEncounter& encounter ) -> bool
+    // 싸움은 카탈로그 없이 만들 수 없어 기본 생성되는 그릇에 담아 `isDeterministic` 에 넘긴다.
+    struct EncounterHolder
     {
-        if ( encounter.initialize( _catalog, 3u ) == false )
+        optional<GhostEncounter> _value{};
+
+        void writeState( Archive& outArchive ) const { _value->writeState( outArchive ); }
+        bool readState( Archive& inArchive ) { return _value->readState( inArchive ); }
+    };
+    const auto setup = [this]( EncounterHolder& holder ) -> bool
+    {
+        holder._value = GhostEncounter::make( _catalog, 3u );
+        if ( holder._value.has_value() == false )
             return false;
-        const bool bSpawned = encounter.spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } ) != 0 && encounter.spawnGhost( "goob", float3{ 1.0f, 0.0f, 3.0f } ) != 0 &&
+        GhostEncounter& encounter = *holder._value;
+        const bool      bSpawned = encounter.spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } ) != 0 && encounter.spawnGhost( "goob", float3{ 1.0f, 0.0f, 3.0f } ) != 0 &&
                               encounter.spawnGhost( "shy", float3{ -1.0f, 0.0f, 2.0f } ) != 0;
         return bSpawned;
     };
-    const auto step = []( GhostEncounter& encounter, int32 stepIndex )
+    const auto step = []( EncounterHolder& holder, int32 stepIndex )
     {
+        GhostEncounter&   encounter  = *holder._value;
         constexpr float32 kDeltaTime = 0.1f;
         const float3      eye{};
         const float3      forward{ 0.0f, 0.0f, 1.0f };
@@ -1168,7 +1182,7 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterDeterminism )
         if ( stepIndex % 40 == 39 )
             encounter.stopSuction();
     };
-    SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<GhostEncounter>( setup, step, 200 ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<EncounterHolder>( setup, step, 200 ) );
 }
 
 SW_TEST_FILE_END()

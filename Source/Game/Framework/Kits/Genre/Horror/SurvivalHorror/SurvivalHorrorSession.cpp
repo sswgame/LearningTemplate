@@ -105,7 +105,7 @@ namespace sw
 
 namespace sw
 {
-    SurvivalHorrorSession::SurvivalHorrorSession()
+    SurvivalHorrorSession::SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox )
         : _uniqueSeenMonster{}
         , _uniqueReadDocument{}
         , _uniqueClue{}
@@ -113,40 +113,40 @@ namespace sw
         , _mapDialAttempt{}
         , _listSequence{}
         , _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pInventory{ nullptr }
-        , _pItemBox{ nullptr }
-        , _pFlags{ nullptr }
-        , _pAreaGraph{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pInventory{ &inventory }
+        , _pItemBox{ &itemBox }
+        , _pFlags{ &flags }
+        , _pAreaGraph{ &areaGraph }
     {
     }
 
-    bool SurvivalHorrorSession::initialize( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, const hashed_string& startArea, GameFlags& flags,
-                                            GridInventory& inventory, Inventory& itemBox )
+    optional<SurvivalHorrorSession> SurvivalHorrorSession::make( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, const hashed_string& startArea, GameFlags& flags,
+                                                                 GridInventory& inventory, Inventory& itemBox )
     {
         // 없는 방에서 시작하면 어느 길도 지날 수 없어 판이 멈춘다.
         if ( startArea.empty() == false && areaGraph.findArea( startArea ) == nullptr )
         {
             SW_LOG_ERROR_ID( "SurvivalHorrorSession.UnknownStartArea", "SurvivalHorrorSession: refused - start area '%#' is not on the graph", startArea.c_str() );
-            return false;
+            return nullopt;
         }
         // 아이템 정의는 상자가 쥔 게임의 아이템 카탈로그 하나다(가방 모양 · 쓰임 · 겹침 수).
         const ItemCatalog* pItems = itemBox.getCatalog();
         if ( pItems == nullptr )
         {
             SW_LOG_ERROR_ID( "SurvivalHorrorSession.ItemBoxNotInitialized", "SurvivalHorrorSession: refused - the item box has no item catalog" );
-            return false;
+            return nullopt;
         }
         if ( catalog.validateItems( *pItems ) == false )
-            return false;
+            return nullopt;
         const SurvivalHorrorRules& rules = catalog.getRules();
-        // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
+        // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 아무것도 돌려주지 않는다.
         RegenGauge sanity;
         RegenGauge battery;
         if ( sanity.initialize( SurvivalHorrorSessionInternal::makeSanitySettings( rules ) ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
-            return false;
+            return nullopt;
         if ( inventory.initialize( pItems->makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
-            return false;
+            return nullopt;
         // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
         const hashed_string        orderKind( "Sequence" );
@@ -159,7 +159,7 @@ namespace sw
             if ( runtime._circuit.populate( def, registry, context ) == false )
             {
                 (void)context.report();
-                return false;
+                return nullopt;
             }
             for ( int32 node = 0; node < runtime._circuit.getNodeCount(); ++node )
             {
@@ -172,7 +172,7 @@ namespace sw
             if ( donePort.has_value() == false || stepPort.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "SurvivalHorrorSession.SequencePortMissing", "%#: the Sequence node has no Done/OnStep output", def.describeSource() );
-                return false;
+                return nullopt;
             }
             runtime._donePort                             = *donePort;
             runtime._stepPort                             = *stepPort;
@@ -180,34 +180,19 @@ namespace sw
             if ( listFlag.has_value() == false )
             {
                 (void)context.report(); // 까닭은 collect 가 노드마다 적었다
-                return false;
+                return nullopt;
             }
             runtime._listFlag = std::move( *listFlag );
         }
-        _pCatalog   = &catalog;
-        _pAreaGraph = &areaGraph;
-        _pInventory = &inventory;
-        _pItemBox   = &itemBox;
-        _pFlags     = &flags;
-        _sanity     = sanity;
-        _battery    = battery;
-        _uniqueSeenMonster.clear();
-        _uniqueReadDocument.clear();
-        _uniqueClue.clear();
-        _uniqueSolvedPuzzle.clear();
-        _mapDialAttempt.clear();
-        _listSequence = std::move( listSequence );
-        _listClueLink.clear();
-        _eventBuffer.clear();
-        _health              = rules._maxHealth;
-        _saveCount           = 0;
-        _wrongDeductionCount = 0;
-        _bFlashlightOn       = SW_FALSE;
-        _bHallucinating      = SW_FALSE;
-        _currentArea         = startArea;
+        SurvivalHorrorSession session{ catalog, areaGraph, flags, inventory, itemBox };
+        session._sanity       = sanity;
+        session._battery      = battery;
+        session._listSequence = std::move( listSequence );
+        session._health       = rules._maxHealth;
+        session._currentArea  = startArea;
         if ( startArea.empty() == false )
-            (void)_pAreaGraph->enterArea( startArea );
-        return true;
+            (void)areaGraph.enterArea( startArea );
+        return optional<SurvivalHorrorSession>{ std::move( session ) };
     }
 
     void SurvivalHorrorSession::update( GameSeconds frameTime, bool bInDarkness )
@@ -604,8 +589,6 @@ namespace sw
 
     void SurvivalHorrorSession::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 단서 연결 · 지금 구역 · 체력 · 저장 수 · 틀린 추리 수 · 손전등 · 환각 · 정신력 · 배터리
         // 리플렉션 밖 값: 해시 집합 · 맵(리플렉션 시퀀스가 아니다)과 순서 퍼즐 회로
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSeenMonster );

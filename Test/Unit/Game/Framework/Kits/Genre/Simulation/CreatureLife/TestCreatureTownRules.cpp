@@ -43,21 +43,31 @@ namespace
     const sw::hashed_string kPlant{ "plant" };
     const sw::hashed_string kGiftItem{ "flower" };
 
-    /** @brief 나무 한 그루의 숲에 새싹 하나가 찾아온 마을입니다. */
-    struct CreatureTownRulesTest
+    /** @brief 마을을 만듭니다. 만들지 못하면 멈춥니다(크기 거절은 별도 테스트가 본다). */
+    sw::CreatureTown requireTown( const sw::CreatureLifeCatalog& catalog, sw::ReputationState& reputation, sw::QuestLog& questLog, const sw::WorldClock& clock )
+    {
+        sw::optional<sw::CreatureTown> made = sw::CreatureTown::make( catalog, reputation, questLog, clock, kRulesTownSize, kRulesTownSize );
+        if ( made.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return std::move( *made );
+    }
+
+    /** @brief 마을에 빌려 줄 카탈로그와 공유 상태입니다. */
+    struct CreatureTownRulesBase
     {
         sw::CreatureLifeCatalog _catalog{};
         sw::ReputationState     _reputation{};
         sw::QuestLog            _questLog{};
         sw::WorldClock          _clock{};
         sw::Inventory           _yieldBag{}; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
-        sw::CreatureTown        _town{};
 
-        CreatureTownRulesTest()
-        {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kRulesCatalogXML, "CreatureTownRulesTest" ) );
-            SW_REQUIRE_TRUE( _town.initialize( _catalog, _reputation, _questLog, _clock, kRulesTownSize, kRulesTownSize ) );
-        }
+        CreatureTownRulesBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kRulesCatalogXML, "CreatureTownRulesTest" ) ); }
+    };
+
+    /** @brief 나무 한 그루의 숲에 새싹 하나가 찾아온 마을입니다. */
+    struct CreatureTownRulesTest : CreatureTownRulesBase
+    {
+        sw::CreatureTown _town{ requireTown( _catalog, _reputation, _questLog, _clock ) };
 
         void attractSprout()
         {
@@ -133,8 +143,7 @@ SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
     sw::ReputationState reputation;
     sw::QuestLog        questLog;
     sw::WorldClock      clock;
-    sw::CreatureTown    town;
-    SW_REQUIRE_TRUE( town.initialize( catalog, reputation, questLog, clock, kRulesTownSize, kRulesTownSize ) );
+    sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
     SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
     SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
 
@@ -245,12 +254,12 @@ namespace
         sw::QuestLog        _questLog{};
         sw::WorldClock      _clock{};
         sw::Inventory       _yieldBag{};
-        sw::CreatureTown    _town{};
+        sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
             io.value( _reputation );
-            io.value( _town );
+            io.value( *_town );
         }
     };
 } // namespace
@@ -259,10 +268,13 @@ namespace
 SW_TEST_CASE_F( CreatureTownRulesTest, TownDeterminism )
 {
     const auto setup = [this]( CreatureTownRun& run )
-    { return run._town.initialize( _catalog, run._reputation, run._questLog, run._clock, kRulesTownSize, kRulesTownSize ); };
+    {
+        run._town = sw::CreatureTown::make( _catalog, run._reputation, run._questLog, run._clock, kRulesTownSize, kRulesTownSize );
+        return run._town.has_value();
+    };
     const auto step = []( CreatureTownRun& run, int32 stepIndex )
     {
-        sw::CreatureTown& town = run._town;
+        sw::CreatureTown& town = *run._town;
         const int32       hour = stepIndex % 24;
         if ( stepIndex == 0 )
             (void)town.setObject( 0, 0, "tree" );

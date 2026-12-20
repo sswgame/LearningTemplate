@@ -139,10 +139,10 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax128>    _filterBuffer;
         DevConsole                                 _devConsole;
         fixed_string<constant::buffer::kMax512>    _commandBuffer;
-        EnumArray<LogLevel, bool>                  _arrLevelEnabled;       ///< 레벨마다 보이는지
-        EnumArray<LogLevel, bool>                  _arrCachedLevelEnabled; ///< 목록을 지은 때의 `_arrLevelEnabled`
-        bool                                       _bAutoScroll;           ///< NOLINT(sw-bool-flag): 로그 스레드가 쓰는 `_bHasNewLogs` 와 같은 바이트에 두지 않는다
-        uint8                                      _bHasNewLogs     : 1 SW_GUARDED_BY( _entriesMutex );
+        EnumArray<LogLevel, bool>                  _arrLevelEnabled;               ///< 레벨마다 보이는지
+        EnumArray<LogLevel, bool>                  _arrCachedLevelEnabled;         ///< 목록을 지은 때의 `_arrLevelEnabled`
+        bool _bHasNewLogs                          SW_GUARDED_BY( _entriesMutex ); ///< NOLINT(sw-bool-flag): 로그 스레드가 잠금 아래 쓴다 — 잠금 없이 UI 스레드가 쓰는 아래 깃발 비트와 같은 바이트에 두면 갱신이 사라진다
+        uint8                                      _bAutoScroll     : 1;
         uint8                                      _bCollapse       : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)
         uint8                                      _bClearOnPlay    : 1; ///< Play 를 시작하면 지운다
         uint8                                      _bErrorPause     : 1; ///< Play 중 오류 행이 들어오면 멈춘다

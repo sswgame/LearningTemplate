@@ -23,8 +23,8 @@ namespace sw::editor
             /** @brief 개발 명령 notify.push <초> <글> — 알림 하나를 띄운다(시나리오가 토스트가 시간이 지나 사라지는지 본다). */
             static DevCommandResult runPush( const vector<string>& listArgument )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
+                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                if ( pNotifications == nullptr )
                     return DevCommandFailure::invalidArguments();
                 float32 durationSec = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[0], durationSec ) == false )
@@ -37,17 +37,17 @@ namespace sw::editor
                 {
                     message.appendFormat( " %#", listArgument[index] );
                 }
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "notify.push", message.view(), NotificationKind::Info, Duration::fromSeconds( durationSec ) } );
+                pNotifications->push( { "notify.push", message.view(), NotificationKind::Info, Duration::fromSeconds( durationSec ) } );
                 return DevCommandReply::ok( "pushed" );
             }
 
             /** @brief 감시 값 Editor.NotificationCount — 지금 떠 있는 알림 수입니다. */
             [[nodiscard]] static bool tryGetNotificationCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
+                const EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                if ( pNotifications == nullptr )
                     return false;
-                outValue = static_cast<float64>( editor::getSubsystem<EditorNotificationSubsystem>().getNotifications().size() );
+                outValue = static_cast<float64>( pNotifications->getNotifications().size() );
                 return true;
             }
         };

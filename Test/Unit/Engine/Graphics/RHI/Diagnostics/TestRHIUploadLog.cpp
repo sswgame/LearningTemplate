@@ -85,9 +85,9 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     test::FakeRHICommandContext context{ device };
     const RHICapabilities       capabilities{};
     device.bindResourceFront( RHIBackend{}, capabilities );
-    RHIUploadLog<RHIBufferHandle>& log = device.getContractValidator().getBufferUploadLog();
+    RHIUploadLog<RHIBufferHandle>& log = RHIDeviceTestAccess::getBufferUploadLog( device );
 
-    const RHIBufferHandle     updated    = device.makeBuffer();
+    const RHIBufferHandle     updated   = device.makeBuffer();
     const RHIBufferHandle     geometry   = device.makeBuffer( RHIBufferKind::Vertex );
     const RHIBufferHandle     empty      = device.makeBuffer();
     const RHIBufferHandle     transition = device.makeBuffer();
@@ -225,7 +225,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     test::FakeRHICommandContext context{ device };
     const RHICapabilities       capabilities{};
     device.bindResourceFront( RHIBackend{}, capabilities );
-    RHIUploadLog<RHITextureHandle>& log = device.getContractValidator().getTextureUploadLog();
+    RHIUploadLog<RHITextureHandle>& log = RHIDeviceTestAccess::getTextureUploadLog( device );
 
     constexpr RHITextureHandle kUploaded{ 0x100000001ull };
     constexpr RHITextureHandle kRead{ 0x100000002ull };

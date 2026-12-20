@@ -147,7 +147,7 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowModifiedPropertiesOnly" ), &_model.editShowOnlyModified() } );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowModifiedPropertiesOnly" ) }, _model.editShowOnlyModified() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ShowModifiedOnly" ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ), SW_LOCKEY( "EditorScene", "RefreshOverrides" ) ) ) )
             _model.rescan();

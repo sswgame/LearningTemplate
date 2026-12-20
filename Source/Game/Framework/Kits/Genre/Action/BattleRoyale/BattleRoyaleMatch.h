@@ -45,13 +45,18 @@ namespace sw
         HealthStateMachine  _healthMachine{};
         InteractionProgress _revive{}; ///< 이 사람을 살리는 진행(팀원이 붙는다)
         Inventory           _inventory{};
-        BattleRoyaleLoadout _loadout{};
+        BattleRoyaleLoadout _loadout;
         float2              _position{};
         int32               _team{ constant::invalid_index::kInt32 };
         int32               _kills{ 0 };
         int32               _knocks{ 0 };                                       ///< 기절시킨 수
         int32               _downedBy{ constant::invalid_index::kInt32 };       ///< 기절시킨 사람(출혈사와 전멸 처치의 귀속 대상). 상태 바이트 칸이라 없으면 -1 이다
         int32               _revivingTarget{ constant::invalid_index::kInt32 }; ///< 지금 살리고 있는 팀원
+
+        BattleRoyalePlayer( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog )
+            : _loadout{ catalog, itemCatalog }
+        {
+        }
 
         bool isAlive() const { return _healthMachine.isAlive(); }
         /** @brief 기절시킨 사람입니다. 환경이 기절시켰거나 기절하지 않았으면 없음입니다. */
@@ -120,7 +125,7 @@ namespace sw
      *          - 출혈사, 전멸, 기절 뒤 자기장 사망은 기절시킨 사람의 처치로 센다.
      *          시드가 같고 같은 순서로 호출하면 같은 판이 나온다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API BattleRoyaleMatch
     {
     public:
@@ -128,15 +133,13 @@ namespace sw
 
         static constexpr float32 kFixedStep = 0.1f;
 
-        BattleRoyaleMatch();
-
         /**
-         * @brief 카탈로그, 아이템, 전리품, 시드, 지형을 설정하고 상태를 비웁니다. 카탈로그와 지형은 빌려 쓰며 판보다 오래 살아야 합니다.
+         * @brief 카탈로그, 아이템, 전리품, 시드, 지형으로 빈 판을 만듭니다. 카탈로그와 지형은 빌려 쓰며 판보다 오래 살아야 합니다.
          * @details 전리품(@p pLootCatalog)은 보급 상자가 있는 판(`<SupplyDrop times>` 를 적은 카탈로그)의 것이다 — 시각을 적지 않은 판만 nullptr 을 줄 수 있다.
-         *          시각을 적었는데 전리품 카탈로그나 그 표가 없거나 자기장이 맵 크기를 거절하면 오류를 남기고 false 이며 상태는 그대로다.
+         *          시각을 적었는데 전리품 카탈로그나 그 표가 없거나 자기장이 맵 크기를 거절하면 오류를 남기고 없음이다.
          */
-        [[nodiscard]] bool initialize( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain );
-        int32              addTeam( const hashed_string& name );
+        [[nodiscard]] static optional<BattleRoyaleMatch> make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain );
+        int32                                            addTeam( const hashed_string& name );
         /** @brief 사람을 추가하고 번호를 반환합니다(`start` 전에 호출합니다). 없는 팀이거나 카탈로그의 체력 설정이 범위 밖이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addPlayer( int32 team );
         void                          start();
@@ -169,14 +172,16 @@ namespace sw
 
         /**
          * @brief 판(`MatchState`), 자기장(`BattleRoyaleZone`), 난수, 고정 걸음 타이머, 걸음 수, 다음 보급 상자 인덱스를 씁니다. 사람마다 체력, 부활 진행(붙은 팀원과 진행량), 가방(`Inventory`),
-         *        장비, 위치, 팀, 처치, 기절시킨 수, 기절시킨 사람, 살리는 대상도 쓰고, 보급 상자도 씁니다. 카탈로그 세 개와 지형은 `initialize` 에서 받은 것이라 싣지 않고,
+         *        장비, 위치, 팀, 처치, 기절시킨 수, 기절시킨 사람, 살리는 대상도 쓰고, 보급 상자도 씁니다. 카탈로그 세 개와 지형은 `make` 에서 받은 것이라 싣지 않고,
          *        알림은 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 사람은 카탈로그 설정으로 다시 만든 뒤 값을 읽습니다(`initialize` 한 판에서 읽어야 합니다).
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 사람은 카탈로그 설정으로 다시 만든 뒤 값을 읽습니다(`make` 로 만든 판에서 읽어야 합니다).
          *        사람 수가 판의 참가자 수와 다르거나, 없는 팀이거나, 아이템 슬롯 수가 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
+        BattleRoyaleMatch( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog );
+
         bool isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listPlayer.size() ); }
         /** @brief 카탈로그 설정으로 사람 하나를 만듭니다(체력, 부활, 장비, 가방). 체력 설정이 범위 밖이라 거절되면 false 입니다. */
         [[nodiscard]] bool initializePlayer( BattleRoyalePlayer& outPlayer, int32 team, int32 participant ) const;

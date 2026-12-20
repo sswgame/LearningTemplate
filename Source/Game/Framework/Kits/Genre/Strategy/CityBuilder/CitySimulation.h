@@ -159,7 +159,7 @@ namespace sw
      *          해가 바뀌면 범람이 범람원의 비옥함을 정한다.
      *          카탈로그는 빌려 쓴다. 시뮬레이션보다 오래 살아야 하고 바뀌지 않아야 한다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API CitySimulation
     {
     public:
@@ -167,18 +167,16 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "CITY" };
 
-        CitySimulation();
-
         /**
          * @brief 빈 도시를 엽니다. 돈은 빌린 지갑(@p wallet — 필수, 통화는 `CityRules::_currency`)에서 나가고 들어옵니다.
-         * @details 지갑이 없으면 알리고, 건설과 도로 놓기는 모두 돈 부족으로 거절된다. 달 결산에서 돈이 모자라면 지갑이 빚(`Wallet::charge`)을 진다.
-         * @return 규칙은 카탈로그의 `<Rules>`(`CityCatalog::getRules`)이다 — 게임이 C++ 값으로 주는 길은 없다(감사 K-4). 카탈로그가 있고 크기가 1 이상이고 규칙이 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
+         * @details 카탈로그와 지갑 없는 도시는 형식으로 없다: 기본 생성자가 없고 리플렉션이 만들지 않는다(`Abstract`). 달 결산에서 돈이 모자라면 지갑이 빚(`Wallet::charge`)을 진다.
+         * @return 규칙은 카탈로그의 `<Rules>`(`CityCatalog::getRules`)이다 — 게임이 C++ 값으로 주는 길은 없다(감사 K-4). 크기가 1 이상이고 규칙이 범위 안이면 도시이고, 밖이면 오류를 남기고 비어 있습니다(값을 조용히 맞추지 않는다).
          */
-        [[nodiscard]] bool initialize( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
+        [[nodiscard]] static optional<CitySimulation> make( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
         /** @brief 칸의 땅을 정합니다. @p terrainIndex 는 카탈로그의 땅 행 번호다(`findTerrainIndex` — 행 밖이면 단언). */
         void setTerrain( int32 x, int32 y, int32 terrainIndex );
         void fillTerrain( int32 minX, int32 minY, int32 maxX, int32 maxY, int32 terrainIndex );
-        /** @brief 이 도시의 카탈로그에서 땅 @p id 의 행 번호입니다. 열기 전이거나 없으면 비어 있습니다. */
+        /** @brief 이 도시의 카탈로그에서 땅 @p id 의 행 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findTerrainIndex( const hashed_string& id ) const;
         /**
          * @brief 공유 땅을 빌립니다. 도시 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 이후 도로와 건물은 놓기 전에 땅을 얻고(건물은 막힘, 도로는 막히지 않음) 허물면 반납합니다.
@@ -236,14 +234,16 @@ namespace sw
         CityStep getStepCount() const { return _stepCount; }
 
         /**
-         * @brief 타일, 건물, 일꾼, 돈, 달력, 난수를 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다. 읽는 쪽에서 같은 설정과 카탈로그로 `initialize` 해야 합니다.
+         * @brief 타일, 건물, 일꾼, 돈, 달력, 난수를 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다. 읽는 쪽에서 같은 설정과 카탈로그로 `make` 해야 합니다.
          *        건물과 물자는 카탈로그 id 로 적는다(포인터는 실행마다 다르기 때문이다).
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. `initialize` 를 먼저 호출해야 하며 크기와 카탈로그가 같아야 합니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. `make` 한 도시에서 호출해야 하며 크기와 카탈로그가 같아야 합니다.
          *        @return 크기가 다르거나, 카탈로그에 없는 건물, 타일 · 건물 · 일꾼이 서로 맞지 않는 값, 범위 밖 값이 있거나 데이터가 깨졌으면 false 이며 상태는 그대로 둔다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
+        CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
+
         void stepFixed( StepSeconds step );
         void assignLabor();
         void updateBuildings( float32 deltaTime );

@@ -184,15 +184,10 @@ namespace sw
         bool isBlend() const { return _nextClip != nullptr; }
         /** @brief 섞기 묶음의 들어가는 클립 시간입니다(시작한 시각부터 같은 속도로 흐른다). 섞기 묶음이 아니면 0 입니다. */
         float32 computeNextTime( float64 clock ) const;
-        /** @brief 섞기 묶음의 지금 가중치입니다(멤버가 프레임마다 정한다 — 같이 시작해 같은 값이다). */
-        float32 getBlendAlpha() const { return _blendAlpha; }
-        /** @brief 이번 프레임 멤버 수(나눔, VAT 아님)와 그중 보이는 수입니다. */
-        uint32 getMemberCount() const { return _memberCount; }
+        /** @brief 이번 프레임 멤버 중 보이는 수입니다(나눔, VAT 아님). */
         uint32 getVisibleMemberCount() const { return _visibleMemberCount; }
         /** @brief 이 묶음을 가리키는 유닛 수입니다(0 이고 오래 쉬면 지웁니다). */
         uint32 getReferenceCount() const { return _referenceCount; }
-        /** @brief 포즈를 만든 횟수입니다(진단과 테스트용). */
-        uint32 getEvaluationCount() const { return _evaluationCount; }
 
     private:
         friend class AnimationCrowd;
@@ -223,7 +218,6 @@ namespace sw
         uint32                          _memberCount;
         uint32                          _visibleMemberCount;
         uint32                          _referenceCount;
-        uint32                          _evaluationCount;
     };
 } // namespace sw
 

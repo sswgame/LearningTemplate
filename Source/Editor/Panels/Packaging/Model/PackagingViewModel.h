@@ -118,8 +118,8 @@ namespace sw::editor
         uint32  getRHIIndex() const { return _rhiIndex; }
         /** @brief 비면 진입점의 기본 산출 폴더입니다(`build_package.py --output` 의 기본값이 원본이다). 바뀐 값은 다음 Package 가 쓴다. */
         string& editOutputFolder() { return _outputFolder; }
-        bool&   editSkipBuild() { return _bSkipBuild; }
-        bool&   editSkipCook() { return _bSkipCook; }
+        uint8&  editSkipBuild() { return _bSkipBuild; }
+        uint8&  editSkipCook() { return _bSkipCook; }
 
         // ------------------------------------------------------------------------------
         // 진행
@@ -143,7 +143,7 @@ namespace sw::editor
         uint32                            _platformIndex;
         uint32                            _targetIndex;
         uint32                            _rhiIndex;
-        bool                              _bSkipBuild; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        bool                              _bSkipCook;  ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        uint8                             _bSkipBuild;
+        uint8                             _bSkipCook;
     };
 } // namespace sw::editor

@@ -54,6 +54,7 @@ namespace
     struct RespawnRemoteCallRig
     {
         test::LoopbackCluster     _cluster{ 21u };
+        NetMessageRouter          _router; ///< 월드 세대만 쓴다(메시지는 루프백이 직접 전달한다)
         RemoteCallServer          _server;
         RemoteCallClient          _client;
         RespawnFlow               _flow;
@@ -68,10 +69,10 @@ namespace
         RespawnRemoteCallRig()
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( 4500, 4600 ) );
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), nullptr, kRoomyCallLimit ) );
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), _router, kRoomyCallLimit ) );
             _server.setClock( []() -> MonotonicNanoseconds
             { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다 — 몰아 보낸 호출의 판정이 실행 속도에 달리지 않게
-            _client.initialize( &_cluster.getClient( 0 ), nullptr );
+            _client.initialize( &_cluster.getClient( 0 ), _router );
             _connectionID = _cluster.findSingleServerConnection();
             SW_EXPECT_TRUE( _connectionID >= 0 );
 

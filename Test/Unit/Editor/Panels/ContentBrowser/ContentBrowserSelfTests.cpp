@@ -14,6 +14,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/ContentBrowser/ContentBrowserPanel.h"
 
 #include "Engine/Config/GameConfig.h"
@@ -25,6 +26,12 @@
 
 namespace sw::editor
 {
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). 폴더 트리가 디스크를 읽은 횟수를 돌려준다. */
+    struct EditorFolderListingTestAccess
+    {
+        static uint64 getChildFolderScanCount() { return getEditorState<EditorFolderListing::ScanStats>()._scanCount.get(); }
+    };
+
     SW_TEST_FILE_BEGIN( ContentBrowserSelfTests )
 
     namespace
@@ -229,14 +236,14 @@ namespace sw::editor
                             if ( phaseStepCount < kStabilityStepCount )
                                 return test::TestStep::Continue;
                             pPanel->clearFolderTreeCache();
-                            probe._scanCountAtStart = EditorFolderListing::getChildFolderScanCount();
+                            probe._scanCountAtStart = EditorFolderListingTestAccess::getChildFolderScanCount();
                             probe._phase            = kPhaseWarmUp;
                             probe._phaseStartStep   = stepIndex;
                             return test::TestStep::WaitStable;
                         }
                         case kPhaseWarmUp:
                         {
-                            probe._scanCountAfterWarmUp = EditorFolderListing::getChildFolderScanCount();
+                            probe._scanCountAfterWarmUp = EditorFolderListingTestAccess::getChildFolderScanCount();
                             if ( context.expect( probe._scanCountAfterWarmUp > probe._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
                                 return test::TestStep::Done;
                             probe._phase          = kPhaseSteady;
@@ -247,7 +254,7 @@ namespace sw::editor
                         {
                             if ( phaseStepCount < kSteadyStepCount )
                                 return test::TestStep::Continue;
-                            (void)context.expect( EditorFolderListing::getChildFolderScanCount() == probe._scanCountAfterWarmUp,
+                            (void)context.expect( EditorFolderListingTestAccess::getChildFolderScanCount() == probe._scanCountAfterWarmUp,
                                                   "the folder tree read the disk again on later frames" );
                             return test::TestStep::Done;
                         }

@@ -60,7 +60,7 @@ namespace sw
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bServerFunction;
         const RemoteCallWire::WriteResult written =
-            bWritable ? RemoteCallWire::writeCall( _messageWriter, sequence, targetID, RemoteCallWire::getWorldGeneration( _pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallWire::WriteResult::BadArgument;
+            bWritable ? RemoteCallWire::writeCall( _messageWriter, sequence, targetID, RemoteCallWire::getWorldGeneration( *_pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallWire::WriteResult::BadArgument;
         if ( written == RemoteCallWire::WriteResult::BadArgument )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ServerCallRefused", "Remote call to %#::%# was not sent - no such Server function, too many arguments, or an argument does not fit its parameter",
@@ -87,10 +87,10 @@ namespace sw
         RemoteCallWire::CallHead call;
         if ( RemoteCallWire::readHead( body, call ) == false )
             return NetHandleResult::Malformed;
-        const bool                       bOtherWorld = call.isFromOtherWorld( RemoteCallWire::getWorldGeneration( _pRouter ) );
+        const bool                       bOtherWorld = call.isFromOtherWorld( RemoteCallWire::getWorldGeneration( *_pRouter ) );
         const RemoteCallTargets::Target* pTarget     = bOtherWorld ? nullptr : _targets.findTarget( call._targetID );
         // 대상이 아직 서지 않았다(씬 로드 · 스폰 복제보다 먼저 왔다) — 신뢰 호출은 라우터가 보류한다. 비신뢰는 늦으면 쓸모가 없어 버린다.
-        const bool bEarlierWorld  = bOtherWorld && ( _pRouter == nullptr || _pRouter->isLaterWorld( call._worldGeneration ) == false ); // 뒤 월드의 것이면 그 씬이 설 때까지 기다린다
+        const bool bEarlierWorld  = bOtherWorld && _pRouter->isLaterWorld( call._worldGeneration ) == false; // 뒤 월드의 것이면 그 씬이 설 때까지 기다린다
         const bool bTargetPending = pTarget == nullptr && bEarlierWorld == false;
         if ( bTargetPending && context._channel == NetChannelKind::ReliableOrdered )
             return NetHandleResult::NotReady;

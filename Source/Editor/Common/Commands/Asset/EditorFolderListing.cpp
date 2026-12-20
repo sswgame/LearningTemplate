@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -25,12 +24,6 @@ namespace sw::editor
     {
         struct EditorFolderListingInternal
         {
-            /** @brief 폴더 읽기 횟수의 상태입니다. 에디터 범위의 상태 저장소가 소유해 에디터마다(테스트마다) 따로 센다. */
-            struct ScanStats
-            {
-                atomic<uint64> _scanCount{ 0 }; ///< `collectChildFolders` 가 디스크를 읽은 횟수. `getChildFolderScanCount` 가 반환한다
-            };
-
             /** @brief 항목 하나를 더합니다. @p bReadOnly 는 나열이 준 읽기 전용 비트다(파일마다 상태를 다시 묻지 않는다, 폴더는 false). */
             static void appendFolderListingEntry( vector<EditorFolderListingEntry>& outList, const AbsolutePath& path, bool bIsFolder, bool bReadOnly, const AssetPaths& assetPaths )
             {
@@ -191,16 +184,11 @@ namespace sw::editor
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )
     {
         outList.clear();
-        ++getEditorState<EditorFolderListingInternal::ScanStats>()._scanCount;
+        getEditorState<ScanStats>()._scanCount.add();
         if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 
         // 표시용 목록 — 도중에 멈춘 것은 collectFolders 가 알리고 모은 데까지 보인다.
         (void)EditorContentScan::collectFolders( folderAbs, outList, ScanDepth::TopOnly );
-    }
-
-    uint64 EditorFolderListing::getChildFolderScanCount()
-    {
-        return getEditorState<EditorFolderListingInternal::ScanStats>()._scanCount.load();
     }
 } // namespace sw::editor

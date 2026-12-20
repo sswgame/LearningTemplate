@@ -56,6 +56,12 @@ namespace
 
         static bool isTeam( const sw::ProjectileState& projectile, int32 team ) { return projectile._team == team; }
 
+        /** @brief 판이 빌리는 카탈로그와 기술 표를 읽습니다. */
+        [[nodiscard]] static bool loadRigData( sw::ActionPlatformerCatalog& outCatalog, sw::MoveCatalog& outMoves )
+        {
+            return outCatalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) && outMoves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" );
+        }
+
         /** @brief 퍼짐이 없어 탄 방향이 정확한 산탄총입니다(3 알, 탄창 2, 예비 0). 탄은 `makePellet` 입니다. */
         static sw::WeaponDef makeShotgun()
         {
@@ -106,8 +112,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
-    sw::ActionPlatformerCombatSimulation rig;
-    SW_REQUIRE_TRUE( rig.initialize( catalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_REQUIRE_TRUE( rig.initialize( kSword ) );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
@@ -150,8 +156,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, AttackBufferExpires )
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
-    sw::ActionPlatformerCombatSimulation late; // 8 프레임에서 누르면 기억 3 안에 기술이 끝난다
-    SW_REQUIRE_TRUE( late.initialize( catalog, moves, kLong ) );
+    sw::ActionPlatformerCombatSimulation late{ catalog, moves }; // 8 프레임에서 누르면 기억 3 안에 기술이 끝난다
+    SW_REQUIRE_TRUE( late.initialize( kLong ) );
     late.pressAttack();
     late.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     while ( late.getTimeline().getFrame() < 8 )
@@ -166,8 +172,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, AttackBufferExpires )
     SW_EXPECT_TRUE( late.getTimeline().isPlaying() );
     SW_EXPECT_EQUAL( 1, late.getTimeline().getFrame() );
 
-    sw::ActionPlatformerCombatSimulation early; // 2 프레임에서 누르면 기억이 끝날 때까지 기술이 안 끝난다
-    SW_REQUIRE_TRUE( early.initialize( catalog, moves, kLong ) );
+    sw::ActionPlatformerCombatSimulation early{ catalog, moves }; // 2 프레임에서 누르면 기억이 끝날 때까지 기술이 안 끝난다
+    SW_REQUIRE_TRUE( early.initialize( kLong ) );
     early.pressAttack();
     early.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     early.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
@@ -191,9 +197,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
-    sw::ActionPlatformerCombatSimulation rig;
-    SW_EXPECT_FALSE( rig.initialize( catalog, moves, sw::hashed_string( "nothing" ) ) );
-    SW_EXPECT_FALSE( rig.initialize( catalog, moves, sw::hashed_string( "ghost" ) ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_EXPECT_FALSE( rig.initialize( sw::hashed_string( "nothing" ) ) );
+    SW_EXPECT_FALSE( rig.initialize( sw::hashed_string( "ghost" ) ) );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
@@ -211,8 +217,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
-    sw::ActionPlatformerCombatSimulation rig;
-    SW_REQUIRE_TRUE( rig.initialize( catalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_REQUIRE_TRUE( rig.initialize( kSword ) );
 
     rig.registerMeleeContact( false ); // 기술이 없다
     SW_EXPECT_FALSE( rig.isFrozen() );
@@ -255,8 +261,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
-    sw::ActionPlatformerCombatSimulation rig;
-    SW_REQUIRE_TRUE( rig.initialize( catalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_REQUIRE_TRUE( rig.initialize( kSword ) );
 
     const uint32 edgeID = rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 2.0f, 0.0f }, sw::float2{ -6.0f, 0.0f } ) );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 2.01f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );
@@ -309,9 +315,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
-    sw::ActionPlatformerCombatSimulation rig;
     const sw::MoveCatalog                noMove{};
-    SW_EXPECT_FALSE( rig.initialize( catalog, noMove, sw::hashed_string{} ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, noMove };
+    SW_EXPECT_FALSE( rig.initialize( sw::hashed_string{} ) );
     rig.pressParry();
     for ( int32 frame = 0; frame < 4; ++frame )
     {
@@ -329,7 +335,10 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
  */
 SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
 {
-    sw::ActionPlatformerCombatSimulation rig;
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kEnemyTeam, 1.0f,
                                                                          sw::Duration::fromSeconds( 1.5f * sw::ActionPlatformerCombatSimulation::kFrameTime ) ) );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
@@ -341,12 +350,12 @@ SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
     SW_REQUIRE_TRUE( map.loadFromDetachedText( "    \n  # \n    \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     const sw::float2                     start{ 1.5f, 1.5f };
     const sw::float2                     fast{ 60.0f, 0.0f }; // 한 프레임에 한 칸
-    sw::ActionPlatformerCombatSimulation walled;
+    sw::ActionPlatformerCombatSimulation walled{ catalog, moves };
     (void)walled.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( start, fast ) );
     walled.advanceFrame( map, kRigPlayer );
     SW_EXPECT_TRUE( walled.getProjectiles().empty() );
 
-    sw::ActionPlatformerCombatSimulation open;
+    sw::ActionPlatformerCombatSimulation open{ catalog, moves };
     (void)open.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( start, fast ) );
     open.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_EQUAL( size_t( 1 ), open.getProjectiles().size() );
@@ -357,7 +366,10 @@ SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
  */
 SW_TEST_CASE( ActionCombatSimulationTest, TakeHitsFiltersTeamAndRadius )
 {
-    sw::ActionPlatformerCombatSimulation rig;
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 3.0f, 4.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 5
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 6.0f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );                                                    // 거리 6
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kPlayerTeam ) ); // 다른 편
@@ -382,7 +394,10 @@ SW_TEST_CASE( ActionCombatSimulationTest, TakeHitsFiltersTeamAndRadius )
  */
 SW_TEST_CASE( ActionCombatSimulationTest, GunSpawnsPelletsAndReportsWhyItCannot )
 {
-    sw::ActionPlatformerCombatSimulation rig;
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     SW_EXPECT_TRUE( rig.fireGun( sw::float2{ 1.0f, 2.0f }, sw::float2{ 0.0f, 5.0f }, true ) == sw::WeaponFireResult::OutOfAmmo );
     SW_EXPECT_TRUE( rig.getProjectiles().empty() );
 
@@ -435,8 +450,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
-    sw::ActionPlatformerCombatSimulation original;
-    SW_REQUIRE_TRUE( original.initialize( catalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation original{ catalog, moves };
+    SW_REQUIRE_TRUE( original.initialize( kSword ) );
     const sw::WeaponDef     gun    = ActionCombatSimulationTestUtil::makeShotgun();
     const sw::ProjectileDef pellet = ActionCombatSimulationTestUtil::makePellet();
     SW_REQUIRE_TRUE( original.equipGun( gun, pellet, 0, sw::WorldSeed::makeFixed( 1u ) ) );
@@ -448,25 +463,22 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
     sw::Archive written;
     original.writeState( written );
 
-    sw::ActionPlatformerCombatSimulation uninitialized;
-    sw::Archive                          forUninitialized( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( uninitialized.readState( forUninitialized ) );
-
-    sw::ActionPlatformerCombatSimulation noGun;
-    SW_REQUIRE_TRUE( noGun.initialize( catalog, moves, kSword ) );
+    static_assert( std::is_default_constructible_v<sw::ActionPlatformerCombatSimulation> == false, "ActionPlatformerCombatSimulation 은 카탈로그와 함께만 만든다" );
+    sw::ActionPlatformerCombatSimulation noGun{ catalog, moves };
+    SW_REQUIRE_TRUE( noGun.initialize( kSword ) );
     sw::Archive forNoGun( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( noGun.readState( forNoGun ) );
 
     sw::ActionPlatformerCatalog otherCatalog;
     SW_REQUIRE_TRUE( otherCatalog.loadFromDetachedText( R"(<ActionPlatformer><Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "other" ) );
-    sw::ActionPlatformerCombatSimulation otherCombo;
-    SW_EXPECT_FALSE( otherCombo.initialize( otherCatalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation otherCombo{ otherCatalog, moves };
+    SW_EXPECT_FALSE( otherCombo.initialize( kSword ) );
     SW_REQUIRE_TRUE( otherCombo.equipGun( gun, pellet, 0, sw::WorldSeed::makeFixed( 1u ) ) );
     sw::Archive forOther( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( otherCombo.readState( forOther ) );
 
-    sw::ActionPlatformerCombatSimulation restored;
-    SW_REQUIRE_TRUE( restored.initialize( catalog, moves, kLong ) );
+    sw::ActionPlatformerCombatSimulation restored{ catalog, moves };
+    SW_REQUIRE_TRUE( restored.initialize( kLong ) );
     SW_REQUIRE_TRUE( restored.equipGun( gun, pellet, 0, sw::WorldSeed::makeFixed( 1u ) ) );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
@@ -499,8 +511,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     sw::MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kRigMoveXML, "ActionCombatSimulationTest" ) );
 
-    sw::ActionPlatformerCombatSimulation source;
-    SW_REQUIRE_TRUE( source.initialize( catalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation source{ catalog, moves };
+    SW_REQUIRE_TRUE( source.initialize( kSword ) );
     (void)source.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.0f, 1.0f }, sw::float2{ 1.0f, 0.0f } ) );
     sw::Archive written;
     source.writeState( written );
@@ -514,8 +526,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     std::memcpy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
     SW_REQUIRE_EQUAL( uint32( 1 ), writtenID ); // 자리 계산이 맞는지 본다 — 틀리면 아래 거절이 다른 까닭으로 거짓 통과한다
 
-    sw::ActionPlatformerCombatSimulation target;
-    SW_REQUIRE_TRUE( target.initialize( catalog, moves, kSword ) );
+    sw::ActionPlatformerCombatSimulation target{ catalog, moves };
+    SW_REQUIRE_TRUE( target.initialize( kSword ) );
     const auto expectRejected = [&]( size_t offsetFromEnd, const void* pValue, size_t valueSize )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
@@ -565,8 +577,12 @@ SW_TEST_CASE( ActionCombatSimulationTest, CombatDeterminism )
     gun._maxReserveAmmo            = 40;
     const sw::ProjectileDef pellet = ActionCombatSimulationTestUtil::makePellet();
 
-    const auto setup = [&]( sw::ActionPlatformerCombatSimulation& rig )
-    { return rig.initialize( catalog, moves, kSword ) && rig.equipGun( gun, pellet, 40, sw::WorldSeed::makeFixed( 7u ) ); };
+    const auto makeRig = [&]() -> sw::unique_ptr<sw::ActionPlatformerCombatSimulation>
+    {
+        sw::unique_ptr<sw::ActionPlatformerCombatSimulation> pRig = sw::make_unique<sw::ActionPlatformerCombatSimulation>( catalog, moves );
+        const bool                                           bOk  = pRig->initialize( kSword ) && pRig->equipGun( gun, pellet, 40, sw::WorldSeed::makeFixed( 7u ) );
+        return bOk ? std::move( pRig ) : nullptr;
+    };
     const auto step = []( sw::ActionPlatformerCombatSimulation& rig, int32 stepIndex )
     {
         if ( stepIndex % 5 == 0 )
@@ -584,7 +600,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, CombatDeterminism )
         }
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     };
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::ActionPlatformerCombatSimulation>( setup, step, 180 ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministicMade<sw::ActionPlatformerCombatSimulation>( makeRig, step, 180 ) );
 }
 
 SW_TEST_FILE_END()

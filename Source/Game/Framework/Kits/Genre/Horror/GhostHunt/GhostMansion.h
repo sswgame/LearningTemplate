@@ -127,19 +127,17 @@ namespace sw
      * @class GhostMansion
      * @brief 저택 한 채의 진행을 관리합니다. 지금 방의 싸움은 `getEncounter` 로 손전등과 청소기를 씁니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API GhostMansion
     {
     public:
         REFLECT_BODY();
 
-        GhostMansion();
-
         /**
-         * @brief 새 판을 엽니다. 전리품 표, 방 그래프, 플래그(밝힌 방 · 연 문), 플레이어 가방(열쇠), 지갑(동전)을 빌리며 모두 저택보다 오래 살아야 합니다.
-         * @return 시드가 0 이면 오류를 남기고 false 이며 그대로입니다(`GhostEncounter::initialize`).
+         * @brief 새 판을 엽니다. 카탈로그, 전리품 표, 방 그래프, 플래그(밝힌 방 · 연 문), 플레이어 가방(열쇠), 지갑(동전)을 빌리며 모두 저택보다 오래 살아야 합니다.
+         * @return 시드가 0 이면 오류를 남기고 nullopt 입니다(`GhostEncounter::make`).
          */
-        [[nodiscard]] bool initialize( const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed );
+        [[nodiscard]] static optional<GhostMansion> make( const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed );
 
         /** @brief 방에 들어갑니다. 불이 꺼진 방이면 앞서 잡지 않은 그 방의 유령이 숨은 채로 나옵니다. 나온 유령 수를 반환하고, 없는 방이면 -1 입니다. */
         int32 enterRoom( const hashed_string& roomID );
@@ -159,7 +157,7 @@ namespace sw
         /**
          * @brief 싸움(`GhostEncounter`), 난수, 부(방, 가구, 체력, 시간, 상태), 뒤진 가구, 지금 방, 시드를 씁니다.
          *        카탈로그, 빌린 방 그래프, 열쇠 가방, 지갑, 플래그(밝힌 방과 연 문)는 저장하지 않고(주인이 저장합니다), 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그로 `initialize` 한 뒤에 호출해야 합니다. 데이터가 깨졌거나 부와 가구의 수가 다르면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그로 연 저택에 호출해야 합니다. 데이터가 깨졌거나 부와 가구의 수가 다르면 false 를 반환하고 상태는 그대로입니다.
          *        부의 체력(잡힌 부는 0, 나머지는 정의의 최대까지), 없는 방과 가구도 거절합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -173,6 +171,7 @@ namespace sw
         bool                       isSearched( const hashed_string& furnitureID ) const;
 
     private:
+        GhostMansion( GhostEncounter&& encounter, const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed );
         [[nodiscard]] optional<int32> findFurnitureIndex( const hashed_string& furnitureID ) const;
         /** @brief 카탈로그나 그래프에 있는 방이면 true 입니다. 비어 있으면(아직 방에 들어가지 않았다) 맞습니다. */
         bool isKnownRoom( const hashed_string& roomID ) const;
@@ -200,7 +199,7 @@ namespace sw
         vector<GhostEvent> _listGhostEvent; ///< 게임에 넘길 싸움 이벤트이다
         PROPERTY( RuntimeState )
         hashed_string       _currentRoom{};
-        const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
+        const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(생성 때 정해져 늘 있다 — 아래 빌림도 같다)
         const LootCatalog*  _pLoot;
         AreaGraph*          _pAreaGraph;
         GameFlags*          _pFlags;

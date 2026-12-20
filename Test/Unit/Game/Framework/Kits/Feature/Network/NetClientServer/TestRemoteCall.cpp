@@ -255,10 +255,10 @@ namespace
         explicit RemoteCallTestRig( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( 4300, 4400 ) );
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), &_serverRouter, callLimit ) );
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), _serverRouter, callLimit ) );
             _server.setClock( []() -> MonotonicNanoseconds
             { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다 — 상한 판정이 실행 속도(ASan)에 달리지 않게
-            _client.initialize( &_cluster.getClient( 0 ), &_clientRouter );
+            _client.initialize( &_cluster.getClient( 0 ), _clientRouter );
             _connectionID = _cluster.findSingleServerConnection();
             SW_EXPECT_TRUE( _connectionID >= 0 );
         }
@@ -482,8 +482,9 @@ SW_TEST_CASE( RemoteCallTest, MulticastReachesEveryClient )
     test::FakeNetPeers peers{ NetPeerRole::Server };
     peers.connectInWorld( 1 );
     peers.connectInWorld( 2 );
+    NetMessageRouter router; // 월드 세대만 쓴다(메시지는 직접 전달한다)
     RemoteCallServer server;
-    SW_REQUIRE_TRUE( server.initialize( &peers, nullptr, kRoomyCallLimit ) );
+    SW_REQUIRE_TRUE( server.initialize( &peers, router, kRoomyCallLimit ) );
     RemoteCallTestBroadcast target;
     const Subscription      registration = server.registerTarget( kAvatarID, *RemoteCallTestBroadcast::StaticType(), &target, 1 );
     SW_REQUIRE_TRUE( registration.isActive() );
@@ -638,11 +639,12 @@ SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
 /** @brief [RemoteCallTest] 호출률 상한이 없으면 서버가 서지 않는다 — 기본값으로 대신하지 않는다. */
 SW_TEST_CASE( RemoteCallTest, ServerRefusesAMissingRateLimit )
 {
+    NetMessageRouter router;
     RemoteCallServer server;
     SW_EXPECT_LOG( "RemoteCall.RateLimitMissing" );
-    SW_EXPECT_FALSE( server.initialize( nullptr, nullptr, RemoteCallServerDesc{} ) );
+    SW_EXPECT_FALSE( server.initialize( nullptr, router, RemoteCallServerDesc{} ) );
     SW_EXPECT_LOG( "RemoteCall.RateLimitMissing" );
-    SW_EXPECT_FALSE( server.initialize( nullptr, nullptr, RemoteCallServerDesc{ 4, Duration::zero() } ) );
+    SW_EXPECT_FALSE( server.initialize( nullptr, router, RemoteCallServerDesc{ 4, Duration::zero() } ) );
 }
 
 /**

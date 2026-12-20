@@ -8,40 +8,5 @@
     "_documentAutosave": 60,
     "_fileDropMaxMegabytes": 512,
     "_fileDropMaxCount": 256,
-    "_listBaseFont": [
-        "segoeui.ttf",
-        "NotoSans-Regular.ttf",
-        "DejaVuSans.ttf",
-        "LiberationSans-Regular.ttf",
-        "Ubuntu-R.ttf",
-        "FreeSans.ttf"
-    ],
-    "_listMonoFont": [
-        "consola.ttf",
-        "Consolas.ttf",
-        "DejaVuSansMono.ttf",
-        "LiberationMono-Regular.ttf",
-        "NotoSansMono-Regular.ttf",
-        "UbuntuMono-R.ttf",
-        "FreeMono.ttf"
-    ],
-    "_listKoreanFont": [
-        "malgun.ttf",
-        "malgunsl.ttf",
-        "NanumGothic.ttf",
-        "NanumBarunGothic.ttf",
-        "NotoSansCJK-Regular.ttc",
-        "NotoSansCJKkr-Regular.otf",
-        "NotoSansKR-Regular.otf",
-        "DroidSansFallbackFull.ttf"
-    ],
-    "_listJapaneseFont": [
-        "YuGothR.ttc",
-        "meiryo.ttc",
-        "msgothic.ttc",
-        "NotoSansCJK-Regular.ttc",
-        "NotoSansCJKjp-Regular.otf",
-        "NotoSansJP-Regular.otf",
-        "DroidSansFallbackFull.ttf"
-    ]
+    "_fileDropMaxCount": 256
 }

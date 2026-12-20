@@ -66,7 +66,8 @@ namespace sw
     private:
         unique_ptr<IFontRasterizer>  _pRasterizer;
         FontFaceID                   _latinFace;
-        FontFaceID                   _fallbackFace;
+        FontFaceID                   _fallbackFace; ///< 한글 후보(`SystemFontCandidates::kKorean`)
+        FontFaceID                   _kanaFace;     ///< 가나 · 한자 후보(`kJapanese`) — 한글 글꼴에 없는 글자를 채운다(에디터의 한글 다음 일본어 병합과 같다)
         uint32                       _pixelSize;
         int32                        _ascent;
         int32                        _lineHeight;

@@ -1,7 +1,7 @@
 /**
  * @file LoadBotModuleEntry.cpp
  * @brief 온라인 부하 테스트 봇의 진입점(모듈 `OnlineLoadBotCore` 가 내보낸다) — `OnlineLoadBot --scenario=<json> (--server=<ip:port> [--tls=<신뢰 PEM>] | --local-server=<port> --online-config=<json>
- *        [--store-config=<서버 설정 json>]) [--game=<ip:port>] [--report=<json>] [--max-error-percent=N] [--light-hash]`.
+ *        [--store-config=<서버 설정 json>]) [--game=<ip:port>] [--report=<json>] [--max-error-percent=N]`.
  * @details - 실행 파일(`Main.cpp`)이 엔진을 세우고 이 모듈을 올린 뒤 부른다(`LoadBotModuleEntry.h`). 로그는 엔진 로거(콘솔 · 파일)로 간다.
  *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 `ProcessExitCode::UsageError`).
  *          - 부하 값(봇 수 · 늘리는 시간 · 길이)과 단계 나무는 시나리오 JSON 한 파일에서 온다(`_load` · `_listStep`).
@@ -59,7 +59,6 @@ namespace sw
             AbsolutePath _tlsTrustFile{}; ///< `--tls=<PEM>` — 신뢰할 인증서(필수 값 - 비우면 개발용 인증서로 대신하지 않는다)
             int32        _maxErrorPercent{ 1 };
             int32        _localServerPort{ -1 }; ///< `--local-server=<port>` — 0 이면 OS 가 고른다. 음수면 로컬 서버를 띄우지 않는다
-            uint8        _bLightHash{ SW_FALSE };
         };
 
         struct LoadBotModuleEntryInternal
@@ -77,7 +76,6 @@ namespace sw
             static constexpr string_view kArgumentGame            = "game";
             static constexpr string_view kArgumentLocalServer     = "local-server";
             static constexpr string_view kArgumentMaxErrorPercent = "max-error-percent";
-            static constexpr string_view kArgumentLightHash       = "light-hash";
 
             /**
              * @brief 봇 인자를 `CommandLine` 으로 읽습니다(엔진 표준 인자는 등록하지 않는다 — 봇 인자만 받는다).
@@ -99,7 +97,6 @@ namespace sw
                 commandLine.addArgument( { kArgumentGame }, string{} );
                 commandLine.addArgument( { kArgumentLocalServer }, int32{ 0 } );
                 commandLine.addArgument( { kArgumentMaxErrorPercent }, int32{ 1 } );
-                commandLine.addArgument( { kArgumentLightHash }, false );
                 commandLine.parse( argc, argv, *baseFolder );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
@@ -113,19 +110,18 @@ namespace sw
                 }
 
                 LoadBotParams params;
-                (void)commandLine.getArgument( kArgumentScenario, params._scenarioPath );
-                (void)commandLine.getArgument( kArgumentOnlineConfig, params._onlineConfigPath );
-                (void)commandLine.getArgument( kArgumentStoreConfig, params._storeConfigPath );
-                (void)commandLine.getArgument( kArgumentReport, params._reportPath );
-                (void)commandLine.getArgument( kArgumentTLS, params._tlsTrustFile );
-                (void)commandLine.getArgument( kArgumentServer, params._serverAddress );
-                (void)commandLine.getArgument( kArgumentGame, params._gameAddress );
-                (void)commandLine.getArgument( kArgumentMaxErrorPercent, params._maxErrorPercent );
-                params._bLightHash = commandLine.isFlagGiven( kArgumentLightHash ) ? SW_TRUE : SW_FALSE;
+                commandLine.overrideIfGiven( kArgumentScenario, params._scenarioPath );
+                commandLine.overrideIfGiven( kArgumentOnlineConfig, params._onlineConfigPath );
+                commandLine.overrideIfGiven( kArgumentStoreConfig, params._storeConfigPath );
+                commandLine.overrideIfGiven( kArgumentReport, params._reportPath );
+                commandLine.overrideIfGiven( kArgumentTLS, params._tlsTrustFile );
+                commandLine.overrideIfGiven( kArgumentServer, params._serverAddress );
+                commandLine.overrideIfGiven( kArgumentGame, params._gameAddress );
+                commandLine.overrideIfGiven( kArgumentMaxErrorPercent, params._maxErrorPercent );
                 // 준 값이 음수여도 로컬 서버를 청한 것이다. "안 줌" 으로 읽으면 `--server` 와 함께 준 틀린 포트가 조용히 버려진다(아래 범위 검사가 거절한다).
                 const bool bLocalServer = commandLine.isArgumentProvided( kArgumentLocalServer );
                 if ( bLocalServer )
-                    (void)commandLine.getArgument( kArgumentLocalServer, params._localServerPort );
+                    commandLine.overrideIfGiven( kArgumentLocalServer, params._localServerPort );
 
                 const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
                 const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;
@@ -203,12 +199,11 @@ namespace sw
                             return ProcessExitCode::UsageError;
                         serverSettings._pStoreConfig = &storeConfig;
                     }
-                    serverSettings._port               = static_cast<uint16>( params._localServerPort );
-                    serverSettings._region             = scenario._region;
-                    serverSettings._maxConnections     = scenario._botCount + LoadBotRunner::kSpareConnectionCount;
-                    serverSettings._bLightPasswordHash = params._bLightHash;
-                    serverSettings._pClock             = &clock;
-                    const expected<void> started       = localServer.initialize( serverSettings );
+                    serverSettings._port           = static_cast<uint16>( params._localServerPort );
+                    serverSettings._region         = scenario._region;
+                    serverSettings._maxConnections = scenario._botCount + LoadBotRunner::kSpareConnectionCount;
+                    serverSettings._pClock         = &clock;
+                    const expected<void> started   = localServer.initialize( serverSettings );
                     if ( started.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotLocalServerDid", "OnlineLoadBot: local server did not start: %#", started.error() );

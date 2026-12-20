@@ -77,10 +77,10 @@ namespace
         sw::MatchResult                 _result{ sw::MatchResult::Ongoing };
         uint8                           _wild{ 1 };
 
-        void write( sw::Archive& written ) const
+        void write( sw::Archive& written, const sw::MonsterCollectorCatalog& catalog, const sw::ElementChart& chart ) const
         {
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::MonsterBattle                   reflected;
+            sw::MonsterBattle                   reflected{ catalog, chart, 7 };
             const sw::TypeInfo* const           pType = sw::MonsterBattle::StaticType();
             sw::MonsterBattle::TeamState* const pTeam = pType->findProperty( "_arrTeam" )->getValuePointer<sw::MonsterBattle::TeamState>( &reflected );
             pTeam[0]._listMonster                     = _listPlayer;
@@ -119,7 +119,7 @@ namespace
     {
         sw::MonsterCollectorCatalog        _catalog{};
         sw::ElementChart                   _chart{};
-        sw::MonsterBattle                  _battle{};
+        sw::MonsterBattle                  _battle{ _catalog, _chart, 7 };
         sw::vector<sw::MonsterBattleEvent> _listEvent{};
         sw::vector<sw::MonsterGrowthEvent> _listGrowth{};
 
@@ -133,7 +133,6 @@ namespace
             _chart.addElement( "Rock" );
             SW_REQUIRE_TRUE( _chart.setMultiplier( "Water", "Fire", 2.0f ) );
             SW_REQUIRE_TRUE( _chart.setMultiplier( "Ghost", "Normal", 0.0f ) );
-            _battle.initialize( _catalog, _chart, 7 );
         }
 
         /** @brief 개체값 0 · 성격 없음인 개체를 만듭니다(HP 가득). 기술은 적은 순서대로 슬롯에 들어갑니다. */
@@ -200,7 +199,7 @@ namespace
         bool readFixture( const MonsterFixtureBattle& fixture )
         {
             sw::Archive written;
-            fixture.write( written );
+            fixture.write( written, _catalog, _chart );
             return sw::StateBytesTestUtil::readFrom( written, _battle );
         }
 
@@ -532,11 +531,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, Storage )
 {
-    sw::MonsterStorage storage;
     SW_EXPECT_LOG( "MonsterInstance.MonsterStorageRefusedBoxCapacity" );
-    SW_EXPECT_FALSE( storage.initialize( _catalog, -1 ) );
-    SW_EXPECT_EQUAL( sw::MonsterStoragePlace::Refused, storage.add( make( "normie", 5 ) ) ); // 시작하지 않았다
-    SW_REQUIRE_TRUE( storage.initialize( _catalog, 1 ) );
+    SW_EXPECT_FALSE( sw::MonsterStorage::make( _catalog, -1 ).has_value() );
+    sw::optional<sw::MonsterStorage> madeStorage = sw::MonsterStorage::make( _catalog, 1 );
+    SW_REQUIRE_TRUE( madeStorage.has_value() );
+    sw::MonsterStorage& storage = *madeStorage;
     SW_EXPECT_EQUAL( 1, storage.getBoxCapacity() );
     SW_EXPECT_FALSE( storage.hasUsableMonster() );
 
@@ -558,8 +557,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Storage )
     SW_EXPECT_TRUE( storage.swapPartyOrder( 0, 5 ) );
     SW_EXPECT_EQUAL( 10, storage.getParty()[0]._level );
 
-    sw::MonsterStorage last;
-    SW_REQUIRE_TRUE( last.initialize( _catalog, 5 ) );
+    sw::optional<sw::MonsterStorage> madeLast = sw::MonsterStorage::make( _catalog, 5 );
+    SW_REQUIRE_TRUE( madeLast.has_value() );
+    sw::MonsterStorage& last = *madeLast;
     (void)last.add( make( "normie", 5 ) );
     (void)last.add( make( "rocky", 5 ) );
     last.getParty()[1]._hp = 0;
@@ -579,8 +579,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Storage )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
 {
-    sw::MonsterStorage source;
-    SW_REQUIRE_TRUE( source.initialize( _catalog, 8 ) );
+    sw::optional<sw::MonsterStorage> madeSource = sw::MonsterStorage::make( _catalog, 8 );
+    SW_REQUIRE_TRUE( madeSource.has_value() );
+    sw::MonsterStorage& source = *madeSource;
     for ( int32 index = 0; index < 8; ++index )
     {
         SW_EXPECT_TRUE( source.add( make( "normie", 5 + index, "strike" ) ) != sw::MonsterStoragePlace::Full );
@@ -588,28 +589,28 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
     sw::Archive written;
     source.writeState( written );
 
-    sw::Archive        reading( written.getData(), written.getSize() );
-    sw::MonsterStorage restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog, 8 ) );
+    sw::Archive                      reading( written.getData(), written.getSize() );
+    sw::optional<sw::MonsterStorage> madeRestored = sw::MonsterStorage::make( _catalog, 8 );
+    SW_REQUIRE_TRUE( madeRestored.has_value() );
+    sw::MonsterStorage& restored = *madeRestored;
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( source, restored ) );
     SW_EXPECT_EQUAL( 6u, restored.getParty().size() );
     SW_EXPECT_EQUAL( 2u, restored.getBox().size() );
 
-    sw::Archive        readingSmall( written.getData(), written.getSize() );
-    sw::MonsterStorage small;
-    SW_REQUIRE_TRUE( small.initialize( _catalog, 1 ) );
-    SW_EXPECT_FALSE( small.readState( readingSmall ) ); // 박스 정원 1
-    SW_EXPECT_TRUE( small.getParty().empty() );
-
-    sw::Archive        readingLoose( written.getData(), written.getSize() );
-    sw::MonsterStorage loose;
-    SW_EXPECT_FALSE( loose.readState( readingLoose ) ); // 카탈로그가 없다
+    sw::Archive                      readingSmall( written.getData(), written.getSize() );
+    sw::optional<sw::MonsterStorage> madeSmall = sw::MonsterStorage::make( _catalog, 1 );
+    SW_REQUIRE_TRUE( madeSmall.has_value() );
+    SW_EXPECT_FALSE( madeSmall->readState( readingSmall ) ); // 박스 정원 1
+    SW_EXPECT_TRUE( madeSmall->getParty().empty() );
 
     const auto refuses = [this]( const sw::MonsterInstance& monster, uint32 partyCount )
     {
         // 파티가 partyCount 마리인 보관함의 상태를 리플렉션 칸으로 채워 writeState 로 쓴다(쓰기는 개수 · 값을 검사하지 않는다)
-        sw::MonsterStorage               source;
+        sw::optional<sw::MonsterStorage> madeFixture = sw::MonsterStorage::make( _catalog, 8 );
+        if ( madeFixture.has_value() == false )
+            return false;
+        sw::MonsterStorage&              source    = *madeFixture;
         sw::vector<sw::MonsterInstance>& listParty = *sw::MonsterStorage::StaticType()->findProperty( "_listParty" )->getValuePointer<sw::vector<sw::MonsterInstance>>( &source );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
@@ -617,9 +618,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
         }
         sw::Archive fixture;
         source.writeState( fixture );
-        sw::Archive        readingFixture( fixture.getData(), fixture.getSize() );
-        sw::MonsterStorage target;
-        return target.initialize( _catalog, 8 ) && target.readState( readingFixture ) == false && target.getParty().empty();
+        sw::Archive                      readingFixture( fixture.getData(), fixture.getSize() );
+        sw::optional<sw::MonsterStorage> target = sw::MonsterStorage::make( _catalog, 8 );
+        if ( target.has_value() == false )
+            return false;
+        return target->readState( readingFixture ) == false && target->getParty().empty();
     };
     const sw::MonsterInstance good = make( "normie", 5, "strike" );
     SW_EXPECT_FALSE( refuses( good, 6 ) );
@@ -848,10 +851,6 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleBeforeStartDoesNothing )
     _battle.resolveRound();
     SW_EXPECT_EQUAL( 0, _battle.getRound() );
     SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerTeam, sw::MonsterAction{} ) );
-
-    sw::MonsterBattle noCatalog;
-    noCatalog.resolveRound();
-    SW_EXPECT_EQUAL( 0, noCatalog.getRound() );
 
     // 시작해 보니 한쪽이 비었으면 곧바로 끝이다.
     sw::vector<sw::MonsterInstance> listNone;
@@ -1215,8 +1214,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
     sw::Archive written;
     _battle.writeState( written );
     sw::Archive       reading( written.getData(), written.getSize() );
-    sw::MonsterBattle restored;
-    restored.initialize( _catalog, _chart, 99 );
+    sw::MonsterBattle restored{ _catalog, _chart, 99 };
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _battle, restored ) );
     SW_EXPECT_EQUAL( 2, restored.getStage( player, sw::MonsterStat::Attack ) );
@@ -1241,16 +1239,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
     SW_EXPECT_EQUAL( sw::MatchResult::Win, restored.getResult() );
     SW_EXPECT_TRUE( restored.getCaptured()._speciesID == sw::hashed_string( "flamo" ) );
 
-    // 시작 전 전투도 왕복한다. 카탈로그 없이는 읽지 않는다.
-    sw::MonsterBattle fresh;
-    fresh.initialize( _catalog, _chart, 5 );
-    sw::Archive writtenFresh;
+    // 시작 전 전투도 왕복한다.
+    sw::MonsterBattle fresh{ _catalog, _chart, 5 };
+    sw::Archive       writtenFresh;
     fresh.writeState( writtenFresh );
     sw::Archive readingFresh( writtenFresh.getData(), writtenFresh.getSize() );
     SW_EXPECT_TRUE( restored.readState( readingFresh ) );
-    sw::Archive       readingNone( writtenFresh.getData(), writtenFresh.getSize() );
-    sw::MonsterBattle noCatalog;
-    SW_EXPECT_FALSE( noCatalog.readState( readingNone ) );
 }
 
 /**
@@ -1522,6 +1516,20 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogReportsUnknownReferences )
                                                    "MonsterTest" ) );
 }
 
+namespace
+{
+    /** @brief 결정성 도우미가 기본 생성하는 묶음입니다. 전투는 기본 생성자가 없어 setup 에서 채웁니다. */
+    struct MonsterBattleRun
+    {
+        sw::optional<sw::MonsterBattle> _battle{};
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( *_battle );
+        }
+    };
+} // namespace
+
 /**
  * @brief [MonsterCollectorRulesTest] 결정성: 같은 행동이면 순서 · 피해(난수 폭 · 급소) · 상태이상 · 날씨 · 교체 · 기절 뒤 교체가 같은 바이트를 내고, 중간 저장에서 이어도 같다
  */
@@ -1529,14 +1537,15 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleDeterminism )
 {
     const sw::vector<sw::MonsterInstance> listPlayer{ make( "normie", 50, "strike", "ember" ), make( "swift", 50, "quick", "toxin" ) };
     const sw::vector<sw::MonsterInstance> listFoe{ make( "flamo", 50, "strike", "burnup" ), make( "rocky", 50, "strike", "growl" ) };
-    const auto                            setup = [this, &listPlayer, &listFoe]( sw::MonsterBattle& battle ) -> bool
+    const auto                            setup = [this, &listPlayer, &listFoe]( MonsterBattleRun& run ) -> bool
     {
-        battle.initialize( _catalog, _chart, 7 );
-        battle.start( listPlayer, listFoe, false ); // 트레이너전 — 볼 · 도망으로 끝나지 않는다
-        return battle.getResult() == sw::MatchResult::Ongoing;
+        run._battle.emplace( _catalog, _chart, 7 );
+        run._battle->start( listPlayer, listFoe, false ); // 트레이너전 — 볼 · 도망으로 끝나지 않는다
+        return run._battle->getResult() == sw::MatchResult::Ongoing;
     };
-    const auto step = []( sw::MonsterBattle& battle, int32 stepIndex )
+    const auto step = []( MonsterBattleRun& run, int32 stepIndex )
     {
+        sw::MonsterBattle& battle = *run._battle;
         const int32 player = sw::MonsterBattle::kPlayerTeam;
         const int32 foe    = sw::MonsterBattle::kFoeTeam;
         for ( int32 team = 0; team < sw::MonsterBattle::kTeamCount; ++team )
@@ -1552,7 +1561,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleDeterminism )
         (void)battle.setAction( foe, sw::MonsterAction::makeMove( ( stepIndex / 2 ) % 2 ) );
         battle.resolveRound();
     };
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::MonsterBattle>( setup, step, 80 ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<MonsterBattleRun>( setup, step, 80 ) );
 }
 
 /**
@@ -1562,8 +1571,7 @@ SW_TEST_CASE( MonsterCollectorTest, SurvivesSeedEqualToMixConstant )
 {
     const sw::MonsterCollectorCatalog catalog{};
     const sw::ElementChart            chart{};
-    sw::MonsterBattle                 battle;
-    battle.initialize( catalog, chart, 0x5bd1e995u );
+    const sw::MonsterBattle           battle{ catalog, chart, 0x5bd1e995u };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }
 

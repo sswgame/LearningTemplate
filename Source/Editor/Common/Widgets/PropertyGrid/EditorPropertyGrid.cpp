@@ -103,11 +103,8 @@ namespace sw::editor
                     if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bSelected } ) )
                         outEditedValue = choice._value;
                     EditorWidgets::drawTooltip( choice._tooltip.c_str() );
-                    if ( EditorAutomationMarks::isEnabled() )
-                    {
-                        // 시나리오가 콤보 항목을 누를 수 있게 한다(`inspector.enum.<프로퍼티>.<열거자>`) — 콤보를 연 프레임에만 그려진다.
-                        EditorAutomationMarks::recordFormat( "inspector.enum.%#.%#", row._propName.c_str(), choice._name );
-                    }
+                    // 시나리오가 콤보 항목을 누를 수 있게 한다(`inspector.enum.<프로퍼티>.<열거자>`) — 콤보를 연 프레임에만 그려진다.
+                    EditorAutomationMarks::recordFormat( "inspector.enum.%#.%#", row._propName.c_str(), choice._name );
                     if ( bSelected )
                         ImGui::SetItemDefaultFocus();
                 }
@@ -1041,8 +1038,7 @@ namespace sw::editor
         else
         {
             const bool bInvoke = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
-            if ( EditorAutomationMarks::isEnabled() )
-                EditorAutomationMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
+            EditorAutomationMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
             if ( bInvoke )
                 _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( listSlot ) );
         }

@@ -121,12 +121,7 @@ namespace sw::editor
                     {
                         // 카메라 끌기는 초점 월드에서만 받는다 — 다른 칸을 클릭하면 먼저 초점이 옮겨 간다.
                         pViewport->draw( viewSize, bFocused );
-                        if ( EditorAutomationMarks::isEnabled() )
-                        {
-                            fixed_string<constant::buffer::kMax64> text;
-                            text.assignFormat( "multiplayer.inprocess.world%#", worldIndex );
-                            EditorAutomationMarks::record( text.c_str() ); // 자동화가 클릭해 입력 초점을 옮긴다
-                        }
+                        EditorAutomationMarks::recordFormat( "multiplayer.inprocess.world%#", worldIndex ); // 자동화가 클릭해 입력 초점을 옮긴다
                         if ( EditorInputGUI::wasItemClicked() && bFocused == false )
                             _viewModel.setInputFocus( worldIndex );
                     }

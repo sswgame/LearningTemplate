@@ -449,7 +449,7 @@ namespace sw
             inputs._report._inputFrameCount      = recording.getFrameCount();
             inputs._report._inputSeconds         = recording.getTotalDuration();
         }
-        (void)engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kEnableEditor, inputs._bEditor ); // 없으면 false 그대로
+        inputs._bEditor = engine::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kEnableEditor );
         return inputs;
     }
 

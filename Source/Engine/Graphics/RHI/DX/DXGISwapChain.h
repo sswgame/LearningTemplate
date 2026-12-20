@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
@@ -29,7 +30,7 @@ namespace sw
         uint8   _mask{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         float32 _maxLuminanceNits{ 0.0f };
 
-        /** @brief 개발 강제 HDR 출력(@p bForced, `IRHIDevice::setForcedHDROutput`)이면 모니터가 받지 않아도 HDR10 · scRGB 를 받는 것으로 친 값입니다. */
+        /** @brief 개발 강제 HDR 출력(@p bForced, `RenderDiagnosticsPolicy::_bForcedHDROutput`)이면 모니터가 받지 않아도 HDR10 · scRGB 를 받는 것으로 친 값입니다. */
         [[nodiscard]] DXGIDisplayOutputSupport withForcedHDR( bool bForced ) const
         {
             DXGIDisplayOutputSupport support = *this;
@@ -242,8 +243,6 @@ namespace sw
         RHIColorSpace getColorSpace() const { return _colorSpace; }
         /** @brief 창이 놓인 모니터가 받는 출력입니다(붙일 때 · 크기 · 색 공간을 바꿀 때 묻는다). 개발 강제 HDR 출력이면 HDR 도 받는다. */
         DXGIDisplayOutputSupport getDisplayOutputSupport() const { return _displayOutputSupport.withForcedHDR( isForcedHDROutput() ); }
-        /** @brief 개발 강제 HDR 출력을 켜고 끕니다(`IRHIDevice::setForcedHDROutput`). 다음 색 공간 바꿈부터 듣는다. */
-        void setForcedHDROutput( bool bForced ) { _bForcedHDROutput = bForced ? SW_TRUE : SW_FALSE; }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
         void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
 
@@ -272,7 +271,8 @@ namespace sw
             _rotation = RHISurfaceRotation{};
         }
         TNative* getNative() const { return _swapChain.Get(); }
-        bool     isForcedHDROutput() const { return _bForcedHDROutput != SW_FALSE; }
+        /** @brief 개발 강제 HDR 출력(`RenderDiagnosticsPolicy::_bForcedHDROutput`)이면 true 입니다. 정책을 그때그때 읽어 다시 만든 장치도 따로 넘겨받을 값이 없다. 배포는 늘 false 다. */
+        static bool isForcedHDROutput() { return RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; }
 
     private:
         /** @brief 버퍼 수 · 플래그는 그대로 두고 크기 @p image · 포맷 @p format 으로 버퍼를 다시 만듭니다. */
@@ -321,8 +321,6 @@ namespace sw
         DXGIDisplayOutputSupport _displayOutputSupport{};
         /// @brief 마지막으로 알린 HDR10 마스터링 값입니다. `ResizeBuffers` 뒤에 다시 알린다.
         RHIDisplayMetadata _displayMetadata{};
-        /// @brief 개발 강제 HDR 출력입니다(`setForcedHDROutput`). 배포에서는 늘 꺼져 있다.
-        uint8 _bForcedHDROutput{ SW_FALSE };
     };
 } // namespace sw
 #endif

@@ -303,7 +303,6 @@ namespace sw
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         /** @brief DXGI 는 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정한다. 그래서 개발 강제 HDR 출력을 받는다. */
         [[nodiscard]] bool           supportsForcedHDROutput() const override { return true; }
-        void                         setForcedHDROutputInternal( bool bForced ) override { _swapChain.setForcedHDROutput( bForced ); }
         [[nodiscard]] bool           setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool           setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;

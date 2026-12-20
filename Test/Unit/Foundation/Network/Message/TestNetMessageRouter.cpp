@@ -16,12 +16,39 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+namespace sw
+{
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
+    struct NetMessageRouterTestAccess
+    {
+        /** @brief 보류 중인 메시지 수입니다. */
+        static int32 getHeldMessageCount( const NetMessageRouter& router )
+        {
+            size_t count = 0;
+            for ( const vector<NetMessageRouter::HeldMessage>& listHeld : router._listHeldByConnection )
+            {
+                count += listHeld.size();
+            }
+            return static_cast<int32>( count );
+        }
+        /** @brief 처리기가 Malformed 를 반환해 세고 버린 메시지 수입니다. */
+        static const DevCounter& getMalformedCount( const NetMessageRouter& router ) { return router._malformedCount; }
+        /** @brief 다른 월드의 메시지라 처리기에 넘기지 않은 수입니다. */
+        static const DevCounter& getOtherWorldCount( const NetMessageRouter& router ) { return router._otherWorldCount; }
+        /** @brief 서버 수신 상한을 넘어 버린 비신뢰 메시지 수입니다. */
+        static const DevCounter& getOverLimitCount( const NetMessageRouter& router ) { return router._overLimitCount; }
+        /** @brief 보류했다가 시한 · 상한 · 월드 바뀜으로 전하지 못한 메시지 수입니다. */
+        static const DevCounter& getDeliveryFailedCount( const NetMessageRouter& router ) { return router._deliveryFailedCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetMessageRouter )
 
 // 메시지 라우터 — 영역 · 종류로 나눠 주기, 겹치는 처리기 거절, 라우터가 먼저 사라짐, 깨진 메시지 세기, 사건이 메시지보다 먼저, 상대 모두에게 보내기 · 중계.
 
 using namespace sw;
 using test::NetTestUtil;
+using RouterAccess = NetMessageRouterTestAccess;
 
 namespace
 {
@@ -315,7 +342,7 @@ SW_TEST_CASE( NetMessageRouterTest, MalformedMessageIsCountedNotForwarded )
     vector<NetReceivedMessage> listUnhandled;
     SW_EXPECT_EQUAL( 2, router.poll( pair.getServer(), &listUnhandled ) );
     SW_EXPECT_EQUAL( 1, handler.getHandledCount() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, router.getMalformedCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getMalformedCount( router ).get() );
     SW_EXPECT_TRUE( listUnhandled.empty() );
 }
 
@@ -346,7 +373,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
         }
 
         string _log;
-        bool   _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        bool   _bOpen{ false }; ///< NOLINT(sw-bool-flag): 생성자 없는 테스트 처리기의 칸이다(비트필드는 기본값을 둘 수 없다)
 
     protected:
         NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override
@@ -536,7 +563,6 @@ SW_TEST_CASE( NetMessageRouterTest, TableBuildsDirectionMaskFromMessageDescs )
     constexpr NetMessageDirectionMask kMask = Table::makeDirectionMask<Up, Down, Both>();
     static_assert( kMask._toServerMask == 0x5u, "ToServer and Both travel to the server" );
     static_assert( kMask._toClientMask == 0x6u, "ToClient and Both travel to the client" );
-    static_assert( kMask.getInboundMask( NetPeerRole::Server ) == 0x5u, "the server receives what travels to the server" );
     static_assert( Table::makeDirectionMask<Down>().getDeclaredMask() == 0x2u, "a subset declares only its own kinds" );
     SW_EXPECT_EQUAL( 0x5, static_cast<int32>( kMask._toServerMask ) );
 }
@@ -619,7 +645,7 @@ SW_TEST_CASE( NetMessageRouterTest, RequestsOverTheLimitAreDroppedOrDisconnect )
     };
     sendMany( NetChannelKind::Unreliable );
     SW_EXPECT_EQUAL( static_cast<int32>( kLimit ), up.getHandledCount() );
-    SW_EXPECT_EQUAL( uint64{ 2 }, serverRouter.getOverLimitCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, RouterAccess::getOverLimitCount( serverRouter ).get() );
     sendMany( NetChannelKind::Unreliable );
     SW_EXPECT_EQUAL( static_cast<int32>( kLimit ) * 2, up.getHandledCount() ); // 다음 `poll` 은 처음부터
     SW_EXPECT_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
@@ -653,7 +679,7 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
         SW_EXPECT_TRUE( NetHandleResult::Handled == router.dispatch( NetPeerRole::Server, NetMessageContext{ nullptr, 0, 1 }, arrUp, static_cast<int32>( sizeof( arrUp ) ) ) );
         SW_EXPECT_EQUAL( 1, down.getHandledCount() );
         SW_EXPECT_EQUAL( 1, up.getHandledCount() );
-        SW_EXPECT_EQUAL( uint64{ 2 }, router.getMalformedCount().get() );
+        SW_EXPECT_EQUAL( uint64{ 2 }, RouterAccess::getMalformedCount( router ).get() );
     }
 
     // 실제 연결 — 클라이언트가 ToClient 종류를 보내면 서버 라우터가 끊고, 같은 꺼내기의 뒤 메시지도 넘기지 않는다.
@@ -679,7 +705,7 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
     pair.run( 0.3 );
     SW_EXPECT_EQUAL( 0, down.getHandledCount() );
     SW_EXPECT_EQUAL( 0, up.getHandledCount() ); // 끊은 연결의 뒤 메시지다
-    SW_EXPECT_EQUAL( uint64{ 1 }, serverRouter.getMalformedCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getMalformedCount( serverRouter ).get() );
     SW_EXPECT_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) != NetConnectionState::Connected );
 }
 
@@ -890,7 +916,7 @@ SW_TEST_CASE( NetMessageRouterTest, HeldMessagesRunInOrderWhenTheirTargetIsReady
     rig.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 1 }, client._listHandled.size() ); // 대상 2 는 막히지 않는다
     SW_EXPECT_EQUAL( uint64{ 20 }, client._listHandled[0]._number );
-    SW_EXPECT_EQUAL( 2, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     client._listReadyKey.push_back( 1 );
     rig.send( 1, 12 ); // 대상이 선 뒤에 온 것도 앞의 것을 앞지르지 않는다
     rig.pollAll();
@@ -898,7 +924,7 @@ SW_TEST_CASE( NetMessageRouterTest, HeldMessagesRunInOrderWhenTheirTargetIsReady
     SW_EXPECT_EQUAL( uint64{ 10 }, client._listHandled[1]._number );
     SW_EXPECT_EQUAL( uint64{ 11 }, client._listHandled[2]._number );
     SW_EXPECT_EQUAL( uint64{ 12 }, client._listHandled[3]._number );
-    SW_EXPECT_EQUAL( 0, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     SW_EXPECT_TRUE( server._listFailedKey.empty() );
 }
 
@@ -912,11 +938,11 @@ SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
     const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &client );
     rig.send( 7, 1 );
     rig.pollAll();
-    SW_EXPECT_EQUAL( 1, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( 1, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     HoldTestClock::getNow() = MonotonicNanoseconds{} + Duration::fromMilliseconds( 1001 );
     SW_EXPECT_LOG( "Net.RouterDeliveryFailed" );
     rig.pollAll();
-    SW_EXPECT_EQUAL( 0, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, server._listFailedKey.size() );
     SW_EXPECT_EQUAL( uint64{ 7 }, server._listFailedKey[0] );
 
@@ -925,13 +951,13 @@ SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
         rig.send( 9, static_cast<uint64>( index ) );
     }
     rig.pollAll();
-    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     // 상대가 일으키는 경고라 한 번만 남긴다(`SW_LOG_WARNING_ONCE_ID`) — 둘째 실패는 로그 없이 알림 · 셈으로만 본다.
     rig.send( 9, 99 );
     rig.pollAll();
-    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, server._listFailedKey.size() );
-    SW_EXPECT_EQUAL( uint64{ 2 }, rig._clientRouter.getDeliveryFailedCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, RouterAccess::getDeliveryFailedCount( rig._clientRouter ).get() );
 }
 
 /** @brief [NetMessageRouterTest] 처리기를 달기 전(씬을 읽는 동안)에 온 신뢰 메시지는 처리기가 서면 온 순서대로 전해진다 */
@@ -941,7 +967,7 @@ SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
     rig.send( 1, 10 );
     rig.send( 1, 11 );
     rig.pollAll();
-    SW_EXPECT_EQUAL( 2, rig._clientRouter.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
     HoldingHandler client;
     client._listReadyKey.push_back( 1 );
     const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &client );
@@ -950,7 +976,7 @@ SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
     SW_REQUIRE_EQUAL( size_t{ 3 }, client._listHandled.size() );
     SW_EXPECT_EQUAL( uint64{ 10 }, client._listHandled[0]._number );
     SW_EXPECT_EQUAL( uint64{ 12 }, client._listHandled[2]._number );
-    SW_EXPECT_EQUAL( uint64{ 0 }, rig._clientRouter.getDeliveryFailedCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, RouterAccess::getDeliveryFailedCount( rig._clientRouter ).get() );
 }
 
 namespace
@@ -1032,7 +1058,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
     SW_EXPECT_EQUAL( size_t{ 1 }, firstScene._listNumber.size() );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rig._clientRouter.getWorldGeneration() ) );
     SW_EXPECT_TRUE( serverHandler._listNumber.empty() );
-    SW_EXPECT_TRUE( rig._serverRouter.getOtherWorldCount().get() >= 1u );
+    SW_EXPECT_TRUE( RouterAccess::getOtherWorldCount( rig._serverRouter ).get() >= 1u );
 
     // 새 씬이 서면 들어온다.
     firstSubscription.reset();
@@ -1196,7 +1222,7 @@ SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLi
     (void)router.poll( peers, &listUnhandled );
     SW_REQUIRE_EQUAL( size_t{ 1 }, peers._listDisconnected.size() );
     SW_EXPECT_EQUAL( 0, peers._listDisconnected[0] );
-    SW_EXPECT_EQUAL( uint64{ 1 }, router.getOverLimitCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getOverLimitCount( router ).get() );
     // 연결 0 은 상한까지, 연결 1 은 모두(비신뢰 + 신뢰 하나) 남는다.
     SW_EXPECT_EQUAL( static_cast<size_t>( NetMessageRouter::kMissingHandlerMaxPerPoll ) * 2 + 2, listUnhandled.size() );
 }
@@ -1226,7 +1252,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterNoticesHaveAPerPollLimit )
     (void)router.poll( peers );
     SW_REQUIRE_EQUAL( size_t{ 1 }, peers._listDisconnected.size() );
     SW_EXPECT_EQUAL( 1, peers._listDisconnected[0] );
-    SW_EXPECT_EQUAL( uint64{ 2 }, router.getOverLimitCount().get() ); // 연결 0 의 넘친 비신뢰 하나 + 연결 1 의 넘친 신뢰 하나
+    SW_EXPECT_EQUAL( uint64{ 2 }, RouterAccess::getOverLimitCount( router ).get() ); // 연결 0 의 넘친 비신뢰 하나 + 연결 1 의 넘친 신뢰 하나
 }
 
 /**
@@ -1277,8 +1303,8 @@ SW_TEST_CASE( NetMessageRouterTest, MessagesHeldForAHandlerAreKeptPerConnection 
     peers.receive( 1, NetChannelKind::ReliableOrdered, arrLast, 2 );
     (void)router.poll( peers );
     // 연결 0 의 줄이 상한에 닿아도 연결 1 은 제 줄에 선다.
-    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages + 1, router.getHeldMessageCount() );
-    SW_EXPECT_EQUAL( uint64{ 0 }, router.getDeliveryFailedCount().get() );
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages + 1, RouterAccess::getHeldMessageCount( router ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, RouterAccess::getDeliveryFailedCount( router ).get() );
 
     NetMessageRouterTestInternal::CountingHandler handler( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind0 );
     const sw::Subscription                        subscription = router.registerHandler( &handler );
@@ -1286,7 +1312,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessagesHeldForAHandlerAreKeptPerConnection 
     (void)router.poll( peers );
     SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages + 1, handler.getHandledCount() );
     SW_EXPECT_EQUAL( 1, handler.getLastConnectionID() ); // 연결 번호 차례로 다시 준다
-    SW_EXPECT_EQUAL( 0, router.getHeldMessageCount() );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( router ) );
 }
 
 SW_TEST_FILE_END()

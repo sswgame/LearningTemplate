@@ -190,7 +190,7 @@ namespace sw
         _routerSubscription.reset();
         if ( _side == NetPeerRole::Client )
         {
-            [[maybe_unused]] const DestructionReplicationStats& stats = _client.getStats();
+            const DestructionReplicationStats& stats = _client.getStats();
             SW_LOG_INFO_ID( "DestructionNetSession.ClientHashChecksMatched", "[DestructionNetSession] client hash checks matched %# mismatched %# snapshots applied %#", stats._hashMatchCount, stats._hashMismatchCount,
                             stats._snapshotAppliedCount );
         }

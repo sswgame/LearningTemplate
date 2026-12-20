@@ -29,7 +29,7 @@ namespace sw
 
     SmartObjectDemoComponent::SmartObjectDemoComponent()
         : _pCatalog{}
-        , _locator{}
+        , _pLocator{}
         , _schedule{}
         , _listClaim{}
     {
@@ -47,8 +47,8 @@ namespace sw
             SW_LOG_ERROR_ID( "FeatureDemo.SmartObjectNotInActiveScene", "Smart object demo: it is not in the active scene - the reservations cannot name its objects" );
             return false;
         }
-        _locator.initialize( pScene );
-        _schedule.setActivityLocator( &_locator );
+        _pLocator = make_unique<SmartObjectScheduleLocator>( *pScene );
+        _schedule.setActivityLocator( _pLocator.get() );
         if ( restartSchedule() == false )
             return false; // 일정 시스템이 까닭을 남겼다
         _minute = _startMinute;
@@ -123,7 +123,7 @@ namespace sw
         const GameObject* pBody         = findBody( npcIndex );
         if ( reservationID == 0 || pBody == nullptr )
             return; // 슬롯을 쓰지 않는 활동이거나 몸이 사라졌다
-        if ( _locator.claimReserved( reservationID, *pBody ) == false )
+        if ( _pLocator->claimReserved( reservationID, *pBody ) == false )
         {
             ++_refusedCount;
             return;
@@ -138,7 +138,7 @@ namespace sw
         if ( inoutClaim == 0 )
             return;
         const GameObject* pBody = findBody( npcIndex );
-        if ( pBody != nullptr && _locator.releaseClaim( inoutClaim, *pBody ) )
+        if ( pBody != nullptr && _pLocator->releaseClaim( inoutClaim, *pBody ) )
             ++_releaseCount;
         inoutClaim = 0;
     }
@@ -164,7 +164,7 @@ namespace sw
         {
             const uint32      reservationID             = findReservation( npcIndex );
             const GameObject* pBody                     = findBody( npcIndex );
-            const bool        bHeld                     = reservationID != 0 && pBody != nullptr && _locator.claimReserved( reservationID, *pBody ); // 이미 앉아 있으면 그대로 참이다
+            const bool        bHeld                     = reservationID != 0 && pBody != nullptr && _pLocator->claimReserved( reservationID, *pBody ); // 이미 앉아 있으면 그대로 참이다
             _listClaim[static_cast<size_t>( npcIndex )] = bHeld ? reservationID : 0;
         }
     }

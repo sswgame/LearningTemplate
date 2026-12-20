@@ -94,8 +94,6 @@ namespace sw
          * @return 새 판에서 옛 판으로(내리기) · 빠진 단계 · 단계 실패면 종류와 판을 적은 오류를 남기고 false 입니다(데이터는 중간 판일 수 있으니 쓰지 않는다).
          */
         [[nodiscard]] static bool upgrade( string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload );
-        /** @brief (자리, 종류)에 등록된 단계 수입니다(진단 · 테스트). */
-        static uint32 countSteps( FormatUpgradeDomain domain, string_view kind );
 
         /**
          * @brief 바이트 형식 @p format 의 판 @p fromVersion 본문 @p inoutBody(머리 뒤)를 지금 판까지 올립니다. 같은 판이면 그대로 true 입니다.

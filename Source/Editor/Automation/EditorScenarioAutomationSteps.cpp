@@ -677,7 +677,7 @@ namespace sw::editor
             static string getSelfTestFilter( const AutomationStep& step )
             {
                 string filter;
-                (void)editor::getSubsystem<CommandLine>().getArgument( DevToolsArguments::kTestFilter, filter );
+                editor::getSubsystem<CommandLine>().overrideIfGiven( DevToolsArguments::kTestFilter, filter );
                 return filter.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._filter : filter;
             }
 

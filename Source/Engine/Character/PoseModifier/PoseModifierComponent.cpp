@@ -345,17 +345,6 @@ namespace sw
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty(); // 끈 프레임에 리그 없는 포즈를 한 번 다시 만든다.
     }
 
-    bool PoseModifierComponent::isTargetBound( const hashed_string& targetName ) const
-    {
-        // 묻는 함수다 — 초기화 전이거나 없는 대상은 "묶이지 않음" 이 답이다.
-        const optional<uint32> targetIndex = _instance.isInitialized() ? _instance.findTargetIndex( targetName ) : optional<uint32>{};
-        if ( targetIndex.has_value() == false )
-            return false;
-        if ( _instance.isTargetExternal( *targetIndex ) == false )
-            return true;
-        return *targetIndex < _listExternal.size() && _listExternal[*targetIndex]._bBound == SW_TRUE;
-    }
-
     void PoseModifierComponent::releaseDependencies()
     {
         GameObjectManager* pManager = findMutableManager();

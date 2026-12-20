@@ -34,7 +34,7 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         void stepOnce();
-        bool isOpen() const { return _bOpen; }
+        bool isOpen() const { return _bOpen == SW_TRUE; }
 
     private:
         PROPERTY( Category = "Gate", DisplayName = "Required Tags", Tooltip = "Ability tags that open the gate" )
@@ -46,7 +46,7 @@ namespace sw
         PROPERTY( Category = "Gate", DisplayName = "Planar", Tooltip = "2D distance (ignore Z)" )
         uint8 _bPlanar : 1;
         PROPERTY( RuntimeState, Category = "Gate", DisplayName = "Open", Tooltip = "Runtime / progress" )
-        bool _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8 _bOpen : 1;
 
         PROPERTY( Transient )
         vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)

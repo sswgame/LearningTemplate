@@ -16,12 +16,14 @@
 
 namespace sw
 {
-    MonsterHuntCombat::MonsterHuntCombat()
-        : _pCatalog{ nullptr }
+    MonsterHuntCombat::MonsterHuntCombat( const MonsterHuntCatalog& catalog, const RegenGauge& stamina, uint32 seed )
+        : _pCatalog{ &catalog }
+        , _stamina{ stamina }
     {
+        _random.setSeed( seed );
     }
 
-    bool MonsterHuntCombat::initialize( const MonsterHuntCatalog& catalog, uint32 seed )
+    optional<MonsterHuntCombat> MonsterHuntCombat::make( const MonsterHuntCatalog& catalog, uint32 seed )
     {
         const MonsterHuntCombatDef& combat = catalog.getCombat();
         RegenGaugeRules             staminaSettings;
@@ -30,12 +32,8 @@ namespace sw
         staminaSettings._regenDelay = combat._staminaDelay;
         RegenGauge stamina;
         if ( stamina.initialize( staminaSettings ) == false )
-            return false;
-        _pCatalog = &catalog;
-        _stamina  = stamina;
-        _random.setSeed( seed );
-        _adrenaline = 0.0f;
-        return true;
+            return nullopt;
+        return MonsterHuntCombat{ catalog, stamina, seed };
     }
 
     MonsterHuntCombatResult MonsterHuntCombat::spendActionCost( MonsterHuntAction action )
@@ -52,7 +50,7 @@ namespace sw
         MonsterHuntSignCast cast;
         cast._signID                    = signID;
         cast._bAlternate                = bAlternate ? SW_TRUE : SW_FALSE;
-        const MonsterHuntSignDef* pSign = _pCatalog != nullptr ? _pCatalog->findSign( signID ) : nullptr;
+        const MonsterHuntSignDef* pSign = _pCatalog->findSign( signID );
         if ( pSign == nullptr )
         {
             cast._result = MonsterHuntCombatResult::UnknownSign;
@@ -79,16 +77,12 @@ namespace sw
 
     void MonsterHuntCombat::registerHitLanded()
     {
-        if ( _pCatalog == nullptr )
-            return;
         const MonsterHuntCombatDef& combat = _pCatalog->getCombat();
         _adrenaline                        = MathUtil::min( combat._adrenalineMax, _adrenaline + combat._adrenalinePerHit );
     }
 
     void MonsterHuntCombat::registerHitTaken()
     {
-        if ( _pCatalog == nullptr )
-            return;
         _adrenaline = MathUtil::max( 0.0f, _adrenaline - _pCatalog->getCombat()._adrenalineLossOnHit );
     }
 
@@ -101,7 +95,7 @@ namespace sw
 
     float32 MonsterHuntCombat::computeDamageScale() const
     {
-        const float32 bonus = _pCatalog != nullptr ? _pCatalog->getCombat()._adrenalineDamageBonus : 0.0f;
+        const float32 bonus = _pCatalog->getCombat()._adrenalineDamageBonus;
         return 1.0f + static_cast<float32>( getAdrenalinePoints() ) * bonus;
     }
 
@@ -113,8 +107,6 @@ namespace sw
 
     float32 MonsterHuntCombat::getActionCost( MonsterHuntAction action ) const
     {
-        if ( _pCatalog == nullptr )
-            return 0.0f;
         const MonsterHuntCombatDef& combat = _pCatalog->getCombat();
         switch ( action )
         {
@@ -132,8 +124,6 @@ namespace sw
 
     void MonsterHuntCombat::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 아드레날린 · 난수 · 스태미나
         // 상한(카탈로그)만 손으로 — 음수는 칸의 Min, NaN · 무한은 실수 읽기가 거절한다. 상한 밖은 포인트 변환(`static_cast<int32>`)과 피해 배율을 깨뜨린다.
         if ( io.isReading() )

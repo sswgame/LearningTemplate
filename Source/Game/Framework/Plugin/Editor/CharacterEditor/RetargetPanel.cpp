@@ -66,8 +66,7 @@ namespace sw::editor
         {
             const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
             const bool                bOpen      = openHeader.isOpen();
-            if ( EditorAutomationMarks::isEnabled() )
-                EditorAutomationMarks::recordFormat( "retarget.section.%#", pStableID );
+            EditorAutomationMarks::recordFormat( "retarget.section.%#", pStableID );
             return bOpen;
         }
 

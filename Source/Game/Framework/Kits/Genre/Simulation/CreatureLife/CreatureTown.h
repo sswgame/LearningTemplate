@@ -178,7 +178,7 @@ namespace sw
      *          부탁 목표는 `Deliver`(아이템)와 `Habitat`(그 서식지 수)이고, 퀘스트 레벨 조건은 호감도 단계 번호로 판단한다.
      *          카탈로그는 빌려 쓰므로 마을보다 오래 살아야 한다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API CreatureTown
     {
     public:
@@ -186,14 +186,12 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "CTWN" };
 
-        CreatureTown();
-
         /**
-         * @brief 크기를 정하고 모든 셀을 비웁니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). @p width 나 @p height 가 1 미만이면 오류를 남기고 false 입니다(조용히 1 로 맞추지 않습니다). 평판, 부탁 일지, 시계를 빌립니다.
+         * @brief 크기를 정하고 모든 셀을 비운 마을을 만듭니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). 평판, 부탁 일지, 시계를 빌립니다.
          * @param reputation 호감도(세력 `creature.<종 id>`)를 쌓을 플레이어 평판, @p questLog 부탁 일지, @p clock 날을 셀 시계 — 빌려 쓰며 마을보다 오래 살아야 한다.
-         * @return 크기가 1 이상이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
+         * @return @p width 나 @p height 가 1 미만이면 오류를 남기고 nullopt 입니다(조용히 1 로 맞추지 않습니다).
          */
-        [[nodiscard]] bool initialize( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
+        [[nodiscard]] static optional<CreatureTown> make( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
         /**
          * @brief 공유 땅을 빌립니다. 마을 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 이미 놓인 오브젝트의 셀을 얻고, 그 뒤로는 오브젝트를 놓을 때 얻고 비우면 반납합니다.
@@ -232,7 +230,7 @@ namespace sw
         void pollEvents( vector<CreatureTownEvent>& outListEvent );
         /**
          * @brief 셀, 서식지(번호 포함), 생물, 집, 받은 부탁을 씁니다(핫 리로드와 세이브용). 평판, 부탁 일지, 시계는 빌린 것이라 저장하지 않습니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 마을 크기가 다르거나, 없는 종 · 서식지 · 집, 겹친 항목, 범위 밖 값이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(카탈로그, 일지, 시계는 `initialize` 에서 받은 것을 씁니다).
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 마을 크기가 다르거나, 없는 종 · 서식지 · 집, 겹친 항목, 범위 밖 값이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(카탈로그, 일지, 시계는 생성자에서 받은 것을 씁니다).
          */
         SW_DECLARE_STATE_IO();
 
@@ -257,12 +255,14 @@ namespace sw
         /** @brief 매력도 단계 번호를 반환합니다(단계가 없으면 -1). */
         int32         getAppealTierIndex() const { return _appealTier; }
         hashed_string getAppealTierName() const;
-        /** @brief 빌린 시계의 날을 반환합니다(없으면 0). */
+        /** @brief 빌린 시계의 날을 반환합니다. */
         int32 getDay() const;
         int32 getWidth() const { return _topology._width; }
         int32 getHeight() const { return _topology._height; }
 
     private:
+        CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
+
         /** @brief 처음부터 다시 맞추고, 전 결과와 비교해 생기거나 없어진 서식지를 알립니다. */
         void refreshHabitats();
         /** @brief 패턴을 그 위치와 회전에 맞춰 봅니다. 맞으면 차지할 타일을 @p outListTile 에 적습니다. */
@@ -299,9 +299,9 @@ namespace sw
         PROPERTY( Transient )
         CreatureTownRules          _settings;
         const CreatureLifeCatalog* _pCatalog;
-        ReputationState*           _pReputation; ///< 빌린 평판이다(호감도 — `initialize` 뒤 늘 있다)
-        QuestLog*                  _pQuestLog;   ///< 빌린 부탁 일지(`initialize` 뒤 늘 있다)
-        const WorldClock*          _pClock;      ///< 빌린 시계이다(날 — `initialize` 뒤 늘 있다)
+        ReputationState*           _pReputation; ///< 빌린 평판이다(호감도 — 늘 있다)
+        QuestLog*                  _pQuestLog;   ///< 빌린 부탁 일지(늘 있다)
+        const WorldClock*          _pClock;      ///< 빌린 시계이다(날 — 늘 있다)
         PROPERTY( CustomState )
         GridTopology _topology;
         PROPERTY( Transient )

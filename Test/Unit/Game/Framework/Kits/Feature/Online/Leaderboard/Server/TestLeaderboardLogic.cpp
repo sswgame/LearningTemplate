@@ -75,6 +75,7 @@ namespace
         MemoryCacheStore    _cache;
         CacheStoreRouter    _router;
         MemoryServiceStore  _store;
+        ServiceScheduler    _scheduler; ///< 시즌 정산 작업의 예약 테이블이다. 직접 `update` 하는 케이스만 갱신한다
         LeaderboardLogic    _service;
         uint64              _nextTag{ 1 };
 
@@ -83,12 +84,15 @@ namespace
             , _cache{ &_cacheData }
             , _router{}
             , _store{ &database }
+            , _scheduler{}
             , _service{}
         {
             _router.initialize( _cache );
+            _scheduler.initialize( _store, 1 );
             LeaderboardLogicDependencies dependencies;
             dependencies._pStore     = &_store;
             dependencies._pRouter    = &_router;
+            dependencies._pScheduler = &_scheduler;
             dependencies._pNameIndex = pNameIndex;
             _service.initialize( dependencies );
             _service.setReadPolicy( kMaxAroundRadius, kNameCacheTTL );
@@ -952,9 +956,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
 
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    ServiceScheduler    scheduler;
-    scheduler.initialize( rig._store, 1 );
-    rig._service.setScheduler( &scheduler );
+    ServiceScheduler&   scheduler = rig._scheduler;
     rig.addSeasonBoard( "season", 1 );
     rig.addSeasonBoard( "season", 1 ); // 다시 등록해도 작업은 하나다
     (void)rig.submit( "season", 1, 10, kInSeason );
@@ -979,9 +981,6 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
     rig._service.onScheduledRun( brokenRun );
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
-
-    rig._service.setScheduler( nullptr );
-    scheduler.shutdown();
 }
 
 /** @brief [LeaderboardLogicTest] 작업 id 의 보드 칸은 뒤의 '.' 까지라 '.' · '/' 든 보드 id 는 키 칸 형식이 되지 못하고, 그런 보드는 등록되지 않는다 */

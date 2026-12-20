@@ -47,7 +47,7 @@ namespace sw::editor
                 editor::getSubsystem<SceneSubsystem>().setWorldPlaying( bPlaying ); // 플레이는 에디터가 떠 있을 때만 시작한다 - SceneSubsystem 는 필수
             }
 
-            [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data )
+            [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data, PlaySessionData::SnapshotSaveFunc pfnSave )
             {
                 data._snapshot._listSnapshot.clear();
                 data._snapshot._listStartObjectID.clear();
@@ -95,8 +95,8 @@ namespace sw::editor
                         StateIO::writeBytes( *pTerrain, entry._listTerrainEdit );
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
-                    const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pSceneObject, entry._bytes )
-                                                                                : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } );
+                    const bool bSaved = pfnSave != nullptr ? pfnSave( pSceneObject, entry._bytes )
+                                                           : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } );
                     if ( bSaved == false )
                     {
                         SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );
@@ -218,9 +218,7 @@ namespace sw::editor
                 // 3. 계층을 다시 연결한다. 모두 읽은 뒤에 부모의 원래 id 로 연결해야 한다. 읽으면서 바로 연결하면, 플레이 중에 부모도 지워졌고 자식이
                 // 스냅샷에서 먼저 나올 때 부모가 아직 없어 루트로 남는다. 이름으로 찾으면 플레이 중에 이름을 바꾼 오브젝트(A 가 B 의
                 // 이름을 가져간 경우)의 자식이 엉뚱한 쪽에 붙는다. 씬 로드(`Scene::instantiate`)와 같은 방식이다.
-                // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-                [[maybe_unused]] const bool bLinked = batch.finish();
-                SW_ASSERT( bLinked );
+                batch.finishLive();
 
                 // 4. 플레이 전에 칠한 지형 편집을 되돌려 쓴다. 다시 만든 지형 컴포넌트는 디스크 에셋을 읽은 상태다.
                 for ( ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._listSnapshot )
@@ -269,9 +267,7 @@ namespace sw::editor
                         context._pBatch    = &batch;
                         if ( ObjectStateSerializer::load( pSceneObject, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
                             return false;
-                        // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-                        [[maybe_unused]] const bool bLinked = batch.finish();
-                        SW_ASSERT( bLinked );
+                        batch.finishLive();
                         return true;
                     } );
                     if ( bApplied == false )
@@ -391,8 +387,6 @@ namespace sw::editor
         }
         // 서비스가 없으면 "정지" 이고 막는 작업도 없어 위에서 허용으로 반환했다. 여기에 오면 거절 상태(플레이 중이거나 막는 작업)가 있으니 서비스가 있다.
         SW_ASSERT( pData != nullptr );
-        if ( pData == nullptr )
-            return false;
         const bool bHeld = isSceneEditHeld();
         // 매 프레임 부르는 경로(기즈모 드래그 등)가 줄마다 경고를 쏟지 않게, 같은 편집이 같은 이유로 연속 거절되면 첫 한 번만 남긴다.
         const bool bSameAsLast = pData->_lastRefusedAction == pAction && ( pData->_bLastRefusedByHold == SW_TRUE ) == bHeld;
@@ -789,7 +783,7 @@ namespace sw::editor
 
     bool EditorPlaySessionSubsystem::captureSnapshot( PlaySessionData& data )
     {
-        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data );
+        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data, data._pfnSnapshotSaveForTest );
     }
 
     void EditorPlaySessionSubsystem::restoreSnapshot( PlaySessionData& data )

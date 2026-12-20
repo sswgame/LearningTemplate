@@ -33,7 +33,7 @@ namespace sw
      *
      *          | 쪽 | 함수 | 부를 수 있는 스레드 |
      *          | --- | --- | --- |
-     *          | 큐 | `push` · `getPendingEventCount` | 아무 스레드 |
+     *          | 큐 | `push` | 아무 스레드 |
      *          | 버스 | `subscribe` · 구독(`Subscription`)의 해제 · `publish` · `processEvents` · `clear` | 소유 스레드만 |
      *
      *          큐 쪽은 `_queueSpinLock` 과 프레임 아레나가 온전히 지킵니다. 워커 스레드가 이벤트를 넣으면, 소유 스레드가
@@ -175,25 +175,12 @@ namespace sw
          */
         bool isBusThread() const;
 
-        /** @brief 큐에 대기 중인 이벤트 수를 반환합니다. */
-        size_t getPendingEventCount() const
-        {
-            ScopedLock<SpinLock> lock{ _queueSpinLock };
-            size_t               count = 0;
-            for ( const auto& [channel, list] : _mapChannelQueue )
-            {
-                for ( const EventBase* pCurrent = list._pHead; pCurrent != nullptr; pCurrent = pCurrent->_next )
-                {
-                    ++count;
-                }
-            }
-            return count;
-        }
-
         /** @brief 모든 채널의 구독 수를 반환합니다. */
         size_t getSubscriberCount() const;
 
     private:
+        friend struct EventDispatcherSubsystemTestAccess;
+
         /**
          * @brief 큐를 비우는(processEvents 하는) 스레드를 현재 스레드로 정합니다. `processEvents` 가 부릅니다.
          * @details 주인을 생성한 스레드가 아니라 큐를 비우는 스레드로 잡는 이유가 있습니다. 이 객체를 어디서 만들었는지는

@@ -34,7 +34,7 @@ namespace sw
             static bool run( CommandletContext& context )
             {
                 AbsolutePath outputPath;
-                (void)context._commandLine.getArgument( DevToolsArguments::kWriteStateLayouts, outputPath );
+                context._commandLine.overrideIfGiven( DevToolsArguments::kWriteStateLayouts, outputPath );
                 JSONDocument      document;
                 const JSONValue   root = document.makeObject();
                 ValidationContext ignored;

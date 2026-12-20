@@ -14,8 +14,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"

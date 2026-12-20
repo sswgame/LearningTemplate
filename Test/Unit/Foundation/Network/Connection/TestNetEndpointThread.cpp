@@ -14,6 +14,15 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+namespace sw
+{
+    /** @struct NetEndpointThreadTestAccess @brief 네트워크 스레드가 `update` 를 돈 수를 테스트에 엽니다. */
+    struct NetEndpointThreadTestAccess
+    {
+        static uint64 getUpdateCount( const NetEndpointThread& thread ) { return thread._updateCount.load( std::memory_order_relaxed ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetEndpointThread )
 
 // 네트워크 스레드 · 비동기 — 전용 스레드가 도는 엔드포인트(루프백 · 실제 UDP), 비동기 연결(성공 · 가득 참 · 타임아웃 · 끊음 · 잘못된 주소),
@@ -116,7 +125,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
     SW_EXPECT_TRUE( bAllReceived );
     SW_EXPECT_EQUAL( 50, clientReceived );
     SW_EXPECT_EQUAL( 50, serverReceived );
-    SW_EXPECT_TRUE( cluster.getThread( 0 ).getUpdateCount() > 0 && cluster.getThread( 1 ).getUpdateCount() > 0 );
+    SW_EXPECT_TRUE( NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 0 ) ) > 0 && NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 1 ) ) > 0 );
 
     // 통계는 사본으로 — 스레드가 도는 중에도 안전하다.
     NetConnectionStats stats;
@@ -208,9 +217,9 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     const bool bAllReceived = test::waitUntil( [&receivedTotal]()
     { return receivedTotal.load() >= kSenderCount * kMessagePerSender; }, Duration::fromSeconds( 10 ) );
     // 겹쳐 나올 것이 있으면 세어지게 — 서버 네트워크 스레드가 몇 번 더 돌 때까지(고정 시간이 아니라 돈 횟수로) 받는 스레드를 둔다.
-    const uint64 serverUpdateCount = cluster.getThread( 0 ).getUpdateCount();
+    const uint64 serverUpdateCount = NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 0 ) );
     SW_EXPECT_TRUE( test::waitUntil( [&cluster, serverUpdateCount]()
-    { return cluster.getThread( 0 ).getUpdateCount() >= serverUpdateCount + 10; } ) );
+    { return NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 0 ) ) >= serverUpdateCount + 10; } ) );
     bStop.store( true );
     for ( sw::thread& thread : listReceiver )
     {

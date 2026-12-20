@@ -15,27 +15,18 @@
 
 namespace sw
 {
-    BattleRoyaleLoadout::BattleRoyaleLoadout()
-        : _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
+    BattleRoyaleLoadout::BattleRoyaleLoadout( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog )
+        : _pCatalog{ &catalog }
+        , _pItemCatalog{ &itemCatalog }
         , _helmet{}
         , _vest{}
         , _backpackID{}
     {
     }
 
-    void BattleRoyaleLoadout::initialize( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog )
-    {
-        _pCatalog     = &catalog;
-        _pItemCatalog = &itemCatalog;
-        _helmet       = BattleRoyaleArmorSlot{};
-        _vest         = BattleRoyaleArmorSlot{};
-        _backpackID   = hashed_string{};
-    }
-
     bool BattleRoyaleLoadout::tryEquipArmor( const hashed_string& itemID, float32 durability )
     {
-        const BattleRoyaleArmorFragment* pDef = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( itemID ) : nullptr;
+        const BattleRoyaleArmorFragment* pDef = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( itemID );
         // 내구도 0 은 부서진 방어구다. 입히면 다음 한 방을 공짜로 막고, 저장한 상태는 `readState` 가 거절해 세이브가 깨진다.
         const bool bBroken = durability == 0.0f || MathUtil::isNan( durability );
         if ( pDef == nullptr || bBroken )
@@ -50,7 +41,7 @@ namespace sw
     bool BattleRoyaleLoadout::tryEquipBackpack( const hashed_string& itemID, Inventory& inoutInventory )
     {
         const bool bNamed         = itemID.empty() == false;
-        const bool bKnownBackpack = bNamed && _pItemCatalog != nullptr && _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( itemID ) != nullptr;
+        const bool bKnownBackpack = bNamed && _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( itemID ) != nullptr;
         if ( bNamed && bKnownBackpack == false )
             return false;
         const float32 limit = computeCarryLimit( itemID );
@@ -107,16 +98,12 @@ namespace sw
 
     float32 BattleRoyaleLoadout::computeCarryLimit( const hashed_string& backpackID ) const
     {
-        if ( _pCatalog == nullptr || _pItemCatalog == nullptr )
-            return 0.0f;
         const BattleRoyaleBackpackFragment* pBackpack = backpackID.empty() ? nullptr : _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( backpackID );
         return _pCatalog->getPlayerSettings()._baseCarryWeight + ( pBackpack != nullptr ? pBackpack->_capacity : 0.0f );
     }
 
     void BattleRoyaleLoadout::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
-            return;
         // 헬멧, 조끼 순서로 놓는다. 방어구는 그 슬롯의 것이어야 한다
         BattleRoyaleArmorSlot* arrSlot[2] = { &_helmet, &_vest };
         for ( int32 slotIndex = 0; slotIndex < 2; ++slotIndex )

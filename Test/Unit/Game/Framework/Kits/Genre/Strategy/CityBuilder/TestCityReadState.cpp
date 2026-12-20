@@ -158,7 +158,11 @@ namespace
                 written << walker._bAlive;
             }
             // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 걸음 타이머 · 난수도 그 칸에 든다
-            sw::CitySimulation        reflected;
+            sw::Wallet                                wallet{};
+            sw::optional<sw::CitySimulation>          made = sw::CitySimulation::make( *_pCatalog, kCitySize, kCitySize, wallet );
+            if ( made.has_value() == false )
+                return false;
+            sw::CitySimulation&       reflected = *made;
             const sw::TypeInfo* const pType                                                     = sw::CitySimulation::StaticType();
             *pType->findProperty( "_stepCount" )->getValuePointer<sw::CityStep>( &reflected )   = sw::CityStep{ _stepTicks };
             *pType->findProperty( "_floodFertility" )->getValuePointer<float32>( &reflected )   = _floodFertility;
@@ -178,33 +182,33 @@ namespace
     /** @brief 결정성 테스트의 판 하나입니다. 도시와 빌려 준 지갑을 함께 싣는다 — 지갑은 도시 밖이라 도시 바이트에 없다. */
     struct CityRun
     {
-        sw::Wallet         _wallet{};
-        sw::CitySimulation _city{};
+        sw::unique_ptr<sw::Wallet>       _pWallet{ sw::make_unique<sw::Wallet>() }; ///< 도시가 주소를 빌리므로 힙에 둔다(`CityRun` 을 옮겨도 그대로다)
+        sw::optional<sw::CitySimulation> _city{};
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
-            io.value( _city );
-            io.value( _wallet );
+            if ( io.check( _city.has_value() ) == false )
+                return;
+            io.value( *_city );
+            io.value( *_pWallet );
         }
     };
 
     struct CityReadStateTest
     {
         sw::CityCatalog    _catalog{};
-        sw::Wallet         _wallet{};
-        sw::CitySimulation _city{};
+        sw::Wallet                       _wallet{};
+        sw::optional<sw::CitySimulation> _city{};
 
         CityReadStateTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CityReadStateTest" ) );
             _wallet.add( _catalog.getRules()._currency, 1000 );
-            SW_REQUIRE_TRUE( open( _city ) );
+            _city = open();
+            SW_REQUIRE_TRUE( _city.has_value() );
         }
 
-        bool open( sw::CitySimulation& outCity )
-        {
-            return outCity.initialize( _catalog, kCitySize, kCitySize, _wallet );
-        }
+        sw::optional<sw::CitySimulation> open() { return sw::CitySimulation::make( _catalog, kCitySize, kCitySize, _wallet ); }
     };
 } // namespace
 
@@ -213,21 +217,22 @@ namespace
  */
 SW_TEST_CASE_F( CityReadStateTest, RealAndCraftedStatesRead )
 {
-    SW_REQUIRE_TRUE( _city.placeRoad( 0, 0 ) == sw::CityPlaceResult::Ok );
-    SW_REQUIRE_TRUE( _city.placeRoad( 1, 0 ) == sw::CityPlaceResult::Ok );
-    SW_REQUIRE_TRUE( _city.placeBuilding( "hut", 1, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( _city->placeRoad( 0, 0 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( _city->placeRoad( 1, 0 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( _city->placeBuilding( "hut", 1, 1 ) == sw::CityPlaceResult::Ok );
     for ( int32 frame = 0; frame < 40; ++frame )
     {
-        (void)_city.update( sw::GameSeconds{ 0.25f }, 1.0f );
+        (void)_city->update( sw::GameSeconds{ 0.25f }, 1.0f );
     }
 
     sw::Archive written;
-    _city.writeState( written );
-    sw::CitySimulation restored;
-    SW_REQUIRE_TRUE( open( restored ) );
-    sw::Archive reading( written.getData(), written.getSize() );
+    _city->writeState( written );
+    sw::optional<sw::CitySimulation> restoredMade = open();
+    SW_REQUIRE_TRUE( restoredMade.has_value() );
+    sw::CitySimulation& restored = *restoredMade;
+    sw::Archive         reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( _city.getPopulation(), restored.getPopulation() );
+    SW_EXPECT_EQUAL( _city->getPopulation(), restored.getPopulation() );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getBuildings().size() );
 
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( restored ) );
@@ -240,14 +245,19 @@ SW_TEST_CASE_F( CityReadStateTest, RealAndCraftedStatesRead )
 SW_TEST_CASE_F( CityReadStateTest, CityDeterminism )
 {
     constexpr int32 kSize = 12;
-    const auto      setup = [this]( CityRun& run )
+    const auto      make  = [this]()
     {
-        run._wallet.add( _catalog.getRules()._currency, 1000 );
-        return run._city.initialize( _catalog, kSize, kSize, run._wallet );
+        sw::optional<CityRun> run;
+        run.emplace();
+        run->_pWallet->add( _catalog.getRules()._currency, 1000 );
+        run->_city = sw::CitySimulation::make( _catalog, kSize, kSize, *run->_pWallet );
+        if ( run->_city.has_value() == false )
+            return sw::optional<CityRun>{};
+        return run;
     };
     const auto step = []( CityRun& run, int32 stepIndex )
     {
-        sw::CitySimulation& city = run._city;
+        sw::CitySimulation& city = *run._city;
         if ( stepIndex == 0 )
             (void)city.placeRoadLine( sw::int2{ 0, 0 }, sw::int2{ kSize - 1, 0 } );
         if ( stepIndex % 10 == 1 && stepIndex < 10 * kSize )
@@ -260,7 +270,7 @@ SW_TEST_CASE_F( CityReadStateTest, CityDeterminism )
             city.settleMonth( stepIndex % 160 == 159 );
         (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
     };
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<CityRun>( setup, step, 200 ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministicMade<CityRun>( make, step, 200 ) );
 }
 
 /**
@@ -281,8 +291,9 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCartCatalogXML, "CitySimulationTest" ) );
     sw::Wallet wallet;
     wallet.add( catalog.getRules()._currency, 100 );
-    sw::CitySimulation city;
-    SW_REQUIRE_TRUE( city.initialize( catalog, 6, 3, wallet ) );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, 6, 3, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
     SW_REQUIRE_EQUAL( 6, city.placeRoadLine( sw::int2{ 0, 0 }, sw::int2{ 5, 0 } ) );
     SW_REQUIRE_TRUE( city.placeBuilding( "farm", 0, 1 ) == sw::CityPlaceResult::Ok );
     SW_REQUIRE_TRUE( city.placeBuilding( "yard", 5, 1 ) == sw::CityPlaceResult::Ok );
@@ -311,70 +322,70 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
 {
-    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( _city ) );
+    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture indexOutside( _catalog );
     indexOutside._listTile[0]                                           = sw::CityTile{};
     indexOutside._listTile[CityFixture::toIndex( 2, 2 )]._buildingIndex = 1;
-    SW_EXPECT_FALSE( indexOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( indexOutside.readInto( *_city ) );
 
     CityFixture indexBroken( _catalog );
     indexBroken._listTile[CityFixture::toIndex( 2, 2 )]._buildingIndex = -2;
-    SW_EXPECT_FALSE( indexBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( indexBroken.readInto( *_city ) );
 
     CityFixture tileToDead( _catalog );
     tileToDead._listWalker.clear();
     tileToDead._listBuilding[0]._bAlive = SW_FALSE;
-    SW_EXPECT_FALSE( tileToDead.readInto( _city ) );
+    SW_EXPECT_FALSE( tileToDead.readInto( *_city ) );
 
     CityFixture footprintMissing( _catalog );
     footprintMissing._listTile[CityFixture::toIndex( 1, 1 )]._buildingIndex = -1;
-    SW_EXPECT_FALSE( footprintMissing.readInto( _city ) );
+    SW_EXPECT_FALSE( footprintMissing.readInto( *_city ) );
 
     CityFixture strayTile( _catalog );
     strayTile._listTile[CityFixture::toIndex( 3, 3 )]._buildingIndex = 0;
-    SW_EXPECT_FALSE( strayTile.readInto( _city ) );
+    SW_EXPECT_FALSE( strayTile.readInto( *_city ) );
 
     CityFixture roadUnderBuilding( _catalog );
     roadUnderBuilding._listTile[CityFixture::toIndex( 1, 1 )]._bRoad = SW_TRUE;
-    SW_EXPECT_FALSE( roadUnderBuilding.readInto( _city ) );
+    SW_EXPECT_FALSE( roadUnderBuilding.readInto( *_city ) );
 
     CityFixture roadBroken( _catalog );
     roadBroken._listTile[0]._bRoad = 2;
-    SW_EXPECT_FALSE( roadBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( roadBroken.readInto( *_city ) );
 
     CityFixture terrainOutside( _catalog );
     terrainOutside._listTile[0]._terrain = static_cast<uint8>( _catalog.getTerrainRows().size() );
-    SW_EXPECT_FALSE( terrainOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( terrainOutside.readInto( *_city ) );
 
     CityFixture componentBroken( _catalog );
     componentBroken._listTile[0]._roadComponent = -2;
-    SW_EXPECT_FALSE( componentBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
 
     CityFixture aliveNoDef( _catalog );
     aliveNoDef._listBuilding[0]._pDef = nullptr;
-    SW_EXPECT_FALSE( aliveNoDef.readInto( _city ) );
+    SW_EXPECT_FALSE( aliveNoDef.readInto( *_city ) );
 
     CityFixture originOutside( _catalog );
     originOutside._listBuilding[0]._origin = sw::int2{ kCitySize, 0 };
-    SW_EXPECT_FALSE( originOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( originOutside.readInto( *_city ) );
 
     CityFixture footprintOver( _catalog );
     footprintOver._listBuilding[0]._pDef       = _catalog.findBuilding( "garden" );
     footprintOver._listBuilding[0]._origin     = sw::int2{ 3, 3 }; // 두 칸짜리가 격자 끝을 넘는다
     footprintOver._listBuilding[0]._population = 0;
-    SW_EXPECT_FALSE( footprintOver.readInto( _city ) );
+    SW_EXPECT_FALSE( footprintOver.readInto( *_city ) );
 
     CityFixture accessOutside( _catalog );
     accessOutside._listBuilding[0]._accessTile = sw::int2{ kCitySize, 0 };
-    SW_EXPECT_FALSE( accessOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( accessOutside.readInto( *_city ) );
 
     CityFixture accessBroken( _catalog );
     accessBroken._listBuilding[0]._accessTile = sw::int2{ -2, 0 };
-    SW_EXPECT_FALSE( accessBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( accessBroken.readInto( *_city ) );
 
-    SW_EXPECT_EQUAL( 3, _city.getPopulation() );
-    SW_REQUIRE_TRUE( _city.findBuildingAt( 1, 1 ) != nullptr );
+    SW_EXPECT_EQUAL( 3, _city->getPopulation() );
+    SW_REQUIRE_TRUE( _city->findBuildingAt( 1, 1 ) != nullptr );
 }
 
 /**
@@ -382,49 +393,49 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesBuildingValuesOutOfRange )
 {
-    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( _city ) );
+    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture efficiencyOver( _catalog );
     efficiencyOver._listBuilding[0]._efficiency = 1.5f;
-    SW_EXPECT_FALSE( efficiencyOver.readInto( _city ) );
+    SW_EXPECT_FALSE( efficiencyOver.readInto( *_city ) );
 
     CityFixture efficiencyNegative( _catalog );
     efficiencyNegative._listBuilding[0]._efficiency = -0.5f;
-    SW_EXPECT_FALSE( efficiencyNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( efficiencyNegative.readInto( *_city ) );
 
     CityFixture timerNegative( _catalog );
     timerNegative._listBuilding[0]._evolveTimer = -1.0f; // 간격 시계(Countdown)는 늦음을 음수로 실으므로 지속 시계로 본다
-    SW_EXPECT_FALSE( timerNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( timerNegative.readInto( *_city ) );
 
     CityFixture productionNegative( _catalog );
     productionNegative._listBuilding[0]._productionProgress = -1.0f;
-    SW_EXPECT_FALSE( productionNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( productionNegative.readInto( *_city ) );
 
     CityFixture assignedOver( _catalog );
     assignedOver._listBuilding[0]._assignedWorkers = 1; // 집은 일꾼이 필요 없다
-    SW_EXPECT_FALSE( assignedOver.readInto( _city ) );
+    SW_EXPECT_FALSE( assignedOver.readInto( *_city ) );
 
     CityFixture activeNegative( _catalog );
     activeNegative._listBuilding[0]._activeWalkerCount = -1;
-    SW_EXPECT_FALSE( activeNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( activeNegative.readInto( *_city ) );
 
     CityFixture levelOver( _catalog );
     levelOver._listBuilding[0]._level = 1;
-    SW_EXPECT_FALSE( levelOver.readInto( _city ) );
+    SW_EXPECT_FALSE( levelOver.readInto( *_city ) );
 
     CityFixture levelNegative( _catalog );
     levelNegative._listBuilding[0]._level = -1;
-    SW_EXPECT_FALSE( levelNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( levelNegative.readInto( *_city ) );
 
     CityFixture populationNegative( _catalog );
     populationNegative._listBuilding[0]._population = -1;
-    SW_EXPECT_FALSE( populationNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( populationNegative.readInto( *_city ) );
 
     CityFixture aliveBroken( _catalog );
     aliveBroken._listBuilding[0]._bAlive = 2;
-    SW_EXPECT_FALSE( aliveBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( aliveBroken.readInto( *_city ) );
 
-    SW_EXPECT_EQUAL( 3, _city.getPopulation() );
+    SW_EXPECT_EQUAL( 3, _city->getPopulation() );
 }
 
 /**
@@ -432,78 +443,78 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesBuildingValuesOutOfRange )
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesBrokenWalkers )
 {
-    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( _city ) );
+    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture targetOutside( _catalog );
     targetOutside._listWalker[0]._targetBuilding = 1;
-    SW_EXPECT_FALSE( targetOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( targetOutside.readInto( *_city ) );
 
     CityFixture homeless( _catalog );
     homeless._listWalker[0]._homeBuilding = -1;
-    SW_EXPECT_FALSE( homeless.readInto( _city ) );
+    SW_EXPECT_FALSE( homeless.readInto( *_city ) );
 
     CityFixture homeOutside( _catalog );
     homeOutside._listWalker[0]._homeBuilding = 1;
-    SW_EXPECT_FALSE( homeOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( homeOutside.readInto( *_city ) );
 
     CityFixture      homeDead( _catalog );
     sw::CityBuilding dead;
     dead._bAlive = SW_FALSE;
     homeDead._listBuilding.push_back( dead );
     homeDead._listWalker[0]._homeBuilding = 1;
-    SW_EXPECT_FALSE( homeDead.readInto( _city ) );
+    SW_EXPECT_FALSE( homeDead.readInto( *_city ) );
 
     CityFixture targetDead( _catalog );
     targetDead._listBuilding.push_back( dead );
     targetDead._listWalker[0]._targetBuilding = 1;
-    SW_EXPECT_FALSE( targetDead.readInto( _city ) );
+    SW_EXPECT_FALSE( targetDead.readInto( *_city ) );
 
     CityFixture progressHuge( _catalog );
     progressHuge._listWalker[0]._progress = 1.0e30f;
-    SW_EXPECT_FALSE( progressHuge.readInto( _city ) );
+    SW_EXPECT_FALSE( progressHuge.readInto( *_city ) );
 
     CityFixture progressNegative( _catalog );
     progressNegative._listWalker[0]._progress = -1.0f;
-    SW_EXPECT_FALSE( progressNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( progressNegative.readInto( *_city ) );
 
     CityFixture tileOutside( _catalog );
     tileOutside._listWalker[0]._tile = sw::int2{ kCitySize, 0 };
-    SW_EXPECT_FALSE( tileOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( tileOutside.readInto( *_city ) );
 
     CityFixture nextOutside( _catalog );
     nextOutside._listWalker[0]._nextTile = sw::int2{ 0, -1 };
-    SW_EXPECT_FALSE( nextOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( nextOutside.readInto( *_city ) );
 
     CityFixture previousOutside( _catalog );
     previousOutside._listWalker[0]._previousTile = sw::int2{ kCitySize, 0 };
-    SW_EXPECT_FALSE( previousOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( previousOutside.readInto( *_city ) );
 
     CityFixture pathOutside( _catalog );
     pathOutside._listWalker[0]._listPath = {
         sw::int2{ kCitySize, 0 }
     };
-    SW_EXPECT_FALSE( pathOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( pathOutside.readInto( *_city ) );
 
     CityFixture visitedOutside( _catalog );
     visitedOutside._listWalker[0]._listVisited = {
         sw::int2{ -1, 0 }
     };
-    SW_EXPECT_FALSE( visitedOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( visitedOutside.readInto( *_city ) );
 
     CityFixture cargoNegative( _catalog );
     cargoNegative._listWalker[0]._cargoAmount = -1;
-    SW_EXPECT_FALSE( cargoNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( cargoNegative.readInto( *_city ) );
 
     CityFixture serviceOutside( _catalog );
     serviceOutside._listWalker[0]._service = static_cast<int32>( _catalog.getServiceRows().size() );
-    SW_EXPECT_FALSE( serviceOutside.readInto( _city ) );
+    SW_EXPECT_FALSE( serviceOutside.readInto( *_city ) );
 
     CityFixture returningBroken( _catalog );
     returningBroken._listWalker[0]._bReturning = 2;
-    SW_EXPECT_FALSE( returningBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( returningBroken.readInto( *_city ) );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), _city.getWalkers().size() );
-    SW_EXPECT_EQUAL( 0, _city.getWalkers()[0]._homeBuilding );
+    SW_REQUIRE_EQUAL( size_t( 1 ), _city->getWalkers().size() );
+    SW_EXPECT_EQUAL( 0, _city->getWalkers()[0]._homeBuilding );
 }
 
 /**
@@ -513,42 +524,42 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesCityValuesOutOfRange )
 {
     CityFixture servedNow( _catalog );
     servedNow._waterServedTicks = servedNow._stepTicks;
-    SW_REQUIRE_TRUE( servedNow.readInto( _city ) );
-    SW_EXPECT_TRUE( _city.isHouseServed( _city.getBuildings()[0], 0 ) );
-    SW_EXPECT_FALSE( _city.isHouseServed( _city.getBuildings()[0], 1 ) );
-    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( _city ) );
+    SW_REQUIRE_TRUE( servedNow.readInto( *_city ) );
+    SW_EXPECT_TRUE( _city->isHouseServed( _city->getBuildings()[0], 0 ) );
+    SW_EXPECT_FALSE( _city->isHouseServed( _city->getBuildings()[0], 1 ) );
+    SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture servedLater( _catalog );
     servedLater._waterServedTicks = servedLater._stepTicks + 1;
-    SW_EXPECT_FALSE( servedLater.readInto( _city ) );
+    SW_EXPECT_FALSE( servedLater.readInto( *_city ) );
 
     CityFixture fertilityOver( _catalog );
     fertilityOver._floodFertility = 1.5f;
-    SW_EXPECT_FALSE( fertilityOver.readInto( _city ) );
+    SW_EXPECT_FALSE( fertilityOver.readInto( *_city ) );
 
     CityFixture debtNegative( _catalog );
     debtNegative._wageDebt = -1.0f;
-    SW_EXPECT_FALSE( debtNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( debtNegative.readInto( *_city ) );
 
     CityFixture debtHuge( _catalog );
     debtHuge._wageDebt = 1.0e20f;
-    SW_EXPECT_FALSE( debtHuge.readInto( _city ) );
+    SW_EXPECT_FALSE( debtHuge.readInto( *_city ) );
 
     CityFixture workforceNegative( _catalog );
     workforceNegative._workforce = -1;
     workforceNegative._employed  = -1;
-    SW_EXPECT_FALSE( workforceNegative.readInto( _city ) );
+    SW_EXPECT_FALSE( workforceNegative.readInto( *_city ) );
 
     CityFixture employedOver( _catalog );
     employedOver._employed = 3;
-    SW_EXPECT_FALSE( employedOver.readInto( _city ) );
+    SW_EXPECT_FALSE( employedOver.readInto( *_city ) );
 
     CityFixture dirtyBroken( _catalog );
     dirtyBroken._bRoadsDirty = 2;
-    SW_EXPECT_FALSE( dirtyBroken.readInto( _city ) );
+    SW_EXPECT_FALSE( dirtyBroken.readInto( *_city ) );
 
-    SW_EXPECT_EQUAL( uint64{ 20 }, _city.getStepCount().getTicks() );
-    SW_EXPECT_EQUAL( 2, _city.getWorkforce() );
+    SW_EXPECT_EQUAL( uint64{ 20 }, _city->getStepCount().getTicks() );
+    SW_EXPECT_EQUAL( 2, _city->getWorkforce() );
 }
 
 /** @brief [CityCatalogTest] 규칙(`<Rules>`) 없는 도시 카탈로그는 로드가 실패한다 — 도시가 C++ 기본값으로 열리지 않는다(감사 K-4) */
@@ -610,8 +621,9 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::makeXML( kShadeRows ), "CityCatalogTest" ) );
     sw::Wallet wallet;
     wallet.add( catalog.getRules()._currency, 100 );
-    sw::CitySimulation city;
-    SW_REQUIRE_TRUE( city.initialize( catalog, Util::kSize, Util::kSize, wallet ) );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, Util::kSize, Util::kSize, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
     const sw::optional<int32> dirt = city.findTerrainIndex( sw::hashed_string( "Mud" ) );
     SW_REQUIRE_TRUE( dirt.has_value() );
     city.setTerrain( 5, 5, *dirt );
@@ -626,8 +638,9 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
     plainRows.replace( plainRows.find( " culture=\"true\"" ), sw::string_view( " culture=\"true\"" ).size(), "" );
     sw::CityCatalog plainCatalog;
     SW_REQUIRE_TRUE( plainCatalog.loadFromDetachedText( Util::makeXML( plainRows ), "CityCatalogTest" ) );
-    sw::CitySimulation plainCity;
-    SW_REQUIRE_TRUE( plainCity.initialize( plainCatalog, Util::kSize, Util::kSize, wallet ) );
+    sw::optional<sw::CitySimulation> plainCityMade = sw::CitySimulation::make( plainCatalog, Util::kSize, Util::kSize, wallet );
+    SW_REQUIRE_TRUE( plainCityMade.has_value() );
+    sw::CitySimulation& plainCity = *plainCityMade;
     Util::build( plainCity );
     SW_EXPECT_EQUAL( 1, plainCity.findBuildingAt( 0, 1 )->_level );
     SW_EXPECT_NEAR( 0.0f, plainCity.computeCultureCoverage(), 1.0e-5f );
@@ -663,8 +676,9 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::makeXML( kShadeRows ), "CityCatalogTest" ) );
     sw::Wallet wallet;
     wallet.add( catalog.getRules()._currency, 100 );
-    sw::CitySimulation city;
-    SW_REQUIRE_TRUE( city.initialize( catalog, Util::kSize, Util::kSize, wallet ) );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, Util::kSize, Util::kSize, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
     city.setTerrain( 5, 5, *catalog.findTerrainIndex( sw::hashed_string( "Mud" ) ) );
     Util::build( city );
     sw::Archive written;
@@ -678,8 +692,9 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
   <Service id="Water" name="Water" color="0.25,0.5,0.95,1"/>
   <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1" culture="true"/>)" ),
                                                  "CityCatalogTest" ) );
-    sw::CitySimulation restored;
-    SW_REQUIRE_TRUE( restored.initialize( moved, Util::kSize, Util::kSize, wallet ) );
+    sw::optional<sw::CitySimulation> restoredMade = sw::CitySimulation::make( moved, Util::kSize, Util::kSize, wallet );
+    SW_REQUIRE_TRUE( restoredMade.has_value() );
+    sw::CitySimulation& restored = *restoredMade;
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( restored.findTile( 5, 5 )->_terrain ) );
@@ -694,8 +709,9 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1" culture="true"/>)" ),
                                                        "CityCatalogTest" ) );
-    sw::CitySimulation refused;
-    SW_REQUIRE_TRUE( refused.initialize( withoutDirt, Util::kSize, Util::kSize, wallet ) );
+    sw::optional<sw::CitySimulation> refusedMade = sw::CitySimulation::make( withoutDirt, Util::kSize, Util::kSize, wallet );
+    SW_REQUIRE_TRUE( refusedMade.has_value() );
+    sw::CitySimulation& refused = *refusedMade;
     sw::Archive refusedReading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( refused.readState( refusedReading ) );
     SW_EXPECT_EQUAL( size_t( 0 ), refused.getBuildings().size() );

@@ -11,7 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/SceneObjectHash.h"

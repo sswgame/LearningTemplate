@@ -542,8 +542,6 @@ namespace sw::editor
          * @param filter 현재 걸려 있는 검색 문자열입니다. 비어 있으면 필터를 언급하지 않고 안내합니다.
          */
         static void drawNoSearchResultHint( string_view filter );
-        /** @brief 0건 안내를 그린 횟수를 반환합니다. 에디터 자체 테스트가 안내가 그려졌는지 확인할 때 씁니다. */
-        static uint32 getNoSearchResultHintCount();
         /** @brief 검색어가 있는 0건 안내를 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.NoSearchResultHintShown` 이 씁니다. */
         static bool wasFilteredNoResultHintDrawnRecently();
 
@@ -884,6 +882,19 @@ namespace sw::editor
          * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. `EditorImGuiInputGuard.h` 가 원시 `Checkbox` · `RadioButton` 을 막는다.
          */
         static bool drawToggle( const EditorToggleDesc& desc );
+        /**
+         * @brief 체크 상자가 `SW_TRUE` · `SW_FALSE` 칸(`uint8`)을 뒤집는 판입니다. ImGui 가 `bool*` 만 받아 `bool` 로 두던 멤버가 이 판으로 플래그 칸이 된다.
+         * @details @p desc 의 `_pValue` 는 이 함수가 채운다. 바뀌었을 때만 칸을 쓴다.
+         */
+        static bool drawToggle( EditorToggleDesc desc, uint8& inoutFlag )
+        {
+            bool bValue         = inoutFlag != SW_FALSE;
+            desc._pValue        = &bValue;
+            const bool bChanged = drawToggle( desc );
+            if ( bChanged )
+                inoutFlag = bValue ? SW_TRUE : SW_FALSE;
+            return bChanged;
+        }
         /**
          * @brief 목록 · 콤보 · 표의 선택 행 하나의 입구입니다. 눌렸으면 true 이고, 막힌 행(`_pDisabledReason`)은 늘 false 입니다. 선택 상태는 부르는 쪽이 바꿉니다.
          * @details 언리얼 SListView 의 행, Godot ItemList 항목 자리다. 막힘 까닭과 단축키 툴팁은 `drawButton` 과 같은 규칙이라 행마다 따로 맞추지 않는다.

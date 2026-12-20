@@ -131,13 +131,11 @@ namespace sw
     public:
         static constexpr FormatDesc kStateFormat{ "FFLD" };
 
-        FarmField();
-
-        /** @brief 크기를 정하고 모든 타일을 갈지 않은 빈 땅으로 둡니다. */
-        void initialize( int32 width, int32 height, const CropCatalog& catalog );
+        /** @brief 크기를 정하고 모든 타일을 갈지 않은 빈 땅으로 둡니다(음수 크기는 타일 0 개). */
+        FarmField( int32 width, int32 height, const CropCatalog& catalog );
         /**
          * @brief 공유 땅을 빌립니다. 밭은 위치가 정해진 땅이라 밭 전체(막힘 아님)를 한 번에 얻으며, 밭 타일 (0, 0) 이 땅 셀 @p origin 에 해당합니다.
-         * @return 땅의 그 위치에 남의 셀이 있으면 false 이며 땅을 묶지 않는다(밭은 단독으로 동작한다). `initialize` 뒤에 호출해야 한다.
+         * @return 땅의 그 위치에 남의 셀이 있으면 false 이며 땅을 묶지 않는다(밭은 단독으로 동작한다).
          */
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
 
@@ -169,14 +167,14 @@ namespace sw
 
         /**
          * @brief 타일마다 작물, 자람, 상태를 씁니다(핫 리로드와 세이브용).
-         *        `writeState` 가 쓴 바이트로 타일을 복원합니다. 밭 크기가 다르거나, 카탈로그에 없는 작물, 규칙으로 나올 수 없는 타일이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(카탈로그는 `initialize` 에서 받은 것을 씁니다).
+         *        `writeState` 가 쓴 바이트로 타일을 복원합니다. 밭 크기가 다르거나, 카탈로그에 없는 작물, 규칙으로 나올 수 없는 타일이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(카탈로그는 생성자에서 받은 것을 씁니다).
          */
         SW_DECLARE_STATE_IO();
         /**
-         * @brief 밭 구간(`kStateFormat`)을 씁니다. 읽을 때는 @p width x @p height 로 새로 지은 밭에 읽어 다 읽었을 때만 옮깁니다(`StateIO::valueInitialized`).
-         * @details 카탈로그가 없으면(@p pCatalog 가 nullptr) 읽기가 진다. 실패는 아카이브에 남는다.
+         * @brief 밭 구간(`kStateFormat`)을 씁니다. 읽을 때는 @p width x @p height 로 새로 지은 밭에 읽어 다 읽었을 때만 @p inoutField 를 바꿉니다.
+         * @details 쓸 때 @p inoutField 가 비어 있으면(열리지 않은 판) 실패를 남긴다. 실패는 아카이브에 남는다.
          */
-        void serializeSection( StateIO& io, int32 width, int32 height, const CropCatalog* pCatalog );
+        static void serializeSection( StateIO& io, optional<FarmField>& inoutField, int32 width, int32 height, const CropCatalog& catalog );
 
     private:
         static constexpr uint32 kTileStateMinBytes = 9; ///< 칸 하나의 상태 최소 바이트 — 이름(4) + 자람(4) + 깃발(1)

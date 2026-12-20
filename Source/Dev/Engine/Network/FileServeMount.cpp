@@ -22,17 +22,36 @@ namespace sw
 {
     namespace
     {
-        /** @brief `-fileserve=<주소>` 인자입니다. 읽는 곳이 이 파일 하나라 여기서 선언한다. */
-        constexpr CommandLineOption kFileServeOption{ "fileserve" };
+/** @brief FileServeArgumentList.xxx 한 줄을 상수 하나로 펼칩니다(`-fileserve=<주소>`). 읽는 곳이 이 파일 하나다. */
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) constexpr CommandLineOption k##name{ __VA_ARGS__ };
+#include "Dev/Engine/Network/FileServeArgumentList.xxx"
 
-        /** @brief 장치(Android) 구성에서만 인자를 등록합니다 — 데스크톱은 이 철자를 모르는 인자로 거절한다(이전 표의 AndroidDev 와 같다). */
+#undef SW_REGISTER_ARGUMENT
+
+        /** @brief 표의 줄 수입니다 — 등록자가 하나뿐이라(아래 `_registrar`) 줄을 더하면 이 단언이 진다. */
+        constexpr size_t kFileServeArgumentCount = 0
+/** @brief FileServeArgumentList.xxx 한 줄을 1 로 셉니다. */
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) +1
+#include "Dev/Engine/Network/FileServeArgumentList.xxx"
+
+#undef SW_REGISTER_ARGUMENT
+            ;
+        static_assert( kFileServeArgumentCount == 1, "FileServeArgumentList.xxx 는 한 줄이다 - 줄을 더하려면 FileServeOptionRegistration 이 줄마다 등록자를 들게 고친다" );
+
+        /** @brief 장치(Android) 구성에서만 인자를 등록합니다 — 데스크톱은 이 철자를 모르는 인자로 거절한다(스크립트는 이 표를 `AndroidDev` 범위로 읽는다). */
         class FileServeOptionRegistration
         {
         public:
             FileServeOptionRegistration()
             {
                 if constexpr ( build::kAndroid )
-                    _registrar.emplace( kFileServeOption, "" );
+                {
+/** @brief FileServeArgumentList.xxx 한 줄을 등록자 하나로 펼칩니다. */
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) _registrar.emplace( k##name, valueSample );
+#include "Dev/Engine/Network/FileServeArgumentList.xxx"
+
+#undef SW_REGISTER_ARGUMENT
+                }
             }
 
         private:
@@ -105,7 +124,7 @@ namespace sw
         public:
             unique_ptr<IContentFileSource> mount( const int32 argc, utf8* argv[], const AbsolutePath& appDataRoot ) const override
             {
-                const optional<string> given = CommandLine::findValueBeforeParse( argc, argv, kFileServeOption );
+                const optional<string> given = CommandLine::findValueBeforeParse( argc, argv, kFileServe );
                 if ( given.has_value() == false )
                     return nullptr;
                 const string& baseURL = *given;

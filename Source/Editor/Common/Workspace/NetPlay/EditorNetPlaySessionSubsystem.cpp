@@ -159,7 +159,6 @@ namespace sw::editor
         static AbsolutePath mergeTraces( const EditorNetPlayStopInput& input )
         {
             AbsolutePath mergedPath;
-#if !defined( SW_SHIPPING )
             if ( input._traceFolder.empty() )
                 return mergedPath;
             vector<ProfilerTraceMergeInput> listInput;
@@ -190,10 +189,6 @@ namespace sw::editor
             }
             SW_LOG_INFO_ID( "NetPlay.TracesMerged", "Traces merged: %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, mergedPath.str() );
             return mergedPath;
-#else
-            (void)input;
-            return mergedPath;
-#endif
         }
     };
 } // namespace sw::editor
@@ -485,7 +480,6 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "NetPlay.NoFreeUDPPort", "No free UDP port for the multiplayer session" );
             return false;
         }
-#if !defined( SW_SHIPPING )
         if ( playParams._bRecordTraces )
         {
             if ( playParams._traceFolder.empty() )
@@ -505,7 +499,6 @@ namespace sw::editor
                 return false;
             }
         }
-#endif
         const AbsolutePath                      serverPath = playParams._serverExecutablePath.empty() ? makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playParams._serverExecutablePath );
         const AbsolutePath                      clientPath = playParams._clientExecutablePath.empty() ? makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
         StringBuilder<constant::buffer::kMax64> listenArgument;
@@ -834,7 +827,7 @@ namespace sw::editor
         {
             pollChildLines( *_listStoppingProcess[processIndex], static_cast<int32>( processIndex ) );
         }
-        for ( [[maybe_unused]] const unique_ptr<ChildProcess>& pChild : _listStoppingProcess ) // Shipping 은 로그를 지워 안 쓴다
+        for ( const unique_ptr<ChildProcess>& pChild : _listStoppingProcess )
         {
             SW_LOG_INFO_ID( "NetPlay.ChildExited", "%# exited with code %#", pChild->_status._label, pChild->_exitCode.load() );
         }

@@ -72,11 +72,7 @@ namespace sw::editor
 
         static void recordIndexedMark( const utf8* pPrefix, int32 index )
         {
-            if ( EditorAutomationMarks::isEnabled() == false )
-                return;
-            StringBuilder<constant::buffer::kMax64> key;
-            key.appendFormat( "%#.%#", pPrefix, index );
-            EditorAutomationMarks::record( key.c_str() );
+            EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, index );
         }
 
         static void drawErrorText( const string& text )

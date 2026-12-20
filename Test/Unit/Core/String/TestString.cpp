@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
+#include "Unit/Core/String/HashedStringTestAccess.h"
 
 #include <sstream>
 
@@ -221,11 +222,11 @@ SW_TEST_CASE( StringTest, HashedStringFollowsFNameRules )
 
     // 찾기만 하는 조회는 철자를 새로 넣지 않는다 — 있는 철자면 그것, 없으면 그 이름의 첫 철자
     SW_EXPECT_EQUAL( sw::string_view( "fnamerulehero" ), sw::string_view( sw::hashed_string::findInterned( "fnamerulehero" ).c_str() ) );
-    const uint32            previousCount = sw::hashed_string::getInternedCount();
+    const uint32            previousCount = sw::HashedStringTestAccess::getInternedCount();
     const sw::hashed_string found         = sw::hashed_string::findInterned( "FNAMERULEHERO" );
     SW_EXPECT_TRUE( found == upper );
     SW_EXPECT_EQUAL( sw::string_view( "FNameRuleHero" ), sw::string_view( found.c_str() ) );
-    SW_EXPECT_EQUAL( previousCount, sw::hashed_string::getInternedCount() );
+    SW_EXPECT_EQUAL( previousCount, sw::HashedStringTestAccess::getInternedCount() );
 
     // 해시 맵 키 — 철자가 달라도 같은 칸
     sw::unordered_map<sw::hashed_string, int32> mapNameToValue;

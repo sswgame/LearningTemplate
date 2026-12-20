@@ -100,22 +100,21 @@ namespace sw
                 (void)bFileWatchBound;
             }
 
-            void pollShellActions( RealSeconds deltaTime, HostKind hostKind ) override
+            void pollShellActions( RealSeconds deltaTime ) override
             {
                 // 디버그 키(개발 콘솔 키 · 리로드 단축키)는 구성과 상관없이 이번 프레임 것으로 갱신한다 — 리로드 단축키를 요청으로 바꾸는 것만 동적 모듈 구성의 일이다.
                 DebugKeyActionsSubsystem& debugKeys = engine::getSubsystem<DebugKeyActionsSubsystem>();
                 debugKeys.update( engine::getSubsystem<InputSubsystem>(), deltaTime );
 #if SW_WITH_DYNAMIC_MODULES
-                _moduleReload.pollReloadActions( debugKeys, hostKind );
-#else
-                (void)hostKind;
+                _moduleReload.pollReloadActions( debugKeys, _hostKind );
 #endif
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            bool initializeModuleReload( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
-                                         ModuleResolution& outResolution ) override
+            bool initializeModuleReload( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost,
+                                         ModuleCatalog& outCatalog, ModuleResolution& outResolution ) override
             {
+                _hostKind = hostKind;
                 return _moduleReload.initialize( targetMask, pProgram, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
@@ -139,7 +138,11 @@ namespace sw
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
-            bool                          initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
+            bool initializeModuleReload( uint8, HostKind hostKind, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override
+            {
+                _hostKind = hostKind;
+                return true;
+            }
             unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& /*loop*/ ) override
             {
                 internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
@@ -166,11 +169,11 @@ namespace sw
                 _frameSubscription = engine.getFrameHooks().add( _pDevTools->makeFrameHooks() );
                 _pDevTools->attachDevFeatures();
             }
-            void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName, HostKind hostKind ) override
+            void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName ) override
             {
                 // 호스트 서비스 목록은 이름 의존으로만 정렬한다(형식 조회 칸 없이 목록에만 더한다 — `HostLaunch::addHostSubsystem` 과 같은 길).
                 const ScopedMemoryTag memoryScope{ DevConsoleHostSubsystem::kSubsystemMemoryTag };
-                (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, hostKind ) );
+                (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, _hostKind ) );
             }
             unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return sw::createServerDebugControl( tickCount ); } // 한정하지 않으면 같은 이름의 이 멤버를 불러 끝없이 돈다
             void                            detach() override
@@ -252,12 +255,13 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
             ModuleHotReloadController _moduleReload;
 #endif
-            Engine*              _pEngine     = nullptr; ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
-            IAutomationRuntime*  _pAutomation = nullptr; ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
-            PhaseTimings         _startupPhases;         ///< 기동 단계표(만든 때부터)
-            MonotonicNanoseconds _start;                 ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
-            MonotonicNanoseconds _mainLoopStart{};       ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
-            uint32               _startupFrameCount = 0; ///< 로그로 찍은 첫 프레임 수
+            Engine*              _pEngine     = nullptr;                 ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
+            IAutomationRuntime*  _pAutomation = nullptr;                 ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
+            PhaseTimings         _startupPhases;                         ///< 기동 단계표(만든 때부터)
+            MonotonicNanoseconds _start;                                 ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
+            MonotonicNanoseconds _mainLoopStart{};                       ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
+            uint32               _startupFrameCount = 0;                 ///< 로그로 찍은 첫 프레임 수
+            HostKind             _hostKind          = HostKind::Runtime; ///< 호스트 종류 — `initializeModuleReload` 가 받는다(셸 단축키 · 개발 콘솔보다 먼저 선다)
         };
     } // namespace
 

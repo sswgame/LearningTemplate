@@ -82,8 +82,8 @@ namespace sw
             return test::BaselineWriteMode::Off;
         bool bUpdate        = false;
         bool bRecordMissing = false;
-        (void)pCommandLine->getArgument( DevToolsArguments::kScenarioUpdateGolden, bUpdate );
-        (void)pCommandLine->getArgument( DevToolsArguments::kScenarioRecordMissingGolden, bRecordMissing );
+        pCommandLine->overrideIfGiven( DevToolsArguments::kScenarioUpdateGolden, bUpdate );
+        pCommandLine->overrideIfGiven( DevToolsArguments::kScenarioRecordMissingGolden, bRecordMissing );
         if ( bUpdate && bRecordMissing )
             return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-update-golden rewrites every golden and -scenario-record-missing-golden only the missing ones - pick one" } );
         return bUpdate ? test::BaselineWriteMode::All : bRecordMissing ? test::BaselineWriteMode::Missing

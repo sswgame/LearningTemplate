@@ -23,7 +23,7 @@ SW_TEST_CASE( PackagingViewModelTest, PlatformChoosesTheCommandArguments )
     sw::editor::PackagingViewModel model;
     model.editTargetIndex()          = 1;
     model.editRHIIndex()             = 1;
-    model.editSkipBuild()            = true;
+    model.editSkipBuild()            = SW_TRUE;
     const sw::ProcessCommand desktop = model.makeCommand();
     SW_EXPECT_TRUE( contains( desktop, "Desktop" ) && contains( desktop, "Server" ) && contains( desktop, "--rhi" ) && contains( desktop, "--bin-dir" ) );
 

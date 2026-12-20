@@ -58,6 +58,35 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 의뢰가 열린 동안의 규칙 상태 여섯(흥정 · 조사 · 도감 · 전투 자원 · 연금술 · 변이원 슬롯)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
+     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 여섯은 기본 생성자가 없고 디렉터는 의뢰를 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getHaggle` 등)는 열린 판에서만 부른다.
+     */
+    struct SW_KIT_API MonsterHuntRun
+    {
+        MonsterHuntHaggle        _haggle;
+        MonsterHuntInvestigation _investigation;
+        MonsterHuntBestiary      _bestiary;
+        MonsterHuntCombat        _combat;
+        MonsterHuntAlchemy       _alchemy;
+        MonsterHuntMutagens      _mutagens;
+
+        MonsterHuntRun( MonsterHuntHaggle&& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, MonsterHuntCombat&& combat, MonsterHuntAlchemy&& alchemy,
+                        MonsterHuntMutagens&& mutagens )
+            : _haggle{ std::move( haggle ) }
+            , _investigation{ std::move( investigation ) }
+            , _bestiary{ std::move( bestiary ) }
+            , _combat{ std::move( combat ) }
+            , _alchemy{ std::move( alchemy ) }
+            , _mutagens{ std::move( mutagens ) }
+        {
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @class MonsterHuntGameModeComponent
      * @brief 흥정(올리기 · 받기) → 조사(걷기 · 단서) → 사냥(공격 · 회피 · 표식 · 오일 · 물약) → 승리 · 패배를 명령으로 진행합니다.
      */
@@ -101,39 +130,45 @@ namespace sw
         [[nodiscard]] bool submitPotion();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const MonsterHuntInvestigation& getInvestigation() const { return _investigation; }
-        const MonsterHuntHaggle&        getHaggle() const { return _haggle; }
-        const MonsterHuntBestiary&      getBestiary() const { return _bestiary; }
-        const MonsterHuntCombat&        getCombat() const { return _combat; }
-        const MonsterHuntAlchemy&       getAlchemy() const { return _alchemy; }
+        /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        const MonsterHuntInvestigation& getInvestigation() const { return requireRun()._investigation; }
+        const MonsterHuntHaggle&        getHaggle() const { return requireRun()._haggle; }
+        const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
+        const MonsterHuntCombat&        getCombat() const { return requireRun()._combat; }
+        const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
         FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
         MonsterHuntPhase getPhase() const { return _phase; }
-        /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. */
+        /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. 열린 판에서만 부른다. */
+        int32 getReward() const { return getHaggle().isClosed() ? getHaggle().getFinalReward() : getHaggle().getOffer(); }
         FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
-        int32 getReward() const { return _haggle.isClosed() ? _haggle.getFinalReward() : _haggle.getOffer(); }
-        /** @brief 사냥하는 괴물의 도감 지식 단계입니다. */
+        optional<int32> findReward() const { return _run.has_value() ? optional<int32>( getReward() ) : nullopt; }
+        /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
+        int32 getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
         FUNCTION( Watch = "MonsterHunt.Knowledge", Tooltip = "Bestiary knowledge level of the hunted monster" )
-        int32 getKnowledge() const { return _bestiary.getKnowledge( _monster.key() ); }
+        optional<int32> findKnowledge() const { return _run.has_value() ? optional<int32>( getKnowledge() ) : nullopt; }
         /** @brief 조사한 단서 수입니다. */
         int32                      getFoundClueCount() const { return _foundClueCount; }
-        const MonsterHuntMutagens& getMutagens() const { return _mutagens; }
+        const MonsterHuntMutagens& getMutagens() const { return requireRun()._mutagens; }
         const SkillTreeState&      getSkills() const { return _skills; }
         /** @brief 계약 퀘스트를 마쳤으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.QuestDone", Tooltip = "1 when the quest of the contract is completed" )
-        int32 getQuestDone() const;
+        optional<int32> findQuestDone() const;
         /** @brief 배운 스킬 랭크 수입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
         int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
         /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. */
-        FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
         int32 getSignIntensity() const;
-        int32 getPlayerHP() const { return _playerHP; }
-        int32 getPlayerMaxHP() const { return _playerMaxHP; }
-        int32 getMonsterHP() const { return _monsterHP; }
+        FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
+        optional<int32> findSignIntensity() const { return _run.has_value() ? optional<int32>( getSignIntensity() ) : nullopt; }
+        int32           getPlayerHP() const { return _playerHP; }
+        int32           getPlayerMaxHP() const { return _playerMaxHP; }
+        int32           getMonsterHP() const { return _monsterHP; }
+        int32           getOilHits() const { return getAlchemy().getOilHits(); }
         FUNCTION( Watch = "MonsterHunt.OilHits", Tooltip = "Hits left on the blade oil" )
-        int32 getOilHits() const { return _alchemy.getOilHits(); }
+        optional<int32> findOilHits() const { return _run.has_value() ? optional<int32>( getOilHits() ) : nullopt; }
+        float32         getToxicity() const { return getAlchemy().getToxicity(); }
         FUNCTION( Watch = "MonsterHunt.Toxicity", Tooltip = "Potion toxicity" )
-        float32 getToxicity() const { return _alchemy.getToxicity(); }
+        optional<float32> findToxicity() const { return _run.has_value() ? optional<float32>( getToxicity() ) : nullopt; }
         /** @brief 공격 쿨다운이 끝났으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.AttackReady", Tooltip = "1 when the attack cooldown is over" )
         int32 getAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
@@ -162,6 +197,11 @@ namespace sw
     private:
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
+        /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 멈춥니다(`reportContractViolation`). */
+        const MonsterHuntRun& requireRun() const;
+        MonsterHuntRun&       requireRun();
+        /** @brief 카탈로그와 씬 데이터로 규칙 상태 여섯을 만듭니다. 계약이 없거나 전투 수치가 범위 밖이면 빈 값입니다(까닭은 각 `make` 가 남긴다). */
+        [[nodiscard]] optional<MonsterHuntRun> makeRun();
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
         [[nodiscard]] bool initializeBag();
         /** @brief 계약이 적은 퀘스트를 일지에서 시작합니다. 적지 않은 계약이면 빈 일지다. 적었는데 퀘스트 카탈로그 · 퀘스트가 없으면 오류를 남기고 false 입니다. */
@@ -297,22 +337,12 @@ namespace sw
         PROPERTY( Transient )
         vector<QuestEvent>              _listQuestEvent;
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
-        PROPERTY( CustomState )
-        MonsterHuntMutagens _mutagens;
         PROPERTY( Transient )
         SkillTreeState _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
         PROPERTY( CustomState )
-        MonsterHuntHaggle _haggle;
-        PROPERTY( CustomState )
-        MonsterHuntInvestigation _investigation;
-        PROPERTY( CustomState )
-        MonsterHuntBestiary _bestiary;
-        PROPERTY( CustomState )
-        MonsterHuntCombat _combat;
-        PROPERTY( CustomState )
-        MonsterHuntAlchemy _alchemy;
-        PROPERTY( CustomState )
         Inventory _bag;
+        PROPERTY( CustomState )
+        optional<MonsterHuntRun> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
         PROPERTY( Transient )
         vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;
         PROPERTY( Transient )

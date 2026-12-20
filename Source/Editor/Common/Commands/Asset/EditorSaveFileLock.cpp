@@ -130,9 +130,4 @@ namespace sw::editor
         // 살아 있는 다른 프로세스의 장부는 그 세션의 잠금을 잡을 수 없어 건드리지 않는다
         FileSession::recoverAbandoned( FileSession::getDefaultRoot(), &Internal::restoreSessionLedger );
     }
-
-    uint32 EditorSaveFileLock::getLockedCount()
-    {
-        return static_cast<uint32>( EditorSaveFileLockInternal::getState()._listLockedText.size() );
-    }
 } // namespace sw::editor

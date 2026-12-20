@@ -63,6 +63,7 @@ class AppArgumentsTest(unittest.TestCase):
         assert parse_argument_lines(text, [], 'Dev') == (('portrait-size', True, 'Dev'), ('scenario', True, 'Dev'), ('cooked-dir', True, 'Dev'), ('test-repeat', True, 'Dev'), ('cook-all', False, 'Dev'))
         rejected = read_shipping_rejected_arguments()
         assert '-scenario=x' in rejected and '-rhi-validation' in rejected and '-cook-all' in rejected
+        assert '-fileserve=x' in rejected, '장치 개발 표(AndroidDev)의 인자도 배포 App 이 거절해야 한다'
         assert '-server-config=x' not in rejected and '-check-config' not in rejected, '서버 표는 서버 실행 파일이 받는다'
         assert read_argument_table()['server-config'] is True and read_argument_table()['check-config'] is False
 

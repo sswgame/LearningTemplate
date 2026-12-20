@@ -9,8 +9,10 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 
 #include <limits>
 
@@ -53,6 +55,25 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( FogDebugView, gv_fogDebugView, FogDebugView::None, "안개 진단 보기 (None / Compare=왼쪽 볼륨 · 오른쪽 평범 / Scattering / Transmittance=froxel 단면)" );
     /** @brief `-gv_fogDebugSlice=N`: 진단 단면의 거리 조각(큰 번호가 먼 조각, 그 조각까지 누적한 값). 범위 밖은 렌더러가 froxel 조각 수로 자른다. */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)", kUint8FieldMin, kUint8FieldMax );
+    /**
+     * @brief `-gv_forceScreenRotation=Rotate90`: 데스크톱에서 주 스왑체인 이미지를 미리 돌린 크기로 만들어 Android 회전 화면과 같은 길(화면 쓰기의 정점 회전)로 그린다.
+     * @details 받는 백엔드는 DX11 · DX12 · OpenGL 이다(`IRHIDevice::supportsForcedSurfaceTransform`). 사진(캡처)은 논리 방향이라 돌리지 않은 그림과 같아야 한다.
+     *          언리얼은 모바일 미리보기(PIE 의 기기 방향)로, 유니티는 Device Simulator 로 같은 시험을 한다(기억에 의존한 비교).
+     */
+    SW_TEST_GLOBAL_VARIABLE( RHISurfaceTransform, gv_forceScreenRotation, RenderDiagnosticsPolicy{}._forcedSurfaceTransform,
+                             "주 스왑체인을 미리 돌려 그린다 (Identity 끔 / Rotate90 / Rotate180 / Rotate270, 데스크톱 회전 시험용)" );
+    /**
+     * @brief `-gv_forceHDROutput=1`: 모니터가 HDR10 을 받지 않아도 주 스왑체인을 HDR 로 만들어 HDR 인코딩(`FrameDisplayEncode`)을 그대로 그린다. `-gv_displayOutput=HDR10ST2084` 와 함께 쓴다.
+     * @details 받는 백엔드는 DX11 · DX12 다(`IRHIDevice::supportsForcedHDROutput`). SDR 모니터에서는 화면이 틀리게 보이므로 판정은 `-gv_screenshotBackBuffer` 사진으로 한다.
+     *          언리얼(`r.HDR.EnableHDROutput`) · 유니티(`HDROutputSettings`)는 모니터가 받지 않으면 켜지 않고, 강제 스위치가 없다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_forceHDROutput, RenderDiagnosticsPolicy{}._bForcedHDROutput != SW_FALSE, "모니터 HDR 능력을 묻지 않고 HDR 출력을 켠다 (true=SDR 모니터에서도 HDR 인코딩, 무인 시험용)" );
+    /**
+     * @brief `-gv_psoVariantDelayFrames=<N>` 이면 기본 변형이 아닌 머티리얼 변형 PSO 를 N 프레임 늦게 만들기 시작합니다(대신 그리기 시나리오 · 진단용).
+     * @details 결정적 실행은 PSO 를 그 프레임에 다 만들어 `Building` 이 보이지 않는다. 늦추면 그동안 기본 변형으로 대신 그리고(`Render.PSOBaseFallbackBatches`), 준비된 뒤 그림이 같아야 한다.
+     */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_psoVariantDelayFrames, static_cast<int32>( RenderDiagnosticsPolicy{}._psoVariantDelayFrames ), "기본 변형이 아닌 머티리얼 변형 PSO 생성을 늦추는 프레임 수 (0=늦추지 않음, 대신 그리기 시나리오용)",
+                                   0, MathUtil::kMaxInt32 );
 
     namespace
     {
@@ -61,14 +82,17 @@ namespace sw
             // uint8 칸에 담기는 범위는 두 변수의 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`).
             static void fill( RenderDiagnosticsPolicy& inoutPolicy )
             {
-                inoutPolicy._bGPUMessages        = gv_gpuMessages ? SW_TRUE : SW_FALSE;
-                inoutPolicy._gpuMessageLogBudget = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
-                inoutPolicy._bNanCheck           = gv_nanCheck ? SW_TRUE : SW_FALSE;
-                inoutPolicy._bShaderDebugCodegen = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
-                inoutPolicy._bindlessIndexCheck  = gv_validateBindlessIndex;
-                inoutPolicy._lightGridProducer   = gv_lightCulling;
-                inoutPolicy._fogDebugView        = gv_fogDebugView;
-                inoutPolicy._fogDebugSlice       = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
+                inoutPolicy._bGPUMessages           = gv_gpuMessages ? SW_TRUE : SW_FALSE;
+                inoutPolicy._gpuMessageLogBudget    = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
+                inoutPolicy._bNanCheck              = gv_nanCheck ? SW_TRUE : SW_FALSE;
+                inoutPolicy._bShaderDebugCodegen    = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
+                inoutPolicy._bindlessIndexCheck     = gv_validateBindlessIndex;
+                inoutPolicy._lightGridProducer      = gv_lightCulling;
+                inoutPolicy._fogDebugView           = gv_fogDebugView;
+                inoutPolicy._fogDebugSlice          = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
+                inoutPolicy._forcedSurfaceTransform = gv_forceScreenRotation;
+                inoutPolicy._bForcedHDROutput       = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
+                inoutPolicy._psoVariantDelayFrames  = static_cast<uint32>( static_cast<int32>( gv_psoVariantDelayFrames ) );
             }
         };
     } // namespace

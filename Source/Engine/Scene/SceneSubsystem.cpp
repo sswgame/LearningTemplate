@@ -1206,9 +1206,7 @@ namespace sw
                      ObjectStateSerializer::load( carried._pTarget, carried._bytes.data(), carried._bytes.size(), context ) == 0 )
                     SW_LOG_WARNING_ID( "SceneSubsystem.PersistentObjectCouldNot", "Persistent object '%#' could not be carried into '%#'", carried._pSource->getName().c_str(), pTo->getName() );
             }
-            // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-            [[maybe_unused]] const bool bLinked = batch.finish();
-            SW_ASSERT( bLinked );
+            batch.finishLive();
             SceneComponent* const pRootScene = listCarried.front()._pTarget != nullptr ? listCarried.front()._pTarget->getPrimarySceneComponent() : nullptr;
             if ( pRootScene != nullptr && originShift != float3{} )
                 pRootScene->setLocalPosition( pRootScene->getLocalPosition() + originShift );

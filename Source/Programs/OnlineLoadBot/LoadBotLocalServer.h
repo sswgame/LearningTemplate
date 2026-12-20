@@ -2,7 +2,7 @@
  * @file LoadBotLocalServer.h
  * @brief 한 프로세스 온라인 서버입니다. 부하 봇이 겨눌 서비스 호스트 하나에 설정 파일(`LoadBot.online.json`)의 키트(계정 · 디렉터리 · 채팅 · 친구 · 순위 · 매칭 · 라이브 운영 · 경제 · 우편 · 거래)를 올립니다.
  * @details - 조립은 전용 서버와 같은 `OnlineServerRuntime` 이고, 온라인 설정(키트 목록과 옵션)도 전용 서버와 같은 꼴의 파일(`LoadBot.online.json`)을
- *            같은 로더(`ConfigSubsystem::readConfigFile<OnlineServerConfig>`)로 읽는다. 이 클래스는 부하에 딸린 값(지역 · 연결 상한 · 서버 id · 가벼운 해시)만 얹는다.
+ *            같은 로더(`ConfigSubsystem::readConfigFile<OnlineServerConfig>`)로 읽는다. 이 클래스는 부하에 딸린 값(지역 · 연결 상한 · 서버 id)만 얹는다. 가벼운 비밀번호 해시는 설정 파일의 계정 키트 옵션이다(`_bLightPasswordHash` — 실제 비용을 재려면 그 값을 끈 파일을 `--online-config` 로 준다).
  *          - 저장소 · 캐시는 기본이 메모리 구현(같은 프로세스)이다. 서버 설정(`_pStoreConfig` — 봇 `--store-config=Config/Server/Online/Hub.external.json`)을 주면
  *            전용 서버와 같은 규칙(`OnlineServerRuntime::resolveStores`, 온라인 설정의 `_storeName` · `_cacheName`)으로 그 저장소(PostgreSQL · RESP)를 쓴다 — 원장 경로의 Conflict 를 재는 길.
  *            이 서버를 게임 서버로 디렉터리에 등록해 매칭 배정이 그리로 간다.
@@ -37,15 +37,14 @@ namespace sw
     /** @brief 조립 설정입니다. */
     struct LoadBotLocalServerSettings
     {
-        OnlineServerConfig  _config{};                       ///< `LoadBot.online.json` 에서 읽은 키트 목록 · 옵션 · 서버 값. 아래 부하 값이 그 위에 얹힌다
-        const ServerConfig* _pStoreConfig{ nullptr };        ///< 있으면 그 `_mapStore` · `_mapCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
-        string              _region{ "kr" };                 ///< 게임 서버 지역
-        UnixMilliseconds    _startMs{ 0 };                   ///< 서비스 시각의 시작. 0 이면 지금 — 가짜 시계 테스트는 첫 `tick` 과 같은 값을 준다
-        const IClock*       _pClock{ nullptr };              ///< 필수. 메모리 캐시 만료를 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock` 을 틱마다 민다). 빌려 쓴다
-        uint64              _serverID{ 1 };                  ///< 버스 · 접속 상태 · 디렉터리의 서버 id
-        int32               _maxConnections{ 1024 };         ///< 받을 연결 상한(봇 수보다 크게)
-        uint16              _port{ 0 };                      ///< 0 이면 OS 가 고른다(`getListenPort` 로 읽는다 - 나란히 도는 테스트가 포트를 다투지 않는다)
-        uint8               _bLightPasswordHash{ SW_FALSE }; ///< 테스트 — 가벼운 Argon2id(실제 비용을 측정하려면 끈다)
+        OnlineServerConfig  _config{};                ///< `LoadBot.online.json` 에서 읽은 키트 목록 · 옵션 · 서버 값. 아래 부하 값이 그 위에 얹힌다
+        const ServerConfig* _pStoreConfig{ nullptr }; ///< 있으면 그 `_mapStore` · `_mapCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
+        string              _region{ "kr" };          ///< 게임 서버 지역
+        UnixMilliseconds    _startMs{ 0 };            ///< 서비스 시각의 시작. 0 이면 지금 — 가짜 시계 테스트는 첫 `tick` 과 같은 값을 준다
+        const IClock*       _pClock{ nullptr };       ///< 필수. 메모리 캐시 만료를 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock` 을 틱마다 민다). 빌려 쓴다
+        uint64              _serverID{ 1 };           ///< 버스 · 접속 상태 · 디렉터리의 서버 id
+        int32               _maxConnections{ 1024 };  ///< 받을 연결 상한(봇 수보다 크게)
+        uint16              _port{ 0 };               ///< 0 이면 OS 가 고른다(`getListenPort` 로 읽는다 - 나란히 도는 테스트가 포트를 다투지 않는다)
     };
 } // namespace sw
 

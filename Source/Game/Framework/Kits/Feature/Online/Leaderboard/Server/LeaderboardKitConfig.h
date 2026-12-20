@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    /** @brief 순위표 키트의 서버 설정입니다. 둘 다 없으면 보드가 없습니다(경고). */
+    /** @brief 순위표 키트의 서버 설정입니다. 카탈로그가 없으면 보드가 없습니다(경고). */
     REFLECT()
     struct LeaderboardKitConfig
     {
@@ -25,9 +25,6 @@ namespace sw
         /** @brief 보드 · 업적 정의(`<LeaderboardCatalog>`)입니다 — 글 칸이었을 때는 같은 이름의 참조 칸과 GUID 이전 도구가 가르지 못했다. */
         PROPERTY()
         AssetRef<LeaderboardCatalog> _catalog;
-        /** @brief 기본 정의(내림차순 · Best · 초기화 없음 · 서버만 제출)로 올릴 보드 id 입니다. 데이터 파일 없이 도는 도구 · 테스트용입니다. */
-        PROPERTY()
-        vector<string> _listBoardID{};
         /** @brief 지난 기간(일간 · 주간 · 정산한 시즌) 점수의 TTL 입니다. 기간이 끝난 뒤(시즌은 정산 창이 닫힌 뒤) 이 기간이 지나면 지웁니다. */
         PROPERTY( Required )
         ServiceTTLConfig _pastScoreTTL{};

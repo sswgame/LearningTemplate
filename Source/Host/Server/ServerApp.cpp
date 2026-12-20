@@ -421,7 +421,7 @@ namespace sw
             if ( pCommandLine->readText( ServerArguments::kServerConfig, overridePath ) )
                 path = overridePath;
             bool bCheckOnly = false;
-            (void)pCommandLine->getArgument( ServerArguments::kCheckConfig, bCheckOnly ); // 없으면 기본값(false) 그대로다
+            pCommandLine->overrideIfGiven( ServerArguments::kCheckConfig, bCheckOnly );
             _configMode = bCheckOnly ? WriteMode::CheckOnly : WriteMode::Apply;
         }
         if ( pConfigManager == nullptr )

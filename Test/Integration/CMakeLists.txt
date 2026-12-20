@@ -142,7 +142,6 @@ if(TARGET OnlineLoadBot)
 			--scenario=${load_bot_dir}/Scenarios/smoke.json
 			--local-server=0
 			--online-config=${load_bot_dir}/LoadBot.online.json
-			--light-hash
 			--report=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.json
 			-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.log)
 

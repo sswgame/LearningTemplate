@@ -5,6 +5,18 @@
 #include "Foundation/Network/Message/NetSendBudget.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
+    struct NetSendBudgetTestAccess
+    {
+        static int32 getMaxBits( const NetSendBudget& budget ) { return budget._maxBits; }
+        static int32 getUsedBits( const NetSendBudget& budget ) { return budget._usedBits; }
+        static int32 getRemainingBits( const NetSendBudget& budget ) { return budget._maxBits > budget._usedBits ? budget._maxBits - budget._usedBits : 0; }
+        static bool  hasExceeded( const NetSendBudget& budget ) { return budget._usedBits > budget._maxBits; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetSendBudget )
 
 // 보내기 예산 — 메시지 상한으로 자르기, 키트 틱 예산이 연결 상한을 따름.
@@ -16,24 +28,25 @@ using namespace sw;
  */
 SW_TEST_CASE( NetSendBudgetTest, SendBudgetClampsToMessageLimit )
 {
+    using Access = NetSendBudgetTestAccess;
     NetSendBudget budget( 4000 );
-    SW_EXPECT_EQUAL( NetConnection::kMaxSingleMessageSize * 8, budget.getMaxBits() );
+    SW_EXPECT_EQUAL( NetConnection::kMaxSingleMessageSize * 8, Access::getMaxBits( budget ) );
     budget.reserveBits( 8 );
     SW_EXPECT_FALSE( budget.tryReserveBits( NetConnection::kMaxSingleMessageSize * 8 ) );
-    SW_EXPECT_EQUAL( 8, budget.getUsedBits() );
+    SW_EXPECT_EQUAL( 8, Access::getUsedBits( budget ) );
     SW_EXPECT_TRUE( budget.tryReserveBits( NetConnection::kMaxSingleMessageSize * 8 - 8 ) );
-    SW_EXPECT_EQUAL( 0, budget.getRemainingBits() );
+    SW_EXPECT_EQUAL( 0, Access::getRemainingBits( budget ) );
     SW_EXPECT_FALSE( budget.tryReserveBits( 1 ) );
-    SW_EXPECT_FALSE( budget.hasExceeded() );
+    SW_EXPECT_FALSE( Access::hasExceeded( budget ) );
     budget.reserveBits( 1 );
-    SW_EXPECT_TRUE( budget.hasExceeded() );
+    SW_EXPECT_TRUE( Access::hasExceeded( budget ) );
 
     // 신뢰 순서 메시지 하나에 묶는 예산 — 상한 인자를 준 만큼, 그래도 신뢰 상한(64 KB)을 넘지 않는다.
     const NetSendBudget reliable( 100000, NetConnection::kMaxReliableMessageSize );
-    SW_EXPECT_EQUAL( NetConnection::kMaxReliableMessageSize * 8, reliable.getMaxBits() );
+    SW_EXPECT_EQUAL( NetConnection::kMaxReliableMessageSize * 8, Access::getMaxBits( reliable ) );
     const NetSendBudget beyond( 100000, 1 << 20 );
-    SW_EXPECT_EQUAL( NetConnection::kMaxReliableMessageSize * 8, beyond.getMaxBits() );
-    SW_EXPECT_EQUAL( 0, NetSendBudget( -5 ).getMaxBits() );
+    SW_EXPECT_EQUAL( NetConnection::kMaxReliableMessageSize * 8, Access::getMaxBits( beyond ) );
+    SW_EXPECT_EQUAL( 0, Access::getMaxBits( NetSendBudget( -5 ) ) );
 }
 
 /** @brief [NetSendBudgetTest] 예산보다 큰 첫 항목은 채널 상한 안에서 실린다 — 막으면 막힌 회선에서 큰 항목이 영영 나가지 못한다 */

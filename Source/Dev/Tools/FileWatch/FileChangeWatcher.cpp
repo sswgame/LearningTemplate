@@ -50,8 +50,8 @@ namespace sw
         uint32                       _mark{ 0 };
         vector<FileChangeEvent>      _listInput;
         vector<FileChangeEvent>      _listOutput;
-        bool                         _bBuildOnly{ false };  ///< NOLINT(sw-bool-flag): 집합체다 — 첫 스냅숏만 짓고 사건은 내지 않는다
-        bool                         _bFullRescan{ false }; ///< NOLINT(sw-bool-flag): 집합체다 — 알림을 잃었다
+        bool                         _bBuildOnly{ false };  ///< 첫 스냅숏만 짓고 사건은 내지 않는다
+        bool                         _bFullRescan{ false }; ///< 알림을 잃었다
 
         atomic<bool> _bDone{ false };   ///< 워커가 결과를 다 썼다(release), 메인이 읽는다(acquire)
         atomic<bool> _bCancel{ false }; ///< 루트가 내려갔다 — 훑기를 일찍 끝낸다
@@ -549,7 +549,7 @@ namespace sw
             const FileChangeEvent& changeEvent = inoutListEvent[eventIndex];
             if ( pLastFolder == nullptr || *pLastFolder != changeEvent._folder )
             {
-                folderPath  = AbsolutePath::tryMake( changeEvent._folder ).value_or( AbsolutePath{} ); // `FileChangeEvent::makePath` 와 같은 규칙
+                folderPath  = changeEvent.makeFolderPath();
                 pLastFolder = &changeEvent._folder;
             }
             const AbsolutePath       eventPath      = folderPath.join( changeEvent._filename );

@@ -19,7 +19,7 @@ SW_TEST_FILE_BEGIN( TestEditorUIFrameOrder )
  */
 SW_TEST_CASE( EditorUIFrameOrderTest, MenusReadValuesPublishedBeforeTheUIFrame )
 {
-    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
+    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
     sw::editor::EditorCommandSubsystem& registry = sw::editor::getSubsystem<sw::editor::EditorCommandSubsystem>();
 
     sw::editor::EditorCommandGUI::registerDefaults();                                      // 모듈 리로드 · 기동과 같은 다시 만들기

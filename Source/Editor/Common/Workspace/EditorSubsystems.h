@@ -191,6 +191,8 @@ namespace sw::editor
     //   getFocusedSelection   : 지금 대상인 창의 선택. 인스펙터와 전역 명령(삭제, 복제, 정렬, 붙여넣기)이 쓴다.
     //   findSelectionOf       : 오브젝트가 있는 씬의 선택. 오브젝트를 받아 고치는 명령(지운 것을 선택에서 빼기, 복제본 고르기)이 쓴다.
     // ------------------------------------------------------------------------------
+    /** @brief `getMainSceneSelection` 과 같되 에디터 범위에 없으면(에디터를 켜지 않은 실행 · 감시 값 · 종료 뒤) nullptr 입니다. */
+    [[nodiscard]] SW_EDITOR_API EditorSelectionSubsystem* findMainSceneSelection();
     /** @brief 메인 씬의 선택(에디터 범위의 `EditorSelectionSubsystem`)입니다. 에디터 범위에 없으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다. */
     SW_EDITOR_API EditorSelectionSubsystem& getMainSceneSelection();
     /**

@@ -938,8 +938,7 @@ namespace sw
             slot._pBuild = _pScene->beginCellBuild( slot._listNode );
             setSlotState( slot, CellState::Building );
         }
-        const Scene::CellBuildResult result = slot._pBuild != nullptr ? _pScene->continueCellBuild( *slot._pBuild, budget, bForceProgress, slot._listObjectID )
-                                                                      : Scene::CellBuildResult::Failed;
+        const Scene::CellBuildResult result = _pScene->continueCellBuild( *slot._pBuild, budget, bForceProgress, slot._listObjectID );
         if ( result == Scene::CellBuildResult::InProgress )
             return false;
         slot._pBuild.reset();

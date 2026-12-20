@@ -178,8 +178,8 @@ namespace sw
         _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );
         _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
-        _hudViewModel->setHouse( director.getReputation(), director.getBestCookLevel() );
-        _hudViewModel->setCustomers( simulation.getCurrentHour(), director.getServed(), simulation.countOccupiedSeats() );
+        _hudViewModel->setHouse( simulation.getReputation(), simulation.findBestCookLevel() );
+        _hudViewModel->setCustomers( simulation.getCurrentHour(), simulation.getToday()._served, simulation.countOccupiedSeats() );
         const vector<DishDef>& listDish        = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
         const int32            ingredientCount = row < director.getIngredients().size() ? director.getPantry().getItemCount( director.getIngredients()[row].key() ) : 0;

@@ -26,7 +26,7 @@ namespace sw::editor
         : _pUndo{ make_unique<EditorGizmoViewModelUndo>() }
         , _listObject{}
         , _pTarget{ nullptr }
-        , _bDragged{ false }
+        , _bDragged{ SW_FALSE }
     {
     }
 
@@ -79,7 +79,7 @@ namespace sw::editor
                 }
                 case EditorDragCommandKind::Drag:
                 {
-                    _bDragged = true;
+                    _bDragged = SW_TRUE;
                     openStackInteraction();
                     applyWorlds( command );
                     break;
@@ -137,7 +137,7 @@ namespace sw::editor
         // 상호작용을 먼저 닫는다 — 다음 Ctrl+Z 는 이 드래그의 단계를 되돌려야 한다.
         _pUndo->_interaction.reset();
         // 끝에서 길을 묻는다. 끄는 중에 베이크가 잠갔으면(`Refused`) 거절 이유가 남고, 플레이가 시작됐으면(`PlayCopy`) 사본에 기록하지 않는다.
-        const bool bTargetMoved = _bDragged && _pTarget != nullptr;
+        const bool bTargetMoved = _bDragged == SW_TRUE && _pTarget != nullptr;
         if ( bTargetMoved && EditorPlaySessionSubsystem::routeSceneEdit( "Gizmo Transform" ) == EditorSceneEditRoute::Record )
         {
             // 대상이 여럿이어도 거래는 하나다. 다중 선택 이동을 Ctrl+Z 한 번에 되돌린다(언리얼 `FScopedTransaction` 하나 안에서 대상마다 `Modify`).
@@ -157,7 +157,7 @@ namespace sw::editor
         }
         _listObject.clear();
         _pUndo->_listBefore.clear();
-        _bDragged = false;
+        _bDragged = SW_FALSE;
     }
 
     void EditorGizmoDragTracker::stepSingle( const EditorGizmoTarget& target, bool bPressed, bool bUsing, const float4x4* pMovedWorld, bool bSurfaceSnap,

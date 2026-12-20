@@ -93,9 +93,10 @@ namespace sw
 
         void                            append( const uint8* pData, int32 size );
         [[nodiscard]] FrameDecodeResult next( StreamFrameView& outFrame );
-        int32                           getBufferedBytes() const;
 
     private:
+        friend struct StreamFrameDecoderTestAccess;
+
         SecretReceiveBuffer _bytes;
         int32               _maxBodySize;
     };

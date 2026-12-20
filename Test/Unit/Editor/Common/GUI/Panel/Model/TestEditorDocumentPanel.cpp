@@ -114,8 +114,9 @@ SW_TEST_CASE( EditorDocumentPanelTest, TheDocumentTheUserAnsweredForWinsOverTheF
 
 SW_TEST_CASE( EditorDocumentPanelTest, CancelGoesBackToTheOpenDocument )
 {
+    EditorSelectionSubsystem selection;
     EditorWorkspaceSubsystem workspace{
-        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     workspace.setFocusedAssetPath( "new.xml" );
     EditorDocumentPanel::restoreFocusAfterCancel( workspace, "open.xml" );
@@ -126,8 +127,9 @@ SW_TEST_CASE( EditorDocumentPanelTest, CancelGoesBackToTheOpenDocument )
 // 결함: 저장 안 한 새 문서(열린 경로 없음)에서 취소하면 포커스가 그대로 남아, 다음 그리기가 같은 확인 창을 또 띄웠다.
 SW_TEST_CASE( EditorDocumentPanelTest, CancelWithNoOpenDocumentDoesNotAskAgain )
 {
+    EditorSelectionSubsystem selection;
     EditorWorkspaceSubsystem workspace{
-        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+        selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     workspace.setFocusedAssetPath( "new.xml" );
     const string loaded;

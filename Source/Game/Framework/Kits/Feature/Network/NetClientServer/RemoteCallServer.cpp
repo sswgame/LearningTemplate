@@ -191,7 +191,7 @@ namespace sw
         _pClock = pClock;
     }
 
-    bool RemoteCallServer::initialize( INetPeers* pPeers, const NetMessageRouter* pRouter, const RemoteCallServerDesc& config )
+    bool RemoteCallServer::initialize( INetPeers* pPeers, const NetMessageRouter& router, const RemoteCallServerDesc& config )
     {
         if ( config._callBurstCount <= 0 || config._callRefillInterval <= Duration::zero() )
         {
@@ -200,7 +200,7 @@ namespace sw
             return false;
         }
         _pPeers  = pPeers;
-        _pRouter = pRouter;
+        _pRouter = &router;
         _config  = config;
         _mapCallBucket.clear();
         _mapRejectBucket.clear();
@@ -284,7 +284,7 @@ namespace sw
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bClientFunction;
         const RemoteCallWire::WriteResult written =
-            bWritable ? RemoteCallWire::writeCall( _messageWriter, 0, targetID, RemoteCallWire::getWorldGeneration( _pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallWire::WriteResult::BadArgument;
+            bWritable ? RemoteCallWire::writeCall( _messageWriter, 0, targetID, RemoteCallWire::getWorldGeneration( *_pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallWire::WriteResult::BadArgument;
         if ( written == RemoteCallWire::WriteResult::BadArgument )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ClientCallRefused", "Remote call to client function '%#' on target %# was not sent - no such target or Client function, or an argument does not fit its parameter",
@@ -331,7 +331,7 @@ namespace sw
             return NetHandleResult::Handled;
         }
         const RemoteCallTargets::Target* pTarget =
-            call.isFromOtherWorld( RemoteCallWire::getWorldGeneration( _pRouter ) ) ? nullptr : findCallTarget( call._targetID, context._connectionID );
+            call.isFromOtherWorld( RemoteCallWire::getWorldGeneration( *_pRouter ) ) ? nullptr : findCallTarget( call._targetID, context._connectionID );
         if ( pTarget == nullptr )
         {
             sendRejected( context._connectionID, call._sequence, RemoteCallError::UnknownTarget );

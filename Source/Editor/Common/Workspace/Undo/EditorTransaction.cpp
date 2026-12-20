@@ -74,7 +74,7 @@ namespace sw::editor
             {
                 if ( EditorPlaySessionSubsystem::isStopped() == false )
                     return nullptr;
-                return editor::isEditorShellActive() ? &editor::getSubsystem<EditorWorkspaceSubsystem>() : editor::findSubsystem<EditorWorkspaceSubsystem>();
+                return editor::findSubsystem<EditorWorkspaceSubsystem>();
             }
 
             /**

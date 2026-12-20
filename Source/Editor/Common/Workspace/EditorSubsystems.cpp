@@ -25,8 +25,6 @@
 
 namespace sw::editor
 {
-    class ImGuiEditor;
-
     /**
      * @class EditorFocusSubsystem
      * @brief 에디터가 지금 겨누는 대상(초점 Undo 스택 · 초점 선택)과 미리보기 씬의 선택 목록입니다 — `getFocusedCommandStack` · `getFocusedSelection` · `registerPreviewSelection` 의 상태.
@@ -128,12 +126,6 @@ namespace sw::editor
         s_editorScope._pScope = pScope;
     }
 
-    bool isEditorShellActive()
-    {
-        // 셸이 범위에 건 자신으로 가른다. 있는지만 보므로 셸 헤더를 include 하지 않는다.
-        return findSubsystemFrom<ImGuiEditor>( findEditorScope() ) != nullptr;
-    }
-
     namespace internal
     {
         const ISubsystemLocator* findHostSubsystems()
@@ -209,6 +201,11 @@ namespace sw::editor
             return;
         // 목록에 오른(구독이 사는) 미리보기 선택만 대상이 된다 — 풀린 선택을 가리키는 길이 없다.
         pFocus->_pFocusedSelection = pSelection != nullptr && VectorUtil::contains( pFocus->_listPreviewSelection, pSelection ) ? pSelection : nullptr;
+    }
+
+    EditorSelectionSubsystem* findMainSceneSelection()
+    {
+        return findMainSceneSelectionInScope();
     }
 
     EditorSelectionSubsystem& getMainSceneSelection()

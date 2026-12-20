@@ -204,7 +204,7 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsAreRecordedAsBufferUse )
     const RHIBufferHandle          args    = device.makeBuffer( RHIBufferKind::Structured );
     const RHIBufferHandle          count   = device.makeBuffer( RHIBufferKind::Structured );
     const RHIBufferHandle          compute = device.makeBuffer( RHIBufferKind::Structured );
-    RHIUploadLog<RHIBufferHandle>& log     = device.getContractValidator().getBufferUploadLog();
+    RHIUploadLog<RHIBufferHandle>& log     = RHIDeviceTestAccess::getBufferUploadLog( device );
     log.beginFrame();
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
 

@@ -1,4 +1,4 @@
-#include "pch.h"
+﻿#include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 
@@ -66,6 +66,12 @@ namespace
             return settings;
         }
 
+        /** @brief 기본 설정(살인마 @p killerID)으로 판을 엽니다. 거절되면 비어 있습니다. */
+        static optional<AsymmetricHorrorMatch> open( const AsymmetricHorrorRulesCatalog& catalog, const hashed_string& killerID = "trapper" )
+        {
+            return AsymmetricHorrorMatch::make( makeSettings( killerID ), catalog );
+        }
+
         static float3 at( float32 x, float32 z ) { return float3{ x, 0.0f, z }; }
 
         static void advance( AsymmetricHorrorMatch& inoutMatch, float32 seconds )
@@ -126,10 +132,11 @@ namespace
         {
             vector<uint8> listByte = _listByte;
             std::memcpy( listByte.data() + offset, &value, sizeof( TValue ) );
-            AsymmetricHorrorMatch restored;
-            SW_EXPECT_TRUE( restored.initialize( AsymmetricHorrorTestUtil::makeSettings(), catalog ) );
+            optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( catalog );
+            if ( restored.has_value() == false )
+                return false;
             Archive reading( listByte.data(), listByte.size() );
-            return restored.readState( reading );
+            return restored->readState( reading );
         }
     };
 
@@ -137,41 +144,42 @@ namespace
     struct AsymmetricHorrorRulesTest
     {
         AsymmetricHorrorRulesCatalog  _catalog{};
-        AsymmetricHorrorMatch         _match{};
-        vector<AsymmetricHorrorEvent> _listEvent{};
+        optional<AsymmetricHorrorMatch> _match{};
+        vector<AsymmetricHorrorEvent>   _listEvent{};
 
         AsymmetricHorrorRulesTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kAsymmetricXML, "AsymmetricHorrorRulesTest" ) );
-            SW_REQUIRE_TRUE( _match.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
+            _match = AsymmetricHorrorTestUtil::open( _catalog );
+            SW_REQUIRE_TRUE( _match.has_value() );
         }
 
-        void advance( float32 seconds ) { AsymmetricHorrorTestUtil::advance( _match, seconds ); }
+        void advance( float32 seconds ) { AsymmetricHorrorTestUtil::advance( *_match, seconds ); }
 
         /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p kind 의 수를 셉니다. */
         int32 countEvents( AsymmetricHorrorEvent::Kind kind )
         {
-            _match.pollEvents( _listEvent );
+            _match->pollEvents( _listEvent );
             return VectorUtil::countBy<&AsymmetricHorrorEvent::_kind>( _listEvent, kind );
         }
 
-        const AsymmetricHorrorSurvivor& survivor( int32 index ) const { return *_match.findSurvivor( index ); }
+        const AsymmetricHorrorSurvivor& survivor( int32 index ) const { return *_match->findSurvivor( index ); }
 
         /** @brief 원점의 생존자를 쓰러뜨립니다. 살인마는 2 m 뒤에서 +Z 를 봅니다. */
         void downAtOrigin()
         {
-            _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-            SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Hit );
+            _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+            SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
             advance( 1.2f );
-            SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Downed );
+            SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Downed );
             advance( 1.2f );
         }
 
         /** @brief 쓰러진 @p index 를 들어 0 번 갈고리에 겁니다. */
         void hangOnHook( int32 index )
         {
-            SW_EXPECT_TRUE( _match.pickUp( index ) );
-            SW_EXPECT_TRUE( _match.hookCarried( 0 ) );
+            SW_EXPECT_TRUE( _match->pickUp( index ) );
+            SW_EXPECT_TRUE( _match->hookCarried( 0 ) );
         }
 
         /** @brief 발전기 0, 1 번을 원점 근처의 @p index 가 차례로 고쳐 전원을 넣습니다. */
@@ -179,24 +187,24 @@ namespace
         {
             for ( int32 generator = 0; generator < 2; ++generator )
             {
-                SW_EXPECT_TRUE( _match.startRepair( index, generator ) );
+                SW_EXPECT_TRUE( _match->startRepair( index, generator ) );
                 advance( 1.2f );
             }
-            SW_EXPECT_TRUE( _match.isEveryGatePowered() );
+            SW_EXPECT_TRUE( _match->isEveryGatePowered() );
         }
 
         /** @brief 왕복한 판이 같은 바이트이고, 같은 시간을 흘려도 같은 판인지 봅니다. */
         void expectRoundTrip()
         {
-            AsymmetricHorrorMatch restored;
-            SW_REQUIRE_TRUE( restored.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
-            SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _match, restored ) );
+            optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( _catalog );
+            SW_REQUIRE_TRUE( restored.has_value() );
+            SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_match, *restored ) );
             vector<AsymmetricHorrorEvent> listEvent;
-            restored.pollEvents( listEvent );
+            restored->pollEvents( listEvent );
             SW_EXPECT_TRUE( listEvent.empty() );
             advance( 0.5f );
-            AsymmetricHorrorTestUtil::advance( restored, 0.5f );
-            SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( _match, restored ) );
+            AsymmetricHorrorTestUtil::advance( *restored, 0.5f );
+            SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *_match, *restored ) );
         }
     };
 
@@ -204,18 +212,19 @@ namespace
     struct AsymmetricHorrorTest
     {
         AsymmetricHorrorRulesCatalog  _catalog{};
-        AsymmetricHorrorMatch         _match{};
-        vector<AsymmetricHorrorEvent> _listEvent{};
+        optional<AsymmetricHorrorMatch> _match{};
+        vector<AsymmetricHorrorEvent>   _listEvent{};
 
         AsymmetricHorrorTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kAsymmetricSkillCheckXML, "AsymmetricHorrorTest" ) );
-            SW_REQUIRE_TRUE( _match.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
+            _match = AsymmetricHorrorTestUtil::open( _catalog );
+            SW_REQUIRE_TRUE( _match.has_value() );
         }
 
         int32 countEvents( AsymmetricHorrorEvent::Kind kind )
         {
-            _match.pollEvents( _listEvent );
+            _match->pollEvents( _listEvent );
             return VectorUtil::countBy<&AsymmetricHorrorEvent::_kind>( _listEvent, kind );
         }
 
@@ -224,8 +233,8 @@ namespace
         {
             for ( int32 stepIndex = 0; stepIndex < 30; ++stepIndex )
             {
-                _match.update( GameSeconds{ kAsymmetricStep } );
-                const InteractionProgress* pProgress = _match.findActivityProgress( index );
+                _match->update( GameSeconds{ kAsymmetricStep } );
+                const InteractionProgress* pProgress = _match->findActivityProgress( index );
                 if ( pProgress != nullptr && pProgress->hasPendingSkillCheck() )
                     return true;
             }
@@ -390,8 +399,8 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesOutOfRangeSetting )
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesUnknownKiller )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorMatch.UnknownKiller" );
-    AsymmetricHorrorMatch match;
-    SW_EXPECT_FALSE( match.initialize( AsymmetricHorrorTestUtil::makeSettings( "nobody" ), _catalog ) );
+    static_assert( std::is_default_constructible<AsymmetricHorrorMatch>::value == false, "판은 카탈로그를 빌려야 만들어진다" );
+    SW_EXPECT_FALSE( AsymmetricHorrorTestUtil::open( _catalog, "nobody" ).has_value() );
 }
 
 /**
@@ -402,8 +411,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesBadStep )
     SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     AsymmetricHorrorMatchRules settings = AsymmetricHorrorTestUtil::makeSettings();
     settings._fixedStep                 = 0.0f;
-    AsymmetricHorrorMatch match;
-    SW_EXPECT_FALSE( match.initialize( settings, _catalog ) );
+    SW_EXPECT_FALSE( AsymmetricHorrorMatch::make( settings, _catalog ).has_value() );
 }
 
 /**
@@ -411,21 +419,21 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesBadStep )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, StartAndFixedStep )
 {
-    SW_EXPECT_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_EQUAL( 0u, _match.getTick() );
-    SW_EXPECT_TRUE( _match.getMatch().getPhase() == MatchPhase::Waiting );
+    SW_EXPECT_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0u, _match->getTick() );
+    SW_EXPECT_TRUE( _match->getMatch().getPhase() == MatchPhase::Waiting );
 
-    _match.start();
-    SW_EXPECT_TRUE( _match.getMatch().getPhase() == MatchPhase::InProgress );
-    SW_EXPECT_FALSE( _match.addSurvivor( float3{} ).has_value() );
-    _match.update( GameSeconds{ 0.05f } );
-    SW_EXPECT_EQUAL( 0u, _match.getTick() ); // 한 걸음이 차지 않았다
-    _match.update( GameSeconds{ 0.05f } );
-    SW_EXPECT_EQUAL( 1u, _match.getTick() );
-    SW_EXPECT_EQUAL( 1, _match.countStandingSurvivors() );
-    SW_EXPECT_TRUE( _match.findSurvivor( 1 ) == nullptr );
-    SW_EXPECT_TRUE( _match.findSurvivor( -1 ) == nullptr );
+    _match->start();
+    SW_EXPECT_TRUE( _match->getMatch().getPhase() == MatchPhase::InProgress );
+    SW_EXPECT_FALSE( _match->addSurvivor( float3{} ).has_value() );
+    _match->update( GameSeconds{ 0.05f } );
+    SW_EXPECT_EQUAL( 0u, _match->getTick() ); // 한 걸음이 차지 않았다
+    _match->update( GameSeconds{ 0.05f } );
+    SW_EXPECT_EQUAL( 1u, _match->getTick() );
+    SW_EXPECT_EQUAL( 1, _match->countStandingSurvivors() );
+    SW_EXPECT_TRUE( _match->findSurvivor( 1 ) == nullptr );
+    SW_EXPECT_TRUE( _match->findSurvivor( -1 ) == nullptr );
 }
 
 // ── 이동, 공격 ───────────────────────────────────────────────────────
@@ -435,22 +443,22 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, StartAndFixedStep )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, SurvivorMoves )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{ 0.0f, 9.0f, 0.0f } ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{ 0.0f, 9.0f, 0.0f } ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
     SW_EXPECT_NEAR( 0.0f, survivor( 0 )._position._y, kAsymmetricTolerance );
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
 
-    _match.moveSurvivor( 9, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
-    _match.moveSurvivor( 0, float3{}, 1.0f );
+    _match->moveSurvivor( 9, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
+    _match->moveSurvivor( 0, float3{}, 1.0f );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::Repairing ); // 멈춰 있으면 그대로이다
 
-    _match.moveSurvivor( 0, float3{ 5.0f, 9.0f, 0.0f }, 0.5f );
+    _match->moveSurvivor( 0, float3{ 5.0f, 9.0f, 0.0f }, 0.5f );
     SW_EXPECT_NEAR( 2.0f, survivor( 0 )._position._x, kAsymmetricTolerance );
     SW_EXPECT_NEAR( 0.0f, survivor( 0 )._position._y, kAsymmetricTolerance );
     SW_EXPECT_NEAR( 4.0f, survivor( 0 )._lastMoveSpeed, kAsymmetricTolerance );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
-    SW_EXPECT_EQUAL( 0, _match.findGenerator( 0 )->_progress.getParticipantCount() );
+    SW_EXPECT_EQUAL( 0, _match->findGenerator( 0 )->_progress.getParticipantCount() );
 }
 
 /**
@@ -458,28 +466,28 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, SurvivorMoves )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AttackHurtsThenDowns )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_NEAR( 5.0f, _match.computeKillerSpeed(), kAsymmetricTolerance );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_EXPECT_NEAR( 5.0f, _match->computeKillerSpeed(), kAsymmetricTolerance );
 
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Hit );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured );
-    SW_EXPECT_NEAR( 6.0f, _match.computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 2.5f, _match.computeKillerSpeed(), kAsymmetricTolerance );
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::NotReady );
+    SW_EXPECT_NEAR( 6.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 2.5f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Hit ) );
-    SW_EXPECT_NEAR( 10.0f, _match.getKiller()._score.getValue( "Brutality" ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 10.0f, _match->getKiller()._score.getValue( "Brutality" ), kAsymmetricTolerance );
 
     advance( 1.2f );
-    SW_EXPECT_NEAR( 4.0f, _match.computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 4.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured ); // 다음 걸음이 건강으로 되돌리지 않는다
 
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Downed );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Downed );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Dying );
-    SW_EXPECT_NEAR( 1.0f, _match.computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 1.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Downed ) );
-    SW_EXPECT_FALSE( _match.startRepair( 0, 0 ) );
+    SW_EXPECT_FALSE( _match->startRepair( 0, 0 ) );
 }
 
 /**
@@ -487,16 +495,16 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AttackHurtsThenDowns )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AttackMisses )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -9.0f ) );
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Missed );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -9.0f ) );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Missed );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Missed ) );
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::NotReady );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
 
     advance( 1.2f );
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, 2.0f ) ); // 대상은 등 뒤에 있다
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Missed );
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, 2.0f ) ); // 대상은 등 뒤에 있다
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Missed );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Healthy );
 }
 
@@ -505,21 +513,21 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AttackMisses )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HeartbeatAndStimuli )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addLocker( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 16.0f, 0.0f ) );
-    SW_EXPECT_NEAR( 0.5f, _match.computeHeartbeat( 0 ), kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 0.0f, _match.computeHeartbeat( 9 ), kAsymmetricTolerance );
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) );
-    SW_EXPECT_NEAR( 0.0f, _match.computeHeartbeat( 0 ), kAsymmetricTolerance );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addLocker( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 16.0f, 0.0f ) );
+    SW_EXPECT_NEAR( 0.5f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.0f, _match->computeHeartbeat( 9 ), kAsymmetricTolerance );
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) );
+    SW_EXPECT_NEAR( 0.0f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
 
     vector<AIStimulus> listStimulus;
-    _match.collectKillerStimuli( listStimulus );
+    _match->collectKillerStimuli( listStimulus );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
     SW_EXPECT_EQUAL( uint64{ 1 }, listStimulus[0].getID() );
-    SW_REQUIRE_TRUE( _match.enterLocker( 0, 0 ) );
-    _match.collectKillerStimuli( listStimulus );
+    SW_REQUIRE_TRUE( _match->enterLocker( 0, 0 ) );
+    _match->collectKillerStimuli( listStimulus );
     SW_EXPECT_TRUE( listStimulus.empty() );
 }
 
@@ -528,12 +536,12 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HeartbeatAndStimuli )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AbilityCooldown )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 ); // 아무도 없으면 첫 걸음에 판이 끝난다
-    _match.start();
-    SW_EXPECT_TRUE( _match.useKillerAbility() );
-    SW_EXPECT_FALSE( _match.useKillerAbility() );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 ); // 아무도 없으면 첫 걸음에 판이 끝난다
+    _match->start();
+    SW_EXPECT_TRUE( _match->useKillerAbility() );
+    SW_EXPECT_FALSE( _match->useKillerAbility() );
     advance( 5.2f );
-    SW_EXPECT_TRUE( _match.useKillerAbility() );
+    SW_EXPECT_TRUE( _match->useKillerAbility() );
 }
 
 /**
@@ -541,18 +549,18 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AbilityCooldown )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AbilityHastensAndHushes )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 8.0f, 0.0f ) );
-    const float32 speed = _match.computeKillerSpeed();
-    SW_EXPECT_NEAR( 0.75f, _match.computeHeartbeat( 0 ), kAsymmetricTolerance );
-    SW_REQUIRE_TRUE( _match.useKillerAbility() );
-    SW_EXPECT_NEAR( speed * 1.5f, _match.computeKillerSpeed(), kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 0.5f, _match.computeHeartbeat( 0 ), kAsymmetricTolerance );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 8.0f, 0.0f ) );
+    const float32 speed = _match->computeKillerSpeed();
+    SW_EXPECT_NEAR( 0.75f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
+    SW_REQUIRE_TRUE( _match->useKillerAbility() );
+    SW_EXPECT_NEAR( speed * 1.5f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.5f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
     expectRoundTrip(); // 0.5 초를 흘린다
     advance( 1.8f );
-    SW_EXPECT_NEAR( speed, _match.computeKillerSpeed(), kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 0.75f, _match.computeHeartbeat( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( speed, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.75f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
 }
 
 /**
@@ -560,11 +568,11 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AbilityHastensAndHushes )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, KillerWithoutDurationHasNoAbility )
 {
-    AsymmetricHorrorMatch match;
-    SW_REQUIRE_TRUE( match.initialize( AsymmetricHorrorTestUtil::makeSettings( "nurse" ), _catalog ) );
-    SW_REQUIRE_TRUE( match.addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 );
-    match.start();
-    SW_EXPECT_FALSE( match.useKillerAbility() );
+    optional<AsymmetricHorrorMatch> match = AsymmetricHorrorTestUtil::open( _catalog, "nurse" );
+    SW_REQUIRE_TRUE( match.has_value() );
+    SW_REQUIRE_TRUE( match->addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 );
+    match->start();
+    SW_EXPECT_FALSE( match->useKillerAbility() );
 }
 
 // ── 들기, 갈고리 ─────────────────────────────────────────────────────
@@ -574,22 +582,22 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, KillerWithoutDurationHasNoAbility )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PickUpCarries )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 1 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_FALSE( _match.pickUp( 0 ) ); // 아직 건강하다
-    SW_EXPECT_FALSE( _match.pickUp( 9 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 1 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_EXPECT_FALSE( _match->pickUp( 0 ) ); // 아직 건강하다
+    SW_EXPECT_FALSE( _match->pickUp( 9 ) );
     downAtOrigin();
-    SW_EXPECT_TRUE( _match.pickUp( 0 ) );
+    SW_EXPECT_TRUE( _match->pickUp( 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Carried );
-    SW_EXPECT_EQUAL( 0, _match.getKiller()._carrying );
+    SW_EXPECT_EQUAL( 0, _match->getKiller()._carrying );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::PickedUp ) );
-    SW_EXPECT_FALSE( _match.pickUp( 1 ) );
-    SW_EXPECT_NEAR( 2.5f, _match.computeKillerSpeed(), kAsymmetricTolerance );
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::NotReady );
+    SW_EXPECT_FALSE( _match->pickUp( 1 ) );
+    SW_EXPECT_NEAR( 2.5f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
 
-    _match.moveKiller( float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
+    _match->moveKiller( float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
     SW_EXPECT_NEAR( 2.5f, survivor( 0 )._position._x, kAsymmetricTolerance );
 }
 
@@ -598,30 +606,30 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PickUpCarries )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HookStagesLeadToSacrifice )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addHook( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addHook( float3{} ) == 0 );
+    _match->start();
     downAtOrigin();
-    SW_EXPECT_FALSE( _match.hookCarried( 0 ) ); // 아직 들지 않았다
-    SW_EXPECT_TRUE( _match.pickUp( 0 ) );
-    SW_EXPECT_FALSE( _match.hookCarried( 9 ) );
-    SW_EXPECT_TRUE( _match.hookCarried( 0 ) );
+    SW_EXPECT_FALSE( _match->hookCarried( 0 ) ); // 아직 들지 않았다
+    SW_EXPECT_TRUE( _match->pickUp( 0 ) );
+    SW_EXPECT_FALSE( _match->hookCarried( 9 ) );
+    SW_EXPECT_TRUE( _match->hookCarried( 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Hooked );
     SW_EXPECT_EQUAL( 1, survivor( 0 )._hookStage );
-    SW_EXPECT_EQUAL( -1, _match.getKiller()._carrying );
+    SW_EXPECT_EQUAL( -1, _match->getKiller()._carrying );
 
-    _match.setStruggling( 0, true );
+    _match->setStruggling( 0, true );
     advance( 1.2f );
     SW_EXPECT_EQUAL( 2, survivor( 0 )._hookStage );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::HookStageAdvanced ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Hooked );
 
-    _match.setStruggling( 0, false );
+    _match->setStruggling( 0, false );
     advance( 0.7f );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Sacrificed );
     SW_EXPECT_EQUAL( SW_FALSE, survivor( 0 )._bBledOut );
-    SW_EXPECT_TRUE( _match.isMatchEnded() );
-    SW_EXPECT_TRUE( _match.getMatch().getWinningTeam() == _match.getMatch().findParticipant( _match.getKiller()._participant )->_team );
+    SW_EXPECT_TRUE( _match->isMatchEnded() );
+    SW_EXPECT_TRUE( _match->getMatch().getWinningTeam() == _match->getMatch().findParticipant( _match->getKiller()._participant )->_team );
 }
 
 /**
@@ -629,29 +637,29 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HookStagesLeadToSacrifice )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RescueAndLastHook )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addHook( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addHook( float3{} ) == 0 );
+    _match->start();
     downAtOrigin();
     hangOnHook( 0 );
-    SW_EXPECT_FALSE( _match.rescue( 0, 0 ) );
-    SW_EXPECT_TRUE( _match.rescue( 1, 0 ) );
+    SW_EXPECT_FALSE( _match->rescue( 0, 0 ) );
+    SW_EXPECT_TRUE( _match->rescue( 1, 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Rescued ) );
-    SW_EXPECT_FALSE( _match.rescue( 1, 0 ) ); // 이제 걸려 있지 않다
+    SW_EXPECT_FALSE( _match->rescue( 1, 0 ) ); // 이제 걸려 있지 않다
 
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Downed );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Downed );
     hangOnHook( 0 );
     SW_EXPECT_EQUAL( 2, survivor( 0 )._hookStage );
-    SW_EXPECT_TRUE( _match.rescue( 1, 0 ) );
+    SW_EXPECT_TRUE( _match->rescue( 1, 0 ) );
 
     advance( 1.2f );
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::Downed );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Downed );
     hangOnHook( 0 );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Sacrificed );
-    SW_EXPECT_EQUAL( -1, _match.getKiller()._carrying );
-    SW_EXPECT_FALSE( _match.isMatchEnded() ); // 한 명이 남았다
+    SW_EXPECT_EQUAL( -1, _match->getKiller()._carrying );
+    SW_EXPECT_FALSE( _match->isMatchEnded() ); // 한 명이 남았다
 }
 
 /**
@@ -659,19 +667,19 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RescueAndLastHook )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, WiggleFreeStunsKiller )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->start();
     downAtOrigin();
-    SW_REQUIRE_TRUE( _match.pickUp( 0 ) );
-    _match.setWiggling( 0, true );
+    SW_REQUIRE_TRUE( _match->pickUp( 0 ) );
+    _match->setWiggling( 0, true );
     advance( 1.2f );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured );
-    SW_EXPECT_EQUAL( -1, _match.getKiller()._carrying );
+    SW_EXPECT_EQUAL( -1, _match->getKiller()._carrying );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::WiggledFree ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::KillerStunned ) );
-    SW_EXPECT_FALSE( _match.getKiller().canAct() );
-    SW_EXPECT_TRUE( _match.killerAttack() == KillerAttackResult::NotReady );
-    SW_EXPECT_NEAR( 0.0f, _match.computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_FALSE( _match->getKiller().canAct() );
+    SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
+    SW_EXPECT_NEAR( 0.0f, _match->computeKillerSpeed(), kAsymmetricTolerance );
 }
 
 /**
@@ -679,8 +687,8 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, WiggleFreeStunsKiller )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, BleedingOutSacrifices )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->start();
     downAtOrigin();
     advance( 10.5f );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Sacrificed );
@@ -695,18 +703,18 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, BleedingOutSacrifices )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HealingInjuredRestoresHealth )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 2 );
-    _match.start();
-    SW_EXPECT_FALSE( _match.startHeal( 1, 0 ) ); // 아직 다치지 않았다
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_REQUIRE_TRUE( _match.killerAttack() == KillerAttackResult::Hit );
-    SW_EXPECT_FALSE( _match.startHeal( 0, 0 ) );
-    SW_EXPECT_FALSE( _match.startHeal( 2, 0 ) ); // 멀다
-    SW_EXPECT_TRUE( _match.startHeal( 1, 0 ) );
-    SW_EXPECT_TRUE( _match.startHeal( 1, 0 ) ); // 이미 하고 있다
-    SW_EXPECT_TRUE( _match.findActivityProgress( 1 ) == &survivor( 0 )._healing );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 2 );
+    _match->start();
+    SW_EXPECT_FALSE( _match->startHeal( 1, 0 ) ); // 아직 다치지 않았다
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_REQUIRE_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
+    SW_EXPECT_FALSE( _match->startHeal( 0, 0 ) );
+    SW_EXPECT_FALSE( _match->startHeal( 2, 0 ) ); // 멀다
+    SW_EXPECT_TRUE( _match->startHeal( 1, 0 ) );
+    SW_EXPECT_TRUE( _match->startHeal( 1, 0 ) ); // 이미 하고 있다
+    SW_EXPECT_TRUE( _match->findActivityProgress( 1 ) == &survivor( 0 )._healing );
 
     advance( 1.2f );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Healthy );
@@ -720,20 +728,20 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HealingInjuredRestoresHealth )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HealingDyingStopsBleeding )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
+    _match->start();
     downAtOrigin();
     const float32 bleedBefore = survivor( 0 )._healthMachine.getDownedHealth();
-    SW_REQUIRE_TRUE( _match.startHeal( 1, 0 ) );
+    SW_REQUIRE_TRUE( _match->startHeal( 1, 0 ) );
     advance( 0.5f );
     SW_EXPECT_NEAR( bleedBefore, survivor( 0 )._healthMachine.getDownedHealth(), kAsymmetricTolerance );
 
-    _match.stopActivity( 1 );
+    _match->stopActivity( 1 );
     advance( 0.5f );
     SW_EXPECT_NEAR( bleedBefore - 0.5f, survivor( 0 )._healthMachine.getDownedHealth(), kAsymmetricTolerance );
 
-    SW_REQUIRE_TRUE( _match.startHeal( 1, 0 ) );
+    SW_REQUIRE_TRUE( _match->startHeal( 1, 0 ) );
     advance( 0.7f );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured );
     SW_EXPECT_TRUE( survivor( 0 )._healthMachine.isAlive() );
@@ -744,17 +752,17 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HealingDyingStopsBleeding )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, MovingPatientOutOfRangeStopsHealing )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ) == 1 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_REQUIRE_TRUE( _match.killerAttack() == KillerAttackResult::Hit );
-    SW_REQUIRE_TRUE( _match.startHeal( 1, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ) == 1 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_REQUIRE_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
+    SW_REQUIRE_TRUE( _match->startHeal( 1, 0 ) );
 
-    _match.moveSurvivor( 0, float3{ 0.0f, 0.0f, 1.0f }, 0.1f ); // 가까이에서는 이어 간다
+    _match->moveSurvivor( 0, float3{ 0.0f, 0.0f, 1.0f }, 0.1f ); // 가까이에서는 이어 간다
     SW_EXPECT_TRUE( survivor( 1 )._activity == SurvivorActivity::Healing );
 
-    _match.moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
+    _match->moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
     SW_EXPECT_TRUE( survivor( 1 )._activity == SurvivorActivity::None );
     SW_EXPECT_EQUAL( 0, survivor( 0 )._healing.getParticipantCount() );
     advance( 1.2f );
@@ -768,27 +776,27 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, MovingPatientOutOfRangeStopsHealing )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RepairingGenerator )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 2 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
-    SW_EXPECT_FALSE( _match.startRepair( 2, 0 ) ); // 멀다
-    SW_EXPECT_FALSE( _match.startRepair( 0, 9 ) );
-    SW_EXPECT_TRUE( _match.startRepair( 0, 0 ) );
-    SW_EXPECT_TRUE( _match.startRepair( 0, 0 ) ); // 이미 고치고 있다
-    SW_EXPECT_TRUE( _match.startRepair( 1, 0 ) );
-    SW_EXPECT_EQUAL( 2, _match.findGenerator( 0 )->_progress.getParticipantCount() );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 2 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
+    SW_EXPECT_FALSE( _match->startRepair( 2, 0 ) ); // 멀다
+    SW_EXPECT_FALSE( _match->startRepair( 0, 9 ) );
+    SW_EXPECT_TRUE( _match->startRepair( 0, 0 ) );
+    SW_EXPECT_TRUE( _match->startRepair( 0, 0 ) ); // 이미 고치고 있다
+    SW_EXPECT_TRUE( _match->startRepair( 1, 0 ) );
+    SW_EXPECT_EQUAL( 2, _match->findGenerator( 0 )->_progress.getParticipantCount() );
     advance( 0.4f );
-    SW_EXPECT_NEAR( 0.6f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.6f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
 
     advance( 0.4f );
-    SW_EXPECT_TRUE( _match.findGenerator( 0 )->_progress.isCompleted() );
-    SW_EXPECT_EQUAL( 1, _match.getCompletedGeneratorCount() );
+    SW_EXPECT_TRUE( _match->findGenerator( 0 )->_progress.isCompleted() );
+    SW_EXPECT_EQUAL( 1, _match->getCompletedGeneratorCount() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GeneratorCompleted ) );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
-    SW_EXPECT_FALSE( _match.isEveryGatePowered() );
-    SW_EXPECT_FALSE( _match.startRepair( 0, 0 ) );
+    SW_EXPECT_FALSE( _match->isEveryGatePowered() );
+    SW_EXPECT_FALSE( _match->startRepair( 0, 0 ) );
     SW_EXPECT_NEAR( 100.0f, survivor( 0 )._score.getValue( "Objectives" ), kAsymmetricTolerance ); // 몫 250 이 상한에서 멈춘다
 }
 
@@ -797,26 +805,26 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RepairingGenerator )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GatesPowerBlocksRest )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 2 );
-    _match.start();
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 2 );
+    _match->start();
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     advance( 1.2f );
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 1 ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 1 ) );
     advance( 0.5f );
-    SW_REQUIRE_TRUE( _match.startRepair( 1, 2 ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 1, 2 ) );
     advance( 0.7f );
 
-    SW_EXPECT_TRUE( _match.isEveryGatePowered() );
-    SW_EXPECT_EQUAL( 2, _match.getCompletedGeneratorCount() );
+    SW_EXPECT_TRUE( _match->isEveryGatePowered() );
+    SW_EXPECT_EQUAL( 2, _match->getCompletedGeneratorCount() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GatesPowered ) );
-    SW_EXPECT_EQUAL( SW_TRUE, _match.findGenerator( 2 )->_bBlocked );
-    SW_EXPECT_FALSE( _match.findGenerator( 2 )->_progress.isCompleted() );
+    SW_EXPECT_EQUAL( SW_TRUE, _match->findGenerator( 2 )->_bBlocked );
+    SW_EXPECT_FALSE( _match->findGenerator( 2 )->_progress.isCompleted() );
     SW_EXPECT_TRUE( survivor( 1 )._activity == SurvivorActivity::None );
-    SW_EXPECT_FALSE( _match.startRepair( 1, 2 ) );
+    SW_EXPECT_FALSE( _match->startRepair( 1, 2 ) );
 }
 
 /**
@@ -824,35 +832,35 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GatesPowerBlocksRest )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, KickingGeneratorRegresses )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_FALSE( _match.kickGenerator( 0 ) ); // 진행이 없다
-    SW_EXPECT_FALSE( _match.kickGenerator( 9 ) );
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_EXPECT_FALSE( _match->kickGenerator( 0 ) ); // 진행이 없다
+    SW_EXPECT_FALSE( _match->kickGenerator( 9 ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     advance( 0.5f );
-    SW_EXPECT_FALSE( _match.kickGenerator( 0 ) ); // 고치고 있다
-    _match.stopActivity( 0 );
+    SW_EXPECT_FALSE( _match->kickGenerator( 0 ) ); // 고치고 있다
+    _match->stopActivity( 0 );
     advance( 1.0f );
-    SW_EXPECT_NEAR( 0.5f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance ); // 걷어차지 않으면 줄지 않는다
+    SW_EXPECT_NEAR( 0.5f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance ); // 걷어차지 않으면 줄지 않는다
 
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) );
-    SW_EXPECT_FALSE( _match.kickGenerator( 0 ) ); // 멀다
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_TRUE( _match.kickGenerator( 0 ) );
-    SW_EXPECT_NEAR( 0.4f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
-    SW_EXPECT_EQUAL( SW_TRUE, _match.findGenerator( 0 )->_bKicked );
-    SW_EXPECT_FALSE( _match.kickGenerator( 0 ) ); // 이미 걷어찼다
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) );
+    SW_EXPECT_FALSE( _match->kickGenerator( 0 ) ); // 멀다
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_EXPECT_TRUE( _match->kickGenerator( 0 ) );
+    SW_EXPECT_NEAR( 0.4f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
+    SW_EXPECT_EQUAL( SW_TRUE, _match->findGenerator( 0 )->_bKicked );
+    SW_EXPECT_FALSE( _match->kickGenerator( 0 ) ); // 이미 걷어찼다
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GeneratorKicked ) );
     advance( 1.0f );
-    SW_EXPECT_NEAR( 0.3f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.3f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
 
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
-    SW_EXPECT_EQUAL( SW_FALSE, _match.findGenerator( 0 )->_bKicked );
-    _match.stopActivity( 0 );
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
+    SW_EXPECT_EQUAL( SW_FALSE, _match->findGenerator( 0 )->_bKicked );
+    _match->stopActivity( 0 );
     advance( 1.0f );
-    SW_EXPECT_NEAR( 0.3f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.3f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
 }
 
 /**
@@ -860,23 +868,23 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, KickingGeneratorRegresses )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RegressionEndsAtZero )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     advance( 0.3f );
-    _match.stopActivity( 0 );
-    SW_REQUIRE_TRUE( _match.kickGenerator( 0 ) );
+    _match->stopActivity( 0 );
+    SW_REQUIRE_TRUE( _match->kickGenerator( 0 ) );
     advance( 3.0f );
-    SW_EXPECT_NEAR( 0.0f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
-    SW_EXPECT_EQUAL( SW_FALSE, _match.findGenerator( 0 )->_bKicked );
+    SW_EXPECT_NEAR( 0.0f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
+    SW_EXPECT_EQUAL( SW_FALSE, _match->findGenerator( 0 )->_bKicked );
 
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     advance( 0.5f );
-    _match.stopActivity( 0 );
+    _match->stopActivity( 0 );
     advance( 1.0f );
-    SW_EXPECT_NEAR( 0.5f, _match.findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.5f, _match->findGenerator( 0 )->_progress.getProgress(), kAsymmetricTolerance );
 }
 
 /**
@@ -884,26 +892,26 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RegressionEndsAtZero )
  */
 SW_TEST_CASE_F( AsymmetricHorrorTest, SkillCheckBonusCompletesGenerator )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
-    SW_EXPECT_FALSE( _match.respondSkillCheck( 0, 0.0f ) ); // 하는 일이 없다
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
+    SW_EXPECT_FALSE( _match->respondSkillCheck( 0, 0.0f ) ); // 하는 일이 없다
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     SW_REQUIRE_TRUE( waitForSkillCheck( 0 ) );
-    const float32 targetTime = _match.findActivityProgress( 0 )->getSkillCheckTargetTime();
-    SW_EXPECT_TRUE( _match.respondSkillCheck( 0, targetTime ) );
+    const float32 targetTime = _match->findActivityProgress( 0 )->getSkillCheckTargetTime();
+    SW_EXPECT_TRUE( _match->respondSkillCheck( 0, targetTime ) );
 
-    SW_EXPECT_EQUAL( 1, _match.getCompletedGeneratorCount() );
-    SW_EXPECT_TRUE( _match.findSurvivor( 0 )->_activity == SurvivorActivity::None );
+    SW_EXPECT_EQUAL( 1, _match->getCompletedGeneratorCount() );
+    SW_EXPECT_TRUE( _match->findSurvivor( 0 )->_activity == SurvivorActivity::None );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GeneratorCompleted ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::SkillCheckResult ) );
-    _match.update( GameSeconds{ kAsymmetricStep } );
-    SW_EXPECT_EQUAL( 1, _match.getCompletedGeneratorCount() ); // 두 번 세지 않는다
+    _match->update( GameSeconds{ kAsymmetricStep } );
+    SW_EXPECT_EQUAL( 1, _match->getCompletedGeneratorCount() ); // 두 번 세지 않는다
 
     // 응답 직후의 바이트도 완료 수와 맞아 다시 읽힌다.
-    AsymmetricHorrorMatch restored;
-    SW_REQUIRE_TRUE( restored.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
-    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( _match, restored ) );
+    optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( _catalog );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( *_match, *restored ) );
 }
 
 /**
@@ -911,17 +919,17 @@ SW_TEST_CASE_F( AsymmetricHorrorTest, SkillCheckBonusCompletesGenerator )
  */
 SW_TEST_CASE_F( AsymmetricHorrorTest, SkillCheckBonusCompletesHeal )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ) == 1 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_REQUIRE_TRUE( _match.killerAttack() == KillerAttackResult::Hit );
-    SW_REQUIRE_TRUE( _match.startHeal( 1, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ) == 1 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_REQUIRE_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
+    SW_REQUIRE_TRUE( _match->startHeal( 1, 0 ) );
     SW_REQUIRE_TRUE( waitForSkillCheck( 1 ) );
-    const float32 targetTime = _match.findActivityProgress( 1 )->getSkillCheckTargetTime();
-    SW_EXPECT_TRUE( _match.respondSkillCheck( 1, targetTime ) );
-    SW_EXPECT_TRUE( _match.findSurvivor( 0 )->_state == SurvivorState::Healthy );
-    SW_EXPECT_TRUE( _match.findSurvivor( 1 )->_activity == SurvivorActivity::None );
+    const float32 targetTime = _match->findActivityProgress( 1 )->getSkillCheckTargetTime();
+    SW_EXPECT_TRUE( _match->respondSkillCheck( 1, targetTime ) );
+    SW_EXPECT_TRUE( _match->findSurvivor( 0 )->_state == SurvivorState::Healthy );
+    SW_EXPECT_TRUE( _match->findSurvivor( 1 )->_activity == SurvivorActivity::None );
 }
 
 /**
@@ -929,16 +937,16 @@ SW_TEST_CASE_F( AsymmetricHorrorTest, SkillCheckBonusCompletesHeal )
  */
 SW_TEST_CASE_F( AsymmetricHorrorTest, MissedSkillCheckMakesNoise )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     SW_REQUIRE_TRUE( waitForSkillCheck( 0 ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::SkillCheckStarted ) );
-    AsymmetricHorrorTestUtil::advance( _match, 0.3f );
+    AsymmetricHorrorTestUtil::advance( *_match, 0.3f );
     SW_EXPECT_TRUE( countEvents( AsymmetricHorrorEvent::Kind::SkillCheckResult ) >= 1 );
     SW_EXPECT_TRUE( countEvents( AsymmetricHorrorEvent::Kind::Noise ) >= 1 );
-    SW_EXPECT_EQUAL( 0, _match.getCompletedGeneratorCount() );
+    SW_EXPECT_EQUAL( 0, _match->getCompletedGeneratorCount() );
 }
 
 // ── 판자, 창틀, 사물함 ───────────────────────────────────────────────
@@ -948,30 +956,30 @@ SW_TEST_CASE_F( AsymmetricHorrorTest, MissedSkillCheckMakesNoise )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PalletStunsAndBreaks )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addPallet( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addPallet( float3{} ) == 0 );
+    _match->start();
     downAtOrigin();
-    SW_REQUIRE_TRUE( _match.pickUp( 0 ) );
-    SW_EXPECT_FALSE( _match.breakPallet( 0 ) ); // 아직 서 있다
-    SW_EXPECT_FALSE( _match.dropPallet( 1, 9 ) );
-    SW_EXPECT_TRUE( _match.dropPallet( 1, 0 ) );
-    SW_EXPECT_TRUE( _match.getPalletState( 0 ) == PalletState::Dropped );
+    SW_REQUIRE_TRUE( _match->pickUp( 0 ) );
+    SW_EXPECT_FALSE( _match->breakPallet( 0 ) ); // 아직 서 있다
+    SW_EXPECT_FALSE( _match->dropPallet( 1, 9 ) );
+    SW_EXPECT_TRUE( _match->dropPallet( 1, 0 ) );
+    SW_EXPECT_TRUE( _match->getPalletState( 0 ) == PalletState::Dropped );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::KillerStunned ) );
-    SW_EXPECT_EQUAL( -1, _match.getKiller()._carrying );
+    SW_EXPECT_EQUAL( -1, _match->getKiller()._carrying );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured );
-    SW_EXPECT_FALSE( _match.dropPallet( 1, 0 ) );
-    SW_EXPECT_FALSE( _match.breakPallet( 0 ) ); // 기절 중이다
+    SW_EXPECT_FALSE( _match->dropPallet( 1, 0 ) );
+    SW_EXPECT_FALSE( _match->breakPallet( 0 ) ); // 기절 중이다
 
     advance( 2.2f );
-    SW_EXPECT_TRUE( _match.breakPallet( 0 ) );
-    SW_EXPECT_TRUE( _match.getPalletState( 0 ) == PalletState::Dropped );
+    SW_EXPECT_TRUE( _match->breakPallet( 0 ) );
+    SW_EXPECT_TRUE( _match->getPalletState( 0 ) == PalletState::Dropped );
     advance( 1.2f );
-    SW_EXPECT_TRUE( _match.getPalletState( 0 ) == PalletState::Broken );
+    SW_EXPECT_TRUE( _match->getPalletState( 0 ) == PalletState::Broken );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::PalletBroken ) );
-    SW_EXPECT_EQUAL( -1, _match.getKiller()._breakingPallet );
-    SW_EXPECT_TRUE( _match.getPalletState( 9 ) == PalletState::Broken );
+    SW_EXPECT_EQUAL( -1, _match->getKiller()._breakingPallet );
+    SW_EXPECT_TRUE( _match->getPalletState( 9 ) == PalletState::Broken );
 }
 
 /**
@@ -979,13 +987,13 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PalletStunsAndBreaks )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PalletMissesFarKiller )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addPallet( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) );
-    SW_EXPECT_TRUE( _match.dropPallet( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addPallet( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) );
+    SW_EXPECT_TRUE( _match->dropPallet( 0, 0 ) );
     SW_EXPECT_EQUAL( 0, countEvents( AsymmetricHorrorEvent::Kind::KillerStunned ) );
-    SW_EXPECT_TRUE( _match.getKiller().canAct() );
+    SW_EXPECT_TRUE( _match->getKiller().canAct() );
 }
 
 /**
@@ -993,21 +1001,21 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PalletMissesFarKiller )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, VaultingWindow )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addWindow( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) ); // 위협 반경 밖이다
-    SW_EXPECT_FALSE( _match.vault( 0, 9 ) );
-    SW_EXPECT_TRUE( _match.vault( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addWindow( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) ); // 위협 반경 밖이다
+    SW_EXPECT_FALSE( _match->vault( 0, 9 ) );
+    SW_EXPECT_TRUE( _match->vault( 0, 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::Vaulting );
-    SW_EXPECT_FALSE( _match.vault( 0, 0 ) );
+    SW_EXPECT_FALSE( _match->vault( 0, 0 ) );
     SW_EXPECT_EQUAL( 0, countEvents( AsymmetricHorrorEvent::Kind::Noise ) );
     advance( 0.7f );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::Vaulting ); // 느린 넘기는 1 초이다
     advance( 0.5f );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
     SW_EXPECT_NEAR( 1.0f, survivor( 0 )._position._x, kAsymmetricTolerance );
-    SW_EXPECT_EQUAL( 0, _match.findWindow( 0 )->_chaseVaultCount );
+    SW_EXPECT_EQUAL( 0, _match->findWindow( 0 )->_chaseVaultCount );
 }
 
 /**
@@ -1015,16 +1023,16 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, VaultingWindow )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, FastVaultMakesNoise )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addWindow( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) );
-    _match.moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 0.1f );
-    SW_EXPECT_TRUE( _match.vault( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addWindow( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) );
+    _match->moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 0.1f );
+    SW_EXPECT_TRUE( _match->vault( 0, 0 ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Noise ) );
     SW_EXPECT_NEAR( 40.0f, survivor( 0 )._noiseRadius, kAsymmetricTolerance );
     vector<AIStimulus> listStimulus;
-    _match.collectKillerStimuli( listStimulus );
+    _match->collectKillerStimuli( listStimulus );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listStimulus.size() ); // 보이는 몸 + 낸 소리
     SW_EXPECT_TRUE( listStimulus[1].getKind() == AIStimulusKind::Hearing );
     SW_EXPECT_NEAR( 40.0f, listStimulus[1].getNoiseRadius(), kAsymmetricTolerance );
@@ -1037,23 +1045,23 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, FastVaultMakesNoise )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, BlockedWindowReopens )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addWindow( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 10.0f, 0.0f ) ); // 위협 반경 안이다
-    SW_REQUIRE_TRUE( _match.vault( 0, 0 ) );
-    SW_EXPECT_EQUAL( 1, _match.findWindow( 0 )->_chaseVaultCount );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addWindow( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 10.0f, 0.0f ) ); // 위협 반경 안이다
+    SW_REQUIRE_TRUE( _match->vault( 0, 0 ) );
+    SW_EXPECT_EQUAL( 1, _match->findWindow( 0 )->_chaseVaultCount );
     advance( 1.2f );
-    SW_REQUIRE_TRUE( _match.vault( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->vault( 0, 0 ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::WindowBlocked ) );
-    SW_EXPECT_EQUAL( 0, _match.findWindow( 0 )->_chaseVaultCount );
+    SW_EXPECT_EQUAL( 0, _match->findWindow( 0 )->_chaseVaultCount );
     advance( 1.2f );
-    SW_EXPECT_FALSE( _match.vault( 0, 0 ) );
-    SW_EXPECT_TRUE( _match.findWindow( 0 )->_blockedRemaining > 0.0f );
+    SW_EXPECT_FALSE( _match->vault( 0, 0 ) );
+    SW_EXPECT_TRUE( _match->findWindow( 0 )->_blockedRemaining > 0.0f );
     advance( 1.0f );
-    SW_EXPECT_NEAR( 0.0f, _match.findWindow( 0 )->_blockedRemaining, kAsymmetricTolerance );
-    SW_EXPECT_TRUE( _match.vault( 0, 0 ) );
-    SW_EXPECT_TRUE( _match.findWindow( 9 ) == nullptr );
+    SW_EXPECT_NEAR( 0.0f, _match->findWindow( 0 )->_blockedRemaining, kAsymmetricTolerance );
+    SW_EXPECT_TRUE( _match->vault( 0, 0 ) );
+    SW_EXPECT_TRUE( _match->findWindow( 9 ) == nullptr );
 }
 
 /**
@@ -1061,19 +1069,19 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, BlockedWindowReopens )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, KillerVaults )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 ); // 아무도 없으면 첫 걸음에 판이 끝난다
-    SW_REQUIRE_TRUE( _match.addWindow( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) );
-    SW_EXPECT_FALSE( _match.killerVault( 0 ) ); // 멀다
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) );
-    SW_EXPECT_FALSE( _match.killerVault( 9 ) );
-    SW_EXPECT_TRUE( _match.killerVault( 0 ) );
-    SW_EXPECT_FALSE( _match.getKiller().canAct() );
-    SW_EXPECT_FALSE( _match.killerVault( 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 ); // 아무도 없으면 첫 걸음에 판이 끝난다
+    SW_REQUIRE_TRUE( _match->addWindow( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) );
+    SW_EXPECT_FALSE( _match->killerVault( 0 ) ); // 멀다
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( -1.0f, 0.0f ) );
+    SW_EXPECT_FALSE( _match->killerVault( 9 ) );
+    SW_EXPECT_TRUE( _match->killerVault( 0 ) );
+    SW_EXPECT_FALSE( _match->getKiller().canAct() );
+    SW_EXPECT_FALSE( _match->killerVault( 0 ) );
     advance( 1.2f );
-    SW_EXPECT_TRUE( _match.getKiller().canAct() );
-    SW_EXPECT_NEAR( 1.0f, _match.getKiller()._position._x, kAsymmetricTolerance );
+    SW_EXPECT_TRUE( _match->getKiller().canAct() );
+    SW_EXPECT_NEAR( 1.0f, _match->getKiller()._position._x, kAsymmetricTolerance );
 }
 
 /**
@@ -1081,32 +1089,32 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, KillerVaults )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, LockersHideAndGrab )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addLocker( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_FALSE( _match.searchLocker( 0 ) ); // 비었다
-    SW_EXPECT_FALSE( _match.getKiller().canAct() );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addLocker( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_EXPECT_FALSE( _match->searchLocker( 0 ) ); // 비었다
+    SW_EXPECT_FALSE( _match->getKiller().canAct() );
     advance( 1.2f );
 
-    SW_EXPECT_FALSE( _match.enterLocker( 0, 9 ) );
-    SW_EXPECT_TRUE( _match.enterLocker( 0, 0 ) );
-    SW_EXPECT_FALSE( _match.enterLocker( 1, 0 ) );
-    _match.moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
+    SW_EXPECT_FALSE( _match->enterLocker( 0, 9 ) );
+    SW_EXPECT_TRUE( _match->enterLocker( 0, 0 ) );
+    SW_EXPECT_FALSE( _match->enterLocker( 1, 0 ) );
+    _match->moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
     SW_EXPECT_NEAR( 0.0f, survivor( 0 )._position._x, kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 0.0f, _match.computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
-    _match.exitLocker( 0 );
+    SW_EXPECT_NEAR( 0.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    _match->exitLocker( 0 );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
-    SW_EXPECT_TRUE( _match.enterLocker( 0, 0 ) );
+    SW_EXPECT_TRUE( _match->enterLocker( 0, 0 ) );
 
-    SW_EXPECT_TRUE( _match.searchLocker( 0 ) );
+    SW_EXPECT_TRUE( _match->searchLocker( 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Carried );
     SW_EXPECT_TRUE( survivor( 0 )._healthMachine.isDowned() );
-    SW_EXPECT_EQUAL( 0, _match.getKiller()._carrying );
+    SW_EXPECT_EQUAL( 0, _match->getKiller()._carrying );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::LockerGrab ) );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
-    SW_EXPECT_TRUE( _match.enterLocker( 1, 0 ) ); // 비었다
+    SW_EXPECT_TRUE( _match->enterLocker( 1, 0 ) ); // 비었다
 }
 
 // ── 탈출, 해치, 결과 ─────────────────────────────────────────────────
@@ -1116,38 +1124,38 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, LockersHideAndGrab )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GateEscapeAndCollapse )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGate( float3{} ) == 0 );
-    _match.start();
-    SW_EXPECT_FALSE( _match.startOpenGate( 0, 0 ) ); // 전원이 없다
-    SW_EXPECT_FALSE( _match.escape( 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGate( float3{} ) == 0 );
+    _match->start();
+    SW_EXPECT_FALSE( _match->startOpenGate( 0, 0 ) ); // 전원이 없다
+    SW_EXPECT_FALSE( _match->escape( 0 ) );
     powerGates( 0 );
-    SW_EXPECT_FALSE( _match.startOpenGate( 0, 9 ) );
-    SW_EXPECT_TRUE( _match.startOpenGate( 0, 0 ) );
-    SW_EXPECT_FALSE( _match.isCollapseStarted() );
-    SW_EXPECT_FALSE( _match.escape( 1 ) ); // 아직 닫혔다
+    SW_EXPECT_FALSE( _match->startOpenGate( 0, 9 ) );
+    SW_EXPECT_TRUE( _match->startOpenGate( 0, 0 ) );
+    SW_EXPECT_FALSE( _match->isCollapseStarted() );
+    SW_EXPECT_FALSE( _match->escape( 1 ) ); // 아직 닫혔다
     advance( 1.2f );
-    SW_EXPECT_TRUE( _match.findGate( 0 )->_progress.isCompleted() );
-    SW_EXPECT_TRUE( _match.isCollapseStarted() );
+    SW_EXPECT_TRUE( _match->findGate( 0 )->_progress.isCompleted() );
+    SW_EXPECT_TRUE( _match->isCollapseStarted() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GateOpened ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::CollapseStarted ) );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
 
-    SW_EXPECT_TRUE( _match.escape( 0 ) );
+    SW_EXPECT_TRUE( _match->escape( 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Escaped );
-    SW_EXPECT_EQUAL( 1, _match.countStandingSurvivors() );
-    SW_EXPECT_FALSE( _match.isMatchEnded() );
+    SW_EXPECT_EQUAL( 1, _match->countStandingSurvivors() );
+    SW_EXPECT_FALSE( _match->isMatchEnded() );
 
     advance( 2.2f );
     SW_EXPECT_TRUE( survivor( 1 )._state == SurvivorState::Sacrificed );
-    SW_EXPECT_TRUE( _match.isMatchEnded() );
-    SW_EXPECT_FALSE( _match.getMatch().getWinningTeam().has_value() );
+    SW_EXPECT_TRUE( _match->isMatchEnded() );
+    SW_EXPECT_FALSE( _match->getMatch().getWinningTeam().has_value() );
 
-    SW_EXPECT_FALSE( _match.escape( 1 ) ); // 끝난 판은 아무것도 받지 않는다
-    SW_EXPECT_FALSE( _match.startRepair( 1, 0 ) );
+    SW_EXPECT_FALSE( _match->escape( 1 ) ); // 끝난 판은 아무것도 받지 않는다
+    SW_EXPECT_FALSE( _match->startRepair( 1, 0 ) );
 }
 
 /**
@@ -1155,17 +1163,17 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GateEscapeAndCollapse )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, EveryoneEscapingWins )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGate( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGate( float3{} ) == 0 );
+    _match->start();
     powerGates( 0 );
-    SW_REQUIRE_TRUE( _match.startOpenGate( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->startOpenGate( 0, 0 ) );
     advance( 1.2f );
-    SW_EXPECT_TRUE( _match.escape( 0 ) );
-    SW_EXPECT_TRUE( _match.isMatchEnded() );
-    SW_EXPECT_TRUE( _match.getMatch().getWinningTeam() == _match.getMatch().findParticipant( survivor( 0 )._participant )->_team );
+    SW_EXPECT_TRUE( _match->escape( 0 ) );
+    SW_EXPECT_TRUE( _match->isMatchEnded() );
+    SW_EXPECT_TRUE( _match->getMatch().getWinningTeam() == _match->getMatch().findParticipant( survivor( 0 )._participant )->_team );
 }
 
 /**
@@ -1173,20 +1181,20 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, EveryoneEscapingWins )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CollapseSlowsWhenSomeoneIsHelpless )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGenerator( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGate( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGenerator( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGate( AsymmetricHorrorTestUtil::at( 0.0f, 1.5f ) ) == 0 );
+    _match->start();
     downAtOrigin();
     powerGates( 1 );
-    SW_REQUIRE_TRUE( _match.startOpenGate( 1, 0 ) );
+    SW_REQUIRE_TRUE( _match->startOpenGate( 1, 0 ) );
     advance( 1.2f );
-    const float32 remaining = _match.getCollapseRemaining();
+    const float32 remaining = _match->getCollapseRemaining();
     SW_EXPECT_TRUE( remaining > 0.0f );
     advance( 1.0f );
-    SW_EXPECT_NEAR( remaining - 0.5f, _match.getCollapseRemaining(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( remaining - 0.5f, _match->getCollapseRemaining(), kAsymmetricTolerance );
 }
 
 /**
@@ -1194,27 +1202,27 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CollapseSlowsWhenSomeoneIsHelpless )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HatchOpensForLastSurvivor )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addHook( float3{} ) == 0 );
-    _match.setHatchPosition( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addHook( float3{} ) == 0 );
+    _match->setHatchPosition( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) );
+    _match->start();
     advance( 0.2f );
-    SW_EXPECT_FALSE( _match.isHatchOpen() );
-    SW_EXPECT_FALSE( _match.escape( 1 ) );
+    SW_EXPECT_FALSE( _match->isHatchOpen() );
+    SW_EXPECT_FALSE( _match->escape( 1 ) );
 
     downAtOrigin();
     hangOnHook( 0 );
-    _match.setStruggling( 0, true );
+    _match->setStruggling( 0, true );
     advance( 2.2f ); // 시간이 다 되어 희생된다
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Sacrificed );
-    SW_EXPECT_TRUE( _match.isHatchOpen() );
+    SW_EXPECT_TRUE( _match->isHatchOpen() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::HatchOpened ) );
 
-    SW_EXPECT_TRUE( _match.escape( 1 ) );
+    SW_EXPECT_TRUE( _match->escape( 1 ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Escaped ) );
     SW_EXPECT_TRUE( survivor( 1 )._state == SurvivorState::Escaped );
-    SW_EXPECT_TRUE( _match.isMatchEnded() );
+    SW_EXPECT_TRUE( _match->isMatchEnded() );
 }
 
 /**
@@ -1222,22 +1230,22 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HatchOpensForLastSurvivor )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ClosingHatchStartsCollapse )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_FALSE( _match.closeHatch() ); // 놓지 않았다
-    _match.setHatchPosition( float3{} );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_EXPECT_FALSE( _match->closeHatch() ); // 놓지 않았다
+    _match->setHatchPosition( float3{} );
     advance( 0.2f );
-    SW_EXPECT_TRUE( _match.isHatchOpen() );
+    SW_EXPECT_TRUE( _match->isHatchOpen() );
 
-    SW_EXPECT_TRUE( _match.closeHatch() );
-    SW_EXPECT_FALSE( _match.isHatchOpen() );
-    SW_EXPECT_TRUE( _match.isEveryGatePowered() );
-    SW_EXPECT_TRUE( _match.isCollapseStarted() );
+    SW_EXPECT_TRUE( _match->closeHatch() );
+    SW_EXPECT_FALSE( _match->isHatchOpen() );
+    SW_EXPECT_TRUE( _match->isEveryGatePowered() );
+    SW_EXPECT_TRUE( _match->isCollapseStarted() );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::HatchClosed ) );
     advance( 0.5f );
-    SW_EXPECT_FALSE( _match.isHatchOpen() );
-    SW_EXPECT_FALSE( _match.closeHatch() );
+    SW_EXPECT_FALSE( _match->isHatchOpen() );
+    SW_EXPECT_FALSE( _match->closeHatch() );
 }
 
 // ── 스냅숏, 왕복 ─────────────────────────────────────────────────────
@@ -1247,17 +1255,17 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ClosingHatchStartsCollapse )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, SnapshotCopiesVisibleState )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGate( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addPallet( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addWindow( float3{} ) == 0 );
-    _match.start();
-    SW_REQUIRE_TRUE( _match.startRepair( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGate( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addPallet( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addWindow( float3{} ) == 0 );
+    _match->start();
+    SW_REQUIRE_TRUE( _match->startRepair( 0, 0 ) );
     advance( 0.5f );
 
     AsymmetricHorrorSnapshot snapshot;
-    _match.makeSnapshot( snapshot );
+    _match->makeSnapshot( snapshot );
     SW_EXPECT_EQUAL( 5u, snapshot._tick );
     SW_EXPECT_TRUE( snapshot._phase == MatchPhase::InProgress );
     SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._listSurvivor.size() );
@@ -1275,14 +1283,14 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, SnapshotCopiesVisibleState )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripBeforeStart )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGate( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addHook( float3{} ) == 0 );
-    AsymmetricHorrorMatch restored;
-    SW_REQUIRE_TRUE( restored.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
-    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( _match, restored ) );
-    SW_EXPECT_EQUAL( 1, restored.getSurvivorCount() );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGate( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addHook( float3{} ) == 0 );
+    optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( _catalog );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( *_match, *restored ) );
+    SW_EXPECT_EQUAL( 1, restored->getSurvivorCount() );
 }
 
 /**
@@ -1290,26 +1298,26 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripBeforeStart )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripMidMatch )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 1 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 2 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 1.0f ) ) == 3 );
-    SW_REQUIRE_TRUE( _match.addHook( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addPallet( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addWindow( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addLocker( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( AsymmetricHorrorTestUtil::at( 50.0f, 1.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGate( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) ) == 0 );
-    _match.setHatchPosition( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 1 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 2 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 50.0f, 1.0f ) ) == 3 );
+    SW_REQUIRE_TRUE( _match->addHook( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addPallet( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addWindow( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addLocker( AsymmetricHorrorTestUtil::at( 50.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( AsymmetricHorrorTestUtil::at( 50.0f, 1.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGate( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) ) == 0 );
+    _match->setHatchPosition( AsymmetricHorrorTestUtil::at( 70.0f, 0.0f ) );
+    _match->start();
     downAtOrigin();
-    SW_REQUIRE_TRUE( _match.killerAttack() == KillerAttackResult::Hit ); // 앞사람이 쓰러져 다음 사람이다
+    SW_REQUIRE_TRUE( _match->killerAttack() == KillerAttackResult::Hit ); // 앞사람이 쓰러져 다음 사람이다
     advance( 1.2f );
-    SW_REQUIRE_TRUE( _match.killerAttack() == KillerAttackResult::Downed );
+    SW_REQUIRE_TRUE( _match->killerAttack() == KillerAttackResult::Downed );
     hangOnHook( 0 );
-    SW_REQUIRE_TRUE( _match.pickUp( 1 ) );
-    SW_REQUIRE_TRUE( _match.enterLocker( 2, 0 ) );
-    SW_REQUIRE_TRUE( _match.startRepair( 3, 0 ) );
+    SW_REQUIRE_TRUE( _match->pickUp( 1 ) );
+    SW_REQUIRE_TRUE( _match->enterLocker( 2, 0 ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 3, 0 ) );
     advance( 0.3f );
     SW_REQUIRE_TRUE( survivor( 0 )._state == SurvivorState::Hooked );
     expectRoundTrip();
@@ -1320,17 +1328,17 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripMidMatch )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripWhileHealingAndRegressing )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    _match.start();
-    _match.setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_REQUIRE_TRUE( _match.startRepair( 1, 0 ) );
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    _match->start();
+    _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_REQUIRE_TRUE( _match->startRepair( 1, 0 ) );
     advance( 0.5f );
-    _match.stopActivity( 1 );
-    SW_REQUIRE_TRUE( _match.kickGenerator( 0 ) );
-    SW_REQUIRE_TRUE( _match.killerAttack() == KillerAttackResult::Hit );
-    SW_REQUIRE_TRUE( _match.startHeal( 1, 0 ) );
+    _match->stopActivity( 1 );
+    SW_REQUIRE_TRUE( _match->kickGenerator( 0 ) );
+    SW_REQUIRE_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
+    SW_REQUIRE_TRUE( _match->startHeal( 1, 0 ) );
     advance( 0.2f );
     expectRoundTrip();
 }
@@ -1340,43 +1348,39 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripWhileHealingAndRegressing )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripAfterEnd )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 1 );
-    SW_REQUIRE_TRUE( _match.addGate( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 1 );
+    SW_REQUIRE_TRUE( _match->addGate( float3{} ) == 0 );
+    _match->start();
     powerGates( 0 );
-    SW_REQUIRE_TRUE( _match.startOpenGate( 0, 0 ) );
+    SW_REQUIRE_TRUE( _match->startOpenGate( 0, 0 ) );
     advance( 1.2f );
-    SW_REQUIRE_TRUE( _match.escape( 0 ) );
+    SW_REQUIRE_TRUE( _match->escape( 0 ) );
     expectRoundTrip();
 }
 
 /**
- * @brief [AsymmetricHorrorRulesTest] 시작하지 않았거나 살인마가 다른 판, 잘린 바이트는 읽지 않고 상태는 그대로이다
+ * @brief [AsymmetricHorrorRulesTest] 살인마가 다른 판, 잘린 바이트는 읽지 않고 상태는 그대로이다
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesWrongHost )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
+    _match->start();
     Archive written;
-    _match.writeState( written );
+    _match->writeState( written );
 
-    AsymmetricHorrorMatch uninitialized;
-    Archive               reading( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( uninitialized.readState( reading ) );
-
-    AsymmetricHorrorMatch other;
-    SW_REQUIRE_TRUE( other.initialize( AsymmetricHorrorTestUtil::makeSettings( "nurse" ), _catalog ) );
+    optional<AsymmetricHorrorMatch> other = AsymmetricHorrorTestUtil::open( _catalog, "nurse" );
+    SW_REQUIRE_TRUE( other.has_value() );
     Archive readingOther( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( other.readState( readingOther ) );
-    SW_EXPECT_EQUAL( 0, other.getSurvivorCount() );
+    SW_EXPECT_FALSE( other->readState( readingOther ) );
+    SW_EXPECT_EQUAL( 0, other->getSurvivorCount() );
 
-    AsymmetricHorrorMatch truncated;
-    SW_REQUIRE_TRUE( truncated.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) );
+    optional<AsymmetricHorrorMatch> truncated = AsymmetricHorrorTestUtil::open( _catalog );
+    SW_REQUIRE_TRUE( truncated.has_value() );
     Archive readingTruncated( written.getData(), written.getSize() - 1 );
-    SW_EXPECT_FALSE( truncated.readState( readingTruncated ) );
-    SW_EXPECT_EQUAL( 0, truncated.getSurvivorCount() );
+    SW_EXPECT_FALSE( truncated->readState( readingTruncated ) );
+    SW_EXPECT_EQUAL( 0, truncated->getSurvivorCount() );
 }
 
 /**
@@ -1384,17 +1388,17 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesWrongHost )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
 {
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 );
-    SW_REQUIRE_TRUE( _match.addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 1 );
-    SW_REQUIRE_TRUE( _match.addHook( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addPallet( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addLocker( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addWindow( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGenerator( float3{} ) == 0 );
-    SW_REQUIRE_TRUE( _match.addGate( float3{} ) == 0 );
-    _match.start();
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 0 );
+    SW_REQUIRE_TRUE( _match->addSurvivor( AsymmetricHorrorTestUtil::at( 90.0f, 0.0f ) ) == 1 );
+    SW_REQUIRE_TRUE( _match->addHook( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addPallet( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addLocker( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addWindow( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGenerator( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( _match->addGate( float3{} ) == 0 );
+    _match->start();
 
-    const AsymmetricFixtureBytes fixture( _match );
+    const AsymmetricFixtureBytes fixture( *_match );
     const size_t                 completed = fixture._completedAt;
     const size_t                 stage     = fixture._stageBase;
 
@@ -1465,11 +1469,21 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
  */
 SW_TEST_CASE_F( AsymmetricHorrorTest, MatchDeterminism )
 {
-    const auto setup = [this]( AsymmetricHorrorMatch& match ) -> bool
+    // 판은 카탈로그 없이 만들 수 없어 기본 생성되는 그릇에 담아 `isDeterministic` 에 넘긴다.
+    struct MatchHolder
     {
-        if ( match.initialize( AsymmetricHorrorTestUtil::makeSettings(), _catalog ) == false )
+        optional<AsymmetricHorrorMatch> _value{};
+
+        void writeState( Archive& outArchive ) const { _value->writeState( outArchive ); }
+        bool readState( Archive& inArchive ) { return _value->readState( inArchive ); }
+    };
+    const auto setup = [this]( MatchHolder& holder ) -> bool
+    {
+        holder._value = AsymmetricHorrorTestUtil::open( _catalog );
+        if ( holder._value.has_value() == false )
             return false;
-        const bool bStaged = match.addSurvivor( float3{} ).has_value() && match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ).has_value() &&
+        AsymmetricHorrorMatch& match = *holder._value;
+        const bool             bStaged = match.addSurvivor( float3{} ).has_value() && match.addSurvivor( AsymmetricHorrorTestUtil::at( 0.0f, 1.0f ) ).has_value() &&
                              match.addGenerator( float3{} ).has_value() && match.addGenerator( AsymmetricHorrorTestUtil::at( 1.0f, 0.0f ) ).has_value();
         if ( bStaged == false )
             return false;
@@ -1477,8 +1491,9 @@ SW_TEST_CASE_F( AsymmetricHorrorTest, MatchDeterminism )
         match.start();
         return true;
     };
-    const auto step = []( AsymmetricHorrorMatch& match, int32 stepIndex )
+    const auto step = []( MatchHolder& holder, int32 stepIndex )
     {
+        AsymmetricHorrorMatch& match = *holder._value;
         if ( stepIndex % 20 == 0 )
             (void)match.startRepair( 0, ( stepIndex / 20 ) % 2 );
         const InteractionProgress* pProgress = match.findActivityProgress( 0 );
@@ -1491,7 +1506,7 @@ SW_TEST_CASE_F( AsymmetricHorrorTest, MatchDeterminism )
         match.moveKiller( float3{ -side * 0.5f, 0.0f, 0.5f }, kAsymmetricStep );
         match.update( GameSeconds{ kAsymmetricStep } );
     };
-    SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<AsymmetricHorrorMatch>( setup, step, 180 ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<MatchHolder>( setup, step, 180 ) );
 }
 
 SW_TEST_FILE_END()

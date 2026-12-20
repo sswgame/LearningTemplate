@@ -91,6 +91,24 @@ namespace
         }
     };
 
+    /** @brief 말을 만듭니다. 만들지 못하면 멈춥니다(`make` 가 nullopt 를 돌려주는 경우는 별도 테스트가 본다). */
+    sw::WesternHorse requireHorse( const sw::WesternCatalog& catalog, const sw::ItemCatalog& items, const sw::hashed_string& horseID, uint32 seed )
+    {
+        sw::optional<sw::WesternHorse> made = sw::WesternHorse::make( catalog, items, horseID, seed );
+        if ( made.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return std::move( *made );
+    }
+
+    /** @brief 생존을 만듭니다. 만들지 못하면 멈춥니다. */
+    sw::WesternSurvival requireSurvival( const sw::WesternCatalog& catalog, const sw::ItemCatalog& items )
+    {
+        sw::optional<sw::WesternSurvival> made = sw::WesternSurvival::make( catalog, items );
+        if ( made.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return std::move( *made );
+    }
+
     /** @brief 지정한 목격자만 못 보는 시야입니다. */
     class WesternTestSight final : public sw::IWesternWitnessSight
     {
@@ -111,11 +129,9 @@ namespace
 
     struct WesternLawTest : WesternCatalogBase
     {
-        sw::WesternLawState _law{};
+        sw::WesternLawState _law{ _catalog };
         WesternTestSight    _sight{};
         sw::hashed_string   _region{ "lemoyne" };
-
-        WesternLawTest() { _law.initialize( _catalog ); }
 
         static sw::WesternWitness makeWitness( uint64 witnessID, bool bLawman )
         {
@@ -151,7 +167,7 @@ namespace
             record._unseenCycle._fraction = unseenCycle;
             record._bounty                = bounty;
             record._wantedLevel           = wantedLevel;
-            sw::WesternLawState                            reflected;
+            sw::WesternLawState                            reflected{ _catalog };
             const sw::TypeInfo* const                      pType      = sw::WesternLawState::StaticType();
             sw::vector<sw::WesternLawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePointer<sw::vector<sw::WesternLawState::RegionRecord>>( &reflected );
             for ( int32 index = 0; index < ( bTwice ? 2 : 1 ); ++index )
@@ -166,7 +182,7 @@ namespace
 
         bool readFixturePending( uint32 incidentID, uint32 nextIncidentID )
         {
-            sw::WesternLawState       reflected;
+            sw::WesternLawState       reflected{ _catalog };
             const sw::TypeInfo* const pType = sw::WesternLawState::StaticType();
             // 다음 사건 번호는 칸의 값 그대로 싣는다(`IDAllocator::restore` 는 0 을 거절해서 0 을 못 싣는다)
             *pType->findProperty( "_incidentIDAllocator" )->getValuePointer<uint32>( &reflected ) = nextIncidentID;
@@ -186,9 +202,7 @@ namespace
 
     struct WesternHorseTest : WesternCatalogBase
     {
-        sw::WesternHorse _horse{};
-
-        WesternHorseTest() { SW_REQUIRE_TRUE( _horse.initialize( _catalog, _items, "steady", 7 ) ); }
+        sw::WesternHorse _horse{ requireHorse( _catalog, _items, "steady", 7 ) };
 
         int32 popCount( sw::WesternHorse& horse, sw::WesternHorseEvent::Kind kind )
         {
@@ -205,8 +219,8 @@ namespace
         bool readFixture( const sw::hashed_string& horseID, float32 healthCore, float32 staminaCore, float32 hoursSinceBrush, const sw::vector<sw::hashed_string>& listAbility = {}, int32 bondLevel = 1 )
         {
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::WesternHorse          reflected;
-            const sw::TypeInfo* const pType = sw::WesternHorse::StaticType();
+            sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
+            const sw::TypeInfo* const pType     = sw::WesternHorse::StaticType();
             pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
             *pType->findProperty( "_listAbility" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
             *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
@@ -227,14 +241,12 @@ namespace
 
     struct WesternSurvivalTest : WesternCatalogBase
     {
-        sw::WesternSurvival _survival{};
-
-        WesternSurvivalTest() { SW_REQUIRE_TRUE( _survival.initialize( _catalog, _items ) ); }
+        sw::WesternSurvival _survival{ requireSurvival( _catalog, _items ) };
 
         bool readFixture( float32 healthCore, uint8 bDeadEyeActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
         {
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::WesternSurvival       reflected;
+            sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
             const sw::TypeInfo* const pType                                                        = sw::WesternSurvival::StaticType();
             *pType->findProperty( "_listMark" )->getValuePointer<sw::vector<uint64>>( &reflected ) = listMark;
             *pType->findProperty( "_arrCore" )->getValuePointer<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
@@ -272,13 +284,9 @@ namespace
     struct WesternHonorTest : WesternCatalogBase
     {
         sw::ReputationState _reputation{};
-        sw::WesternHonor    _honor{};
+        sw::WesternHonor    _honor{ _catalog, _reputation };
 
-        WesternHonorTest()
-        {
-            _reputation.initialize( _catalog.getHonorReputation() );
-            _honor.initialize( _catalog, _reputation );
-        }
+        WesternHonorTest() { _reputation.initialize( _catalog.getHonorReputation() ); }
     };
 } // namespace
 
@@ -348,8 +356,7 @@ SW_TEST_CASE_F( WesternLawTest, MaskedBountyAndWantedlessCrime )
     commit( "murder", { makeWitness( 1, true ) }, true );
     SW_EXPECT_EQUAL( 26, _law.getBounty( _region ) ); // 51 × 0.5 = 25.5
 
-    sw::WesternLawState other;
-    other.initialize( _catalog );
+    sw::WesternLawState other{ _catalog };
     (void)other.commitCrime( "littering", _region, sw::float3{}, { makeWitness( 2, false ) }, _sight, false );
     SW_EXPECT_EQUAL( 1, other.countPendingReports() );
     other.update( sw::GameSeconds{ 0.01f } );
@@ -429,8 +436,7 @@ SW_TEST_CASE_F( WesternLawTest, WantedCoolsWhileUnseen )
     SW_EXPECT_EQUAL( 0, _law.getWantedLevel( _region ) );
     SW_EXPECT_TRUE( _law.findPursuit( _region ) == nullptr );
 
-    sw::WesternLawState fresh;
-    fresh.initialize( _catalog );
+    sw::WesternLawState fresh{ _catalog };
     (void)fresh.commitCrime( "murder", _region, sw::float3{}, { makeWitness( 1, true ) }, _sight, false );
     (void)fresh.commitCrime( "murder", _region, sw::float3{}, { makeWitness( 1, true ) }, _sight, false );
     SW_REQUIRE_TRUE( fresh.findPursuit( _region ) != nullptr );
@@ -495,8 +501,7 @@ SW_TEST_CASE_F( WesternLawTest, UnknownRegionDoesNotPoisonState )
 
     sw::Archive written;
     _law.writeState( written );
-    sw::WesternLawState restored;
-    restored.initialize( _catalog );
+    sw::WesternLawState restored{ _catalog };
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
@@ -567,19 +572,6 @@ SW_TEST_CASE_F( WesternHonorTest, TierDrivesPriceAndFlags )
 }
 
 /**
- * @brief [WesternHonorDetachedTest] 열기 전에 물어도 멀쩡하다(값 0, 단계 없음, 배율 1)
- */
-SW_TEST_CASE( WesternHonorDetachedTest, WorksWithoutReputation )
-{
-    sw::WesternHonor honor;
-    SW_EXPECT_EQUAL( 0, honor.changeValue( 10 ) );
-    SW_EXPECT_EQUAL( 0, honor.getValue() );
-    SW_EXPECT_TRUE( honor.getTierName().empty() );
-    SW_EXPECT_NEAR( 1.0f, honor.computePriceScale(), kWesternTolerance );
-    SW_EXPECT_EQUAL( 0, honor.applyAction( "help" ) );
-}
-
-/**
  * @brief [WesternHorseTest] 유대 경험치는 소수를 쌓아 단계를 올리고, 능력 · 최대치 보너스 · 알림을 낸다. 한 번에 여러 단계를 건너도 능력을 빠뜨리지 않고 상한에서 멈춘다
  */
 SW_TEST_CASE_F( WesternHorseTest, BondLevelsUnlockAbilities )
@@ -639,8 +631,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondSourcesFollowTheirRules )
     _horse.addBondXP( 100.0f ); // 최고 단계에서는 더 쌓이지 않는다
     SW_EXPECT_NEAR( 30.5f, _horse.getBondExperience(), kWesternTolerance );
 
-    sw::WesternHorse fed;
-    SW_REQUIRE_TRUE( fed.initialize( _catalog, _items, "steady", 1 ) );
+    sw::WesternHorse fed = requireHorse( _catalog, _items, "steady", 1 );
     SW_EXPECT_TRUE( fed.feed( "hay" ) );
     SW_EXPECT_NEAR( 5.0f, fed.getBondExperience(), kWesternTolerance );
     SW_EXPECT_TRUE( fed.feed( "apple" ) );
@@ -727,8 +718,7 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, _horse.frighten( 1.0f ) );
     SW_EXPECT_NEAR( 0.2f, _horse.getFear(), kWesternTolerance );
 
-    sw::WesternHorse wild;
-    SW_REQUIRE_TRUE( wild.initialize( _catalog, _items, "wild", 3 ) );
+    sw::WesternHorse wild = requireHorse( _catalog, _items, "wild", 3 );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, wild.frighten( 1.0f ) ); // 탄 사람이 없다
     SW_EXPECT_NEAR( 0.0f, wild.getFear(), kWesternTolerance );
     SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorseEvent::Kind::Spooked ) );
@@ -737,8 +727,7 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
     SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorseEvent::Kind::ThrewRider ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, wild.frighten( 1.0f ) ); // 이미 떨어뜨렸다
 
-    sw::WesternHorse tame;
-    SW_REQUIRE_TRUE( tame.initialize( _catalog, _items, "steady", 3 ) );
+    sw::WesternHorse tame = requireHorse( _catalog, _items, "steady", 3 );
     tame.setRidden( true );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, tame.frighten( 1.0f ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, tame.frighten( 1.0f ) ); // 확률 0 이면 떨어뜨리지 않는다
@@ -749,10 +738,8 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
  */
 SW_TEST_CASE_F( WesternHorseTest, RandomStreamIgnoresRider )
 {
-    sw::WesternHorse ridden;
-    sw::WesternHorse empty;
-    SW_REQUIRE_TRUE( ridden.initialize( _catalog, _items, "coin", 11 ) );
-    SW_REQUIRE_TRUE( empty.initialize( _catalog, _items, "coin", 11 ) );
+    sw::WesternHorse ridden = requireHorse( _catalog, _items, "coin", 11 );
+    sw::WesternHorse empty  = requireHorse( _catalog, _items, "coin", 11 );
     for ( int32 fright = 0; fright < 8; ++fright )
     {
         ridden.setRidden( true );
@@ -774,8 +761,7 @@ SW_TEST_CASE_F( WesternHorseTest, RandomStreamIgnoresRider )
  */
 SW_TEST_CASE_F( WesternHorseTest, StateRoundTripsAcrossBreeds )
 {
-    sw::WesternHorse coin;
-    SW_REQUIRE_TRUE( coin.initialize( _catalog, _items, "coin", 5 ) );
+    sw::WesternHorse coin = requireHorse( _catalog, _items, "coin", 5 );
     coin.addBondXP( 12.5f );
     coin.setRidden( true );
 
@@ -1169,8 +1155,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
 /** @brief [WesternHorseTest] 회복 빠르기와 탈진 문턱은 품종 데이터다 — 느리게 차고 가득 차야 풀리는 품종은 보통 품종이 풀리는 10 초 뒤에도 탈진이다 */
 SW_TEST_CASE_F( WesternHorseTest, RecoveryRatesComeFromTheBreed )
 {
-    sw::WesternHorse slow;
-    SW_REQUIRE_TRUE( slow.initialize( _catalog, _items, "slowmend", 7 ) );
+    sw::WesternHorse slow = requireHorse( _catalog, _items, "slowmend", 7 );
     SW_EXPECT_FALSE( slow.gallop( 10.0f ) );
     SW_EXPECT_TRUE( slow.getStamina().isExhausted() );
     slow.update( sw::GameSeconds{ 10.0f }, 0.0f );

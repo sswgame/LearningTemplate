@@ -80,20 +80,20 @@ namespace sw
 
 namespace sw
 {
-    ScavengerFacility::ScavengerFacility()
+    ScavengerFacility::ScavengerFacility( const ScavengerCatalog& catalog, GameFlags& flags )
         : _graph{}
-        , _pFlags{ nullptr }
-        , _pCatalog{ nullptr }
+        , _pFlags{ &flags }
+        , _pCatalog{ &catalog }
     {
     }
 
-    bool ScavengerFacility::createLayout( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, uint32 seed, float32 valueScale )
+    bool ScavengerFacility::createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale )
     {
         clear();
         _listLockedDoor.clear();
-        _pCatalog     = &catalog;
-        _layoutMoonID = moon._id;
-        _layoutSeed   = seed;
+        const ScavengerCatalog& catalog = *_pCatalog;
+        _layoutMoonID                   = moon._id;
+        _layoutSeed                     = seed;
         GameRandom random{ seed };
         using Internal                       = ScavengerFacilityInternal;
         const ScavengerFacilityDef& settings = catalog.getFacilitySettings();
@@ -184,8 +184,7 @@ namespace sw
         // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다.
         for ( const FlagName& flag : _listUnlockedFlag )
         {
-            if ( _pFlags != nullptr )
-                (void)_pFlags->clearFlag( flag );
+            (void)_pFlags->clearFlag( flag );
         }
         _listUnlockedFlag.clear();
         _listGroundScrap.clear();
@@ -195,9 +194,8 @@ namespace sw
 
     bool ScavengerFacility::unlockDoor( const hashed_string& roomID )
     {
-        const LockedDoor* pDoor      = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
-        const bool        bDoorKnown = _pFlags != nullptr && pDoor != nullptr;
-        if ( bDoorKnown == false || _pFlags->hasFlag( pDoor->_unlockFlag ) )
+        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
+        if ( pDoor == nullptr || _pFlags->hasFlag( pDoor->_unlockFlag ) )
             return false;
         _pFlags->setFlag( pDoor->_unlockFlag );
         _listUnlockedFlag.push_back( pDoor->_unlockFlag );
@@ -207,12 +205,6 @@ namespace sw
     bool ScavengerFacility::canTraverse( const hashed_string& fromID, const hashed_string& toID ) const
     {
         return _graph.canTraverse( fromID, toID, getFlags() );
-    }
-
-    const GameFlags& ScavengerFacility::getFlags() const
-    {
-        static const GameFlags kNoFlags; // 빌리지 않은 시설이므로 잠긴 문은 닫힌 채이다
-        return _pFlags != nullptr ? *_pFlags : kNoFlags;
     }
 
     uint32 ScavengerFacility::placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID )
@@ -277,13 +269,13 @@ namespace sw
         facility._graph.clear();
         facility._listLockedDoor.clear();
         const bool bLayoutKnown = facility._layoutMoonID.empty() == false && facility._layoutSeed != 0u;
-        if ( bLayoutKnown == false || facility._pCatalog == nullptr )
+        if ( bLayoutKnown == false )
             return;
         const ScavengerMoonDef* pMoon = facility._pCatalog->findMoon( facility._layoutMoonID );
         if ( pMoon == nullptr )
             return;
-        ScavengerFacility built;
-        if ( built.createLayout( *facility._pCatalog, *pMoon, facility._layoutSeed, 1.0f ) == false )
+        ScavengerFacility built{ *facility._pCatalog, *facility._pFlags };
+        if ( built.createLayout( *pMoon, facility._layoutSeed, 1.0f ) == false )
             return;
         facility._graph          = std::move( built._graph );
         facility._listLockedDoor = std::move( built._listLockedDoor );

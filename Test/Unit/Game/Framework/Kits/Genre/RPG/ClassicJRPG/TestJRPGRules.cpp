@@ -98,7 +98,7 @@ namespace
         uint8               _defending{ 0 };
         sw::MatchResult     _result{ sw::MatchResult::Ongoing };
 
-        void write( sw::Archive& written ) const
+        void write( sw::Archive& written, const sw::JRPGCatalog& catalog, const sw::TimingJudge& judge, const sw::JRPGBattleRules& settings ) const
         {
             // 깨진 칸을 가진 전투 사본을 리플렉션 칸으로 채워 writeState 로 쓴다. 칸 순서 · 열거 폭을 테스트가 베끼지 않는다(쓰기는 값을 검사하지 않는다)
             sw::JRPGEnemyState enemy;
@@ -114,7 +114,7 @@ namespace
             sw::JRPGCommand command;
             command._id   = _commandID;
             command._kind = _commandKind;
-            sw::JRPGBattle            battle;
+            sw::JRPGBattle            battle{ catalog, judge, settings, 7 };
             const sw::TypeInfo* const pType = sw::JRPGBattle::StaticType();
             pType->findProperty( "_listEnemy" )->getValuePointer<sw::vector<sw::JRPGEnemyState>>( &battle )->push_back( enemy );
             sw::vector<sw::JRPGCommand>& listCommand   = *pType->findProperty( "_listCommand" )->getValuePointer<sw::vector<sw::JRPGCommand>>( &battle );
@@ -141,11 +141,11 @@ namespace
         sw::ItemCatalog                 _itemCatalog{};
         sw::Wallet                      _wallet{};
         sw::Inventory                   _inventory{};
-        sw::JRPGParty                   _party{};
-        sw::JRPGBattle                  _battle{};
         sw::TimingJudge                 _judge{};
         JRPGTestTiming                  _timing{};
         sw::JRPGBattleRules             _settings{};
+        sw::JRPGParty                   _party{ _catalog, _itemCatalog, _inventory, _wallet }; ///< 카탈로그는 아래 생성자 본문에서 읽는다(빌리기만 하고 그 뒤에 쓴다)
+        sw::JRPGBattle                  _battle{ _catalog, _judge, _settings, 7 };
         sw::vector<sw::JRPGBattleEvent> _listBattleEvent{};
         sw::vector<sw::JRPGPartyEvent>  _listPartyEvent{};
 
@@ -154,7 +154,6 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kJRPGXML, "JRPGTest" ) );
             SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kItemXML, "JRPGTest" ) );
             SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 5 ) );
-            initializeParty( _party );
             sw::TimingWindow window;
             window._grade      = "Good";
             window._earlyWidth = sw::Duration::fromMilliseconds( 100 );
@@ -164,9 +163,9 @@ namespace
             _judge.setWindows( listWindow );
         }
 
-        void initializeParty( sw::JRPGParty& outParty )
+        sw::JRPGParty makeParty()
         {
-            outParty.initialize( _catalog, _itemCatalog, _inventory, _wallet );
+            return sw::JRPGParty{ _catalog, _itemCatalog, _inventory, _wallet };
         }
 
         /** @brief 지금 설정으로 전투를 처음부터 엽니다(멤버는 앞서 넣어 둡니다). */
@@ -174,7 +173,7 @@ namespace
         {
             sw::vector<sw::hashed_string> listEnemy;
             listEnemy.push_back( enemyID );
-            _battle.initialize( _catalog, _judge, _settings, 7 );
+            _battle = sw::JRPGBattle{ _catalog, _judge, _settings, 7 };
             _battle.setTimingInput( &_timing );
             return _battle.start( _party, listEnemy );
         }
@@ -215,7 +214,7 @@ namespace
         bool readFixture( const JRPGFixtureBattle& fixture )
         {
             sw::Archive written;
-            fixture.write( written );
+            fixture.write( written, _catalog, _judge, _settings );
             return sw::StateBytesTestUtil::readFrom( written, _battle );
         }
     };
@@ -317,7 +316,7 @@ SW_TEST_CASE_F( JRPGRulesTest, DamageSpells )
     sw::vector<sw::hashed_string> listEnemy;
     listEnemy.push_back( "slime" );
     listEnemy.push_back( "slime" );
-    _battle.initialize( _catalog, _judge, _settings, 7 );
+    _battle = sw::JRPGBattle{ _catalog, _judge, _settings, 7 };
     SW_REQUIRE_TRUE( _battle.start( _party, listEnemy ) );
 
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "flare", 1 ) ) );
@@ -777,8 +776,7 @@ SW_TEST_CASE_F( JRPGRulesTest, InnAndChurch )
     SW_EXPECT_EQUAL( _party.getMember( 1 ).getStat( sw::JRPGStat::MaxHP ), _party.getMember( 1 )._hp );
 
     sw::Wallet    emptyWallet;
-    sw::JRPGParty unfunded;
-    unfunded.initialize( _catalog, _itemCatalog, _inventory, emptyWallet );
+    sw::JRPGParty unfunded{ _catalog, _itemCatalog, _inventory, emptyWallet };
     SW_REQUIRE_TRUE( unfunded.addMember( "hero", "Hero", "hero" ) == 0 );
     SW_EXPECT_FALSE( unfunded.restAtInn( 1 ) );
     SW_EXPECT_TRUE( unfunded.restAtInn( 0 ) );
@@ -813,8 +811,7 @@ SW_TEST_CASE_F( JRPGRulesTest, EquipmentStatsAndRoundTrip )
     sw::Archive written;
     _party.writeState( written );
     sw::Archive   reading( written.getData(), written.getSize() );
-    sw::JRPGParty restored;
-    initializeParty( restored );
+    sw::JRPGParty restored = makeParty();
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 52, restored.computeAttack( 0 ) );
     SW_EXPECT_EQUAL( 14, restored.computeDefense( 0 ) );
@@ -841,8 +838,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRoundTrip )
     sw::Archive written;
     _party.writeState( written );
     sw::Archive   reading( written.getData(), written.getSize() );
-    sw::JRPGParty restored;
-    initializeParty( restored );
+    sw::JRPGParty restored = makeParty();
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restored ) );
     SW_EXPECT_TRUE( restored.getMember( 0 ).findProficiency( "pine" ) == 35 );
@@ -860,8 +856,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
 {
     const auto refuses = [this]( auto mutate )
     {
-        sw::JRPGParty source;
-        initializeParty( source );
+        sw::JRPGParty source = makeParty();
         (void)source.addMember( "hero", "Hero", "hero" );
         (void)source.addMember( "mage", "Mage", "mage" );
         source.learnManual( 0, "pine" );
@@ -869,8 +864,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
         sw::Archive written;
         source.writeState( written );
         sw::Archive   reading( written.getData(), written.getSize() );
-        sw::JRPGParty target;
-        initializeParty( target );
+        sw::JRPGParty target = makeParty();
         return target.readState( reading ) == false && target.getMemberCount() == 0;
     };
     const auto keep = []( sw::JRPGMember&, sw::JRPGMember& ) {};
@@ -923,10 +917,8 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
 
     // 정원을 넘는 멤버 수: 정원이 찬 파티가 쓴 바이트에 다른 파티의 멤버 하나(겹치지 않는 id)를 끼운다 — 멤버 칸 · 장비 칸은 저마다 맞아 정원만 넘는다.
     // 바이트는 머리 · 멤버 수 · 멤버 칸들(리플렉션) 뒤에 멤버마다 장비(슬롯 수 + 빈 슬롯들)다.
-    sw::JRPGParty full;
-    sw::JRPGParty extra;
-    initializeParty( full );
-    initializeParty( extra );
+    sw::JRPGParty full  = makeParty();
+    sw::JRPGParty extra = makeParty();
     constexpr const utf8* kArrMemberID[] = { "m0", "m1", "m2", "m3" };
     static_assert( SW_COUNT_OF( kArrMemberID ) == static_cast<size_t>( sw::JRPGParty::kMaxMembers ) );
     for ( int32 member = 0; member < sw::JRPGParty::kMaxMembers; ++member )
@@ -952,12 +944,10 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     oversized.writeBytes( fullBytes.getData() + fullMembersEnd, fullBytes.getSize() - fullMembersEnd );
     oversized.writeBytes( extraBytes.getData() + extraMembersEnd, equipmentBytes );
     sw::Archive   readingOversized( oversized.getData(), oversized.getSize() );
-    sw::JRPGParty target;
-    initializeParty( target );
+    sw::JRPGParty target = makeParty();
     SW_EXPECT_FALSE( target.readState( readingOversized ) );
     // 같은 끼우기로 정원 안(멤버 하나 + 하나)이면 읽힌다 — 위 거절이 꾸민 바이트의 모양 탓이 아님을 본다.
-    sw::JRPGParty single;
-    initializeParty( single );
+    sw::JRPGParty single = makeParty();
     SW_REQUIRE_TRUE( single.addMember( "m0", "Hero", "hero" ) == 0 );
     sw::Archive singleBytes;
     single.writeState( singleBytes );
@@ -970,8 +960,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     pair.writeBytes( singleBytes.getData() + singleMembersEnd, equipmentBytes );
     pair.writeBytes( extraBytes.getData() + extraMembersEnd, equipmentBytes );
     sw::Archive   readingPair( pair.getData(), pair.getSize() );
-    sw::JRPGParty pairTarget;
-    initializeParty( pairTarget );
+    sw::JRPGParty pairTarget = makeParty();
     SW_EXPECT_TRUE( pairTarget.readState( readingPair ) );
     SW_EXPECT_EQUAL( 2, pairTarget.getMemberCount() );
 
@@ -981,8 +970,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     sw::Archive written;
     _party.writeState( written );
     sw::Archive   readingLayout( written.getData(), written.getSize() );
-    sw::JRPGParty otherLayout;
-    otherLayout.initialize( _catalog, _itemCatalog, _inventory, _wallet, "Weapon" );
+    sw::JRPGParty otherLayout{ _catalog, _itemCatalog, _inventory, _wallet, "Weapon" };
     SW_EXPECT_FALSE( otherLayout.readState( readingLayout ) );
 }
 
@@ -1002,12 +990,10 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
     _battle.writeState( writtenBattle );
 
     sw::Archive   readingParty( writtenParty.getData(), writtenParty.getSize() );
-    sw::JRPGParty restoredParty;
-    initializeParty( restoredParty );
+    sw::JRPGParty restoredParty = makeParty();
     SW_REQUIRE_TRUE( restoredParty.readState( readingParty ) );
     sw::Archive    readingBattle( writtenBattle.getData(), writtenBattle.getSize() );
-    sw::JRPGBattle restored;
-    restored.initialize( _catalog, _judge, _settings, 99 );
+    sw::JRPGBattle restored{ _catalog, _judge, _settings, 99 };
     restored.setTimingInput( &_timing );
     restored.linkParty( restoredParty );
     SW_REQUIRE_TRUE( restored.readState( readingBattle ) );
@@ -1024,13 +1010,11 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restoredParty ) );
 
     // 시작 전 전투는 파티 없이 왕복한다.
-    sw::JRPGBattle fresh;
-    fresh.initialize( _catalog, _judge, _settings, 5 );
-    sw::Archive writtenFresh;
+    sw::JRPGBattle fresh{ _catalog, _judge, _settings, 5 };
+    sw::Archive    writtenFresh;
     fresh.writeState( writtenFresh );
     sw::Archive    readingFresh( writtenFresh.getData(), writtenFresh.getSize() );
-    sw::JRPGBattle freshTarget;
-    freshTarget.initialize( _catalog, _judge, _settings, 6 );
+    sw::JRPGBattle freshTarget{ _catalog, _judge, _settings, 6 };
     SW_EXPECT_TRUE( freshTarget.readState( readingFresh ) );
 }
 
@@ -1122,8 +1106,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
  */
 SW_TEST_CASE_F( JRPGRulesTest, StepEncounter )
 {
-    sw::JRPGEncounterWalker walker;
-    walker.initialize( _catalog, 5 );
+    sw::JRPGEncounterWalker walker{ _catalog, 5 };
     SW_EXPECT_EQUAL( sw::JRPGEncounterWalker::kNoEncounterYet, walker.getStepsSinceEncounter() );
 
     const sw::JRPGEncounterGroup* pGroup = walker.step( "field" );
@@ -1143,9 +1126,6 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounter )
     SW_EXPECT_TRUE( walker.step( "empty" ) == nullptr );
     SW_EXPECT_TRUE( walker.step( "weightless" ) == nullptr );
     SW_EXPECT_EQUAL( stepsBefore + 4, walker.getTotalSteps() );
-
-    sw::JRPGEncounterWalker noCatalog; // 열기 전의 걸음은 조우하지 않는다
-    SW_EXPECT_TRUE( noCatalog.step( "field" ) == nullptr );
 }
 
 /**
@@ -1153,15 +1133,13 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounter )
  */
 SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
 {
-    sw::JRPGEncounterWalker walker;
-    walker.initialize( _catalog, 5 );
+    sw::JRPGEncounterWalker walker{ _catalog, 5 };
     (void)walker.step( "field" );
 
     sw::Archive written;
     walker.writeState( written );
     sw::Archive             reading( written.getData(), written.getSize() );
-    sw::JRPGEncounterWalker restored;
-    restored.initialize( _catalog, 77 );
+    sw::JRPGEncounterWalker restored{ _catalog, 77 };
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( walker, restored ) );
     for ( int32 step = 0; step < 8; ++step )
@@ -1308,17 +1286,17 @@ namespace
     /** @brief 전투와 빌려 준 파티 · 지갑 · 가방을 한 판으로 묶습니다. 파티는 전투 밖이라 전투 바이트에 없으므로 결정성 테스트가 함께 싣습니다. */
     struct JRPGBattleRun
     {
-        sw::Wallet     _wallet{};
-        sw::Inventory  _inventory{};
-        sw::JRPGParty  _party{};
-        sw::JRPGBattle _battle{};
+        sw::Wallet                       _wallet{};
+        sw::Inventory                    _inventory{};
+        sw::optional<sw::JRPGParty>  _party{};  ///< 파티 · 전투는 기본 생성자가 없다 — 결정성 도우미가 기본 생성하는 이 묶음은 setup 에서 채운다
+        sw::optional<sw::JRPGBattle> _battle{};
 
         /** @brief 지갑 · 파티를 먼저 싣습니다 — 전투 읽기가 연결한 파티의 멤버 수를 본다. */
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
             io.value( _wallet );
-            io.value( _party );
-            io.value( _battle );
+            io.value( *_party );
+            io.value( *_battle );
         }
     };
 } // namespace
@@ -1332,13 +1310,13 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
     {
         if ( run._inventory.initialize( _itemCatalog, 5 ) == false )
             return false;
-        run._party.initialize( _catalog, _itemCatalog, run._inventory, run._wallet );
-        if ( run._party.addMember( "hero", "Hero", "hero" ) != 0 || run._party.addMember( "mage", "Mage", "mage" ) != 1 )
+        run._party.emplace( _catalog, _itemCatalog, run._inventory, run._wallet );
+        if ( run._party->addMember( "hero", "Hero", "hero" ) != 0 || run._party->addMember( "mage", "Mage", "mage" ) != 1 )
             return false;
-        run._battle.initialize( _catalog, _judge, _settings, 7 );
-        run._battle.setTimingInput( &_timing );
+        run._battle.emplace( _catalog, _judge, _settings, 7 );
+        run._battle->setTimingInput( &_timing );
         const sw::vector<sw::hashed_string> listEnemy{ sw::hashed_string( "slime" ), sw::hashed_string( "brittle" ) };
-        return run._battle.start( run._party, listEnemy );
+        return run._battle->start( *run._party, listEnemy );
     };
     const auto step = []( JRPGBattleRun& run, int32 stepIndex )
     {
@@ -1350,9 +1328,9 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
         const sw::JRPGCommand mage   = stepIndex % 6 == 2 ? sw::JRPGCommand::makeCombo( "eclipse", target )
                                      : stepIndex % 3 == 0 ? sw::JRPGCommand::makeSpell( "flare", target )
                                                           : sw::JRPGCommand::makeAttack( target );
-        (void)run._battle.setCommand( 0, hero ); // MP · 포인트가 모자라면 거절된다 — 그 길도 같은 판을 낸다
-        (void)run._battle.setCommand( 1, mage );
-        run._battle.resolveRound();
+        (void)run._battle->setCommand( 0, hero ); // MP · 포인트가 모자라면 거절된다 — 그 길도 같은 판을 낸다
+        (void)run._battle->setCommand( 1, mage );
+        run._battle->resolveRound();
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<JRPGBattleRun>( setup, step, 120 ) );
 }
@@ -1364,8 +1342,7 @@ SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
 {
     const sw::JRPGCatalog catalog{};
     const sw::TimingJudge judge{};
-    sw::JRPGBattle        battle;
-    battle.initialize( catalog, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu );
+    const sw::JRPGBattle  battle{ catalog, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }
 

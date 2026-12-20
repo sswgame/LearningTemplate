@@ -17,8 +17,7 @@ namespace sw::editor
         {
             static EditorRenderViewSubsystem* findRenderViews()
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                return bEditorActive ? &editor::getSubsystem<EditorRenderViewSubsystem>() : nullptr;
+                return editor::findSubsystem<EditorRenderViewSubsystem>();
             }
         };
     } // namespace

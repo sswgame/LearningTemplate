@@ -9,18 +9,17 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/SceneIterationKey.h"
 
 namespace sw
 {
     namespace
     {
-        struct DebugHUDRegistryInternal : private KeyIssuer<SceneIterationKey> // 개발 층은 열쇠의 친구 목록에 오르지 않고 위 층 길로 연다
+        struct DebugHUDRegistryInternal
         {
-            [[nodiscard]] static SceneIterationKey getSceneKey() { return issueKey(); }
-
             /** @brief 명령 `hud` 의 낱말이라 섹션 이름으로 쓰지 않는 것입니다(켬 · 끔 철자는 `isReservedName` 이 불리언 표로 따로 막는다). */
             static constexpr const utf8* kArrReservedName[] = { "list", "corner", "opacity", "window" };
 
@@ -57,7 +56,7 @@ namespace sw
 
     SceneIterationKey DebugHUDSectionWriter::getSceneIterationKey() const
     {
-        return DebugHUDRegistryInternal::getSceneKey();
+        return DevSceneIterationAccess::getKey();
     }
 
     void DebugHUDSectionWriter::reset()

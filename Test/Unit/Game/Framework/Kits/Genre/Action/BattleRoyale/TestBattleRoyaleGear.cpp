@@ -51,7 +51,7 @@ namespace
         sw::ItemCatalog         _items;
 
         [[nodiscard]] bool load() { return _catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) && _items.loadFromDetachedText( kGearItemXML, "items" ); }
-        void               initialize( sw::BattleRoyaleLoadout& loadout ) const { loadout.initialize( _catalog, _items ); }
+        [[nodiscard]] sw::BattleRoyaleLoadout makeLoadout() const { return sw::BattleRoyaleLoadout{ _catalog, _items }; }
     };
 
     constexpr const utf8* kGearLootXML = R"(<LootCatalog>
@@ -111,8 +111,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ArmorAbsorbsByZoneAndBreaks )
 {
     GearCatalogs catalogs;
     SW_REQUIRE_TRUE( catalogs.load() );
-    sw::BattleRoyaleLoadout loadout;
-    catalogs.initialize( loadout );
+    sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
     SW_EXPECT_NEAR( 20.0f, loadout.absorbDamage( 20.0f, sw::BattleRoyaleHitZone::Head )._damage, kGearTolerance ); // 입기 전
 
     SW_REQUIRE_TRUE( loadout.tryEquipArmor( kHelmet ) );
@@ -153,9 +152,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, EquipRejectsBrokenArmor )
 {
     GearCatalogs catalogs;
     SW_REQUIRE_TRUE( catalogs.load() );
-    sw::BattleRoyaleLoadout loadout;
-    SW_EXPECT_FALSE( loadout.tryEquipArmor( kHelmet ) ); // 카탈로그 없음
-    catalogs.initialize( loadout );
+    sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
     SW_EXPECT_FALSE( loadout.tryEquipArmor( kBag ) ); // 방어구 조각이 없는 아이템
     SW_EXPECT_FALSE( loadout.tryEquipArmor( sw::hashed_string( "hat" ) ) );
 
@@ -178,9 +175,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
 {
     GearCatalogs catalogs;
     SW_REQUIRE_TRUE( catalogs.load() );
-    sw::BattleRoyaleLoadout loadout;
-    SW_EXPECT_NEAR( 0.0f, loadout.computeCarryLimit(), kGearTolerance );
-    catalogs.initialize( loadout );
+    sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
     SW_EXPECT_NEAR( 20.0f, loadout.computeCarryLimit(), kGearTolerance );
     SW_EXPECT_NEAR( 50.0f, loadout.computeCarryLimit( kBag ), kGearTolerance );
 
@@ -209,12 +204,13 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
  */
 SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
 {
-    sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kGearItemXML, "items" ) );
-    sw::Inventory inventory;
+    GearCatalogs catalogs;
+    SW_REQUIRE_TRUE( catalogs.load() );
+    const sw::ItemCatalog& items = catalogs._items;
+    sw::Inventory          inventory;
     SW_REQUIRE_TRUE( inventory.initialize( items, 4 ) );
     SW_REQUIRE_EQUAL( 100, inventory.addItem( kAmmo, 100 ) );
-    const sw::BattleRoyaleLoadout loadout;
+    const sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
 
     sw::WeaponState full;
     SW_REQUIRE_TRUE( full.equip( BattleRoyaleGearTestUtil::makeRifle( 50 ), sw::ProjectileDef{}, 0, sw::WorldSeed::makeFixed( 1u ) ) );
@@ -257,19 +253,15 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalogs._items, 4, 100.0f ) );
 
-    sw::BattleRoyaleLoadout original;
-    catalogs.initialize( original );
+    sw::BattleRoyaleLoadout original = catalogs.makeLoadout();
     SW_REQUIRE_TRUE( original.tryEquipArmor( kHelmet, 12.0f ) );
     SW_REQUIRE_TRUE( original.tryEquipBackpack( kBag, inventory ) );
     sw::Archive written;
     original.writeState( written );
 
-    sw::BattleRoyaleLoadout noCatalog;
-    sw::Archive             withoutCatalog( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( withoutCatalog ) );
+    static_assert( std::is_default_constructible_v<sw::BattleRoyaleLoadout> == false, "카탈로그 없는 장비 상태는 만들 수 없다" );
 
-    sw::BattleRoyaleLoadout restored;
-    catalogs.initialize( restored );
+    sw::BattleRoyaleLoadout restored = catalogs.makeLoadout();
     SW_REQUIRE_TRUE( restored.tryEquipArmor( kVest ) );
     const auto expectRejected = [&restored]( const sw::Archive& bytes )
     {

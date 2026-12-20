@@ -98,10 +98,11 @@ namespace sw
         TickTypeDispatch findDispatch( const TypeInfo* pType ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 등록 · 해제마다 오르는 세대입니다. `TickRegistry` 가 바뀐 것을 보고 항목을 다시 짓습니다. */
         uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
-        /** @brief 등록된 타입 수입니다(진단 · 테스트). */
-        uint32 getRegisteredCount() SW_EXCLUDES_LOCK( _mutex );
 
     private:
+        friend struct TickBatchRegistryTestAccess; ///< 테스트만 등록 수를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        /** @brief 등록된 타입 수입니다. */
+        uint32 getRegisteredCount() SW_EXCLUDES_LOCK( _mutex );
         /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 줄을 빼고, 뺐으면 세대를 올린다. */
         void releaseEntry( Entry* pEntry ) SW_EXCLUDES_LOCK( _mutex );
 
