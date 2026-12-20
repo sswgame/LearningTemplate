@@ -20,7 +20,7 @@ namespace sw
         , _bEmitting{ SW_TRUE }
         , _bWarnedStepLimit{ SW_FALSE }
     {
-        const VFXEmitterDef& def = ::sw::internal::requireNonNull( _pDef, SW_FUNCTION_SIGNATURE ); // 이 뒤의 `*_pDef` 는 널이 아니다
+        const VFXEmitterDef& def = ::sw::internal::requireNonNull( _pDef.get(), SW_FUNCTION_SIGNATURE ); // 이 뒤의 `*_pDef` 는 널이 아니다
         SW_ASSERT( _spawnScale >= 0.0f );
         _listBurstFired.resize( def._listBurst.size(), 0 );
     }

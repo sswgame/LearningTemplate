@@ -58,9 +58,7 @@ namespace sw
 
     private:
         const MetroidvaniaCatalog* _pCatalog;
-        PROPERTY( Transient )
-        PlatformerSettings _baseSettings;
-        PROPERTY( Transient )
-        vector<hashed_string> _listAbility{}; ///< 얻은 순서. 세이브에 싣지 않고 읽은 뒤 `GameFlags` 에서 `restoreFromFlags` 로 되살린다(플래그가 정본이다)
+        PlatformerSettings         _baseSettings;
+        vector<hashed_string>      _listAbility{}; ///< 얻은 순서. 세이브에 싣지 않고 읽은 뒤 `GameFlags` 에서 `restoreFromFlags` 로 되살린다(플래그가 정본이다)
     };
 } // namespace sw
