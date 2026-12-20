@@ -22,50 +22,40 @@
 
 namespace sw
 {
-    GhostMansion::GhostMansion()
-        : _encounter{}
+    GhostMansion::GhostMansion( GhostEncounter&& encounter, const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed )
+        : _encounter{ std::move( encounter ) }
         , _eventBuffer{}
         , _listGhostEvent{}
-        , _pCatalog{ nullptr }
-        , _pLoot{ nullptr }
-        , _pAreaGraph{ nullptr }
-        , _pFlags{ nullptr }
-        , _pInventory{ nullptr }
-        , _pWallet{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pLoot{ &loot }
+        , _pAreaGraph{ &areaGraph }
+        , _pFlags{ &flags }
+        , _pInventory{ &inventory }
+        , _pWallet{ &wallet }
+        , _seed{ seed }
     {
-    }
-
-    bool GhostMansion::initialize( const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed )
-    {
-        // 새 저택에 채운 뒤 통째로 옮긴다. 진행 칸을 하나씩 비우면 새 칸을 빠뜨린다(잡은 유령 목록이 빠져 다시 연 판의 방이 어긋났다).
-        GhostMansion fresh;
-        if ( fresh._encounter.initialize( catalog, seed ) == false )
-            return false;
-        fresh._pCatalog   = &catalog;
-        fresh._pLoot      = &loot;
-        fresh._pAreaGraph = &areaGraph;
-        fresh._pFlags     = &flags;
-        fresh._pInventory = &inventory;
-        fresh._pWallet    = &wallet;
-        fresh._seed       = seed;
-        fresh._random.setSeed( GameRandom::deriveSeed( seed, 0xB00B00u ) );
+        _random.setSeed( GameRandom::deriveSeed( seed, 0xB00B00u ) );
         for ( const HidingGhostDef& boo : catalog.getBoos() )
         {
             HidingGhostInstance instance;
             instance._room      = boo._room;
             instance._furniture = boo._furniture;
             instance._hp        = boo._hp;
-            fresh._listBoo.push_back( instance );
+            _listBoo.push_back( instance );
         }
-        fresh._listSearched.assign( catalog.getFurniture().size(), SW_FALSE );
-        *this = std::move( fresh );
-        return true;
+        _listSearched.assign( catalog.getFurniture().size(), SW_FALSE );
+    }
+
+    optional<GhostMansion> GhostMansion::make( const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed )
+    {
+        optional<GhostEncounter> encounter = GhostEncounter::make( catalog, seed );
+        if ( encounter.has_value() == false )
+            return nullopt;
+        return optional<GhostMansion>( GhostMansion( std::move( *encounter ), catalog, loot, areaGraph, flags, inventory, wallet, seed ) );
     }
 
     int32 GhostMansion::enterRoom( const hashed_string& roomID )
     {
-        if ( _pCatalog == nullptr )
-            return constant::invalid_index::kInt32;
         grantPendingKeys(); // 방을 옮기는 사이 가방을 비웠을 수 있다
         const GhostRoomDef* pRoom    = _pCatalog->findRoom( roomID );
         const bool          bOnGraph = _pAreaGraph->findArea( roomID ) != nullptr;
@@ -151,7 +141,7 @@ namespace sw
 
     GhostDoorResult GhostMansion::unlockDoor( const hashed_string& doorID )
     {
-        const LockDef* pDoor = _pCatalog != nullptr ? _pCatalog->findDoor( doorID ) : nullptr;
+        const LockDef* pDoor = _pCatalog->findDoor( doorID );
         if ( pDoor == nullptr || pDoor->isDial() )
             return GhostDoorResult::UnknownDoor;
         if ( _pFlags->hasFlag( pDoor->_flag ) )
@@ -205,7 +195,7 @@ namespace sw
 
     bool GhostMansion::damageBoo( const hashed_string& booID, float32 amount )
     {
-        const optional<int32> booIndex = _pCatalog != nullptr ? _pCatalog->findBooIndex( booID ) : optional<int32>{};
+        const optional<int32> booIndex = _pCatalog->findBooIndex( booID );
         if ( booIndex.has_value() == false || static_cast<size_t>( *booIndex ) >= _listBoo.size() )
             return false;
         HidingGhostInstance& boo = _listBoo[static_cast<size_t>( *booIndex )];
@@ -231,7 +221,7 @@ namespace sw
 
     bool GhostMansion::isRoomLit( const hashed_string& roomID ) const
     {
-        const GhostRoomDef* pRoom = _pCatalog != nullptr ? _pCatalog->findRoom( roomID ) : nullptr;
+        const GhostRoomDef* pRoom = _pCatalog->findRoom( roomID );
         if ( pRoom == nullptr )
             return true; // 유령이 정해지지 않은 방(복도)은 항상 밝다
         return _pFlags->hasFlag( pRoom->_lightFlag );
@@ -239,7 +229,7 @@ namespace sw
 
     const HidingGhostInstance* GhostMansion::findBoo( const hashed_string& booID ) const
     {
-        const optional<int32> booIndex = _pCatalog != nullptr ? _pCatalog->findBooIndex( booID ) : optional<int32>{};
+        const optional<int32> booIndex = _pCatalog->findBooIndex( booID );
         return booIndex.has_value() && static_cast<size_t>( *booIndex ) < _listBoo.size() ? &_listBoo[static_cast<size_t>( *booIndex )] : nullptr;
     }
 
@@ -256,8 +246,6 @@ namespace sw
 
     optional<int32> GhostMansion::findFurnitureIndex( const hashed_string& furnitureID ) const
     {
-        if ( _pCatalog == nullptr )
-            return nullopt;
         const vector<GhostFurnitureDef>& listFurniture = _pCatalog->getFurniture();
         return VectorUtil::findIndexBy<&GhostFurnitureDef::_id, int32>( listFurniture, furnitureID );
     }
@@ -269,7 +257,7 @@ namespace sw
 
     void GhostMansion::lightRoom( const hashed_string& roomID )
     {
-        const GhostRoomDef* pRoom = _pCatalog != nullptr ? _pCatalog->findRoom( roomID ) : nullptr;
+        const GhostRoomDef* pRoom = _pCatalog->findRoom( roomID );
         if ( pRoom == nullptr )
             return;
         _pFlags->setFlag( pRoom->_lightFlag, 1 );

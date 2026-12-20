@@ -31,25 +31,23 @@ namespace sw
 
 namespace sw
 {
-    GhostEncounter::GhostEncounter()
-        : _pCatalog{ nullptr }
+    GhostEncounter::GhostEncounter( const GhostCatalog& catalog, uint32 seed )
+        : _pCatalog{ &catalog }
         , _listGhost{}
         , _eventBuffer{}
     {
+        _random.setSeed( seed );
+        clear();
     }
 
-    bool GhostEncounter::initialize( const GhostCatalog& catalog, uint32 seed )
+    optional<GhostEncounter> GhostEncounter::make( const GhostCatalog& catalog, uint32 seed )
     {
         if ( seed == 0 )
         {
             SW_LOG_ERROR_ID( "GhostEncounter.RefusedInitialize", "GhostEncounter: refused - it needs a non-zero seed" );
-            return false;
+            return nullopt;
         }
-        _pCatalog = &catalog;
-        _random.setSeed( seed );
-        _vacuumStage = 0;
-        clear();
-        return true;
+        return optional<GhostEncounter>( GhostEncounter( catalog, seed ) );
     }
 
     void GhostEncounter::clear()
@@ -64,7 +62,7 @@ namespace sw
 
     uint32 GhostEncounter::spawnGhost( const hashed_string& ghostID, const float3& position )
     {
-        const GhostDef* pDef = _pCatalog != nullptr ? _pCatalog->findGhost( ghostID ) : nullptr;
+        const GhostDef* pDef = _pCatalog->findGhost( ghostID );
         if ( pDef == nullptr )
             return 0;
         GhostInstance ghost;
@@ -86,8 +84,6 @@ namespace sw
 
     bool GhostEncounter::isInCone( const float3& eye, const float3& forward, const float3& position, bool bStrobe ) const
     {
-        if ( _pCatalog == nullptr )
-            return false;
         const GhostFlashlightDef& flashlight = _pCatalog->getFlashlight();
         return bStrobe ? OrientationUtil::isInFlatCone( eye, forward, flashlight._strobeHalfAngle.degrees(), flashlight._strobeRange, position )
                        : OrientationUtil::isInFlatCone( eye, forward, flashlight._halfAngle.degrees(), flashlight._range, position );
@@ -109,13 +105,13 @@ namespace sw
 
     void GhostEncounter::chargeStrobe( float32 deltaTime )
     {
-        const float32 chargeTime = _pCatalog != nullptr ? _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() : 0.0f;
+        const float32 chargeTime = _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32();
         _strobeCharge            = MathUtil::min( chargeTime, _strobeCharge + MathUtil::max( 0.0f, deltaTime ) );
     }
 
     int32 GhostEncounter::releaseStrobe( const float3& eye, const float3& forward )
     {
-        const float32 chargeTime = _pCatalog != nullptr ? _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() : 0.0f;
+        const float32 chargeTime = _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32();
         const bool    bCharged   = _strobeCharge >= chargeTime - MathUtil::kLooseEpsilon;
         _strobeCharge            = 0.0f;
         if ( bCharged == false )
@@ -135,7 +131,7 @@ namespace sw
     bool GhostEncounter::startSuction( uint32 ghostID, const float3& playerPosition )
     {
         GhostInstance* pGhost      = findGhostMutable( ghostID );
-        const bool     bCannotSuck = _suctionTarget != 0 || pGhost == nullptr || pGhost->_state != GhostState::Stunned || _pCatalog == nullptr;
+        const bool     bCannotSuck = _suctionTarget != 0 || pGhost == nullptr || pGhost->_state != GhostState::Stunned;
         if ( bCannotSuck )
             return false;
         const float3 toGhost = ( pGhost->_position - playerPosition ).getHorizontal();
@@ -213,13 +209,13 @@ namespace sw
 
     void GhostEncounter::setVacuumStage( int32 stage )
     {
-        const int32 stageCount = _pCatalog != nullptr ? static_cast<int32>( _pCatalog->getVacuum()._listStagePower.size() ) : 1;
+        const int32 stageCount = static_cast<int32>( _pCatalog->getVacuum()._listStagePower.size() );
         _vacuumStage           = MathUtil::clamp( stage, 0, MathUtil::max( 0, stageCount - 1 ) );
     }
 
     float32 GhostEncounter::computeVacuumPower() const
     {
-        if ( _pCatalog == nullptr || _pCatalog->getVacuum()._listStagePower.empty() )
+        if ( _pCatalog->getVacuum()._listStagePower.empty() )
             return 0.0f;
         const vector<float32>& listPower = _pCatalog->getVacuum()._listStagePower;
         return listPower[static_cast<size_t>( MathUtil::clamp( _vacuumStage, 0, static_cast<int32>( listPower.size() ) - 1 ) )];
@@ -368,8 +364,6 @@ namespace sw
 
     void GhostEncounter::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 섬광 충전 · 서지 게이지 · 흡입 대상 · 다음 번호 · 흡입 단계 · 난수. 바닥 · 서지 상한은 칸의 `PROPERTY( Min · Max )`
         // 정의 포인터 ↔ id 가 든 유령 목록은 리플렉션 밖이라 손으로 싣는다. 유령마다 이름(4) + 위치, 도망 방향(24) + 체력, 시간, 번호(12) + 상태(1) 이상
         io.list( _listGhost, 41, [&]( GhostInstance& ghost )
