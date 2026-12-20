@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -76,12 +77,13 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         GhostHuntGameModeComponent();
         ~GhostHuntGameModeComponent() override;
 
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -210,5 +212,13 @@ namespace sw
         float32 _health{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw

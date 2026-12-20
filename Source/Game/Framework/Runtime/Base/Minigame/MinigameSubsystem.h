@@ -140,7 +140,7 @@ namespace sw
          */
         void requestLeave( const hashed_string& resultName, vector<MinigameResultValue> listValue );
         /**
-         * @brief 플레이어가 맨 위 미니게임을 그만두게 합니다 — 그 미니게임의 열린 디렉터들이 모은 값(`GameModeComponent::collectMinigameResult`)을 결과 `kQuitResult` 로 맡긴다(`requestLeave`).
+         * @brief 플레이어가 맨 위 미니게임을 그만두게 합니다 — 그 미니게임의 열린 디렉터들이 모은 값(`IMinigameResultSource::collectMinigameResult`)을 결과 `kQuitResult` 로 맡긴다(`requestLeave`).
          * @details 스스로 끝나지 않는 미니게임(농장 · 도시 · 공원)의 나가기다 — 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 `LeaveMinigame`)와 개발 명령 `minigame.quit` 가 부른다.
          *          칸이 없거나 다른 진입 · 나가기가 맵을 기다리는 중이면 알리고 아무 일도 하지 않습니다.
          */

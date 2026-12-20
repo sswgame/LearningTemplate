@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -76,11 +77,12 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         SurvivalHorrorGameModeComponent();
         ~SurvivalHorrorGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -225,5 +227,13 @@ namespace sw
         vector<uint8> _listUsedSpot{}; ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서, 0 · 1). 수와 값은 손 본문이 본다
         PROPERTY( RuntimeState )
         Countdown _turn{};
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw

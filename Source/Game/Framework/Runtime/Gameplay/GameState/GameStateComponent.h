@@ -2,7 +2,7 @@
  * @file GameStateComponent.h
  * @brief 키트 디렉터 여럿이 함께 쓰는 월드 상태(씬에 하나)를 보관하는 컴포넌트입니다. 월드 플래그, 시계, 날씨, 땅이 들어 있습니다. 언리얼 `AGameState` 자리입니다.
  * @details 상태 범위는 셋이다(언리얼 `AGameState` · `APlayerState` · 매치 상태): 월드 상태는 이 컴포넌트, 플레이어별 상태(지갑 · 가방 · 퀘스트 일지 · 평판)는
- *          조종자 오브젝트의 플레이어 상태 컴포넌트(`WalletComponent` · `InventoryComponent` · `QuestLogComponent` · `ReputationComponent`), 미니게임 한 판의 임시 상태는 디렉터가 결과(`GameModeComponent::collectMinigameResult`)로만 내보낸다.
+ *          조종자 오브젝트의 플레이어 상태 컴포넌트(`WalletComponent` · `InventoryComponent` · `QuestLogComponent` · `ReputationComponent`), 미니게임 한 판의 임시 상태는 디렉터가 결과(`IMinigameResultSource::collectMinigameResult`)로만 내보낸다.
  *          클래스 이름은 `SessionState` 로 둔다 — 컴포넌트를 두루 고치는 다른 갈래와 병합 충돌이 커서 `WorldState` 로 바꾸기는 그 갈래가 합쳐진 뒤에 한다.
  */
 #pragma once

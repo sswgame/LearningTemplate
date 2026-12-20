@@ -36,6 +36,7 @@ namespace sw
         , _track{}
         , _race{}
         , _listEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -161,6 +162,11 @@ namespace sw
         return _race.getFinishedCount();
     }
 
+    bool KartGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const KartGameModeComponent>( *this, offsetof( KartGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
+    }
+
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
@@ -215,12 +221,11 @@ namespace sw
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
 
-    void KartGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void KartGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
         const int32 placesBehind = getPlayerFinishPlace() - KartGameModeComponentInternal::kFirstPlace;
         if ( placesBehind >= 0 ) // 순위가 정해지지 않았으면 음수다
-            addMoneyResult( outListValue, _firstReward - _rewardStep * placesBehind );
+            MinigameResultValue::addMoney( outListValue, _firstReward - _rewardStep * placesBehind );
     }
 
     void KartGameModeComponent::serializeGameState( StateIO& io )

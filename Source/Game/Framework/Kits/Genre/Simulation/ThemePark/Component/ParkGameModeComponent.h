@@ -30,6 +30,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
@@ -51,6 +52,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
 
         /** @brief 건설할 수 있는 놀이기구 하나입니다. 키트의 배치 정의(자리는 월드로 옮겼다)에 건설한 뒤의 번호를 더합니다. */
         struct RidePlacement : ParkRidePlacement
@@ -90,7 +92,7 @@ namespace sw
         void findGuestRoute( const float3& from, const float3& to, vector<float3>& outListPoint ) const;
         /** @brief 공원과 놀이기구의 지금 상태를 로그로 남깁니다. */
         void logStatus() const override;
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         /** @brief 배치 데이터를 읽고 공원을 열어 처음 두 개(가장 싼 평지 놀이기구와 코스터)를 건설합니다. */
@@ -170,5 +172,13 @@ namespace sw
         float32 _parkYaw; ///< `getParkYaw`
         PROPERTY( Transient )
         uint32 _parkRevision; ///< `getParkRevision`. 열 때 · 읽을 때마다 오르는 화면용 값이라 싣지 않는다
+
+    private:
+        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct MinigameResultPort final : IMinigameResultSource
+        {
+            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        };
+        MinigameResultPort _minigameResultPort;
     };
 } // namespace sw

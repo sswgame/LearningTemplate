@@ -21,7 +21,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
-#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -190,12 +189,6 @@ namespace sw
                 reportFatalError( "state field '%#::%#' cannot be reset to its default before a game opens", pType->_fullyQualifiedName.c_str(), field._property._name.c_str() );
             return ReflectVisitFlow::Continue;
         } );
-    }
-
-    void GameModeComponent::addMoneyResult( vector<MinigameResultValue>& outListValue, int64 profit )
-    {
-        if ( profit > 0 )
-            outListValue.push_back( MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), profit } );
     }
 
     void GameModeComponent::onTick( TickContext& context )

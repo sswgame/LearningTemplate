@@ -35,7 +35,6 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class Hasher;
-    struct MinigameResultValue;
     template <typename AssetType>
     class SharedAssetCache;
 
@@ -74,7 +73,7 @@ namespace sw
      *          - 디렉터 계약 셋(모든 미니게임 · 허브 디렉터가 같은 셋만 적는다 — 키트 규칙 객체에는 계약을 더하지 않는다):
      *            ① 걸음 `updateGame`(틱 뒤 게임 스레드) — 베이스가 프로파일러 구간(`kStepScopeName`)으로 감싸 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 가 그 구간을 읽는다(줄 추가 없이 모든 미니게임이 값을 낸다).
      *            ② 세이브 `serializeGameState`(리플렉션 상태 칸 뒤에 잇는 손 본문 하나).
-     *            ③ 결과 `MatchGameModeComponent::finishMatch`(스스로 끝난다) 또는 플레이어의 나가기 → `collectMinigameResult` — 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)는 디렉터가 소유하고
+     *            ③ 결과 `MatchGameModeComponent::finishMatch`(스스로 끝난다) 또는 플레이어의 나가기 → `IMinigameResultSource::collectMinigameResult`(디렉터가 포트로 내보낸다) — 한 판 임시 상태(미니게임 지갑 · 창고 · 점수)는 디렉터가 소유하고
      *            바탕 판(플레이어 진행 · 월드 상태)에 직접 쓰지 않으며 `MinigameResult` 의 값 목록으로만 내보낸다(`MinigameSubsystem::requestLeave`).
      *
      *          디렉터의 시뮬레이션은 키트의 보통 클래스이고 PROPERTY 가 아니다.
@@ -119,25 +118,6 @@ namespace sw
         void setTickAfter( GameObjectHandle gameMode ) { _tickAfter = gameMode; }
         /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
         SubTickHandle getRuleTickHandle() const;
-        /**
-         * @brief 판에 하루의 시각이 있는 디렉터가 재정의해 지금 시각(0~24)을 답합니다. 시각이 없는 판은 false 입니다.
-         * @details 방향광을 해처럼 움직이는 `DaylightComponent` 가 묻는다 — 시각을 쥔 쪽은 디렉터라(게임마다 달력이 다르다) 가상 함수로 묻는다.
-         */
-        [[nodiscard]] virtual bool readHourOfDay( float32& outHourOfDay ) const
-        {
-            (void)outHourOfDay;
-            return false;
-        }
-        /**
-         * @brief 카메라가 따라갈 초점을 답합니다. @p outFocusObject 는 따라갈 오브젝트(비면 자리만), @p outFocusPosition 은 디렉터가 아는 자리(오브젝트가 없을 때 쓴다)입니다.
-         * @details `FollowCameraComponent` 가 묻는다. 초점이 없는 판은 false 입니다.
-         */
-        [[nodiscard]] virtual bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-        {
-            (void)outFocusObject;
-            (void)outFocusPosition;
-            return false;
-        }
 
         /**
          * @brief 디렉터 상태의 입구입니다 — 리플렉션 상태 칸(`PROPERTY( RuntimeState )`, 동적 형식 기준 `StateIO::reflectedAs`)을 먼저 놓고 파생의 `serializeGameState` 를 잇습니다.
@@ -152,12 +132,6 @@ namespace sw
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
 
-        /**
-         * @brief 디렉터 계약 ③ — 스스로 끝난 판(`MatchGameModeComponent::finishMatch`) · 플레이어의 나가기(`MinigameSubsystem::requestQuit`)가 결과에 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 한 판 임시 상태를 쥔 미니게임 디렉터가 덮는다.
-         * @details 바탕 판에 쓰는 것은 결과를 받는 쪽(`MinigameSubsystem::onFinished` 구독 — 허브 디렉터)이다. 미니게임 디렉터가 플레이어 진행을 직접 고치면
-         *          씬 전환 복원(들어갈 때 찍은 스냅숏)이 그 값을 되감는다.
-         */
-        virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
         /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
         /** @brief 판이 열렸으면(`startGame` 이 성공) true 입니다. */
@@ -202,8 +176,6 @@ namespace sw
          * @details 결과 로그는 베이스가 남기므로 로그만 남기려고 재정의하지 않는다. 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
          */
         virtual void onStateRestored( bool bRestored ) { (void)bRestored; }
-        /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 결과 값 `MinigameResultValue::kMoneyName` 으로 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
-        static void addMoneyResult( vector<MinigameResultValue>& outListValue, int64 profit );
         /** @brief 판이 열리고(복원과 첫 플러시 뒤) 한 번 불립니다. 조작 안내, 첫 상태 로그, 카메라 맞추기에 씁니다. */
         virtual void onGameStarted() {}
         /** @brief 판이 열린 뒤 매 프레임 불립니다. PrePhysics 틱이 건 틱 뒤 작업이라 게임 스레드(틱 밖)에서 돈다(`deferRules`). 시간이 멈춘 프레임에는 부르지 않아(`runRules`) @p frameTime 은 늘 0 보다 크다 — 재정의가 0 이하를 다시 거르지 않는다. 시간은 게임 시간이다 — 판 안의 고정 걸음은 `FixedStepTimer` 가 `StepSeconds` 로 나눈다. */
@@ -315,7 +287,7 @@ namespace sw
         bool areViewsSpawned() const { return _bViewsSpawned == SW_TRUE; }
         // 이 게임 모드가 사는 씬의 매니저는 기반 `Component::findManager`(읽기, 쓰기는 `executeOrDeferPostTickOnScene` 으로 미룬다) · `findMutableManager`(틱 밖 쓰기)다.
         /**
-         * @brief `readCameraFocus` 의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.
+         * @brief `ICameraFocusSource::readCameraFocus` 를 내보내는 디렉터의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.
          * @return 판이 시작됐고 씬이 있으면 true 입니다. 디렉터마다 원점 바꾸기를 다시 적지 않는다.
          */
         [[nodiscard]] bool answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;

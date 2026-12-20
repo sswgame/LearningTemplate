@@ -37,6 +37,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -136,11 +137,12 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         MetroidvaniaGameModeComponent();
         ~MetroidvaniaGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 이번 프레임의 플레이어 입력을 넘깁니다. 이동 · 누른 채는 마지막 값으로 덮고 누름은 다음 걸음이 쓸 때까지 모읍니다. 판이 열렸고 이기기 전이면 true 입니다(`isAcceptingInput`). */
@@ -175,7 +177,7 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
         int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -307,5 +309,13 @@ namespace sw
         hashed_string _area{}; ///< 지금 방(어느 방도 아니면 마지막 방)
         PROPERTY( RuntimeState )
         MetroidvaniaPhase _phase{ MetroidvaniaPhase::Explore };
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw

@@ -47,6 +47,7 @@ namespace sw
         , _flags{}
         , _listEnemy{}
         , _listEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -174,6 +175,11 @@ namespace sw
     int32 MetroidvaniaGameModeComponent::getCurrency() const
     {
         return _pCatalog != nullptr ? static_cast<int32>( _wallet.getBalance( _pCatalog->getRules()._currency ) ) : 0;
+    }
+
+    bool MetroidvaniaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const MetroidvaniaGameModeComponent>( *this, offsetof( MetroidvaniaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MetroidvaniaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -446,10 +452,9 @@ namespace sw
         settle();
     }
 
-    void MetroidvaniaGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void MetroidvaniaGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
-        addMoneyResult( outListValue, getCurrency() );
+        MinigameResultValue::addMoney( outListValue, getCurrency() );
     }
 
     void MetroidvaniaGameModeComponent::serializeGameState( StateIO& io )

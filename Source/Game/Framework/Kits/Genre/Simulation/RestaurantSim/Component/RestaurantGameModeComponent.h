@@ -105,7 +105,7 @@ namespace sw
         FUNCTION( Watch = "Restaurant.MenuPrice", Tooltip = "Menu price of the first dish" )
         int32 getFirstMenuPrice() const;
         /** @brief 남긴 이익 합을 돈으로 냅니다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -222,7 +222,7 @@ namespace sw
         GameObjectHandle getPlayer() const { return _player; }
         /** @brief 매치가 한 사람의 판을 끝내는 쓰러짐 횟수입니다. 그 전에는 자리에서 다시 태어난다. */
         int32 getMatchDownLimit() const { return _matchDownLimit; }
-        /** @brief 다음에 모을 결과(`collectMinigameResult`)의 처치 수를 정합니다 — 매치 서버는 사람마다 결과를 낸다. */
+        /** @brief 다음에 모을 결과(`collectExtraResult`)의 처치 수를 정합니다 — 매치 서버는 사람마다 결과를 낸다. */
         void setResultKillCount( uint32 killCount ) { _resultKillCount = killCount; }
         /** @brief 스폰한 적 수입니다(쓰러져 정리를 기다리는 것 포함 — 진단 · 개발 기록이 읽는다). */
         uint32 getEnemyCount() const { return static_cast<uint32>( _listEnemy.size() ); }
@@ -237,7 +237,7 @@ namespace sw
         FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
         uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         void logStatus() const override;
 
     protected:

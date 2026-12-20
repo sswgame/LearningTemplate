@@ -43,6 +43,7 @@ namespace sw
         , _mansion{}
         , _listGhostEvent{}
         , _listMansionEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -306,10 +307,14 @@ namespace sw
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
     }
 
-    void GhostHuntGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void GhostHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
-        addMoneyResult( outListValue, getCoins() );
+        MinigameResultValue::addMoney( outListValue, getCoins() );
+    }
+
+    bool GhostHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const GhostHuntGameModeComponent>( *this, offsetof( GhostHuntGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool GhostHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

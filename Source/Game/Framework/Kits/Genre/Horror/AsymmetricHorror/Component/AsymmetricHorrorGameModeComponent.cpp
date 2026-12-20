@@ -25,6 +25,7 @@ namespace sw
         : _pCatalog{}
         , _match{}
         , _listEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -202,10 +203,14 @@ namespace sw
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
     }
 
-    void AsymmetricHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void AsymmetricHorrorGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
-        addMoneyResult( outListValue, static_cast<int64>( countEscaped() ) * _escapeReward );
+        MinigameResultValue::addMoney( outListValue, static_cast<int64>( countEscaped() ) * _escapeReward );
+    }
+
+    bool AsymmetricHorrorGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const AsymmetricHorrorGameModeComponent>( *this, offsetof( AsymmetricHorrorGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool AsymmetricHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

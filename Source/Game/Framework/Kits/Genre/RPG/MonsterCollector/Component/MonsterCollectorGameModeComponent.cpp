@@ -29,6 +29,7 @@ namespace sw
         , _battle{}
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
+        , _cameraFocusPort{}
     {
     }
 
@@ -100,6 +101,11 @@ namespace sw
     bool MonsterCollectorGameModeComponent::isNearRest() const
     {
         return float2::getDistanceSquared( _playerPosition, _restPosition ) <= _useRadius * _useRadius;
+    }
+
+    bool MonsterCollectorGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const MonsterCollectorGameModeComponent>( *this, offsetof( MonsterCollectorGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MonsterCollectorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -295,11 +301,10 @@ namespace sw
             updateExplore( deltaTime ); // 전투는 명령이 진행한다
     }
 
-    void MonsterCollectorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void MonsterCollectorGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( getMatchResult() != MatchResult::Lose )
-            addMoneyResult( outListValue, static_cast<int64>( _captureCount ) * _captureReward );
+            MinigameResultValue::addMoney( outListValue, static_cast<int64>( _captureCount ) * _captureReward );
     }
 
     void MonsterCollectorGameModeComponent::serializeGameState( StateIO& io )

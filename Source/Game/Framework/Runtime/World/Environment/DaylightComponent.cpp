@@ -6,11 +6,11 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @class DaylightComponent
-     * @brief 해 뜨는 시각에 동쪽 낮게, 한낮에 높게, 해 지는 시각이 넘으면 어둡습니다. 날씨의 어둠은 쓰지 않습니다(카탈로그의 SunIntensity 바인딩이 배율로 건다). 시각이 없는 디렉터(`readHourOfDay` 가 false)면 빛을 그대로 둡니다.
+     * @brief 해 뜨는 시각에 동쪽 낮게, 한낮에 높게, 해 지는 시각이 넘으면 어둡습니다. 날씨의 어둠은 쓰지 않습니다(카탈로그의 SunIntensity 바인딩이 배율로 건다). 시각이 없는 오브젝트(`IHourOfDaySource` 가 없거나 `readHourOfDay` 가 false)면 빛을 그대로 둡니다.
      * @details `TickGroup::PostUpdate` 에서 디렉터를 읽기만 하고 자기 오브젝트의 `DirectionalLightComponent` 에만 씁니다.
      *          낮의 비율(해 뜸 0 → 해 짐 1)로 높이 곡선 sin(비율 × π)을 만들고, 세기 · 높이각은 지평선 값과 한낮 값 사이를 그 높이로, 방위각은 아침 값과
      *          저녁 값 사이를 비율로 잇는다. 곡선의 수치는 모두 PROPERTY(씬 데이터)다.
@@ -76,9 +76,9 @@ namespace sw
         DirectionalLightComponent* pSun = findSiblingComponent<DirectionalLightComponent>();
         if ( pSun == nullptr )
             return;
-        const GameModeComponent* pGameMode = GameModeComponent::resolve<GameModeComponent>( context.getManager(), _gameMode );
-        float32                  hour      = 0.0f;
-        if ( pGameMode == nullptr || pGameMode->readHourOfDay( hour ) == false )
+        const IHourOfDaySource* pSource = context.readOtherInterface<IHourOfDaySource>( _gameMode );
+        float32                 hour    = 0.0f;
+        if ( pSource == nullptr || pSource->readHourOfDay( hour ) == false )
             return;
         const float32 dayLength  = MathUtil::max( _sunsetHour - _sunriseHour, MathUtil::kEpsilon );
         const float32 dayRatio   = MathUtil::clamp( ( hour - _sunriseHour ) / dayLength, 0.0f, 1.0f );

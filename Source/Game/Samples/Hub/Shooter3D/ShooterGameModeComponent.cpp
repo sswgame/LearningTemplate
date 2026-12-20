@@ -356,7 +356,7 @@ namespace sw
         return true;
     }
 
-    void ShooterGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void ShooterGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         outListValue.push_back( MinigameResultValue{ hashed_string( ShooterGameModeComponentInternal::kValueKills ), static_cast<int64>( _resultKillCount.has_value() ? *_resultKillCount : _killCount ) } );
     }

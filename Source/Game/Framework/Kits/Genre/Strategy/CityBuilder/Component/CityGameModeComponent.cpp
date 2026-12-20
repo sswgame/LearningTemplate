@@ -6,6 +6,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -16,6 +17,7 @@ namespace sw
         : _bLaidOut{ SW_FALSE }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
+        , _minigameResultPort{}
     {
     }
 
@@ -117,11 +119,16 @@ namespace sw
         markLayoutChanged();
     }
 
+    void CityGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        getPortOwner<const CityGameModeComponent>( *this, offsetof( CityGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
+    }
+
     void CityGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const Wallet* const pCityWallet = findCityWallet();
         if ( pCityWallet != nullptr )
-            addMoneyResult( outListValue, pCityWallet->getBalance( getCity().getCurrency() ) - getStartingMoney() );
+            MinigameResultValue::addMoney( outListValue, pCityWallet->getBalance( getCity().getCurrency() ) - getStartingMoney() );
     }
 
     void CityGameModeComponent::updateGame( GameSeconds frameTime )

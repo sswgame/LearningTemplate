@@ -39,6 +39,7 @@
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
@@ -738,15 +739,20 @@ namespace sw
         Scene* const pScene = MinigameSubsystem::findActivePlayScene();
         if ( pScene == nullptr )
             return; // 맵이 없다 — 디렉터도 없다
-        GameObjectManager&                  manager   = *pScene->getObjectManager();
-        const MinigameSubLevelReturn* const pSubLevel = std::get_if<MinigameSubLevelReturn>( &_stack.findTop()->_returnPoint );
-        for ( const GameModeComponent* pGameMode : manager.getComponentRegistry().getAll<GameModeComponent>() )
+        GameObjectManager&                                            manager    = *pScene->getObjectManager();
+        const MinigameSubLevelReturn* const                           pSubLevel  = std::get_if<MinigameSubLevelReturn>( &_stack.findTop()->_returnPoint );
+        const ComponentRegistry::InterfaceView<IMinigameResultSource> listSource = manager.getComponentRegistry().getAllInterfaces<IMinigameResultSource>();
+        for ( size_t index = 0; index < listSource.size(); ++index )
         {
-            const GameObject* const pOwner = pGameMode->getOwner();
+            const Component* const  pComponent = listSource.getComponent( index );
+            const GameObject* const pOwner     = pComponent->getOwner();
             const bool              bInMinigame =
                 pOwner != nullptr && ( pSubLevel == nullptr || manager.getSubsystem<SceneSubLevelSubsystem>().isObjectInSubLevel( pSubLevel->_subLevelName.view(), pOwner->getObjectID() ) );
-            if ( bInMinigame && pGameMode->isStarted() )
-                pGameMode->collectMinigameResult( outListValue );
+            // 열린 판의 디렉터만 낸다 — 시작하지 못한 디렉터의 값은 한 판 상태가 아니다.
+            const GameModeComponent* const pGameMode = castTo<GameModeComponent>( pComponent );
+            const bool                     bStarted  = pGameMode != nullptr && pGameMode->isStarted();
+            if ( bInMinigame && bStarted )
+                listSource[index]->collectMinigameResult( outListValue );
         }
     }
 

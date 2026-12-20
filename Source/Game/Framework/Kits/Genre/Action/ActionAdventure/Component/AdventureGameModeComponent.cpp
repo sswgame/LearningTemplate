@@ -30,6 +30,7 @@ namespace sw
         , _listHealthEvent{}
         , _bUseQueued{ SW_FALSE }
         , _reserved{ 0 }
+        , _cameraFocusPort{}
     {
     }
 
@@ -270,6 +271,11 @@ namespace sw
         getSoundQueue().queueEvent( _questSound );
         SW_LOG_INFO_ID( "Adventure.QuestCompleted", "[Adventure] %# quest(s) completed - gold %#, hearts %#", completedCount, wallet.getBalance( Wallet::getDefaultCurrency() ),
                         _campaign.getVitals().getHeartCount() );
+    }
+
+    bool AdventureGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const AdventureGameModeComponent>( *this, offsetof( AdventureGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool AdventureGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

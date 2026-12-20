@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — 밭 · 출하함 · 작물 카탈로그)을 들고 씬과 잇는다. 밭 타일의 모습 · 농부 몸 · 카메라 초점은 클라이언트 모듈(`Game_Client_Farming` 의
  *          `FarmFieldViewComponent` · `FarmerComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          농부가 무엇을 누르는가는 농부 폰의 의도(`PawnComponent`. 플레이어 조종자 또는 `FarmAutoFarmerAIComponent` 가 낸다)이고 디렉터는 입력 맵을 읽지 않는다.
- *          해는 Runtime `DaylightComponent` 가 `readHourOfDay` 로 읽는다. 씬에 하나만 둔다.
+ *          해는 Runtime `DaylightComponent` 가 `IHourOfDaySource` 포트로 읽는다. 씬에 하나만 둔다.
  *
  *          틱 규칙: 디렉터는 `TickGroup::PrePhysics` 에서 상태를 쓰고 뷰는 `PostUpdate` 에서 읽는다.
  *          틱이 끝난 뒤의 스폰, 상태 바이트 보류, 정리, 효과음은 베이스 `GameModeComponent` 가 맡는다.
@@ -27,10 +27,12 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -83,6 +85,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IHourOfDaySource, _hourOfDayPort );
+        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
 
         static constexpr int32 kBagSlotCount = 24; ///< 플레이어 가방 슬롯 수(공유 상태).
         static constexpr int32 kButtonCount  = static_cast<int32>( FarmButton::Count );
@@ -107,7 +111,7 @@ namespace sw
         uint32 getTilledCount() const { return _field.getTilledCount(); }
         FUNCTION( Watch = "Farm.CropCount", Tooltip = "Field tiles with a crop" )
         uint32             getCropCount() const { return _field.getCropCount(); }
-        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override
+        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;
             return true;
@@ -142,7 +146,7 @@ namespace sw
         [[nodiscard]] bool findTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
-        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         /** @brief 작물 카탈로그를 읽고 밭과 출하함을 새로 만들며, 같은 오브젝트의 판 상태와 플레이어 상태(조종자)의 가방 · 지갑을 엽니다(새 판일 때만 시작 돈과 씨앗을 줍니다). */
@@ -284,5 +288,19 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking`). 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다
         [[maybe_unused]] uint8 _reserved       : 6;
+
+    private:
+        /** @brief 시각 계약을 `readHourOfDay` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct HourOfDayPort final : IHourOfDaySource
+        {
+            [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override;
+        };
+        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct MinigameResultPort final : IMinigameResultSource
+        {
+            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        };
+        HourOfDayPort      _hourOfDayPort;
+        MinigameResultPort _minigameResultPort;
     };
 } // namespace sw

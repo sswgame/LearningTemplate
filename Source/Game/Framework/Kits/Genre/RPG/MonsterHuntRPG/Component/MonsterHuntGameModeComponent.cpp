@@ -46,6 +46,7 @@ namespace sw
         , _listInvestigationEvent{}
         , _listBestiaryEvent{}
         , _commandMove{ 0.0f, 0.0f }
+        , _cameraFocusPort{}
     {
     }
 
@@ -252,6 +253,11 @@ namespace sw
         vector<const MonsterHuntWeakness*> listWeakness;
         _bestiary.collectKnownWeaknesses( _monster.key(), listWeakness );
         return listWeakness.empty() == false;
+    }
+
+    bool MonsterHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const MonsterHuntGameModeComponent>( *this, offsetof( MonsterHuntGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MonsterHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -512,11 +518,10 @@ namespace sw
             updateHunt( frameTime );
     }
 
-    void MonsterHuntGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void MonsterHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( getMatchResult() == MatchResult::Win )
-            addMoneyResult( outListValue, _haggle.getFinalReward() );
+            MinigameResultValue::addMoney( outListValue, _haggle.getFinalReward() );
     }
 
     void MonsterHuntGameModeComponent::serializeGameState( StateIO& io )

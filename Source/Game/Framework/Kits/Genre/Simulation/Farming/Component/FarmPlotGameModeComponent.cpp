@@ -7,6 +7,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 
@@ -19,6 +20,7 @@ namespace sw
         , _fieldRevision{ 0 }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
+        , _minigameResultPort{}
     {
     }
 
@@ -91,12 +93,17 @@ namespace sw
         return true;
     }
 
+    void FarmPlotGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        getPortOwner<const FarmPlotGameModeComponent>( *this, offsetof( FarmPlotGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
+    }
+
     void FarmPlotGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
         if ( pWallet != nullptr )
-            addMoneyResult( outListValue, pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) - _startingGold );
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) - _startingGold );
     }
 
     void FarmPlotGameModeComponent::updateGame( GameSeconds frameTime )

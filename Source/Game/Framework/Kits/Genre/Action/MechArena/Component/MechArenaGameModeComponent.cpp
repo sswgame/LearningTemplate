@@ -51,6 +51,7 @@ namespace sw
         , _pMoves{}
         , _world{}
         , _listEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -171,6 +172,11 @@ namespace sw
     {
         const MechPilot* const pPilot = _world.findPilot( kPlayer );
         return pPilot != nullptr ? pPilot->_state : MechPilotState::Waiting;
+    }
+
+    bool MechArenaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const MechArenaGameModeComponent>( *this, offsetof( MechArenaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MechArenaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

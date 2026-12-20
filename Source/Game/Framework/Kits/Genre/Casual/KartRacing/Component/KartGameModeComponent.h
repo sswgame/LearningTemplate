@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -44,6 +45,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         /** @brief 사람 차의 번호입니다 — 늘 먼저 세운다(격자 맨 앞). */
         static constexpr int32 kPlayerRacer = 0;
@@ -51,8 +53,8 @@ namespace sw
         KartGameModeComponent();
         ~KartGameModeComponent() override;
 
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 사람 차의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 입력을 받지 않는 때(`isAcceptingInput`)면 false 입니다. */
@@ -137,5 +139,13 @@ namespace sw
         KartRace _race;
         PROPERTY( Transient )
         vector<KartRaceEvent> _listEvent;
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw
