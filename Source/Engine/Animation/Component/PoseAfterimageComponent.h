@@ -99,7 +99,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _sinceCapture;
         PROPERTY( Transient, ReadOnly, Watch = "Afterimage.CaptureCount", Tooltip = "Afterimages the first pose afterimage component has left so far" )
-        uint32 _captureCount; ///< 지금까지 남긴 잔상 수(풀을 다시 쓴 것 포함)
+        uint32 _captureCount{ 0 }; ///< 지금까지 남긴 잔상 수(풀을 다시 쓴 것 포함)
         PROPERTY( Transient )
         float32 _pendingGhostStep; ///< 틱이 쌓고 틱 뒤 `advanceGhosts` 가 쓰는 시간
     };

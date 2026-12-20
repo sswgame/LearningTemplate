@@ -367,7 +367,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _instanceCount; ///< 만든 인스턴스 수(모든 레이어)
         PROPERTY( Transient, ReadOnly, Watch = "Foliage.CutCount", Tooltip = "Instances of the first foliage component hidden by cuts now" )
-        uint32 _cutInstanceCount; ///< 지금 베여 숨은 인스턴스 수
+        uint32 _cutInstanceCount{ 0 }; ///< 지금 베여 숨은 인스턴스 수
         PROPERTY( Transient )
         uint32 _lastRebuiltBatchCount; ///< 마지막 배치 계산이 새로 만든 인스턴스 배치 수(로그)
         PROPERTY( Transient )

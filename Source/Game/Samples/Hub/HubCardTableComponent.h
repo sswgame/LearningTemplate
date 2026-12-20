@@ -210,7 +210,7 @@ namespace sw
         PROPERTY( Transient )
         HubCardGameKind _gameKind; ///< 앉으려는 종류 — 방이 찼을 때 다음 방을 이 종류의 구간에서 찾는다
         PROPERTY( Transient, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
-        int32 _rejectedCount;
+        int32 _rejectedCount{ 0 };
         PROPERTY( Transient )
         NetSessionRole _role;
         PROPERTY( Transient )

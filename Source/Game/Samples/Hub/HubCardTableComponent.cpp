@@ -379,7 +379,6 @@ namespace sw
         , _hudViewModel{}
         , _roomID{ HubCardTurnPolicy::getFirstRoomID( HubCardGameKind::Shedding ) }
         , _gameKind{ HubCardGameKind::Shedding }
-        , _rejectedCount{ 0 }
         , _role{ NetSessionRole::None }
         , _bStartTried{ SW_FALSE }
         , _bHUDShown{ SW_FALSE }

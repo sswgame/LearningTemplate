@@ -406,7 +406,6 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, ReadRejectsBrokenBytes )
 }
 
 /**
-/**
  * @brief [MetroidvaniaDuelistTest] 공격 · 구르기는 스태미나를 쓰고 모자라면 못 한다. 죽으면 못 한다
  */
 SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )

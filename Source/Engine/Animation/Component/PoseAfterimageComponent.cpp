@@ -21,7 +21,6 @@ namespace sw
         , _reserved{ 0 }
         , _listGhost{}
         , _sinceCapture{ 0.0f }
-        , _captureCount{ 0 }
         , _pendingGhostStep{ 0.0f }
     {
     }

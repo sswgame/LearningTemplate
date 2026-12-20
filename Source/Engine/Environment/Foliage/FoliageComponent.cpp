@@ -246,7 +246,6 @@ namespace sw
         , _pPrimitiveRegistry{ nullptr }
         , _terrainStabilityFrames{ 0 }
         , _instanceCount{ 0 }
-        , _cutInstanceCount{ 0 }
         , _lastRebuiltBatchCount{ 0 }
         , _builtTerrainGeneration{ 0 }
         , _builtSplatRevision{ 0 }

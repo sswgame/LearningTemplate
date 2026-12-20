@@ -60,7 +60,6 @@ namespace sw
         , _hitTimer{}
         , _bodyYaw{ 0.0f }
         , _lastStrideScale{ 1.0f }
-        , _strideAppliedCount{ 0 }
         , _lastHitReaction{ 0 }
         , _gunPrevious{ 0.0f, 0.0f, 0.0f }
         , _gunBeforePrevious{ 0.0f, 0.0f, 0.0f }

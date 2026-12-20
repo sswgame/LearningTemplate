@@ -161,7 +161,7 @@ namespace sw
         float32 _lastStrideScale;
         // 리그가 준비돼 보폭 워핑 값을 실제로 넣은 프레임 수다. 0 이면 리그가 메시에 아직 묶이지 않았다(`isRigReady` 전 프레임은 넣지 않는다).
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.StrideAppliedCount", Tooltip = "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)" )
-        uint32 _strideAppliedCount;
+        uint32 _strideAppliedCount{ 0 };
         PROPERTY( Transient )
         uint32 _lastHitReaction;
         PROPERTY( Transient )
