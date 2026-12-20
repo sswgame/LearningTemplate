@@ -111,52 +111,42 @@ namespace sw
         return bRead && bIntents && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 
-    CardBattle::CardBattle()
+    CardBattle::CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, const CardBattleEnemy& enemy, uint32 seed )
         : _listDefIndex{}
-        , _settings{}
-        , _pCatalog{ nullptr }
+        , _enemy{ enemy }
+        , _settings{ settings }
+        , _pCatalog{ &catalog }
+        , _playerHP{ settings._playerHP }
+        , _random{ seed }
     {
     }
 
-    bool CardBattle::initialize( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
-                                 const CardBattleEnemy& enemy, uint32 seed )
+    optional<CardBattle> CardBattle::make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
+                                           const CardBattleEnemy& enemy, uint32 seed )
     {
-        _pCatalog = &catalog;
-        _settings = settings;
-        _enemy    = enemy;
-        _random   = GameRandom( seed );
-        _listDefIndex.clear();
-        _drawPile.clear();
-        _hand.clear();
-        _discardPile.clear();
-        _exhaustPile.clear();
-        _playerHP    = settings._playerHP;
-        _playerBlock = 0;
-        _turn        = 0;
+        CardBattle battle{ catalog, settings, enemy, seed };
         for ( const hashed_string& cardID : listDeckCardID )
         {
             const optional<int32> defIndex = catalog.findIndex( cardID );
             if ( defIndex.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "CardBattle.UnknownCard", "CardBattle: refused to open - the deck names card '%#' which is not in the catalog", cardID.c_str() );
-                _listDefIndex.clear();
-                _drawPile.clear();
-                return false;
+                return nullopt;
             }
-            _drawPile.push( Card{ static_cast<uint16>( _listDefIndex.size() ), 0, 0 } );
-            _listDefIndex.push_back( *defIndex );
+            battle._drawPile.push( Card{ static_cast<uint16>( battle._listDefIndex.size() ), 0, 0 } );
+            battle._listDefIndex.push_back( *defIndex );
         }
-        if ( _drawPile.isEmpty() )
-            return false;
-        _drawPile.shuffle( _random );
-        _phase = MatchResult::Ongoing;
-        startTurn();
-        return true;
+        if ( battle._drawPile.isEmpty() )
+            return nullopt;
+        battle._drawPile.shuffle( battle._random );
+        battle._phase = MatchResult::Ongoing;
+        battle.startTurn();
+        return optional<CardBattle>{ std::move( battle ) };
     }
 
     const CardBattleCardDef* CardBattle::findCardDef( const Card& card ) const
     {
-        if ( _pCatalog == nullptr || card._id >= _listDefIndex.size() )
+        if ( card._id >= _listDefIndex.size() )
             return nullptr;
         return &_pCatalog->getAt( static_cast<size_t>( _listDefIndex[card._id] ) );
     }
@@ -273,8 +263,6 @@ namespace sw
 
     void CardBattle::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 적(의도 · 체력 · 방어) · 플레이어 체력 · 방어 · 기력 · 턴 · 단계 · 더미 넷 · 난수 — 바닥은 칸의 `PROPERTY( Min )`
         // 카드마다 정의 id 이름(4) 이상
         io.list( _listDefIndex, 4, [&]( int32& defIndex )

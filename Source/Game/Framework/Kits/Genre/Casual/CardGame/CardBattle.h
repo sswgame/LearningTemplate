@@ -199,20 +199,19 @@ namespace sw
      * @class CardBattle
      * @brief 한 전투를 진행합니다. 카드 한 장은 `Card` 이고 번호는 이 전투 안에서의 카드 index 입니다. 정의는 `findCardDef` 로 찾습니다. 시드를 쓰므로 결과가 결정적입니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API CardBattle
     {
     public:
         REFLECT_BODY();
 
-        CardBattle();
-
         /**
-         * @brief 덱(@p listDeckCardID 의 정의 id 목록)을 섞어 첫 턴을 엽니다. 카탈로그에 없는 id 가 있으면 오류를 남기고 열지 않습니다(빼고 열면 오타 하나가 다른 덱이 된다).
-         * @return 덱이 비거나 모르는 카드가 있으면 false 를 반환한다.
+         * @brief 덱(@p listDeckCardID 의 정의 id 목록)을 섞어 첫 턴을 연 전투를 만듭니다. 카탈로그에 없는 id 가 있으면 오류를 남기고 열지 않습니다(빼고 열면 오타 하나가 다른 덱이 된다).
+         * @return 덱이 비거나 모르는 카드가 있으면 빈 값을 반환한다.
+         * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다). 카탈로그 없는 전투가 형식으로 없어 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
          */
-        [[nodiscard]] bool initialize( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
-                                       const CardBattleEnemy& enemy, uint32 seed );
+        [[nodiscard]] static optional<CardBattle> make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
+                                                        const CardBattleEnemy& enemy, uint32 seed );
         /** @brief 손의 @p handIndex 번째 패를 씁니다. 에너지가 모자라거나 내 턴이 아니면 false 를 반환합니다. */
         [[nodiscard]] bool playCard( int32 handIndex );
         /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 충분)입니다. */
@@ -221,7 +220,7 @@ namespace sw
         void endTurn();
 
         /**
-         * @brief 덱의 정의 id(카드 번호 순), 더미 넷, 적, 난수, 체력, 방어, 에너지, 턴, 단계를 씁니다. 카탈로그와 설정은 `initialize` 에서 받으므로 저장하지 않습니다.
+         * @brief 덱의 정의 id(카드 번호 순), 더미 넷, 적, 난수, 체력, 방어, 에너지, 턴, 단계를 씁니다. 카탈로그와 설정은 만들 때 받으므로 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 카탈로그에 없는 정의 id, 음수이거나 최대를 넘는 값, 덱과 맞지 않는 더미(빠지거나 겹친 카드)이거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
@@ -239,6 +238,8 @@ namespace sw
         MatchResult              getPhase() const { return _phase; }
 
     private:
+        CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, const CardBattleEnemy& enemy, uint32 seed );
+
         void startTurn();
         void drawCards( int32 count );
         void applyEffect( const CardBattleEffect& effect );
@@ -250,7 +251,7 @@ namespace sw
         PROPERTY( RuntimeState )
         CardBattleEnemy _enemy{};
         PROPERTY( Transient )
-        CardBattleRules          _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
+        CardBattleRules          _settings; ///< 만들 때 받는 설정이라 싣지 않는다
         const CardBattleCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP{ 0 };

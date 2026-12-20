@@ -25,32 +25,33 @@ namespace sw
 
     CardBattleGameModeComponent::~CardBattleGameModeComponent() = default;
 
-    bool CardBattleGameModeComponent::initializeBattle( CardBattle& outBattle ) const
+    optional<CardBattle> CardBattleGameModeComponent::makeBattle() const
     {
         const CardBattleDeckDef* const  pDeck  = _pCatalog->findDeck( _deckID );
         const CardBattleEnemyDef* const pEnemy = _pCatalog->findEnemy( _enemyID );
         if ( pDeck == nullptr || pEnemy == nullptr )
         {
             SW_LOG_ERROR_ID( "CardBattle.DeckOrEnemyMissing", "Card battle game mode: deck '%#' or enemy '%#' is not in the catalog - the battle does not open", _deckID.c_str(), _enemyID.c_str() );
-            return false;
+            return nullopt;
         }
         CardBattleEnemy enemy;
-        enemy._listIntent = pEnemy->_listIntent;
-        enemy._hp         = pEnemy->_hp;
-        if ( outBattle.initialize( *_pCatalog, _battleSettings, pDeck->_listCard, enemy, _seed ) )
-            return true;
-        SW_LOG_ERROR_ID( "CardBattle.DeckNotOpened", "Card battle game mode: deck '%#' has no card or an unknown one - the battle does not open", _deckID.c_str() );
-        return false;
+        enemy._listIntent           = pEnemy->_listIntent;
+        enemy._hp                   = pEnemy->_hp;
+        optional<CardBattle> battle = CardBattle::make( *_pCatalog, _battleSettings, pDeck->_listCard, enemy, _seed );
+        if ( battle.has_value() == false )
+            SW_LOG_ERROR_ID( "CardBattle.DeckNotOpened", "Card battle game mode: deck '%#' has no card or an unknown one - the battle does not open", _deckID.c_str() );
+        return battle;
     }
 
     bool CardBattleGameModeComponent::startGame()
     {
+        _battle.reset(); // 다시 여는 판이 앞 판의 전투를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        CardBattle battle;
-        if ( initializeBattle( battle ) == false )
+        optional<CardBattle> battle = makeBattle();
+        if ( battle.has_value() == false )
             return false;
-        _battle = std::move( battle );
+        _battle.emplace( std::move( *battle ) );
         _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
@@ -62,17 +63,17 @@ namespace sw
 
     bool CardBattleGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _battle.getPhase() == MatchResult::Ongoing && isAutoPlayOn() == false;
+        return isStarted() && requireBattle().getPhase() == MatchResult::Ongoing && isAutoPlayOn() == false;
     }
 
     bool CardBattleGameModeComponent::isPlayable( int32 handIndex ) const
     {
-        return isStarted() && _battle.canPlay( handIndex );
+        return isStarted() && requireBattle().canPlay( handIndex );
     }
 
     const CardBattleEffect* CardBattleGameModeComponent::findEnemyIntent() const
     {
-        return _battle.getEnemy().findIntent();
+        return requireBattle().getEnemy().findIntent();
     }
 
     bool CardBattleGameModeComponent::playCard( int32 handIndex )
@@ -99,28 +100,30 @@ namespace sw
 
     bool CardBattleGameModeComponent::applyCard( int32 handIndex )
     {
-        const int32 enemyHPBefore = getEnemyHP();
-        const int32 blockBefore   = _battle.getPlayerBlock();
-        if ( _battle.playCard( handIndex ) == false )
+        CardBattle& battle        = requireBattle();
+        const int32 enemyHPBefore = battle.getEnemy()._hp;
+        const int32 blockBefore   = battle.getPlayerBlock();
+        if ( battle.playCard( handIndex ) == false )
             return false;
         getSoundQueue().queueEvent( _playSound );
-        if ( getEnemyHP() < enemyHPBefore )
+        if ( battle.getEnemy()._hp < enemyHPBefore )
             getSoundQueue().queueEvent( _hitSound );
-        if ( _battle.getPlayerBlock() > blockBefore )
+        if ( battle.getPlayerBlock() > blockBefore )
             getSoundQueue().queueEvent( _blockSound );
         return true;
     }
 
     void CardBattleGameModeComponent::applyEndTurn()
     {
-        const int32 playerHPBefore = getPlayerHP();
-        _battle.endTurn();
-        getSoundQueue().queueEvent( getPlayerHP() < playerHPBefore ? _hurtSound : _endTurnSound );
+        CardBattle& battle         = requireBattle();
+        const int32 playerHPBefore = battle.getPlayerHP();
+        battle.endTurn();
+        getSoundQueue().queueEvent( battle.getPlayerHP() < playerHPBefore ? _hurtSound : _endTurnSound );
     }
 
     void CardBattleGameModeComponent::stepAutoPlay()
     {
-        for ( int32 handIndex = 0; handIndex < _battle.getHand().getCount(); ++handIndex )
+        for ( int32 handIndex = 0; handIndex < requireBattle().getHand().getCount(); ++handIndex )
         {
             if ( isPlayable( handIndex ) == false )
                 continue;
@@ -133,10 +136,11 @@ namespace sw
     void CardBattleGameModeComponent::settle()
     {
         // 부르는 곳은 모두 플레이어 차례에 한 수를 둔 바로 뒤다(`isAwaitingCommand` · `updateGame` 의 차례 갈래) — 차례가 끝난 수에서 한 번만 여기를 지난다.
-        if ( _battle.getPhase() == MatchResult::Ongoing )
+        const CardBattle& battle = requireBattle();
+        if ( battle.getPhase() == MatchResult::Ongoing )
             return;
-        finishMatch( _battle.getPhase() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
-        SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == MatchResult::Win ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
+        finishMatch( battle.getPhase() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
+        SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", battle.getPhase() == MatchResult::Win ? "victory" : "defeat", battle.getTurn(), battle.getPlayerHP() );
     }
 
     void CardBattleGameModeComponent::updateMatch( GameSeconds frameTime )
@@ -154,10 +158,25 @@ namespace sw
         io.header( CardBattleGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 전투는 같은 카탈로그 · 같은 덱으로 연 뒤에 읽는다(키트 계약).
-        if ( io.valueInitialized( _battle, [this]( CardBattle& battle )
-        { return _pCatalog != nullptr && initializeBattle( battle ); } ) == false )
+        // 열린 판(`_battle`)만 쓰고 읽는다. 열리지 않은 판은 전투도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( io.check( _battle.has_value() ) == false )
             return;
+        if ( io.isWriting() )
+        {
+            io.value( *_battle );
+        }
+        else
+        {
+            // 전투는 같은 카탈로그 · 같은 덱으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약).
+            // `StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다 — 기본 생성자가 없는 전투라 만들기를 직접 쓴다.
+            optional<CardBattle> made = makeBattle();
+            if ( io.check( made.has_value() ) == false )
+                return;
+            io.value( *made );
+            if ( io.isOk() == false )
+                return;
+            _battle.emplace( std::move( *made ) );
+        }
         io.end();
     }
 } // namespace sw
