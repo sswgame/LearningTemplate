@@ -239,10 +239,9 @@ namespace sw
             closeDay();
     }
 
-    void RestaurantGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void RestaurantGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
-        addMoneyResult( outListValue, _totalProfit );
+        MinigameResultValue::addMoney( outListValue, _totalProfit );
     }
 
     void RestaurantGameModeComponent::serializeGameState( StateIO& io )

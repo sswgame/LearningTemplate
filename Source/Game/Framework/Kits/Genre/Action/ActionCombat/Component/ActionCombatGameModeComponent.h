@@ -74,7 +74,7 @@ namespace sw
         FUNCTION( Watch = "ActionCombat.PlayerX", Tooltip = "Player room-plane X (m) in the action combat run" )
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 승리면 결과 값 `heal`(`_victoryHeal`)을 냅니다. 패배는 넘길 값이 없다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;

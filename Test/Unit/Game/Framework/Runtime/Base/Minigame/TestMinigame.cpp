@@ -48,9 +48,8 @@ namespace
         {
         }
 
-        void        collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override { outListValue.push_back( MinigameResultValue{ hashed_string( "gold" ), _roundMoney } ); }
-        void        finishMatchForTest() { finishMatch( MatchResult::Win ); }
-        static void addMoneyResultForTest( vector<MinigameResultValue>& outListValue, int64 profit ) { addMoneyResult( outListValue, profit ); }
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override { outListValue.push_back( MinigameResultValue{ hashed_string( "gold" ), _roundMoney } ); }
+        void finishMatchForTest() { finishMatch( MatchResult::Win ); }
 
     protected:
         void serializeGameState( StateIO& io ) override { (void)io; }
@@ -493,10 +492,10 @@ SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
 SW_TEST_CASE( MinigameTest, MoneyResultSkipsLoss )
 {
     vector<MinigameResultValue> listValue;
-    MinigameDirectorTestComponent::addMoneyResultForTest( listValue, -30 );
-    MinigameDirectorTestComponent::addMoneyResultForTest( listValue, 0 );
+    MinigameResultValue::addMoney( listValue, -30 );
+    MinigameResultValue::addMoney( listValue, 0 );
     SW_EXPECT_TRUE( listValue.empty() );
-    MinigameDirectorTestComponent::addMoneyResultForTest( listValue, 45 );
+    MinigameResultValue::addMoney( listValue, 45 );
     SW_REQUIRE_TRUE( listValue.size() == 1 );
     SW_EXPECT_TRUE( listValue[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
     SW_EXPECT_TRUE( listValue[0]._amount == 45 );

@@ -31,6 +31,7 @@ namespace sw
         , _world{}
         , _eventLease{}
         , _listEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -114,6 +115,11 @@ namespace sw
             SW_LOG_INFO_ID( "Conquest.TrainingRefused", "[Conquest] '%#' is not trained now (result %#)", _trainUnit.c_str(), static_cast<int32>( result ) );
         }
         return result;
+    }
+
+    bool ConquestGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const ConquestGameModeComponent>( *this, offsetof( ConquestGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool ConquestGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

@@ -22,6 +22,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -38,11 +39,12 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         ConquestGameModeComponent();
         ~ConquestGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 지휘관의 이동 축(-1..1)입니다. 다음 명령까지 유지된다. 명령을 받지 않는 때(`isAwaitingCommand`)면 false 입니다. */
@@ -106,5 +108,13 @@ namespace sw
         ConsumerLease      _eventLease;
         PROPERTY( Transient )
         vector<ConquestEvent> _listEvent;
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw

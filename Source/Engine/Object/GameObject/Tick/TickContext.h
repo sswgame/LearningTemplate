@@ -76,6 +76,13 @@ namespace sw
         const T* readOther( GameObjectHandle object ) const;
 
         /**
+         * @brief 남의 오브젝트 @p object 가 내보내는 첫 인터페이스 @p I 의 포트를 읽기 전용으로 찾습니다 — `readOther` 의 인터페이스 판입니다(몸체는 `GameObjectManager.inl`).
+         * @details @p I 는 틱 중에 바뀌지 않는다고 약속한 계약(`I::kTickReadSafe`)이어야 컴파일된다(`GameObject::findTickSafeInterface`). 오브젝트가 없거나 그 인터페이스가 없으면 nullptr 입니다.
+         */
+        template <typename I>
+        const I* readOtherInterface( GameObjectHandle object ) const;
+
+        /**
          * @brief 컴포넌트 @p self 에 대한 일을 틱 뒤로 미룹니다(`GameObjectManager::deferPostTickOnComponent` 와 같은 길 — 몸체는 `GameObjectManager.inl`).
          * @details 늘 큐로 간다(`deferPostTick` 과 같은 까닭). 돌 때 핸들로 다시 찾고, 사라졌거나 삭제 대기면 부르지 않는다. @p func 는 붙잡은 값이 없는
          *          람다로 `func( TComponent& )` 또는 `func( TComponent&, GameObjectManager& )` 다 — 틱 뒤라 쓰기 가능한 매니저를 받는다.

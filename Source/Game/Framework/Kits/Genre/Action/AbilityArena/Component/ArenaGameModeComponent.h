@@ -39,6 +39,7 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -84,6 +85,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         ArenaGameModeComponent();
         ~ArenaGameModeComponent() override;
@@ -126,7 +128,7 @@ namespace sw
         const float3& getPlayerFocus() const { return _playerFocus; }
         /** @brief 이번 프레임 스냅샷의 플레이어 오브젝트를 반환합니다(없으면 빈 핸들). PostPhysics 이후 단계는 이것의 트랜스폼으로 이번 프레임 위치를 읽습니다. */
         GameObjectHandle   getPlayerObject() const { return _playerObject; }
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             outFocusObject   = _playerObject;
             outFocusPosition = _playerFocus;
@@ -323,5 +325,13 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
         [[maybe_unused]] uint8 _reserved       : 6;
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw

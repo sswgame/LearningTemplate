@@ -16,6 +16,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGridObstacle.h"
 
 namespace sw
@@ -45,6 +46,7 @@ namespace sw
         , _listCoaster{}
         , _parkYaw{ 0.0f }
         , _parkRevision{ 0 }
+        , _minigameResultPort{}
     {
     }
 
@@ -56,9 +58,14 @@ namespace sw
         logStatus();
     }
 
+    void ParkGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        getPortOwner<const ParkGameModeComponent>( *this, offsetof( ParkGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
+    }
+
     void ParkGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        addMoneyResult( outListValue, _wallet.getBalance( _settings._currency ) - _startingCash );
+        MinigameResultValue::addMoney( outListValue, _wallet.getBalance( _settings._currency ) - _startingCash );
     }
 
     void ParkGameModeComponent::updateGame( GameSeconds frameTime )

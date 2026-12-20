@@ -34,6 +34,7 @@ namespace sw
         , _listBattleEvent{}
         , _listPartyEvent{}
         , _commandMove{ 0.0f, 0.0f }
+        , _cameraFocusPort{}
     {
     }
 
@@ -182,6 +183,11 @@ namespace sw
     int32 JRPGGameModeComponent::getLeaderXP() const
     {
         return _party.getMemberCount() > 0 ? static_cast<int32>( _party.getMember( 0 )._level.getXP() ) : 0;
+    }
+
+    bool JRPGGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const JRPGGameModeComponent>( *this, offsetof( JRPGGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool JRPGGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -566,11 +572,10 @@ namespace sw
         }
     }
 
-    void JRPGGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void JRPGGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( getMatchResult() != MatchResult::Lose )
-            addMoneyResult( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold );
+            MinigameResultValue::addMoney( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold );
     }
 
     void JRPGGameModeComponent::serializeGameState( StateIO& io )

@@ -91,6 +91,13 @@ namespace sw
         return pObject != nullptr ? pObject->getTickSafeComponent<T>() : nullptr;
     }
 
+    template <typename I>
+    const I* TickContext::readOtherInterface( GameObjectHandle object ) const
+    {
+        const GameObject* pObject = getManager().resolveGameObject( object );
+        return pObject != nullptr ? pObject->findTickSafeInterface<I>() : nullptr;
+    }
+
     template <typename TSystem, typename... TComponents>
     void GameObjectManager::removeFrameSystemIfUnused()
     {

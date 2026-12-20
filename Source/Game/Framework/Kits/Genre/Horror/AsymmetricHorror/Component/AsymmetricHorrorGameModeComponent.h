@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorRules.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -40,12 +41,13 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort );
 
         AsymmetricHorrorGameModeComponent();
         ~AsymmetricHorrorGameModeComponent() override;
 
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -134,5 +136,13 @@ namespace sw
         vector<AsymmetricHorrorCommand> _listCommand{}; ///< 생존자마다 받아 둔 입력(누름은 다음 걸음이 쓸 때까지 모인다). 수는 판의 생존자 수와 같다(손 본문이 본다)
         PROPERTY( RuntimeState )
         Countdown _killerRelease{};
+
+    private:
+        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CameraFocusPort final : ICameraFocusSource
+        {
+            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        };
+        CameraFocusPort _cameraFocusPort;
     };
 } // namespace sw

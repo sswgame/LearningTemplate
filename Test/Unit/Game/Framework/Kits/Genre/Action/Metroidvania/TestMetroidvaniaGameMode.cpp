@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -181,7 +182,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Win );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
     vector<MinigameResultValue> listValue;
-    static_cast<const GameModeComponent*>( test._pGameMode )->collectMinigameResult( listValue );
+    test._pGameMode->getOwner()->findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
     SW_REQUIRE_EQUAL( size_t( 1 ), listValue.size() );
     SW_EXPECT_EQUAL( int64{ 60 }, listValue[0]._amount );
     test._manager.endPlay();

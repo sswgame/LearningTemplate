@@ -83,6 +83,13 @@ namespace sw
 
         hashed_string _name; ///< 값 이름(예: 화폐 id · 아이템 id · `score`)
         int64         _amount{ 0 };
+
+        /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 값 `kMoneyName` 으로 @p outListValue 에 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
+        static void addMoney( vector<MinigameResultValue>& outListValue, int64 profit )
+        {
+            if ( profit > 0 )
+                outListValue.push_back( MinigameResultValue{ hashed_string( kMoneyName ), profit } );
+        }
     };
 
     /**

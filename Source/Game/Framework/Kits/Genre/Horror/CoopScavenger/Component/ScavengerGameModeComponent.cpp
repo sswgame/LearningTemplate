@@ -39,6 +39,7 @@ namespace sw
         , _storage{}
         , _expedition{}
         , _listEvent{}
+        , _cameraFocusPort{}
     {
     }
 
@@ -456,11 +457,15 @@ namespace sw
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }
 
-    void ScavengerGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void ScavengerGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( _pCatalog != nullptr )
-            addMoneyResult( outListValue, _expedition.getCredits() - _pCatalog->getQuotaSettings()._startCredits );
+            MinigameResultValue::addMoney( outListValue, _expedition.getCredits() - _pCatalog->getQuotaSettings()._startCredits );
+    }
+
+    bool ScavengerGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const ScavengerGameModeComponent>( *this, offsetof( ScavengerGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool ScavengerGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

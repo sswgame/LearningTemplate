@@ -17,6 +17,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -93,6 +94,8 @@ namespace sw
         , _bRaining{ SW_FALSE }
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
+        , _hourOfDayPort{}
+        , _minigameResultPort{}
     {
     }
 
@@ -104,12 +107,22 @@ namespace sw
         logFarmStatus( true );
     }
 
+    bool FarmGameModeComponent::HourOfDayPort::readHourOfDay( float32& outHourOfDay ) const
+    {
+        return getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
+    }
+
+    void FarmGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
+    }
+
     void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
         if ( pWallet != nullptr )
-            addMoneyResult( outListValue, pWallet->getWallet().getBalance( _shipment.getCurrency() ) - _startingGold );
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _shipment.getCurrency() ) - _startingGold );
     }
 
     void FarmGameModeComponent::updateGame( GameSeconds frameTime )

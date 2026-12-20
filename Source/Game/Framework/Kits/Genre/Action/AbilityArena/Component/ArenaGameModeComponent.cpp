@@ -106,6 +106,11 @@ namespace sw
 
 namespace sw
 {
+    bool ArenaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const ArenaGameModeComponent>( *this, offsetof( ArenaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
+    }
+
     ArenaGameModeComponent::ArenaGameModeComponent()
         : _listUnit{}
         , _listUnitView{}
@@ -116,6 +121,7 @@ namespace sw
         , _bUnitsRequested{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
         , _reserved{ 0 }
+        , _cameraFocusPort{}
     {
         _projectiles.setPlaneNormal( float3{ 0.0f, 1.0f, 0.0f } ); // 탄은 아레나 바닥 위 발 높이 평면에서 난다
     }

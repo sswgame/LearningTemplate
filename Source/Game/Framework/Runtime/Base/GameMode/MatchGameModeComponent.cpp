@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/Countdown.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -29,6 +30,7 @@ namespace sw
 
     MatchGameModeComponent::MatchGameModeComponent( Duration resultHoldSeconds )
         : _resultHold{ resultHoldSeconds }
+        , _minigameResultPort{}
     {
     }
 
@@ -55,7 +57,13 @@ namespace sw
     void MatchGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( _matchResult == MatchResult::Win )
-            addMoneyResult( outListValue, _winReward );
+            MinigameResultValue::addMoney( outListValue, _winReward );
+        collectExtraResult( outListValue );
+    }
+
+    void MatchGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        getPortOwner<const MatchGameModeComponent>( *this, offsetof( MatchGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )

@@ -10,9 +10,9 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
+#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -63,10 +63,10 @@ namespace sw
     void FollowCameraComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameModeComponent* pGameMode = context.readOther<GameModeComponent>( _gameMode );
-        GameObjectHandle         focusObject{};
-        float3                   focusPosition{ 0.0f, 0.0f, 0.0f };
-        if ( pGameMode == nullptr || pGameMode->readCameraFocus( focusObject, focusPosition ) == false )
+        const ICameraFocusSource* pSource = context.readOtherInterface<ICameraFocusSource>( _gameMode );
+        GameObjectHandle          focusObject{};
+        float3                    focusPosition{ 0.0f, 0.0f, 0.0f };
+        if ( pSource == nullptr || pSource->readCameraFocus( focusObject, focusPosition ) == false )
         {
             applyToCamera( float3{ 0.0f, 0.0f, 0.0f } );
             return;

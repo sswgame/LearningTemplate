@@ -59,6 +59,7 @@ namespace sw
         , _bUseQueued{ SW_FALSE }
         , _bFireQueued{ SW_FALSE }
         , _reserved{ 0 }
+        , _cameraFocusPort{}
     {
     }
 
@@ -207,6 +208,11 @@ namespace sw
         if ( _listPerson.empty() || _listPerson[kPlayer]._bJumped == SW_FALSE )
             return BattleRoyaleDropStage::OnPlane;
         return _listPerson[kPlayer]._skydiver.isLanded() ? BattleRoyaleDropStage::Landed : BattleRoyaleDropStage::Falling;
+    }
+
+    bool BattleRoyaleGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    {
+        return getPortOwner<const BattleRoyaleGameModeComponent>( *this, offsetof( BattleRoyaleGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool BattleRoyaleGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
