@@ -30,11 +30,6 @@ namespace sw::editor
         struct TileMapViewModelInternal
         {
             /** @brief 0..1 틴트를 바이트로 반올림합니다. 내리면 스포이트로 집어 칠할 때마다 값이 한 단계씩 줄어든다. */
-            [[nodiscard]] static uint8 toTintByte( float32 value )
-            {
-                return unorm8::fromFloat( value ).getRaw();
-            }
-
             [[nodiscard]] static bool isSameVisual( const TileMapXMLData::Visual& first, const TileMapXMLData::Visual& second )
             {
                 return first._height == second._height && first._atlasID == second._atlasID && first._tintR == second._tintR && first._tintG == second._tintG && first._tintB == second._tintB;
@@ -561,9 +556,9 @@ namespace sw::editor
                 {
                     visual._height  = static_cast<uint8>( MathUtil::clamp( _paintHeight, 0, 255 ) );
                     visual._atlasID = static_cast<uint8>( MathUtil::clamp( _atlasID, 0, 255 ) );
-                    visual._tintR   = TileMapViewModelInternal::toTintByte( _arrTint[0] );
-                    visual._tintG   = TileMapViewModelInternal::toTintByte( _arrTint[1] );
-                    visual._tintB   = TileMapViewModelInternal::toTintByte( _arrTint[2] );
+                    visual._tintR   = unorm8::fromFloat( _arrTint[0] ).getRaw();
+                    visual._tintG   = unorm8::fromFloat( _arrTint[1] ).getRaw();
+                    visual._tintB   = unorm8::fromFloat( _arrTint[2] ).getRaw();
                 }
                 if ( TileMapViewModelInternal::isSameVisual( _map._listVisual[tileIndex], visual ) )
                     return false;
