@@ -23,6 +23,7 @@
 namespace sw
 {
     class DebugHUDSectionWriter;
+    struct TypeInfo;
 
     /** @struct GameplayDebugTarget @brief 게임플레이 디버그 섹션의 대상 고르기와 줄 상한입니다. */
     struct SW_DEV_ENGINE_API GameplayDebugTarget
@@ -71,21 +72,14 @@ namespace sw
                 if ( pComponent != nullptr )
                     return pComponent;
             }
-            T*                  pLowest  = nullptr;
-            uint64              lowestID = 0;
-            vector<GameObject*> listObject;
-            manager.getAllGameObjects( key, listObject );
-            for ( const GameObject* pObject : listObject )
-            {
-                T*         pComponent = pObject != nullptr ? pObject->getComponent<T>() : nullptr;
-                const bool bLowerID   = pComponent != nullptr && ( pLowest == nullptr || pObject->getObjectID() < lowestID );
-                if ( bLowerID )
-                {
-                    pLowest  = pComponent;
-                    lowestID = pObject->getObjectID();
-                }
-            }
-            return pLowest;
+            const TypeInfo* const pType = findStaticType<T>();
+            if ( pType == nullptr )
+                return nullptr; // 형식이 아직 등록되지 않았다 — 원래 찾기도 이 형식을 찾지 못한다
+            const GameObject* const pOwner = findLowestIDOwner( key, manager, *pType );
+            return pOwner != nullptr ? pOwner->getComponent<T>() : nullptr;
         }
+
+        /** @brief @p manager 에서 @p type(파생 포함) 컴포넌트를 가진 오브젝트 가운데 번호가 가장 작은 것입니다(삭제 대기 컴포넌트는 건너뛴다). 하나도 없으면 nullptr 입니다. 형식을 글로 찾는 쪽(반사 개발 명령)도 같은 규칙을 쓴다. */
+        static const GameObject* findLowestIDOwner( const SceneIterationKey& key, const GameObjectManager& manager, const TypeInfo& type );
     };
 } // namespace sw

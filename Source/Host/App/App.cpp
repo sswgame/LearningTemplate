@@ -126,10 +126,8 @@ namespace sw
          */
         static bool hasDevOnlyArgument( const CommandLine& commandLine )
         {
-            bool   bEnableEditor = false;
             string value;
-            commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
-            return bEnableEditor || commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value ) ||
+            return commandLine.isEditorRun() || commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value ) ||
                    commandLine.getArgument( CommandLineArgument::RENDER_PORTRAITS, value );
         }
 
@@ -378,7 +376,7 @@ namespace sw
             return true;
         }, [this]()
         { _uiPlatformBinding.remove(); } );
-        _launch.addDevConsoleHostSubsystem( _hostKind );
+        _launch.addDevConsoleHostSubsystem();
         if ( _launch.startHostSubsystems() == false )
             return false;
         markStartupPhase( "modules" );
@@ -456,9 +454,7 @@ namespace sw
             SW_LOG_ERROR_ID( "App.DevOnlyArgumentInShipping", "-EnableEditor / -scenario / -scenario-record / --render-portraits need a development build (Debug or Release) - Shipping has no dev layer" );
             return false;
         }
-        bool bEnableEditor = false;
-        pCommandLine->getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
-        _hostKind = bEnableEditor ? HostKind::Editor : HostKind::Runtime; // 명령줄 경계에서 한 번 바꾼다
+        _hostKind = pCommandLine->isEditorRun() ? HostKind::Editor : HostKind::Runtime; // 명령줄 경계에서 한 번 바꾼다
 
         // App 은 빌드가 담은 모든 대상을 로드한다(Game 은 클라이언트와 리슨 서버용 서버 모듈, Client 는 클라이언트). 전용 서버는 Server 실행 파일이 Server 대상으로 같은 해석을 한다.
         // 에디터를 켰으면 개발 계층이 에디터 관리자를 만든다 — 백엔드가 에디터를 지원하는지는 에디터가 안다(못 하면 에디터 초기화가 실패한다).
@@ -577,7 +573,7 @@ namespace sw
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( _launch.findDevLayer() != nullptr )
-            _launch.findDevLayer()->pollShellActions( frameTime._unscaledDeltaTime, _hostKind ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+            _launch.findDevLayer()->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 

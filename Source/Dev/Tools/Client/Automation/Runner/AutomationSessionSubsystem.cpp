@@ -253,8 +253,8 @@ namespace sw
         _reproduceInput._failurePolicy    = failurePolicy;
         if ( engine::isEveryEngineSubsystemBound() )
         {
-            const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
-            (void)commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, _reproduceInput._bEditor ); // 적지 않았으면 false 그대로
+            const CommandLine& commandLine        = engine::getSubsystem<CommandLine>();
+            _reproduceInput._bEditor              = commandLine.isEditorRun();
             _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
         }
         // 녹화(`Saved/Automation/…`)를 id(`saved/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.

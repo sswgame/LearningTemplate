@@ -462,14 +462,9 @@ namespace sw
         if ( engine::isEveryEngineSubsystemBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
-            const auto         isGiven     = [&commandLine]( CommandLineArgument argument )
-            {
-                bool bGiven = false;
-                return commandLine.getArgument( argument, bGiven ) && bGiven;
-            };
             // 에디터는 작업 줄이 아니다 — 원본 `raw/…` 를 임포트하고 `Content/` 에 쓰므로 같은 규칙을 여기서 함께 본다.
-            const bool bReadsSource = CommandletRegistration::findRequiredContent( commandLine ) == CommandletContent::Source || isGiven( CommandLineArgument::ENABLE_EDITOR );
-            const bool bCookedGiven = isGiven( CommandLineArgument::COOKED_CONTENT );
+            const bool bReadsSource = CommandletRegistration::findRequiredContent( commandLine ) == CommandletContent::Source || commandLine.isEditorRun();
+            const bool bCookedGiven = commandLine.isFlagGiven( CommandLineArgument::COOKED_CONTENT );
             if ( bReadsSource && bCookedGiven )
             {
                 // 쿠킹본 정책에서는 원본 뿌리(`raw/…`)를 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.

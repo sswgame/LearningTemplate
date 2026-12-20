@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Cook/CookCache.h"
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
 #include "Engine/Navigation/NavMeshAsset.h"

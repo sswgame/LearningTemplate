@@ -10,7 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"

@@ -10,10 +10,11 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -36,7 +37,7 @@ namespace sw
 {
     namespace
     {
-        struct ReflectedDevEntryInternal : private KeyIssuer<SceneIterationKey> // 대상 없는 컴포넌트 감시 값이 씬을 돈다 — 감시 값 레지스트리의 씬 감시 값과 같은 자리
+        struct ReflectedDevEntryInternal
         {
             using Entry = ReflectedDevEntrySubsystem::Entry;
 
@@ -77,24 +78,6 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief 씬 @p pScene 에서 @p type(파생 포함) 컴포넌트를 가진 오브젝트 가운데 번호가 가장 작은 것입니다. 씬이 없거나 하나도 없으면 nullptr 입니다. */
-            static const GameObject* findLowestIDOwner( const GameObjectManager* pScene, const TypeInfo& type )
-            {
-                const GameObject* pLowest = nullptr;
-                if ( pScene == nullptr )
-                    return nullptr;
-                // 버킷 순회는 차례를 약속하지 않는다 — 실행마다 같은 것을 고르게 오브젝트 번호로 정한다.
-                pScene->forEachComponentOfType( issueKey(), &type, [&pLowest]( const Component* pComponent )
-                {
-                    const GameObject* const pOwner = pComponent->getOwner();
-                    if ( pComponent->isPendingDestroy() || pOwner == nullptr )
-                        return;
-                    if ( pLowest == nullptr || pOwner->getObjectID() < pLowest->getObjectID() )
-                        pLowest = pOwner;
-                } );
-                return pLowest;
-            }
-
             /**
              * @brief @p entry 의 형식과 메서드 · 필드를 이름으로 찾고 인스턴스를 고릅니다. 컴포넌트면 @p pObject 의 그 형식 컴포넌트, @p pObject 가 없으면 씬 @p pScene 에서
              *        오브젝트 번호가 가장 작은 그 형식 컴포넌트입니다. 서브시스템이면 같은 이름의 서브시스템입니다.
@@ -130,7 +113,7 @@ namespace sw
                 }
                 if ( entry._bComponent && pObject == nullptr )
                 {
-                    pObject = findLowestIDOwner( pScene, *pType );
+                    pObject = pScene != nullptr ? GameplayDebugTarget::findLowestIDOwner( DevSceneIterationAccess::getKey(), *pScene, *pType ) : nullptr; // 씬이 없으면 오브젝트도 없다
                     if ( pObject == nullptr )
                     {
                         target._problem = makeProblem( "the active scene has no %#", entry._typeName.c_str() );

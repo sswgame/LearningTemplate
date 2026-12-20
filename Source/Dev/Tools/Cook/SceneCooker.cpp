@@ -11,12 +11,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Engine/Scene/SceneCookTransform.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
 #include "Dev/Tools/Cook/SceneHLODMeshCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/PackEngineSettings.h"

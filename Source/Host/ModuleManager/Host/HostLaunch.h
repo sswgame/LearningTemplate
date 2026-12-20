@@ -106,7 +106,7 @@ namespace sw
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
         static constexpr const utf8* kGameHostSubsystemName = "Game";
         /** @brief 개발 콘솔을 게임 호스트 서브시스템 뒤의 호스트 서비스로 더합니다(`IHostDevLayer::addConsoleHostService`). 개발 계층이 없으면(배포) 아무것도 하지 않는다. */
-        void addDevConsoleHostSubsystem( HostKind hostKind );
+        void addDevConsoleHostSubsystem();
         /**
          * @brief 게임(과 에디터) 인스턴스를 세우는 호스트 서브시스템 `Game` 을 더합니다 — App · Server 공통입니다.
          * @details 서면 게임 호스트 루프의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 재시작 창구(`IGameRestarter`)를 호스트 범위에 건다.
