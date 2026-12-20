@@ -52,6 +52,6 @@
 	<!-- 택틱스: 고른 유닛 개발 -->
 	<action name="KitDemo.Develop" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="I"/>
-		<bind source="Gamepad" code="LeftShoulder"/>
+		<bind source="Gamepad" code="Start"/>
 	</action>
 </InputMap>
