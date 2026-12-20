@@ -116,7 +116,10 @@ namespace sw
             return;
         InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
         if ( pBag == nullptr )
-            return; // 시작이 가방을 요구했다 — 없으면 룸 규칙의 피해로 친다
+        {
+            SW_LOG_ERROR_ID( "Velmora.BagGone", "Velmora: the player bag is gone while the game runs - the swing keeps the room rule damage" );
+            return; // 시작이 가방을 요구했으므로 있을 수 없는 길이다
+        }
         Inventory&            bag  = pBag->getInventory();
         const optional<int32> slot = bag.findFirstSlot( _weaponItem );
         if ( slot.has_value() == false )
@@ -193,6 +196,11 @@ namespace sw
     void VelmoraEncounterGameModeComponent::startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director )
     {
         _region = region._id;
+        // 무기가 부서진 채 다음 싸움에 들어서면 대장간에서 새 무기를 받는다(받지 못하면 맨손의 최소 피해로 갇힌다).
+        InventoryComponent* const pBag        = findOnPlayerState<InventoryComponent>();
+        const bool                bWeaponGone = pBag != nullptr && pBag->getInventory().hasItem( _weaponItem ) == false;
+        if ( bWeaponGone && pBag->getInventory().addItem( _weaponItem, 1 ) != 1 )
+            SW_LOG_ERROR_ID( "Velmora.WeaponNotRegranted", "Velmora: the weapon '%#' could not be given again - the bag is full", _weaponItem.c_str() );
         _room.setSettings( _roomSettings ); // 룸 규칙에는 기본값이 없다 — 씬 데이터가 그대로 들어간다(ActionCombatGameModeComponent 와 같다)
         _room.setSite( VelmoraEncounterGameModeComponentInternal::makeSite( region ) );
         _room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( region ) );
