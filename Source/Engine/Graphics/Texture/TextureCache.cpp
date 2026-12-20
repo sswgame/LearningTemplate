@@ -689,7 +689,7 @@ namespace sw
         if ( pTexture == nullptr )
             return nullptr;
         // 핸들 몫의 참조는 이 함수를 나가며 놓인다 — 돌려주는 포인터 몫(짝 `release`)을 하나 더 센다. 핸들이 쥐고 있으므로 항목은 있다.
-        const string             key = AssetIndex::toCacheKey( relativePath );
+        const string&            key = handle.getPath(); // `request` 가 이미 정규화한 열쇠다(로드 작업의 경로) — 다시 정규화하지 않는다
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         const auto               it = _impl->_entryTable.find( key );
         SW_ASSERT( it != _impl->_entryTable.end() );
