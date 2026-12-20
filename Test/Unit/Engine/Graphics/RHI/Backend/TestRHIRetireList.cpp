@@ -1,8 +1,7 @@
 #include "pch.h"
 
+#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
-
-#include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -15,7 +14,7 @@ using namespace sw;
  */
 SW_TEST_CASE( RHIRetireListTest, ExtractReadyKeepsInsertionOrder )
 {
-    RHIRetireList<int32> list;
+    RetireList<int32> list;
     list.push( 1, 5 );
     list.push( 2, 3 );
     list.push( 3, 7 );
@@ -46,11 +45,11 @@ namespace
     /** @brief 잠금을 놓을 때마다 두 목록의 꺼낼 수 있는 항목을 본다 — 첫째만 꺼내고 둘째가 남은 채로 놓으면 다른 스레드가 둘째만 먼저 꺼낼 수 있는 틈이다. */
     struct RecordingRetireLock
     {
-        RHIRetireList<int32>* _pFirst{ nullptr };
-        RHIRetireList<int32>* _pSecond{ nullptr };
-        uint64                _threshold{ 0 };
-        uint32                _unlockCount{ 0 };
-        bool                  _bSplitSeen{ false };
+        RetireList<int32>* _pFirst{ nullptr };
+        RetireList<int32>* _pSecond{ nullptr };
+        uint64             _threshold{ 0 };
+        uint32             _unlockCount{ 0 };
+        bool               _bSplitSeen{ false };
 
         void lock() {}
         void unlock()
@@ -67,8 +66,8 @@ namespace
  */
 SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
 {
-    RHIRetireList<int32> first;
-    RHIRetireList<int32> second;
+    RetireList<int32> first;
+    RetireList<int32> second;
     first.push( 1, 2 );
     second.push( 10, 2 );
     second.push( 11, 2 );
@@ -92,11 +91,11 @@ SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
  */
 SW_TEST_CASE( RHIRetireListTest, SwapThenExtractAllTakesEverything )
 {
-    RHIRetireList<int32> list;
+    RetireList<int32> list;
     list.push( 10, 100 );
     list.push( 20, 1 );
 
-    RHIRetireList<int32> taken;
+    RetireList<int32> taken;
     taken.swap( list );
     SW_EXPECT_TRUE( list.isEmpty() );
     SW_EXPECT_EQUAL( size_t( 2 ), taken.size() );

@@ -3,6 +3,7 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"

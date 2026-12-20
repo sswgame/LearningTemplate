@@ -108,8 +108,8 @@ namespace sw
 
     void RHIReleaseQueue::flushAll( RHIFrameCompletion result )
     {
-        RHIRetireList<ReleaseEntry>               listGPUFlush;
-        RHIRetireList<RHIFrameCompletionDelegate> listCompletionFlush;
+        RetireList<ReleaseEntry>               listGPUFlush;
+        RetireList<RHIFrameCompletionDelegate> listCompletionFlush;
         {
             ScopedLock<SpinLock> lock{ _spinLock };
             listGPUFlush.swap( _listGPUEntry );

@@ -304,7 +304,7 @@ template <typename T>
     T* pArray = sw::Memory::allocateArrayStorage<T>( count );
     for ( size_t index = 0; index < count; ++index )
     {
-        sw_placement_new( pArray + index ) T{};
+        sw_placement_new( pArray + index ) T();
     }
     return pArray;
 }

@@ -52,7 +52,7 @@ namespace sw
             RHIReleaseQueue&                   releaseQueue = test::reflectedField<RHIReleaseQueue>( device, "_releaseQueue" );
             vector<RHIFrameCompletionDelegate> listCompletion;
             ScopedLock<SpinLock>               lock{ test::reflectedField<SpinLock>( releaseQueue, "_spinLock" ) };
-            test::reflectedField<RHIRetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
+            test::reflectedField<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
             return listCompletion;
         }
     };
@@ -84,18 +84,18 @@ namespace sw::test
     class FakeRHICommandList final : public IRHICommandList
     {
     public:
-        uint32                       _creationIndex;                                                                 /**< 디바이스가 몇 번째로 만든 리스트인지(0 부터) */
-        uint32                       _beginCount{ 0 };                                                               /**< `beginCommandList` 횟수 */
-        uint32                       _endCount{ 0 };                                                                 /**< `endCommandList` 횟수 */
-        uint8                        _bOpen : 1;                                                                     /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */
-        hashed_string                _passName;                                                                      /**< 이 리스트에 기록한 패스 — 테스트의 패스 콜백이 적는다 */
-        uint32                       _transitionBatchCount{ 0 };                                                     /**< `transitionBuffers` 호출 수 */
-        uint32                       _transitionCount{ 0 };                                                          /**< `transitionBuffers` 로 받은 전이 수의 합 */
-        uint32                       _uavBarrierCount{ 0 };                                                          /**< `uavBarrier` 호출 수 */
-        uint32                       _fullBarrierCount{ 0 };                                                         /**< `fullBarrier` 호출 수 */
-        vector<RHITextureTransition> _listTextureTransition;                                                         /**< `transitionTextures` 로 받은 텍스처 전이(받은 순서) */
-        vector<RHITextureHandle>     _listTextureUAVBarrier;                                                         /**< `uavBarrierTexture` 로 받은 텍스처(받은 순서) */
-        vector<RHIBufferTransition>  _listBufferTransition;                                                          /**< `transitionBuffer` 로 받은 단일 버퍼 전이(받은 순서) */
+        uint32                       _creationIndex;             /**< 디바이스가 몇 번째로 만든 리스트인지(0 부터) */
+        uint32                       _beginCount{ 0 };           /**< `beginCommandList` 횟수 */
+        uint32                       _endCount{ 0 };             /**< `endCommandList` 횟수 */
+        uint8                        _bOpen : 1;                 /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */
+        hashed_string                _passName;                  /**< 이 리스트에 기록한 패스 — 테스트의 패스 콜백이 적는다 */
+        uint32                       _transitionBatchCount{ 0 }; /**< `transitionBuffers` 호출 수 */
+        uint32                       _transitionCount{ 0 };      /**< `transitionBuffers` 로 받은 전이 수의 합 */
+        uint32                       _uavBarrierCount{ 0 };      /**< `uavBarrier` 호출 수 */
+        uint32                       _fullBarrierCount{ 0 };     /**< `fullBarrier` 호출 수 */
+        vector<RHITextureTransition> _listTextureTransition;     /**< `transitionTextures` 로 받은 텍스처 전이(받은 순서) */
+        vector<RHITextureHandle>     _listTextureUAVBarrier;     /**< `uavBarrierTexture` 로 받은 텍스처(받은 순서) */
+        vector<RHIBufferTransition>  _listBufferTransition;      /**< `transitionBuffer` 로 받은 단일 버퍼 전이(받은 순서) */
         /** @brief `copyBufferRegion` 한 번입니다. */
         struct BufferCopy
         {

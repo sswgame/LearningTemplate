@@ -6,12 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
+#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIFrameCompletion.h"
 
@@ -116,9 +116,9 @@ namespace sw
         void runReleases( const vector<ReleaseEntry>& listEntry );
 
     private:
-        RHIRetireList<ReleaseEntry> _listGPUEntry SW_GUARDED_BY( _spinLock );                      ///< 키 = 지나야 할 GPU 펜스 값
-        PROPERTY( Transient )                                                                      ///< 테스트가 통지를 하나씩 꺼낸다(개발 구성 칸)
-        RHIRetireList<RHIFrameCompletionDelegate> _listCompletionEntry SW_GUARDED_BY( _spinLock ); ///< 키 = 지나야 할 GPU 펜스 값
+        RetireList<ReleaseEntry> _listGPUEntry SW_GUARDED_BY( _spinLock );                      ///< 키 = 지나야 할 GPU 펜스 값
+        PROPERTY( Transient )                                                                   ///< 테스트가 통지를 하나씩 꺼낸다(개발 구성 칸)
+        RetireList<RHIFrameCompletionDelegate> _listCompletionEntry SW_GUARDED_BY( _spinLock ); ///< 키 = 지나야 할 GPU 펜스 값
         /// @brief tick 이 완료된 콜백을 옮겨 담는 임시 버퍼입니다. 잠금 밖에서 부르려고 옮깁니다. 프레임마다 다시 채워 용량이 남습니다.
         ///        `_spinLock` 안에서만 꺼내고 돌려놓습니다. tick 은 여러 스레드에서 올 수 있습니다(DX12 업로드 펜스 대기).
         vector<ReleaseEntry> _listReadyScratch                    SW_GUARDED_BY( _spinLock );

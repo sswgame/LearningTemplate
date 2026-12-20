@@ -13,10 +13,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -81,10 +81,10 @@ namespace sw
         RHIBufferHandle releaseSlotLocked( const ConstantBufferSlot& slot ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        ConstantBufferSlotAllocator _allocator   SW_GUARDED_BY( _mutex );
-        RHIRetireList<RetiredSlice> _listRetired SW_GUARDED_BY( _mutex ); ///< 놓은 구간(키는 `RHIFrameFenceRing::getReuseKey`)
-        vector<RHIBufferHandle> _listPageBuffer  SW_GUARDED_BY( _mutex ); ///< 페이지 번호마다 RHI 버퍼(닫힌 번호는 0)
-        const RHIFrameFenceRing&                 _frameFenceRing;
-        mutable mutex                            _mutex;
+        ConstantBufferSlotAllocator _allocator  SW_GUARDED_BY( _mutex );
+        RetireList<RetiredSlice> _listRetired   SW_GUARDED_BY( _mutex ); ///< 놓은 구간(키는 `RHIFrameFenceRing::getReuseKey`)
+        vector<RHIBufferHandle> _listPageBuffer SW_GUARDED_BY( _mutex ); ///< 페이지 번호마다 RHI 버퍼(닫힌 번호는 0)
+        const RHIFrameFenceRing&                _frameFenceRing;
+        mutable mutex                           _mutex;
     };
 } // namespace sw

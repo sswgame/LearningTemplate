@@ -9,9 +9,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SpanAllocator.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Graphics/RHI/SpanAllocator.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw

@@ -7,6 +7,7 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogOnce.h"
@@ -18,7 +19,6 @@
 #include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
-#include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
 #include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
@@ -124,12 +124,12 @@ namespace sw
             RHIHandleKind _kind{ RHIHandleKind::BindlessResource };
         };
 
-        mutable mutex        _mutex;
-        RHIRetireList<Entry> _listHandle;           ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
-        atomic<uint64>       _queuedFrameCount;     ///< 렌더 스레드에 넘긴 프레임 수(누적)
-        atomic<uint64>       _retiredFrameCount;    ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
-        DevCounter           _gpuIdleWaitCount;     ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
-        DevCounter           _copyQueueSubmitCount; ///< 업로드를 복사 큐에 낸 횟수(누적, `getCopyQueueSubmitCount`)
+        mutable mutex     _mutex;
+        RetireList<Entry> _listHandle;           ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
+        atomic<uint64>    _queuedFrameCount;     ///< 렌더 스레드에 넘긴 프레임 수(누적)
+        atomic<uint64>    _retiredFrameCount;    ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
+        DevCounter        _gpuIdleWaitCount;     ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
+        DevCounter        _copyQueueSubmitCount; ///< 업로드를 복사 큐에 낸 횟수(누적, `getCopyQueueSubmitCount`)
 
         RHIDeferredHandleQueue()
             : _mutex{}

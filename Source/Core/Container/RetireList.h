@@ -1,5 +1,5 @@
 /**
- * @file RHIRetireList.h
+ * @file RetireList.h
  * @brief GPU 자원 지연 해제(프레임 은퇴)의 목록입니다. 항목을 은퇴 키(GPU 펜스 값 · 렌더 스레드 프레임 수 · draw 스냅샷 번호)와 함께 들고 있다가, 기준값이 그 키에 닿으면 넣은 순서대로 내줍니다.
  * @details 일반 컨테이너(Core/Container)가 아니라 기능(RHI 지연 해제) 쪽에 둔다 — 언리얼 RHI 의 지연 삭제(펜스 · 프레임이 지난 뒤 자원을 놓는 줄)와
  *          Godot `RenderingDevice` 의 프레임별 dispose 목록이 렌더 하드웨어 층에 있는 것과 같은 자리다. 쓰는 곳은 모두 "기준값에 닿으면 놓는다" 는 은퇴 규칙이다:
@@ -14,7 +14,7 @@
 namespace sw
 {
     /**
-     * @class RHIRetireList
+     * @class RetireList
      * @brief 은퇴 목록입니다. "키 <= 기준값" 인 항목을 넣은 순서를 지켜 꺼냅니다.
      * @details 잠금은 갖지 않는다. 쓰는 쪽이 자기 잠금(스핀락 · 뮤텍스) 아래에서 부르고, 꺼낸 항목의 실행(해제 콜백 · 디바이스로 넘기기)은 잠금 밖에서 한다.
      *          잠금 안에서 할당하지 않으려면 `extractReadyReserving` 을 쓴다. 키의 뜻(어느 프레임 · 펜스 · 스냅샷부터 안전한가)은 쓰는 쪽이 정한다.
@@ -24,7 +24,7 @@ namespace sw
      * @endcode
      */
     template <typename TItem>
-    class RHIRetireList
+    class RetireList
     {
     public:
         /**
@@ -79,7 +79,7 @@ namespace sw
          *          다른 스레드가 둘째 목록만 꺼내 먼저 실행할 수 있다(첫째를 이 스레드가 이미 가져간 뒤에).
          */
         template <typename TLock, typename TOtherItem>
-        void extractReadyTogetherReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RHIRetireList<TOtherItem>& other,
+        void extractReadyTogetherReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RetireList<TOtherItem>& other,
                                             vector<TOtherItem>& outListOther ) SW_REQUIRES_LOCK( lock )
         {
             for ( ;; )
@@ -108,7 +108,7 @@ namespace sw
         }
 
         /** @brief 두 목록을 맞바꿉니다(할당 없음). 잠금 아래에서 통째로 넘겨받고, 실행은 잠금 밖에서 할 때 씁니다. */
-        void swap( RHIRetireList& other ) noexcept { _listEntry.swap( other._listEntry ); }
+        void swap( RetireList& other ) noexcept { _listEntry.swap( other._listEntry ); }
 
         /** @brief 아직 꺼내지 않은 항목 수입니다. */
         size_t size() const { return _listEntry.size(); }

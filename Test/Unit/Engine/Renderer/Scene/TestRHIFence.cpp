@@ -5,7 +5,9 @@
  */
 #include "pch.h"
 
-#include "Engine/Graphics/RHI/SpanAllocator.h"
+#include "Core/Container/SpanAllocator.h"
+
+#include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
