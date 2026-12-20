@@ -130,7 +130,7 @@ namespace sw
         , _listBatchPSORow{}
         , _listBatchPSO{}
         , _listPSOWarmEntryScratch{}
-        , _listDelayedPSORequest{}
+        , _pDelay{ IMaterialPSODelay::create() } // 개발 도구가 만들기 함수를 걸지 않았으면(배포 · 전용 서버) nullptr
         , _pDevice{ pDevice }
         , _pCache{ pCache }
         , _pipeline{ pipeline }
@@ -391,7 +391,7 @@ namespace sw
             if ( pRequestPermutation != nullptr )
                 ensureBaseMaterialPSOVariant( passPSO, passType, filter, *pRequestPermutation, bReverseCulling, viewMode, request._vertexFormat );
             // 퍼뮤테이션이 없는 배치의 변형은 보기 모드 · 컬 반전 · 정점 형식만 적용한다(키의 퍼뮤테이션 해시 0).
-            // 따로 둔 기본 변형이 없는 퍼뮤테이션(런타임 스위치가 없거나 모두 꺼진 0 번 조합)은 그 자체가 기본 변형이라 개발 지연(`-gv_psoVariantDelayFrames`)에 넣지 않는다.
+            // 따로 둔 기본 변형이 없는 퍼뮤테이션(런타임 스위치가 없거나 모두 꺼진 0 번 조합)은 그 자체가 기본 변형이라 개발 지연(`IMaterialPSODelay`)에 넣지 않는다.
             // 같은 키가 다른 머티리얼의 기본 변형일 수 있다(PSO 키는 셰이더 · define · 렌더 상태만 본다). 늦추면 그 키로 대신 그릴 배치가 빈다.
             const bool bOwnBaseVariant = pRequestPermutation == nullptr || pRequestPermutation->_basePermutation == kInvalidShaderPermutation;
             ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
@@ -424,7 +424,7 @@ namespace sw
         {
             // 이미 올린 키다. 다른 쪽이 같은 키를 기본이 아닌 변형으로 먼저 올려 지연 줄에 있으면, 기본 변형으로 묻는 지금 바로 낸다.
             if ( bBaseVariant )
-                releaseDelayedPSORequest( key );
+                releaseHeldPSORequest( key );
             return;
         }
         RHIPipelineStateDesc             deferredDesc{};
@@ -433,15 +433,9 @@ namespace sw
         {
             requestShaders( deferredDesc );
             // 개발 장치(`-gv_psoVariantDelayFrames`)는 기본 변형이 아닌 변형의 생성을 몇 프레임 늦춘다 — 결정적 실행에서도 대신 그리기가 일어나는지 시나리오가 본다.
-            const uint32 delayFrames = _frameSettings._psoVariantDelayFrames;
-            if ( delayFrames > 0 && bBaseVariant == false )
-            {
-                // 핫 리로드가 지운 뒤 다시 올린 키면 옛 요청을 버린다(같은 키를 두 번 만들지 않게).
-                (void)VectorUtil::removeIf( _listDelayedPSORequest, [&key]( const DelayedPSORequest& delayed )
-                { return delayed._key == key; } );
-                _listDelayedPSORequest.push_back( DelayedPSORequest{ key, std::move( deferredDesc ), _pDevice->getFrameNumber() + delayFrames, priority } );
+            const bool bDelayRequested = _pDelay != nullptr && bBaseVariant == false;
+            if ( bDelayRequested && _pDelay->tryHold( key, deferredDesc, priority, _pDevice->getFrameNumber() ) )
                 return;
-            }
             _pCache->requestMaterialPSO( _pDevice, key, std::move( deferredDesc ), priority, getMaterialPSOBuildPlacement() );
             return;
         }
@@ -465,7 +459,7 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.PSO.pumpBuilds" );
-        submitDelayedPSORequests();
+        submitHeldPSORequests();
         // 빌더 스레드를 쓰지 않을 때: `-gv_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
         // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
         const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE; // 결정적 실행은 캐시의 `FrameTimeBudget` 이 예산을 무제한으로 바꾼다
@@ -473,33 +467,25 @@ namespace sw
         (void)_pCache->pollMaterialPSOBuilds( _pDevice, getMaterialPSOBuildPlacement(), budgetMicroseconds );
     }
 
-    void MaterialPSOVariantManager::submitDelayedPSORequests()
+    void MaterialPSOVariantManager::submitHeldPSORequests()
     {
-        if ( _listDelayedPSORequest.empty() )
+        if ( _pDelay == nullptr )
             return;
-        const uint64 frameNumber = _pDevice->getFrameNumber();
-        for ( DelayedPSORequest& request : _listDelayedPSORequest )
+        vector<HeldMaterialPSORequest> listDue;
+        _pDelay->takeDue( _pDevice->getFrameNumber(), listDue );
+        for ( HeldMaterialPSORequest& request : listDue )
         {
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
-            const bool bDue = request._releaseFrame <= frameNumber;
-            if ( bDue && _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
+            if ( _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
                 _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._priority, getMaterialPSOBuildPlacement() );
         }
-        (void)VectorUtil::removeIf( _listDelayedPSORequest, [frameNumber]( const DelayedPSORequest& request )
-        { return request._releaseFrame <= frameNumber; } );
     }
 
-    void MaterialPSOVariantManager::releaseDelayedPSORequest( const MaterialPSOKey& key )
+    void MaterialPSOVariantManager::releaseHeldPSORequest( const MaterialPSOKey& key )
     {
-        for ( size_t index = 0; index < _listDelayedPSORequest.size(); ++index )
-        {
-            DelayedPSORequest& request = _listDelayedPSORequest[index];
-            if ( ( request._key == key ) == false )
-                continue;
+        HeldMaterialPSORequest request;
+        if ( _pDelay != nullptr && _pDelay->tryTake( key, request ) )
             _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), Priority::High, getMaterialPSOBuildPlacement() );
-            _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
-            return;
-        }
     }
 
     GPUMeshBatchPSO MaterialPSOVariantManager::resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const

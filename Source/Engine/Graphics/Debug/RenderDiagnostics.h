@@ -76,7 +76,7 @@ namespace sw
         uint8               _fogDebugSlice{ 16 };                           ///< 진단 단면의 거리 조각(0 .. `SW_FOG_VOLUME_DIM_Z` - 1, 큰 번호가 먼 조각 — 범위 밖은 읽는 쪽이 자른다)
         RHISurfaceTransform _forcedSurfaceTransform{};                      ///< 데스크톱 화면 회전 시험(0 = Identity). 렌더 스레드가 패킷의 사본으로 프레임 앞에 장치에 넘긴다(`IRHIDevice::setForcedSurfaceTransform`)
         uint8               _bForcedHDROutput{ SW_FALSE };                  ///< 모니터 능력을 묻지 않고 HDR 출력을 받는 것으로 친다(`EngineRenderer::applyDisplayOutput` · `DXGISwapChain` 이 묻는다)
-        uint32              _psoVariantDelayFrames{ 0 };                    ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`IMaterialPSOBuildGate` 를 건 개발 도구가 읽는다)
+        uint32              _psoVariantDelayFrames{ 0 };                    ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`IMaterialPSODelay` 를 건 개발 도구가 읽는다)
     };
 
     /** @brief 정책을 채우는 함수입니다. 기본값으로 만든 @p inoutPolicy 에서 바꿀 칸만 씁니다. 게임 스레드에서만 불린다(`RenderDiagnostics::publish` · 등록) — 다른 스레드는 내보낸 사본을 읽는다. */
