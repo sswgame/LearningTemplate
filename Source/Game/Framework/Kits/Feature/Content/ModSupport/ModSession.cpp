@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -361,7 +360,7 @@ namespace sw
             entry._id      = manifest._id;
             entry._version = manifest._version;
             listEntry.push_back( std::move( entry ) );
-            listPackPath.push_back( packPath );
+            listPackPath.push_back( std::move( packPath ) );
         }
         const ModSetDigest digest = ModSetDigest::make( std::move( listEntry ) );
         if ( request._pAllowList != nullptr && request._pAllowList->validateDigest( digest ) == false )
@@ -647,12 +646,17 @@ namespace sw
         {
             uniqueOverride.insert( overridePath );
         }
+        unordered_set<string> uniqueLayer;
+        for ( const string& layerPath : manifest._listLayer )
+        {
+            uniqueLayer.insert( layerPath );
+        }
         uint64 unpackedBytes = 0; // 항목마다 상한 아래라 항목 수 상한(uint32) 안에서 합이 넘치지 않는다
         for ( const string& entryPath : listEntryPath )
         {
             // 층 폴더의 파일은 엔진 층이 기본 에셋에 얹으므로 밝힌 층만 둔다(정책을 지나지 않은 차이를 막는다).
             const string_view layerPath = AssetPaths::findUnderDomain( entryPath, layerRoot );
-            if ( layerPath.empty() == false && VectorUtil::contains( manifest._listLayer, string( layerPath ) ) == false )
+            if ( layerPath.empty() == false && ContainerUtil::contains( uniqueLayer, string( layerPath ) ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredLayer", "Mod pack '%#': '%#' is in the layer folder but '%#' is not a declared <Layer>", packPath.str(), entryPath, layerPath );
                 return false;
