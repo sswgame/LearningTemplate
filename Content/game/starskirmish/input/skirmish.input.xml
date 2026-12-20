@@ -92,44 +92,55 @@
 		<bind source="Key" code="U"/>
 	</action>
 
+	<!-- 부대 키는 Ctrl 조합도 따로 묶는다. 맨 키 바인딩은 Ctrl · Alt 가 눌린 동안 물러나므로(InputMap 의 코드 막기, 언리얼 Chord Blocker 와 같다) 맨 키만으로는 Ctrl + 숫자(지정)가 발동하지 않는다. Shift + 숫자(추가)는 맨 키가 그대로 발동한다. -->
 	<action name="Skirmish.Group0" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit0"/>
+		<bind source="Key" modifier="Ctrl" code="Digit0"/>
 	</action>
 
 	<action name="Skirmish.Group1" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit1"/>
+		<bind source="Key" modifier="Ctrl" code="Digit1"/>
 	</action>
 
 	<action name="Skirmish.Group2" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit2"/>
+		<bind source="Key" modifier="Ctrl" code="Digit2"/>
 	</action>
 
 	<action name="Skirmish.Group3" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit3"/>
+		<bind source="Key" modifier="Ctrl" code="Digit3"/>
 	</action>
 
 	<action name="Skirmish.Group4" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit4"/>
+		<bind source="Key" modifier="Ctrl" code="Digit4"/>
 	</action>
 
 	<action name="Skirmish.Group5" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit5"/>
+		<bind source="Key" modifier="Ctrl" code="Digit5"/>
 	</action>
 
 	<action name="Skirmish.Group6" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit6"/>
+		<bind source="Key" modifier="Ctrl" code="Digit6"/>
 	</action>
 
 	<action name="Skirmish.Group7" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit7"/>
+		<bind source="Key" modifier="Ctrl" code="Digit7"/>
 	</action>
 
 	<action name="Skirmish.Group8" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit8"/>
+		<bind source="Key" modifier="Ctrl" code="Digit8"/>
 	</action>
 
 	<action name="Skirmish.Group9" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Digit9"/>
+		<bind source="Key" modifier="Ctrl" code="Digit9"/>
 	</action>
 
 	<action name="Skirmish.JumpToSelection" layer="Skirmish" trigger="Pressed">
