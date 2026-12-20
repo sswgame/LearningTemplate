@@ -91,6 +91,18 @@ namespace sw
         hashed_string _brewAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Mutagen Action", Tooltip = "InputMap action that slots the next mutagen (required)" )
         hashed_string _mutagenAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Bomb Action", Tooltip = "InputMap action that throws the bomb (required)" )
+        hashed_string _bombAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Book Action", Tooltip = "InputMap action that reads the bestiary book (required)" )
+        hashed_string _bookAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Adrenaline Action", Tooltip = "InputMap action that spends the adrenaline points (required)" )
+        hashed_string _adrenalineAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Roll Action", Tooltip = "InputMap action that rolls (required)" )
+        hashed_string _rollAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Train Action", Tooltip = "InputMap action that trains the hunter level (required)" )
+        hashed_string _trainAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Unequip Action", Tooltip = "InputMap action that takes the first skill out of its slot (required)" )
+        hashed_string _unequipAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -164,6 +176,18 @@ namespace sw
             (void)director.submitPotion();
         if ( input.wasActionTriggered( _investigateAction ) )
             (void)director.submitInvestigate();
+        if ( input.wasActionTriggered( _bombAction ) )
+            (void)director.submitBomb();
+        if ( input.wasActionTriggered( _bookAction ) )
+            (void)director.submitReadBook();
+        if ( input.wasActionTriggered( _adrenalineAction ) )
+            (void)director.submitAdrenaline();
+        if ( input.wasActionTriggered( _rollAction ) )
+            (void)director.submitRoll();
+        if ( input.wasActionTriggered( _trainAction ) )
+            (void)director.submitLevelUp();
+        if ( input.wasActionTriggered( _unequipAction ) )
+            (void)director.submitUnequip();
     }
 
     void MonsterHuntAvatarComponent::updateHUD( const MonsterHuntGameModeComponent& director, bool bClueNearby )

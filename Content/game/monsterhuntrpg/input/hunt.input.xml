@@ -52,4 +52,23 @@
 		<bind source="Key" code="B"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
+	<action name="MonsterHunt.Bomb" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="MonsterHunt.Book" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+	<action name="MonsterHunt.Adrenaline" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="MonsterHunt.Roll" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
+	<action name="MonsterHunt.Train" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+	<action name="MonsterHunt.Unequip" layer="MonsterHunt" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
 </InputMap>

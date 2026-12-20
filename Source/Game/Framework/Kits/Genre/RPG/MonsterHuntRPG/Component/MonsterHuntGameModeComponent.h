@@ -14,6 +14,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -128,6 +129,18 @@ namespace sw
         [[nodiscard]] bool submitBrew();
         /** @brief 물약을 마십니다. 효과 동안 `_potionHealPerSecond` 로 회복합니다. 횟수가 없거나 독성이 넘치면 false 입니다. */
         [[nodiscard]] bool submitPotion();
+        /** @brief 폭탄(`_bomb`)을 던집니다. 괴물이 표식 거리 안이고 가방에 폭탄과 사용 횟수가 있어야 하며, 폭탄의 속성으로 `_bombDamage` 피해를 줍니다. 아니면 false 입니다. */
+        [[nodiscard]] bool submitBomb();
+        /** @brief 도감의 책을 읽어 사냥하는 괴물의 지식을 읽기 단계까지 올립니다. 오른 것이 없으면 false 입니다. */
+        [[nodiscard]] bool submitReadBook();
+        /** @brief 쌓인 아드레날린 포인트를 모두 써서 포인트마다 `_adrenalineHeal` 만큼 체력을 채웁니다(사냥 중). 포인트가 없으면 false 입니다. */
+        [[nodiscard]] bool submitAdrenaline();
+        /** @brief 구릅니다. 스태미나 `roll` 값을 쓰고 `_rollDuration` 동안 맞지 않습니다. 스태미나가 모자라면 false 입니다. */
+        [[nodiscard]] bool submitRoll();
+        /** @brief 훈련으로 사냥꾼 레벨을 `_levelUpGain` 만큼 올려 변이원 슬롯 그룹을 엽니다(한 판에 한 번). 훈련이 없는 판이거나 이미 했으면 false 입니다. */
+        [[nodiscard]] bool submitLevelUp();
+        /** @brief 첫 장착 스킬을 슬롯에서 뺍니다(배운 채로 능력치만 빠진다). 배운 스킬을 다시 끼우는 것은 `submitLearnSkill` 입니다. 끼운 스킬이 없으면 false 입니다. */
+        [[nodiscard]] bool submitUnequip();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
@@ -153,6 +166,27 @@ namespace sw
         /** @brief 계약 퀘스트를 마쳤으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.QuestDone", Tooltip = "1 when the quest of the contract is completed" )
         optional<int32> findQuestDone() const;
+        /** @brief 사냥하는 괴물을 쓰러뜨린 횟수입니다(감시 값). 열린 판에서만 부른다. */
+        FUNCTION( Watch = "MonsterHunt.KillCount", Tooltip = "Kills of the hunted monster recorded in the bestiary" )
+        optional<int32> findKillCount() const { return _run.has_value() ? optional<int32>( getBestiary().getKillCount( _monster.key() ) ) : nullopt; }
+        /** @brief 지금 조사 단계 id 입니다(감시 값). 조사가 끝났으면 none 입니다. */
+        FUNCTION( Watch = "MonsterHunt.Step", Tooltip = "Id of the investigation step in progress; none when solved" )
+        string describeStep() const;
+        /** @brief 사냥꾼 레벨입니다(설정 레벨 + 훈련으로 오른 레벨, 감시 값). */
+        FUNCTION( Watch = "MonsterHunt.HunterLevel", Tooltip = "Hunter level: the scene level plus the training levels" )
+        int32 getHunterLevel() const { return _hunterLevel + _bonusLevel; }
+        /** @brief 지금 끼운 스킬 수입니다(열린 그룹만, 감시 값). */
+        FUNCTION( Watch = "MonsterHunt.EquippedSkills", Tooltip = "Skills slotted in the open slot groups; only these give stats" )
+        optional<int32> findEquippedSkillCount() const;
+        /** @brief 쌓인 아드레날린 포인트입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.AdrenalinePoints", Tooltip = "Whole adrenaline points the hunter holds" )
+        optional<int32> findAdrenalinePoints() const { return _run.has_value() ? optional<int32>( getCombat().getAdrenalinePoints() ) : nullopt; }
+        /** @brief 회피 · 구르기로 맞지 않는 중이면 1 입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.Invulnerable", Tooltip = "1 while a dodge or roll keeps the hunter untouchable" )
+        int32 getInvulnerable() const { return _dodge.isActive() ? 1 : 0; }
+        /** @brief 괴물에게 상태이상이 걸려 있으면 1 입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.StatusActive", Tooltip = "1 while a status (slow, poison) from a sign is on the monster" )
+        int32 getStatusActive() const { return _monsterStatus.empty() ? 0 : 1; }
         /** @brief 배운 스킬 랭크 수입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
         int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
@@ -219,6 +253,14 @@ namespace sw
         void updateHunt( GameSeconds frameTime );
         /** @brief 괴물에게 속성 @p element 의 피해 @p baseDamage 를 줍니다(상성 반영). 쓰러지면 승리입니다. */
         void damageMonster( float32 baseDamage, const hashed_string& element );
+        /** @brief 괴물의 체력을 @p damage 만큼 깎습니다(상성 없는 고정 피해). 쓰러지면 처치를 도감에 적고 승리로 끝냅니다. */
+        void hurtMonster( int32 damage );
+        /** @brief 상태이상 @p statusID 를 괴물에 겁니다(이미 걸려 있으면 시간만 새로 시작). 카탈로그에 없는 id 는 `validateSetup` 이 막았다. */
+        void applyStatus( const hashed_string& statusID );
+        /** @brief 걸린 상태이상의 시간 · 주기 피해를 진행합니다. 끝났으면 풉니다. 괴물이 걷는 배율(상태이상이 없으면 1)을 반환합니다. */
+        float32 updateStatus( GameSeconds frameTime );
+        /** @brief 배운 스킬 @p skillID 를 첫 빈 열린 슬롯에 끼웁니다. 끼웠으면 true 입니다. */
+        bool equipInFreeSlot( const hashed_string& skillID );
         /** @brief 쌓인 도감 · 조사 알림을 로그로 냅니다. */
         void reportEvents();
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
@@ -239,6 +281,10 @@ namespace sw
         CatalogKey<ItemDef> _oil{};
         PROPERTY( Category = "Gear", DisplayName = "Potion", Tooltip = "Potion item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
         CatalogKey<ItemDef> _potion{};
+        PROPERTY( Category = "Gear", DisplayName = "Bomb", Tooltip = "Bomb item id (item catalog, <MonsterHuntAlchemy kind=Bomb>) in the bag; empty = no bombs" )
+        CatalogKey<ItemDef> _bomb{};
+        PROPERTY( Category = "Gear", DisplayName = "Bomb Damage", Tooltip = "Base damage of a thrown bomb (the bomb's element scales it)", Min = 0.0 )
+        float32 _bombDamage{ 15.0f };
         PROPERTY( Category = "Gear", DisplayName = "Brew Recipe", Tooltip = "Recipe (recipe catalog) the hunter can brew; empty = no brewing" )
         CatalogKey<RecipeDef> _brewRecipe{};
         PROPERTY( Category = "Gear", DisplayName = "Brew Items", Tooltip = "Item ids in the bag at the start for brewing (list an id twice for two)" )
@@ -288,6 +334,12 @@ namespace sw
         Duration _attackCooldownDuration{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Hunter", DisplayName = "Dodge Time", Tooltip = "Seconds a dodge keeps the hunter untouchable", Min = 0.0, Units = s )
         Duration _dodgeDuration{ Duration::fromMilliseconds( 600 ) };
+        PROPERTY( Category = "Hunter", DisplayName = "Roll Time", Tooltip = "Seconds a roll keeps the hunter untouchable", Min = 0.0, Units = s )
+        Duration _rollDuration{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Category = "Hunter", DisplayName = "Adrenaline Heal", Tooltip = "HP one adrenaline point heals when spent", Min = 0 )
+        int32 _adrenalineHeal{ 10 };
+        PROPERTY( Category = "Skills", DisplayName = "Training Levels", Tooltip = "Levels one training adds (once per hunt); 0 = no training", Min = 0 )
+        int32 _levelUpGain{ 0 };
         PROPERTY( Category = "Hunter", DisplayName = "Potion Heal", Tooltip = "HP per second while the potion lasts", Min = 0.0 )
         float32 _potionHealPerSecond{ 2.0f };
         PROPERTY( Category = "Monster", DisplayName = "Max HP", Min = 1 )
@@ -357,6 +409,14 @@ namespace sw
         vector<hashed_string> _listLearnedSkill{}; ///< 랭크를 올린 스킬(차례대로)
         PROPERTY( RuntimeState )
         RateAccumulator _healProgress{}; ///< 물약이 채운 1 HP 에 못 미친 몫(0 이상 1 미만 밖은 상태 코덱이 거절한다)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _bonusLevel{ 0 }; ///< 훈련으로 오른 레벨(0 이면 훈련 전)
+        PROPERTY( RuntimeState )
+        hashed_string _monsterStatus{}; ///< 괴물에게 걸린 상태이상 id(없으면 빈 이름)
+        PROPERTY( RuntimeState )
+        Countdown _statusRemaining{};
+        PROPERTY( RuntimeState )
+        Countdown _statusTick{};
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.FoundClues", Tooltip = "Clues investigated" )
         int32 _foundClueCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.PlayerHP", Tooltip = "HP of the hunter" )

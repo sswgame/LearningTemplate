@@ -147,6 +147,30 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 괴물에게 걸리는 상태이상 하나입니다. 표식의 속성이 상성표의 `<Status element status chance/>` 확률로 건다(`MonsterHuntCombat::castSign` 이 굴린다).
+     * @details 걸려 있는 동안 괴물이 `_speedScale` 배로 걷고, `_tickDamage` 가 0 보다 크면 `_tickInterval` 마다 그만큼 피해를 입는다(상성과 무관한 고정 피해).
+     */
+    REFLECT()
+    struct MonsterHuntStatusDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _duration{ Duration::fromSeconds( 3 ) };
+        PROPERTY( Name = "tick", Min = 0.1, Units = s )
+        Duration _tickInterval{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Name = "damage", Min = 0 )
+        int32 _tickDamage{ 0 };
+        PROPERTY( Name = "speed", Min = 0.0, Max = 1.0 )
+        float32 _speedScale{ 1.0f };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 전투 수치입니다. */
     REFLECT()
     struct MonsterHuntCombatDef
@@ -321,6 +345,7 @@ namespace sw
      *         <Weakness kind="Oil" id="necrophage_oil" knowledge="1"/><Weakness kind="Sign" id="igni" knowledge="2"/>
      *       </Monster>
      *       <Sign id="igni" element="Fire" cost="30" altCost="80" power="20" altPowerScale="1.5" altSkill="firestream"/>
+     *       <Status id="burning" duration="4" tick="1" damage="3" speed="0.8"/>
      *       <SkillColor skill="muscle_memory" color="Red"/>
      *       <Mutagen id="red_lesser" color="Red" stat="attackPower" value="5" matchValue="5"/>
      *       <SlotGroup level="1" slots="3"/>
@@ -354,6 +379,7 @@ namespace sw
         [[nodiscard]] bool            validateItems( const ItemCatalog& items ) const;
         const MonsterHuntMonsterDef*  findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
         const MonsterHuntSignDef*     findSign( const hashed_string& id ) const { return _signCatalog.find( id ); }
+        const MonsterHuntStatusDef*   findStatus( const hashed_string& id ) const { return _statusCatalog.find( id ); }
         const MonsterHuntMutagenDef*  findMutagen( const hashed_string& id ) const { return _mutagenCatalog.find( id ); }
         const MonsterHuntContractDef* findContract( const hashed_string& id ) const { return _contractCatalog.find( id ); }
         /** @brief 스킬의 색을 반환합니다. 정하지 않은 스킬은 빈 이름이며, 어느 변이원과도 맞지 않습니다. */
@@ -372,6 +398,7 @@ namespace sw
     private:
         GameCatalog<MonsterHuntMonsterDef>    _monsterCatalog;
         GameCatalog<MonsterHuntSignDef>       _signCatalog;
+        GameCatalog<MonsterHuntStatusDef>     _statusCatalog;
         GameCatalog<MonsterHuntMutagenDef>    _mutagenCatalog;
         GameCatalog<MonsterHuntContractDef>   _contractCatalog;
         GameCatalog<MonsterHuntSkillColorDef> _skillColorCatalog;

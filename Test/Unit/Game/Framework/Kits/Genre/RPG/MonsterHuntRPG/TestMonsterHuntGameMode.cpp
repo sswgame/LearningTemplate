@@ -145,6 +145,12 @@ SW_TEST_CASE( MonsterHuntGameModeTest, CommandsBeforeTheContractOpensAreRefused 
     SW_EXPECT_FALSE( pGameMode->submitOil() );
     SW_EXPECT_FALSE( pGameMode->submitPotion() );
     SW_EXPECT_FALSE( pGameMode->submitBrew() );
+    SW_EXPECT_FALSE( pGameMode->submitBomb() );
+    SW_EXPECT_FALSE( pGameMode->submitReadBook() );
+    SW_EXPECT_FALSE( pGameMode->submitAdrenaline() );
+    SW_EXPECT_FALSE( pGameMode->submitRoll() );
+    SW_EXPECT_FALSE( pGameMode->submitLevelUp() );
+    SW_EXPECT_FALSE( pGameMode->submitUnequip() );
     SW_EXPECT_FALSE( pGameMode->submitLearnSkill() );
     SW_EXPECT_FALSE( pGameMode->submitMutagen() );
 }

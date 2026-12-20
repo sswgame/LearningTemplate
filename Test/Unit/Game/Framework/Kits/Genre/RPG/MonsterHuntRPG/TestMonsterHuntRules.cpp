@@ -44,6 +44,7 @@ namespace
   </Monster>
   <Sign id="igni" element="Fire" cost="30" altCost="80" power="20" altPowerScale="1.5" altSkill="firestream"/>
   <Sign id="quen" cost="0" altCost="0" power="5"/>
+  <Status id="burning" duration="4" tick="2" damage="3" speed="0.8"/>
   <SkillColor skill="red_a" color="Red"/>
   <SkillColor skill="red_b" color="Red"/>
   <SkillColor skill="blue_a" color="Blue"/>
@@ -455,6 +456,19 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, ReadStateRefusesOutOfRangeValues )
 /**
  * @brief [MonsterHuntBestiaryTest] 처치는 정한 수마다 한 단계씩 상한까지만 올리고 그때 약점을 알린다. 책은 그 위로 올리고, 지식은 내려가지 않는다
  */
+SW_TEST_CASE( MonsterHuntCatalogTest, StatusRowReadsItsDurationTickAndSpeed )
+{
+    sw::MonsterHuntCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
+    const sw::MonsterHuntStatusDef* const pStatus = catalog.findStatus( "burning" );
+    SW_REQUIRE_NOT_NULL( pStatus );
+    SW_EXPECT_EQUAL( 3, pStatus->_tickDamage );
+    SW_EXPECT_NEAR( 0.8f, pStatus->_speedScale, 0.0001f );
+    SW_EXPECT_NEAR( 4.0f, pStatus->_duration.toSecondsFloat32(), 0.0001f );
+    SW_EXPECT_NEAR( 2.0f, pStatus->_tickInterval.toSecondsFloat32(), 0.0001f );
+    SW_EXPECT_TRUE( catalog.findStatus( "missing" ) == nullptr );
+}
+
 SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
 {
     sw::MonsterHuntCatalog catalog;

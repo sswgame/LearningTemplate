@@ -334,6 +334,7 @@
 	<Field owner="MonsterHuntGameModeComponent" field="_listMutagen" tag="MonsterHuntMutagenDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_monster" tag="MonsterHuntMonsterDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_oil" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_bomb" tag="ItemDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_potion" tag="ItemDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_sign" tag="MonsterHuntSignDef"/>
 	<Element type="DishDef" catalog="RestaurantCatalog" path="Dish"/>

@@ -33,6 +33,7 @@ namespace sw
     MonsterHuntCatalog::MonsterHuntCatalog()
         : _monsterCatalog{}
         , _signCatalog{}
+        , _statusCatalog{}
         , _mutagenCatalog{}
         , _contractCatalog{}
         , _skillColorCatalog{}
@@ -59,6 +60,7 @@ namespace sw
             Element::of<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ),
             Element::of<&MonsterHuntCatalog::loadMonster>( "Monster" ),
             Element::of<&MonsterHuntCatalog::_signCatalog>( "Sign" ),
+            Element::of<&MonsterHuntCatalog::_statusCatalog>( "Status" ),
             Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
         };
