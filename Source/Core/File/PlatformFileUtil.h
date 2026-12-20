@@ -34,11 +34,10 @@ namespace sw
     /** @brief 열지 못한 핸들입니다(Windows `INVALID_HANDLE_VALUE` · POSIX -1 과 같은 값). */
     inline constexpr NativeFileHandle kInvalidNativeFileHandle = -1;
 
-#if !defined( SW_SHIPPING )
     /**
      * @brief 파일 읽기를 듣는 함수 표입니다. 개발 도구가 디스크 흉내 · 읽기 기록으로 붙는다(`PlatformFileUtil::registerReadObserver`). 파일 계층은 이 표만 안다.
      * @details 부르는 스레드(게임 · 워커 · 비동기 IO 스레드)에서 불리므로 구현은 스레드 안전해야 합니다. 언리얼이 `IPlatformFile` 장식 층
-     *          (`FLoggedPlatformFile` · 지연 흉내)을 개발 모듈에서 끼우는 모양과 같다. 구현이 개발 도구 하나뿐이라 가상 인터페이스 대신 함수 표이고, 배포에는 표도 칸도 짓지 않는다.
+     *          (`FLoggedPlatformFile` · 지연 흉내)을 개발 모듈에서 끼우는 모양과 같다. 쓰기 관찰자(`FileWriteObserver`)와 같이 모든 구성에 있고, 걸지 않으면 읽기 길은 원자 읽기 하나다.
      */
     struct FileReadObserver
     {
@@ -48,7 +47,6 @@ namespace sw
         /** @brief 파일 하나를 읽으려고 연 뒤 불립니다. @p byteCount 는 읽은 바이트이고 핸들만 연 경우 0 입니다. */
         void ( *_pRecordFileOpenedForRead )( void* pUser, const DiskPath& filePath, size_t byteCount ){ nullptr };
     };
-#endif
 
     /**
      * @brief 이 프로세스가 파일 내용 · 도장을 바꾼 것을 듣는 함수 표입니다. 파일 내용에서 뽑은 값을 (크기, 쓰기 시각) 도장으로 캐시하는 쪽(`ContentHashCacheSubsystem`)이 붙는다
@@ -186,7 +184,6 @@ namespace sw
          */
         static void recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount );
 
-#if !defined( SW_SHIPPING )
         /** @brief 읽기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
         using ReadObserverSubscription = ObserverSlot<const FileReadObserver>::Subscription;
         /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 두는 범위입니다(테스트가 호스트의 관찰자를 비우고 자기 것을 걸 때). */
@@ -194,11 +191,10 @@ namespace sw
         /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
         [[nodiscard]] static ReadObserverSuspension suspendReadObserver();
         /**
-         * @brief 읽기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(`isActive()` 가 false). 배포에는 없다.
+         * @brief 읽기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(`isActive()` 가 false).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
         [[nodiscard]] static ReadObserverSubscription registerReadObserver( const FileReadObserver* pObserver );
-#endif
 
         /** @brief 쓰기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
         using WriteObserverSubscription = ObserverSlot<const FileWriteObserver>::Subscription;

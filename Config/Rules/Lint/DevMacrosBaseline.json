@@ -9,8 +9,6 @@
     "Source/Core/Diagnostics/ProfilerTimeline.cpp": {"if-shipping": 7},
     "Source/Core/Diagnostics/ProfilerTimeline.h": {"if-shipping": 2},
     "Source/Core/Diagnostics/SubsystemTimingReport.cpp": {"k-shipping": 1},
-    "Source/Core/File/PlatformFileUtil.cpp": {"if-shipping": 2},
-    "Source/Core/File/PlatformFileUtil.h": {"if-shipping": 2},
     "Source/Core/GlobalVariable/GlobalVariableManager.h": {"if-shipping": 1},
     "Source/Core/Log/Logger.h": {"if-shipping": 1},
     "Source/Core/Memory/Memory.cpp": {"if-shipping": 11},
