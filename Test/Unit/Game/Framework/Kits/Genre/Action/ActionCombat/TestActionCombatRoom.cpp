@@ -13,11 +13,11 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 #include <cstring>
 #include <limits>
@@ -831,10 +831,20 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     sw::GameObjectManager       manager;
     sw::AbilitySystemComponent* pUnit = manager.createGameObject( sw::hashed_string( "Boss" ) )->addComponent<sw::AbilitySystemComponent>();
     SW_REQUIRE_NOT_NULL( pUnit );
-    SW_REQUIRE_NOT_NULL( pUnit->addAttributeSet( sw::test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
-    SW_REQUIRE_TRUE( pBoss->_stats.applyTo( *pUnit ) ); // 카탈로그의 스탯이 전투 세트에 그대로 옮는다
+    // 세트는 마나 · 방어만 적는다 — 체력 · 공격력 · 이동 속도는 몬스터 행이 정한다(세트에 또 적으면 거절한다).
+    sw::AbilityCatalog abilityCatalog;
+    SW_REQUIRE_TRUE( abilityCatalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilitySet id="BossSet"><AttributeSet class="Combat"><Attribute name="Mana" base="0"/><Attribute name="MaxMana" base="0"/><Attribute name="Armor" base="3"/></AttributeSet></AbilitySet>
+</AbilityCatalog>)",
+                                                          "reads" ) );
+    sw::AbilityClassRegistry abilityClasses;
+    pUnit->setCatalog( &abilityCatalog );
+    pUnit->setClassRegistry( &abilityClasses );
+    SW_REQUIRE_TRUE( pBoss->_stats.applyTo( *pUnit, sw::hashed_string( "BossSet" ) ) ); // 카탈로그의 스탯이 전투 세트에 그대로 옮는다
     SW_EXPECT_NEAR( 220.0f, pUnit->getAttributeValue( sw::CombatAttributes::health() ).value_or( 0.0f ), kRoomTolerance );
     SW_EXPECT_NEAR( 300.0f, pUnit->getAttributeValue( sw::CombatAttributes::maxHealth() ).value_or( 0.0f ), kRoomTolerance );
+    SW_EXPECT_NEAR( 12.0f, pUnit->getAttributeValue( sw::CombatAttributes::attackPower() ).value_or( 0.0f ), kRoomTolerance );
+    SW_EXPECT_NEAR( 3.0f, pUnit->getAttributeValue( sw::CombatAttributes::armor() ).value_or( 0.0f ), kRoomTolerance ); // 세트의 값은 그대로다
     SW_EXPECT_TRUE( pBoss->_ai._firstAttackDelay == sw::Duration::fromMilliseconds( 1250 ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
     SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kRoomTolerance );

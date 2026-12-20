@@ -124,6 +124,8 @@
 	<CatalogKey tag="AbilitySetDef" catalog="AbilityCatalog" entry="AbilitySet"/>
 	<Field owner="AbilitySystemComponent" field="_abilitySetID" tag="AbilitySetDef"/>
 	<Field owner="ArenaGameModeComponent" field="_arrAbilitySet" tag="AbilitySetDef"/>
+	<Field owner="ArenaGameModeComponent" field="_gruntMonster" tag="MonsterDef"/>
+	<Field owner="ArenaGameModeComponent" field="_casterMonster" tag="MonsterDef"/>
 	<CatalogKey tag="ActionStageDef" catalog="ActionPlatformer" entry="Stage"/>
 	<Field owner="ActionPlatformerGameModeComponent" field="_stageID" tag="ActionStageDef"/>
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
@@ -277,6 +279,7 @@
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
 	<CatalogKey tag="ProjectileDef" catalog="ProjectileCatalog" entry="Projectile"/>
+	<CatalogKey tag="MonsterDef" catalog="MonsterCatalog" entry="Monster"/>
 	<CatalogKey tag="MoveFrameData" catalog="MoveCatalog" entry="Move"/>
 	<CatalogKey tag="LootTableDef" catalog="LootCatalog" entry="Table"/>
 	<Element type="WeaponDef" catalog="WeaponCatalog" path="Weapon"/>

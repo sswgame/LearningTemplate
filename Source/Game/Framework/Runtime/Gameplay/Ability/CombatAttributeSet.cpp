@@ -28,6 +28,12 @@ namespace sw
         };
     } // namespace
 
+    const hashed_string& CombatAttributes::setClassName()
+    {
+        static const hashed_string kName{ "Combat" };
+        return kName;
+    }
+
     const hashed_string& CombatAttributes::health()
     {
         static const hashed_string kName{ "Health" };

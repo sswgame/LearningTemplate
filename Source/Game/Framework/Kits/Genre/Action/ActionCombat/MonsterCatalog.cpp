@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
@@ -42,12 +43,22 @@ namespace sw
         };
     } // namespace
 
-    bool MonsterStatsDef::applyTo( AbilitySystemComponent& abilities ) const
+    bool MonsterStatsDef::applyTo( AbilitySystemComponent& abilities, const hashed_string& setID ) const
     {
-        // 최대 체력을 먼저 쓴다 — 체력은 최대 안으로 잘린다(`CombatAttributeSet::clampCombatValue`).
-        return abilities.setAttributeBaseValue( CombatAttributes::maxHealth(), static_cast<float32>( _maxHP ) ) &&
-               abilities.setAttributeBaseValue( CombatAttributes::health(), static_cast<float32>( _hp ) ) &&
-               abilities.setAttributeBaseValue( CombatAttributes::attackPower(), static_cast<float32>( _atk ) ) && abilities.setAttributeBaseValue( CombatAttributes::moveSpeed(), _speed );
+        const auto makeEntry = []( const hashed_string& attribute, float32 baseValue )
+        {
+            AbilitySetAttributeEntry entry;
+            entry._attribute = attribute;
+            entry._baseValue = baseValue;
+            return entry;
+        };
+        AbilitySetAttributeSetEntry row;
+        row._className = CombatAttributes::setClassName();
+        row._listAttribute.push_back( makeEntry( CombatAttributes::maxHealth(), static_cast<float32>( _maxHP ) ) );
+        row._listAttribute.push_back( makeEntry( CombatAttributes::health(), static_cast<float32>( _hp ) ) );
+        row._listAttribute.push_back( makeEntry( CombatAttributes::attackPower(), static_cast<float32>( _atk ) ) );
+        row._listAttribute.push_back( makeEntry( CombatAttributes::moveSpeed(), _speed ) );
+        return abilities.giveAbilitySet( setID, row );
     }
 
     XMLElementReadResult MonsterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

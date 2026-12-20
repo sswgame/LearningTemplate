@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaProjectileQuery.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
+#include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -151,6 +152,13 @@ namespace sw
         }
         if ( bSetsKnown == false )
             return false;
+        if ( acquireBoundCatalog( _monsters ) == false )
+            return false; // 게임 기능 AbilityArena 가 걸고 미니게임 정의의 catalogs 가 선언한다 — 없으면 알렸다
+        if ( _monsters->require( _gruntMonster ).has_value() == false || _monsters->require( _casterMonster ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ArenaGameMode.MonsterRowMissing", "[Arena] the monster table has no row for the grunt '%#' or the caster '%#' - the arena cannot start", _gruntMonster.c_str(), _casterMonster.c_str() );
+            return false;
+        }
         startStatusLog( _statusLogInterval );
         return true;
     }
@@ -489,6 +497,22 @@ namespace sw
             _playerObject = unit._object;
     }
 
+    bool ArenaGameModeComponent::giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster )
+    {
+        if ( pMonsters == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ArenaGameMode.MonsterCatalogMissing", "[Arena] no monster table is bound - the enemy of set '%#' cannot get its stats", setID.c_str() );
+            return false;
+        }
+        const expected<const MonsterDef*> row = pMonsters->require( monster );
+        if ( row.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ArenaGameMode.EnemyRowMissing", "[Arena] the monster table has no row '%#' - the enemy of set '%#' cannot get its stats", monster.c_str(), setID.c_str() );
+            return false;
+        }
+        return row.value()->_stats.applyTo( abilities, setID ); // 세트나 전투 세트가 틀리면 어빌리티 시스템이 이유를 남겼다
+    }
+
     bool ArenaGameModeComponent::spawnUnit( GameObjectManager& manager, const SpawnRequest& request )
     {
         const bool    bPlayer    = request._kind == ArenaUnitKind::Player;
@@ -512,8 +536,11 @@ namespace sw
         }
 
         // 카탈로그는 이 컴포넌트가 정하지 않는다. 게임 서비스(`AbilityCatalog`)를 쓴다. 포인터를 박아 두면 모듈이 다시 로드된 뒤 옛 카탈로그를 가리킨다.
-        const hashed_string& setID = _arrAbilitySet[request._kind].key();
-        if ( pAbilitySystem->giveAbilitySet( setID ) == false )
+        // 적의 체력 · 공격력 · 이동 속도는 세트가 적지 않는다 — 몬스터 표의 행이 정한다(수치의 정본이 하나다). 플레이어는 몬스터가 아니라 세트가 다 정한다.
+        const hashed_string& setID    = _arrAbilitySet[request._kind].key();
+        const bool           bGranted = bPlayer ? pAbilitySystem->giveAbilitySet( setID )
+                                                : giveEnemySet( *pAbilitySystem, setID, _monsters.get(), request._kind == ArenaUnitKind::Caster ? _casterMonster : _gruntMonster );
+        if ( bGranted == false )
         {
             SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is abilities.xml loaded?", setID.c_str() );
             releaseSpawned( manager, prefabPath, handle );

@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -211,6 +212,62 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetIsAllOrNothing )
     SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_UnknownClass" ) ) );
     SW_EXPECT_FALSE( pAbilities->giveAbilitySet( hashed_string( "AS_Incomplete" ) ) ); // Combat 의 체력 · 마나 값이 없다
     SW_EXPECT_FALSE( pAbilities->hasAttribute( hashed_string( "Stamina" ) ) );
+}
+
+/**
+ * @brief [AbilityAttributeTest] 세트가 값을 적지 않은 전투 어트리뷰트를 행(`giveAbilitySet( setID, 행 )`)이 채운다. 세트와 행이 같은 어트리뷰트를 적거나, 행의 클래스가 세트에 없거나,
+ *        행도 세트도 적지 않은 값이 있으면 아무것도 주지 않는다(수치의 정본이 하나가 되게 한다)
+ */
+SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
+{
+    SW_EXPECT_LOG( "AbilitySystemComponent.GiveAbilitySetRowOverlapsSet" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.GiveAbilitySetRowClassNotInSet" );
+    SW_EXPECT_LOG( "AbilitySystemComponent.GiveAbilitySetIncomplete" );
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilitySet id="AS_Armored"><AttributeSet class="Combat"><Attribute name="Mana" base="5"/><Attribute name="MaxMana" base="5"/><Attribute name="Armor" base="7"/></AttributeSet></AbilitySet>
+  <AbilitySet id="AS_Complete"><AttributeSet class="Combat"><Attribute name="Health" base="9"/><Attribute name="MaxHealth" base="9"/><Attribute name="Mana" base="5"/><Attribute name="MaxMana" base="5"/><Attribute name="AttackPower" base="1"/><Attribute name="Armor" base="7"/><Attribute name="MoveSpeed" base="1"/></AttributeSet></AbilitySet>
+  <AbilitySet id="AS_GenericOnly"><AttributeSet class="Generic"><Attribute name="Stamina" base="10"/></AttributeSet></AbilitySet>
+</AbilityCatalog>)",
+                                                   "AbilityAttributeTest" ) );
+    AbilityClassRegistry classes;
+    GameObjectManager    manager;
+
+    AbilitySetAttributeSetEntry row;
+    row._className = CombatAttributes::setClassName();
+    for ( const hashed_string& name : { CombatAttributes::health(), CombatAttributes::maxHealth(), CombatAttributes::attackPower(), CombatAttributes::moveSpeed() } )
+    {
+        AbilitySetAttributeEntry entry;
+        entry._attribute = name;
+        entry._baseValue = name == CombatAttributes::moveSpeed() ? 2.5f : 40.0f;
+        row._listAttribute.push_back( entry );
+    }
+
+    AbilitySystemComponent* pFilled = manager.createGameObject( hashed_string( "Filled" ) )->addComponent<AbilitySystemComponent>();
+    pFilled->setCatalog( &catalog );
+    pFilled->setClassRegistry( &classes );
+    SW_REQUIRE_TRUE( pFilled->giveAbilitySet( hashed_string( "AS_Armored" ), row ) );
+    SW_EXPECT_EQUAL( 40.0f, pFilled->getAttributeValue( CombatAttributes::maxHealth() ).value_or( 0.0f ) );
+    SW_EXPECT_EQUAL( 40.0f, pFilled->getAttributeValue( CombatAttributes::health() ).value_or( 0.0f ) );
+    SW_EXPECT_EQUAL( 2.5f, pFilled->getAttributeValue( CombatAttributes::moveSpeed() ).value_or( 0.0f ) );
+    SW_EXPECT_EQUAL( 7.0f, pFilled->getAttributeValue( CombatAttributes::armor() ).value_or( 0.0f ) ); // 세트가 적은 값은 그대로다
+
+    AbilitySystemComponent* pOverlap = manager.createGameObject( hashed_string( "Overlap" ) )->addComponent<AbilitySystemComponent>();
+    pOverlap->setCatalog( &catalog );
+    pOverlap->setClassRegistry( &classes );
+    SW_EXPECT_FALSE( pOverlap->giveAbilitySet( hashed_string( "AS_Complete" ), row ) ); // 세트가 이미 적었다
+    SW_EXPECT_FALSE( pOverlap->hasAttribute( CombatAttributes::health() ) );
+
+    AbilitySystemComponent* pWrongClass = manager.createGameObject( hashed_string( "WrongClass" ) )->addComponent<AbilitySystemComponent>();
+    pWrongClass->setCatalog( &catalog );
+    pWrongClass->setClassRegistry( &classes );
+    SW_EXPECT_FALSE( pWrongClass->giveAbilitySet( hashed_string( "AS_GenericOnly" ), row ) ); // 세트에 전투 세트가 없다
+    SW_EXPECT_FALSE( pWrongClass->hasAttribute( hashed_string( "Stamina" ) ) );
+
+    AbilitySystemComponent* pNoRow = manager.createGameObject( hashed_string( "NoRow" ) )->addComponent<AbilitySystemComponent>();
+    pNoRow->setCatalog( &catalog );
+    pNoRow->setClassRegistry( &classes );
+    SW_EXPECT_FALSE( pNoRow->giveAbilitySet( hashed_string( "AS_Armored" ) ) ); // 행이 없으면 체력이 빠진 세트다
 }
 
 SW_TEST_CASE( AbilityAttributeTest, HealthReadingNeedsBothAttributes )

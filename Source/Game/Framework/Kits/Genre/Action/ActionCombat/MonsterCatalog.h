@@ -100,8 +100,12 @@ namespace sw
         PROPERTY( Min = 0.01 )
         float32 _radius{ 0.35f }; ///< 몸 반지름(m). 액션 룸의 맞음 상자다
 
-        /** @brief 체력 · 최대 체력 · 공격력 · 이동 속도를 전투 세트의 base 에 씁니다. 방어 · 피격 뒤 무적은 액션 룸의 규칙이라 옮기지 않는다(세트의 방어는 감쇠 공식이 다르다). 전투 세트가 없으면 false 입니다. */
-        [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities ) const;
+        /**
+         * @brief 어빌리티 세트 @p setID 를 주면서 체력 · 최대 체력 · 공격력 · 이동 속도를 전투 세트의 시작값으로 정합니다(`AbilitySystemComponent::giveAbilitySet( setID, 행 )`).
+         * @details 이 네 값은 세트가 적지 않는다 — 몬스터 표가 정본이고 세트에 또 적으면 거절한다. 방어 · 피격 뒤 무적은 액션 룸의 규칙이라 옮기지 않는다(세트의 방어는 감쇠 공식이 다르다).
+         * @return 세트를 줬으면 true 입니다. 세트가 없거나 전투 세트가 없거나 값이 겹치면 false 이고 아무것도 주지 않는다.
+         */
+        [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities, const hashed_string& setID ) const;
     };
 } // namespace sw
 
