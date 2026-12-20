@@ -40,6 +40,16 @@ namespace sw
         return settings;
     }
 
+    bool AsymmetricHorrorGameModeComponent::initializeMatch()
+    {
+        _match.reset();
+        optional<AsymmetricHorrorMatch> made = AsymmetricHorrorMatch::make( makeSettings(), *_pCatalog );
+        if ( made.has_value() == false )
+            return false;
+        _match.emplace( std::move( *made ) );
+        return true;
+    }
+
     bool AsymmetricHorrorGameModeComponent::startGame()
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
@@ -50,14 +60,14 @@ namespace sw
                              AsymmetricHorrorGameModeComponentInternal::kMaxSurvivors );
             return false;
         }
-        if ( _match.initialize( makeSettings(), *_pCatalog ) == false )
+        if ( initializeMatch() == false )
         {
             SW_LOG_ERROR_ID( "AsymmetricHorror.MatchRefused", "Asymmetric horror game mode: the match refused killer '%#' or the fixed step %# - the match does not open", _killer.c_str(), _fixedStep );
             return false;
         }
-        if ( _stage.populate( _match ) == false )
+        if ( _stage.populate( *_match ) == false )
             return false;
-        _match.start();
+        _match->start();
         _bot.initialize( _botSettings );
         _listCommand.assign( _stage._listSurvivorStart.size(), AsymmetricHorrorCommand{} );
         _killerRelease.start( _killerReleaseDuration );
@@ -66,7 +76,7 @@ namespace sw
 
     void AsymmetricHorrorGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "AsymmetricHorror.Started", "[AsymmetricHorror] %# survivors against '%#', %# generators to the gates", _match.getSurvivorCount(), _killer.c_str(), countRemainingGenerators() );
+        SW_LOG_INFO_ID( "AsymmetricHorror.Started", "[AsymmetricHorror] %# survivors against '%#', %# generators to the gates", requireMatch().getSurvivorCount(), _killer.c_str(), countRemainingGenerators() );
     }
 
     bool AsymmetricHorrorGameModeComponent::submitSurvivorInput( int32 survivor, const AsymmetricHorrorCommand& command )
@@ -93,86 +103,90 @@ namespace sw
 
     void AsymmetricHorrorGameModeComponent::interact( int32 survivor )
     {
-        const AsymmetricHorrorSurvivor& self      = *_match.findSurvivor( survivor );
-        const InteractionProgress*      pProgress = _match.findActivityProgress( survivor );
-        if ( pProgress != nullptr && _match.respondSkillCheck( survivor, pProgress->getTime() ) )
+        AsymmetricHorrorMatch&          match     = requireMatch();
+        const AsymmetricHorrorSurvivor& self      = *match.findSurvivor( survivor );
+        const InteractionProgress*      pProgress = match.findActivityProgress( survivor );
+        if ( pProgress != nullptr && match.respondSkillCheck( survivor, pProgress->getTime() ) )
             return;
         if ( self._activity == SurvivorActivity::InLocker )
         {
-            _match.exitLocker( survivor );
+            match.exitLocker( survivor );
             return;
         }
-        if ( _match.escape( survivor ) )
+        if ( match.escape( survivor ) )
             return;
-        for ( int32 other = 0; other < _match.getSurvivorCount(); ++other )
+        for ( int32 other = 0; other < match.getSurvivorCount(); ++other )
         {
-            if ( _match.rescue( survivor, other ) )
+            if ( match.rescue( survivor, other ) )
                 return;
         }
-        for ( int32 gate = 0; gate < _match.getGateCount(); ++gate )
+        for ( int32 gate = 0; gate < match.getGateCount(); ++gate )
         {
-            if ( _match.startOpenGate( survivor, gate ) )
+            if ( match.startOpenGate( survivor, gate ) )
                 return;
         }
-        for ( int32 other = 0; other < _match.getSurvivorCount(); ++other )
+        for ( int32 other = 0; other < match.getSurvivorCount(); ++other )
         {
-            if ( _match.startHeal( survivor, other ) )
+            if ( match.startHeal( survivor, other ) )
                 return;
         }
-        for ( int32 generator = 0; generator < _match.getGeneratorCount(); ++generator )
+        for ( int32 generator = 0; generator < match.getGeneratorCount(); ++generator )
         {
-            if ( _match.startRepair( survivor, generator ) )
+            if ( match.startRepair( survivor, generator ) )
                 return;
         }
         for ( size_t pallet = 0; pallet < _stage._listPallet.size(); ++pallet )
         {
-            if ( _match.dropPallet( survivor, static_cast<int32>( pallet ) ) )
+            if ( match.dropPallet( survivor, static_cast<int32>( pallet ) ) )
                 return;
         }
         for ( size_t window = 0; window < _stage._listWindow.size(); ++window )
         {
-            if ( _match.vault( survivor, static_cast<int32>( window ) ) )
+            if ( match.vault( survivor, static_cast<int32>( window ) ) )
                 return;
         }
         for ( size_t locker = 0; locker < _stage._listLocker.size(); ++locker )
         {
-            if ( _match.enterLocker( survivor, static_cast<int32>( locker ) ) )
+            if ( match.enterLocker( survivor, static_cast<int32>( locker ) ) )
                 return;
         }
     }
 
     void AsymmetricHorrorGameModeComponent::applyCommand( int32 survivor, const AsymmetricHorrorCommand& command, float32 deltaTime )
     {
-        const AsymmetricHorrorSurvivor* const pSelf = _match.findSurvivor( survivor );
+        AsymmetricHorrorMatch&                match = requireMatch();
+        const AsymmetricHorrorSurvivor* const pSelf = match.findSurvivor( survivor );
         if ( pSelf == nullptr || pSelf->isStanding() == false )
             return;
-        _match.setStruggling( survivor, command._bUseHeld == SW_TRUE );
-        _match.setWiggling( survivor, command._bUseHeld == SW_TRUE );
-        _match.moveSurvivor( survivor, _stage.limitMove( pSelf->_position, float3{ command._move._x, 0.0f, command._move._y } ), deltaTime );
+        match.setStruggling( survivor, command._bUseHeld == SW_TRUE );
+        match.setWiggling( survivor, command._bUseHeld == SW_TRUE );
+        match.moveSurvivor( survivor, _stage.limitMove( pSelf->_position, float3{ command._move._x, 0.0f, command._move._y } ), deltaTime );
         if ( command._bUseTriggered == SW_TRUE )
             interact( survivor );
     }
 
     void AsymmetricHorrorGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        for ( int32 survivor = 0; survivor < _match.getSurvivorCount(); ++survivor )
+        AsymmetricHorrorMatch& match     = requireMatch();
+        const float32          deltaTime = frameTime.count();
+        for ( int32 survivor = 0; survivor < match.getSurvivorCount(); ++survivor )
         {
             AsymmetricHorrorCommand& pending = _listCommand[static_cast<size_t>( survivor )];
-            applyCommand( survivor, isHuman( survivor ) ? pending : _bot.decideSurvivor( _match, _stage, survivor ), deltaTime );
+            applyCommand( survivor, isHuman( survivor ) ? pending : _bot.decideSurvivor( match, _stage, survivor ), deltaTime );
             pending._bUseTriggered = SW_FALSE; // 쓴 누름이다(봇이 움직인 걸음의 누름은 버린다)
         }
         (void)_killerRelease.update( frameTime ); // 풀려난 뒤의 첫 걸음을 따로 알리지 않는다
         if ( _killerRelease.isActive() == false )
-            _bot.stepKiller( _match, _stage, deltaTime );
-        _match.update( frameTime );
+            _bot.stepKiller( match, _stage, deltaTime );
+        match.update( frameTime );
         settle();
     }
 
     void AsymmetricHorrorGameModeComponent::settle()
     {
+        AsymmetricHorrorMatch& match = requireMatch();
         _listEvent.clear();
-        _match.pollEvents( _listEvent );
+        match.pollEvents( _listEvent );
         for ( const AsymmetricHorrorEvent& event : _listEvent )
         {
             using Internal               = AsymmetricHorrorGameModeComponentInternal;
@@ -185,7 +199,7 @@ namespace sw
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( *pSound );
             if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
-                SW_LOG_INFO_ID( "AsymmetricHorror.GeneratorCompleted", "[AsymmetricHorror] a generator runs (%# done)", _match.getCompletedGeneratorCount() );
+                SW_LOG_INFO_ID( "AsymmetricHorror.GeneratorCompleted", "[AsymmetricHorror] a generator runs (%# done)", match.getCompletedGeneratorCount() );
             else if ( event._kind == AsymmetricHorrorEvent::Kind::Hooked )
                 SW_LOG_INFO_ID( "AsymmetricHorror.Hooked", "[AsymmetricHorror] a survivor is on a hook (stage %#)", event._value );
             else if ( event._kind == AsymmetricHorrorEvent::Kind::KillerAbilityUsed )
@@ -193,11 +207,11 @@ namespace sw
             else if ( event._kind == AsymmetricHorrorEvent::Kind::Escaped )
                 SW_LOG_INFO_ID( "AsymmetricHorror.Escaped", "[AsymmetricHorror] a survivor escaped through the %#", event._value > 0.0f ? "hatch" : "gate" );
         }
-        if ( _match.isMatchEnded() == false )
+        if ( match.isMatchEnded() == false )
             return;
-        const optional<int32> winner = _match.getMatch().getWinningTeam();
+        const optional<int32> winner = match.getMatch().getWinningTeam();
         MatchResult           result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
-        if ( winner == _match.getSurvivorTeam() )
+        if ( winner == match.getSurvivorTeam() )
             result = MatchResult::Win;
         finishMatch( result );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
@@ -215,46 +229,41 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        const AsymmetricHorrorSurvivor* pPlayer = _match.findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* pPlayer = _match.has_value() ? _match->findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer ) : nullptr; // 카메라는 판을 열기 전에도 묻는다
         return answerCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
-    }
-
-    int32 AsymmetricHorrorGameModeComponent::countRemainingGenerators() const
-    {
-        if ( _pCatalog == nullptr || _match.isEveryGatePowered() )
-            return 0;
-        return _pCatalog->getRules()._generatorsRequired - _match.getCompletedGeneratorCount();
     }
 
     int32 AsymmetricHorrorGameModeComponent::countOpenGates() const
     {
-        int32 count = 0;
-        for ( int32 gate = 0; gate < _match.getGateCount(); ++gate )
+        const AsymmetricHorrorMatch& match = requireMatch();
+        int32                        count = 0;
+        for ( int32 gate = 0; gate < match.getGateCount(); ++gate )
         {
-            count += _match.findGate( gate )->_progress.isCompleted() ? 1 : 0;
+            count += match.findGate( gate )->_progress.isCompleted() ? 1 : 0;
         }
         return count;
     }
 
     int32 AsymmetricHorrorGameModeComponent::countState( SurvivorState state ) const
     {
-        int32 count = 0;
-        for ( int32 survivor = 0; survivor < _match.getSurvivorCount(); ++survivor )
+        const AsymmetricHorrorMatch& match = requireMatch();
+        int32                        count = 0;
+        for ( int32 survivor = 0; survivor < match.getSurvivorCount(); ++survivor )
         {
-            count += _match.findSurvivor( survivor )->_state == state ? 1 : 0;
+            count += match.findSurvivor( survivor )->_state == state ? 1 : 0;
         }
         return count;
     }
 
     float32 AsymmetricHorrorGameModeComponent::getPlayerX() const
     {
-        const AsymmetricHorrorSurvivor* pPlayer = _match.findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* pPlayer = requireMatch().findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
         return pPlayer != nullptr ? pPlayer->_position._x : 0.0f;
     }
 
     SurvivorActivity AsymmetricHorrorGameModeComponent::getPlayerActivity() const
     {
-        const AsymmetricHorrorSurvivor* pPlayer = _match.findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* pPlayer = requireMatch().findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
         return pPlayer != nullptr ? pPlayer->_activity : SurvivorActivity::None;
     }
 
@@ -264,18 +273,22 @@ namespace sw
         io.header( Internal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 판은 같은 카탈로그 · 설정으로 `initialize` 한 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다.
+        // 판은 같은 카탈로그 · 설정으로 새로 연 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다.
         // 사람 비트 · 봇의 기억 · 받아 둔 입력 · 살인마 풀림 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
-        const bool bMatch = io.valueInitialized( _match, [this]( AsymmetricHorrorMatch& match )
-        {
-            if ( _pCatalog != nullptr && match.initialize( makeSettings(), *_pCatalog ) )
-                return true;
-            SW_LOG_ERROR_ID( "AsymmetricHorror.StateNeedsCatalog", "Asymmetric horror game mode: state read before the rules catalog is bound - refused" );
-            return false;
-        } );
-        if ( bMatch == false )
+        if ( io.check( isStarted() ) == false ) // 카탈로그는 `startGame` 이 묶는다
             return;
-        io.check( _match.getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
+        if ( io.isReading() && initializeMatch() == false )
+        {
+            SW_LOG_ERROR_ID( "AsymmetricHorror.StateNeedsCatalog", "Asymmetric horror game mode: the match refused to open for the state read" );
+            io.fail();
+            return;
+        }
+        if ( io.check( _match.has_value() ) == false )
+            return;
+        io.value( *_match );
+        if ( io.isOk() == false )
+            return;
+        io.check( _match->getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
         io.end();
     }
 } // namespace sw
