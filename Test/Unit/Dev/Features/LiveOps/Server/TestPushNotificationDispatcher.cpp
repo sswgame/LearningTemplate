@@ -5,8 +5,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 
+#include "Dev/Features/LiveOps/Server/FakePushProvider.h"
+
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
-#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -386,9 +387,9 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     rig.addDevice( "token-c", kNow, 8 );
     SW_REQUIRE_TRUE( PushNotificationDispatcher::deleteAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(),{ PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listRecord.empty() );
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(),{ PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 }
 
@@ -421,7 +422,7 @@ SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
     rig.notify(); // kAccount 앞 알림
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
     vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(),{ PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
                      ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 

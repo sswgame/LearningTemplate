@@ -15,6 +15,7 @@
     "_serverOnlyFolders": {
         "Source/Engine/Config/Server/": "서버 비밀(ServerSecret) — 클라이언트 배포본에 들면 안 된다",
         "Source/Engine/Server/": "전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리)",
+        "Source/Dev/Features/": "개발 기능 DLL 의 `Server/` 는 따로 짓는 개발 기능 DLL(DevFeature_Server_<X>, 매니페스트 `_listTarget` 이 Server — 키트 Game_Server_<X> 의 개발 몫, 가짜 제공자)이다",
         "Source/Game/Framework/Kits/": "키트의 `Server/` 는 따로 짓는 모듈(Game_Server_<X>, 매니페스트 `_listTarget` 이 Server)이고 그 안의 더 깊은 `Server/` 도 같다",
         "Source/Game/Framework/Runtime/Online/Audit/Server/": "서비스 감사 기록(ServiceAuditLog)",
         "Source/Game/Framework/Runtime/Online/Bus/Server/": "서버 사이 메시지 버스(로컬 · 캐시 서버 버스)",

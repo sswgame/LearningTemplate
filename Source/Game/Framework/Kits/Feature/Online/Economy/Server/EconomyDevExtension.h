@@ -1,11 +1,12 @@
 /**
  * @file EconomyDevExtension.h
  * @brief 경제 키트(서버)의 개발 대체물 확장점입니다 — 가짜 영수증 검증 제공자(`_bFakeReceipts`).
- * @details DevOnline 단위(`EconomyService.cpp`)가 올리고(`DevOnlineExtension.h`), 확장점은 `EconomyService.cpp` 가 정의한다. 단위가 없는 구성(배포)에서
- *          `_bFakeReceipts` 를 켜면 키트 기동 오류이고, 경제 서비스는 개발 전용 제공자(`IReceiptValidator::isDevelopmentOnly`)를 가진 레지스트리를 거절한다.
- *          같은 모듈(Game_Server_Economy) 안에서만 쓴다.
+ * @details 개발 기능 DLL `DevFeature_Server_Economy`(`Source/Dev/Features/Economy/Server`)가 가짜 검증기와 함께 올리고(`DevOnlineExtension.h`), 확장점은 `EconomyService.cpp` 가 정의한다.
+ *          그 DLL 을 짓지 않는 구성(배포)에는 가짜 코드가 없다. 거기서 `_bFakeReceipts` 를 켜면 키트 기동 오류이고, 경제 서비스는 개발 전용 제공자
+ *          (`IReceiptValidator::isDevelopmentOnly`)를 가진 레지스트리를 거절한다(2선 방어).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationSlotFwd.h"
@@ -18,7 +19,7 @@ namespace sw
      * @struct EconomyDevExtension
      * @brief 경제 키트의 개발 대체물 값입니다. 파일 머리말 참고.
      */
-    struct EconomyDevExtension
+    struct SW_KIT_SERVER_API EconomyDevExtension // 칸(`getDevOnline`)이 이 DLL 에 있고 개발 기능 DLL 이 값을 건다
     {
         using CreateFakeReceiptValidatorFunction = unique_ptr<IReceiptValidator> ( * )();
 

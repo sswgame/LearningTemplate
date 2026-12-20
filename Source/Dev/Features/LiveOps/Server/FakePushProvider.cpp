@@ -1,9 +1,33 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"
+#include "Dev/Features/LiveOps/Server/FakePushProvider.h"
+
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsDevExtension.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct FakePushProviderInternal
+        {
+            static unique_ptr<IPushNotificationProvider> createFakePushProvider()
+            {
+                return make_unique<FakePushProvider>();
+            }
+
+            static constexpr LiveOpsDevExtension kDevExtension{ &createFakePushProvider };
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    // 개발 기능 DLL 이 올라올 때 키트의 확장점에 가짜 제공자 공장을 건다. 배포는 이 DLL 이 없어 칸이 비고 키트가 `_bFakePush` 를 거절한다.
+    // shortcut: 키트가 쥔 가짜 제공자의 가상 표가 이 DLL 에 있어 이 DLL 만 따로 내리면 안 된다, 서버 키트 리로드 순서를 통합에서 확인하고 어긋나면 올린다.
+    SW_REGISTER_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, FakePushProviderInternal::kDevExtension );
+
     FakePushProvider::FakePushProvider()
         : _listSent{}
         , _mapTokenToScript{}

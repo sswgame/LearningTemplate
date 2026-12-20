@@ -7665,7 +7665,9 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Kits/Feature/Storage",
-        "Source/Game/Samples/Hub/Server"
+        "Source/Game/Samples/Hub/Server",
+        "Source/Dev/Features/Economy/Server",
+        "Source/Dev/Features/LiveOps/Server"
       ],
       "hint": "서비스 저장소 계약(ServiceStore::put · tryPut — 키 값 영속 쓰기, 언리얼 · DynamoDB PutItem · Redis SET 의 put)만 — 그 밖의 쓰기는 write · set · assign · add"
     },

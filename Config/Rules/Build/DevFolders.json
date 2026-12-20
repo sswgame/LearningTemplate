@@ -9,7 +9,7 @@
         "Source/Editor/": "에디터 모듈 — 배포 구성은 짓지 않는다",
         "Source/Dev/Engine/": "Engine 개발 전용 공유 라이브러리(EngineDev, 언리얼 Developer 모듈 자리) — Engine 만 보고 Engine 은 이것을 모른다. 배포 구성은 짓지 않는다",
         "Source/Dev/Game/": "GameFramework 개발 전용 공유 모듈(GameFrameworkDev, 매니페스트 _listConfiguration [Dev])",
-        "Source/Dev/Features/": "개발 기능 DLL(매니페스트 종류 DevFeature) — 영역 · 키트마다 DLL 하나이고 핫 리로드한다. 키트의 개발 몫은 `<키트>/`, 클라이언트 키트 몫은 `<키트>/Client/` 다. 배포 구성은 짓지 않는다",
+        "Source/Dev/Features/": "개발 기능 DLL(매니페스트 종류 DevFeature) — 영역 · 키트마다 DLL 하나이고 핫 리로드한다. 키트의 개발 몫은 `<키트>/`, 클라이언트 키트 몫은 `<키트>/Client/`, 서버 키트 몫(가짜 제공자)은 `<키트>/Server/` 다. 배포 구성은 짓지 않는다",
         "Source/Game/Framework/Plugin/": "GameFramework 에디터 플러그인 모듈 — 배포 구성은 짓지 않는다"
     },
     "_editorFolderAllowed": {

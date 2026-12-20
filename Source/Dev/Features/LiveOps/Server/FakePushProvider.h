@@ -1,9 +1,9 @@
 /**
  * @file FakePushProvider.h
  * @brief 가짜 푸시 제공자입니다. 보낸 것을 기록하고, 토큰(토픽 발송은 토픽 이름)마다 정해 둔 결과를 다음 `pollResults` 에 돌려줍니다. 기본 결과는 Delivered 이며 테스트와 개발 서버에서 씁니다.
+ * @details 개발 기능 DLL(`DevFeature_Server_LiveOps`)에만 있다 — 배포는 이 코드를 짓지 않는다. 키트에는 `LiveOpsDevExtension` 칸만 있고 이 DLL 이 값을 건다.
  */
 #pragma once
-#include "Core/Base/Macros.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Time/TimePoint.h"
 
@@ -15,7 +15,7 @@ namespace sw
      * @class FakePushProvider
      * @brief id 가 "fake" 인 가짜 제공자입니다.
      */
-    class SW_KIT_SERVER_API FakePushProvider final : public IPushNotificationProvider
+    class FakePushProvider final : public IPushNotificationProvider
     {
     public:
         struct SentRecord

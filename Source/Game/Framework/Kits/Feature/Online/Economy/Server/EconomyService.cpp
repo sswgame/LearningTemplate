@@ -12,7 +12,6 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Fake/FakeReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
@@ -63,16 +62,6 @@ namespace sw
             vector<LedgerBalanceChange> _listChange{};
             EconomyServiceResult        _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
         };
-
-        struct EconomyDevOnlineInternal
-        {
-            static unique_ptr<IReceiptValidator> createFakeReceiptValidator()
-            {
-                return make_unique<FakeReceiptValidator>();
-            }
-
-            static constexpr EconomyDevExtension kDevExtension{ &createFakeReceiptValidator };
-        };
     } // namespace
 } // namespace sw
 
@@ -118,7 +107,7 @@ namespace sw
         }
         if ( ConfigRangeUtil::acceptRanges( static_cast<const EconomyPolicy&>( settings ), "EconomyService (economy kit _policy)" ) == false )
             return false;
-        // 서명 없는 개발 전용 제공자는 DevOnline 단위가 있는 구성(개발)에서만 받는다 — 배포는 그 단위를 짓지 않는다.
+        // 서명 없는 개발 전용 제공자는 개발 기능 DLL(DevFeature_Server_Economy)이 확장점을 올린 구성(개발)에서만 받는다. 배포는 그 DLL 과 가짜 코드를 짓지 않고, 이 거절은 2선 방어로 남긴다.
         const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
         if ( bDevValidatorRefused )
         {
@@ -740,6 +729,4 @@ namespace sw
 namespace sw
 {
     const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod::BalanceChanged{}, EconomyProtocol::MessageTypes{} };
-
-    SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevExtension, EconomyDevOnlineInternal::kDevExtension );
 } // namespace sw

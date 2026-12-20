@@ -1,0 +1,24 @@
+{
+    "_name": "DevFeature_Server_LiveOps",
+    "_version": "1.0.0",
+    "_kind": "DevFeature",
+    "_description": "키트 Game_Server_LiveOps 의 개발 몫 — 가짜 푸시 제공자(`_bFakePush`)를 키트의 확장점에 건다. 배포는 이 DLL 을 짓지 않아 가짜 제공자 코드가 배포 서버에 없다",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_LiveOps"
+        },
+        {
+            "_name": "Game_Server_LiveOps"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev"
+    ],
+    "_listTarget": [
+        "Server"
+    ],
+    "_bEnabledByDefault": true
+}
