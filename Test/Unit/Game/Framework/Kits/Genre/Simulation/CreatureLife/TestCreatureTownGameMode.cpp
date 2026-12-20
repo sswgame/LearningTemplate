@@ -40,6 +40,7 @@ SW_TEST_CASE( CreatureTownGameModeTest, CommandsBeforeTheTownOpensAreRefused )
 SW_TEST_CASE( CreatureTownGameModeTest, TownWithoutCatalogsDoesNotOpen )
 {
     SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );
+    SW_EXPECT_LOG( "GameMode.BoundCatalogMissing" ); // 가방 카탈로그(items)도 묶이지 않은 판이다
     GameObjectManager              manager;
     CreatureTownGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CreatureTownGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );

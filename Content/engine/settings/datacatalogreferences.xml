@@ -264,6 +264,7 @@
 	<CatalogKey tag="HabitatDef" catalog="CreatureLifeCatalog" entry="Habitat"/>
 	<CatalogKey tag="HabitatCell" catalog="CreatureLifeCatalog" entry="Habitat/Key" targetKey="object"/>
 	<CatalogKey tag="CreatureSpeciesDef" catalog="CreatureLifeCatalog" entry="Species"/>
+	<CatalogKey tag="CreatureAbilityDef" catalog="CreatureLifeCatalog" entry="Ability"/>
 	<Field owner="CreatureTownGameModeComponent" field="_upgradeHabitat" tag="HabitatDef"/>
 	<Field owner="CreatureTownPlacement" field="_object" tag="HabitatCell"/>
 	<Field owner="CreatureTownObjectView" field="_object" tag="HabitatCell"/>
