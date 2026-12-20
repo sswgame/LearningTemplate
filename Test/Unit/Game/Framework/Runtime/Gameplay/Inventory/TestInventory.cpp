@@ -367,7 +367,7 @@ SW_TEST_CASE( CraftingTest, HugeCountIsRejectedWithoutOverflow )
     command._kind   = sw::InventoryCommandKind::Craft;
     command._itemID = kRecipe;
     command._count  = 1073741824;
-    sw::Equipment equipment;
+    sw::Equipment equipment{ catalog, "", nullptr, nullptr };
     SW_EXPECT_TRUE( command.validate( inventory, equipment ) == sw::InventoryCommandResult::InvalidCount );
 }
 

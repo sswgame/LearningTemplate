@@ -61,14 +61,15 @@ namespace sw
 
     string CharacterEquipmentComponent::describeWornItem( const hashed_string& slot ) const
     {
-        const InventorySlot* const pWorn = _equipment.findEquipped( slot );
+        const InventorySlot* const pWorn = _equipment.has_value() ? _equipment->findEquipped( slot ) : nullptr;
         return pWorn != nullptr && pWorn->isEmpty() == false ? string( pWorn->_itemID.c_str() ) : string( "(empty)" );
     }
 
     float32 CharacterEquipmentComponent::computeEquippedStat( const hashed_string& stat ) const
     {
         StatBlock stats;
-        _equipment.computeStats( stats );
+        if ( _equipment.has_value() )
+            _equipment->computeStats( stats );
         return stats.getValue( stat );
     }
 
@@ -89,7 +90,7 @@ namespace sw
                              getOwnerName().c_str() );
             return;
         }
-        _equipment.initialize( *pCatalog, pDatabase->getSlotCatalog().makeEquipmentLayout(), &pDatabase->getSets(), &_character );
+        _equipment.emplace( *pCatalog, pDatabase->getSlotCatalog().makeEquipmentLayout(), &pDatabase->getSets(), &_character );
         _bag.emplace( *pCatalog, _bagSlotCount, _bagMaxWeight ); // 범위는 `PROPERTY( Min )` 가 거른다
         _bStarted = SW_TRUE;
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
@@ -120,17 +121,17 @@ namespace sw
         if ( _bStarted == SW_FALSE )
             return;
         rebuildCharacter( getOwner()->getTags() );
-        _equipment.settleCharacterChange( *_bag );
+        _equipment->settleCharacterChange( *_bag );
     }
 
     void CharacterEquipmentComponent::handleTagsChanged( const TagContainer& tags )
     {
         if ( _bStarted == SW_FALSE )
             return;
-        const uint32 revision = _equipment.getRevision();
+        const uint32 revision = _equipment->getRevision();
         rebuildCharacter( tags );
-        _equipment.settleCharacterChange( *_bag );
-        if ( _equipment.getRevision() != revision )
+        _equipment->settleCharacterChange( *_bag );
+        if ( _equipment->getRevision() != revision )
             updateAppearance();
     }
 
@@ -178,7 +179,7 @@ namespace sw
             return InventoryCommandResult::InvalidSlot;
         if ( command._kind == InventoryCommandKind::SetCustomization )
         {
-            const InventoryCommandResult checked = command.validate( *_bag, _equipment );
+            const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
             if ( checked != InventoryCommandResult::Ok )
                 return checked;
             return setEquippedValue( command._equipSlot, command._value ) ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
@@ -186,9 +187,9 @@ namespace sw
         if ( command._kind == InventoryCommandKind::PickUp )
             return pickUpWorldItem( command._pickupName );
         vector<InventorySlot>        listDropped;
-        const uint32                 equipmentRevision = _equipment.getRevision();
-        const InventoryCommandResult result            = command.apply( *_bag, _equipment, listDropped );
-        if ( _equipment.getRevision() != equipmentRevision )
+        const uint32                 equipmentRevision = _equipment->getRevision();
+        const InventoryCommandResult result            = command.apply( *_bag, *_equipment, listDropped );
+        if ( _equipment->getRevision() != equipmentRevision )
             updateAppearance();
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
         constexpr float32           kDropForward = 1.0f; // 캐릭터 기준(m) 발 앞 한 걸음
@@ -241,9 +242,11 @@ namespace sw
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )
     {
-        const InventorySlot* pWorn       = _equipment.findEquipped( slot );
+        if ( _bStarted == SW_FALSE )
+            return false;
+        const InventorySlot* pWorn       = _equipment->findEquipped( slot );
         const bool           bSlotFilled = pWorn != nullptr && pWorn->isEmpty() == false;
-        if ( _bStarted == SW_FALSE || bSlotFilled == false )
+        if ( bSlotFilled == false )
             return false;
         const AppearanceDatabase*     pDatabase = game::findSubsystem<AppearanceDatabase>();
         const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
@@ -252,7 +255,7 @@ namespace sw
         const bool                    bApplied  = pSchema != nullptr && pSchema->applyValue( value, false, values );
         if ( bApplied == false || dyed.setCustomization( values ) == false )
             return false;
-        if ( _equipment.setEquippedInstance( slot, dyed ) == false )
+        if ( _equipment->setEquippedInstance( slot, dyed ) == false )
             return false;
         updateAppearance();
         return true;
@@ -291,7 +294,7 @@ namespace sw
     {
         CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )
-            pAppearance->setEquipment( _bStarted == SW_TRUE ? &_equipment : nullptr );
+            pAppearance->setEquipment( _bStarted == SW_TRUE ? &*_equipment : nullptr );
     }
 
     void CharacterEquipmentComponent::serializeState( StateIO& io )
@@ -304,7 +307,7 @@ namespace sw
         if ( io.isWriting() )
         {
             vector<EquipmentSlot> listWorn;
-            for ( const EquipmentSlot& slot : _equipment.getSlots() )
+            for ( const EquipmentSlot& slot : _equipment->getSlots() )
             {
                 if ( slot._item.isEmpty() == false )
                     listWorn.push_back( slot );
@@ -353,7 +356,7 @@ namespace sw
                     return;
             }
         }
-        _equipment.restoreWorn( listWorn, bag );
+        _equipment->restoreWorn( listWorn, bag );
         *_bag = std::move( bag );
     }
 

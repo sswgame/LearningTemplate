@@ -297,7 +297,7 @@ namespace sw
         const JRPGParty& party = getParty();
         for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
         {
-            const Equipment& equipment = party.getMember( memberIndex )._equipment;
+            const Equipment& equipment = party.getMember( memberIndex ).requireEquipment();
             for ( int32 bagSlot = 0; bagSlot < _bag->getSlotCount(); ++bagSlot ) // 파티가 있으면 가방도 있다(`makeParty`)
             {
                 const InventorySlot& item = _bag->getSlot( bagSlot );
@@ -324,7 +324,7 @@ namespace sw
             return false;
         const hashed_string itemID = _bag->getSlot( bagSlot )._itemID;
         JRPGMember&         member = requireRun()._party.getMember( memberIndex );
-        if ( member._equipment.equipFromInventory( *_bag, bagSlot ) != EquipResult::Ok )
+        if ( member.requireEquipment().equipFromInventory( *_bag, bagSlot ) != EquipResult::Ok )
             return false;
         getSoundQueue().queueEvent( _equipSound );
         SW_LOG_INFO_ID( "JRPG.Equipped", "[JRPG] '%#' wears '%#'", member._id.c_str(), itemID.c_str() );

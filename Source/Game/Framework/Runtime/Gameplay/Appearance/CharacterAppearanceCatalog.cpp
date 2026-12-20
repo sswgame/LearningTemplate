@@ -444,7 +444,7 @@ namespace sw
 
     void ExpandedAppearance::applyEquipment( const Equipment& equipment )
     {
-        const ItemCatalog* pCatalog = equipment.getCatalog();
+        const ItemCatalog& catalog = equipment.getCatalog();
         for ( AppearanceSlotRequest& request : _listSlot )
         {
             const EquipmentSlot* pEquipSlot = VectorUtil::findBy<&EquipmentSlot::_name>( equipment.getSlots(), request._slot );
@@ -459,7 +459,7 @@ namespace sw
                 continue;
             }
             const InventorySlot& item = pEquipSlot->_item;
-            const ItemDef*       pDef = pCatalog != nullptr ? pCatalog->find( item._itemID ) : nullptr;
+            const ItemDef*       pDef = catalog.find( item._itemID );
             const float32        worn = pDef != nullptr && pDef->_maxDurability > 0.0f ? 1.0f - MathUtil::saturate( item._durability / pDef->_maxDurability ) : 0.0f;
             request._customization    = item.getCustomization();
             request._listDetachedPart = item._listDetachedPart;

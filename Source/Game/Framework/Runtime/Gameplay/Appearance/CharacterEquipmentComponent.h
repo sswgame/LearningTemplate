@@ -84,7 +84,13 @@ namespace sw
          */
         [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
 
-        const Equipment& getEquipment() const { return _equipment; }
+        /** @brief 장비입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 장비가 남는다). */
+        const Equipment& getEquipment() const
+        {
+            if ( _equipment.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_equipment;
+        }
         /** @brief 가방입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 가방이 남는다). */
         const Inventory& getBag() const
         {
@@ -151,7 +157,7 @@ namespace sw
         TagContainer _specTags; ///< 외형 전개(프리셋)가 준 태그. 오브젝트 태그와 합쳐 `_character` 가 된다
         Subscription _tagSubscription;
         PROPERTY( CustomState )
-        Equipment _equipment;
+        optional<Equipment> _equipment; ///< 시작에서 카탈로그와 함께 만든다(외형이 주소를 빌리므로 다시 만들어도 자리는 그대로다). 비어 있으면 한 번도 시작하지 않은 것이다
         PROPERTY( CustomState )
         optional<Inventory> _bag; ///< 시작에서 카탈로그와 함께 만든다. 비어 있으면 한 번도 시작하지 않은 것이다
         PROPERTY( CustomState )
