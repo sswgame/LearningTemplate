@@ -23,6 +23,12 @@
 #include <cstring>
 #include <limits>
 
+namespace sw
+{
+    /** @brief 읽기 함수 없이 이름만 올린 조각 — '선언했지만 키트가 올라오지 않은' 조각(원문으로 맡는다)을 재현한다. 운영 선언 표에는 테스트 이름을 두지 않는다. */
+    SW_ITEM_FRAGMENT_NAME_ONLY( testUnloadedKit, "TestUnloadedKitFragment" );
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestInventory )
 
 // InventoryTest — 넣기(겹침 · 무게 한도), 빼기(모두 있을 때만), 상태 저장 왕복. 카탈로그는 글로 준다(nogpu).

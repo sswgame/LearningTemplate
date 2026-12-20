@@ -1,6 +1,6 @@
 /**
  * @file AppearanceDataWatcher.h
- * @brief 외형 데이터 폴더(`<게임>/data/appearance/`)를 감시해, 파일을 고치면 실행 중인 `AppearanceDatabase` 를 다시 읽습니다(핫 리로드 — 개발 빌드만).
+ * @brief 외형 데이터 폴더(`<게임>/data/appearance/`)를 감시해, 파일을 고치면 실행 중인 `AppearanceDatabase` 를 다시 읽습니다(핫 리로드 — 개발 도구가 감시 창구를 건 구성에서만 선다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

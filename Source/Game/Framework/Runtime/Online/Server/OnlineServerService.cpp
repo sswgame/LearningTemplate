@@ -42,7 +42,7 @@ namespace sw
         public:
             OnlineServerService();
 
-            /** @brief 설정을 읽어 런타임을 세웁니다. 서버 설정이 없거나 온라인 설정 파일이 없으면 할 일 없이 성공입니다. */
+            /** @brief 설정을 읽어 런타임을 세웁니다. 서버 설정이 없으면 오류이고, 서버 설정이 온라인을 끄면 할 일 없이 성공입니다. */
             [[nodiscard]] expected<void> startService( const ServerServiceContext& context ) override;
             void                         stopService() override;
             bool                         isServiceRunning() const override { return _bRunning == SW_TRUE; }
@@ -185,9 +185,10 @@ namespace sw
 
     expected<void> OnlineServerService::startRuntime( const ServerServiceContext& context )
     {
+        // 서버 서비스를 시작하는 곳은 설정을 읽은 전용 서버(`ServerApp`)뿐이다. 설정 없이 시작하면 조용히 성공하지 않고 멈춘다.
         const bool bNoServerConfig = context._pServerConfig == nullptr || context._serverConfigPath.empty();
         if ( bNoServerConfig )
-            return {}; // 서버 설정이 없는 호스트(테스트)에서는 할 일이 없다
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the server service context has no server config", context._serverConfigPath } );
         const string path = OnlineServerConfig::makeConfigPath( context._serverConfigPath );
         // 설정 타입이 이 모듈에 있다 — 엔진의 ConfigSubsystem 는 모듈보다 오래 살므로 테이블에 등록하지 않고 이 서비스가 직접 소유한다.
         OnlineServerConfig  onlineConfig;
