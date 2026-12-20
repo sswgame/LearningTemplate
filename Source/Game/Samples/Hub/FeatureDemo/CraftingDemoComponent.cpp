@@ -123,7 +123,7 @@ namespace sw
             return;
         vector<hashed_string> listFinished;
         Crafter&              crafter = requireCrafter();
-        crafter.update( deltaTime, pCharacter->getBag(), *pReceiver, listFinished );
+        crafter.update( deltaTime, pCharacter->requireBag(), *pReceiver, listFinished );
         _finishedCount += static_cast<int32>( listFinished.size() );
         _queueCount = static_cast<int32>( crafter.getQueue().size() );
     }

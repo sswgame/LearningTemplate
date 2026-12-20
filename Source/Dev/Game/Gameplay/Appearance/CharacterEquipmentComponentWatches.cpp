@@ -37,12 +37,12 @@ namespace sw
                     outValue.setText( "equipment not started" );
                     return false;
                 }
-                if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->getBag().getSlotCount() - 1, bagSlot ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->requireBag().getSlotCount() - 1, bagSlot ) == false )
                 {
                     outValue.setText( "key must be a bag slot index" );
                     return false;
                 }
-                const InventorySlot& item = pEquipment->getBag().getSlot( bagSlot );
+                const InventorySlot& item = pEquipment->requireBag().getSlot( bagSlot );
                 if ( item.isEmpty() )
                 {
                     outValue.setText( "(empty)" );

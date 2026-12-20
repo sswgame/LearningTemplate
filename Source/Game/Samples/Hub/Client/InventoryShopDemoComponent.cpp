@@ -168,7 +168,7 @@ namespace sw
         if ( bCanOpen == false || _shopScreen.find() != nullptr )
             return false;
         // 가방은 캐릭터의 것이다 — 산 것은 인벤토리 화면에 그대로 보인다(칸 · 무게가 모자라면 가게가 NoRoom 으로 거절한다).
-        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, pCharacter->getBag().getCatalog(), requireShop(), _wallet, *pCharacter, _shopID, *getOwner() );
+        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, pCharacter->requireBag().getCatalog(), requireShop(), _wallet, *pCharacter, _shopID, *getOwner() );
         _shopScreen = UIOwnedScreen( *pUI, ShopScreen::open( *pUI, _shopDocument.path(), *_provider ) );
         return _shopScreen.isHeld();
     }

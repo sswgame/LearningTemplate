@@ -85,14 +85,14 @@ namespace sw
         [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
 
         /** @brief 장비입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 장비가 남는다). */
-        const Equipment& getEquipment() const
+        const Equipment& requireEquipment() const
         {
             if ( _equipment.has_value() == false )
                 ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_equipment;
         }
         /** @brief 가방입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 가방이 남는다). */
-        const Inventory& getBag() const
+        const Inventory& requireBag() const
         {
             if ( _bag.has_value() == false )
                 ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );

@@ -129,7 +129,7 @@ namespace sw
     uint32 LocalShopPurchaseProvider::getRevision() const
     {
         const CharacterEquipmentComponent* const pCharacter = _character.get();
-        return _wallet.getRevision() + ( pCharacter != nullptr && pCharacter->isStarted() ? pCharacter->getBag().getRevision() : 0 ) + _purchaseCount;
+        return _wallet.getRevision() + ( pCharacter != nullptr && pCharacter->isStarted() ? pCharacter->requireBag().getRevision() : 0 ) + _purchaseCount;
     }
 
     void LocalShopPurchaseProvider::startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
