@@ -134,8 +134,10 @@ REGISTER_ANNOTATION_FIELD( Property, InheritParent, _bInheritParent, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, LooseNumber, _bLooseNumber, Runtime )
 // 주인의 손 코드가 읽는 칸이다 — 리플렉션 자동 읽기(`readProperties`)가 건너뛰고, 그 목록을 칸 이름으로 따로 적지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리)
 REGISTER_ANNOTATION_FIELD( Property, HandRead, _bHandRead, Runtime )
-// 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). 받은 값은 복제 스키마(`ReplicatedLayout`)가 상태 구조체에 읽는다 — 값 바뀜 알림(언리얼 `OnRep_`)은 두지 않는다
+// 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, Replicated, _bReplicated, Runtime )
+// 받은 값으로 바꾼 뒤 부를 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류
+REGISTER_ANNOTATION_FIELD_FN( Property, RepNotify, _repNotify, applyRepNotify, Runtime )
 // 타입(기반 포함)에 하나라도 있으면 세이브(`SerializePurpose::SaveGame`)가 이것만 쓴다. 하나도 없는 타입은 전부 쓴다
 REGISTER_ANNOTATION_FIELD( Property, SaveGame, _bSaveGame, Runtime )
 // 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다. Transient · Required 와 함께 쓰면 파서 오류

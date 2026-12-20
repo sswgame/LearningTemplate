@@ -7,7 +7,8 @@
  *            다른 빌드는 연결 때 `VersionMismatch` 로 갈린다. 그래서 이 바이트는 그 채널로 확인한 연결 안에서만 오간다.
  *          - 여기는 통째 쓰기다(`writeFull`). 바뀐 칸만 싣는 일은 바깥(`NetSnapshot` 의 조각 델타)이 한다 — 조각마다 바뀐 판으로 골라 연결마다 기준 바이트를 두지 않고, 손 상태 바이트도 같은 길이다.
  *          - 스키마는 그 타입이 선언한 칸만이다. 기반 타입에 `Replicated` 칸이 있으면 찾기(`findSchema`)가 오류다 — 조용히 빼면 그 칸이 복제되지 않는다.
- *          - 읽기는 원자적이다(`LayoutSerializer::read` 와 같다). 값 바뀜 알림(언리얼 `OnRep_`)은 두지 않는다 — 읽는 곳은 객체가 아니라 상태 구조체라, 부르는 쪽이 바뀐 칸 비트(`pOutChanged`)를 보고 적용한다.
+ *          - 읽기는 원자적이다(`LayoutSerializer::read` 와 같다). 상태 구조체 · 보간 표본에 읽는 `readFull` 은 알림이 없고, 라이브 객체에 받는 `readFullNotify` 가 바뀐 칸의
+ *            RepNotify(`PropertyRoleUtil::callRepNotify`)를 읽기 뒤에 부른다(언리얼 `ReplicatedUsing` · `OnRep_`, 유니티 `NetworkVariable.OnValueChanged`).
  */
 #pragma once
 #include "Core/Base/expected.h"
@@ -71,6 +72,27 @@ namespace sw
             return LayoutReadResult::Ok;
         }
 
+        /**
+         * @brief 라이브 객체 @p inoutObject 에 `readFull` 로 받고, 값이 바뀐 칸의 `RepNotify` 를 받은 값을 다 쓴 뒤 칸 선언 순서로 부릅니다.
+         * @details 이전 값은 읽기 전 사본에서 준다. `Ok` 가 아니면 객체는 그대로이고 부르지 않는다. `RepNotify` 가 있는 칸이 없는 타입은 `readFull` 과 같은 비용이다(사본 · 바뀜 비트가 없다).
+         *          `readFull` 은 알림이 없다 — 상태 구조체 · 보간 표본에 읽는 길이 알림을 부르면 라이브 객체가 아닌 값에 부른다.
+         * @param pOutChanged 있으면 `readFull` 과 같이 바뀐 칸 비트를 줍니다.
+         */
+        template <typename T>
+        [[nodiscard]] static LayoutReadResult readFullNotify( BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
+        {
+            const TypeInfo* pType = T::StaticType();
+            if ( pType == nullptr || hasRepNotify( *pType ) == false )
+                return readFull( reader, inoutObject, pOutChanged );
+            const T                before = inoutObject;
+            DynamicBitset          localChanged;
+            DynamicBitset&         changed = pOutChanged != nullptr ? *pOutChanged : localChanged;
+            const LayoutReadResult result  = readFull( reader, inoutObject, &changed );
+            if ( result == LayoutReadResult::Ok )
+                notifyChanged( *pType, changed, &before, &inoutObject );
+            return result;
+        }
+
         /** @brief @p object 하나만 `writeFull` 로 @p inoutBytes 에 씁니다(앞 내용은 비우고 블록은 다시 쓴다 — 복제 객체 상태 · 몸 상태 바이트). 범위 밖 값이면 false 입니다. */
         template <typename T>
         [[nodiscard]] static bool writeFullBytes( const T& object, vector<uint8>& inoutBytes )
@@ -97,5 +119,9 @@ namespace sw
             return LayoutSerializer::requireSchemaWith<T>( &ReplicatedLayout::findSchema );
         }
         static void collectChangedProperties( const LayoutSchema& schema, const void* pBefore, const void* pAfter, DynamicBitset& outChanged );
+        /** @brief 이 타입이 선언한 `Replicated` 칸 가운데 `RepNotify` 가 있는 칸이 있으면 true 입니다. */
+        static bool hasRepNotify( const TypeInfo& type );
+        /** @brief @p changed 의 비트(복제 칸 선언 순서)가 선 칸의 `RepNotify` 를 @p pAfter 객체에 부릅니다. @p pBefore 는 읽기 전 사본의 객체 주소입니다. */
+        static void notifyChanged( const TypeInfo& type, const DynamicBitset& changed, const void* pBefore, void* pAfter );
     };
 } // namespace sw

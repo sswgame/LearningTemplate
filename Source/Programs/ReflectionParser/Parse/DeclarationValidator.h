@@ -20,11 +20,11 @@ namespace sw
     struct DeclarationValidator
     {
         /**
-         * @brief 애노테이션이 이름으로 가리키는 메서드가 있고 모양이 맞는지 봅니다(`ReadValidate`).
+         * @brief 프로퍼티 애노테이션이 이름으로 가리키는 메서드가 있고 모양이 맞는지 봅니다(`RepNotify`).
          * @details 같은 타입이 선언한 메서드만 찾는다 — 생성 코드는 그 메서드를 직접 부르므로 이름이 틀리면 컴파일 오류가 엉뚱한 .gen.cpp 에서 난다.
-         *          여기서 그 헤더의 이름으로 멈춘다.
+         *          여기서 그 헤더의 이름으로 멈춘다. `RepNotify` 는 `void fn()` 또는 `void fn( const T& )`(T = 프로퍼티 타입)이다.
          */
-        [[nodiscard]] static bool validateMemberFunctions( const ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature );
+        [[nodiscard]] static bool validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature );
 
         /**
          * @brief 뜻이 모순인 프로퍼티 플래그 조합을 멈춥니다.

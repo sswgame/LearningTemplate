@@ -103,7 +103,7 @@ namespace sw
     {
         /**
          * @brief 컨테이너 모양의 맨 바깥 단계입니다(종류 · 원소 · 키 형식 이름 · 래퍼 · 원소 · 키 묶음). 안쪽 단계는 `_elementNested` 가 `_pNestedLevels` 를 가리킨다.
-         * @details 래퍼(`_wrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pValueAccessor` 등)와 같이
+         * @details 래퍼(`_wrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pRepNotify` 등)와 같이
          *          그 타입을 등록한 모듈의 수명이다. 컨테이너가 아니면 종류가 None 이고 이름 · 래퍼가 비어 있다.
          */
         NestedContainerInfo _container;
@@ -114,6 +114,8 @@ namespace sw
          *          직렬화기, 인스펙터, 비교 도구가 코드를 바꾸지 않고 그 위치를 읽고 쓴다.
          */
         PropertyValueAccessor _pValueAccessor;
+        /** @brief `RepNotify` 를 부르는 함수입니다. 없으면 nullptr 입니다(`PropertyRoleUtil::callRepNotify`). */
+        PropertyRepNotifyFunction _pRepNotify;
         /** @brief 상태 칸의 값을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
         StateValueFunction _pStateValue;
 

@@ -95,7 +95,7 @@ namespace sw
          * @note 읽기에는 영향이 없다. 파일에 없으면 멤버 초기값이 그대로 남는다.
          */
         static constexpr uint32 kSkipIfEmpty = 1u << 6;
-        /** @brief 네트워크 복제 대상입니다(`Replicated`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
+        /** @brief 네트워크 복제 대상입니다(`Replicated`, `RepNotify`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
         static constexpr uint32 kReplicated = 1u << 7;
         /**
          * @brief 데이터 파일이 반드시 적어야 하는 칸입니다(`PROPERTY( Required )`). 빠지면 엄격한 읽기(`XMLFields::readProperties`)가 이름과 함께 오류를 냅니다.
@@ -165,6 +165,8 @@ namespace sw
         string _assetType;
         /** @brief `CatalogKey<T>` 칸의 항목 종류 이름 `T` 입니다(파서가 적는다). 참조 표(`DataCatalogReferenceRules`)의 `<CatalogKey tag>` 로 카탈로그를 찾는다. 아니면 빈 글이다. */
         string _catalogKeyTag;
+        /** @brief `RepNotify = fn` 에 적은 메서드 이름입니다. 받은 값으로 바꾼 뒤 이 메서드를 부르며, 호출은 `PropertyInfo::_pRepNotify` 가 맡습니다. */
+        hashed_string _repNotify;
         /**
          * @brief `NameSource = …` 에 적은 이름 표의 출처입니다(`PropertyNameSource`). 비면 이름 칸이 아니거나 표가 없다.
          * @details 검증(`ReflectionValidation`)과 인스펙터 고르기 목록이 함께 읽어서 에디터 메타데이터가 아니라 런타임 메타데이터에 둔다. 에디터 단위는 타입 등록과 따로 붙는다.

@@ -240,10 +240,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Replicated )
+        PROPERTY( RepNotify = onHealthReplicated )
         int32 _health = 100;
 
-        PROPERTY( Replicated )
+        PROPERTY( Replicated, RepNotify = onTeamReplicated )
         int32 _team = 0;
 
         PROPERTY( SaveGame )
@@ -271,6 +271,15 @@ namespace sw
 
         PROPERTY()
         float32 _volume = 0.5f;
+
+        int32 _oldHealthSeen   = -1;
+        int32 _teamNotifyCount = 0;
+
+        /** @brief 체력이 복제로 바뀐 뒤 불립니다. 이전 값을 받습니다. */
+        void onHealthReplicated( const int32& oldHealth ) { _oldHealthSeen = oldHealth; }
+
+        /** @brief 팀이 복제로 바뀐 뒤 불립니다. */
+        void onTeamReplicated() { ++_teamNotifyCount; }
     };
 } // namespace sw
 

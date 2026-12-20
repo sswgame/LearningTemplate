@@ -32,6 +32,7 @@ namespace sw
         DefaultValue,
         AssetType,
         CatalogKeyTag,
+        RepNotify,
         NameSource,
     };
 
@@ -82,17 +83,18 @@ namespace sw
         const NestedContainerDesc* _pNested;          ///< 원소 형식 이름을 가진 단계 표. 없으면 nullptr
     };
 
-    /** @brief 값 주소 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
+    /** @brief 값 주소 · 알림 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
     struct PropertyBindingDesc
     {
-        const utf8*            _pHandleTargetTypeName{ nullptr };
-        const utf8* const*     _ppAlias{ nullptr }; ///< `_aliasCount` 개의 옛 이름
-        uint32                 _aliasCount{ 0 };
-        PropertyValueAccessor  _pValueAccessor{ nullptr };
-        PropertySetBitFunction _pSetBit{ nullptr };     ///< 비트필드면 그 비트만 세우는 함수
-        size_t                 _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
-        StateValueFunction     _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
-        uint8                  _bExternalKey{ 0 };      ///< 이름이 `PROPERTY( ExternalKey = … )` 다(`PropertyInfo::_bExternalKey`)
+        const utf8*               _pHandleTargetTypeName{ nullptr };
+        const utf8* const*        _ppAlias{ nullptr }; ///< `_aliasCount` 개의 옛 이름
+        uint32                    _aliasCount{ 0 };
+        PropertyValueAccessor     _pValueAccessor{ nullptr };
+        PropertyRepNotifyFunction _pRepNotify{ nullptr };
+        PropertySetBitFunction    _pSetBit{ nullptr };     ///< 비트필드면 그 비트만 세우는 함수
+        size_t                    _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
+        StateValueFunction        _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
+        uint8                     _bExternalKey{ 0 };      ///< 이름이 `PROPERTY( ExternalKey = … )` 다(`PropertyInfo::_bExternalKey`)
     };
 
     /**

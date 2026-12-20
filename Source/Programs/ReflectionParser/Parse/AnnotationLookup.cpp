@@ -181,6 +181,13 @@ namespace sw
                 appendEnumeratorRedirect( target._listRemovedEnumerator, value );
             }
 
+            /** @brief 받은 값의 알림 함수를 적으면 복제 대상이기도 합니다. */
+            static void applyRepNotify( ParsedPropertyInfo& target, const string_view value )
+            {
+                target._repNotify   = string( value );
+                target._bReplicated = SW_TRUE;
+            }
+
             /**
              * @brief 범위 경계 하나를 적습니다. 허용 범위(`Min` · `Max`)와 슬라이더 범위(`UIMin` · `UIMax`)가 이 함수 하나를 쓰고, 한쪽만 적은 범위는 그쪽만 막습니다.
              * @details 꼴이 틀리면 `apply` 가 이미 거절했습니다. 허용 범위는 글을 늘 남깁니다(레이아웃 스키마가 읽습니다). 같은 타입의 필드

@@ -1,10 +1,6 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
-    "callRepNotify": "지웠다 — 복제 읽기(ReplicatedLayout::readFull)는 객체가 아니라 상태 구조체에 읽어 값 바뀜 알림(OnRep_)을 부를 객체가 없다. 바뀐 칸은 pOutChanged 비트로 본다(2026-12-20)",
-    "_pRepNotify": "지웠다 — PROPERTY( RepNotify ) 를 운영 코드가 쓰지 않았고 부르는 길도 없었다(callRepNotify 와 함께, 2026-12-20)",
-    "_repNotify": "지웠다 — PROPERTY( RepNotify ) 키를 접었다(callRepNotify 와 함께, 2026-12-20)",
-    "PropertyRepNotifyFunction": "지웠다 — PROPERTY( RepNotify ) 를 접었다(callRepNotify 와 함께, 2026-12-20)",
     "isInterpolatable": "PropertyRoleUtil::applyInterpolated 의 반환값 — 섞을 수 있는지는 섞어 보는 호출이 답한다(운영 호출 0, 2026-12-20)",
     "replaceMinigameSection": "GameStateSnapshot::writeSaveBody + wrapSaveEnvelope — 같은 틱의 세이브 봉투 둘은 본문 하나를 칸 스택만 달리 감싼다. 봉투 바이트를 잘라 붙이지 않는다(머리 차례는 writeHeader · readHeader 한 쌍, 2026-12-20)",
     "captureSceneForSave": "IGameStateHost::captureSaveBody — 세이브 목적 본문만 찍고 머리는 wrapSaveEnvelope 가 붙인다(2026-12-20)",

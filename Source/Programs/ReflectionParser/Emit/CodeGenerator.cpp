@@ -1271,6 +1271,22 @@ namespace sw
             b.appendFormat( "[]( void* pInstance ) -> void* { return std::addressof( static_cast<Self*>( pInstance )->%#() ); }", prop._memberName );
             accessor = b.toString();
         }
+        // RepNotify 는 파서가 모양을 확인했다(`validateMemberFunctions`) — 이전 값을 받는 함수면 그 타입 그대로 넘긴다.
+        string repNotify( "nullptr" );
+        if ( prop._repNotify.empty() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> b;
+            if ( prop._bRepNotifyTakesOldValue == SW_TRUE )
+            {
+                b.appendFormat( "[]( void* pInstance, const void* pOldValue ) { static_cast<Self*>( pInstance )->%#( *static_cast<const %#*>( pOldValue ) ); }", prop._repNotify,
+                                CodeGeneratorInternal::makePropertyDeclType( prop ) );
+            }
+            else
+            {
+                b.appendFormat( "[]( void* pInstance, const void* ) { static_cast<Self*>( pInstance )->%#(); }", prop._repNotify );
+            }
+            repNotify = b.toString();
+        }
         // 파서가 측정한 바이트를 박지 않는다 — 파서는 Debug 정의를 모르고 측정한다(`PropertyInfo::resolveBitField` 설명).
         string setBit( "nullptr" );
         if ( prop._bIsBitField == SW_TRUE )
@@ -1295,6 +1311,7 @@ namespace sw
             {                                                                aliasTable, "nullptr"},
             {                                                     aliasCount.toString(),      "0u"},
             {                                                                  accessor, "nullptr"},
+            {                                                                 repNotify, "nullptr"},
             {                                                                    setBit, "nullptr"},
             {prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                stateValue, "nullptr"},

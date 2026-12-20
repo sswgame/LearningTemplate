@@ -277,6 +277,7 @@ namespace sw
         string                       _defaultValue;
         string                       _assetType;
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
+        string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
@@ -332,17 +333,19 @@ namespace sw
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
          * @details 코드젠은 오프셋 대신 그 메서드를 부르는 `PropertyInfo::_pValueAccessor` 를 냅니다(`_memberName` 이 메서드 이름).
          */
-        uint8 _bIsAccessor         : 1;
-        uint8 _bReplicated         : 1;
-        uint8 _bSaveGame           : 1;
-        uint8 _bInterp             : 1;
-        uint8 _bHasUIMinRange      : 1;
-        uint8 _bHasUIMaxRange      : 1;
-        uint8 _bEditConditionHides : 1;
-        uint8 _bColorHDR           : 1;
-        uint8 _bMultiline          : 1;
-        uint8 _bHasStep            : 1;
-        uint8 _bHasMaxCount        : 1;
+        uint8 _bIsAccessor : 1;
+        uint8 _bReplicated : 1;
+        uint8 _bSaveGame   : 1;
+        uint8 _bInterp     : 1;
+        /** @brief `RepNotify` 함수가 이전 값을 받는다(`void fn( const T& )`). 선언에서 온 사실이다(애노테이션 줄이 아니다). */
+        uint8 _bRepNotifyTakesOldValue : 1;
+        uint8 _bHasUIMinRange          : 1;
+        uint8 _bHasUIMaxRange          : 1;
+        uint8 _bEditConditionHides     : 1;
+        uint8 _bColorHDR               : 1;
+        uint8 _bMultiline              : 1;
+        uint8 _bHasStep                : 1;
+        uint8 _bHasMaxCount            : 1;
         /** @brief 공개 멤버입니다. 다른 타입의 스키마가 이 필드를 직접 읽고 쓸 수 있는지(중첩 타입 펼치기) 정합니다. */
         uint8 _bPublic : 1;
         /** @brief 플레이 중에만 의미가 있는 상태입니다(PROPERTY(RuntimeState)). 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않습니다. */
@@ -370,6 +373,7 @@ namespace sw
             , _defaultValue{}
             , _assetType{}
             , _catalogKeyTag{}
+            , _repNotify{}
             , _nameSource{}
             , _editCondition{}
             , _fileFilter{}
@@ -409,6 +413,7 @@ namespace sw
             , _bReplicated{ SW_FALSE }
             , _bSaveGame{ SW_FALSE }
             , _bInterp{ SW_FALSE }
+            , _bRepNotifyTakesOldValue{ SW_FALSE }
             , _bHasUIMinRange{ SW_FALSE }
             , _bHasUIMaxRange{ SW_FALSE }
             , _bEditConditionHides{ SW_FALSE }
@@ -438,7 +443,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief REFLECT 타입이 선언한 메서드 하나의 모양입니다(FUNCTION 이 없어도). 애노테이션이 메서드 이름을 가리킬 때(`ReadValidate`) 대조합니다.
+     * @brief REFLECT 타입이 선언한 메서드 하나의 모양입니다(FUNCTION 이 없어도). 애노테이션이 메서드 이름을 가리킬 때(`RepNotify` 등) 대조합니다.
      */
     struct ParsedMethodSignature
     {

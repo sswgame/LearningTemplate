@@ -234,4 +234,37 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     SW_EXPECT_TRUE( current.readReplicated( kPawnTypeForTest, wrongReader, wrongType, nullptr ) == LayoutReadResult::SchemaMismatch );
 }
 
+/**
+ * @brief [NetMessageChannelTest] 라이브 객체에 받은 복제 상태는 값이 바뀐 칸의 RepNotify 만 읽은 뒤에 부른다 — 이전 값을 받는 함수에는 읽기 전 값이, 바뀌지 않은 칸은 부르지 않는다
+ */
+SW_TEST_CASE( NetMessageChannelTest, ReplicatedReadCallsRepNotifyOfChangedProperties )
+{
+    NetMessageChannel channel;
+    SW_REQUIRE_TRUE( channel.registerReplicatedType<PropertyRoleSubject>( kPawnTypeForTest ) );
+    NetEndpointDesc sealedSettings;
+    SW_REQUIRE_TRUE( channel.seal( NetEndpointDesc{}, sealedSettings ) );
+
+    PropertyRoleSubject sent;
+    sent._health = 40;
+    BitWriter firstWriter;
+    SW_REQUIRE_TRUE( channel.writeReplicated( kPawnTypeForTest, sent, firstWriter ) );
+    const vector<uint8> firstBytes = firstWriter.releaseBytes();
+
+    PropertyRoleSubject live; // _health 100 · _team 0 에서 시작한다
+    BitReader           firstReader( firstBytes.data(), static_cast<int32>( firstBytes.size() ) );
+    SW_REQUIRE_TRUE( channel.readReplicated( kPawnTypeForTest, firstReader, live, nullptr ) == LayoutReadResult::Ok );
+    SW_EXPECT_EQUAL( 40, live._health );
+    SW_EXPECT_EQUAL( 100, live._oldHealthSeen ); // 바뀐 칸은 이전 값과 함께
+    SW_EXPECT_EQUAL( 0, live._teamNotifyCount ); // 바뀌지 않은 칸은 부르지 않는다
+
+    sent._team = 2; // 체력은 그대로
+    BitWriter secondWriter;
+    SW_REQUIRE_TRUE( channel.writeReplicated( kPawnTypeForTest, sent, secondWriter ) );
+    const vector<uint8> secondBytes = secondWriter.releaseBytes();
+    BitReader           secondReader( secondBytes.data(), static_cast<int32>( secondBytes.size() ) );
+    SW_REQUIRE_TRUE( channel.readReplicated( kPawnTypeForTest, secondReader, live, nullptr ) == LayoutReadResult::Ok );
+    SW_EXPECT_EQUAL( 1, live._teamNotifyCount );
+    SW_EXPECT_EQUAL( 100, live._oldHealthSeen ); // 체력 알림은 다시 불리지 않았다(불렸다면 40)
+}
+
 SW_TEST_FILE_END()

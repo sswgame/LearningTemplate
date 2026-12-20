@@ -23,7 +23,7 @@
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
 
-// ReflectionPropertyRoleTest — 역할 플래그. 네트워크(Replicated) · 세이브(SaveGame) · 시퀀서(Interp)가 읽는 프로퍼티 메타.
+// ReflectionPropertyRoleTest — 역할 플래그. 네트워크(Replicated · RepNotify) · 세이브(SaveGame) · 시퀀서(Interp)가 읽는 프로퍼티 메타.
 
 namespace
 {
@@ -40,7 +40,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ReflectionPropertyRoleTest] 역할 애노테이션이 프로퍼티 메타에 닿는다
+ * @brief [ReflectionPropertyRoleTest] 역할 애노테이션이 프로퍼티 메타에 닿는다 — RepNotify 는 Replicated 를 켠다
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
 {
@@ -56,6 +56,8 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_REQUIRE_NOT_NULL( pOpacity );
 
     SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::kReplicated ) );
+    SW_EXPECT_TRUE( pHealth->_metadata->_repNotify == sw::hashed_string( "onHealthReplicated" ) );
+    SW_EXPECT_NOT_NULL( pHealth->_pRepNotify );
 
     SW_EXPECT_TRUE( pGold->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) );
     SW_EXPECT_TRUE( pSessionScore->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) == false );
@@ -66,6 +68,31 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listReplicated.size() );
     SW_EXPECT_TRUE( listReplicated[0]->_name == sw::hashed_string( "_health" ) );
     SW_EXPECT_TRUE( listReplicated[1]->_name == sw::hashed_string( "_team" ) );
+}
+
+/**
+ * @brief [ReflectionPropertyRoleTest] RepNotify 는 선언한 모양대로 불린다 — 이전 값을 받는 함수에는 이전 값이, 안 받는 함수에는 아무것도
+ */
+SW_TEST_CASE( ReflectionPropertyRoleTest, RepNotifyCallsTheDeclaredFunction )
+{
+    const sw::PropertyInfo* pHealth = findRoleProperty( "_health" );
+    const sw::PropertyInfo* pTeam   = findRoleProperty( "_team" );
+    const sw::PropertyInfo* pGold   = findRoleProperty( "_gold" );
+    SW_REQUIRE_NOT_NULL( pHealth );
+    SW_REQUIRE_NOT_NULL( pTeam );
+    SW_REQUIRE_NOT_NULL( pGold );
+
+    sw::PropertyRoleSubject subject;
+    const int32             oldHealth = subject._health;
+    subject._health                   = 40; // 네트워크 계층이 받은 값을 쓴 뒤
+    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pHealth,sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &oldHealth } ) );
+    SW_EXPECT_EQUAL( 100, subject._oldHealthSeen );
+
+    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pTeam, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
+    SW_EXPECT_EQUAL( 1, subject._teamNotifyCount );
+
+    // RepNotify 가 없는 프로퍼티는 부르지 않는다
+    SW_EXPECT_FALSE( sw::PropertyRoleUtil::callRepNotify( *pGold, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
 }
 
 /**
@@ -239,6 +266,27 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsRadians )
     sw::Radians       out{};
     SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f ) );
     SW_EXPECT_NEAR( sw::Radians::fromDegrees( 60.0f ).radians(), out.radians(), 1e-6f );
+}
+
+/**
+ * @brief [ReflectionPropertyRoleTest] 등록된 모든 타입에서 RepNotify 는 부를 함수가 있다(파서 검사가 빠지면 여기서 걸린다)
+ */
+SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
+{
+    sw::string failures;
+    sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&failures]( const sw::TypeInfo& type )
+    {
+        for ( const sw::PropertyInfo& prop : type._listProperty )
+        {
+            if ( prop._metadata->_repNotify.empty() == false && prop._pRepNotify == nullptr )
+            {
+                sw::StringBuilder<sw::constant::buffer::kMax256> failure;
+                failure.appendFormat( "%#::%# (RepNotify) ", type._fullyQualifiedName.c_str(), prop._name.c_str() );
+                failures += failure.view();
+            }
+        }
+    } );
+    SW_EXPECT_TRUE_MSG( failures.empty(), failures.c_str() );
 }
 
 /**

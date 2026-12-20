@@ -121,13 +121,16 @@ namespace sw
             return ReplicatedLayout::writeFull( value, outWriter );
         }
 
-        /** @brief 받은 복제 상태를 읽습니다. 봉인 전이거나 그 번호에 @p T 를 등록하지 않았으면 `SchemaMismatch` 입니다. `Ok` 일 때만 @p inoutValue 를 바꿉니다. */
+        /**
+         * @brief 받은 복제 상태를 라이브 객체 @p inoutValue 에 읽습니다. 봉인 전이거나 그 번호에 @p T 를 등록하지 않았으면 `SchemaMismatch` 입니다. `Ok` 일 때만 @p inoutValue 를 바꿉니다.
+         * @details 값이 바뀐 칸의 `RepNotify` 를 읽은 뒤에 부른다(`ReplicatedLayout::readFullNotify`, 범위 검사를 통과한 값에만). 상태 구조체에 읽을 때는 `ReplicatedLayout::readFull` 을 쓴다.
+         */
         template <typename T>
         [[nodiscard]] LayoutReadResult readReplicated( NetObjectTypeID kind, BitReader& body, T& inoutValue, DynamicBitset* pOutChanged ) const
         {
             if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash<T>() ) == false )
                 return LayoutReadResult::SchemaMismatch;
-            return ReplicatedLayout::readFull( body, inoutValue, pOutChanged );
+            return ReplicatedLayout::readFullNotify( body, inoutValue, pOutChanged );
         }
 
     private:
