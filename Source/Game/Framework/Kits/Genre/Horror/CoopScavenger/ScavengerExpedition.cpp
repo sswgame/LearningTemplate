@@ -32,20 +32,30 @@ namespace sw
 
 namespace sw
 {
-    ScavengerExpedition::ScavengerExpedition()
+    ScavengerExpedition::ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
         : _listCrew{}
         , _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pWeatherCatalog{ nullptr }
-        , _pThreatTable{ nullptr }
+        , _pCatalog{ &data._catalog }
+        , _pWeatherCatalog{ &data._weatherCatalog }
+        , _pThreatTable{ &data._threatTable }
         , _indoorDirector{}
         , _outdoorDirector{}
-        , _pShipStorage{ nullptr }
-        , _pWallet{ nullptr }
-        , _pClock{ nullptr }
-        , _pWeather{ nullptr }
+        , _pShipStorage{ &shipStorage }
+        , _pWallet{ &wallet }
+        , _pClock{ &clock }
+        , _pWeather{ &weather }
         , _pMoon{ nullptr }
+        , _seed{ seed }
+        , _facility{ data._catalog, flags }
     {
+        _random.setSeed( seed );
+        _indoorDirector.initialize( nullptr, 1u );
+        _outdoorDirector.initialize( nullptr, 1u );
+        _shop.initialize( data._shopCatalog, data._itemCatalog );
+        _listCrew.resize( static_cast<size_t>( crewCount ) );
+        _quota.initialize( data._catalog.getQuotaSettings() );
+        if ( data._catalog.getMoons().empty() == false )
+            _pMoon = &data._catalog.getMoons().front();
     }
 
     const hashed_string& ScavengerExpedition::getShipAreaID()
@@ -72,57 +82,30 @@ namespace sw
         return name;
     }
 
-    bool ScavengerExpedition::initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
+    optional<ScavengerExpedition> ScavengerExpedition::make( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
     {
         if ( crewCount < 1 )
         {
             SW_LOG_ERROR_ID( "ScavengerExpedition.ScavengerExpeditionRefusedCrewCountNeeds", "ScavengerExpedition: refused - crewCount %# (needs 1 or more)", crewCount );
-            return false;
+            return nullopt;
         }
         const ScavengerCatalog& catalog = data._catalog;
-        _pCatalog                       = &catalog;
-        _pWeatherCatalog                = &data._weatherCatalog;
-        _pThreatTable                   = &data._threatTable;
-        _seed                           = seed;
-        _random.setSeed( seed );
-        _listShipScrap.clear();
-        _eventBuffer.clear();
-        // 앞 원정의 잠금 해제를 거둔 뒤 새로 연다. `clear` 는 지도(위성 · 시드)와 고유 번호를 남겨, 다른 카탈로그로 다시 열면 없는 위성의 지도가 세이브에 실려 읽히지 않는다.
-        _facility.clear();
-        _facility = ScavengerFacility{};
-        _indoorDirector.initialize( nullptr, 1u );
-        _outdoorDirector.initialize( nullptr, 1u );
-        _pMoon          = nullptr;
-        _hoursOnMoon    = 0.0f;
-        _phase          = ScavengerPhase::InOrbit;
-        _bDuskAnnounced = SW_FALSE;
-        _pWallet        = &wallet;
-        _pClock         = &clock;
-        _pWeather       = &weather;
-        _facility.initialize( catalog, flags );
-        _shop.initialize( data._shopCatalog, data._itemCatalog );
-        _pShipStorage = &shipStorage;
-        _listCrew.clear();
-        _listCrew.resize( static_cast<size_t>( crewCount ) );
-        _quota.initialize( catalog.getQuotaSettings() );
-        _pWallet->setBalance( catalog.getCurrency(), catalog.getQuotaSettings()._startCredits );
-        if ( catalog.getMoons().empty() == false )
-            _pMoon = &catalog.getMoons().front();
-        HealthRules crewHealthMachine;
+        ScavengerExpedition     expedition( data, wallet, clock, weather, flags, shipStorage, seed, crewCount );
+        HealthRules             crewHealthMachine;
         crewHealthMachine._maxHealth = catalog.getCrewHealth();
-        for ( ScavengerCrewMember& member : _listCrew )
+        for ( ScavengerCrewMember& member : expedition._listCrew )
         {
             if ( member._healthMachine.initialize( crewHealthMachine ) == false )
-                return false;
+                return nullopt;
         }
-        resetCrew();
-        return true;
+        wallet.setBalance( catalog.getCurrency(), catalog.getQuotaSettings()._startCredits );
+        expedition.resetCrew();
+        return optional<ScavengerExpedition>( std::move( expedition ) );
     }
 
     ScavengerActionResult ScavengerExpedition::routeTo( const hashed_string& moonID )
     {
-        const bool bInOrbit = _phase == ScavengerPhase::InOrbit && _pCatalog != nullptr;
-        if ( bInOrbit == false || isMatchEnded() )
+        if ( _phase != ScavengerPhase::InOrbit || isMatchEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerMoonDef* pMoon = _pCatalog->findMoon( moonID );
         if ( pMoon == nullptr )
@@ -156,7 +139,7 @@ namespace sw
 
         const float32 valueScale = computeWeatherValue( getScrapValueWeatherName() );
         const uint32  layoutSeed = makeDaySeed( _seed ^ _pMoon->_id.getHash(), dayIndex, 0x46u );
-        if ( _facility.createLayout( catalog, *_pMoon, layoutSeed, valueScale ) == false )
+        if ( _facility.createLayout( *_pMoon, layoutSeed, valueScale ) == false )
             SW_LOG_WARNING_ID( "ScavengerExpedition.FacilityLayoutFailedLoad", "facility layout for '%#' failed to load", _pMoon->_id.c_str() );
 
         _indoorDirector.initialize( nullptr, 1u );
@@ -184,7 +167,7 @@ namespace sw
     void ScavengerExpedition::update( GameSeconds frameTime )
     {
         const float32 deltaTime     = frameTime.count();
-        const bool    bNotUpdatable = _phase != ScavengerPhase::Landed || deltaTime <= 0.0f || _pCatalog == nullptr;
+        const bool    bNotUpdatable = _phase != ScavengerPhase::Landed || deltaTime <= 0.0f;
         if ( bNotUpdatable )
             return;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
@@ -325,15 +308,13 @@ namespace sw
 
     int32 ScavengerExpedition::computeSellValue() const
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         const float32 rate = _pCatalog->computeBuyRate( _quota.getDaysLeft() );
         return static_cast<int32>( static_cast<float32>( computeShipValue() ) * rate );
     }
 
     ShopResult ScavengerExpedition::buyFromTerminal( const hashed_string& itemID, int32 count )
     {
-        if ( _pCatalog == nullptr || isMatchEnded() )
+        if ( isMatchEnded() )
             return ShopResult::UnknownShop;
         return _shop.buy( _pCatalog->getTerminalShopID(), itemID, count, *_pWallet, *_pShipStorage );
     }
@@ -345,7 +326,7 @@ namespace sw
 
     int64 ScavengerExpedition::getCredits() const
     {
-        return _pCatalog != nullptr ? _pWallet->getBalance( _pCatalog->getCurrency() ) : 0;
+        return _pWallet->getBalance( _pCatalog->getCurrency() );
     }
 
     int32 ScavengerExpedition::computeShipValue() const
@@ -421,7 +402,7 @@ namespace sw
         {
             member._bBodyRecovered = SW_TRUE;
         }
-        else if ( bLeftBehind == false && _pCatalog != nullptr )
+        else if ( bLeftBehind == false )
         {
             ScavengerScrap body;
             body._scrapID    = hashed_string( "body" );
@@ -530,11 +511,9 @@ namespace sw
 
     void ScavengerExpedition::resetCrew()
     {
-        if ( _pCatalog == nullptr )
-            return;
         for ( ScavengerCrewMember& member : _listCrew )
         {
-            member._healthMachine.reset(); // 설정(최대 체력)은 initialize 가 이미 범위를 보고 받았다
+            member._healthMachine.reset(); // 설정(최대 체력)은 `make` 가 이미 범위를 보고 받았다
             member._carry.initialize( _pCatalog->getCarrySettings() );
             member._areaID         = getShipAreaID();
             member._bBodyRecovered = SW_FALSE;
@@ -568,13 +547,11 @@ namespace sw
 
     int32 ScavengerExpedition::getDayIndex() const
     {
-        return _pClock != nullptr ? _pClock->getDay() : 0;
+        return _pClock->getDay();
     }
 
     void ScavengerExpedition::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 우주선 고철 · 시드 · 내린 시간 · 단계 · 해 질 녘 알림 · 할당량 · 시설(지도는 읽은 뒤 다시 만든다) · 난수 · 가게
         io.expect( static_cast<uint32>( _listCrew.size() ) );
         if ( io.isOk() == false )
