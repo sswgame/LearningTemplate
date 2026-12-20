@@ -44,6 +44,7 @@
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
+#include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -101,16 +102,6 @@ namespace sw
     FrameRenderer::~FrameRenderer()
     {
         shutdown();
-    }
-
-    RHITextureHandle FrameRenderer::getTAAHistory() const
-    {
-        // 지터 패스(`_bTemporalJitter` — TAA)의 첫 출력(`_history`)의 기록이다. 기록 · 지터는 패스 종류가 아니라 서술 칸이 정한다.
-        const RenderGraphPassDesc* pTAAPass = _pipelineResource.findTemporalJitterPass();
-        const FrameViewHistory*    pHistory = ( pTAAPass != nullptr && pTAAPass->_listResolvedColorOutput.empty() == false )
-                                                ? _state.getMainView().findAttachmentHistory( pTAAPass->_listResolvedColorOutput[0]._attachment )
-                                                : nullptr;
-        return pHistory != nullptr ? pHistory->getCurrent()._texture : RHITextureHandle{ 0 };
     }
 
     RenderPipelineRequest RenderPipelineRequest::load( string_view path )

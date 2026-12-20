@@ -213,8 +213,6 @@ namespace sw
         uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
         uint32 getBaseFallbackPSOBatchCount() const { return _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
-        /** @brief 지난 `submitGraph` 가 실제로 그린 추가 뷰 수입니다. */
-        uint32 getLastRenderedExtraViewCount() const { return _lastRenderedExtraViewCount; }
 
     private:
         friend class ExtensionPassContext;
@@ -835,8 +833,6 @@ namespace sw
         atomic<uint32> _baseFallbackPSOBatchCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
         uint32 _disabledInputRoleMask;
-        /// @brief 지난 프레임에 그린 추가 뷰 수입니다.
-        uint32 _lastRenderedExtraViewCount;
 
         // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
         // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서

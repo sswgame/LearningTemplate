@@ -151,7 +151,6 @@ namespace sw
         , _fallbackPSOBatchCount{ 0 }
         , _baseFallbackPSOBatchCount{ 0 }
         , _disabledInputRoleMask{ 0 }
-        , _lastRenderedExtraViewCount{ 0 }
         , _bHasExecutedDepthPrepass{ 0 }
     {
         _pDebugChecks = IRenderDebugChecks::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
@@ -286,8 +285,8 @@ namespace sw
         _pCmd = nullptr;
 
         // 주 시점이 읽는 렌더 텍스처(CCTV 모니터)를 먼저 그린다. 주 시점의 패스 시드는 추가 뷰가 덮어쓰므로 보존해 둔다.
-        _state._mainSeedScratch   = _state._frameContext;
-        uint32 renderedExtraCount = renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
+        _state._mainSeedScratch = _state._frameContext;
+        renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
         // 주 시점의 시드와 클리어 기록으로 돌아온다(추가 뷰가 자기 값을 덮어썼다).
         _state._frameContext = _state._mainSeedScratch;
         _bHasExecutedDepthPrepass.store( 0 );
@@ -305,11 +304,10 @@ namespace sw
         scanPassOutputsForNan( pDevice );
 
         // 화면 사각형 뷰(분할 화면, PiP)는 주 시점 위에 겹친다.
-        renderedExtraCount += renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
+        renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
         // 호스트 타깃 뷰(에디터 씬 뷰)는 자기 RT 에 그린다. 이번 프레임에 그린 렌더 텍스처(CCTV)를 읽을 수 있도록 마지막에 그린다.
-        renderedExtraCount += renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ViewportTarget );
-        _state._frameContext        = _state._mainSeedScratch;
-        _lastRenderedExtraViewCount = renderedExtraCount;
+        renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ViewportTarget );
+        _state._frameContext = _state._mainSeedScratch;
         writeFrameEndTimestamp( pDevice );
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
