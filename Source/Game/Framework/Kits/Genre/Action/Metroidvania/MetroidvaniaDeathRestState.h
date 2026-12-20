@@ -102,14 +102,13 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MetroidvaniaDeathRestState();
-
         /**
-         * @brief 카탈로그 규칙으로 처음 상태(물약 가득, 처치 없음)를 설정합니다. 통화는 빌려 온 지갑(@p wallet)에 있는 카탈로그 통화(`MetroidvaniaRules::_currency`)입니다.
+         * @brief 카탈로그 규칙으로 처음 상태(물약 가득, 처치 없음)를 만듭니다. 통화는 빌려 온 지갑(@p wallet)에 있는 카탈로그 통화(`MetroidvaniaRules::_currency`)입니다.
          * @details 죽으면 그 통화의 잔액을 시체로 옮기고(지갑은 0이 된다), 되찾으면 지갑으로 돌려준다. 빌린 것은 이 상태보다 오래 살아야 한다.
-         *          전리품(@p pLoot)은 적의 `loot` 가 켠다 — 어느 적도 적지 않은 카탈로그만 nullptr 을 줄 수 있다. 적었는데 전리품 카탈로그나 그 표가 없으면 오류를 남기고 false 이며 상태는 그대로다.
+         *          전리품(@p pLoot)은 적의 `loot` 가 켠다 — 어느 적도 적지 않은 카탈로그만 nullptr 을 줄 수 있다. 적었는데 전리품 카탈로그나 그 표가 없으면 오류를 남기고 빈 값을 돌려준다.
+         *          기본 생성자가 없고 만들기가 실패할 수 있어서 `make` 로만 만든다: 카탈로그 없는 상태가 형식으로 없으므로 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
          */
-        [[nodiscard]] bool initialize( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot );
+        [[nodiscard]] static optional<MetroidvaniaDeathRestState> make( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot );
 
         /**
          * @brief 쉬는 지점에서 쉽니다. 체력을 가득 채우고(`HealthStateMachine::respawn`), 물약을 충전하고, 보스가 아닌 적을 부활시키고, 되살아날 위치를 갱신합니다.
@@ -154,13 +153,15 @@ namespace sw
         const vector<MetroidvaniaKillRecord>& getKills() const { return _listKill; }
 
         /**
-         * @brief 처치 기록, 시체, 되살아날 지점, 잃은 통화, 물약(충전, 최대, 회복 단계)을 씁니다. 통화 잔액은 빌려 온 지갑의 것이고 카탈로그는 `initialize` 에서 받은 것이라
+         * @brief 처치 기록, 시체, 되살아날 지점, 잃은 통화, 물약(충전, 최대, 회복 단계)을 씁니다. 통화 잔액은 빌려 온 지갑의 것이고 카탈로그는 만들 때 받은 것이라
          *        싣지 않으며, 알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 쉬는 지점이 아닌 되살아날 지점, 겹친 처치 위치, 깨진 시체 위치이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
+        MetroidvaniaDeathRestState( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot );
+
         void          refreshWorld( HealthStateMachine& healthMachine );
         void          pushEvent( MetroidvaniaDeathRestEventKind type, const hashed_string& id, int32 amount );
         hashed_string getCurrencyName() const;
@@ -175,7 +176,7 @@ namespace sw
         MetroidvaniaCorpse _corpse{};
         PROPERTY( RuntimeState )
         CheckpointState    _checkpoints{}; ///< 쉰 지점들(다시 쓸 수 있음)과 지금 되살아날 지점
-        Wallet*            _pWallet;       ///< 빌려 온 지갑(`initialize` 뒤 늘 있다)
+        Wallet*            _pWallet;       ///< 빌려 온 지갑(늘 있다)
         const LootCatalog* _pLoot;         ///< 빌려 온 전리품(적이 `loot` 를 적은 카탈로그면 늘 있다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _lostCurrency{ 0 }; ///< 영영 잃은 통화의 합(통계)

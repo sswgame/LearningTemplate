@@ -15,42 +15,40 @@
 
 namespace sw
 {
-    MetroidvaniaTrinketLoadout::MetroidvaniaTrinketLoadout()
-        : _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
+    MetroidvaniaTrinketLoadout::MetroidvaniaTrinketLoadout( const MetroidvaniaCatalog& catalog, const ItemCatalog& items )
+        : _pCatalog{ &catalog }
+        , _pItemCatalog{ &items }
+        , _notchCount{ catalog.getRules()._charmNotches }
     {
     }
 
-    bool MetroidvaniaTrinketLoadout::initialize( const MetroidvaniaCatalog& catalog, const ItemCatalog& items )
+    optional<MetroidvaniaTrinketLoadout> MetroidvaniaTrinketLoadout::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items )
     {
-        _pCatalog     = &catalog;
-        _pItemCatalog = &items;
-        _listOwned.clear();
-        _listEquipped.clear();
-        _notchCount = catalog.getRules()._charmNotches;
-        // 줍는 것과 아이템은 다른 파일이라 여기서 대조한다. 조각 없는 부적을 주는 판은 주워도 끼지 못하므로 열지 않는다.
+        MetroidvaniaTrinketLoadout loadout{ catalog, items };
+        // 줍는 것과 아이템은 다른 파일이라 여기서 대조한다. 조각 없는 부적을 주는 판은 주워도 끼지 못하므로 만들지 않는다.
         bool bComplete = true;
         for ( const MetroidvaniaPickupDef& pickup : catalog.getPickups() )
         {
-            if ( pickup._charm.empty() == false && findTrinket( pickup._charm.key() ) == nullptr )
+            if ( pickup._charm.empty() == false && loadout.findTrinket( pickup._charm.key() ) == nullptr )
             {
                 SW_LOG_ERROR_ID( "MetroidvaniaTrinketLoadout.PickupCharmNotTrinket", "Metroidvania pickup '%#' gives charm '%#' that has no <MetroidvaniaTrinket> fragment in the item catalog", pickup._id.c_str(),
                                  pickup._charm.c_str() );
                 bComplete = false;
             }
         }
-        return bComplete;
+        if ( bComplete == false )
+            return nullopt;
+        return optional<MetroidvaniaTrinketLoadout>{ std::move( loadout ) };
     }
 
     const MetroidvaniaTrinketFragment* MetroidvaniaTrinketLoadout::findTrinket( const hashed_string& charmID ) const
     {
-        return _pItemCatalog != nullptr && charmID.empty() == false ? _pItemCatalog->findFragment<MetroidvaniaTrinketFragment>( charmID ) : nullptr;
+        return charmID.empty() == false ? _pItemCatalog->findFragment<MetroidvaniaTrinketFragment>( charmID ) : nullptr;
     }
 
     bool MetroidvaniaTrinketLoadout::grantCharm( const hashed_string& charmID )
     {
-        const bool bNotYetOwned = _pCatalog != nullptr && isOwned( charmID ) == false;
-        if ( bNotYetOwned == false || findTrinket( charmID ) == nullptr )
+        if ( isOwned( charmID ) || findTrinket( charmID ) == nullptr )
             return false;
         _listOwned.push_back( charmID );
         return true;
@@ -58,8 +56,6 @@ namespace sw
 
     MetroidvaniaTrinketResult MetroidvaniaTrinketLoadout::equip( const hashed_string& charmID )
     {
-        if ( _pCatalog == nullptr )
-            return MetroidvaniaTrinketResult::UnknownCharm;
         const MetroidvaniaTrinketFragment* pCharm = findTrinket( charmID );
         if ( pCharm == nullptr )
             return MetroidvaniaTrinketResult::UnknownCharm;
@@ -89,8 +85,6 @@ namespace sw
 
     void MetroidvaniaTrinketLoadout::mergeStats( StatBlock& outStats ) const
     {
-        if ( _pItemCatalog == nullptr )
-            return;
         for ( const hashed_string& charmID : _listEquipped )
         {
             const ItemDef* pItem = _pItemCatalog->find( charmID );
@@ -112,7 +106,7 @@ namespace sw
 
     float32 MetroidvaniaTrinketLoadout::computeDamageTakenScale() const
     {
-        if ( _pCatalog == nullptr || isOvercharmed() == false )
+        if ( isOvercharmed() == false )
             return 1.0f;
         return _pCatalog->getRules()._overcharmDamageTakenScale;
     }
@@ -129,8 +123,6 @@ namespace sw
 
     void MetroidvaniaTrinketLoadout::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
-            return;
         // 가진 것, 낀 것 순서로 놓는다. 둘 다 아이템 카탈로그의 부적이고 겹치지 않으며, 낀 것은 가진 것이어야 한다
         io.reflected( *this ); // 가진 것 · 낀 것 · 홈 수 — 홈 수 바닥은 칸의 `PROPERTY( Min )`
         if ( io.isWriting() || io.isOk() == false )

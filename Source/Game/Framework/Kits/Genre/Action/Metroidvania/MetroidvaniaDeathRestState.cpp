@@ -21,15 +21,17 @@
 
 namespace sw
 {
-    MetroidvaniaDeathRestState::MetroidvaniaDeathRestState()
-        : _pCatalog{ nullptr }
+    MetroidvaniaDeathRestState::MetroidvaniaDeathRestState( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot )
+        : _pCatalog{ &catalog }
         , _eventBuffer{}
-        , _pWallet{ nullptr }
-        , _pLoot{ nullptr }
+        , _pWallet{ &wallet }
+        , _pLoot{ pLoot }
+        , _flaskCharges{ catalog.getRules()._flaskCharges }
+        , _flaskMaxCharges{ catalog.getRules()._flaskCharges }
     {
     }
 
-    bool MetroidvaniaDeathRestState::initialize( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot )
+    optional<MetroidvaniaDeathRestState> MetroidvaniaDeathRestState::make( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot )
     {
         for ( const MetroidvaniaEnemyDef& enemy : catalog.getEnemies() )
         {
@@ -38,26 +40,15 @@ namespace sw
                 continue;
             SW_LOG_ERROR_ID( "MetroidvaniaDeathRest.EnemyNoLootTable", "MetroidvaniaDeathRestState: refused - enemy '%#' drops loot table '%#', which is %#", enemy._id.c_str(), enemy._lootTable.c_str(),
                              pLoot == nullptr ? "not given (no loot catalog)" : "not in the loot catalog" );
-            return false;
+            return nullopt;
         }
-        _pCatalog = &catalog;
-        _pWallet  = &wallet;
-        _pLoot    = pLoot;
-        _listKill.clear();
-        _eventBuffer.clear();
-        _corpse = MetroidvaniaCorpse{};
-        _checkpoints.reset();
-        _lostCurrency      = 0;
-        _flaskMaxCharges   = catalog.getRules()._flaskCharges;
-        _flaskCharges      = _flaskMaxCharges;
-        _flaskPotencyLevel = 0;
-        return true;
+        return optional<MetroidvaniaDeathRestState>{
+            MetroidvaniaDeathRestState{ catalog, wallet, pLoot }
+        };
     }
 
     bool MetroidvaniaDeathRestState::rest( const hashed_string& siteID, HealthStateMachine& healthMachine )
     {
-        if ( _pCatalog == nullptr )
-            return false;
         const MetroidvaniaSiteDef* pSite = _pCatalog->findSite( siteID );
         if ( pSite == nullptr || pSite->_bRest == false )
             return false;
@@ -73,8 +64,6 @@ namespace sw
 
     hashed_string MetroidvaniaDeathRestState::die( const hashed_string& areaID, const float2& position, HealthStateMachine& healthMachine )
     {
-        if ( _pCatalog == nullptr )
-            return hashed_string{}; // 열기 전이다
         // 되찾지 못한 시체가 있으면 그 통화는 영영 사라진다. 두 번째 죽음의 대가다.
         if ( _corpse._bActive == SW_TRUE )
         {
@@ -107,7 +96,7 @@ namespace sw
 
     bool MetroidvaniaDeathRestState::tryRecoverCorpse( const hashed_string& areaID, const float2& position )
     {
-        const bool bCorpseNotRecoverable = _corpse._bActive == SW_FALSE || _corpse._area != areaID || _pCatalog == nullptr;
+        const bool bCorpseNotRecoverable = _corpse._bActive == SW_FALSE || _corpse._area != areaID;
         if ( bCorpseNotRecoverable )
             return false;
         const float32 radius = _pCatalog->getRules()._corpseRecoverRadius;
@@ -131,7 +120,7 @@ namespace sw
 
     bool MetroidvaniaDeathRestState::upgradeFlaskCharges()
     {
-        if ( _pCatalog == nullptr || _flaskMaxCharges >= _pCatalog->getRules()._flaskMaxCharges )
+        if ( _flaskMaxCharges >= _pCatalog->getRules()._flaskMaxCharges )
             return false;
         ++_flaskMaxCharges;
         ++_flaskCharges;
@@ -140,15 +129,13 @@ namespace sw
 
     float32 MetroidvaniaDeathRestState::computeFlaskHeal() const
     {
-        if ( _pCatalog == nullptr )
-            return 0.0f;
         const MetroidvaniaRules& rules = _pCatalog->getRules();
         return rules._flaskHeal + rules._flaskHealPerUpgrade * static_cast<float32>( _flaskPotencyLevel );
     }
 
     int32 MetroidvaniaDeathRestState::recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, GameRandom& random, ItemStackList& outDrops )
     {
-        if ( _pCatalog == nullptr || isSpawnAlive( spawnID ) == false )
+        if ( isSpawnAlive( spawnID ) == false )
             return constant::invalid_index::kInt32;
         const MetroidvaniaEnemyDef* pEnemy = _pCatalog->findEnemy( enemyID );
         if ( pEnemy == nullptr )
@@ -199,7 +186,7 @@ namespace sw
 
     hashed_string MetroidvaniaDeathRestState::getCurrencyName() const
     {
-        return _pCatalog->getRules()._currency; // 부르는 곳은 모두 카탈로그를 먼저 확인했다
+        return _pCatalog->getRules()._currency;
     }
 
     void MetroidvaniaDeathRestState::serializeState( StateIO& io )
@@ -221,7 +208,7 @@ namespace sw
             io.check( _checkpoints.isConsistent() );
             for ( const CheckpointRecord& record : _checkpoints.getActivated() )
             {
-                const MetroidvaniaSiteDef* pSite = _pCatalog != nullptr ? _pCatalog->findSite( record._id ) : nullptr;
+                const MetroidvaniaSiteDef* pSite = _pCatalog->findSite( record._id );
                 io.check( pSite != nullptr && pSite->_bRest );
             }
             io.check( _flaskCharges <= _flaskMaxCharges ); // 칸 사이 검사

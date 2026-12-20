@@ -59,13 +59,12 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MetroidvaniaDuelist();
-
         /**
-         * @brief 카탈로그의 체력, 스태미나, 패리 규칙으로 가득 찬 상태에서 시작합니다.
-         * @details 체력 · 스태미나 규칙이 범위 밖이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다(카탈로그를 읽을 때 이미 거절하므로 읽은 카탈로그는 닿지 않는다).
+         * @brief 카탈로그의 체력, 스태미나, 패리 규칙으로 가득 찬 상태의 전투원을 만듭니다.
+         * @details 체력 · 스태미나 규칙이 범위 밖이면 오류를 남기고 빈 값을 돌려줍니다(카탈로그를 읽을 때 이미 거절하므로 읽은 카탈로그는 닿지 않는다).
+         *          기본 생성자가 없고 만들기가 실패할 수 있어서 `make` 로만 만든다: 카탈로그 없는 전투원이 형식으로 없으므로 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
          */
-        [[nodiscard]] bool initialize( const MetroidvaniaCatalog& catalog );
+        [[nodiscard]] static optional<MetroidvaniaDuelist> make( const MetroidvaniaCatalog& catalog );
         /** @brief 시간을 흘립니다. 체력(강인도 회복), 스태미나, 반격 창이 갱신됩니다. */
         void update( GameSeconds frameTime );
 
@@ -99,15 +98,18 @@ namespace sw
         RegenGauge&               getStamina() { return _stamina; }
 
         /**
-         * @brief 체력(`HealthStateMachine`), 지구력(`RegenGauge`), 패리를 누른 뒤 지난 시간, 반격 창, 받는 피해 배율, 막기를 씁니다. 카탈로그 규칙은 `initialize` 에서 받은 것이라 싣지 않습니다.
+         * @brief 체력(`HealthStateMachine`), 지구력(`RegenGauge`), 패리를 누른 뒤 지난 시간, 반격 창, 받는 피해 배율, 막기를 씁니다. 카탈로그 규칙은 만들 때 받은 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
+        MetroidvaniaDuelist( const MetroidvaniaCatalog& catalog, const HealthStateMachine& healthMachine, const RegenGauge& stamina );
+
+    private:
         const MetroidvaniaCatalog* _pCatalog;
         PROPERTY( RuntimeState )
-        HealthStateMachine _healthMachine{}; ///< 설정 상한 검사는 체력 기계의 `ReadValidate` 가 한다(`initialize` 한 사본에 읽는다)
+        HealthStateMachine _healthMachine{}; ///< 설정 상한 검사는 체력 기계의 `ReadValidate` 가 한다(`make` 가 `initialize` 한 사본에 읽는다)
         PROPERTY( RuntimeState )
         RegenGauge _stamina{};
         PROPERTY( RuntimeState )

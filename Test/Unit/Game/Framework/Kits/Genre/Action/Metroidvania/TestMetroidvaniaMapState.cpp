@@ -50,7 +50,7 @@ namespace
     {
         sw::MetroidvaniaCatalog  _catalog;
         sw::AreaGraph            _graph;
-        sw::MetroidvaniaMapState _map;
+        sw::MetroidvaniaMapState _map{ _catalog, _graph }; ///< 카탈로그는 `setUp` 이 읽는다(상태는 주소만 빌린다)
         sw::Wallet               _wallet;
 
         [[nodiscard]] bool addArea( const sw::hashed_string& id, const sw::hashed_string& region )
@@ -65,18 +65,20 @@ namespace
         {
             if ( _catalog.loadFromDetachedText( kMapXML, "MetroidvaniaMapStateTest" ) == false )
                 return false;
-            const bool bAreas = addArea( kHallArea, kCrossroads ) && addArea( kCaveArea, kCrossroads ) && addArea( kPitArea, kDeep ) && addArea( sw::hashed_string( "glade" ), kFree );
-            _map.initialize( _catalog, _graph );
-            return bAreas;
+            return addArea( kHallArea, kCrossroads ) && addArea( kCaveArea, kCrossroads ) && addArea( kPitArea, kDeep ) && addArea( sw::hashed_string( "glade" ), kFree );
         }
     };
+
+    // 카탈로그 없는 지도 상태는 만들 수 없다(그래서 "열기 전" 케이스가 없다).
+    static_assert( std::is_default_constructible_v<sw::MetroidvaniaMapState> == false, "MetroidvaniaMapState 는 카탈로그와 함께만 만든다" );
 
     struct MetroidvaniaMapTestUtil
     {
         /** @brief `MetroidvaniaMapState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
-        static void writeListBytes( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup )
+        static void writeListBytes( sw::Archive& outArchive, const sw::MetroidvaniaMapState& state, const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite,
+                                    const sw::vector<sw::hashed_string>& listPickup )
         {
-            sw::StateBytesTestUtil::appendHeader<sw::MetroidvaniaMapState>( outArchive );
+            sw::StateBytesTestUtil::appendHeader( outArchive, state );
             for ( const sw::vector<sw::hashed_string>* pList : { &listRegion, &listSite, &listPickup } )
             {
                 outArchive << static_cast<uint32>( pList->size() );
@@ -113,10 +115,6 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, BuyingAMapSpendsAndReveals )
     SW_EXPECT_EQUAL( int64( 10 ), bench._wallet.getBalance( kCurrency ) );
 
     SW_EXPECT_TRUE( bench._map.buyRegionMap( kFree, bench._wallet, sw::hashed_string( "nothing" ) ) == sw::MetroidvaniaMapPurchase::Bought );
-
-    sw::MetroidvaniaMapState unopened;
-    SW_EXPECT_TRUE( unopened.buyRegionMap( kDeep, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::UnknownRegion );
-    SW_EXPECT_FALSE( unopened.enterArea( kHallArea ) );
 }
 
 /**
@@ -204,7 +202,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, SitesAndFastTravel )
 }
 
 /**
- * @brief [MetroidvaniaMapStateTest] 탐색률 · 수집률 · 완료율은 방과 줍는 것을 같은 무게로 센다. 줍는 것이 없으면 수집 만점이고, 그래프가 없으면 0 이다
+ * @brief [MetroidvaniaMapStateTest] 탐색률 · 수집률 · 완료율은 방과 줍는 것을 같은 무게로 센다. 줍는 것이 없으면 수집 만점이다
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, RatiosCountRoomsAndPickups )
 {
@@ -220,24 +218,17 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, RatiosCountRoomsAndPickups )
     SW_EXPECT_NEAR( 0.5f, bench._map.computeCollectionRatio(), kMapTolerance );
     SW_EXPECT_NEAR( 100.0f / 3.0f, bench._map.computeCompletionPercent(), kMapTolerance ); // (1 + 1) / (4 + 2)
 
-    sw::MetroidvaniaMapState unopened;
-    SW_EXPECT_NEAR( 0.0f, unopened.computeExplorationRatio(), kMapTolerance );
-    SW_EXPECT_NEAR( 0.0f, unopened.computeCompletionPercent(), kMapTolerance );
-    SW_EXPECT_NEAR( 1.0f, unopened.computeCollectionRatio(), kMapTolerance );
-    SW_EXPECT_TRUE( unopened.collectPickup( kMask ) == nullptr );
-
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::MetroidvaniaCatalog empty;
     SW_EXPECT_FALSE( empty.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Parry><Window grade="Perfect"/></Parry></Metroidvania>)", "empty" ) ); // 원소가 없어 읽기 실패지만 규칙은 들어온다
     sw::AreaGraph            noAreas;
-    sw::MetroidvaniaMapState blank;
-    blank.initialize( empty, noAreas );
+    sw::MetroidvaniaMapState blank{ empty, noAreas };
     SW_EXPECT_NEAR( 1.0f, blank.computeCollectionRatio(), kMapTolerance );
     SW_EXPECT_NEAR( 100.0f, blank.computeCompletionPercent(), kMapTolerance );
 }
 
 /**
- * @brief [MetroidvaniaMapStateTest] 쓰고 읽으면 이어지고 산 지역을 다시 드러낸다. 모르는 id · 겹침 · 잘린 바이트 · 카탈로그 없음은 거절하며 상태도 그래프도 그대로다
+ * @brief [MetroidvaniaMapStateTest] 쓰고 읽으면 이어지고 산 지역을 다시 드러낸다. 모르는 id · 겹침 · 잘린 바이트는 거절하며 상태도 그래프도 그대로다
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
 {
@@ -251,17 +242,13 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     sw::Archive written;
     original._map.writeState( written );
 
-    sw::MetroidvaniaMapState noCatalog;
-    sw::Archive              forNoCatalog( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( forNoCatalog ) );
-
     MapBench restored;
     SW_REQUIRE_TRUE( restored.setUp() );
     SW_REQUIRE_NOT_NULL( restored._map.collectPickup( kVessel ) );
     const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup )
     {
         sw::Archive bytes;
-        MetroidvaniaMapTestUtil::writeListBytes( bytes, listRegion, listSite, listPickup );
+        MetroidvaniaMapTestUtil::writeListBytes( bytes, restored._map, listRegion, listSite, listPickup );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored._map.readState( reading ) );
         SW_EXPECT_TRUE( restored._map.isCollected( kVessel ) );
@@ -279,7 +266,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     MapBench control;
     SW_REQUIRE_TRUE( control.setUp() );
     sw::Archive controlBytes;
-    MetroidvaniaMapTestUtil::writeListBytes( controlBytes, { kDeep }, { kBenchSite }, { kMask } );
+    MetroidvaniaMapTestUtil::writeListBytes( controlBytes, control._map, { kDeep }, { kBenchSite }, { kMask } );
     sw::Archive controlReading( controlBytes.getData(), controlBytes.getSize() );
     SW_EXPECT_TRUE( control._map.readState( controlReading ) );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );

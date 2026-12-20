@@ -113,16 +113,46 @@ namespace sw
         uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
     };
 
-    /** @brief 씬에 놓인 적 하나입니다. */
+    /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaDuelist::make`)을 받아 세운다. */
     struct MetroidvaniaEnemy
     {
-        MetroidvaniaDuelist _duelist{};
+        MetroidvaniaDuelist _duelist;
         hashed_string       _spawnID{}; ///< 처치 기록의 위치 id(놓인 순서로 정해진다)
         hashed_string       _enemyID{};
         float2              _position{};
         Countdown           _startup{};  ///< 공격이 닿기까지(0 이면 준비 동작 중이 아니다)
         Countdown           _cooldown{}; ///< 다음 공격 준비까지
         uint8               _bBoss{ SW_FALSE };
+
+        explicit MetroidvaniaEnemy( MetroidvaniaDuelist&& duelist )
+            : _duelist{ std::move( duelist ) }
+        {
+        }
+    };
+
+    /**
+     * @brief 판이 열린 동안의 규칙 상태 다섯(능력 · 지도 · 죽음과 휴식 · 부적 · 플레이어 전투원)입니다. 같은 카탈로그로 한꺼번에 만들어지거나 하나도 만들어지지 않는다.
+     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 다섯 상태는 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getPlayer` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
+     */
+    struct SW_KIT_API MetroidvaniaRun
+    {
+        MetroidvaniaAbilitySet     _abilities;
+        MetroidvaniaMapState       _mapState;  ///< 방 그래프를 빌린다
+        MetroidvaniaDeathRestState _deathRest; ///< 지갑을 빌린다
+        MetroidvaniaTrinketLoadout _loadout;
+        MetroidvaniaDuelist        _player;
+
+        MetroidvaniaRun( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaDeathRestState&& deathRest, MetroidvaniaTrinketLoadout&& loadout, MetroidvaniaDuelist&& player );
+
+        /**
+         * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑으로 다섯 상태를 만듭니다. 이 미니게임의 적은 전리품 표를 적지 않는다(적으면 만들지 않는다).
+         * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
+         */
+        [[nodiscard]] static optional<MetroidvaniaRun> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet );
+
+        /** @brief 다섯 상태를 이 차례로 싣습니다. */
+        void serializeState( StateIO& io );
     };
 } // namespace sw
 
@@ -150,30 +180,39 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 이기기 전이라 입력 명령을 받으면 true 입니다(죽어 있는 동안도 받는다). */
-        bool                                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
-        const PlatformerMotor2D&                   getMotor() const { return _motor; }
-        const MetroidvaniaDuelist&                 getPlayer() const { return _player; }
-        const MetroidvaniaDeathRestState&          getDeathRest() const { return _deathRest; }
-        const MetroidvaniaMapState&                getMapState() const { return _mapState; }
+        bool                     isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
+        const PlatformerMotor2D& getMotor() const { return _motor; }
+        /** @brief 아래 세 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        const MetroidvaniaDuelist&                 getPlayer() const { return requireRun()._player; }
+        const MetroidvaniaDeathRestState&          getDeathRest() const { return requireRun()._deathRest; }
+        const MetroidvaniaMapState&                getMapState() const { return requireRun()._mapState; }
         const vector<MetroidvaniaEnemy>&           getEnemies() const { return _listEnemy; }
         const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _listPickupPlacement; }
         /** @brief 평면 자리(x 오른쪽, y 위)를 절대 자리로 옮깁니다. */
         static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{ float3( position._x, position._y, 0.0f ) }; }
         /** @brief 적 @p index 가 서 있으면 true 입니다(쓰러지지 않았다). */
-        bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && _deathRest.isSpawnAlive( _listEnemy[index]._spawnID ); }
+        bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && requireRun()._deathRest.isSpawnAlive( _listEnemy[index]._spawnID ); }
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */
-        bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && _mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
+        bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && requireRun()._mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
         MetroidvaniaPhase    getExplorePhase() const { return _phase; }
         FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
         MetroidvaniaPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )
         float32 getPlayerX() const { return _motor.getPosition()._x; }
+        /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `findAbilityCount` 다. */
+        int32 getAbilityCount() const { return static_cast<int32>( requireRun()._abilities.getAbilities().size() ); }
+        /** @brief 가진 통화입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다 — 통화 이름이 카탈로그 규칙이다). 열기 전에도 읽는 곳은 `findCurrency` 다. */
+        int32 getCurrency() const
+        {
+            (void)requireRun();
+            return static_cast<int32>( _wallet.getBalance( _pCatalog->getRules()._currency ) );
+        }
+        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(규칙 상태가 아직 없다). */
         FUNCTION( Watch = "Metroidvania.Abilities", Tooltip = "Abilities gained" )
-        int32 getAbilityCount() const { return static_cast<int32>( _abilities.getAbilities().size() ); }
-        /** @brief 가진 통화입니다. */
+        optional<int32> findAbilityCount() const { return _run.has_value() ? optional<int32>( getAbilityCount() ) : nullopt; }
         FUNCTION( Watch = "Metroidvania.Currency", Tooltip = "Currency carried" )
-        int32 getCurrency() const;
+        optional<int32> findCurrency() const { return _run.has_value() ? optional<int32>( getCurrency() ) : nullopt; }
         FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
         int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
@@ -186,6 +225,19 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const MetroidvaniaRun& requireRun() const
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
+        MetroidvaniaRun& requireRun()
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
         /** @brief 씬 배치(적 · 줍는 것 · 지점)의 길이와 카탈로그 id 를 봅니다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validatePlacement() const;
         [[nodiscard]] bool populateTerrain();
@@ -276,18 +328,10 @@ namespace sw
         PlatformTileMap _terrain;
         PROPERTY( RuntimeState )
         PlatformerMotor2D _motor{}; ///< 몸 설정은 싣지 않고 읽은 뒤 얻은 능력에서 다시 입힌다(`applyToMotor`)
-        PROPERTY( CustomState )
-        MetroidvaniaAbilitySet _abilities;
-        PROPERTY( CustomState )
-        MetroidvaniaMapState _mapState; ///< `_graph` 를 빌린다
-        PROPERTY( CustomState )
-        MetroidvaniaDeathRestState _deathRest; ///< `_wallet` 을 빌린다
-        PROPERTY( CustomState )
-        MetroidvaniaTrinketLoadout _loadout;
-        PROPERTY( CustomState )
-        MetroidvaniaDuelist _player;
         PROPERTY( RuntimeState )
-        Wallet _wallet{}; ///< 죽음 · 쉼 상태가 빌리지만 `initialize` 는 잔액을 건드리지 않아 먼저 읽어도 된다
+        Wallet _wallet{}; ///< 죽음 · 쉼 상태가 빌린다(`_run` 이 만들어질 때 잔액을 건드리지 않아 먼저 읽어도 된다)
+        PROPERTY( CustomState )
+        optional<MetroidvaniaRun> _run; ///< 비어 있으면 열리지 않은 판이다. `_graph` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
         PROPERTY( CustomState )
         GameFlags _flags; ///< Runtime 형식 GameFlags 는 해시 맵이고 표에 없는 플래그 칸만 버리는 손 본문이라 손 본문이 싣는다
         PROPERTY( RuntimeState )

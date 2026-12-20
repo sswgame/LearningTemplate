@@ -73,25 +73,30 @@ namespace
 
         /** @brief @p TState 의 정상 `writeState` 바이트에서 리플렉션 머리를 가져와 씁니다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다. */
         template <typename TState>
-        static void writeHeader( sw::Archive& outArchive )
+        static void writeHeader( sw::Archive& outArchive, const TState& state )
         {
-            sw::StateBytesTestUtil::appendHeader<TState>( outArchive );
+            sw::StateBytesTestUtil::appendHeader( outArchive, state );
         }
 
-        static void writeAbilityBytes( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listName )
+        static void writeAbilityBytes( sw::Archive& outArchive, const sw::MetroidvaniaAbilitySet& state, const sw::vector<sw::hashed_string>& listName )
         {
-            writeHeader<sw::MetroidvaniaAbilitySet>( outArchive );
+            writeHeader( outArchive, state );
             writeNames( outArchive, listName );
         }
 
-        static void writeLoadoutBytes( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped, int32 notchCount )
+        static void writeLoadoutBytes( sw::Archive& outArchive, const sw::MetroidvaniaTrinketLoadout& state, const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped,
+                                       int32 notchCount )
         {
-            writeHeader<sw::MetroidvaniaTrinketLoadout>( outArchive );
+            writeHeader( outArchive, state );
             writeNames( outArchive, listOwned );
             writeNames( outArchive, listEquipped );
             outArchive << notchCount;
         }
     };
+
+    // 카탈로그 없는 상태는 만들 수 없다(그래서 "열기 전" 케이스가 없다).
+    static_assert( std::is_default_constructible_v<sw::MetroidvaniaAbilitySet> == false, "MetroidvaniaAbilitySet 은 카탈로그와 함께만 만든다" );
+    static_assert( std::is_default_constructible_v<sw::MetroidvaniaTrinketLoadout> == false, "MetroidvaniaTrinketLoadout 은 두 카탈로그와 함께만 만든다" );
 } // namespace
 
 /**
@@ -178,10 +183,9 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
-    sw::MetroidvaniaAbilitySet    abilities;
+    sw::MetroidvaniaAbilitySet    abilities{ catalog };
     const sw::PlatformerSettings& base = catalog.getBaseMotor(); // 데이터는 벽 점프 · 공중 대시를 켜 두었지만 능력 집합이 잠근다
     SW_REQUIRE_TRUE( base._bWallJump && base._airDashCount > 0 );
-    abilities.initialize( catalog );
 
     sw::PlatformerSettings settings;
     abilities.applyToSettings( settings );
@@ -221,8 +225,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
-    sw::MetroidvaniaAbilitySet abilities;
-    abilities.initialize( catalog );
+    sw::MetroidvaniaAbilitySet abilities{ catalog };
 
     sw::PlatformerInput input;
     input._move                  = sw::float2{ 0.5f, 0.0f };
@@ -248,19 +251,16 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
 
     sw::GameFlags              flagsA;
-    sw::MetroidvaniaAbilitySet curseFirst;
-    curseFirst.initialize( catalog );
+    sw::MetroidvaniaAbilitySet curseFirst{ catalog };
     SW_REQUIRE_TRUE( curseFirst.grantAbility( kCurse, flagsA ) );
     SW_REQUIRE_TRUE( curseFirst.grantAbility( kJump, flagsA ) );
 
     sw::GameFlags              flagsB;
-    sw::MetroidvaniaAbilitySet jumpFirst;
-    jumpFirst.initialize( catalog );
+    sw::MetroidvaniaAbilitySet jumpFirst{ catalog };
     SW_REQUIRE_TRUE( jumpFirst.grantAbility( kJump, flagsB ) );
     SW_REQUIRE_TRUE( jumpFirst.grantAbility( kCurse, flagsB ) );
 
-    sw::MetroidvaniaAbilitySet restored;
-    restored.initialize( catalog );
+    sw::MetroidvaniaAbilitySet restored{ catalog };
     SW_REQUIRE_TRUE( restored.grantAbility( kDash, flagsB ) ); // 복원은 지금 능력을 비운다
     sw::GameFlags flagsC = flagsA;
     SW_EXPECT_EQUAL( 2, restored.restoreFromFlags( flagsC ) );
@@ -279,24 +279,17 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
     SW_EXPECT_NEAR( settingsA._runSpeed, settingsC._runSpeed, kLoadoutTolerance );
 
     sw::GameFlags              flagsD;
-    sw::MetroidvaniaAbilitySet onlyCurse;
-    onlyCurse.initialize( catalog );
+    sw::MetroidvaniaAbilitySet onlyCurse{ catalog };
     SW_REQUIRE_TRUE( onlyCurse.grantAbility( kCurse, flagsD ) );
     onlyCurse.applyToSettings( settingsA );
     SW_EXPECT_EQUAL( 0, settingsA._extraJumpCount ); // 음수로 내려가지 않는다
 }
 
 /**
- * @brief [MetroidvaniaAbilitySetTest] 열지 않은(카탈로그 없는) 집합은 능력을 얻지 못한다. 기본 몸 규칙이 없는 카탈로그는 읽기 실패다. 몸 설정 이름 표는 대시 · 벽 점프까지 안다
+ * @brief [MetroidvaniaAbilitySetTest] 카탈로그 없는 집합은 만들 수 없다(기본 생성이 없다). 기본 몸 규칙이 없는 카탈로그는 읽기 실패다. 몸 설정 이름 표는 대시 · 벽 점프까지 안다
  */
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 {
-    sw::MetroidvaniaAbilitySet abilities;
-    sw::GameFlags              flags;
-    SW_EXPECT_FALSE( abilities.grantAbility( kDash, flags ) );
-    SW_EXPECT_EQUAL( 0, abilities.restoreFromFlags( flags ) );
-    SW_EXPECT_FALSE( abilities.canDash() );
-
     SW_EXPECT_LOG( "MetroidvaniaCatalog.BaseMotorMissing" );
     sw::MetroidvaniaCatalog bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<Metroidvania><Parry><Window grade="Perfect"/></Parry><Enemy id="plain"/></Metroidvania>)", "noBaseMotor" ) );
@@ -309,32 +302,26 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 }
 
 /**
- * @brief [MetroidvaniaAbilitySetTest] 쓰고 읽으면 얻은 순서까지 이어지고, 모르는 능력 · 겹친 능력 · 잘린 바이트 · 카탈로그 없음은 거절해 그대로 둔다
+ * @brief [MetroidvaniaAbilitySetTest] 쓰고 읽으면 얻은 순서까지 이어지고, 모르는 능력 · 겹친 능력 · 잘린 바이트는 거절해 그대로 둔다
  */
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
-    sw::MetroidvaniaAbilitySet original;
-    original.initialize( catalog );
-    sw::GameFlags flags;
+    sw::MetroidvaniaAbilitySet original{ catalog };
+    sw::GameFlags              flags;
     SW_REQUIRE_TRUE( original.grantAbility( kJump, flags ) );
     SW_REQUIRE_TRUE( original.grantAbility( kDash, flags ) );
     sw::Archive written;
     original.writeState( written );
 
-    sw::MetroidvaniaAbilitySet noCatalog;
-    sw::Archive                forNoCatalog( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( forNoCatalog ) );
-
-    sw::MetroidvaniaAbilitySet restored;
-    restored.initialize( catalog );
+    sw::MetroidvaniaAbilitySet restored{ catalog };
     SW_REQUIRE_TRUE( restored.grantAbility( kWall, flags ) );
 
     const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listName )
     {
         sw::Archive bytes;
-        MetroidvaniaLoadoutTestUtil::writeAbilityBytes( bytes, listName );
+        MetroidvaniaLoadoutTestUtil::writeAbilityBytes( bytes, restored, listName );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored.readState( reading ) );
         SW_EXPECT_TRUE( restored.hasAbility( kWall ) );
@@ -342,10 +329,9 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
     expectRejected( { sw::hashed_string( "ghost" ) } );
     expectRejected( { kDash, kDash } );
     // 대조: 같은 도우미로 짠 맞는 목록은 읽힌다(위 거절이 바이트 모양 탓이 아님을 본다).
-    sw::MetroidvaniaAbilitySet control;
-    control.initialize( catalog );
-    sw::Archive controlBytes;
-    MetroidvaniaLoadoutTestUtil::writeAbilityBytes( controlBytes, { kDash } );
+    sw::MetroidvaniaAbilitySet control{ catalog };
+    sw::Archive                controlBytes;
+    MetroidvaniaLoadoutTestUtil::writeAbilityBytes( controlBytes, control, { kDash } );
     sw::Archive controlReading( controlBytes.getData(), controlBytes.getSize() );
     SW_EXPECT_TRUE( control.readState( controlReading ) );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
@@ -367,11 +353,9 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
-    sw::MetroidvaniaTrinketLoadout loadout;
-    SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaTrinketResult::UnknownCharm ); // 카탈로그 없음
-    SW_EXPECT_FALSE( loadout.grantCharm( kLight ) );
-    SW_EXPECT_NEAR( 1.0f, loadout.computeDamageTakenScale(), kLoadoutTolerance );
-    SW_REQUIRE_TRUE( loadout.initialize( catalog, items ) );
+    sw::optional<sw::MetroidvaniaTrinketLoadout> made = sw::MetroidvaniaTrinketLoadout::make( catalog, items );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MetroidvaniaTrinketLoadout& loadout = *made;
     SW_EXPECT_EQUAL( 3, loadout.getNotchCount() );
 
     SW_EXPECT_TRUE( loadout.equip( sw::hashed_string( "ghost" ) ) == sw::MetroidvaniaTrinketResult::UnknownCharm );
@@ -406,8 +390,9 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
-    sw::MetroidvaniaTrinketLoadout loadout;
-    SW_REQUIRE_TRUE( loadout.initialize( catalog, items ) );
+    sw::optional<sw::MetroidvaniaTrinketLoadout> made = sw::MetroidvaniaTrinketLoadout::make( catalog, items );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MetroidvaniaTrinketLoadout& loadout = *made;
     for ( const sw::hashed_string& charm : { kLight, kMid, kHeavy, kFree } )
     {
         SW_REQUIRE_TRUE( loadout.grantCharm( charm ) );
@@ -442,8 +427,9 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
-    sw::MetroidvaniaTrinketLoadout loadout;
-    SW_REQUIRE_TRUE( loadout.initialize( catalog, items ) );
+    sw::optional<sw::MetroidvaniaTrinketLoadout> made = sw::MetroidvaniaTrinketLoadout::make( catalog, items );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MetroidvaniaTrinketLoadout& loadout = *made;
     SW_REQUIRE_TRUE( loadout.grantCharm( kLight ) );
     SW_REQUIRE_TRUE( loadout.grantCharm( kMid ) );
     SW_REQUIRE_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaTrinketResult::Equipped );
@@ -464,7 +450,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 }
 
 /**
- * @brief [MetroidvaniaTrinketLoadoutTest] 쓰고 읽으면 낀 순서 · 슬롯 수까지 이어지고, 모르는 부적 · 겹침 · 안 가진 부적을 낌 · 음수 슬롯 · 잘린 바이트 · 카탈로그 없음은 거절해 그대로 둔다
+ * @brief [MetroidvaniaTrinketLoadoutTest] 쓰고 읽으면 낀 순서 · 슬롯 수까지 이어지고, 모르는 부적 · 겹침 · 안 가진 부적을 낌 · 음수 슬롯 · 잘린 바이트는 거절해 그대로 둔다
  */
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
 {
@@ -472,8 +458,9 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
     SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
-    sw::MetroidvaniaTrinketLoadout original;
-    SW_REQUIRE_TRUE( original.initialize( catalog, items ) );
+    sw::optional<sw::MetroidvaniaTrinketLoadout> madeOriginal = sw::MetroidvaniaTrinketLoadout::make( catalog, items );
+    SW_REQUIRE_TRUE( madeOriginal.has_value() );
+    sw::MetroidvaniaTrinketLoadout& original = *madeOriginal;
     SW_REQUIRE_TRUE( original.grantCharm( kLight ) );
     SW_REQUIRE_TRUE( original.grantCharm( kMid ) );
     SW_REQUIRE_TRUE( original.equip( kMid ) == sw::MetroidvaniaTrinketResult::Equipped );
@@ -482,17 +469,14 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    sw::MetroidvaniaTrinketLoadout noCatalog;
-    sw::Archive                    forNoCatalog( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( forNoCatalog ) );
-
-    sw::MetroidvaniaTrinketLoadout restored;
-    SW_REQUIRE_TRUE( restored.initialize( catalog, items ) );
+    sw::optional<sw::MetroidvaniaTrinketLoadout> madeRestored = sw::MetroidvaniaTrinketLoadout::make( catalog, items );
+    SW_REQUIRE_TRUE( madeRestored.has_value() );
+    sw::MetroidvaniaTrinketLoadout& restored = *madeRestored;
     SW_REQUIRE_TRUE( restored.grantCharm( kHeavy ) );
     const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped, int32 notchCount )
     {
         sw::Archive bytes;
-        MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( bytes, listOwned, listEquipped, notchCount );
+        MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( bytes, restored, listOwned, listEquipped, notchCount );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored.readState( reading ) );
         SW_EXPECT_TRUE( restored.isOwned( kHeavy ) );
@@ -505,10 +489,11 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
     expectRejected( { kLight }, { kLight, kLight }, 3 );
     expectRejected( { kLight }, {}, -1 );
     // 대조: 같은 도우미로 짠 맞는 판은 읽힌다.
-    sw::MetroidvaniaTrinketLoadout control;
-    SW_REQUIRE_TRUE( control.initialize( catalog, items ) );
-    sw::Archive controlBytes;
-    MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( controlBytes, { kLight, kMid }, { kMid }, 3 );
+    sw::optional<sw::MetroidvaniaTrinketLoadout> madeControl = sw::MetroidvaniaTrinketLoadout::make( catalog, items );
+    SW_REQUIRE_TRUE( madeControl.has_value() );
+    sw::MetroidvaniaTrinketLoadout& control = *madeControl;
+    sw::Archive                     controlBytes;
+    MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( controlBytes, control, { kLight, kMid }, { kMid }, 3 );
     sw::Archive controlReading( controlBytes.getData(), controlBytes.getSize() );
     SW_EXPECT_TRUE( control.readState( controlReading ) );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
@@ -539,12 +524,11 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
                                                    "badCharms" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
-    sw::MetroidvaniaTrinketLoadout loadout;
-    SW_EXPECT_FALSE( loadout.initialize( catalog, items ) );
+    SW_EXPECT_FALSE( sw::MetroidvaniaTrinketLoadout::make( catalog, items ).has_value() );
 
     sw::MetroidvaniaCatalog clean;
     SW_REQUIRE_TRUE( loadLoadoutCatalog( clean, "MetroidvaniaTrinketLoadoutTest" ) );
-    SW_EXPECT_TRUE( loadout.initialize( clean, items ) );
+    SW_EXPECT_TRUE( sw::MetroidvaniaTrinketLoadout::make( clean, items ).has_value() );
 }
 
 SW_TEST_FILE_END()

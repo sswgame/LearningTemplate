@@ -98,7 +98,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, InputBeforeTheGameOpensIsRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( MetroidvaniaPlayerCommand{} ) );
-    SW_EXPECT_EQUAL( 0, pGameMode->getCurrency() );
+    SW_EXPECT_FALSE( pGameMode->findCurrency().has_value() ); // 열리기 전의 감시 값은 비어 있다(0 이 아니다)
+    SW_EXPECT_FALSE( pGameMode->findAbilityCount().has_value() );
 }
 
 /** @brief [MetroidvaniaGameModeTest] 규칙 카탈로그가 범위에 없으면 오류를 남기고 판을 열지 않는다 */
