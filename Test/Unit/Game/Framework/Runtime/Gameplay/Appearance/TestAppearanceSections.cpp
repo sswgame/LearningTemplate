@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -54,6 +55,14 @@ namespace
             load( database, kSlotsXML );
             load( database, kVisualsXML );
             load( database, kSchemaXML );
+            bindNoItems( database );
+        }
+
+        // 해석은 아이템 카탈로그를 빌려 읽는다(`finishLoad`). 이 테스트는 아이템 없이 외형만 읽으므로 빈 표를 묶고, 검증 결과는 보지 않는다.
+        static void bindNoItems( AppearanceDatabase& database )
+        {
+            static const ItemCatalog kNoItems;
+            (void)database.finishLoad( kNoItems );
         }
 
         static hashed_string findSectionMaterial( const ResolvedPart& part, const utf8* pSection )
@@ -252,6 +261,7 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     Util::load( database, R"(<CustomizationSchemaCatalog><Schema id="Dye">
         <Color name="Tint" default="1 1 1 1"><Drive kind="MaterialColor" target="_color"/></Color>
     </Schema></CustomizationSchemaCatalog>)" );
+    Util::bindNoItems( database );
     ExpandedAppearance spec;
     spec._bodyVisual               = hashed_string( "body" );
     AppearanceSlotRequest& request = test::AppearanceTestSlot::equip( spec, "Torso", "cloak" );
