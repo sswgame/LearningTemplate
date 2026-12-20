@@ -10,10 +10,8 @@
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include <DbgHelp.h>
 #include <cstdlib>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -497,32 +495,6 @@ namespace sw
         return _bNewProcessGroup && processID > 0 && GenerateConsoleCtrlEvent( CTRL_BREAK_EVENT, static_cast<DWORD>( processID ) ) != FALSE;
     }
 
-#if !defined( SW_SHIPPING )
-    expected<string> Process::requestDump( string_view dumpPath )
-    {
-        const int32 processID = _processID.load();
-        if ( _pNativeHandle == nullptr || processID <= 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
-        const string path{ dumpPath };
-        // 파일 층(`PlatformFileUtil`)은 이 층 위라 OS 에 바로 연다(구분자는 실행 파일 이름과 같은 규칙으로 바꾼다).
-        ScopedWindowsHandle file{ CreateFileW( WindowsProcessInternal::toApplicationName( path ).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr ) };
-        if ( file.isValid() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the dump file", path } );
-        // 남의 프로세스라 스냅샷이 필요 없다(자기 덤프의 로더 교착은 덤프하는 스레드가 덤프되는 프로세스 안에 있을 때의 일이다 — `WindowsCrashHandler`).
-        constexpr MINIDUMP_TYPE kDumpType = static_cast<MINIDUMP_TYPE>( MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory );
-        const BOOL              bWritten  = MiniDumpWriteDump( static_cast<HANDLE>( _pNativeHandle ), static_cast<DWORD>( processID ), file.get(), kDumpType, nullptr, nullptr, nullptr );
-        const DWORD             dumpError = bWritten != FALSE ? ERROR_SUCCESS : GetLastError();
-        file.reset(); // 돌려주기 전에 닫는다(부른 쪽이 그 경로를 바로 읽는다)
-        if ( bWritten == FALSE )
-        {
-            fixed_string<constant::buffer::kMax1024> detail;
-            detail.assignFormatTruncated( "%# (error %#)", path, static_cast<uint32>( dumpError ) );
-            return unexpected( Error{ ErrorKind::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
-        }
-        return path;
-    }
-#endif
-
     bool Process::isRunning() const
     {
         if ( _pNativeHandle == nullptr )
@@ -597,12 +569,10 @@ namespace sw
         return JobObjectLimit::readMemoryLimit();
     }
 
-#if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {
         return IsDebuggerPresent() != FALSE;
     }
-#endif
 } // namespace sw
 
 // ------------------------------------------------------------------------------

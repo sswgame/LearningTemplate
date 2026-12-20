@@ -155,7 +155,7 @@ namespace sw
         };
 
         constexpr NetEndpointSecurityPolicy kShippingPolicy{ 0, 0, 0, nullptr };
-        constexpr NetEndpointSecurityPolicy kDevelopmentPolicy{ 1, 1, 1, SW_DEV_ONLY_FUNCTION( &Process::isDebuggerPresent ) }; // 배포에는 이 함수가 없다(등록도 하지 않는다)
+        constexpr NetEndpointSecurityPolicy kDevelopmentPolicy{ 1, 1, 1, &Process::isDebuggerPresent }; // 배포는 이 정책을 등록하지 않는다
 
         const NetEndpointSecurityPolicy& NetEndpointSecurityPolicy::getActive()
         {
