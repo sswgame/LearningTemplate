@@ -388,7 +388,11 @@ namespace sw
         const bool bDevMethod = VectorUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo._listDevMethod.empty() == false; } );
         if ( bDevMethod )
-            buffer.append( "#include \"Foundation/Reflection/DevMethodSignature.h\"\n\n" );
+        {
+            buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
+            buffer.append( "#include \"Foundation/Reflection/DevMethodSignature.h\"\n" );
+            buffer.appendFormat( "%#\n\n", emitdirective::kEndif );
+        }
         buffer.append( emitdirective::kGeneratedNsOpen );
         for ( size_t typeIndex = 0; typeIndex < _header._listType.size(); ++typeIndex )
         {
