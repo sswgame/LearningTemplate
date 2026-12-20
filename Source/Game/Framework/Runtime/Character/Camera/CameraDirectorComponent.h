@@ -122,7 +122,6 @@ namespace sw
          *          게임 뷰가 코스터 탑승이나 짧은 컷에 쓴다. 언리얼 `APlayerCameraManager` 가 프레임마다 뷰 타깃에 `CalcCamera` 를 묻는 것, 시네머신이 켜진 가상 카메라만 보는 것과 같다.
          */
         void requestViewOverride( const CameraViewOverride& view );
-        bool isViewOverridden() const { return _bViewOverride; }
         /**
          * @brief 포토 모드를 켭니다. 게임 시간을 멈추고(`GameTimeScaleSubsystem::addPauseRequest`), UI 레이어를 숨기고(`_photoHiddenUILayers` 속성이 정한 레이어에 `IUILayerVisibility::addLayerHideRequest`),
          *        지금 포즈에서 시작하는 자유 카메라를 디렉터 포즈 위에 덮습니다.
@@ -236,8 +235,6 @@ namespace sw
         void updateCamera( float32 deltaTime );
         /** @brief 틱 안에서 미룬 포즈 계산이 있으면 합니다(`CameraSystem` 이 늦은 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void resolvePendingCamera();
-        /** @brief 틱 안에서 미룬 포즈 계산이 남아 있으면 true 입니다. */
-        bool isResolvePending() const { return _bResolvePending; }
 
     protected:
         /** @brief 씬의 카메라 디렉터 목록(`ComponentRegistry`)에 등록합니다. "이 오브젝트를 따라가는 디렉터"를 씬 전체를 훑지 않고 찾을 수 있습니다. */
@@ -381,6 +378,6 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bPhotoModeCut : 1; ///< 포토 모드를 켜거나 끈 뒤 첫 쓰기에 컷 표시를 넣는다(TAA 기록을 버린다)
         PROPERTY( Transient )
-        uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
     };
 } // namespace sw

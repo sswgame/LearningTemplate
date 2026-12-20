@@ -8,12 +8,19 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestWeatherWave )
 
 // WeatherWaveTest — 날씨 값 → 파도 진폭 배율(잔잔 1 · 폭풍 stormScale), 날씨가 없는 씬은 배율 1. 폭풍 속 배의 롤 · 피치는 시나리오 game.testbed.boat 가 본다.
 
 using namespace sw;
+
+namespace
+{
+    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+    constexpr const utf8* kWaveAmplitudeScaleField = "_waveAmplitudeScale";
+} // namespace
 
 /** @brief [WeatherWaveTest] 날씨 값 0 이면 1, 1 이면 폭풍 배율, 그 사이는 직선이고 음수는 0 으로 본다 */
 SW_TEST_CASE( WeatherWaveTest, WeatherValueMapsToAmplitudeScale )
@@ -41,7 +48,7 @@ SW_TEST_CASE( WeatherWaveTest, NoWeatherKeepsTheWrittenWaves )
     pWater->setWaveAmplitudeScale( 3.0f );
     manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_NEAR( 1.0f, pWater->getWaveAmplitudeScale(), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, test::ReflectedFieldRead::read<float32>( *pWater, kWaveAmplitudeScaleField ), 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

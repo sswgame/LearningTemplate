@@ -181,8 +181,6 @@ namespace sw
         FUNCTION( Watch = "Hub.CardsHUDShown", Tooltip = "1 while the HUD shows the hand dealt by the server" )
         int32                  getHUDShownValue() const { return _bHUDShown != SW_FALSE ? 1 : 0; }
         const HubCardSeatView& getView() const { return _view; }
-        FUNCTION( Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
-        int32 getRejectedCount() const { return _rejectedCount; }
 
     private:
         void startRole( const NetLinkValue& link );
@@ -211,7 +209,7 @@ namespace sw
         uint32 _roomID;
         PROPERTY( Transient )
         HubCardGameKind _gameKind; ///< 앉으려는 종류 — 방이 찼을 때 다음 방을 이 종류의 구간에서 찾는다
-        PROPERTY( Transient )
+        PROPERTY( Transient, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
         int32 _rejectedCount;
         PROPERTY( Transient )
         NetSessionRole _role;

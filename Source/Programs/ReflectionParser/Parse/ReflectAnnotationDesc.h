@@ -88,9 +88,10 @@ namespace sw
         inline constexpr const utf8* kFixedArrayTypeName = "array";
 
         /**
-         * @brief 인자가 이 키 하나뿐인 `PROPERTY` 는 상태 선언이고 리플렉션 칸을 만들지 않습니다(`MemberCollector::recordField`).
-         * @details 선언이 필요한 값 멤버에는 반사 표에 없는 형식(리소스 · atomic · 여러 비트 필드)도 있어 칸으로 만들 수 없다. 칸으로 읽히는 `Transient` 값은 쓰임을 적은 키
-         *          (`ReadOnly` · `Watch` · `Interp` …)를 함께 적는다.
+         * @brief 인자가 이 키 하나뿐인 `PROPERTY` 는 상태 선언입니다(`MemberCollector::recordField`). 배포에는 칸이 없고, 형식이 칸이 될 수 있으면 개발 구성에만 숨은 Transient 칸이 된다
+         *        (`MemberCollector::collectDevProperties`).
+         * @details 선언이 필요한 값 멤버에는 반사 표에 없는 형식(리소스 · atomic · REFLECT 없는 구조체)도 있어 그런 멤버는 개발 구성에서도 표지로 남는다. 배포에서도 칸으로 읽히는
+         *          `Transient` 값은 쓰임을 적은 키(`ReadOnly` · `Watch` · `Interp` …)를 함께 적는다.
          */
         inline constexpr const utf8* kTransientKey   = "Transient";
         inline constexpr const utf8* kCustomStateKey = "CustomState";

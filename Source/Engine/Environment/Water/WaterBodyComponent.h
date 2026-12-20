@@ -157,8 +157,7 @@ namespace sw
          * @brief 모든 파도 진폭에 곱하는 배율입니다(1 = 적은 그대로). 날씨(GameFramework `WeatherWaveComponent`)가 폭풍에 키운다.
          * @details 저장하지 않는 런타임 값이다. 화면(머티리얼)과 질의(부력)가 같은 `getWaveVectors` 를 지나 같은 수면을 본다. 바운드는 다음 틱에 고친다.
          */
-        void    setWaveAmplitudeScale( float32 scale );
-        float32 getWaveAmplitudeScale() const { return _waveAmplitudeScale; }
+        void setWaveAmplitudeScale( float32 scale );
 
         /**
          * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 @p outSettings 에 채웁니다. 물속 안개를 켠 물만 봅니다. 없으면 false 이고 @p outSettings 는 그대로입니다.

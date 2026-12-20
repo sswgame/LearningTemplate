@@ -39,6 +39,14 @@ namespace sw
          */
         static void fillLayoutSchemaFacts( CXCursor cursor, CXType fieldType, ParsedPropertyInfo& prop, const ParserSession& session );
 
+        /**
+         * @brief 상태 선언 멤버의 값 형식 @p type(사용자 별칭을 벗긴 선언 타입)이 개발 구성 칸이 될 수 있는지 봅니다. 오류를 내지 않는다.
+         * @details 받는 것: 성분 규칙이 있는 내장(수 · 벡터 · 사원수 · 각 · 색), bool, 글, `ENUM()` 열거형, 그 `vector`(한 겹, bool 원소 제외).
+         *          그 밖(포인터 · 참조 · const · C 배열 · optional · unique_ptr · atomic · 핸들 · 시간 길이 · 반사 구조체 · REFLECT 없는 형식 · 맵)은 칸 없는 표지로 남는다.
+         *          반사 구조체 · 경로 · 핸들을 빼는 까닭은 모든 칸을 도는 걷기(에셋 경로 프리로드 · 참조 찾기 · 데이터 검증)가 개발 구성에서만 그 값을 보게 되어서다.
+         */
+        static bool isDevPropertyValue( CXType type, const ParserSession& session, bool bElement );
+
     private:
         static constexpr ReadLimits kLayoutTypeLimits = ReadLimits::depthOnly( 4 ); ///< 컨테이너 원소로 내려가는 중첩 상한
         static bool                 isLayoutIntegerKind( CXTypeKind kind ) noexcept;
@@ -240,6 +248,38 @@ namespace sw
             prop._layoutType->_kind = LayoutValueKind::Bool;
         else
             prop._layoutType = makeIneligibleLayoutType( prop._layoutType, "bit field of a non-integer type" );
+    }
+
+    bool LayoutTypeAnalyzer::isDevPropertyValue( const CXType type, const ParserSession& session, const bool bElement )
+    {
+        const CXType     canonical  = clang_getCanonicalType( type );
+        const CXTypeKind kind       = canonical.kind;
+        const bool       bValueKind = kind == CXType_Bool || kind == CXType_Float || kind == CXType_Double || kind == CXType_Enum || kind == CXType_Record || isLayoutIntegerKind( kind );
+        if ( bValueKind == false || clang_isConstQualifiedType( canonical ) != 0 )
+            return false;
+        if ( kind == CXType_Enum )
+            return CursorReader::findPreviousSiblingMarker( CursorReader::getTypeDefinition( canonical ), annotation::kEnum ).empty() == false;
+        if ( kind == CXType_Bool )
+            return bElement == false; // `vector<bool>` 은 std 구성에서 원소 주소가 없다
+        if ( kind == CXType_Record && CursorReader::isTextStringType( canonical ) )
+            return true;
+        const bool bVector = kind == CXType_Record && CursorReader::isAnyIdentity( CursorReader::getTypeIdentity( canonical ), typeidentity::kArrVectorTemplate );
+        if ( bVector )
+        {
+            if ( bElement )
+                return false;
+            // 적힌 인자를 먼저 본다 — 정규 인자는 별칭이 벗겨져(`int64` → Linux 의 `long`) 표 이름으로 풀리지 않는다.
+            CXType element = clang_Type_getTemplateArgumentAsType( type, 0 );
+            if ( element.kind == CXType_Invalid )
+                element = clang_Type_getTemplateArgumentAsType( canonical, 0 );
+            return isDevPropertyValue( PropertyResolver::resolvePropertyAlias( element, session ), session, true );
+        }
+        // 이름이 표에 있어야 칸의 형식 이름이 런타임 형식으로 풀린다(`size_t` · `char` 처럼 표 밖 철자는 뺀다).
+        const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( type ) ) ) );
+        if ( pTraits == nullptr )
+            return false;
+        const ReflectBuiltinLayout layout = pTraits->_layout;
+        return layout == ReflectBuiltinLayout::Number || layout == ReflectBuiltinLayout::Float32 || layout == ReflectBuiltinLayout::Int32 || layout == ReflectBuiltinLayout::Angle;
     }
 } // namespace sw
 
@@ -444,6 +484,28 @@ namespace sw
                 return false;
             }
 
+            /** @brief @p recordCursor 의 기반 클래스들(사슬 끝까지, 반사 여부와 무관)이 선언한 데이터 멤버 이름을 @p outListName 에 붙입니다. */
+            static void collectBaseFieldNames( const CXCursor recordCursor, vector<string>& outListName )
+            {
+                const CXCursor definition = clang_getCursorDefinition( recordCursor );
+                if ( clang_Cursor_isNull( definition ) != 0 )
+                    return;
+                for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( definition ) )
+                {
+                    const CXCursor baseDefinition = clang_getCursorDefinition( baseDecl );
+                    if ( clang_Cursor_isNull( baseDefinition ) == 0 )
+                        clang_visitChildren( baseDefinition, fieldNameVisitor, &outListName );
+                    collectBaseFieldNames( baseDecl, outListName );
+                }
+            }
+
+            static CXChildVisitResult fieldNameVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            {
+                if ( clang_getCursorKind( cursor ) == CXCursor_FieldDecl )
+                    static_cast<vector<string>*>( data )->push_back( CursorReader::getCursorSpelling( cursor ) );
+                return CXChildVisit_Continue;
+            }
+
             static CXChildVisitResult stateSerializerVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
                 if ( clang_getCursorKind( cursor ) != CXCursor_CXXMethod )
@@ -489,12 +551,13 @@ namespace sw
     {
         CollectedField field;
         field._name           = CursorReader::getCursorSpelling( cursor );
+        field._cursor         = cursor;
         field._type           = clang_getCursorType( cursor );
         field._bUnusedBits    = clang_Cursor_isBitField( cursor ) != 0 && CursorReader::hasUnusedAttribute( cursor );
         const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
         if ( spelling.empty() == false )
         {
-            // 인자가 `Transient` · `CustomState` 하나뿐이면 칸 없는 상태 선언이다(`annotation::kTransientKey`).
+            // 인자가 `Transient` · `CustomState` 하나뿐이면 상태 선언이다(`annotation::kTransientKey`). 배포에는 칸이 없고, 개발 구성 칸은 검증 뒤 `collectDevProperties` 가 만든다.
             const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( spelling, annotation::kProperty._pPrefix ) );
             field._declaration          = StateDeclaration::Property;
             if ( arguments == annotation::kTransientKey )
@@ -975,6 +1038,48 @@ namespace sw
             _bHasError = SW_TRUE;
         if ( validateStateDeclarations( recordCursor ) == false )
             _bHasError = SW_TRUE;
+        if ( _bHasError == SW_FALSE )
+            collectDevProperties( recordCursor );
+    }
+
+    void MemberCollector::collectDevProperties( const CXCursor recordCursor )
+    {
+        const auto isStateDeclaration = []( const CollectedField& field )
+        { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient; };
+        if ( VectorUtil::containsIf( _listField, isStateDeclaration ) == false )
+            return;
+        vector<string> listBaseFieldName;
+        MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );
+        const ParserSession& session = *_pSession;
+        for ( const CollectedField& field : _listField )
+        {
+            if ( isStateDeclaration( field ) == false )
+                continue;
+            const bool bNameTaken = VectorUtil::contains( listBaseFieldName, field._name ) || VectorUtil::contains( _pType->_listRemovedField, field._name );
+            if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
+                continue;
+            const CXType fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
+            if ( LayoutTypeAnalyzer::isDevPropertyValue( fieldType, session, false ) == false )
+                continue;
+            const bool bBitField = clang_Cursor_isBitField( field._cursor ) != 0;
+            // 비트필드는 1 비트 정수 · bool 깃발만 칸이 된다(`collectField` 와 같은 규칙).
+            const bool bFlagBits = clang_getFieldDeclBitWidth( field._cursor ) == 1 && clang_getCanonicalType( fieldType ).kind != CXType_Enum;
+            if ( bBitField && bFlagBits == false )
+                continue;
+
+            ParsedPropertyInfo prop;
+            prop._memberName = field._name;
+            prop._name       = field._name;
+            string resolvedSpelling;
+            (void)PropertyResolver::tryResolveAliasSpelling( field._type, session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
+            prop._typeName    = session._typeNameMap.normalize( resolvedSpelling );
+            prop._bIsBitField = bBitField ? SW_TRUE : SW_FALSE;
+            prop._bTransient  = SW_TRUE; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
+            if ( PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
+                continue;
+            LayoutTypeAnalyzer::fillLayoutSchemaFacts( field._cursor, fieldType, prop, session );
+            _pType->_listDevProperty.push_back( std::move( prop ) );
+        }
     }
 
     bool MemberCollector::validateStateDeclarations( const CXCursor recordCursor )

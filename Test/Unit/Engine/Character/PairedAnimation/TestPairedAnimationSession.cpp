@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Character/PairedAnimation/PairedAnimationTestRig.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPairedAnimationSession )
 
@@ -24,6 +25,8 @@ namespace
     struct PairedAnimationStateTestUtil
     {
         static constexpr float32 kDeltaSeconds = 0.05f;
+        // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+        static constexpr const utf8* kSessionIDField = "_sessionID";
 
         /** @brief 두 참가자의 세션 클립 시각입니다(한 틱의 기록). */
         struct Frame
@@ -53,7 +56,7 @@ namespace
         static Frame readFrame( const PairedAnimationComponent& paired, const SkeletalAnimatorComponent& attacker, const SkeletalAnimatorComponent& victim )
         {
             PairedAnimationSystem*        pSystem  = PairedAnimationSystem::find( *paired.getOwner()->getManager() );
-            const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( paired.getSessionID() ) : nullptr;
+            const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( test::ReflectedFieldRead::read<uint32>( paired, kSessionIDField ) ) : nullptr;
             Frame                         frame{};
             frame._attackerTime = attacker.getGraphPlayer().getPlayer().getCurrentTime();
             frame._victimTime   = victim.getGraphPlayer().getPlayer().getCurrentTime();

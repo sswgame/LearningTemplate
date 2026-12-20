@@ -22,6 +22,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSequencePlayback )
 
@@ -29,6 +30,9 @@ using namespace sw;
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kRemoteDrivenField = "_bRemoteDriven";
+
     struct SequencePlaybackTestUtil
     {
         /** @brief 바인딩 Hero(1) 의 위치 X 를 0 프레임 5, 10 프레임 5 로 키 찍고, 같은 Hero 를 0..10 동안 켜는 클립이 있는 10 프레임 시퀀스입니다. */
@@ -1107,7 +1111,7 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenSkipOnlyRequests )
     SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
     SW_EXPECT_TRUE( pPlayer->skipToEnd() ); // 서버가 보낸 끝
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
-    SW_EXPECT_FALSE( pPlayer->isRemoteDriven() ); // 끝내기가 표지를 푼다
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pPlayer, kRemoteDrivenField ) ); // 끝내기가 표지를 푼다
 
     pPlayer->play();
     SW_EXPECT_TRUE( pPlayer->requestSkip() );
@@ -1132,7 +1136,7 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenClearsWhenPlaybackFinishesLocall
         Util::update( manager, *pPlayer, 0.05f );
     }
     SW_REQUIRE_FALSE( pPlayer->isPlaying() );
-    SW_EXPECT_FALSE( pPlayer->isRemoteDriven() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pPlayer, kRemoteDrivenField ) );
 
     pPlayer->play();
     SW_EXPECT_TRUE( pPlayer->requestSkip() );

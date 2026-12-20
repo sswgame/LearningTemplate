@@ -108,8 +108,6 @@ namespace sw
         /** @brief 복제 모습의 이번 프레임 자리 · 속도 · 요 · 단계입니다(감독이 화면 시각의 표본으로 부른다). 속도는 두 스냅샷에서 낸 것이다 — 화면 자리 차이로 재지 않는다. */
         void setReplicatedPose( const AbsolutePosition& position, const float3& velocity, float32 yaw, ShooterEnemyPhase phase );
 
-        bool isLaunched() const { return _bLaunched == SW_TRUE; }
-        bool isReplica() const { return _bReplica == SW_TRUE; }
         bool isAlive() const { return _bLaunched == SW_TRUE && _healthMachine.isAlive(); }
         bool isDead() const { return _bLaunched == SW_TRUE && _healthMachine.isAlive() == false; }
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
@@ -220,7 +218,7 @@ namespace sw
         PROPERTY( Transient )
         PawnAutoPossess _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
         PROPERTY( Transient )
-        uint8 _bLaunched : 1;
+        uint8 _bLaunched : 1; ///< 판에 나섰다(`launch` · `launchReplica`). 런타임은 `isAlive` · `isDead` 로 읽고 테스트는 반사 칸으로 읽는다
         PROPERTY( RuntimeState )
         uint8 _bHitPending : 1; ///< 다음 틱에 애니메이터에 Hit 트리거를 건다
         PROPERTY( RuntimeState )
@@ -232,7 +230,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
         PROPERTY( Transient )
-        uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
+        uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         [[maybe_unused]] uint8 _reserved : 1;
 
     private:

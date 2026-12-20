@@ -209,7 +209,6 @@ namespace sw
         const vector<MonsterInstance>& getParty() const { return _listParty; }
         vector<MonsterInstance>&       getParty() { return _listParty; }
         const vector<MonsterInstance>& getBox() const { return _listBox; }
-        int32                          getBoxCapacity() const { return _boxCapacity; }
 
     private:
         MonsterStorage( const MonsterCollectorCatalog& catalog, int32 boxCapacity );
@@ -221,6 +220,6 @@ namespace sw
         vector<MonsterInstance>        _listBox{};
         const MonsterCollectorCatalog* _pCatalog;
         PROPERTY( Transient )
-        int32 _boxCapacity; ///< 만들 때 받은 설정이다
+        int32 _boxCapacity; ///< 만들 때 받은 설정이다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
     };
 } // namespace sw

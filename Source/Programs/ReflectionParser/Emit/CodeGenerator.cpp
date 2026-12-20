@@ -365,7 +365,7 @@ namespace sw
         buffer.append( "#include \"Engine/Object/HasSerializeState.h\"\n\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
-        buffer.append( "#if !defined( SW_SHIPPING )\n" );
+        buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
         emitEditorMetadata( buffer );
         buffer.appendFormat( "#endif // !defined( SW_SHIPPING )\n%#\n", emitdirective::kEndif );
         return buffer.toString();
@@ -725,10 +725,15 @@ namespace sw
         addTextTable( "kTypeAliases", "withAliases", CodeGeneratorInternal::makeAliasList( typeInfo._listAlias, typeInfo._fullyQualifiedName ) );
         addTextTable( "kRetiredTypeNames", "withRetiredTypeNames", typeInfo._listRemovedType );
 
+        emitPropertyTable( emit, typeInfo );
         if ( typeInfo._listProperty.empty() == false )
-        {
-            emitPropertyTable( emit, typeInfo );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withProperties", "kProperties" ) );
+        // 개발 구성 칸 표는 배포에 없다. 사슬 끝은 늘 `withLayoutSchema` 라 가운데 줄을 갈라도 된다.
+        if ( typeInfo._listDevProperty.empty() == false )
+        {
+            listPart.push_back( emitdirective::kIfNotShipping );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withDevProperties", "kDevProperties" ) );
+            listPart.push_back( emitdirective::kEndif );
         }
         if ( typeInfo._listEvent.empty() == false )
         {
@@ -1334,40 +1339,57 @@ namespace sw
             declTypes.append( declTypes.size() > 0 ? ", " : "" );
             declTypes.append( CodeGeneratorInternal::makePropertyDeclType( prop ) );
         }
-        emit.linef( "static_assert( isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
+        // 표 하나를 낸다. 곁 표는 칸 번호로 이름을 지어(`kMeta<번호>`) 개발 구성 칸은 일반 칸 뒤에 이어 번호를 매긴다.
+        const auto emitTable = [&]( const utf8* pTableName, const vector<ParsedPropertyInfo>& listProperty, const uint32 firstIndex )
+        {
+            vector<string> listRow;
+            for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
+            {
+                listRow.push_back( emitPropertyRow( emit, typeInfo, listProperty[propIndex], firstIndex + static_cast<uint32>( propIndex ) ) );
+            }
+            emit.linef( "static constexpr PropertyDesc %#[] =", pTableName );
+            emit.line( "{" );
+            emit.push();
+            for ( const string& row : listRow )
+            {
+                emit.line( row );
+            }
+            emit.pop();
+            emit.line( "};" );
+        };
+        if ( typeInfo._listProperty.empty() == false )
+        {
+            emit.linef( "static_assert( isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
+            emitTable( "kProperties", typeInfo._listProperty, 0 );
+        }
+        // 개발 구성 칸(`_listDevProperty`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.
+        if ( typeInfo._listDevProperty.empty() == false )
+        {
+            emit.line( emitdirective::kIfNotShipping );
+            emitTable( "kDevProperties", typeInfo._listDevProperty, static_cast<uint32>( typeInfo._listProperty.size() ) );
+            emit.line( emitdirective::kEndif );
+        }
+    }
 
-        vector<string> listRow;
-        for ( size_t propIndex = 0; propIndex < typeInfo._listProperty.size(); ++propIndex )
-        {
-            const ParsedPropertyInfo& prop      = typeInfo._listProperty[propIndex];
-            const uint32              index     = static_cast<uint32>( propIndex );
-            const string              metadata  = emitPropertyMetadata( emit, typeInfo, prop, index );
-            const string              container = emitPropertyContainer( emit, prop, index );
-            const string              binding   = emitPropertyBinding( emit, prop, index );
-            // 비트필드는 `offsetof` 를 쓸 수 없다. 자리는 `resolveBitField` 가 이 구성의 실제 레이아웃에서 찾는다(`PropertyBindingDesc::_pSetBit`).
-            StringBuilder<constant::buffer::kMax256> offset;
-            if ( prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
-                offset.append( "0u" );
-            else
-                offset.appendFormat( "offsetof( Self, %# )", prop._memberName );
-            const string                             tail = CodeEmit::cellList( {
-                { metadata, "nullptr"},
-                {container, "nullptr"},
-                {  binding, "nullptr"},
-            } );
-            StringBuilder<constant::buffer::kMax512> row;
-            row.appendFormat( "{ %#, %#, %#%#%# },", CodeEmit::quoted( prop._name ), CodeEmit::quoted( _session._typeNameMap.normalize( prop._typeName ) ), offset.view(),
-                              tail.empty() ? "" : ", ", tail );
-            listRow.push_back( row.toString() );
-        }
-        emit.line( "static constexpr PropertyDesc kProperties[] =" );
-        emit.line( "{" );
-        emit.push();
-        for ( const string& row : listRow )
-        {
-            emit.line( row );
-        }
-        emit.pop();
-        emit.line( "};" );
+    string CodeGenerator::emitPropertyRow( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, const uint32 propIndex ) const
+    {
+        const string metadata  = emitPropertyMetadata( emit, typeInfo, prop, propIndex );
+        const string container = emitPropertyContainer( emit, prop, propIndex );
+        const string binding   = emitPropertyBinding( emit, prop, propIndex );
+        // 비트필드는 `offsetof` 를 쓸 수 없다. 자리는 `resolveBitField` 가 이 구성의 실제 레이아웃에서 찾는다(`PropertyBindingDesc::_pSetBit`).
+        StringBuilder<constant::buffer::kMax256> offset;
+        if ( prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
+            offset.append( "0u" );
+        else
+            offset.appendFormat( "offsetof( Self, %# )", prop._memberName );
+        const string                             tail = CodeEmit::cellList( {
+            { metadata, "nullptr"},
+            {container, "nullptr"},
+            {  binding, "nullptr"},
+        } );
+        StringBuilder<constant::buffer::kMax512> row;
+        row.appendFormat( "{ %#, %#, %#%#%# },", CodeEmit::quoted( prop._name ), CodeEmit::quoted( _session._typeNameMap.normalize( prop._typeName ) ), offset.view(),
+                          tail.empty() ? "" : ", ", tail );
+        return row.toString();
     }
 } // namespace sw

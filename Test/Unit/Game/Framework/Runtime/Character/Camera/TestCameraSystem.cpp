@@ -26,10 +26,17 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Object/GameObject/GameObjectTestAccess.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCameraSystem )
 
 using namespace sw;
+
+namespace
+{
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kResolvePendingField = "_bResolvePending";
+} // namespace
 
 // CameraSystemTest — 디렉터 · 매니저의 미룬 포즈 계산이 시스템 한 곳에서 풀리는지, 매니저가 레지스트리에 오르는지(nogpu, 물리 없음).
 
@@ -57,10 +64,10 @@ SW_TEST_CASE( CameraSystemTest, SystemRunsRegisteredCameraComponents )
     // 틱 밖의 갱신은 바로 푼다 — 시스템에 남길 것이 없다.
     pDirector->updateCamera( 0.0f );
     pCameraManager->updateCamera( 0.0f );
-    SW_EXPECT_FALSE( pDirector->isResolvePending() );
-    SW_EXPECT_FALSE( pCameraManager->isResolvePending() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pDirector, kResolvePendingField ) );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pCameraManager, kResolvePendingField ) );
     CameraSystem::find( manager )->runFramePass( manager ); // 미룬 것이 없으면 아무것도 하지 않고 지난다
-    SW_EXPECT_FALSE( pCameraManager->isResolvePending() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pCameraManager, kResolvePendingField ) );
 }
 
 /** @brief [CameraSystemTest] 화면 시점을 모는 디렉터(게임 시점 카메라 또는 뷰 타깃)는 씬에 하나다 — 캡처 카메라의 디렉터는 세지 않고, 화면을 모는 것이 둘이면 오류와 nullptr 이다 */

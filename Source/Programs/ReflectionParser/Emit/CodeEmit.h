@@ -224,10 +224,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     namespace emitdirective
     {
-        inline constexpr const utf8* kPragmaOnce   = "#pragma once";
-        inline constexpr const utf8* kIfndefParser = "#if !defined(__REFLECT_PARSER__)";
-        inline constexpr const utf8* kEndif        = "#endif";
-        inline constexpr const utf8* kNoEnumFlags  = "// no ENUM(Flags) in this target";
+        inline constexpr const utf8* kPragmaOnce    = "#pragma once";
+        inline constexpr const utf8* kIfndefParser  = "#if !defined(__REFLECT_PARSER__)";
+        inline constexpr const utf8* kEndif         = "#endif";
+        inline constexpr const utf8* kIfNotShipping = "#if !defined( SW_SHIPPING )"; ///< 개발 구성에만 드는 생성 글(에디터 메타데이터 · 개발 구성 칸)
+        inline constexpr const utf8* kNoEnumFlags   = "// no ENUM(Flags) in this target";
         /** @brief 생성 등록기를 담는 이름 공간 — C++ 만 아는 계약이라 설정에 두지 않는다. */
         inline constexpr const utf8* kGeneratedNsOpen  = "namespace sw::generated\n{\n";
         inline constexpr const utf8* kGeneratedNsClose = "} // namespace sw::generated\n\n";

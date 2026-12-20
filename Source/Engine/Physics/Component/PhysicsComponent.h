@@ -145,19 +145,13 @@ namespace sw
         /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
         TickPhase getFixedStepPhase() const;
         /**
-         * @brief 이 물체 밑의 스트리밍 셀이 올라 있지 않고 몸 아래 받쳐 줄 충돌도 없어 시뮬레이션에서 뺐으면 true 입니다. 저장하지 않는 실행 상태입니다.
-         * @details 쥐고 푸는 것은 물리 서비스 한 곳이다(`ScenePhysicsSubsystem` 가 프레임마다 `SceneStreamingSubsystem::isFloorMissing` 을 묻는다). 쥔 동안은 시뮬레이션 밖이라(`isSimulated`)
-         *          다음 물리 프레임에 바디를 놓고, 풀면 지금 트랜스폼에서 다시 만든다 — 운동은 0 에서 다시 시작한다.
-         */
-        bool isStreamingHeld() const { return _bStreamingHeld; }
-        /**
-         * @brief 시뮬레이션에 들 상태인지입니다 — 시작했고, 켜졌고, 지워지는 중이 아니고, 바닥 없는 스트리밍 셀 위라 쥐지 않았다(`isStreamingHeld`).
+         * @brief 시뮬레이션에 들 상태인지입니다 — 시작했고, 켜졌고, 지워지는 중이 아니고, 바닥 없는 스트리밍 셀 위라 쥐지 않았다(`_bStreamingHeld`).
          * @details 물리 아닌 공간 판정(지역 볼륨 후보 `ZoneOccupantIndex`)도 이것으로 고른다 — 바디를 놓은 물체는 물리 트리거에서 나가므로 지역에서도 같이 나간다(트리거 계약 한 규칙).
          */
         bool isSimulated() const;
 
     protected:
-        /** @brief 바닥(스트리밍 셀)이 없으면 떨어지는 물체면 true 입니다 — 물리가 그 동안 쥔다(`isStreamingHeld`). 기본은 false(정적 · 키네마틱 · 관절은 떨어지지 않는다). */
+        /** @brief 바닥(스트리밍 셀)이 없으면 떨어지는 물체면 true 입니다 — 물리가 그 동안 쥔다(`_bStreamingHeld`). 기본은 false(정적 · 키네마틱 · 관절은 떨어지지 않는다). */
         virtual bool needsStreamingFloor() const { return false; }
         /**
          * @brief 바닥(스트리밍 셀)이 없는 자리에서 받쳐 줄 충돌을 찾을 몸 모양(오브젝트 로컬, 월드 배율 @p scale 을 먹인 것)을 @p outListShape 끝에 더합니다. `needsStreamingFloor` 가 true 인 형식이 낸다.
@@ -265,8 +259,13 @@ namespace sw
         PhysicsComponentPhase _phase;
         PROPERTY( Transient )
         uint8 _bRebuildPending : 1; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
+        /**
+         * @brief 밑의 스트리밍 셀이 올라 있지 않고 몸 아래 받쳐 줄 충돌도 없어 시뮬레이션에서 뺐다. 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞).
+         * @details 쥔 동안은 시뮬레이션 밖이라(`isSimulated`) 다음 물리 프레임에 바디를 놓고, 풀면 지금 트랜스폼에서 다시 만든다 — 운동은 0 에서 다시 시작한다.
+         *          런타임은 `isSimulated` 로만 읽어 getter 가 없다. 감시 값 · 테스트는 개발 구성 반사 칸으로 읽는다(`TypeInfo::requireProperty`).
+         */
         PROPERTY( Transient )
-        uint8 _bStreamingHeld : 1; ///< 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
+        uint8 _bStreamingHeld : 1;
         PROPERTY( Transient )
         uint8 _bSyncedParented : 1; ///< 마지막으로 맞춘 때 부모가 있었다
         PROPERTY( Transient )

@@ -373,6 +373,13 @@ namespace sw
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
         vector<hashed_string> _listRemovedField;
         /**
+         * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 가운데 값이 평범한 멤버(생성 코드 `TypeDesc::withDevProperties`).
+         * @details 병합 목록(`getPropertiesWithBase`)에 넣지 않는다. 직렬화 · 인스펙터 · 되돌리기 · 섞기 같은 칸 걷기는 배포와 같은 칸만 보고, 테스트 · 개발 코드의
+         *          `requireProperty` 만 이 목록을 찾는다(사용자 결정 2026-12-20: 배포 성능 비용 없이 friend · getter 를 줄인다). 배포 구성은 생성 코드가 표를 내지 않아
+         *          늘 비어 있다 — 분기는 생성 코드에만 둔다(린트 `dev-macros`).
+         */
+        vector<PropertyInfo> _listDevProperty;
+        /**
          * @brief 이 형식이 선언한 인터페이스 표입니다(`REFLECT_INTERFACE( I, _port )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfacesWithBase`.
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
          */
@@ -588,7 +595,7 @@ namespace sw
          */
         const PropertyInfo* findPropertyInHierarchy( const hashed_string& propertyNameOrAlias ) const;
         /**
-         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findPropertyInHierarchy`). 없으면 치명 오류로 멈춘다.
+         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findPropertyInHierarchy`, 개발 구성은 없으면 사슬의 `_listDevProperty` 도 찾는다). 없으면 치명 오류로 멈춘다.
          * @details 도구가 런타임 형식의 private PROPERTY 를 getter 없이 읽고 쓸 때 쓴다(베이커 · 에디터, 언리얼 `FindFProperty` + check). 이름이 틀리면 데이터 문제가 아니라 코드 결함이라 폴백하지 않는다.
          */
         const PropertyInfo& requireProperty( const hashed_string& propertyNameOrAlias ) const;

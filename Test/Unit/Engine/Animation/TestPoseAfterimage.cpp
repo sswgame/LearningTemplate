@@ -11,12 +11,20 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include "Core/Container/EnumArray.h"
 
 SW_TEST_FILE_BEGIN( TestPoseAfterimage )
 
 using namespace sw;
+
+namespace
+{
+    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+    constexpr const utf8* kCapturingField    = "_bCapturing";
+    constexpr const utf8* kCaptureCountField = "_captureCount";
+} // namespace
 
 /** @brief [PoseAfterimageTest] 투명도는 수명 비율 곡선 × 색 알파이고 0..1 로 자르며, 키가 없으면 0 이다 */
 SW_TEST_CASE( PoseAfterimageTest, OpacityFollowsTheCurve )
@@ -53,12 +61,12 @@ SW_TEST_CASE( PoseAfterimageTest, PoolIsPreparedAndReleased )
         TickContext context{ *pAfterimage->getOwner(), GameSeconds{ 0.5f } };
         pAfterimage->onTick( context );
     }
-    SW_EXPECT_TRUE( pAfterimage->isCapturing() );
-    SW_EXPECT_EQUAL( 0u, pAfterimage->getCaptureCount() ); // 스킨 원본이 없다 — 다음 간격에 다시 본다
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<bool>( *pAfterimage, kCapturingField ) );
+    SW_EXPECT_EQUAL( 0u, test::ReflectedFieldRead::read<uint32>( *pAfterimage, kCaptureCountField ) ); // 스킨 원본이 없다 — 다음 간격에 다시 본다
     SW_EXPECT_EQUAL( 0u, pAfterimage->countVisibleGhosts() );
 
     pAfterimage->onEndPlay();
-    SW_EXPECT_FALSE( pAfterimage->isCapturing() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pAfterimage, kCapturingField ) );
 }
 
 /**

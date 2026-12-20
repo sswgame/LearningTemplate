@@ -13,10 +13,17 @@
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFoliageCut )
 
 using namespace sw;
+
+namespace
+{
+    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+    constexpr const utf8* kCutInstanceCountField = "_cutInstanceCount";
+} // namespace
 
 /** @brief [FoliageCutTest] 칼날 구가 풀의 키 안을 지나면 베고, 옆으로 벗어나거나 위 · 아래로 지나면 베지 않는다 */
 SW_TEST_CASE( FoliageCutTest, BladeCutsWhatItTouches )
@@ -38,7 +45,7 @@ SW_TEST_CASE( FoliageCutTest, EmptyFoliageCutsNothing )
     FoliageComponent* pFoliage = pObject->addComponent<FoliageComponent>();
     SW_REQUIRE_NOT_NULL( pFoliage );
     SW_EXPECT_EQUAL( 0u, FoliageComponent::cutAll( manager, float3{}, 10.0f ) );
-    SW_EXPECT_EQUAL( 0u, pFoliage->getCutInstanceCount() );
+    SW_EXPECT_EQUAL( 0u, test::ReflectedFieldRead::read<uint32>( *pFoliage, kCutInstanceCountField ) );
 }
 
 /** @brief [FoliageCutTest] 벤 자리는 상태로 실려 다시 만든 식생에 그대로 돌아오고, 깨진 바이트는 지금 값을 바꾸지 않는다 */

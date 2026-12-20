@@ -47,6 +47,8 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -398,7 +400,9 @@ namespace sw
                 const utf8* pMode = pAgent->isInVirtualMove() ? "virtual (coarse graph)" : ( pAgent->isFollowingCoarseRoute() ? "intermediate target" : "fine path" );
                 writer.addLine( "agent", string( pTarget->getName().c_str() ) );
                 writer.addLine( "agent route", pMode );
-                writer.addLineFormat( "agent replans", "%# (%# coarse points)", pAgent->getRouteReplanCount(), static_cast<uint32>( pAgent->getCoarseRoutePoints().size() ) );
+                // 다시 계획한 수는 런타임이 읽지 않아 접근자 없이 개발 구성 반사 칸으로 읽는다.
+                const uint32 replanCount = NavMeshAgentComponent::StaticType()->requireProperty( hashed_string( "_routeReplanCount" ) ).getValue<uint32>( pAgent );
+                writer.addLineFormat( "agent replans", "%# (%# coarse points)", replanCount, static_cast<uint32>( pAgent->getCoarseRoutePoints().size() ) );
             }
         };
     } // namespace

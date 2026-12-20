@@ -34,6 +34,7 @@
 #include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestZone )
@@ -44,6 +45,10 @@ using namespace sw;
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kStreamingHeldField = "_bStreamingHeld";
+    constexpr const utf8* kVolumeReadyField   = "_bReady";
+
     /** @brief 어빌리티 컴포넌트를 가진 대상 하나와 시험 카탈로그입니다. */
     struct ZoneFixture
     {
@@ -782,7 +787,7 @@ SW_TEST_CASE( ZoneTest, VolumeWithEmptyShapeDoesNotRun )
     SW_EXPECT_LOG( "Zone.VolumeShapeEmpty" );
     SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 프로필 없이 코드로 만든 볼륨이다
     manager.beginPlay();
-    SW_EXPECT_FALSE( pVolume->isReady() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pVolume, kVolumeReadyField ) );
     manager.endPlay();
 }
 
@@ -916,7 +921,7 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
 }
 
 /**
- * @brief [ZoneTest] 바닥 셀이 내려가 물리가 쥔 몸(`isStreamingHeld`)은 지역 후보가 아니다 — 물리 트리거가 바디를 놓아 이탈을 내는 것과 같은 규칙이고, 셀이 올라 풀리면 다시 후보다
+ * @brief [ZoneTest] 바닥 셀이 내려가 물리가 쥔 몸(`PhysicsComponent::_bStreamingHeld`)은 지역 후보가 아니다 — 물리 트리거가 바디를 놓아 이탈을 내는 것과 같은 규칙이고, 셀이 올라 풀리면 다시 후보다
  * @details 변이: `ZoneOccupantIndex` 의 거름을 `isPendingDestroy` 로 되돌리면 쥔 동안에도 후보로 남아 지역과 물리 트리거가 엇갈린다.
  */
 SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
@@ -967,7 +972,7 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
 
     vector<Component*>            listKey;
     vector<ZoneOccupantCandidate> listCandidate;
-    SW_REQUIRE_TRUE( pCrate->isStreamingHeld() );
+    SW_REQUIRE_TRUE( test::ReflectedFieldRead::read<bool>( *pCrate, kStreamingHeldField ) );
     ZoneOccupantIndex::queryCandidates( objects, 4.0f, 4.0f, 4.0f, 6.0f, 6.0f, listKey, listCandidate );
     SW_EXPECT_TRUE( listCandidate.empty() );
 
@@ -976,7 +981,7 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     {
         objects.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_REQUIRE_FALSE( pCrate->isStreamingHeld() );
+    SW_REQUIRE_FALSE( test::ReflectedFieldRead::read<bool>( *pCrate, kStreamingHeldField ) );
     ZoneOccupantIndex::queryCandidates( objects, 4.0f, 4.0f, 4.0f, 6.0f, 6.0f, listKey, listCandidate );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listCandidate.size() );
     SW_EXPECT_TRUE( listCandidate[0]._pBody == pCrate );

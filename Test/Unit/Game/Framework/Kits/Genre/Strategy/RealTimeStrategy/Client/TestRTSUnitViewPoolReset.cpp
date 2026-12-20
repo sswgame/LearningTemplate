@@ -10,11 +10,18 @@
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 SW_TEST_FILE_BEGIN( TestRTSUnitViewPoolReset )
 
 using namespace sw;
+
+namespace
+{
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kPlacedField = "_bPlaced";
+} // namespace
 
 /** @brief [RTSUnitViewPoolResetTest] 유닛을 따라가던 뷰를 돌려주고 다시 꺼내면 같은 오브젝트가 배정 전 뷰다 */
 SW_TEST_CASE( RTSUnitViewPoolResetTest, ReleasedViewComesBackUnassigned )
@@ -33,7 +40,7 @@ SW_TEST_CASE( RTSUnitViewPoolResetTest, ReleasedViewComesBackUnassigned )
     pool.release( manager, pObject->getHandle() );
     SW_REQUIRE_TRUE( pool.acquire( manager, "RTSUnit" ) == pObject );
     SW_EXPECT_EQUAL( freshUnit.isValid(), pView->getUnitID().isValid() );
-    SW_EXPECT_FALSE( pView->isPlaced() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pView, kPlacedField ) );
     SW_EXPECT_NEAR( -1.0f, pView->measureViewLag(), 1.0e-6f );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
 }

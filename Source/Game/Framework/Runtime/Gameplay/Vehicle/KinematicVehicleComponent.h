@@ -71,8 +71,6 @@ namespace sw
         const KinematicVehicleMotor&         getMotor() const { return _motor; }
         KinematicVehicleMotor&               getMotor() { return _motor; }
         const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }
-        /** @brief 튜닝 · 땅 · 레일을 갖춰 달리는 중인지입니다(시작이 오류였으면 false). */
-        bool isReady() const { return _bReady; }
         FUNCTION( Watch = "Vehicle.RailDistance", Tooltip = "Distance (m) the kinematic vehicle on target has run along its rail" )
         float32 getRailDistance() const { return _motor.getRailDistance(); }
 
@@ -133,7 +131,7 @@ namespace sw
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
         uint8 _bUsePhysicsGround : 1;
         PROPERTY( Transient )
-        uint8 _bReady : 1;
+        uint8 _bReady : 1; ///< 튜닝 · 땅 · 레일을 갖춰 달리는 중이다(시작이 오류였으면 꺼짐). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
 
         /** @brief 부스트 계약을 주인의 모터(`KinematicVehicleMotor::startBoost`)로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
         struct BoostReceiverPort final : IBoostReceiver

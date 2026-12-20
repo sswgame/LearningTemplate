@@ -112,8 +112,6 @@ namespace sw
         void updateCamera( float32 deltaTime );
         /** @brief 틱 안에서 미룬 블렌드 · 쓰기가 있으면 합니다(`CameraSystem` 이 디렉터 다음에 부른다, 테스트도 부른다). */
         void resolvePendingCamera();
-        /** @brief 틱 안에서 미룬 계산이 남아 있으면 true 입니다. */
-        bool isResolvePending() const { return _bResolvePending; }
 
     protected:
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 카메라 시스템(`CameraSystem`)을 붙입니다. */
@@ -163,7 +161,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _pendingDeltaTime;
         PROPERTY( Transient )
-        uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( Transient )
         uint8 _bPendingLODViewSet : 1; ///< 애니메이션 · 메시 LOD 의 대기 뷰를 이 매니저가 넣었다(지울 때 남이 넣은 것을 건드리지 않는다)
     };

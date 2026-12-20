@@ -116,7 +116,6 @@ namespace sw
         void notify( const RTSEvent& event );
 
         const utf8*       getActiveTaskName() const { return _runner.getActiveLeafName(); }
-        int32             getPlayer() const { return _player; }
         int32             getAttackWaveCount() const { return _attackWaveCount; }
         const Blackboard& getBlackboard() const { return _blackboard; }
         /** @brief 행동 트리 실행기입니다(행동 트리 창의 활성 노드 표시가 읽는다). */
@@ -158,7 +157,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _thinkTimer{}; ///< 무한대 타이머는 AI 를 영영 세우는데, 아카이브의 실수 읽기가 유한만 받는다
         PROPERTY( Transient )
-        int32 _player;
+        int32 _player; ///< 맡은 플레이어(`initialize` 전에는 무효 번호). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackWaveCount{ 0 };
     };

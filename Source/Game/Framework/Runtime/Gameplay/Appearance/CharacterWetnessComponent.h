@@ -48,8 +48,6 @@ namespace sw
         float32 getSubmersion() const { return _submersion; }
         /** @brief 마지막으로 잰 비 노출(날씨 값, 지붕 아래면 0)입니다. */
         float32 getRainExposure() const { return _rainExposure; }
-        /** @brief 마지막으로 잰 발 자리의 물 깊이(m)입니다. */
-        float32 getWaterDepth() const { return _waterDepth; }
 
     protected:
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 표면 노출 프레임 시스템(`CharacterWetnessSystem`)을 붙입니다. */

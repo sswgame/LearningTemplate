@@ -220,7 +220,6 @@ namespace sw
          * @details 끄면 다음 물리 프레임부터 지금 상태에서 고정 스텝이 잇는다. 바뀔 때 쓰지 않은 한 번짜리 요청(점프 · 발사 · 루트 모션 …)은 버리고 이동 요청만 남긴다.
          */
         void setManualSimulation( bool bManual );
-        bool isManualSimulation() const { return _bManualSimulation == SW_TRUE; }
         /** @brief 지금 운동 상태입니다. 캐릭터가 아직 없으면(시작 전 · 꺼짐) 자리는 트랜스폼의 것입니다. 자기 오브젝트의 틱이나 틱 밖 게임 스레드에서 부릅니다. */
         CharacterMotionState getMotionState() const;
         /**

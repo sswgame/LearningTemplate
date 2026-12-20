@@ -58,8 +58,7 @@ namespace sw
         /** @brief 받아 둔 의도를 모두 잊습니다(연결이 끊기거나 새 판). 마지막 의도 되풀이도 멈춥니다. */
         void clearReceived();
         /** @brief 다음에 읽을 상대 틱입니다(연결이 정한 상대 틱 ↔ 이 씬 틱 대응). */
-        void   setNextInputTick( uint32 tick ) { _nextInputTick = tick; }
-        uint32 getNextInputTick() const { return _nextInputTick; }
+        void setNextInputTick( uint32 tick ) { _nextInputTick = tick; }
         /** @brief 뒤의 틱이 왔는데 빠져 있던 상대 틱 수입니다. */
         const DevCounter& getMissingTickCount() const { return _missingTickCount; }
 
@@ -69,7 +68,7 @@ namespace sw
         PROPERTY( Transient )
         ControlIntent _lastIntent; ///< 마지막으로 받은 의도(발동 비트는 지운 채)
         PROPERTY( Transient )
-        uint32     _nextInputTick;
+        uint32     _nextInputTick; ///< 다음에 읽을 상대 틱. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         DevCounter _missingTickCount;
         PROPERTY( Transient )
         uint8 _bHasLastIntent : 1;

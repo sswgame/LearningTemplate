@@ -579,20 +579,26 @@ namespace sw
     /** @brief REFLECT 가 붙은 클래스·구조체 */
     struct ParsedTypeInfo
     {
-        string                        _name;
-        string                        _fullyQualifiedName;
-        string                        _parentFQN;
-        string                        _category;
-        string                        _displayName;
-        string                        _tooltip;
-        vector<string>                _listAlias;
-        vector<string>                _listRemovedField; ///< `REFLECT( RemovedField = "_oldA, _oldB" )` — 지운 필드 이름(세이브의 해시 공간에 남는다)
-        vector<string>                _listRemovedType;  ///< `REFLECT( RemovedType = "sw::OldThing" )` — 지운 타입 이름(바이너리 태그의 타입 해시 공간에 남는다)
-        string                        _readValidate;     ///< `REFLECT( ReadValidate = fn )` — 같은 타입의 `void fn( ValidationContext& )`, 배포에서도 도는 읽기 검사
-        string                        _tickMode;         ///< `REFLECT( TickMode = Batch|Task|Main )` 의 글. 비면 Batch(`DeclarationValidator::validateTickMode` 가 철자를 본다)
-        string                        _versionName;      ///< `REFLECT( Version = kName )` 의 상수 이름. 숫자로 적었으면 비고 `_version` 이 찬다(생성 코드가 이름을 그대로 쓴다)
-        vector<pair<string, string>>  _listCustomMeta;
-        vector<ParsedPropertyInfo>    _listProperty;
+        string                       _name;
+        string                       _fullyQualifiedName;
+        string                       _parentFQN;
+        string                       _category;
+        string                       _displayName;
+        string                       _tooltip;
+        vector<string>               _listAlias;
+        vector<string>               _listRemovedField; ///< `REFLECT( RemovedField = "_oldA, _oldB" )` — 지운 필드 이름(세이브의 해시 공간에 남는다)
+        vector<string>               _listRemovedType;  ///< `REFLECT( RemovedType = "sw::OldThing" )` — 지운 타입 이름(바이너리 태그의 타입 해시 공간에 남는다)
+        string                       _readValidate;     ///< `REFLECT( ReadValidate = fn )` — 같은 타입의 `void fn( ValidationContext& )`, 배포에서도 도는 읽기 검사
+        string                       _tickMode;         ///< `REFLECT( TickMode = Batch|Task|Main )` 의 글. 비면 Batch(`DeclarationValidator::validateTickMode` 가 철자를 본다)
+        string                       _versionName;      ///< `REFLECT( Version = kName )` 의 상수 이름. 숫자로 적었으면 비고 `_version` 이 찬다(생성 코드가 이름을 그대로 쓴다)
+        vector<pair<string, string>> _listCustomMeta;
+        vector<ParsedPropertyInfo>   _listProperty;
+        /**
+         * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( Transient )` · `PROPERTY( CustomState )` 단독)입니다(`MemberCollector::collectDevProperties`).
+         * @details 생성 코드가 따로 표(`kDevProperties` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
+         *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_listDevProperty`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
+         */
+        vector<ParsedPropertyInfo>    _listDevProperty;
         vector<ParsedFunctionInfo>    _listMethod;
         vector<ParsedEventInfo>       _listEvent;
         vector<ParsedInterfaceExport> _listInterfaceExport; ///< `REFLECT_INTERFACE` 줄들(선언 차례)
@@ -631,6 +637,7 @@ namespace sw
             , _versionName{}
             , _listCustomMeta{}
             , _listProperty{}
+            , _listDevProperty{}
             , _listMethod{}
             , _listEvent{}
             , _listInterfaceExport{}

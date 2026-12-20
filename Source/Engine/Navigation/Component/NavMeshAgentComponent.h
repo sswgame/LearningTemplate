@@ -141,8 +141,6 @@ namespace sw
         const float3& getRouteTarget() const { return _routeTarget; }
         /** @brief 중간 목표 너머의 대략 점(클러스터 중심들 · 마지막은 목적지)입니다. 가상 이동은 이것을 따라간다. */
         const vector<float3>& getCoarseRoutePoints() const { return _listRoutePoint; }
-        /** @brief 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단)입니다. */
-        uint32 getRouteReplanCount() const { return _routeReplanCount; }
 
         const hashed_string& getAgentType() const { return _agentType; }
         void                 setAgentType( const hashed_string& agentType ) { _agentType = agentType; }
@@ -240,7 +238,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _routeRevision; ///< 먼 경로를 계획한 때의 내비메시 판 번호(바뀌면 타일이 오르내렸다 — 다시 계획)
         PROPERTY( Transient )
-        uint32 _routeReplanCount; ///< `getRouteReplanCount`
+        uint32 _routeReplanCount; ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단 — getter 없이 반사로 읽는다)
         PROPERTY( Transient )
         NavMoveStatus _moveStatus;
         PROPERTY( CustomState )

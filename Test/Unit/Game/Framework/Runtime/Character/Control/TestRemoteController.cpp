@@ -13,6 +13,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <algorithm>
 
@@ -22,6 +23,9 @@ using namespace sw;
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kNextInputTickField = "_nextInputTick";
+
     /** @brief 폰 하나와 그것을 쥔 원격 조종자입니다. 상대 틱(네트)과 조종 시스템 틱(프레임)의 걸음이 달라도 의도가 맞는지 봅니다. */
     struct RemoteControllerTestRig
     {
@@ -105,7 +109,7 @@ SW_TEST_CASE( RemoteControllerTest, MergesTheTicksOfOneFrame )
     SW_EXPECT_NEAR( 10.0, listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
     SW_EXPECT_NEAR( 0.75f, listTrigger[1].getYaw(), 1e-3f );
     SW_EXPECT_NEAR( 11.0, listTrigger[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_EXPECT_EQUAL( 2u, rig._pRemote->getNextInputTick() );
+    SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *rig._pRemote, kNextInputTickField ) );
 }
 
 /**
@@ -129,14 +133,14 @@ SW_TEST_CASE( RemoteControllerTest, DefersTicksBeyondTheTriggerLimit )
     const ControlIntent& first = rig._pPawn->getIntent();
     SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers - 1 ), first._listTrigger.size() );
     SW_EXPECT_TRUE( first.isDown( 1 ) );
-    SW_EXPECT_EQUAL( 1u, rig._pRemote->getNextInputTick() );
+    SW_EXPECT_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( *rig._pRemote, kNextInputTickField ) );
     BitWriter writer;
     SW_EXPECT_TRUE( first.write( writer ) );
 
     rig.update();
     SW_EXPECT_EQUAL( size_t{ 2 }, rig._pPawn->getIntent()._listTrigger.size() );
     SW_EXPECT_TRUE( rig._pPawn->wasButtonTriggered( 3 ) );
-    SW_EXPECT_EQUAL( 2u, rig._pRemote->getNextInputTick() );
+    SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *rig._pRemote, kNextInputTickField ) );
     SW_EXPECT_EQUAL( 0u, rig._pRemote->getMissingTickCount().get() );
 }
 
