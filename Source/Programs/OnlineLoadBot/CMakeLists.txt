@@ -58,7 +58,7 @@ endforeach()
 #    실행 파일은 Engine · ModuleManager · DevTools 만 링크한다. GameFramework · 키트 DLL 은 정적 초기화에서 이름 풀(`hashed_string`)을 써서 엔진 기동 뒤에만 올라올 수 있다 —
 #    실행 파일이 직접 링크하면 main 전에 DLL 초기화가 실패한다(0xC0000142, 로그 없음, Windows 오류 대화상자로 CTest 가 시간 초과). App · Server 가 모듈을
 #    기동 뒤에 올리는 것과 같은 길(`HostLaunch::loadModuleLibraries`)로, 실행 파일이 엔진의 `ModuleTypes` 단계에서 봇 모듈과 그 의존(`SW_LOADBOT_DEPENDENCIES`)을 올리고 진입점(`LoadBotModuleEntry.h`)을 부른다.
-#    봇 모듈은 매니페스트가 없다(`ProgramModule` — 있으면 빌드 쪽 해석이 키트로 보고 App · Server 에 싣는다). App 이 올리는 동적 모듈 레지스트리(`Bin/Modules`)에 넣지 않고 `Bin` 에 둔다(`findModuleLibraryPath` 가 Modules → Bin 으로 찾는다).
+#    봇 모듈은 매니페스트가 없다(`ProgramModule` — 있으면 빌드 쪽 해석이 키트로 보고 App · Server 에 싣는다). App 이 올리는 동적 모듈 레지스트리에는 넣지 않고 산출물만 다른 모듈처럼 `Bin/Modules` 에 둔다(`findModuleLibraryPath`).
 # ------------------------------------------------------------------------------
 # `Test/Unit/Programs/OnlineLoadBot/` 은 봇 자체의 단위 테스트(보내기 방식 · 시나리오 읽기)다 — `UnitTests.OnlineKits` 가 이 폴더도 넘긴다(Test/Integration/CMakeLists.txt).
 sw_glob_source_tree(load_bot_core_source "${CMAKE_CURRENT_SOURCE_DIR}/LoadBot*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/LoadBot*.h"
@@ -82,11 +82,8 @@ sw_configure_pch(OnlineLoadBotCore "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 sw_add_reflection_step(OnlineLoadBotCore
 	MODULE OnlineLoadBotCore
 )
-set_target_properties(OnlineLoadBotCore PROPERTIES
-	FOLDER "Source/Programs"
-	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>"
-	LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>"
-)
+set_target_properties(OnlineLoadBotCore PROPERTIES FOLDER "Source/Programs")
+sw_set_module_bin_output(OnlineLoadBotCore OnlineLoadBotCore) # `Bin/Modules` — 매니페스트가 없는 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)
 
 # 봇 모듈의 의존. 올리는 순서는 매니페스트의 의존이 정한다.
 set_property(GLOBAL PROPERTY SW_LOADBOT_KITS ${load_bot_kit}) # 온라인 키트 단위 테스트(`UnitTests.OnlineKits`, Test/Integration/CMakeLists.txt)가 테스트가 있는 이 키트들의 폴더를 넘긴다

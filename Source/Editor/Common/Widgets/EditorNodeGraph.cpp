@@ -121,7 +121,10 @@ namespace sw::editor
         if ( _pEditor != nullptr )
             return;
 
+        // `ed::Config` 의 기본 설정 파일은 "NodeEditor.json" 이라 작업 폴더(`Bin`)에 쓴다. 상태 파일이 없으면 저장하지 않는다(nullptr 이면 Load 는 빈 글, Save 는 false).
+        // 출처: https://github.com/thedmd/imgui-node-editor/blob/master/imgui_node_editor.h (`Config() : SettingsFile("NodeEditor.json")`), imgui_node_editor.cpp (`Config::Load` · `Save` 의 `SettingsFile` 검사)
         ed::Config config{};
+        config.SettingsFile = nullptr;
         if ( StringUtil::isNullOrEmpty( pStateFileName ) == false )
         {
             const AbsolutePath stateFilePath = EditorPaths::resolveEditorStateFile( pStateFileName );

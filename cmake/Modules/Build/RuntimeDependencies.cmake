@@ -45,6 +45,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # vcpkg bin의 지정 파일을 런타임 복사 큐에 넣습니다. 못 찾으면 구성 오류.
 function(sw_copy_vcpkg_file TARGET_NAME FILE_NAME)
+	set(subdir "${ARGV2}")   # 실행 파일 폴더 아래 하위 폴더(선택, `sw_queue_runtime_copy`)
 	sw_get_vcpkg_paths(inc_dirs bin_dirs)
 	set(found_file "")
 
@@ -56,7 +57,7 @@ function(sw_copy_vcpkg_file TARGET_NAME FILE_NAME)
 	endforeach()
 
 	if(found_file)
-		sw_queue_runtime_copy(${TARGET_NAME} "${found_file}")
+		sw_queue_runtime_copy(${TARGET_NAME} "${found_file}" "${subdir}")
 	else()
 		message(FATAL_ERROR "sw_copy_vcpkg_file: ${FILE_NAME} for ${TARGET_NAME} not found in vcpkg bin folders (${bin_dirs}) - check vcpkg.json for ${VCPKG_TARGET_TRIPLET}")
 	endif()
@@ -66,16 +67,18 @@ endfunction()
 function(sw_copy_vcpkg_shared_lib TARGET_NAME LIB_BASE_NAME)
 	set(lib_name "${CMAKE_SHARED_LIBRARY_PREFIX}${LIB_BASE_NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
 
-	sw_copy_vcpkg_file(${TARGET_NAME} "${lib_name}")
+	sw_copy_vcpkg_file(${TARGET_NAME} "${lib_name}" "${ARGV2}")
 endfunction()
 
 # ------------------------------------------------------------------------------
 # 4) sw_copy_vulkan_validation_runtime — Khronos validation(mimalloc 은 레이어에 정적으로 들어 있다 — ThirdParty/mimalloc/vcpkg-port)
 # 레이어는 vcpkg.json 이 Windows 에서만 받는다(Linux · Android · 웹은 시스템 · 없음) — 그 밖에서는 부르지 않는다.
 # ------------------------------------------------------------------------------
+# 매니페스트(.json)와 DLL 은 `Bin/VulkanLayers/` 한 폴더에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
+# 폴더 이름은 `VulkanRHIDevice.cpp` 의 `kValidationLayerFolder` 와 같아야 한다. `Bin` 최상위에는 JSON 을 두지 않는다.
 function(sw_copy_vulkan_validation_runtime TARGET_NAME)
-	sw_copy_vcpkg_shared_lib(${TARGET_NAME} "VkLayer_khronos_validation")
-	sw_copy_vcpkg_file(${TARGET_NAME} "VkLayer_khronos_validation.json")
+	sw_copy_vcpkg_shared_lib(${TARGET_NAME} "VkLayer_khronos_validation" VulkanLayers)
+	sw_copy_vcpkg_file(${TARGET_NAME} "VkLayer_khronos_validation.json" VulkanLayers)
 endfunction()
 
 # ------------------------------------------------------------------------------

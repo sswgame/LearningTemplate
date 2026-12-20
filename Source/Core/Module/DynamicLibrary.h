@@ -103,15 +103,14 @@ namespace sw
         /** @brief baseName 에 접두어와 확장자를 붙여 공유 라이브러리 이름을 만듭니다. */
         static string formatSharedLibraryName( string_view baseName );
 
-        /** @brief 모듈 DLL 과 매니페스트 폴더의 이름입니다(`Bin/Modules`). 엔진, GameFramework, 서드파티 DLL 은 `Bin` 에 둔다. */
+        /** @brief 모듈 DLL 과 매니페스트 폴더의 이름입니다(`Bin/Modules`). GameFramework 를 포함한 모든 모듈이 여기 있고, 실행 파일이 import 하는 엔진 · 서드파티 DLL 만 `Bin` 에 둔다. */
         static constexpr const utf8* kModuleFolder = constant::path::kModulesFolder;
         /** @brief 디버그 심볼 폴더 이름입니다(`Bin/Symbols`). */
         static constexpr const utf8* kSymbolFolder = "Symbols";
         /** @brief 모듈 폴더(`<Bin>/Modules`)입니다. */
         static AbsolutePath getModuleFolder();
         /**
-         * @brief 모듈 이름 @p baseName 의 라이브러리 경로를 찾습니다. `Bin/Modules` 에 있으면 그 경로를, 없으면 `Bin` 의 경로를 반환합니다(GameFramework 처럼 Bin 에 남는 공유 라이브러리).
-         * @details 둘 다 없으면 `Bin/Modules` 의 경로를 반환한다. 부르는 쪽은 이 경로로 "없다"를 알린다.
+         * @brief 모듈 이름 @p baseName 의 라이브러리 경로(`Bin/Modules/<이름>`)입니다. 파일이 없어도 그 경로를 돌려주고, 부르는 쪽이 이 경로로 "없다"를 알린다.
          */
         static AbsolutePath findModuleLibraryPath( string_view baseName );
 

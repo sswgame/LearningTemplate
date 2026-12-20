@@ -28,7 +28,11 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 	set(list_expected_stale
 		"${bin}/Modules/Game_Off${IMAGE_SUFFIX}"              # 꺼진 모듈
 		"${bin}/Modules/${PREFIX}RHI_Off${IMAGE_SUFFIX}"      # 꺼진 모듈(플랫폼 접두 이름)
-		"${bin}/Modules/GameFramework${IMAGE_SUFFIX}"         # 제 폴더(`Bin`) 밖
+		"${bin}/GameFramework${IMAGE_SUFFIX}"                 # GameFramework 종류도 제 폴더는 `Bin/Modules` — `Bin` 의 옛 자리
+		"${bin}/OnlineLoadBotCore${IMAGE_SUFFIX}"             # 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)의 `Bin` 옛 자리
+		"${bin}/ClientOnlyTypes.json"                         # 옛 자리 파일(`SW_RETIRED_BIN_FILES`)
+		"${bin}/NodeEditor.json"
+		"${bin}/VkLayer_khronos_validation.json"
 		"${bin}/Game_On${IMAGE_SUFFIX}"                       # 제 폴더(`Bin/Modules`) 밖, 옛 자리
 		"${bin}/Game_On.module.json"                          # 매니페스트의 옛 자리
 		"${bin}/Engine.pdb"                                   # `Bin/Symbols` 에 같은 이름이 있다
@@ -43,7 +47,8 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/Modules/${PREFIX}Game_On${IMAGE_SUFFIX}"
 		"${bin}/Modules/Game_On.module.json"
 		"${bin}/Modules/ResolvedModules.txt"
-		"${bin}/GameFramework${IMAGE_SUFFIX}"
+		"${bin}/Modules/GameFramework${IMAGE_SUFFIX}"
+		"${bin}/Modules/OnlineLoadBotCore${IMAGE_SUFFIX}"     # 명단 밖이지만 프로그램 모듈이라 모르는 파일이 아니다
 		"${bin}/Engine.dll"
 		"${bin}/SomethingTest.exe"                            # 이름 끝 `Test` 로 지우지 않는다
 		"${bin}/zlib1.dll"

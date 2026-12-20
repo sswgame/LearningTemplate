@@ -120,9 +120,9 @@ function(sw_add_module_library TARGET_NAME)
 		set(share_game_pch ON)
 	endif()
 
-	# `Bin/Modules` 에 가는 모듈은 vcpkg applocal 을 끄고(이 함수 범위만) 서드파티 DLL 을 `Bin` 으로 모은다(`sw_deploy_module_runtime_dlls`).
+	# 모든 동적 모듈(GameFramework 포함)은 `Bin/Modules` 에 가므로 vcpkg applocal 을 끄고(이 함수 범위만) 서드파티 DLL 을 `Bin` 으로 모은다(`sw_deploy_module_runtime_dlls`).
 	set(stage_runtime_dlls OFF)
-	if(VCPKG_APPLOCAL_DEPS AND NOT lib_type STREQUAL "STATIC" AND NOT ARG_KIND STREQUAL "gameframework")
+	if(VCPKG_APPLOCAL_DEPS AND NOT lib_type STREQUAL "STATIC")
 		set(VCPKG_APPLOCAL_DEPS OFF)
 		set(stage_runtime_dlls ON)
 	endif()

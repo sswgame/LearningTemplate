@@ -50,7 +50,8 @@ sw_write_source_tree_file("${CMAKE_BINARY_DIR}/Bin")
 # 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
 # Dev(Release 포함)는 `Bin/Symbols/` 다 — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.
-# 매니페스트가 있는 모듈의 DLL 은 `Bin/Modules/`(GameFramework 종류만 `Bin/`, `sw_get_module_output_dir`)이고, Engine · 서드파티 DLL 은 `Bin/` 이다.
+# 모든 모듈 · 프로그램 모듈의 DLL 은 `Bin/Modules/`(`sw_get_module_output_dir`)이고, 실행 파일이 import 하는 Engine · ModuleManager · DevTools · EngineDev 와 서드파티 DLL 은 `Bin/` 이다.
+# 검증 레이어(DLL + JSON)는 `Bin/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
 if(SW_SHIPPING_BUILD)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Symbols")
@@ -208,17 +209,19 @@ endif()
 # ------------------------------------------------------------------------------
 # 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
 # ------------------------------------------------------------------------------
+# SUBDIR 를 주면 실행 파일 폴더 아래 그 하위 폴더에 놓는다(검증 레이어 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다(없으면 `|<원본>`).
 function(sw_queue_runtime_copy TARGET_NAME SRC_FILE)
 	if(NOT TARGET ${TARGET_NAME})
 		message(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
 	endif()
+	set(subdir "${ARGV2}")
 
 	# 없는 파일은 구성 오류 — 조용히 넘기면 실행 때(검증 레이어 LAYER_NOT_PRESENT · DLL 없음)에야 드러난다. 선택 파일은 부르는 쪽이 거른다.
 	if(NOT SRC_FILE OR NOT EXISTS "${SRC_FILE}")
 		message(FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
 	endif()
 
-	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SRC_FILE}")
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${subdir}|${SRC_FILE}")
 endfunction()
 
 function(sw_apply_runtime_copies TARGET_NAME)
@@ -242,13 +245,24 @@ function(sw_apply_runtime_copies TARGET_NAME)
 	set(names "")
 	set(commands "")
 
-	foreach(source IN LISTS files)
+	foreach(entry IN LISTS files)
+		string(FIND "${entry}" "|" separator)
+		string(SUBSTRING "${entry}" 0 ${separator} subdir)
+		math(EXPR source_start "${separator} + 1")
+		string(SUBSTRING "${entry}" ${source_start} -1 source)
 		get_filename_component(name "${source}" NAME)
-		list(APPEND names "${name}")
+		set(destination_dir "$<TARGET_FILE_DIR:${TARGET_NAME}>")
+		if(subdir)
+			set(destination_dir "${destination_dir}/${subdir}")
+			list(APPEND names "${subdir}/${name}")
+			list(APPEND commands COMMAND ${CMAKE_COMMAND} -E make_directory "${destination_dir}")
+		else()
+			list(APPEND names "${name}")
+		endif()
 		list(APPEND commands
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			"${source}"
-			"$<TARGET_FILE_DIR:${TARGET_NAME}>/${name}"
+			"${destination_dir}/${name}"
 		)
 	endforeach()
 

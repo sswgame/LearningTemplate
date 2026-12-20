@@ -225,15 +225,7 @@ namespace sw
 
     AbsolutePath DynamicLibrary::findModuleLibraryPath( string_view baseName )
     {
-        const string fileName   = formatSharedLibraryName( baseName );
-        AbsolutePath modulePath = getModuleFolder().join( fileName );
-        if ( FileUtil::exists( modulePath ) == false )
-        {
-            const AbsolutePath binaryPath = ProcessRoots::get()._binary.join( fileName );
-            if ( FileUtil::exists( binaryPath ) )
-                modulePath = binaryPath;
-        }
-        return modulePath;
+        return getModuleFolder().join( formatSharedLibraryName( baseName ) );
     }
 
     bool DynamicLibrary::pinLibraryContaining( const void* pAddress )
