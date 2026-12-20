@@ -578,12 +578,14 @@ namespace sw
             const bool bStatic = method._bStatic != SW_FALSE;
             emit.linef( "{ %#, ::sw::DevMethodSignature<decltype( &Self::%# )>::kKey,", CodeEmit::quoted( method._name ), method._name );
             emit.push();
-            emit.line( "[]( void* pObject, void* const* ppArgument, void* pResult )" );
+            // 잠금 분석은 부르는 쪽(테스트가 잠금을 쥔다)의 몫이라 호출 람다는 분석하지 않는다 — 잠금을 요구하는 비공개 함수(`SW_REQUIRES_LOCK`)도 이름으로 부를 수 있어야 한다.
+            emit.line( "[]( void* pObject, void* const* ppArgument, void* pResult ) SW_NO_THREAD_SAFETY_ANALYSIS" );
             emit.line( "{" );
             emit.push();
             if ( bStatic )
                 emit.line( "(void)pObject;" );
-            emit.linef( "::sw::DevMethodSignature<decltype( &Self::%# )>::invoke( ppArgument, pResult, [%#]( auto&&... argument ) -> decltype( auto )", method._name, bStatic ? "" : "pObject" );
+            emit.linef( "::sw::DevMethodSignature<decltype( &Self::%# )>::invoke( ppArgument, pResult, [%#]( auto&&... argument ) SW_NO_THREAD_SAFETY_ANALYSIS -> decltype( auto )", method._name,
+                        bStatic ? "" : "pObject" );
             emit.linef( "{ return %#%#( std::forward<decltype( argument )>( argument )... ); } );", bStatic ? "Self::" : "static_cast<Self*>( pObject )->", method._name );
             emit.pop();
             emit.line( "} }," );

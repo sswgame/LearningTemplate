@@ -24,6 +24,8 @@
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class RenderGraphImportedResourceTable;
@@ -42,9 +44,14 @@ namespace sw
      * @class FramePassRecorder
      * @brief 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)마다의 실행입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다.
      */
+    REFLECT( DevOnly )
     class FramePassRecorder
     {
     public:
+        REFLECT_DEV_BODY();
+        /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
+        using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
+
         FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager );
         FramePassRecorder( const FramePassRecorder& )            = delete;
         FramePassRecorder& operator=( const FramePassRecorder& ) = delete;
@@ -134,10 +141,8 @@ namespace sw
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
     private:
-        friend struct PassKindExecutorTestAccess; ///< 테스트만 종류 → 실행 함수 표의 칸 유무를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-        /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
-        using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
         /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 프레임 패스 종류가 아니면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         static PassExecutor findPassExecutor( RenderPassKind type );
         /** @brief GPU 입자 시뮬레이션을 기록합니다(`VFXGPUSimulation::recordSimulation`). */
         void recordVFXSimulation( const RenderGraphPassContext& graphContext );

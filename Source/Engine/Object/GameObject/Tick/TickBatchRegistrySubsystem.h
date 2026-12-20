@@ -60,9 +60,11 @@ namespace sw
      * @details 씬은 생성 때 받은 서비스 묶음의 칸(`SceneEngineSubsystems::_pTickBatchRegistry`)으로 읽는다 — 칸이 비면(엔진 없는 테스트 매니저) 일괄 경로가 없다.
      * @note 조회(`findFunction`)는 게임 스레드에서 틱 밖(`TickRegistry::refresh`)에만 합니다. 등록 · 해제는 모듈을 올리고 내리는 스레드에서 옵니다.
      */
+    REFLECT( DevOnly )
     class SW_API TickBatchRegistrySubsystem final : public Subsystem
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "TickBatchRegistrySubsystem" );
 
@@ -100,14 +102,15 @@ namespace sw
         uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
 
     private:
-        friend struct TickBatchRegistryTestAccess; ///< 테스트만 등록 수를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 줄을 빼고, 뺐으면 세대를 올린다. */
         void releaseEntry( Entry* pEntry ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
+        PROPERTY( Transient )
         mutex          _mutex;
         atomic<uint32> _generation{ 0 };
         /** @brief 등록 줄입니다. 해제가 `_mutex` · `_generation` 을 쓰므로 그 둘보다 뒤에 두어 먼저 닫는다. */
+        PROPERTY( Transient )
         RegistrationList<Entry> _listEntry SW_GUARDED_BY( _mutex ){ "TickBatchRegistrySubsystem",
                                                                     SW_DELEGATE_METHOD( RegistrationList<Entry>::ReleaseFunction, &TickBatchRegistrySubsystem::releaseEntry, this ) };
 

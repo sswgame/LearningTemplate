@@ -25,6 +25,8 @@
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Renderer/Scene/GPUTransparentSorter.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct GPUSceneSnapshot;
@@ -79,12 +81,13 @@ namespace sw
      * @class GPUSceneBuilder
      * @brief 씬에서 스냅샷을 만드는 클래스입니다. 게임 스레드 전용이며 GPU 를 알지 못합니다.
      */
+    REFLECT( DevOnly )
     class SW_API GPUSceneBuilder
     {
         friend struct GPUSceneBuilderParticleSink;
-        friend struct GPUSceneBuilderTestAccess; ///< 테스트만 안을 본다 — 나누기 정렬을 씬 없이 돌린다
 
     public:
+        REFLECT_DEV_BODY();
         /**
          * @brief 프리미티브가 이 수 이상이면 전체 수집의 채우기를 잡으로 나눕니다.
          * @details 채우기는 프리미티브당 약 12ns 라 8000개가 직렬로 100µs 다. 잡 디스패치 바닥(약 50µs)과 같은
@@ -211,6 +214,7 @@ namespace sw
             bool   _bContentSame{ false }; ///< 내용이 지난 프레임과 같다(부분: 바뀐 후보가 없다, 전체: 모든 후보의 내용과 자리)
         };
 
+    public: // 값 구조체(`DrawCandidate` · `SortKey`)는 공개다 — 테스트가 후보 표 · 나누기 함수의 인자 형식 이름을 쓴다
         /// 그릴 후보 하나(트랜스폼, 바운드, 메시, 머티리얼, 인스턴스, 블렌드)입니다. populateFromScene 이 배열을 재사용해 프레임당 힙 할당을 줄입니다.
         struct DrawCandidate
         {
@@ -456,6 +460,7 @@ namespace sw
             }
         };
 
+    private:
         /**
          * @class OpaqueBatchKeyIndex
          * @brief 불투명 배치 번호 → 나누기 키와, 키 → 배치 번호 맵을 한 몸으로 둡니다(언리얼 FMeshDrawCommand 캐시의 상태 버킷 · 유니티 GPU Resident Drawer 의 배치 키 해시).
@@ -616,6 +621,7 @@ namespace sw
         /** @brief 레지스트리 칸 @p slot 의 후보가 실렸는지 반환합니다(후보 번호 = 칸 번호, 실리지 않은 칸은 구멍). */
         bool isCandidateIncluded( uint32 slot ) const { return slot < _listPrimitiveToCandidate.size() && _listPrimitiveToCandidate[slot] != kInvalidCandidateIndex; }
         /** @brief 키 @p key 의 머티리얼 · 메시 · 인스턴스 중 지난 나누기에서 순위가 차례를 가른 주소가 있으면 true 입니다(`_setRankTieAddress`). */
+        FUNCTION( DevOnly )
         bool isRankTieKey( const SortKey& key ) const
         {
             return _setRankTieAddress.empty() == false && ( isRankTieAddress( key._pMaterial ) || isRankTieAddress( key._pMesh ) || isRankTieAddress( key._pInstance ) );
@@ -681,6 +687,7 @@ namespace sw
          */
         void sortTransparent( const float3& cameraPosition );
         /** @brief 불투명 인덱스 테이블과 투명 인덱스 테이블을 후보에서 다시 만듭니다. */
+        FUNCTION( DevOnly )
         void rebuildPartitionTables();
         /**
          * @brief 씬 서브시스템이 낸 입자(`ISceneParticleSink`, VFX 는 `SceneVFXProviderSubsystem`)로 방출기마다 그리기 하나(`GPUParticleBatch`)를 채우고 주 시점에서 먼 것부터 놓습니다.
@@ -753,6 +760,7 @@ namespace sw
          * @details 메시만 바뀌므로 머티리얼이 다른 이웃과의 차례는 그대로다. 같은 머티리얼 이웃과는 값(`SortKey::compareDrawOrder`)으로 엄격히 갈려야 한다.
          *          옛 메시 · 새 메시가 순위로 갈린 주소(`_setRankTieAddress`)면 순위가 바뀔 수 있어 false 다.
          */
+        FUNCTION( DevOnly )
         bool canSwapMeshInPlace( uint32 entryIndex ) const;
         /** @brief 재구축 판단 캐시를 무효로 만듭니다. */
         void invalidateBuildCache();
@@ -786,6 +794,7 @@ namespace sw
          */
         [[nodiscard]] bool collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration );
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
+        FUNCTION( DevOnly )
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
         /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
         void fillScratchRaw( uint32 candidateIndex );
@@ -919,6 +928,7 @@ namespace sw
          *          부분 수집이 그 칸 하나만 고친다(언리얼 `FScene` 의 영속 프리미티브 칸, 유니티 GPU Resident Drawer 의 인스턴스 칸). 전체 수집은 처음과 배치 세대
          *          변경(영역 늘리기) · 퍼뮤테이션 세대 · 캐시 무효화(장치 잃음 · 합치기 토글) 때만 한다.
          */
+        PROPERTY( Transient )
         vector<uint32> _listPrimitiveToCandidate;
         /// @brief 전체 수집이 칸 위치에 남긴 `CollectFlag` 입니다. 칸 표를 새로 쓸 때 읽습니다.
         vector<uint8> _listCollectFlag;
@@ -943,6 +953,7 @@ namespace sw
         /** @brief 부분 수집이 프리미티브 하나를 채워 볼 임시 후보입니다. 프레임마다 할당하지 않습니다. */
         DrawCandidate _candidateProbe;
 
+        PROPERTY( Transient )
         vector<DrawCandidate> _listScratchCandidate;
         /** @brief 마지막으로 반영한 후보 집합입니다. 다음 프레임의 변경 판단 기준이며 scratch 버퍼를 재활용하는 곳이기도 합니다. */
         vector<DrawCandidate> _listBuiltCandidate;
@@ -950,6 +961,7 @@ namespace sw
 
         vector<SortEntry> _listScratchOpaqueEntry;
         /// @brief 정렬된 불투명 항목의 후보 인덱스만 뽑은 배열입니다. `emitBatch` 가 투명 쪽과 같은 형태로 받습니다.
+        PROPERTY( Transient )
         vector<uint32> _listScratchOpaqueIndex;
         vector<uint32> _listScratchTransparentIndex;
         /// @brief 입자 그리기의 정렬 키(`populateParticleBatches`)입니다. 후보 번호는 정렬 전 `_listParticleBatch` 의 자리입니다.

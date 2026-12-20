@@ -23,6 +23,8 @@
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct DDSImageData;
@@ -99,9 +101,11 @@ namespace sw
      * @note 렌더 타깃 크기를 받는 인터페이스(`IRenderTargetDeclarationSink`)는 상속하지 않는다. 캐시가 가진 어댑터 멤버가 구현해 이 캐시로 넘기고,
      *       `getRenderTargetDeclarationSink` 가 그 멤버를 준다(언리얼 `IModularFeatures` 도 기능 구현을 따로 된 객체로 건다).
      */
+    REFLECT( DevOnly )
     class SW_API TextureCache final : public AssetCacheBase
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 캐시 진입점(요청 · 렌더 타깃 크기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Texture;
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Texture2D::kAssetType`)와 같은 이름 하나를 읽는다(종류 헤더를 끌면 이 헤더의 포함 수 상한을 넘는다). */
@@ -338,11 +342,11 @@ namespace sw
             TextureCache& _owner;
         };
 
-        friend class TextureLoadOperation;    // 로드 작업이 항목 표(`Impl`)에 결과를 적고 참조를 놓는다
-        friend struct TextureCacheTestAccess; ///< 테스트만 남은 렌더 타깃 선언 수(`_mapRenderTargetDeclaration`)를 본다(선언을 놓지 않는 주인을 잡는다)
+        friend class TextureLoadOperation; // 로드 작업이 항목 표(`Impl`)에 결과를 적고 참조를 놓는다
         struct Impl;
 
-        /** @brief `declareRenderTarget` 이 알린 렌더 타깃의 크기 · 색 공간입니다. */
+    public:
+        /** @brief `declareRenderTarget` 이 알린 렌더 타깃의 크기 · 색 공간입니다(값 구조체라 공개다 — 테스트가 선언 표의 형식 이름을 쓴다). */
         struct RenderTargetDeclaration
         {
             uint32                 _width{ kDefaultRenderTargetSize };
@@ -350,6 +354,7 @@ namespace sw
             RenderTargetColorSpace _colorSpace{ RenderTargetColorSpace::Undeclared };
         };
 
+    private:
         /**
          * @brief 이번 프레임의 요구(@p mapFrameDemand — 화면 크기)를 항목의 필요한 밉 · 유휴 프레임에 적고, `TextureStreamingPolicy` 가 고른 내리기 · 다시 올리기를 줄 앞에 넣습니다(R6-6).
          * @details 내리기로 한 키를 @p outMapDemotionKey 에 담는다 — `updateStreaming` 이 줄에서 먼저 낸다. 바꾸는 중인 항목은 바이트만 세고 결정에서 뺀다.
@@ -364,6 +369,7 @@ namespace sw
         RenderTargetDeclarationSink _renderTargetDeclarationSink;
         atomic<uint32>              _cpuTextureSerial; ///< `makeUniqueCPUTexturePath` 의 다음 번호
         /// @brief 키(`AssetIndex::toCacheKey`) → 알린 크기 · 색 공간. 잠금은 `Impl::_mutex` 이다(항목 표와 같은 잠금 구간에서 읽고 쓴다).
+        PROPERTY( Transient )
         unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration;
     };
 } // namespace sw

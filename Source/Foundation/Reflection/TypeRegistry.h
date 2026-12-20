@@ -12,6 +12,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -23,9 +24,11 @@ namespace sw
      * @class TypeRegistry
      * @brief 리플렉션 TypeInfo 와 EnumInfo 를 등록하고 조회하며, 별칭을 관리합니다.
      */
+    REFLECT( DevOnly )
     class SW_API TypeRegistry
     {
     public:
+        REFLECT_DEV_BODY();
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Reflection; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
         // ------------------------------------------------------------------------------
         // 1) 수명: 모듈별 등록과 해제, 복제 금지
@@ -204,14 +207,14 @@ namespace sw
         }
 
     private:
-        friend struct TypeRegistryTestAccess; ///< 테스트만 별칭을 서술자 없이 걸고 파생 캐시를 전부 다시 짓는다(별칭 충돌 · 재등록 경합 · 캐시 지어짐 검사)
-
         /**
          * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
          * @details `registerType` 이 서술자의 별칭(`REFLECT( Alias = … )`)마다 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
          */
+        FUNCTION( DevOnly )
         void registerTypeAlias( const utf8* pAliasName, const utf8* pCanonicalName );
         /** @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical EnumInfo 에 연결합니다(`registerEnum` 이 부른다). */
+        FUNCTION( DevOnly )
         void registerEnumAlias( const utf8* pAliasName, const utf8* pCanonicalName );
 
         /** @brief 타입 해시 표 항목의 종류입니다. 같은 이름이 종류가 다른 대상을 가리키면(클래스와 enum, 지운 이름의 재사용) 조용한 승자 없이 충돌이다. */
@@ -256,8 +259,10 @@ namespace sw
          * @brief @p listType 의 부모 포인터 · 조상 표 · 상속 목록을 독점 잠금 안에서 새 값으로 바꿉니다(상속 목록은 새 판을 지어 원자 교체 — `TypeInheritedPropertySlot`).
          * @details 이것들을 쓰는 쪽은 이 함수 하나다(레지스트리 타입). 읽기(캐스트 · 사슬 걷기 · 상속 목록)는 잠금 없이 원자값만 보고, 비는 틈이 없다.
          */
+        FUNCTION( DevOnly )
         void relinkAffectedLocked( const vector<TypeInfo*>& listType ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief @p listType 의 사슬 순환 · 필드 해시 충돌을 알립니다(잠금 밖 — 로그 리스너가 레지스트리를 다시 잠근다). 링크 · 표 · 상속 목록 · 판정은 `relinkAffectedLocked` 가 이미 바꿨다. */
+        FUNCTION( DevOnly )
         void rebuildAffected( const vector<TypeInfo*>& listType ) const SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 타입 · enum 이름 하나를 해시 표(`_wireTypeNameIndex`)에 넣습니다(잠금 안). 같은 해시에 다른 이름이 있으면 넣지 않고 처음 충돌을 @p inoutClash 에 적습니다.
@@ -279,6 +284,7 @@ namespace sw
         bool isBitFlagByTypeFqn( const hashed_string& fqn ) const;
 
     private:
+        PROPERTY( Transient )
         mutable shared_mutex _mutex;
         /**
          * @brief FQN 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_mapAliasToFqn`
@@ -286,6 +292,7 @@ namespace sw
          *        이름을 무엇으로 조회했느냐에 따라 다른 포인터를 받으면 안 됩니다. 값은 커져도 옮기지 않고, 모듈을 해제해도 지우지 않고
          *        `_castHeader._bAlive` 를 내립니다(묘비). 같은 FQN 을 다시 등록하면 새 객체로 바꾸고 옛 것은 `_listRetiredClassType` 으로 물린다.
          */
+        PROPERTY( Transient )
         unordered_map<hashed_string, unique_ptr<TypeInfo>> _mapFqnToClassType SW_GUARDED_BY( _mutex );
         /**
          * @brief 다시 등록되어 물러난 옛 판입니다(죽은 채 내용 그대로). 잠금 없이 든 포인터로 읽던 스레드가 끝까지 온전한 내용을 보도록 레지스트리가 사는 동안 지우지 않는다.

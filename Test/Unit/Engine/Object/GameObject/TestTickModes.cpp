@@ -18,23 +18,24 @@
 #include "Unit/Engine/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
-
-namespace sw
-{
-    /** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`TickBatchRegistrySubsystem` 의 friend). */
-    struct TickBatchRegistryTestAccess
-    {
-        static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
-        {
-            ScopedLock<mutex> lock{ registry._mutex };
-            return registry._listEntry.getCount();
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTickModes )
 
 using namespace sw;
+
+/** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
+struct TickBatchRegistryTestAccess
+{
+    static constexpr const utf8* kMutexField     = "_mutex";
+    static constexpr const utf8* kListEntryField = "_listEntry";
+
+    static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
+    {
+        ScopedLock<mutex> lock{ test::reflectedField<mutex>( registry, kMutexField ) };
+        return test::reflectedField<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kListEntryField ).getCount();
+    }
+};
 
 namespace
 {

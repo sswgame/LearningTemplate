@@ -18,22 +18,29 @@
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct ObjectiveMarkerComponentTestAccess
-    {
-        [[nodiscard]] static bool onDocumentCreated( ObjectiveMarkerComponent& marker, Widget& content ) { return marker.onDocumentCreated( content ); }
-        static const SRGBColor&   getArrowColor( const ObjectiveMarkerComponent& marker ) { return marker._arrowColor; }
-        static const float2&      getArrowSize( const ObjectiveMarkerComponent& marker ) { return marker._arrowSize; }
-        static float32            getFontSize( const ObjectiveMarkerComponent& marker ) { return marker._fontSize; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMarkerDocuments )
 
 using namespace sw;
+
+/** @brief 안을 보는 테스트 창구입니다(반사 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
+struct ObjectiveMarkerComponentTestAccess
+{
+    static constexpr const utf8* kOnDocumentCreated = "onDocumentCreated";
+    static constexpr const utf8* kArrowColorField   = "_arrowColor";
+    static constexpr const utf8* kArrowSizeField    = "_arrowSize";
+    static constexpr const utf8* kFontSizeField     = "_fontSize";
+
+    [[nodiscard]] static bool onDocumentCreated( ObjectiveMarkerComponent& marker, Widget& content )
+    {
+        return test::ReflectedMethod<bool( Widget& )>::call( marker, kOnDocumentCreated, content );
+    }
+    static const SRGBColor& getArrowColor( const ObjectiveMarkerComponent& marker ) { return test::ReflectedFieldRead::readReference<SRGBColor>( marker, kArrowColorField ); }
+    static const float2&    getArrowSize( const ObjectiveMarkerComponent& marker ) { return test::ReflectedFieldRead::readReference<float2>( marker, kArrowSizeField ); }
+    static float32          getFontSize( const ObjectiveMarkerComponent& marker ) { return test::ReflectedFieldRead::readReference<float32>( marker, kFontSizeField ); }
+};
 
 /** @brief [MarkerDocumentTest] 목표 마커는 엔진 문서의 막대 · 이름 · 거리에 자기 칸을 옮기고, 막대는 숨긴 채 시작한다 */
 SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )

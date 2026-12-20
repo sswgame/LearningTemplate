@@ -14,72 +14,80 @@
 #include "Engine/Renderer/Scene/GPUSceneBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct GPUSceneBuilderTestAccess
-    {
-        /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */
-        static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot )
-        {
-            builder._listScratchCandidate.clear();
-            builder._listPrimitiveToCandidate.clear();
-            for ( uint32 slot = 0; slot < static_cast<uint32>( listMeshPerSlot.size() ); ++slot )
-            {
-                GPUSceneBuilder::DrawCandidate candidate;
-                candidate._mesh      = listMeshPerSlot[slot];
-                candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
-                builder._listScratchCandidate.push_back( std::move( candidate ) );
-                builder._listPrimitiveToCandidate.push_back( slot );
-            }
-            builder.rebuildPartitionTables();
-            return builder._listScratchOpaqueIndex;
-        }
-        /**
-         * @brief @p listMeshPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
-         * @param outFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
-         */
-        static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
-                                        bool& outFreshKeepsOrder )
-        {
-            const vector<uint32> listBefore                             = partitionOpaque( builder, listMeshPerSlot );
-            builder._listScratchCandidate[listBefore[entryIndex]]._mesh = pNewMesh;
-            const bool bKeeps                                           = builder.canSwapMeshInPlace( entryIndex );
-            builder.rebuildPartitionTables();
-            outFreshKeepsOrder = builder._listScratchOpaqueIndex == listBefore;
-            return bKeeps;
-        }
-        /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_setRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
-        static bool isRankTieMesh( const GPUSceneBuilder& builder, Mesh* pMesh )
-        {
-            GPUSceneBuilder::SortKey key;
-            key._pMesh = pMesh;
-            return builder.isRankTieKey( key );
-        }
-        /**
-         * @brief 패스 · 레이어 플래그만 다른 두 후보가 배치 키는 같고 내용만 다른지(제자리 갱신 길), 그리고 칸에 실리는 플래그를 돌려줍니다.
-         * @details 배치 키가 같으면 빌더는 배치를 다시 나누지 않고 바뀐 칸만 올린다(`refreshInstancesInPlace`).
-         */
-        static bool isPayloadOnlyChange( uint32 flagsBefore, uint32 flagsAfter, uint32& outUploadedFlags )
-        {
-            GPUSceneBuilder::DrawCandidate before;
-            before._mesh                         = Mesh::create( MeshCPUAccess::Keep );
-            before._blendMode                    = static_cast<uint32>( BlendMode::Opaque );
-            before._instanceFlags                = flagsBefore;
-            GPUSceneBuilder::DrawCandidate after = before;
-            after._instanceFlags                 = flagsAfter;
-            GPUInstance uploaded;
-            GPUSceneBuilder::fillPayload( after, uploaded );
-            outUploadedFlags = uploaded._instanceFlags;
-            return before.hasSameBatchKey( after ) && before != after;
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
 
 using namespace sw;
+
+/** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
+struct GPUSceneBuilderTestAccess
+{
+    static constexpr const utf8* kScratchCandidateField   = "_listScratchCandidate";
+    static constexpr const utf8* kPrimitiveToCandidate    = "_listPrimitiveToCandidate";
+    static constexpr const utf8* kScratchOpaqueIndexField = "_listScratchOpaqueIndex";
+    static constexpr const utf8* kRebuildPartitionTables  = "rebuildPartitionTables";
+    static constexpr const utf8* kCanSwapMeshInPlace      = "canSwapMeshInPlace";
+    static constexpr const utf8* kIsRankTieKey            = "isRankTieKey";
+    static constexpr const utf8* kFillPayload             = "fillPayload";
+
+    /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */
+    static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot )
+    {
+        auto& listCandidate          = test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+        auto& listPrimitiveCandidate = test::reflectedField<vector<uint32>>( builder, kPrimitiveToCandidate );
+        listCandidate.clear();
+        listPrimitiveCandidate.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( listMeshPerSlot.size() ); ++slot )
+        {
+            GPUSceneBuilder::DrawCandidate candidate;
+            candidate._mesh      = listMeshPerSlot[slot];
+            candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
+            listCandidate.push_back( std::move( candidate ) );
+            listPrimitiveCandidate.push_back( slot );
+        }
+        test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
+        return test::reflectedField<vector<uint32>>( builder, kScratchOpaqueIndexField );
+    }
+    /**
+     * @brief @p listMeshPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
+     * @param outFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
+     */
+    static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
+                                    bool& outFreshKeepsOrder )
+    {
+        const vector<uint32> listBefore = partitionOpaque( builder, listMeshPerSlot );
+        test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[listBefore[entryIndex]]._mesh = pNewMesh;
+        const bool bKeeps = test::ReflectedMethod<bool( uint32 )>::call( builder, kCanSwapMeshInPlace, entryIndex );
+        test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
+        outFreshKeepsOrder = test::reflectedField<vector<uint32>>( builder, kScratchOpaqueIndexField ) == listBefore;
+        return bKeeps;
+    }
+    /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_setRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
+    static bool isRankTieMesh( const GPUSceneBuilder& builder, Mesh* pMesh )
+    {
+        GPUSceneBuilder::SortKey key;
+        key._pMesh = pMesh;
+        return test::ReflectedMethod<bool( const GPUSceneBuilder::SortKey& )>::call( builder, kIsRankTieKey, key );
+    }
+    /**
+     * @brief 패스 · 레이어 플래그만 다른 두 후보가 배치 키는 같고 내용만 다른지(제자리 갱신 길), 그리고 칸에 실리는 플래그를 돌려줍니다.
+     * @details 배치 키가 같으면 빌더는 배치를 다시 나누지 않고 바뀐 칸만 올린다(`refreshInstancesInPlace`).
+     */
+    static bool isPayloadOnlyChange( uint32 flagsBefore, uint32 flagsAfter, uint32& outUploadedFlags )
+    {
+        GPUSceneBuilder::DrawCandidate before;
+        before._mesh                         = Mesh::create( MeshCPUAccess::Keep );
+        before._blendMode                    = static_cast<uint32>( BlendMode::Opaque );
+        before._instanceFlags                = flagsBefore;
+        GPUSceneBuilder::DrawCandidate after = before;
+        after._instanceFlags                 = flagsAfter;
+        GPUInstance uploaded;
+        test::ReflectedMethod<void( const GPUSceneBuilder::DrawCandidate&, GPUInstance& )>::callStatic<GPUSceneBuilder>( kFillPayload, after, uploaded );
+        outUploadedFlags = uploaded._instanceFlags;
+        return before.hasSameBatchKey( after ) && before != after;
+    }
+};
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 다른 키가 모두 같으면 메시를 처음 쓴 칸 순서로 서고, 같은 메시는 칸 번호 순으로 이웃한다
