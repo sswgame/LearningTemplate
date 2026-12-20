@@ -227,10 +227,10 @@ namespace sw
     void HubOnlineFlow::pollMatches( OnlineSessionSubsystem& session )
     {
         MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
-        if ( pMatchmaking == nullptr || pMatchmaking->claimNotifications( _matchLease ) == false )
+        if ( pMatchmaking == nullptr || pMatchmaking->acquireMatchPoller().claim( _matchLease ) == false )
             return;
         _listAssignmentScratch.clear();
-        pMatchmaking->pollMatchResults( _matchLease, _listAssignmentScratch );
+        pMatchmaking->acquireMatchPoller().moveAllTo( _matchLease, _listAssignmentScratch );
         for ( const MatchAssignment& assignment : _listAssignmentScratch )
         {
             if ( assignment._result != MatchQueueResult::Found )

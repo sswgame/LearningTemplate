@@ -39,7 +39,7 @@ namespace sw
         _pLoginLogic = pLoginLogic;
         _settings    = settings;
         _presence.setSettings( settings._presence );
-        initializeCalls( _metricRegistry, "account" );
+        initializeCalls( _metricRegistry, OnlineServerKitName::kAccount );
         setReady( pLoginLogic != nullptr );
     }
 

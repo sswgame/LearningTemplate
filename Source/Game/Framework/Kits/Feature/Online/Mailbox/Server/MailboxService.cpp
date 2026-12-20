@@ -127,7 +127,7 @@ namespace sw
         _campaignJob.setPeriod( settings._campaignRefresh );
         _notificationJob.setPeriod( settings._notificationInterval ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
-        initializeCalls( metricRegistry, "mailbox" );
+        initializeCalls( metricRegistry, OnlineServerKitName::kMailbox );
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
             const vector<MetricLabel> listLabel{

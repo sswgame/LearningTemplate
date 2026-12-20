@@ -26,7 +26,7 @@ namespace sw
         _pService   = pService;
         _pDirectory = pDirectory;
         _pPresence  = pPresence;
-        initializeCalls( metricRegistry, "leaderboard" );
+        initializeCalls( metricRegistry, OnlineServerKitName::kLeaderboard );
         setReady( pService != nullptr );
     }
 

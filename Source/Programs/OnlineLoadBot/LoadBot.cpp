@@ -176,8 +176,9 @@ namespace sw
         _economyClient.initialize( &_client );
         _mailboxClient.initialize( &_client );
         _tradeClient.initialize( &_client );
-        const bool bClaimed = _chatClient.claimMessages( _chatLease ) && _socialClient.claimNotifications( _socialLease ) && _matchmakingClient.claimNotifications( _matchmakingLease ) &&
-                              _mailboxClient.claimNewMail( _mailboxLease );
+        const bool bClaimed = _chatClient.acquireMessagePoller().claim( _chatLease ) && _socialClient.acquireNotificationPoller().claim( _socialLease ) && _matchmakingClient.acquirePartyPoller().claim( _partyLease ) &&
+                              _matchmakingClient.acquireInvitePoller().claim( _inviteLease ) && _matchmakingClient.acquireLobbyPoller().claim( _lobbyLease ) && _matchmakingClient.acquireMatchPoller().claim( _matchLease ) &&
+                              _mailboxClient.acquireNewMailPoller().claim( _mailboxLease );
         if ( bClaimed == false )
             SW_LOG_ERROR_ID( "LoadBot.LoadBotCouldNot", "Load bot %# could not claim its notification buffers", botIndex );
         const bool bRegistered = _client.registerClientService( &_accountClient ) && _client.registerClientService( &_directoryClient ) &&
@@ -849,19 +850,19 @@ namespace sw
     void LoadBot::pollNotifications()
     {
         _listChatMessage.clear();
-        _chatClient.pollMessages( _chatLease, _listChatMessage );
+        _chatClient.acquireMessagePoller().moveAllTo( _chatLease, _listChatMessage );
         _listPartySnapshot.clear();
-        _matchmakingClient.pollPartyUpdates( _matchmakingLease, _listPartySnapshot );
+        _matchmakingClient.acquirePartyPoller().moveAllTo( _partyLease, _listPartySnapshot );
         _listPartyInvite.clear();
-        _matchmakingClient.pollInvites( _matchmakingLease, _listPartyInvite );
+        _matchmakingClient.acquireInvitePoller().moveAllTo( _inviteLease, _listPartyInvite );
         _listLobbySnapshot.clear();
-        _matchmakingClient.pollLobbyUpdates( _matchmakingLease, _listLobbySnapshot );
+        _matchmakingClient.acquireLobbyPoller().moveAllTo( _lobbyLease, _listLobbySnapshot );
         _listNewMail.clear();
-        _mailboxClient.pollNewMail( _mailboxLease, _listNewMail ); // 새 우편은 `mailbox_claim_all` 이 받는다 — 알림은 비우기만 한다
+        _mailboxClient.acquireNewMailPoller().moveAllTo( _mailboxLease, _listNewMail ); // 새 우편은 `mailbox_claim_all` 이 받는다 — 알림은 비우기만 한다
         _listTradeUpdate.clear();
         (void)_tradeClient.pollUpdates( _listTradeUpdate ); // 거래 단계는 클라이언트의 스냅샷을 본다 — 알림은 비우기만 한다
         _listSocialNotification.clear();
-        _socialClient.pollNotifications( _socialLease, _listSocialNotification );
+        _socialClient.acquireNotificationPoller().moveAllTo( _socialLease, _listSocialNotification );
         for ( const SocialNotification& notification : _listSocialNotification )
         {
             if ( notification._kind == SocialNotificationKind::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
@@ -907,7 +908,7 @@ namespace sw
     void LoadBot::pollMatchResult( MonotonicNanoseconds now )
     {
         _listMatchAssignment.clear();
-        _matchmakingClient.pollMatchResults( _matchmakingLease, _listMatchAssignment );
+        _matchmakingClient.acquireMatchPoller().moveAllTo( _matchLease, _listMatchAssignment );
         if ( _listMatchAssignment.empty() == false )
         {
             const MatchAssignment& assignment = _listMatchAssignment.front();

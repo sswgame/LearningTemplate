@@ -151,7 +151,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditJob", "EconomyService: the ledger audit job could not be scheduled (minute of day %#)", settings._auditMinuteOfDay );
             return false;
         }
-        initializeCalls( _metricRegistry, "economy" );
+        initializeCalls( _metricRegistry, OnlineServerKitName::kEconomy );
         setReady( true );
         return true;
     }

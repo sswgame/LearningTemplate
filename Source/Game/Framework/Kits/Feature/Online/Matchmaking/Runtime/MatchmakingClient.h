@@ -28,32 +28,11 @@ namespace sw
     public:
         MatchmakingClient();
 
-        /**
-         * @brief 파티 · 초대 · 로비 · 매칭 결과 버퍼를 꺼낼 권한을 @p outLease 에 받습니다.
-         * @details 네 버퍼가 한 표를 씁니다(한 클라이언트의 알림은 한 모델이 받는다). 클라이언트마다 한 곳만 받을 수 있어 이미 다른 표가 있으면 false 입니다.
-         */
-        [[nodiscard]] bool claimNotifications( ConsumerLease& outLease ) { return _notificationConsumerLock.claim( outLease ); }
-        /** @brief 아래 `poll*` 는 모두 `claimNotifications` 로 받은 표를 넘겨야 합니다(아니면 어서션이고 꺼내지 않습니다). */
-        void pollPartyUpdates( const ConsumerLease& lease, vector<PartySnapshot>& outListParty )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _partyBuffer.moveAllTo( outListParty );
-        }
-        void pollInvites( const ConsumerLease& lease, vector<PartyInvite>& outListInvite )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _inviteBuffer.moveAllTo( outListInvite );
-        }
-        void pollLobbyUpdates( const ConsumerLease& lease, vector<LobbySnapshot>& outListLobby )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _lobbyBuffer.moveAllTo( outListLobby );
-        }
-        void pollMatchResults( const ConsumerLease& lease, vector<MatchAssignment>& outListAssignment )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _matchBuffer.moveAllTo( outListAssignment );
-        }
+        /** @brief 파티 · 초대 · 로비 · 매칭 결과를 꺼내는 창구입니다. 버퍼마다 표가 따로이고, 한 버퍼는 클라이언트마다 한 곳만 받을 수 있습니다. */
+        NotificationPoller<PartySnapshot>   acquirePartyPoller() { return NotificationPoller<PartySnapshot>{ _partyBuffer }; }
+        NotificationPoller<PartyInvite>     acquireInvitePoller() { return NotificationPoller<PartyInvite>{ _inviteBuffer }; }
+        NotificationPoller<LobbySnapshot>   acquireLobbyPoller() { return NotificationPoller<LobbySnapshot>{ _lobbyBuffer }; }
+        NotificationPoller<MatchAssignment> acquireMatchPoller() { return NotificationPoller<MatchAssignment>{ _matchBuffer }; }
         /** @brief 마지막으로 받은 내 파티입니다. 멤버가 비어 있으면 파티가 없는 것입니다. */
         const PartySnapshot& getParty() const { return _party; }
 
@@ -64,15 +43,7 @@ namespace sw
         void onPush( MatchmakingMethod::Match, const MatchAssignment& body );
 
     private:
-        bool isConsumerLeaseHeld( const ConsumerLease& lease ) const
-        {
-            SW_ASSERT( _notificationConsumerLock.isHeldBy( lease ) );
-            return _notificationConsumerLock.isHeldBy( lease );
-        }
-
-    private:
         // 넷 다 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다(내 파티는 `_party` 가 따로 든다).
-        ConsumerLock                        _notificationConsumerLock;
         NotificationBuffer<PartySnapshot>   _partyBuffer;
         NotificationBuffer<PartyInvite>     _inviteBuffer;
         NotificationBuffer<LobbySnapshot>   _lobbyBuffer;

@@ -18,7 +18,7 @@ namespace sw
     void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( metricRegistry, "server_directory" );
+        initializeCalls( metricRegistry, OnlineServerKitName::kFolder );
         setReady( pService != nullptr );
     }
 

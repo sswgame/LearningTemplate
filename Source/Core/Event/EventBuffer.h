@@ -142,4 +142,27 @@ namespace sw
      */
     template <typename T>
     using NotificationBuffer = EventBuffer<T, EventBuffer<T>::kNotificationMaxPending>;
+
+    /**
+     * @brief `NotificationBuffer` 를 쌓는 쪽(온라인 클라이언트)이 밖에 내주는 꺼내기 전용 창구입니다. 쌓기 · 비우기는 열지 않습니다.
+     * @details 클라이언트마다 `claimX` · `pollX` 짝을 따로 적던 것을 이 형식 하나로 대신한다. 꺼내는 쪽은 `claim` 으로 표를 받아 `moveAllTo` 에 넘긴다(표 규칙은 `ConsumerLock`).
+     *          창구는 버퍼를 참조로 쥐므로 받은 자리에서 바로 쓴다(클라이언트보다 오래 들지 않는다).
+     */
+    template <typename T>
+    class NotificationPoller
+    {
+    public:
+        explicit NotificationPoller( NotificationBuffer<T>& buffer )
+            : _buffer{ buffer }
+        {
+        }
+
+        /** @brief 꺼낼 권한을 @p outLease 에 받습니다. 이미 다른 표가 있으면 false 입니다(알림을 서로 가져가는 일을 막는다). */
+        [[nodiscard]] bool claim( ConsumerLease& outLease ) const { return _buffer.claim( outLease ); }
+        /** @brief 쌓인 알림을 @p outList 끝에 넘기고 비웁니다. @p lease 는 `claim` 으로 받은 표여야 합니다(아니면 어서션이고 꺼내지 않습니다). */
+        size_t moveAllTo( const ConsumerLease& lease, vector<T>& outList ) const { return _buffer.moveAllTo( lease, outList ); }
+
+    private:
+        NotificationBuffer<T>& _buffer;
+    };
 } // namespace sw

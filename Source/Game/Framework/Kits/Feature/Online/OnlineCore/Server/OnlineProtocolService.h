@@ -31,6 +31,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
@@ -336,6 +337,21 @@ namespace sw
             return visitor._bDone == SW_TRUE;
         }
 
+        /**
+         * @brief 로직이 쌓은 완료를 @p inoutListScratch 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
+         * @details 요청 태그가 0 이거나 연결이 그사이 닫혔으면 버립니다(`completeByMethod` 가 조용히 false). 목록은 틱 사이에 용량을 쓰도록 호출하는 쪽이 든다.
+         */
+        template <typename TLogic, typename TCompletion>
+        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutListScratch )
+        {
+            inoutListScratch.clear();
+            logic.takeCompletions( inoutListScratch );
+            for ( TCompletion& completion : inoutListScratch )
+            {
+                (void)completeByMethod( completion._requestTag, completion );
+            }
+        }
+
         /** @brief 열린 호출이 없고 저장소에 맡긴 일도 없으면 true 입니다. 종료 대기(`flushUntilIdle`)가 이것을 본다. */
         bool isIdle() const { return _calls.isEmpty() && _store.isIdle(); }
         /**
@@ -414,7 +430,7 @@ namespace sw
                 (void)pPresence->sendRemotePush( accountID, pushName, body );
         }
 
-        /** @brief 호출 표의 지표를 등록합니다. 파생의 `initialize` 가 부릅니다. */
+        /** @brief 호출 표의 지표를 등록합니다. 파생의 `initialize` 가 부릅니다. @p pServiceName 은 `OnlineServerKitName` 의 키트 이름이고 지표 라벨이 됩니다. */
         void initializeCalls( MetricRegistry& registry, const utf8* pServiceName )
         {
             _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
