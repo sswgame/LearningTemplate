@@ -48,6 +48,7 @@ namespace sw
         deed._zone     = _zone.key();
         deed._hitCount = _hitCount;
         deed._position = position;
+        deed._targetID = getOwner()->getObjectID(); // 입막음은 이 자리의 주인(목격자 컴포넌트를 함께 둔 사람)을 겨눈다
         return deed;
     }
 
@@ -58,6 +59,7 @@ namespace sw
             case WesternDeedKind::Crime:
                 return _crime.key();
             case WesternDeedKind::HonorAction:
+            case WesternDeedKind::SilenceWitness:
                 return _honorAction.key();
             case WesternDeedKind::Hunt:
                 return _animal.key();
@@ -95,6 +97,17 @@ namespace sw
             return false;
         markUsed();
         return true;
+    }
+
+    int32 WesternDeedComponent::countUses( const GameObjectManager& manager, WesternDeedKind kind )
+    {
+        int32 uses = 0;
+        for ( const WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
+        {
+            if ( pDeed->_kind == kind )
+                uses += pDeed->_useCount;
+        }
+        return uses;
     }
 
     WesternDeedComponent* WesternDeedComponent::useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw )

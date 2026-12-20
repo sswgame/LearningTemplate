@@ -8829,6 +8829,9 @@
     "paintDevOverlay": "DevOverlayScreensSubsystem::paint — 개발 화면은 스택 밖에서 캔버스 겹치기(SW_CANVAS_OVERLAY)로 칠한다",
     "countGameScreens": "listScreen.size() — 스택에는 게임 화면뿐이라 따로 세지 않는다",
     "EditorSceneIterationAccess": "DevSceneIterationAccess — 에디터 별칭은 개발 층 공급자 DevSceneIterationAccess 와 같은 형식이라 지웠다. 에디터도 그것을 직접 쓴다",
+    "westernFeedHorse": "말 먹이는 시나리오가 H 돌봄 입력으로 준다(WesternGameModeComponent 의 돌봄 버튼). 먹이 치트 단계와 그 Dev 모듈(DevFeature_OpenWorldWestern)은 없앴다",
+    "WesternHorseComponentAutomationStepsInternal": "말 먹이는 시나리오가 H 돌봄 입력으로 준다(WesternGameModeComponent 의 돌봄 버튼). 먹이 치트 단계와 그 Dev 모듈(DevFeature_OpenWorldWestern)은 없앴다",
+    "_gameHoursPerSecond": "WesternHorseComponent::addGameHours — 말은 제 시계를 두지 않고 월드 시계가 흐른 게임 시간을 디렉터가 넘긴다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

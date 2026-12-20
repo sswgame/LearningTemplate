@@ -11,11 +11,11 @@
 	<action name="West.Use" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="G"/>
 	</action>
-	<!-- 데드아이: 한 번 누르면 켜고(시계가 느려지고 행동 버튼이 사냥감을 표시한다) 다시 누르면 표시한 사냥감을 쏜다. 걸을 때만 쓴다(기수 폰의 버튼). -->
+	<!-- 데드아이: 한 번 누르면 켜고(월드 시간이 느려지고 행동 버튼이 사냥감을 표시한다) 다시 누르면 표시한 사냥감을 쏜다. 걸을 때만 쓴다(기수 폰의 버튼). -->
 	<action name="West.DeadEye" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="Q"/>
 	</action>
-	<!-- 말 돌보기: 곁의 말이 겁먹었으면 달래고, 아니면 솔질하고(손질 대기가 지난 뒤), 아니면 먹인다(코어가 비었을 때). 걸을 때만 쓴다(기수 폰의 버튼). -->
+	<!-- 말 돌보기: 곁의 말(탔으면 탄 말)이 겁먹었으면 달래고, 아니면 솔질하고(손질 대기가 지난 뒤, 타지 않았을 때), 아니면 먹인다(코어가 비었을 때). 기수 폰과 말 폰의 버튼이라 타고 있어도 쓴다. -->
 	<action name="West.Care" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>

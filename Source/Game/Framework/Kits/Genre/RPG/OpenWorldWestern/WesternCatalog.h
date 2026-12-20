@@ -318,6 +318,8 @@ namespace sw
         int32 _level{ 1 };
         PROPERTY( Name = "marks", Min = 0 )
         int32 _markCount{ 0 }; ///< 표시할 수 있는 개수(0이면 표시 없이 느려지기만 한다)
+        PROPERTY( Name = "hunts", Min = 0 )
+        int32 _huntCount{ 0 }; ///< 이 단계가 열리는 데 필요한 지금까지의 사냥 수(단계가 오를수록 같거나 커야 한다 — `WesternCatalog::findDeadEyeLevelForHuntCount`)
     };
 } // namespace sw
 
@@ -454,7 +456,7 @@ namespace sw
      *       <Bond level="1" xp="0"/><Bond level="2" xp="100" unlocks="rear" stamina="10" fearResist="0.1"/>
      *       <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
      *       <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
-     *       <DeadEye level="1" timeScale="0.5" marks="0"/><DeadEye level="2" timeScale="0.4" marks="3"/>
+     *       <DeadEye level="1" timeScale="0.5" marks="0"/><DeadEye level="2" timeScale="0.4" marks="3" hunts="5"/>
      *       <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
      *       <HitZone id="head" penalty="0"/><HitZone id="body" penalty="1"/>
      *       <PeltGrade scales="0,0.3,0.6,1"/>
@@ -492,6 +494,8 @@ namespace sw
         const WesternPursuitDef* findPursuit( int32 wantedLevel ) const;
         /** @brief 데드아이 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
         const WesternDeadEyeLevelDef* findDeadEyeLevel( int32 level ) const;
+        /** @brief 지금까지 @p huntCount 번 사냥했을 때 열린 가장 높은 데드아이 단계 번호입니다(`hunts` 가 그 수 이하인 단계 가운데). 열린 단계가 없으면 0 입니다. */
+        int32 findDeadEyeLevelForHuntCount( int32 huntCount ) const;
         /** @brief 유대 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
         const WesternBondLevelDef* findBondLevel( int32 level ) const;
 

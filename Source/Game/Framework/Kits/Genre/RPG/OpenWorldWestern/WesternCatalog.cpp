@@ -102,6 +102,17 @@ namespace sw
         return WesternCatalogInternal::findHighestAtOrBelow( _listDeadEyeLevel, level );
     }
 
+    int32 WesternCatalog::findDeadEyeLevelForHuntCount( int32 huntCount ) const
+    {
+        int32 level = 0;
+        for ( const WesternDeadEyeLevelDef& def : _listDeadEyeLevel )
+        {
+            if ( def._huntCount <= huntCount )
+                level = def._level; // 단계 순서로 정렬돼 있고 사냥 수는 단계가 오를수록 같거나 크다(`loadRoot` 가 검사한다)
+        }
+        return level;
+    }
+
     const WesternBondLevelDef* WesternCatalog::findBondLevel( int32 level ) const
     {
         return WesternCatalogInternal::findHighestAtOrBelow( _listBondLevel, level );
@@ -181,6 +192,11 @@ namespace sw
         VectorUtil::sort<SortStability::Stable>( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
         VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
         VectorUtil::sort<SortStability::Stable>( _listDeadEyeLevel, WesternCatalogInternal::isLowerLevel<WesternDeadEyeLevelDef> );
+        for ( size_t deadEyeIndex = 1; deadEyeIndex < _listDeadEyeLevel.size(); ++deadEyeIndex )
+        {
+            if ( _listDeadEyeLevel[deadEyeIndex]._huntCount < _listDeadEyeLevel[deadEyeIndex - 1]._huntCount )
+                context.addError( "WesternCatalog.DeadEyeHuntsFalling", "<DeadEye level=\"%#\"> hunts must not be below the previous level's", _listDeadEyeLevel[deadEyeIndex]._level );
+        }
         // 유대 단계는 기반 레벨 진행으로 센다. 단계 사이의 임계값 차이가 경험치 테이블이 된다(첫 단계가 시작점이다).
         vector<int64> listXPToNext;
         for ( size_t bondIndex = 1; bondIndex < _listBondLevel.size(); ++bondIndex )

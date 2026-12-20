@@ -21,6 +21,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
@@ -283,6 +284,7 @@ namespace sw
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
         , _updateCount{ 0 }
         , _runningUpdateCount{ 0 }
+        , _timeDilation{ 1.0f }
         , _deferredRegistrationDepth{ 0 }
         , _listDeferredRegister{}
         , _listDeferredPostLoad{}
@@ -954,8 +956,18 @@ namespace sw
         SW_ASSERT( false && "typed component handle resolved to another type" );
     }
 
-    void GameObjectManager::update( GameSeconds deltaTime )
+    bool GameObjectManager::setTimeDilation( float32 dilation )
     {
+        const bool bInRange = GameTimeScaleSubsystem::kMinScale <= dilation && dilation <= GameTimeScaleSubsystem::kMaxScale; // NaN 은 비교가 모두 거짓이라 걸린다
+        if ( bInRange == false )
+            return false;
+        _timeDilation = dilation;
+        return true;
+    }
+
+    void GameObjectManager::update( GameSeconds hostDeltaTime )
+    {
+        const GameSeconds deltaTime{ hostDeltaTime.count() * _timeDilation };
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )
             ++_runningUpdateCount;

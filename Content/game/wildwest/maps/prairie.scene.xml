@@ -352,6 +352,7 @@
 						<_listButton>
 							<item>Sprint</item>
 							<item>Interact</item>
+							<item>West.Care</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -386,7 +387,6 @@
 					                        _gameMode="9"
 					                        _breed="morgan"
 					                        _seed="7"
-					                        _gameHoursPerSecond="0.0166667"
 					                        _gallopAbility="None"
 					                        _resumeGallopRatio="0.3" />
 				</_listComponent>
@@ -456,6 +456,7 @@
 						<_listButton>
 							<item>Sprint</item>
 							<item>Interact</item>
+							<item>West.Care</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -490,7 +491,6 @@
 					                        _gameMode="9"
 					                        _breed="mustang"
 					                        _seed="11"
-					                        _gameHoursPerSecond="0.0166667"
 					                        _gallopAbility="None"
 					                        _resumeGallopRatio="0.3" />
 				</_listComponent>
@@ -999,6 +999,10 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<WesternWitnessComponent _localID="4364234661719889896" _componentName="WesternWitnessComponent" _bActive="true" _bLawman="false" />
+					<WesternDeedComponent _localID="13701282418047745046" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="SilenceWitness"
+					                      _honorAction="silence_witness" _reach="1.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

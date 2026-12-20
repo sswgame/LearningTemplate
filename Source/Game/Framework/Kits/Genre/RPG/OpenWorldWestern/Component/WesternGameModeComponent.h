@@ -33,6 +33,7 @@ namespace sw
 {
     class PawnComponent;
     class WesternDeedComponent;
+    class WesternHorseComponent;
 
     /**
      * @class WesternGameModeComponent
@@ -40,7 +41,8 @@ namespace sw
      *        말을 몰고(`MountMovementComponent` · `WesternHorseComponent`), 같은 버튼으로 내립니다(`VehicleExitComponent`). 이 디렉터는 그 흐름을 돌리지 않고 둘레만 맡습니다.
      * @details 타기 · 몰기 · 내리기는 키트와 기반 컴포넌트가 하고, 말 한 마리의 상태(`WesternHorse`)는 말 오브젝트의 `WesternHorseComponent` 가 가진다(품종은 이 디렉터의 카탈로그에서 찾는다).
      *          이 디렉터가 하는 일은 셋이다. 판을 열 때 서부극 카탈로그 · 날씨를 읽고 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞)와 플레이어 상태 오브젝트(`_playerState` — 조종자)의 평판(`ReputationComponent`)을 열고 지갑(`WalletComponent`)을 찾는다(없으면 판을 열지 않는다).
-     *          기수가 걷는 동안 휘파람 버튼이 발동하면 그 기수를 주인으로 둔 말 AI(`FollowOwnerAIControllerComponent`)를 모두 부른다. 행동 버튼이 발동하면 곁의 자리(`WesternDeedComponent`)를 쓰고, 쓴 자리의 총소리는 곁의 말을 놀라게 한다. 데드아이 버튼은 데드아이를 켜고(그 동안 행동 버튼은 사냥 자리를 표시하고 시계가 늦어진다) 다시 누르면 표시한 자리를 쏜다. 돌봄 버튼은 곁의 말을 달래고 · 솔질하고 · 먹인다(`WesternHorse::care`). 기수 폰의 버튼이라 걸을 때만 쓴다.
+     *          기수가 걷는 동안 휘파람 버튼이 발동하면 그 기수를 주인으로 둔 말 AI(`FollowOwnerAIControllerComponent`)를 모두 부른다. 행동 버튼이 발동하면 곁의 자리(`WesternDeedComponent`)를 쓰고, 쓴 자리의 총소리는 곁의 말을 놀라게 한다. 데드아이 버튼은 데드아이를 켜고(그 동안 행동 버튼은 사냥 자리를 표시하고 월드 시간이 늦어진다) 다시 누르면 표시한 자리를 쏜다(사냥 수가 차면 단계가 오른다). 돌봄 버튼은 곁의 말(탔으면 탄 말)을 달래고 · 솔질하고 · 먹인다(`WesternHorse::care`). 탄 동안 조종자가 말 폰에 있으므로 돌봄은 말 폰의 버튼으로 읽는다.
+     *          무법자가 정한 월드 시간 배율 · 말들의 게임 시간 · 탄 말의 총상은 프레임마다 월드에 건다(`applyOutlawToWorld`).
      *          판 상태는 플레이어의 삶(`WesternOutlaw`)이고 시계 · 날씨는 월드 상태, 지갑 · 평판은 플레이어 상태 오브젝트의 컴포넌트가 싣는다(규칙은 틱 뒤 게임 스레드에서 돌아 다른 오브젝트를 읽고 쓴다). 말 상태는 말 컴포넌트가 스냅숏에 싣는다.
      *          자동 플레이(`_bAutoPlay` · 게임의 자동 플레이 스위치)는 기수를 가장 가까운 말에 태운다.
      */
@@ -54,6 +56,9 @@ namespace sw
 
         WesternGameModeComponent();
         ~WesternGameModeComponent() override;
+
+        /** @brief 판을 끝내며 이 월드의 시간 배율을 1 로 되돌립니다(데드아이를 켠 채 끝나도 씬이 느린 채 남지 않는다). */
+        void onEndPlay() override;
 
         /** @brief 판이 열렸으면 읽은 서부극 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 품종을 찾는다). */
         const WesternCatalog* findWesternCatalog() const { return isStarted() ? _pWesternCatalog.get() : nullptr; }
@@ -95,11 +100,17 @@ namespace sw
             return _outlaw.transform( []( const WesternOutlaw& outlaw )
             { return static_cast<int32>( outlaw.getSurvival().getMarks().size() ); } );
         }
-        FUNCTION( Watch = "Western.DeadEyeTimeScale", Tooltip = "Time scale dead eye asks of the game clock (1 while it is off) on the western game mode on target" )
+        FUNCTION( Watch = "Western.DeadEyeTimeScale", Tooltip = "Time scale dead eye asks of the world (1 while it is off) on the western game mode on target" )
         optional<float32> findDeadEyeTimeScale() const
         {
             return _outlaw.transform( []( const WesternOutlaw& outlaw )
             { return outlaw.getSurvival().getTimeScale(); } );
+        }
+        FUNCTION( Watch = "Western.DeadEyeLevel", Tooltip = "Dead eye level (rises with hunts) of the western game mode on target" )
+        optional<int32> findDeadEyeLevel() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().getDeadEyeLevel(); } );
         }
 
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
@@ -122,8 +133,22 @@ namespace sw
         void useDeed();
         /** @brief 데드아이를 켜고, 켜져 있으면 끄며 표시한 사냥 자리를 표시한 차례로 쏩니다. 틱 뒤에 돕니다. */
         void toggleDeadEye();
-        /** @brief 기수 곁의 가장 가까운 말(`_careRange` 안)을 돌봅니다(달래기 · 솔질 · 먹이 — `WesternHorse::care`). 곁에 말이 없으면 아무것도 하지 않습니다. 틱 뒤에 돕니다. */
+        /** @brief 탄 말이 있으면 그 말을, 아니면 기수 곁의 가장 가까운 말(`_careRange` 안)을 돌봅니다(달래기 · 솔질 · 먹이 — `WesternHorse::care`, 탄 채로는 솔질하지 않는다). 곁에 말이 없으면 아무것도 하지 않습니다. 틱 뒤에 돕니다. */
         void careForHorse();
+        /** @brief 기수 곁의 가장 가까운 말(`_careRange` 안)입니다. 없으면 nullptr 입니다. */
+        WesternHorseComponent* findNearestHorse();
+        /** @brief 기수가 탄 말(운전석의 주인)입니다. 걷고 있으면 nullptr 입니다. */
+        WesternHorseComponent* findMountedHorse() const;
+        /** @brief 지금 기수의 의도를 받는 폰입니다 — 탔으면 말의 폰, 걸으면 기수 폰(탄 동안 조종자가 말 폰에 빙의해 기수 폰의 버튼은 눌리지 않는다). 없으면 nullptr 입니다. */
+        const PawnComponent* findControlledPawn() const;
+        /**
+         * @brief 이 프레임에 무법자가 정한 것을 월드에 겁니다 — 월드 시간 배율(데드아이), 말들의 게임 시간, 탄 말의 총상. 틱 뒤에 돕니다.
+         * @details 시간 배율은 `GameObjectManager::setTimeDilation` 이라 월드 하나에만 걸린다(씬 · 물리 · 애니메이션이 함께 느려진다). 이 판은 월드에 플레이어가 하나라 데드아이가 곧 월드 배율이다.
+         *          shortcut: 여러 플레이어가 한 월드를 나누는 온라인 판이면 한 명의 데드아이가 모두를 늦추므로 플레이어별 효과(그 폰의 이동 · 애니메이션 배율)로 내려야 한다 — 서부극 키트에는 네트워크가 없다.
+         */
+        void applyOutlawToWorld();
+        /** @brief 사냥 수가 데드아이 다음 단계를 열었으면 단계를 올립니다(내리지 않는다). */
+        void raiseDeadEyeLevel();
         /** @brief 쓴 행동 자리의 총소리 · 소동이 닿는 거리 안의 말을 놀라게 합니다(세기 0 이면 아무것도 하지 않는다). */
         void frightenHorses( const WesternDeedComponent& deed );
         /** @brief 수배 중이면 보안관이 기수를 보는지 법에 알립니다. 틱 뒤에 돕니다. */
@@ -144,7 +169,7 @@ namespace sw
         hashed_string _useButton{};
         PROPERTY( Category = "Control", DisplayName = "Dead Eye Button", Tooltip = "Intent button on the rider pawn that turns dead eye on, and off to fire the marked targets (the use button marks while it is on)" )
         hashed_string _deadEyeButton{};
-        PROPERTY( Category = "Control", DisplayName = "Care Button", Tooltip = "Intent button on the rider pawn that calms, brushes or feeds the nearest horse" )
+        PROPERTY( Category = "Control", DisplayName = "Care Button", Tooltip = "Intent button on the rider pawn and on every horse pawn that calms, brushes or feeds the nearest horse (the ridden one while mounted)" )
         hashed_string _careButton{};
         PROPERTY( Category = "Control", DisplayName = "Care Range", Min = 0.1, Tooltip = "How near the rider must be to a horse to care for it", Units = m )
         float32 _careRange{ 2.5f };

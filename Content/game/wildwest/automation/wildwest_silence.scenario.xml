@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="a3c1e8d27b5f4096b8e1d4f7a2c93b60"?>
+<!--
+  서부극 입막음 시나리오 — 금고를 털어 점원이 보았지만(신고 대기 1), 신고가 닿기 전(1 초)에 점원 곁으로 가 행동 버튼(G)을 눌러 입을 막으면 신고가 지워지고 현상금이 오르지 않는다.
+  입력 → 디렉터 → WesternOutlaw → WesternLawState::silenceWitness 까지 본다. 입막음은 값(명예 −30)을 치르고, 점원은 한 번만 막을 수 있다(쓴 자리는 꺼진다).
+  그림 판정은 없다. 실행: ctest -R Scenario.hub · App -scenario=game/wildwest/automation/wildwest_silence.scenario.xml -unattended
+-->
+<Scenario name="game.wildwest.wildwest_silence" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Expect watch="Western.Honor" target="Ranch" equals="0"/>
+	<!-- 금고 절도: 점원이 보았다. 금고 앞 1.5 m 자리는 점원(44, 0, 4)과 2.5 m 라 입막음 자리(닿는 거리 1.5 m)에 닿지 않는다 -->
+	<DevCommand line="teleport Player 44 0.05 1.5"/>
+	<WaitUntil watch="Object.X" target="Player" near="44" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Honor" target="Ranch" equals="-20" timeoutFrames="30"/>
+	<Expect watch="Western.PendingReports" target="Ranch" equals="1"/>
+	<!-- 신고(1 초)가 닿기 전에 점원 곁(1 m)으로 가 입을 막는다 — 금고는 이미 썼고 3 m 밖이라 점원 자리만 닿는다 -->
+	<DevCommand line="teleport Player 44 0.05 3"/>
+	<WaitUntil watch="Object.Z" target="Player" near="3" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Honor" target="Ranch" equals="-50" timeoutFrames="30"/>
+	<Expect watch="Western.PendingReports" target="Ranch" equals="0"/>
+	<!-- 신고 시간이 지나도 현상금은 오르지 않는다(시간이 내용 — 신고 1 초의 두 배를 기다린다) -->
+	<AdvanceSimulation frames="120"/>
+	<Expect watch="Western.Bounty" target="Ranch" equals="0"/>
+	<Expect watch="Western.Wanted" target="Ranch" equals="0"/>
+	<!-- 점원은 한 번만 막을 수 있다 — 쓴 자리는 꺼져 다시 눌러도 명예가 바뀌지 않는다 -->
+	<Tap slot="Key.G" hold="1"/>
+	<AdvanceSimulation frames="5"/> <!-- 일어나지 않음을 보는 것이라 시간이 내용이다 -->
+	<Expect watch="Western.Honor" target="Ranch" equals="-50"/>
+	<Pass/>
+</Scenario>
