@@ -22,8 +22,7 @@ namespace sw
     void ChatService::initialize( ChatLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( metricRegistry, "chat" );
-        setReady( pService != nullptr );
+        initializeCalls( metricRegistry, "chat", pService != nullptr );
     }
 
     void ChatService::shutdown()

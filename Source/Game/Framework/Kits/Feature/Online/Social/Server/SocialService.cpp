@@ -29,8 +29,7 @@ namespace sw
         _pSocialLogic = pSocialLogic;
         _pGuildLogic  = pGuildLogic;
         _pPresence    = pPresence;
-        initializeCalls( metricRegistry, "social" );
-        setReady( pSocialLogic != nullptr && pGuildLogic != nullptr );
+        initializeCalls( metricRegistry, "social", pSocialLogic != nullptr && pGuildLogic != nullptr );
     }
 
     void SocialService::shutdown()

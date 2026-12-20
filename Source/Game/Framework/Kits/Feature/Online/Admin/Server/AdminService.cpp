@@ -40,8 +40,7 @@ namespace sw
         _store.linkStore( &store );
         _settings      = settings;
         _pLedgerPolicy = &ledgerPolicy;
-        initializeCalls( metricRegistry, "admin" );
-        setReady( true );
+        initializeCalls( metricRegistry, "admin", true );
         return true;
     }
 

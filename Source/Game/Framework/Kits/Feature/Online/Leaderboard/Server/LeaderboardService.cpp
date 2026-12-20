@@ -26,8 +26,7 @@ namespace sw
         _pService   = pService;
         _pDirectory = pDirectory;
         _pPresence  = pPresence;
-        initializeCalls( metricRegistry, "leaderboard" );
-        setReady( pService != nullptr );
+        initializeCalls( metricRegistry, "leaderboard", pService != nullptr );
     }
 
     void LeaderboardService::shutdown()
