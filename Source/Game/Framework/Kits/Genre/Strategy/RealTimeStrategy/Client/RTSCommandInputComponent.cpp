@@ -83,6 +83,15 @@ namespace sw
         return count;
     }
 
+    optional<int32> RTSCommandInputComponent::countPrimaryQueue() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        const RTSUnit* const                   pPrimary  = pDirector != nullptr ? pDirector->getWorld().findUnit( _selection.getPrimary() ) : nullptr;
+        if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
+            return nullopt;
+        return static_cast<int32>( pPrimary->_listProduction.size() );
+    }
+
     void RTSCommandInputComponent::serializeState( StateIO& io )
     {
         if ( io.isReading() )

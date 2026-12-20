@@ -3,9 +3,10 @@
 <!--
   RTS 매치 미니게임(starskirmish — 옛 게임 StarSkirmish)의 조작 시나리오 — 명령 입력(RTSCommandInputComponent)은 마우스 버튼이 아니라 액션(Skirmish.Select · Skirmish.Order)을 읽는다.
   커서 자리만 포인터 위치(MousePosition)로 두고, 누르는 것은 마우스 버튼 슬롯(왼쪽 = 고르기, 오른쪽 = 명령)으로 낸다(패드 A · B 는 가상 커서가 마우스 버튼으로 바꾼다) — 마우스 원시 조회가 남아 있으면 아무것도 고르지 못한다.
+  뒤쪽은 화면 좌표에 기대지 않는 선택 기반 단계다: 부대 호출(Ctrl + 1 · 1) · 카메라 점프(Space)로 포인터를 선택에서 구하는 Ctrl + 클릭, 건물 고르기 · 훈련(Q) · 취소(Delete, 감시 값 Skirmish.PrimaryQueue).
   실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/starskirmish_control.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.starskirmish_control" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.starskirmish_control" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/> <!-- 미니게임이 켠 레이어 Skirmish 가 가상 커서를 켠다 -->
@@ -18,10 +19,52 @@
 	<AdvanceSimulation frames="4"/>
 	<Release slot="Mouse.Left"/>
 	<WaitUntil watch="Skirmish.SelectedCount" atLeast="1" timeoutFrames="30"/>
+	<!-- Ctrl + 1 — 고른 일꾼을 부대 1 로 지정한다(아래 Ctrl + 클릭이 이 부대를 다시 부른다). 모디파이어를 누른 프레임에 숫자가 눌려야 한다. -->
+	<ActionPress name="Skirmish.GroupModifier"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Skirmish.Group1"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionRelease name="Skirmish.GroupModifier"/>
+	<AdvanceSimulation frames="2"/>
 	<!-- 빈 땅으로 명령 — 고른 일꾼이 그 자리로 무리 이동한다. -->
 	<MousePosition x="0.7" y="0.3"/>
 	<AdvanceSimulation frames="2"/> <!-- 커서 옮김과 누름을 다른 프레임에 둔다(프레임 경계) -->
 	<Tap slot="Mouse.Right" hold="1"/>
 	<WaitUntil watch="Skirmish.SelectedMovingCount" atLeast="1" timeoutFrames="30"/>
+
+	<!-- 건물 고르기 · Delete(훈련 취소). 일꾼이 도착해 본진을 떠나면 처음의 사각형 안에는 내 움직이는 유닛이 없어 내 건물(사령부) 하나가 골라진다. -->
+	<WaitUntil watch="Skirmish.SelectedMovingCount" equals="0" timeoutFrames="900"/>
+	<MousePosition x="0.3" y="0.45"/>
+	<Press slot="Mouse.Left"/>
+	<AdvanceSimulation frames="5"/>
+	<MousePosition x="0.6" y="0.85"/>
+	<AdvanceSimulation frames="4"/>
+	<Release slot="Mouse.Left"/>
+	<WaitUntil watch="Skirmish.PrimaryQueue" equals="0" timeoutFrames="30"/> <!-- 건물을 골랐을 때만 값이 있다 -->
+	<Expect watch="Skirmish.SelectedCount" equals="1"/>
+	<Action name="Skirmish.Command1"/> <!-- 사령부의 첫 생산품(일꾼) 훈련 — 시작 광물 50 이 값이다 -->
+	<WaitUntil watch="Skirmish.PrimaryQueue" equals="1" timeoutFrames="60"/>
+	<Action name="Skirmish.CancelTrain"/> <!-- Delete: 대기열의 마지막 한 줄을 취소한다 -->
+	<WaitUntil watch="Skirmish.PrimaryQueue" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="RTSCommandInput.CancelTrain" count="1"/>
+
+	<!-- Ctrl + 클릭(같은 종류 고르기)을 화면 좌표 없이: 부대 1 을 부르고 Space 로 카메라를 그 첫 유닛에 맞추면(초점 = 화면 한가운데) 그 유닛이 포인터 아래에 놓인다. -->
+	<Action name="Skirmish.Group1"/>
+	<WaitUntil watch="Skirmish.SelectedCount" atLeast="2" timeoutFrames="10"/>
+	<Action name="Skirmish.JumpToSelection"/>
+	<AdvanceSimulation frames="10"/> <!-- 카메라가 새 초점으로 자리를 잡는다 -->
+	<MousePosition x="0.5" y="0.5"/>
+	<AdvanceSimulation frames="2"/>
+	<Press slot="Mouse.Left"/>
+	<AdvanceSimulation frames="2"/>
+	<Release slot="Mouse.Left"/>
+	<WaitUntil watch="Skirmish.SelectedCount" equals="1" timeoutFrames="30"/> <!-- 그냥 클릭은 그 유닛 하나만 고른다 -->
+	<ActionPress name="Skirmish.GroupModifier"/>
+	<AdvanceSimulation frames="2"/>
+	<Press slot="Mouse.Left"/>
+	<AdvanceSimulation frames="2"/>
+	<Release slot="Mouse.Left"/>
+	<WaitUntil watch="Skirmish.SelectedCount" atLeast="2" timeoutFrames="30"/> <!-- Ctrl + 클릭은 근처의 같은 종류(일꾼)를 모두 고른다 -->
+	<ActionRelease name="Skirmish.GroupModifier"/>
 	<Pass/>
 </Scenario>
