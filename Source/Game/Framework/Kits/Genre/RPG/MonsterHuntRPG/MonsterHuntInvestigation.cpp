@@ -106,11 +106,8 @@ namespace sw
         // 지난 단계의 단서는 모두 찾았다.
         for ( int32 stepIndex = 0; stepIndex < _stepIndex && stepIndex < static_cast<int32>( _pContract->_listStep.size() ); ++stepIndex )
         {
-            for ( const MonsterHuntClueDef& clue : _pContract->_listStep[static_cast<size_t>( stepIndex )]._listClue )
-            {
-                if ( clue._id == clueID )
-                    return true;
-            }
+            if ( VectorUtil::containsBy<&MonsterHuntClueDef::_id>( _pContract->_listStep[static_cast<size_t>( stepIndex )]._listClue, clueID ) )
+                return true;
         }
         return false;
     }

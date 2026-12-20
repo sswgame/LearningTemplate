@@ -367,7 +367,6 @@
     "Source/Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Character/Camera/CameraPose.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Character/Combat/HitDecalComponent.h": {"try-out": 1},
-    "Source/Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h": {"try-out": 2},
     "Source/Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h": {"mutable-query": 1},

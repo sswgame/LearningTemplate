@@ -25,7 +25,6 @@ namespace sw
         class ActionCombatRoomProjectileQuery : public IProjectileWorld
         {
         public:
-            bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const override { return false; }
             bool sweep( const ProjectileState& /*projectile*/, const float3& /*from*/, const float3& /*to*/, ProjectileHit& /*outHit*/ ) const override { return false; }
         };
 

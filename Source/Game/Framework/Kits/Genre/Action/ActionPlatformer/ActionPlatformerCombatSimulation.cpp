@@ -27,8 +27,6 @@ namespace sw
             {
             }
 
-            bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const override { return false; } // 유도 대상이 없다
-
             bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
             {
                 const int32 tileX = _map.computeTileX( to._x );

@@ -46,12 +46,8 @@ namespace sw
 
     optional<int32> JRPGMember::findProficiency( const hashed_string& manualID ) const
     {
-        for ( const JRPGManualProgress& progress : _listManual )
-        {
-            if ( progress._manualID == manualID )
-                return progress._proficiency;
-        }
-        return nullopt;
+        const JRPGManualProgress* pProgress = VectorUtil::findBy<&JRPGManualProgress::_manualID>( _listManual, manualID );
+        return pProgress != nullptr ? optional<int32>{ pProgress->_proficiency } : nullopt;
     }
 
     bool JRPGMember::isStateValid( const JRPGCatalog& catalog ) const
@@ -363,12 +359,7 @@ namespace sw
 
     optional<int32> JRPGParty::findMemberIndex( const hashed_string& memberID ) const
     {
-        for ( int32 index = 0; index < static_cast<int32>( _listMember.size() ); ++index )
-        {
-            if ( _listMember[static_cast<size_t>( index )]._id == memberID )
-                return index;
-        }
-        return nullopt;
+        return VectorUtil::findIndexBy<&JRPGMember::_id, int32>( _listMember, memberID );
     }
 
     void JRPGParty::growOneLevel( int32 memberIndex, const JRPGClassDef& classDef )
