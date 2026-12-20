@@ -86,7 +86,7 @@ namespace sw
          */
         void flushForCrash() override;
         /** @brief `JSONLinesLogOutput` 을 달고 콘솔 장치를 끕니다(두 번째부터는 true 만 돌려줍니다). 장치 상한에 걸리면 false 입니다. */
-        bool enableJSONLinesOutput() override;
+        bool enableJSONLinesOutput();
         /** @brief 이 백엔드가 든 "한 번만" 알림 상태입니다. */
         LogOnceClaims* findOnceClaims() override { return &_onceClaims; }
 

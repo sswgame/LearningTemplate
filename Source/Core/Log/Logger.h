@@ -81,12 +81,6 @@ namespace sw
          */
         virtual void flushForCrash() {}
         /**
-         * @brief 줄마다 JSON 한 줄을 표준 출력에 쓰는 장치(`JSONLinesLogOutput`)를 달고 콘솔 장치를 끕니다(컨테이너 · 로그 수집기용, 운영 설정 `_bJSONLogs`). 두 번 불러도 한 번입니다.
-         * @return 켰으면 true. 장치를 달 수 없는 백엔드(감싸는 백엔드 · 비동기 큐가 없는 백엔드)는 기본 구현이 false 를 돌려줍니다 — 부른 쪽이 알려야 합니다.
-         * @details 출력 장치 형식(`ILogOutput`)이 이 헤더보다 위 층에 있어 장치를 인자로 받지 않고, 켜는 일만 백엔드에 맡깁니다.
-         */
-        virtual bool enableJSONLinesOutput() { return false; }
-        /**
          * @brief "한 번만" 알림 상태(`LogOnce`)입니다. 상태가 없는 백엔드는 nullptr 이고, 그때 `LogOnce::tryClaim` 은 늘 알린다.
          * @details 백엔드가 드는 까닭은 수명이다. 엔진의 백엔드는 로거 서브시스템이 들어 엔진 종료(누수 보고 전)에 상태와 함께 사라진다.
          */

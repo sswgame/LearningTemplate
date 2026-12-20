@@ -625,9 +625,9 @@ namespace sw
          * @details 먼 유닛은 `(갱신 프레임 + 위상) % 주기` 가 0 인 프레임에만 포즈를 만든다. 위상은 등록 차례로 받아 키 복원이 다시 세운 유닛은 기록과 다른 값을 받으므로,
          *          싣지 않으면 포즈(소켓 · 본에 붙은 것)를 만드는 프레임이 갈린다. 스프라이트 애니메이터의 위상은 그리기에만 쓰여 싣지 않는다.
          */
-        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const override;
+        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
         /** @brief `writeSimulationState` 의 짝입니다. 표에 없는 주인(스냅숏이 싣지 않은 오브젝트)은 건너뛰고, 짝지은 오브젝트의 유닛 수가 다르면 오류입니다. */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override;
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
         /** @brief 유닛을 등록합니다(컴포넌트 등록 때 부릅니다). */
         void registerMesh( SkeletalMeshComponent* pSkeletalMesh );

@@ -65,7 +65,7 @@ namespace sw
     /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( SceneSubsystemRegistrar, SceneSubsystemRegistration );
 
-    /** @brief 형식 @p T 가 `kSimulationState` 를 선언했고 그 선언이 재정의(`writeSimulationState` · `restoreSimulationState`)와 맞으면 true 입니다(`SW_SCENE_SUBSYSTEM` 이 거는 검사). */
+    /** @brief 형식 @p T 가 `kSimulationState` 를 선언했고 그 선언이 멤버(`writeSimulationState` · `restoreSimulationState`)와 맞으면 true 입니다(`SW_SCENE_SUBSYSTEM` 이 거는 검사). */
     template <typename T>
     constexpr bool isSceneSubsystemSimulationStateMatching()
     {
@@ -93,7 +93,7 @@ namespace sw
  *        @p frameStep 은 `update` 를 부를 `SceneFrameStep` 의 값 이름, @p updateAccess 는 `update` 가 읽고 쓰는 씬 데이터입니다(필수 — 없으면 전처리 오류).
  *        접근은 `SceneFrameAccess{}`(씬 데이터를 건드리지 않음) 또는 `SceneFrameAccess::make( 쓰기, 읽기, 지난 값 읽기 )` 로 적습니다(괄호 밖 쉼표는 인자를 가른다).
  *        리플레이 키에 상태를 싣는지는 형식 상수 `static constexpr SubsystemSimulationState kSimulationState`(`carried( 판 )` · `derived()` · `presentation()`)로 선언한다. 엔진 · 모듈 ·
- *        게임 인스턴스 서브시스템과 같은 꼴이다. 빠뜨리면 컴파일 오류이고, `carried` 이면 형식이 `writeSimulationState` · `restoreSimulationState` 를 재정의해야 하며 아니면 재정의하지 않아야 한다(컴파일 오류).
+ *        게임 인스턴스 서브시스템과 같은 꼴이다. 빠뜨리면 컴파일 오류이고, `carried` 이면 형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 두어야 하며 아니면 두지 않아야 한다(컴파일 오류). 기반 가상 함수가 아니라 컬렉션이 넣을 때 함수 포인터로 찍는다(`SubsystemSimulationState::linkTo`).
  */
 #define SW_SCENE_SUBSYSTEM( Type, frameStep, updateAccess ) SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, Count, ::sw::SceneFrameAccess{} )
 
@@ -103,7 +103,7 @@ namespace sw
  */
 #define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                       \
     static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                     \
-                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState overrides, derived and presentation need none" );                                     \
+                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                       \
     SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemRegistrar, Type, #Type, &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
                             ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                              \
     const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                         \
