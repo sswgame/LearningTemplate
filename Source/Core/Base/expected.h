@@ -547,6 +547,18 @@ namespace sw
             return transformImpl( std::move( *this ), std::forward<F>( f ) );
         }
 
+        /**
+         * @brief 값이 있으면 `std::invoke( f, object )` 를 값으로 담은 `expected<U, E>`, 없으면 오류를 그대로 넘깁니다(담은 값 자체는 쓰지 않는다).
+         * @details 열린 판이 있을 때만 읽는 감시 값 `find…` 가 같은 컴포넌트의 getter 를 부르는 꼴이다: `_run.transformWith( *this, &Comp::getX )`.
+         *          가드와 getter 식을 따로 적지 않고 결과 형식을 두 번 쓰지 않는다. 값의 멤버를 읽는 것은 `transform( &Value::getX )` 다.
+         */
+        template <typename TObject, typename F>
+        auto transformWith( const TObject& object, F&& f ) const
+        {
+            return transformImpl( *this, [&]( const T& )
+            { return std::invoke( std::forward<F>( f ), object ); } );
+        }
+
         /** @brief 실패면 `f( error )`(같은 `T` 의 `expected` 를 돌려줘야 한다), 값이면 그대로 넘깁니다. */
         template <typename F>
         auto or_else( F&& f ) &

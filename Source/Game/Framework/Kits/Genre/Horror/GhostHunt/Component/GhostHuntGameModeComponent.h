@@ -112,16 +112,16 @@ namespace sw
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
         int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
         FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
-        optional<int32> findRemainingGhosts() const { return _mansion.has_value() ? optional<int32>( getRemainingGhosts() ) : nullopt; }
+        optional<int32> findRemainingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getRemainingGhosts ); }
         int32           getCaughtBoos() const { return requireMansion().countCaughtBoos(); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
         int32 countLitRooms() const;
         FUNCTION( Watch = "GhostHunt.LitRooms", Tooltip = "Rooms whose light is on" )
-        optional<int32> findLitRooms() const { return _mansion.has_value() ? optional<int32>( countLitRooms() ) : nullopt; }
+        optional<int32> findLitRooms() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countLitRooms ); }
         int32           countRooms() const;
         int32           getCoins() const;
         FUNCTION( Watch = "GhostHunt.Coins", Tooltip = "Coins collected" )
-        optional<int32> findCoins() const { return _mansion.has_value() ? optional<int32>( getCoins() ) : nullopt; }
+        optional<int32> findCoins() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getCoins ); }
         FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
         int32   getKeyCount() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
         float32 getHealth() const { return _health; }
@@ -132,7 +132,7 @@ namespace sw
         float32 getPlayerZ() const { return _playerPosition._y; }
         bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
         FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
-        optional<bool> findSucking() const { return _mansion.has_value() ? optional<bool>( isSucking() ) : nullopt; }
+        optional<bool> findSucking() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::isSucking ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

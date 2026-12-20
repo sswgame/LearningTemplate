@@ -109,9 +109,17 @@ namespace sw
         FUNCTION( Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
         bool isFarmerWalking() const { return _bFarmerWalking == SW_TRUE; }
         FUNCTION( Watch = "Farm.TilledCount", Tooltip = "Tilled field tiles" )
-        optional<int32> findTilledCount() const { return _field.has_value() ? optional<int32>( static_cast<int32>( _field->getTilledCount() ) ) : nullopt; }
+        optional<int32> findTilledCount() const
+        {
+            return _field.transform( []( const FarmField& field )
+            { return static_cast<int32>( field.getTilledCount() ); } );
+        }
         FUNCTION( Watch = "Farm.CropCount", Tooltip = "Field tiles with a crop" )
-        optional<int32>    findCropCount() const { return _field.has_value() ? optional<int32>( static_cast<int32>( _field->getCropCount() ) ) : nullopt; }
+        optional<int32> findCropCount() const
+        {
+            return _field.transform( []( const FarmField& field )
+            { return static_cast<int32>( field.getCropCount() ); } );
+        }
         [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;

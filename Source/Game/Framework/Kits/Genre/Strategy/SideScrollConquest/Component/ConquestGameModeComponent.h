@@ -74,7 +74,7 @@ namespace sw
         FUNCTION( Watch = "Conquest.Squad", Tooltip = "Soldiers in the commander's squad" )
         optional<int32> findSquadSize() const { return _world.transform( &ConquestSimulation::getSquadSize ); }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
-        optional<float32> findCommanderX() const { return _world.has_value() ? optional<float32>( _world->getCommander()._x ) : nullopt; }
+        optional<float32> findCommanderX() const { return _world.transformWith( *this, &ConquestGameModeComponent::getCommanderX ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

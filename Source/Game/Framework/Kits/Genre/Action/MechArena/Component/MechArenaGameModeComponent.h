@@ -106,10 +106,18 @@ namespace sw
         optional<MechPilotState> findPlayerState() const;
         int32                    getPlayerGauge() const { return requireWorld().getTeamGauge( kPlayerTeam ); }
         FUNCTION( Watch = "MechArena.EnemyGauge", Tooltip = "Cost gauge left for the enemy team" )
-        optional<int32> findEnemyGauge() const { return _world.has_value() ? optional<int32>( _world->getTeamGauge( kEnemyTeam ) ) : nullopt; }
+        optional<int32> findEnemyGauge() const
+        {
+            return _world.transform( []( const MechArenaSimulation& world )
+            { return world.getTeamGauge( kEnemyTeam ); } );
+        }
         /** @brief 판이 끝났으면 1 입니다. 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
-        optional<int32> findEnded() const { return _world.has_value() ? optional<int32>( _world->isMatchEnded() ? 1 : 0 ) : nullopt; }
+        optional<int32> findEnded() const
+        {
+            return _world.transform( []( const MechArenaSimulation& world )
+            { return world.isMatchEnded() ? 1 : 0; } );
+        }
 
     protected:
         [[nodiscard]] bool startGame() override;

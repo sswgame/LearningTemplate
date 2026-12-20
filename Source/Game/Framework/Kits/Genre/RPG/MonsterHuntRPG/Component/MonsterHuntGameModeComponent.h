@@ -141,11 +141,11 @@ namespace sw
         /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. 열린 판에서만 부른다. */
         int32 getReward() const { return getHaggle().isClosed() ? getHaggle().getFinalReward() : getHaggle().getOffer(); }
         FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
-        optional<int32> findReward() const { return _run.has_value() ? optional<int32>( getReward() ) : nullopt; }
+        optional<int32> findReward() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getReward ); }
         /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
         int32 getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
         FUNCTION( Watch = "MonsterHunt.Knowledge", Tooltip = "Bestiary knowledge level of the hunted monster" )
-        optional<int32> findKnowledge() const { return _run.has_value() ? optional<int32>( getKnowledge() ) : nullopt; }
+        optional<int32> findKnowledge() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getKnowledge ); }
         /** @brief 조사한 단서 수입니다. */
         int32                      getFoundClueCount() const { return _foundClueCount; }
         const MonsterHuntMutagens& getMutagens() const { return requireRun()._mutagens; }
@@ -159,16 +159,16 @@ namespace sw
         /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. */
         int32 getSignIntensity() const;
         FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
-        optional<int32> findSignIntensity() const { return _run.has_value() ? optional<int32>( getSignIntensity() ) : nullopt; }
+        optional<int32> findSignIntensity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getSignIntensity ); }
         int32           getPlayerHP() const { return _playerHP; }
         int32           getPlayerMaxHP() const { return _playerMaxHP; }
         int32           getMonsterHP() const { return _monsterHP; }
         int32           getOilHits() const { return getAlchemy().getOilHits(); }
         FUNCTION( Watch = "MonsterHunt.OilHits", Tooltip = "Hits left on the blade oil" )
-        optional<int32> findOilHits() const { return _run.has_value() ? optional<int32>( getOilHits() ) : nullopt; }
+        optional<int32> findOilHits() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getOilHits ); }
         float32         getToxicity() const { return getAlchemy().getToxicity(); }
         FUNCTION( Watch = "MonsterHunt.Toxicity", Tooltip = "Potion toxicity" )
-        optional<float32> findToxicity() const { return _run.has_value() ? optional<float32>( getToxicity() ) : nullopt; }
+        optional<float32> findToxicity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getToxicity ); }
         /** @brief 공격 쿨다운이 끝났으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.AttackReady", Tooltip = "1 when the attack cooldown is over" )
         int32 getAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }

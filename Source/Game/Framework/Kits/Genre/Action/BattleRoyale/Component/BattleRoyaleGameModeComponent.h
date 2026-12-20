@@ -117,7 +117,11 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.Remaining", Tooltip = "People not dead (downed included)" )
         optional<int32> findRemaining() const { return _match.transform( &BattleRoyaleMatch::countRemainingPlayers ); }
         FUNCTION( Watch = "BattleRoyale.ZoneRadius", Tooltip = "Radius of the safe zone (m)" )
-        optional<float32> findZoneRadius() const { return _match.has_value() ? optional<float32>( _match->getZone().getRadius() ) : nullopt; }
+        optional<float32> findZoneRadius() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getRadius(); } );
+        }
         FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropStage name of the player" )
         BattleRoyaleDropStage getPlayerDropStage() const;
 

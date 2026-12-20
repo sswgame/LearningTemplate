@@ -59,7 +59,11 @@ namespace sw
         /** @brief 말을 열었으면 그 상태이고, 아니면 nullptr 입니다(HUD · 감시 값이 읽는다). */
         const WesternHorse* findHorse() const { return _horse.has_value() ? &*_horse : nullptr; }
         FUNCTION( Watch = "Western.Stamina", Tooltip = "Stamina ratio (0..1) of the western horse on target" )
-        optional<float32> findStaminaRatio() const { return _horse.has_value() ? optional<float32>( _horse->getStamina().getRatio() ) : nullopt; }
+        optional<float32> findStaminaRatio() const
+        {
+            return _horse.transform( []( const WesternHorse& horse )
+            { return horse.getStamina().getRatio(); } );
+        }
         /** @brief 먹이를 줍니다(`WesternHorse::feed` — 코어 · 게이지 회복, 유대 경험치). 말을 열지 않았거나 카탈로그에 없는 먹이면 false 입니다. */
         [[nodiscard]] bool feed( const hashed_string& foodID ) { return _horse.has_value() && _horse->feed( foodID ); }
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */

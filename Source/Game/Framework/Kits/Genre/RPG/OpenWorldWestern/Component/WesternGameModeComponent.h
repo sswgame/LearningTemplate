@@ -77,9 +77,17 @@ namespace sw
         FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )
         optional<int32> countPelts() const { return _outlaw.transform( &WesternOutlaw::getPeltCount ); }
         FUNCTION( Watch = "Western.StaminaCore", Tooltip = "Stamina core (0..100) of the western game mode on target" )
-        optional<float32> findStaminaCore() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().getCore( WesternCore::Stamina ) ) : nullopt; }
+        optional<float32> findStaminaCore() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().getCore( WesternCore::Stamina ); } );
+        }
         FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
-        optional<float32> findWarmth() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().computeWarmth() ) : nullopt; }
+        optional<float32> findWarmth() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().computeWarmth(); } );
+        }
 
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;

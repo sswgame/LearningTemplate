@@ -171,6 +171,32 @@ SW_TEST_CASE( ExpectedTest, Chaining )
     SW_EXPECT_FALSE( afterVoid.has_value() );
 }
 
+namespace
+{
+    struct StepCounter
+    {
+        int32 _step{ 0 };
+
+        int32 getStep() const { return _step; }
+        bool  isStarted() const { return _step > 0; }
+    };
+} // namespace
+
+/** @brief [ExpectedTest] `transformWith` 는 값이 있을 때만 객체의 getter 를 부르고, 값이 없으면 없음(오류)을 그대로 넘긴다 */
+SW_TEST_CASE( ExpectedTest, TransformWithCallsTheGetterOnlyWhenTheValueIsPresent )
+{
+    const StepCounter         counter{ 3 };
+    const sw::optional<int32> opened = 1;
+    SW_EXPECT_TRUE( opened.transformWith( counter, &StepCounter::getStep ) == 3 );
+    SW_EXPECT_TRUE( opened.transformWith( counter, &StepCounter::isStarted ) == true );
+
+    const sw::optional<int32> closed;
+    SW_EXPECT_TRUE( closed.transformWith( counter, &StepCounter::getStep ) == sw::nullopt );
+
+    const sw::expected<int32> failed = parseDigit( 'x' );
+    SW_EXPECT_TRUE( failed.transformWith( counter, &StepCounter::getStep ).error().message() == "not a digit" );
+}
+
 SW_TEST_CASE( ExpectedTest, CopyMoveKeepsNonTrivialValue )
 {
     sw::optional<sw::string> name = sw::string( "alpha" );

@@ -103,8 +103,8 @@ namespace sw
 
     optional<uint32> PhysicsSettings::findLayerMask( const hashed_string& name ) const
     {
-        const optional<uint8> layer = findLayerIndex( name );
-        return layer.has_value() ? optional<uint32>{ 1u << *layer } : nullopt;
+        return findLayerIndex( name ).transform( []( uint8 layer )
+        { return 1u << layer; } );
     }
 
     const CollisionChannelDef* PhysicsSettings::findChannel( const hashed_string& name ) const

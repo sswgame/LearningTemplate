@@ -120,9 +120,9 @@ namespace sw
         int32 getLeaderXP() const;
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(보관함이 아직 없다). */
         FUNCTION( Watch = "MonsterCollector.PartySize", Tooltip = "Monsters in the party" )
-        optional<int32> findPartySize() const { return _run.has_value() ? optional<int32>( getPartySize() ) : nullopt; }
+        optional<int32> findPartySize() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getPartySize ); }
         FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
-        optional<int32>  findLeaderXP() const { return _run.has_value() ? optional<int32>( getLeaderXP() ) : nullopt; }
+        optional<int32>  findLeaderXP() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getLeaderXP ); }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
         FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )

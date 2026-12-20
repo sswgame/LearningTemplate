@@ -112,14 +112,14 @@ namespace sw
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireSession` 이 멈춘다). 감시 값은 열기 전에 값이 없다.
         bool isInDarkness() const;
         FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )
-        optional<bool> findInDarkness() const { return _session.has_value() ? optional<bool>( isInDarkness() ) : nullopt; }
+        optional<bool> findInDarkness() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::isInDarkness ); }
         float32        getHealth() const { return requireSession().getHealth(); }
         FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
         optional<float32> findHealth() const { return _session.transform( &SurvivalHorrorSession::getHealth ); }
         float32           getHealthRatio() const;
         float32           getSanity() const { return requireSession().getSanity().getValue(); }
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
-        optional<float32> findSanity() const { return _session.has_value() ? optional<float32>( _session->getSanity().getValue() ) : nullopt; }
+        optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
         float32           getSanityRatio() const { return requireSession().getSanity().getRatio(); }
         float32           getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
         bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
