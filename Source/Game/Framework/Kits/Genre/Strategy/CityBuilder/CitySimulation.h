@@ -204,9 +204,8 @@ namespace sw
          * @return 이번에 진행한 도시 시간(걸음 수 × 걸음)입니다. 도시와 같이 도는 시계는 이 값으로 돌려 어긋나지 않게 한다(감사 K-6).
          */
         float32 update( GameSeconds frameTime, float32 timeScale );
-        /** @brief 쌓인 이벤트를 꺼낼 쪽을 정합니다(둘째 쪽은 false). 꺼내기는 이 표가 있어야 한다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        [[nodiscard]] bool claimEvents( ConsumerLease& outLease ) { return _eventBuffer.claim( outLease ); }
-        void               pollEvents( const ConsumerLease& lease, vector<CityEvent>& outListEvent );
+        /** @brief 쌓인 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
+        NotificationPoller<CityEvent> acquireEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
 
         const CityTile*             findTile( int32 x, int32 y ) const;
         const vector<CityBuilding>& getBuildings() const { return _listBuilding; }

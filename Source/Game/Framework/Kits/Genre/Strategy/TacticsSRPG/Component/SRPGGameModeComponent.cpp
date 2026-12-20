@@ -185,7 +185,7 @@ namespace sw
         }
         _selectedUnit = constant::invalid_index::kInt32;
         _field->startBattle();
-        if ( bFirstMission && _field->claimEvents( _eventLease ) == false )
+        if ( bFirstMission && _field->acquireEventPoller().claim( _eventLease ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         return claimFieldLand();
     }
@@ -333,7 +333,7 @@ namespace sw
     void SRPGGameModeComponent::settle()
     {
         _listEvent.clear();
-        requireField().pollEvents( _eventLease, _listEvent );
+        requireField().acquireEventPoller().moveAllTo( _eventLease, _listEvent );
         fixed_string<constant::buffer::kMax64> cause; // 레벨 오름의 출처 — 같은 이벤트 묶음에서 그 앞의 명중 · 격파다(전장은 경험치를 그 자리에서 준다)
         for ( const SRPGEvent& event : _listEvent )
         {

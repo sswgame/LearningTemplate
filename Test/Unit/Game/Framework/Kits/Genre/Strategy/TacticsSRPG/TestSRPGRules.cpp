@@ -84,7 +84,7 @@ namespace
         void open( int32 width = 8, int32 height = 8 )
         {
             _field = makeField( width, height, "plain", _settings, 7 );
-            SW_REQUIRE_TRUE( _field->claimEvents( _lease ) );
+            SW_REQUIRE_TRUE( _field->acquireEventPoller().claim( _lease ) );
         }
 
         /** @brief 바꾼 규칙을 카탈로그에 얹고 전장을 엽니다. 전장은 열 때 규칙을 복사하므로 앞서 연 전장은 그대로다. */
@@ -98,7 +98,7 @@ namespace
 
         int32 countEvents( sw::SRPGEvent::Kind kind )
         {
-            _field->pollEvents( _lease, _listEvent );
+            _field->acquireEventPoller().moveAllTo( _lease, _listEvent );
             int32 count = 0;
             for ( const sw::SRPGEvent& event : _listEvent )
             {

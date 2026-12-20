@@ -488,11 +488,6 @@ namespace sw
         return static_cast<float32>( stepCount ) * _stepTimer.getStep().count();
     }
 
-    void CitySimulation::pollEvents( const ConsumerLease& lease, vector<CityEvent>& outListEvent )
-    {
-        _eventBuffer.moveAllTo( lease, outListEvent );
-    }
-
     void CitySimulation::stepFixed( StepSeconds step )
     {
         const float32 deltaTime = step.count();

@@ -469,11 +469,6 @@ namespace sw
         stepFixed( _stepTimer.getStep() );
     }
 
-    void RTSSimulation::pollEvents( const ConsumerLease& lease, vector<RTSEvent>& outListEvent )
-    {
-        _eventBuffer.moveAllTo( lease, outListEvent );
-    }
-
     void RTSSimulation::stepFixed( StepSeconds step )
     {
         _stepCount.advance();

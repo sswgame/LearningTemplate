@@ -86,7 +86,7 @@ namespace sw
     bool CityBuilderGameModeComponent::beginCity( CitySimulation&& city )
     {
         _city.emplace( std::move( city ) );
-        if ( _city->claimEvents( _cityEventLease ) == false )
+        if ( _city->acquireEventPoller().claim( _cityEventLease ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listStepEvent.clear();
         _buildCount.reset();
@@ -98,7 +98,7 @@ namespace sw
     void CityBuilderGameModeComponent::collectStepEvents()
     {
         _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
-        requireCity().pollEvents( _cityEventLease, _listStepEvent );
+        requireCity().acquireEventPoller().moveAllTo( _cityEventLease, _listStepEvent );
     }
 
     void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent )

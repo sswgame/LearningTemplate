@@ -75,7 +75,7 @@ namespace sw
             _world.reset();
             return false;
         }
-        if ( _world->claimEvents( _eventLease ) == false )
+        if ( _world->acquireEventPoller().claim( _eventLease ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listEvent.clear();
         return true;
@@ -189,7 +189,7 @@ namespace sw
     void ConquestGameModeComponent::reportEvents()
     {
         _listEvent.clear();
-        requireWorld().pollEvents( _eventLease, _listEvent );
+        requireWorld().acquireEventPoller().moveAllTo( _eventLease, _listEvent );
         for ( const ConquestEvent& event : _listEvent )
         {
             const hashed_string* pSound = &_arrEventSound[event._kind];

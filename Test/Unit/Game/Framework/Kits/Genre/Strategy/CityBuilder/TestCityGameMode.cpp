@@ -33,7 +33,7 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     SW_REQUIRE_TRUE( cityMade.has_value() );
     CitySimulation& city = *cityMade;
     ConsumerLease lease;
-    SW_REQUIRE_TRUE( city.claimEvents( lease ) );
+    SW_REQUIRE_TRUE( city.acquireEventPoller().claim( lease ) );
 
     using Kind                                   = WorldClockEvent::Kind;
     const vector<WorldClockEvent> listClockEvent = { WorldClockEvent{ 1, Kind::DayChanged }, WorldClockEvent{ 0, Kind::SeasonChanged }, WorldClockEvent{ 2, Kind::YearChanged },
@@ -41,7 +41,7 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     CityBuilderGameModeComponent::settleMonths( city, listClockEvent );
 
     vector<CityEvent> listEvent;
-    city.pollEvents( lease, listEvent );
+    city.acquireEventPoller().moveAllTo( lease, listEvent );
     int32 monthCount = 0;
     int32 floodCount = 0;
     for ( const CityEvent& event : listEvent )

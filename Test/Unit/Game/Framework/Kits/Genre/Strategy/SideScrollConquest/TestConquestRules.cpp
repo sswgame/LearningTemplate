@@ -209,7 +209,7 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kConquestXML, "ConquestTest" ) );
             _world = sw::ConquestSimulation::make( _catalog );
             SW_REQUIRE_TRUE( _world.has_value() );
-            SW_REQUIRE_TRUE( _world->claimEvents( _lease ) );
+            SW_REQUIRE_TRUE( _world->acquireEventPoller().claim( _lease ) );
         }
 
         /** @brief 다른 데이터로 새 판을 엽니다(케이스마다 한 번). */
@@ -218,7 +218,7 @@ namespace
             SW_REQUIRE_TRUE( _otherCatalog.loadFromDetachedText( pXML, "ConquestTest" ) );
             _world = sw::ConquestSimulation::make( _otherCatalog );
             SW_REQUIRE_TRUE( _world.has_value() );
-            SW_REQUIRE_TRUE( _world->claimEvents( _lease ) );
+            SW_REQUIRE_TRUE( _world->acquireEventPoller().claim( _lease ) );
         }
 
         void run( int32 stepCount )
@@ -231,14 +231,14 @@ namespace
 
         int32 countEvents( sw::ConquestEvent::Kind kind )
         {
-            _world->pollEvents( _lease, _listEvent );
+            _world->acquireEventPoller().moveAllTo( _lease, _listEvent );
             return sw::VectorUtil::countBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
         }
 
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 값입니다. 없으면 비어 있습니다. */
         sw::optional<int32> findFirstValue( sw::ConquestEvent::Kind kind )
         {
-            _world->pollEvents( _lease, _listEvent );
+            _world->acquireEventPoller().moveAllTo( _lease, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
@@ -246,7 +246,7 @@ namespace
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 병사 번호입니다. 없으면 비어 있습니다. */
         sw::optional<uint32> findFirstUnitID( sw::ConquestEvent::Kind kind )
         {
-            _world->pollEvents( _lease, _listEvent );
+            _world->acquireEventPoller().moveAllTo( _lease, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? pEvent->_unitID : sw::nullopt;
         }
@@ -751,9 +751,9 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
     SW_EXPECT_EQUAL( _world->getUnits().size(), restored->getUnits().size() );
 
     sw::ConsumerLease lease;
-    SW_REQUIRE_TRUE( restored->claimEvents( lease ) );
+    SW_REQUIRE_TRUE( restored->acquireEventPoller().claim( lease ) );
     sw::vector<sw::ConquestEvent> listRestoredEvent;
-    restored->pollEvents( lease, listRestoredEvent );
+    restored->acquireEventPoller().moveAllTo( lease, listRestoredEvent );
     SW_EXPECT_TRUE( listRestoredEvent.empty() );
 
     for ( int32 step = 0; step < 20; ++step )
