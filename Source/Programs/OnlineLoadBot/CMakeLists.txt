@@ -29,11 +29,15 @@ foreach(kit IN LISTS load_bot_kit)
 endforeach()
 # 키트의 개발 몫(개발 기능 DLL — 가짜 영수증 · 푸시 제공자 종류, 개발 티켓 키 · 가벼운 해시)은 배포 서버 오브젝트에 없다. 봇의 서버 조립(`LoadBot.online.json`)이 쓰므로 키트와 함께 싣는다.
 # 목록은 매니페스트의 종류(DevFeature)와 대상(`_listTarget` 이 Server)에서 낸다 — 서버 개발 몫이 더해져도 손 목록에서 빠지지 않는다.
+# 개발 기능 DLL 은 의존 키트를 링크하므로 키트 의존이 모두 위 봇 키트 목록 안인 것만 싣는다(밖의 키트를 끌고 오면 봇이 싣지 않은 키트가 올라온다).
 get_property(load_bot_dev_feature_all GLOBAL PROPERTY SW_MODULE_ORDER_DevFeature)
 set(load_bot_dev_feature)
 foreach(dev_feature IN LISTS load_bot_dev_feature_all)
 	get_property(dev_feature_target GLOBAL PROPERTY SW_MODULE_${dev_feature}_TARGETS)
-	if(dev_feature_target STREQUAL "Server")
+	sw_get_module_dependencies_of_kind(${dev_feature} Kit list_dev_feature_kit)
+	set(list_kit_outside ${list_dev_feature_kit})
+	list(REMOVE_ITEM list_kit_outside ${load_bot_kit})
+	if(dev_feature_target STREQUAL "Server" AND NOT list_kit_outside)
 		list(APPEND load_bot_dev_feature ${dev_feature})
 	endif()
 endforeach()
