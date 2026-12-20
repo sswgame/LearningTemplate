@@ -113,14 +113,15 @@ namespace sw
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
-                // 대상은 이름이나 태그 하나다. 태그로 세는 종류(`isTagTargetKind`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
+                // 대상은 아이템 · 이름 · 태그 하나다. 태그로 세는 종류(`isTagTargetKind`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
                 const bool bTagKind      = QuestObjective::isTagTargetKind( objective._kind );
                 const bool bTagTarget    = objective._tag.isValid();
-                const bool bNameTarget   = objective._target.empty() == false;
-                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagKind;
+                const bool bNameTarget   = objective._target.empty() == false || objective._item.empty() == false;
+                const bool bBothNames    = objective._target.empty() == false && objective._item.empty() == false;
+                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagKind || bBothNames;
                 if ( bObjectiveRead && bTargetBroken )
                 {
-                    context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of target=\"name\" or tag=\"Tag\" (Defeat counts tags, other kinds count names)",
+                    context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of item=\"id\", target=\"name\" or tag=\"Tag\" (Defeat counts tags, other kinds count names)",
                                       pID, stage._id.c_str(), objective._kind.c_str() );
                     bValid = false;
                 }

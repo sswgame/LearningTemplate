@@ -50,7 +50,7 @@ namespace sw
                 fixed_string<constant::buffer::kMax64> value;
                 value.assignFormatTruncated( "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
                 fixed_string<constant::buffer::kMax256> label;
-                label.assignFormatTruncated( "  %# %#", objective._kind.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective._target.c_str() );
+                label.assignFormatTruncated( "  %# %#", objective._kind.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective.getTargetName().c_str() );
                 writer.addLine( label.view(), value.view() );
             }
         }

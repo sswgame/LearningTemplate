@@ -189,8 +189,8 @@ SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
 {
     sw::QuestCatalog quests;
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="more_berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="berries"><Stage id="bring" next="end"><Objective kind="Deliver" item="berry" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="more_berries"><Stage id="bring" next="end"><Objective kind="Deliver" item="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                   "CreatureTownRulesTest" ) );
     _questLog = sw::QuestLog{ quests }; // 마을이 빌린 일지의 자리는 그대로이고 카탈로그만 바뀐다
