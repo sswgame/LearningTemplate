@@ -98,13 +98,14 @@ namespace sw
         return true;
     }
 
-    expected<int32> SRPGCampaign::addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel )
+    expected<int32> SRPGCampaign::addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel, bool bCommander )
     {
         if ( catalog.findUnit( unitID ) == nullptr || catalog.findPilot( pilotID ) == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown unit or pilot id", unitID.c_str() } );
         SRPGRosterEntry entry;
-        entry._unitID  = unitID;
-        entry._pilotID = pilotID;
+        entry._unitID     = unitID;
+        entry._pilotID    = pilotID;
+        entry._bCommander = bCommander ? SW_TRUE : SW_FALSE;
         entry._pilotLevel.setLevel( catalog.getPilotCurve(), pilotLevel );
         entry._unitLevel.setLevel( catalog.getUnitCurve(), 1 );
         _listRoster.push_back( entry );
@@ -136,6 +137,7 @@ namespace sw
             SRPGUnit* pUnit = field.findUnit( *unitIndex );
             if ( pUnit == nullptr )
                 continue;
+            field.setCommander( *unitIndex, entry._bCommander == SW_TRUE );
             pUnit->_pilotLevel  = entry._pilotLevel;
             pUnit->_unitLevel   = entry._unitLevel;
             pUnit->_rosterIndex = static_cast<int32>( rosterIndex );

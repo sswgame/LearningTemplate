@@ -128,8 +128,9 @@
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
 	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
 	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>
-	<Field owner="SRPGGameModeComponent" field="_defaultTerrain" tag="SRPGTerrainDef"/>
+	<Field owner="SRPGMissionLayout" field="_defaultTerrain" tag="SRPGTerrainDef"/>
 	<Field owner="SRPGUnitPlacement" field="_unitID" tag="SRPGUnitDef"/>
+	<Field owner="SRPGRosterStart" field="_unitID" tag="SRPGUnitDef"/>
 	<Field owner="SRPGTerrainPatch" field="_terrainID" tag="SRPGTerrainDef"/>
 	<Field owner="SRPGGameModeComponent" field="_pilot" tag="SRPGPilotDef"/>
 	<CatalogKey tag="ScavengerMoonDef" catalog="ScavengerCatalog" entry="Moon"/>

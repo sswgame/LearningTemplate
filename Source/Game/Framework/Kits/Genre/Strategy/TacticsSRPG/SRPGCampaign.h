@@ -72,6 +72,8 @@ namespace sw
         hashed_string _pilotID{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLost{ SW_FALSE }; ///< 격파되어 이번 판에서 빠졌다(로그라이트)
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bCommander{ SW_FALSE }; ///< 지휘관이다(작전 규칙의 지휘관 격파 · 지휘관 상실이 본다). 전장에 설 때마다 표시한다
     };
 } // namespace sw
 
@@ -93,7 +95,7 @@ namespace sw
         /** @brief 캠페인을 새로 엽니다. 지도 설정이 범위 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
         [[nodiscard]] bool initialize( const RunMapRules& settings, uint32 seed );
         /** @brief 명단에 추가합니다. 모르는 기체나 파일럿이면 이유를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel = 1 );
+        [[nodiscard]] expected<int32> addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel = 1, bool bCommander = false );
 
         void collectChoices( vector<int32>& outListNode ) const { _runMap.collectChoices( outListNode ); }
         /** @brief 지도의 노드로 가서 작전을 엽니다. 갈 수 없거나 판이 끝났으면 false 를 반환합니다. */

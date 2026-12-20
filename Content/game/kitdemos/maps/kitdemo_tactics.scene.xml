@@ -27,10 +27,8 @@
 				<_listComponent>
 					<SRPGGameModeComponent _localID="8552409527683663359" _componentName="SRPGGameModeComponent"
 					                       _bActive="true"
-					                       _width="6"
-					                       _height="3"
-					                       _defaultTerrain="plain"
 					                       _seed="7"
+					                       _floorCount="2"
 					                       _pilot="demo_pilot">
 						<_arrEventSound>
 							<entry key="PhaseStarted">SRPGPhase</entry>
@@ -44,17 +42,37 @@
 							<entry key="Developed">SRPGLevelUp</entry>
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
-						<_listTerrainPatch>
-								<SRPGTerrainPatch _terrainID="forest" _from="0,0" _to="5,0" />
-							</_listTerrainPatch>
-							<_missionRule _objective="DefeatCommander" _turnLimit="5" _bLoseOnCommander="1" />
-							<_listPlayerPlacement>
-							<SRPGUnitPlacement _unitID="demo_knight" _cell="0,1" _bCommander="1" />
-						</_listPlayerPlacement>
-						<_listEnemyPlacement>
-							<SRPGUnitPlacement _unitID="demo_guard" _cell="3,1" />
-							<SRPGUnitPlacement _unitID="demo_guard" _cell="5,1" _bCommander="1" />
-						</_listEnemyPlacement>
+						<!-- 작전 지도: 두 층. 노드 종류는 나올 수 있는 층으로 가른다(1 층 Battle · 2 층 Boss) -->
+						<_listNodeRule>
+							<RunNodeRule _kind="Battle" _weight="1" _minFloor="0" _maxFloor="0" />
+							<RunNodeRule _kind="Boss" _weight="1" _minFloor="1" _maxFloor="1" />
+						</_listNodeRule>
+						<_listRosterStart>
+							<SRPGRosterStart _unitID="demo_knight" _bCommander="1" />
+						</_listRosterStart>
+						<_listMission>
+							<SRPGMissionLayout _kind="Battle" _width="6" _height="3" _defaultTerrain="plain">
+								<_listTerrainPatch>
+									<SRPGTerrainPatch _terrainID="forest" _from="0,0" _to="5,0" />
+								</_listTerrainPatch>
+								<_missionRule _objective="DefeatCommander" _turnLimit="5" _bLoseOnCommander="1" />
+								<_listDeployCell>
+									<SRPGDeployCell _cell="0,1" />
+								</_listDeployCell>
+								<_listEnemyPlacement>
+									<SRPGUnitPlacement _unitID="demo_guard" _cell="3,1" />
+									<SRPGUnitPlacement _unitID="demo_guard" _cell="5,1" _bCommander="1" />
+								</_listEnemyPlacement>
+							</SRPGMissionLayout>
+							<SRPGMissionLayout _kind="Boss" _width="6" _height="3" _defaultTerrain="plain">
+								<_listDeployCell>
+									<SRPGDeployCell _cell="0,1" />
+								</_listDeployCell>
+								<_listEnemyPlacement>
+									<SRPGUnitPlacement _unitID="demo_guard" _cell="2,1" _bCommander="1" />
+								</_listEnemyPlacement>
+							</SRPGMissionLayout>
+						</_listMission>
 					</SRPGGameModeComponent>
 					<SRPGCursorComponent _localID="8684156954649958172" _componentName="SRPGCursorComponent"
 					                     _bActive="true"
