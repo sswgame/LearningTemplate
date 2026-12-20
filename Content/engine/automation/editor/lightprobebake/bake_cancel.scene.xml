@@ -58,7 +58,7 @@
 					                           _probeDataPath=""
 					                           _bakeSampleCount="4096"
 					                           _bounceAlbedo="0.5">
-						<_volume _kind="Box" _halfExtents="20,2,20" />
+						<_volume _halfExtents="20,2,20" />
 					</LightProbeVolumeComponent>
 				</_listComponent>
 			</GameObject>

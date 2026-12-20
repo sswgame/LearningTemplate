@@ -1,5 +1,8 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Character/Fit/CharacterLODSettings.h"
@@ -7,17 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @brief 구간 정점만 넘기는 단순화와 메시 전체를 넘기는 기준 경로를 견주는 창구입니다. */
-    struct CharacterLODSettingsTestAccess
-    {
-        static bool buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule, bool bRangeVertices )
-        {
-            return CharacterLODSettings::buildLODsImpl( inoutMesh, settings, listRule, bRangeVertices );
-        }
-    };
-} // namespace sw
+#include <meshoptimizer.h>
 
 SW_TEST_FILE_BEGIN( TestCharacterLODSettings )
 
@@ -174,6 +167,124 @@ namespace
             SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 1u ) ) );
             SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
+        }
+
+        /** @brief 기준 구현의 범위 하나(구간 또는 메시 전체)입니다. */
+        struct ReferenceRange
+        {
+            CharacterLODLevelRule _rule{};
+            uint32                _firstIndex{ 0 };
+            uint32                _indexCount{ 0 };
+            vector<uint32>        _listIndex{};
+            float32               _error{ 0.0f };
+            bool                  _bDropped{ false };
+            bool                  _bReachedTarget{ true };
+        };
+
+        /** @brief @p range 를 메시 정점 전체를 넘겨 허용 오차 @p maxError 로 단순화합니다(`CharacterLODSettings::buildLODs` 가 구간 정점만 넘기는 것의 기준). */
+        static void simplifyWhole( const Mesh& mesh, float32 maxError, ReferenceRange& range )
+        {
+            range._listIndex.clear();
+            range._error          = 0.0f;
+            range._bReachedTarget = true;
+            if ( range._bDropped || range._indexCount == 0 )
+                return;
+            const vector<MeshVertex>& listVertex          = mesh.getCPUView().getVertices();
+            const uint32              sourceTriangleCount = range._indexCount / 3u;
+            const size_t              targetCount         = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * range._rule._triangleRatio ), size_t( 1 ) ) * 3u;
+            const unsigned int        flags               = ( range._rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( range._rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |
+                                           ( range._rule._bPrune ? meshopt_SimplifyPrune : 0u );
+            constexpr float32 arrNormalWeight[3] = { 0.5f, 0.5f, 0.5f };
+            range._listIndex.resize( range._indexCount );
+            const size_t kept = meshopt_simplifyWithAttributes( range._listIndex.data(), mesh.getIndices().data() + range._firstIndex, range._indexCount, &listVertex[0]._arrPosition[0], listVertex.size(),
+                                                                sizeof( MeshVertex ), &listVertex[0]._arrNormal[0], sizeof( MeshVertex ), arrNormalWeight, 3, nullptr, targetCount, maxError, flags, &range._error );
+            range._bReachedTarget = kept <= targetCount;
+            meshopt_optimizeVertexCache( range._listIndex.data(), range._listIndex.data(), kept, listVertex.size() );
+            range._listIndex.resize( kept );
+        }
+
+        /**
+         * @brief `CharacterLODSettings::buildLODs` 와 같은 규칙으로 LOD 를 만들되 단순화마다 메시 정점 전체를 넘기는 기준 구현입니다.
+         * @details 단계 오차 맞춤(목표에 못 닿은 범위를 닿은 범위의 최대 오차로 다시 줄인다) · 구간 규칙 · 정점 모으기를 같은 차례로 따른다.
+         */
+        static bool buildReferenceLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule )
+        {
+            const vector<MeshSection>&    listSection = inoutMesh.getSections();
+            const vector<MeshVertex>&     listVertex  = inoutMesh.getCPUView().getVertices();
+            const vector<MeshSkinVertex>& listSkin    = inoutMesh.getSkinVertices();
+            vector<MeshLODLevel>          listLevel;
+            vector<ReferenceRange>        listRange( listSection.empty() ? 1u : listSection.size() );
+            const float32                 errorScale    = meshopt_simplifyScale( &listVertex[0]._arrPosition[0], listVertex.size(), sizeof( MeshVertex ) );
+            float32                       previousError = 0.0f;
+            for ( size_t rangeIndex = 0; rangeIndex < listRange.size(); ++rangeIndex )
+            {
+                listRange[rangeIndex]._firstIndex = listSection.empty() ? 0u : listSection[rangeIndex]._firstIndex;
+                listRange[rangeIndex]._indexCount = listSection.empty() ? inoutMesh.getIndexCount() : listSection[rangeIndex]._indexCount;
+            }
+            for ( size_t levelIndex = 0; levelIndex < settings._listLevel.size(); ++levelIndex )
+            {
+                const CharacterLODLevelRule& rule = settings._listLevel[levelIndex];
+                MeshLODLevel                 level{};
+                for ( size_t rangeIndex = 0; rangeIndex < listRange.size(); ++rangeIndex )
+                {
+                    ReferenceRange& range = listRange[rangeIndex];
+                    range._rule           = rule;
+                    range._bDropped       = false;
+                    if ( listSection.empty() )
+                        continue;
+                    const CharacterLODSectionRule* pSectionRule = VectorUtil::findBy<&CharacterLODSectionRule::_section>( listRule, listSection[rangeIndex]._name );
+                    if ( pSectionRule == nullptr )
+                        continue;
+                    range._bDropped            = pSectionRule->_dropLevel > 0 && levelIndex + 1u >= pSectionRule->_dropLevel;
+                    range._rule._triangleRatio = MathUtil::min( rule._triangleRatio * pSectionRule->_detail, 1.0f );
+                    range._rule._maxError      = rule._maxError / pSectionRule->_detail;
+                }
+                bool    bAnyReached  = false;
+                float32 reachedError = 0.0f;
+                for ( ReferenceRange& range : listRange )
+                {
+                    simplifyWhole( inoutMesh, range._rule._maxError, range );
+                    const bool bEmpty = range._bDropped || range._indexCount == 0;
+                    if ( bEmpty || range._bReachedTarget == false )
+                        continue;
+                    bAnyReached  = true;
+                    reachedError = MathUtil::max( reachedError, range._error );
+                }
+                if ( bAnyReached )
+                {
+                    for ( ReferenceRange& range : listRange )
+                    {
+                        if ( range._bReachedTarget == false && range._error > reachedError )
+                            simplifyWhole( inoutMesh, reachedError, range );
+                    }
+                }
+                float32        relativeError = 0.0f;
+                vector<uint32> listLevelIndex;
+                for ( const ReferenceRange& range : listRange )
+                {
+                    if ( listSection.empty() == false )
+                        level._listSectionRange.push_back( MeshLODSectionRange{ static_cast<uint32>( listLevelIndex.size() ), static_cast<uint32>( range._listIndex.size() ) } );
+                    listLevelIndex.insert( listLevelIndex.end(), range._listIndex.begin(), range._listIndex.end() );
+                    relativeError = MathUtil::max( relativeError, range._error );
+                }
+                level._error  = MathUtil::max( relativeError * errorScale, previousError );
+                previousError = level._error;
+                vector<uint32> listNewIndex( listVertex.size(), constant::invalid_index::kUint32 );
+                for ( uint32& index : listLevelIndex )
+                {
+                    if ( listNewIndex[index] == constant::invalid_index::kUint32 )
+                    {
+                        listNewIndex[index] = static_cast<uint32>( level._listVertex.size() );
+                        level._listVertex.push_back( listVertex[index] );
+                        if ( listSkin.empty() == false )
+                            level._listSkinVertex.push_back( listSkin[index] );
+                    }
+                    index = listNewIndex[index];
+                }
+                level._listIndex = listLevelIndex;
+                listLevel.push_back( std::move( level ) );
+            }
+            return inoutMesh.setLODs( std::move( listLevel ) );
         }
 
         /** @brief 두 메시의 낮은 단계(인덱스 · 정점 · 범위 · 오차)가 비트까지 같은지 봅니다. */
@@ -383,8 +494,8 @@ SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
             const vector<CharacterLODSectionRule> listUsedRule = bRuled ? listRule : vector<CharacterLODSectionRule>{};
             const shared_ptr<Mesh>                whole        = Internal::makeSharedSeamMesh();
             const shared_ptr<Mesh>                ranged       = Internal::makeSharedSeamMesh();
-            SW_REQUIRE_TRUE( CharacterLODSettingsTestAccess::buildLODs( *whole, *pSettings, listUsedRule, false ) );
-            SW_REQUIRE_TRUE( CharacterLODSettingsTestAccess::buildLODs( *ranged, *pSettings, listUsedRule, true ) );
+            SW_REQUIRE_TRUE( Internal::buildReferenceLODs( *whole, *pSettings, listUsedRule ) );
+            SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *ranged, *pSettings, listUsedRule ) );
             Internal::expectSameLODs( *whole, *ranged );
         }
     }

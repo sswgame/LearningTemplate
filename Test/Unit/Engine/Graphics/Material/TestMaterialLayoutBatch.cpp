@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialRenderVersion.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -89,8 +88,6 @@ namespace
 SW_TEST_CASE( MaterialLayoutBatchTest, BatchMatchesOneByOne )
 {
     using Util = MaterialLayoutBatchTestUtil;
-    if ( engine::isEveryEngineSubsystemBound() == false )
-        SW_TEST_SKIP( "the shader cache and texture cache are engine subsystems (this configuration runs without them)" );
     test::FakeBindlessFactory        device;
     const test::FakeShaderBytecodeScope shaders{ make_unique<Util::SchemaProvider>() };
     const MaterialRenderInputs       inputs  = MaterialRenderInputs::capture(); // 공급자를 바꾼 뒤 읽는다(바꾸기가 캐시를 비운다)
