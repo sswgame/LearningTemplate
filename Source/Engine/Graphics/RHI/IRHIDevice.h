@@ -282,8 +282,6 @@ namespace sw
          * @details 기본은 알릴 것이 없는 백엔드(SDR 만)의 길이다.
          */
         [[nodiscard]] virtual bool setDisplayMetadataInternal( const RHIDisplayMetadata& /*metadata*/ ) { return true; }
-        /** @brief `setForcedHDROutput` 의 백엔드 훅입니다(`supportsForcedHDROutput` 가 참인 백엔드만 불린다). 주 스왑체인이 다음 능력 질의 · 색 공간 바꿈부터 듣는다. */
-        virtual void setForcedHDROutputInternal( bool /*bForced*/ ) {}
 
         /**
          * @brief `setVSync` 가 값을 기록한 뒤 부릅니다. 동기화를 프레젠트 인자로 고르는 백엔드(DXGI, GL)는 할 일이 없습니다.
@@ -464,28 +462,19 @@ namespace sw
          */
         [[nodiscard]] virtual bool supportsForcedSurfaceTransform() const { return false; }
         /**
-         * @brief 개발 강제 HDR 출력(`setForcedHDROutput`)을 받는 백엔드인지입니다. 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정할 수 있어야 한다.
+         * @brief 개발 강제 HDR 출력(`RenderDiagnosticsPolicy::_bForcedHDROutput`)을 받는 백엔드인지입니다. 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정할 수 있어야 한다.
          * @details DXGI(DX11 · DX12)만 받는다. Vulkan 은 표면이 내놓은 포맷 · 색 공간 짝만 만들 수 있고, GL · WebGPU 는 HDR 백버퍼가 없다.
+         *          받는 백엔드의 스왑체인은 정책 값을 직접 읽는다(`DXGISwapChain`) — 장치에 넘기는 setter 는 없다.
          */
         [[nodiscard]] virtual bool supportsForcedHDROutput() const { return false; }
-#if !defined( SW_SHIPPING )
         /**
-         * @brief 모니터가 HDR 을 받지 않아도 주 스왑체인이 HDR10 · scRGB 를 받는 것으로 치게 합니다(개발 전용, 배포에는 없다). 렌더 스레드가 쉬는 동안 게임 스레드가 부른다.
-         * @details 값의 출처는 `-gv_forceHDROutput` 이고 `EngineRenderer::applyDisplayOutput` 이 능력을 다시 묻기 전에 넘긴다. 10 비트 백버퍼에 PQ 인코딩을 그대로 그리며
-         *          화면에는 틀리게 보인다(판정은 `gv_screenshotBackBuffer` 사진). 받지 않는 백엔드는 알리고 그대로 둔다. 언리얼 · 유니티에는 같은 개발 스위치가 없어
-         *          화면 회전 강제(`setForcedSurfaceTransform`)와 같은 꼴로 둔다.
-         */
-        void setForcedHDROutput( bool bForced );
-        /**
-         * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다(개발 전용, 배포에는 없다). 렌더 스레드에서 프레임 전에 부른다.
+         * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다. 렌더 스레드에서 프레임 전에 부른다.
          * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(화면 쓰기의 정점 회전)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고
-         *          RenderThread 가 프레임 설정 사본(`RenderFrameSettings::_forcedSurfaceTransform`)으로 넘긴다. 받지 않는 백엔드 · HDR 출력이면 알리고 돌리지 않는다.
+         *          RenderThread 가 패킷의 진단 정책 사본(`RenderDiagnosticsPolicy::_forcedSurfaceTransform`)으로 넘긴다 — 배포는 늘 Identity 라 처음 견줌에서 끝난다.
+         *          받지 않는 백엔드면 알리고 돌리지 않는다.
          */
         void                setForcedSurfaceTransform( RHISurfaceTransform transform );
         RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
-#else
-        RHISurfaceTransform getForcedSurfaceTransform() const { return RHISurfaceTransform::Identity; }
-#endif
 
         /** @brief 백엔드 능력을 조회합니다.
          * @note 정적 테이블은 RHIAvailability::getStaticCapabilities 입니다. DX12 와 Vulkan 의 네이티브 bindless 는
@@ -1615,13 +1604,11 @@ namespace sw
         atomic<void*>                     _pRenderThreadFlushContext;
         atomic<std::thread::id>           _renderThreadID;
         RHILogicalExtent                  _backBufferExtent;
-#if !defined( SW_SHIPPING )
         /// @brief 개발 강제 회전입니다(`setForcedSurfaceTransform`). 받는 백엔드에서만 Identity 가 아니다.
         RHISurfaceTransform _forcedSurfaceTransform{ RHISurfaceTransform::Identity };
         /// @brief 마지막으로 받은 강제 회전 요청입니다. 받지 않은 요청을 프레임마다 다시 알리지 않으려고 따로 둔다.
         RHISurfaceTransform _forcedSurfaceTransformRequest{ RHISurfaceTransform::Identity };
-#endif
-        uint8 _bVSync : 1;
+        uint8               _bVSync : 1;
         /// @brief 프레임 스트림을 자를 때마다 곧바로 제출할지 나타냅니다(setImmediateSubmit 참고).
         uint8 _bImmediateSubmit : 1;
         /// @brief 백엔드가 실제로 소프트웨어 어댑터(WARP, CPU Vulkan)를 쓰는지 나타냅니다. 백엔드가 `initializeInternal` 에서 실제 어댑터를 보고 기록합니다.

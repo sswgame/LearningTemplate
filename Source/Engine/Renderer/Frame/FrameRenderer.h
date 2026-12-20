@@ -30,7 +30,6 @@
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
-#include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
@@ -46,6 +45,7 @@ namespace sw
     struct FogSettings;
     struct FramePassContext;
     struct FrameRendererTestAccess;
+    struct FrameViewTarget;
     struct RHIPipelineStateDesc;
     struct RenderConvergenceSample;
     struct RenderFramePacket;
@@ -394,12 +394,6 @@ namespace sw
          *          픽셀로는 드러나지 않는 차이(알파 경로가 컴파일되었는가 등)를 테스트가 여기서 확인한다.
          */
         [[nodiscard]] bool findPSODesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
-        /** @brief 주 시점의 TAA 히스토리 텍스처입니다. 파이프라인에 TAA 패스가 없거나 아직 만들지 않았으면 0 입니다(진단과 테스트용). */
-        RHITextureHandle getTAAHistory() const;
-        /** @brief 주 시점의 첨부 풀입니다. 어느 타깃이 있고 몇 번 만들었는지 보는 진단 · 테스트용입니다(고치지 않는다). */
-        const TransientAttachmentPool& getMainViewPool() const { return _state.getMainView()._transientPool; }
-        /** @brief 마지막 프레임에 실제로 그린 추가 뷰 수입니다. 갱신 주기나 예산 때문에 쉰 뷰는 빠집니다(진단과 테스트용). */
-        uint32 getLastRenderedExtraViewCount() const { return _passExecutor.getLastRenderedExtraViewCount(); }
         /** @brief 가지고 있는 추가 뷰 수입니다. 쉬는 뷰도 포함합니다. */
         uint32 getExtraViewCount() const { return static_cast<uint32>( _state._listView.size() - FrameRenderState::kFirstExtraViewIndex ); }
         /**
