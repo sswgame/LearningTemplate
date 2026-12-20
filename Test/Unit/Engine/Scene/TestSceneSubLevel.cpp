@@ -467,15 +467,15 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
 
     // 같은 하위 레벨을 자리만 바꿔 세이브에 싣는다. 유한한 자리는 읽히고 NaN 자리는 깨진 세이브다.
-    const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement )
+    const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement ) -> bool
     {
         SceneSubLevelSubsystem::State captured{};
         captured._listSubLevel.push_back( CapturedSubLevel{ "Shop", shopPath, placement, 0, {} } );
         subLevels.restoreState( scene, std::move( captured ) );
         vector<uint8> bytes;
         SceneSubLevelSubsystem::SaveState written;
-        SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
-        SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
+        SW_EXPECT_TRUE( subLevels.captureSaveState( written ) );
+        SW_EXPECT_TRUE( StateIO::writeBytes( written, bytes ) );
         SceneSubLevelSubsystem::SaveState state;
         return SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state );
     };
