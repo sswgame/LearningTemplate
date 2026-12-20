@@ -12,6 +12,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPackConfig )
 
@@ -87,7 +88,7 @@ SW_TEST_CASE( PackConfigTest, ChunkNamesAreCheckedOnRead )
     }
     ValidationContext context( "chunk names" );
     split.validate( context );
-    SW_EXPECT_EQUAL( 3u, context.countWithLogID( "PackConfig.ChunkNameInvalid" ) );
+    SW_EXPECT_EQUAL( 3u, ValidationContextTestAccess::countWithLogID( context, "PackConfig.ChunkNameInvalid" ) );
     SW_EXPECT_TRUE( PackChunkRule::isValidName( "scene-hub_01" ) );
 }
 
@@ -101,7 +102,7 @@ SW_TEST_CASE( PackConfigTest, StorageSettingsMustStoreRangeReadTextures )
     withoutTexture._listStoredExtension = { ".ogg" };
     ValidationContext missing( "without dds" );
     withoutTexture.validate( missing );
-    SW_EXPECT_EQUAL( 1u, missing.countWithLogID( "PackStorageSettings.RangeReadNotStored" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( missing, "PackStorageSettings.RangeReadNotStored" ) );
 
     PackStorageSettings withTexture;
     withTexture._listStoredExtension = { ".ogg", ".DDS" };

@@ -183,9 +183,6 @@ namespace sw
         /** @brief 비교 인덱스를 반환합니다. 대소문자를 무시한 이름의 번호이며(FName 의 ComparisonIndex), 같은 이름이면 철자가 달라도 같습니다. */
         uint32 getIndex() const noexcept { return _comparisonIndex; }
 
-        /** @brief 표시 인덱스를 반환합니다. 적은 철자의 번호이며(FName 의 DisplayIndex), 철자까지 같아야 같습니다. */
-        uint32 getDisplayIndex() const noexcept { return _displayIndex; }
-
         /** @brief 같은 이름인지 확인합니다(FName 의 `IsEqual`). 기본은 `==` 와 같이 대소문자를 무시하고, `Exact` 면 철자까지 봅니다. */
         bool isEqual( const hashed_string& other, TextCase textCase = TextCase::IgnoreCase ) const noexcept
         {

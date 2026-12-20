@@ -15,6 +15,7 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Connection/NetEndpointTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
@@ -412,8 +413,8 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     };
     runForSeconds( 0.3, true, true );
     SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
-    SW_EXPECT_TRUE( server.isDebugHoldAnnounced() );
-    SW_EXPECT_FALSE( client.isDebugHoldAnnounced() );
+    SW_EXPECT_TRUE( NetEndpointTestAccess::isDebugHoldAnnounced( server ) );
+    SW_EXPECT_FALSE( NetEndpointTestAccess::isDebugHoldAnnounced( client ) );
 
     // 서버만 6 초 멈춘다 — 보통 시한(1 초)이면 끊겼을 것이다.
     runForSeconds( 6.0, false, true );
@@ -662,9 +663,9 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     runSteady( 300 );
     SW_REQUIRE_EQUAL( kClientCount, server.getConnectedCount() );
 
-    const uint64 visitBefore = server.getSlotVisitCount();
+    const uint64 visitBefore = NetEndpointTestAccess::getSlotVisitCount( server );
     runSteady( kUpdateCount );
-    const uint64 visited = server.getSlotVisitCount() - visitBefore;
+    const uint64 visited = NetEndpointTestAccess::getSlotVisitCount( server ) - visitBefore;
     // 전 슬롯 훑기는 256 × 600, 살아 있는 연결만 매번 훑어도 8 × 600 = 4800 이다. 한가한 연결은 유지 간격(0.25 초)과 받은 유지 패킷 때만 본다.
     SW_EXPECT_TRUE_MSG( 0 < visited && visited < static_cast<uint64>( kClientCount * kUpdateCount / 4 ), "idle connections are visited only when due" );
     SW_EXPECT_EQUAL( kClientCount, server.getConnectedCount() ); // 기한 큐가 유지 패킷 · 타임아웃을 놓치지 않는다

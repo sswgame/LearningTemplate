@@ -8,6 +8,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestStatBlock )
 
@@ -36,7 +37,7 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesRejectsNonNumbers )
     StatBlock         stats;
     ValidationContext context( "test" );
     SW_EXPECT_FALSE( stats.readAttributes( document.getRoot( "Cost" ), context ) );
-    SW_EXPECT_EQUAL( 2u, context.countWithLogID( "StatBlock.AttributeNotNumber" ) );
+    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "StatBlock.AttributeNotNumber" ) );
     (void)context.report();
     SW_EXPECT_EQUAL( size_t( 1 ), stats.getCount() );
     SW_EXPECT_FALSE( stats.hasValue( hashed_string( "gold" ) ) );

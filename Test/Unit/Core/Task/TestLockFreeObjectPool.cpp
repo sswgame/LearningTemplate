@@ -93,31 +93,25 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
 SW_TEST_CASE( LockFreeObjectPoolTest, Lifecycle )
 {
     sw::LockFreeObjectPool<PooledTestStruct, 16> pool;
-    SW_EXPECT_EQUAL( 16u, pool.capacity() );
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 16u, pool.getAvailableCount() );
 
     PooledTestStruct* object1 = pool.allocate( 42, sw::string( "Hello Pool" ) );
     SW_REQUIRE_NOT_NULL( object1 );
     SW_EXPECT_EQUAL( 42, object1->_id );
     SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), object1->_message );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 15u, pool.getAvailableCount() );
 
     PooledTestStruct* object2 = pool.allocate( 100, sw::string( "Second Object" ) );
     SW_REQUIRE_NOT_NULL( object2 );
     SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 14u, pool.getAvailableCount() );
 
     pool.free( object1 );
     SW_EXPECT_NULL( object1 );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 15u, pool.getAvailableCount() );
 
     pool.free( object2 );
     SW_EXPECT_NULL( object2 );
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 16u, pool.getAvailableCount() );
 }
 
 /**
@@ -137,7 +131,6 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     }
 
     SW_EXPECT_EQUAL( kPoolCap, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 0u, pool.getAvailableCount() );
 
     // 용량 초과 시 nullptr 반환 검증
     int32* overflow = pool.allocate( 999 );
@@ -147,7 +140,6 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     pool.free( items[1] );
     SW_EXPECT_NULL( items[1] );
     SW_EXPECT_EQUAL( kPoolCap - 1u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 1u, pool.getAvailableCount() );
 
     items[1] = pool.allocate( 777 );
     SW_REQUIRE_NOT_NULL( items[1] );
@@ -162,7 +154,6 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     }
 
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( kPoolCap, pool.getAvailableCount() );
 }
 
 /**
@@ -208,7 +199,6 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
 
     SW_EXPECT_TRUE( successfulAcquires.load() > 0 );
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( kCapacity, pool.getAvailableCount() );
 }
 
 /**

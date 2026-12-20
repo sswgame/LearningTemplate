@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/ItemVisualTestCatalog.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceSections )
 
@@ -170,10 +171,10 @@ SW_TEST_CASE( AppearanceSectionsTest, UnreadablePropertiesFailToLoad )
         <ItemVisual id="d"><Part name="Suit" kind="Skinned" mesh="suit.mesh"><Section name="cloth" material="cloth.material"/><Variant name="V"><Section name="trim" material="trim.material"/></Variant></Part></ItemVisual>
     </ItemVisualCatalog>)",
                                              catalog, context );
-    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartDeformsInvalid" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartSocketMissing" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 1 } );
-    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.SectionUnknown" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartDeformsInvalid" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartSocketMissing" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartAttributeNotAllowed" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.SectionUnknown" ), uint32{ 1 } );
 }
 
 /**
@@ -199,7 +200,7 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         AppearanceRuleCatalog rules;
         ValidationContext     context;
         (void)rules.load( document.getRoot( "AppearanceRuleCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
-        SW_EXPECT_EQUAL( context.countWithLogID( "XMLFields.UnknownField" ), uint32{ 2 } );
+        SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "XMLFields.UnknownField" ), uint32{ 2 } );
         // 동작 칸 오류는 그 원소의 줄(`Wrong` 규칙은 원문 11 번째 줄)을 `경로:줄:` 로 단다. 읽기가 원문을 버리면 `test:` 뿐이다.
         for ( const ValidationIssue& issue : context.getIssues() )
         {
@@ -221,7 +222,7 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         CustomizationSchemaCatalog schemas;
         ValidationContext          context;
         (void)schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
-        SW_EXPECT_EQUAL( context.countWithLogID( "XMLFields.UnknownField" ), uint32{ 2 } );
+        SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "XMLFields.UnknownField" ), uint32{ 2 } );
     }
     {
         ItemVisualCatalog catalog;
@@ -233,8 +234,8 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
             <ItemVisual id="missing"><Part name="Coat" kind="Skinned"/></ItemVisual>
         </ItemVisualCatalog>)",
                                                  catalog, context );
-        SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAttributeNotAllowed" ), uint32{ 2 } );
-        SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.PartAssetMissing" ), uint32{ 1 } );
+        SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartAttributeNotAllowed" ), uint32{ 2 } );
+        SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartAssetMissing" ), uint32{ 1 } );
     }
 }
 

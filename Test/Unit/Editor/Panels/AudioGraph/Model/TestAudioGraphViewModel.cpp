@@ -6,6 +6,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAudioGraphViewModel )
 
@@ -170,7 +171,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
     def._listNode[sineIndex]._type = AudioGraphNodeKind::Count;
     ValidationContext context;
     def.validate( context );
-    SW_EXPECT_EQUAL( 1u, context.countWithLogID( "AudioGraphDef.NodeUnknownType" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "AudioGraphDef.NodeUnknownType" ) );
 }
 
 SW_TEST_FILE_END()

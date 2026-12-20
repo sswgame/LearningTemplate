@@ -281,7 +281,7 @@ namespace sw
         /**
          * @brief `_parentFQN` 을 한 번 찾아 둔 부모 `TypeInfo` 입니다. 없거나 아직 찾지 못했으면 nullptr 입니다.
          * @details `isDerivedFrom` 이 조상마다 `findType(_parentFQN)`(shared_mutex 잠금과 해시맵 조회)을 부르지 않도록,
-         *          등록 배치가 끝날 때(`TypeRegistry::populateLookupCaches`) 한 번 찾아 둔다. 그러면 조상을 따라가는 비용은 포인터 역참조 몇 번이다.
+         *          등록 배치가 끝날 때(`TypeRegistry::relinkAffectedLocked`) 한 번 찾아 둔다. 그러면 조상을 따라가는 비용은 포인터 역참조 몇 번이다.
          *
          *          레지스트리에 든 타입은 쓰기 쪽만 이 값을 바꾼다. 등록 · 별칭 · 해제가 바뀐 타입과 자손의 부모를 독점 잠금 안에서 이름으로 다시 찾아
          *          새 값으로 바로 바꾼다(`TypeRegistry::relinkAffectedLocked` — 비웠다가 잠금 밖에서 다시 찾던 틈이 없다). 그래서 읽기(`getParentType`)는
@@ -339,7 +339,7 @@ namespace sw
          *          포인터가 아니라 이름을 비교하므로, 레지스트리 밖 사본(테스트 목이 손으로 만든 `StaticType()`)도 이름이 같으면 같은 타입으로 본다.
          *          이 규칙은 부모를 따라가는 `isSameTypeName` 과 같다. `_typeID` 를 쓰지 않는 이유도 그 사본이다. 사본은 자기 id 를 따로 가진다.
          *          등록이나 해제로 부모 체인이 바뀔 수 있으면 `TypeRegistry` 가 깊이를 `kAncestorDepthUnknown` 으로 비우고,
-         *          등록 배치가 끝날 때(`populateLookupCaches`)나 첫 상속 검사가 테이블을 다시 만든다.
+         *          등록 배치가 끝날 때(`relinkAffectedLocked`)나 첫 상속 검사가 테이블을 다시 만든다.
          *          레지스트리에 든 타입의 표는 쓰기 쪽만 짓는다 — `TypeRegistry` 가 독점 잠금 안에서(`relinkAffectedLocked`). 읽기는 잠금 없이 원자값만 본다.
          *          예전에는 첫 상속 검사(읽기)도 표를 지어, 등록이 비운 표를 읽기가 낡은 사슬로 다시 적을 수 있었다. 레지스트리 밖 사본만 첫 검사가 짓는다.
          */

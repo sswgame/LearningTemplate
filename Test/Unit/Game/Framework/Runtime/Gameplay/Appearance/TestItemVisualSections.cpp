@@ -6,6 +6,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/ItemVisualTestCatalog.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestItemVisualSections )
 
@@ -51,7 +52,7 @@ SW_TEST_CASE( ItemVisualSectionsTest, SectionsWithPartMaterialFail )
         </ItemVisual>
       </ItemVisualCatalog>)",
                                                  catalog, context );
-    SW_EXPECT_EQUAL( uint32{ 1 }, context.countWithLogID( "Appearance.SectionWithPartMaterial" ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, sw::ValidationContextTestAccess::countWithLogID( context, "Appearance.SectionWithPartMaterial" ) );
 }
 
 SW_TEST_FILE_END()

@@ -9,6 +9,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNavMeshSettings )
 
@@ -36,7 +37,7 @@ namespace
         {
             ValidationContext context( "test" );
             settings.validate( context );
-            return context.countWithLogID( "NavMeshSettings.ValueOutOfRange" );
+            return ValidationContextTestAccess::countWithLogID( context, "NavMeshSettings.ValueOutOfRange" );
         }
     };
     using Util = NavMeshSettingsTestUtil;
