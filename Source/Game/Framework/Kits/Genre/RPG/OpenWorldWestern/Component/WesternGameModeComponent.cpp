@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -81,6 +82,11 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoUse", "[Western] the rider pawn has no use button '%#' - the game cannot open", _useButton.c_str() );
             return false;
         }
+        if ( pPlayerPawn->findButton( _deadEyeButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoDeadEye", "[Western] the rider pawn has no dead eye button '%#' - the game cannot open", _deadEyeButton.c_str() );
+            return false;
+        }
         shared_ptr<const WeatherCatalog> pWeatherCatalog; // 판 상태가 연 때의 판을 쥔다 — 디렉터가 따라가지 않는다
         if ( acquireRequiredSnapshot( _weatherDataPath, pWeatherCatalog ) == false )
             return false;
@@ -129,6 +135,12 @@ namespace sw
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.whistleHorses(); } );
+        }
+        const bool bDeadEye = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _deadEyeButton ) );
+        if ( bDeadEye )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
+            { gameMode.toggleDeadEye(); } );
         }
         const bool bUse = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _useButton ) );
         if ( bUse )
@@ -191,9 +203,61 @@ namespace sw
         const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
             return;
-        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), requireOutlaw() );
-        if ( pUsed != nullptr && pUsed->getOwner() != nullptr )
-            SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner()->getName().c_str() );
+        WesternOutlaw& outlaw = requireOutlaw();
+        if ( outlaw.getSurvival().isDeadEyeActive() )
+        {
+            const WesternDeedComponent* pMarked = WesternDeedComponent::markNearest( *pManager, pRoot->getWorldPosition(), outlaw.getMutableSurvival() );
+            if ( pMarked != nullptr )
+                SW_LOG_INFO_ID( "WesternGameMode.DeadEyeMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner()->getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
+            return;
+        }
+        const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), outlaw );
+        if ( pUsed == nullptr || pUsed->getOwner() == nullptr )
+            return;
+        SW_LOG_INFO_ID( "WesternGameMode.DeedDone", "[Western] did the deed at '%#'", pUsed->getOwner()->getName().c_str() );
+        frightenHorses( *pUsed );
+    }
+
+    void WesternGameModeComponent::toggleDeadEye()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        WesternOutlaw&   outlaw   = requireOutlaw();
+        WesternSurvival& survival = outlaw.getMutableSurvival();
+        if ( survival.isDeadEyeActive() == false )
+        {
+            if ( survival.activateDeadEye() == false )
+                SW_LOG_INFO_ID( "WesternGameMode.DeadEyeTooLow", "[Western] dead eye is too low to turn on" );
+            return;
+        }
+        // shortcut: 게이지가 바닥나 저절로 꺼지면 `WesternSurvival::update` 가 표시를 지워 쏘지 않고 버린다, 바닥날 때 쏘게 하려면 `update` 앞뒤로 표시를 읽는다.
+        const vector<uint64> listMark = survival.getMarks();
+        survival.deactivateDeadEye();
+        vector<const WesternDeedComponent*> listUsed;
+        WesternDeedComponent::fireMarked( *pManager, listMark, outlaw, listUsed );
+        for ( const WesternDeedComponent* pUsed : listUsed )
+        {
+            SW_LOG_INFO_ID( "WesternGameMode.DeadEyeFired", "[Western] dead eye fired at '%#'", pUsed->getOwner()->getName().c_str() );
+            frightenHorses( *pUsed );
+        }
+    }
+
+    void WesternGameModeComponent::frightenHorses( const WesternDeedComponent& deed )
+    {
+        GameObjectManager*    pManager   = findMutableManager();
+        const SceneComponent* pDeedScene = deed.findOwnerScene();
+        const bool            bHasFright = deed.getFright() > 0.0f;
+        const bool            bPlaced    = pManager != nullptr && pDeedScene != nullptr;
+        if ( bHasFright == false || bPlaced == false )
+            return;
+        const float3 center = pDeedScene->getWorldPosition();
+        for ( WesternHorseComponent* pHorse : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
+        {
+            const SceneComponent* pHorseScene = pHorse->findOwnerScene();
+            if ( pHorseScene != nullptr && float3::getDistance( center, pHorseScene->getWorldPosition() ) <= deed.getFrightRange() )
+                (void)pHorse->frighten( deed.getFright() );
+        }
     }
 
     void WesternGameModeComponent::reportEvents()

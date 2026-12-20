@@ -114,7 +114,9 @@ namespace sw
         PROPERTY()
         hashed_string _attackSound{}; ///< 기본 공격의 사운드 이벤트(`*.audioevents.xml`). 비면 소리가 없다
         PROPERTY( Name = "requires" )
-        CatalogKey<ItemDef>    _requiredItem{}; ///< 이 직업으로 바꾸려면 가지고 있어야 하는 아이템(DQ3 현자의 깨달음의 책)
+        CatalogKey<ItemDef> _requiredItem{}; ///< 이 직업으로 바꾸려면 가지고 있어야 하는 아이템(DQ3 현자의 깨달음의 책)
+        PROPERTY( Name = "manual" )
+        hashed_string          _manualID{}; ///< 비어 있지 않으면 이 직업이 되는 멤버(처음 만들 때와 전직할 때)가 이 비급을 익힌다(`JRPGParty::learnManual`)
         vector<JRPGLearnEntry> _listLearn{};
         JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
         JRPGStats              _growth{ 5, 0, 2, 2, 2, 1, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)

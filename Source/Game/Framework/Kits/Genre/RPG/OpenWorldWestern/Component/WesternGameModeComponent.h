@@ -32,6 +32,7 @@
 namespace sw
 {
     class PawnComponent;
+    class WesternDeedComponent;
 
     /**
      * @class WesternGameModeComponent
@@ -39,7 +40,7 @@ namespace sw
      *        말을 몰고(`MountMovementComponent` · `WesternHorseComponent`), 같은 버튼으로 내립니다(`VehicleExitComponent`). 이 디렉터는 그 흐름을 돌리지 않고 둘레만 맡습니다.
      * @details 타기 · 몰기 · 내리기는 키트와 기반 컴포넌트가 하고, 말 한 마리의 상태(`WesternHorse`)는 말 오브젝트의 `WesternHorseComponent` 가 가진다(품종은 이 디렉터의 카탈로그에서 찾는다).
      *          이 디렉터가 하는 일은 셋이다. 판을 열 때 서부극 카탈로그 · 날씨를 읽고 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞)와 플레이어 상태 오브젝트(`_playerState` — 조종자)의 평판(`ReputationComponent`)을 열고 지갑(`WalletComponent`)을 찾는다(없으면 판을 열지 않는다).
-     *          기수가 걷는 동안 휘파람 버튼이 발동하면 그 기수를 주인으로 둔 말 AI(`FollowOwnerAIControllerComponent`)를 모두 부른다. 행동 버튼이 발동하면 곁의 자리(`WesternDeedComponent`)를 쓴다.
+     *          기수가 걷는 동안 휘파람 버튼이 발동하면 그 기수를 주인으로 둔 말 AI(`FollowOwnerAIControllerComponent`)를 모두 부른다. 행동 버튼이 발동하면 곁의 자리(`WesternDeedComponent`)를 쓰고, 쓴 자리의 총소리는 곁의 말을 놀라게 한다. 데드아이 버튼은 데드아이를 켜고(그 동안 행동 버튼은 사냥 자리를 표시하고 시계가 늦어진다) 다시 누르면 표시한 자리를 쏜다. 기수 폰의 버튼이라 걸을 때만 쓴다.
      *          판 상태는 플레이어의 삶(`WesternOutlaw`)이고 시계 · 날씨는 월드 상태, 지갑 · 평판은 플레이어 상태 오브젝트의 컴포넌트가 싣는다(규칙은 틱 뒤 게임 스레드에서 돌아 다른 오브젝트를 읽고 쓴다). 말 상태는 말 컴포넌트가 스냅숏에 싣는다.
      *          자동 플레이(`_bAutoPlay` · 게임의 자동 플레이 스위치)는 기수를 가장 가까운 말에 태운다.
      */
@@ -80,6 +81,10 @@ namespace sw
         optional<float32> findStaminaCore() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().getCore( WesternCore::Stamina ) ) : nullopt; }
         FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
         optional<float32> findWarmth() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().computeWarmth() ) : nullopt; }
+        FUNCTION( Watch = "Western.DeadEyeMarks", Tooltip = "Targets marked with dead eye (0 while it is off) on the western game mode on target" )
+        optional<int32> countDeadEyeMarks() const { return _outlaw.has_value() ? optional<int32>( static_cast<int32>( _outlaw->getSurvival().getMarks().size() ) ) : nullopt; }
+        FUNCTION( Watch = "Western.DeadEyeTimeScale", Tooltip = "Time scale dead eye asks of the game clock (1 while it is off) on the western game mode on target" )
+        optional<float32> findDeadEyeTimeScale() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().getTimeScale() ) : nullopt; }
 
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
@@ -107,8 +112,12 @@ namespace sw
 
         /** @brief 이 기수를 주인으로 둔 말 AI 를 모두 부릅니다. 틱 뒤에 돕니다. */
         void whistleHorses();
-        /** @brief 곁의 행동 자리를 씁니다. 틱 뒤에 돕니다. */
+        /** @brief 곁의 행동 자리를 씁니다. 데드아이가 켜져 있으면 쓰는 대신 곁의 사냥 자리를 표시합니다. 틱 뒤에 돕니다. */
         void useDeed();
+        /** @brief 데드아이를 켜고, 켜져 있으면 끄며 표시한 사냥 자리를 표시한 차례로 쏩니다. 틱 뒤에 돕니다. */
+        void toggleDeadEye();
+        /** @brief 쓴 행동 자리의 총소리 · 소동이 닿는 거리 안의 말을 놀라게 합니다(세기 0 이면 아무것도 하지 않는다). */
+        void frightenHorses( const WesternDeedComponent& deed );
         /** @brief 수배 중이면 보안관이 기수를 보는지 법에 알립니다. 틱 뒤에 돕니다. */
         void updateLawSight();
         /** @brief 자동 플레이: 기수를 가장 가까운 빈 좌석에 태웁니다. 틱 뒤에 돕니다. */
@@ -125,6 +134,8 @@ namespace sw
         hashed_string _whistleButton{};
         PROPERTY( Category = "Control", DisplayName = "Use Button", Tooltip = "Intent button on the rider pawn that does the deed at the nearest spot" )
         hashed_string _useButton{};
+        PROPERTY( Category = "Control", DisplayName = "Dead Eye Button", Tooltip = "Intent button on the rider pawn that turns dead eye on, and off to fire the marked targets (the use button marks while it is on)" )
+        hashed_string _deadEyeButton{};
         PROPERTY( Category = "Data", DisplayName = "Weather Data", Tooltip = "Weather catalog; the weather's temperature value moves the air temperature" )
         AssetRef<WeatherCatalog> _weatherDataPath;
         PROPERTY( Category = "Outlaw", DisplayName = "Region", Tooltip = "<Region id> in the western catalog this map belongs to" )

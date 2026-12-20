@@ -237,7 +237,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
+    /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15" mask="true"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
     REFLECT()
     struct WesternClothingFragment
     {
@@ -247,6 +247,8 @@ namespace sw
 
         PROPERTY()
         float32 _warmth{ 0.0f }; ///< 체감 온도에 더한다
+        PROPERTY( Name = "mask" )
+        bool _bMask{ false }; ///< 복면이다. 입고 저지른 범죄는 지역의 `_maskedBountyScale` 만큼만 현상금이 붙는다(얼굴을 못 봤다)
     };
 } // namespace sw
 

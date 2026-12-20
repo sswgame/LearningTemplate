@@ -254,6 +254,7 @@
 							<item>West.Whistle</item>
 							<item>West.Use</item>
 							<item>West.Carry</item>
+							<item>West.DeadEye</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -532,6 +533,7 @@
 					                          _playerState="115"
 					                          _whistleButton="West.Whistle"
 					                          _useButton="West.Use"
+					                          _deadEyeButton="West.DeadEye"
 					                          _weatherDataPath="guid:a22d406ba44b947011325e356b55aa55"
 					                          _regionID="frontier"
 					                          _regionBaseTemperature="22"
@@ -1086,7 +1088,7 @@
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
 					                      _bActive="true"
 					                      _kind="Hunt"
-					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _fright="0.6" _frightRange="30" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1211,6 +1213,159 @@
 					                      _bActive="true"
 					                      _kind="ChangeClothes"
 					                      _clothing="duster" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 마을 남동쪽(X 80) — 데드아이 사냥 · 사체 팔기 · 복면 절도. 보안관(X 70)과 점원(X 44) 시야 밖이고 위 자리와 겹치지 않는다. -->
+		<entity id="130" name="Buck">
+			<GameObject _schemaVersion="0" _name="Buck" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="80,0,10"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:1869faa8090e21596537ab436c35ea06"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="Hunt"
+					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _fright="0.6" _frightRange="30" _bOnce="true" _bHideWhenUsed="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="131" name="Butcher">
+			<GameObject _schemaVersion="0" _name="Butcher" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="80,0,16"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="SellCarcasses"
+					                      _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="132" name="MaskStall">
+			<GameObject _schemaVersion="0" _name="MaskStall" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="80,0,22"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="ChangeClothes"
+					                      _clothing="bandana" _reach="2.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="133" name="SafeBox">
+			<GameObject _schemaVersion="0" _name="SafeBox" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="80,0,28"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Cube"
+					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
+					                      _bActive="true"
+					                      _kind="Crime"
+					                      _crime="theft" _reach="2.5" _fright="0.3" _frightRange="20" _bOnce="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="134" name="Cashier">
+			<GameObject _schemaVersion="0" _name="Cashier" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="80,0,32"
+					                _localRotation="0,3.1415927,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.8,1.8,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="Capsule"
+					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<WesternWitnessComponent _localID="4364234661719889896" _componentName="WesternWitnessComponent" _bActive="true" _bLawman="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>

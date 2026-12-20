@@ -111,6 +111,8 @@ namespace sw
             growOneLevel( memberIndex, *pClass );
             learnSpellsAtLevel( memberIndex, *pClass, grownLevel );
         }
+        if ( pClass->_manualID.empty() == false )
+            learnManual( memberIndex, pClass->_manualID );
         JRPGMember& added = _listMember.back();
         added._hp         = added.getStat( JRPGStat::MaxHP );
         added._mp         = added.getStat( JRPGStat::MaxMP );
@@ -146,6 +148,8 @@ namespace sw
         member._level.setLevel( _pCatalog->getCurve(), 1 );
         pushEvent( JRPGPartyEvent::Kind::ClassChanged, memberIndex, 1, classID );
         learnSpellsAtLevel( memberIndex, *pClass, 1 );
+        if ( pClass->_manualID.empty() == false )
+            learnManual( memberIndex, pClass->_manualID );
         return JRPGClassChangeResult::Ok;
     }
 

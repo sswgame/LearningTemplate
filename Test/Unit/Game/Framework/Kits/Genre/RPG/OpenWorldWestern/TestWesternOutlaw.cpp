@@ -46,12 +46,14 @@ namespace
   <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48" loot="venison"/>
   <HitZone id="head" penalty="0"/>
   <PeltGrade scales="0,0.3,0.6,1"/>
+  <DeadEye level="1" timeScale="0.5" marks="2"/>
 </WesternCatalog>)";
 
     // 음식 · 옷 · 사냥 무기는 아이템 조각이다. 전리품 meat 는 적지 않아 가방에서 겹치지 않는다(겹침 수 1).
     constexpr const utf8* kOutlawItemsXML = R"(<ItemCatalog>
   <Item id="jerky"><WesternFood healthCore="25" staminaCore="25"/></Item>
   <Item id="duster"><WesternClothing warmth="5"/></Item>
+  <Item id="bandana"><WesternClothing warmth="1" mask="true"/></Item>
   <Item id="rifle"><WesternHuntWeapon sizes="Medium,Large"/></Item>
 </ItemCatalog>)";
 
@@ -411,6 +413,87 @@ SW_TEST_CASE( WesternOutlawTest, DeadWitnessIsNotCollected )
     pLawman->addTag( TargetFilter::getDeadTag() );
     WesternWitnessComponent::collect( manager, listWitness );
     SW_EXPECT_TRUE( listWitness.empty() );
+}
+
+/**
+ * @brief [WesternOutlawTest] 복면(두건)을 쓰고 저지른 범죄는 지역의 복면 배율(0.5)만큼만 현상금이 붙고, 복면이 아닌 옷은 그대로다
+ * @details 예전에는 `commitCrime` 이 늘 복면 아님을 넘겨 지역의 `maskedBountyScale` 이 어디서도 쓰이지 않았다. 25 × 0.5 = 12.5 는 13 으로 반올림한다.
+ */
+SW_TEST_CASE( WesternOutlawTest, MaskedCrimeCarriesTheMaskedBountyScale )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ChangeClothes, "duster" ) );
+    SW_EXPECT_FALSE( rig._outlaw->getSurvival().isMasked() );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ChangeClothes, "bandana" ) );
+    SW_REQUIRE_TRUE( rig._outlaw->getSurvival().isMasked() );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) ); // 보안관은 그 자리에서 신고한다
+    SW_EXPECT_EQUAL( 13, rig._outlaw->getBounty() );
+
+    OutlawRig bare;
+    SW_REQUIRE_TRUE( bare.doDeed( WesternDeedKind::ChangeClothes, "duster" ) );
+    SW_REQUIRE_TRUE( bare.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
+    SW_EXPECT_EQUAL( 25, bare._outlaw->getBounty() );
+}
+
+/** @brief [WesternOutlawTest] 정육점은 벗기지 않은 사체를 통째로 사고(3 성 사슴 10 달러), 사체가 없으면 거절하며, 가죽을 벗긴 사체는 이미 사체에서 빠져 팔 것이 없다 */
+SW_TEST_CASE( WesternOutlawTest, ButcherBuysWholeCarcasses )
+{
+    OutlawRig rig;
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+    SW_EXPECT_EQUAL( int64{ 10 }, rig._outlaw->getMoney() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+}
+
+/** @brief [WesternOutlawTest] 데드아이를 켠 동안은 게임 시계가 단계의 배율로 늦어지고 끄면 1 배로 돌아오며, 표시는 단계의 개수까지만 찍는다 */
+SW_TEST_CASE( WesternOutlawTest, DeadEyeSlowsTheClockAndMarksUpToTheLevel )
+{
+    OutlawRig rig;
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 1.0f, rig._clock.getTimeScale() );
+    SW_REQUIRE_TRUE( rig._outlaw->getMutableSurvival().activateDeadEye() );
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 0.5f, rig._clock.getTimeScale() );
+    SW_EXPECT_TRUE( rig._outlaw->getMutableSurvival().markTarget( 7 ) );
+    SW_EXPECT_TRUE( rig._outlaw->getMutableSurvival().markTarget( 8 ) );
+    SW_EXPECT_FALSE( rig._outlaw->getMutableSurvival().markTarget( 9 ) ); // 1 단계는 둘까지
+    rig._outlaw->getMutableSurvival().deactivateDeadEye();
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 1.0f, rig._clock.getTimeScale() );
+}
+
+/** @brief [WesternOutlawTest] 추적 단계가 보낸 보안관 수(`lawmen`)만 수배를 쫓는다 — 개체 번호 앞선 둘이 못 보면 셋째가 보아도 수배가 식고, 앞선 하나가 보면 식지 않는다 */
+SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
+{
+    const float3 farAway{ 100.0f, 0.0f, 3.0f }; // 시야 거리 밖
+    {
+        OutlawRig              rig;
+        vector<WesternWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
+        listLaw[0]._position = farAway;
+        listLaw[1]._position = farAway;
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
+        rig._outlaw->update( GameSeconds{ 0.0f } );
+        SW_REQUIRE_EQUAL( 1, rig._outlaw->getWantedLevel() );
+        rig._outlaw->updateSeenByLaw( float3{}, listLaw ); // 셋째는 보지만 보낸 둘(`lawmen` 2)에 들지 않는다
+        rig._outlaw->update( GameSeconds{ 5.0f } );
+        SW_EXPECT_EQUAL( 0, rig._outlaw->getWantedLevel() );
+    }
+    {
+        OutlawRig              rig;
+        vector<WesternWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
+        listLaw[1]._position = farAway;
+        listLaw[2]._position = farAway;
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
+        rig._outlaw->update( GameSeconds{ 0.0f } );
+        rig._outlaw->updateSeenByLaw( float3{}, listLaw ); // 첫째가 본다
+        rig._outlaw->update( GameSeconds{ 5.0f } );
+        SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    }
 }
 
 SW_TEST_FILE_END()

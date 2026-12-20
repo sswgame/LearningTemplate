@@ -16,6 +16,10 @@
 		<bind source="Key" code="K"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
+	<action name="JRPG.Combo" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
 	<action name="JRPG.Defend" layer="JRPG" trigger="Pressed">
 		<bind source="Key" code="L"/>
 		<bind source="Gamepad" code="LeftShoulder"/>

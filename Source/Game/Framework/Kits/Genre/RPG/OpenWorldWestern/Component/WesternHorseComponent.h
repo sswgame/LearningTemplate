@@ -40,6 +40,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( WesternHorseComponent ); ///< 행동 자리의 총소리가 곁의 말을 찾는다(`WesternGameModeComponent::frightenHorses`)
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 걸음새는 PrePhysics 의 탈것 이동이 고른다. 그 뒤에 질주로 스태미나를 쓰고 회복 · 코어 감소를 흘린다.
 

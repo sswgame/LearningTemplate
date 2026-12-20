@@ -112,6 +112,8 @@ namespace sw
         hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Spell Action", Tooltip = "InputMap action that casts the first usable spell (required)" )
         hashed_string _spellAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Combo Action", Tooltip = "InputMap action that uses the game mode's combo on the target (required)" )
+        hashed_string _comboAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Defend Action", Tooltip = "InputMap action that defends this round (required)" )
         hashed_string _defendAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Flee Action", Tooltip = "InputMap action that flees the battle (required)" )
@@ -232,7 +234,21 @@ namespace sw
         const JRPGCatalog* const pCatalog = director.findCatalog();
         if ( pCatalog == nullptr )
             return;
-        for ( const hashed_string& spellID : director.getParty().getMember( memberIndex )._listSpell )
+        const JRPGParty&      party      = director.getParty();
+        const JRPGMember&     caster     = party.getMember( memberIndex );
+        vector<hashed_string> listUsable = caster._listSpell; // 배운 주문 다음에 비급이 연 초식이 온다(`JRPGParty::canUseSpell` 과 같은 규칙)
+        for ( const JRPGManualProgress& progress : caster._listManual )
+        {
+            const JRPGManualDef* const pManual = pCatalog->findManual( progress._manualID );
+            if ( pManual == nullptr )
+                continue;
+            for ( const JRPGManualStage& stage : pManual->_listStage )
+            {
+                if ( party.isTechniqueUnlocked( memberIndex, stage._techniqueID ) )
+                    listUsable.push_back( stage._techniqueID );
+            }
+        }
+        for ( const hashed_string& spellID : listUsable )
         {
             const JRPGSpellDef* const pSpell = pCatalog->findSpell( spellID );
             if ( pSpell == nullptr )
@@ -258,6 +274,8 @@ namespace sw
             (void)director.submitCommand( JRPGCommand::makeAttack( _target ) );
         else if ( input.wasActionTriggered( _spellAction ) )
             castFirstSpell( director, *member );
+        else if ( input.wasActionTriggered( _comboAction ) )
+            (void)director.submitCombo( _target );
         else if ( input.wasActionTriggered( _defendAction ) )
             (void)director.submitCommand( JRPGCommand::makeDefend() );
         else if ( input.wasActionTriggered( _fleeAction ) )

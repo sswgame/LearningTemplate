@@ -27,8 +27,13 @@ namespace
     constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog>
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
   <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
-  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20"/>
-  <Class id="sage" name="Sage" hp="70" mp="20" str="30" agi="36" vit="10" requires="tome"/>
+  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore"/>
+  <Class id="sage" name="Sage" hp="70" mp="20" str="30" agi="36" vit="10" requires="tome" manual="tome_lore"/>
+  <Spell id="glow" name="Glow" manual="lore" power="10"/>
+  <Spell id="page" name="Page" manual="tome_lore" power="10"/>
+  <Manual id="lore" name="Lore"><Stage proficiency="0" technique="glow"/></Manual>
+  <Manual id="tome_lore" name="TomeLore"><Stage proficiency="0" technique="page"/></Manual>
+  <Combo id="duo" name="Duo" members="guard,lamp" points="2" power="30"/>
   <Enemy id="bramble" name="Bramble" hp="10" str="4" agi="1" vit="0" exp="12" gold="3"/>
   <Enemy id="hollow" name="Hollow" hp="100" str="10" agi="1" vit="0" exp="50" gold="20" boss="true"/>
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
@@ -143,6 +148,13 @@ namespace
 
         /** @brief 두 멤버가 모두 공격해 한 라운드를 돌립니다. */
         [[nodiscard]] bool attackWithAll() const { return _pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) && _pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ); }
+
+        /** @brief 씬 데이터가 적는 `_combo` 칸을 코드로 정합니다(`initialize` 뒤, 판을 열기 전에). */
+        void setCombo( const utf8* pComboID ) const
+        {
+            const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_combo" ) );
+            *pProperty->getValuePointer<CatalogKey<JRPGComboDef>>( _pGameMode ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
+        }
     };
 } // namespace
 
@@ -407,6 +419,70 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderAttack() );
     SW_EXPECT_TRUE( fixture._pGameMode->getTimedCount() > 0 );
     SW_EXPECT_FALSE( fixture._pGameMode->isAcceptingInput() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 합동기는 콤보 포인트가 모이면 쓸 수 있고, 참여 멤버의 라운드 행동을 대신해 한 번에 라운드를 돌린다 — 포인트가 모자라거나 합동기를 정하지 않은 판은 거절한다 */
+SW_TEST_CASE( JRPGGameModeTest, ComboNeedsPointsAndReplacesTheParticipantsRound )
+{
+    JRPGGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize() );
+    fixture.setCombo( "duo" );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    fixture.walkEast( 8 );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() ); // 풀숲은 한 라운드에 끝난다
+    fixture.walkEast( 6 );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitCombo( 0 ) ); // 보스전은 포인트 0 에서 시작한다
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getCommandMember() );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() ); // 한 타에 1 포인트, 둘이 쳐 2 포인트
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getBattle().getComboPoints() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitCombo( 0 ) ); // 30 + (80 + 60) / 2 — 남은 보스 HP(22..39)를 넘는다
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 31, fixture._pGameMode->getGold() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 합동기를 정하지 않은 판은 합동기 명령을 받지 않고, 카탈로그에 없는 합동기를 적은 판은 열리지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, ComboWithoutAKnownDefinitionIsRefused )
+{
+    JRPGGameModeFixture none;
+    SW_REQUIRE_TRUE( none.initialize() );
+    game::ScopedGameScope noneScope( none._scope );
+    none.beginPlay();
+    none.walkEast( 8 );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, none._pGameMode->getPhase() );
+    SW_EXPECT_FALSE( none._pGameMode->submitCombo( 0 ) );
+    SW_EXPECT_EQUAL( 0, none._pGameMode->getCommandMember() );
+    none._manager.endPlay();
+
+    SW_EXPECT_LOG( "JRPG.UnknownCombo" );
+    JRPGGameModeFixture unknown;
+    SW_REQUIRE_TRUE( unknown.initialize() );
+    unknown.setCombo( "nope" );
+    game::ScopedGameScope unknownScope( unknown._scope );
+    unknown.beginPlay();
+    SW_EXPECT_FALSE( unknown._pGameMode->isStarted() );
+    unknown._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 직업이 적은 비급은 멤버가 처음 들어올 때와 전직할 때 익히고, 비급의 첫 초식은 숙련 0 에서 연다 */
+SW_TEST_CASE( JRPGGameModeTest, ClassManualIsLearnedAtJoinAndAtClassChange )
+{
+    JRPGGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( kJRPGFullSceneXML ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    const JRPGParty& party = fixture._pGameMode->getParty();
+    SW_EXPECT_TRUE( party.isTechniqueUnlocked( 1, hashed_string( "glow" ) ) ); // lamp 의 비급
+    SW_EXPECT_FALSE( party.isTechniqueUnlocked( 0, hashed_string( "glow" ) ) );
+    SW_EXPECT_FALSE( party.isTechniqueUnlocked( 1, hashed_string( "page" ) ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitClassChange( 1 ) ); // 쉼터에서 sage 로
+    SW_EXPECT_TRUE( party.isTechniqueUnlocked( 1, hashed_string( "page" ) ) );
+    SW_EXPECT_TRUE( party.canUseSpell( 1, hashed_string( "page" ) ) );
     fixture._manager.endPlay();
 }
 

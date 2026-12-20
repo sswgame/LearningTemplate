@@ -11,6 +11,10 @@
 	<action name="West.Use" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="G"/>
 	</action>
+	<!-- 데드아이: 한 번 누르면 켜고(시계가 느려지고 행동 버튼이 사냥감을 표시한다) 다시 누르면 표시한 사냥감을 쏜다. 걸을 때만 쓴다(기수 폰의 버튼). -->
+	<action name="West.DeadEye" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+	</action>
 	<!-- 들기 · 내려놓기(기수의 GrabberComponent). E 는 공통 Interact(타기)라 겹치지 않게 따로 둔다 — 하프라이프 2 처럼 한 키로 들고 다시 눌러 놓는다. -->
 	<action name="West.Carry" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="R"/>
