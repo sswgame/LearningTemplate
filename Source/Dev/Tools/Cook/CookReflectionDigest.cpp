@@ -167,7 +167,7 @@ namespace sw
                     textBuilder.append( '~' ).append( alias.view() );
                 }
             }
-            listTypeText.push_back( string( textBuilder.view() ) );
+            listTypeText.push_back( textBuilder.toString() );
         }
         registry.forEachEnum( [&listTypeText]( const EnumInfo& info )
         {
@@ -177,7 +177,7 @@ namespace sw
             {
                 entryBuilder.clear();
                 entryBuilder.appendFormat( "%#=%#", name.toString(), value );
-                listEntry.push_back( string( entryBuilder.view() ) );
+                listEntry.push_back( entryBuilder.toString() );
             }
             VectorUtil::sort( listEntry );
             StringBuilder<constant::buffer::kMax1024> textBuilder;
@@ -186,7 +186,7 @@ namespace sw
             {
                 textBuilder.append( '|' ).append( entry );
             }
-            listTypeText.push_back( string( textBuilder.view() ) );
+            listTypeText.push_back( textBuilder.toString() );
         } );
         VectorUtil::sort( listTypeText );
         string canonical;

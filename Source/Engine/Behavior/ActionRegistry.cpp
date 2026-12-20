@@ -95,7 +95,7 @@ namespace sw
         text.append( entry._pName );
         if ( arguments.empty() == false )
             text.appendFormat( "(%#)", arguments );
-        return string( text.view() );
+        return text.toString();
     }
 
     expected<void> GameActionCall::tryCompileText( string_view text, GameActionCall& outCall )

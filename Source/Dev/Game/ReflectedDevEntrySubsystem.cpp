@@ -56,7 +56,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( pFormat, std::forward<TArgs>( args )... );
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief 지금 게임 범위부터(없으면 호스트 범위부터) 위로 올라가며 이름이 @p name 인 초기화된 서브시스템입니다. 없으면 nullptr 입니다. */

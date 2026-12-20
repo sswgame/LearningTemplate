@@ -126,7 +126,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: %#.", label, error );
-            return string( errorBuilder.view() );
+            return errorBuilder.toString();
         }
 
     private:

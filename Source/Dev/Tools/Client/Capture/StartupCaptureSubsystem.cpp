@@ -213,7 +213,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax1024> numbered;
             numbered.appendFormat( "%#_%03u%#", PathText::removeExtension( path ), _shotCount, PathText::getExtension( path ) );
-            path = string( numbered.view() );
+            path = numbered.toString();
         }
         ++_shotCount;
         // 중간 단계를 보고 싶다고 첨부 이름을 지정했으면 그 렌더 타깃을, 아니면 화면에 나간 이미지를 읽는다.

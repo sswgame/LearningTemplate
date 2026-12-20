@@ -100,7 +100,7 @@ namespace sw
             const AutomationSlowWait& wait = _listSlowestWait.front();
             line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepKind, wait._stepNumber );
         }
-        return string( line.view() );
+        return line.toString();
     }
 
     const utf8* AutomationTimeline::getKindKey( AutomationFrameKind kind )

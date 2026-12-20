@@ -350,7 +350,7 @@ namespace sw::editor
         const bool                               bUnresolved = ref._target.has_value() == false && ref._bRequired == SW_TRUE;
         StringBuilder<constant::buffer::kMax256> comboIDBuilder;
         comboIDBuilder.appendFormat( "abilityCatalog.ref.%#", reference );
-        const string comboID{ comboIDBuilder.view() };
+        const string comboID = comboIDBuilder.toString();
         bool         bPicked = false;
         {
             EditorStyleScope textColor;
@@ -439,7 +439,7 @@ namespace sw::editor
             const EditorIDScope                      idScope( 10000 + reference );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  (%#)", user._id, ref._label );
-            const string label{ labelBuilder.view() };
+            const string label = labelBuilder.toString();
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 _selectedEntry = ref._from;
             recordIndexedMark( "abilityCatalog.usedBy", reference );

@@ -48,7 +48,7 @@ namespace sw
                         folded.append( " < " );
                     folded.append( line );
                 }
-                return string( folded.view() );
+                return folded.toString();
             }
 
             /** @brief 형식 이름 하나의 수 · 바이트입니다(형식 시트의 한 줄). */
@@ -107,7 +107,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> description;
             description.appendFormat( "%# (%# size)", _gpuBackendName, getEnumName( _pGPUTracker->getSizeBasis() ) );
-            snapshot._gpuDescription = string( description.view() );
+            snapshot._gpuDescription = description.toString();
         }
         return snapshot;
     }

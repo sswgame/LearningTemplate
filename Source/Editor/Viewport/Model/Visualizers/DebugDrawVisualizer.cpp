@@ -99,7 +99,7 @@ namespace sw::editor
                 editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "debug draw demo for %# s", seconds );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

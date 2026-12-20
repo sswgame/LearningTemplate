@@ -482,7 +482,7 @@ namespace sw
                 LedgerTransferRequest                    request{ s_debtClearPolicy };
                 StringBuilder<constant::buffer::kMax128> journalKey;
                 journalKey.appendFormat( "%#/delete.%#", LedgerJournalKey::makeAccountScope( accountID ), listBalance.front()._assetID.getText() );
-                request._journalKey     = string( journalKey.view() );
+                request._journalKey     = journalKey.toString();
                 request._reason         = "account.delete";
                 request._time           = UnixMilliseconds{ timeMs };
                 request._instigatorKind = LedgerInstigatorKind::System;

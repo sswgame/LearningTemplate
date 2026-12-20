@@ -354,7 +354,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> location;
                 location.appendFormat( "%#:%#", string( _originName ), line );
-                return string( location.view() );
+                return location.toString();
             }
 
             void readMacroCall( string_view macroName )
@@ -941,7 +941,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> issueBuilder;
                         issueBuilder.appendFormat( "key '%#' is defined by another string table with a different source - the table wins", text._key );
-                        report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), string( issueBuilder.view() ), LogLevel::Warning } );
+                        report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), issueBuilder.toString(), LogLevel::Warning } );
                     }
                 }
                 continue;
@@ -953,7 +953,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> issueBuilder;
                 issueBuilder.appendFormat( "key '%#' is referenced but no string table defines it", text._key );
-                report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), string( issueBuilder.view() ), LogLevel::Error } );
+                report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), issueBuilder.toString(), LogLevel::Error } );
                 continue;
             }
             uniqueSeen.insert( text._key );

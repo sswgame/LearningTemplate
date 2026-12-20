@@ -559,7 +559,7 @@ namespace sw
             return string( _name.c_str() );
         StringBuilder<constant::buffer::kMax64> shownText;
         shownText.appendFormat( "#%#", _nameHash );
-        return string( shownText.view() );
+        return shownText.toString();
     }
 
     SchemaOrphanValue SchemaOrphanValue::makeUnknownName( const string_view writtenName, const utf8* pOwnerTypeName, string text )

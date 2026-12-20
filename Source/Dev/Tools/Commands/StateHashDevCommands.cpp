@@ -101,7 +101,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "no state hash channel '%#' - state.hashnames lists them", channelName );
-                return string( reply.view() );
+                return reply.toString();
             }
 
             static DevCommandResult runStateHashes( const vector<string>& listArgument )

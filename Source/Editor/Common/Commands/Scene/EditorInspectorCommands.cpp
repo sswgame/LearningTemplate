@@ -355,7 +355,7 @@ namespace sw::editor
                 continue;
             StringBuilder<constant::buffer::kMax512> reasonBuilder;
             reasonBuilder.appendFormat( "'%#' is referenced by %# - a scene object reference cannot follow an object the prefab respawns; clear the reference first", pChild->getName().c_str(), holder );
-            result._rejectReason = string( reasonBuilder.view() );
+            result._rejectReason = reasonBuilder.toString();
             SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabCreationRefused2", "Prefab creation from '%#' refused: %#", pRoot->getName().c_str(), result._rejectReason.c_str() );
             return result;
         }

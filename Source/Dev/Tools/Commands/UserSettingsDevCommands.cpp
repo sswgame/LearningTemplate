@@ -47,7 +47,7 @@ namespace sw
                                            applied._bAwaitingConfirm ? "pending" : "not needed" );
                 if ( applied._failedCount > 0 )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runConfirm( const vector<string>& /*listArgument*/ )

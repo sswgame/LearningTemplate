@@ -223,6 +223,6 @@ namespace sw
         // 그리는 쪽(UI 글 위젯)은 글을 제 저장소에 담고 배치 캐시까지 만든다 — 비밀 인자는 가린 줄로 넘겨 거기에 닿지 않게 한다(암호 칸이 `*` 를 그리는 것과 같다).
         StringBuilder<constant::buffer::kMax256> inputLine;
         inputLine.appendFormat( "] %#_", _console.makeMaskedLine( _inputLine ) );
-        outListLine.push_back( DevConsoleLine{ string( inputLine.view() ) } );
+        outListLine.push_back( DevConsoleLine{ inputLine.toString() } );
     }
 } // namespace sw

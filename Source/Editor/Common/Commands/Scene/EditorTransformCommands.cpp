@@ -180,7 +180,7 @@ namespace sw::editor
             return {};
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, kComponentPresetSuffix );
-        return string( fileNameBuilder.view() );
+        return fileNameBuilder.toString();
     }
 
     string EditorTransformCommands::getComponentPresetName( const Component* pComp, string_view presetFilePath )

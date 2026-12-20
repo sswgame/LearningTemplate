@@ -148,7 +148,7 @@ namespace sw
                     text.appendFormat( "%#", meta._maxRange );
                 else
                     text.append( '-' );
-                return string( text.view() );
+                return text.toString();
             }
         };
     } // namespace
@@ -160,7 +160,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> fileName;
         fileName.appendFormat( "%#.md", moduleName.empty() ? "Unknown" : moduleName.c_str() );
-        return string( fileName.view() );
+        return fileName.toString();
     }
 
     string ReflectionDocWriter::makeTypeMarkdown( const TypeInfo& type )
@@ -233,7 +233,7 @@ namespace sw
             }
         }
         out.append( '\n' );
-        return string( out.view() );
+        return out.toString();
     }
 
     string ReflectionDocWriter::makeEnumMarkdown( const EnumInfo& info )
@@ -252,7 +252,7 @@ namespace sw
             out.appendFormat( "| `%#` | %# |\n", name, value );
         }
         out.append( '\n' );
-        return string( out.view() );
+        return out.toString();
     }
 
     uint32 ReflectionDocWriter::writeMarkdown( const TypeRegistry& registry, const AbsolutePath& outputDir )

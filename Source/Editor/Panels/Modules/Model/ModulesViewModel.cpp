@@ -65,7 +65,7 @@ namespace sw::editor
                 snapshot._resolution = ModuleResolution{};
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "%#", loaded.error() );
-                snapshot._loadError = string( errorBuilder.view() );
+                snapshot._loadError = errorBuilder.toString();
                 SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the catalog in %# could not be resolved - %#", string( folder.str() ).c_str(), snapshot._loadError.c_str() );
                 return snapshot;
             }

@@ -94,7 +94,7 @@ namespace sw
                         {
                             StringBuilder<constant::buffer::kMax256> propertyPath;
                             propertyPath.appendFormat( "%#.%#", path, attribute.getName() );
-                            inoutNode._listBinding.push_back( UIBindingDef{ string( propertyPath.view() ), string( attribute.getValue() ), kInvalidWidgetID, findLine( source ) } );
+                            inoutNode._listBinding.push_back( UIBindingDef{ propertyPath.toString(), string( attribute.getValue() ), kInvalidWidgetID, findLine( source ) } );
                             continue;
                         }
                         destination.setAttribute( attribute.getName(), attribute.getValue() );
@@ -106,7 +106,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> childPath;
                         childPath.appendFormat( "%#.%#", path, child.getName() );
-                        if ( copyPropertyElement( child, destination, string( childPath.view() ), inoutNode, depth + 1, context ) == false )
+                        if ( copyPropertyElement( child, destination, childPath.toString(), inoutNode, depth + 1, context ) == false )
                             return false;
                     }
                     return true;
@@ -460,7 +460,7 @@ namespace sw
                 if ( result == SerializeReadResult::NotParsed )
                 {
                     problem.appendFormat( "%# cannot be read", what );
-                    return string( problem.view() );
+                    return problem.toString();
                 }
                 for ( const SchemaOrphanValue& orphan : listOrphan )
                 {
@@ -479,7 +479,7 @@ namespace sw
                         problem.append( "; and" );
                     problem.append( " a field that cannot be read or is outside its PROPERTY( Min, Max )" );
                 }
-                return string( problem.view() );
+                return problem.toString();
             }
         };
     } // namespace

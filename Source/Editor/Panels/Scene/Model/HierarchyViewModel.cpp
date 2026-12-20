@@ -53,7 +53,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> labelBuilder;
                 labelBuilder.appendFormat( format, args... );
-                outLabel = string( labelBuilder.view() );
+                outLabel = labelBuilder.toString();
             }
 
             /**
@@ -540,7 +540,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax128> label;
             label.assignFormatTruncated( "Tag %#", tag.getString() );
-            outMenu._listItem.push_back( HierarchySelectSameItem{ string( label.view() ), hashed_string{}, tag } );
+            outMenu._listItem.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
         }
     }
 

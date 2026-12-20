@@ -72,7 +72,7 @@ namespace sw
                 const uint32                             sequence = pHub->getClient().callServerFunction( pFunctionName, { ReflectedValue::make( targetID ) } );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: %# %# sent (call %#)", pFunctionName, targetID, sequence );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runAttack( const vector<string>& listArgument ) { return runIDCommand( listArgument, "attackCreature" ); }
@@ -87,7 +87,7 @@ namespace sw
                     return DevCommandFailure::make( kNoHubReply );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
@@ -100,7 +100,7 @@ namespace sw
                 replyBuilder.appendFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel, agent._shownExperience,
                                            agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize, pHub->getClient().getView().getNetObjectCount() );
                 SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", replyBuilder.view() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief 첫 짐승(`HubSimulation::kPlacementIDBase`)의 복제된 체력입니다. 보이지 않거나 쓰러졌으면 값이 없습니다. */

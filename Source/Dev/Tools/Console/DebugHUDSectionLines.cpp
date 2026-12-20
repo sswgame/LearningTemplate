@@ -66,7 +66,7 @@ namespace sw
                     SW_LOG_INFO_ID( "DebugHUDSubsystem.PrintLine", "[%#] %#: %#", pSection->_pName, line._label, line._value );
                     reply.appendFormat( "\n  %#: %#", line._label, line._value );
                 }
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

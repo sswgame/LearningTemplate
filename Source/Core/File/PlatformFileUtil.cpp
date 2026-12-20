@@ -149,13 +149,13 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> userTrashBuilder;
                     userTrashBuilder.appendFormat( "%#/%#", adminTrash.view(), uid );
-                    const string userTrash( userTrashBuilder.view() );
+                    const string userTrash = userTrashBuilder.toString();
                     if ( ensureTrashFolder( userTrash ) )
                         return userTrash;
                 }
                 StringBuilder<constant::buffer::kMax1024> volumeTrashBuilder;
                 volumeTrashBuilder.appendFormat( "%#/.Trash-%#", topPrefix, uid );
-                const string volumeTrash( volumeTrashBuilder.view() );
+                const string volumeTrash = volumeTrashBuilder.toString();
                 return ensureTrashFolder( volumeTrash ) ? volumeTrash : string();
             }
 

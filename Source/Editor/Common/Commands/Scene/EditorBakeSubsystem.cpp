@@ -171,13 +171,13 @@ namespace sw::editor
         if ( assetPath.empty() )
         {
             failureBuilder.appendFormat( "no bake output for scene '%#' - it must be a .scene.xml resource and the target needs a named owner", sceneAssetID );
-            reportFailure( string( failureBuilder.view() ) );
+            reportFailure( failureBuilder.toString() );
             return {};
         }
         if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
         {
             failureBuilder.appendFormat( "could not write %#", assetPath );
-            reportFailure( string( failureBuilder.view() ) ); // 쓸 자리가 없으면 굽지 않는다
+            reportFailure( failureBuilder.toString() ); // 쓸 자리가 없으면 굽지 않는다
             return {};
         }
         return assetPath;
@@ -194,9 +194,9 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax512> failureBuilder;
         failureBuilder.appendFormat( "could not write %#", assetPath );
         if ( written == AssetWriteResult::Refused )
-            _lastError = string( failureBuilder.view() ); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
+            _lastError = failureBuilder.toString(); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
         else
-            reportFailure( string( failureBuilder.view() ) );
+            reportFailure( failureBuilder.toString() );
         return false;
     }
 

@@ -65,7 +65,7 @@ namespace sw
             unique_ptr<TextWidget>                   text = make_unique<TextWidget>();
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Cell %#", index );
-            text->setText( string( textBuilder.view() ) );
+            text->setText( textBuilder.toString() );
             setFixedSize( *text, UIStressTestScreen::kCellWidth - 48.0f, 24.0f );
             outTextID = text->getID();
             (void)row->addChild( std::move( text ) );
@@ -178,7 +178,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "Cell %# #%#", cell, _frameIndex );
-                pText->setText( string( textBuilder.view() ) );
+                pText->setText( textBuilder.toString() );
             }
         }
     }

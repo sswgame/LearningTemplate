@@ -82,7 +82,7 @@ namespace sw
                     pSceneManager->setNetLink( pSession->makeNetLink() );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "ticketconnect: connecting to %# with the account ticket", listArgument[4] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

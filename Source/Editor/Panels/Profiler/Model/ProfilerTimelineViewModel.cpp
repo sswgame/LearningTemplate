@@ -283,7 +283,7 @@ namespace sw::editor
             ProfilerTimelineThread                   copy;
             StringBuilder<constant::buffer::kMax256> nameBuilder;
             nameBuilder.appendFormat( "[loaded] %#", source._name );
-            copy._name = string( nameBuilder.view() );
+            copy._name = nameBuilder.toString();
             copy._listEvent.reserve( source._listEvent.size() );
             for ( ProfilerTimelineEvent event : source._listEvent )
             {

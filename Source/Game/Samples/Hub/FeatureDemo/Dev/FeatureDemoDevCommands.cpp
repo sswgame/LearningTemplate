@@ -40,7 +40,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( pFormat, args... );
-                return string( builder.view() );
+                return builder.toString();
             }
         };
 

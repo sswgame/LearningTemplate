@@ -28,7 +28,7 @@ namespace sw
                     return DevCommandFailure::make( "online: no game instance" );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "online: %#, %# kit clients, local server %#", getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

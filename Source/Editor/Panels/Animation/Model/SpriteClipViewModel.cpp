@@ -61,7 +61,7 @@ namespace sw::editor
             return string{ path };
         StringBuilder<constant::buffer::kMax256> pathBuilder;
         pathBuilder.appendFormat( "%#%#", PathText::removeExtension( path ), SpriteClipAsset::kExtension );
-        return string( pathBuilder.view() );
+        return pathBuilder.toString();
     }
 
     SpriteClipAsset SpriteClipViewModel::makeNewClip( string_view atlasPath )

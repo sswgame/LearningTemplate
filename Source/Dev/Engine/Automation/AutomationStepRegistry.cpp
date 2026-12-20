@@ -45,7 +45,7 @@ namespace sw
                 text.append( ", " );
             text.appendFormat( "%# (%#, progress %#)", pBlocker->_pName, readiness.getWhat(), readiness.getProgress() );
         }
-        return text.size() == 0 ? string( "none" ) : string( text.view() );
+        return text.size() == 0 ? string( "none" ) : text.toString();
     }
 
     expected<void> AutomationBlocker::configureConditions( const map<string, float64>& mapThreshold )

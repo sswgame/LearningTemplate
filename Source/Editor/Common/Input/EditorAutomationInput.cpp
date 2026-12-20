@@ -255,7 +255,7 @@ namespace sw::editor
                     const ImGuiWindow*                       pWindow = ImGui::FindWindowByID( after._windowID );
                     StringBuilder<constant::buffer::kMax256> changeBuilder;
                     changeBuilder.appendFormat( "%#%#", pWindow != nullptr ? pWindow->Name : "?", pBefore == nullptr ? " appeared" : " moved or resized" );
-                    return string( changeBuilder.view() );
+                    return changeBuilder.toString();
                 }
                 for ( const WindowPlace& before : listBefore )
                 {
@@ -264,7 +264,7 @@ namespace sw::editor
                     const ImGuiWindow*                       pWindow = ImGui::FindWindowByID( before._windowID );
                     StringBuilder<constant::buffer::kMax256> changeBuilder;
                     changeBuilder.appendFormat( "%# disappeared", pWindow != nullptr ? pWindow->Name : "?" );
-                    return string( changeBuilder.view() );
+                    return changeBuilder.toString();
                 }
                 return "the main viewport size or the open popup count changed";
             }

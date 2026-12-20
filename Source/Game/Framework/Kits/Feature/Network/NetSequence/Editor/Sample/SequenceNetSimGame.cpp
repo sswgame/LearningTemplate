@@ -34,6 +34,7 @@ namespace sw
         /** @brief 폰 오브젝트 이름(`Pawn<n>`)입니다. */
         hashed_string makePawnName( int32 playerNumber )
         {
+<<<<<<< HEAD
             fixed_string<constant::buffer::kMax32> name;
             name.assignFormat( "Pawn%#", playerNumber );
             return hashed_string( name.view() );
@@ -45,6 +46,11 @@ namespace sw
             fixed_string<constant::buffer::kMax32> name;
             name.assignFormat( "Controller%#", playerNumber );
             return hashed_string( name.view() );
+=======
+            StringBuilder<constant::buffer::kMax32> name;
+            name.appendFormat( "Controller%#", playerNumber );
+            return name.toString();
+>>>>>>> w-qu
         }
 
         void addDirector( GameObjectManager& manager, const utf8* name, int32 frameCount )
@@ -207,6 +213,16 @@ namespace sw
         return false;
     }
 
+<<<<<<< HEAD
+=======
+    string SequenceNetSimGame::makePawnName( int32 playerNumber )
+    {
+        StringBuilder<constant::buffer::kMax32> name;
+        name.appendFormat( "Pawn%#", playerNumber );
+        return name.toString();
+    }
+
+>>>>>>> w-qu
     unique_ptr<INetSimSession> SequenceNetSimGame::createSession( NetSimWorld& world )
     {
         GameObjectManager& manager        = world.getObjectManager();

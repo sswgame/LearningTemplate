@@ -132,7 +132,7 @@ namespace sw
                     return fail( "seek", sought.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: seeking to tick %#", tick );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runSpeed( const vector<string>& listArgument )
@@ -148,7 +148,7 @@ namespace sw
                     return fail( "set the speed", set.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runFreeCamera( const vector<string>& listArgument )
@@ -183,7 +183,7 @@ namespace sw
                 const ReplayPlayer&                      player = *pReplay->findPlayer();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runDiff( const vector<string>& listArgument )
@@ -226,7 +226,7 @@ namespace sw
                     }
                 }
                 replyBuilder.append( ". The scene now stands at that tick of the second record" );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

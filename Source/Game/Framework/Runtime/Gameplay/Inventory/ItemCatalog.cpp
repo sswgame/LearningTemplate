@@ -112,7 +112,7 @@ namespace sw
                         text.append( ", " );
                     text.append( pName );
                 }
-                return string( text.view() );
+                return text.toString();
             }
 
             /**

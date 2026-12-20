@@ -1362,8 +1362,8 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> journalPrefixBuilder;
                 journalPrefixBuilder.appendFormat( "%#/guild.share.%#.%#.", LedgerJournalKey::makeAccountScope( deletedID ), ServiceKeyUtil::makeHex64( guildID ),
                                                    ServiceKeyUtil::makeHex64( depositorID ) );
-                const string             journalPrefix( journalPrefixBuilder.view() );
-                const ServiceStoreResult burned = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
+                const string             journalPrefix = journalPrefixBuilder.toString();
+                const ServiceStoreResult burned        = burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
                 if ( burned != ServiceStoreResult::Ok )
                     return burned;
                 ServiceTransaction transaction;
@@ -1432,8 +1432,8 @@ namespace sw
                     // 혼자 남은 길드장이다 — 공용 창고 · 남은 몫을 소각하고 길드를 해산한다(돌려줄 사람이 없다)
                     StringBuilder<constant::buffer::kMax128> storagePrefixBuilder;
                     storagePrefixBuilder.appendFormat( "%#/guild.storage.%#.", LedgerJournalKey::makeAccountScope( accountID ), guildKey );
-                    const string             storagePrefix( storagePrefixBuilder.view() );
-                    const ServiceStoreResult storage = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
+                    const string             storagePrefix = storagePrefixBuilder.toString();
+                    const ServiceStoreResult storage       = burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
                     if ( storage != ServiceStoreResult::Ok )
                         return storage;
                     // 맡긴 몫을 끝까지 태운다 — 한 쪽만 보면 뒤의 몫이 해산한 길드에 남는다

@@ -159,7 +159,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
-                return string( reply.view() );
+                return reply.toString();
             }
             DevConsoleReply executed = _console->execute( line );
             if ( executed.has_value() == false )

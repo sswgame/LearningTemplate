@@ -327,7 +327,7 @@ namespace sw::editor
                     const JSONValue                          group = listColliderGroup.at( groupIndex );
                     StringBuilder<constant::buffer::kMax256> contextBuilder;
                     contextBuilder.appendFormat( "VRM 0.x collider group %#", static_cast<uint64>( groupIndex ) );
-                    const string         colliderContext{ contextBuilder.view() };
+                    const string         colliderContext = contextBuilder.toString();
                     VrmKeysOnlyParams    groupKeys;
                     const expected<void> groupRead = ModelImportJSON::overlayExternal( group, "VRM.secondaryAnimation.colliderGroups", colliderContext, groupKeys, pOutListIgnored, { "node", "colliders" } );
                     if ( groupRead.has_value() == false )
@@ -338,7 +338,7 @@ namespace sw::editor
                     VrmSpringColliderGroup                   colliderGroup;
                     StringBuilder<constant::buffer::kMax256> nameBuilder;
                     nameBuilder.appendFormat( "colliderGroup%#", static_cast<uint64>( groupIndex ) );
-                    colliderGroup._name               = string( nameBuilder.view() );
+                    colliderGroup._name               = nameBuilder.toString();
                     const JSONValue listColliderValue = group.get( "colliders" );
                     for ( size_t colliderIndex = 0; colliderIndex < listColliderValue.size(); ++colliderIndex )
                     {
@@ -364,7 +364,7 @@ namespace sw::editor
                     const JSONValue                          group = listBoneGroup.at( groupIndex );
                     StringBuilder<constant::buffer::kMax256> contextBuilder;
                     contextBuilder.appendFormat( "VRM 0.x bone group %#", static_cast<uint64>( groupIndex ) );
-                    const string context{ contextBuilder.view() };
+                    const string context = contextBuilder.toString();
                     // 키가 없으면 UniVRM 의 기본값이다. 끌림 · 충돌 반지름만 1.0 의 초기값(`VrmSpringJoint`)과 다르다. 중력 방향은 원본 공간에서 읽고 옮긴다.
                     VrmSpringJoint      jointValue;
                     Vrm0BoneGroupParams groupParams;
@@ -422,7 +422,7 @@ namespace sw::editor
                         {
                             StringBuilder<constant::buffer::kMax256> nameBuilder;
                             nameBuilder.appendFormat( "spring%#", static_cast<uint64>( groupIndex ) );
-                            spring._name = string( nameBuilder.view() );
+                            spring._name = nameBuilder.toString();
                         }
                         if ( listRoot.size() > 1 )
                         {
@@ -563,8 +563,8 @@ namespace sw::editor
                     const JSONValue                          colliderValue = listCollider.at( index );
                     StringBuilder<constant::buffer::kMax256> colliderContextBuilder;
                     colliderContextBuilder.appendFormat( "VRM 1.0 collider %#", static_cast<uint64>( index ) );
-                    const string         colliderContext{ colliderContextBuilder.view() };
-                    const JSONValue      shape = colliderValue.get( "shape" );
+                    const string         colliderContext = colliderContextBuilder.toString();
+                    const JSONValue      shape           = colliderValue.get( "shape" );
                     VrmKeysOnlyParams    colliderKeys;
                     VrmKeysOnlyParams    shapeKeys;
                     const expected<void> keysRead =
@@ -781,7 +781,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                         ignoredBuilder.appendFormat( "springBone chain of one bone '%#'", current._listBone.front() );
-                        ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                        ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                     }
                     current._listBone.clear();
                 };
@@ -793,7 +793,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                         ignoredBuilder.appendFormat( "springBone joint '%#' (not a skeleton bone)", joint._bone );
-                        ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                        ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                         continue;
                     }
                     const int32 bone   = static_cast<int32>( *foundBone ); // 부모 번호(int32, 루트 -1)와 견준다
@@ -982,13 +982,13 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "expression '%#' override (blink, lookAt, mouth)", expression._name );
-                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
             }
             if ( expression._bBinary != SW_FALSE )
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "expression '%#' isBinary", expression._name );
-                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
             }
         }
 
@@ -1016,7 +1016,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "expression '%#' weights (blink targets are weight 1)", name );
-                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                 }
             }
         };
@@ -1074,7 +1074,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "springBone '%#' center", spring._name );
-                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
             }
 
             // 사슬 본마다 관절이 있어야 아래 역참조가 선다. 공개 구조체라 손으로 채운 값은 읽기 검증을 지나지 않는다(D4-09) — 없으면 그 사슬을 넣지 않고 알린다.
@@ -1087,7 +1087,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "springBone '%#' chain from '%#' (a bone has no joint)", spring._name, chain._listBone.front() );
-                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                 continue;
             }
             // 칸 이름은 읽기(`RigXMLReader::readProperties`)가 쓰는 PROPERTY(RigNodeParams.h) 하나다. 손으로 적는 것은 읽기도 손으로 읽는 키뿐이다(type · gravity · bones · joints · colliders).
@@ -1139,7 +1139,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "springBone '%#' collider group %# (out of range)", spring._name, groupIndex );
-                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                     continue;
                 }
                 for ( const uint32 colliderIndex : _listColliderGroup[groupIndex]._listCollider )
@@ -1154,7 +1154,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "springBone '%#' collider %# (out of range)", spring._name, colliderIndex );
-                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                     continue;
                 }
                 const VrmSpringCollider& collider = _listCollider[colliderIndex];
@@ -1162,7 +1162,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "springBone collider on '%#' (not a skeleton bone)", collider._bone );
-                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                     continue;
                 }
                 const bool              bCapsule = collider._bCapsule != SW_FALSE;

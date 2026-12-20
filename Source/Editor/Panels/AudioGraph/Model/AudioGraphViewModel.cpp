@@ -382,7 +382,7 @@ namespace sw::editor
         {
             text.appendFormat( "%#:%#", name.view().size(), name.view() );
         }
-        return string{ text.view() };
+        return text.toString();
     }
 
     bool AudioGraphViewModel::readNodeNames( string_view text, vector<hashed_string>& outListName )

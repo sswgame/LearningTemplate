@@ -437,7 +437,7 @@ namespace sw
         inoutMember._idScope ^= scope;
         StringBuilder<constant::buffer::kMax256> memberName;
         memberName.appendFormat( "%#%#%#", anchorName, SceneDocumentInternal::kInstanceNameSeparator, inoutMember._name );
-        inoutMember._name = string( memberName.view() );
+        inoutMember._name = memberName.toString();
     }
 
     bool SceneDocument::splitInstancePartPath( string_view partPath, uint64& outAnchorFileID, string_view& outRelativePath )

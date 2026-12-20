@@ -97,7 +97,7 @@ namespace sw
             const ServerAdminStatus                  status = _status();
             StringBuilder<constant::buffer::kMax256> reply;
             reply.appendFormat( "tick %# connections %# maintenance %# draining %#", status._tickCount, status._connectionCount, _bMaintenance ? "on" : "off", status._bDraining ? "yes" : "no" );
-            return string( reply.view() );
+            return reply.toString();
         }
         if ( name == "maintenance" )
         {

@@ -437,13 +437,13 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax128> labelBuilder;
             labelBuilder.appendFormat( "%# + %#", InputRemapSerializer::formatModifierNames( pBinding->_modifierMask ), InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style ) );
-            return string( labelBuilder.view() );
+            return labelBuilder.toString();
         }
         if ( pBinding->_kind == BindingKind::Chord )
         {
             StringBuilder<constant::buffer::kMax128> labelBuilder;
             labelBuilder.appendFormat( "%# + %#", InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style ), InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[1], style ) );
-            return string( labelBuilder.view() );
+            return labelBuilder.toString();
         }
         if ( pBinding->_kind == BindingKind::SingleSlot )
             return InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style );

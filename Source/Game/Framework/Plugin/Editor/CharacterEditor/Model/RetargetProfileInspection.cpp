@@ -44,13 +44,13 @@ namespace sw::editor
                 if ( name.empty() )
                 {
                     line.appendFormat( "%#: no %# bone is set", where, pSide );
-                    outListProblem.push_back( string( line.view() ) );
+                    outListProblem.push_back( line.toString() );
                     return;
                 }
                 if ( skeleton.findBoneIndex( name ).has_value() )
                     return;
                 line.appendFormat( "%#: the %# skeleton has no bone '%#'", where, pSide, name.c_str() );
-                outListProblem.push_back( string( line.view() ) );
+                outListProblem.push_back( line.toString() );
             }
 
             /** @brief 사슬 문제 한 줄(`Chain '<이름>': <내용>`)을 목록에 더합니다. */
@@ -58,7 +58,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Chain '%#': %#", chain._name.c_str(), pText );
-                outList.push_back( string( line.view() ) );
+                outList.push_back( line.toString() );
             }
 
             /** @brief 런타임 묶기가 거절할 이름을 모두 모읍니다(리타기터는 첫 하나에서 멈추고 로그만 남긴다). */
@@ -130,7 +130,7 @@ namespace sw::editor
                     return;
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Target bone '%#' is mapped more than once - the first mapping wins", name.c_str() );
-                outListWarning.push_back( string( line.view() ) );
+                outListWarning.push_back( line.toString() );
             }
 
             /** @brief 이름이 다 맞은 프로필에서 묶이지만 뜻대로 돌지 않을 곳을 모읍니다. */

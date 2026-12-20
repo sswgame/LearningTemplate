@@ -50,7 +50,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> actionLabel;
                 actionLabel.appendFormat( "%# %#", InputGlyphResolver::findActionGlyph( inputMap, sw::hashed_string( action.view() ) ), action.c_str() );
-                outState._listActiveAction.push_back( string( actionLabel.view() ) );
+                outState._listActiveAction.push_back( actionLabel.toString() );
             }
         }
     }

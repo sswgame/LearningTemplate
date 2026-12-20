@@ -196,7 +196,13 @@ namespace sw
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID, orderID );
+<<<<<<< HEAD
         return url.toString();
+=======
+        string result = url.toString();
+        url.secureZero(); // 출판사 키가 스택 버퍼에 남지 않게 한다
+        return result;
+>>>>>>> w-qu
     }
 
     string SteamReceiptValidator::makeReportURL( UnixMilliseconds since ) const
@@ -205,7 +211,13 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID,
                           formatTime( since ), kReportMaxResults );
+<<<<<<< HEAD
         return url.toString();
+=======
+        string result = url.toString();
+        url.secureZero(); // 출판사 키가 스택 버퍼에 남지 않게 한다
+        return result;
+>>>>>>> w-qu
     }
 
     expected<void> SteamReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const

@@ -170,7 +170,7 @@ namespace sw
                         key.append( keyText );
                         key.append( '\x1f' ); // 키 글에 나올 수 없는 단위 구분자 — 두 칸을 이은 글이 다른 두 칸과 겹치지 않게
                     }
-                    KeyedValue& value = outMapKeyToValue[string( key.view() )];
+                    KeyedValue& value = outMapKeyToValue[key.toString()];
                     if ( value._listKeyText.empty() )
                         value._listKeyText = listKeyText;
                     value._value += row._listCell[schema._sizeColumn]._value;
@@ -229,7 +229,7 @@ namespace sw
                 text.append( '\n' );
             }
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     bool MemorySnapshot::readText( string_view text, MemorySnapshot& outSnapshot )
