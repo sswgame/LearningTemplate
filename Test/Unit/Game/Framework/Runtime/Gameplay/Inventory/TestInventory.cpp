@@ -406,10 +406,9 @@ SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
     SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
     SW_EXPECT_FALSE( inventory.reduceSlotDurability( inventory.findFirstSlot( kSword ).value(), 60.0f ) ); // 40 남음
 
-    sw::ShopManager shop;
-    shop.initialize( shops, catalog );
-    sw::Wallet wallet;
-    int64      received = 0;
+    sw::ShopManager shop{ shops, catalog };
+    sw::Wallet      wallet;
+    int64           received = 0;
     SW_REQUIRE_TRUE( shop.sell( kSmith, kSword, 1, wallet, inventory, &received ) == sw::ShopResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), received );
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( kSword ) );
@@ -417,9 +416,8 @@ SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
     // 저장 · 복원한 가게도 판 조각의 개체 상태를 들고 있다
     sw::Archive written;
     shop.writeState( written );
-    sw::ShopManager restored;
-    restored.initialize( shops, catalog );
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::ShopManager restored{ shops, catalog };
+    sw::Archive     reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_TRUE( restored.buyBack( kSmith, 1, wallet, inventory ) == sw::ShopResult::InvalidCount );
@@ -452,9 +450,8 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_REQUIRE_EQUAL( 2, inventory.addItem( kSword, 2 ) );         // 슬롯 0 · 1
     SW_EXPECT_FALSE( inventory.reduceSlotDurability( 0, 70.0f ) ); // 앞 칼만 닳았다(30 남음). id 판 `sell` 은 뒤 슬롯부터 뺀다
 
-    sw::ShopManager shop;
-    shop.initialize( shops, catalog );
-    sw::Wallet wallet;
+    sw::ShopManager shop{ shops, catalog };
+    sw::Wallet      wallet;
     SW_EXPECT_TRUE( shop.sell( kSmith, 2, 1, wallet, inventory ) == sw::ShopResult::NotOwned ); // 빈 슬롯
     SW_EXPECT_TRUE( shop.sell( kSmith, 0, 2, wallet, inventory ) == sw::ShopResult::NotOwned ); // 그 슬롯에 둘은 없다
     SW_REQUIRE_TRUE( shop.sell( kSmith, 0, 1, wallet, inventory ) == sw::ShopResult::Ok );
@@ -515,9 +512,8 @@ SW_TEST_CASE( ShopTest, SellThatOverflowsTheWalletKeepsTheItem )
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 2 ) );
     SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
-    sw::ShopManager shop;
-    shop.initialize( shops, catalog );
-    sw::Wallet wallet;
+    sw::ShopManager shop{ shops, catalog };
+    sw::Wallet      wallet;
     wallet.setBalance( shop.getCurrency( kSmith ), std::numeric_limits<int64>::max() - 1 );
 
     SW_EXPECT_TRUE( shop.sell( kSmith, kSword, 1, wallet, inventory ) == sw::ShopResult::WalletFull );
@@ -537,8 +533,7 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     sw::ShopCatalog shops;
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
-    sw::ShopManager         shop;
-    shop.initialize( shops, catalog );
+    sw::ShopManager         shop{ shops, catalog };
 
     SW_EXPECT_LOG( "Shop.ShopStateRefusedPriceModifiers" );
     SW_EXPECT_LOG( "Shop.ShopStateRefusedPriceModifiers" );
@@ -551,8 +546,7 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     // 단가 × 배율이 int32 를 넘으면 반올림 변환 전에 int32 최댓값으로 묶는다
     sw::ShopCatalog huge;
     SW_REQUIRE_TRUE( huge.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buyMultiplier="1e30" sellMultiplier="1e30" buybackLimit="0"><Stock item="sword"/></Shop></ShopCatalog>)", "ShopTest" ) );
-    sw::ShopManager hugeShop;
-    hugeShop.initialize( huge, catalog );
+    sw::ShopManager hugeShop{ huge, catalog };
     SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), hugeShop.computeBuyPrice( kSmith, kSword ).value_or( 0 ) );
 
     // 상태 바이트의 배율 칸(1.0f)을 무한대로 바꾸면 읽기가 거절한다
@@ -569,9 +563,8 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );
     std::memcpy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
-    sw::ShopManager restored;
-    restored.initialize( shops, catalog );
-    sw::Archive patchedReading( listByte.data(), listByte.size() );
+    sw::ShopManager restored{ shops, catalog };
+    sw::Archive     patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
 }
 
@@ -637,9 +630,8 @@ SW_TEST_CASE( ShopTest, StockPriceBelowSellPriceIsRefused )
                                                  "ShopTest" ) );
     const sw::hashed_string kLeak{ "leak" };
     const sw::hashed_string kFair{ "fair" };
-    sw::ShopManager         shop;
     SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
-    shop.initialize( shops, catalog ); // 되파는 값은 40 × 기본 sellMultiplier 0.5 = 20
+    sw::ShopManager shop{ shops, catalog }; // 되파는 값은 40 × 기본 sellMultiplier 0.5 = 20
     SW_EXPECT_TRUE( shop.findRuntime( kLeak ) == nullptr );
     SW_REQUIRE_TRUE( shop.findRuntime( kFair ) != nullptr );
 

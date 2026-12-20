@@ -226,8 +226,7 @@ namespace
             director.initialize( nullptr, 1u );
             const sw::ShopCatalog noShop{};
             const sw::ItemCatalog noItem{};
-            sw::ShopManager       shop;
-            shop.initialize( noShop, noItem );
+            sw::ShopManager       shop{ noShop, noItem };
 
             sw::Archive written;
             sw::StateBytesTestUtil::appendHeader( written, *_expedition );

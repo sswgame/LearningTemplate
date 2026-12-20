@@ -493,8 +493,7 @@ SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
         written << static_cast<uint32>( 0 ); // 되사기
         const sw::ShopCatalog noShop{};
         const sw::ItemCatalog noItem{};
-        sw::ShopManager       state;
-        state.initialize( noShop, noItem );
+        sw::ShopManager       state{ noShop, noItem };
         return sw::StateBytesTestUtil::readFrom( written, state );
     };
     SW_EXPECT_TRUE( readFixture( 1.0f, 1.0f, 1.0f, 0 ) ); // 형식은 맞다(모르는 가게는 버린다)

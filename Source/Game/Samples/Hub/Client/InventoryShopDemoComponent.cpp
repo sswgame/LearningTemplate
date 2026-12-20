@@ -64,12 +64,13 @@ namespace sw
     {
         if ( acquireRequired( _shopsPath, _pShops ) == false )
             return false;
-        if ( initializeShop( _shop ) == false || _pShops->find( _shopID ) == nullptr )
+        _shop = makeShop();
+        if ( _shop.has_value() == false || _pShops->find( _shopID ) == nullptr )
         {
             SW_LOG_ERROR_ID( "InventoryShopDemo.NoItemsOrShop", "Inventory shop demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
             return false;
         }
-        _currency = _shop.getCurrency( _shopID );
+        _currency = _shop->getCurrency( _shopID );
         _wallet.clear();
         if ( _startingGold > 0 )
             _wallet.add( _currency, _startingGold ); // 새 판의 돈 — 세이브를 불러오면 복원이 덮는다
@@ -79,7 +80,7 @@ namespace sw
     void InventoryShopDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
         _listShopEvent.clear();
-        _shop.pollEvents( _listShopEvent );
+        requireShop().pollEvents( _listShopEvent );
         for ( const ShopEvent& event : _listShopEvent )
         {
             getSoundQueue().queueEvent( findSound( event._kind ) );
@@ -111,19 +112,18 @@ namespace sw
     {
         io.header( InventoryShopDemoInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
         // 다시 읽힌 카탈로그면 새 판으로 읽는다
-        if ( io.valueInitialized( _shop, [this]( ShopManager& shop )
-        { return initializeShop( shop ); } ) == false )
+        if ( io.valueMade( _shop, [this]()
+        { return makeShop(); } ) == false )
             return;
     }
 
-    bool InventoryShopDemoComponent::initializeShop( ShopManager& outShop ) const
+    optional<ShopManager> InventoryShopDemoComponent::makeShop() const
     {
         const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
         const ItemCatalog* const        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;
         if ( _pShops == nullptr || pItems == nullptr )
-            return false;
-        outShop.initialize( *_pShops, *pItems );
-        return true;
+            return nullopt;
+        return ShopManager{ *_pShops, *pItems };
     }
 
     CharacterEquipmentComponent* InventoryShopDemoComponent::findCharacter() const
@@ -146,7 +146,7 @@ namespace sw
             return;
         }
         // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다.
-        (void)owner._shop.buy( owner._shopID, command._itemID, command._count, owner._wallet, *pBag );
+        (void)owner.requireShop().buy( owner._shopID, command._itemID, command._count, owner._wallet, *pBag );
     }
 
     bool InventoryShopDemoComponent::openInventory()
@@ -168,7 +168,7 @@ namespace sw
         if ( bCanOpen == false || _shopScreen.find() != nullptr )
             return false;
         // 가방은 캐릭터의 것이다 — 산 것은 인벤토리 화면에 그대로 보인다(칸 · 무게가 모자라면 가게가 NoRoom 으로 거절한다).
-        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), _shop, _wallet, *pCharacter, _shopID, *getOwner() );
+        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), requireShop(), _wallet, *pCharacter, _shopID, *getOwner() );
         _shopScreen = UIOwnedScreen( *pUI, ShopScreen::open( *pUI, _shopDocument.path(), *_provider ) );
         return _shopScreen.isHeld();
     }

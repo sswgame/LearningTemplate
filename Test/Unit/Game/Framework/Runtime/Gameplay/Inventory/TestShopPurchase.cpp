@@ -36,7 +36,7 @@ namespace
         LocalShopFixture()
             : _items{}
             , _shops{}
-            , _shop{}
+            , _shop{ _shops, _items }
             , _wallet{}
             , _inventory{}
             , _character{}
@@ -56,7 +56,6 @@ namespace
   <Stock item="key" requires="flag(hasMasterKey)"/>
 </Shop></ShopCatalog>)xml",
                                                           "ShopPurchaseTest" ) );
-            _shop.initialize( _shops, _items );
             SW_REQUIRE_TRUE( _inventory.initialize( _items, 4 ) );
         }
 
