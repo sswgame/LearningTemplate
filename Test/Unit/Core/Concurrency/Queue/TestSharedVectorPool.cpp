@@ -4,6 +4,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SharedVectorPoolTestAccess @brief 풀이 만든 칸 수를 테스트에 엽니다. */
+    struct SharedVectorPoolTestAccess
+    {
+        template <typename T>
+        static uint32 getSlotCount( const SharedVectorPool<T>& pool )
+        {
+            return static_cast<uint32>( pool._listSlot.size() );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSharedVectorPool )
 
 using namespace sw;
@@ -23,14 +36,14 @@ SW_TEST_CASE( SharedVectorPoolTest, ReusesOnlyReleasedVectors )
     first.reset();
     shared_ptr<vector<uint32>> second = pool.allocate();
     SW_EXPECT_TRUE( second.get() != pFirst );
-    SW_EXPECT_EQUAL( 2u, pool.getSlotCount() );
+    SW_EXPECT_EQUAL( 2u, SharedVectorPoolTestAccess::getSlotCount( pool ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, published->size() ); // 쥔 쪽의 값은 그대로다
 
     published.reset();
     shared_ptr<vector<uint32>> third = pool.allocate();
     SW_EXPECT_TRUE( third.get() == pFirst );
     SW_EXPECT_TRUE( third->empty() );
-    SW_EXPECT_EQUAL( 2u, pool.getSlotCount() );
+    SW_EXPECT_EQUAL( 2u, SharedVectorPoolTestAccess::getSlotCount( pool ) );
 }
 
 SW_TEST_FILE_END()

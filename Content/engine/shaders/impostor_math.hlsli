@@ -1,5 +1,5 @@
 /**
- * impostor_math.hlsli: 팔면체 임포스터의 방향 사상 · 프레임 축 · 프레임 고르기의 스칼라 식. 임포스터 셰이더(impostor.hlsl)와 C++ MeshImpostor(굽기 · 시험)가 **같은 파일**을 컴파일한다.
+ * impostor_math.hlsli: 팔면체 임포스터의 방향 사상 · 프레임 축 · 프레임 고르기의 스칼라 식. 임포스터 셰이더(impostor.hlsl)와 C++ MeshImpostor(굽기 · 테스트)가 **같은 파일**을 컴파일한다.
  *
  * 두 언어가 함께 받는 모양만 쓴다(terrain_layer_math.hlsli 와 같은 길): 스칼라 인자, 값은 작은 구조체로 돌려주고, 내장 함수는 C++ 다리 `sw::shadermath`(ShadingMath.h)에 있는 것만.
  * 방향은 y 가 위인 메시 공간이다. 프레임 격자 칸은 uv = 번호 / (프레임 수 - 1) 이다.
@@ -23,40 +23,40 @@ static const float kImpostorVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSI
 /// 팔면체 사상의 [0, 1]² 좌표입니다.
 struct ImpostorUV
 {
-    float _u;
-    float _v;
+    float _u SW_SHADER_SHARED_VALUE_INIT;
+    float _v SW_SHADER_SHARED_VALUE_INIT;
 };
 
 /// 방향 벡터입니다.
 struct ImpostorDirection
 {
-    float _x;
-    float _y;
-    float _z;
+    float _x SW_SHADER_SHARED_VALUE_INIT;
+    float _y SW_SHADER_SHARED_VALUE_INIT;
+    float _z SW_SHADER_SHARED_VALUE_INIT;
 };
 
 /// 프레임 그림 축입니다. 오른쪽은 수평이라 (_rightX, 0, _rightZ) 다.
 struct ImpostorBasis
 {
-    float _rightX;
-    float _rightZ;
-    float _upX;
-    float _upY;
-    float _upZ;
+    float _rightX SW_SHADER_SHARED_VALUE_INIT;
+    float _rightZ SW_SHADER_SHARED_VALUE_INIT;
+    float _upX    SW_SHADER_SHARED_VALUE_INIT;
+    float _upY    SW_SHADER_SHARED_VALUE_INIT;
+    float _upZ    SW_SHADER_SHARED_VALUE_INIT;
 };
 
 /// 시선에 가까운 세 프레임(격자 번호 x · y)과 무게입니다(무게 합 1).
 struct ImpostorBlend
 {
-    uint  _x0;
-    uint  _x1;
-    uint  _x2;
-    uint  _y0;
-    uint  _y1;
-    uint  _y2;
-    float _w0;
-    float _w1;
-    float _w2;
+    uint _x0  SW_SHADER_SHARED_VALUE_INIT;
+    uint _x1  SW_SHADER_SHARED_VALUE_INIT;
+    uint _x2  SW_SHADER_SHARED_VALUE_INIT;
+    uint _y0  SW_SHADER_SHARED_VALUE_INIT;
+    uint _y1  SW_SHADER_SHARED_VALUE_INIT;
+    uint _y2  SW_SHADER_SHARED_VALUE_INIT;
+    float _w0 SW_SHADER_SHARED_VALUE_INIT;
+    float _w1 SW_SHADER_SHARED_VALUE_INIT;
+    float _w2 SW_SHADER_SHARED_VALUE_INIT;
 };
 
 struct ImpostorMath

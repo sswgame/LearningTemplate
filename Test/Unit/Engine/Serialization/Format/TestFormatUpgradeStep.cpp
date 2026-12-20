@@ -53,7 +53,6 @@ SW_TEST_CASE( FormatUpgradeTest, RaisesOneVersionAtATime )
     SW_EXPECT_EQUAL( sw::string( "3" ), sw::string( payload.getRoot().findAttribute( "walkSpeed" ) ) );
     SW_EXPECT_EQUAL( sw::string( "6" ), sw::string( payload.getRoot().findAttribute( "runSpeed" ) ) );
     SW_EXPECT_TRUE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 2, 2, payload ) );
-    SW_EXPECT_EQUAL( uint32{ 2 }, sw::FormatUpgradeStep::countSteps( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind" ) );
 }
 
 /**

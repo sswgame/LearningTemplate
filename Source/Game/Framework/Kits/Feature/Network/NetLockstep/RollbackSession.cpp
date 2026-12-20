@@ -29,9 +29,7 @@ namespace sw
         , _frame{ 0 }
         , _pendingRollbackFrame{ constant::invalid_index::kInt32 }
         , _rollbackCount{}
-        , _resimulatedFrameCount{}
         , _stallCount{ 0 }
-        , _timeSyncWaitCount{}
         , _messageWriter{}
         , _stateHashChannel{ *this }
     {
@@ -70,9 +68,7 @@ namespace sw
         _frame                = 0;
         _pendingRollbackFrame = constant::invalid_index::kInt32;
         _rollbackCount.reset();
-        _resimulatedFrameCount.reset();
         _stallCount = 0;
-        _timeSyncWaitCount.reset();
         moveReceiveWindows();
         const uint8 neutralInput = 0;
         for ( int32 frame = 0; frame < _settings._inputDelay; ++frame )
@@ -187,7 +183,6 @@ namespace sw
                 record._listInput[static_cast<size_t>( player )] = predictInput( player, replay );
             }
             _pGame->advanceFrame( record._listInput, true );
-            _resimulatedFrameCount.add();
         }
     }
 
@@ -241,10 +236,7 @@ namespace sw
             }
         }
         if ( _settings._maxFrameAdvantage > 0 && computeFrameLead() > _settings._maxFrameAdvantage )
-        {
-            _timeSyncWaitCount.add();
             return false;
-        }
         FrameRecord& record = _listRecord.claim( static_cast<uint32>( _frame ) );
         _pGame->saveState( record._listState );
         record._listInput.resize( static_cast<size_t>( _playerCount ) );

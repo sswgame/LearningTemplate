@@ -10,6 +10,7 @@
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/String/HashedStringTestAccess.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
@@ -349,7 +350,7 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
 
     GameObjectManager manager;
     // 센 수는 프로세스 몫이라 앞서 돈 케이스가 남긴 값이 있다. 이 케이스의 루프가 더한 차이만 본다
-    const uint32 internCountBefore = HashedStringPool::getNumberedNameCount();
+    const uint32 internCountBefore = HashedStringTestAccess::getNumberedNameCount();
     (void)manager.createGameObject( hashed_string( "PoolChurnBullet" ) );
     for ( uint32 spawnIndex = 0; spawnIndex < 200; ++spawnIndex )
     {
@@ -360,7 +361,7 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
     }
     SW_EXPECT_TRUE( hashed_string::findInterned( "PoolChurnBullet_3" ).empty() ); // 번호 2 만 돌려 썼다
     // 상한은 풀 전체가 아니라 번호 이름이 새로 넣은 몫을 센다. 돌려 쓴 번호는 다시 세지 않는다(앞 실행이 이미 넣었으면 0).
-    SW_EXPECT_TRUE( HashedStringPool::getNumberedNameCount() - internCountBefore <= 1u );
+    SW_EXPECT_TRUE( HashedStringTestAccess::getNumberedNameCount() - internCountBefore <= 1u );
 }
 
 /**
@@ -413,13 +414,13 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesOfEveryManagerShareOnePoolBudget 
     SW_EXPECT_TRUE( &managerA.getObjectIDAllocator() != &managerB.getObjectIDAllocator() );
     // 같은 실행에서 앞서 넣은 번호 이름은 다시 세지 않는다
     const uint32 expectedNew = ( hashed_string::findInterned( "BudgetShareA_2" ).empty() ? 1u : 0u ) + ( hashed_string::findInterned( "BudgetShareB_2" ).empty() ? 1u : 0u );
-    const uint32 countBefore = HashedStringPool::getNumberedNameCount();
+    const uint32 countBefore = HashedStringTestAccess::getNumberedNameCount();
     for ( uint32 spawnIndex = 0; spawnIndex < 2; ++spawnIndex )
     {
         SW_REQUIRE_NOT_NULL( managerA.createGameObject( hashed_string( "BudgetShareA" ) ) );
         SW_REQUIRE_NOT_NULL( managerB.createGameObject( hashed_string( "BudgetShareB" ) ) );
     }
-    SW_EXPECT_EQUAL( expectedNew, HashedStringPool::getNumberedNameCount() - countBefore );
+    SW_EXPECT_EQUAL( expectedNew, HashedStringTestAccess::getNumberedNameCount() - countBefore );
 }
 
 SW_TEST_FILE_END()

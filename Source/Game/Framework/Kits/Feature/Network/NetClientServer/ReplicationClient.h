@@ -7,7 +7,6 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
@@ -136,9 +135,8 @@ namespace sw
         /** @brief 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수이고, 프레임 안에서 바뀌지 않습니다. 스냅샷을 받기 전에는 0 입니다. */
         float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
         /** @brief 그리는 서버 틱을 보는 시각으로 냅니다 — 그린 뒤 `ControlSystem::publishViewTick` 에 넘긴다. */
-        ControlViewTick   getViewTick() const { return ControlViewTick::makeSeen( getRenderTick() ); }
-        const DevCounter& getDecodeFailureCount() const { return _decodeFailureCount; }
-        bool              hasSnapshot() const { return _listSnapshot.hasNewest(); }
+        ControlViewTick getViewTick() const { return ControlViewTick::makeSeen( getRenderTick() ); }
+        bool            hasSnapshot() const { return _listSnapshot.hasNewest(); }
         /** @brief 서버가 아직 확인하지 않은 내 입력 수입니다. 다음 메시지가 다시 싣습니다. */
         int32 getPendingInputCount() const { return _inputWindow.getPendingCount(); }
 
@@ -165,10 +163,9 @@ namespace sw
         NetInputSendWindow           _inputWindow;   ///< 내 입력. 서버가 스냅샷에 실어 돌려준 확인 틱의 다음 틱부터 싣는다
         ReplicationClientDesc        _settings;
         INetPeers*                   _pHost;
-        NetClock*                    _pWorldClock; ///< 월드의 서버 시계. 스냅샷의 틱을 알리고 화면 시각이 따라간다
-        NetRenderClock               _renderClock; ///< 스냅샷을 그리는 시각
-        uint32                       _stride;      ///< 스냅샷 틱 하나가 서버 틱 몇 개인지
-        DevCounter                   _decodeFailureCount;
+        NetClock*                    _pWorldClock;   ///< 월드의 서버 시계. 스냅샷의 틱을 알리고 화면 시각이 따라간다
+        NetRenderClock               _renderClock;   ///< 스냅샷을 그리는 시각
+        uint32                       _stride;        ///< 스냅샷 틱 하나가 서버 틱 몇 개인지
         NetMessageWriter             _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
         NetObjectTypeSet             _acceptedTypes; ///< 스냅샷이 싣는 타입 번호 가운데 받는 것(와이어 경계)
         Bracket                      _bracket;       ///< 화면 시각의 구간. 스냅샷을 받을 때 · 화면 시각이 움직일 때 · 기록을 비울 때 다시 찾는다

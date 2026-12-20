@@ -139,12 +139,9 @@ namespace sw
          */
         [[nodiscard]] bool readFrame( uint32 frame, float32& outLeft, float32& outRight );
 
-        /** @brief 지금까지 되감은 횟수입니다(진단 · 테스트). */
-        const DevCounter& getSeekCount() const { return _seekCount; }
-        /** @brief 지금까지 푼 프레임 수입니다(진단 · 테스트). */
-        const DevCounter& getDecodedFrameCount() const { return _decodedFrameCount; }
-
     private:
+        friend struct AudioStreamWindowTestAccess;
+
         /** @brief 창 뒤에 한 덩어리를 더 풉니다. @p retainFrames 만큼은 창 앞에서 남겨 옮깁니다. 하나도 못 풀면 false 입니다. */
         bool refill( uint32 retainFrames );
 

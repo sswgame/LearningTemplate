@@ -11,6 +11,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @brief 테스트만 읽는 리그 인스턴스의 평가 횟수입니다. */
+    struct RigInstanceTestAccess
+    {
+        static const DevCounter& getEvaluationCount( const RigInstance& instance ) { return instance.getEvaluationCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRigIKNodes )
 
 using namespace sw;
@@ -252,11 +261,11 @@ SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
     run( nullptr, 1.0f, farState );
     SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 0.0f, 0.0f );
     SW_EXPECT_FALSE( _instance.canWritePose() );
-    const uint64 evaluationCount = _instance.getEvaluationCount().get();
+    const uint64 evaluationCount = RigInstanceTestAccess::getEvaluationCount( _instance ).get();
     _pose.setToReference( _skeleton );
     refreshModel();
     run( nullptr, 0.05f, farState );
-    SW_EXPECT_EQUAL( evaluationCount, _instance.getEvaluationCount().get() ); // 꺼진 노드는 비용이 없다
+    SW_EXPECT_EQUAL( evaluationCount, RigInstanceTestAccess::getEvaluationCount( _instance ).get() ); // 꺼진 노드는 비용이 없다
     SW_EXPECT_NEAR( position( kFootL )._y, 0.1f, 1.0e-4f );                   // 포즈를 건드리지 않았다
 
     run( nullptr, 0.05f, nearState );
