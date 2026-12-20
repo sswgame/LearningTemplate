@@ -117,9 +117,9 @@ namespace sw
             vector<FileChangeEvent> _listPending;             ///< 조용해지기를 기다리는 사건
             MonotonicNanoseconds    _firstPending{};          ///< 모으기 시작한 시각
             MonotonicNanoseconds    _lastEvent{};             ///< 마지막으로 사건을 받은 시각
-            bool                    _bRescanPending{ false }; ///< NOLINT(sw-bool-flag): 집합체다 — 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
-            bool                    _bScanRunning{ false };   ///< NOLINT(sw-bool-flag): 집합체다 — 워커가 `_pScan` 을 들고 있다
-            bool                    _bBuildPending{ false };  ///< NOLINT(sw-bool-flag): 집합체다 — 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)
+            bool                    _bRescanPending{ false }; ///< 알림을 잃었다(다음 묶음이 디스크 전체와 견준다)
+            bool                    _bScanRunning{ false };   ///< 워커가 `_pScan` 을 들고 있다
+            bool                    _bBuildPending{ false };  ///< 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)
         };
         /** @brief 감시 하나입니다. */
         struct WatchEntry

@@ -66,10 +66,8 @@ namespace sw
              *          적중 · 실패는 창 시작(워밍업 뒤, `CacheStats::markWindowStart`)부터의 값입니다.
              * @param pTitle 첫 줄에 찍는 보고 이름입니다(문자열 상수).
              */
-            static void logReport( [[maybe_unused]] const utf8* pTitle )
+            static void logReport( const utf8* pTitle )
             {
-                // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성(Shipping)에는 본문도 두지 않는다.
-#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
                 const vector<MemoryCacheRow> listRow = MemorySnapshotSources::makeEngine( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
@@ -95,7 +93,6 @@ namespace sw
                     SW_LOG_INFO_ID( "CacheStats.ItemsHitMissRate2", "[CacheStats]   %#  items %#  hit %#  miss %#  rate %#.%#%%  clear %#", row._name, pItemCount, row._hitCount, row._missCount, ratePermille / kPermillePerPercent,
                                     ratePermille % kPermillePerPercent, row._clearCount );
                 }
-#endif
             }
         };
     } // namespace
@@ -363,7 +360,6 @@ namespace sw
 
     void FrameProfileSessionSubsystem::reportHitches() const
     {
-#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         StringBuilder<constant::buffer::kMax256> worst;
         for ( const int64 micro : _report._listWorstFrameMicro )
         {
@@ -372,7 +368,6 @@ namespace sw
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %#us  over16ms %#  over33ms %#  over100ms %#", worst.view(), _report._over16ms, _report._over33ms, _report._over100ms );
         // VSync 를 켠 실행이면 중앙 간격이 화면 주기라 over1.5x 가 주기를 하나 이상 놓친 프레임 수다.
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", _report._pacingMedianMicro, _report._pacingOverOneAndHalf, _report._pacingOverTwoAndHalf );
-#endif
     }
 
     FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pArrBin, uint32 binCount )
@@ -404,10 +399,8 @@ namespace sw
         return pacing;
     }
 
-    void FrameProfileSessionSubsystem::reportAllocations( [[maybe_unused]] uint64 frames ) const
+    void FrameProfileSessionSubsystem::reportAllocations( uint64 frames ) const
     {
-        // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성에는 본문을 통째로 뺀다.
-#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         // `fillReport` 가 추적 · 프로파일러 · 프레임 수를 보고 할당 칸을 채웠다.
         MemoryProfiler* pMemory = MemoryProfiler::getActive();
         if ( _report._allocationTracked == 0 || pMemory == nullptr )
@@ -434,6 +427,5 @@ namespace sw
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }
         }
-#endif
     }
 } // namespace sw

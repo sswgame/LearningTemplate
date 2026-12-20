@@ -75,7 +75,7 @@ namespace sw
             template <typename TMember>
             void operator()( TMember ParserParams::* pMember ) const
             {
-                (void)_commandLine.getArgument( _name, _params.*pMember );
+                _commandLine.overrideIfGiven( _name, _params.*pMember );
             }
         };
 
