@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Frame/View/RenderViewCollector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -208,8 +209,10 @@ namespace sw
     {
         outListView.clear();
         // 후보는 자리 수(@p maxExtraViewCount)와 무관하게 모두 모은다 — 자리는 스케줄러가 보이는 것 · 늦은 것 먼저 준다(등록 순서로 자르지 않는다).
-        vector<RenderViewScheduler::Candidate> listCandidate;
-        vector<const CameraRenderOutput*>      listCameraOutput;
+        vector<RenderViewScheduler::Candidate>& listCandidate    = scheduler._listScratchCandidate;
+        vector<const CameraRenderOutput*>&      listCameraOutput = scheduler._listScratchCameraOutput;
+        listCandidate.clear();
+        listCameraOutput.clear();
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
             const bool bNotExtraViewCamera = pCamera == pMainCamera || CameraRegistry::isUsableCamera( pCamera ) == false || pCamera->getRole() == CameraRole::Viewport;
@@ -262,13 +265,19 @@ namespace sw
         // 보임은 사람이 보는 화면 전부에서 측정한다. 주 시점과 화면 사각형 뷰 모두(분할 화면의 다른 칸에 모니터가 보일 수 있다). 자리 수로 자르지 않는다 —
         // 자리는 스케줄러가 이 보임을 보고 나눠 주므로, 자르면 넘친 칸에만 보이는 모니터가 자리를 못 얻는다(언리얼 뷰 패밀리도 모든 뷰를 본다).
         // 렌더 텍스처 뷰 너머로 보이는 모니터는 세지 않는다.
+        // 보임을 재는 후보가 없으면(모니터 없는 카메라만) 화면 목록을 짓지 않는다 — 프레임마다 힙을 잡지 않게 한다.
         vector<LODView> listVisibilityView;
-        listVisibilityView.reserve( outListView.size() + 1 );
-        listVisibilityView.push_back( LODView::make( mainViewProj, mainPosition ) );
-        for ( const RenderViewRequest& request : outListView )
+        const bool      bAnyVisibilityObject = VectorUtil::containsIf( listCameraOutput, []( const CameraRenderOutput* pOutput )
+             { return pOutput->_visibilityObject.isValid(); } );
+        if ( bAnyVisibilityObject )
         {
-            if ( request._outputKind == RenderViewOutputKind::ScreenRect )
-                listVisibilityView.push_back( LODView::make( request._viewProj, request._position ) );
+            listVisibilityView.reserve( outListView.size() + 1 );
+            listVisibilityView.push_back( LODView::make( mainViewProj, mainPosition ) );
+            for ( const RenderViewRequest& request : outListView )
+            {
+                if ( request._outputKind == RenderViewOutputKind::ScreenRect )
+                    listVisibilityView.push_back( LODView::make( request._viewProj, request._position ) );
+            }
         }
         const uint32 visibilityViewCount = static_cast<uint32>( listVisibilityView.size() );
         uint32       hiddenViewCount     = 0;
@@ -283,8 +292,10 @@ namespace sw
             hiddenViewCount += bVisible ? 0u : 1u;
         }
 
-        vector<uint8> listListed( candidateCount, SW_FALSE );
-        vector<uint8> listRender( candidateCount, SW_FALSE );
+        vector<uint8>& listListed = scheduler._listScratchListed;
+        vector<uint8>& listRender = scheduler._listScratchRender;
+        listListed.assign( candidateCount, SW_FALSE );
+        listRender.assign( candidateCount, SW_FALSE );
         (void)scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
         // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         RenderViewCollectResult result;
