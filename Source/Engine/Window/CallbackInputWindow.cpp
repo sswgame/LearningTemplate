@@ -9,8 +9,7 @@ namespace sw
 {
     CallbackInputWindow::CallbackInputWindow()
         : GenericWindow{}
-        , _listPendingInput{}
-        , _listPendingText{}
+        , _inputQueue{}
         , _arrTouchID{}
         , _safeInsets{}
         , _contentScale{ 1.0f }
@@ -46,40 +45,12 @@ namespace sw
 
     bool CallbackInputWindow::processMessages()
     {
-        // 모은 것을 넘기는 동안 콜백이 더 넣지 못한다(같은 스레드) — 그래도 처리기가 창을 다시 부를 수 있어 사본을 돈다.
-        vector<PlatformInputEvent> listInput = std::move( _listPendingInput );
-        vector<PendingText>        listText  = std::move( _listPendingText );
-        _listPendingInput.clear();
-        _listPendingText.clear();
-        size_t textIndex = 0;
-        for ( size_t inputIndex = 0; inputIndex <= listInput.size(); ++inputIndex )
-        {
-            // 이 입력 앞에 온 글을 먼저 넘긴다(받은 차례 — 백스페이스와 글자가 한 프레임에 섞여도 순서가 맞다).
-            for ( ; textIndex < listText.size() && listText[textIndex]._inputPosition <= inputIndex; ++textIndex )
-            {
-                dispatchTextInput( listText[textIndex]._kind, listText[textIndex]._text );
-            }
-            if ( inputIndex == listInput.size() )
-                continue;
-            dispatchPlatformInput( listInput[inputIndex] );
-        }
-        // 다 넘긴 목록의 버퍼를 큐에 돌려준다 — 프레임마다 큐가 새로 할당하지 않는다. 넘기는 동안 콜백이 새로 모았으면 그 큐를 둔다.
-        listInput.clear();
-        listText.clear();
-        if ( _listPendingInput.empty() )
-            _listPendingInput = std::move( listInput );
-        if ( _listPendingText.empty() )
-            _listPendingText = std::move( listText );
+        _inputQueue.flush(
+            [this]( const PlatformInputEvent& input )
+        { dispatchPlatformInput( input ); },
+            [this]( WindowTextInputKind kind, const string& text )
+        { dispatchTextInput( kind, text ); } );
         return _bShouldClose == SW_FALSE;
-    }
-
-    void CallbackInputWindow::queueTextInput( WindowTextInputKind kind, string_view text )
-    {
-        PendingText pending;
-        pending._inputPosition = _listPendingInput.size();
-        pending._kind          = kind;
-        pending._text.assign( text.data(), text.size() );
-        _listPendingText.push_back( std::move( pending ) );
     }
 
     void CallbackInputWindow::queueTextActions( const vector<AndroidTextAction>& listAction )

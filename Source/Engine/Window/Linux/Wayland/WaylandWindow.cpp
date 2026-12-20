@@ -14,6 +14,7 @@
 #include "Engine/Window/Linux/Wayland/WaylandShell.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/PlatformInputEvent.h"
+#include "Engine/Window/PlatformInputQueue.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowTextInputEvent.h"
 
@@ -60,18 +61,6 @@ namespace sw
         int32        _scale{ 1 };
         bool         _bEntered{ SW_FALSE };
         bool         _bModesDone{ false }; ///< 지난 `done` 뒤로 모드가 아직 오지 않았다 — 다음 `mode` 가 새 묶음이라 목록을 비우고 받는다
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 처리기에 넘길 차례를 기다리는 입력 하나입니다. 글은 키 뒤에 와야 해서 한 줄에 함께 줄 선다. 글 길이는 정해지지 않아(입력기는 문장을 확정한다) `PlatformInputEvent` 에 싣지 않는다. */
-    struct WaylandQueuedInput
-    {
-        PlatformInputEvent  _input;
-        string              _text;
-        WindowTextInputKind _textKind{ WindowTextInputKind::Commit };
-        bool                _bText{ false };
     };
 } // namespace sw
 
@@ -125,18 +114,18 @@ namespace sw
         WindowPointerLock                _pointerLock{ WindowPointerLock::Released }; ///< 걸어 둔 방식
         bool                             _bPointerLocked{ false };                    ///< 컴포지터가 잠금을 켰다(`locked`) — 이 동안 포인터 움직임 대신 상대 이동이 온다
 
-        vector<WaylandOutput>      _listOutput;                   ///< 바인드한 출력과 그 값
-        bool                       _bOutputsChanged{ false };     ///< 출력 값이 바뀌었다 - `processMessages` 가 세대를 올린다
-        vector<WaylandQueuedInput> _listPendingInput;             ///< 리스너가 쌓고 `processMessages` 가 넘긴다
-        vector<uint32>             _listPressedButton;            ///< 누름을 넘기고 뗌을 아직 넘기지 않은 버튼(리눅스 이벤트 버튼 번호)
-        int2                       _lastPointer{};                ///< 포인터의 마지막 자리(표면 픽셀) — `wl_pointer.button` 에는 좌표가 없어 버튼 입력에 싣는다(0, 0 이면 커서가 왼쪽 위로 튄다)
-        uint32                     _inputSerial{ 0 };             ///< 마지막 키 · 버튼 · 들어옴의 일련번호(선택을 내놓을 때 컴포지터가 요구한다)
-        bool                       _bIntroducedHasUTF8{ false };  ///< `_pIntroducedOffer` 가 text/plain;charset=utf-8 을 내놓는지
-        bool                       _bIntroducedHasPlain{ false }; ///< 위와 같이 text/plain
-        bool                       _bSelectionHasUTF8{ false };   ///< `_pSelectionOffer` 가 내놓는 형식(선택이 된 순간 소개 때 모은 값을 옮긴다)
-        bool                       _bSelectionHasPlain{ false };
-        uint32                     _pointerSerial{ 0 }; ///< 마지막 포인터 들어옴의 일련번호(커서를 바꿀 때 쓴다)
-        bool                       _bCursorVisible{ true };
+        vector<WaylandOutput> _listOutput;                   ///< 바인드한 출력과 그 값
+        bool                  _bOutputsChanged{ false };     ///< 출력 값이 바뀌었다 - `processMessages` 가 세대를 올린다
+        PlatformInputQueue    _inputQueue;                   ///< 리스너가 쌓고 `processMessages` 가 넘긴다(글은 키 뒤에 와야 해서 한 큐에 함께 줄 선다)
+        vector<uint32>        _listPressedButton;            ///< 누름을 넘기고 뗌을 아직 넘기지 않은 버튼(리눅스 이벤트 버튼 번호)
+        int2                  _lastPointer{};                ///< 포인터의 마지막 자리(표면 픽셀) — `wl_pointer.button` 에는 좌표가 없어 버튼 입력에 싣는다(0, 0 이면 커서가 왼쪽 위로 튄다)
+        uint32                _inputSerial{ 0 };             ///< 마지막 키 · 버튼 · 들어옴의 일련번호(선택을 내놓을 때 컴포지터가 요구한다)
+        bool                  _bIntroducedHasUTF8{ false };  ///< `_pIntroducedOffer` 가 text/plain;charset=utf-8 을 내놓는지
+        bool                  _bIntroducedHasPlain{ false }; ///< 위와 같이 text/plain
+        bool                  _bSelectionHasUTF8{ false };   ///< `_pSelectionOffer` 가 내놓는 형식(선택이 된 순간 소개 때 모은 값을 옮긴다)
+        bool                  _bSelectionHasPlain{ false };
+        uint32                _pointerSerial{ 0 }; ///< 마지막 포인터 들어옴의 일련번호(커서를 바꿀 때 쓴다)
+        bool                  _bCursorVisible{ true };
 
         // 키 자동 반복. 컴포지터는 반복 누름을 보내지 않고 빠르기(`repeat_info`)만 알려, 창이 같은 키의 누름을 다시 만든다(SDL · GLFW 의 Wayland 백엔드와 같다).
         static constexpr uint32 kMaxKeyRepeatsPerFrame = 4; ///< 프레임이 멎었다 오면 밀린 반복을 다 내지 않는다
@@ -145,12 +134,7 @@ namespace sw
         int32                   _repeatDelayMs{ 0 };        ///< 누른 뒤 첫 반복까지
         MonotonicNanoseconds    _nextRepeat{};              ///< 다음 반복 시각
 
-        void pushInput( const PlatformInputEvent& event )
-        {
-            WaylandQueuedInput queued;
-            queued._input = event;
-            _listPendingInput.push_back( std::move( queued ) );
-        }
+        void pushInput( const PlatformInputEvent& event ) { _inputQueue.pushInput( event ); }
 
         /** @brief 종류만 있는 입력(포커스 · 들어옴 · 나감)을 줄 세웁니다. */
         void pushInput( PlatformInputKind kind )
@@ -207,14 +191,7 @@ namespace sw
                 _nextRepeat = now + interval;
         }
 
-        void pushText( WindowTextInputKind kind, string_view text )
-        {
-            WaylandQueuedInput queued;
-            queued._text.assign( text.data(), text.size() );
-            queued._textKind = kind;
-            queued._bText    = true;
-            _listPendingInput.push_back( std::move( queued ) );
-        }
+        void pushText( WindowTextInputKind kind, string_view text ) { _inputQueue.pushText( kind, text ); }
 
         /** @brief 입력기의 켜짐을 맞춥니다. 프로토콜상 `enter` 와 `leave` 사이에만 켤 수 있다 - 켜기는 상태를 초기화하므로 바뀔 때만 보낸다. */
         void syncTextInput()
@@ -1452,21 +1429,16 @@ namespace sw
         }
 
         // 입력은 X11 과 같이 처리기(입력 관리자 · 에디터)에 하나씩 넘긴다.
-        vector<WaylandQueuedInput> listInput;
-        listInput.swap( state._listPendingInput );
-        for ( const WaylandQueuedInput& queued : listInput )
+        state._inputQueue.flush(
+            [this]( const PlatformInputEvent& input )
         {
-            if ( queued._bText )
-            {
-                dispatchTextInput( queued._textKind, queued._text );
-                continue;
-            }
-            const PlatformInputEvent& input = queued._input;
             // 포커스는 처리기가 없어도 적는다(앱 루프의 프레임 페이싱이 읽는다). 뒤에 줄 선 글 · 포커스 바뀜은 처리기가 없어도 넘긴다.
             if ( input._kind == PlatformInputKind::FocusGained || input._kind == PlatformInputKind::FocusLost )
                 setFocusState( input._kind == PlatformInputKind::FocusGained );
             dispatchPlatformInput( input );
-        }
+        },
+            [this]( WindowTextInputKind kind, const string& text )
+        { dispatchTextInput( kind, text ); } );
 
         const bool bResized = state._configuredWidth > 0 && state._configuredHeight > 0 &&
                               ( static_cast<uint32>( state._configuredWidth ) != _width || static_cast<uint32>( state._configuredHeight ) != _height );

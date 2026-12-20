@@ -15,6 +15,7 @@
 #include "Engine/Window/AndroidInputConnectionState.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"
+#include "Engine/Window/PlatformInputQueue.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowTextInputEvent.h"
 
@@ -74,13 +75,13 @@ namespace sw
 
     protected:
         /** @brief 콜백이 받은 입력 하나를 모읍니다(창 스레드 — 브라우저 메인 · ALooper 스레드). */
-        void queueInput( const PlatformInputEvent& event ) { _listPendingInput.push_back( event ); }
+        void queueInput( const PlatformInputEvent& event ) { _inputQueue.pushInput( event ); }
         /**
          * @brief 콜백이 받은 조합 · 확정 글 하나를 모읍니다(웹 숨은 글 칸의 `compositionupdate` · `input`, Android 키의 유니코드).
          * @details `processMessages` 가 앞뒤 입력과 받은 차례대로 데스크톱 창과 같은 글 메시지(`dispatchTextInput` → `kMessageTextInput`)로 넘긴다.
          *          글은 길이 제한 없이 담는다 — 플랫폼 입력 한 칸에 실으면 고정 크기에서 잘린다(감사 P-4).
          */
-        void queueTextInput( WindowTextInputKind kind, string_view text );
+        void queueTextInput( WindowTextInputKind kind, string_view text ) { _inputQueue.pushText( kind, text ); }
         /** @brief Android 입력 연결이 옮긴 동작들(조합 · 확정 글과 지우기 키)을 받은 차례대로 모읍니다. 여기 두어 데스크톱 테스트(`WindowTextInputTest`)가 Android 창 없이 같은 길을 본다. */
         void queueTextActions( const vector<AndroidTextAction>& listAction );
         /**
@@ -101,18 +102,9 @@ namespace sw
 
     private:
         static constexpr int64 kFreeTouchSlot = -1; ///< 손가락이 없는 칸
-        /** @brief 모은 글 하나와 그 글이 온 자리(그때까지 모인 입력 수)입니다. 입력 큐를 넓히지 않고 차례만 기억한다. */
-        struct PendingText
-        {
-            size_t              _inputPosition{ 0 };
-            WindowTextInputKind _kind{ WindowTextInputKind::Commit };
-            string              _text;
-        };
-
-        vector<PlatformInputEvent> _listPendingInput;
-        vector<PendingText>        _listPendingText;
-        int64                      _arrTouchID[kMaxTouchPointerCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
-        float4                     _safeInsets;
-        float32                    _contentScale;
+        PlatformInputQueue     _inputQueue;
+        int64                  _arrTouchID[kMaxTouchPointerCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
+        float4                 _safeInsets;
+        float32                _contentScale;
     };
 } // namespace sw

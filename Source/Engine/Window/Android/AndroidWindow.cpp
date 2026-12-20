@@ -115,9 +115,7 @@ namespace sw
             []() -> unique_ptr<GenericWindow>
         { return make_unique<AndroidWindow>(); },
             []() -> unique_ptr<ISplashBackend>
-        { return nullptr; },
-            []()
-        { return false; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
+        { return nullptr; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
         const WindowPlatform::Registrar s_androidWindowRegistrar{ &s_androidWindowFactory };
     } // namespace
 
