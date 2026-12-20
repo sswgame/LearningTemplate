@@ -515,7 +515,7 @@ namespace sw
                 const LedgerHolder account = LedgerHolder::makeAccount( accountID );
                 bool               bDone   = false;
                 // 한 걸음(자산 `kMaxPostingCount` 개까지)마다 커밋한다 — 늦게 닿은 커밋이면 다음 회차가 다시 읽어 남은 것만 소각한다
-                const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
+                const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> ServiceStoreResult
                 {
                     vector<LedgerBalance>    listBalance;
                     const ServiceStoreResult listed = Ledger::listBalances( attempt, account, listBalance );
@@ -533,14 +533,11 @@ namespace sw
                         if ( staged != ServiceStoreResult::Ok )
                             return staged;
                     }
-                    const ServiceStoreResult committed = attempt.commit( transaction );
-                    if ( committed == ServiceStoreResult::Conflict )
-                        return nullopt;
-                    return committed;
+                    return attempt.commit( transaction );
                 };
                 while ( true )
                 {
-                    const ServiceStoreResult burned = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Ledger.BurnAccount", burnStep );
+                    const ServiceStoreResult burned = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Ledger.BurnAccount", burnStep );
                     if ( burned != ServiceStoreResult::Ok || bDone )
                         return burned;
                 }
@@ -738,16 +735,13 @@ namespace sw
 
     LedgerResult Ledger::executeTransfer( IServiceStoreConnection& connection, const LedgerTransferRequest& request, LedgerTransferResult& outResult )
     {
-        const LedgerResult moved = ServiceCommitRunner::run<LedgerResult>( connection, "Ledger.Transfer", [&]( ServiceCommitAttempt& attempt ) -> optional<LedgerResult>
+        const LedgerResult moved = ServiceCommitRunner::runStatus<LedgerResult>( connection, "Ledger.Transfer", [&]( ServiceCommitAttempt& attempt ) -> LedgerResult
         {
             ServiceTransaction transaction;
             const LedgerResult staged = stageTransfer( attempt, request, transaction, outResult );
             if ( staged != LedgerResult::Ok || outResult._bReplayed == SW_TRUE )
                 return staged;
-            const LedgerResult committed = commitTransfer( attempt, transaction, request, outResult );
-            if ( committed == LedgerResult::Conflict )
-                return nullopt;
-            return committed;
+            return commitTransfer( attempt, transaction, request, outResult );
         } );
         return LedgerInternal::finish( outResult, moved );
     }

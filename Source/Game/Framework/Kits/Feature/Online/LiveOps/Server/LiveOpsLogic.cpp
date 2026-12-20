@@ -43,35 +43,9 @@ namespace sw
         static ServiceStoreRead<vector<LiveEventDef>> readEvents( IServiceStoreConnection& connection )
         {
             ServiceStoreRead<vector<LiveEventDef>> read;
-            vector<ServiceRecord>                  listRecord;
-            const ServiceRecordRead                listed = ServiceRecordReader::readAll( connection, LiveOpsLogicInternal::getEventTable(), "", LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, SortOrder::Ascending, listRecord );
-            read._result                                  = listed._result;
-            if ( read._result != ServiceStoreResult::Ok )
-                return read;
-            if ( listed._bTruncated == SW_TRUE )
-            {
-                // 상한 뒤 이벤트를 조용히 버리면 그 이벤트가 꺼진다 — 이전 값을 두고 알린다(감사 O-18)
-                SW_LOG_ERROR_ID( "LiveOpsLogic.LiveOpsEventTableTooLarge", "LiveOps event table has more than %# events - kept the previous events", LiveOpsLimit::kMaxEventCount );
-                read._result = ServiceStoreResult::Invalid;
-                return read;
-            }
-            for ( const ServiceRecord& record : listRecord )
-            {
-                LiveEventDef definition;
-                if ( LiveOpsLogicInternal::getEventTable().decode( record, definition ) == false )
-                {
-                    read._result = ServiceStoreResult::Invalid;
-                    return read;
-                }
-                // 이벤트 정의는 레이아웃 스키마가 없어 상한을 읽기가 보지 않으므로, 운영 쓰기와 같은 규칙으로 다시 확인한다
-                if ( LiveEventRules::isValid( definition ) == false )
-                {
-                    SW_LOG_ERROR_ID( "LiveOpsLogic.LiveOpsEventRecordBreaks", "LiveOps event record '%#' breaks the event rules", record._key );
-                    read._result = ServiceStoreResult::Invalid;
-                    return read;
-                }
-                read._value.push_back( std::move( definition ) );
-            }
+            // 이벤트 정의는 레이아웃 스키마가 없어 상한을 읽기가 보지 않으므로, 운영 쓰기와 같은 규칙으로 다시 확인한다
+            read._result = ServiceRecordReader::readAllValid( connection, LiveOpsLogicInternal::getEventTable(), LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, &LiveEventRules::isValid,
+                                                              read._value );
             return read;
         }
     };

@@ -12,6 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -131,6 +132,37 @@ namespace sw
                     return read;
                 cursorKey = page._nextCursor;
             }
+        }
+
+        /**
+         * @brief 표 전체를 읽어 레코드마다 풀고 @p isValid( `const TRecord&` ) 로 쓰기 규칙을 다시 확인해 @p outList 에 붙입니다. 상한에서 잘렸거나 풀지 못한 · 규칙을 어긴 레코드가 있으면 Invalid 입니다.
+         * @details 막는 규칙(점검 표)이나 켜는 규칙(라이브 이벤트)의 레코드를 조용히 버리면 상태가 틀리므로, 부른 쪽이 이전 값을 두도록 오류로 돌려준다(감사 O-18). 풀기 실패는 표가 로그를 남긴다.
+         */
+        template <typename TTable, typename TRecord, typename TValid>
+        [[nodiscard]] static ServiceStoreResult readAllValid( IServiceStoreConnection& connection, const TTable& table, int32 pageSize, int32 maxTotal, TValid&& isValid, vector<TRecord>& outList )
+        {
+            vector<ServiceRecord>   listRecord;
+            const ServiceRecordRead listed = readAll( connection, table, "", pageSize, maxTotal, SortOrder::Ascending, listRecord );
+            if ( listed._result != ServiceStoreResult::Ok )
+                return listed._result;
+            if ( listed._bTruncated == SW_TRUE )
+            {
+                SW_LOG_ERROR_ID( "ServiceRecordReader.TableTooLarge", "Service table '%#' has more than %# records - kept the previous state", table.getName().c_str(), maxTotal );
+                return ServiceStoreResult::Invalid;
+            }
+            for ( const ServiceRecord& record : listRecord )
+            {
+                TRecord value;
+                if ( table.decode( record, value ) == false )
+                    return ServiceStoreResult::Invalid; // 표가 오류 로그를 남겼다
+                if ( isValid( value ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ServiceRecordReader.RecordBreaksWriteRules", "Service record '%#' in '%#' breaks the write rules", record._key, table.getName().c_str() );
+                    return ServiceStoreResult::Invalid;
+                }
+                outList.push_back( std::move( value ) );
+            }
+            return ServiceStoreResult::Ok;
         }
     };
 } // namespace sw

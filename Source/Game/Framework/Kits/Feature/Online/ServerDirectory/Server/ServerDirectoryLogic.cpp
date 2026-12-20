@@ -100,45 +100,17 @@ namespace sw
     /** @brief 점검과 공지 두 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 그 표의 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
     struct ServerDirectoryStoreRun
     {
-        /** @brief 표 하나를 다 읽어 @p isValid 를 지난 값만 담습니다. 상한을 넘거나 깨졌거나 규칙에 어긋나면 Invalid 이다(조용히 버리면 그 줄이 빠진다). */
-        template <typename TRecord, typename TValid>
-        static ServiceStoreResult readTable( IServiceStoreConnection& connection, const ServiceRecordTable<TRecord>& table, int32 pageSize, int32 maxRead, TValid isValid, vector<TRecord>& outList )
-        {
-            vector<ServiceRecord>   listRecord;
-            const ServiceRecordRead listed = ServiceRecordReader::readAll( connection, table, "", pageSize, maxRead, SortOrder::Ascending, listRecord );
-            if ( listed._result != ServiceStoreResult::Ok )
-                return listed._result;
-            if ( listed._bTruncated == SW_TRUE )
-            {
-                SW_LOG_ERROR_ID( "ServerDirectoryLogic.TableTooLarge", "Server directory table '%#' has more than %# records - kept the previous state", table.getName().c_str(), maxRead );
-                return ServiceStoreResult::Invalid;
-            }
-            for ( const ServiceRecord& record : listRecord )
-            {
-                TRecord value;
-                if ( table.decode( record, value ) == false )
-                    return ServiceStoreResult::Invalid; // 표가 오류 로그를 남겼다
-                if ( isValid( value ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ServerDirectoryLogic.RecordBreaksWriteRules", "Server directory record '%#' in '%#' breaks the write rules", record._key, table.getName().c_str() );
-                    return ServiceStoreResult::Invalid;
-                }
-                outList.push_back( std::move( value ) );
-            }
-            return ServiceStoreResult::Ok;
-        }
-
         static ServiceStoreRead<ServerDirectoryTables> readTables( IServiceStoreConnection& connection )
         {
             using Internal = ServerDirectoryLogicInternal;
             ServiceStoreRead<ServerDirectoryTables> read;
             // 점검은 막는 규칙이라 다 읽는다 — 첫 쪽만 읽으면 그 뒤 범위의 점검이 조용히 빠져 열렸다(감사 O-18 의 fail-open)
-            read._result = readTable( connection, ServerDirectoryLogic::getMaintenanceTable(), Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, &Internal::isValidWindow,
-                                      read._value._listMaintenance );
+            read._result = ServiceRecordReader::readAllValid( connection, ServerDirectoryLogic::getMaintenanceTable(), Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead,
+                                                              &Internal::isValidWindow, read._value._listMaintenance );
             if ( read._result != ServiceStoreResult::Ok )
                 return read;
-            const ServiceStoreResult announcementRead = readTable( connection, ServerDirectoryLogic::getAnnouncementTable(), ServerDirectoryLimit::kMaxAnnouncementCount,
-                                                                   Internal::kMaxAnnouncementRowRead, &Internal::isValidAnnouncement, read._value._listAnnouncement );
+            const ServiceStoreResult announcementRead = ServiceRecordReader::readAllValid( connection, ServerDirectoryLogic::getAnnouncementTable(), ServerDirectoryLimit::kMaxAnnouncementCount,
+                                                                                           Internal::kMaxAnnouncementRowRead, &Internal::isValidAnnouncement, read._value._listAnnouncement );
             read._value._bAnnouncementRead            = announcementRead == ServiceStoreResult::Ok;
             return read;
         }

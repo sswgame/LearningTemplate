@@ -434,7 +434,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StoreFailuresKeepPreviousState )
 /** @brief [ServerDirectoryLogicTest] 손상 레코드: 규칙을 어긴 레코드가 있으면 그 읽기 전체를 버리고 있던 값을 지킨다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
 {
-    SW_EXPECT_LOG( "ServerDirectoryLogic.RecordBreaksWriteRules" );
+    SW_EXPECT_LOG( "ServiceRecordReader.RecordBreaksWriteRules" );
     DirectoryServiceFixture rig;
     const UnixMilliseconds  now{ kNow };
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
@@ -450,7 +450,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
 /** @brief [ServerDirectoryLogicTest] 공지 표가 읽기 상한(128)에 닿으면 새 공지 게시를 거절하고, 넘쳐도 점검은 반영한다 — 공지가 점검 · 기동을 막지 않는다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, AnnouncementOverflowDoesNotBlockMaintenance )
 {
-    SW_EXPECT_LOG( "ServerDirectoryLogic.TableTooLarge" );
+    SW_EXPECT_LOG( "ServiceRecordReader.TableTooLarge" );
     DirectoryServiceFixture rig;
     const UnixMilliseconds  now{ kNow };
     rig.writeAnnouncementRange( 1, 128 );
