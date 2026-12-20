@@ -38,7 +38,7 @@ namespace
         <Point x="40" z="0"/><Point x="0" z="40"/><Point x="-40" z="0"/><Point x="0" z="-40"/></Track></KartTrackCatalog>)";
     constexpr const utf8* kKartVehicleXML = R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)";
 
-    /** @brief 디렉터 원소입니다 — 차 파일, 아이템을 켤지(경기 규칙은 `circuit.scene.xml` 과 같고 카운트다운만 없다). */
+    /** @brief 디렉터 원소입니다 — 차 파일, 카운트다운 초, 아이템을 켤지(경기 규칙은 `circuit.scene.xml` 과 같고 카운트다운은 기본 없다). */
     constexpr const utf8* kKartDirectorXML = R"(<KartGameModeComponent _trackID="ring" _vehicleSettings="%#" _resultHold="0.5" _goSound="KartRacingGo" _wrongWaySound="KartRacingWrongWay" _finishFirstSound="KartRacingWon" _finishBehindSound="KartRacingLost">
   <_arrEventSound>
     <entry key="RaceStarted"></entry>
@@ -60,7 +60,7 @@ namespace
     <entry key="Landed">KartRacingLanded</entry>
     <entry key="RaceEnded"></entry>
   </_arrEventSound>
-<_raceSettings _step="0.016666668" _countdown="0" _finishTimeout="5" _gridFirstDistance="6" _gridRowSpacing="6" _wrongWayDelay="1" _wrongWaySpeed="2" _kartRadius="1" _itemBoxRadius="1.5" _itemBoxRespawn="2" _ownerGrace="0.5" _dropBehindDistance="2.5" _projectionRange="40"
+<_raceSettings _step="0.016666668" _countdown="%#"_finishTimeout="5" _gridFirstDistance="6" _gridRowSpacing="6" _wrongWayDelay="1" _wrongWaySpeed="2" _kartRadius="1" _itemBoxRadius="1.5" _itemBoxRespawn="2" _ownerGrace="0.5" _dropBehindDistance="2.5" _projectionRange="40"
 _rubberBandDistance="120" _rubberBandMaxBonus="0.15" _rubberBandLeadPenalty="0.05" _redShellLockDistance="120" _redShellLockAngle="75" _seed="7" _bRubberBand="true" _bItems="%#">
 <_ai _lookAheadBase="6" _lookAheadPerSpeed="0.35" _steerGain="2.5" _racingLine="0.6" _cornerAngle="0.8" _cornerLookAhead="25" _driftStartAngle="0.9" _driftEndAngle="0.35"
 _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _shellRange="45" _bananaRange="15" /></_raceSettings></KartGameModeComponent>)";
@@ -93,10 +93,11 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         /** @brief 경기 설정은 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다. */
         void readDirector( bool bItems ) const { readDirectorInto( *_pGameMode, bItems ); }
 
-        static void readDirectorInto( KartGameModeComponent& director, bool bItems )
+        /** @param countdownSeconds 출발 카운트다운 초(텍스트). 고스트는 카운트다운 안에 읽혀야 서므로(`onBestGhostRead`) 고스트 검사는 0 보다 크게 둔다. */
+        static void readDirectorInto( KartGameModeComponent& director, bool bItems, const utf8* countdownSeconds = "0" )
         {
             StringBuilder<constant::buffer::kMax2048> xml;
-            xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), bItems ? "true" : "false" );
+            xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), countdownSeconds, bItems ? "true" : "false" );
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( &director, *KartGameModeComponent::StaticType(), xml.view() ).isRead() );
         }
 
@@ -223,14 +224,14 @@ SW_TEST_CASE_F( KartGameModeTest, FinishedRaceKeepsTheGhostAndTheNextRaceRacesIt
     GameObjectManager      secondManager;
     KartGameModeComponent* pSecond = secondManager.createGameObject( hashed_string( "Director" ) )->addComponent<KartGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pSecond );
-    readDirectorInto( *pSecond, false );
+    readDirectorInto( *pSecond, false, "0.5" ); // 카운트다운이 없으면 슬롯 읽기가 끝나기 전에 출발해 고스트를 세우지 않는다
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pSecond, "_bAutoPlay", "true" ) );
     secondManager.beginPlay();
     SW_REQUIRE_TRUE( pSecond->isStarted() );
     _pStore->update(); // 슬롯 읽기가 끝나 고스트가 선다
     SW_REQUIRE_NOT_NULL( pSecond->findGhostMotor() );
     const float3 ghostStart = pSecond->findGhostMotor()->getPosition();
-    for ( int32 frame = 0; frame < 60; ++frame )
+    for ( int32 frame = 0; frame < 120; ++frame ) // 카운트다운 30 프레임 뒤 90 프레임을 달린다
     {
         advanceManager( secondManager );
     }
