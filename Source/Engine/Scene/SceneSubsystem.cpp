@@ -960,11 +960,6 @@ namespace sw
         return true;
     }
 
-    bool SceneSubsystem::isPreviewScene( const Scene* pScene ) const
-    {
-        return getPreviewSceneKey( pScene ).has_value();
-    }
-
     optional<SceneKey> SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
         const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
@@ -1087,7 +1082,7 @@ namespace sw
     {
         if ( pScene == nullptr )
             return false;
-        bool bKnown = isPreviewScene( pScene );
+        bool bKnown = getPreviewSceneKey( pScene ).has_value();
         for ( const unique_ptr<Scene>& loaded : _listLoadedScene )
         {
             bKnown = bKnown || loaded.get() == pScene;

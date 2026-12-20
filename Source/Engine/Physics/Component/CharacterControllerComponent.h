@@ -207,7 +207,6 @@ namespace sw
          *          어느 스레드에서 불러도 된다(물리 프레임 시작이 읽는다). 줄인 키는 캡슐의 원기둥 길이까지다(반구 둘은 남는다).
          */
         void    setHeightReduction( float32 meters ) { _requestedHeightReduction.store( meters, std::memory_order_relaxed ); }
-        float32 getHeightReduction() const { return _requestedHeightReduction.load( std::memory_order_relaxed ); }
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius );
         float32 getHalfHeight() const { return _halfHeight; }

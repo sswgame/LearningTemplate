@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -21,6 +22,11 @@ namespace
 
     struct AdventureVitalsTestUtil
     {
+        /** @brief 마력 · 스태미나 게이지 칸(`PROPERTY( RuntimeState )`)을 고칠 수 있는 참조로 받습니다. */
+        static sw::RegenGauge& editGauge( sw::AdventureVitals& vitals, const utf8* pField ) { return sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( vitals, pField ); }
+        static bool            trySpendMagic( sw::AdventureVitals& vitals, float32 amount ) { return editGauge( vitals, "_magic" ).trySpend( amount ); }
+        static bool            trySpendStamina( sw::AdventureVitals& vitals, float32 amount ) { return editGauge( vitals, "_stamina" ).trySpend( amount ); }
+
         /** @brief 바이트의 @p offset 을 @p value 로 덮어쓴 상태를 @p target 에 읽고 그 결과를 돌려줍니다. */
         template <typename TValue>
         static bool readPatched( const sw::Archive& written, size_t offset, const TValue& value, sw::AdventureVitals& target )
@@ -127,9 +133,9 @@ SW_TEST_CASE( AdventureVitalsTest, HeartPiecesBecomeContainersUpToTheLimit )
 SW_TEST_CASE( AdventureVitalsTest, MagicSpendsAndUpgradesOnce )
 {
     sw::AdventureVitals vitals;
-    SW_EXPECT_FALSE( vitals.trySpendMagic( 49.0f ) );
-    SW_EXPECT_FALSE( vitals.trySpendMagic( -1.0f ) );
-    SW_EXPECT_TRUE( vitals.trySpendMagic( 48.0f ) );
+    SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendMagic( vitals, 49.0f ) );
+    SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendMagic( vitals, -1.0f ) );
+    SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendMagic( vitals, 48.0f ) );
     SW_EXPECT_NEAR( 0.0f, vitals.getMagic().getValue(), kVitalsTolerance );
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 100.0f } );
     SW_EXPECT_NEAR( 0.0f, vitals.getMagic().getValue(), kVitalsTolerance );
@@ -141,7 +147,7 @@ SW_TEST_CASE( AdventureVitalsTest, MagicSpendsAndUpgradesOnce )
     SW_EXPECT_FALSE( vitals.upgradeMagic() );
     SW_EXPECT_NEAR( 96.0f, vitals.getMagic().getMax(), kVitalsTolerance );
 
-    vitals.restoreMagic( 1000.0f );
+    AdventureVitalsTestUtil::editGauge( vitals, "_magic" ).restore( 1000.0f );
     SW_EXPECT_NEAR( 96.0f, vitals.getMagic().getValue(), kVitalsTolerance );
 }
 
@@ -186,7 +192,7 @@ SW_TEST_CASE( AdventureVitalsTest, ExhaustionLocksUntilRecovered )
     sw::AdventureVitals vitals;
     SW_REQUIRE_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
     SW_EXPECT_TRUE( vitals.getStamina().isExhausted() );
-    SW_EXPECT_FALSE( vitals.trySpendStamina( 1.0f ) );
+    SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendStamina( vitals, 1.0f ) );
 
     // 지연 0.5 초 뒤 초당 40: 2 초 쉬면 60 이고 아직 잠겨 있다(회복 수준 100).
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 2.0f } );
@@ -198,7 +204,7 @@ SW_TEST_CASE( AdventureVitalsTest, ExhaustionLocksUntilRecovered )
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 1.0f } );
     SW_EXPECT_NEAR( 100.0f, vitals.getStamina().getValue(), kVitalsTolerance );
     SW_EXPECT_FALSE( vitals.getStamina().isExhausted() );
-    SW_EXPECT_TRUE( vitals.trySpendStamina( 1.0f ) );
+    SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendStamina( vitals, 1.0f ) );
 }
 
 /**
@@ -271,7 +277,7 @@ SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
     SW_EXPECT_FALSE( original.addHeartPiece() );
     SW_EXPECT_FALSE( original.applyDamage( 5 ) );
     SW_EXPECT_TRUE( original.upgradeMagic() );
-    SW_EXPECT_TRUE( original.trySpendMagic( 10.0f ) );
+    SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendMagic( original, 10.0f ) );
     SW_EXPECT_TRUE( original.addStaminaVessel() );
     SW_REQUIRE_TRUE( original.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
 

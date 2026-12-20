@@ -43,8 +43,7 @@ namespace sw
         void                               setImage( shared_ptr<const Texture2D> image );
         const shared_ptr<const Texture2D>& getImage() const { return _image; }
         /** @brief 이미지 경로(DDS 에셋 경로나 렌더 텍스처 `rendertarget/<이름>`)를 바꿉니다. 텍스처 객체(`setImage`)가 있으면 그것이 우선합니다. kPaint 입니다. */
-        void          setImagePath( string_view imagePath );
-        const string& getImagePath() const { return _imagePath.path(); }
+        void setImagePath( string_view imagePath );
         /** @brief 브러시를 바꿉니다. kPaint 만 합니다. */
         void           setBrush( const UIBrush& brush );
         const UIBrush& getBrush() const { return _brush; }

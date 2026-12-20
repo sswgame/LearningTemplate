@@ -770,10 +770,10 @@ namespace sw
         if ( binding._cachedLayerIndex != ActionBinding::kInvalidLayerIndex && _listLayerStack.empty() )
             return isLayerRequested( _def._listLayerEntry[binding._cachedLayerIndex] );
 
-        return isLayerActiveInternal( binding._layer );
+        return isLayerEnabled( binding._layer );
     }
 
-    bool InputMap::isLayerActiveInternal( const hashed_string& layer ) const
+    bool InputMap::isLayerEnabled( const hashed_string& layer ) const
     {
         const LayerDef* pLayer = findLayer( layer );
         if ( pLayer == nullptr || isLayerRequested( *pLayer ) == false )

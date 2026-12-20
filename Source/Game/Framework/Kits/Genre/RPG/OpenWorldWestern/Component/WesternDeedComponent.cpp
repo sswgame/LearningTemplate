@@ -84,16 +84,11 @@ namespace sw
             pOwner->setActive( false );
     }
 
-    float3 WesternDeedComponent::findDeedPosition() const
-    {
-        return getOwner()->getPrimarySceneComponent()->getWorldPosition();
-    }
-
     bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw )
     {
         vector<WesternWitness> listWitness;
         WesternWitnessComponent::collect( manager, listWitness );
-        if ( outlaw.commitDeed( makeDeed( findDeedPosition() ), listWitness ) == false )
+        if ( outlaw.commitDeed( makeDeed( getOwner()->getPrimarySceneComponent()->getWorldPosition() ), listWitness ) == false )
             return false;
         markUsed();
         return true;

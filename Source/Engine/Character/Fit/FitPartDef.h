@@ -159,8 +159,6 @@ namespace sw
         void addHiddenRegion( const hashed_string& region ) { _listHiddenRegion.push_back( region ); }
         /** @brief 조임 고리를 더합니다. */
         void addRing( const FitRingDef& ring ) { _listRing.push_back( ring ); }
-        /** @brief 보정 조각을 더합니다. */
-        void addCorrective( const FitCorrectiveDef& corrective ) { _listCorrective.push_back( corrective ); }
 
     private:
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FitPartDef>::acquire` 로 한 벌을 쥔다. */

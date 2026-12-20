@@ -264,8 +264,6 @@ namespace sw::editor
         const EditorViewTarget& getViewTarget( EditorViewKind kind ) const { return _arrViewTarget[kind]; }
         /** @brief 게임 스레드 쪽 — 뷰 렌더 타깃을 그 크기로 (다시) 만듭니다. 같은 크기이면 아무 일도 하지 않습니다(`EditorUICommandKind::FitViewTarget` 의 적용). */
         void ensureViewTargetSize( EditorViewKind kind, uint32 width, uint32 height );
-        /** @brief 뷰 렌더 타깃 하나를 해제합니다. 그 렌더 타깃을 그렸을 프레임의 GPU 작업이 끝난 뒤에 파괴됩니다. */
-        void destroyViewTarget( EditorViewKind kind );
         /** @brief 뷰 렌더 타깃을 모두 해제합니다(미리보기 타깃 포함). */
         void destroyViewTargets();
         /**

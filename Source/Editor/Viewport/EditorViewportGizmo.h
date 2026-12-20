@@ -10,6 +10,8 @@
 
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     struct EditorViewportOverlayBars;
@@ -20,9 +22,11 @@ namespace sw::editor
      * @details `EditorViewportClient` 와 미리보기 기즈모(`EditorPreviewGizmo`)가 값 멤버로 들고, 모으기(`EditorGizmoViewModel::gather`) → `draw` → 적용(`EditorGizmoViewModel::apply( getCommands() )`) 순으로 부른다.
      *          헤더는 ImGuizmo 를 include 하지 않습니다.
      */
+    REFLECT( DevOnly )
     class EditorViewportGizmo
     {
     public:
+        REFLECT_DEV_BODY();
         EditorViewportGizmo();
 
         /**
@@ -44,10 +48,6 @@ namespace sw::editor
          * @details ImGuizmo::IsOver 는 지금 마우스로 답하지만 그리지 않는 프레임에도 마지막 행렬로 답한다 - 선택을 푼 뒤 그 자리의 클릭을 가로채므로 그렸는지를 함께 본다.
          */
         [[nodiscard]] bool isMouseOverDrawnGizmo() const;
-        /** @brief 기즈모를 마지막으로 그린 ImGui 프레임 번호입니다. -1 이면 아직 그린 적이 없습니다. */
-        int32 getLastDrawFrame() const { return _lastDrawFrame; }
-        /** @brief 그 프레임에 기즈모를 단 오브젝트 수입니다. */
-        uint32 getLastObjectCount() const { return _lastObjectCount; }
 
     private:
         /** @brief 다중 대상 기즈모 — 무게중심의 그룹 행렬을 끌고, 누른 순간의 상대 행렬로 대상마다 월드 행렬을 낸다. 열거형은 ImGuizmo 에 의존하지 않도록 uint32 로 받습니다. */
@@ -65,10 +65,12 @@ namespace sw::editor
         vector<EditorGizmoCommand> _listCommand;        ///< 이번 프레임에 낸 명령
         vector<EditorGizmoTarget>  _listDragTarget;     ///< 그룹 드래그의 대상과 그룹 기준 상대 행렬(누른 순간) — 드래그 중간 값
         float32                    _arrGroupMatrix[16]; ///< 그룹 기즈모 행렬(ImGuizmo 가 고친다)
-        int32                      _lastDrawFrame;
-        uint32                     _lastObjectCount;
-        EditorGizmoDragTracker     _tracker; ///< 명령 순서(잡기 → 끌기들 → 놓기, 대상이 바뀌면 닫고 다시 잡기)
-        uint8                      _bHovered : 1;
-        [[maybe_unused]] uint8     _reserved : 7;
+        PROPERTY( Transient )
+        int32 _lastDrawFrame; ///< 기즈모를 마지막으로 그린 ImGui 프레임 번호. -1 이면 아직 그린 적이 없다(자체 테스트가 개발 구성 칸으로 읽는다)
+        PROPERTY( Transient )
+        uint32                 _lastObjectCount; ///< 그 프레임에 기즈모를 단 오브젝트 수(자체 테스트가 읽는다)
+        EditorGizmoDragTracker _tracker;         ///< 명령 순서(잡기 → 끌기들 → 놓기, 대상이 바뀌면 닫고 다시 잡기)
+        uint8                  _bHovered : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw::editor

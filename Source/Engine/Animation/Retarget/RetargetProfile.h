@@ -201,8 +201,6 @@ namespace sw
         void setTargetPose( vector<RetargetPoseBone>&& listPose ) { _listTargetPose = std::move( listPose ); }
         /** @brief 두 스켈레톤 경로를 정합니다. */
         void setSkeletonPaths( string_view sourcePath, string_view targetPath );
-        /** @brief 본 이름 테이블에 한 줄을 추가합니다(코드로 만드는 프로필과 테스트용). */
-        void addBonePair( const RetargetBonePair& pair ) { _listBonePair.push_back( pair ); }
         /** @brief 같은 이름 자동 짝짓기를 정합니다(코드로 만드는 프로필과 테스트용). */
         void setMapSameNames( bool bMap ) { _bMapSameNames = bMap ? SW_TRUE : SW_FALSE; }
         /** @brief 이동 비율 덮어쓰기를 정합니다. 0 이하이면 계산한 골반 높이 비를 씁니다. */

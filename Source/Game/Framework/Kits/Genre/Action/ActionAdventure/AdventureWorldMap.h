@@ -116,13 +116,11 @@ namespace sw
         AdventureExchangeResult exchangeOrbs( AdventureOrbReward reward, AdventureVitals& vitals );
 
         /** @brief 깨운 탑이나 찾은 사당인지 반환합니다. 이 표지가 순간 이동 지점입니다. */
-        bool                                isActivated( const hashed_string& landmarkID ) const;
-        bool                                isCompleted( const hashed_string& landmarkID ) const;
-        int32                               getOrbCount() const { return _orbCount; }
-        int32                               getOrbsPerExchange() const { return _rootDef._orbsPerExchange; }
-        int32                               getCompletedShrineCount() const;
-        const AdventureLandmarkDef*         findLandmark( const hashed_string& id ) const { return _catalog.find( id ); }
-        const vector<AdventureLandmarkDef>& getLandmarks() const { return _catalog.getAll(); }
+        bool  isActivated( const hashed_string& landmarkID ) const;
+        bool  isCompleted( const hashed_string& landmarkID ) const;
+        int32 getOrbCount() const { return _orbCount; }
+        int32 getOrbsPerExchange() const { return _rootDef._orbsPerExchange; }
+        int32 getCompletedShrineCount() const;
 
     private:
         static constexpr const utf8* kXMLRootName           = "AdventureWorld"; ///< 루트 원소(`XMLCatalog`)

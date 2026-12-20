@@ -16,6 +16,8 @@
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Window/CursorShape.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -29,9 +31,11 @@ namespace sw::editor
      * @class GameViewModel
      * @brief Game 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class GameViewModel
     {
     public:
+        REFLECT_DEV_BODY();
         GameViewModel();
 
         EditorGameViewAspect getAspect() const { return _aspect; }
@@ -77,8 +81,9 @@ namespace sw::editor
         [[nodiscard]] static bool findCameraPosition( float3& outPosition );
 
     private:
-        EditorGameViewAspect      _aspect;                 ///< 이미지 화면 비율(자유 · 16:9)
-        uint8                     _bNoCameraHintShown : 1; ///< 마지막 판정에 카메라가 없었다
+        EditorGameViewAspect _aspect; ///< 이미지 화면 비율(자유 · 16:9)
+        PROPERTY( Transient )
+        uint8                     _bNoCameraHintShown : 1; ///< 마지막 판정에 카메라가 없었다(자체 테스트가 개발 구성 칸으로 읽는다)
         uint8                     _forwardedButtonMask;    ///< 보조 창에서 게임으로 누름을 넣은 단추(비트 = 넘기는 단추 표 순서). 패널 밖에서 떼도 뗌을 넣는다
         HeldKeyForwarder          _keyForwarder;           ///< 보조 창의 키를 게임으로 넣고, 누름을 넣은 채 남은 키를 기억한다
         ViewportInputOverlayState _inputOverlayState;      ///< 입력 오버레이가 이번 프레임에 그릴 입력 값(`gatherInputOverlay`)

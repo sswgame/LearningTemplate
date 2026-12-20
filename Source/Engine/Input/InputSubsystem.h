@@ -143,8 +143,6 @@ namespace sw
         void beginFrame( RealSeconds unscaledDeltaTime );
         /** @brief 프레임을 마치며 엣지 플래그와 원시 델타를 리셋합니다. */
         void endFrame();
-        /** @brief 창이 포커스를 얻었습니다. 잠금은 다시 잡지 않으며, 클라이언트 영역을 눌러야 잡습니다(`isMouseLockActive`). */
-        void onWindowFocusGained();
         /** @brief 창이 포커스를 잃으면 모든 장치 입력 상태를 초기화하고 마우스 클리핑을 풉니다. */
         void onWindowFocusLost();
         /** @brief 창이 포커스를 가지고 있는지입니다(포커스 메시지로 갱신하며, 창 없는 테스트에서는 true). 감시 값 `Input.WindowFocused` 가 읽는다. */

@@ -1326,8 +1326,6 @@ namespace sw
         void chargeUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
         /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다(`chargeUploadBytes`). 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
         [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ) >= _uploadBudgetBytesPerFrame; }
-        /** @brief 이번 프레임에 센 업로드 바이트입니다(앞 프레임에서 넘어온 몫을 포함한다). */
-        [[nodiscard]] uint64 getUploadBytesThisFrame() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ); }
 
         /**
          * @brief 텍스처 되읽기 하나를 받을지 정합니다(다섯 백엔드가 같다). 되읽기의 공통 입구(`submitTextureReadback`)만 부릅니다.
@@ -1659,7 +1657,8 @@ namespace sw
         PhaseTimings _initPhaseTimings;
         /// @brief 드로우 기록 진단입니다(`getDrawDiagnostics`). 장치와 함께 생기고 사라진다 — 백엔드를 바꾸면 횟수가 다시 시작한다.
         RHIDrawDiagnostics _drawDiagnostics;
-        atomic<uint64>     _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`chargeUploadBytes`, 앞 프레임에서 넘친 몫 포함)
+        PROPERTY( Transient )
+        atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`chargeUploadBytes`, 앞 프레임에서 넘친 몫 포함. 테스트가 개발 구성 칸으로 읽는다)
         /// @brief 프레임당 업로드 바이트 예산입니다. `initialize` 가 `_rhi._uploadMegabytesPerFrame` 으로 정하고 0 이면 기동을 거절한다.
         ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.
         uint64 _uploadBudgetBytesPerFrame{ UINT64_MAX };

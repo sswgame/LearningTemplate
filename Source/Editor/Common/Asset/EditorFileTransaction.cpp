@@ -252,9 +252,6 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 저널 경로의 백업 폴더입니다(확장자를 뺀 같은 이름). */
-            static AbsolutePath makeBackupFolder( const AbsolutePath& journalPath ) { return journalPath.removeExtension(); }
-
             /**
              * @brief 주인이 끝난 파일 세션 @p sessionFolder 의 저널을 모두 되돌립니다(`FileSession::recoverAbandoned` 가 그 세션의 잠금을 쥔 채 부른다).
              * @details 다 되돌렸으면 저널 폴더를 통째로 지운다. 커밋은 저널을 지운 뒤 백업을 지우므로 그 사이에 멈춘 백업 폴더가 저널 없이 남는다(되돌릴 것이 없다).
@@ -313,7 +310,7 @@ namespace sw::editor
         }
         if ( Internal::finishJournal( listStep, journalPath ) == false )
             return false;
-        (void)FileUtil::removeFolder( Internal::makeBackupFolder( journalPath ) ); // 남으면 다음 기동의 정리가 지운다
+        (void)FileUtil::removeFolder( journalPath.removeExtension() ); // 백업 폴더(저널과 확장자만 다른 같은 이름). 남으면 다음 기동의 정리가 지운다
         SW_LOG_WARNING_ID( "EditorFileTransaction.Recovered", "Rolled back an interrupted file operation (%# step(s), journal '%#')", listStep.size(), journalPath.str() );
         return true;
     }

@@ -14,6 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNetSessionTicketLink )
 
@@ -265,7 +266,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     SW_EXPECT_TRUE( session.startListening() );
     SW_EXPECT_FALSE( session.isListenPending() );
     SW_EXPECT_FALSE( session.startListening() ); // 두 번 시작하지 않는다
-    SW_EXPECT_EQUAL( uint64{ 0 }, session.getConnectSecurity().getRefusedWhileUnboundCount() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( session.getConnectSecurity(), "_refusedWhileUnbound" ).load() ); // `PROPERTY( Transient )` 개발 구성 칸
     session.shutdown();
     session.getConnectSecurity().unregisterAuthenticator( &authenticator );
     session.getConnectSecurity().setProvider( nullptr );

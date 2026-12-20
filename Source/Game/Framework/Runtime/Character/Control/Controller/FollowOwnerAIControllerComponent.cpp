@@ -36,11 +36,6 @@ namespace sw
         getBlackboard().set( FollowOwnerAIControllerComponentInternal::kCalledKey, true );
     }
 
-    bool FollowOwnerAIControllerComponent::isCalled() const
-    {
-        return getBlackboard().isSet( FollowOwnerAIControllerComponentInternal::kCalledKey );
-    }
-
     void FollowOwnerAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
         using Internal = FollowOwnerAIControllerComponentInternal;

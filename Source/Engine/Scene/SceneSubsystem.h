@@ -211,8 +211,6 @@ namespace sw
         Scene* createPreviewScene( string_view name, const ScenePreviewPolicy& policy = {} );
         /** @brief 미리보기 씬 @p pScene 을 내립니다(플레이 중이면 끝낸 뒤). 초점이던 씬이면 초점을 활성 씬으로 되돌립니다. 미리보기 씬이 아니면 false 입니다. */
         bool destroyPreviewScene( Scene* pScene );
-        /** @brief @p pScene 이 이 매니저의 미리보기 씬이면 true 입니다. */
-        bool isPreviewScene( const Scene* pScene ) const;
         /** @brief 미리보기 씬의 키(만든 순서대로 1 부터, 다시 쓰지 않음)입니다. 미리보기 씬이 아니면 비어 있다(활성 씬 키가 아니다). 렌더 뷰가 "어느 씬" 을 고르는 열쇠가 됩니다. */
         [[nodiscard]] optional<SceneKey> getPreviewSceneKey( const Scene* pScene ) const;
         /**
@@ -309,8 +307,6 @@ namespace sw
          * @return 시작하지 못하면 false 입니다(이미 도는 중 · 프로파일러 없음 · 경로 없음).
          */
         [[nodiscard]] bool startLoadLeakCheck( string_view path, uint32 measuredRounds ) { return _leakCheck.start( path, measuredRounds ); }
-        /** @brief 씬 로드 누수 감시 값이 도는 중이면 true 입니다. */
-        bool isLoadLeakCheckRunning() const { return _leakCheck.isRunning(); }
         /** @brief 로드된 씬을 모두 반환합니다. */
         const vector<unique_ptr<Scene>>& getLoadedScenes() const { return _listLoadedScene; }
         /**

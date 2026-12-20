@@ -90,8 +90,7 @@ namespace sw
         void serializeSimulationState( StateIO& io );
 
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
-        void          setPhysicsAssetPath( string_view path );
-        const string& getPhysicsAssetPath() const { return _physicsAssetPath.path(); }
+        void setPhysicsAssetPath( string_view path );
         /** @brief 물리 에셋입니다(없으면 nullptr). */
         const PhysicsAsset* getPhysicsAsset() const { return _asset.get(); }
         /** @brief 만든 바디들을 반환합니다(시작 전이거나 에셋이 없으면 비어 있습니다). */

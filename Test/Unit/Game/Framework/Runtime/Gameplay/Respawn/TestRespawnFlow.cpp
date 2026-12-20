@@ -13,6 +13,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Respawn/RespawnTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestRespawnFlow )
@@ -262,7 +263,7 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
     SW_EXPECT_FALSE( flow.notifyDied( sw::float3{}, 0.0f ) ); // 이미 죽었다
     SW_EXPECT_FALSE( flow.update( sw::GameSeconds{ 0.5f }, context ).has_value() );
     SW_EXPECT_TRUE( flow.getPhase() == sw::RespawnPhase::Waiting );
-    SW_EXPECT_NEAR( 0.5f, flow.getDelayRemaining(), kRespawnTolerance );
+    SW_EXPECT_NEAR( 0.5f, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( flow, "_delay" ).getRemaining(), kRespawnTolerance ); // `PROPERTY( RuntimeState )` 칸
 
     // 체크포인트가 없어 다음 정책 — 내 팀 · 모든 팀 지점 가운데 가장 가까운 것(남의 팀 지점은 더 가까워도 고르지 않는다)
     const sw::optional<sw::RespawnSpawn> first = flow.update( sw::GameSeconds{ 0.5f }, context );
@@ -588,7 +589,7 @@ SW_TEST_CASE( RespawnFlowTest, StateRoundTripContinuesTheFlow )
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getPhase() == sw::RespawnPhase::Waiting );
-    SW_EXPECT_NEAR( 2.0f, restored.getDelayRemaining(), kRespawnTolerance );
+    SW_EXPECT_NEAR( 2.0f, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( restored, "_delay" ).getRemaining(), kRespawnTolerance );
     SW_EXPECT_NEAR( 4.0f, restored.getDeathPosition()._x, kRespawnTolerance );
     SW_EXPECT_EQUAL( 1, restored.getPolicyUses( sw::RespawnPolicyKind::NearestSpawnPoint ) );
     SW_EXPECT_FALSE( restored.update( sw::GameSeconds{ 1.0f }, context ).has_value() );

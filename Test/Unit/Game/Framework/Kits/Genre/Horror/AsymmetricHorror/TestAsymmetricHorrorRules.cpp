@@ -16,6 +16,7 @@
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 
@@ -277,7 +278,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CatalogReadsEveryElement )
     SW_EXPECT_NEAR( 40.0f, rules._window._noiseRadius, kAsymmetricTolerance );
     SW_EXPECT_EQUAL( 3, rules._hook._stages );
 
-    SW_EXPECT_EQUAL( size_t{ 2 }, _catalog.getKillers().size() );
+    SW_EXPECT_TRUE( _catalog.findKiller( "nurse" ) != nullptr ); // 파일의 두 번째 살인마(첫째 trapper 는 아래서 값까지 본다)
     SW_REQUIRE_TRUE( _catalog.findKiller( "trapper" ) != nullptr );
     SW_EXPECT_NEAR( 1.25f, _catalog.findKiller( "trapper" )->_speedRatio, kAsymmetricTolerance );
     SW_EXPECT_TRUE( _catalog.findKiller( "nothing" ) == nullptr );
@@ -1191,10 +1192,12 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CollapseSlowsWhenSomeoneIsHelpless )
     powerGates( 1 );
     SW_REQUIRE_TRUE( _match->startOpenGate( 1, 0 ) );
     advance( 1.2f );
-    const float32 remaining = _match->getCollapseRemaining();
+    const auto    readRemaining = [this]() // `PROPERTY( RuntimeState )` 칸
+    { return sw::test::ReflectedFieldRead::readReference<sw::Countdown>( *_match, "_collapseRemaining" ).getRemaining(); };
+    const float32 remaining     = readRemaining();
     SW_EXPECT_TRUE( remaining > 0.0f );
     advance( 1.0f );
-    SW_EXPECT_NEAR( remaining - 0.5f, _match->getCollapseRemaining(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( remaining - 0.5f, readRemaining(), kAsymmetricTolerance );
 }
 
 /**

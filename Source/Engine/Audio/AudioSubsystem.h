@@ -246,21 +246,6 @@ namespace sw
         /** @brief `auto` · `stereo` · `surround51` · `surround71` · `headphones` 를 읽습니다(사용자 설정 `audio.speakerMode` 의 값). */
         [[nodiscard]] static bool tryParseSpeakerMode( string_view text, AudioSpeakerMode& outMode );
 
-        /** @brief 전체 마스터 볼륨을 설정합니다(`setBusVolume` 의 master). 0~1 밖의 값은 잘립니다. */
-        void setMasterVolume( float32 volume );
-        /** @brief 현재 마스터 볼륨입니다. */
-        float32 getMasterVolume() const;
-
-        /** @brief 배경음악(BGM) 볼륨을 설정합니다(`setBusVolume` 의 music). 0~1 밖의 값은 잘립니다. */
-        void setMusicVolume( float32 volume );
-        /** @brief 현재 배경음악 볼륨입니다. */
-        float32 getMusicVolume() const;
-
-        /** @brief 효과음(SFX) 볼륨을 설정합니다(`setBusVolume` 의 sfx). 0~1 밖의 값은 잘립니다. */
-        void setSFXVolume( float32 volume );
-        /** @brief 현재 효과음 볼륨입니다. */
-        float32 getSFXVolume() const;
-
         /**
          * @brief 전체 음소거 여부를 설정합니다.
          * @details 음소거는 master 버스에만 건다. 다른 버스는 자기 볼륨만 가지고 있으므로, 음소거 중에 볼륨을 바꿔도 음소거를 풀면
@@ -271,7 +256,7 @@ namespace sw
         bool isMuted() const { return _bMuted; }
 
         /** @brief master 에 실제로 걸리는 볼륨입니다. 음소거면 0 입니다. */
-        float32 getEffectiveMasterVolume() const { return _bMuted ? 0.0f : getMasterVolume(); }
+        float32 getEffectiveMasterVolume() const;
 
         /** @brief 이름 붙인 버스의 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. 같은 이름의 믹서 버스에 사용자 볼륨으로 겁니다. */
         void setBusVolume( const hashed_string& bus, float32 volume );

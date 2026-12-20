@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <algorithm>
 #include <cstring>
@@ -611,7 +612,7 @@ SW_TEST_CASE_F( ConquestRulesTest, CounterWaves )
     run( 1 ); // 60 초: 2 + 2
     SW_EXPECT_TRUE( findFirstValue( sw::ConquestEvent::Kind::WaveSpawned ) == 4 );
     SW_REQUIRE_EQUAL( 4u, _world->getUnits().size() );
-    SW_EXPECT_NEAR( 60.0, _world->getWaveRemaining(), 1.0e-4 ); // 다음 웨이브는 꼭 한 간격 뒤다
+    SW_EXPECT_NEAR( 60.0, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( *_world, "_waveTimer" ).getRemaining(), 1.0e-4 ); // `PROPERTY( RuntimeState )` 칸 // 다음 웨이브는 꼭 한 간격 뒤다
     for ( const sw::ConquestUnit& unit : _world->getUnits() )
     {
         SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, unit._team );

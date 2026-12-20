@@ -108,11 +108,6 @@ namespace sw
         return true;
     }
 
-    bool AudioPCM::isSupportedExtension( string_view path )
-    {
-        return AudioClipAssetKind::isDecodable( path );
-    }
-
     bool AudioPCM::decode( string_view path, const uint8* pBytes, size_t byteCount, AudioPCM& outPCM )
     {
         switch ( AudioClipAssetKind::findFileFormat( path ) ) // 코덱은 접미사 칸이 정한다(`AudioClipAssetKind::kArrAssetSuffix`)

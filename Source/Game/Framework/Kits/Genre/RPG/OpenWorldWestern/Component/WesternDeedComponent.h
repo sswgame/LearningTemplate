@@ -100,9 +100,6 @@ namespace sw
         static WesternDeedComponent* findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID );
         /** @brief 이 자리의 행동을 @p outlaw 가 행하게 하고 썼음을 적습니다. 거절되면 false 이고 아무것도 쓰지 않습니다. */
         [[nodiscard]] bool perform( GameObjectManager& manager, WesternOutlaw& outlaw );
-        /** @brief 오브젝트의 월드 자리입니다(`findNearest` 가 놓인 자리만 고르므로 장면 컴포넌트가 있다). */
-        float3 findDeedPosition() const;
-
         /** @brief 오브젝트 자리에서 일어난 행동으로 만듭니다. */
         WesternDeed makeDeed( const float3& position ) const;
         /** @brief 종류가 가리키는 항목 id 입니다(그 종류의 칸). 항목이 없는 종류(가죽 벗기기 · 팔기 · 현상금)는 빈 이름입니다. */

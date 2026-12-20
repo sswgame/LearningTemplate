@@ -357,11 +357,6 @@ namespace sw::editor
         return _pDocument->getStack();
     }
 
-    AssetWriter& MeshModifierEditorSubsystem::getSidecarWriter()
-    {
-        return _pDocument->getWriter();
-    }
-
     expected<void> MeshModifierEditorSubsystem::setTarget( GameObject* pObject )
     {
         if ( isStackUnsaved() )

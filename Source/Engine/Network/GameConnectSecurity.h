@@ -17,6 +17,7 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -26,9 +27,11 @@ namespace sw
      * @class GameConnectSecurity
      * @brief 세션마다 하나입니다(`NetSessionSubsystem::getConnectSecurity`). 세션의 인증기 자리에 끼워지고 묶인 인증기에 넘깁니다.
      */
+    REFLECT( DevOnly )
     class SW_API GameConnectSecurity final : public INetConnectAuthenticator
     {
     public:
+        REFLECT_DEV_BODY();
         GameConnectSecurity();
 
         /** @brief 암호 제공자를 넣습니다(GameFramework 의 게임 인스턴스가 서며 넣고, 내려갈 때 nullptr 로 뺍니다). 소유하지 않으며, 제공자가 내려가기 전에 저절로 빠집니다(`INetSecurityProvider::subscribeRetiring`). */
@@ -41,8 +44,6 @@ namespace sw
         /** @brief @p pAuthenticator 가 묶여 있으면 풉니다. 돌아온 뒤에는 그 인증기를 부르지 않습니다. */
         void unregisterAuthenticator( INetConnectAuthenticator* pAuthenticator );
         bool isAuthenticatorBound() const;
-        /** @brief 인증기가 묶이기 전에 와서 거절한 접속 수입니다(로그 · 지표). */
-        uint64 getRefusedWhileUnboundCount() const { return _refusedWhileUnbound.load( std::memory_order_relaxed ); }
 
         [[nodiscard]] bool findSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID ) override;
 
@@ -51,6 +52,7 @@ namespace sw
         INetSecurityProvider* _pProvider          SW_GUARDED_BY( _mutex );
         INetConnectAuthenticator* _pAuthenticator SW_GUARDED_BY( _mutex );
         Subscription                              _providerRetiring; ///< 제공자가 내려가기 전에 칸을 비운다
-        atomic<uint64>                            _refusedWhileUnbound;
+        PROPERTY( Transient )
+        atomic<uint64> _refusedWhileUnbound; ///< 인증기가 묶이기 전에 와서 거절한 접속 수(테스트가 개발 구성 칸으로 읽는다)
     };
 } // namespace sw

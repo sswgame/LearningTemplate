@@ -11,6 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestClothWind )
 
 using namespace sw;
@@ -19,7 +21,8 @@ namespace
 {
     struct ClothWindTestUtil
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
+        static constexpr float32     kFrame         = 1.0f / 60.0f;
+        static constexpr const utf8* kSoftBodyField = "_softBody"; ///< `PROPERTY( Transient )` 개발 구성 칸
 
         /** @brief 아랫줄 가운데가 걸린 자리(원점)에서 +Z 로 벗어난 거리(m)입니다. */
         static float32 computeBottomZ( const ClothComponent& cloth )
@@ -71,7 +74,7 @@ namespace
                 ++run._frameCount;
                 run._bottomZ = computeBottomZ( *pCloth );
             }
-            SW_EXPECT_TRUE( pCloth->isClothCreated() );
+            SW_EXPECT_TRUE( test::ReflectedFieldRead::readReference<PhysicsSoftBodyHandle>( *pCloth, kSoftBodyField ).isValid() ); // 천이 만들어졌다
             return run;
         }
     };

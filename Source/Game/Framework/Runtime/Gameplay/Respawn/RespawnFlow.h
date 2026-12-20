@@ -160,7 +160,6 @@ namespace sw
 
         RespawnPhase        getPhase() const { return _phase; }
         bool                isDead() const { return _phase != RespawnPhase::Alive; }
-        float32             getDelayRemaining() const { return _delay.getRemaining(); }
         float32             getChoiceRemaining() const { return _choice.getRemaining(); }
         const float3&       getDeathPosition() const { return _deathPosition; }
         const RespawnRules& getRules() const { return _rules; }

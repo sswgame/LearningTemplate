@@ -95,12 +95,9 @@ namespace sw
         void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 알림 테이블 경로를 바꾸고 다시 받습니다. */
-        void          setNotifyTablePath( string_view path );
-        const string& getNotifyTablePath() const { return _notifyTablePath.path(); }
+        void setNotifyTablePath( string_view path );
         /** @brief 테이블을 직접 정합니다(테스트와 절차 생성용이며 저장되지 않습니다). */
         void setNotifyTable( shared_ptr<const AnimationNotifyTable> table );
-        /** @brief 지금 표입니다. 없으면 nullptr 입니다. */
-        const AnimationNotifyTable* getNotifyTable() const { return _table.get(); }
 
         /** @brief 한 프레임의 알림을 처리합니다(게임 스레드). 애니메이터가 받는 쪽으로 부르고, 테스트가 직접 부를 수도 있습니다. */
         void processFrame( const AnimationNotifyFrame& frame );

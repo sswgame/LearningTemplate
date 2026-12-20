@@ -61,10 +61,6 @@ namespace sw
                         return habitat.getCell( rotatedX, rotatedY );
                 }
             }
-
-            static hashed_string makeDeliverKind() { return hashed_string( "Deliver" ); }
-
-            static hashed_string makeHabitatKind() { return hashed_string( "Habitat" ); }
         };
     } // namespace
 } // namespace sw
@@ -248,8 +244,8 @@ namespace sw
         if ( bCanDeliver == false )
             return 0;
         // 하나씩 이 마을의 부탁에 건넨다. 물건 하나는 부탁 하나만 세고, 목표가 세지 않은 나머지는 가방에 남는다.
-        const hashed_string deliverKind = CreatureTownInternal::makeDeliverKind();
-        int32               givenCount  = 0;
+        const hashed_string deliverKind{ "Deliver" };
+        int32               givenCount = 0;
         for ( size_t requestIndex = 0; requestIndex < _listOpenRequest.size(); ++requestIndex )
         {
             const hashed_string questID = _listOpenRequest[requestIndex];
@@ -585,7 +581,7 @@ namespace sw
 
     void CreatureTown::notifyHabitatObjectives()
     {
-        const hashed_string habitatKind = CreatureTownInternal::makeHabitatKind();
+        const hashed_string habitatKind{ "Habitat" };
         for ( const HabitatDef& habitat : _pCatalog->getHabitats() )
         {
             (void)_pQuestLog->notifyCount( habitatKind, habitat._id, countHabitats( habitat._id ) );

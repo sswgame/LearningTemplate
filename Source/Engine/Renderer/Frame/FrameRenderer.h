@@ -392,12 +392,6 @@ namespace sw
         {
             return _passExecutor.shouldDrawBatchInPass( filter, batch, binding );
         }
-        /**
-         * @brief PSO 를 만들 때 쓴 디스크립터(셰이더 경로, define, 렌더 상태)를 반환합니다. 모르는 PSO 면 false 입니다.
-         * @details 어떤 퍼뮤테이션이 실제로 적용되었는지 밖에서 확인할 수 있는 유일한 방법이다.
-         *          픽셀로는 드러나지 않는 차이(알파 경로가 컴파일되었는가 등)를 테스트가 여기서 확인한다.
-         */
-        [[nodiscard]] bool findPSODesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief 가지고 있는 추가 뷰 수입니다. 쉬는 뷰도 포함합니다. */
         uint32 getExtraViewCount() const { return static_cast<uint32>( _state._listView.size() - FrameRenderState::kFirstExtraViewIndex ); }
         /**

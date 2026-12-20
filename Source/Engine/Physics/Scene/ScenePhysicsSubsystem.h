@@ -229,8 +229,6 @@ namespace sw
         Duration getFixedStepOverride() const { return _fixedStepOverride; }
         /** @brief 고정 스텝 누적기입니다. 스텝 크기 · 프레임당 상한은 설정 표에서 옵니다. */
         const FixedStepTimer& getStepTimer() const { return _stepTimer; }
-        /** @brief 마지막 프레임의 보간 비(0..1)입니다. */
-        float32 getInterpolationAlpha() const { return _stepTimer.getAlpha(); }
         /** @brief 지금까지 돈 고정 스텝 수입니다. */
         uint64 getStepCount() const { return _stepCount; }
         /**

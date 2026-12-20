@@ -11,6 +11,8 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -19,9 +21,11 @@ namespace sw::editor
      * @details 게임 카메라가 없거나 꺼져 있으면 "No camera rendering" 을 띄웁니다. 패널이 보이지 않으면 게임 뷰를 그리지 않습니다(RT 요청 0).
      *          상태와 입력 넘기기 · 디버그 드로우 명령은 `GameViewModel`(Model/, ImGui 없음)이 들고, 이 패널은 ImGui 창 상태를 읽어 넘기고 그리기만 한다.
      */
+    REFLECT( DevOnly )
     class GameViewPanel : public EditorPanel
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kGameView.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
@@ -38,9 +42,6 @@ namespace sw::editor
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         /** @brief 개발 겹치기 텍스처의 ImGui 등록과 캡처 제외를 놓습니다. */
         void shutdown() override;
-
-        /** @brief 마지막 프레임에 "No camera rendering" 안내를 띄웠으면 true 입니다. */
-        bool wasNoCameraHintShown() const { return _model.isNoCameraHintShown(); }
 
     protected:
         /** @brief 화면 비율 · HUD 툴바와 게임 화면을 그립니다. */
@@ -62,7 +63,8 @@ namespace sw::editor
         void drawDevOverlay( const float2& imagePosition, const float2& imageSize );
 
     private:
-        GameViewModel       _model;
+        PROPERTY( Transient )
+        GameViewModel       _model;           ///< 자체 테스트가 개발 구성 칸으로 읽는다
         EditorViewImageSlot _devOverlayImage; ///< 개발 겹치기 텍스처의 ImGui 등록(이 패널 소유)
     };
 } // namespace sw::editor

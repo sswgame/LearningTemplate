@@ -493,14 +493,14 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
     press._kind     = UIPointerEventKind::Down;
     press._position = float2{ 97.0f, 80.0f };
     SW_EXPECT_TRUE( pointer.process( tree, press )._bHandled == SW_TRUE );
-    SW_EXPECT_FALSE( scroll.isDraggingScrollBar() );
+    SW_EXPECT_FALSE( scroll.hasPointerCapture() );
     SW_EXPECT_EQUAL( 100.0f, scroll.getScrollOffset()._y );
 
     // 엄지를 끌면 잡고, 빈 트랙 길이에 비례해 옮긴다.
     scroll.setScrollOffset( float2{} );
     press._position = float2{ 97.0f, 10.0f };
     (void)pointer.process( tree, press );
-    SW_EXPECT_TRUE( scroll.isDraggingScrollBar() );
+    SW_EXPECT_TRUE( scroll.hasPointerCapture() );
     SW_EXPECT_TRUE( pointer.getCapturedWidget() == scroll.getID() );
     UIPointerEvent move;
     move._kind     = UIPointerEventKind::Move;
@@ -511,7 +511,7 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
     release._kind     = UIPointerEventKind::Up;
     release._position = move._position;
     (void)pointer.process( tree, release );
-    SW_EXPECT_FALSE( scroll.isDraggingScrollBar() );
+    SW_EXPECT_FALSE( scroll.hasPointerCapture() );
     SW_EXPECT_FALSE( scroll.onPointerEvent( move, UIRoutePhase::Tunnel ).isHandled() ); // 잡지 않은 이동은 막대를 끌지 않는다
 }
 

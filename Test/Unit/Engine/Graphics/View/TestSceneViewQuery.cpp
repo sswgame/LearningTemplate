@@ -33,18 +33,12 @@ namespace
 SW_TEST_CASE( SceneViewQueryTest, FrustumTestsAndScreenSizeMatchLODView )
 {
     const SceneViewQuery query = makePerspectiveQuery();
-    SW_EXPECT_TRUE( query.isPointInFrustum( float3{ 0.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( query.isPointInFrustum( float3{ 0.0f, 0.0f, -20.0f } ) );
-    SW_EXPECT_FALSE( query.isPointInFrustum( float3{ 0.0f, 15.0f, 0.0f } ) ); // 세로 반 높이는 거리 10 에서 10
-    SW_EXPECT_TRUE( query.isSphereInFrustum( float3{ 0.0f, 10.5f, 0.0f }, 1.0f ) );
-    SW_EXPECT_TRUE( query.isBoxInFrustum( AABB{
-        float3{-1.0f,  9.5f, -1.0f},
-        float3{ 1.0f, 11.0f,  1.0f}
-    } ) );
-    SW_EXPECT_FALSE( query.isBoxInFrustum( AABB{
-        float3{-1.0f, -1.0f, -30.0f},
-        float3{ 1.0f,  1.0f, -25.0f}
-    } ) );
+    SW_EXPECT_TRUE( query._view._frustum.overlapsSphere( float3{ 0.0f, 0.0f, 0.0f }, 0.0f ) );
+    SW_EXPECT_FALSE( query._view._frustum.overlapsSphere( float3{ 0.0f, 0.0f, -20.0f }, 0.0f ) );
+    SW_EXPECT_FALSE( query._view._frustum.overlapsSphere( float3{ 0.0f, 15.0f, 0.0f }, 0.0f ) ); // 세로 반 높이는 거리 10 에서 10
+    SW_EXPECT_TRUE( query._view._frustum.overlapsSphere( float3{ 0.0f, 10.5f, 0.0f }, 1.0f ) );
+    SW_EXPECT_TRUE( query._view._frustum.overlapsBox( float3{ -1.0f, 9.5f, -1.0f }, float3{ 1.0f, 11.0f, 1.0f } ) );
+    SW_EXPECT_FALSE( query._view._frustum.overlapsBox( float3{ -1.0f, -1.0f, -30.0f }, float3{ 1.0f, 1.0f, -25.0f } ) );
     SW_EXPECT_NEAR( 0.1f, LODView::computeScreenSize( query._view, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), 1.0e-4f );
     SW_EXPECT_EQUAL( 0.0f, LODView::computeScreenSize( query._view, float3{ 0.0f, 0.0f, -30.0f }, 1.0f ) );
 }

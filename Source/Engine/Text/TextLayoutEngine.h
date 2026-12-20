@@ -161,13 +161,6 @@ namespace sw
          *          (`TextMeasureCache`) 상한(`kMeasureCacheCapacity`)을 넘으면 가장 오래 안 쓴 항목 하나만 버린다 — 전체를 비우지 않는다.
          */
         float2 measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan = nullptr );
-        /**
-         * @brief 측정 캐시를 비웁니다. 지금 부르는 곳은 없습니다.
-         * @details 폰트 교체 · 문화권 변경에 연결하지 않는 까닭: 키가 면 연쇄(면 번호는 `FontSubsystem` 가 처음 여는 순서로 매기고 다시 쓰지 않는다)를 담고, 문화권의 대체 폰트는
-         *          연쇄를 바꾸므로(`UISubsystem::updateBindings` 가 `invalidateFaceChains` 를 부르면 다음 측정은 새 연쇄로 키를 만든다) 낡은 항목은 부딪히지 않고 세대 교대로 사라진다.
-         *          셰이핑 언어는 스타일(`TextLayoutStyle::_language`)로 들어와 키에 있다. 면의 메트릭이 같은 번호로 바뀌는 길이 생기면 그 알림에서 이것을 부른다.
-         */
-        void clearMeasureCache() { _measureCache.clear(); }
 
     private:
         /** @brief 셰이핑, 줄 바꿈 기회, 글리프 폭, 크기, 색, 가짜 굵게와 기울임을 스크래치에 채웁니다. */

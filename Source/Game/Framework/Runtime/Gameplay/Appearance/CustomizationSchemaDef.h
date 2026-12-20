@@ -371,8 +371,7 @@ namespace sw
             vector<float4>        _listSwatch{};
             hashed_string         _id{};
         };
-        const Palette*         findPalette( const hashed_string& id ) const { return _paletteCatalog.find( id ); }
-        const vector<Palette>& getPalettes() const { return _paletteCatalog.getAll(); }
+        const Palette* findPalette( const hashed_string& id ) const { return _paletteCatalog.find( id ); }
 
     private:
         GameCatalog<CustomizationSchemaDef> _schemaCatalog{};

@@ -93,11 +93,6 @@ namespace sw
         /** @brief 바가 보이도록 정해져 있으면 true 입니다. */
         bool isVisible() const { return _bVisible; }
 
-        /** @brief 아래(흔적) 막대를 반환합니다. 위젯을 아직 넣지 않았으면 nullptr 이며, 테스트가 값을 읽을 때 씁니다. */
-        const ProgressBarWidget* findTrailBar() const { return findBar( kTrailBarIndex ); }
-        /** @brief 위(채움) 막대입니다. */
-        const ProgressBarWidget* findFillBar() const { return findBar( kFillBarIndex ); }
-
         /** @brief 막대 위젯(겹침 패널과 진행 막대 둘)을 만듭니다. */
         static unique_ptr<Widget> createBarWidget();
 
