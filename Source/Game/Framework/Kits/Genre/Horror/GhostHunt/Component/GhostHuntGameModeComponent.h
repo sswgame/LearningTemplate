@@ -148,10 +148,7 @@ namespace sw
         /** @brief 판을 열 때 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
         const GhostCatalog& requireCatalog() const
         {
-            const GhostCatalog* const pCatalog = _pCatalog.get();
-            if ( pCatalog == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *pCatalog;
+            return ::sw::internal::requireNonNull( _pCatalog.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 방 @p roomID 에 들어가 그 방의 유령을 자리에 놓습니다. */
         void enterRoom( const hashed_string& roomID );

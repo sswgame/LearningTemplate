@@ -733,9 +733,7 @@ namespace sw
 
     OnlineServiceHost& OnlineServerRuntime::getHost()
     {
-        if ( _parts == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return _parts->_host;
+        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._host;
     }
 
     uint16 OnlineServerRuntime::getListenPort() const
@@ -783,15 +781,11 @@ namespace sw
 
     const OnlineServerKitContext& OnlineServerRuntime::getContext() const
     {
-        if ( _parts == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return _parts->_context;
+        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._context;
     }
 
     SubsystemCollection& OnlineServerRuntime::getKitScope() const
     {
-        if ( _parts == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return _parts->_kitScope;
+        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._kitScope;
     }
 } // namespace sw

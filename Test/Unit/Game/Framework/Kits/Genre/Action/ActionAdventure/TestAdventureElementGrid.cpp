@@ -33,10 +33,7 @@ namespace
     /** @brief 격자를 만듭니다. 만들지 못하면 멈춥니다. */
     sw::AdventureElementGrid requireGrid( int32 width, int32 height, const sw::AdventureElementRules& settings = sw::AdventureElementRules{} )
     {
-        sw::optional<sw::AdventureElementGrid> made = sw::AdventureElementGrid::make( width, height, settings );
-        if ( made.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return std::move( *made );
+        return sw::AdventureElementGrid::make( width, height, settings ).value( SW_FUNCTION_SIGNATURE ); // 임시의 값은 복사 없이 옮겨진다(`value() &&`)
     }
 } // namespace
 

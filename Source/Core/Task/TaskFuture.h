@@ -324,9 +324,7 @@ namespace sw
 
         const T& get() const
         {
-            if ( _pState == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return _pState->get();
+            return ::sw::internal::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
         }
 
         void wait() const
@@ -397,9 +395,7 @@ namespace sw
 
         void get() const
         {
-            if ( _pState == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            _pState->get();
+            ::sw::internal::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
         }
 
         void wait() const

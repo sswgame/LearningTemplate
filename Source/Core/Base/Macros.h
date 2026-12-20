@@ -368,6 +368,17 @@ namespace sw::internal
      */
     SW_ANALYZER_NO_RETURN SW_API void reportContractViolation( const utf8* pSubject, ContractViolation violation = ContractViolation::MissingValue ) noexcept;
     /**
+     * @brief 반드시 있어야 하는 조회 결과 @p pValue 의 참조입니다. 널이면 `reportContractViolation` 으로 모든 구성에서 멈춥니다(`optional` 판은 `expected::value( pSubject )`).
+     * @param pSubject 어느 호출이었는지의 글(대개 `SW_FUNCTION_SIGNATURE`). 호출한 함수의 이름을 알리려면 부르는 쪽에서 넘긴다.
+     */
+    template <typename T>
+    [[nodiscard]] T& requireNonNull( T* pValue, const utf8* pSubject ) noexcept
+    {
+        if ( pValue == nullptr )
+            reportContractViolation( pSubject );
+        return *pValue;
+    }
+    /**
      * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 부른다).
      * @details stderr 에 먼저 동기로 쓰고(로거 이전 · 정적 초기화 중에도 남는다) 로그 보고자에게 넘긴다. 보고자는 줄을 쓰고 비동기 백엔드를 비운다
      *          (`Logger::flushGlobalForCrash`) — 직접 `std::abort` 를 부르면 이 둘을 빠뜨려 크래시 직전 줄을 잃는다.

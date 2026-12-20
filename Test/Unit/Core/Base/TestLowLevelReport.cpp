@@ -356,6 +356,16 @@ SW_TEST_CASE( LowLevelReportTest, MissingRequiredServiceReportsOneErrorBeforeSto
 }
 #endif
 
+/** @brief [LowLevelReportTest] `requireNonNull` 은 널이 아니면 보고 없이 그 참조를 준다(널이면 `reportContractViolation` 으로 멈춘다 — 위 테스트) */
+SW_TEST_CASE( LowLevelReportTest, RequireNonNullReturnsTheReferenceWithoutReporting )
+{
+    int32                     value = 7;
+    test::ScopedAssertCapture assertCapture;
+    int32&                    found = internal::requireNonNull( &value, SW_FUNCTION_SIGNATURE );
+    SW_EXPECT_TRUE( &found == &value );
+    SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
+}
+
 /**
  * @brief 보고자는 하나다 — 걸린 동안 둘째 등록은 단언(가로채기로 센다)하고 앞 보고자를 덮지 않는다
  */

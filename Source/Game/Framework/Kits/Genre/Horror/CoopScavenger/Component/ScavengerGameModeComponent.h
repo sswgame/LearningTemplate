@@ -195,10 +195,7 @@ namespace sw
         template <typename TCatalog>
         static const TCatalog& requireBound( const BoundAssetRef<TCatalog>& bound )
         {
-            const TCatalog* const pBound = bound.get();
-            if ( pBound == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *pBound;
+            return ::sw::internal::requireNonNull( bound.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 내려 있는 동안만 월드 상태의 시계(와 날씨)를 흘립니다. */
         void updateClock();

@@ -84,11 +84,9 @@ namespace sw
             pEntry->_stateAfter = serverState;
             for ( uint64 tick = uint64{ serverTick } + 1u; tick <= _latestTick; ++tick ) // 64 비트 — 마지막 틱이 uint32 끝이면 32 비트 반복은 감긴다
             {
-                Entry* pNext = _listEntry.find( static_cast<uint32>( tick ) );
-                if ( pNext == nullptr )
-                    ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-                state              = simulate( state, pNext->_input );
-                pNext->_stateAfter = state;
+                Entry& next      = ::sw::internal::requireNonNull( _listEntry.find( static_cast<uint32>( tick ) ), SW_FUNCTION_SIGNATURE );
+                state            = simulate( state, next._input );
+                next._stateAfter = state;
             }
             inoutCurrent = state;
             ++_correctionCount;
