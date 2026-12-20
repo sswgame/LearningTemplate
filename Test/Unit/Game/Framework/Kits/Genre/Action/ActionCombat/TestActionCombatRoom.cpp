@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"

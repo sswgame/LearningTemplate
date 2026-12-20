@@ -28,7 +28,7 @@ namespace sw
         };
     } // namespace
 
-    const hashed_string& CombatAttributes::setClassName()
+    const hashed_string& CombatAttributes::attributeSetClassName()
     {
         static const hashed_string kName{ "Combat" };
         return kName;

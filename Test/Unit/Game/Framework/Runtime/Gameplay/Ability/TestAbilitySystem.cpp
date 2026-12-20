@@ -234,7 +234,7 @@ SW_TEST_CASE( AbilityAttributeTest, GiveAbilitySetTakesRowValues )
     GameObjectManager    manager;
 
     AbilitySetAttributeSetEntry row;
-    row._className = CombatAttributes::setClassName();
+    row._className = CombatAttributes::attributeSetClassName();
     for ( const hashed_string& name : { CombatAttributes::health(), CombatAttributes::maxHealth(), CombatAttributes::attackPower(), CombatAttributes::moveSpeed() } )
     {
         AbilitySetAttributeEntry entry;

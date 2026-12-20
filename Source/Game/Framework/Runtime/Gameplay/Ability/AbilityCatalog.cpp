@@ -146,7 +146,7 @@ namespace sw
     {
         // 빈 표의 첫 이름들이라 겹치지 않는다 — 겹치면 레지스트리가 오류로 알린다.
         (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet> ), "Attribute set class", "Generic" );
-        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, CombatAttributeSet> ), "Attribute set class", CombatAttributes::setClassName().view() );
+        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, CombatAttributeSet> ), "Attribute set class", CombatAttributes::attributeSetClassName().view() );
         (void)_abilityFactories.addOwnedLogged( make_unique<AbilityFactoryFunc>( &AbilityClassRegistry::createDefault<Ability, ApplyEffectsAbility> ), "Ability class", "ApplyEffects" );
     }
 

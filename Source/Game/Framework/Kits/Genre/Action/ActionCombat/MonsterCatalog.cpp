@@ -53,7 +53,7 @@ namespace sw
             return entry;
         };
         AbilitySetAttributeSetEntry row;
-        row._className = CombatAttributes::setClassName();
+        row._className = CombatAttributes::attributeSetClassName();
         row._listAttribute.push_back( makeEntry( CombatAttributes::maxHealth(), static_cast<float32>( _maxHP ) ) );
         row._listAttribute.push_back( makeEntry( CombatAttributes::health(), static_cast<float32>( _hp ) ) );
         row._listAttribute.push_back( makeEntry( CombatAttributes::attackPower(), static_cast<float32>( _atk ) ) );
