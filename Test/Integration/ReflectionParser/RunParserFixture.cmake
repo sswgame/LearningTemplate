@@ -8,6 +8,7 @@
 #   // EXPECT-META: <글>       <이름>.gen.meta.cpp(개발 전용 에디터 메타데이터 단위)에 이 글이 있다.
 #   // EXPECT-NOT-ASSET-FIELD: <이름>  AssetReferenceFields.list 에 그 이름의 줄이 없다(대상 · 쓰임과 무관).
 #   // EXPECT-TYPE: <FQN>      ReflectedTypes.list 에 `<FQN>\t<모듈>` 줄이 있다.
+#   // EXPECT-NOT-TYPE: <FQN>  ReflectedTypes.list 에 `<FQN>\t<모듈>` 줄이 없다(개발 전용 형식은 배포 구성이 모르니 목록에 싣지 않는다).
 #   // EXPECT-ASSET-FIELD: <이름> <대상> <쓰임>  AssetReferenceFields.list 에 `<이름>\t<대상>\t<쓰임>` 줄이 있다(쓰임은 read · write).
 #   // TARGET-DEFINE: <이름>=<값>  파서에 `-D<이름>=<값>` 을 대상 인자로 넘긴다(그 타깃의 컴파일 정의).
 #   // TARGET-OPTION: <옵션>     파서에 `--target-option <옵션>` 을 넘긴다(그 타깃의 컴파일 옵션).
@@ -26,6 +27,7 @@ set(list_expect_gen "")
 set(list_expect_not_gen "")
 set(list_expect_meta "")
 set(list_expect_type "")
+set(list_expect_not_type "")
 set(list_expect_asset_field "")
 set(list_expect_not_asset_field "")
 file(STRINGS "${FIXTURE}" list_expect_line REGEX "^// EXPECT-")
@@ -44,6 +46,8 @@ foreach(line IN LISTS list_expect_line)
 		list(APPEND list_expect_meta "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "TYPE")
 		list(APPEND list_expect_type "${CMAKE_MATCH_2}")
+	elseif(CMAKE_MATCH_1 STREQUAL "NOT-TYPE")
+		list(APPEND list_expect_not_type "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "ASSET-FIELD")
 		list(APPEND list_expect_asset_field "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "NOT-ASSET-FIELD")
@@ -145,6 +149,7 @@ file(READ "${meta_file}" meta_text)
 sw_expect_fixture_text("${meta_text}" PRESENT "the editor metadata unit" "" "" ${list_expect_meta})
 file(READ "${WORK_DIR}/${TYPES_LIST_NAME}" types_text)
 sw_expect_fixture_text("${types_text}" PRESENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_type})
+sw_expect_fixture_text("${types_text}" ABSENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_not_type})
 file(READ "${WORK_DIR}/${ASSET_FIELDS_LIST_NAME}" asset_fields_text)
 # 앞에 줄바꿈을 붙여 줄 머리부터 견준다(`_path` 가 `_dataPath` 줄의 끝에 걸리지 않게).
 set(asset_fields_text "\n${asset_fields_text}")

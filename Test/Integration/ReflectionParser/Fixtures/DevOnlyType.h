@@ -7,7 +7,7 @@
 // EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::addHidden )>::kKey
 // EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::readFixed )>::invoke( ppArgument, pResult, []
 // EXPECT-GEN: .withDevMethods( kDevMethods )
-// EXPECT-TYPE: sw::fixture::DevOnlyType
+// EXPECT-NOT-TYPE: sw::fixture::DevOnlyType
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
