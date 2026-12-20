@@ -23,17 +23,15 @@ namespace sw
          */
         PublishedPolicy& getPublishedPolicy()
         {
-            static PublishedPolicy s_published;
+            static PublishedPolicy s_published{ RenderDiagnosticsPolicy{} }; // 채우는 쪽이 없으면 읽는 쪽이 기본 정책을 본다
             return s_published;
         }
     } // namespace
 
     RenderDiagnosticsPolicy RenderDiagnostics::loadPublished()
     {
-        // 낸 적이 없으면 기본 정책이다(읽기가 실패하면 `policy` 가 그대로다).
-        // shortcut: 쓰기가 낱말 몇 개를 담는 사이 64 번 겹쳐 읽으면 한 번 기본 정책을 보고 다음 읽기가 바로잡는다 — 틀리면 `SeqlockCell::kReadAttempts` 를 올린다.
         RenderDiagnosticsPolicy policy{};
-        (void)getPublishedPolicy().readRetrying( policy );
+        getPublishedPolicy().readWaiting( policy ); // 쓰기가 선점돼도 기본 정책을 받지 않고 기다린다
         return policy;
     }
 
