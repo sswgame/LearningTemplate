@@ -28,7 +28,7 @@ namespace sw
     {
         if ( RTSSimulation::tryEmplace( _world, catalog, tileMap._width, tileMap._height ) == false )
             return false;
-        if ( _world->claimEvents( _eventLease ) == false )
+        if ( _world->acquireEventPoller().claim( _eventLease ) == false )
             return false; // 이 매치의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _settings = matchSettings;
         if ( validateMap( catalog, map, tileMap ) == false )
@@ -204,7 +204,7 @@ namespace sw
         }
         // `RTSSimulation::pollEvents` 는 뒤에 붙인다(바꿔 넣지 않는다) — 비우지 않으면 지난 알림을 AI 에 다시 넘긴다.
         _listFrameEvent.clear();
-        getWorld().pollEvents( _eventLease, _listFrameEvent );
+        getWorld().acquireEventPoller().moveAllTo( _eventLease, _listFrameEvent );
         for ( const RTSEvent& event : _listFrameEvent )
         {
             for ( Player& player : _listPlayer )

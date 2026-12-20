@@ -536,11 +536,6 @@ namespace sw
             pushEvent( SRPGEvent{ unitIndex, nullopt, pUnit->_unitLevel.getLevel(), SRPGEvent::Kind::UnitLevelUp, pUnit->_team } );
     }
 
-    void SRPGBattlefield::pollEvents( const ConsumerLease& lease, vector<SRPGEvent>& outListEvent )
-    {
-        _eventBuffer.moveAllTo( lease, outListEvent );
-    }
-
     void SRPGBattlefield::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 난수 · 턴 · 차례 유닛 · 국면 팀 · 턴 순서 — 나머지는 리플렉션 밖 값(지형 · 기체 · 파일럿 포인터, 셀)이다

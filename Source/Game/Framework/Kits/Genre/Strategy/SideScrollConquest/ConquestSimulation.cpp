@@ -229,11 +229,6 @@ namespace sw
         _resource.addValue( resource, amount );
     }
 
-    void ConquestSimulation::pollEvents( const ConsumerLease& lease, vector<ConquestEvent>& outListEvent )
-    {
-        _eventBuffer.moveAllTo( lease, outListEvent );
-    }
-
     void ConquestSimulation::serializeState( StateIO& io )
     {
         // 거점은 카탈로그의 거점마다 하나이다 — 저장한 거점은 id 로 짝짓는다(감사 A-6: 거점을 더하거나 순서를 바꾼 패치 뒤에도 성문 · 점령이 남는다).
