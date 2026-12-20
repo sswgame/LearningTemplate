@@ -1,0 +1,36 @@
+<?asset guid="b68c75970ba1485abf93c1393ff12464"?>
+<!-- 클론다이크 HUD — KlondikeHUDViewModel. 모두 기호 글이라 문자열 표 키가 없다: 위 줄(스톡 장수 · 웨이스트 · 파운데이션 넷), 열 일곱 줄(N# 은 뒤집힌 장수, > 는 고른 출발 자리), 옮긴 수와 결과. -->
+<UIDocument _schemaVersion="0">
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="Header" _text="{bind:_header}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="760,76" />
+			</TextWidget>
+			<TextWidget _name="Column0" _text="{bind:_column0}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="760,116" />
+			</TextWidget>
+			<TextWidget _name="Column1" _text="{bind:_column1}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="760,156" />
+			</TextWidget>
+			<TextWidget _name="Column2" _text="{bind:_column2}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="760,196" />
+			</TextWidget>
+			<TextWidget _name="Column3" _text="{bind:_column3}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,200" _offsetMax="760,236" />
+			</TextWidget>
+			<TextWidget _name="Column4" _text="{bind:_column4}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,240" _offsetMax="760,276" />
+			</TextWidget>
+			<TextWidget _name="Column5" _text="{bind:_column5}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,280" _offsetMax="760,316" />
+			</TextWidget>
+			<TextWidget _name="Column6" _text="{bind:_column6}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,320" _offsetMax="760,356" />
+			</TextWidget>
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,360" _offsetMax="760,396" />
+			</TextWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>
