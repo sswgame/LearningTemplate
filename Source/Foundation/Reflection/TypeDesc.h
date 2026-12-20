@@ -247,6 +247,9 @@ namespace sw
         uint32                   _version{ 0 };                             ///< `REFLECT( Version = N )`. 적지 않았으면 첫 판(0)
         uint32                   _flags{ 0 };                               ///< `TypeDescFlag` 비트
         uint32                   _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
+        // 배포에서도 칸은 있다(늘 비어 있다) — 표를 내는 생성 코드만 배포 분기를 갖는다(린트 `dev-macros`: 런타임 모듈의 배포 분기를 늘리지 않는다).
+        const PropertyDesc* _pDevProperty{ nullptr }; ///< 개발 구성 칸(`withDevProperties`, `TypeInfo::_listDevProperty`)
+        uint32              _devPropertyCount{ 0 };
 
         /** @brief C++ 타입 @p T 의 서술자입니다 — 크기 · 정렬과 소멸 함수를 채운다. */
         template <typename T>
@@ -300,6 +303,18 @@ namespace sw
             TypeDesc copy       = *this;
             copy._pProperty     = arrProperty;
             copy._propertyCount = static_cast<uint32>( N );
+            return copy;
+        }
+        /**
+         * @brief 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 의 개발 구성 칸 표입니다. 병합 목록에 들지 않고 `TypeInfo::requireProperty` 만 찾는다.
+         * @details 생성 코드가 `#if !defined( SW_SHIPPING )` 안에서만 부르므로 배포에서는 표가 없다.
+         */
+        template <size_t N>
+        constexpr TypeDesc withDevProperties( const PropertyDesc ( &arrProperty )[N] ) const
+        {
+            TypeDesc copy          = *this;
+            copy._pDevProperty     = arrProperty;
+            copy._devPropertyCount = static_cast<uint32>( N );
             return copy;
         }
         template <size_t N>

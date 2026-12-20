@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerBody.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -17,6 +18,9 @@ SW_TEST_FILE_BEGIN( TestActionPlatformerBody )
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kEventsField = "_events";
+
     /** @brief 몸 테스트의 규칙 자산이다 — 움직임 규칙은 데이터에만 있고 몸 설정은 `ActionBodyDef` 초기값을 쓴다. */
     constexpr const utf8* kBodyCatalogXML = R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
@@ -246,7 +250,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GlideEndsOnGround )
     SW_REQUIRE_TRUE( body.getMode() == sw::ActionMoveMode::Glide );
     const sw::float2 before = body.getPosition();
     body.update( map, terrain, glideInput, sw::GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 0u, body.getEvents() );
+    SW_EXPECT_EQUAL( 0u, sw::test::ReflectedFieldRead::read<sw::uint32>( body, kEventsField ) );
     SW_EXPECT_NEAR( before._y, body.getPosition()._y, kBodyTolerance );
     body.setPosition( sw::float2{ 4.5f, 9.5f } );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
@@ -493,7 +497,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, StateRoundTripResumesEveryMode )
         restored.update( map, terrain, right, sw::GameSeconds{ kBodyStep } );
         SW_EXPECT_TRUE( drilling.getMode() == restored.getMode() );
         SW_EXPECT_NEAR( drilling.getPosition()._x, restored.getPosition()._x, kBodyTolerance );
-        SW_EXPECT_EQUAL( drilling.getEvents(), restored.getEvents() );
+        SW_EXPECT_EQUAL( sw::test::ReflectedFieldRead::read<sw::uint32>( drilling, kEventsField ), sw::test::ReflectedFieldRead::read<sw::uint32>( restored, kEventsField ) );
     }
 
     sw::ActionPlatformerBody gliding;

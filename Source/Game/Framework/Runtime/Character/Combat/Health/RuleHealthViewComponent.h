@@ -45,8 +45,6 @@ namespace sw
         void applySnapshot( float32 health, float32 maxHealth );
         /** @brief 다음 스냅숏을 첫 스냅숏처럼 연출 없이 알리게 합니다 — 판을 새로 열거나 상태를 복원해 값이 이어지지 않을 때 디렉터가 부른다. */
         void resetSnapshot() { _bHasSnapshot = SW_FALSE; }
-        /** @brief 스냅숏을 한 번이라도 받았으면 true 입니다. */
-        bool hasSnapshot() const { return _bHasSnapshot == SW_TRUE; }
 
     private:
         PROPERTY( Category = "Health", DisplayName = "Health", Tooltip = "Rule health of the last snapshot", Transient, ReadOnly )
@@ -54,7 +52,7 @@ namespace sw
         PROPERTY( Category = "Health", DisplayName = "Max Health", Tooltip = "Rule max health of the last snapshot", Transient, ReadOnly )
         float32 _maxHealth{ 0.0f };
         PROPERTY( Transient )
-        uint8                  _bHasSnapshot : 1; ///< 스냅숏을 받았다(전이면 체력이 없는 주인으로 읽힌다)
+        uint8                  _bHasSnapshot : 1; ///< 스냅숏을 받았다(전이면 체력이 없는 주인으로 읽힌다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         [[maybe_unused]] uint8 _reserved     : 7;
 
     private:

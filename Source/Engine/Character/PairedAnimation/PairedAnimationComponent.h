@@ -69,8 +69,6 @@ namespace sw
         /** @brief 마지막으로 시작한 세션의 상태입니다. 시작하지 않았거나, 끝나 목록에서 빠졌으면 `Idle` 입니다. */
         FUNCTION( Watch = "PairedAnimation.SessionState", Tooltip = "PairedAnimationSessionState name of the last session the target's PairedAnimationComponent started" )
         PairedAnimationSessionState getSessionState() const;
-        /** @brief 마지막으로 시작한 세션 id 입니다(없으면 0). */
-        uint32 getSessionID() const { return _sessionID; }
 
         /**
          * @brief 이 컴포넌트가 시작한 세션의 진행(`PairedAnimationSession::captureResumeSnapshot`)을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 세션 도중에 걸려도
@@ -109,7 +107,7 @@ namespace sw
 
         shared_ptr<const PairedAnimationDef> _def;
         PROPERTY( Transient )
-        uint32 _sessionID;
+        uint32 _sessionID; ///< 마지막으로 시작한 세션 id(없으면 0)
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )

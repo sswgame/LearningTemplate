@@ -6,17 +6,11 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct ListViewWidgetTestAccess
-    {
-        static uint32 getCreatedRowCount( const ListViewWidget& list ) { return static_cast<uint32>( list._listRowItem.size() ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestListViewWidget )
 
@@ -49,6 +43,16 @@ namespace
             list.setItemCount( itemCount );
             return list;
         }
+
+        /**
+         * @brief 만든 줄 위젯 수입니다. 개발 구성 칸 `_listRowItem` 을 이름으로 읽는다 — 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+         * @details `getValue` 는 비트 필드 갈래에서 수 변환(`static_cast<T>( 0 )`)까지 만들어 vector 에 쓰지 않고 주소(`getValuePointer`)로 읽는다.
+         */
+        static uint32 getCreatedRowCount( const ListViewWidget& list )
+        {
+            const PropertyInfo& rowItems = ListViewWidget::StaticType()->requireProperty( hashed_string( "_listRowItem" ) );
+            return static_cast<uint32>( rowItems.getValuePointer<vector<uint32>>( &list )->size() );
+        }
     };
     using Util = ListViewTestUtil;
 } // namespace
@@ -59,7 +63,7 @@ SW_TEST_CASE( ListViewWidgetTest, CreatesOnlyTheVisibleRows )
     WidgetTree      tree;
     ListViewWidget& list = Util::makeList( tree, 10000 );
     (void)UITestUtil::layout( tree, Util::kViewport );
-    SW_EXPECT_EQUAL( 6u, ListViewWidgetTestAccess::getCreatedRowCount( list ) );
+    SW_EXPECT_EQUAL( 6u, Util::getCreatedRowCount( list ) );
     SW_EXPECT_EQUAL( 6u, Util::s_bindCount );
     SW_EXPECT_EQUAL( 0u, list.findItemIndex( *list.getChild( 0 ) ).value() );
     SW_EXPECT_EQUAL( 5u, list.findItemIndex( *list.getChild( 5 ) ).value() );
@@ -77,7 +81,7 @@ SW_TEST_CASE( ListViewWidgetTest, ScrollingOneRowRebindsOneWidget )
     SW_EXPECT_EQUAL( bindsBefore + 1u, Util::s_bindCount );
     SW_EXPECT_EQUAL( 6u, list.findItemIndex( *list.getChild( 0 ) ).value() ); // 항목 k 는 줄 k % 6 이 맡는다
     SW_EXPECT_EQUAL( 1u, list.findItemIndex( *list.getChild( 1 ) ).value() );
-    SW_EXPECT_EQUAL( 6u, ListViewWidgetTestAccess::getCreatedRowCount( list ) );
+    SW_EXPECT_EQUAL( 6u, Util::getCreatedRowCount( list ) );
 }
 
 /** @brief [ListViewWidgetTest] 스크롤은 끝에서 멈추고, 항목으로 옮기기는 보이게 하는 최소만 움직인다 */
@@ -105,7 +109,7 @@ SW_TEST_CASE( ListViewWidgetTest, ExtraRowsCollapseWhenItemsShrink )
     (void)UITestUtil::layout( tree, Util::kViewport );
     list.setItemCount( 2 );
     (void)UITestUtil::layout( tree, Util::kViewport );
-    SW_EXPECT_EQUAL( 6u, ListViewWidgetTestAccess::getCreatedRowCount( list ) );
+    SW_EXPECT_EQUAL( 6u, Util::getCreatedRowCount( list ) );
     SW_EXPECT_TRUE( list.getChild( 1 )->getVisibility() != WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( list.getChild( 2 )->getVisibility() == WidgetVisibility::Collapsed );
     SW_EXPECT_FALSE( list.findItemIndex( *list.getChild( 2 ) ).has_value() );

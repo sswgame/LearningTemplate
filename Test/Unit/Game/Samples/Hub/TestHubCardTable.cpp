@@ -16,6 +16,7 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHubCardTable )
 
@@ -26,6 +27,12 @@ namespace
 {
     struct HubCardTableTestUtil
     {
+        /** @brief 탁자 둘이 거절당한 수의 합입니다. getter 가 없어 반사 칸으로 읽는다 — 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다). */
+        static int32 sumRejected( const HubCardTableComponent* pFirst, const HubCardTableComponent* pSecond )
+        {
+            return test::ReflectedFieldRead::read<int32>( *pFirst, "_rejectedCount" ) + test::ReflectedFieldRead::read<int32>( *pSecond, "_rejectedCount" );
+        }
+
         static vector<uint8> encode( const CardAction& action )
         {
             vector<uint8> buffer;
@@ -461,7 +468,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
         SW_EXPECT_EQUAL( arrTable[0]->getHandCount(), arrTable[1]->getOpponentCardCount() );
         SW_EXPECT_EQUAL( arrTable[1]->getHandCount(), arrTable[0]->getOpponentCardCount() );
     }
-    SW_EXPECT_EQUAL( 0, arrTable[0]->getRejectedCount() + arrTable[1]->getRejectedCount() );
+    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( arrTable[0], arrTable[1] ) );
 
     SW_REQUIRE_TRUE( arrTable[0]->requestLeave() );
     SW_EXPECT_FALSE( arrTable[0]->requestLeave() );
@@ -497,7 +504,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayMatgoOnTheSameRelay )
         rig.poll();
         SW_EXPECT_EQUAL( turn + 1, rig._arrTable[0]->getActionCount() );
     }
-    SW_EXPECT_EQUAL( 0, rig._arrTable[0]->getRejectedCount() + rig._arrTable[1]->getRejectedCount() );
+    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( rig._arrTable[0], rig._arrTable[1] ) );
     SW_EXPECT_EQUAL( rig._arrTable[0]->getHandCount(), rig._arrTable[1]->getOpponentCardCount() );
     SW_EXPECT_EQUAL( rig._arrTable[1]->getHandCount(), rig._arrTable[0]->getOpponentCardCount() );
 }
@@ -529,7 +536,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayPokerOnTheSameRelay )
     HubCardTableComponent& folder = rig.getMover();
     SW_REQUIRE_TRUE( folder.requestPlay( true ) ); // 다른 길은 폴드
     rig.poll();
-    SW_EXPECT_EQUAL( 0, rig._arrTable[0]->getRejectedCount() + rig._arrTable[1]->getRejectedCount() );
+    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( rig._arrTable[0], rig._arrTable[1] ) );
     for ( HubCardTableComponent* pTable : rig._arrTable )
     {
         SW_EXPECT_TRUE( pTable->getView()._winner >= 0 );

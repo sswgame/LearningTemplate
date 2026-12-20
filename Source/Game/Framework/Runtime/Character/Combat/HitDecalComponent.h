@@ -43,8 +43,6 @@ namespace sw
         HitDecalComponent();
         ~HitDecalComponent() override = default;
 
-        /** @brief 지금까지 세운 데칼 수(지워진 것 포함)입니다. */
-        uint32 getSpawnedCount() const { return _spawnedCount; }
         /**
          * @brief 맞음 @p hit 의 데칼이 놓일 면을 찾습니다 — 때린 방향으로 @p reach 안, 없으면 아래로 @p reach 안입니다. 3D 물리만 봅니다.
          * @return 움직이지 않는 면을 찾았으면 true 입니다.
@@ -77,7 +75,7 @@ namespace sw
         PROPERTY( Transient )
         GameRandom _random;
         PROPERTY( Transient )
-        uint32       _spawnedCount;
+        uint32       _spawnedCount;    ///< 지금까지 세운 데칼 수(지워진 것 포함). 런타임은 읽지 않아 getter 가 없고 감시 값 `Hit.DecalCount` 는 반사 칸으로 읽는다
         Subscription _hitSubscription; ///< 맞음 사건 구독(`handleHit`)
     };
 } // namespace sw

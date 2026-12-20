@@ -21,6 +21,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 SW_TEST_FILE_BEGIN( TestShooterEnemyPoolReset )
@@ -29,6 +30,10 @@ using namespace sw;
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kLaunchedField = "_bLaunched";
+    constexpr const utf8* kReplicaField  = "_bReplica";
+
     struct ShooterEnemyPoolResetTestUtil
     {
         /** @brief 적 프리팹의 규칙 · 몸 컴포넌트를 단 오브젝트를 만드는 풀입니다(그리기 · 내비 · 외형은 에셋이 있어야 해서 뺀다). 폰은 프리팹처럼 AI 가 자동 빙의한다. */
@@ -86,7 +91,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     pool.release( manager, pObject->getHandle() );
     SW_REQUIRE_TRUE( pool.acquire( manager, "QuadShell" ) == pObject );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
-    SW_EXPECT_FALSE( pEnemy->isLaunched() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pEnemy, kLaunchedField ) );
     SW_EXPECT_FALSE( pEnemy->isDead() );
     SW_EXPECT_TRUE( pEnemy->getPhase() == ShooterEnemyPhase::Rising );
     SW_EXPECT_EQUAL( 0u, pEnemy->getNetObjectID() );
@@ -141,7 +146,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, ReplicaRestoresThePawnAutoPossess )
 
     pool.release( manager, pObject->getHandle() );
     SW_EXPECT_TRUE( pPawn->getAutoPossess() == PawnAutoPossess::AI );
-    SW_EXPECT_FALSE( pEnemy->isReplica() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pEnemy, kReplicaField ) );
     SW_EXPECT_FALSE( pObject->isTransient() );
 }
 
@@ -173,10 +178,10 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenSta
     archive.writeData( bytes );
     // 감독은 몸 상태가 오기 전에 부른다(`GameObjectManager::restoreDerivedStates` 가 뒤에 입힌다). 받을 때까지 새 판의 값으로 붙지 않고 기다린다.
     SW_REQUIRE_TRUE( pTarget->launchRestored( GameObjectHandle{} ) );
-    SW_EXPECT_FALSE( pTarget->isLaunched() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pTarget, kLaunchedField ) );
     sw::ComponentStateCodec::restoreComponent( *pTarget, std::move( bytes ) ); // 받는 때 읽고 붙는다
 
-    SW_REQUIRE_TRUE( pTarget->isLaunched() );
+    SW_REQUIRE_TRUE( test::ReflectedFieldRead::read<bool>( *pTarget, kLaunchedField ) );
     SW_EXPECT_TRUE( pTarget->isAlive() );
     SW_EXPECT_NEAR( pSource->getHealthReading()._health, pTarget->getHealthReading()._health, 1.0e-6f );
     SW_EXPECT_NEAR( 30.0f, pTarget->getHealthReading()._maxHealth, 1.0e-6f );

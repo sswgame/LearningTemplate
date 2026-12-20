@@ -107,7 +107,6 @@ namespace sw
          *          재생이 끝나면(끝 프레임 · 건너뛰기 · 멈춤 · 다시 틀기) 표지가 풀린다. 틀기가 앞 재생의 표지를 풀므로 표지는 튼 뒤에 세운다.
          */
         [[nodiscard]] bool playRemote( int32 frame );
-        bool               isRemoteDriven() const { return _bRemoteDriven == SW_TRUE; }
         /** @brief 원격 재생에서 쌓인 건너뛰기 요청을 꺼냅니다(꺼내면 지운다). 재생이 끝나면 요청도 지운다. */
         [[nodiscard]] bool consumeSkipRequest();
         /** @brief 재생 속도의 크기를 바꿉니다(재생 중에도). 방향은 `play` 가 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
@@ -135,8 +134,6 @@ namespace sw
         /** @brief 이 플레이어가 지금 플레이어 입력(아래 레이어)을 막고 있으면 true 입니다(감시 값 `Sequence.InputBlocked`). */
         FUNCTION( Watch = "Sequence.InputBlocked", Tooltip = "1 while the target's sequence player blocks player movement, look and game actions with the Cutscene input layer" )
         bool isBlockingPlayerInput() const { return _cutsceneBlock.isActive(); }
-        /** @brief 빨리감기 입력이 눌려 배율이 걸려 있으면 true 입니다. */
-        bool isFastForwardHeld() const { return _bFastForwardHeld == SW_TRUE; }
         /** @brief 지금 플레이어에 걸린 재생 속도입니다(빨리감기 배율 포함, 감시 값 `Sequence.PlayRate`). */
         FUNCTION( Watch = "Sequence.PlayRate", Tooltip = "Play rate applied to the target's sequence player now (fast forward included; negative plays backwards)" )
         float32 getEffectivePlayRate() const { return _player.getPlayRate(); }
@@ -266,7 +263,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bTimelineOnly : 1; ///< 시간만 잰다(`copyTimelineFrom`). 저장하지 않는다
         PROPERTY( Transient )
-        uint8 _bRemoteDriven : 1; ///< 서버가 쥔 재생이다(`playRemote`). 저장하지 않는다
+        uint8 _bRemoteDriven : 1; ///< 서버가 쥔 재생이다(`playRemote`). 저장하지 않는다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( Transient )
         uint8        _bSkipRequested : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
         Subscription _hudHide;            ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다

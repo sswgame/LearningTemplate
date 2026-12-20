@@ -125,7 +125,6 @@ namespace sw
         ActionMoveMode           getMode() const { return _mode; }
         float2                   getPosition() const;
         float2                   getVelocity() const;
-        uint32                   getEvents() const { return _events; }
         bool                     hasEvent( uint32 event ) const { return ( _events & event ) != 0; }
         const float2&            getAnchor() const { return _anchor; }
         float32                  getRopeLength() const { return _ropeLength; }
@@ -170,7 +169,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _drillSearchTimer{};
         PROPERTY( Transient )
-        uint32 _events;
+        uint32 _events; ///< 이번 틱의 `ActionBodyEvent` 비트. 런타임은 `hasEvent` 로 읽고 테스트는 반사 칸으로 비트 전체를 읽는다
         PROPERTY( RuntimeState )
         ActionMoveMode _mode{ ActionMoveMode::Normal };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

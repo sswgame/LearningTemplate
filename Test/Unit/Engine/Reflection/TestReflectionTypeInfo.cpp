@@ -225,6 +225,24 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
 }
 
 /**
+ * @brief [ReflectionTypeInfoTest] 개발 구성 칸 표(`withDevProperties`)는 병합 목록에 들지 않고 `requireProperty` 만 찾는다 — 일반 칸이 같은 이름이면 일반 칸이 이긴다.
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty )
+{
+    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::kTransient };
+    static constexpr sw::PropertyDesc         kProperties[]    = { { "value", "int32", 0u } };
+    static constexpr sw::PropertyDesc         kDevProperties[] = {
+        { "cache", "int32", 4u, &kMeta },
+        { "value", "int32", 8u, &kMeta },
+    };
+    const sw::TypeInfo info{ sw::TypeDesc::makePrimitive( "DevTableTest", "DevTableTestModule", 16 ).withProperties( kProperties ).withDevProperties( kDevProperties ) };
+    SW_EXPECT_EQUAL( size_t{ 1 }, info.getPropertiesWithBase().size() );
+    SW_EXPECT_NULL( info.findPropertyInHierarchy( sw::hashed_string( "cache" ) ) );
+    SW_EXPECT_EQUAL( size_t{ 4 }, info.requireProperty( sw::hashed_string( "cache" ) ).getOffset() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, info.requireProperty( sw::hashed_string( "value" ) ).getOffset() );
+}
+
+/**
  * @brief [ReflectionTypeInfoTest] 상수 메타데이터 표(`PropertyMetadataDesc`)가 플래그 · 범위 · 글 칸 · 단위를 그 칸에만 넣는다
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )

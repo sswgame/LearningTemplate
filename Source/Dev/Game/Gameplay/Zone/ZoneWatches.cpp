@@ -28,6 +28,8 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 
@@ -122,7 +124,9 @@ namespace sw
             {
                 const GameObject*          pTarget = query.findTargetObject();
                 const ZoneVolumeComponent* pVolume = pTarget != nullptr ? pTarget->getComponent<ZoneVolumeComponent>() : nullptr;
-                if ( pVolume == nullptr || pVolume->isReady() == false )
+                // 준비 표시는 런타임만 읽어 getter 가 없다. 개발 구성 반사 칸으로 읽는다.
+                const bool bReady = pVolume != nullptr && ZoneVolumeComponent::StaticType()->requireProperty( hashed_string( "_bReady" ) ).getValue<bool>( pVolume );
+                if ( bReady == false )
                 {
                     outValue.setText( pVolume == nullptr ? query.describeMissing( "ZoneVolumeComponent" ) : string( "the zone volume's profile did not load" ) );
                     return nullptr;

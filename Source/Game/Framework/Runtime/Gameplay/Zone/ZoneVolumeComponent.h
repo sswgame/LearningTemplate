@@ -64,10 +64,8 @@ namespace sw
         float32 getHorizontalReach() const;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool computeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 이 볼륨이 건 효과의 출처(`volume:<오브젝트 이름>`)입니다. 준비되기 전(`isReady` 가 false)에는 빈 이름입니다. */
-        const hashed_string& getSourceName() const { return _sourceName; }
-        /** @brief 프로필 · 덮어쓰기를 합치고 컴파일했으면 true 입니다(실패는 시작할 때 오류로 남는다). */
-        bool                       isReady() const { return _bReady == SW_TRUE; }
+        /** @brief 이 볼륨이 건 효과의 출처(`volume:<오브젝트 이름>`)입니다. 준비되기 전(`_bReady` 가 꺼짐)에는 빈 이름입니다. */
+        const hashed_string&       getSourceName() const { return _sourceName; }
         const ZoneTracker&         getTracker() const { return _tracker; }
         const ZoneCompiledProfile& getCompiledProfile() const { return _compiled; }
         /** @brief 지금 퍼진 크기(m, 반 크기 · 반지름에 더한다)입니다. */
@@ -152,7 +150,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _sourceName; ///< 동작의 출처 이름 `volume:<오브젝트 이름>` — 열 때 한 번 짓는다
         PROPERTY( Transient )
-        uint8 _bReady : 1;
+        uint8 _bReady : 1; ///< 프로필 · 덮어쓰기를 합치고 컴파일했다(실패는 시작할 때 오류로 남는다). 런타임만 읽어 getter 가 없고 감시 값 · 테스트는 반사 칸으로 읽는다
         PROPERTY( Transient )
         uint8 _bOpened : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
         PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )

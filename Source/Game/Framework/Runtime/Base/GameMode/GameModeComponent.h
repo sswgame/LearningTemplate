@@ -283,8 +283,6 @@ namespace sw
         void startStatusLog( Duration interval );
         /** @brief 틱 뒤에 낼 소리를 쌓는 큐입니다. */
         GameSoundQueue& getSoundQueue() { return _soundQueue; }
-        /** @brief 지금 상태의 모습이 서 있으면 true 입니다(걷으면 다음 플러시까지 false). */
-        bool areViewsSpawned() const { return _bViewsSpawned == SW_TRUE; }
         // 이 게임 모드가 사는 씬의 매니저는 기반 `Component::findManager`(읽기, 쓰기는 `executeOrDeferPostTickOnScene` 으로 미룬다) · `findMutableManager`(틱 밖 쓰기)다.
         /**
          * @brief `ICameraFocusSource::readCameraFocus` 를 내보내는 디렉터의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.

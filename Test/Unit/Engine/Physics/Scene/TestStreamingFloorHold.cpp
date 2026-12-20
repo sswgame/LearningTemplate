@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestStreamingFloorHold )
 
@@ -28,6 +29,9 @@ namespace
     struct StreamingFloorHoldTestUtil
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
+
+        /** @brief 물리가 바닥 없는 셀 위라 쥐었는지입니다. getter 가 없어 반사 칸으로 읽는다 — 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다). */
+        static bool isHeld( const RigidBodyComponent* pBody ) { return test::ReflectedFieldRead::read<bool>( *pBody, "_bStreamingHeld" ); }
 
         /** @brief 셀 (0,0)(한 변 10 m, 로딩 반경 6 m)에 씬 오브젝트 하나만 든 스트리밍 문서입니다 — 그 셀에 문서의 조각이 있다. */
         static SceneDocument makeDocument()
@@ -131,20 +135,20 @@ SW_TEST_CASE( StreamingFloorHoldTest, BodyOverUnloadedCellIsHeldUntilTheCellLoad
     Util::advance( objects, 60 );
 
     SW_EXPECT_TRUE( streaming.isFloorMissing( pOverCell->getWorldPosition() ) );
-    SW_EXPECT_TRUE( pOverCell->isStreamingHeld() );
+    SW_EXPECT_TRUE( Util::isHeld( pOverCell ) );
     SW_EXPECT_NEAR( 5.0f, pOverCell->getWorldPosition()._y, 1.0e-3f );
     SW_EXPECT_TRUE( streaming.isFloorMissing( pOnGround->getWorldPosition() ) ); // 셀은 내려갔지만
-    SW_EXPECT_FALSE( pOnGround->isStreamingHeld() );                             // 받쳐 줄 땅이 몸 아래 있어 쥐지 않는다
+    SW_EXPECT_FALSE( Util::isHeld( pOnGround ) );                             // 받쳐 줄 땅이 몸 아래 있어 쥐지 않는다
     SW_EXPECT_NEAR( 0.25f, pOnGround->getWorldPosition()._y, 0.05f );
     SW_EXPECT_FALSE( streaming.isFloorMissing( pOverNothing->getWorldPosition() ) ); // 늘 올라 있는 지형만 있을 수 있는 셀은 바닥이 있다고 본다
-    SW_EXPECT_FALSE( pOverNothing->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pOverNothing ) );
     SW_EXPECT_TRUE( pOverNothing->getWorldPosition()._y < 4.0f ); // 물리가 돌았다 — 쥐지 않은 바디는 떨어졌다
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     Util::advance( objects, 60 );
     SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( streaming.isFloorMissing( pOverCell->getWorldPosition() ) );
-    SW_EXPECT_FALSE( pOverCell->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pOverCell ) );
     SW_EXPECT_TRUE( pOverCell->getWorldPosition()._y < 4.0f ); // 풀려 다시 시뮬레이션된다(셀에는 바닥 바디가 없어 늘 올라 있는 땅으로 떨어진다)
 }
 
@@ -176,29 +180,29 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsAskedOnlyForMovedBodies )
     const uint64     askedBefore = physics.getFloorCheckCount().get();
     Util::advance( objects, kFrameCount );
     SW_EXPECT_TRUE( physics.getFloorCheckCount().get() - askedBefore <= kFrameCount );
-    SW_EXPECT_FALSE( pCrate->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pCrate ) );
 
     pCrate->teleportTo( float3{ 5.0f, 5.0f, 5.0f }, TeleportType::ResetPhysics ); // 내려간 셀 위
     Util::advance( objects, 2 );
-    SW_EXPECT_TRUE( pCrate->isStreamingHeld() );
+    SW_EXPECT_TRUE( Util::isHeld( pCrate ) );
     // 쥔 동안에는 움직이지 않는다 — 셀이 오르내리지 않으면 자리를 다시 묻지 않는다.
     const uint64 heldBefore = physics.getFloorCheckCount().get();
     Util::advance( objects, kFrameCount );
     SW_EXPECT_EQUAL( heldBefore, physics.getFloorCheckCount().get() );
-    SW_EXPECT_TRUE( pCrate->isStreamingHeld() );
+    SW_EXPECT_TRUE( Util::isHeld( pCrate ) );
 
     pCrate->teleportTo( float3{ 5.0f, 5.0f, 105.0f }, TeleportType::ResetPhysics );
     Util::advance( objects, 2 );
-    SW_EXPECT_FALSE( pCrate->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pCrate ) );
 
     // 다시 내려간 셀 위에서 쥐인 뒤, 움직이지 않아도 셀이 오르면 풀린다.
     pCrate->teleportTo( float3{ 5.0f, 5.0f, 5.0f }, TeleportType::ResetPhysics );
     Util::advance( objects, 2 );
-    SW_REQUIRE_TRUE( pCrate->isStreamingHeld() );
+    SW_REQUIRE_TRUE( Util::isHeld( pCrate ) );
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
     Util::advance( objects, 10 );
     SW_EXPECT_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
-    SW_EXPECT_FALSE( pCrate->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pCrate ) );
 }
 
 /**
@@ -231,11 +235,11 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsFoundBySweepingTheBodyShape )
     Util::advance( objects, 2 ); // 첫 물리 프레임이 정적 바디를 짓고, 그다음 프레임이 바닥을 본다
 
     SW_EXPECT_TRUE( streaming.isFloorMissing( pOnSlope->getWorldPosition() ) );
-    SW_EXPECT_FALSE( pOnSlope->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pOnSlope ) );
     SW_EXPECT_TRUE( streaming.isFloorMissing( pOnEdge->getWorldPosition() ) );
-    SW_EXPECT_FALSE( pOnEdge->isStreamingHeld() );
+    SW_EXPECT_FALSE( Util::isHeld( pOnEdge ) );
     SW_EXPECT_TRUE( streaming.isFloorMissing( pByWall->getWorldPosition() ) );
-    SW_EXPECT_TRUE( pByWall->isStreamingHeld() );
+    SW_EXPECT_TRUE( Util::isHeld( pByWall ) );
 }
 
 SW_TEST_FILE_END()

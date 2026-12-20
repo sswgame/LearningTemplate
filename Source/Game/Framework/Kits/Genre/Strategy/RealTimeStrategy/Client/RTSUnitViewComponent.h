@@ -59,8 +59,6 @@ namespace sw
         static optional<float32> findViewLagMax();
         /** @brief 따라가는 유닛입니다(배정 전이면 무효). */
         RTSUnitID getUnitID() const { return _unitID; }
-        /** @brief 한 번이라도 자리를 맞췄으면(보이기 시작했으면) true 입니다. */
-        bool isPlaced() const { return _bPlaced == SW_TRUE; }
 
     private:
         PROPERTY( Category = "Unit", DisplayName = "Air Height", Tooltip = "Flying units hover this high", Units = m )
@@ -79,7 +77,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _yaw;
         PROPERTY( Transient )
-        uint8                  _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다)
+        uint8                  _bPlaced  : 1; ///< 한 번이라도 자리를 맞췄다(그 전에는 숨어 있다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

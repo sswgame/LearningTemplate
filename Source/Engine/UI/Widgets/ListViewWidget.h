@@ -73,7 +73,6 @@ namespace sw
         void   arrangeChildren( const UILayoutContext& context, const float2& size ) override;
 
     private:
-        friend struct ListViewWidgetTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 보이는 줄 수 + 1 개까지 줄 위젯을 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
         void    ensureRowCount( uint32 rowCount );
         float32 getMaxScrollOffset() const;
@@ -85,10 +84,11 @@ namespace sw
 
         RowFactoryDelegate _rowFactory;
         RowBinderDelegate  _rowBinder;
-        vector<uint32>     _listRowItem; ///< 줄 위젯 인덱스마다 지금 맡은 항목입니다(없으면 invalid).
-        float32            _scrollOffset;
-        float32            _viewportHeight; ///< 지난 배치의 보이는 높이
-        uint32             _itemCount;
+        PROPERTY( Transient )
+        vector<uint32> _listRowItem; ///< 줄 위젯 인덱스마다 지금 맡은 항목입니다(없으면 invalid). 개발 구성 칸이라 테스트가 만든 줄 수를 읽는다.
+        float32        _scrollOffset;
+        float32        _viewportHeight; ///< 지난 배치의 보이는 높이
+        uint32         _itemCount;
         PROPERTY( DisplayName = "Row Height", Min = 1.0, Meta = "Units=ui" )
         float32 _rowHeight{ 32.0f };
         PROPERTY( DisplayName = "Wheel Step", Min = 0.0, Meta = "Units=ui" )

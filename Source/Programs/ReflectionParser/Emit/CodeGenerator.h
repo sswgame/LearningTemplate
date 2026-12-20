@@ -81,6 +81,8 @@ namespace sw
         void emitTypeRegistrar( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
         /** @brief 프로퍼티 서술자 표(`kProperties`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */
         void emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
+        /** @brief 칸 하나의 곁 표(메타데이터 · 컨테이너 · 드문 칸)를 출력하고 `kProperties` 의 줄 글을 돌려줍니다. 일반 칸과 개발 구성 칸이 같은 줄을 쓴다. */
+        string emitPropertyRow( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 프로퍼티 메타데이터 표(`kMeta<색인>`)를 출력하고 그 주소 식을 돌려줍니다. 적은 것이 없으면 표 없이 `nullptr` 입니다. 필드 이름 꼴 범위는 @p typeInfo 의 필드를 읽는 함수가 됩니다. */
         string emitPropertyMetadata( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 컨테이너 모양 표(`kContainer<색인>`, 중첩 단계는 `kNested<색인>_<단계>`)를 출력하고 그 주소 식을 돌려줍니다. 컨테이너가 아니면 `nullptr` 입니다. */

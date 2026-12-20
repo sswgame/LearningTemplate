@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <algorithm>
 
@@ -26,6 +27,9 @@ SW_TEST_FILE_BEGIN( TestMonsterCollectorRules )
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kBoxCapacityField = "_boxCapacity";
+
     constexpr const utf8* kMonsterXML = R"(<MonsterCollectorCatalog>
   <Move id="tackle" name="Tackle" type="Normal" power="40" accuracy="0" pp="2"/>
   <Move id="strike" name="Strike" type="Normal" power="40" accuracy="0" pp="30"/>
@@ -536,7 +540,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Storage )
     sw::optional<sw::MonsterStorage> madeStorage = sw::MonsterStorage::make( _catalog, 1 );
     SW_REQUIRE_TRUE( madeStorage.has_value() );
     sw::MonsterStorage& storage = *madeStorage;
-    SW_EXPECT_EQUAL( 1, storage.getBoxCapacity() );
+    SW_EXPECT_EQUAL( 1, sw::test::ReflectedFieldRead::read<sw::int32>( storage, kBoxCapacityField ) );
     SW_EXPECT_FALSE( storage.hasUsableMonster() );
 
     SW_EXPECT_EQUAL( sw::MonsterStoragePlace::Refused, storage.add( sw::MonsterInstance{} ) );

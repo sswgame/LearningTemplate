@@ -138,6 +138,11 @@ namespace sw
         {
             _listProperty.emplace_back( desc._pProperty[index] );
         }
+        _listDevProperty.reserve( desc._devPropertyCount );
+        for ( uint32 index = 0; index < desc._devPropertyCount; ++index )
+        {
+            _listDevProperty.emplace_back( desc._pDevProperty[index] );
+        }
         _listEvent.reserve( desc._eventCount );
         for ( uint32 index = 0; index < desc._eventCount; ++index )
         {
@@ -215,6 +220,7 @@ namespace sw
         , _listMethod{}
         , _listEvent{}
         , _listRemovedField{}
+        , _listDevProperty{}
         , _ownInterfaces{}
         , _metadata{}
         , _derived{}
@@ -336,6 +342,7 @@ namespace sw
         _listMethod           = std::forward<TSource>( source )._listMethod;
         _listEvent            = std::forward<TSource>( source )._listEvent;
         _listRemovedField     = std::forward<TSource>( source )._listRemovedField;
+        _listDevProperty      = std::forward<TSource>( source )._listDevProperty;
         _ownInterfaces        = other._ownInterfaces;
         _metadata             = std::forward<TSource>( source )._metadata;
         _typeID               = other._typeID;
@@ -582,6 +589,7 @@ namespace sw
     void TypeInfo::clearContent()
     {
         _listProperty.clear();
+        _listDevProperty.clear(); // 비트 필드 · 컨테이너 함수가 내린 모듈 코드를 가리킨다
         _listMethod.clear();
         _listEvent.clear();
         clearInheritedProperties();
@@ -705,7 +713,15 @@ namespace sw
 
     const PropertyInfo& TypeInfo::requireProperty( const hashed_string& propertyNameOrAlias ) const
     {
-        const PropertyInfo* const pProperty = findPropertyInHierarchy( propertyNameOrAlias );
+        const PropertyInfo* pProperty = findPropertyInHierarchy( propertyNameOrAlias );
+        // 개발 구성 칸은 병합 목록 밖이다 — 자기부터 기반으로 올라가며 찾는다(파생이 이긴다). 배포 구성은 목록이 늘 비어 있다.
+        for ( const TypeInfo* pLevel : getTypeChain() )
+        {
+            if ( pProperty != nullptr )
+                break;
+            pProperty = VectorUtil::findIf( pLevel->_listDevProperty, [&propertyNameOrAlias]( const PropertyInfo& prop )
+            { return prop.matchesName( propertyNameOrAlias ); } );
+        }
         if ( pProperty == nullptr )
             reportFatalError( "TypeInfo %# has no property %# - code names it, so the name or the PROPERTY() is wrong", _name.c_str(), propertyNameOrAlias.c_str() );
         return *pProperty;

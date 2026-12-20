@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -24,6 +25,9 @@ using namespace sw;
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kPlayerField = "_player";
+
     constexpr const utf8* kCommanderUnitXML = R"(<RTSCatalog supplyMax="200">
   <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
@@ -160,7 +164,7 @@ SW_TEST_CASE( RTSCommanderAITest, DoesNotThinkWithoutWorldOrPlayer )
 {
     RTSCommanderAI idle;
     idle.update( GameSeconds{ 1.0f } ); // 시작하지 않아도 죽지 않는다
-    SW_EXPECT_EQUAL( -1, idle.getPlayer() );
+    SW_EXPECT_EQUAL( -1, test::ReflectedFieldRead::read<int32>( idle, kPlayerField ) );
 
     Rig rig;
     SW_REQUIRE_TRUE( rig.setUp() );

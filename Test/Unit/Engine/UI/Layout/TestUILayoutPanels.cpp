@@ -16,19 +16,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct GridPanelTestAccess
-    {
-        static uint32 getOutOfRangeCellCount( const GridPanel& panel ) { return panel._outOfRangeCellCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestUILayoutPanels )
 
 using namespace sw;
+
+namespace
+{
+    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+    constexpr const utf8* kOutOfRangeCellCountField = "_outOfRangeCellCount";
+} // namespace
 
 // ---------------------------------------------------------------------- 상자
 
@@ -217,7 +215,7 @@ SW_TEST_CASE( UILayoutPanelsTest, GridChildOutsideTheTracksGoesToTheLastOneAndWa
     slot._column     = 5;
     UITestLeaf& leaf = UITestUtil::addLeaf( grid, float2{ 1.0f, 1.0f }, slot );
     (void)UITestUtil::layout( tree, float2{ 300.0f, 100.0f } );
-    SW_EXPECT_EQUAL( 1u, GridPanelTestAccess::getOutOfRangeCellCount( grid ) );
+    SW_EXPECT_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( grid, kOutOfRangeCellCountField ) );
     UITestUtil::expectRect( leaf, 10.0f, 0.0f, 20.0f, 100.0f );
 }
 
@@ -234,7 +232,7 @@ SW_TEST_CASE( UILayoutPanelsTest, GridImplicitTracksAreCapped )
     (void)UITestUtil::layout( tree, float2{ 300.0f, 100.0f } );
     SW_EXPECT_EQUAL( size_t{ GridPanel::kMaxImplicitTrackCount }, grid.getArrangedColumnSizes().size() );
     SW_EXPECT_EQUAL( size_t{ GridPanel::kMaxImplicitTrackCount }, grid.getArrangedRowSizes().size() );
-    SW_EXPECT_EQUAL( 1u, GridPanelTestAccess::getOutOfRangeCellCount( grid ) );
+    SW_EXPECT_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( grid, kOutOfRangeCellCountField ) );
 }
 
 // ---------------------------------------------------------------------- 흐름

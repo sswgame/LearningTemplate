@@ -62,8 +62,6 @@ namespace sw
         void    setPlayerIndex( uint32 playerIndex ) { _playerIndex = playerIndex; }
         float32 getLookSensitivity() const { return _lookSensitivity; }
         void    setLookSensitivity( float32 sensitivity ) { _lookSensitivity = sensitivity; }
-        /** @brief 빙의한 폰을 위해 마우스 잠금을 유지하려는지 나타냅니다. 토글 액션이 뒤집으며, 폰이 잠금을 바라지 않으면 false 입니다. */
-        bool isMouseLockRequested() const { return _bMouseLockRequested == SW_TRUE; }
 
     protected:
         /** @brief 입력 레이어를 넣고, 뷰 타깃을 옮기고, 빙의 이벤트를 냅니다. */

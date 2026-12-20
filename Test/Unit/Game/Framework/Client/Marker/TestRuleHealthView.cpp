@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Health/RuleHealthViewComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRuleHealthView )
 
@@ -15,6 +16,9 @@ using namespace sw;
 
 namespace
 {
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kHasSnapshotField = "_bHasSnapshot";
+
     /** @brief 체력 뷰와 HP 바를 단 모습 오브젝트 하나입니다. */
     struct RuleHealthViewFixture
     {
@@ -39,7 +43,7 @@ SW_TEST_CASE( RuleHealthViewTest, BeforeSnapshotReadsAsNoHealth )
     const HealthReading reading = rig._pView->getHealthReading();
     SW_EXPECT_TRUE( reading._bHasHealth == SW_FALSE );
     SW_EXPECT_TRUE( reading._bDead == SW_FALSE );
-    SW_EXPECT_FALSE( rig._pView->hasSnapshot() );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *rig._pView, kHasSnapshotField ) );
 }
 
 /** @brief [RuleHealthViewTest] 첫 스냅숏은 연출 없이(Reset) 그 비율로 두고, 바뀐 스냅숏은 목표만 옮긴다(Changed) — HP 바가 규칙 체력을 따라간다 */
@@ -50,7 +54,7 @@ SW_TEST_CASE( RuleHealthViewTest, SnapshotDrivesHealthBar )
     rig._pBar->resetRatio( 1.0f );
 
     rig._pView->applySnapshot( 80.0f, 100.0f );
-    SW_EXPECT_TRUE( rig._pView->hasSnapshot() );
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<bool>( *rig._pView, kHasSnapshotField ) );
     SW_EXPECT_NEAR( 0.8f, rig._pBar->getTargetRatio(), 1.0e-6f );
     SW_EXPECT_NEAR( 0.8f, rig._pBar->getHPRatio(), 1.0e-6f );                                                  // Reset — 흔적 없이 바로 그 길이
     SW_EXPECT_NEAR( 0.8f, rig._pView->getOwner()->findInterface<IHealthSource>()->getHealthRatio(), 1.0e-6f ); // 체력 원천은 인터페이스로 찾힌다

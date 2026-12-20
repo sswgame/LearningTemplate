@@ -83,20 +83,21 @@ namespace sw
         {
             None = 0, ///< 적지 않았다
             Property, ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
-            Custom,   ///< `PROPERTY( CustomState )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 칸을 만들지 않는다
-            Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 칸을 만들지 않는다
+            Custom,   ///< `PROPERTY( CustomState )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다
+            Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`collectDevProperties`)
         };
         /** @brief 이 타입이 선언한 데이터 멤버 하나입니다(PROPERTY 여부와 무관). */
         struct CollectedField
         {
             string           _name{};
+            CXCursor         _cursor{}; ///< 그 멤버의 선언 — 개발 구성 칸을 만들 때 다시 읽는다(`collectDevProperties`, 같은 번역 단위가 살아 있는 동안)
             CXType           _type{};
             StateDeclaration _declaration{ StateDeclaration::None };
             /** @brief `[[maybe_unused]]` 비트 필드다(남는 비트). 값이 없어 상태 선언을 묻지 않는다 — 이름으로 가르지 않는다. */
             bool _bUnusedBits{ false };
         };
 
-        /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 일 때만 리플렉션 칸으로 모은다(`collectField`). */
+        /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 는 바로 칸으로 모으고(`collectField`), 단독 상태 선언은 검증 뒤 `collectDevProperties` 가 본다. */
         StateDeclaration recordField( CXCursor cursor );
         /**
          * @brief 상태를 싣는 형식(컴포넌트, `RuntimeState` · `SaveGame` 칸을 가진 형식)의 값 멤버가 모두 상태 선언을 가졌는지 봅니다.
@@ -104,6 +105,13 @@ namespace sw
          *          기반에 `serializeState` · `serializeGameState` 가 있어야 하고, 상태를 싣지 않는 형식에는 칸 없는 선언 둘을 적지 않는다(뜻이 없는 선언이 남지 않게).
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );
+        /**
+         * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독) 가운데 값 형식이 칸이 될 수 있는 것을 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
+         * @details 판정은 형식으로만 하고 오류를 내지 않는다 — 칸이 될 수 없으면 지금처럼 칸 없는 표지로 남는다(`LayoutTypeAnalyzer::isDevPropertyValue`).
+         *          기반 클래스 · `RemovedField` 와 이름이 같은 멤버는 표지로 둔다 — `requireProperty` 가 병합 목록을 먼저 찾아 기반의 같은 이름 칸을 돌려줄 수 있다.
+         *          언리얼은 `UPROPERTY` 없는 멤버를 반사하지 않고 Transient 도 칸으로 둔다. 여기는 배포 등록 비용 0 을 지키려고 칸을 개발 구성에만 낸다(사용자 결정 2026-12-20).
+         */
+        void collectDevProperties( CXCursor recordCursor );
         /** @brief 함수 꼴 멤버 하나 — 마커 · 생성자 · 메서드로 나눕니다. */
         void collectFunctionMember( CXCursor cursor, CXCursorKind kind );
         /**

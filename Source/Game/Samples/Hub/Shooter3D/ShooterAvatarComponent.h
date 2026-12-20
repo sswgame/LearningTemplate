@@ -94,11 +94,7 @@ namespace sw
          */
         void setFirstPerson( bool bFirstPerson );
 
-        /** @brief 보폭 워핑 노드에 마지막으로 넣은 배율입니다(1 = 클립 그대로). 시나리오 프로브 `Shooter.StrideScale` 이 읽습니다. */
-        float32 getLastStrideScale() const { return _lastStrideScale; }
-        /** @brief 리그가 준비돼 보폭 워핑 값을 실제로 넣은 프레임 수입니다. 0 이면 리그가 메시에 아직 묶이지 않았다(`isRigReady` 전 프레임은 넣지 않는다). */
-        FUNCTION( Watch = "Shooter.StrideAppliedCount", Tooltip = "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)" )
-        uint32 getStrideAppliedCount() const { return _strideAppliedCount; }
+        /** @brief 보폭 워핑 노드에 마지막으로 넣은 배율입니다(1 = 클립 그대로). 리그가 묶이기 전에는 없다. */
         FUNCTION( Watch = "Shooter.StrideScale", Tooltip = "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound" )
         optional<float32> findStrideScale() const { return _strideAppliedCount != 0 ? optional<float32>( _lastStrideScale ) : nullopt; }
 
@@ -163,7 +159,8 @@ namespace sw
         float32 _bodyYaw; ///< 몸이 보는 요 — 시점을 각속도 상한으로 따라간다
         PROPERTY( Transient )
         float32 _lastStrideScale;
-        PROPERTY( Transient )
+        // 리그가 준비돼 보폭 워핑 값을 실제로 넣은 프레임 수다. 0 이면 리그가 메시에 아직 묶이지 않았다(`isRigReady` 전 프레임은 넣지 않는다).
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.StrideAppliedCount", Tooltip = "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)" )
         uint32 _strideAppliedCount;
         PROPERTY( Transient )
         uint32 _lastHitReaction;

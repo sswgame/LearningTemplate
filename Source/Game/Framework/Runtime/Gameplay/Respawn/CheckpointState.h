@@ -76,7 +76,6 @@ namespace sw
 
         /** @brief 앞으로만 가는지 정합니다. 규칙이라 상태 바이트에 싣지 않으며, 읽기 전에 주인이 정합니다(카탈로그를 묶듯이). */
         void setForwardOnly( bool bForwardOnly ) { _bForwardOnly = bForwardOnly ? SW_TRUE : SW_FALSE; }
-        bool isForwardOnly() const { return _bForwardOnly == SW_TRUE; }
 
         /** @brief 체크포인트에 닿았음을 알립니다. 부활 지점이 됐으면 `Activated` · `Reused` 입니다. 자리 · 요는 처음 켤 때의 것을 남깁니다. */
         CheckpointActivation activate( const CheckpointDef& def, const float3& position, float32 yaw );

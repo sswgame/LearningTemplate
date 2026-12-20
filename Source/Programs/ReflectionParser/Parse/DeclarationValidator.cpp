@@ -195,7 +195,7 @@ namespace sw
                                         "PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.", owner, type._fullyQualifiedName );
                 bValid = false;
             }
-            // 혼자 적은 `CustomState` 는 칸이 되지 않아 여기 오지 않는다(`MemberCollector::recordField`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
+            // 혼자 적은 `CustomState` 는 이 목록에 오지 않는다(개발 구성 칸은 `_listDevProperty`, `MemberCollector::collectDevProperties`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
             if ( prop._bCustomState == SW_TRUE )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYCustomStateWithKey", type._site,

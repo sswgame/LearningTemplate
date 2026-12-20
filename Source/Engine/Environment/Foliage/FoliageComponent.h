@@ -164,8 +164,6 @@ namespace sw
          * @details 레이어 메시를 워커가 아직 읽는 중이면 셀을 비운 채 메시 도착을 기다리고(`PrimitiveRegistry::addAssetWaiter`), 다 오면 씬 프레임의 도착 단계가 다시 짓는다.
          */
         void rebuildFoliage();
-        /** @brief 레이어 메시가 와야 지을 수 있어 기다리는 중이면 true 입니다(그동안 셀이 없다). */
-        bool isWaitingForMeshes() const { return _bWaitingForMeshes == SW_TRUE; }
         /**
          * @brief 레이어 @p layerIndex 의 배치를 계산합니다(그리지는 않으며 테스트와 도구용입니다). 표면은 오너 아래 지형입니다.
          * @return 레이어가 없으면 false 를 반환합니다.
@@ -197,12 +195,7 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 되돌린 벤 자리로 셀 보이기를 맞춥니다(상태 코덱, 게임 스레드, 틱 밖). */
         void onStateApplied( bool bRestored ) override;
-        /** @brief 지금 베여 숨은 인스턴스 수입니다. */
-        FUNCTION( Watch = "Foliage.CutCount", Tooltip = "Instances of the first foliage component hidden by cuts now" )
-        uint32 getCutInstanceCount() const { return _cutInstanceCount; }
 
-        /** @brief 만든 인스턴스 수(모든 레이어)를 반환합니다. */
-        uint32 getInstanceCount() const { return _instanceCount; }
         /** @brief 인스턴스 배치 수입니다(셀마다 메시 구간 수 — 구간 없는 메시는 하나). */
         uint32 getBatchCount() const;
         /** @brief 지금 보이는 셀 배치 수입니다. */
@@ -372,9 +365,9 @@ namespace sw
         PROPERTY( Transient )
         uint32 _terrainStabilityFrames; ///< 지형 세대가 마지막으로 바뀐 뒤 지난 프레임 수 — 칠하는 동안 다시 계산하지 않는다
         PROPERTY( Transient )
-        uint32 _instanceCount;
-        PROPERTY( Transient )
-        uint32 _cutInstanceCount; ///< `getCutInstanceCount`
+        uint32 _instanceCount; ///< 만든 인스턴스 수(모든 레이어)
+        PROPERTY( Transient, ReadOnly, Watch = "Foliage.CutCount", Tooltip = "Instances of the first foliage component hidden by cuts now" )
+        uint32 _cutInstanceCount; ///< 지금 베여 숨은 인스턴스 수
         PROPERTY( Transient )
         uint32 _lastRebuiltBatchCount; ///< 마지막 배치 계산이 새로 만든 인스턴스 배치 수(로그)
         PROPERTY( Transient )

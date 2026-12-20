@@ -25,6 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Navigation/NavTestSettings.h"
 #include "Unit/Engine/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNavTileStreaming )
 
@@ -32,6 +33,9 @@ using namespace sw;
 
 namespace
 {
+    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+    constexpr const utf8* kRouteReplanCountField = "_routeReplanCount";
+
     /** @brief 오브젝트 하나의 기하로 축 상자들을 냅니다. */
     class BoxGeometrySource final : public INavGeometrySource
     {
@@ -458,7 +462,7 @@ SW_TEST_CASE( NavTileStreamingTest, FarDestinationIsReachedAsTilesStreamIn )
     }
     SW_EXPECT_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Arrived );
     SW_EXPECT_TRUE( pAgent->getAgentPosition()._x > 88.0f );
-    SW_EXPECT_TRUE( pAgent->getRouteReplanCount() >= 2u ); // 타일이 오를 때마다 이어 갔다
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<uint32>( *pAgent, kRouteReplanCountField ) >= 2u ); // 타일이 오를 때마다 이어 갔다
     SW_EXPECT_FALSE( pAgent->isFollowingCoarseRoute() );
 }
 
@@ -498,7 +502,7 @@ SW_TEST_CASE( NavTileStreamingTest, ServerObserversLeaveGapsTheAgentCrossesVirtu
     SW_EXPECT_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Arrived );
     SW_EXPECT_NEAR( 90.0f, pAgent->getAgentPosition()._x, 1.0f );
     SW_EXPECT_FALSE( pAgent->isInVirtualMove() );
-    SW_EXPECT_TRUE( pAgent->getRouteReplanCount() >= 3u ); // 중간 목표 · 가상 이동 · 되돌아옴 · 다시 가상 이동
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<uint32>( *pAgent, kRouteReplanCountField ) >= 3u ); // 중간 목표 · 가상 이동 · 되돌아옴 · 다시 가상 이동
 }
 
 /** @brief [NavTileStreamingTest] 선 타일이 내려갔다 다시 오른 뒤에도 에이전트가 군중에 다시 붙어 목적지로 간다(Detour 는 `INVALID` 에이전트를 스스로 되살리지 않는다) */

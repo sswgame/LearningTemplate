@@ -51,14 +51,10 @@ namespace sw
         void startCapturing();
         FUNCTION( Category = "Afterimage", CallInEditor )
         void stopCapturing();
-        bool isCapturing() const { return _bCapturing == SW_TRUE; }
 
         /** @brief 지금 보이는 사본 수입니다(감시 값). */
         FUNCTION( Watch = "Afterimage.Visible", Tooltip = "Afterimages the first pose afterimage component shows now" )
         uint32 countVisibleGhosts() const;
-        /** @brief 지금까지 남긴 잔상 수입니다(감시 값 — 풀을 다시 쓴 것 포함). */
-        FUNCTION( Watch = "Afterimage.CaptureCount", Tooltip = "Afterimages the first pose afterimage component has left so far" )
-        uint32 getCaptureCount() const { return _captureCount; }
         /** @brief 수명 비율 @p ageRatio(0..1)의 투명도입니다 — 곡선 × @p baseAlpha, 0..1 로 자른다. 곡선에 키가 없으면 0 입니다(읽기가 막는다). */
         static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha );
 
@@ -102,8 +98,8 @@ namespace sw
         vector<Ghost> _listGhost;
         PROPERTY( Transient )
         float32 _sinceCapture;
-        PROPERTY( Transient )
-        uint32 _captureCount;
+        PROPERTY( Transient, ReadOnly, Watch = "Afterimage.CaptureCount", Tooltip = "Afterimages the first pose afterimage component has left so far" )
+        uint32 _captureCount; ///< 지금까지 남긴 잔상 수(풀을 다시 쓴 것 포함)
         PROPERTY( Transient )
         float32 _pendingGhostStep; ///< 틱이 쌓고 틱 뒤 `advanceGhosts` 가 쓰는 시간
     };

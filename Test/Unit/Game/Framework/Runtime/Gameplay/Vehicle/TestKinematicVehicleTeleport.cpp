@@ -16,10 +16,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestKinematicVehicleTeleport )
 
 using namespace sw;
+
+namespace
+{
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    constexpr const utf8* kVehicleReadyField = "_bReady";
+} // namespace
 
 /** @brief [KinematicVehicleTeleportTest] 결함: 순간이동한 탈것을 다음 틱이 모터의 옛 자리로 되돌렸다 — 새 자리에 서고, 운동을 지우는 순간이동이면 멈추며, 속도를 잇는 순간이동이면 이어 달린다 */
 SW_TEST_CASE( KinematicVehicleTeleportTest, TeleportMovesTheMotor )
@@ -36,7 +43,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, TeleportMovesTheMotor )
     KinematicVehicleComponent* pVehicle = pCart->addComponent<KinematicVehicleComponent>();
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( pVehicle, *KinematicVehicleComponent::StaticType(), text.view() ).isRead() );
     manager.beginPlay();
-    SW_REQUIRE_TRUE( pVehicle->isReady() );
+    SW_REQUIRE_TRUE( test::ReflectedFieldRead::read<bool>( *pVehicle, kVehicleReadyField ) );
     pVehicle->getMotor().setVelocity( float3{ 0.0f, 0.0f, 20.0f } );
     manager.update( GameSeconds{ kFrame } );
 
@@ -73,7 +80,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
     GameObjectManager          manager;
     KinematicVehicleComponent* pVehicle = addCart( manager );
     manager.beginPlay();
-    SW_REQUIRE_TRUE( pVehicle->isReady() );
+    SW_REQUIRE_TRUE( test::ReflectedFieldRead::read<bool>( *pVehicle, kVehicleReadyField ) );
     pVehicle->getMotor().setVelocity( float3{ 0.0f, 0.0f, 20.0f } );
     manager.update( GameSeconds{ kFrame } );
     const float32 speed = pVehicle->getMotor().getForwardSpeed();

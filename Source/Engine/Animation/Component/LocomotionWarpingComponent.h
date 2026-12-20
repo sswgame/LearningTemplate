@@ -57,8 +57,6 @@ namespace sw
         /** @brief 지난 프레임 자리를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        /** @brief 마지막 프레임의 방향 보정 각(라디안)입니다. */
-        float32 getOrientationAngle() const { return _orientationAngle; }
         /** @brief 재생 배율로 못 맞춘 보폭 배율입니다(1 = 맞음). 발 IK 가 읽을 자리입니다. */
         float32 getStrideScale() const { return _strideScale; }
         /** @brief 마지막으로 측정한 수평 속도(월드, m/s)입니다. */

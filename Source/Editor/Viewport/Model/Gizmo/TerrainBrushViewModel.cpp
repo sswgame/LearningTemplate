@@ -32,6 +32,8 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <cmath>
 
@@ -597,10 +599,12 @@ namespace sw::editor
     {
         if ( pManager == nullptr )
             return false;
-        uint64 count = 0;
+        // 만든 인스턴스 수는 getter 없는 개발 구성 칸이라 반사로 읽는다(`TypeInfo::requireProperty`).
+        const PropertyInfo& instanceCount = FoliageComponent::StaticType()->requireProperty( hashed_string( "_instanceCount" ) );
+        uint64              count         = 0;
         for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
         {
-            count += pFoliage->getInstanceCount();
+            count += instanceCount.getValue<uint32>( pFoliage );
         }
         outValue = static_cast<float64>( count );
         return true;
