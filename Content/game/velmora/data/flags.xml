@@ -5,7 +5,9 @@
 -->
 <Flags>
 	<Flag name="velmora.beacon.fernwood" />
+	<Flag name="velmora.cache.cinderhold" />
 	<Flag name="velmora.cleared.cinderhold" />
+	<Flag name="velmora.map.cinderhold" />
 	<Flag name="velmora.visited.cinderhold" />
 	<Flag name="velmora.visited.fernwood" />
 	<Flag name="velmora.visited.hearth" />

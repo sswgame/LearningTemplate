@@ -130,7 +130,7 @@
 					                            _playerState="11"
 					                            _startRegion="hearth"
 					                            _moveSpeed="6"
-					                            _useRadius="1.5" _guardEffect="Sturdy" _grassMin="14,-6" _grassMax="20,-2" _coinSound="AdventureCoin" _questSound="AdventureQuest">
+					                            _useRadius="1.5" _guardEffect="Sturdy" _areaDataPath="guid:66b5b4503778408ca10a537b47b95dd2" _worldMapPath="guid:5559b21c789a4659a5576a8f054622c2" _dungeonPath="guid:1788ca3db71a4db0a28db3fd40af8cf5" _grassMin="14,-6" _grassMax="20,-2" _coinSound="AdventureCoin" _questSound="AdventureQuest">
 						<_arrEventSound>
 							<entry key="Damaged">AdventureHurt</entry>
 							<entry key="ShieldBroken"></entry>

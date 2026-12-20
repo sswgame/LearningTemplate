@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
@@ -26,6 +27,12 @@ namespace sw
         : _pRegions{}
         , _pCooking{}
         , _pRecipes{}
+        , _pAreas{}
+        , _pWorldMap{}
+        , _pDungeonCatalog{}
+        , _graph{}
+        , _worldMap{}
+        , _dungeonState{}
         , _crafter{}
         , _elements{}
         , _pQuests{}
@@ -52,10 +59,22 @@ namespace sw
         const bool bCookingBound = bWorldBound && acquireBoundCatalog( _pCooking ) && acquireBoundCatalog( _pRecipes );
         if ( bCookingBound == false )
             return false;
+        const bool bAreasBound = acquireRequired( _areaDataPath, _pAreas ) && acquireRequired( _worldMapPath, _pWorldMap );
+        if ( bAreasBound == false || acquireRequired( _dungeonPath, _pDungeonCatalog ) == false )
+            return false; // 까닭은 받기가 남겼다
         _crafter.emplace( *_pRecipes );
         _elements = makeElementGrid();
         if ( _elements.has_value() == false )
             return false; // 까닭은 격자가 남겼다
+        // 방 그래프 · 탑 · 던전 진행은 공유 에셋의 사본에 쌓는다(에셋을 바꾸면 다른 판이 오염된다).
+        _graph = *_pAreas;
+        _graph.resetState();
+        optional<AdventureWorldMap>     worldMap     = makeWorldMap();
+        optional<AdventureDungeonState> dungeonState = makeDungeonState();
+        if ( worldMap.has_value() == false || dungeonState.has_value() == false )
+            return false; // 에셋을 받은 뒤라 없을 수 없다
+        _worldMap.emplace( std::move( *worldMap ) );
+        _dungeonState.emplace( std::move( *dungeonState ) );
         if ( _pQuests == nullptr )
         {
             BoundAssetRef<QuestCatalog> quests;
@@ -77,19 +96,20 @@ namespace sw
             return false; // 까닭은 찾기가 남겼다
         if ( _campaign.initialize( _vitalsSettings, _startRegion.key() ) == false )
             return false;
-        _playerPosition   = pStart->_respawn;
-        _commandMove      = float2{ 0.0f, 0.0f };
-        _facing           = FacingDirection::Right;
-        _currentRegion    = hashed_string{};
-        _pendingEncounter = hashed_string{};
-        _encounterRegion  = hashed_string{};
-        _fallCount        = 0;
-        _dishEffect       = hashed_string{};
-        _dishTier         = 0;
-        _dishRemaining    = Duration{};
-        _bUseQueued       = SW_FALSE;
-        _bCookQueued      = SW_FALSE;
-        _bTorchQueued     = SW_FALSE;
+        _playerPosition      = pStart->_respawn;
+        _commandMove         = float2{ 0.0f, 0.0f };
+        _facing              = FacingDirection::Right;
+        _currentRegion       = hashed_string{};
+        _pendingEncounter    = hashed_string{};
+        _encounterRegion     = hashed_string{};
+        _fallCount           = 0;
+        _openedTreasureCount = 0;
+        _dishEffect          = hashed_string{};
+        _dishTier            = 0;
+        _dishRemaining       = Duration{};
+        _bUseQueued          = SW_FALSE;
+        _bCookQueued         = SW_FALSE;
+        _bTorchQueued        = SW_FALSE;
         return true;
     }
 
@@ -145,6 +165,7 @@ namespace sw
         const bool bFirstVisit = _campaign.enterRegion( *pRegion, questLog, state.getFlags() );
         _pendingArea           = pRegion->_id;
         SW_LOG_INFO_ID( "Adventure.RegionEntered", "[Adventure] entered '%#'%#", pRegion->_name, bFirstVisit ? " for the first time" : "" );
+        visitArea( *pRegion );
         const bool bEncounterFree = _encounterRegion.empty() && pRegion->hasEncounter();
         if ( bEncounterFree && pRegion->isEncounterCleared( state.getFlags() ) == false )
             _pendingEncounter = pRegion->_id;
@@ -192,6 +213,7 @@ namespace sw
         if ( bWorldFound == false || bPlayerStateFound == false )
             return;
         _campaign.clearEncounter( *pRegion, pQuestLog->requireQuestLog(), pState->getFlags() );
+        completeShrine( *pRegion );
         _encounterRegion = hashed_string{};
         applyQuestEvents( pQuestLog->requireQuestLog(), pWallet->getWallet() ); // 끝난 퀘스트와 그 보상이 같은 걸음에 보인다
     }
@@ -259,6 +281,88 @@ namespace sw
         }
         SW_LOG_INFO_ID( "Adventure.Cooked", "[Adventure] ate '%#' at '%#' - healed %# quarters, effect '%#' tier %#", dish._itemID.c_str(), region._camp._id.c_str(), healed, dish._effect.c_str(),
                         dish._effectTier );
+    }
+
+    optional<AdventureWorldMap> AdventureGameModeComponent::makeWorldMap() const
+    {
+        if ( _pWorldMap == nullptr )
+            return nullopt; // 열리기 전이다(받기가 까닭을 남겼다)
+        optional<AdventureWorldMap> worldMap{ *_pWorldMap };
+        worldMap->resetState();
+        return worldMap;
+    }
+
+    optional<AdventureDungeonState> AdventureGameModeComponent::makeDungeonState() const
+    {
+        if ( _pDungeonCatalog == nullptr )
+            return nullopt;
+        optional<AdventureDungeonState> dungeonState;
+        dungeonState.emplace( *_pDungeonCatalog );
+        return dungeonState;
+    }
+
+    int32 AdventureGameModeComponent::getDiscoveredAreaCount() const
+    {
+        int32 discoveredCount = 0;
+        for ( const AreaDef& area : _graph.getAreas() )
+        {
+            if ( _graph.isDiscovered( area._id ) )
+                ++discoveredCount;
+        }
+        return discoveredCount;
+    }
+
+    void AdventureGameModeComponent::visitArea( const AdventureRegionDef& region )
+    {
+        const AreaDef* const pArea = _graph.findAreaAt( _playerPosition );
+        if ( pArea != nullptr )
+            (void)_graph.enterArea( pArea->_id );
+        if ( _worldMap.has_value() && _worldMap->discoverShrine( region._id ) )
+            SW_LOG_INFO_ID( "Adventure.ShrineFound", "[Adventure] found the shrine of '%#'", region._name );
+    }
+
+    void AdventureGameModeComponent::completeShrine( const AdventureRegionDef& region )
+    {
+        if ( _worldMap.has_value() && _worldMap->completeShrine( region._id ) )
+            SW_LOG_INFO_ID( "Adventure.ShrineCompleted", "[Adventure] completed the shrine of '%#' - %# orb(s) held", region._name, _worldMap->getOrbCount() );
+    }
+
+    void AdventureGameModeComponent::exchangeOrbsAtCamp()
+    {
+        if ( _worldMap.has_value() == false )
+            return;
+        const AdventureExchangeResult result = _worldMap->exchangeOrbs( AdventureOrbReward::HeartContainer, _campaign.getVitals() );
+        if ( result == AdventureExchangeResult::NotEnoughOrbs )
+            return;
+        SW_LOG_INFO_ID( "Adventure.OrbsExchanged", "[Adventure] exchanged shrine orbs at the camp (result %#) - hearts %#, orbs left %#", static_cast<int32>( result ),
+                        _campaign.getVitals().getHeartCount(), _worldMap->getOrbCount() );
+    }
+
+    void AdventureGameModeComponent::searchRuins( const AdventureRegionDef& region, GameStateComponent& state )
+    {
+        const bool                       bCleared  = region.hasEncounter() == false || region.isEncounterCleared( state.getFlags() );
+        const AdventureDungeonDef* const pDungeon  = _pDungeonCatalog != nullptr ? _pDungeonCatalog->find( region._id ) : nullptr;
+        const bool                       bSearched = bCleared && pDungeon != nullptr && _dungeonState.has_value();
+        if ( bSearched == false )
+            return;
+        // 쓰기 한 번에 상자 하나다(고르는 화면이 없는 입력이라 정의 순서로 연다).
+        for ( const AdventureTreasureDef& treasure : pDungeon->_listTreasure )
+        {
+            ItemStackList reward;
+            if ( _dungeonState->openTreasure( pDungeon->_id, treasure._id, state.getFlags(), reward ) == false )
+                continue;
+            ++_openedTreasureCount;
+            const int32 revealedCount = _dungeonState->revealMap( pDungeon->_id, _graph );
+            SW_LOG_INFO_ID( "Adventure.TreasureOpened", "[Adventure] opened '%#' of dungeon '%#' (%# of '%#') - %# rooms appear on the map", treasure._id.c_str(), pDungeon->_id.c_str(),
+                            treasure._count, treasure._item.c_str(), revealedCount );
+            vector<AdventureDungeonEvent> listEvent;
+            _dungeonState->pollEvents( listEvent ); // 알림은 이 호출이 이미 로그로 알렸다. 쌓아 두지 않고 비운다
+            for ( const ItemStack& stack : reward.getItems() )
+            {
+                grantReward( stack._itemID, stack._count, treasure._id );
+            }
+            return;
+        }
     }
 
     optional<AdventureElementGrid> AdventureGameModeComponent::makeElementGrid() const
@@ -339,14 +443,22 @@ namespace sw
         if ( isNear( region._beacon ) )
         {
             if ( _campaign.lightBeacon( region, questLog, state.getFlags() ) )
+            {
                 SW_LOG_INFO_ID( "Adventure.BeaconLit", "[Adventure] lit beacon '%#' in '%#'", region._beacon._id.c_str(), region._name );
+                const optional<int32> revealedCount = _worldMap->activateTower( region._beacon._id, _graph ); // 봉화가 탑이면 그 지역의 방이 지도에 드러난다
+                if ( revealedCount.has_value() )
+                    SW_LOG_INFO_ID( "Adventure.TowerWoken", "[Adventure] tower '%#' woke - %# rooms appear on the map", region._beacon._id.c_str(), *revealedCount );
+            }
             return;
         }
         if ( isNear( region._camp ) && _campaign.restAtCamp( region ) )
         {
             _pendingCheckpoint = region._camp._id;
             SW_LOG_INFO_ID( "Adventure.Rested", "[Adventure] rested at camp '%#' - health full, rising here after a fall", region._camp._id.c_str() );
+            exchangeOrbsAtCamp();
+            return;
         }
+        searchRuins( region, state );
     }
 
     void AdventureGameModeComponent::handlePlayerDowned( const AdventureRegionCatalog& regions )
@@ -517,9 +629,26 @@ namespace sw
         if ( io.valueMade( _elements, [this]()
         { return makeElementGrid(); } ) == false )
             return;
+        // 탑 · 사당 · 던전 진행은 같은 카탈로그로 새로 만들어 읽고, 방 그래프는 방문 · 발견한 방 id 로 싣는다(열린 상자 · 장치 플래그는 판 상태의 깃발이 싣는다).
+        const bool bWorldRead = io.valueMade( _worldMap, [this]()
+        { return makeWorldMap(); } );
+        if ( bWorldRead == false || io.valueMade( _dungeonState, [this]()
+        { return makeDungeonState(); } ) == false )
+            return;
+        vector<hashed_string> listVisited;
+        vector<hashed_string> listDiscovered;
+        if ( io.isWriting() )
+        {
+            _graph.fillVisitedAreas( listVisited );
+            _graph.fillDiscoveredAreas( listDiscovered );
+        }
+        io.list( listVisited );
+        io.list( listDiscovered );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
+        _graph = *_pAreas; // 다시 읽힌 방 정의가 이긴다
+        _graph.restoreState( listVisited, listDiscovered );
         // 앞 판이 이번 프레임에 쌓은 자동 저장 알림은 되돌린 판의 것이 아니다.
         _pendingArea       = hashed_string{};
         _pendingBoss       = hashed_string{};

@@ -19,14 +19,17 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWorldMap.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
@@ -35,6 +38,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
+#include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -61,6 +65,9 @@ namespace sw
      *          - 쓰기: 곁의 봉화를 켜거나(퀘스트 `Light`), 곁의 야영지에서 쉰다(체력을 채우고 일어설 지역 · 자동 저장 체크포인트). 전투 중에는 쓰지 못한다.
      *          - 요리: 야영지 곁에서 요리 명령을 받으면 가방의 재료(`AdventureIngredient`)로 냄비(`AdventureCooking` · 레시피 카탈로그)를 채워 요리하고 바로 먹는다 — 체력이 차고 효과(`_guardEffect` 는 받는 피해를 줄인다)가 시간 동안 남는다.
      *          - 풀밭: 설정한 사각(`_grassMin` ~ `_grassMax`)은 화학 격자(`AdventureElementGrid`)의 풀이다. 횃불 명령은 바라보는 앞 칸에 불을 붙이고, 불은 옮겨 붙어 타고 사라진다. 타는 칸에 선 플레이어는 격자 걸음마다 피해를 입는다.
+     *          - 월드 지도: 방 그래프(`AreaGraph`)는 지역에 들어설 때 방문하고, 봉화는 탑(`AdventureWorldMap`)이라 켜면 그 지역의 방이 드러난다. 전투 지역은 사당이라 들어서면 찾고 깨면 증표를 받으며,
+     *            증표는 야영지에서 쉴 때 하트 그릇으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
+     *          - 던전: 전투를 깬 지역에서 쓰기를 누르면 같은 id 의 던전(`AdventureDungeonState`)의 닫힌 상자를 차례로 연다. 지도 상자는 던전 지역의 방을 드러내고 나머지는 보상이 된다.
      *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다.
      *          - 자동 저장 요청은 게임 스레드에서 낸다(틱 뒤 플러시) — 관리자는 게임 스레드 전용이다.
      *          - 불러온 판의 지역이 지금 표에 없으면(확장 팩을 끈 판) 플레이어를 일어설 지역(없으면 시작 지역)으로 옮긴다 — 판은 이어진다.
@@ -121,6 +128,12 @@ namespace sw
         FacingDirection getFacing() const { return _facing; }
         FUNCTION( Watch = "Adventure.DishTier", Tooltip = "Tier (0 none, 1-3) of the cooked dish effect still working" )
         int32 getDishTier() const { return _dishTier; }
+        FUNCTION( Watch = "Adventure.MapAreas", Tooltip = "Rooms of the area graph shown on the map" )
+        int32 getDiscoveredAreaCount() const;
+        FUNCTION( Watch = "Adventure.Orbs", Tooltip = "Shrine orbs not yet exchanged for a heart container" )
+        int32 getOrbCount() const { return _worldMap.has_value() ? _worldMap->getOrbCount() : 0; }
+        FUNCTION( Watch = "Adventure.Treasures", Tooltip = "Dungeon chests opened this game" )
+        int32 getOpenedTreasureCount() const { return _openedTreasureCount; }
         FUNCTION( Watch = "Adventure.BurningCells", Tooltip = "Cells of the grass patch that are burning" )
         int32 getBurningCount() const { return _elements.has_value() ? _elements->countBurning() : 0; }
         /** @brief 풀밭의 화학 격자입니다. 판을 열기 전에는 nullptr 입니다. 격자 (0, 0) 칸의 모서리는 `getGrassMin` 이고 칸 한 변은 `getElementCellSize` 입니다. */
@@ -174,6 +187,17 @@ namespace sw
         void torchAhead();
         /** @brief 격자를 시간만큼 진행하고 알림을 비웁니다. 타는 칸에 선 플레이어는 걸음마다 피해를 입습니다. */
         void updateElements( GameSeconds frameTime );
+        /** @brief 탑 · 사당 진행과 던전 진행을 공유 에셋에서 새로 짓습니다(처음 판과 저장을 읽을 때). 에셋 자체는 바꾸지 않는다. */
+        [[nodiscard]] optional<AdventureWorldMap>     makeWorldMap() const;
+        [[nodiscard]] optional<AdventureDungeonState> makeDungeonState() const;
+        /** @brief 들어선 지역의 방을 방문하고, 그 지역이 사당이면 찾습니다. */
+        void visitArea( const AdventureRegionDef& region );
+        /** @brief 야영지에서 쉴 때 증표를 하트 그릇으로 바꿉니다. */
+        void exchangeOrbsAtCamp();
+        /** @brief 전투를 깬 지역이 사당이면 마치고 증표를 받습니다. */
+        void completeShrine( const AdventureRegionDef& region );
+        /** @brief 전투를 깬(또는 전투 없는) 지역에서 같은 id 의 던전의 닫힌 상자를 하나 엽니다. */
+        void searchRuins( const AdventureRegionDef& region, GameStateComponent& state );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
         void applyQuestEvents( QuestLog& questLog, Wallet& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
@@ -208,6 +232,12 @@ namespace sw
         int32 _windZ{ 0 };
         PROPERTY( Category = "Elements", DisplayName = "Burn Damage", Tooltip = "Quarter hearts a player standing in a burning cell loses each grid step", Min = 0 )
         int32 _burnQuarters{ 1 };
+        PROPERTY( Required, Category = "World", DisplayName = "Area Data", Tooltip = "Area graph of the rooms (areas.xml), rectangles on the plane in meters" )
+        AssetRef<AreaGraph> _areaDataPath;
+        PROPERTY( Required, Category = "World", DisplayName = "World Map Data", Tooltip = "Towers and shrines (worldmap.xml): a tower is a beacon id, a shrine is an encounter region id" )
+        AssetRef<AdventureWorldMap> _worldMapPath;
+        PROPERTY( Required, Category = "World", DisplayName = "Dungeon Data", Tooltip = "Dungeons (dungeons.xml): a dungeon is opened in the encounter region with its id" )
+        AssetRef<AdventureDungeonCatalog> _dungeonPath;
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
@@ -215,12 +245,18 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Quest Sound" )
         hashed_string _questSound;
 
-        BoundAssetRef<AdventureRegionCatalog> _pRegions;
-        BoundAssetRef<AdventureCooking>       _pCooking;
-        BoundAssetRef<RecipeCatalog>          _pRecipes;
-        optional<Crafter>                     _crafter;  ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
-        optional<AdventureElementGrid>        _elements; ///< 풀밭 격자. 칸 · 바람은 `serializeGameState` 가 싣고 설정에서 짓는다
-        shared_ptr<const QuestCatalog>        _pQuests;  ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
+        BoundAssetRef<AdventureRegionCatalog>  _pRegions;
+        BoundAssetRef<AdventureCooking>        _pCooking;
+        BoundAssetRef<RecipeCatalog>           _pRecipes;
+        BoundAssetRef<AreaGraph>               _pAreas;    ///< 방 정의(방문 · 발견은 `_graph` 사본이 가진다)
+        BoundAssetRef<AdventureWorldMap>       _pWorldMap; ///< 탑 · 사당 정의(진행은 `_worldMap` 사본이 가진다)
+        BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
+        AreaGraph                              _graph; ///< 이 판의 방문 · 발견. 공유 에셋의 사본이라 `resetState` 로 비운다
+        optional<AdventureWorldMap>            _worldMap;
+        optional<AdventureDungeonState>        _dungeonState; ///< `_pDungeonCatalog` 를 빌린다 — 그 뒤에 선언한다(먼저 소멸한다)
+        optional<Crafter>                      _crafter;      ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
+        optional<AdventureElementGrid>         _elements;     ///< 풀밭 격자. 칸 · 바람은 `serializeGameState` 가 싣고 설정에서 짓는다
+        shared_ptr<const QuestCatalog>         _pQuests;      ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         PROPERTY( RuntimeState )
         AdventureCampaign _campaign{};
         PROPERTY( RuntimeState )
@@ -251,6 +287,8 @@ namespace sw
         vector<HealthEvent> _listHealthEvent;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fallCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _openedTreasureCount{ 0 };
         PROPERTY( RuntimeState )
         hashed_string _dishEffect{}; ///< 먹은 요리의 효과 id(요리 카탈로그 `<Effect>`)
         PROPERTY( RuntimeState, Min = 0, Max = 3 )

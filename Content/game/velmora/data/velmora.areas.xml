@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="66b5b4503778408ca10a537b47b95dd2"?>
+<!--
+  액션 어드벤처 미니게임(velmora)의 방 그래프 — 사각형은 평면(x, z) 위 칸 좌표(m)이고 지역 표(regions.xml)의 경계와 맞춘다. 디렉터의 _areaDataPath 가 가리킨다.
+  지역(region)은 지도를 한 번에 드러내는 단위다: cinderhold 는 고사리숲 봉화(탑, velmora.worldmap.xml)가, deeps 는 요새 지도 상자(던전, velmora.dungeons.xml)가 드러낸다.
+  요새 안쪽(cinderhold_keep · cinderhold_vault)은 시나리오가 걷지 않는 곳이라 방문이 아니라 지도 공개만 본다.
+-->
+<AreaGraph>
+	<Area id="hearth_town" name="Hearthstead" region="valley" x="-10" y="-8" w="20" h="16"/>
+	<Area id="fernwood_glade" name="Fernwood" region="valley" x="10" y="-8" w="20" h="16"/>
+	<Area id="cinderhold_gate" name="Cinderhold Gate" region="cinderhold" x="30" y="-8" w="10" h="16"/>
+	<Area id="cinderhold_keep" name="Cinderhold Keep" region="cinderhold" x="40" y="-8" w="10" h="16"/>
+	<Area id="cinderhold_vault" name="Cinderhold Vault" region="deeps" x="50" y="-8" w="10" h="16"/>
+	<Link from="hearth_town" to="fernwood_glade" kind="Passage"/>
+	<Link from="fernwood_glade" to="cinderhold_gate" kind="Passage"/>
+	<Link from="cinderhold_gate" to="cinderhold_keep" kind="Passage"/>
+	<Link from="cinderhold_keep" to="cinderhold_vault" kind="Passage"/>
+</AreaGraph>
