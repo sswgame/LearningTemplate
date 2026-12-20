@@ -52,11 +52,7 @@ namespace sw
     {
     public:
         /** @brief 생성 키입니다. create() 만 만들 수 있습니다(제어 블록이 Engine.dll 에 있어야 모듈이 만든 머티리얼을 엔진이 마지막에 놓아도 안전하다). */
-        class CreateKey : public PassKey
-        {
-            friend class MaterialRenderProxy;
-            CreateKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
-        };
+        using CreateKey = OwnerKey<MaterialRenderProxy>;
         /** @brief create() 전용 생성자입니다. */
         explicit MaterialRenderProxy( const CreateKey& );
         /** @brief Engine.dll 안에서 shared_ptr 로 만듭니다. */

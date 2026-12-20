@@ -365,18 +365,6 @@ namespace sw
         (void)_lodClientList.remove( pClient ); // 구독 하나가 등록 하나라 늘 있다
     }
 
-    Subscription AnimationSubsystem::registerRewindClient( IAnimationRewindClient* pClient )
-    {
-        if ( pClient == nullptr || _rewindClientList.add( pClient ) == false )
-            return {};
-        return _rewindClientSubscriptions.issue( pClient );
-    }
-
-    void AnimationSubsystem::releaseRewindClient( IAnimationRewindClient* pClient )
-    {
-        (void)_rewindClientList.remove( pClient );
-    }
-
     void AnimationSubsystem::setLODViews( const vector<LODView>& listView )
     {
         _listLODView  = listView;

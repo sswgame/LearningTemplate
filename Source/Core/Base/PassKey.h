@@ -4,7 +4,7 @@
  * @details 패스키(passkey, 친구만 만드는 빈 열쇠 형식)는 물려받기만 하면 복사 · 이동 · 대입이 막힌다. 받은 쪽은 `const Key&` 로만 받고 멤버 · 람다 캡처에 들고 나가지 못하며,
  *          만드는 쪽은 임시(`Key{}`)로만 넘긴다. 새 열쇠가 복사를 다시 열지 못하게 하려고 규칙을 이 형식 하나에 둔다. 빈 바탕이라 크기 · 실행 비용은 없다.
  *          언리얼 · 유니티 · Godot 에는 이 관용구의 공용 바탕이 없다(Chromium `base::PassKey` 는 복사를 연다).
- * @note 파생 열쇠는 생성자를 private 로, 본문과 함께 `Key() {}` 로 적는다. `= default` 면 C++17 집합체가 될 수 있어 `{}` 가 private 를 비켜 간다.
+ * @note 주인 하나만 만드는 열쇠는 `OwnerKey<TOwner>`. 그 밖의 파생 열쇠는 생성자를 private 로, 본문과 함께 `Key() {}` 로 적는다. `= default` 면 C++17 집합체가 될 수 있어 `{}` 가 private 를 비켜 간다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -73,6 +73,21 @@ namespace sw
 
     private:
         TValue _value{ kNoneValue };
+    };
+
+    /**
+     * @class OwnerKey
+     * @brief 주인 형식 @p TOwner 하나만 만들 수 있는 열쇠입니다. 생성자를 `create` 만 부르게 하는 `CreateKey` 꼴(`make_shared` 가 부르려면 생성자가 공개여야 한다)과 "이 클래스만 만든다" 는 증표가 쓴다.
+     * @details 열쇠는 `using CreateKey = OwnerKey<Mesh>;` 한 줄로 둔다. 주인 하나에 열쇠 둘이 필요하면(같은 형식이 된다) 이 형식이 아니라 `PassKey` 를 직접 물려받는다.
+     *          생성자를 사용자 제공으로 둔 까닭(`= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다)과 NOLINT 는 이 한 곳에만 적는다.
+     */
+    template <typename TOwner>
+    class OwnerKey final : public PassKey
+    {
+        friend TOwner;
+
+    private:
+        OwnerKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다 — 집합체면 아무나 `{}` 로 만든다
     };
 
     /**

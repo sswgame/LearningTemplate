@@ -39,11 +39,7 @@ namespace sw
          *          모든 MaterialInstance 가 Engine 안에서 shared_ptr 로 만들어진다는 것을 컴파일러가 보장한다. 그래서 렌더 패킷이
          *          소유권을 가질 수 있고, 제어 블록이 모듈 DLL 에 있는 일이 없다. 린트가 아니라 타입이 지킨다.
          */
-        class CreateKey : public PassKey
-        {
-            friend class MaterialInstance;
-            CreateKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
-        };
+        using CreateKey = OwnerKey<MaterialInstance>;
         /** @brief create() 전용 생성자입니다. 부모 머티리얼에 연결됩니다 — 부모는 바꾸지 않는다(부모가 다르면 새 인스턴스다). */
         MaterialInstance( const CreateKey&, Material* pParentMaterial );
         /**

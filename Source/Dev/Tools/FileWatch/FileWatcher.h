@@ -65,17 +65,14 @@ namespace sw
 
 namespace sw
 {
+    class FileChangeWatcher;
+
     /**
-     * @class FileWatcherKey
      * @brief OS 감시자를 만드는 열쇠입니다. `FileChangeWatcher` 만 만든다 — 그 밖에서 감시자를 띄우는 코드는 컴파일되지 않는다.
      * @details 예전에는 설정 리로드 · 데이터 폴더 감시마다 · 에디터 에셋 리로드 둘 · 모듈 핫 리로드가 저마다 감시자(핸들 · 스레드)를 띄워 같은 트리를 여러 번 보고 저마다 큐를 비웠다.
      *          언리얼 DirectoryWatcher 모듈이 프로세스의 감시를 하나로 모으는 자리다.
      */
-    class FileWatcherKey : public PassKey
-    {
-        friend class FileChangeWatcher;
-        FileWatcherKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
-    };
+    using FileWatcherKey = OwnerKey<FileChangeWatcher>;
 
     /**
      * @brief 감시 하나가 받는 변경 묶음입니다. 한 루트가 잠잠해진 뒤 넘긴 사건 가운데 그 감시의 폴더 · 깊이 · 확장자에 맞는 것이다(차례 그대로, 비지 않는다).

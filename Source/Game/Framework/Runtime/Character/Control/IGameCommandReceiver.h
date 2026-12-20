@@ -14,18 +14,12 @@ namespace sw
     class ControlSystem;
 
     /**
-     * @class AcceptedGameCommand
      * @brief 명령 입구를 지났다는 증표(패스키)입니다. `ControlSystem` 만 만든다(라이브는 `acceptCommand` 가 허락한 뒤 적용 함수에, 재생은 기록된 명령을 `receiveCommand` 에 넘길 때).
      * @details 게임 상태(가방)를 바꾸는 쓰기 API 는 이 증표를 받는다. 그래서 화면 · 개발 명령이 입구를 거치지 않고 상태를 바꾸는 길은 컴파일되지 않는다.
      *          복사 · 보관이 막혀(`PassKey`) 한 번 받은 증표로 나중에 다시 바꾸지 못한다.
      *          언리얼 GAS 가 상태 변경을 서버 권한(`HasAuthority`) 안으로 모으고 유니티 Netcode 가 ServerRpc 로만 받는 자리를 형식으로 옮긴 것이다.
      */
-    class AcceptedGameCommand final : public PassKey
-    {
-    private:
-        friend class ControlSystem;
-        AcceptedGameCommand() {}
-    };
+    using AcceptedGameCommand = OwnerKey<ControlSystem>;
 
     /**
      * @class IGameCommandReceiver
