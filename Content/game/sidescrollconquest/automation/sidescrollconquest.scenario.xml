@@ -30,6 +30,7 @@
 	<WaitUntil watch="Conquest.CommanderX" atLeast="4" timeoutFrames="300"/>
 	<WaitUntil watch="Conquest.Territory" equals="2" timeoutFrames="1800"/>
 	<!-- 건설: 지휘관 곁의 거점(전초기지, 칸 하나)에 병영을 하나 더 세운다. 비용은 그동안의 수입으로 낸다 -->
+	<WaitUntil watch="Conquest.CommanderX" atLeast="9" timeoutFrames="600"/> <!-- 본진(x 0)보다 전초기지(x 16)가 가까운 자리(x 8 넘음) — 본진의 칸은 병영이 쓰고 있다 -->
 	<Action name="Conquest.Build"/>
 	<WaitUntil watch="Conquest.Buildings" equals="2" timeoutFrames="10"/>
 	<ExpectLog id="Conquest.Built" count="1"/>

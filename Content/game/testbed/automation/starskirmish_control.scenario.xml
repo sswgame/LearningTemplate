@@ -52,7 +52,7 @@
 	<Action name="Skirmish.Group1"/>
 	<WaitUntil watch="Skirmish.SelectedCount" atLeast="2" timeoutFrames="10"/>
 	<Action name="Skirmish.JumpToSelection"/>
-	<AdvanceSimulation frames="10"/> <!-- 카메라가 새 초점으로 자리를 잡는다 -->
+	<AdvanceSimulation frames="2"/> <!-- 프레임 경계: 점프는 PostUpdate 입력 틱에서 초점을 정하고 카메라 갱신(PostPhysics)이 다음 프레임에 그 초점으로 간다(play 프리셋은 <Damping> 이 없어 바로 따라가고, 직교 시점의 <Confiner> 상자는 초점만 맵(0..64) 안으로 가둔다) -->
 	<MousePosition x="0.5" y="0.5"/>
 	<AdvanceSimulation frames="2"/>
 	<Press slot="Mouse.Left"/>
