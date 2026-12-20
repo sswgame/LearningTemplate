@@ -1,0 +1,24 @@
+{
+    "_name": "DevFeature_Server_Account",
+    "_version": "1.0.0",
+    "_kind": "DevFeature",
+    "_description": "키트 Game_Server_Account 의 개발 몫 — 개발 티켓 키 바이트와 가벼운 비밀번호 해시 매개변수를 키트의 확장점에 건다. 배포는 이 DLL 을 짓지 않아 공개된 키 바이트가 배포 바이너리에 없다",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_Account"
+        },
+        {
+            "_name": "Game_Server_Account"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev"
+    ],
+    "_listTarget": [
+        "Server"
+    ],
+    "_bEnabledByDefault": true
+}

@@ -27,6 +27,14 @@ foreach(kit IN LISTS load_bot_kit)
 		return()
 	endif()
 endforeach()
+# 키트의 개발 몫(개발 기능 DLL — 가짜 영수증 · 푸시 제공자 종류, 개발 티켓 키 · 가벼운 해시)은 배포 서버 오브젝트에 없다. 봇의 서버 조립(`LoadBot.online.json`)이 쓰므로 키트와 함께 싣는다.
+set(load_bot_dev_feature DevFeature_Server_Account DevFeature_Server_Economy DevFeature_Server_LiveOps)
+foreach(dev_feature IN LISTS load_bot_dev_feature)
+	if(NOT TARGET ${dev_feature})
+		message(STATUS "[OnlineLoadBot] ${dev_feature} is not built in this configuration - skipping the load bot.")
+		return()
+	endif()
+endforeach()
 
 # ------------------------------------------------------------------------------
 # 2) 봇 모듈(`OnlineLoadBotCore` — 봇 · 시나리오 · 지표 · 실행기 · 서버 조립 · 진입점 `LoadBotModuleEntry.cpp`)과 그것을 올리는 실행 파일.
@@ -65,7 +73,7 @@ set_target_properties(OnlineLoadBotCore PROPERTIES
 
 # 봇 모듈의 의존. 올리는 순서는 매니페스트의 의존이 정한다.
 set_property(GLOBAL PROPERTY SW_LOADBOT_KITS ${load_bot_kit}) # 온라인 키트 단위 테스트(`UnitTests.OnlineKits`, Test/Integration/CMakeLists.txt)가 테스트가 있는 이 키트들의 폴더를 넘긴다
-set(load_bot_dependency_list GameFramework ${load_bot_kit})
+set(load_bot_dependency_list GameFramework ${load_bot_kit} ${load_bot_dev_feature})
 list(JOIN load_bot_dependency_list "\",\"" load_bot_dependency_text)
 
 sw_add_executable(OnlineLoadBot Main.cpp)
@@ -73,6 +81,6 @@ sw_add_executable(OnlineLoadBot Main.cpp)
 target_link_libraries(OnlineLoadBot PRIVATE ModuleManager DevTools Engine sw_public_source_includes sw_global_options)
 sw_set_target_identity(OnlineLoadBot)
 target_compile_definitions(OnlineLoadBot PRIVATE "SW_LOADBOT_DEPENDENCIES=\"${load_bot_dependency_text}\"")
-add_dependencies(OnlineLoadBot OnlineLoadBotCore) # 실행 파일을 지으면 올릴 모듈(과 그것이 링크하는 키트)도 선다
+add_dependencies(OnlineLoadBot OnlineLoadBotCore ${load_bot_dev_feature}) # 실행 파일을 지으면 올릴 모듈(과 그것이 링크하는 키트)과 개발 기능 DLL 도 선다
 sw_configure_pch(OnlineLoadBot "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 set_target_properties(OnlineLoadBot PROPERTIES FOLDER "Source/Programs")

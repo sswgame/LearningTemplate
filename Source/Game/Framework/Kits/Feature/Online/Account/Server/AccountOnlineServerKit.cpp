@@ -22,7 +22,7 @@
 #include "Foundation/Network/DevOnlineExtension.h"
 
 // 계정 키트의 서버 조립 — 로그인 서비스 · 바인딩을 만들고 신원(디렉터리) · 접속 상태 · 세션 끊기 · 이름 찾기 · 외부 로그인 연동 조회를 문맥에 내놓는다.
-// 설정은 `AccountKitConfig` 이고, 개발 설정의 값(가벼운 해시 · 개발 티켓 키)은 확장점 `AccountDevExtension`(이 파일 아래의 등록이 올린다)가 준다.
+// 설정은 `AccountKitConfig` 이고, 개발 설정의 값(가벼운 해시 · 개발 티켓 키)은 확장점 `AccountDevExtension`(개발 기능 DLL `DevFeature_Server_Account` 가 올린다)가 준다.
 
 namespace sw
 {
@@ -200,26 +200,12 @@ namespace sw
             AccountExternalLinks                             _externalLinks;
             vector<LoginCredential>                          _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)
         };
-
-        struct AccountDevOnlineInternal
-        {
-            static constexpr uint32 kLightHashMemoryKiB  = 256; ///< 테스트용 가벼운 Argon2id
-            static constexpr uint32 kLightHashIterations = 1;
-            static constexpr uint8  kDevTicketKeyByte    = 0x5A; ///< 개발 티켓 주 키의 바이트(모든 바이트 같은 값) — 로그인 서버와 게임 서버가 같은 값을 본다
-
-            static constexpr AccountDevExtension kDevExtension{
-                NetPasswordHashParams{ kLightHashMemoryKiB, kLightHashIterations },
-                kDevTicketKeyByte
-            };
-        };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment)" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( AccountDevExtension, "the Account kit development settings (_bLightPasswordHash, _listSeedTestAccount, empty _ticketKeySecretEnvironment; DevFeature_Server_Account)" )
 
     SW_REGISTER_ONLINE_SERVER_KIT( AccountOnlineServerKit, OnlineServerKitName::kAccount );
-
-    SW_REGISTER_DEV_ONLINE_EXTENSION( AccountDevExtension, AccountDevOnlineInternal::kDevExtension );
 } // namespace sw

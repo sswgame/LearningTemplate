@@ -15,9 +15,11 @@ namespace sw
     class FakeReceiptValidator final : public IReceiptValidator
     {
     public:
+        static constexpr const utf8* kStoreName = "fake"; ///< 스토어 이름이자 제공자 파일의 `kind`(`EconomyDevExtension::_pKind`)
+
         FakeReceiptValidator();
 
-        const utf8* getStoreName() const override { return "fake"; }
+        const utf8* getStoreName() const override { return kStoreName; }
         bool        isDevelopmentOnly() const override { return true; }
         /** @brief 가짜 스토어의 영수증에는 구매자가 없다 — 먼저 낸 계정이 받는다(`ReceiptBuyerBinding::None`). */
         const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }

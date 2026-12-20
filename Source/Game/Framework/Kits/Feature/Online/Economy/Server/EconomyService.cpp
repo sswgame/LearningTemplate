@@ -67,7 +67,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "_bFakeReceipts" )
+    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "the development receipt provider kind (DevFeature_Server_Economy)" )
 
     EconomyService::EconomyService( MetricRegistry& metricRegistry )
         : _localCalls{}

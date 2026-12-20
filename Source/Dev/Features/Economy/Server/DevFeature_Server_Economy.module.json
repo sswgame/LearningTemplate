@@ -2,7 +2,7 @@
     "_name": "DevFeature_Server_Economy",
     "_version": "1.0.0",
     "_kind": "DevFeature",
-    "_description": "키트 Game_Server_Economy 의 개발 몫 — 가짜 영수증 검증 제공자(`_bFakeReceipts`)를 키트의 확장점에 건다. 배포는 이 DLL 을 짓지 않아 서명 없는 가짜 코드가 배포 서버에 없다",
+    "_description": "키트 Game_Server_Economy 의 개발 몫 — 가짜 영수증 검증 제공자 종류(fake — 제공자 파일 `_receiptProvidersFile` 의 항목)를 키트의 확장점에 건다. 배포는 이 DLL 을 짓지 않아 서명 없는 가짜 코드가 배포 서버에 없다",
     "_listDependency": [
         {
             "_name": "GameFramework"

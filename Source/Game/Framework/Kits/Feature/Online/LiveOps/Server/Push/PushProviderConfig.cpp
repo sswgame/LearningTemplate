@@ -9,6 +9,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/APNS/APNSPushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/FCM/FCMPushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
@@ -16,7 +17,13 @@
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
+#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+
+namespace sw
+{
+    SW_DEFINE_DEV_ONLINE_EXTENSION( LiveOpsDevExtension, "the development push provider kind (DevFeature_Server_LiveOps)" )
+} // namespace sw
 
 namespace sw
 {
@@ -24,6 +31,14 @@ namespace sw
     {
         struct PushProviderConfigInternal
         {
+            /** @brief @p kind 가 개발 기능 DLL 이 올린 가짜 종류이면 그 확장점이고, 아니면 nullptr 입니다. 배포는 DLL 이 없어 늘 nullptr 이라 그 종류는 "모르는 종류" 오류가 된다. */
+            [[nodiscard]] static const LiveOpsDevExtension* findDevKind( string_view kind )
+            {
+                const LiveOpsDevExtension* const pDevExtension = DevOnlineExtension<LiveOpsDevExtension>::find();
+                const bool                       bDevKind      = pDevExtension != nullptr && pDevExtension->_pKind != nullptr && kind == pDevExtension->_pKind;
+                return bDevKind ? pDevExtension : nullptr;
+            }
+
             /** @brief `APNSPushEntry::_tokenRefreshMin` 의 `Max` 입니다. PROPERTY 인자는 글자 그대로라 정기 재서명 간격과 같은지 여기서 묶는다. */
             static constexpr int64 kTokenRefreshMaxSeconds = 2400;
             static_assert( APNSPushProvider::kTokenRefresh.toNanoseconds() / constant::time::kNanosecondsPerSecond == kTokenRefreshMaxSeconds,
@@ -83,6 +98,8 @@ namespace sw
     expected<void> PushProviderConfig::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
     {
         outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
+        if ( PushProviderConfigInternal::findDevKind( outConfig._kind ) != nullptr )
+            return OnlineProviderFile::validateKindOnly( entry, outConfig._kind ); // 가짜 제공자는 키가 없다
         // 키 이름 · 오류 칸은 JSONFields 가 로그로 남긴다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다.
         if ( outConfig._kind == FCMPushProvider::kProviderID )
         {
@@ -104,7 +121,10 @@ namespace sw
 
     expected<unique_ptr<IPushNotificationProvider>> PushProviderConfig::createProvider( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
-        using Internal                 = PushProviderConfigInternal;
+        using Internal                            = PushProviderConfigInternal;
+        const LiveOpsDevExtension* const pDevKind = Internal::findDevKind( config._kind ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
+        if ( pDevKind != nullptr )
+            return expected<unique_ptr<IPushNotificationProvider>>( pDevKind->_pCreateFakePushProvider() );
         const FCMPushEntry* const pFCM = std::get_if<FCMPushEntry>( &config._entry );
         if ( pFCM != nullptr )
             return Internal::createFCM( *pFCM, trustFile, clients );
