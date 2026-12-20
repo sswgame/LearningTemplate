@@ -289,8 +289,7 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
     const int32 swordSlot = inventory.findFirstSlot( kSword ).value();
     SW_EXPECT_FALSE( inventory.reduceSlotDurability( swordSlot, 60.0f ) ); // 40 남음
 
-    sw::Crafter crafter;
-    crafter.initialize( recipes );
+    sw::Crafter crafter{ recipes };
     crafter.learnRecipe( kReforge );
     SW_REQUIRE_TRUE( crafter.enqueue( kReforge, inventory, sw::hashed_string{}, 1 ) == sw::CraftResult::Ok );
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( kSword ) );
@@ -298,8 +297,7 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
     // 저장 · 복원한 대기열도 꺼낸 재료의 개체 상태를 들고 있다
     sw::Archive written;
     crafter.writeState( written );
-    sw::Crafter restored;
-    restored.initialize( recipes );
+    sw::Crafter restored{ recipes };
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
@@ -323,8 +321,7 @@ SW_TEST_CASE( CraftingTest, OutputCountThatOverflowsIsRejected )
     const sw::hashed_string kRecipe{ "Quiver" };
     sw::Inventory           inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 4 ) );
-    sw::Crafter crafter;
-    crafter.initialize( recipes );
+    sw::Crafter crafter{ recipes };
     // 1000000 × 9999 는 int32 를 넘는다 — 결함이면 Ok 로 통과해 음수 개수를 넣으려 했다(아무것도 들어가지 않는다)
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch ) == sw::CraftResult::InvalidCount );
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, 1 ) != sw::CraftResult::InvalidCount );
@@ -348,8 +345,7 @@ SW_TEST_CASE( CraftingTest, OutputsThatDoNotAllFitAreRefused )
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 2 ) );
     SW_REQUIRE_EQUAL( 20, inventory.addItem( kArrow, 20 ) ); // 화살 칸은 가득 찼다
     SW_REQUIRE_EQUAL( 2, inventory.addItem( kStone, 2 ) );   // 재료를 꺼내면 이 칸 하나만 빈다
-    sw::Crafter crafter;
-    crafter.initialize( recipes );
+    sw::Crafter crafter{ recipes };
 
     SW_EXPECT_TRUE( crafter.craft( kRecipe, inventory, sw::hashed_string{}, 1 ) == sw::CraftResult::NoRoom );
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
@@ -373,8 +369,7 @@ SW_TEST_CASE( CraftingTest, HugeCountIsRejectedWithoutOverflow )
     sw::Inventory           inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 4 ) );
     SW_REQUIRE_EQUAL( 2, inventory.addItem( kStone, 2 ) );
-    sw::Crafter crafter;
-    crafter.initialize( recipes );
+    sw::Crafter crafter{ recipes };
     crafter.learnRecipe( kRecipe );
 
     // 2 × 1073741824 은 int32 로 0 이 된다 — 상한이 먼저 거절한다

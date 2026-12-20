@@ -59,15 +59,15 @@ namespace
         sw::AdventureCooking _cooking;
         sw::ItemCatalog      _items;
         sw::RecipeCatalog    _recipes;
-        sw::Crafter          _crafter;
-        sw::Inventory        _inventory;
+        sw::optional<sw::Crafter> _crafter; ///< 레시피를 읽은 뒤 `setUp` 이 만든다
+        sw::Inventory             _inventory;
 
         [[nodiscard]] bool setUp( int32 slotCount )
         {
             const bool bLoaded = _cooking.loadFromDetachedText( kCookXML, "cooking" ) && _items.loadFromDetachedText( kCookItemXML, "items" ) && _recipes.loadFromDetachedText( kCookRecipeXML, "recipes" );
             if ( bLoaded == false )
                 return false;
-            _crafter.initialize( _recipes );
+            _crafter.emplace( _recipes );
             return _inventory.initialize( _items, slotCount );
         }
 
@@ -75,7 +75,7 @@ namespace
 
         sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish, int32 level = 0 )
         {
-            return _cooking.cook( listIngredient, _inventory, _crafter, _recipes, level, outDish );
+            return _cooking.cook( listIngredient, _inventory, *_crafter, _recipes, level, outDish );
         }
     };
 } // namespace
@@ -228,7 +228,7 @@ SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
     SW_EXPECT_EQUAL( 2, bench._inventory.getItemCount( kApple ) );
 
-    bench._crafter.learnRecipe( sw::hashed_string( "secretPie" ) );
+    bench._crafter->learnRecipe( sw::hashed_string( "secretPie" ) );
     SW_EXPECT_TRUE( bench.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kPie, dish._itemID );
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_TRUE );

@@ -70,6 +70,7 @@ namespace sw
         : _listMenu{}
         , _eventBuffer{}
         , _listSpoilageScratch{}
+        , _crafter{ recipeCatalog }
         , _settings{ settings }
         , _pCatalog{ &catalog }
         , _pPantry{ &pantry }
@@ -82,7 +83,6 @@ namespace sw
         , _pStaffCurve{ catalog.findStaffCurve() }
     {
         _stock.initialize( pantry );
-        _crafter.initialize( recipeCatalog );
         _market.initialize( shopCatalog, itemCatalog );
         _random.setSeed( settings._randomSeed );
         for ( const DishDef& dish : catalog.getDishes() )
