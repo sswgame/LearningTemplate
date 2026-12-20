@@ -60,7 +60,7 @@ namespace
         sw::ItemCatalog      _items;
         sw::RecipeCatalog    _recipes;
         sw::optional<sw::Crafter> _crafter; ///< 레시피를 읽은 뒤 `setUp` 이 만든다
-        sw::Inventory             _inventory;
+        sw::Inventory             _inventory{ _items, 0 }; ///< 카탈로그는 빌리기만 한다 — `setUp` 이 읽고 슬롯 수를 정한다
 
         [[nodiscard]] bool setUp( int32 slotCount )
         {
@@ -68,7 +68,8 @@ namespace
             if ( bLoaded == false )
                 return false;
             _crafter.emplace( _recipes );
-            return _inventory.initialize( _items, slotCount );
+            _inventory = sw::Inventory{ _items, slotCount };
+            return true;
         }
 
         sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish ) const { return _cooking.evaluate( _items, listIngredient, outDish ); }

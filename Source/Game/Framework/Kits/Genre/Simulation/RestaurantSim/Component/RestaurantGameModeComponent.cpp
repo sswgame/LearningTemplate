@@ -48,7 +48,7 @@ namespace sw
 
     RestaurantSimulation RestaurantGameModeComponent::makeSimulation()
     {
-        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, _pantry, _settings };
+        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, *_pantry, _settings };
     }
 
     bool RestaurantGameModeComponent::startGame()
@@ -66,7 +66,8 @@ namespace sw
         }
         WorldClockRules clockSettings;
         clockSettings._startHour = static_cast<float32>( _pCatalog->getOpenHour() );
-        if ( _pantry.initialize( *_pItemCatalog, _pantrySlotCount ) == false || _clock.initialize( clockSettings ) == false )
+        _pantry.emplace( *_pItemCatalog, _pantrySlotCount ); // 식당은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
+        if ( _clock.initialize( clockSettings ) == false )
             return false;
         if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
@@ -258,8 +259,10 @@ namespace sw
             io.fail();
             return;
         }
-        const bool bBorrowed = io.valueInitialized( _pantry, [this]( Inventory& pantry )
-        { return pantry.initialize( *_pItemCatalog, _pantrySlotCount ); } ) &&
+        const bool bBorrowed = io.valueMade( _pantry, [this]()
+        { return optional<Inventory>{
+              Inventory{ *_pItemCatalog, _pantrySlotCount }
+ }; } ) &&
                                io.valueMade( _reputation, [this]()
         { return optional<ReputationState>{ ReputationState{ RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) } }; } );
         if ( bBorrowed == false )

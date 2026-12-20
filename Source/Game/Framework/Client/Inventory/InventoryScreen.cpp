@@ -172,12 +172,12 @@ namespace sw
             _bBuilt = SW_FALSE;
             return;
         }
-        const ItemCatalog* pCatalog = bag.getCatalog();
+        const ItemCatalog& catalog = bag.getCatalog();
         for ( InventorySlotWidget* pWidget : _listSlotWidget )
         {
             const int32          index = pWidget->getBagSlot();
             const InventorySlot& item  = bag.getSlot( index );
-            const ItemDef*       pDef  = pCatalog != nullptr && item.isEmpty() == false ? pCatalog->find( item._itemID ) : nullptr;
+            const ItemDef*       pDef  = item.isEmpty() == false ? catalog.find( item._itemID ) : nullptr;
             TextWidget*          pText = castTo<TextWidget>( pWidget->getChild( 0 ) );
             if ( pText != nullptr )
                 pText->setText( pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, item._count ) : string{} );
@@ -194,7 +194,7 @@ namespace sw
             {
                 const EquipmentSlot&      slot   = *match._pSlot;
                 InventoryEquipSlotWidget& button = *match._pButton;
-                const ItemDef*            pDef   = pCatalog != nullptr && slot._item.isEmpty() == false ? pCatalog->find( slot._item._itemID ) : nullptr;
+                const ItemDef*            pDef   = slot._item.isEmpty() == false ? catalog.find( slot._item._itemID ) : nullptr;
                 TextWidget*               pText  = button.getChildCount() > 0 ? castTo<TextWidget>( button.getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
                     pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", slot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
@@ -363,12 +363,12 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr )
             return;
-        const Inventory&      bag      = pCharacter->getBag();
-        const ItemCatalog*    pCatalog = bag.getCatalog();
+        const Inventory&      bag     = pCharacter->getBag();
+        const ItemCatalog&    catalog = bag.getCatalog();
         vector<hashed_string> listCategory;
-        for ( int32 index = 0; index < bag.getSlotCount() && pCatalog != nullptr; ++index )
+        for ( int32 index = 0; index < bag.getSlotCount(); ++index )
         {
-            const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : pCatalog->find( bag.getSlot( index )._itemID );
+            const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : catalog.find( bag.getSlot( index )._itemID );
             const bool     bHasCategory = pDef != nullptr && pDef->_category.empty() == false;
             if ( bHasCategory && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
                 listCategory.push_back( pDef->_category );

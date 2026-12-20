@@ -52,9 +52,11 @@ namespace sw
 
     optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
     {
-        if ( bagSlot < 0 || bagSlot >= _bag.getSlotCount() )
+        if ( _bag.has_value() == false )
             return nullopt;
-        return _bag.getSlot( bagSlot )._count;
+        if ( bagSlot < 0 || bagSlot >= _bag->getSlotCount() )
+            return nullopt;
+        return _bag->getSlot( bagSlot )._count;
     }
 
     string CharacterEquipmentComponent::describeWornItem( const hashed_string& slot ) const
@@ -88,11 +90,7 @@ namespace sw
             return;
         }
         _equipment.initialize( *pCatalog, pDatabase->getSlotCatalog().makeEquipmentLayout(), &pDatabase->getSets(), &_character );
-        if ( _bag.initialize( *pCatalog, _bagSlotCount, _bagMaxWeight ) == false )
-        {
-            SW_LOG_ERROR_ID( "CharacterEquipment.BagInvalid", "'%#' bag of %# slots could not be made", getOwnerName().c_str(), _bagSlotCount );
-            return;
-        }
+        _bag.emplace( *pCatalog, _bagSlotCount, _bagMaxWeight ); // 범위는 `PROPERTY( Min )` 가 거른다
         _bStarted = SW_TRUE;
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
         CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
@@ -122,7 +120,7 @@ namespace sw
         if ( _bStarted == SW_FALSE )
             return;
         rebuildCharacter( getOwner()->getTags() );
-        _equipment.settleCharacterChange( _bag );
+        _equipment.settleCharacterChange( *_bag );
     }
 
     void CharacterEquipmentComponent::handleTagsChanged( const TagContainer& tags )
@@ -131,7 +129,7 @@ namespace sw
             return;
         const uint32 revision = _equipment.getRevision();
         rebuildCharacter( tags );
-        _equipment.settleCharacterChange( _bag );
+        _equipment.settleCharacterChange( *_bag );
         if ( _equipment.getRevision() != revision )
             updateAppearance();
     }
@@ -148,18 +146,18 @@ namespace sw
     ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return addItemToBag( owner.isStarted() ? &owner._bag : nullptr, item, count );
+        return addItemToBag( owner.isStarted() ? &*owner._bag : nullptr, item, count );
     }
 
     ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return addStackToBag( owner.isStarted() ? &owner._bag : nullptr, stack );
+        return addStackToBag( owner.isStarted() ? &*owner._bag : nullptr, stack );
     }
 
     bool CharacterEquipmentComponent::addToBag( const InventorySlot& item )
     {
-        return _bStarted == SW_TRUE && _bag.addStack( item );
+        return _bStarted == SW_TRUE && _bag->addStack( item );
     }
 
     optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
@@ -180,7 +178,7 @@ namespace sw
             return InventoryCommandResult::InvalidSlot;
         if ( command._kind == InventoryCommandKind::SetCustomization )
         {
-            const InventoryCommandResult checked = command.validate( _bag, _equipment );
+            const InventoryCommandResult checked = command.validate( *_bag, _equipment );
             if ( checked != InventoryCommandResult::Ok )
                 return checked;
             return setEquippedValue( command._equipSlot, command._value ) ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
@@ -189,7 +187,7 @@ namespace sw
             return pickUpWorldItem( command._pickupName );
         vector<InventorySlot>        listDropped;
         const uint32                 equipmentRevision = _equipment.getRevision();
-        const InventoryCommandResult result            = command.apply( _bag, _equipment, listDropped );
+        const InventoryCommandResult result            = command.apply( *_bag, _equipment, listDropped );
         if ( _equipment.getRevision() != equipmentRevision )
             updateAppearance();
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
@@ -206,7 +204,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "CharacterEquipment.DroppedItemLost", "Dropped %# x%# could neither be placed in the world nor returned to the bag", dropped._itemID.c_str(), dropped._count );
         }
         // 명령이 비운 칸으로 넘친 아이템(벗겨진 장비 · 줄어든 가방의 세이브)을 돌려받는다. 명령마다 한 번이라 플레이어가 칸을 비우면 꺼낼 수 있다.
-        (void)_bag.moveOverflowToSlots();
+        (void)_bag->moveOverflowToSlots();
         return result;
     }
 
@@ -238,7 +236,7 @@ namespace sw
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        return pPickup->pickUp( _bag ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+        return pPickup->pickUp( *_bag ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )
@@ -298,6 +296,8 @@ namespace sw
 
     void CharacterEquipmentComponent::serializeState( StateIO& io )
     {
+        if ( _restore.writeBeforeOpen( io ) )
+            return; // 시작 전에는 받아 둔 바이트만 쓴다(가방이 아직 없다)
         io.header( kStateFormat );
         // 낀 칸마다 칸 이름 + 인스턴스(`Inventory::serializeSlot` — 가방 · 판 상태의 인벤토리와 같은 바이트)
         constexpr uint32 kWornMinBytes = 4 + Inventory::kSlotStateMinBytes;
@@ -316,7 +316,8 @@ namespace sw
                 io.value( slot._name );
                 Inventory::serializeSlot( io, slot._item );
             }
-            io.value( _bag );
+            if ( io.validateFilled( _bag ) )
+                io.value( *_bag );
             return;
         }
         // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`_restore`).
@@ -330,7 +331,7 @@ namespace sw
             io.value( slot._name );
             Inventory::serializeSlot( io, slot._item );
         }
-        Inventory bag = _bag;
+        Inventory bag = *_bag; // `_bStarted` 가 가방을 보장한다
         io.value( bag );
         if ( io.isOk() == false )
             return;
@@ -353,7 +354,7 @@ namespace sw
             }
         }
         _equipment.restoreWorn( listWorn, bag );
-        _bag = std::move( bag );
+        *_bag = std::move( bag );
     }
 
     void CharacterEquipmentComponent::onStateApplied( bool bRestored )

@@ -75,8 +75,14 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const RestaurantCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 열린 판의 식당입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
-        const RestaurantSimulation&        getSimulation() const { return requireSimulation(); }
-        const Inventory&                   getPantry() const { return _pantry; }
+        const RestaurantSimulation& getSimulation() const { return requireSimulation(); }
+        /** @brief 열린 판의 창고입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
+        const Inventory& requirePantry() const
+        {
+            if ( _pantry.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_pantry;
+        }
         const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
         FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )
@@ -198,7 +204,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
         PROPERTY( CustomState )
-        Inventory _pantry; ///< 이 판의 창고(식당이 빌린다)
+        optional<Inventory> _pantry; ///< 이 판의 창고(식당이 빌린다). 판을 열 때 만든다
         PROPERTY( CustomState )
         optional<RestaurantSimulation> _simulation; ///< 판을 열 때 짓는다
         PROPERTY( Transient )

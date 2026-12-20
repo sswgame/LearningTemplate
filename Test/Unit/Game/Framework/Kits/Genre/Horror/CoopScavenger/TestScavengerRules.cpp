@@ -130,7 +130,7 @@ namespace
         sw::WorldClock                 _clock{};
         sw::WeatherState               _weather{};
         sw::GameFlags                  _flags{};
-        sw::Inventory                  _storage{};
+        sw::Inventory                  _storage{ _bare._items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
         sw::optional<sw::ScavengerExpedition> _expedition{};
         sw::vector<sw::ScavengerEvent>        _listEvent{};
 
@@ -1069,7 +1069,8 @@ namespace
         sw::WorldClock          _clock{};
         sw::WeatherState        _weather{};
         sw::GameFlags           _flags{};
-        sw::Inventory           _storage{};
+        sw::ItemCatalog         _items{};
+        sw::Inventory           _storage{ _items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
         sw::optional<sw::ScavengerExpedition> _expedition{};
 
         /** @brief 원정과 지갑을 함께 싣습니다 — 벌금 · 매입이 지갑을 바꾸고, 벌금은 지갑 잔액에서 계산한다. 원정은 setup 이 연 뒤에만 싣는다. */

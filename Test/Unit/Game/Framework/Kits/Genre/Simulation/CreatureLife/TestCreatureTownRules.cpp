@@ -59,7 +59,8 @@ namespace
         sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::QuestLog            _questLog{ sw::QuestCatalog::getEmpty() };
         sw::WorldClock          _clock{};
-        sw::Inventory           _yieldBag{}; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
+        sw::ItemCatalog         _items{};
+        sw::Inventory           _yieldBag{ _items, 0 }; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
 
         CreatureTownRulesBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kRulesCatalogXML, "CreatureTownRulesTest" ) ); }
     };
@@ -147,17 +148,16 @@ SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
     SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
     SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
 
-    sw::Inventory fullBag; // 슬롯이 없다
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
+    sw::Inventory fullBag{ items, 0 }; // 슬롯이 없다
     SW_EXPECT_TRUE( town.useAbility( kSprout, kPlant, 1, 1, fullBag ) == sw::CreatureAbilityResult::BagFull );
     SW_EXPECT_EQUAL( 2, town.countAbilityUsesLeft( kSprout, kPlant ) );
     const sw::hashed_string* pUntouched = town.findObject( 1, 1 );
     SW_REQUIRE_NOT_NULL( pUntouched );
     SW_EXPECT_TRUE( pUntouched->empty() );
 
-    sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
-    sw::Inventory bag;
-    SW_REQUIRE_TRUE( bag.initialize( items, 1 ) );
+    sw::Inventory bag{ items, 1 };
     SW_EXPECT_TRUE( town.useAbility( kSprout, kPlant, 1, 1, bag ) == sw::CreatureAbilityResult::Ok );
     SW_EXPECT_EQUAL( 1, bag.getItemCount( "berry" ) );
 }
@@ -167,8 +167,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, GiftTakesOneItemOncePerDay )
 {
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
-    sw::Inventory inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( items, 2 ) );
+    sw::Inventory inventory{ items, 2 };
     SW_REQUIRE_EQUAL( 2, inventory.addItem( kGiftItem, 2 ) );
 
     SW_EXPECT_TRUE( _town.giveGift( kSprout, kGiftItem, inventory ) == sw::CreatureInteractResult::UnknownCreature ); // 아직 오지 않았다
@@ -200,8 +199,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
     _questLog = sw::QuestLog{ quests }; // 마을이 빌린 일지의 자리는 그대로이고 카탈로그만 바뀐다
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
-    sw::Inventory inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( items, 10 ) );
+    sw::Inventory inventory{ items, 10 };
     const sw::hashed_string deliveredItem{ "berry" };
     SW_REQUIRE_EQUAL( 7, inventory.addItem( deliveredItem, 7 ) );
     attractSprout();
@@ -253,7 +251,8 @@ namespace
         sw::ReputationState _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::QuestLog        _questLog{ sw::QuestCatalog::getEmpty() };
         sw::WorldClock      _clock{};
-        sw::Inventory       _yieldBag{};
+        sw::ItemCatalog     _items{};
+        sw::Inventory       _yieldBag{ _items, 0 };
         sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()

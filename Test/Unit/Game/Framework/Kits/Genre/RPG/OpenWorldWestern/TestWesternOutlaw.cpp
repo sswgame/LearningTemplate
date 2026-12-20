@@ -68,7 +68,7 @@ namespace
         WeatherState    _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
         LootCatalog     _loot{};
         ItemCatalog     _items{}; ///< 음식 · 옷 · 무기 조각만 있는 판
-        Inventory       _bag{};
+        Inventory       _bag{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
         optional<WesternOutlaw> _outlaw{};
 
         OutlawRig()
@@ -77,7 +77,6 @@ namespace
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockRules{} ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kOutlawItemsXML, "WesternOutlawTestItems" ) );
-            SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             _outlaw = WesternOutlaw::make( _catalog, _items, &_loot, _wallet, _reputation, _clock, _flags, _weather, &_bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} );
             SW_REQUIRE_TRUE( _outlaw.has_value() );
         }

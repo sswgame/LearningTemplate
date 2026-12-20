@@ -32,6 +32,11 @@ namespace sw
                 int32                              bagSlot    = 0;
                 if ( pEquipment == nullptr )
                     return false;
+                if ( pEquipment->isStarted() == false )
+                {
+                    outValue.setText( "equipment not started" );
+                    return false;
+                }
                 if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->getBag().getSlotCount() - 1, bagSlot ) == false )
                 {
                     outValue.setText( "key must be a bag slot index" );

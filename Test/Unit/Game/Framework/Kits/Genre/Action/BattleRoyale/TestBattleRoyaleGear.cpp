@@ -179,8 +179,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
     SW_EXPECT_NEAR( 20.0f, loadout.computeCarryLimit(), kGearTolerance );
     SW_EXPECT_NEAR( 50.0f, loadout.computeCarryLimit( kBag ), kGearTolerance );
 
-    sw::Inventory inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( catalogs._items, 4, loadout.computeCarryLimit() ) );
+    sw::Inventory inventory{ catalogs._items, 4, loadout.computeCarryLimit() };
     SW_EXPECT_EQUAL( 1, inventory.addItem( kRock, 2 ) ); // 무게 15 하나만 든다
 
     SW_EXPECT_FALSE( loadout.tryEquipBackpack( sw::hashed_string( "sack" ), inventory ) );
@@ -207,8 +206,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
     GearCatalogs catalogs;
     SW_REQUIRE_TRUE( catalogs.load() );
     const sw::ItemCatalog& items = catalogs._items;
-    sw::Inventory          inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( items, 4 ) );
+    sw::Inventory          inventory{ items, 4 };
     SW_REQUIRE_EQUAL( 100, inventory.addItem( kAmmo, 100 ) );
     const sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
 
@@ -234,8 +232,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
     SW_EXPECT_EQUAL( 96, inventory.getItemCount( kAmmo ) ); // 예비 상한 2 만큼만
     SW_EXPECT_EQUAL( 2, capped.getReserveAmmo() );
 
-    sw::Inventory empty;
-    SW_REQUIRE_TRUE( empty.initialize( items, 4 ) );
+    sw::Inventory empty{ items, 4 };
     sw::WeaponState dry;
     SW_REQUIRE_TRUE( dry.equip( BattleRoyaleGearTestUtil::makeRifle( 50 ), sw::ProjectileDef{}, 0, sw::WorldSeed::makeFixed( 1u ) ) );
     BattleRoyaleGearTestUtil::shoot( dry, 1 );
@@ -250,8 +247,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
 {
     GearCatalogs catalogs;
     SW_REQUIRE_TRUE( catalogs.load() );
-    sw::Inventory inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( catalogs._items, 4, 100.0f ) );
+    sw::Inventory inventory{ catalogs._items, 4, 100.0f };
 
     sw::BattleRoyaleLoadout original = catalogs.makeLoadout();
     SW_REQUIRE_TRUE( original.tryEquipArmor( kHelmet, 12.0f ) );

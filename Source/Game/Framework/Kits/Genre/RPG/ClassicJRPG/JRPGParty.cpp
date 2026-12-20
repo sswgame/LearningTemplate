@@ -285,7 +285,7 @@ namespace sw
             {
                 VectorUtil::removeIf( listWorn, []( const EquipmentSlot& slot )
                 { return slot._item.isEmpty(); } );
-                Inventory refused; // 칸이 없는 가방 — 낄 수 없는 것이 하나라도 있으면 깨진 상태다
+                Inventory refused{ *_pItemCatalog, 0 }; // 칸이 없는 가방 — 낄 수 없는 것이 하나라도 있으면 깨진 상태다
                 member._equipment.restoreWorn( listWorn, refused );
                 if ( io.check( refused.getOverflow().empty() ) == false )
                     return;

@@ -28,7 +28,7 @@ namespace
     struct BagFixture
     {
         sw::ItemCatalog               _items;
-        sw::Inventory                 _bag;
+        sw::Inventory                 _bag{ _items, 4 };
         sw::Equipment                 _equipment;
         sw::vector<sw::InventorySlot> _listDropped;
 
@@ -40,7 +40,6 @@ namespace
   <Item id="stone" category="Material" maxStack="10" weight="1"/>
 </ItemCatalog>)",
                                                           "InventoryCommandTest" ) );
-            SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             _equipment.initialize( _items, "Head,MainHand", nullptr, nullptr );
         }
 
@@ -255,8 +254,7 @@ SW_TEST_CASE( InventoryCommandTest, RestoredWornItemsDoNotDependOnSlotOrderAndAr
                                                  "InventoryCommandTest" ) );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Back,Body", nullptr, nullptr );
-    sw::Inventory bag;
-    SW_REQUIRE_TRUE( bag.initialize( items, 1 ) );
+    sw::Inventory bag{ items, 1 };
     SW_REQUIRE_EQUAL( 1, bag.addItem( sw::hashed_string( "plate" ), 1 ) ); // 가방이 찼다
 
     const auto makeWorn = []( const utf8* pSlot, const utf8* pItem )
@@ -321,8 +319,7 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
     character._bodyShape = sw::hashed_string( "Slim" );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Waist", nullptr, &character );
-    sw::Inventory bag;
-    SW_REQUIRE_TRUE( bag.initialize( items, 0 ) );
+    sw::Inventory bag{ items, 0 };
     sw::InventorySlot item;
     item._count  = 1;
     item._itemID = sw::hashed_string( "crown" );

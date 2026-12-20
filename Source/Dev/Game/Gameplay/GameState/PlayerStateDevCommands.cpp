@@ -53,7 +53,7 @@ namespace sw
                 const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
                 if ( bag.has_value() == false )
                     return unexpected<DevCommandFailure>( bag.error() );
-                const int32                              addedCount = ( *bag )->getInventory().addItem( hashed_string( listArgument[0] ), count );
+                const int32                              addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

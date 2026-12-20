@@ -114,7 +114,7 @@ SW_TEST_CASE( LootGrantTest, ItemBoxFillsThePlayerBag )
     SW_EXPECT_EQUAL( 0, pBoxA->getOpenCount() );
 
     SW_EXPECT_TRUE( pBoxB->open( *pPawnObject ) == gem );
-    SW_EXPECT_EQUAL( 3, pBag->getInventory().getItemCount( gem ) );
+    SW_EXPECT_EQUAL( 3, pBag->requireInventory().getItemCount( gem ) );
 }
 
 /**

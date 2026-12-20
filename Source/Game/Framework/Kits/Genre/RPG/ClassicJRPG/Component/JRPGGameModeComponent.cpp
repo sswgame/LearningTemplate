@@ -85,16 +85,15 @@ namespace sw
 
     optional<JRPGParty> JRPGGameModeComponent::makeParty()
     {
-        if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
-            return nullopt; // 까닭은 가방이 남겼다
+        _bag.emplace( *_pItemCatalog, _bagSlotCount ); // 파티는 아직 없어 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
         for ( const CatalogKey<ItemDef>& item : _listStartItem )
         {
-            if ( _pItemCatalog->find( item.key() ) != nullptr && _bag.addItem( item.key(), 1 ) == 1 )
+            if ( _pItemCatalog->find( item.key() ) != nullptr && _bag->addItem( item.key(), 1 ) == 1 )
                 continue;
             SW_LOG_ERROR_ID( "JRPG.StartItemNotPacked", "JRPG game mode: start item '%#' is unknown or does not fit a bag of %# slots - the trail does not open", item.c_str(), _bagSlotCount );
             return nullopt;
         }
-        JRPGParty party{ *_pCatalog, *_pItemCatalog, _bag, _wallet };
+        JRPGParty party{ *_pCatalog, *_pItemCatalog, *_bag, _wallet };
         for ( const CatalogKey<JRPGClassDef>& hero : _listHero )
         {
             const JRPGClassDef* pClass = _pCatalog->findClass( hero.key() );
@@ -299,9 +298,9 @@ namespace sw
         for ( int32 memberIndex = 0; memberIndex < party.getMemberCount(); ++memberIndex )
         {
             const Equipment& equipment = party.getMember( memberIndex )._equipment;
-            for ( int32 bagSlot = 0; bagSlot < _bag.getSlotCount(); ++bagSlot )
+            for ( int32 bagSlot = 0; bagSlot < _bag->getSlotCount(); ++bagSlot ) // 파티가 있으면 가방도 있다(`makeParty`)
             {
-                const InventorySlot& item = _bag.getSlot( bagSlot );
+                const InventorySlot& item = _bag->getSlot( bagSlot );
                 if ( item.isEmpty() )
                     continue;
                 const hashed_string equipSlot = equipment.findSlotFor( item._itemID );
@@ -323,9 +322,9 @@ namespace sw
         const bool bExplorePhase = isMatchInProgress() && _phase == JRPGGamePhase::Explore;
         if ( bExplorePhase == false || findNextGear( memberIndex, bagSlot ) == false )
             return false;
-        const hashed_string itemID = _bag.getSlot( bagSlot )._itemID;
+        const hashed_string itemID = _bag->getSlot( bagSlot )._itemID;
         JRPGMember&         member = requireRun()._party.getMember( memberIndex );
-        if ( member._equipment.equipFromInventory( _bag, bagSlot ) != EquipResult::Ok )
+        if ( member._equipment.equipFromInventory( *_bag, bagSlot ) != EquipResult::Ok )
             return false;
         getSoundQueue().queueEvent( _equipSound );
         SW_LOG_INFO_ID( "JRPG.Equipped", "[JRPG] '%#' wears '%#'", member._id.c_str(), itemID.c_str() );
@@ -605,9 +604,11 @@ namespace sw
             return;
         }
         const bool bInBattle = isInBattle();
-        if ( io.valueInitialized( _bag, [this]( Inventory& bag )
-        { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) == false )
-            return;
+        if ( io.valueMade( _bag, [this]()
+        { return optional<Inventory>{
+              Inventory{ *_pItemCatalog, _bagSlotCount }
+ }; } ) == false )
+            return; // 읽어 옮길 때도 칸의 주소는 그대로라 열린 파티가 빌린 가방이 이어진다
         if ( io.isWriting() )
         {
             io.value( _run->_party );
@@ -619,7 +620,7 @@ namespace sw
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             optional<JRPGRun> made;
-            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, _bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, _judge, _battleSettings, _seed } );
+            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGEncounterWalker{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, _judge, _battleSettings, _seed } );
             io.value( made->_party );
             io.value( made->_walker );
             if ( bInBattle )

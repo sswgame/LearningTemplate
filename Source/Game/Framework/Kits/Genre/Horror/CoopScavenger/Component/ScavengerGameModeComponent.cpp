@@ -51,10 +51,11 @@ namespace sw
         _flags.clear();
         _expedition.reset();
         GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-        if ( pState == nullptr || _storage.initialize( *_pItemCatalog, _storageSlotCount ) == false )
+        if ( pState == nullptr )
             return false;
+        _storage.emplace( *_pItemCatalog, _storageSlotCount ); // 원정은 아직 없어 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
         const ScavengerExpeditionData data{ *_pCatalog, *_pWeatherCatalog, *_pThreatTable, *_pShopCatalog, *_pItemCatalog };
-        optional<ScavengerExpedition> made = ScavengerExpedition::make( data, _wallet, pState->getClock(), pState->getWeather(), _flags, _storage, _seed, _crewCount );
+        optional<ScavengerExpedition> made = ScavengerExpedition::make( data, _wallet, pState->getClock(), pState->getWeather(), _flags, *_storage, _seed, _crewCount );
         if ( made.has_value() == false )
             return false;
         _expedition.emplace( std::move( *made ) );
@@ -193,7 +194,7 @@ namespace sw
         {
             // 자물쇠 따개가 없고 살 돈이 있으면 먼저 산다.
             const hashed_string unlockItemID = _unlockItem.key();
-            const bool          bBuy         = bMayPullLever && canUnlockDoor() == false && requireExpedition().getShop().evaluateBuy( _pCatalog->getTerminalShopID(), unlockItemID, 1, _wallet, _storage ) == ShopResult::Ok;
+            const bool          bBuy         = bMayPullLever && canUnlockDoor() == false && requireExpedition().getShop().evaluateBuy( _pCatalog->getTerminalShopID(), unlockItemID, 1, _wallet, *_storage ) == ShopResult::Ok;
             command._buyItemID               = bBuy ? unlockItemID : hashed_string{};
             command._bLeverTriggered         = bMayPullLever && bBuy == false ? SW_TRUE : SW_FALSE;
             return command;
@@ -309,7 +310,7 @@ namespace sw
             return;
         const bool bStep = command._moveTo.empty() == false && step.isActive() == false;
         if ( bStep && requireExpedition().movePlayer( player, command._moveTo ) == ScavengerActionResult::Ok )
-            step.start( _step.scaledBy( ( _storage.hasItem( _speedItem.key() ) ? _speedItemStepScale : 1.0f ) / pMember->_carry.computeSpeedScale() ) );
+            step.start( _step.scaledBy( ( _storage->hasItem( _speedItem.key() ) ? _speedItemStepScale : 1.0f ) / pMember->_carry.computeSpeedScale() ) );
         if ( command._buyItemID.empty() == false && requireExpedition().getPhase() == ScavengerPhase::InOrbit )
         {
             const ShopResult bought = requireExpedition().buyFromTerminal( command._buyItemID, 1 );
@@ -543,7 +544,7 @@ namespace sw
             return;
         io.value( _wallet );
         io.value( _flags );
-        io.value( _storage );
+        io.value( *_storage );    // 원정이 있으면 창고도 있다(`initializeExpedition`)
         io.value( *_expedition ); // 위협 · 사람 비트 · 받아 둔 명령 · 승무원 걸음 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         const size_t crewCount = static_cast<size_t>( requireExpedition().getCrewCount() );
         io.check( isStarted() == false || ( _listStep.size() == crewCount && _listCommand.size() == crewCount ) ); // 연 판의 걸음 · 받아 둔 명령은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)

@@ -108,7 +108,7 @@ namespace
         sw::MonsterHuntCatalog _catalog{};
         sw::ItemCatalog        _itemCatalog{};
         sw::RecipeCatalog      _recipeCatalog{};
-        sw::Inventory          _inventory{};
+        sw::Inventory          _inventory{ _itemCatalog, 16 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
         sw::MonsterHuntAlchemy _alchemy{ _catalog, _recipeCatalog, _itemCatalog };
 
         MonsterHuntAlchemyTest()
@@ -116,7 +116,6 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kMonsterHuntItemXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _recipeCatalog.loadFromDetachedText( kMonsterHuntRecipeXML, "MonsterHuntTest" ) );
-            SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 16 ) );
             SW_EXPECT_EQUAL( 40, _inventory.addItem( "herb", 40 ) );
         }
 
