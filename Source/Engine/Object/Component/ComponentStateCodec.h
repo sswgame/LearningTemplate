@@ -97,7 +97,7 @@ namespace sw
 
         /** @brief @p TComponent 의 코덱을 만듭니다. 약속(파일 머리말)을 어긴 형식은 컴파일이 멈춘다. */
         template <typename TComponent>
-        static ComponentStateCodec make( const utf8* pTypeName )
+        static ComponentStateCodec make( const utf8* pTypeName ) noexcept
         {
             using namespace ComponentStateCodecTraits;
             static_assert( HasReadState<TComponent>::value, "ComponentStateCodec needs [[nodiscard]] bool readState( Archive& ) - declare SW_DECLARE_STATE_IO or its variants" );

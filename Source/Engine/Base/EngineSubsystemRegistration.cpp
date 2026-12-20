@@ -167,7 +167,7 @@ namespace sw::engine
     };
 
     EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                                                      Requirement requirement, SubsystemSlotVisibility visibility )
+                                                                      Requirement requirement, SubsystemSlotVisibility visibility ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _pSlot{ &slot }
@@ -178,7 +178,7 @@ namespace sw::engine
     {
     }
 
-    EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag )
+    EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _stage{ stage }
@@ -207,7 +207,7 @@ namespace sw::engine
             reportFatalError( "엔진 서브시스템 공장의 받기(%#): %#", pLookup, resolved.error() );
     }
 
-    EngineRegistrationList& EngineRegistrationList::getGlobal()
+    EngineRegistrationList& EngineRegistrationList::getGlobal() noexcept
     {
         static EngineRegistrationList s_list;
         return s_list;

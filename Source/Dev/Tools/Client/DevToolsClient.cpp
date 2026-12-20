@@ -393,7 +393,7 @@ namespace sw
             }
 
         public:
-            DevToolsClient()
+            DevToolsClient() noexcept
                 : _bAssertDialogChecked{ SW_FALSE }
                 , _reserved{ 0 }
             {

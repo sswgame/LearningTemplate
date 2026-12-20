@@ -38,7 +38,7 @@ namespace sw
         NeededFunction                        _pIsNeeded; ///< nullptr 이면 모든 프로세스가 읽는다
         const EngineDefaultSettingsRegistrar* _pNext;
 
-        EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded );
+        EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept; // 사슬에 다는 일뿐이다(정적 초기화 계약)
         EngineDefaultSettingsRegistrar( const EngineDefaultSettingsRegistrar& )            = delete;
         EngineDefaultSettingsRegistrar& operator=( const EngineDefaultSettingsRegistrar& ) = delete;
 

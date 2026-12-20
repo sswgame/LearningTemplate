@@ -83,7 +83,7 @@ namespace sw::editor
         static_assert( std::is_base_of_v<EditorExtensionRegistration, TRegistration>, "등록 줄은 EditorExtensionRegistration 을 상속해야 합니다" );
 
     public:
-        explicit EditorExtensionRegistrar( const TRegistration& registration )
+        explicit EditorExtensionRegistrar( const TRegistration& registration ) noexcept // 정적 등록자 계약: 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
             : _registration{ registration }
             , _subscription{}
         {

@@ -48,7 +48,7 @@ namespace sw
         virtual void addTo( SubsystemCollection& moduleScope ) const = 0;
 
     protected:
-        explicit ModuleSubsystemRegistrar( ModuleSubsystemScope targetScope );
+        explicit ModuleSubsystemRegistrar( ModuleSubsystemScope targetScope ) noexcept;
         ~ModuleSubsystemRegistrar() = default;
 
     private:
@@ -65,7 +65,7 @@ namespace sw
     class ModuleSubsystemRegistration final : public ModuleSubsystemRegistrar
     {
     public:
-        explicit ModuleSubsystemRegistration( ModuleSubsystemScope targetScope )
+        explicit ModuleSubsystemRegistration( ModuleSubsystemScope targetScope ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
             : ModuleSubsystemRegistrar{ targetScope }
         {
         }

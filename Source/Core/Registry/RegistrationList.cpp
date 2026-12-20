@@ -89,12 +89,12 @@ namespace sw
         }
     } // namespace
 
-    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site )
+    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site ) noexcept
         : StaticRegistrarSite{ pItem, site, ModuleImageLoadScope::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
     {
     }
 
-    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming )
+    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept
         : ModuleObjectRegistrar{ attachTiming }
         , _pItem{ pItem }
         , _site{ site }

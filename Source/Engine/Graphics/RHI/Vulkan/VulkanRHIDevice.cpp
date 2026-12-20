@@ -820,10 +820,12 @@ namespace sw
                        VulkanPhysicalDeviceProbe::kQueueTransfer == VK_QUEUE_TRANSFER_BIT && VulkanPhysicalDeviceProbe::kNoQueueFamily == VK_QUEUE_FAMILY_IGNORED,
                    "VulkanPhysicalDeviceProbe 의 비트 값이 vulkan_core.h 와 다르다" );
 
-    static const vector<const utf8*> s_listValidationLayers = {
+    // 상수 배열이라 정적 초기화에서 할당하지 않는다(vector 였을 때 bugprone-throwing-static-initialization 이 걸렸다).
+    // VkInstanceCreateInfo::ppEnabledLayerNames 는 const char* const* 라 배열이 그대로 맞는다(Vulkan 명세 VkInstanceCreateInfo).
+    static constexpr const utf8* s_listValidationLayers[] = {
         "VK_LAYER_KHRONOS_validation" };
 
-    static const vector<const utf8*> s_listDeviceExtensions = {
+    static constexpr const utf8* s_listDeviceExtensions[] = {
         VK_KHR_SWAPCHAIN_EXTENSION_NAME };
 
     [[maybe_unused]] static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
@@ -1025,8 +1027,8 @@ namespace sw
 
         if ( _bEnableValidationLayers == SW_TRUE )
         {
-            createInfo.enabledLayerCount   = static_cast<uint32>( s_listValidationLayers.size() );
-            createInfo.ppEnabledLayerNames = s_listValidationLayers.data();
+            createInfo.enabledLayerCount   = static_cast<uint32>( SW_COUNT_OF( s_listValidationLayers ) );
+            createInfo.ppEnabledLayerNames = s_listValidationLayers;
         }
         else
         {
@@ -1446,7 +1448,7 @@ namespace sw
         createInfo.queueCreateInfoCount = bCopyQueue ? 2u : 1u;
         createInfo.pEnabledFeatures     = &deviceFeatures;
         // VK_EXT_memory_budget 은 선택이다. 있으면 켜서 드라이버의 사용량 · 예산을 읽고(queryGPUMemoryBudgetInternal), 없으면 그 값은 "모름" 이다.
-        vector<const utf8*>           listDeviceExtension( s_listDeviceExtensions.begin(), s_listDeviceExtensions.end() );
+        vector<const utf8*>           listDeviceExtension( s_listDeviceExtensions, s_listDeviceExtensions + SW_COUNT_OF( s_listDeviceExtensions ) );
         vector<VkExtensionProperties> listAvailableExt;
         {
             if ( enumerateVk( listAvailableExt, "vkEnumerateDeviceExtensionProperties", [this]( uint32* pCount, VkExtensionProperties* pData )

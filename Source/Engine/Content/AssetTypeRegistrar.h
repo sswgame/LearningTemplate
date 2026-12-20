@@ -21,7 +21,7 @@ namespace sw
     class SW_API AssetTypeRegistrar
     {
     public:
-        explicit AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site = SourceLocation::current() );
+        explicit AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site = SourceLocation::current() ) noexcept; // 정적 등록자 계약(`StaticRegistrarSite`)
         AssetTypeRegistrar( const AssetTypeRegistrar& )            = delete;
         AssetTypeRegistrar& operator=( const AssetTypeRegistrar& ) = delete;
 

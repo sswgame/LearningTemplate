@@ -118,7 +118,7 @@ namespace sw
         /** @brief 빈 글입니다. */
         GlobalString() = default;
         /** @brief 정의 매크로의 기본값(`type name = ( "…" )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
-        GlobalString( const utf8* pValue ) // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
+        GlobalString( const utf8* pValue ) noexcept // NOLINT(google-explicit-constructor, hicpp-explicit-conversions) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
             : _value( pValue )
             , _generation{ 0 }
         {
@@ -293,7 +293,7 @@ namespace sw
         void storeBits( const GlobalValueStoreKey& /*key*/, TBits bits ) { storeBits( bits ); }
 
     protected:
-        explicit GlobalValueStorage( TBits bits )
+        explicit GlobalValueStorage( TBits bits ) noexcept
             : _bits{ bits }
         {
         }
@@ -320,7 +320,7 @@ namespace sw
         using Storage = GlobalValueStorage<Bits>;
 
         /** @brief 정의 매크로의 기본값(`type name = ( value )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
-        GlobalValue( T value ) // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
+        GlobalValue( T value ) noexcept // NOLINT(google-explicit-constructor, hicpp-explicit-conversions)
             : Storage{ toBits( value ) }
         {
         }
@@ -370,7 +370,7 @@ namespace sw
         using Storage = GlobalValueStorage<T>; ///< 관리자는 범위 없는 칸과 같은 바탕으로 읽고 쓴다(`getGlobalVariableData`)
 
         /** @brief 정의 매크로의 기본값과 범위를 받습니다. 기본값이 범위 안인지는 매크로의 `static_assert` 가 본다. */
-        GlobalRangedValue( T value, const GlobalVariableRange& range )
+        GlobalRangedValue( T value, const GlobalVariableRange& range ) noexcept
             : GlobalValueStorage<T>{ value }
             , _range{ range }
         {
@@ -786,7 +786,7 @@ namespace sw
         GlobalVariableRegistrar* _pNext;
 
         /** @brief `getChain()` 사슬의 앞에 연결합니다. @p desc 의 글 칸은 등록자보다 오래 사는 정적 글을 가리켜야 합니다. */
-        explicit GlobalVariableRegistrar( const GlobalVariableDesc& desc );
+        explicit GlobalVariableRegistrar( const GlobalVariableDesc& desc ) noexcept; // 정적 초기화 계약: 사슬에 다는 일뿐이고 던질 길은 기본값 글의 메모리 부족뿐이다(`StaticRegistrarSite`)
 
         /**
          * @brief 정의 매크로가 부르는 오버로드입니다. 저장 타입과 크기는 칸이, 기본값은 지금 @p variable 의 값이 정합니다(`GlobalVariableDesc::make`).
@@ -795,7 +795,7 @@ namespace sw
          *          @p pModuleName 은 매크로가 넘기는 `SW_REGISTRAR_MODULE` 이다.
          */
         template <typename TStorage>
-        GlobalVariableRegistrar( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly )
+        GlobalVariableRegistrar( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly ) noexcept
             : GlobalVariableRegistrar( GlobalVariableDesc::make( pName, variable, readDefault( variable ), pDescription, pTypeName, pModuleName, bTestOnly ) )
         {
         }

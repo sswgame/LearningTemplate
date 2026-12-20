@@ -99,9 +99,11 @@ namespace sw
          * @param pInclude 식이 부르는 함수가 든 `.hlsli` 에셋 경로. 이 종류를 쓰는 머티리얼에 한 번 붙여 넣는다. 없으면 빈 글
          * @param pSource 이 종류를 선언한 팩 파일(`*.matnodes.xml`). 엔진 등록은 빈 글
          * @param domain 둘 수 있는 그래프(`MaterialGraphNodeDomain`)
+         * @details `noexcept`: 정적 초기화에서 불린다. 글 해석은 자리(`find` 결과)를 확인한 뒤에만 `substr` 해 `out_of_range` 가 나지 않고, 틀린 선언은 던지지 않고 `getProblem` 에 남긴다.
+         *          남는 길은 구독 등록의 메모리 부족뿐이다(`StaticRegistrarSite`).
          */
         MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
-                               const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any );
+                               const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any ) noexcept;
         MaterialGraphNodeKind( const MaterialGraphNodeKind& )            = delete;
         MaterialGraphNodeKind& operator=( const MaterialGraphNodeKind& ) = delete;
 

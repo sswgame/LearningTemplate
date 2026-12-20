@@ -154,8 +154,12 @@ namespace sw
         ModuleObjectAttachStage getAttachStage() const override { return ModuleObjectAttachStage::BeforeTypes; }
 
     protected:
-        /** @brief 살아 있는 정적 등록자 사슬에 오릅니다. 모듈 이미지를 올리는 중이면 모듈 객체 사슬에도 단다. */
-        StaticRegistrarSite( const void* pItem, SourceLocation site );
+        /**
+         * @brief 살아 있는 정적 등록자 사슬에 오릅니다. 모듈 이미지를 올리는 중이면 모듈 객체 사슬에도 단다.
+         * @details 정적 등록자 생성자 사슬(`StaticRegistrar` · 등록 매크로가 만드는 형식)은 모두 `noexcept` 다. 정적 초기화 중에는 예외를 잡을 곳이 없고, 던질 수 있는 길은
+         *          메모리 부족(`bad_alloc`)뿐이라 던지면 종료하는 것이 계약이다(`bugprone-throwing-static-initialization`). 파싱 · 파일 읽기는 이 사슬에 두지 않는다.
+         */
+        StaticRegistrarSite( const void* pItem, SourceLocation site ) noexcept;
         ~StaticRegistrarSite();
         /**
          * @brief 범위 동안 이 스레드의 "올리는 중" 자리를 이 등록자로 두고, 끝나면 앞 자리로 되돌립니다. 파생이 등록 함수를 부르는 동안 둔다.
@@ -181,7 +185,7 @@ namespace sw
         bool isDeferred() const { return _attachTiming == ModuleObjectAttachTiming::Deferred; }
 
     private:
-        StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming );
+        StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept;
         /** @brief 이 스레드의 "올리는 중" 자리가 됩니다. 앞 자리를 돌려준다(`ActiveRegistrationScope` 만 부른다). */
         const StaticRegistrarSite* beginRegistration() const;
         /** @brief "올리는 중" 자리를 @p pPrevious 로 되돌립니다. */
@@ -214,7 +218,7 @@ namespace sw
         using SubscribeFunction = Subscription ( * )( TItem item );
 
         /** @param site 등록 줄이 선 자리입니다(겹친 이름을 두 자리와 함께 알린다). 기본값이 없어 빠뜨리면 컴파일되지 않고, 등록자 형식의 생성자가 기본 인자 `SourceLocation::current()` 로 받아 넘긴다 */
-        StaticRegistrar( TItem item, SubscribeFunction pSubscribe, SourceLocation site )
+        StaticRegistrar( TItem item, SubscribeFunction pSubscribe, SourceLocation site ) noexcept
             : StaticRegistrarSite{ toAddress( item ), site }
             , _item{ item }
             , _pSubscribe{ pSubscribe }
@@ -263,13 +267,13 @@ namespace sw
  * @details @p pSubscribe 는 등록을 소유하는 구독을 돌려주는 함수(`StaticRegistrar::SubscribeFunction`)다. 인자가 하나라 올리기 · 내리기 함수 쌍은 컴파일되지 않는다.
  *          등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::Registrar s_registrar{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
  */
-#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, pSubscribe )                                    \
-    struct RegistrarType final : ::sw::StaticRegistrar<TItem>                                             \
-    {                                                                                                     \
-        explicit RegistrarType( TItem item, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) \
-            : ::sw::StaticRegistrar<TItem>{ item, pSubscribe, site }                                      \
-        {                                                                                                 \
-        }                                                                                                 \
+#define SW_DEFINE_STATIC_REGISTRAR( RegistrarType, TItem, pSubscribe )                                             \
+    struct RegistrarType final : ::sw::StaticRegistrar<TItem>                                                      \
+    {                                                                                                              \
+        explicit RegistrarType( TItem item, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) noexcept \
+            : ::sw::StaticRegistrar<TItem>{ item, pSubscribe, site }                                               \
+        {                                                                                                          \
+        }                                                                                                          \
     }
 
 /**

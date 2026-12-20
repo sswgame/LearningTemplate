@@ -186,7 +186,7 @@ namespace sw::editor
     struct UndoStepRegistrar
     {
         /** @param site 처리기를 둔 자리입니다. 등록자가 `UndoStepFunction` 템플릿의 정적 멤버라 기본값은 이 헤더의 그 줄이고, 겹친 처리기는 로그의 함수 해시로 가른다 */
-        UndoStepRegistrar( uint64 functionHash, UndoStepInvoker invoker, SourceLocation site = SourceLocation::current() )
+        UndoStepRegistrar( uint64 functionHash, UndoStepInvoker invoker, SourceLocation site = SourceLocation::current() ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
             : _handler{ functionHash, invoker }
             , _registrar{ &_handler, &UndoStepRegistry::subscribe, site }
         {
@@ -282,7 +282,7 @@ namespace sw::editor
     struct UndoStepFunctionBody
     {
         /** @brief 이 함수의 처리기 열쇠입니다. 이 틀의 형식 키라 함수의 정규 이름(`TFunction`)과 문맥을 받는 판인지가 든다. */
-        static constexpr uint64 getHash() { return Hash::computeTypeKey<UndoStepFunctionBody>(); }
+        static constexpr uint64 getHash() noexcept { return Hash::computeTypeKey<UndoStepFunctionBody>(); }
 
         /** @brief 인자를 읽어 함수를 부릅니다. */
         static bool invoke( Archive& arguments, [[maybe_unused]] UndoStepContext& context )

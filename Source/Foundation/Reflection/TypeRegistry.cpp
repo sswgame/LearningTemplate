@@ -1198,7 +1198,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_CHAIN( DescRegistrar<TDesc>::getChain, DescRegistrar<TDesc> )
 
     template <typename TDesc>
-    DescRegistrar<TDesc>::DescRegistrar( const TDesc& ( *pGetDesc )() )
+    DescRegistrar<TDesc>::DescRegistrar( const TDesc& ( *pGetDesc )() ) noexcept
         : _pGetDesc{ pGetDesc }
         , _pNext{ getChain().pushFront( this ) }
     {

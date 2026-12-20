@@ -244,7 +244,7 @@ namespace sw
      *          판정을 생성기가 이름 · 인자 수로 내리던 것을 컴파일러에게 넘겼다. 직접 선언하지 않은 형식은 일괄 함수를 인스턴스화하지 않는다.
      */
     template <typename TComponent, const utf8* TScopeName>
-    TickBatchRegistrySubsystem::Entry makeDeclaredTickEntry()
+    TickBatchRegistrySubsystem::Entry makeDeclaredTickEntry() noexcept
     {
         if constexpr ( ReflectAccess<TickAccessTag>::hasDeclaredTick<TComponent>() )
             return TickBatchRegistrySubsystem::Entry{ &TComponent::StaticType, &TickBatchOf<TComponent, TScopeName>::tickRange, TickMode::Batch };

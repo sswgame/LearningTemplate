@@ -23,7 +23,7 @@ namespace sw
     class ModuleEntryRegistrar final : public ModuleObjectRegistrar
     {
     public:
-        explicit ModuleEntryRegistrar( const TEntry& entry )
+        explicit ModuleEntryRegistrar( const TEntry& entry ) noexcept // 정적 등록자 계약: 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
             : _entry{ entry }
             , _subscription{}
         {

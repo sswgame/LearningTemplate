@@ -112,7 +112,7 @@ namespace sw::engine
         const EngineSubsystemSlotRegistration* _pNext;                       ///< 목록의 다음(먼저 단 쪽)
 
         EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                         Requirement requirement, SubsystemSlotVisibility visibility );
+                                         Requirement requirement, SubsystemSlotVisibility visibility ) noexcept; // 정적 등록 계약: 목록에 다는 일뿐이다(`StaticRegistrarSite`)
         EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
         EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
     };
@@ -130,7 +130,7 @@ namespace sw::engine
         MemoryTag                          _memoryTag;  ///< 공장이 도는 동안 거는 할당 태그(등록 줄 형식의 `kSubsystemMemoryTag` — `EngineSubsystemMemoryTag`)
         const EngineSubsystemRegistration* _pNext;      ///< 목록의 다음(먼저 단 쪽)
 
-        EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag );
+        EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag ) noexcept;
         EngineSubsystemRegistration( const EngineSubsystemRegistration& )            = delete;
         EngineSubsystemRegistration& operator=( const EngineSubsystemRegistration& ) = delete;
     };
@@ -229,7 +229,7 @@ namespace sw::engine
         EngineRegistrationList& operator=( const EngineRegistrationList& ) = delete;
 
         /** @brief 엔진 이미지의 목록입니다(등록 매크로가 단다). 처음 부를 때 만든다 — 정적 등록자의 초기화 순서에 기대지 않는다. */
-        static EngineRegistrationList& getGlobal();
+        static EngineRegistrationList& getGlobal() noexcept;
 
         /**
          * @brief @p subsystems(부모 범위까지)에서 칸마다 그 타입을 한 번 찾아 둡니다.
@@ -297,12 +297,12 @@ namespace sw::engine
 
     /** @brief 등록 줄의 공장 자리를 공장으로 바꿉니다 — 기본 공장 표지면 인자 없이 만드는 공장, 그 밖에는 받은 함수(갈무리 없는 람다)다. */
     template <class T>
-    constexpr EngineSubsystemFactory makeEngineSubsystemFactory( EngineDefaultSubsystemFactory )
+    constexpr EngineSubsystemFactory makeEngineSubsystemFactory( EngineDefaultSubsystemFactory ) noexcept
     {
         return &EngineRegistrationOps<T>::emplace;
     }
     template <class T>
-    constexpr EngineSubsystemFactory makeEngineSubsystemFactory( EngineSubsystemFactory pfnFactory )
+    constexpr EngineSubsystemFactory makeEngineSubsystemFactory( EngineSubsystemFactory pfnFactory ) noexcept
     {
         return pfnFactory;
     }

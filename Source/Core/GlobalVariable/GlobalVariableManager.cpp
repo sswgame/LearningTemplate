@@ -868,7 +868,7 @@ namespace sw
     // GlobalVariableRegistrar 구현부
     // ============================================================================
 
-    GlobalVariableRegistrar::GlobalVariableRegistrar( const GlobalVariableDesc& desc )
+    GlobalVariableRegistrar::GlobalVariableRegistrar( const GlobalVariableDesc& desc ) noexcept
         : _desc{ desc }
         , _pNext{ getChain().pushFront( this ) }
     {

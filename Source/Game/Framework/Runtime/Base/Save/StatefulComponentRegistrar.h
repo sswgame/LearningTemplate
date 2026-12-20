@@ -23,7 +23,7 @@ namespace sw
     class StatefulComponentRegistrar final
     {
     public:
-        explicit StatefulComponentRegistrar( const utf8* pTypeName, SourceLocation site = SourceLocation::current() )
+        explicit StatefulComponentRegistrar( const utf8* pTypeName, SourceLocation site = SourceLocation::current() ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
             : _codec{ ComponentStateCodec::make<TComponent>( pTypeName ) }
             , _registrar{ &_codec, site }
         {

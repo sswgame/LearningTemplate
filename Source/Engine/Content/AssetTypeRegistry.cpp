@@ -271,7 +271,7 @@ namespace sw
         } );
     }
 
-    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site )
+    AssetTypeRegistrar::AssetTypeRegistrar( const AssetTypeDef& def, SourceLocation site ) noexcept
         : _def{ def } // 인자는 등록 줄의 임시값일 수 있다. 레지스트리는 주소를 들므로 자기 사본을 올린다
         , _registrar{ &_def, &AssetTypeRegistrar::subscribeType, site }
     {

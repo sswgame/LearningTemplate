@@ -11,7 +11,7 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_CHAIN( EngineDefaultSettingsRegistrar::getChain, const EngineDefaultSettingsRegistrar )
 
-    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded )
+    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept
         : _slot{ slot }
         , _pLoad{ pLoad }
         , _pIsNeeded{ pIsNeeded }

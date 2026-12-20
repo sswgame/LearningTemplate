@@ -15,7 +15,7 @@ namespace sw
         };
     } // namespace
 
-    DurableRecordType::DurableRecordType( const utf8* pName, StaticTypeFn pfnStaticType )
+    DurableRecordType::DurableRecordType( const utf8* pName, StaticTypeFn pfnStaticType ) noexcept
         : _pfnStaticType{ pfnStaticType }
     {
 #if !defined( SW_SHIPPING )

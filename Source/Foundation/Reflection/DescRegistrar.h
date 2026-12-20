@@ -25,7 +25,7 @@ namespace sw
         /** @brief 아직 걷히지 않은 registrar 사슬입니다(Engine 이미지가 가진다). */
         static RegistrationChain<DescRegistrar>& getChain();
 
-        explicit DescRegistrar( const TDesc& ( *pGetDesc )() );
+        explicit DescRegistrar( const TDesc& ( *pGetDesc )() ) noexcept; // 사슬에 다는 일뿐이다(정적 초기화 계약)
     };
 
     extern template struct SW_API_EXTERN_TEMPLATE DescRegistrar<TypeDesc>;

@@ -90,7 +90,7 @@ namespace sw::test
      */
     struct SW_API TestCaseRegistrar final : StaticRegistrar<const TestCaseRegistration*>
     {
-        explicit TestCaseRegistrar( const TestCaseRegistration* pRegistration );
+        explicit TestCaseRegistrar( const TestCaseRegistration* pRegistration ) noexcept;
     };
 
     /** @brief 매개변수 케이스 원소의 안정 이름입니다(`_pTestName` 칸). 없으면 nullptr 이고 이름은 번호다. */

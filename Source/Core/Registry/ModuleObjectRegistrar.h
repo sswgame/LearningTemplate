@@ -78,8 +78,8 @@ namespace sw
         virtual ModuleObjectAttachStage getAttachStage() const { return ModuleObjectAttachStage::AfterSubsystems; }
 
     protected:
-        explicit ModuleObjectRegistrar( ModuleObjectAttachTiming attachTiming = ModuleObjectAttachTiming::Deferred );
-        virtual ~ModuleObjectRegistrar() = default; // 파생(`StaticRegistrar`)이 다시 기반이 되고 `optional` 에 담겨 소멸자가 직접 불린다. 가상이 아니면 파생의 파생을 그 형식으로 지울 때 덜 지운다
+        explicit ModuleObjectRegistrar( ModuleObjectAttachTiming attachTiming = ModuleObjectAttachTiming::Deferred ) noexcept; // 사슬에 다는 일뿐이다(할당 없음)
+        virtual ~ModuleObjectRegistrar() = default;                                                                            // 파생(`StaticRegistrar`)이 다시 기반이 되고 `optional` 에 담겨 소멸자가 직접 불린다. 가상이 아니면 파생의 파생을 그 형식으로 지울 때 덜 지운다
 
     private:
         ModuleObjectRegistrar* _pNext;

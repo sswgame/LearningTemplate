@@ -522,7 +522,7 @@ namespace sw::test
         }
     } // namespace
 
-    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration )
+    TestCaseRegistrar::TestCaseRegistrar( const TestCaseRegistration* pRegistration ) noexcept
         : StaticRegistrar<const TestCaseRegistration*>{ pRegistration, &subscribeTestCase, SourceLocation{ pRegistration->_pFile, pRegistration->_line } }
     {
     }

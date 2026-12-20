@@ -81,7 +81,7 @@ namespace sw::editor
     class EditorPreferencesRegistrar
     {
     public:
-        EditorPreferencesRegistrar( const utf8* pID, const utf8* pLabel, int32 order, void ( *pfnOnChanged )() )
+        EditorPreferencesRegistrar( const utf8* pID, const utf8* pLabel, int32 order, void ( *pfnOnChanged )() ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
             : _instance{
         }
             , _default{}
