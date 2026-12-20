@@ -621,6 +621,9 @@ namespace sw
         static constexpr float3 fromPlanar( const float2& xy ) noexcept { return float3{ xy, 0.0f }; }
         static constexpr float3 fromPlanar( const float3& xyz ) noexcept { return xyz; }
 
+        /** @brief 지면(XZ) 평면의 2D 벡터를 높이(y) 0 인 3D 로 옮깁니다(`float3{ xz._x, 0, xz._y }`). `getHorizontal` 의 짝이다. 높이가 0 이 아니면 `float3( xz._x, height, xz._y )`. */
+        static constexpr float3 fromHorizontal( const float2& xz ) noexcept { return float3{ xz._x, 0.0f, xz._y }; }
+
         /** @brief 높이(y)를 뺀 수평(XZ 평면) 거리를 구합니다. */
         static float32 getHorizontalDistance( const float3& from, const float3& to ) noexcept;
 

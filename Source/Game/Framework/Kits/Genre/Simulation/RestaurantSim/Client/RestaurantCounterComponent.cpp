@@ -210,8 +210,7 @@ namespace sw
     void RestaurantCounterComponent::draw( const RestaurantGameModeComponent& director, GameObjectManager& manager )
     {
         const AbsolutePosition first{
-            float3{ _seatOrigin._x, 0.0f, _seatOrigin._y }
-        };
+            float3::fromHorizontal( _seatOrigin ) };
         for ( int32 seat = 0; seat < director.getSettings()._seatCount; ++seat )
         {
             _markers.showStanding( manager, _markerPrefab, first + float3( static_cast<float32>( seat ) * _seatSpacing, 0.0f, 0.0f ), kSeatSize, _seatColor );

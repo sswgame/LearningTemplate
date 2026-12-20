@@ -87,10 +87,10 @@ SW_TEST_CASE( BoxCollider2DShapeTest, RotatedBoxFollowsTheOwnerRotation )
     SW_EXPECT_TRUE( maxB._x > 1.2f && minB._y < -1.2f ); // 두 점 모두 덮는 축 정렬 상자 안이다
 
     const float2            offAxis = bAlongPlus ? float2{ 1.2f, -1.2f } : float2{ 1.2f, 1.2f };
-    BoxCollider2DComponent* pProbe  = Internal::addCollider( manager, "Probe", float3{ offAxis._x, offAxis._y, 0.0f }, float2{ 0.1f, 0.1f } );
+    BoxCollider2DComponent* pProbe  = Internal::addCollider( manager, "Probe", float3::fromPlanar( offAxis ), float2{ 0.1f, 0.1f } );
     SW_REQUIRE_NOT_NULL( pProbe );
     SW_EXPECT_FALSE( pBar->overlapsBounds( pProbe ) );
-    pProbe->setLocalPosition( float3{ offAxis._x * 0.1f, offAxis._y * 0.1f, 0.0f } ); // 막대 가운데 곁 — 겹친다
+    pProbe->setLocalPosition( float3::fromPlanar( offAxis * 0.1f ) ); // 막대 가운데 곁 — 겹친다
     SW_EXPECT_TRUE( pBar->overlapsBounds( pProbe ) );
 }
 

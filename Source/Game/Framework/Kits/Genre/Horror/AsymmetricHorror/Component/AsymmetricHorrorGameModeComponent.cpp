@@ -162,7 +162,7 @@ namespace sw
             return;
         match.setStruggling( survivor, command._bUseHeld == SW_TRUE );
         match.setWiggling( survivor, command._bUseHeld == SW_TRUE );
-        match.moveSurvivor( survivor, _stage.limitMove( pSelf->_position, float3{ command._move._x, 0.0f, command._move._y } ), deltaTime );
+        match.moveSurvivor( survivor, _stage.limitMove( pSelf->_position, float3::fromHorizontal( command._move ) ), deltaTime );
         if ( command._bUseTriggered == SW_TRUE )
             interact( survivor );
     }

@@ -205,7 +205,7 @@ namespace sw
             if ( combatant._bAlive == SW_FALSE )
                 continue;
             LockOnCandidate candidate;
-            candidate._position = float3{ combatant._position._x, 0.0f, combatant._position._y };
+            candidate._position = float3::fromHorizontal( combatant._position );
             candidate._id       = static_cast<uint64>( index ) + 1;
             outListCandidate.push_back( candidate );
         }

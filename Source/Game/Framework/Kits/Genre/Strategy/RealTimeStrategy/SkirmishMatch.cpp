@@ -59,7 +59,7 @@ namespace sw
             Player& player = _listPlayer[index];
             player._start  = map._listPlayerStart[index];
             player._wallet.add( settings._mineralCurrency, startMinerals );
-            (void)getWorld().addPlayer( player._start._team, player._wallet, float3{ player._start._position._x, 0.0f, player._start._position._y } );
+            (void)getWorld().addPlayer( player._start._team, player._wallet, float3::fromHorizontal( player._start._position ) );
         }
         if ( placeUnits( map ) == false )
             return false;

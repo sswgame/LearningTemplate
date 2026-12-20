@@ -103,7 +103,7 @@ namespace sw
         /** @brief 플레이어의 절대 자리입니다. */
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         /** @brief 바라보는 쪽(XZ 단위 벡터)입니다. */
-        float3 getFacing() const { return float3{ _facing._x, 0.0f, _facing._y }; }
+        float3 getFacing() const { return float3::fromHorizontal( _facing ); }
         bool   isLightOn() const { return _command._bLight == SW_TRUE; }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }

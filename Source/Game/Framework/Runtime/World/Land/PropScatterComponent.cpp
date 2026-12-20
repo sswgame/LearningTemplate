@@ -71,7 +71,7 @@ namespace sw
 
             [[nodiscard]] bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override
             {
-                const float3 world = float3::transform( float3{ planePosition._x, 0.0f, planePosition._y }, _frameToWorld );
+                const float3 world = float3::transform( float3::fromHorizontal( planePosition ), _frameToWorld );
                 if ( _worldSurface.sampleSurface( float2{ world._x, world._z }, outSample ) == false )
                     return false;
                 outSample._height = float3::transform( float3{ world._x, outSample._height, world._z }, _worldToFrame )._y;
