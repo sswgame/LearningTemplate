@@ -28,4 +28,19 @@
 		<bind source="Key" code="Enter"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<action name="Restaurant.Menu" layer="Restaurant" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+	<action name="Restaurant.Hire" layer="Restaurant" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<action name="Restaurant.Fire" layer="Restaurant" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="Restaurant.Reserve" layer="Restaurant" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+	<action name="Restaurant.Supply" layer="Restaurant" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
 </InputMap>

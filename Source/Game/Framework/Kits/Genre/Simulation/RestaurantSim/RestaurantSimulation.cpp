@@ -420,6 +420,23 @@ namespace sw
         return pEntry != nullptr ? pEntry->_price : 0;
     }
 
+    bool RestaurantSimulation::isDishOnMenu( const hashed_string& dishID ) const
+    {
+        const MenuEntry* pEntry = findMenuEntry( dishID );
+        return pEntry != nullptr && pEntry->_bOnMenu != SW_FALSE;
+    }
+
+    int32 RestaurantSimulation::countHiredStaff( StaffRole role ) const
+    {
+        int32 hiredCount = 0;
+        for ( const StaffMember& staff : _listStaff )
+        {
+            if ( staff._bHired != SW_FALSE && staff._role == role )
+                ++hiredCount;
+        }
+        return hiredCount;
+    }
+
     float32 RestaurantSimulation::computePriceDemandScale() const
     {
         float32 ratioSum   = 0.0f;

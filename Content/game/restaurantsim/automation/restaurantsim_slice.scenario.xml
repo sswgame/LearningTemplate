@@ -33,6 +33,20 @@
 	<Expect watch="Restaurant.TotalProfit" equals="-20"/>
 	<Expect watch="Restaurant.Reputation" equals="50"/>
 	<Expect watch="Restaurant.BestCookLevel" equals="1"/>
+	<!-- 시장 · 보급 · 메뉴 · 직원 — 오늘 단가와 유통 기한을 보고, 보급에서 재료를 받고, 첫 요리를 메뉴에서 뺐다 올리고, 요리사를 고용했다 내보낸다 -->
+	<Expect watch="Restaurant.BuyPrice" equals="5"/>
+	<Expect watch="Restaurant.EarliestExpiry" atLeast="1"/>
+	<Action name="Restaurant.Supply"/>
+	<AdvanceSimulation frames="5"/> <!-- 받은 것이 창고에 든 뒤에 본다 -->
+	<ExpectLog id="Restaurant.Supplied" count="1"/>
+	<Action name="Restaurant.Menu"/>
+	<WaitUntil watch="Restaurant.FirstDishOnMenu" equals="0" timeoutFrames="30"/>
+	<Action name="Restaurant.Menu"/>
+	<WaitUntil watch="Restaurant.FirstDishOnMenu" equals="1" timeoutFrames="30"/>
+	<Action name="Restaurant.Hire"/>
+	<WaitUntil watch="Restaurant.StaffCount" equals="4" timeoutFrames="30"/>
+	<Action name="Restaurant.Fire"/>
+	<WaitUntil watch="Restaurant.StaffCount" equals="3" timeoutFrames="30"/>
 	<!-- 영업 — 첫 손님이 계산한 뒤 저장하고, 조금 더 돌린 뒤 불러온다 -->
 	<Action name="Restaurant.Open"/>
 	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
@@ -61,7 +75,9 @@
 	<ExpectLog id="Restaurant.Bought" count="3"/>
 	<Action name="Restaurant.Open"/>
 	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
+	<Action name="Restaurant.Reserve"/> <!-- 예약 손님 하나를 바로 들인다 -->
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="1500"/>
+	<ExpectLog id="Restaurant.Reserved" count="1"/>
 	<Expect watch="Restaurant.TotalProfit" atLeast="150"/>
 	<ExpectLog id="Restaurant.Victory" count="1"/>
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->

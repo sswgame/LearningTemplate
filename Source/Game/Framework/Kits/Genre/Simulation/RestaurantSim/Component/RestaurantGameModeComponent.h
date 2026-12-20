@@ -68,6 +68,16 @@ namespace sw
         [[nodiscard]] bool submitAddStation( int32 dishIndex );
         /** @brief 문을 엽니다. 준비 중이 아니면 false 입니다. */
         [[nodiscard]] bool submitOpen();
+        /** @brief 카탈로그의 @p dishIndex 번째 요리를 메뉴에서 빼거나 다시 올립니다. 준비 중이 아니거나 없는 요리이면 false 입니다. */
+        [[nodiscard]] bool submitToggleDish( int32 dishIndex );
+        /** @brief 요리사를 하나 더 고용합니다(일당 `_dailyWage`, 결산에 나간다). 준비 중이 아니면 false 입니다. */
+        [[nodiscard]] bool submitHire();
+        /** @brief 가장 나중에 고용한 직원을 내보냅니다. 준비 중이 아니거나 그 역할의 마지막 직원이면 false 입니다. */
+        [[nodiscard]] bool submitFire();
+        /** @brief 손님 성향(카탈로그의 @p typeIndex 번째)의 예약 손님을 바로 들입니다. 영업 중이 아니거나 없는 성향이면 false 입니다. */
+        [[nodiscard]] bool submitReserve( int32 typeIndex );
+        /** @brief 보급에서 재료 @p ingredientIndex 를 `_supplyCount` 개 받습니다(하루 한 번, 준비 중). 이미 받았거나 없는 재료이거나 창고가 모자라면 false 입니다. */
+        [[nodiscard]] bool submitSupply( int32 ingredientIndex );
         /** @brief 결산을 덮고 다음 날 준비로 넘어갑니다(재료가 하루 늙는다). 결산 중이 아니면 false 입니다. */
         [[nodiscard]] bool submitNextDay();
 
@@ -105,6 +115,18 @@ namespace sw
         /** @brief 카탈로그의 첫 요리 가격입니다(감시 값). 판이 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Restaurant.MenuPrice", Tooltip = "Menu price of the first dish" )
         int32 getFirstMenuPrice() const;
+        /** @brief 첫 요리가 메뉴에 올라 있으면 1 입니다(감시 값). 판이 열리기 전이면 0 입니다. */
+        FUNCTION( Watch = "Restaurant.FirstDishOnMenu", Tooltip = "1 while the first dish is on the menu" )
+        int32 getFirstDishOnMenu() const;
+        /** @brief 일하는 직원 수입니다(감시 값). */
+        FUNCTION( Watch = "Restaurant.StaffCount", Tooltip = "Hired staff of every role" )
+        optional<int32> findStaffCount() const;
+        /** @brief 첫 재료의 오늘 사는 단가입니다(감시 값). 판이 열리기 전이거나 가게가 팔지 않으면 값이 없습니다. */
+        FUNCTION( Watch = "Restaurant.BuyPrice", Tooltip = "Today's unit price of the first ingredient at the shop" )
+        optional<int32> findFirstBuyPrice() const;
+        /** @brief 첫 재료의 가장 이른 유통 기한(남은 날)입니다(감시 값). 창고에 상하는 배치가 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Restaurant.EarliestExpiry", Tooltip = "Days left of the earliest expiring batch of the first ingredient" )
+        optional<int32> findFirstEarliestExpiry() const;
         /** @brief 남긴 이익 합을 돈으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -163,6 +185,8 @@ namespace sw
         int32 _serverCount{ 1 };
         PROPERTY( Category = "Staff", DisplayName = "Daily Wage", Min = 0 )
         int32 _dailyWage{ 15 };
+        PROPERTY( Category = "Market", DisplayName = "Supply Count", Tooltip = "Free items of one ingredient the supply gives per day", Min = 1 )
+        int32 _supplyCount{ 3 };
         PROPERTY( Category = "Business", DisplayName = "Settings" )
         RestaurantRules _settings{};
         PROPERTY( Category = "Business", DisplayName = "Weather", Tooltip = "Weather id (catalog) of every day; empty = plain" )
@@ -209,5 +233,7 @@ namespace sw
         int32 _day{ 1 };
         PROPERTY( RuntimeState )
         RestaurantPhase _phase{ RestaurantPhase::Prepare };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _supplyDay{ 0 }; ///< 보급에서 마지막으로 받은 날(0 은 아직 없다 — 날은 1 부터)
     };
 } // namespace sw

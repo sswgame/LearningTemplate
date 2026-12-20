@@ -82,6 +82,16 @@ namespace sw
         hashed_string _stationAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Open Action", Tooltip = "InputMap action that opens the day, or starts the next one after closing (required)" )
         hashed_string _openAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Menu Action", Tooltip = "InputMap action that puts the chosen dish on or off the menu (required)" )
+        hashed_string _menuAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hire Action", Tooltip = "InputMap action that hires one more cook (required)" )
+        hashed_string _hireAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action that fires the last hired staff member (required)" )
+        hashed_string _fireAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Reserve Action", Tooltip = "InputMap action that lets in a reserved guest of the chosen type while open (required)" )
+        hashed_string _reserveAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Supply Action", Tooltip = "InputMap action that takes the daily supply items of the chosen ingredient (required)" )
+        hashed_string _supplyAction{};
         PROPERTY( Category = "View", DisplayName = "Seat Origin", Tooltip = "Absolute ground-plane position (X, Z) of the first seat" )
         float2 _seatOrigin{ 0.0f, 0.0f };
         PROPERTY( Category = "View", DisplayName = "Seat Spacing", Min = 0.1, Units = m )
@@ -163,6 +173,16 @@ namespace sw
             (void)director.submitPriceChange( _row, -kPriceChange );
         if ( input.wasActionTriggered( _stationAction ) )
             (void)director.submitAddStation( _row );
+        if ( input.wasActionTriggered( _menuAction ) )
+            (void)director.submitToggleDish( _row );
+        if ( input.wasActionTriggered( _hireAction ) )
+            (void)director.submitHire();
+        if ( input.wasActionTriggered( _fireAction ) )
+            (void)director.submitFire();
+        if ( input.wasActionTriggered( _reserveAction ) )
+            (void)director.submitReserve( _row );
+        if ( input.wasActionTriggered( _supplyAction ) )
+            (void)director.submitSupply( _row );
         if ( input.wasActionTriggered( _openAction ) )
             (void)( director.getPhase() == RestaurantPhase::Closed ? director.submitNextDay() : director.submitOpen() );
     }

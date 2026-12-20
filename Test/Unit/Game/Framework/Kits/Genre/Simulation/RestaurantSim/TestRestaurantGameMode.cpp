@@ -103,6 +103,11 @@ SW_TEST_CASE( RestaurantGameModeTest, CommandsBeforeTheRestaurantOpensAreRefused
     SW_EXPECT_FALSE( pGameMode->submitBuy( 0 ) );
     SW_EXPECT_FALSE( pGameMode->submitPriceChange( 0, 1 ) );
     SW_EXPECT_FALSE( pGameMode->submitAddStation( 0 ) );
+    SW_EXPECT_FALSE( pGameMode->submitToggleDish( 0 ) );
+    SW_EXPECT_FALSE( pGameMode->submitHire() );
+    SW_EXPECT_FALSE( pGameMode->submitFire() );
+    SW_EXPECT_FALSE( pGameMode->submitReserve( 0 ) );
+    SW_EXPECT_FALSE( pGameMode->submitSupply( 0 ) );
     SW_EXPECT_FALSE( pGameMode->submitOpen() );
     SW_EXPECT_FALSE( pGameMode->submitNextDay() );
     SW_EXPECT_EQUAL( 0, pGameMode->getFirstMenuPrice() );
@@ -245,6 +250,28 @@ SW_TEST_CASE( RestaurantGameModeTest, StationsStaffAndReputationGrow )
     SW_EXPECT_EQUAL( 140, fixture._pGameMode->getTotalProfit() ); // 5 × 40 - 5 × 5 - 급여 20 - 15
     SW_EXPECT_EQUAL( 3, fixture._pGameMode->findBestCookLevel().value_or( -1 ) ); // 요리 다섯 × 경험치 10 = 50, 레벨마다 20
     SW_EXPECT_TRUE( fixture._pGameMode->findReputation().value_or( 0 ) > 0 );
+    fixture._manager.endPlay();
+}
+
+/** @brief [RestaurantGameModeTest] 준비 중 메뉴 토글 · 채용 · 해고 · 보급 보급이 규칙대로 돈다(보급은 하루 한 번, 마지막 한 명은 해고하지 않는다) */
+SW_TEST_CASE( RestaurantGameModeTest, MenuStaffAndSupplyCommandsFollowTheirRules )
+{
+    const test::ScopedScratchDomain domain;
+    RestaurantGameModeFixture       fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, 2, 100 ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_EXPECT_TRUE( fixture._pGameMode->submitToggleDish( 0 ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->submitToggleDish( 0 ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitToggleDish( 99 ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitReserve( 0 ) ); // 영업 중에만
+    SW_EXPECT_TRUE( fixture._pGameMode->submitSupply( 0 ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitSupply( 0 ) ); // 하루 한 번
+    SW_EXPECT_FALSE( fixture._pGameMode->submitSupply( 99 ) );
+    const int32 goldBefore = fixture._pGameMode->getGold();
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitHire() );
+    SW_EXPECT_TRUE( fixture._pGameMode->getGold() <= goldBefore );
+    SW_EXPECT_TRUE( fixture._pGameMode->submitFire() );
     fixture._manager.endPlay();
 }
 

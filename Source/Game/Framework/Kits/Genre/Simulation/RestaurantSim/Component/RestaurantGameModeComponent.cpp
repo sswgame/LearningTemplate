@@ -177,6 +177,102 @@ namespace sw
         return true;
     }
 
+    bool RestaurantGameModeComponent::submitToggleDish( int32 dishIndex )
+    {
+        const bool           bMenuOpen = isStarted() && _phase == RestaurantPhase::Prepare;
+        const DishDef* const pDish     = bMenuOpen ? VectorUtil::findAt( _pCatalog->getDishes(), dishIndex ) : nullptr;
+        if ( pDish == nullptr )
+            return false;
+        RestaurantSimulation& simulation = requireSimulation();
+        const bool            bOnMenu    = simulation.isDishOnMenu( pDish->_id ) == false;
+        const bool            bChanged   = simulation.setDishOnMenu( pDish->_id, bOnMenu );
+        SW_LOG_INFO_ID( "Restaurant.MenuToggled", "[Restaurant] dish '%#' is %# the menu now", pDish->_id.c_str(), bOnMenu ? "on" : "off" );
+        return bChanged;
+    }
+
+    bool RestaurantGameModeComponent::submitHire()
+    {
+        if ( isStarted() == false || _phase != RestaurantPhase::Prepare )
+            return false;
+        RestaurantSimulation& simulation = requireSimulation();
+        (void)simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kCookName ), StaffRole::Cook, _dailyWage );
+        SW_LOG_INFO_ID( "Restaurant.StaffHired", "[Restaurant] a cook is hired: %# cooks, %# servers", simulation.countHiredStaff( StaffRole::Cook ), simulation.countHiredStaff( StaffRole::Server ) );
+        return true;
+    }
+
+    bool RestaurantGameModeComponent::submitFire()
+    {
+        if ( isStarted() == false || _phase != RestaurantPhase::Prepare )
+            return false;
+        RestaurantSimulation&      simulation = requireSimulation();
+        const vector<StaffMember>& listStaff  = simulation.getStaff();
+        for ( int32 staffIndex = static_cast<int32>( listStaff.size() ) - 1; staffIndex >= 0; --staffIndex )
+        {
+            const StaffMember& staff = listStaff[static_cast<size_t>( staffIndex )];
+            if ( staff._bHired == SW_FALSE )
+                continue;
+            if ( simulation.countHiredStaff( staff._role ) <= 1 )
+                return false; // 그 역할의 마지막 직원은 내보내지 않는다 — 식당이 멈춘다
+            const bool bFired = simulation.fireStaff( staffIndex );
+            SW_LOG_INFO_ID( "Restaurant.StaffFired", "[Restaurant] staff %# is fired: %# cooks, %# servers", staffIndex, simulation.countHiredStaff( StaffRole::Cook ), simulation.countHiredStaff( StaffRole::Server ) );
+            return bFired;
+        }
+        return false;
+    }
+
+    bool RestaurantGameModeComponent::submitReserve( int32 typeIndex )
+    {
+        const CustomerTypeDef* const pType = isStarted() && _phase == RestaurantPhase::Open ? VectorUtil::findAt( _pCatalog->getCustomerTypes(), typeIndex ) : nullptr;
+        if ( pType == nullptr )
+            return false;
+        const optional<uint32> customerID = requireSimulation().admitCustomer( pType->_id );
+        if ( customerID.has_value() )
+            SW_LOG_INFO_ID( "Restaurant.Reserved", "[Restaurant] a reserved '%#' guest (#%#) arrives", pType->_id.c_str(), *customerID );
+        return customerID.has_value();
+    }
+
+    bool RestaurantGameModeComponent::submitSupply( int32 ingredientIndex )
+    {
+        const bool                       bSupplyOpen = isStarted() && _phase == RestaurantPhase::Prepare && _supplyDay != _day;
+        const CatalogKey<ItemDef>* const pIngredient = bSupplyOpen ? VectorUtil::findAt( _listIngredient, ingredientIndex ) : nullptr;
+        if ( pIngredient == nullptr )
+            return false;
+        const int32 addedCount = requireSimulation().addIngredient( pIngredient->key(), _supplyCount, 0 );
+        if ( addedCount <= 0 )
+            return false; // 창고가 가득 찼다 — 오늘 받은 것으로 치지 않는다
+        _supplyDay = _day;
+        SW_LOG_INFO_ID( "Restaurant.Supplied", "[Restaurant] the supply gave %# '%#'", addedCount, pIngredient->c_str() );
+        return true;
+    }
+
+    int32 RestaurantGameModeComponent::getFirstDishOnMenu() const
+    {
+        if ( isStarted() == false || _pCatalog->getDishes().empty() )
+            return 0;
+        return requireSimulation().isDishOnMenu( _pCatalog->getDishes().front()._id ) ? 1 : 0;
+    }
+
+    optional<int32> RestaurantGameModeComponent::findStaffCount() const
+    {
+        if ( _simulation.has_value() == false )
+            return nullopt;
+        return _simulation->countHiredStaff( StaffRole::Cook ) + _simulation->countHiredStaff( StaffRole::Server ) + _simulation->countHiredStaff( StaffRole::Cashier );
+    }
+
+    optional<int32> RestaurantGameModeComponent::findFirstBuyPrice() const
+    {
+        if ( isStarted() == false )
+            return nullopt;
+        return _simulation->getMarket().computeBuyPrice( _shop, _listIngredient.front().key() ); // 열린 판은 재료가 하나 이상이다
+    }
+
+    optional<int32> RestaurantGameModeComponent::findFirstEarliestExpiry() const
+    {
+        if ( isStarted() == false )
+            return nullopt;
+        return _simulation->getStock().findEarliestExpiry( _listIngredient.front().key() );
+    }
+
     bool RestaurantGameModeComponent::submitNextDay()
     {
         if ( isMatchInProgress() == false || _phase != RestaurantPhase::Closed )

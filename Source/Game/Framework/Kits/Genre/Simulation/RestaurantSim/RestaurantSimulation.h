@@ -334,6 +334,10 @@ namespace sw
         /** @brief 지금 주문할 수 있는 요리인지 반환합니다(메뉴, 레시피, 스테이션, 레벨, 재료를 확인합니다). */
         bool  canServe( const hashed_string& dishID ) const;
         int64 getMenuPrice( const hashed_string& dishID ) const;
+        /** @brief 요리가 메뉴에 올라 있는지 반환합니다(메뉴에 없는 요리 id 이면 false). */
+        bool isDishOnMenu( const hashed_string& dishID ) const;
+        /** @brief 일하는(내보내지 않은) 직원 가운데 @p role 인 수를 반환합니다. */
+        int32 countHiredStaff( StaffRole role ) const;
         /** @brief 지금 가격이 손님 도착에 주는 배율을 반환합니다(메뉴 평균 가격의 비율로 계산합니다). */
         float32 computePriceDemandScale() const;
         /** @brief 지금의 손님 도착률(시간당)을 반환합니다. */
