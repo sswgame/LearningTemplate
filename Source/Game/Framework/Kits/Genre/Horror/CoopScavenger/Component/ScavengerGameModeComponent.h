@@ -189,18 +189,8 @@ namespace sw
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool         initializeExpedition();
-        const ScavengerExpedition& requireExpedition() const
-        {
-            if ( _expedition.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_expedition;
-        }
-        ScavengerExpedition& requireExpedition()
-        {
-            if ( _expedition.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_expedition;
-        }
+        const ScavengerExpedition& requireExpedition() const { return _expedition.value( SW_FUNCTION_SIGNATURE ); }
+        ScavengerExpedition&       requireExpedition() { return _expedition.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief `startGame` 이 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
         template <typename TCatalog>
         static const TCatalog& requireBound( const BoundAssetRef<TCatalog>& bound )

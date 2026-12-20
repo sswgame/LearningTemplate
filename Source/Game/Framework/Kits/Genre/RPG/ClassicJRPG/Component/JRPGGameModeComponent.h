@@ -176,18 +176,8 @@ namespace sw
         class TimingInput;
 
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const JRPGRun& requireRun() const
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
-        JRPGRun& requireRun()
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
+        const JRPGRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        JRPGRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
 
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;

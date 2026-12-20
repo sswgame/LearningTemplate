@@ -143,18 +143,8 @@ namespace sw
     private:
         /** @brief 지갑 · 깃발 · 가방 · 방 그래프를 비우고 저택을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 저택이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool  initializeMansion();
-        const GhostMansion& requireMansion() const
-        {
-            if ( _mansion.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_mansion;
-        }
-        GhostMansion& requireMansion()
-        {
-            if ( _mansion.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_mansion;
-        }
+        const GhostMansion& requireMansion() const { return _mansion.value( SW_FUNCTION_SIGNATURE ); }
+        GhostMansion&       requireMansion() { return _mansion.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 판을 열 때 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
         const GhostCatalog& requireCatalog() const
         {

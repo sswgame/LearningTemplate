@@ -169,18 +169,8 @@ namespace sw
         void pollEvents( vector<RTSEvent>& outListEvent );
 
         /** @brief 열린 판의 월드입니다. 판을 열기 전에는 계약 위반으로 멈춥니다(`isOpen` 으로 먼저 거른다). */
-        RTSSimulation& getWorld()
-        {
-            if ( _world.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_world;
-        }
-        const RTSSimulation& getWorld() const
-        {
-            if ( _world.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_world;
-        }
+        RTSSimulation&       getWorld() { return _world.value( SW_FUNCTION_SIGNATURE ); }
+        const RTSSimulation& getWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief `initialize` 가 월드를 열었는지입니다. */
         bool isOpen() const { return _world.has_value(); }
         bool hasHumanPlayer() const { return _humanMask != 0; }

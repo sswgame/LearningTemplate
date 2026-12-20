@@ -107,10 +107,7 @@ namespace
     /** @brief 마을을 만듭니다. 만들지 못하면 멈춥니다. */
     sw::CreatureTown requireTown( const sw::CreatureLifeCatalog& catalog, sw::ReputationState& reputation, sw::QuestLog& questLog, const sw::WorldClock& clock )
     {
-        sw::optional<sw::CreatureTown> made = sw::CreatureTown::make( catalog, reputation, questLog, clock, kTownSize, kTownSize );
-        if ( made.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return std::move( *made );
+        return sw::CreatureTown::make( catalog, reputation, questLog, clock, kTownSize, kTownSize ).value( SW_FUNCTION_SIGNATURE );
     }
 
     struct CreatureTownReadStateBase

@@ -44,7 +44,7 @@ namespace sw
             uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
         };
 
-        PassVisibilityReadback();
+        PassVisibilityReadback()                                           = default;
         PassVisibilityReadback( const PassVisibilityReadback& )            = delete;
         PassVisibilityReadback& operator=( const PassVisibilityReadback& ) = delete;
 
@@ -109,7 +109,7 @@ namespace sw
         uint8                                            _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
         DevCounter                                       _frustumOverrideFrames{};
         DevCounter                                       _hiddenDrawnFrames{};
-        SeqlockCell<CullStats, SeqlockWriters::Multiple> _stats; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다)
+        SeqlockCell<CullStats, SeqlockWriters::Multiple> _stats{ CullStats{} }; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
         atomic<uint8>                                    _bCullReasonsRequested{ 0 };
         uint32                                           _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
     };

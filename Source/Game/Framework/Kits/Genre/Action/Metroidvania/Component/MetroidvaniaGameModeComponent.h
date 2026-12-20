@@ -241,18 +241,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MetroidvaniaRun& requireRun() const
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
-        MetroidvaniaRun& requireRun()
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
+        const MetroidvaniaRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MetroidvaniaRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 배치(적 · 줍는 것 · 지점)의 길이와 카탈로그 id 를 봅니다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validatePlacement() const;
         [[nodiscard]] bool populateTerrain();

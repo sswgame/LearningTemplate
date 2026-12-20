@@ -78,7 +78,7 @@ namespace sw
         int32          getRound() const { return requireSeries().getRoundNumber(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
-        optional<int32> findRound() const { return _series.has_value() ? optional<int32>( _series->getRoundNumber() ) : nullopt; }
+        optional<int32> findRound() const { return _series.transform( &PartySeriesProgress::getRoundNumber ); }
         int32           getWinner() const { return _winner; }
         int32           getPlayerRoundScore() const;
         int32           getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
@@ -95,18 +95,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 시리즈입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const PartySeriesProgress& requireSeries() const
-        {
-            if ( _series.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_series;
-        }
-        PartySeriesProgress& requireSeries()
-        {
-            if ( _series.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_series;
-        }
+        const PartySeriesProgress& requireSeries() const { return _series.value( SW_FUNCTION_SIGNATURE ); }
+        PartySeriesProgress&       requireSeries() { return _series.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그를 빌려 시리즈를 만듭니다. 열지 못하면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */
         [[nodiscard]] optional<PartySeriesProgress> makeSeries() const;
         /** @brief 시리즈 @p series 의 지금 라운드로 무대를 준비합니다(출발은 하지 않는다). 설정이 틀렸으면 오류를 남기고 false 입니다. */
