@@ -193,12 +193,106 @@ namespace sw
                 }
                 return false;
             }
+
+            /**
+             * @brief 서명 채널의 청크 목록 바이트를 읽습니다. 파일 바이트 그대로를 옆의 분리 서명(`<목록>.sig`)과 신뢰 키로 확인한 뒤에야 돌려줍니다.
+             * @details 확인은 고르기 전에 한다. 서명 없는 목록이 미룰 팩을 정하면 기동 필수 팩을 빼거나 씬이 엉뚱한 청크를 기다리게 할 수 있다.
+             *          서명이 없거나 틀리면 이유를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool tryReadSignedChunkBytes( const IContentFileSource& source, const DiskPath& path, const PackPatchTrust& trust, vector<uint8>& outBytes )
+            {
+                outBytes.clear();
+                vector<uint8> bytes;
+                if ( source.readFile( path, ByteRange::whole(), bytes ) == false )
+                    return false;
+                const DiskPath signaturePath = path.appendSuffix( PackChunkManifest::kSignatureSuffix );
+                string         signatureHex;
+                if ( source.isFile( signaturePath ) == false || source.readTextFile( signaturePath, signatureHex ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest '%#' has no signature '%#' but this build accepts only signed pack lists", path.str(), signaturePath.str() );
+                    return false;
+                }
+                const string_view        payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                const PackSignatureCheck check = PackSignature::verify( trust.getProvider(), trust.getPublicKey(), payload, signatureHex );
+                if ( check != PackSignatureCheck::Verified )
+                {
+                    const utf8* pReason = check == PackSignatureCheck::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureCheck::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestSignature", "Pack chunk manifest '%#' signature %#", path.str(), pReason );
+                    return false;
+                }
+                outBytes = std::move( bytes );
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
+    bool PackFolderScan::readFolder( const AbsolutePath& packsFolder, const PackPatchTrust* pTrust, PackFolderScan& outScan )
+    {
+        outScan                          = PackFolderScan{};
+        const IContentFileSource& source = IContentFileSource::getCurrent();
+        if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
+            return false;
+
+        if ( source.collectFiles( packsFolder, outScan._listFile ) == false )
+        {
+            // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다. 아무것도 마운트하지 않는다.
+            SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsFolder.str() );
+            return false;
+        }
+        if ( outScan._listFile.empty() )
+            return false;
+        outScan._packsFolder = packsFolder;
+
+        // 목록을 하나라도 못 읽으면 어느 팩이 미루는 청크 · 패치인지 모르므로 아무것도 마운트하지 않는다.
+        for ( const DiskPath& candidatePath : outScan._listFile )
+        {
+            const string&     candidate = candidatePath.str();
+            const string_view fileName  = PathText::getFileNamePart( candidate );
+            if ( PackChunkManifest::isFileName( fileName ) )
+            {
+                // 도메인마다 한 파일이다. 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
+                vector<uint8>     bytes;
+                PackChunkManifest domainManifest;
+                const bool        bRead   = pTrust != nullptr ? PackManagerInternal::tryReadSignedChunkBytes( source, candidatePath, *pTrust, bytes ) : source.readFile( candidatePath, ByteRange::whole(), bytes );
+                const bool        bParsed = bRead && domainManifest.readFromBytes( bytes.data(), bytes.size(), candidate );
+                if ( bParsed == false || outScan._chunkManifest.merge( domainManifest, candidate ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest '%#' could not be read - no pack is mounted", candidate );
+                    return false;
+                }
+            }
+            if ( StringUtil::endsWith( candidate, PackPatchManifest::kExtension, TextCase::IgnoreCase ) )
+            {
+                vector<uint8> bytes;
+                if ( source.readFile( candidatePath, ByteRange::whole(), bytes ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackManager.PackPatchManifestCould", "Pack patch manifest could not be read: %#", candidate );
+                    return false;
+                }
+                PackPatchManifest manifest;
+                if ( manifest.readFromBytes( bytes.data(), bytes.size(), candidate ) == false )
+                    return false;
+                outScan._listPatchManifest.push_back( std::move( manifest ) );
+            }
+        }
+        if ( outScan._listPatchManifest.empty() )
+            return true;
+
+        // 패치가 있을 때만 설치된 빌드를 묻는다. 파일이 없으면 비워 두고, 패치를 얹는 마운트가 오류로 멈춘다(`PackManager::mountPackFolder`).
+        const DiskPath recordPath = packsFolder.join( PackBuildRecord::kFileName );
+        if ( source.isFile( recordPath ) == false )
+            return true;
+        vector<uint8>   recordBytes;
+        PackBuildRecord record;
+        if ( source.readFile( recordPath, ByteRange::whole(), recordBytes ) == false || record.readFromBytes( recordBytes.data(), recordBytes.size(), recordPath.str() ) == false )
+            return false;
+        outScan._installedBuild = std::move( record );
+        return true;
+    }
+
     PackManager::PackManager()
         : _vfsMutex{}
         , _listMountedPack{}
@@ -773,7 +867,7 @@ namespace sw
         const PackBuildRecord&           record       = *scan._installedBuild;
         if ( record._patching == PackPatching::None )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", scan._packsFolder.str(),
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching none - a build that takes no patches must not ship patch lists", scan._packsFolder.str(),
                              PackBuildRecord::kFileName );
             return false;
         }

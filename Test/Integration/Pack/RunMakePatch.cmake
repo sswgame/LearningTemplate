@@ -15,6 +15,6 @@ function(sw_run_make_patch_step step_name)
 endfunction()
 
 sw_run_make_patch_step(inputs --test --test-child-role=PackPatchCommandLineTest.WriteInputs "--test-child-arg=${WORK_DIR}")
-sw_run_make_patch_step(make -make-patch "-pack-dir=${WORK_DIR}/new" "-patch-base=${WORK_DIR}/old/base.packbuild.xml" -pack-build=2 "-patch-dir=${WORK_DIR}/out"
+sw_run_make_patch_step(make -make-patch "-pack-dir=${WORK_DIR}/new" "-patch-base=${WORK_DIR}/old/base.packbuild" -pack-build=2 "-patch-dir=${WORK_DIR}/out"
 	"-patch-sign-key=${WORK_DIR}/signing.pem")
 sw_run_make_patch_step(check --test --test-child-role=PackPatchCommandLineTest.CheckPatch "--test-child-arg=${WORK_DIR}")

@@ -7,7 +7,7 @@
 | 단계 | 도구 | 하는 일 |
 | --- | --- | --- |
 | packs | Emscripten `tools/file_packager.py` | 기동 필수 팩(공용 팩 + 그 게임 팩 가운데 청크 목록에 없는 것)과 청크 목록을 `packs.data` 와 로더 `packs.js` 로 — 가상 파일 시스템 `/Packs`(웹의 실행 파일은 `/App`, PosixFileSystem) |
-| chunks | (shutil) | 미룬 청크 팩(`packchunks.xml` 이 적은 씬 청크 · 공유 청크)은 `Packs/` 에 낱개 파일로 — 씬을 열 때 엔진이 fetch 한다(`WebPackChunkSource`) |
+| chunks | (shutil) | 미룬 청크 팩(청크 목록 `<줄기>.packchunks` 가 적은 씬 청크 · 공유 청크)은 `Packs/` 에 낱개 파일로 — 씬을 열 때 엔진이 fetch 한다(`WebPackChunkSource`) |
 | page | (이 스크립트) | `index.html` — `#canvas`(WebWindow::kCanvasSelector) 하나, `Module` → `packs.js` → `App.js` 순서 |
 | copy | (shutil) | `App.js` · `App.wasm` |
 
@@ -24,13 +24,12 @@ import functools
 import http.server
 import shutil
 import sys
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 from common.project_constants import WEB_SHIPPING_PRESET
 from common.script_command import CommandError
 from common.run_process import run_process
-from packaging.pack_files import is_chunk_manifest, PackageError, PACK_FOLDER_NAME, select_staged_packs
+from packaging.pack_files import is_chunk_manifest, PackageError, PACK_FOLDER_NAME, read_chunk_manifest_pack_names, select_staged_packs
 
 PRESET_NAME = WEB_SHIPPING_PRESET
 #: 빌드가 내는 두 파일 — pthread 판 Emscripten 은 작업자 JS 를 따로 두지 않고 App.js 가 작업자도 띄운다.
@@ -94,10 +93,10 @@ def read_deferred_pack_names(list_manifest: list[Path]) -> set[str]:
     set_name: set[str] = set()
     for manifest in list_manifest:
         try:
-            root = ElementTree.parse(manifest).getroot()
-        except ElementTree.ParseError as error:
-            raise WebPackageError(f"{manifest} is not valid XML - {error}") from error
-        set_name.update((pack.text or "").strip().lower() for pack in root.iter("Pack"))
+            list_pack_name = read_chunk_manifest_pack_names(manifest.read_bytes(), str(manifest))
+        except PackageError as error:
+            raise WebPackageError(str(error)) from error
+        set_name.update(name.lower() for name in list_pack_name)
     return set_name
 
 

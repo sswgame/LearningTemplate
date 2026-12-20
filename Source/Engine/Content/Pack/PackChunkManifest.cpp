@@ -3,7 +3,9 @@
 #include "Engine/Content/Pack/PackChunkManifest.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/Pack/PackReader.h"
@@ -16,6 +18,40 @@ namespace sw
     {
         struct PackChunkManifestInternal
         {
+            // 파일 안 원소 하나의 최소 바이트(개수를 남은 바이트로 거르는 값). 글은 길이 uint32 하나다.
+            static constexpr size_t kStringMinBytes = sizeof( uint32 );
+            static constexpr size_t kChunkMinBytes  = kStringMinBytes + sizeof( uint32 );
+            static constexpr size_t kPackMinBytes   = kStringMinBytes + sizeof( uint64 ) + 2 * size_t{ kPackDigestSize };
+            static constexpr size_t kSceneMinBytes  = kStringMinBytes + sizeof( uint32 );
+
+            /** @brief 청크 팩 하나(이름 · 크기 · 파일 SHA-256 · 색인 SHA-256)를 읽습니다. 모자라면 읽기에 실패가 남는다. */
+            static void readPack( ByteReader& reader, PackChunkPackFile& outPack )
+            {
+                outPack._fileName  = reader.readString();
+                outPack._sizeBytes = reader.readUint64();
+                (void)reader.readBytes( outPack._sha256._arrByte, kPackDigestSize );      // 모자라면 읽기에 실패가 남고 끝 검사가 본다
+                (void)reader.readBytes( outPack._indexSHA256._arrByte, kPackDigestSize ); // 같다
+            }
+
+            /** @brief 읽은 청크 @p files 가 쓸 수 있는 꼴인지 봅니다. 팩 이름이 폴더를 벗어나거나 이름 · 팩이 없으면 이유를 남기고 false 입니다. */
+            [[nodiscard]] static bool validateChunk( const PackChunkFiles& files, string_view sourceLabel )
+            {
+                for ( const PackChunkPackFile& pack : files._listPack )
+                {
+                    if ( PathText::isPlainFileName( pack._fileName ) == false ) // 팩은 목록과 같은 폴더의 파일이다
+                    {
+                        SW_LOG_ERROR_ID( "PackChunkManifest.PackName", "Pack chunk manifest %#: chunk '%#' names pack '%#' - it must be a plain file name in the pack folder", sourceLabel, files._name, pack._fileName );
+                        return false;
+                    }
+                }
+                if ( files._name.empty() || files._listPack.empty() )
+                {
+                    SW_LOG_ERROR_ID( "PackChunkManifest.EmptyChunk", "Pack chunk manifest %#: a chunk needs a name and at least one pack ('%#')", sourceLabel, files._name );
+                    return false;
+                }
+                return true;
+            }
+
             /** @brief @p setRight 의 원소 가운데 열쇠 @p pKey 가 @p setLeft 에도 있는 첫 원소의 열쇠입니다. 없으면 nullptr 입니다. */
             template <typename TSet, typename T>
             [[nodiscard]] static const string* findSharedKey( const TSet& setLeft, const TSet& setRight, string T::* pKey )
@@ -40,13 +76,82 @@ namespace sw
     string PackChunkManifest::makeFileName( string_view domain )
     {
         StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#%#%#", kFilePrefix, makeDomainStem( domain ), kFileSuffix );
+        builder.appendFormat( "%#%#", makeDomainStem( domain ), kExtension );
         return string( builder.view() );
     }
 
     bool PackChunkManifest::isFileName( string_view fileName )
     {
-        return fileName.size() > kFilePrefix.size() + kFileSuffix.size() && StringUtil::startsWith( fileName, kFilePrefix, TextCase::IgnoreCase ) && StringUtil::endsWith( fileName, kFileSuffix, TextCase::IgnoreCase );
+        return fileName.size() > kExtension.size() && StringUtil::endsWith( fileName, kExtension, TextCase::IgnoreCase );
+    }
+
+    void PackChunkManifest::makeBytes( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        kFormat.write( outBytes );
+        ByteWriter writer{ outBytes };
+        writer.writeUint32( static_cast<uint32>( _setChunk.size() ) );
+        for ( const PackChunkFiles& files : _setChunk )
+        {
+            writer.writeString( files._name );
+            writer.writeUint32( static_cast<uint32>( files._listPack.size() ) );
+            for ( const PackChunkPackFile& pack : files._listPack )
+            {
+                writer.writeString( pack._fileName );
+                writer.writeUint64( pack._sizeBytes );
+                writer.writeBytes( pack._sha256._arrByte, kPackDigestSize );
+                writer.writeBytes( pack._indexSHA256._arrByte, kPackDigestSize );
+            }
+        }
+        writer.writeUint32( static_cast<uint32>( _setScene.size() ) );
+        for ( const PackSceneEntry& entry : _setScene )
+        {
+            writer.writeString( entry._sceneID );
+            writer.writeUint32( static_cast<uint32>( entry._listChunk.size() ) );
+            for ( const string& chunkName : entry._listChunk )
+            {
+                writer.writeString( chunkName );
+            }
+        }
+    }
+
+    bool PackChunkManifest::readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel )
+    {
+        // 지역 목록에 읽고 끝에서 옮긴다. 진 읽기는 이 목록을 그대로 둔다. 바이트가 모자라면 그 자리에서 멈추고 끝 검사(`finish`)가 한 번 알린다.
+        using Internal = PackChunkManifestInternal;
+        ByteReader reader{ pData, byteCount };
+        if ( kFormat.read( reader, sourceLabel ) == false )
+            return false;
+        PackChunkManifest manifest;
+        const uint32      chunkCount = reader.readCount( Internal::kChunkMinBytes );
+        for ( uint32 chunkIndex = 0; chunkIndex < chunkCount && reader.hasFailed() == false; ++chunkIndex )
+        {
+            PackChunkFiles files;
+            files._name           = reader.readString();
+            const bool bPacksRead = reader.readCountedList( files._listPack, Internal::kPackMinBytes, [&reader]( PackChunkPackFile& pack )
+            { Internal::readPack( reader, pack ); } );
+            if ( bPacksRead == false )
+                break;
+            if ( Internal::validateChunk( files, sourceLabel ) == false || manifest.addChunk( std::move( files ), sourceLabel ) == false )
+                return false;
+        }
+        const uint32 sceneCount = reader.readCount( Internal::kSceneMinBytes );
+        for ( uint32 sceneIndex = 0; sceneIndex < sceneCount && reader.hasFailed() == false; ++sceneIndex )
+        {
+            // 씬의 청크는 다른 도메인의 청크일 수 있다. 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`).
+            PackSceneEntry entry;
+            entry._sceneID             = reader.readString();
+            const bool bChunkNamesRead = reader.readCountedList( entry._listChunk, Internal::kStringMinBytes, [&reader]( string& chunkName )
+            { chunkName = reader.readString(); } );
+            if ( bChunkNamesRead == false )
+                break;
+            if ( manifest.addScene( std::move( entry ), sourceLabel ) == false )
+                return false;
+        }
+        if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
+            return false;
+        *this = std::move( manifest );
+        return true;
     }
 
     bool PackChunkManifest::addChunk( PackChunkFiles files, string_view sourceName )

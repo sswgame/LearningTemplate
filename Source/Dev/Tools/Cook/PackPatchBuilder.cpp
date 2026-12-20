@@ -14,7 +14,6 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 namespace sw
 {
@@ -57,7 +56,7 @@ namespace sw
                 VectorUtil::sort( listFile );
                 for ( const AbsolutePath& file : listFile )
                 {
-                    if ( StringUtil::endsWith( file.str(), PackPatchManifest::kManifestExtension, TextCase::IgnoreCase ) )
+                    if ( StringUtil::endsWith( file.str(), PackPatchManifest::kExtension, TextCase::IgnoreCase ) )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderHoldsPatch", "Pack folder '%#' holds the patch %# - give the base packs of the build, not a patched install", packsFolder.str(), file.str() );
                         return false;
@@ -110,10 +109,19 @@ namespace sw
                 return true;
             }
 
+            /** @brief 목록 @p list(`makeBytes` 를 가진 패치 목록 · 빌드 기록)를 @p path 에 바이트로 씁니다. 못 쓰면 false 입니다(로그는 부르는 쪽). */
+            template <typename TList>
+            [[nodiscard]] static bool writeListFile( const TList& list, const AbsolutePath& path )
+            {
+                vector<uint8> bytes;
+                list.makeBytes( bytes );
+                return FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value();
+            }
+
             /** @brief 빌드 기록 @p record 를 @p recordPath 에 씁니다. 못 쓰면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool writeRecord( const PackBuildRecord& record, const AbsolutePath& recordPath )
             {
-                if ( FileUtil::writeFile( recordPath, PackManifestXML::makeText( record ) ).has_value() )
+                if ( writeListFile( record, recordPath ) )
                     return true;
                 SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
                 return false;
@@ -147,17 +155,17 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackPatchBuilder.BuildNameNotUsable", "Build name '%#' is not usable - use letters, digits, '.', '_' and '-'", params._newBuild );
                     return false;
                 }
-                string previousText;
-                if ( FileUtil::readTextFile( params._previousRecordPath, previousText ).has_value() == false )
+                vector<uint8> previousBytes;
+                if ( FileUtil::readFile( params._previousRecordPath, previousBytes ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PreviousBuildRecordCould", "Previous build record '%#' could not be read", params._previousRecordPath.str() );
                     return false;
                 }
-                if ( PackManifestXML::parse( previousText, params._previousRecordPath.str(), outPrevious ) == false )
+                if ( outPrevious.readFromBytes( previousBytes.data(), previousBytes.size(), params._previousRecordPath.str() ) == false )
                     return false;
                 if ( outPrevious._patching == PackPatching::None )
                 {
-                    SW_LOG_ERROR_ID( "PackPatchBuilder.PreviousBuildRecordSays", "Previous build record '%#' says patching=\"none\" - a build that takes no patches has no content list to patch from", params._previousRecordPath.str() );
+                    SW_LOG_ERROR_ID( "PackPatchBuilder.PreviousBuildRecordSays", "Previous build record '%#' says patching none - a build that takes no patches has no content list to patch from", params._previousRecordPath.str() );
                     return false;
                 }
                 if ( outPrevious._build == params._newBuild )
@@ -235,8 +243,8 @@ namespace sw
                     if ( PackPatchManifest::sign( params._signer->getProvider(), params._signer->getPrivateKeyPem().reveal(), *writeResult._indexDigest, inoutManifest ) == false )
                         return false;
                 }
-                bool bWritten = FileUtil::writeFile( manifestPath, PackManifestXML::makeText( inoutManifest ) ).has_value();
-                if ( bWritten && FileUtil::writeFile( recordPath, PackManifestXML::makeText( current ) ).has_value() == false )
+                bool bWritten = writeListFile( inoutManifest, manifestPath );
+                if ( bWritten && writeListFile( current, recordPath ) == false )
                 {
                     (void)FileUtil::removeFile( manifestPath );
                     bWritten = false;
@@ -264,7 +272,7 @@ namespace sw
     string PackPatchBuilder::makeManifestFileName( string_view build )
     {
         StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#%#%#", PackPatchBuilderInternal::kPatchPackPrefix, build, PackPatchManifest::kManifestExtension );
+        builder.appendFormat( "%#%#%#", PackPatchBuilderInternal::kPatchPackPrefix, build, PackPatchManifest::kExtension );
         return string( builder.view() );
     }
 
@@ -314,7 +322,7 @@ namespace sw
         record._patching = PackPatching::None;
         if ( PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
             return false;
-        SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild2", "Pack build record: this build takes no patches (patching=\"none\") -> %#", recordPath.str() );
+        SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild2", "Pack build record: this build takes no patches (patching none) -> %#", recordPath.str() );
         return true;
     }
 

@@ -7,7 +7,6 @@
 
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
-#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
@@ -59,7 +58,7 @@ SW_TEST_CASE( PackPatchBuilderTest, BuildNameIsFileNameSafe )
     SW_EXPECT_FALSE( PackPatchBuilder::isValidBuildName( "a b" ) );
     SW_EXPECT_FALSE( PackPatchBuilder::isValidBuildName( "a\\b" ) );
     SW_EXPECT_EQUAL( string( "patch_7.pack" ), PackPatchBuilder::makePatchPackFileName( "7" ) );
-    SW_EXPECT_EQUAL( string( "patch_7.packpatch.xml" ), PackPatchBuilder::makeManifestFileName( "7" ) );
+    SW_EXPECT_EQUAL( string( "patch_7.packpatch" ), PackPatchBuilder::makeManifestFileName( "7" ) );
 }
 
 /** @brief [PackPatchBuilderTest] 내용 목록은 전체 가상 경로 사전순이고 내용 해시를 담는다 */
@@ -111,7 +110,7 @@ SW_TEST_CASE( PackPatchBuilderTest, RefusesFoldersThatAreNotABaseBuild )
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "<x/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "x" ).has_value() );
     SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
 }
 
@@ -122,7 +121,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     const AbsolutePath oldFolder  = root.join( "old" );
     const AbsolutePath newFolder  = root.join( "new" );
     const AbsolutePath output     = root.join( "out" );
-    const AbsolutePath recordPath = root.join( "1.packbuild.xml" );
+    const AbsolutePath recordPath = root.join( "1.packbuild" );
     SW_REQUIRE_TRUE( Util::writePack( oldFolder, "game.pack", "game", {
                                                                           {"keep.txt", "same"},
                                                                           {"edit.txt",  "old"},
@@ -137,10 +136,10 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
 
     SW_REQUIRE_TRUE( PackPatchBuilder::makePatch( Util::makeParams( newFolder, recordPath, output, "2" ) ) );
 
-    string manifestText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ), manifestText ).has_value() );
+    vector<uint8> manifestBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ), manifestBytes ).has_value() );
     PackPatchManifest manifest;
-    SW_REQUIRE_TRUE( PackManifestXML::parse( manifestText, "manifest", manifest ) );
+    SW_REQUIRE_TRUE( manifest.readFromBytes( manifestBytes.data(), manifestBytes.size(), "manifest" ) );
     SW_EXPECT_EQUAL( string( "1" ), manifest._fromBuild );
     SW_EXPECT_EQUAL( string( "2" ), manifest._toBuild );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( manifest._listRemovedPath.size() ) );
@@ -156,10 +155,10 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_EXPECT_FALSE( packs.hasFile( "game/gone.txt" ) );
 
     // 함께 쓴 새 내용 목록은 다음 패치의 이전 기록이다
-    string recordText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( "2.packbuild.xml" ), recordText ).has_value() );
+    vector<uint8> recordBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( output.join( "2.packbuild" ), recordBytes ).has_value() );
     PackBuildRecord record;
-    SW_REQUIRE_TRUE( PackManifestXML::parse( recordText, "record", record ) );
+    SW_REQUIRE_TRUE( record.readFromBytes( recordBytes.data(), recordBytes.size(), "record" ) );
     SW_EXPECT_EQUAL( string( "2" ), record._build );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 }
@@ -173,7 +172,7 @@ SW_TEST_CASE( PackPatchBuilderTest, FailedListWriteRemovesThePatchPack )
     const AbsolutePath oldFolder  = root.join( "old" );
     const AbsolutePath newFolder  = root.join( "new" );
     const AbsolutePath output     = root.join( "out" );
-    const AbsolutePath recordPath = root.join( "1.packbuild.xml" );
+    const AbsolutePath recordPath = root.join( "1.packbuild" );
     SW_REQUIRE_TRUE( Util::writePack( oldFolder, "game.pack", "game", {
                                                                           { "a.txt", "old" }
     } ) );
@@ -186,7 +185,7 @@ SW_TEST_CASE( PackPatchBuilderTest, FailedListWriteRemovesThePatchPack )
 
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( newFolder, recordPath, output, "2" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( output.join( PackPatchBuilder::makePatchPackFileName( "2" ) ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( output.join( "2.packbuild.xml" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( output.join( "2.packbuild" ) ) );
 }
 
 /** @brief [PackPatchBuilderTest] 내용이 같으면 패치를 만들지 않는다 — 빈 패치는 배포할 이유가 없다 */
@@ -195,7 +194,7 @@ SW_TEST_CASE( PackPatchBuilderTest, SameContentIsRejected )
     SW_EXPECT_LOG( "PackPatchBuilder.BuildsSameContentNothing" );
     const AbsolutePath root       = test::makeScratchPath( "Same" );
     const AbsolutePath folder     = root.join( "packs" );
-    const AbsolutePath recordPath = root.join( "1.packbuild.xml" );
+    const AbsolutePath recordPath = root.join( "1.packbuild" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
@@ -215,8 +214,8 @@ SW_TEST_CASE( PackPatchBuilderTest, BadInputIsRejected )
     const AbsolutePath root       = test::makeScratchPath( "Bad" );
     const AbsolutePath folder     = root.join( "packs" );
     const AbsolutePath output     = root.join( "out" );
-    const AbsolutePath recordPath = root.join( "1.packbuild.xml" );
-    const AbsolutePath noPatching = root.join( "none.packbuild.xml" );
+    const AbsolutePath recordPath = root.join( "1.packbuild" );
+    const AbsolutePath noPatching = root.join( "none.packbuild" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
@@ -225,7 +224,7 @@ SW_TEST_CASE( PackPatchBuilderTest, BadInputIsRejected )
 
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( folder, recordPath, output, "1" ) ) );
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( folder, recordPath, output, "../2" ) ) );
-    SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( folder, root.join( "absent.xml" ), output, "2" ) ) );
+    SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( folder, root.join( "absent.packbuild" ), output, "2" ) ) );
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( folder, noPatching, output, "2" ) ) );
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( {}, recordPath, output, "2" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( output ) ); // 실패한 입력은 아무것도 쓰지 않는다
