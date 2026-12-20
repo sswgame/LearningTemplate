@@ -245,7 +245,7 @@ namespace sw::editor
          * @brief 이 문서의 되돌리기 기록을 비웁니다. 문서를 (다시) 읽으면 부른다 — 쥔 단계는 앞 글의 구간이라 새 글에 붙이면 문서가 깨진다.
          * @details 비운 자리가 스택의 저장 지점이다(`CommandStack::clear`). 스택으로 dirty 를 읽는 파생(미리보기)이 비운 기록을 미저장으로 읽지 않는다.
          */
-        virtual void resetDocumentHistory();
+        void resetDocumentHistory();
         /** @brief 쥐고 있는 상호작용 구간이 끝났으면(활성 위젯이 없다) 그 구간을 한 단계로 기록합니다. */
         void flushDocumentInteraction() override;
         /** @brief 로드나 저장 직후에 Undo 기준 텍스트를 맞춥니다. */

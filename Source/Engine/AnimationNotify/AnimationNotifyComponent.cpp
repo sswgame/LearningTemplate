@@ -141,7 +141,7 @@ namespace sw
             return;
         for ( const AnimationNotifyEntry& entry : _table->getEntries() )
         {
-            if ( entry._pHandler != nullptr && entry._pHandler->usesBonesForHitDetection() )
+            if ( entry._pHandler != nullptr && entry._pHandler->needsBonesWhenNotRendered() )
             {
                 (void)pUnit->validateBonesWhenNotRendered( entry._handlerName.c_str() );
                 return; // 한 번 알리면 된다 — 고칠 곳은 유닛의 값 하나다

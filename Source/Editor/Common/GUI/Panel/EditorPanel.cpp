@@ -28,8 +28,7 @@ namespace sw::editor
         if ( pDocument != nullptr )
             pDocument->syncDocumentDirty();
 
-        // 미저장 표시는 파생의 getPanelFlags() 재정의와 무관하게 항상 붙는다.
-        EditorPanelFlags panelFlags = getPanelFlags();
+        EditorPanelFlags panelFlags = EditorPanelFlags::None;
         if ( hasUnsavedDocument() )
             panelFlags |= EditorPanelFlags::UnsavedDocument;
 
@@ -81,11 +80,6 @@ namespace sw::editor
         if ( pDocument != nullptr && pDocument->beginCloseConfirmIfNeeded() )
             return;
         closeNow();
-    }
-
-    EditorPanelFlags EditorPanel::getPanelFlags() const
-    {
-        return EditorPanelFlags::None;
     }
 
     EditorAssetType EditorPanel::getDocumentKind() const

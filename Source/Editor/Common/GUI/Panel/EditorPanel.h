@@ -257,12 +257,6 @@ namespace sw::editor
          */
         virtual void onPanelClosed() {}
         /**
-         * @brief EditorPanelFlags 조합을 반환합니다. 기본은 None 입니다.
-         * @details `UnsavedDocument` 는 여기에 넣지 않는다. draw() 가 문서의 dirty 상태를 보고 스스로 추가한다. 그래야 이 함수를
-         *          다른 플래그 때문에 재정의한 패널도 제목의 미저장 표시를 잃지 않는다.
-         */
-        virtual EditorPanelFlags getPanelFlags() const;
-        /**
          * @brief 다음 프레임을 곧 그리게 합니다(`EditorRenderViewSubsystem::requestAnimationFrame`) — 재생 · 애니메이션 중인 창이 에디터 유휴로 들지 않게 한다.
          * @details 패널 View 가 작업 공간 헤더(`EditorSubsystems.h` · `EditorRenderViewSubsystem`)를 보지 않게 기반이 창구를 둔다(`docs/agents/EditorUI.md` MVVM 계약). 에디터가 서 있을 때(그리기)만 부른다.
          */
