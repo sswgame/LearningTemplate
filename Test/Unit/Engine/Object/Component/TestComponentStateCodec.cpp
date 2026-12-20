@@ -25,12 +25,20 @@ namespace
     {
         static constexpr const utf8* kProbeName = "ComponentStateCodecTestProbe";
 
-        static void                write( Component& /*component*/, vector<uint8>& outBytes ) { outBytes.clear(); }
+        static bool                write( Component& /*component*/, vector<uint8>& outBytes )
+        {
+            outBytes.clear();
+            return true;
+        }
         static void                restore( Component& /*component*/, vector<uint8>&& /*bytes*/ ) {}
         static ComponentStateCodec makeCodec() { return ComponentStateCodec{ kProbeName, &SceneComponent::StaticType, &write, &restore }; }
 
         /** @brief `_value` 를 한 바이트로 싣습니다. */
-        static void writeValue( Component& component, vector<uint8>& outBytes ) { outBytes.assign( 1, static_cast<uint8>( static_cast<HandleTargetTestComponent&>( component )._value ) ); }
+        static bool writeValue( Component& component, vector<uint8>& outBytes )
+        {
+            outBytes.assign( 1, static_cast<uint8>( static_cast<HandleTargetTestComponent&>( component )._value ) );
+            return true;
+        }
         static void restoreValue( Component& component, vector<uint8>&& bytes )
         {
             if ( bytes.empty() == false )
@@ -38,7 +46,11 @@ namespace
         }
 
         /** @brief `SpawnInitTestComponent::_value` 를 한 바이트로 싣습니다. */
-        static void writeSpawnValue( Component& component, vector<uint8>& outBytes ) { outBytes.assign( 1, static_cast<uint8>( static_cast<SpawnInitTestComponent&>( component )._value ) ); }
+        static bool writeSpawnValue( Component& component, vector<uint8>& outBytes )
+        {
+            outBytes.assign( 1, static_cast<uint8>( static_cast<SpawnInitTestComponent&>( component )._value ) );
+            return true;
+        }
         static void restoreSpawnValue( Component& component, vector<uint8>&& bytes )
         {
             if ( bytes.empty() == false )

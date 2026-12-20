@@ -374,13 +374,13 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SaveLock      saveLock;
     MinigameStack stack;
     vector<uint8> bytes;
-    stack.writeSaveState( bytes );
+    SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
     SW_EXPECT_TRUE( bytes.empty() ); // 미니게임 밖의 세이브
     stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) }, saveLock );
     stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
     stack.push( MinigameFrame{ makeMinigame( "pond", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
     stack.pushResult( "game/test/maps/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30 } } } );
-    stack.writeSaveState( bytes );
+    SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
 
     MinigameSavedState                state;
     const vector<MinigameSavedFrame>& listFrame = state._listFrame;
@@ -393,7 +393,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_EXPECT_TRUE( state._listResult[0]._result._listValue[0]._amount == 30 );
     stack.clearResults();
     vector<uint8> noResult;
-    stack.writeSaveState( noResult ); // 칸 셋 + 결과 수 0
+    SW_REQUIRE_TRUE( stack.writeSaveState( noResult ) ); // 칸 셋 + 결과 수 0
     SW_REQUIRE_TRUE( listFrame.size() == 3 );
     SW_EXPECT_TRUE( listFrame[0]._minigame == hashed_string( "farm" ) );
     const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &listFrame[0]._returnPoint );

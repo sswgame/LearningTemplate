@@ -683,7 +683,11 @@ namespace sw
             return false;
         // 세이브는 어느 미니게임 안인지(칸 스택)를 머리에 담는다 — 불러오기가 그 미니게임을 켠 뒤 그 맵을 연다.
         vector<uint8> minigameBytes;
-        getSubsystem<MinigameSubsystem>().writeSaveState( minigameBytes );
+        if ( getSubsystem<MinigameSubsystem>().writeSaveState( minigameBytes ) == false )
+        {
+            SW_LOG_ERROR_ID( "GameInstance.SaveMinigameStackWriteFailed", "The minigame stack could not be written - nothing is saved (a save without it would reopen the wrong map)" );
+            return false;
+        }
         outEnvelope = GameStateSnapshot::wrapSaveEnvelope( getSubsystem<SaveGameSubsystem>().getPlayTime(), minigameBytes, body );
         return true;
     }

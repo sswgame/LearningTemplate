@@ -399,7 +399,11 @@ namespace sw
             return;
         }
         vector<uint8> stackBytes;
-        writeSaveState( stackBytes );
+        if ( writeSaveState( stackBytes ) == false )
+        {
+            SW_LOG_ERROR_ID( "MinigameSubsystem.SaveStackWriteFailed", "Minigame '%#': the minigame stack could not be written - the autosave before entering is skipped (the last save stays)", label.c_str() );
+            return;
+        }
         (void)autosave.saveCaptured( AutosaveTrigger::AreaChanged, label, GameStateSnapshot::wrapSaveEnvelope( _gameScope.get<SaveGameSubsystem>().getPlayTime(), stackBytes, *pSceneSave ) );
     }
 

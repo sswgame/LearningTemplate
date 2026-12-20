@@ -284,7 +284,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
     streaming.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );
@@ -383,7 +383,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
     streaming.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );

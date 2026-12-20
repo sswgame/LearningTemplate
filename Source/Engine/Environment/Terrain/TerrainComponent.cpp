@@ -354,8 +354,11 @@ namespace sw
         // 같은 에셋을 다시 읽으면 저장하지 않은 편집을 넘긴다(헤더 설명). 다시 읽은 크기가 맞지 않으면 상태 코덱이 알리고 디스크 값으로 둔다.
         vector<uint8> listCarriedEdit;
         const bool    bCarryEdits = hasWrittenEdits() && _heightfieldPath == _loadedHeightfieldPath;
-        if ( bCarryEdits )
-            StateIO::writeBytes( *this, listCarriedEdit );
+        if ( bCarryEdits && StateIO::writeBytes( *this, listCarriedEdit ) == false )
+        {
+            SW_LOG_ERROR_ID( "TerrainComponent.CarryEditsWriteFailed", "Terrain '%#': could not write the unsaved edits - the heightfield is not reloaded so the edits are kept", getOwnerName().c_str() );
+            return false; // 다시 읽으면 저장하지 않은 편집을 잃는다 — 읽지 않고 지금 상태를 둔다
+        }
         const bool bLoaded = reloadTerrain();
         if ( bLoaded && listCarriedEdit.empty() == false )
             ComponentStateCodec::restoreComponent( *this, std::move( listCarriedEdit ) );
