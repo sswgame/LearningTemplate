@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Reflection/TypeInfoTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
 
@@ -147,7 +148,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, DerivedFlagsAreBuiltByRegistrationNotB
     copy.rebuildDerivedCaches();
     copy.computeDerivedFlags();
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
-    SW_EXPECT_EQUAL( pType->usesPODCopyFastPath(), copy.usesPODCopyFastPath() );
+    SW_EXPECT_EQUAL( sw::TypeInfoTestAccess::usesPODCopyFastPath( *pType ), sw::TypeInfoTestAccess::usesPODCopyFastPath( copy ) );
     SW_EXPECT_EQUAL( pType->hasValidator(), copy.hasValidator() );
 }
 
@@ -162,16 +163,16 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
     sw::TypeInfo copy = *pType;
     copy.rebuildDerivedCaches();
     copy.computeDerivedFlags();
-    SW_REQUIRE_TRUE( copy.isLookupCacheBuilt() );
+    SW_REQUIRE_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_REQUIRE_TRUE( copy.hasDerivedFlags() );
 
     copy = *pType; // 지어 둔 사본에 다시 대입한다
-    SW_EXPECT_FALSE( copy.isLookupCacheBuilt() );
+    SW_EXPECT_FALSE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
 
     copy.rebuildDerivedCaches();
     copy.computeDerivedFlags();
-    SW_EXPECT_TRUE( copy.isLookupCacheBuilt() );
+    SW_EXPECT_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_EXPECT_EQUAL( pType->getPropertiesWithBase().size(), copy.getPropertiesWithBase().size() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
 }
@@ -242,9 +243,13 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     SW_REQUIRE_NOT_NULL( pName );
     SW_EXPECT_FALSE( sw::PropertyRoleUtil::isInterpolatable( *pName ) );
 
-    sw::vector<const sw::PropertyInfo*> listInterp;
-    sw::PropertyRoleUtil::collectInterpProperties( *pType, listInterp );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), listInterp.size() );
+    size_t interpCount = 0;
+    for ( const sw::PropertyInfo& prop : pType->getPropertiesWithBase() )
+    {
+        if ( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) )
+            ++interpCount;
+    }
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), interpCount );
 }
 
 /**

@@ -109,8 +109,6 @@ namespace sw
 #if !defined( SW_SHIPPING )
         /** @brief 안전한 고침이 있는 문제를 적습니다. @p fix 의 프로퍼티가 비면 지금 범위의 프로퍼티입니다. 고침은 맵 검사 패널의 데이터라 배포 구성에는 선언이 없다(배포 코드는 부르지 못한다). */
         void addErrorWithFix( const string_view message, const ValidationPropertyEdit& fix ) { add( LogLevel::Error, nullptr, message, fix ); }
-        /** @brief 안전한 고침이 있는 경고를 적습니다. 개발 전용이다. */
-        void addWarningWithFix( const string_view message, const ValidationPropertyEdit& fix ) { add( LogLevel::Warning, nullptr, message, fix ); }
 #endif
 
         /** @brief 적힌 결과입니다. */

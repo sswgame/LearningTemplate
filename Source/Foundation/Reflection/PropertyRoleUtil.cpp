@@ -115,12 +115,6 @@ namespace sw
         return PropertyRoleUtilInternal::findBlend( prop ) != nullptr;
     }
 
-    void PropertyRoleUtil::collectInterpProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
-    {
-        PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )
-        { return metadata.hasFlag( PropertyMetadataFlag::kInterp ); } );
-    }
-
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )
     {
         const PropertyRoleUtilInternal::BlendFn pBlend            = PropertyRoleUtilInternal::findBlend( prop );

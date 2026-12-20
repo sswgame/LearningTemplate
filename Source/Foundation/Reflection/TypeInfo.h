@@ -438,8 +438,6 @@ namespace sw
          *          철자가 같은 배치를 가르지 않는다. 글에서 나와 실행마다 같다.
          */
         uint32 getSchemaLayoutHash() const;
-        /** @brief 직렬화나 복사에서 memcpy POD 경로를 쓸 수 있으면 true 입니다(`computeDerivedFlags` 가 구한 값). */
-        bool usesPODCopyFastPath() const;
         /**
          * @brief 상속한 기반까지 포함해 `SaveGame` 프로퍼티가 하나라도 있으면 true 입니다. 세이브 직렬화가 그 프로퍼티만 쓰는 타입(옵트인)인지 나타냅니다.
          * @details 상속 목록 캐시와 함께 비우고 다시 구한다(`clearInheritedProperties` → `computeDerivedFlags`).
@@ -494,11 +492,6 @@ namespace sw
             _derived._parentMissGeneration.store( 0, std::memory_order_relaxed );
         }
 
-        /** @brief 조상 테이블이 만들어져 있으면 true 입니다. 이때 상속 검사는 부모를 따라가지 않고 O(1) 로 답합니다. */
-        bool hasAncestorDisplay() const
-        {
-            return _castHeader._ancestorDepth.load( std::memory_order_acquire ) < constant::reflection::kAncestorDisplayDepth;
-        }
         /**
          * @brief 부모 포인터를 따라 조상 테이블을 만듭니다. 체인을 모두 찾았고 테이블 깊이 안에 들어오면 true 입니다.
          * @details 이름이 없거나, 순환이거나, 테이블보다 깊으면 `kAncestorDepthNone` 을 적고 false 를 반환한다. 그 타입은 다음
@@ -560,16 +553,11 @@ namespace sw
          * @details `ComponentRegistry::addComponent` 가 등록마다 읽는다(지어 둔 판 하나 — 사슬을 걷지 않는다).
          */
         const vector<hashed_string>& getRegisteredComponentTypes() const;
-        /** @brief `REFLECT( Interface )` 형식이면 true 입니다. */
-        bool isInterface() const noexcept { return hasFlag( TypeDescFlag::kInterface ); }
         /**
          * @brief 이름이나 별칭이 @p nameText 와 같은 이름인 프로퍼티를 상속 포함으로 찾습니다(`PropertyInfo::matchesNameText`). 없으면 nullptr 입니다.
          * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 씁니다. `findProperty( hashed_string )` 처럼 대소문자를 무시하고, 철자가 갈렸으면 경고를 남깁니다.
          */
         const PropertyInfo* findPropertyByNameText( string_view nameText ) const;
-
-        /** @brief 자기 이름 맵이 지어져 있으면 true 입니다(레지스트리에 든 타입은 등록 뒤 늘 true 입니다). */
-        bool isLookupCacheBuilt() const { return _derived._bIsCacheBuilt != SW_FALSE; }
 
         /** @brief 이름이나 별칭으로 프로퍼티를 찾습니다. 맵을 짓지 않은 사본은 선형으로 찾습니다(같은 답, 읽기만 한다). */
         const PropertyInfo* findProperty( const hashed_string& propertyNameOrAlias ) const

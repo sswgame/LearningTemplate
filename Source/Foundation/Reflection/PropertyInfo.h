@@ -211,7 +211,6 @@ namespace sw
         /** @brief 값 · 원소 · 키 형식에 묶은 사실입니다. 묶음이 없으면(기본 생성) nullptr 이고 부르는 쪽은 이름으로 찾는다. */
         const ReflectValueBinding* findValueBinding() const noexcept;
         const ReflectValueBinding* findElementBinding() const noexcept;
-        const ReflectValueBinding* findKeyBinding() const noexcept;
         /**
          * @brief 값(`_typeName`) · 원소(`_container._elementTypeName`) 형식의 레지스트리 사실(형식 · 열거형 · 내장형 자리)입니다. 값마다 이름으로 형식을 찾는 자리가 이것 하나를 쓴다.
          * @details 엔진 레지스트리면 세대 묶음에서 원자 읽기로 답한다(이름 해시 조회 · 공유 잠금이 없다). 묶음이 없거나(기본 생성) 레지스트리를 따로 준 자리는 이름으로 찾는다 —

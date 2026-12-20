@@ -27,7 +27,6 @@ namespace sw
 
         /** @brief 쥔 권한을 놓습니다. 쥔 것이 없으면 아무것도 하지 않습니다. */
         void release();
-        bool isHeld() const { return _pConsumerLock != nullptr; }
 
     private:
         friend class ConsumerLock;
