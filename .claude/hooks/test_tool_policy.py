@@ -723,20 +723,19 @@ class AgentDispatchTest(unittest.TestCase):
         self.assertIn("세는 명령", self.check(survey, self.rules))
         self.assertIsNone(self.check({**survey, "prompt": survey["prompt"] + " 세는 명령: rg -c X. 보고에 남은 수 / 전체 수."}, self.rules))
         self.assertIsNone(self.check({**survey, "model": "sonnet"}, self.rules))   # sonnet 은 증거 문구 없이 받는다
-        review = {"subagent_type": "code-reviewer", "model": "sonnet", "effort": "high", "prompt": "작업 종류: review\n이 변경을 본다."}
-        self.assertIn("한 파일", self.check(review, self.rules))
-        self.assertIsNone(self.check({**review, "prompt": review["prompt"] + " 기계적 개명 한 파일."}, self.rules))
-        self.assertIsNone(self.check({**review, "model": "opus"}, self.rules))
+        review = {"subagent_type": "code-reviewer", "model": "sonnet", "effort": "medium", "prompt": "작업 종류: review\n이 변경을 본다."}
+        self.assertIsNone(self.check(review, self.rules))   # 검토 기본은 sonnet medium(사용자 2026-12-20)
+        self.assertIsNone(self.check({**review, "model": "opus", "effort": "high"}, self.rules))
 
-    def test_lowest_and_highest_effort_need_their_prompt_text(self):
-        """기본값을 한 칸 낮춘다(사용자 2026-12-19): medium 검토 · xhigh 개편은 그럴 만한 일이라는 문구가 있어야 한다."""
-        review = {"subagent_type": "code-reviewer", "model": "opus", "effort": "medium", "prompt": "작업 종류: review\n이 변경을 본다."}
-        self.assertIn("한 파일", self.check(review, self.rules))
-        self.assertIsNone(self.check({**review, "prompt": review["prompt"] + " 한 파일 변경."}, self.rules))
+    def test_highest_effort_needs_its_prompt_text(self):
+        """기본값을 낮춘다(사용자 2026-12-20): 개편 · 계획 · 단일화도 sonnet medium 이 기본이고, xhigh 개편은 충돌을 푸는 일이라는 문구가 있어야 한다."""
         deep = {"subagent_type": "integrator", "model": "opus", "effort": "xhigh", "prompt": "작업 종류: restructure\n범위: 갈래 셋. 완료 조건: 병합 빌드 통과."}
         self.assertIn("충돌", self.check(deep, self.rules))
         self.assertIsNone(self.check({**deep, "prompt": deep["prompt"] + " 갈래 사이 충돌을 푼다."}, self.rules))
         self.assertIsNone(self.check({**deep, "effort": "high"}, self.rules))
+        self.assertIsNone(self.check({**deep, "model": "sonnet", "effort": "medium"}, self.rules))
+        plan = {"subagent_type": "Plan", "model": "sonnet", "effort": "medium", "prompt": "작업 종류: plan\n범위: 계획. 완료 조건: 단계 목록."}
+        self.assertIsNone(self.check(plan, self.rules))
         mechanical = {"subagent_type": "mechanical", "model": "sonnet", "effort": "low", "prompt": "작업 종류: mechanical\n범위: 표 한 줄. 완료 조건: 옛 이름 0."}
         self.assertIsNone(self.check(mechanical, self.rules))
 
