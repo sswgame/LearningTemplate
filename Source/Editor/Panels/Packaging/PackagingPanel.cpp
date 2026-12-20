@@ -6,7 +6,6 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
-#include "Core/Process/Process.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -52,8 +51,6 @@ namespace sw::editor
 
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Packaging"; }
-        /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
-        /** @brief 처음 열 때의 크기입니다(96 DPI 기준). */
         /** @brief 도는 패키징을 끝냅니다(모듈이 언로드되기 전). */
         void shutdown() override;
 
@@ -61,10 +58,6 @@ namespace sw::editor
         PackagingState getState() const { return _model.getState(); }
         /** @brief 이번 실행에서 끝나기 전에 받은 출력 줄 수입니다(감시 값 `Editor.PackagingLiveLineCount`). */
         uint32 getLiveLineCount() const { return _model.getLiveLineCount(); }
-        /** @brief 지금 설정으로 진입점 명령을 만듭니다(작업 폴더는 저장소 루트). */
-        ProcessCommand makeCommand() const { return _model.makeCommand(); }
-        /** @brief 패키징을 띄웁니다. 이미 돌면 false 입니다. */
-        bool startPackaging() { return _model.startPackaging(); }
 
     protected:
         /** @brief 설정 · 진행 · 로그를 그립니다. */
