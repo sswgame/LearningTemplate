@@ -2,6 +2,7 @@
 
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
@@ -142,7 +143,7 @@ namespace sw
 
     bool SceneDataLayerSubsystem::isLayerActive( string_view name ) const
     {
-        return _uniqueActiveLayer.find( string{ name } ) != _uniqueActiveLayer.end();
+        return ContainerUtil::contains( _uniqueActiveLayer, name );
     }
 
     bool SceneDataLayerSubsystem::isEveryLayerActive( const vector<string>& listLayer ) const

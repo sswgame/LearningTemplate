@@ -2,6 +2,7 @@
 
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -346,14 +347,14 @@ namespace sw
     bool AssetStreamingQueueSubsystem::isStreaming( string_view assetPath ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = _mapPath.find( string( assetPath ) );
+        const auto        itState = ContainerUtil::find( _mapPath, assetPath );
         return itState != _mapPath.end() && itState->second._bActive;
     }
 
     bool AssetStreamingQueueSubsystem::isLoaded( string_view assetPath ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = _mapPath.find( string( assetPath ) );
+        const auto        itState = ContainerUtil::find( _mapPath, assetPath );
         return itState != _mapPath.end() && itState->second._bHasResult && itState->second._bSucceeded;
     }
 

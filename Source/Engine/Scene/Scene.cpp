@@ -2,6 +2,7 @@
 
 #include "Engine/Scene/Scene.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
@@ -1221,7 +1222,7 @@ namespace sw
             InnerScene* const pInner = findInnerScene( scenePathIt->second );
             if ( pInner == nullptr )
                 continue; // 내부 씬을 읽지 못했다 — 로더가 알렸다. 비교할 기준이 없다
-            const auto innerNodeIt = pInner->_mapNodeByPath.find( string{ relativePath } );
+            const auto innerNodeIt = ContainerUtil::find( pInner->_mapNodeByPath, relativePath );
             if ( innerNodeIt == pInner->_mapNodeByPath.end() )
                 continue; // 내부 씬에서 사라졌다 — 로드가 이미 경고했다
             const SceneDocument::SceneObjectNode& innerNode     = *innerNodeIt->second;

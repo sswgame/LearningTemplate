@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/unordered_set.h"
 
@@ -55,7 +56,7 @@ namespace sw
             if ( ClientOnlyTypeTableInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
             const unordered_set<string>& setName = ClientOnlyTypeNames::get();
-            return setName.find( string( typeName ) ) != setName.end();
+            return ContainerUtil::contains( setName, typeName );
         }
     }
 } // namespace sw
