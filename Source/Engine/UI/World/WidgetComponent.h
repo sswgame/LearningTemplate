@@ -142,7 +142,6 @@ namespace sw
         void          setWorldOffset( const float3& offset ) { _worldOffset = offset; }
         /** @brief 화면 마커를 숨깁니다(코드의 보이기 정책이며 저장하지 않습니다). 다음 `updateScreenMarker` 가 접습니다. */
         void setHidden( bool bHidden ) { _bHidden = bHidden ? SW_TRUE : SW_FALSE; }
-        bool isHidden() const { return _bHidden == SW_TRUE; }
         /**
          * @brief 이 마커의 화면 투영을 렌더러의 컴퓨트가 하는지 나타냅니다(`gv_uiMarkerGpuProjection` 가 켜져 있고 CPU 가 위치를 알아야 하는 기능이 없을 때).
          * @details CPU 가 위치를 알아야 하는 것: 물리 가림(`_bOccludedByPhysics`), 놓인 자리를 읽는 파생 클래스(`needsMarkerPlacement`), 그리기 크기가 없는(원하는 크기로 피벗을 맞추는) 마커.

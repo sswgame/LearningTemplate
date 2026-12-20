@@ -16,7 +16,6 @@ namespace sw
     GridInventory::GridInventory()
         : _listCell{}
         , _shapeLookup{}
-        , _revision{ 0 }
     {
     }
 
@@ -32,7 +31,6 @@ namespace sw
         _topology    = GridTopology( width, height );
         _listItem.clear();
         _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
-        ++_revision;
         return true;
     }
 
@@ -40,7 +38,6 @@ namespace sw
     {
         _listItem.clear();
         _listCell.assign( _listCell.size(), kNoInstance );
-        ++_revision;
     }
 
     bool GridInventory::canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID ) const
@@ -102,7 +99,6 @@ namespace sw
         item._bRotated   = bRotated ? SW_TRUE : SW_FALSE;
         _listItem.push_back( item );
         fillItemCells( item, item._instanceID );
-        ++_revision;
         return item._instanceID;
     }
 
@@ -134,8 +130,6 @@ namespace sw
                 break;
             remaining -= stackCount;
         }
-        if ( remaining != count )
-            ++_revision;
         return count - remaining;
     }
 
@@ -155,7 +149,6 @@ namespace sw
             if ( item._count <= 0 )
                 removeItemAt( itemIndex - 1 );
         }
-        ++_revision;
         return true;
     }
 
@@ -170,7 +163,6 @@ namespace sw
         item._count -= taken;
         if ( item._count <= 0 )
             removeItemAt( static_cast<size_t>( itemIndex ) );
-        ++_revision;
         return taken;
     }
 
@@ -187,7 +179,6 @@ namespace sw
         item._y        = y;
         item._bRotated = bRotated ? SW_TRUE : SW_FALSE;
         fillItemCells( item, instanceID );
-        ++_revision;
         return true;
     }
 
@@ -283,7 +274,6 @@ namespace sw
                 return;
             fillItemCells( item, item._instanceID );
         }
-        ++_revision;
     }
 
 } // namespace sw

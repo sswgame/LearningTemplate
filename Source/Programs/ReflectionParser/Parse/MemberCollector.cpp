@@ -40,12 +40,17 @@ namespace sw
         static void fillLayoutSchemaFacts( CXCursor cursor, CXType fieldType, ParsedPropertyInfo& prop, const ParserSession& session );
 
         /**
-         * @brief 상태 선언 멤버의 값 형식 @p type(사용자 별칭을 벗긴 선언 타입)이 개발 구성 칸이 될 수 있는지 봅니다. 오류를 내지 않는다.
+         * @brief 상태 선언 멤버의 값 형식 @p type(사용자 별칭을 벗긴 선언 타입)이 형식 정보까지 든 개발 구성 칸(`DevPropertyKind::Value`)이 될 수 있는지 봅니다. 오류를 내지 않는다.
          * @details 받는 것: 성분 규칙이 있는 내장(수 · 벡터 · 사원수 · 각 · 색), bool, 글, `ENUM()` 열거형, 그 `vector`(한 겹, bool 원소 제외).
-         *          그 밖(포인터 · 참조 · const · C 배열 · optional · unique_ptr · atomic · 핸들 · 시간 길이 · 반사 구조체 · REFLECT 없는 형식 · 맵)은 칸 없는 표지로 남는다.
-         *          반사 구조체 · 경로 · 핸들을 빼는 까닭은 모든 칸을 도는 걷기(에셋 경로 프리로드 · 참조 찾기 · 데이터 검증)가 개발 구성에서만 그 값을 보게 되어서다.
+         *          그 밖(포인터 · optional · unique_ptr · atomic · 핸들 · 시간 길이 · 반사 구조체 · REFLECT 없는 형식 · 맵)은 자리만 든 칸(`isOpaqueDevPropertyValue`)이다.
+         *          반사 구조체 · 경로 · 핸들에 형식 정보를 주지 않는 까닭은 칸 걷기(에셋 경로 프리로드 · 참조 찾기 · 데이터 검증)가 개발 구성에서만 그 값을 보게 되지 않게 해서다.
          */
         static bool isDevPropertyValue( CXType type, const ParserSession& session, bool bElement );
+        /**
+         * @brief @p type 이 자리(오프셋)만 든 개발 구성 칸(`DevPropertyKind::Opaque`)이 될 수 있는지 봅니다. 참조 · const · C 배열이 아니면 된다.
+         * @details 테스트가 `getValuePointer<T>` 로 읽는다. 참조는 `offsetof` 가 없고, const · C 배열은 형식 이름이 C++ 철자로 남지 않아 뺀다.
+         */
+        static bool isOpaqueDevPropertyValue( CXType type );
 
     private:
         static constexpr ReadLimits kLayoutTypeLimits = ReadLimits::depthOnly( 4 ); ///< 컨테이너 원소로 내려가는 중첩 상한
@@ -280,6 +285,17 @@ namespace sw
             return false;
         const ReflectBuiltinLayout layout = pTraits->_layout;
         return layout == ReflectBuiltinLayout::Number || layout == ReflectBuiltinLayout::Float32 || layout == ReflectBuiltinLayout::Int32 || layout == ReflectBuiltinLayout::Angle;
+    }
+
+    bool LayoutTypeAnalyzer::isOpaqueDevPropertyValue( const CXType type )
+    {
+        const CXType     canonical = clang_getCanonicalType( type );
+        const CXTypeKind kind      = canonical.kind;
+        const bool       bArray    = kind == CXType_ConstantArray || kind == CXType_IncompleteArray || kind == CXType_VariableArray || kind == CXType_DependentSizedArray;
+        const bool       bRef      = kind == CXType_LValueReference || kind == CXType_RValueReference;
+        if ( kind == CXType_Invalid || clang_isConstQualifiedType( canonical ) != 0 )
+            return false;
+        return bArray == false && bRef == false;
     }
 } // namespace sw
 
@@ -1055,31 +1071,44 @@ namespace sw
         {
             if ( isStateDeclaration( field ) == false )
                 continue;
-            const bool bNameTaken = VectorUtil::contains( listBaseFieldName, field._name ) || VectorUtil::contains( _pType->_listRemovedField, field._name );
-            if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
-                continue;
-            const CXType fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
-            if ( LayoutTypeAnalyzer::isDevPropertyValue( fieldType, session, false ) == false )
-                continue;
-            const bool bBitField = clang_Cursor_isBitField( field._cursor ) != 0;
-            // 비트필드는 1 비트 정수 · bool 깃발만 칸이 된다(`collectField` 와 같은 규칙).
-            const bool bFlagBits = clang_getFieldDeclBitWidth( field._cursor ) == 1 && clang_getCanonicalType( fieldType ).kind != CXType_Enum;
-            if ( bBitField && bFlagBits == false )
+            const DevPropertyKind kind = classifyDevProperty( field, listBaseFieldName );
+            if ( kind == DevPropertyKind::None )
                 continue;
 
+            const CXType       fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
             ParsedPropertyInfo prop;
             prop._memberName = field._name;
             prop._name       = field._name;
             string resolvedSpelling;
             (void)PropertyResolver::tryResolveAliasSpelling( field._type, session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
             prop._typeName    = session._typeNameMap.normalize( resolvedSpelling );
-            prop._bIsBitField = bBitField ? SW_TRUE : SW_FALSE;
+            prop._bIsBitField = clang_Cursor_isBitField( field._cursor ) != 0 ? SW_TRUE : SW_FALSE;
             prop._bTransient  = SW_TRUE; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
-            if ( PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
+            // 자리만 든 칸은 컨테이너 정보를 읽지 않는다 — 원소가 반사 형식이 아니어도(반사 안 된 구조체의 vector) 칸이 된다.
+            if ( kind == DevPropertyKind::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
                 continue;
             LayoutTypeAnalyzer::fillLayoutSchemaFacts( field._cursor, fieldType, prop, session );
             _pType->_listDevProperty.push_back( std::move( prop ) );
         }
+    }
+
+    MemberCollector::DevPropertyKind MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const
+    {
+        const bool bNameTaken = VectorUtil::contains( listBaseFieldName, field._name ) || VectorUtil::contains( _pType->_listRemovedField, field._name );
+        if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
+            return DevPropertyKind::None;
+        const ParserSession& session   = *_pSession;
+        const CXType         fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
+        const bool           bValue    = LayoutTypeAnalyzer::isDevPropertyValue( fieldType, session, false );
+        if ( clang_Cursor_isBitField( field._cursor ) != 0 )
+        {
+            // 비트필드는 1 비트 정수 · bool 깃발만 칸이 된다(`collectField` 와 같은 규칙). 자리가 없어 자리만 든 칸도 될 수 없다.
+            const bool bFlagBits = clang_getFieldDeclBitWidth( field._cursor ) == 1 && clang_getCanonicalType( fieldType ).kind != CXType_Enum;
+            return bValue && bFlagBits ? DevPropertyKind::Value : DevPropertyKind::None;
+        }
+        if ( bValue )
+            return DevPropertyKind::Value;
+        return LayoutTypeAnalyzer::isOpaqueDevPropertyValue( fieldType ) ? DevPropertyKind::Opaque : DevPropertyKind::None;
     }
 
     bool MemberCollector::validateStateDeclarations( const CXCursor recordCursor )
@@ -1094,15 +1123,22 @@ namespace sw
         }
         const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isCheckSkipped( headerPath );
         const bool bSerializer        = bStateType && MemberCollectorInternal::hasStateSerializer( recordCursor );
-        bool       bValid             = true;
+        // 상태를 싣지 않는 형식의 단독 `Transient` 는 개발 구성 칸을 내는 선언이다(테스트 · 개발 코드가 `requireProperty` 로 읽는다). 칸이 되지 않는 멤버면 뜻이 없다.
+        vector<string> listBaseFieldName;
+        if ( bStateType == false )
+            MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );
+        bool bValid = true;
         for ( const CollectedField& field : _listField )
         {
-            const string owner   = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
-            const bool   bMarked = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
-            if ( bMarked && bStateType == false )
+            const string owner        = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
+            const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
+            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::Transient && classifyDevProperty( field, listBaseFieldName ) != DevPropertyKind::None;
+            const bool   bUnused      = bMarked && bStateType == false && bDevProperty == false;
+            if ( bUnused )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationUnused", _pType->_site,
-                                        "'%#' writes PROPERTY( CustomState ) or PROPERTY( Transient ) alone, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
+                                        "'%#' writes PROPERTY( CustomState ) alone, or PROPERTY( Transient ) alone on a member that cannot be a dev-build property (reference, const, C array, "
+                                        "bit field wider than 1 bit, name of a base member or RemovedField), but '%#' is neither a component nor a type with RuntimeState / SaveGame "
                                         "properties - remove it (a Transient value read through reflection also names its use: ReadOnly, Watch, HideInInspector ...).",
                                         owner, _pType->_fullyQualifiedName );
                 bValid = false;

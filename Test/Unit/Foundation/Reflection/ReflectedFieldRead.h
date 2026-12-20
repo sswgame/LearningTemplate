@@ -1,7 +1,8 @@
 /**
  * @file ReflectedFieldRead.h
  * @brief 테스트가 런타임 형식의 private 칸을 getter · friend 없이 읽는 도우미입니다(`TypeInfo::requireProperty`, Testing.md 의 friend 규칙).
- * @details 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 의 값 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_listDevProperty`). 테스트는 배포 구성에서 돌지 않는다.
+ * @details 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 의 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_listDevProperty`). 평범한 값은 `read`, 그 밖의 형식은
+ *          `readReference` 로 읽는다. 테스트는 배포 구성에서 돌지 않는다.
  */
 #pragma once
 #include "Core/String/Name/hashed_string.h"
@@ -21,6 +22,16 @@ namespace sw::test
         static TValue read( const TObject& object, const utf8* pName )
         {
             return TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValue<TValue>( &object );
+        }
+
+        /**
+         * @brief @p object 의 칸 @p pName 을 참조로 읽습니다. 자리만 든 개발 구성 칸(포인터 · 스마트 포인터 · `DevCounter` · 원자 · 반사 안 된 구조체)을 읽을 때 쓴다.
+         * @details 칸이 형식을 검사하지 않으므로 `TValue` 는 멤버의 선언 형식 그대로 적는다(`getValuePointer` 와 같은 계약). 비트 필드는 `read` 로 읽는다.
+         */
+        template <typename TValue, typename TObject>
+        static const TValue& readReference( const TObject& object, const utf8* pName )
+        {
+            return *TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<const void*>( &object ) );
         }
     };
 } // namespace sw::test

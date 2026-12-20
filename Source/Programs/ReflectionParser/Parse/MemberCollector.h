@@ -84,7 +84,7 @@ namespace sw
             None = 0, ///< 적지 않았다
             Property, ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
             Custom,   ///< `PROPERTY( CustomState )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다
-            Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`collectDevProperties`)
+            Transient ///< `PROPERTY( Transient )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`classifyDevProperty`)
         };
         /** @brief 이 타입이 선언한 데이터 멤버 하나입니다(PROPERTY 여부와 무관). */
         struct CollectedField
@@ -99,17 +99,29 @@ namespace sw
 
         /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 는 바로 칸으로 모으고(`collectField`), 단독 상태 선언은 검증 뒤 `collectDevProperties` 가 본다. */
         StateDeclaration recordField( CXCursor cursor );
+        /** @brief 단독 상태 선언 멤버가 개발 구성 칸이 되는 꼴입니다(`classifyDevProperty`). */
+        enum class DevPropertyKind : uint8
+        {
+            None = 0, ///< 칸이 되지 않는다(참조 · const · C 배열 · 여러 비트 비트 필드, 기반 · RemovedField 와 같은 이름, 매크로가 바꾼 이름)
+            Value,    ///< 평범한 값(수 · bool · `ENUM()` · 글 · 그 `vector`, 1 비트 비트 필드) — 형식 이름 · 컨테이너 정보가 있어 `getValue<T>` 로 읽는다
+            Opaque    ///< 그 밖의 형식(포인터 · 스마트 포인터 · 원자 · `DevCounter` · 반사 안 된 구조체 · 맵) — 자리만 있어 `getValuePointer<T>` 로 읽는다
+        };
+
         /**
          * @brief 상태를 싣는 형식(컴포넌트, `RuntimeState` · `SaveGame` 칸을 가진 형식)의 값 멤버가 모두 상태 선언을 가졌는지 봅니다.
          * @details 선언 없는 멤버는 저장 · 스트리밍 · 되돌리기 · 핫 리로드에서 조용히 빠진다 — 새 멤버가 어느 쪽인지 적지 않으면 생성이 멈춘다. `PROPERTY( CustomState )` 는 이 형식이나
-         *          기반에 `serializeState` · `serializeGameState` 가 있어야 하고, 상태를 싣지 않는 형식에는 칸 없는 선언 둘을 적지 않는다(뜻이 없는 선언이 남지 않게).
+         *          기반에 `serializeState` · `serializeGameState` 가 있어야 한다. 상태를 싣지 않는 형식에서 단독 `Transient` 는 개발 구성 칸이 되는 멤버에만 적고
+         *          (`classifyDevProperty`), 단독 `CustomState` 는 적지 않는다(뜻이 없는 선언이 남지 않게).
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );
+        /** @brief 단독 상태 선언 멤버 @p field 가 개발 구성 칸이 되는 꼴입니다. @p listBaseFieldName 은 기반 클래스들의 데이터 멤버 이름입니다. 오류를 내지 않는다. */
+        DevPropertyKind classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const;
         /**
-         * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독) 가운데 값 형식이 칸이 될 수 있는 것을 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
-         * @details 판정은 형식으로만 하고 오류를 내지 않는다 — 칸이 될 수 없으면 지금처럼 칸 없는 표지로 남는다(`LayoutTypeAnalyzer::isDevPropertyValue`).
+         * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독)를 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
+         * @details 판정은 `classifyDevProperty` 하나다. 평범한 값은 형식 · 컨테이너 정보까지, 그 밖의 형식은 자리(오프셋)와 형식 이름만 든 칸이 된다.
          *          기반 클래스 · `RemovedField` 와 이름이 같은 멤버는 표지로 둔다 — `requireProperty` 가 병합 목록을 먼저 찾아 기반의 같은 이름 칸을 돌려줄 수 있다.
-         *          언리얼은 `UPROPERTY` 없는 멤버를 반사하지 않고 Transient 도 칸으로 둔다. 여기는 배포 등록 비용 0 을 지키려고 칸을 개발 구성에만 낸다(사용자 결정 2026-12-20).
+         *          언리얼은 `UPROPERTY` 없는 멤버를 반사하지 않고 Transient 도 칸으로 둔다. 여기는 배포 등록 비용 0 을 지키려고 칸을 개발 구성에만 낸다(사용자 결정 2026-12-20:
+         *          개발 구성 비용은 감수하고 friend · getter 대신 칸으로 읽는다).
          */
         void collectDevProperties( CXCursor recordCursor );
         /** @brief 함수 꼴 멤버 하나 — 마커 · 생성자 · 메서드로 나눕니다. */

@@ -341,7 +341,7 @@ namespace sw
         if ( _pDevice != nullptr )
         {
             // 셋업도 그래프 앞이다. 후처리 머티리얼의 원소 버퍼를 여기서 올린다.
-            const RHIUploadPhase phase{ *_pDevice };
+            const RHIUploadPhase phase{ *_pDevice, RHIUploadPhaseKey{} };
             ensureTransientResources( phase );
         }
 
@@ -467,7 +467,7 @@ namespace sw
 #endif
         {
             // 그래프 앞의 준비 단계다. 업로드 토큰은 이 구간에서만 살고 그래프 기록(`submitFrame`) 전에 닫힌다.
-            const RHIUploadPhase phase{ *pDevice };
+            const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
             {
                 SW_PROFILE_SCOPE( "RT.Packet.transientResources" );
                 ensureTransientResources( phase );
@@ -543,7 +543,7 @@ namespace sw
         _pDevice         = pDevice;
         _state._gpuScene.applyCPUSnapshot( packet._gpuScene );
         {
-            const RHIUploadPhase phase{ *pDevice };
+            const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
             uploadGPUScene( phase );
         }
         // 시간 누적(TAA · 모션 블러 · 노출 적응 · 가림)과 깊이 히스토리는 그리지 않은 프레임을 건너 이을 수 없다 — 다음에 그리는 프레임이 버린다.

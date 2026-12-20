@@ -7,8 +7,8 @@
 // EXPECT-GEN: { "_listEntry",
 // EXPECT-GEN: { "_listScratch",
 // EXPECT-GEN: { "_bDirty",
+// EXPECT-GEN: offsetof( Self, _pOwned )
 // EXPECT-GEN: .withDevProperties( kDevProperties )
-// EXPECT-NOT-GEN: "_pOwned"
 // EXPECT-NOT-GEN: "_arrScratch"
 // EXPECT-TYPE: sw::fixture::StateDeclaredType
 #pragma once
@@ -26,8 +26,8 @@ namespace sw
 namespace sw::fixture
 {
     // 받아들여지는 꼴 — 손 직렬화가 싣는 멤버, 되살리지 않는 멤버, 선언이 필요 없는 멤버(포인터 · const · 공유 const · 남는 비트), 상태를 싣지 않는 형식의 멤버.
-    // `Transient` · `CustomState` 하나만 적은 멤버는 형식이 칸이 될 수 있으면 개발 구성에만 있는 따로 든 칸 표(`kDevProperties`)에 들고(`#if !defined( SW_SHIPPING )`),
-    // 칸이 될 수 없는 형식(unique_ptr · C 배열)은 표지로만 남는다. 쓰임을 함께 적은 `Transient` 는 모든 구성의 칸이다.
+    // `Transient` · `CustomState` 하나만 적은 멤버는 개발 구성에만 있는 따로 든 칸 표(`kDevProperties`)에 든다(`#if !defined( SW_SHIPPING )`). 평범한 값은 형식 정보까지,
+    // 그 밖(unique_ptr)은 자리만 든다. C 배열은 표지로만 남는다. 쓰임을 함께 적은 `Transient` 는 모든 구성의 칸이다.
     REFLECT()
     struct StateDeclaredType
     {

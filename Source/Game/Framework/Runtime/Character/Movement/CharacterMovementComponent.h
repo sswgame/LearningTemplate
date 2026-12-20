@@ -108,7 +108,6 @@ namespace sw
 
         /** @brief 고정 넷 틱이 이 몸을 움직이는가입니다. 컨트롤러도 함께 손으로 돌린다(`CharacterControllerComponent::setManualSimulation`). 게임 스레드, 틱 밖에서 부릅니다. */
         void setNetDriven( bool bNetDriven );
-        bool isNetDriven() const { return _bNetDriven == SW_TRUE; }
         /** @brief 지금 이동 상태입니다. */
         CharacterMoveState getState() const;
         /** @brief 이동 상태를 바꿉니다(서버가 정한 상태 · 재조정 결과) — 컨트롤러의 자리와 몸 요까지. 게임 스레드, 틱 밖에서 부릅니다. */

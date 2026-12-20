@@ -19,15 +19,7 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct TerrainColliderComponentTestAccess
-    {
-        static uint64 getChunkBuildCount( const TerrainColliderComponent& collider ) { return collider._chunkBuildCount.get(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainCollider )
 
@@ -40,6 +32,11 @@ namespace
         static constexpr float32 kFrame = 1.0f / 60.0f;
         /** @brief 해상도 — 청크 칸 기본값(32)의 청크 하나다. 크기 32 m 라 칸 하나가 1 m 다. */
         static constexpr uint32 kResolution = 33;
+        /// 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+        static constexpr const utf8* kChunkBuildCountField = "_chunkBuildCount";
+
+        /** @brief 바디를 만든(다시 만든) 청크 수의 누계입니다(개발 구성 칸). */
+        static uint64 getChunkBuildCount( const TerrainColliderComponent& collider ) { return test::ReflectedFieldRead::readReference<DevCounter>( collider, kChunkBuildCountField ).get(); }
 
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 시작 · 끝 수입니다. */
         static uint32 countEdges( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
@@ -89,7 +86,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     // 지형에 닿았다(시작 하나). 60 프레임이면 상자는 잠든다 — 잠들어도 끝이 나지 않는다(Jolt 의 잠듦 제거는 쉼으로 둔다, `suspendSubContact`).
     SW_REQUIRE_EQUAL( 1u, edges );
     SW_REQUIRE_EQUAL( 1u, pCollider->getBodyCount() );
-    const uint64 buildCount = TerrainColliderComponentTestAccess::getChunkBuildCount( *pCollider );
+    const uint64 buildCount = Internal::getChunkBuildCount( *pCollider );
 
     constexpr uint32 kSampleX    = 30;
     constexpr uint32 kSampleZ    = 30;
@@ -105,7 +102,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
         manager.update( GameSeconds{ Internal::kFrame } );
         restart += Internal::countEdges( physics, pCrate->getBodyHandle() );
     }
-    SW_EXPECT_TRUE( TerrainColliderComponentTestAccess::getChunkBuildCount( *pCollider ) > buildCount ); // 청크 셰이프를 새 높이로 지었다
+    SW_EXPECT_TRUE( Internal::getChunkBuildCount( *pCollider ) > buildCount ); // 청크 셰이프를 새 높이로 지었다
     SW_EXPECT_EQUAL( 1u, pCollider->getBodyCount() );
     SW_EXPECT_EQUAL( 0u, restart ); // 셰이프가 바뀌며 깨운 상자도 같은 접촉을 잇는다
 }

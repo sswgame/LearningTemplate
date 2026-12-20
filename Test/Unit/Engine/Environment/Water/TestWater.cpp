@@ -13,15 +13,7 @@
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct WaterBodyComponentTestAccess
-    {
-        static bool hasSurface( const WaterBodyComponent& water ) { return water._batch != nullptr; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestWater )
 
@@ -34,6 +26,10 @@ namespace
     struct WaterTestUtil
     {
         static constexpr float32 kGravity = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다
+        static constexpr const utf8* kBatchField = "_batch";
+
+        /** @brief 수면 배치를 지었는지입니다(개발 구성 칸). */
+        static bool hasSurface( const WaterBodyComponent& water ) { return test::ReflectedFieldRead::readReference<unique_ptr<MeshInstanceBatch>>( water, kBatchField ) != nullptr; }
 
         static void makeWaves( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] )
         {
@@ -138,7 +134,7 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
     pWater->setWaveTime( 1.5f );
-    SW_EXPECT_TRUE( WaterBodyComponentTestAccess::hasSurface( *pWater ) );
+    SW_EXPECT_TRUE( WaterTestUtil::hasSurface( *pWater ) );
 
     SW_EXPECT_TRUE( pWater->containsPosition( 19.0f, -1.0f ) );
     SW_EXPECT_FALSE( pWater->containsPosition( 21.0f, -1.0f ) );
@@ -180,7 +176,7 @@ SW_TEST_CASE( WaterTest, RiverFollowsItsPath )
                           4.0f );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
-    SW_EXPECT_TRUE( WaterBodyComponentTestAccess::hasSurface( *pWater ) );
+    SW_EXPECT_TRUE( WaterTestUtil::hasSurface( *pWater ) );
 
     float32 height{ 0.0f };
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 10.0f, 1.5f, height ) );

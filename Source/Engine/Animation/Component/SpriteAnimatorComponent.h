@@ -134,10 +134,8 @@ namespace sw
 
         /** @brief 현재 구간의 프레임 수입니다. 클립에서 가져오며 직접 정하지 않습니다. 클립이 없으면 1 입니다. */
         int32 getTotalFrames() const;
-        /** @brief 현재 구간이 클립의 몇 번째 프레임에서 시작하는지 나타냅니다. */
-        int32 getFirstClipFrame() const { return _firstClipFrame; }
 
-        /** @brief 구간 안의 현재 프레임입니다(0 .. getTotalFrames() - 1). 스프라이트가 보이는 클립 프레임은 `getFirstClipFrame() + getCurrentFrame()` 입니다. */
+        /** @brief 구간 안의 현재 프레임입니다(0 .. getTotalFrames() - 1). 스프라이트가 보이는 클립 프레임은 구간 시작 프레임 + 이 값입니다. */
         int32 getCurrentFrame() const;
         bool  isPlaying() const;
         bool  isPaused() const;

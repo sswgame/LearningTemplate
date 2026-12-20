@@ -4,10 +4,23 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 
 namespace sw
 {
     class IRHIDevice;
+
+    /**
+     * @class RHIUploadPhaseKey
+     * @brief 업로드 구간(`RHIUploadPhase`)을 여는 열쇠입니다. 준비 단계를 여는 둘만 만들고, 테스트는 `KeyIssuer<RHIUploadPhaseKey>` 를 물려받아 연다(이 헤더는 테스트 형식 이름을 모른다).
+     */
+    class RHIUploadPhaseKey : public PassKey
+    {
+        friend class FrameRenderer;                // 프레임 준비 단계(패킷 실행 · 파이프라인 셋업)
+        friend class RenderThread;                 // 백버퍼 패스를 열기 전의 준비 훅(에디터 UI)
+        friend class KeyIssuer<RHIUploadPhaseKey>; // 테스트의 접근 형식
+        explicit RHIUploadPhaseKey() = default;
+    };
 
     /**
      * @class RHIUploadPhase
@@ -22,6 +35,8 @@ namespace sw
     class SW_API RHIUploadPhase
     {
     public:
+        /** @brief 렌더 스레드에서 그래프 기록 밖일 때만 엽니다(개발 구성 단언). */
+        RHIUploadPhase( IRHIDevice& device, const RHIUploadPhaseKey& );
         RHIUploadPhase( const RHIUploadPhase& )            = delete;
         RHIUploadPhase& operator=( const RHIUploadPhase& ) = delete;
         RHIUploadPhase( RHIUploadPhase&& )                 = delete;
@@ -30,14 +45,6 @@ namespace sw
 
         /** @brief 업로드를 받을 장치입니다. */
         IRHIDevice& getDevice() const { return _device; }
-
-    private:
-        /** @brief 렌더 스레드에서 그래프 기록 밖일 때만 엽니다(개발 구성 단언). */
-        explicit RHIUploadPhase( IRHIDevice& device );
-
-        friend class FrameRenderer;             ///< 프레임 준비 단계(패킷 실행 · 파이프라인 셋업)
-        friend class RenderThread;              ///< 백버퍼 패스를 열기 전의 준비 훅(에디터 UI)
-        friend struct RHIUploadPhaseTestAccess; ///< 테스트만 연다
 
     private:
         IRHIDevice& _device;
