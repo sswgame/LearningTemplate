@@ -88,9 +88,13 @@ namespace sw
             SW_LOG_ERROR_ID( "CharacterEquipment.NoAppearanceDatabase", "'%#' has equipment but there is no AppearanceDatabase game service - nothing can be worn", getOwnerName().c_str() );
             return;
         }
-        const ItemCatalog& catalog = pDatabase->requireItemCatalog();
+        const ItemCatalog& catalog                   = pDatabase->requireItemCatalog();
+        const uint32       previousEquipmentRevision = _equipment.has_value() ? _equipment->getRevision() : 0; // 다시 시작해도 개정 번호는 거꾸로 가지 않는다(화면이 번호로 갱신을 판정한다)
+        const uint32       previousBagRevision       = _bag.has_value() ? _bag->getRevision() : 0;
         _equipment.emplace( catalog, pDatabase->getSlotCatalog().makeEquipmentLayout(), &pDatabase->getSets(), &_character );
+        _equipment->continueRevisionAfter( previousEquipmentRevision );
         _bag.emplace( catalog, _bagSlotCount, _bagMaxWeight ); // 범위는 `PROPERTY( Min )` 가 거른다
+        _bag->continueRevisionAfter( previousBagRevision );
         _bStarted = SW_TRUE;
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
         CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();

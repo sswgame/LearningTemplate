@@ -104,6 +104,8 @@ namespace sw
         const IEquipmentSetLookup*   getSetLookup() const { return _pSetLookup; }
         /** @brief 슬롯, 아이템, 숨김 상태가 바뀔 때마다 늘어납니다. 외형 해석이 이 값을 보고 다시 계산합니다. */
         uint32 getRevision() const { return _revision; }
+        /** @brief 개정 번호를 @p previous 보다 크게 잇습니다(`Inventory::continueRevisionAfter` 와 같은 까닭). */
+        void continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
 
     private:
         [[nodiscard]] optional<int32> findSlotIndex( const hashed_string& slot ) const;
