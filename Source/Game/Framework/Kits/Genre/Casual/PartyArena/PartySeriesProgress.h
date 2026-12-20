@@ -42,13 +42,11 @@ namespace sw
     class SW_KIT_API PartySeriesProgress
     {
     public:
-        PartySeriesProgress();
-
         /**
-         * @brief @p catalog 를 빌려 2명 이상으로 점수표를 비우고 첫 라운드를 엽니다. 라운드가 없거나 사람이 모자라면 false 이고 상태는 그대로입니다.
-         * @details @p catalog 는 이 진행보다 오래 살아야 한다.
+         * @brief @p catalog 를 빌려 2명 이상으로 점수표를 비우고 첫 라운드를 연 시리즈를 만듭니다. 라운드가 없거나 사람이 모자라면 빈 값입니다.
+         * @details @p catalog 는 이 진행보다 오래 살아야 한다. 기본 생성자가 없고 만들기가 실패할 수 있어서 `make` 로만 만든다: 카탈로그 없는 시리즈가 형식으로 없으므로 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
          */
-        [[nodiscard]] bool start( const PartyRoundSeries& catalog, int32 playerCount );
+        [[nodiscard]] static optional<PartySeriesProgress> make( const PartyRoundSeries& catalog, int32 playerCount );
         /**
          * @brief 지금 라운드의 결과(사람 순서의 라운드 점수)를 받습니다. 순위 점수를 쌓고 우승 여부를 확인하며, 끝나지 않았으면 다음 라운드를 엽니다.
          * @return 받아들였으면 true 이다(사람 수가 다르거나 이미 끝났으면 false).
@@ -57,26 +55,28 @@ namespace sw
 
         /**
          * @brief 점수표(총점 · 라운드 번호 · 우승자 · 단계)를 씁니다. 카탈로그는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그로 `start` 한 뒤에 부르며, 사람 수가 다르거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그로 `make` 한 시리즈에 읽으며, 사람 수가 다르거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 지금 라운드입니다. 열지 않았으면 nullptr 입니다. */
-        const PartyRoundDef* getCurrentRound() const;
+        /** @brief 지금 라운드입니다(`make` 가 라운드가 있는 카탈로그만 받는다). */
+        const PartyRoundDef& getCurrentRound() const;
         int32                getRoundNumber() const { return _series.getRoundIndex(); }
         int32                getTotal( int32 player ) const { return _series.getTotal( player ); }
         int32                getWinner() const { return _series.getWinner(); }
         bool                 isFinished() const { return _series.isFinished(); }
         int32                getPlayerCount() const { return _series.getParticipantCount(); }
-        /** @brief 카탈로그의 우승 점수입니다. 열지 않았으면 0 입니다. */
-        int32 getWinScore() const { return _pCatalog != nullptr ? _pCatalog->getWinScore() : 0; }
+        /** @brief 카탈로그의 우승 점수입니다. */
+        int32 getWinScore() const { return _pCatalog->getWinScore(); }
         void  pollEvents( vector<PartySeriesEvent>& outListEvent );
 
     private:
+        explicit PartySeriesProgress( const PartyRoundSeries& catalog );
+
         void pushEvent( PartySeriesEvent::Kind kind, optional<int32> player, int32 value, int32 points );
 
     private:
-        const PartyRoundSeries*              _pCatalog; ///< `start` 가 빌린 정의
+        const PartyRoundSeries*              _pCatalog; ///< 만들 때 빌린 정의
         RoundSeries                          _series;
         NotificationBuffer<PartySeriesEvent> _eventBuffer;
     };

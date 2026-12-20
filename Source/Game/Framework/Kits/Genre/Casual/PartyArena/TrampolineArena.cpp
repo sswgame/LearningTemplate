@@ -194,7 +194,9 @@ namespace sw
             (void)_match.addParticipant( team, Internal::getTeamName( player ) );
         }
 
-        _itemSpawner.start( pItems, float3{}, _settings._arenaRadius * 0.75f, seed );
+        _itemSpawner.reset();
+        if ( pItems != nullptr && pItemCatalog != nullptr )
+            _itemSpawner.emplace( *pItems, float3{}, _settings._arenaRadius * 0.75f, seed );
         _eventBuffer.clear();
         _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
         _stepCount = TrampolineStep{};
@@ -246,8 +248,11 @@ namespace sw
             updatePlayer( player, step );
         }
         updateAttacks();
-        _itemSpawner.update( step );
-        pickUpItems();
+        if ( _itemSpawner.has_value() )
+        {
+            _itemSpawner->update( step );
+            pickUpItems( *_itemSpawner );
+        }
 
         _match.update();
         for ( const MatchEvent& event : _match.takeEvents() )
@@ -323,7 +328,8 @@ namespace sw
         {
             TrampolineArenaInternal::serializePlayer( io, peopleCount, _settings._maxCombo, _stepCount, body );
         }
-        io.value( _itemSpawner );
+        if ( _itemSpawner.has_value() ) // 아이템 없는 판은 놓인 아이템 상태가 없다
+            io.value( *_itemSpawner );
         if ( io.isOk() == false || io.isWriting() )
             return;
         // 사람마다 팀과 참가자가 하나다. `reportKill` 과 점수가 사람 번호를 그대로 쓴다.
@@ -643,15 +649,15 @@ namespace sw
         pushEvent( TrampolineEvent::Kind::Respawned, player, nullopt, 0 );
     }
 
-    void TrampolineArena::pickUpItems()
+    void TrampolineArena::pickUpItems( PartyItemSpawnProgress& spawner )
     {
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
             const TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
             PartyItemInstance       item;
-            if ( body.isOnBoard() == false || _itemSpawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
+            if ( body.isOnBoard() == false || spawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
                 continue;
-            const ItemDef*           pItem  = _pItemCatalog != nullptr ? _pItemCatalog->find( item._itemID ) : nullptr;
+            const ItemDef*           pItem  = _pItemCatalog->find( item._itemID ); // 진행이 있으면 카탈로그도 있다(`initialize`)
             const PartyItemFragment* pParty = pItem != nullptr ? pItem->findFragment<PartyItemFragment>() : nullptr;
             if ( pParty != nullptr )
                 applyItem( player, *pItem, *pParty );
