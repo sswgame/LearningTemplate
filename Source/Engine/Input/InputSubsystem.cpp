@@ -263,26 +263,26 @@ namespace sw
     {
         if ( _bInputMuted == SW_TRUE )
             return false;
-        return enqueueRawEvent( rawEvent, inputFrame, false );
+        return enqueueRawEvent( rawEvent, inputFrame, RawEventOrigin::Platform );
     }
 
     bool InputSubsystem::postEditorRawEvent( const RawInputEvent& rawEvent )
     {
         if ( _bInputMuted == SW_TRUE )
             return false;
-        return enqueueRawEvent( rawEvent, getCollectingInputFrame(), true );
+        return enqueueRawEvent( rawEvent, getCollectingInputFrame(), RawEventOrigin::EditorUI );
     }
 
     bool InputSubsystem::postWindowStateEvent( const RawInputEvent& rawEvent )
     {
         // 음소거는 "입력을 무시한다" 는 뜻이지 "창이 포커스를 잃은 것도 모른다" 는 뜻이 아니다. 음소거 중에 포커스를 잃고
         // 음소거가 풀린 뒤에도 그 전의 눌림이 남아 있으면 안 된다.
-        return enqueueRawEvent( rawEvent, getCollectingInputFrame(), false );
+        return enqueueRawEvent( rawEvent, getCollectingInputFrame(), RawEventOrigin::Platform );
     }
 
-    bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, bool bEditorUI )
+    bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, RawEventOrigin origin )
     {
-        QueuedRawEvent queued{ rawEvent, inputFrame, bEditorUI };
+        QueuedRawEvent queued{ rawEvent, inputFrame, origin };
         queued._event._timeMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
         const bool bPushed              = _queueRawEvent.enqueue( queued );
         if ( bPushed == false )
@@ -451,7 +451,7 @@ namespace sw
             // 에디터 UI 가 ImGui 키를 넘긴 이벤트(`postEditorRawEvent`)는 OS 입력이 아니라 에디터의 것이라 남긴다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다.
             if ( queued._inputFrame <= inputFrame )
             {
-                if ( bOSSuppressed == false || queued._bEditorUI )
+                if ( bOSSuppressed == false || queued._origin == RawEventOrigin::EditorUI )
                     _listPolledEvent.push_back( queued._event );
             }
             else

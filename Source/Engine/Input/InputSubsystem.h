@@ -420,12 +420,19 @@ namespace sw
         void restoreWindowsAccessibilityShortcuts();
 
     private:
+        /** @brief 원시 이벤트를 낸 쪽입니다. 배타 가상 입력은 `Platform`(OS · 창)의 것만 버린다. */
+        enum class RawEventOrigin : uint8
+        {
+            Platform, ///< OS · 창이 낸 이벤트다(`postRawEvent` · `postRawEventAt` · 창 상태)
+            EditorUI, ///< 에디터 UI 가 넘긴 이벤트다(`postEditorRawEvent` — OS 입력이 아니라 배타 가상 입력이 버리지 않는다)
+        };
+
         /** @brief 원시 이벤트 큐의 칸 하나입니다 — 이벤트와 그것을 적용할 입력 프레임 번호(`postRawEventAt`) · 출처(`postEditorRawEvent`). 번호와 출처는 리플레이 파일에 쓰는 `RawInputEvent` 배치를 바꾸지 않게 칸에 둔다. */
         struct QueuedRawEvent
         {
-            RawInputEvent _event{};
-            uint32        _inputFrame{ 0 };
-            bool          _bEditorUI{ false }; ///< 에디터 UI 가 넘긴 이벤트다(OS 입력이 아니라 배타 가상 입력이 버리지 않는다)
+            RawInputEvent  _event{};
+            uint32         _inputFrame{ 0 };
+            RawEventOrigin _origin{ RawEventOrigin::Platform };
         };
 
         /** @brief 이번 프레임에 눌린 컨트롤 하나와 그 순간입니다(`tryGetPressInstant`). */
@@ -585,7 +592,7 @@ namespace sw
         /** @brief 음소거와 상관없이 큐에 넣습니다. 포커스나 포인터 진입 같은 창 상태 알림에 씁니다(입력이 아닙니다). */
         bool postWindowStateEvent( const RawInputEvent& rawEvent );
         /** @brief 시각을 적어 입력 프레임 @p inputFrame 의 칸으로 큐에 넣습니다(음소거는 부르는 쪽이 본다). 큐가 차면 버린 수를 세고 false 입니다. */
-        bool enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, bool bEditorUI );
+        bool enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, RawEventOrigin origin );
         /** @brief 포커스가 `Game` 이 아닐 때 눌렀다가 지금은 뗀 키를 가림 목록에서 해제합니다(프레임 시작, 이벤트 적용 전). */
         void releaseCapturedKeys();
         /** @brief 개발 콘솔이 키보드를 쥔 동안 눌려 있는 패드 컨트롤을 가림 목록에 넣습니다(이벤트를 적용한 뒤). */
