@@ -238,12 +238,12 @@ namespace sw
              * @details 파일 id 표는 셀 · 레이어 상태를 뜬 뒤에 모은다. 뜨기(`Scene::captureCellNodes`)가 id 없는 셀 오브젝트에 파일 id 를 주므로 먼저 모으면 그 오브젝트가 빠진다.
              *          씬 섹션 밖 오브젝트(셀 · 레이어)도 실어 두면, 되돌릴 때 다시 지은 셀 오브젝트의 새 id 를 파일 id 로 찾아 리플레이 키의 물리 상태를 짝짓는다.
              */
-            static void write( SceneIterationKey key, const Scene* pScene, vector<uint8>& outBytes )
+            [[nodiscard]] static bool write( SceneIterationKey key, const Scene* pScene, vector<uint8>& outBytes )
             {
                 outBytes.clear();
                 GameObjectManager* const pManager = Scene::findObjectManager( pScene );
                 if ( pManager == nullptr )
-                    return;
+                    return true; // 씬이 없으면 몫도 없다(빈 섹션). 쓰기 실패가 아니다
                 ScenePart part;
                 pManager->getSubsystem<SceneStreamingSubsystem>().captureSaveState( part._streaming );
                 pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers );
@@ -265,7 +265,13 @@ namespace sw
                 { return lhs._objectID < rhs._objectID; } );
                 part._worldOrigin = pScene->getWorldOrigin();
 
-                StateIO::writeBytes( part, outBytes );
+                // 쓰기 아카이브가 오류면(길이 한도) 몫을 비우지 않고 실패로 돌려준다. 빈 몫은 읽는 쪽이 "몫 없음" 으로 받아 파일 id · 스트리밍 셀 · 레이어 · 하위 레벨을 조용히 잃는다.
+                Archive archive;
+                StateIO::writeObject( part, archive );
+                if ( archive.isOk() == false )
+                    return false;
+                outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+                return true;
             }
 
             /** @brief `write` 의 짝입니다(검증 — 씬을 건드리지 않는다). 잘렸거나 셀 상태를 풀지 못하면 false 입니다. */
@@ -570,11 +576,15 @@ namespace sw
         if ( bytesScene.empty() == false )
         {
             SW_PROFILE_SCOPE( "GT.StateCapture.scenePart" );
-            ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::findActiveScene(), bytesScenePart );
+            if ( ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::findActiveScene(), bytesScenePart ) == false )
+            {
+                SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartWriteFailed", "The scene part (file ids, streaming cells, data layers, sub-levels) could not be written - the snapshot is not made" );
+                return false;
+            }
         }
         arch.writeSection( bytesScenePart.data(), bytesScenePart.size() );
 
-        return true;
+        return arch.isOk(); // 섹션이 길이 한도를 넘으면 아카이브가 오류가 된다 — 잘린 봉투를 성공으로 내지 않는다
     }
 
     expected<void, SnapshotRestoreFailure> GameStateSnapshot::readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,

@@ -182,7 +182,7 @@ namespace sw
             state._listUnit.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner()->getObjectID(), AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
         }
         StateIO::writeBytes( state, outBytes );
-        return true;
+        return outBytes.empty() == false; // 쓰기 아카이브가 오류면 `writeBytes` 가 바이트를 비운다 — 이 상태는 필드를 늘 싣는 값이라 빈 바이트는 쓰기 실패다
     }
 
     bool AnimationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )

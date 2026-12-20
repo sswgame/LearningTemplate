@@ -456,7 +456,7 @@ namespace sw
         state._accumulator = _stepTimer.getAccumulator();
         state._stepCount   = _stepCount;
         StateIO::writeBytes( state, outBytes );
-        return true;
+        return outBytes.empty() == false; // 쓰기 아카이브가 오류면 `writeBytes` 가 바이트를 비운다 — 누적기 · 걸음 수를 늘 싣는 값이라 빈 바이트는 쓰기 실패다
     }
 
     bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
