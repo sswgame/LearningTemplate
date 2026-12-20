@@ -22,6 +22,7 @@
 		<entry source="Balls" text="볼" />
 		<entry source="Balm" text="연고" />
 		<entry source="Banana" text="바나나" />
+		<entry source="Bandana" text="반다나" />
 		<entry source="Bone Axe" text="뼈 도끼" />
 		<entry source="Bone Shield" text="뼈 방패" />
 		<entry source="Boost overheated" text="부스트 과열" />
@@ -53,9 +54,12 @@
 		<entry source="Defeated" text="쓰러짐" />
 		<entry source="Double K.O. - the bout is a draw" text="더블 K.O. 시합이 무승부입니다" />
 		<entry source="Draw pile" text="뽑을 더미" />
+		<entry source="Dubious Food" text="수상한 음식" />
 		<entry source="Dusk Moth" text="땅거미 나방" />
 		<entry source="Duster Coat" text="더스터 코트" />
 		<entry source="Elder" text="장로" />
+		<entry source="Ember Burst" text="잉걸 폭발" />
+		<entry source="Ember Lash" text="잉걸 채찍" />
 		<entry source="Ember Sage" text="잉걸현자" />
 		<entry source="Ember Tome" text="잉걸의 책" />
 		<entry source="Enemy health" text="상대 체력" />
@@ -101,10 +105,12 @@
 		<entry source="Hour" text="시각" />
 		<entry source="Howler Oil" text="하울러 오일" />
 		<entry source="Hunting Rifle" text="사냥용 소총" />
+		<entry source="Husk Charm" text="껍질 부적" />
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
 		<entry source="Ink Ribbon" text="잉크 리본" />
+		<entry source="Iron Sword" text="철검" />
 		<entry source="It is too dark to see" text="너무 어두워 보이지 않습니다" />
 		<entry source="Item ready" text="아이템 있음" />
 		<entry source="Items" text="물건" />
@@ -125,6 +131,7 @@
 		<entry source="Laps to race" text="모두 몇 바퀴" />
 		<entry source="Last squad standing - you win" text="마지막 분대 - 승리했습니다" />
 		<entry source="Leaf Slap" text="잎 치기" />
+		<entry source="Leaf Stone" text="리프 스톤" />
 		<entry source="Learn (3)   Mutagen (4)" text="배우기 (3)   변이원 (4)" />
 		<entry source="Life" text="라이프" />
 		<entry source="Light Ammo" text="경량 탄약" />
@@ -141,6 +148,7 @@
 		       text="기체 격추 - 특수기로 다음 기체를 고릅니다" />
 		<entry source="Mind the pond - nobody swims in it."
 		       text="연못을 조심하게 - 아무도 거기서 헤엄치지 않는다네." />
+		<entry source="Mire Bomb" text="늪 폭탄" />
 		<entry source="Mire Fat" text="늪 기름" />
 		<entry source="Mixed Herbs" text="조합 허브" />
 		<entry source="Monster" text="괴물" />
@@ -202,6 +210,7 @@
 		<entry source="Shield" text="방패" />
 		<entry source="Shotgun Shells" text="산탄" />
 		<entry source="Sign power" text="표식 위력" />
+		<entry source="Simmered Dish" text="조림 요리" />
 		<entry source="Sites held" text="내 거점" />
 		<entry source="Skill check - press Use" text="스킬 체크 - 쓰기를 누르세요" />
 		<entry source="Skill points" text="스킬 점수" />
@@ -217,6 +226,8 @@
 		<entry source="Squad" text="부대" />
 		<entry source="Stamina" text="기력" />
 		<entry source="Stock" text="재고" />
+		<entry source="Sturdy Herb" text="튼튼한 약초" />
+		<entry source="Sturdy Stew" text="든든한 스튜" />
 		<entry source="Take the offer (J)   Ask for more (K)" text="제안 받기 (J)   더 부르기 (K)" />
 		<entry source="Target" text="대상" />
 		<entry source="Tattered Cape" text="해진 망토" />
@@ -236,6 +247,7 @@
 		<entry source="The trail is safe again" text="길이 다시 안전해졌습니다" />
 		<entry source="The warden has fallen" text="파수꾼이 쓰러졌습니다" />
 		<entry source="The warrior wakes." text="전사가 깨어난다." />
+		<entry source="Thorn Burst" text="가시 폭발" />
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
 		<entry source="Time left" text="남은 시간" />
 		<entry source="Toxicity" text="독성" />

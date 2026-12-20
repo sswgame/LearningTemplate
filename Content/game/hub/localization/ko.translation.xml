@@ -21,7 +21,7 @@
 		<entry key="Balls" text="볼" sourceHash="e1c84ee360ef7935" />
 		<entry key="Balm" text="연고" sourceHash="c13bdaa7a88916b7" />
 		<entry key="Banana" text="바나나" sourceHash="f5af816a7d0fc970" />
-		<entry key="Bandana" text="바나나" sourceHash="3c327dc8b8e17770" review="true" />
+		<entry key="Bandana" text="반다나" sourceHash="3c327dc8b8e17770" />
 		<entry key="Bone Axe" text="뼈 도끼" sourceHash="9e2cdbf7cb3d6953" />
 		<entry key="Bone Shield" text="뼈 방패" sourceHash="0201be6b95ece038" />
 		<entry key="Boost overheated" text="부스트 과열" sourceHash="e0efd5a0e587bb71" />
@@ -54,9 +54,12 @@
 		       text="더블 K.O. 시합이 무승부입니다"
 		       sourceHash="2f4f1c8b2a8b8859" />
 		<entry key="Draw pile" text="뽑을 더미" sourceHash="73e96b4125f82831" />
+		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
 		<entry key="Dusk Moth" text="땅거미 나방" sourceHash="6a5fe98cf648b21c" />
 		<entry key="Duster Coat" text="더스터 코트" sourceHash="a8dc3168eaeb3e01" />
 		<entry key="Elder" text="장로" sourceHash="424dbc1360c76777" />
+		<entry key="Ember Burst" text="잉걸 폭발" sourceHash="8fed0d7991d0184a" />
+		<entry key="Ember Lash" text="잉걸 채찍" sourceHash="6f826f8c734eabb8" />
 		<entry key="Ember Sage" text="잉걸현자" sourceHash="9441758da0ec4d94" />
 		<entry key="Ember Tome" text="잉걸의 책" sourceHash="093cdb520ac886e7" />
 		<entry key="Enemy health" text="상대 체력" sourceHash="0d8b794c5bf4bf63" />
@@ -109,10 +112,12 @@
 		<entry key="HubCard.WildDrawFour" text="와일드+4" sourceHash="73f24719e58ee4e9" />
 		<entry key="HubCard.Yellow" text="노랑" sourceHash="af64144c86024bb4" />
 		<entry key="Hunting Rifle" text="사냥용 소총" sourceHash="315e66589691b962" />
+		<entry key="Husk Charm" text="껍질 부적" sourceHash="aa0e2570a0daa367" />
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 		       sourceHash="9e4354dbc98adea2" />
 		<entry key="Ink Ribbon" text="잉크 리본" sourceHash="ab06c64b767c2cd1" />
+		<entry key="Iron Sword" text="철검" sourceHash="6aceb49ecb9f2782" />
 		<entry key="It is too dark to see" text="너무 어두워 보이지 않습니다" sourceHash="b738d1982b5607a4" />
 		<entry key="Item ready" text="아이템 있음" sourceHash="c21723a998b01759" />
 		<entry key="Items" text="물건" sourceHash="fe386c25c1567ecf" />
@@ -135,6 +140,7 @@
 		       text="마지막 분대 - 승리했습니다"
 		       sourceHash="ddaaaecde8b4a637" />
 		<entry key="Leaf Slap" text="잎 치기" sourceHash="8dbfd28a806dd0e1" />
+		<entry key="Leaf Stone" text="리프 스톤" sourceHash="704c028df6aecc24" />
 		<entry key="Learn (3)   Mutagen (4)" text="배우기 (3)   변이원 (4)" sourceHash="d31264c5c4ae5c03" />
 		<entry key="Life" text="라이프" sourceHash="3cdd76b47fc6df9f" />
 		<entry key="Light Ammo" text="경량 탄약" sourceHash="f3408f7b1fa03c57" />
@@ -152,6 +158,7 @@
 		<entry key="Mind the pond - nobody swims in it."
 		       text="연못을 조심하게 - 아무도 거기서 헤엄치지 않는다네."
 		       sourceHash="805022e3109d8d1e" />
+		<entry key="Mire Bomb" text="늪 폭탄" sourceHash="bc3a60f36f40d20a" />
 		<entry key="Mire Fat" text="늪 기름" sourceHash="0b2a66fbc7efcd55" />
 		<entry key="Mixed Herbs" text="조합 허브" sourceHash="f44d828972e2c814" />
 		<entry key="Monster" text="괴물" sourceHash="3ac88ea2efcb0d51" />
@@ -211,6 +218,7 @@
 		<entry key="Shield" text="방패" sourceHash="516fa640d794ded0" />
 		<entry key="Shotgun Shells" text="산탄" sourceHash="c27d7c643a7aea30" />
 		<entry key="Sign power" text="표식 위력" sourceHash="63f388e6f5a1f1b5" />
+		<entry key="Simmered Dish" text="조림 요리" sourceHash="1417ae7fcbe07e5f" />
 		<entry key="Sites held" text="내 거점" sourceHash="a17607d12fde5a3e" />
 		<entry key="Skill check - press Use" text="스킬 체크 - 쓰기를 누르세요" sourceHash="4873706293d39b49" />
 		<entry key="Skill points" text="스킬 점수" sourceHash="590ccacba93db705" />
@@ -226,6 +234,8 @@
 		<entry key="Squad" text="부대" sourceHash="ec07a2f760550a91" />
 		<entry key="Stamina" text="기력" sourceHash="5f951de778479e56" />
 		<entry key="Stock" text="재고" sourceHash="04e13613e8f15f55" />
+		<entry key="Sturdy Herb" text="튼튼한 약초" sourceHash="6c42281ece538639" />
+		<entry key="Sturdy Stew" text="든든한 스튜" sourceHash="3dc673d1c24c51dd" />
 		<entry key="Subtitle.Guide" text="안내인" sourceHash="7bf3b283b3f22c4b" />
 		<entry key="Subtitle.GuideLine" text="등불 길을 따라 옛 다리로 가세요." sourceHash="330029ad4a1d3f28" />
 		<entry key="Subtitle.LongLine"
@@ -256,6 +266,7 @@
 		<entry key="The trail is safe again" text="길이 다시 안전해졌습니다" sourceHash="ecbbdec92e6e0755" />
 		<entry key="The warden has fallen" text="파수꾼이 쓰러졌습니다" sourceHash="f907141e36178ebd" />
 		<entry key="The warrior wakes." text="전사가 깨어난다." sourceHash="2cbe2d95a0824eaf" />
+		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
