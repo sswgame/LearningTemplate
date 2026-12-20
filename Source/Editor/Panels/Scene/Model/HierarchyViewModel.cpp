@@ -38,13 +38,6 @@ namespace sw::editor
     {
         struct HierarchyViewModelInternal
         {
-            /** @brief 씬 편집 하나를 게임 스레드에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`). @p edit 는 id · 문자열 사본만 붙잡는다. */
-            template <typename TEdit>
-            static void requestSceneEdit( const TEdit& edit )
-            {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
-            }
-
             /** @brief 행 라벨(`<보이는 글>###<id>`)을 짓습니다. 이름이 길어도 `###` 뒤 id 가 잘리지 않는다 — 잘리면 두 행의 ImGui id 가 겹친다. */
             template <typename... Args>
             static void formatRowLabel( string& outLabel, string_view format, const Args&... args )
@@ -426,7 +419,7 @@ namespace sw::editor
     // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 문자열 사본만 붙잡는다.
     void HierarchyViewModel::createObject()
     {
-        HierarchyViewModelInternal::requestSceneEdit( []( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( []( EditorTransaction& transaction )
         {
             GameObjectManager* pManager = editor::getActiveObjectManager();
             if ( pManager != nullptr )
@@ -437,7 +430,7 @@ namespace sw::editor
     void HierarchyViewModel::renameObject( uint64 objectID, const utf8* pName )
     {
         // 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        HierarchyViewModelInternal::requestSceneEdit( [objectID, pNameText = make_shared<const string>( pName != nullptr ? pName : "" )]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, pNameText = make_shared<const string>( pName != nullptr ? pName : "" )]( EditorTransaction& transaction )
         {
             GameObject* pFound = editor::findActiveObject( objectID );
             if ( pFound != nullptr )
@@ -447,7 +440,7 @@ namespace sw::editor
 
     void HierarchyViewModel::dropObject( uint64 draggedID, uint64 targetID, HierarchyDropZone zone )
     {
-        HierarchyViewModelInternal::requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
         {
             GameObjectManager* pManager  = editor::getActiveObjectManager();
             GameObject*        pDragged  = editor::findActiveObject( draggedID );
@@ -464,7 +457,7 @@ namespace sw::editor
 
     void HierarchyViewModel::detachToRoot( uint64 draggedID )
     {
-        HierarchyViewModelInternal::requestSceneEdit( [draggedID]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID]( EditorTransaction& transaction )
         {
             GameObject* pDragged = editor::findActiveObject( draggedID );
             if ( pDragged != nullptr && pDragged->getParent() != nullptr )
@@ -474,7 +467,7 @@ namespace sw::editor
 
     void HierarchyViewModel::spawnPrefab( const utf8* pPath, uint64 parentID )
     {
-        HierarchyViewModelInternal::requestSceneEdit( [pPathText = make_shared<const string>( pPath != nullptr ? pPath : "" ), parentID]( EditorTransaction& /*transaction*/ )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [pPathText = make_shared<const string>( pPath != nullptr ? pPath : "" ), parentID]( EditorTransaction& /*transaction*/ )
         {
             GameObjectManager* pManager = editor::getActiveObjectManager();
             if ( pManager != nullptr )
@@ -484,7 +477,7 @@ namespace sw::editor
 
     void HierarchyViewModel::addComponent( uint64 objectID, const hashed_string& typeName )
     {
-        HierarchyViewModelInternal::requestSceneEdit( [objectID, typeName]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, typeName]( EditorTransaction& transaction )
         {
             GameObject* pFound = editor::findActiveObject( objectID );
             if ( pFound != nullptr )
