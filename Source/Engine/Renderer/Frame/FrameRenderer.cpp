@@ -281,7 +281,7 @@ namespace sw
             return false;
         }
         // 협력 객체들이 참조로 읽는 자기 사본이다 — 읽은 파이프라인은 화면 밖 렌더러와 함께 쓴다.
-        _pipelineResource.getDesc() = _pipeline._asset->getDesc();
+        _pipelineResource.replaceDesc( _pipeline._asset->getDesc() );
         static_assert( static_cast<uint32>( RenderViewMode::Count ) <= static_cast<uint32>( std::numeric_limits<uint32>::digits ), "the supported view mode mask is one uint32" );
         uint32 supportedViewModeMask = 0u;
         for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
@@ -307,7 +307,7 @@ namespace sw
             }
         }
 
-        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
+        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
         if ( listPass.empty() )
         {
             StringBuilder<constant::buffer::kMax256> message;
@@ -605,8 +605,7 @@ namespace sw
         _state._listFrameDecalDraw.clear();
         if ( _state._listFrameDecal.empty() )
             return;
-        if ( VectorUtil::containsIf( _pipelineResource.getGraphPass(), []( const RenderGraphPassDesc& pass )
-        { return pass._type == RenderPassKind::Decal; } ) == false )
+        if ( _pipelineResource.hasPass( RenderPassKind::Decal ) == false )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRenderer.DecalsWithoutDecalPass", "The scene has %# decals but pipeline '%#' has no Decal pass - DBuffer decals need a depth prepass (deferred or forward prepass pipeline) and are not drawn",
                                     static_cast<uint32>( _state._listFrameDecal.size() ), _pipeline._path );
@@ -831,7 +830,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Packet.gpuTimestamps" );
             const RHITimestampFrame* pFrame = _state._gpuFrameClock.readBack( pDevice, _state._gpuPassTimeline.isRecording() );
             if ( pFrame != nullptr )
-                _state._gpuPassTimeline.reportAndExport( pDevice, *pFrame, _pipelineResource.getGraphPass(), _pipelineResource.getFramePass() );
+                _state._gpuPassTimeline.reportAndExport( pDevice, *pFrame, _pipelineResource.getDesc()._listPass, _pipelineResource.getDesc()._listFramePass );
         }
         return bOk;
     }

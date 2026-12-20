@@ -152,7 +152,7 @@ namespace sw
 
     const RenderPassAttachment* FramePostProcessMaterials::findOutputAttachment( PostProcessBlendableLocation location ) const
     {
-        for ( const RenderGraphPassDesc& pass : _pipeline.getGraphPass() )
+        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._listPass )
         {
             const bool bOtherPass = pass._type != RenderPassKind::PostProcessMaterial || pass._blendableLocation != location;
             if ( bOtherPass || pass._listResolvedColorOutput.empty() )

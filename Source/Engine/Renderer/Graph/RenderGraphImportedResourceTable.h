@@ -70,9 +70,17 @@ namespace sw
         void registerGraphBuffer( hashed_string name, const RHIStructuredBuffer& buffer );
 
         /** @brief 이름 @p name 칸 @p slot 의 버퍼입니다. 없으면 0 입니다. */
-        RHIBufferHandle findBuffer( hashed_string name, uint32 slot ) const { return RHIBufferHandle{ findHandle( name, slot, RenderGraphViewableKind::Buffer ) }; }
+        RHIBufferHandle findBuffer( hashed_string name, uint32 slot ) const
+        {
+            const Entry* pEntry = findEntry( name, slot, RenderGraphViewableKind::Buffer );
+            return pEntry != nullptr ? pEntry->getBuffer() : RHIBufferHandle{};
+        }
         /** @brief 이름 @p name 칸 @p slot 의 텍스처입니다. 없으면 0 입니다. */
-        RHITextureHandle findTexture( hashed_string name, uint32 slot ) const { return RHITextureHandle{ findHandle( name, slot, RenderGraphViewableKind::Texture ) }; }
+        RHITextureHandle findTexture( hashed_string name, uint32 slot ) const
+        {
+            const Entry* pEntry = findEntry( name, slot, RenderGraphViewableKind::Texture );
+            return pEntry != nullptr ? pEntry->getTexture() : RHITextureHandle{};
+        }
         /** @brief 등록 전부입니다(등록 순서). */
         const vector<Entry>& getEntries() const { return _listEntry; }
         /** @brief 이름마다 처음 등록한 원소의 번호(`getEntries`)입니다. 이름마다 한 번 할 일(그래프에 들이기)이 이것만 돈다. */
@@ -81,11 +89,12 @@ namespace sw
         const vector<uint32>* findSlots( hashed_string name ) const;
         /** @brief 이름 @p name 칸 @p slot 의 등록입니다. 없으면 nullptr 입니다. */
         const Entry* findEntry( hashed_string name, uint32 slot ) const;
+        /** @brief 이름 @p name 칸 @p slot 의 등록이 종류 @p viewable 이면 그 등록입니다. 없거나 다른 종류면 nullptr 입니다(조회 한 번으로 핸들 · 뷰 번호를 함께 읽는다). */
+        const Entry* findEntry( hashed_string name, uint32 slot, RenderGraphViewableKind viewable ) const;
 
     private:
-        void   registerEntry( const Entry& entry );
-        void   registerBufferEntry( Entry entry, const RHIStructuredBuffer& buffer );
-        uint64 findHandle( hashed_string name, uint32 slot, RenderGraphViewableKind viewable ) const;
+        void registerEntry( const Entry& entry );
+        void registerBufferEntry( Entry entry, const RHIStructuredBuffer& buffer );
 
     private:
         vector<Entry>                                _listEntry;

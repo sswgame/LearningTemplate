@@ -85,7 +85,7 @@ namespace sw
          */
         RHIPipelineStateHandle getEnginePSO( RenderPassKind passType ) const;
         /**
-         * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `getGraphPass` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
+         * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_listPass` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
          * @details 열쇠는 패스 이름이다(`RenderGraphPassDesc::_name`). 서술 · 머티리얼 필터가 앞 패스와 같으면 그 패스의 PSO 를 함께 쓴다.
          *          컴퓨트 패스는 `findPipelineComputePSO` 다.
          */
