@@ -1,0 +1,27 @@
+/**
+ * @file ICityAutoPlan.h
+ * @brief 도시 디렉터가 자동 계획을 켜고 끄는 리플렉션 인터페이스입니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @class ICityAutoPlan
+     * @brief 자동 계획을 가진 디렉터가 포트 멤버로 내보내고(`REFLECT_INTERFACE`), 입력 컴포넌트가 같은 오브젝트에서 `GameObject::findInterface<ICityAutoPlan>()` 로 찾습니다.
+     * @details 자동 계획이 없는 디렉터는 내보내지 않는다 — 디렉터 바탕에 샘플 하나의 기능을 거절 상수 가상 함수로 두지 않으려고 인터페이스로 찾는다(유니티 `GetComponent<IFoo>()` 자리).
+     */
+    REFLECT( Interface, Category = "CityBuilder", DisplayName = "City Auto Plan", Tooltip = "Contract of the city game modes that build by an auto plan the player can switch" )
+    struct SW_KIT_API ICityAutoPlan
+    {
+        REFLECT_BODY();
+
+        virtual ~ICityAutoPlan() = default;
+
+        /** @brief 자동 계획을 켜고 끕니다. 판이 열리기 전이면 false 입니다. */
+        [[nodiscard]] virtual bool submitAutoPlanToggle() = 0;
+    };
+} // namespace sw

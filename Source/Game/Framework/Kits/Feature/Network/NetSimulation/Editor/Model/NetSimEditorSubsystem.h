@@ -17,6 +17,7 @@
 #include "Editor/Common/EditorSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimPreviewSceneSource.h"
+#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 
 namespace sw::editor
@@ -112,6 +113,7 @@ namespace sw::editor
 
         unique_ptr<NetSimPreviewSceneSource> _pSceneSource;
         unique_ptr<INetSimGame>              _pGame;
+        optional<NetSimPreviewFraming>       _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
         unique_ptr<NetSimHarness>            _pHarness;
         vector<WorldView>                    _listView;
         NetSimStepPacer                      _stepPacer;

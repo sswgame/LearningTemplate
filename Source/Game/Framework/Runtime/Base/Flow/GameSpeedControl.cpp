@@ -44,6 +44,14 @@ namespace sw
         SW_LOG_INFO_ID( "GameSpeedControl.SpeedX", "[Speed] speed x%#", _timeScale );
     }
 
+    bool GameSpeedControl::submitCommand( bool bAccepting, GameSpeedCommand command )
+    {
+        if ( bAccepting == false )
+            return false;
+        applyCommand( command );
+        return true;
+    }
+
     bool GameSpeedControl::setTimeScale( float32 timeScale )
     {
         if ( _range.contains( timeScale ) == false )

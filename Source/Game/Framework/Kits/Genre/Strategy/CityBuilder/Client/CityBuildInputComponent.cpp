@@ -12,6 +12,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -101,7 +102,11 @@ namespace sw
         if ( inputMap.wasActionTriggered( _slowerAction ) )
             (void)director.submitTimeInput( GameSpeedCommand::Slower );
         if ( inputMap.wasActionTriggered( _autoPlanAction ) )
-            (void)director.submitAutoPlanToggle(); // 자동 계획이 없는 디렉터는 거절한다
+        {
+            ICityAutoPlan* pAutoPlan = director.getOwner()->findInterface<ICityAutoPlan>();
+            if ( pAutoPlan != nullptr ) // 자동 계획이 없는 디렉터는 포트를 내보내지 않는다
+                (void)pAutoPlan->submitAutoPlanToggle();
+        }
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.logStatus();
 

@@ -33,8 +33,6 @@ namespace sw
         static constexpr float32     kViewPitch    = 0.9f; ///< 씬의 게임 카메라와 비슷한 내려다보기(라디안)
 
         unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override;
-        /** @brief 마을을 내려다보는 카메라를 알립니다(씬이 자기 땅을 가지므로 바닥은 깔지 않는다). */
-        bool describePreviewFraming( NetSimPreviewFraming& outFraming ) const override;
 
         /** @brief `NetSimGameRegistry` 에 등록할 생성 함수입니다. */
         static unique_ptr<INetSimGame> create();
@@ -95,8 +93,15 @@ namespace sw
             GameObjectManager* _pManager; ///< 이 월드의 매니저(월드가 세션보다 오래 산다)
         };
 
+        /** @brief 마을을 내려다보는 카메라입니다(씬이 자기 땅을 가지므로 바닥은 깔지 않는다). */
+        const NetSimPreviewFraming kMeadowFraming{
+            float3{ MeadowNetSimGame::kViewTargetX, 0.0f, MeadowNetSimGame::kViewTargetZ },
+            MeadowNetSimGame::kViewDistance, 0.0f,
+            MeadowNetSimGame::kViewPitch, 0.0f
+        };
+
         /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimGameRegistrar s_meadowNetSimRegistrar{ MeadowNetSimGame::kName, &MeadowNetSimGame::create };
+        const NetSimGameRegistrar s_meadowNetSimRegistrar{ MeadowNetSimGame::kName, &MeadowNetSimGame::create, kMeadowFraming };
     } // namespace
 
     unique_ptr<INetSimSession> MeadowNetSimGame::createSession( NetSimWorld& world )
@@ -104,16 +109,6 @@ namespace sw
         if ( world.instantiateMinigameMap( kMinigame ) == false )
             return nullptr; // 이유는 월드가 남겼다
         return make_unique<MeadowNetSimSession>( world.getObjectManager() );
-    }
-
-    bool MeadowNetSimGame::describePreviewFraming( NetSimPreviewFraming& outFraming ) const
-    {
-        outFraming._target    = float3{ kViewTargetX, 0.0f, kViewTargetZ };
-        outFraming._distance  = kViewDistance;
-        outFraming._yaw       = 0.0f;
-        outFraming._pitch     = kViewPitch;
-        outFraming._floorSize = 0.0f;
-        return true;
     }
 
     unique_ptr<INetSimGame> MeadowNetSimGame::create()

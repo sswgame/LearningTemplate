@@ -68,6 +68,8 @@ namespace sw
 
         /** @brief 배속 입력 하나를 처리합니다. 일시정지는 뒤집고, 빠르게 · 느리게는 한 단계씩(범위 끝에서 멈춘다). 바뀌면 정보 로그를 남긴다. */
         void applyCommand( GameSpeedCommand command );
+        /** @brief 디렉터의 시간 입력 명령 하나입니다. @p bAccepting(디렉터의 판이 열렸는지)이 아니면 아무것도 바꾸지 않고 false, 아니면 `applyCommand` 하고 true 입니다. */
+        [[nodiscard]] bool submitCommand( bool bAccepting, GameSpeedCommand command );
         /** @brief 배속을 바로 둡니다(누르는 동안 빨리 감기). 범위 밖이면 오류를 남기고 false 이며 지금 값을 그대로 둔다. */
         [[nodiscard]] bool setTimeScale( float32 timeScale );
         /** @brief 저장한 값으로 되돌립니다. 배속이 범위 밖이면 false 이고 아무것도 바꾸지 않는다(신뢰 경계 — 세이브 바이트). */

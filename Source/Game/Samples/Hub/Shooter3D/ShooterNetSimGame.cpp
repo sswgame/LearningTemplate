@@ -40,8 +40,6 @@ namespace sw
         static constexpr const utf8* kMinigame = "shooter3d";            ///< 맵을 가진 미니게임(`minigames/shooter3d.minigame.xml`)
 
         unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override;
-        /** @brief 아레나를 비스듬히 내려다보는 카메라를 알립니다(씬이 자기 바닥을 가지므로 바닥은 깔지 않는다). */
-        bool describePreviewFraming( NetSimPreviewFraming& outFraming ) const override;
 
         /** @brief `NetSimGameRegistry` 에 등록할 생성 함수입니다. */
         static unique_ptr<INetSimGame> create();
@@ -154,16 +152,6 @@ namespace sw
         return make_unique<ShooterNetSimSession>( manager, pawnObject );
     }
 
-    bool ShooterNetSimGame::describePreviewFraming( NetSimPreviewFraming& outFraming ) const
-    {
-        outFraming._target    = float3{ 0.0f, 0.0f, 0.0f };
-        outFraming._distance  = 40.0f;
-        outFraming._yaw       = 0.0f;
-        outFraming._pitch     = 0.9f;
-        outFraming._floorSize = 0.0f;
-        return true;
-    }
-
     unique_ptr<INetSimGame> ShooterNetSimGame::create()
     {
         return make_unique<ShooterNetSimGame>();
@@ -171,7 +159,13 @@ namespace sw
 
     namespace
     {
+        /** @brief 아레나를 비스듬히 내려다보는 카메라입니다(씬이 자기 바닥을 가지므로 바닥은 깔지 않는다). */
+        const NetSimPreviewFraming kShooterFraming{
+            float3{ 0.0f, 0.0f, 0.0f },
+            40.0f, 0.0f, 0.9f, 0.0f
+        };
+
         /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimGameRegistrar s_shooterNetSimRegistrar{ ShooterNetSimGame::kName, &ShooterNetSimGame::create };
+        const NetSimGameRegistrar s_shooterNetSimRegistrar{ ShooterNetSimGame::kName, &ShooterNetSimGame::create, kShooterFraming };
     } // namespace
 } // namespace sw

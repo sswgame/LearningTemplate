@@ -86,7 +86,7 @@ namespace sw
          */
         virtual int32 submitCommand( RTSCommand&& command );
         /** @brief 속도 · 일시정지 입력 하나를 넘깁니다(눌린 액션마다 한 번). 판이 열리기 전이면 거절하고 false 입니다(2 인 대전 파생도 거절한다 — 두 프로세스가 같은 걸음이어야 한다). */
-        virtual bool submitTimeInput( GameSpeedCommand command );
+        [[nodiscard]] virtual bool submitTimeInput( GameSpeedCommand command );
 
     protected:
         /** @brief 유닛 데이터를 읽고 판을 엽니다. 사람(파랑) 대 컴퓨터이며, 자동 플레이면 컴퓨터 대 컴퓨터입니다. */

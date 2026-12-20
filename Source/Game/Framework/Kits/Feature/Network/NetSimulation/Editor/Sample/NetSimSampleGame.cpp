@@ -429,16 +429,6 @@ namespace sw
         return make_unique<NetSimSampleClientSession>( world, _settings );
     }
 
-    bool NetSimSampleGame::describePreviewFraming( NetSimPreviewFraming& outFraming ) const
-    {
-        outFraming._target    = float3{ 0.0f, 0.0f, 0.0f };
-        outFraming._distance  = _settings._arenaHalfSize * 3.0f;
-        outFraming._yaw       = 0.0f;
-        outFraming._pitch     = 1.0f;
-        outFraming._floorSize = _settings._arenaHalfSize * 2.0f + NetSimSampleGameInternal::kFloorMargin;
-        return true;
-    }
-
     unique_ptr<INetSimGame> NetSimSampleGame::create()
     {
         return make_unique<NetSimSampleGame>();
@@ -471,7 +461,15 @@ namespace sw::editor
 {
     namespace
     {
+        /** @brief 아레나 전체가 보이는 위에서 내려다보는 카메라입니다(등록하는 기본 조정 값의 아레나 크기). */
+        const NetSimSampleSettings kSampleSettings{};
+        const NetSimPreviewFraming kSampleFraming{
+            float3{ 0.0f, 0.0f, 0.0f },
+            kSampleSettings._arenaHalfSize * 3.0f, 0.0f, 1.0f,
+            kSampleSettings._arenaHalfSize * 2.0f + NetSimSampleGameInternal::kFloorMargin
+        };
+
         /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimGameRegistrar s_netSimSampleRegistrar{ NetSimSampleGame::kName, &NetSimSampleGame::create };
+        const NetSimGameRegistrar s_netSimSampleRegistrar{ NetSimSampleGame::kName, &NetSimSampleGame::create, kSampleFraming };
     } // namespace
 } // namespace sw::editor
