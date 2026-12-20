@@ -133,7 +133,7 @@ namespace sw
         [[nodiscard]] static GoldenResult evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio );
         /** @brief 판정 뒤 할 일입니다. `All` 은 읽은 골든 가운데 `Pass` 가 아닌 것과 없는 골든을 쓴다(근접도 쓴다). `Missing` 은 없는 골든만 쓴다. 읽지 못한 골든은 쓰지 않는다. */
         [[nodiscard]] static GoldenAction decide( ReadResult read, GoldenResult result, test::BaselineWriteMode recording );
-        /** @brief 명령줄 깃발 둘을 읽습니다. 둘 다 주면 오류입니다(없는 것만 쓸지 모두 쓸지 하나를 고른다). 엔진 서비스가 없으면 `Off` 입니다. */
+        /** @brief 명령줄 깃발 둘을 읽습니다. 둘 다 주면 오류입니다(없는 것만 쓸지 모두 쓸지 하나를 고른다). */
         [[nodiscard]] static expected<test::BaselineWriteMode> readWriteMode();
         /** @brief 메타의 `_reason` 글입니다(`decide` 가 `Write` 인 까닭). */
         [[nodiscard]] static const utf8* describeWriteReason( ReadResult read, GoldenResult result );

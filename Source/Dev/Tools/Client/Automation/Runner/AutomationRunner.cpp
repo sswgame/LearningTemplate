@@ -640,10 +640,9 @@ namespace sw
         _run._wallStart    = SystemMonotonicClock::get().now();
         _run._lastFrameEnd = _run._wallStart;
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
-        const ShaderCacheSubsystem* const pShaderCache = engine::findSubsystem<ShaderCacheSubsystem>();
-        _run._pCompileBusy                             = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
-        _run._compileBusyAtStart                       = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ) : Duration::zero();
-        _startedUnixMs                                 = WallClock::nowUnixMilliseconds().count();
+        _run._pCompileBusy       = &engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator();
+        _run._compileBusyAtStart = _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() );
+        _startedUnixMs           = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
@@ -903,8 +902,8 @@ namespace sw
             if ( _run._exitDeadline.has_value() )
             {
                 const MonotonicNanoseconds  now          = SystemMonotonicClock::get().now();
-                const QuitRequestSubsystem* pQuitRequest = engine::findSubsystem<QuitRequestSubsystem>();
-                const int32                 quitExitCode = pQuitRequest != nullptr && pQuitRequest->isRequested() ? static_cast<int32>( pQuitRequest->getExitCode() ) : 0;
+                const QuitRequestSubsystem& quitRequest  = engine::getSubsystem<QuitRequestSubsystem>();
+                const int32                 quitExitCode = quitRequest.isRequested() ? static_cast<int32>( quitRequest.getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
                 {
                     StringBuilder<constant::buffer::kMax256> failure;
@@ -973,10 +972,9 @@ namespace sw
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
         for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
-            GlobalVariableManager* const pVariables      = engine::findSubsystem<GlobalVariableManager>();
-            const GlobalVariableInfo*    pInfo           = pVariables != nullptr ? pVariables->findVariable( variable._name ) : nullptr;
-            bool                         bMatched        = false;
-            const bool                   bLaunchedWithIt = pInfo != nullptr && AutomationStepArgsUtil::compareVariable( *pInfo, string_view{ variable._value }, 0.0f, bMatched ) && bMatched;
+            const GlobalVariableInfo* pInfo           = engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name );
+            bool                      bMatched        = false;
+            const bool                bLaunchedWithIt = pInfo != nullptr && AutomationStepArgsUtil::compareVariable( *pInfo, string_view{ variable._value }, 0.0f, bMatched ) && bMatched;
             if ( bLaunchedWithIt == false )
             {
                 StringBuilder<constant::buffer::kMax256> reason;
