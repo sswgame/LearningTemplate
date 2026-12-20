@@ -32,13 +32,17 @@ def _client_scenario(game: str) -> str:
 
 #: 게임(= 허브 미니게임 이름) → 호스트 시나리오. 세 상태 알림은 호스트 하나를 같이 쓰고, 격투는 롤백 걸음을 보는 호스트가 따로 있다.
 _HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "battleroyale": _HOST_SCENARIO, "fighting": _FIGHTING_HOST_SCENARIO}
-_ITEM_OF = {game: CtestItem(("hub-match-session", game), 600, (host, _client_scenario(game))) for game, host in _HOST_OF.items()}
+#: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(시험 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
+_FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
+_ITEM_OF = {
+    game: CtestItem(("hub-match-session", game), 600, ((host,) if _FIRST_GAME_OF_HOST[host] == game else ()) + (_client_scenario(game),))
+    for game, host in _HOST_OF.items()}
 CTEST_ITEMS = tuple(_ITEM_OF.values())
 
 
 def _run(game: str, preset: str) -> int:
     item = _ITEM_OF[game]
-    host_scenario, client_scenario = item.scenarios
+    host_scenario, client_scenario = _HOST_OF[game], _client_scenario(game)
     with MultiProcessSession("hub-match-session", preset, f"HubMatch_{game}", budget_seconds=item.session_seconds) as group:
         list_exe = group.require("App")
         if list_exe is None:
