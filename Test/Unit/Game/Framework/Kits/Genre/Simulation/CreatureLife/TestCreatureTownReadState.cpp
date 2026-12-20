@@ -115,7 +115,7 @@ namespace
     struct CreatureTownReadStateBase
     {
         sw::CreatureLifeCatalog _catalog{};
-        sw::ReputationState     _reputation{};
+        sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::QuestLog            _questLog{};
         sw::WorldClock          _clock{};
 

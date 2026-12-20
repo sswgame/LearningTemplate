@@ -56,7 +56,7 @@ namespace
     struct CreatureTownRulesBase
     {
         sw::CreatureLifeCatalog _catalog{};
-        sw::ReputationState     _reputation{};
+        sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::QuestLog            _questLog{};
         sw::WorldClock          _clock{};
         sw::Inventory           _yieldBag{}; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
@@ -140,7 +140,7 @@ SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
 </CreatureLifeCatalog>)";
     sw::CreatureLifeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kYieldCatalogXML, "CreatureTownRulesTest" ) );
-    sw::ReputationState reputation;
+    sw::ReputationState reputation{ sw::ReputationCatalog::getEmpty() };
     sw::QuestLog        questLog;
     sw::WorldClock      clock;
     sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
@@ -250,7 +250,7 @@ namespace
     /** @brief 마을과 빌려 준 평판을 한 판으로 묶습니다. 평판은 마을 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
     struct CreatureTownRun
     {
-        sw::ReputationState _reputation{};
+        sw::ReputationState _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::QuestLog        _questLog{};
         sw::WorldClock      _clock{};
         sw::Inventory       _yieldBag{};

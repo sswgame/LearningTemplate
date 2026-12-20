@@ -62,7 +62,7 @@ namespace
     {
         WesternCatalog  _catalog{};
         Wallet          _wallet{};
-        ReputationState _reputation{};
+        ReputationState _reputation{ _catalog.getHonorReputation() }; ///< 카탈로그의 명예 세력 표를 빌린다(읽기는 생성자 몸통이 한다 — 표의 주소는 그대로다)
         GameFlags       _flags{};
         WorldClock      _clock{};
         WeatherState    _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
@@ -74,7 +74,6 @@ namespace
         OutlawRig()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kOutlawXML, "WesternOutlawTest" ) );
-            _reputation.initialize( _catalog.getHonorReputation() );
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockRules{} ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kOutlawItemsXML, "WesternOutlawTestItems" ) );

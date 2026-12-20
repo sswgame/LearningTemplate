@@ -98,7 +98,7 @@ namespace
             sw::ItemCatalog           items;
             sw::ShopCatalog           shops;
             sw::Wallet                wallet;
-            sw::ReputationState       reputation;
+            sw::ReputationState       reputation{ sw::ReputationCatalog::getEmpty() };
             sw::WorldClock            clock;
             sw::Inventory             pantry;
             sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
@@ -142,7 +142,7 @@ namespace
     {
         sw::Inventory                       _pantry{};
         sw::Wallet                          _wallet{};
-        sw::ReputationState                 _reputation{};
+        sw::ReputationState                 _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()
@@ -162,7 +162,7 @@ namespace
         sw::ItemCatalog          _items{};
         sw::ShopCatalog          _shops{};
         sw::Wallet               _wallet{};
-        sw::ReputationState      _reputation{};
+        sw::ReputationState      _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::WorldClock           _clock{};
         sw::Inventory            _pantry{};
 

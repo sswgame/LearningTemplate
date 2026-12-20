@@ -101,7 +101,7 @@ namespace sw
         AIPerceptionSettings      sight{};
         sight._sightRange = _witnessSightRange;
         // 전리품 카탈로그는 없다 — 프레리 동물은 전리품 테이블을 적지 않는다(적으면 손질이 오류를 낸다).
-        _outlaw = WesternOutlaw::make( *_pWesternCatalog, *_pItemCatalog, nullptr, pWallet->getWallet(), pReputation->getReputation(), pState->getClock(), pState->getFlags(), pState->getWeather(),
+        _outlaw = WesternOutlaw::make( *_pWesternCatalog, *_pItemCatalog, nullptr, pWallet->getWallet(), pReputation->requireReputation(), pState->getClock(), pState->getFlags(), pState->getWeather(),
                                        pBag != nullptr ? &pBag->getInventory() : nullptr, _regionID.key(), _regionBaseTemperature, sight );
         if ( _outlaw.has_value() == false )
             return false; // 까닭은 무법자가 남겼다
@@ -208,7 +208,7 @@ namespace sw
         if ( pReputation == nullptr )
             return; // 판을 열 때 있었다 — 플레이어 상태가 사라지는 중이다
         _listHonorEvent.clear();
-        pReputation->getReputation().pollEvents( _listHonorEvent );
+        pReputation->requireReputation().pollEvents( _listHonorEvent );
         for ( const ReputationEvent& event : _listHonorEvent )
         {
             getSoundQueue().queueEvent( _honorTierSound );

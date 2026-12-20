@@ -194,7 +194,7 @@ namespace sw
         WorldClock                       _clock{};            ///< 이 판의 날(식당이 빌린다 — 시세의 시드). 하루를 덮을 때 다음 날로 넘긴다
         BoundAssetRef<ReputationCatalog> _pReputationCatalog; ///< 단계를 적지 않은 판이면 비었다
         PROPERTY( CustomState )
-        ReputationState _reputation; ///< 손님 평판(식당이 빌린다)
+        optional<ReputationState> _reputation; ///< 손님 평판(식당이 빌린다). `startGame` 이 채운다 — 식당(`_simulation`)이 있으면 차 있다
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
         PROPERTY( CustomState )

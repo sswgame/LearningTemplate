@@ -151,14 +151,14 @@ SW_TEST_CASE( PlayerStateComponentsTest, ReputationRestoresAfterOpen )
     ReputationComponent*    pReputation = manager.createGameObject( hashed_string( "Player" ) )->addComponent<ReputationComponent>();
     SW_REQUIRE_NOT_NULL( pReputation );
     SW_REQUIRE_TRUE( pReputation->initialize( reputationCatalog ) == GameStateInitResult::Fresh );
-    pReputation->getReputation().setValue( town, 40 );
+    pReputation->requireReputation().setValue( town, 40 );
 
     ReputationComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<ReputationComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
     SW_REQUIRE_TRUE( pRestored->initialize( reputationCatalog ) == GameStateInitResult::Fresh );
     ComponentStateCodec::restoreComponent( *pRestored, captureState( *pReputation ) );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
-    SW_EXPECT_EQUAL( 40, pRestored->getReputation().getValue( town ) );
+    SW_EXPECT_EQUAL( 40, pRestored->requireReputation().getValue( town ) );
 }
 
 /** @brief [PlayerStateComponentsTest] 가방이 없는 조종자는 가방 컴포넌트가 없는 것이다 — 아이템 받는 쪽도 없고, 가방 컴포넌트를 붙이면 그것이 계약을 내보낸다 */

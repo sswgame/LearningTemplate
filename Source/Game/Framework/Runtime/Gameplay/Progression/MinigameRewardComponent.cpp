@@ -138,7 +138,7 @@ namespace sw
             {
                 ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>( result, value );
                 if ( pReputation != nullptr )
-                    (void)pReputation->getReputation().changeValue( reward._faction, amount ); // 바뀐 양은 세력 범위가 정한다
+                    (void)pReputation->requireReputation().changeValue( reward._faction, amount ); // 바뀐 양은 세력 범위가 정한다
                 return pReputation != nullptr;
             } );
             applyRows( _listQuest, [&]( const MinigameRewardQuest& reward )
