@@ -138,7 +138,7 @@ namespace sw
         ///        묶음 안에서 루트 상수를 다시 걸지 않습니다. 회전 수 · 타일 원소는 `bindForDraw` 가 그리기마다 덮는다.
         DrawRootConstants _drawRoot{};
         /// @brief bindForDraw 가 마지막으로 조회한 PSO 와 그 레이아웃입니다. 같은 PSO 로 연속해서 드로우할 때
-        ///        `FramePSOManager::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
+        ///        `RenderPSOCache::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
         RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
         const ShaderBindingLayout* _pLastLayout{ nullptr };
         uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)

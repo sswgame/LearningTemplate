@@ -274,7 +274,7 @@ namespace sw
         if ( bScenePath == false )
             return false;
         // 표를 선언하지 않은 셰이더(단계 저장 버퍼 한도 8 인 형식 — CookContract stage_storage_buffer_limit)는 타일을 고르지 못한다. 백엔드 이름 대신 리플렉션으로 본다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
-        const ShaderBindingLayout* pLayout = _psoManager.findLayout( pso );
+        const ShaderBindingLayout* pLayout = _psoManager.getCache().findLayout( pso );
         if ( pLayout == nullptr || pLayout->find( EngineStructuredBuffer::ShadowTiles ) == nullptr )
             return false;
         const uint32 viewCount = static_cast<uint32>( _state._listShadowTileView.size() );
@@ -679,7 +679,7 @@ namespace sw
             return true;
         }
         // 그룹 버퍼가 없는 배치는 머티리얼 버퍼를 읽지 않는 셰이더로만 그린다(`GPUMeshBatchBinding::canDrawWithMaterialSlot`).
-        const ShaderBindingLayout* pLayout = ( context._lastLayoutPSO == pso ) ? context._pLastLayout : _psoManager.findLayout( pso );
+        const ShaderBindingLayout* pLayout = ( context._lastLayoutPSO == pso ) ? context._pLastLayout : _psoManager.getCache().findLayout( pso );
         const ShaderBindingSlot*   pSlot   = ( pLayout != nullptr ) ? pLayout->find( EngineStructuredBuffer::Materials ) : nullptr;
         if ( binding.canDrawWithMaterialSlot( pSlot != nullptr ) )
             return true;
@@ -727,9 +727,9 @@ namespace sw
         SW_PROFILE_COUNT( "RT.Draw.bindForDraw", 1 ); // 그리기 묶음마다 한 번 — RT.Draw.indirectCalls 와 견주면 묶음 밖 그리기(데칼 · 후처리 · 입자) 몫이 보인다
 
         // 같은 PSO 로 연속 드로우하는 것이 흔한 패턴이라, 패스 로컬 1칸 캐시로
-        // FramePSOManager::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
+        // RenderPSOCache::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
         if ( context._lastLayoutPSO != pso )
-            rememberLayout( context, pso, _psoManager.findLayout( pso ) );
+            rememberLayout( context, pso, _psoManager.getCache().findLayout( pso ) );
         const ShaderBindingLayout* pLayout = context._pLastLayout;
         if ( pLayout == nullptr || pLayout->isEmpty() )
             return true; // 걸 것이 없다(바인딩 없는 셰이더) — 그대로 그린다

@@ -24,7 +24,7 @@ namespace sw
         const RenderGraphPassDesc* pLighting = pipeline.findUniquePass<RenderPassKind::Lighting>();
         RHIPipelineStateDesc       lightingDesc{};
         const bool                 bCapable = pLighting != nullptr && device.getCapabilities()._bGPUCulling != SW_FALSE;
-        if ( bCapable == false || psoManager.findDesc( psoManager.getPassPSO( *pLighting ), lightingDesc ) == false )
+        if ( bCapable == false || psoManager.getCache().findDesc( psoManager.getPassPSO( *pLighting ), lightingDesc ) == false )
             return;
         const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
         vector<RHIPipelineStateDesc> listDesc( kDeferredTileClassCount, lightingDesc );

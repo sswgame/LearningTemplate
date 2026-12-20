@@ -102,12 +102,6 @@ namespace sw
          *          돌려준 PSO 는 0 이 아니다. 언리얼이 PSO 초기화자의 RenderTargetFormats 를 바인딩된 타깃에서 뽑아 PSO 캐시 키로 삼는 것과 같다.
          */
         RHIPipelineStateHandle findOutputPSO( RenderPassKind passType, RHIFormat targetFormat ) const;
-        /** @brief PSO 핸들의 바인딩 레이아웃을 조회합니다. 없으면 nullptr 입니다. */
-        const ShaderBindingLayout* findLayout( RHIPipelineStateHandle pso ) const;
-        /** @brief PSO 를 만들 때 쓴 디스크립터를 반환합니다. 모르는 PSO 면 false 입니다. */
-        [[nodiscard]] bool findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
-        /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`) — 서술을 복사하지 않는다. */
-        RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
 
         /**
          * @brief 서술들의 앞단(셰이더 컴파일 · 정점 리플렉션 · 바인딩 레이아웃, `PreparedGraphicsPSO`)을 워커가 한 번에 짓습니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가

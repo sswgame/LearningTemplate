@@ -663,21 +663,6 @@ namespace sw
         return pso;
     }
 
-    const ShaderBindingLayout* FramePSOManager::findLayout( RHIPipelineStateHandle pso ) const
-    {
-        return _impl->_pCache->findLayout( pso );
-    }
-
-    RHIFormat FramePSOManager::findDepthStencilFormat( RHIPipelineStateHandle pso ) const
-    {
-        return _impl->_pCache->findDepthStencilFormat( pso );
-    }
-
-    bool FramePSOManager::findDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const
-    {
-        return _impl->_pCache->findDesc( pso, outDesc );
-    }
-
     RHIPipelineStateHandle FramePSOManager::getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose )
     {
         if ( _impl->_pDevice == nullptr )
