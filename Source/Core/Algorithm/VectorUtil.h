@@ -65,6 +65,21 @@ namespace sw
                 return &*element;
         }
 
+        /** @brief `project` 가 앞의 원소와 같은 값을 내는 첫 원소입니다(제곱 시간). `findDuplicate` · `findDuplicateBy` 의 공용 루프. */
+        template <typename TVector, typename TProject>
+        [[nodiscard]] static const typename TVector::value_type* findDuplicateProjected( const TVector& list, TProject project )
+        {
+            for ( size_t index = 1; index < list.size(); ++index )
+            {
+                for ( size_t previous = 0; previous < index; ++previous )
+                {
+                    if ( project( list[previous] ) == project( list[index] ) )
+                        return &list[index];
+                }
+            }
+            return nullptr;
+        }
+
     public:
         /**
          * @brief 크기를 @p count 로 바꾸되 늘어난 원소를 초기화하지 않습니다. 부르는 쪽이 곧 전부 덮어쓰는 버퍼(파일 읽기 · 복사 대상)에만 씁니다.
@@ -162,15 +177,11 @@ namespace sw
         template <typename TIndex = size_t, typename TVector, typename TValue>
         [[nodiscard]] static optional<TIndex> findIndex( const TVector& list, const TValue& value )
         {
-            for ( size_t index = 0; index < std::size( list ); ++index )
-            {
-                if ( list[index] == value )
-                    return static_cast<TIndex>( index );
-            }
-            return nullopt;
+            return findIndexIf<TIndex>( list, [&value]( const auto& element )
+            { return element == value; } );
         }
 
-        /** @brief `predicate` 가 true 인 첫 원소의 인덱스입니다. 없으면 빈 값입니다(언리얼 `TArray::IndexOfByPredicate`). 조건이 둘 이상이거나 키가 비트 필드라 `findIndexBy` 로 못 쓸 때 씁니다. */
+        /** @brief `predicate` 가 true 인 첫 원소의 인덱스입니다. 없으면 빈 값입니다(언리얼 `TArray::IndexOfByPredicate`). 조건이 둘 이상이거나 키가 비트 필드라 `findIndexBy` 로 못 쓸 때 씁니다. 찾기 루프는 이 하나다. */
         template <typename TIndex = size_t, typename TVector, typename TPredicate>
         [[nodiscard]] static optional<TIndex> findIndexIf( const TVector& list, TPredicate predicate )
         {
@@ -215,15 +226,11 @@ namespace sw
         template <typename TVector, typename TValue>
         [[nodiscard]] static bool removeSingleSwap( TVector& list, const TValue& value )
         {
-            for ( size_t index = 0; index < list.size(); ++index )
-            {
-                if ( list[index] == value )
-                {
-                    removeAtSwap( list, index );
-                    return true;
-                }
-            }
-            return false;
+            const optional<size_t> index = findIndex( list, value );
+            if ( index.has_value() == false )
+                return false;
+            removeAtSwap( list, *index );
+            return true;
         }
 
         /** @brief `value` 와 같은 원소가 있으면 true 입니다(언리얼 `TArray::Contains`). 앞에서부터 선형으로 찾습니다(C 배열도 됩니다). */
@@ -262,12 +269,8 @@ namespace sw
         template <auto Member, typename TIndex = size_t, typename TVector, typename TValue>
         [[nodiscard]] static optional<TIndex> findIndexBy( const TVector& list, const TValue& value )
         {
-            for ( size_t index = 0; index < std::size( list ); ++index )
-            {
-                if ( std::invoke( Member, list[index] ) == value )
-                    return static_cast<TIndex>( index );
-            }
-            return nullopt;
+            return findIndexIf<TIndex>( list, [&value]( const auto& element )
+            { return std::invoke( Member, element ) == value; } );
         }
 
         /**
@@ -278,12 +281,8 @@ namespace sw
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static auto findBy( TVector& list, const TValue& value ) -> decltype( addressOfKeyOwner<Member>( list[0] ) )
         {
-            for ( size_t index = 0; index < std::size( list ); ++index )
-            {
-                if ( std::invoke( Member, list[index] ) == value )
-                    return addressOfKeyOwner<Member>( list[index] );
-            }
-            return nullptr;
+            const optional<size_t> index = findIndexBy<Member>( list, value );
+            return index.has_value() ? addressOfKeyOwner<Member>( list[*index] ) : nullptr;
         }
 
         /**
@@ -349,12 +348,8 @@ namespace sw
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static int32 countBy( const TVector& list, const TValue& value )
         {
-            int32 count = 0;
-            for ( const auto& element : list )
-            {
-                count += std::invoke( Member, element ) == value ? 1 : 0; // 다른 `…By` 와 같이 멤버 함수 키도 받는다
-            }
-            return count;
+            return countIf( list, [&value]( const auto& element )
+            { return std::invoke( Member, element ) == value; } ); // 다른 `…By` 와 같이 멤버 함수 키도 받는다
         }
 
         /** @brief `predicate` 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 키가 비트 필드라 멤버 포인터로 못 넘기거나 조건이 둘 이상이면 `countBy` 대신 씁니다. */
@@ -373,30 +368,16 @@ namespace sw
         template <typename TVector>
         [[nodiscard]] static const typename TVector::value_type* findDuplicate( const TVector& list )
         {
-            for ( size_t index = 1; index < list.size(); ++index )
-            {
-                for ( size_t previous = 0; previous < index; ++previous )
-                {
-                    if ( list[previous] == list[index] )
-                        return &list[index];
-                }
-            }
-            return nullptr;
+            return findDuplicateProjected( list, []( const auto& element ) -> const auto&
+            { return element; } );
         }
 
         /** @brief 멤버 @p Member 가 앞의 원소와 같은 첫 원소입니다. 겹침이 없으면 nullptr 입니다. 정의 목록의 id 겹침을 찾는다. */
         template <auto Member, typename TVector>
         [[nodiscard]] static const typename TVector::value_type* findDuplicateBy( const TVector& list )
         {
-            for ( size_t index = 1; index < list.size(); ++index )
-            {
-                for ( size_t previous = 0; previous < index; ++previous )
-                {
-                    if ( std::invoke( Member, list[previous] ) == std::invoke( Member, list[index] ) )
-                        return &list[index];
-                }
-            }
-            return nullptr;
+            return findDuplicateProjected( list, []( const auto& element ) -> decltype( auto )
+            { return std::invoke( Member, element ); } );
         }
 
         /**
@@ -461,19 +442,13 @@ namespace sw
         [[nodiscard]] static TVector extractIf( TVector& list, TPredicate predicate )
         {
             TVector extracted;
-            size_t  keptCount = 0;
-            for ( size_t index = 0; index < list.size(); ++index )
+            removeIf( list, [&extracted, &predicate]( auto& element )
             {
-                if ( predicate( list[index] ) )
-                {
-                    extracted.push_back( std::move( list[index] ) );
-                    continue;
-                }
-                if ( keptCount != index )
-                    list[keptCount] = std::move( list[index] );
-                ++keptCount;
-            }
-            list.erase( list.begin() + static_cast<ptrdiff_t>( keptCount ), list.end() );
+                if ( predicate( element ) == false )
+                    return false;
+                extracted.push_back( std::move( element ) );
+                return true;
+            } );
             return extracted;
         }
 
@@ -484,10 +459,8 @@ namespace sw
         template <typename TVector, typename TValue>
         static size_t removeValue( TVector& list, const TValue& value )
         {
-            const auto   newEnd      = std::remove( list.begin(), list.end(), value );
-            const size_t removeCount = static_cast<size_t>( list.end() - newEnd );
-            list.erase( newEnd, list.end() );
-            return removeCount;
+            return removeIf( list, [&value]( const auto& element )
+            { return element == value; } );
         }
 
         /**

@@ -136,9 +136,7 @@ namespace sw::editor
                 const size_t lineStart = position == 0 ? string_view::npos : text.rfind( '\n', position - 1 );
                 const size_t begin     = lineStart == string_view::npos ? 0 : lineStart + 1;
                 size_t       end       = begin;
-                const auto   isBlank   = []( utf8 character )
-                { return character == ' ' || character == '\t'; };
-                while ( end < position && isBlank( text[end] ) )
+                while ( end < position && CharUtil::isBlank( text[end] ) )
                 {
                     ++end;
                 }

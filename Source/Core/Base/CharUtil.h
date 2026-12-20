@@ -90,6 +90,12 @@ namespace sw
         {
             return ch == CharT( ' ' ) || ch == CharT( '\t' ) || ch == CharT( '\r' ) || ch == CharT( '\n' );
         }
+        /** @brief 공백 · 탭(C 의 `isblank`)인지입니다. 줄 안의 들여쓰기 · 줄 끝 여백을 가를 때 쓴다(줄 바꿈은 `isSpace`). */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isBlank( const CharT ch ) noexcept
+        {
+            return ch == CharT( ' ' ) || ch == CharT( '\t' );
+        }
         /** @brief `isSpace` 에 `\f` · `\v` 를 더한 여섯 글자(C 로캘 `isspace`)인지입니다. 사람이 쓴 글 다듬기(`StringUtil::trim`)가 쓴다. */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isWhiteSpace( const CharT ch ) noexcept

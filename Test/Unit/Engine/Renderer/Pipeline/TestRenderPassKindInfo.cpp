@@ -1,5 +1,6 @@
 // RenderPassKindInfo — 패스 표의 PSO 기본 블렌드 · 입력 계약 · 셰이더 define 이 그 패스가 그리는 방식과 셰이더 철자에 맞는다(nogpu).
 #include "pch.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/String/fixed_string.h"
 
@@ -65,9 +66,7 @@ namespace
                 const size_t end     = newline == string::npos ? text.size() : newline;
                 string_view  line( text.data() + begin, end - begin );
                 begin = end + 1;
-                const auto isBlank = []( utf8 character )
-                { return character == '\r' || character == ' ' || character == '\t'; };
-                while ( line.empty() == false && isBlank( line.back() ) )
+                while ( line.empty() == false && CharUtil::isSpace( line.back() ) ) // 줄은 `\n` 으로 나눠 `\n` 이 없다
                 {
                     line.remove_suffix( 1 );
                 }

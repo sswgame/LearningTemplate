@@ -1052,6 +1052,10 @@ SW_TEST_CASE( MathTest, RepeatPingPongAndDeltaAngle )
     SW_EXPECT_EQUAL( 0.0f, MathUtil::repeat( 3.0f, 1.0f ) );
     const float32 tiny = MathUtil::repeat( -1e-9f, 1.0f ); // 반올림으로 1 이 나오면 0 으로 감는다
     SW_EXPECT_TRUE( 0.0f <= tiny && tiny < 1.0f );
+    SW_EXPECT_NEAR( 0.75, MathUtil::repeat( -0.25, 1.0 ), 1e-12 ); // float64 판(시계 누적)
+    SW_EXPECT_EQUAL( 0.0, MathUtil::repeat( 3.0, 1.0 ) );
+    const float64 tinyDouble = MathUtil::repeat( -1e-20, 1.0 ); // 반올림으로 길이가 나오면 0 으로 감는다
+    SW_EXPECT_TRUE( 0.0 <= tinyDouble && tinyDouble < 1.0 );
     SW_EXPECT_NEAR( 1.0f, MathUtil::pingPong( 1.0f, 2.0f ), 1e-6 );
     SW_EXPECT_NEAR( 1.5f, MathUtil::pingPong( 2.5f, 2.0f ), 1e-6 );
     SW_EXPECT_NEAR( 0.0f, MathUtil::pingPong( 4.0f, 2.0f ), 1e-6 );

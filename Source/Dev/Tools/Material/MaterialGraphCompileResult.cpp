@@ -32,9 +32,6 @@ namespace sw
     {
         struct MaterialGraphCompileResultInternal
         {
-            /** @brief 줄 안의 빈칸(공백 · 탭)입니다. */
-            static bool isBlank( utf8 character ) { return character == ' ' || character == '\t'; }
-
             /** @brief 칸 이름 · HLSL 형식이 든 값 하나입니다. 형식이 `Invalid` 면 이미 문제를 남긴 값이다 — 뒤 노드가 같은 문제를 다시 알리지 않는다. */
             struct Value
             {
@@ -233,7 +230,7 @@ namespace sw
                         if ( bFile == false )
                             return "a preprocessor line ('#') cannot be in a node body";
                         size_t directive = position + 1;
-                        while ( directive < text.size() && isBlank( text[directive] ) )
+                        while ( directive < text.size() && CharUtil::isBlank( text[directive] ) )
                         {
                             ++directive;
                         }
@@ -256,7 +253,7 @@ namespace sw
                     if ( position > 0 && CharUtil::isIdentifierChar( text[position - 1] ) )
                         continue;
                     size_t after = position + name.size();
-                    while ( after < text.size() && isBlank( text[after] ) )
+                    while ( after < text.size() && CharUtil::isBlank( text[after] ) )
                     {
                         ++after;
                     }
