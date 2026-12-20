@@ -203,11 +203,6 @@ namespace sw
         return static_cast<uint32>( to_ullong() );
     }
 
-    uint32 DynamicBitset::memory_usage() const
-    {
-        return sizeof( *this ) + static_cast<uint32>( _listBlock.size() ) * sizeof( BlockType );
-    }
-
     DynamicBitset DynamicBitset::operator~() const
     {
         DynamicBitset result( *this );

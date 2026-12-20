@@ -41,7 +41,6 @@ namespace sw
         /** @brief 지금까지 생긴 대표 점입니다(번호 순서). */
         const vector<float3>& getPoints() const { return _listPoint; }
         uint32                getPointCount() const { return static_cast<uint32>( _listPoint.size() ); }
-        float32               getTolerance() const { return _tolerance; }
 
         /** @brief 넣은 점을 모두 비웁니다. 허용 오차는 그대로입니다. */
         void clear();

@@ -32,14 +32,6 @@ namespace sw
             };
         }
 
-        static constexpr AABB zero() noexcept
-        {
-            return AABB{
-                float3{0.0f, 0.0f, 0.0f},
-                float3{0.0f, 0.0f, 0.0f}
-            };
-        }
-
         /** @brief 중심 @p center 에서 축마다 @p halfSize 만큼 뻗은 상자입니다(언리얼 `FBox::BuildAABB`). 볼륨 · 프로브처럼 전체 길이를 든 쪽은 반을 넘긴다. */
         static AABB fromCenterHalfSize( const float3& center, const float3& halfSize ) noexcept { return AABB{ center - halfSize, center + halfSize }; }
         /** @brief 점 목록(float3 범위)을 덮는 상자입니다. 목록이 비면 `empty()`(무효)다(언리얼 `FBox( const TArray<FVector>& )`). */

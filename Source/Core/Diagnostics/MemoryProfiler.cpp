@@ -603,14 +603,6 @@ namespace sw
         return _arrTagSummary[MemoryProfilerInternal::toTagSlot( tag )]._budgetBytes.load( std::memory_order_relaxed );
     }
 
-    void MemoryProfiler::clearBudgets()
-    {
-        for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
-        {
-            setBudget( static_cast<MemoryTag>( tagIndex ), 0 );
-        }
-    }
-
     uint32 MemoryProfiler::reportExceededBudgets( vector<MemoryTag>* pOutListNewlyExceeded )
     {
         uint32 newlyExceededCount{ 0 };

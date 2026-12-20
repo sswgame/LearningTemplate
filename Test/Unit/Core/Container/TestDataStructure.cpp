@@ -191,8 +191,6 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetResizeAndConversions )
     SW_EXPECT_TRUE( bs.capacity() >= 128u );
 
     bs.shrink_to_fit();
-    SW_EXPECT_TRUE( bs.memory_usage() > 0u );
-
     sw::DynamicBitset bsShift = bs << 2;
     SW_EXPECT_EQUAL( bs.size(), bsShift.size() );
 

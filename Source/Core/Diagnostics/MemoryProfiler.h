@@ -441,8 +441,6 @@ namespace sw
         void setBudget( MemoryTag tag, uint64 budgetBytes );
         /** @brief 태그의 예산(바이트)입니다. 없으면 0 입니다. */
         uint64 getBudget( MemoryTag tag ) const;
-        /** @brief 모든 예산을 없앱니다. */
-        void clearBudgets();
         /**
          * @brief 살아 있는 바이트를 예산과 비교해, 이번에 새로 넘은 태그마다 경고 한 줄을 남깁니다. 프레임마다 한 번 부릅니다(태그 수만큼 원자 읽기).
          * @details 넘은 상태는 기억합니다 — 넘어 있는 동안 다시 경고하지 않고, 예산의 90 % 아래로 내려가면 다시 켭니다(경계에서 오락가락할 때 로그가 넘치지 않게).

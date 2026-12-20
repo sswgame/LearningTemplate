@@ -348,7 +348,7 @@ SW_TEST_CASE( MemoryProfilerTest, BudgetWarnsOnceAndRearmsBelowNinetyPercent )
     SW_EXPECT_EQUAL( 1u, profiler.reportExceededBudgets() ); // 다시 넘었다
 
     // 예산이 없는 태그는 보지 않는다.
-    profiler.clearBudgets();
+    profiler.setBudget( MemoryTag::Texture, 0 );
     SW_EXPECT_EQUAL( 0u, profiler.reportExceededBudgets() );
     profiler.recordFree( pExtra, 4000, MemoryTag::Texture, AllocationRecord{} );
     profiler.recordFree( pBlock, 8500, MemoryTag::Texture, AllocationRecord{} );
