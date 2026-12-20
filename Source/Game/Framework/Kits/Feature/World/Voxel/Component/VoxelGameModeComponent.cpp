@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 namespace sw
 {
@@ -118,6 +119,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 지형
     // ------------------------------------------------------------------------------
+    bool VoxelGameModeComponent::claimSharedLand()
+    {
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState == nullptr || pState->getLand().isInitialized() == false )
+            return true; // 땅이 없는 씬이라 월드가 단독으로 돈다
+        if ( _world.claimLand( pState->getLand(), _landOrigin ) )
+            return true; // 상태를 읽어도 월드 객체는 그대로라 바인딩이 남는다
+        SW_LOG_ERROR_ID( "VoxelGameMode.LandTaken", "[Voxel] the world cannot take shared land at (%#, %#) - outside the land or held by another kit; the world does not open", _landOrigin._x, _landOrigin._y );
+        return false;
+    }
+
     bool VoxelGameModeComponent::startGame()
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
@@ -130,6 +142,8 @@ namespace sw
         if ( VoxelTerrainRules::resolvePalette( *_pCatalog, _terrain ).has_value() == false )
             return false; // 없는 블록마다 오류를 남겼다
         if ( _world.initialize( _chunkCountX, _chunkCountZ, *_pCatalog ) == false )
+            return false;
+        if ( claimSharedLand() == false )
             return false;
         // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.
         _world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( _terrain ) );

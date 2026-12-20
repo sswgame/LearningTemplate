@@ -152,10 +152,15 @@
 		<entity id="5" name="VoxelGameMode">
 			<GameObject _schemaVersion="0" _name="VoxelGameMode" _bActive="true">
 				<_listComponent>
+					<!-- 공유 땅 128 x 128 칸(칸 1 m = 청크 8 x 8 의 블록 발자국). 월드 전체를 땅 칸 0,0 부터 차지한다(`_landOrigin`) -->
+					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
+						<_openSettings _landWidth="128" _landHeight="128" _landCellSize="1" _landOrigin="0,0,0" />
+					</GameStateComponent>
 					<VoxelGameModeComponent _localID="6698898816640166858" _componentName="VoxelGameModeComponent"
 					                        _bActive="true"
 					                        _autoPlayPrefab="guid:9916123fb7af96865ecf507801d4e0da"
 					                        _player="3"
+					                        _landOrigin="0,0"
 					                        _chunkCountX="8"
 					                        _chunkCountZ="8"
 					                        _residentChunkRadius="5"
