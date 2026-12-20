@@ -48,6 +48,7 @@
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Console/StandardInputCommands.h"
+#include "Engine/CoreSubsystems/LoggerSubsystem.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
@@ -438,8 +439,8 @@ namespace sw
         if ( _pServerConfig->_bJSONLogs )
         {
             // 로거는 엔진 기동에서 이미 섰다. 설정을 읽은 지금부터 줄이 JSON 한 줄로 나간다(콘솔 장치는 꺼진다). 켰는데 못 켜면 수집기가 못 읽는 줄을 내는 서버가 되므로 기동을 멈춘다.
-            ILogBackend* pLogBackend = Logger::getGlobalBackend();
-            if ( pLogBackend == nullptr || pLogBackend->enableJSONLinesOutput() == false )
+            LoggerSubsystem* const pLogger = engine::findSubsystem<LoggerSubsystem>();
+            if ( pLogger == nullptr || pLogger->enableJSONLinesOutput() == false )
             {
                 SW_LOG_ERROR_ID( "Server.ServerConfigBJSONLogsBut", "Server config _bJSONLogs is on but the log backend could not add the JSON lines output" );
                 return false;

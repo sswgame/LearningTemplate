@@ -51,7 +51,7 @@ namespace sw
             if ( state.isCarried() == false )
                 continue;
             SimulationChunkList::Chunk& chunk = list._listChunk.emplace_back();
-            if ( pSubsystem->writeSimulationState( chunk._bytes ) == false )
+            if ( state.write( *pSubsystem, chunk._bytes ) == false )
                 return false;
             chunk._name    = string( pSubsystem->getSubsystemName() );
             chunk._version = state.getVersion();
@@ -116,13 +116,13 @@ namespace sw
         vector<vector<uint8>> listBackup( listSubsystem.size() );
         for ( size_t entryIndex = 0; entryIndex < listSubsystem.size(); ++entryIndex )
         {
-            if ( listMatched[entryIndex] != nullptr && listSubsystem[entryIndex]->writeSimulationState( listBackup[entryIndex] ) == false )
+            if ( listMatched[entryIndex] != nullptr && listSubsystem[entryIndex]->getSimulationState().write( *listSubsystem[entryIndex], listBackup[entryIndex] ) == false )
                 return false;
         }
         for ( size_t entryIndex = 0; entryIndex < listSubsystem.size(); ++entryIndex )
         {
             const Chunk* const pChunk = listMatched[entryIndex];
-            if ( pChunk == nullptr || listSubsystem[entryIndex]->restoreSimulationState( span<const uint8>{ pChunk->_bytes.data(), pChunk->_bytes.size() }, context ) )
+            if ( pChunk == nullptr || listSubsystem[entryIndex]->getSimulationState().restore( *listSubsystem[entryIndex], span<const uint8>{ pChunk->_bytes.data(), pChunk->_bytes.size() }, context ) )
                 continue;
             unordered_map<uint64, uint64> mapCurrentID;
             for ( const auto& pair : context._mapObjectID )
@@ -133,7 +133,7 @@ namespace sw
             for ( size_t undoIndex = 0; undoIndex < entryIndex; ++undoIndex )
             {
                 const vector<uint8>& backup = listBackup[undoIndex];
-                if ( listMatched[undoIndex] != nullptr && listSubsystem[undoIndex]->restoreSimulationState( span<const uint8>{ backup.data(), backup.size() }, currentContext ) == false )
+                if ( listMatched[undoIndex] != nullptr && listSubsystem[undoIndex]->getSimulationState().restore( *listSubsystem[undoIndex], span<const uint8>{ backup.data(), backup.size() }, currentContext ) == false )
                     SW_LOG_ERROR_ID( "SubsystemSimulationChunks.UndoFailed", "Subsystem '%#' could not return to its state before the replay key - it keeps the key's state", listSubsystem[undoIndex]->getSubsystemName() );
             }
             return false;

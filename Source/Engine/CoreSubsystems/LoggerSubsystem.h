@@ -36,6 +36,12 @@ namespace sw
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
 
+        /**
+         * @brief 줄마다 JSON 한 줄을 표준 출력에 쓰는 장치를 달고 콘솔 장치를 끕니다(컨테이너 · 로그 수집기용, 운영 설정 `_bJSONLogs`). 두 번 불러도 한 번입니다.
+         * @return 켰으면 true. 백엔드가 아직 서지 않았거나 장치를 달 수 없으면 false 입니다 — 부른 쪽이 알려야 합니다.
+         */
+        bool enableJSONLinesOutput();
+
     private:
         const CommandLineSubsystem& _commandLine;
         unique_ptr<AsyncLogBackend> _logger; ///< 처음 서고 범위의 끝에 사라진다

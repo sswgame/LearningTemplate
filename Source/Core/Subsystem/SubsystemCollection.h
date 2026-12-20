@@ -189,8 +189,8 @@ namespace sw
             if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
             {
                 static_assert( TSubsystem::kSimulationState.template matches<TSubsystem>(),
-                               "kSimulationState is carried exactly when the subsystem overrides writeSimulationState and restoreSimulationState" );
-                static_cast<Subsystem&>( added )._simulationState = TSubsystem::kSimulationState;
+                               "kSimulationState is carried exactly when the subsystem has public writeSimulationState and restoreSimulationState" );
+                static_cast<Subsystem&>( added )._simulationState = TSubsystem::kSimulationState.template linkTo<TSubsystem>();
             }
             addInternal( OwnedSubsystem{ subsystem.release(), &destroyAs<TSubsystem> } );
             return added;

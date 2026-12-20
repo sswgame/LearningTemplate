@@ -55,12 +55,12 @@ namespace
         SW_SUBSYSTEM_NAME( "StateProbeSubsystem" );
         void        onSceneCleared() override {}
 
-        bool writeSimulationState( vector<uint8>& outBytes ) const override
+        bool writeSimulationState( vector<uint8>& outBytes ) const
         {
             ProbeValueBytes::write( outBytes, _value );
             return true;
         }
-        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
         {
             (void)context;
             return ProbeValueBytes::read( bytes, _value );
@@ -105,12 +105,12 @@ namespace
         explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem" );
         void        onSceneCleared() override {}
-        bool        writeSimulationState( vector<uint8>& outBytes ) const override
+        bool        writeSimulationState( vector<uint8>& outBytes ) const
         {
             outBytes.clear();
             return true;
         }
-        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
         {
             (void)bytes;
             (void)context;
@@ -137,12 +137,12 @@ namespace
 
         SW_SUBSYSTEM_NAME( "InstanceStateProbe" );
 
-        bool writeSimulationState( vector<uint8>& outBytes ) const override
+        bool writeSimulationState( vector<uint8>& outBytes ) const
         {
             ProbeValueBytes::write( outBytes, _value );
             return true;
         }
-        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
         {
             (void)context;
             return ProbeValueBytes::read( bytes, _value );
@@ -157,12 +157,12 @@ namespace
 
         SW_SUBSYSTEM_NAME( "RejectingStateProbe" );
 
-        bool writeSimulationState( vector<uint8>& outBytes ) const override
+        bool writeSimulationState( vector<uint8>& outBytes ) const
         {
             outBytes.clear();
             return true;
         }
-        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
         {
             (void)bytes;
             (void)context;

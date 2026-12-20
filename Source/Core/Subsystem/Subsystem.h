@@ -13,6 +13,7 @@
 #include "Core/Memory/MemoryTag.h"
 
 #include <type_traits>
+#include <utility>
 
 namespace sw
 {
@@ -35,6 +36,7 @@ namespace sw
 
 namespace sw
 {
+    class Subsystem;
     struct SubsystemSimulationRestoreContext;
 
     /** @brief 서브시스템 하나의 초기화 결과입니다. */
@@ -87,7 +89,7 @@ namespace sw
     /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState.h`). */
     enum class SubsystemSimulationStateKind : uint8
     {
-        Carried,      ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(`writeSimulationState` · `restoreSimulationState` 를 재정의한다)
+        Carried,      ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
         Derived,      ///< 오브젝트 · 컴포넌트 · 설정에서 다시 짓는 파생(등록 목록 · 색인 · 캐시 · 구독)이라 스냅숏 복원으로 같아진다
         Presentation, ///< 그리기 · 소리 · 화면 · 진단 · 플랫폼 전용이라 다음 틱의 시뮬레이션 상태에 닿지 않는다
         Process,      ///< 선언하지 않은 프로세스 수명 서브시스템이다. 키에 들 수 없고, 고를 수도 없다(컬렉션이 선언을 붙이기 전의 값)
@@ -112,31 +114,56 @@ namespace sw
         constexpr uint32 getVersion() const { return _version; }
 
         /**
-         * @brief @p TService 가 시뮬레이션 상태의 쓰기 · 복원을 직접 재정의했는지입니다. 둘 중 하나만 재정의했으면 컴파일 오류이고, 서브시스템이 아닌 형식은 false 다.
-         * @details 재정의하지 않았으면 `&TService::writeSimulationState` 의 형식이 `Subsystem` 의 멤버 포인터 그대로다(`kGameInstanceStateOverrideCount` 와 같은 방법). 정의는 `Subsystem` 뒤에 둔다.
+         * @brief @p TService 가 시뮬레이션 상태의 쓰기 · 복원(`writeSimulationState( vector<uint8>& ) const` · `restoreSimulationState( span<const uint8>, const SubsystemSimulationRestoreContext& )`)을
+         *        public 멤버로 두었는지입니다. 둘 중 하나만 두었으면 컴파일 오류이고, 서브시스템이 아닌 형식은 false 다.
+         * @details 기반 `Subsystem` 에는 이 두 함수가 없다(리플레이는 Core 의 개념이 아니라 가상 함수로 두지 않는다). 키를 읽는 쪽은 `linkTo` 가 찍은 함수 포인터로 부른다. 정의는 `Subsystem` 뒤에 둔다.
          */
         template <typename TService>
         static constexpr bool isDeclaredBy();
 
-        /** @brief 선언이 @p TService 의 재정의와 맞으면 true 입니다(`carried` 면 재정의가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
+        /** @brief 선언이 @p TService 의 멤버와 맞으면 true 입니다(`carried` 면 두 함수가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
         template <typename TService>
         constexpr bool matches() const
         {
             return isCarried() == isDeclaredBy<TService>();
         }
 
+        /** @brief 이 선언에 @p TService 의 쓰기 · 복원 함수를 찍은 사본입니다(`SubsystemCollection::add` 가 넣을 때 부른다). 두 함수를 두지 않은 형식은 그대로다. */
+        template <typename TService>
+        [[nodiscard]] SubsystemSimulationState linkTo() const;
+
+        /** @brief @p subsystem 의 상태를 @p outBytes 에 씁니다(게임 스레드, 틱 밖). 씬 스냅숏이 싣지 않는, 다음 틱을 바꾸는 상태다. 뜰 수 없으면 오류를 남기고 false 이고, 찍히지 않은 선언도 false 다. */
+        [[nodiscard]] bool write( const Subsystem& subsystem, vector<uint8>& outBytes ) const { return _pfnWrite != nullptr && _pfnWrite( subsystem, outBytes ); }
+        /** @brief `write` 의 바이트로 @p subsystem 을 되돌립니다. 씬 스냅숏 복원 뒤에 불린다. 바이트가 깨졌으면 오류를 남기고 false 이고, 찍히지 않은 선언도 false 다. */
+        [[nodiscard]] bool restore( Subsystem& subsystem, span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) const
+        {
+            return _pfnRestore != nullptr && _pfnRestore( subsystem, bytes, context );
+        }
+
     private:
         friend class Subsystem;
+
+        using WriteFunction   = bool ( * )( const Subsystem&, vector<uint8>& );
+        using RestoreFunction = bool ( * )( Subsystem&, span<const uint8>, const SubsystemSimulationRestoreContext& );
 
         constexpr SubsystemSimulationState( SubsystemSimulationStateKind kind, uint32 version )
             : _kind{ kind }
             , _version{ version }
+            , _pfnWrite{ nullptr }
+            , _pfnRestore{ nullptr }
         {
         }
+
+        template <typename TService>
+        static bool writeAs( const Subsystem& subsystem, vector<uint8>& outBytes );
+        template <typename TService>
+        static bool restoreAs( Subsystem& subsystem, span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
     private:
         SubsystemSimulationStateKind _kind;
         uint32                       _version;
+        WriteFunction                _pfnWrite;   ///< `linkTo` 가 찍은 형식의 `writeSimulationState`(`Carried` 만)
+        RestoreFunction              _pfnRestore; ///< `linkTo` 가 찍은 형식의 `restoreSimulationState`(`Carried` 만)
     };
 
     /**
@@ -240,21 +267,6 @@ namespace sw
             }
         }
 
-        // 리플레이 · 되감기 키의 시뮬레이션 상태(`SubsystemSimulationState.h`). 등록하는 자리가 `carried` 를 고른 서브시스템만 둘 다 재정의한다(형식으로 본다).
-        /** @brief 씬 스냅숏이 싣지 않는, 다음 틱을 바꾸는 상태를 @p outBytes 에 씁니다(게임 스레드, 틱 밖). 뜰 수 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] virtual bool writeSimulationState( vector<uint8>& outBytes ) const
-        {
-            (void)outBytes;
-            return false;
-        }
-        /** @brief `writeSimulationState` 의 바이트로 되돌립니다. 씬 스냅숏 복원 뒤에 불린다. 바이트가 깨졌으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
-        {
-            (void)bytes;
-            (void)context;
-            return false;
-        }
-
         /** @brief 이름입니다(의존 칸이 부르는 식별자, 문자열 리터럴). */
         virtual const utf8* getSubsystemName() const = 0;
         /** @brief 먼저 서야 하는 서브시스템 이름들입니다(없으면 빈 구간). 배열은 프로세스 수명이어야 합니다(`static constexpr`). */
@@ -316,20 +328,54 @@ namespace sw
         _pOwner                = &owner;
     }
 
+    /** @brief 형식 @p T 가 `writeSimulationState( vector<uint8>& ) const` 를 public 멤버로 두었는지입니다(상속받은 것도 센다). */
+    template <typename T, typename = void>
+    inline constexpr bool kHasWriteSimulationState = false;
+    template <typename T>
+    inline constexpr bool kHasWriteSimulationState<T, std::void_t<decltype( static_cast<bool>( std::declval<const T&>().writeSimulationState( std::declval<vector<uint8>&>() ) ) )>> = true;
+
+    /** @brief 형식 @p T 가 `restoreSimulationState( span<const uint8>, const SubsystemSimulationRestoreContext& )` 를 public 멤버로 두었는지입니다(상속받은 것도 센다). */
+    template <typename T, typename = void>
+    inline constexpr bool kHasRestoreSimulationState = false;
+    template <typename T>
+    inline constexpr bool kHasRestoreSimulationState<T, std::void_t<decltype( static_cast<bool>( std::declval<T&>().restoreSimulationState( std::declval<span<const uint8>>(), std::declval<const SubsystemSimulationRestoreContext&>() ) ) )>> = true;
+
     template <typename TService>
     constexpr bool SubsystemSimulationState::isDeclaredBy()
     {
         if constexpr ( std::is_base_of_v<Subsystem, TService> )
         {
-            constexpr bool bWrite   = std::is_same_v<decltype( &TService::writeSimulationState ), decltype( &Subsystem::writeSimulationState )> == false;
-            constexpr bool bRestore = std::is_same_v<decltype( &TService::restoreSimulationState ), decltype( &Subsystem::restoreSimulationState )> == false;
-            static_assert( bWrite == bRestore, "A subsystem that writes a simulation state must also restore it (and the other way round)" );
-            return bWrite;
+            static_assert( kHasWriteSimulationState<TService> == kHasRestoreSimulationState<TService>, "A subsystem that writes a simulation state must also restore it (and the other way round)" );
+            return kHasWriteSimulationState<TService>;
         }
         else
         {
             return false;
         }
+    }
+
+    template <typename TService>
+    bool SubsystemSimulationState::writeAs( const Subsystem& subsystem, vector<uint8>& outBytes )
+    {
+        return static_cast<const TService&>( subsystem ).writeSimulationState( outBytes );
+    }
+
+    template <typename TService>
+    bool SubsystemSimulationState::restoreAs( Subsystem& subsystem, span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
+    {
+        return static_cast<TService&>( subsystem ).restoreSimulationState( bytes, context );
+    }
+
+    template <typename TService>
+    SubsystemSimulationState SubsystemSimulationState::linkTo() const
+    {
+        SubsystemSimulationState bound = *this;
+        if constexpr ( isDeclaredBy<TService>() )
+        {
+            bound._pfnWrite   = &writeAs<TService>;
+            bound._pfnRestore = &restoreAs<TService>;
+        }
+        return bound;
     }
 
     /** @brief 형식 @p T 가 `kSimulationState` 를 선언했는지입니다. 기반의 표지(`SubsystemSimulationStateRequired`)만 물려받았으면 false 다. */
@@ -362,7 +408,7 @@ namespace sw
     inline constexpr bool kSubsystemLifetimeMatches =
         lifetime == SubsystemLifetime::GameInstance
             ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
-            : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && SubsystemSimulationState::isDeclaredBy<T>() == false );
+            : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && kHasWriteSimulationState<T> == false && kHasRestoreSimulationState<T> == false );
 
     /**
      * @brief 형식 @p T 의 수명 선언이 앞뒤가 맞으면 true 입니다. 등록 줄은 수명을 적지 않고 형식에서 읽는다 — 키 선언(`kSimulationState`)이 있으면 `GameInstance`, 없으면 `Process` 다.
