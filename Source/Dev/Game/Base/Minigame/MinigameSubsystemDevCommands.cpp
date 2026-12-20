@@ -63,7 +63,7 @@ namespace sw
                 replyBuilder.appendFormat( "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", listArgument[0].c_str() );
                 if ( bEntering == false )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /**

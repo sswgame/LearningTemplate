@@ -52,7 +52,7 @@ namespace sw
                 else
                     reason.appendFormat( "loose file '%#' is not a file", loosePath );
                 reason.append( bPackOnly ? ", this build reads packs only and the id is in none of them)" : ", the id is in none of the mounted packs)" );
-                return string( reason.view() );
+                return reason.toString();
             }
 
             /** @brief 속성 값이 틀렸다는 오류입니다. 대상은 `이름='값'` 입니다. */
@@ -173,14 +173,14 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "frame %# <%#> #%#", _frameIndex, _kind, _orderInFile + 1 );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     string AutomationStep::describeError( const Error& error ) const
     {
         StringBuilder<constant::buffer::kMax512> resultBuilder;
         resultBuilder.appendFormat( "%#: %#", describe(), error );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     expected<void> AutomationStep::readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const
@@ -656,7 +656,7 @@ namespace sw
         {
             arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
         }
-        return string( arguments.view() );
+        return arguments.toString();
     }
 
     expected<void> AutomationScenario::parseLoad( const XMLNode& node )

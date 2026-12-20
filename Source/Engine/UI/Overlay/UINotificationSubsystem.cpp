@@ -272,7 +272,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "x%#", entry._count );
-            pCount->setText( string( textBuilder.view() ) );
+            pCount->setText( textBuilder.toString() );
             pCount->setVisibility( entry._count > 1 ? WidgetVisibility::Visible : WidgetVisibility::Collapsed );
         }
     }

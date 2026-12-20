@@ -359,7 +359,7 @@ namespace sw::editor
             const bool                               bActive = collection.getName() == _activeCollectionName && collection.isShared() == ( _bActiveCollectionShared == SW_TRUE );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  %# (%#)%#", SW_EDITOR_ICON( "Bookmark" ), collection.getName(), collection.getAssetCount(), collection.isShared() ? "  shared" : "" );
-            const string label{ labelBuilder.view() };
+            const string label = labelBuilder.toString();
             if ( EditorWidgets::drawSelectable( { label.c_str(), bActive } ) )
             {
                 _activeCollectionName    = collection.getName();

@@ -231,7 +231,7 @@ namespace sw
             return {};
         StringBuilder<constant::buffer::kMax256> path;
         path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - TextureFormatSelectionInternal::kDDSExtension.size() ), suffix, TextureFormatSelectionInternal::kDDSExtension );
-        return string( path.view() );
+        return path.toString();
     }
 } // namespace sw
 

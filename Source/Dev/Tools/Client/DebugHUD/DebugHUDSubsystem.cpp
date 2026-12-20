@@ -167,7 +167,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "unknown section '%#' - sections: ", listArgument[0] );
-                    string reason( reply.view() );
+                    string reason = reply.toString();
                     reason += makeSectionList();
                     return DevCommandFailure::make( reason );
                 }
@@ -179,7 +179,7 @@ namespace sw
                     hud.setShown( true ); // 섹션을 켜면 HUD 도 보인다(언리얼 `stat fps` 와 같다)
                 fixed_string<constant::buffer::kMax128> reply;
                 reply.assignFormatTruncated( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             static DevCommandResult runCommand( const vector<string>& listArgument )
@@ -210,7 +210,7 @@ namespace sw
                     pHUD->setCorner( corner );
                     fixed_string<constant::buffer::kMax64> reply;
                     reply.assignFormatTruncated( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
-                    return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandReply::ok( reply.toString() );
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
@@ -222,7 +222,7 @@ namespace sw
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;
                     reply.assignFormatTruncated( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
-                    return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandReply::ok( reply.toString() );
                 }
                 return runSectionCommand( *pHUD, listArgument );
             }

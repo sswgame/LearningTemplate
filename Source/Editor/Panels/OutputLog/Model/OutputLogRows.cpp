@@ -13,7 +13,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax1024> lineBuilder;
         lineBuilder.appendFormat( "[%#] [%#] [%#] - %#", entry._timeText, entry._tag, ParsedLogLine::getLevelLabel( entry._level ), entry._message );
-        return string( lineBuilder.view() );
+        return lineBuilder.toString();
     }
 
     string OutputLogRows::formatEntryLineWithSource( const LogEntry& entry )

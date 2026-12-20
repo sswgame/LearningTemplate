@@ -143,7 +143,7 @@ namespace sw
                     pScene->setWorldPosition( position );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "%# %#", pVerb, listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `teleport` — 월드 자리로 순간이동합니다. 속도는 잇는다(`TeleportType::TeleportPhysics`). */
@@ -188,7 +188,7 @@ namespace sw
                 rotation._y += degrees * MathUtil::kDegreeToRadian;
                 pScene->setLocalRotation( rotation );
                 reply.appendFormat( "turned %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
@@ -203,7 +203,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> reply;
                 ( *found )->setActive( bActive );
                 reply.appendFormat( "%#%#", bActive ? "activated " : "deactivated ", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
@@ -222,7 +222,7 @@ namespace sw
                 }
                 pManager->destroyGameObject( pObject );
                 reply.appendFormat( "destroyed %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

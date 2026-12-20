@@ -2,9 +2,9 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 
-#include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -46,8 +46,6 @@ namespace sw
         {
             using MatchFunction = bool ( * )( string_view );
 
-            static bool isIDCharacter( utf8 ch ) { return CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || CharUtil::isAnyOf( ch, "_." ); }
-
             template <typename TShape>
             static bool isNamed( string_view channelID )
             {
@@ -76,13 +74,8 @@ namespace sw
 {
     bool ChatChannelID::tryParse( string_view channelID, ChatChannelKind& outKind )
     {
-        if ( channelID.empty() || channelID.size() > static_cast<size_t>( ChatLimit::kMaxChannelIDSize ) )
+        if ( StringUtil::isTokenText( channelID, ChatLimit::kMaxChannelIDSize, "_." ) == false )
             return false;
-        for ( const utf8 ch : channelID )
-        {
-            if ( ChatTypesInternal::isIDCharacter( ch ) == false )
-                return false;
-        }
         using Internal = ChatTypesInternal;
         // 종류마다 그 모양을 읽는 함수다. 줄 순서는 `ChatChannelKind` 열거자 순서이고, 종류를 더하면 줄 수가 어긋나 컴파일이 멈춘다.
         static constexpr auto kArrMatch = makeKeyedEnumTable<ChatChannelKind, Internal::MatchFunction>( {

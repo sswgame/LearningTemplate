@@ -198,7 +198,7 @@ namespace sw
                     {
                         cellKeyBuilder.append( '|' ).append( static_cast<uint64>( layer.size() ) ).append( ':' ).append( layer );
                     }
-                    const string cellKey( cellKeyBuilder.view() );
+                    const string cellKey   = cellKeyBuilder.toString();
                     const auto   found     = mapCellIndex.find( cellKey );
                     size_t       cellIndex = 0;
                     if ( found == mapCellIndex.end() )
@@ -471,7 +471,7 @@ namespace sw
                     {
                         proxyName.append( '_' ).append( layer );
                     }
-                    proxy._name          = string( proxyName.view() );
+                    proxy._name          = proxyName.toString();
                     proxy._fileID        = nextFileID++;
                     proxy._listDataLayer = cell._listDataLayer;
 

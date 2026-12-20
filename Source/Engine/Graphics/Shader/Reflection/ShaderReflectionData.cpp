@@ -134,7 +134,7 @@ namespace sw
             nameBuilder.appendFormat( "%#%#", pScalar, static_cast<uint32>( _columns ) );
         else
             nameBuilder.appendFormat( "%#", pScalar );
-        return string( nameBuilder.view() );
+        return nameBuilder.toString();
     }
 
     uint32 ShaderReflectionData::findRootConstantBytes() const

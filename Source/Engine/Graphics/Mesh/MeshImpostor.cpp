@@ -300,7 +300,7 @@ namespace sw
                 const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( meshPath ) ) };
                 StringBuilder<constant::buffer::kMax512> path;
                 path.appendFormat( "%#/%#%#", folder, stem, suffix );
-                return string( path.view() );
+                return path.toString();
             }
 
             /** @brief `.mesh` 의 아틀라스 한 장을 내는 곁 파일 규칙입니다. 규칙 하나가 파일 하나라 두 장은 두 규칙이다. 식생이 이 이름으로 텍스처를 걸어 참조 칸이 없다. */

@@ -387,7 +387,7 @@ namespace sw
                             {
                                 StringBuilder<constant::buffer::kMax512> textBuilder;
                                 textBuilder.appendFormat( "%#: %# report unreadable - %#", listPath[stage], child._backend, stageReport.error() );
-                                listProblem.push_back( string( textBuilder.view() ) );
+                                listProblem.push_back( textBuilder.toString() );
                             }
                             continue;
                         }
@@ -571,7 +571,7 @@ namespace sw
                 continue;
             StringBuilder<constant::buffer::kMax256> argument;
             argument.appendFormat( "-%#=%#", variable._name, variable._value );
-            listArgument.push_back( string( argument.view() ) );
+            listArgument.push_back( argument.toString() );
         }
         return listArgument;
     }
@@ -806,16 +806,16 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder2;
                 textBuilder2.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
-                listArgument.push_back( string( textBuilder2.view() ) );
+                listArgument.push_back( textBuilder2.toString() );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
-                listArgument.push_back( string( textBuilder.view() ) );
+                listArgument.push_back( textBuilder.toString() );
             }
             if ( params._shaderRequestLogPath.empty() == false )
             {
                 StringBuilder<constant::buffer::kMax256> requestLogArgument;
                 requestLogArgument.appendFormat( "-%#=%#", EngineDevArguments::kShaderRequestLog._pSpelling, insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
-                listArgument.push_back( string( requestLogArgument.view() ) );
+                listArgument.push_back( requestLogArgument.toString() );
             }
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
             for ( string& launchArgument : makeLaunchArguments( scenarioList, scenarioTable, params._listPassThroughArgument ) )
@@ -885,7 +885,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> text;
                     text.appendFormat( "could not create the run root %#", child._runRoot.str() );
-                    where = string( text.view() );
+                    where = text.toString();
                 }
                 else
                 {
@@ -898,7 +898,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax1024> text;
                         text.appendFormat( "%#", dump.error() );
-                        where = string( text.view() );
+                        where = text.toString();
                     }
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다

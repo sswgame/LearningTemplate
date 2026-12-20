@@ -41,7 +41,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> builder;
         builder.appendFormat( "%#%#%#", kFilePrefix, makeDomainStem( domain ), kFileSuffix );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     bool PackChunkManifest::isFileName( string_view fileName )

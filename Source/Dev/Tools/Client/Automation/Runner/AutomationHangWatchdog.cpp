@@ -66,7 +66,7 @@ namespace sw
                 SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

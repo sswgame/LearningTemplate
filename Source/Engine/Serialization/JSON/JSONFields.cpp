@@ -149,7 +149,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "%#.%#", sourceName, key );
-                pOutListIgnoredKey->push_back( string( ignoredBuilder.view() ) );
+                pOutListIgnoredKey->push_back( ignoredBuilder.toString() );
                 continue;
             }
             if ( propIndex >= listProperty.size() && XMLFields::isCommonHeaderName( key ) )

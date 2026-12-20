@@ -506,7 +506,7 @@ namespace sw
             return _name;
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "%#%#/%#", kStoreScheme, _contentHash, _name );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     string AssetMeta::toXML() const
@@ -579,7 +579,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", sourcePath, kExtension );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     string AssetMeta::makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetImportOutput>& listOutput,
@@ -837,7 +837,7 @@ namespace sw
             builder.appendFormat( pFormat, _assetID, _otherAssetID );
         else
             builder.appendFormat( pFormat, _assetID );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     AssetDatabase AssetDatabase::build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue )

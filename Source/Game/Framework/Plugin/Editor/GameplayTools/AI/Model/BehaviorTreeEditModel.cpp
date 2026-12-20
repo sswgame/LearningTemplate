@@ -285,7 +285,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> message;
                     message.appendFormat( "No action named '%#' is registered - the game would not load this tree", pAction->_task );
-                    BehaviorTreeEditModelInternal::addIssue( context, node._id, string( message.view() ) );
+                    BehaviorTreeEditModelInternal::addIssue( context, node._id, message.toString() );
                 }
             }
             const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>();

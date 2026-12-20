@@ -72,7 +72,7 @@ namespace sw::editor
             return string( "Edit Property" );
         StringBuilder<constant::buffer::kMax128> labelBuilder;
         labelBuilder.appendFormat( "Edit %#", pPropertyLabel );
-        return string( labelBuilder.view() );
+        return labelBuilder.toString();
     }
 
     PropertyInfo PropertyGridLayout::makeElementProperty( const PropertyInfo& containerProp )

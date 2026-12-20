@@ -188,7 +188,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> key;
         key.appendFormat( "%#.%#.%#", kEnumNamespace, enumName, enumeratorName );
-        return string( key.view() );
+        return key.toString();
     }
 
     string LocalizedText::makeEnumKey( const EnumInfo* pInfo, int64 value )

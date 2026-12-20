@@ -262,7 +262,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "%#%#", kReferencePrefix, guid.toString() );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     bool AssetIndex::isReferenceText( string_view text )

@@ -64,14 +64,14 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "net.emulation %# %#", toString( direction ), makeConditions( emulationParams ).makeOverrideText() );
-        return string( commandBuilder.view() );
+        return commandBuilder.toString();
     }
 
     string EditorNetEmulationParams::makePresetCommand( string_view presetName )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "net.emulation both %#", presetName );
-        return string( commandBuilder.view() );
+        return commandBuilder.toString();
     }
 
     string EditorNetEmulationParams::makeSpikeCommand( Duration spike )
@@ -80,7 +80,7 @@ namespace sw::editor
         (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, spike > Duration::zero() ? spike.toSecondsFloat32() : 0.0f );
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "net.emulation spike %#", arrBuffer );
-        return string( commandBuilder.view() );
+        return commandBuilder.toString();
     }
 
     bool EditorNetEmulationParams::tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )

@@ -85,7 +85,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "%#/n%#_%#", string( kPathPrefix ), screen, widgetKey );
-                return string( resultBuilder.view() );
+                return resultBuilder.toString();
             }
 
             string makeNodePath( const AccessibleNode& node )

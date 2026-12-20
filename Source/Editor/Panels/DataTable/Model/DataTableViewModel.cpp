@@ -234,13 +234,13 @@ namespace sw::editor
                 // 내보내기가 쓰는 자리다(`LocalizationTools::exportProjectPo` — 프로젝트 곁의 `po/<문화권>.po`)
                 StringBuilder<constant::buffer::kMax1024> argument;
                 argument.appendFormat( "--import-po=%#/po/%#.po", _localizationSheet._projectPath.getParent().str(), _localizationSheet._listCulture[cultureIndex] );
-                listArgument.push_back( string( argument.view() ) );
+                listArgument.push_back( argument.toString() );
                 break;
             }
         }
         StringBuilder<constant::buffer::kMax1024> project;
         project.appendFormat( "-loc-project=%#", _localizationSheet._projectPath.str() );
-        listArgument.push_back( string( project.view() ) );
+        listArgument.push_back( project.toString() );
         ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( listArgument ) );
         if ( _pLocalizationToolJob->request( std::move( command ), ProcessRoots::get()._project.str() ) == false )
             return false;
@@ -263,7 +263,7 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax1024> status;
         status.appendFormat( "%# - %#", bSucceeded ? "Done" : "Failed", lastLine );
-        _localizationToolStatus = string( status.view() );
+        _localizationToolStatus = status.toString();
         if ( bSucceeded )
             SW_LOG_INFO_ID( "DataTablePanel.LocalizationToolDone", "Localization tool finished: %#", _localizationToolStatus );
         else

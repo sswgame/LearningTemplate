@@ -85,14 +85,14 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%#/%#%#", _group, _prefix, slot );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     string AutosaveRules::makeInfoSlotName( int32 slot ) const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%#/%#%#%#", _group, _prefix, slot, AutosaveInternal::kInfoExtension );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     // ------------------------------------------------------------------------------

@@ -113,7 +113,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> lineBuilder;
                 lineBuilder.appendFormat( "[editor] could not wait for the tool: %#", waited.error() );
-                result._listLine.push_back( string( lineBuilder.view() ) );
+                result._listLine.push_back( lineBuilder.toString() );
             }
             // 끝난 도구가 파일을 만들거나 지웠을 수 있다 — 이 프로세스의 경로 캐시가 옛 "없음" · "있음" 을 돌려주지 않게 알린다(`Process` 는 `File` 보다 아래 층이다).
             FileUtil::recordExternalChanges();

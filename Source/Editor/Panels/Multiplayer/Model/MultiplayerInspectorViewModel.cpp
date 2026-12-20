@@ -91,7 +91,7 @@ namespace sw::editor
                         return DevCommandFailure::make( inspector.getLastError() );
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandReply::ok( replyBuilder.toString() );
                 }
                 const string line = StringUtil::join( listArgument, " " );
                 // 결과(오류 포함)는 결과 줄에 남았다. 마지막 줄을 답이나 까닭으로 돌려준다.

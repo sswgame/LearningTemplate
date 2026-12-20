@@ -87,7 +87,7 @@ namespace sw
                 text.appendFormat( "%# of %# stored line(s) differ", differing, static_cast<uint64>( listStored.size() ) );
                 if ( differing > 0 )
                     text.appendFormat( ": %#", lines.view() );
-                return string( text.view() );
+                return text.toString();
             }
         };
     } // namespace
@@ -152,7 +152,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "%# is no longer registered", watchName );
-            outMessage = string( text.view() );
+            outMessage = text.toString();
             return false;
         }
         AutomationWatchQuery query = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
@@ -169,10 +169,10 @@ namespace sw
         {
             const string reason = outValue._bText && outValue._text.empty() == false ? outValue._text : string( "no target in the scene" );
             subject.appendFormat( " has no value (%#)", reason );
-            outMessage = string( subject.view() );
+            outMessage = subject.toString();
             return false;
         }
-        outMessage = string( subject.view() );
+        outMessage = subject.toString();
         return true;
     }
 
@@ -200,7 +200,7 @@ namespace sw
         if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
             text.appendFormat( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
-            outMessage = string( text.view() );
+            outMessage = text.toString();
             return false;
         }
         switch ( comparison->_rule )
@@ -215,7 +215,7 @@ namespace sw
                 if ( pStored == nullptr )
                 {
                     text.appendFormat( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
-                    outMessage = string( text.view() );
+                    outMessage = text.toString();
                     return false;
                 }
                 bool bSame = valueText == *pStored;
@@ -229,7 +229,7 @@ namespace sw
                     if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
                     {
                         text.appendFormat( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
-                        outMessage = string( text.view() );
+                        outMessage = text.toString();
                         return false;
                     }
                     bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
@@ -241,7 +241,7 @@ namespace sw
                     text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
                 else
                     text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
-                outMessage = string( text.view() );
+                outMessage = text.toString();
                 return true;
             }
             case Rule::OppositeOf:
@@ -253,7 +253,7 @@ namespace sw
                 if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
                 {
                     text.appendFormat( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
-                    outMessage = string( text.view() );
+                    outMessage = text.toString();
                     return false;
                 }
                 float32 tolerance = MathUtil::kLooseEpsilon;
@@ -262,7 +262,7 @@ namespace sw
                 bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
                 outMatched = bOk;
                 text.appendFormat( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
-                outMessage = string( text.view() );
+                outMessage = text.toString();
                 return true;
             }
             case Rule::IncreaseBy:
@@ -279,13 +279,13 @@ namespace sw
                 if ( increaseMatch.has_value() == false )
                 {
                     text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
-                    outMessage = string( text.view() );
+                    outMessage = text.toString();
                     return false;
                 }
                 bOk        = *increaseMatch;
                 outMatched = bOk;
                 text.appendFormat( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
-                outMessage = string( text.view() );
+                outMessage = text.toString();
                 return true;
             }
             case Rule::Is:
@@ -293,7 +293,7 @@ namespace sw
                 bOk = valueText == operand;
                 StringBuilder<constant::buffer::kMax256> ruleText;
                 ruleText.appendFormat( "is '%#'", operand );
-                rule = string( ruleText.view() );
+                rule = ruleText.toString();
                 break;
             }
             case Rule::IsAsset:
@@ -309,7 +309,7 @@ namespace sw
                 bOk = valueText == *asset;
                 StringBuilder<constant::buffer::kMax256> ruleText;
                 ruleText.appendFormat( "is asset '%#'", *asset );
-                rule = string( ruleText.view() );
+                rule = ruleText.toString();
                 break;
             }
             case Rule::IsOneOf:
@@ -322,7 +322,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> ruleText;
                 ruleText.appendFormat( "is one of '%#'", operand );
-                rule = string( ruleText.view() );
+                rule = ruleText.toString();
                 break;
             }
             case Rule::Equals:
@@ -342,7 +342,7 @@ namespace sw
         }
         outMatched = bOk;
         text.appendFormat( "%# %#, got %#", subject, rule, valueText );
-        outMessage = string( text.view() );
+        outMessage = text.toString();
         return true;
     }
 
@@ -484,7 +484,7 @@ namespace sw
         targetBuilder.append( string_view{ params._id } );
         if ( params._contains.empty() == false )
             targetBuilder.appendFormat( "' containing '%#", params._contains );
-        const string target     = string( targetBuilder.view() );
+        const string target     = targetBuilder.toString();
         const uint32 matchCount = _logCapture.countLinesWithID( params._id, params._contains, params._since );
         if ( params._count.has_value() )
         {
@@ -739,7 +739,7 @@ namespace sw
                                       to_string( difference._meanDistance ), to_string( limits._maxMeanDistance ),
                                       difference._largestDeepRegionPixels, limits._maxDeepRegionPixels, getResultName( evaluation ) );
         }
-        const string line = string( lineBuilder.view() );
+        const string line = lineBuilder.toString();
         if ( bCompared )
         {
             SW_LOG_INFO_ID( "Automation.Image", "[Scenario] image %#", line.c_str() );
@@ -891,7 +891,7 @@ namespace sw
                               " without a log id - fix the cause, declare the line with <ExpectLog>, or allow its log id in this scenario with <AllowLog id=\"...\" reason=\"...\"/>"
                               " (a line without a log id needs SW_LOG_WARNING_ID / SW_LOG_ERROR_ID first)",
                               static_cast<uint32>( _listUnhandledLog.size() ), evaluation._missingIDCount );
-        return string( summary.view() );
+        return summary.toString();
     }
 
     void AutomationEvaluator::addFailure( const AutomationStep& step, string_view message, AutomationFailureKind kind )
@@ -900,7 +900,7 @@ namespace sw
             _firstFailureKind = kind;
         StringBuilder<constant::buffer::kMax256> lineBuilder;
         lineBuilder.appendFormat( "%#: %#", step.describe(), message );
-        string line = string( lineBuilder.view() );
+        string line = lineBuilder.toString();
         SW_LOG_WARNING_ID( "Automation.EvaluationWarning", "[Scenario] %#", line.c_str() );
         _listFailure.push_back( std::move( line ) );
     }

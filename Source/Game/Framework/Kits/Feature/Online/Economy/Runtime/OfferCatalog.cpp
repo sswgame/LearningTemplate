@@ -119,7 +119,7 @@ namespace sw
                 continue;
             StringBuilder<constant::buffer::kMax256> description;
             description.appendFormat( "offer '%#' uses '%#'", def._id, pUndefined->getText() );
-            return string( description.view() );
+            return description.toString();
         }
         return nullopt;
     }

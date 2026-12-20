@@ -2103,7 +2103,7 @@ namespace sw
         name->setLocalized( false );
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Unit %#", index );
-        name->setText( string( textBuilder.view() ) );
+        name->setText( textBuilder.toString() );
         StressTestSceneInternal::setFixedSize( *name, _settings._nameplateWidth, _settings._nameplateTextHeight );
         (void)column->addChild( std::move( name ) );
         unique_ptr<ProgressBarWidget> health = make_unique<ProgressBarWidget>();

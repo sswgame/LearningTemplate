@@ -694,7 +694,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> errorBuilder;
                     errorBuilder.appendFormat( "%#", postProcessed.error() );
-                    outResult._errorMessage = string( errorBuilder.view() );
+                    outResult._errorMessage = errorBuilder.toString();
                     SW_LOG_ERROR_ID( "ShaderCompiler.PostProcessFailed", "%# (%#)", outResult._errorMessage.c_str(), desc._source.c_str() );
                     outResult._bytecode.clear();
                     return ShaderBackendRunResult::Rejected;

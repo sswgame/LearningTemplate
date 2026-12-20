@@ -60,10 +60,10 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax128> header;
                 header.appendFormat( "%# (bytes)", column._pName );
-                outListHeader.push_back( string( header.view() ) );
+                outListHeader.push_back( header.toString() );
                 header.clear();
                 header.appendFormat( "%# (MB)", column._pName );
-                outListHeader.push_back( string( header.view() ) );
+                outListHeader.push_back( header.toString() );
             }
 
             static void appendNamedRow( CSVTable& outTable, string_view name, string value )
@@ -175,12 +175,12 @@ namespace sw
             header.appendFormat( "%# %#", sizeName, pSide );
             if ( bBytes )
                 header.append( " (bytes)" );
-            table._listHeader.push_back( string( header.view() ) );
+            table._listHeader.push_back( header.toString() );
             if ( bBytes )
             {
                 header.clear();
                 header.appendFormat( "%# %# (MB)", sizeName, pSide );
-                table._listHeader.push_back( string( header.view() ) );
+                table._listHeader.push_back( header.toString() );
             }
         }
         table._listHeader.push_back( "Status" );

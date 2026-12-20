@@ -35,7 +35,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax32> name;
             name.appendFormat( "Controller%#", playerNumber );
-            return string( name.view() );
+            return name.toString();
         }
 
         void addDirector( GameObjectManager& manager, const utf8* name, int32 frameCount )
@@ -202,7 +202,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax32> name;
         name.appendFormat( "Pawn%#", playerNumber );
-        return string( name.view() );
+        return name.toString();
     }
 
     unique_ptr<INetSimSession> SequenceNetSimGame::createSession( NetSimWorld& world )

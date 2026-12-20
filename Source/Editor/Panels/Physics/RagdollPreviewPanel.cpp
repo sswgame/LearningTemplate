@@ -69,7 +69,7 @@ namespace sw::editor
                 return;
             StringBuilder<constant::buffer::kMax64> key;
             key.appendFormat( "ragdoll.shapeHandle.%#", handleIndex );
-            const string keyText{ key.view() };
+            const string keyText = key.toString();
             EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
         }
 

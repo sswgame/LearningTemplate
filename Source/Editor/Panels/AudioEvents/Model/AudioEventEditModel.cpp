@@ -35,14 +35,14 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax128> text;
                 text.assignFormat( "%# .. %# m", Fmt( minDistance, Format().precision( 2 ) ), Fmt( maxDistance, Format().precision( 2 ) ) );
-                return string{ text.view() };
+                return text.toString();
             }
 
             static string formatFade( Duration fadeInSeconds, Duration fadeOutSeconds )
             {
                 fixed_string<constant::buffer::kMax128> text;
                 text.assignFormat( "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
-                return string{ text.view() };
+                return text.toString();
             }
 
             static string formatRange( float32 low, float32 high, const utf8* pUnit )
@@ -52,7 +52,7 @@ namespace sw::editor
                     text.assignFormatTruncated( "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
                 else
                     text.assignFormatTruncated( "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
-                return string{ text.view() };
+                return text.toString();
             }
 
             static float32 computeUsage( uint32 count, uint32 limit )
@@ -259,7 +259,7 @@ namespace sw::editor
             return string{ SW_LOCKEY( "EditorAudioEvents", "RemainingLoop" ) };
         fixed_string<constant::buffer::kMax32> text;
         text.assignFormat( "%# s", Fmt( seconds, Format().precision( 2 ) ) );
-        return string{ text.view() };
+        return text.toString();
     }
 
     AudioSubsystem* AudioEventEditModel::findAudioSubsystem()

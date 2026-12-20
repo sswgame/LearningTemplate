@@ -61,7 +61,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax64> name;
                 name.appendFormat( "%#%#", NetSimSampleGame::kAvatarNamePrefix, netObjectID );
-                return string( name.view() );
+                return name.toString();
             }
 
             /** @brief 키보드 이동 액션의 이름입니다(`NetSimSampleGame::readKeyboardMove` 가 입력 맵에 묶는다). */

@@ -55,7 +55,7 @@ namespace sw
                 const bool                               bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputSlot::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runReset( const vector<string>& listArgument )
@@ -83,7 +83,7 @@ namespace sw
                     replyBuilder.appendFormat( "%# is back to its default", listArgument[0] );
                 if ( bSaved == false )
                     replyBuilder.append( " (the user file could not be updated - see the log)" );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

@@ -128,7 +128,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "%#=%#", kMaterialTextureCountDefine, count );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     void MaterialPermutation::appendUsageDefines( MaterialUsageFlags usage, vector<string>& outListDefine )

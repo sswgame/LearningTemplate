@@ -155,7 +155,7 @@ namespace sw
         shared_ptr<const ZoneProfile>            pProfile = path.empty() ? nullptr : SharedAssetCache<ZoneProfile>::acquire( path ).snapshot();
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
         sourceNameBuilder.appendFormat( "%# (surface %# on '%#')", path, kind.c_str(), getOwnerName().c_str() );
-        const string sourceName{ sourceNameBuilder.view() };
+        const string sourceName = sourceNameBuilder.toString();
         if ( pProfile == nullptr )
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );
         else if ( pZone->_compiled.compile( *pProfile, sourceName, game::findSubsystem<const AbilityCatalog>() ) )

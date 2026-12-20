@@ -65,7 +65,7 @@ namespace sw
                     reply.appendFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
                 else
                     reply.appendFormat( "no free slot of %# has the tag %#", listArgument[1], listArgument[2] ); // 거절도 명령의 답이다
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */

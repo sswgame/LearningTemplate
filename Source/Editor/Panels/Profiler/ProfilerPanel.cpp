@@ -185,7 +185,7 @@ namespace sw::editor
                     // 호출 스택을 펼쳐 볼 수 있도록 트리로 만든다
                     StringBuilder<constant::buffer::kMax256> treeLabelBuilder;
                     treeLabelBuilder.appendFormat( "Stack Hash: %#", info._stack._hash );
-                    string treeLabel{ treeLabelBuilder.view() };
+                    string treeLabel = treeLabelBuilder.toString();
                     if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str() } ) )
                     {
                         string stackString = CallStackCapture::symbolize( info._stack );

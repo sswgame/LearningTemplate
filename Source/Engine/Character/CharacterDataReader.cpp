@@ -126,7 +126,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "%# %# %#", formatFloat( value._x ), formatFloat( value._y ), formatFloat( value._z ) );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     string CharacterDataReader::formatRotation( const quaternion& rotation )

@@ -1285,7 +1285,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> path;
         path.appendFormat( "%#%#%#", kCPUTexturePrefix, stem, _cpuTextureSerial.fetch_add( 1u, std::memory_order_relaxed ) );
-        return string( path.view() );
+        return path.toString();
     }
 
     bool TextureCache::createCPUTexture( string_view relativePath, uint32 width, uint32 height, vector<uint8> rgbaBytes )

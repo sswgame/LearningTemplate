@@ -106,7 +106,7 @@ namespace sw::editor
                             row._drive     = drive;
                             StringBuilder<constant::buffer::kMax128> label;
                             label.appendFormat( "%# / %#", param._name.c_str(), def._target.c_str() );
-                            row._label = string( label.view() );
+                            row._label = label.toString();
                             outState._listDrive.push_back( std::move( row ) );
                         }
                     }
@@ -144,7 +144,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax64> textBuilder;
                 textBuilder.appendFormat( "%#", value );
-                return string( textBuilder.view() );
+                return textBuilder.toString();
             }
 
             static vector<BodyDataElementKey> makeProfilePath( const hashed_string& profile )

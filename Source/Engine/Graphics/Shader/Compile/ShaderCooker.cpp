@@ -105,7 +105,7 @@ namespace sw
             basePart.appendFormat( "_%#", Fmt( permutationHash, Format( ShaderCookerInternal::kPermutationHashHexDigits, Format::Padding::Zero ).hex() ) );
 
         basePart.append( ext );
-        return string( basePart.view() );
+        return basePart.toString();
     }
 
     vector<ShaderBinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
@@ -124,7 +124,7 @@ namespace sw
             const string                             fileName = computeBinaryFileName( ShaderSourceID{ request._shaderPath }.getStemLower(), request._stage, request._entryPoint, request._permutationHash, string_view{} );
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.append( PathText::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
-            string         key           = string( keyBuilder.view() );
+            string         key           = keyBuilder.toString();
             vector<string> listCanonical = makeCanonicalDefines( request._listPermutation );
             const auto     foundIt       = mapClaim.find( key );
             if ( foundIt == mapClaim.end() )

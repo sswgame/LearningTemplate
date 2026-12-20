@@ -107,7 +107,7 @@ namespace sw
                     // 파서가 값을 짓기 전에 거른다. 돌려주는 빈 값은 부르는 쪽이 문제 글을 보고 버린다.
                     StringBuilder<constant::buffer::kMax128> message;
                     message.appendFormat( "문서가 %# 바이트로 상한 %# 바이트를 넘는다", text.size(), ReadLimits::kMaxDocumentByteCount );
-                    outProblem = sw::string( message.view() );
+                    outProblem = message.toString();
                     return JSONImpl{};
                 }
                 sw::vector<uint32>      listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
@@ -121,7 +121,7 @@ namespace sw
                         return;
                     StringBuilder<constant::buffer::kMax128> message;
                     message.appendFormat( "값이 상한 %# 개를 넘는다", ReadLimits::kMaxDocumentNodeCount );
-                    outProblem = sw::string( message.view() );
+                    outProblem = message.toString();
                 };
                 const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem, &countValue, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event,
                                                                                                                                           JSONImpl& parsed ) -> bool
@@ -138,7 +138,7 @@ namespace sw
                             {
                                 StringBuilder<constant::buffer::kMax64> message;
                                 message.appendFormat( "nesting deeper than %# levels", ReadLimits::kMaxDocumentDepth );
-                                outProblem = sw::string( message.view() );
+                                outProblem = message.toString();
                             }
                             if ( event == JSONImpl::parse_event_t::object_start )
                                 listKeyCount.push_back( 0 );
@@ -177,7 +177,7 @@ namespace sw
                                     {
                                         StringBuilder<constant::buffer::kMax1024> message;
                                         message.appendFormat( "an object has keys '%#' and '%#' that differ only in case (keys ignore case, so both name one field)", first, second );
-                                        outProblem = sw::string( message.view() );
+                                        outProblem = message.toString();
                                     }
                                 }
                             }

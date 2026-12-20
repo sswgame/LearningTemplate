@@ -43,7 +43,7 @@ namespace sw
                 textBuilder.appendFormat( "Cut camera: %#", pCinematic->describeCurrentCutCamera() );
                 if ( pCameraManager != nullptr )
                     textBuilder.appendFormat( "\nPlayer camera blend: %# (weight %#)", pCameraManager->isBlending() ? "blending" : "settled", pCameraManager->getBlendWeight() );
-                outText = string( textBuilder.view() );
+                outText = textBuilder.toString();
                 return true;
             }
         };

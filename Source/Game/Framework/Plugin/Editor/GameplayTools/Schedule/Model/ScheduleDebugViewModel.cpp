@@ -129,12 +129,12 @@ namespace sw::editor
             ScheduleTimelineRow                     row;
             StringBuilder<constant::buffer::kMax32> time;
             time.appendFormat( "%#-%#", formatClock( segment._startMinute ), formatClock( segment._endMinute ) );
-            row._time = string( time.view() );
+            row._time = time.toString();
             if ( segment._travelMinutes > 0 )
             {
                 StringBuilder<constant::buffer::kMax32> travel;
                 travel.appendFormat( "%# -> %#", formatClock( segment._departMinute ), formatClock( segment.getArriveMinute() ) );
-                row._travel = string( travel.view() );
+                row._travel = travel.toString();
             }
             if ( segment._target._area.empty() == false )
             {

@@ -348,7 +348,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( pFormat, args... );
-            _lastError = string( message.view() );
+            _lastError = message.toString();
             return false;
         }
 

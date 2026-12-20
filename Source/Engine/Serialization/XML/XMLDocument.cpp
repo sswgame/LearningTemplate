@@ -1131,7 +1131,7 @@ namespace sw
                 error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
             else
                 error.appendFormat( "%#: cannot read (the asset exists but its bytes could not be read)", relativePath );
-            _lastError = LastError{ string( error.view() ), bNotFound };
+            _lastError = LastError{ error.toString(), bNotFound };
             return false;
         }
         if ( pOutOrigin != nullptr )

@@ -299,7 +299,7 @@ namespace sw
             text.appendFormat( "%#", static_cast<int64>( number ) );
         else
             text.appendFormat( "%#", number );
-        return string( text.view() );
+        return text.toString();
     }
 
     FieldReadResult PropertySerializer::applyPropertyBinary( const PropertyInfo& prop, MutableObjectAddress instance, const uint8* pPayload, size_t payloadSize,

@@ -179,7 +179,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "tick %#\n", tick );
-        outText = string( textBuilder.view() );
+        outText = textBuilder.toString();
         writeObjectReport( listObject, outText );
     }
 

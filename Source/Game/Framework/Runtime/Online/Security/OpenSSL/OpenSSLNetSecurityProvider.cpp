@@ -865,8 +865,8 @@ namespace sw
         const string                             name( commonName );
         StringBuilder<constant::buffer::kMax512> alternativeNameBuilder;
         alternativeNameBuilder.appendFormat( "DNS:%#,DNS:localhost,IP:127.0.0.1", name );
-        const string                                        alternativeName( alternativeNameBuilder.view() );
-        const std::initializer_list<Internal::ExtensionRow> listExtension = {
+        const string                                        alternativeName = alternativeNameBuilder.toString();
+        const std::initializer_list<Internal::ExtensionRow> listExtension   = {
             { NID_subject_alt_name,     alternativeName.c_str()},
             {NID_basic_constraints,         "critical,CA:FALSE"},
             {        NID_key_usage, "critical,digitalSignature"},

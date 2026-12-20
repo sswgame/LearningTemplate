@@ -143,7 +143,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax256> keyBuilder;
         keyBuilder.appendFormat( "%#:%#", url._host, static_cast<int32>( url._port ) );
-        const string key{ keyBuilder.view() };
+        const string key      = keyBuilder.toString();
         Session*     pSession = url._bSecure == SW_TRUE ? findAcceptingSessionLocked( key ) : nullptr;
 
         // 프로토콜이 정해지기 전에는 두 꼴을 모두 써 둔다. 평문은 HTTP/1.1 뿐이고, HTTP/2 만 받는 요청과 이미 HTTP/2 인 연결에는 HTTP/1.1 꼴이 필요 없다.

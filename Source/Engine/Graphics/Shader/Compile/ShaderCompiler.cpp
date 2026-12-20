@@ -363,7 +363,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "%#", error );
-                outResult._errorMessage = string( errorBuilder.view() );
+                outResult._errorMessage = errorBuilder.toString();
             }
 
             /** @brief 컴파일러가 바이트코드를 내지 못한 호출 @p runResult 의 오류를 남깁니다. */
@@ -507,7 +507,7 @@ namespace sw
                 // 위 줄은 컴파일이 끝나야 찍힌다 — 한 번이 정지 시한보다 긴 컴파일(fxc 의 큰 셰이더)도 일하는 중임을 간격마다 알린다.
                 StringBuilder<constant::buffer::kMax256> progressBuilder;
                 progressBuilder.appendFormat( "%# %# (%#) compile", desc._source.c_str(), desc._entryPoint, setup._call._profile );
-                const ScopedProgressReport   progress{ string( progressBuilder.view() ) };
+                const ScopedProgressReport   progress{ progressBuilder.toString() };
                 const ShaderBackendStep      step      = desc._bDebugCodegen != SW_FALSE ? ShaderBackendStep::CompileSource : ShaderBackendStep::CompilePreprocessed;
                 const ShaderBackendRunResult runResult = setup._call.run( step, pending._text, outResult );
                 if ( runResult != ShaderBackendRunResult::Succeeded )
@@ -945,7 +945,7 @@ namespace sw
             fieldBuilder.append( shaderslot::kBindlessIndexFieldPrefix );
             fieldBuilder.append( key );
             fieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            return string( fieldBuilder.view() );
+            return fieldBuilder.toString();
         };
         // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 번호 칸과 Bindless::emulatedSlot 을 이 매크로로 펼친다.
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
@@ -955,13 +955,13 @@ namespace sw
             ShaderMacroDefine                       slotDefine;
             StringBuilder<constant::buffer::kMax64> slotNameBuilder;
             slotNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kSlotMacroPrefix, pName );
-            slotDefine._name  = string( slotNameBuilder.view() );
+            slotDefine._name  = slotNameBuilder.toString();
             slotDefine._value = to_string( ordinal );
             inoutList.push_back( std::move( slotDefine ) );
             ShaderMacroDefine                       indexDefine;
             StringBuilder<constant::buffer::kMax64> indexNameBuilder;
             indexNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, ordinal );
-            indexDefine._name  = string( indexNameBuilder.view() );
+            indexDefine._name  = indexNameBuilder.toString();
             indexDefine._value = makeIndexFieldName( pName );
             inoutList.push_back( std::move( indexDefine ) );
         }
@@ -976,8 +976,8 @@ namespace sw
             StringBuilder<constant::buffer::kMax64> bufferIndexFieldBuilder;
             bufferIndexFieldBuilder.append( declaredName );
             bufferIndexFieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            bufferIndexDefine._name  = string( bufferIndexNameBuilder.view() );
-            bufferIndexDefine._value = string( bufferIndexFieldBuilder.view() );
+            bufferIndexDefine._name  = bufferIndexNameBuilder.toString();
+            bufferIndexDefine._value = bufferIndexFieldBuilder.toString();
             inoutList.push_back( std::move( bufferIndexDefine ) );
         }
         // 머티리얼 원소의 채움 칸 앞말 — binding.hlsli 의 SW_MATERIAL_PADDING 이 여기에 번호를 붙이고, 머티리얼은 같은 값으로 채움 칸을 가린다(shaderslot::isMaterialPaddingField).
@@ -992,7 +992,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax32> maskValueBuilder;
             maskValueBuilder.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
             maskDefine._name  = LightKindTable::kArrMaskMacroName[ability];
-            maskDefine._value = string( maskValueBuilder.view() );
+            maskDefine._value = maskValueBuilder.toString();
             inoutList.push_back( std::move( maskDefine ) );
         }
         // 렌더 정책(셰이더가 읽는 몫) — 설정 파일이 정본이고 셰이더는 기본값을 두지 않는다(없으면 #error). 값이 바뀌면 글에 그 값이 든 셰이더만 다시 컴파일한다.

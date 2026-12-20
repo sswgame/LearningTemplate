@@ -159,7 +159,7 @@ namespace sw
                 continue;
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#: %#", pSubsystem->getSubsystemName(), pState );
-            const string text( line.view() );
+            const string text = line.toString();
             if ( VectorUtil::contains( _listKnownState, text ) )
                 continue;
             _listKnownState.push_back( text );

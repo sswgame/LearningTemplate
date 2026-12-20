@@ -214,7 +214,7 @@ namespace sw
             weightBuilder.appendFormat( "%# / %#", bag.computeWeight(), bag.getMaxWeight() );
         else
             weightBuilder.appendFormat( "%#", bag.computeWeight() );
-        _viewModel.setWeight( string( weightBuilder.view() ) );
+        _viewModel.setWeight( weightBuilder.toString() );
         _shownBagRevision       = bag.getRevision();
         _shownEquipmentRevision = pCharacter->requireEquipment().getRevision();
     }

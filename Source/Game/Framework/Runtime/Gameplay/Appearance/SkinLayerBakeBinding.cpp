@@ -94,7 +94,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> pathBuilder;
         pathBuilder.appendFormat( "%#skinlayer/%#_%#", TextureCache::kRenderTargetPrefix, stackKey, name );
-        return string( pathBuilder.view() );
+        return pathBuilder.toString();
     }
 
     uint32 SkinLayerBakeBinding::syncSmearTexture( TextureCache& cache, uint64 ownerKey, uint32 layerIndex, const SkinLayerSmearState& smear )

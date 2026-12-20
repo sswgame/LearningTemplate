@@ -89,7 +89,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> error;
             error.appendFormat( "%#: cannot read the file", diskPath.str() );
-            _error = string( error.view() );
+            _error = error.toString();
             close();
             return false;
         }
@@ -104,7 +104,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> error;
             error.appendFormat( "%#: cannot write the file", _diskPath.str() );
-            _error = string( error.view() );
+            _error = error.toString();
             return false;
         }
         _state.markSaved( _text );

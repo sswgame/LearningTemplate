@@ -43,7 +43,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "surface/%#/%#/%#_", ownerKey, part, channel.c_str() );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 } // namespace sw
 
