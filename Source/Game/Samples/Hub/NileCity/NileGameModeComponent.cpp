@@ -24,6 +24,7 @@ namespace sw
         : _clock{}
         , _planner{}
         , _listClockEvent{}
+        , _autoPlanPort{ *this }
         , _bAutoPlanToggle{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -57,12 +58,13 @@ namespace sw
         logCityEvents();
     }
 
-    bool NileGameModeComponent::submitAutoPlanToggle()
+    bool NileGameModeComponent::AutoPlanPort::submitAutoPlanToggle()
     {
-        if ( isStarted() == false )
+        if ( _owner.isStarted() == false )
             return false;
-        _bAutoPlanToggle = _bAutoPlanToggle == SW_TRUE ? SW_FALSE : SW_TRUE;
-        SW_LOG_INFO_ID( "NileGameMode.AutoPlanStep", "[Nile] auto plan %# (step %# of %#)", _bAutoPlanToggle == SW_TRUE ? "on" : "off", _planner.getNextStep(), _planner.getStepCount() );
+        _owner._bAutoPlanToggle = _owner._bAutoPlanToggle == SW_TRUE ? SW_FALSE : SW_TRUE;
+        SW_LOG_INFO_ID( "NileGameMode.AutoPlanStep", "[Nile] auto plan %# (step %# of %#)", _owner._bAutoPlanToggle == SW_TRUE ? "on" : "off", _owner._planner.getNextStep(),
+                        _owner._planner.getStepCount() );
         return true;
     }
 

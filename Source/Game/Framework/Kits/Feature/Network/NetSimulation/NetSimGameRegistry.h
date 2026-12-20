@@ -7,9 +7,11 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
@@ -18,6 +20,19 @@ namespace sw
 {
     class INetSimGame;
 
+    /**
+     * @brief 월드 뷰포트가 처음 잡을 오빗 카메라와 바닥 크기입니다. 게임이 등록할 때 데이터로 건넨다(`NetSimGameEntry::_framing`) — 월드 내용을 아는 쪽이 정하므로 뷰포트는 게임 크기를 짐작하지 않는다.
+     * @details 각은 라디안이고 피치는 카메라가 대상 위로 올라가는 쪽이 +입니다(뷰포트의 오빗과 같다).
+     */
+    struct NetSimPreviewFraming
+    {
+        float3  _target{ 0.0f, 0.0f, 0.0f }; ///< 바라보는 점
+        float32 _distance{ 10.0f };          ///< 대상에서 카메라까지의 거리
+        float32 _yaw{ 0.0f };
+        float32 _pitch{ 0.6f };
+        float32 _floorSize{ 10.0f }; ///< 뷰포트가 깔아 주는 바닥 한 변(미터). 월드 내용이 바닥을 가지면 0 으로 두어 깔지 않는다
+    };
+
     /** @brief 등록된 게임 하나입니다(이름과 게임 객체를 만드는 함수). 올린 모듈이 소유합니다. */
     struct NetSimGameEntry
     {
@@ -25,6 +40,8 @@ namespace sw
 
         string _name;
         unique_ptr<INetSimGame> ( *_pfnCreate )(){ nullptr };
+        /** @brief 에디터 뷰포트가 처음 잡을 카메라와 바닥입니다. 있으면 뷰포트가 이 카메라로 잡고 조명 환경(방향광 · 하늘 · `_floorSize` 바닥)을 월드 씬에 더합니다. 비면 뷰포트의 기본 카메라 그대로이고 환경을 더하지 않습니다(게임이 자기 조명을 가진다). 화면 없는 하니스는 읽지 않는다. */
+        optional<NetSimPreviewFraming> _framing{};
 
         const string& getEntryName() const { return _name; }
         bool          isEntryValid() const { return _pfnCreate != nullptr; }
@@ -56,8 +73,8 @@ namespace sw
     class NetSimGameRegistrar
     {
     public:
-        NetSimGameRegistrar( const utf8* pName, unique_ptr<INetSimGame> ( *pfnCreate )(), SourceLocation site = SourceLocation::current() )
-            : _entry{ string( pName ), pfnCreate }
+        NetSimGameRegistrar( const utf8* pName, unique_ptr<INetSimGame> ( *pfnCreate )(), optional<NetSimPreviewFraming> framing = {}, SourceLocation site = SourceLocation::current() )
+            : _entry{ string( pName ), pfnCreate, framing }
             , _registrar{ &_entry, &NetSimGameRegistry::subscribeEntry, site }
         {
         }

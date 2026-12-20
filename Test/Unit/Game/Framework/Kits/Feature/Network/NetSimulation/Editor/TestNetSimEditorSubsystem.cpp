@@ -114,16 +114,15 @@ SW_TEST_CASE( NetSimEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothi
     }
 }
 
-/** @brief 본보기 게임이 뷰포트에 아레나 전체를 잡아 준다. */
+/** @brief 본보기 게임이 등록할 때 뷰포트에 아레나 전체를 잡아 준다(기본 조정 값의 아레나). */
 SW_TEST_CASE( NetSimEditorSubsystemTest, SampleGameFramesItsArena )
 {
-    NetSimSampleSettings settings;
-    settings._arenaHalfSize = 10.0f;
-    const NetSimSampleGame game{ settings };
-    NetSimPreviewFraming   framing;
-    SW_REQUIRE_TRUE( game.describePreviewFraming( framing ) );
-    SW_EXPECT_NEAR( 30.0f, framing._distance, 0.001f );
-    SW_EXPECT_TRUE( framing._floorSize > settings._arenaHalfSize * 2.0f ); // 바닥이 벽 밖으로 더 나간다
+    const NetSimSampleSettings settings;
+    const NetSimGameEntry*     pEntry = NetSimGameRegistry::find( NetSimSampleGame::kName );
+    SW_REQUIRE_NOT_NULL( pEntry );
+    SW_REQUIRE_TRUE( pEntry->_framing.has_value() );
+    SW_EXPECT_NEAR( settings._arenaHalfSize * 3.0f, pEntry->_framing->_distance, 0.001f );
+    SW_EXPECT_TRUE( pEntry->_framing->_floorSize > settings._arenaHalfSize * 2.0f ); // 바닥이 벽 밖으로 더 나간다
 }
 
 SW_TEST_FILE_END()

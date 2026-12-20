@@ -45,6 +45,7 @@ namespace sw::editor
     NetSimEditorSubsystem::NetSimEditorSubsystem()
         : _pSceneSource{}
         , _pGame{}
+        , _framing{}
         , _pHarness{}
         , _listView{}
         , _stepPacer{}
@@ -75,6 +76,7 @@ namespace sw::editor
 
         _pSceneSource = make_unique<NetSimPreviewSceneSource>( *pSceneManager );
         _pGame        = pEntry->_pfnCreate();
+        _framing      = pEntry->_framing;
         if ( _pGame == nullptr )
         {
             stop();
@@ -129,6 +131,7 @@ namespace sw::editor
             _pHarness->shutdown();
         _pHarness.reset();
         _pGame.reset();
+        _framing.reset();
         _pSceneSource.reset();
         _stepPacer.reset();
     }
@@ -184,9 +187,9 @@ namespace sw::editor
             return nullptr;
         }
         // 월드 내용을 아는 게임이 카메라와 바닥을 알리면 그대로 잡고, 조명 환경(방향광 · 하늘 · 바닥)은 그 월드 씬에 더한다.
-        NetSimPreviewFraming framing;
-        if ( _pGame != nullptr && _pGame->describePreviewFraming( framing ) )
+        if ( _framing.has_value() )
         {
+            const NetSimPreviewFraming& framing = *_framing;
             pViewport->setOrbit( framing._target, framing._distance, framing._yaw, framing._pitch );
             EditorPreviewEnvironment environment;
             environment._bFloor    = framing._floorSize > 0.0f;

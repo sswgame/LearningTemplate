@@ -108,9 +108,6 @@ namespace sw
         explicit NetSimSampleGame( const NetSimSampleSettings& settings = {} );
 
         unique_ptr<INetSimSession> createSession( NetSimWorld& world ) override;
-        /** @brief 아레나 전체가 보이는 위에서 내려다보는 카메라를 알립니다. */
-        bool describePreviewFraming( NetSimPreviewFraming& outFraming ) const override;
-
         /** @brief `NetSimGameRegistry` 에 등록할 생성 함수입니다(기본 조정 값 · 키보드 입력). */
         static unique_ptr<INetSimGame> create();
         /** @brief 입력 초점이 있는 월드에서만 입력 맵 액션 `NetSimSample.Move` 를 읽습니다(WASD · 화살표를 처음 읽을 때 묶는다). 초점이 없거나 입력 매니저가 없으면 0 입니다. */

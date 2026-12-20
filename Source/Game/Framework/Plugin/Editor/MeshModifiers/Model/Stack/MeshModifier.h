@@ -451,9 +451,9 @@ namespace sw::editor
          * @brief GPU 구조 버퍼에 넣을 평탄한 매개변수를 @p outListValue 뒤에 붙입니다. `supportsGPU` 가 false 면 아무것도 붙이지 않고 false 입니다.
          * @details 기본 배치: 스칼라(Float · Int · Bool · Axis)는 선언 순서대로 float4 의 x 에 하나씩, Vector3 는 xyz, Curve 는 [0,1] 균등 표본 `kGPUCurveSampleCount` 개
          *          (float4 `kGPUCurveSampleCount / 4` 개 — `evaluateCurve` 로 뽑아 셰이더가 선형 보간한다), 그 밖의 종류는 건너뛴다.
-         *          파생이 다른 배치가 필요하면 재정의한다. 공간 행렬 · 주축 · 상자는 모디파이어 스택이 따로 넣는다.
+         *          배치가 다른 파생은 `packGPUInputs` 로 뒤에 이어 싣는다(이 함수는 재정의가 없다). 공간 행렬 · 주축 · 상자는 모디파이어 스택이 따로 넣는다.
          */
-        virtual bool packGPUParams( vector<float4>& outListValue ) const;
+        bool packGPUParams( vector<float4>& outListValue ) const;
         /**
          * @brief 외부 입력(스플라인 · 텍스처 · 격자 제어점 · 단순 도형 표)을 `packGPUParams` 가 낸 매개변수 뒤에 이어 싣습니다. 기본은 아무것도 싣지 않고 true 입니다.
          * @details 입력은 별도 GPU 버퍼가 아니라 같은 프로그램 목록(`g_DeformPrograms`)의 기록 뒤쪽에 인라인으로 싣는다 - 기록의 매개변수 길이(`record.y`)가 가변이라

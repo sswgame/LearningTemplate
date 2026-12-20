@@ -201,9 +201,6 @@ namespace sw
 
     bool SkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
-        if ( isStarted() == false )
-            return false;
-        _speed.applyCommand( command );
-        return true;
+        return _speed.submitCommand( isStarted(), command );
     }
 } // namespace sw

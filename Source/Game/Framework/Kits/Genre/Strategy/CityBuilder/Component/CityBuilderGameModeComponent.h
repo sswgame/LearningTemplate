@@ -51,8 +51,6 @@ namespace sw
         [[nodiscard]] bool submitDemolish( const int2& tile );
         /** @brief 일시정지 · 빠르게 · 느리게 입력입니다. 판이 열리기 전이면 false 입니다. 시계를 다른 길로 미는 디렉터는 덮어 거절한다. */
         [[nodiscard]] virtual bool submitTimeInput( GameSpeedCommand command );
-        /** @brief 자동 계획을 켜고 끕니다. 자동 계획이 없는 디렉터는 거절합니다(false). */
-        [[nodiscard]] virtual bool submitAutoPlanToggle() { return false; }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         const CitySimulation& getCity() const { return _city; }

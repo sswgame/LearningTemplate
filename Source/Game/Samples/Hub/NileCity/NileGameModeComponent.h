@@ -18,6 +18,7 @@
 #include "Engine/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"
@@ -38,12 +39,10 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( ICityAutoPlan, _autoPlanPort );
 
         NileGameModeComponent();
         ~NileGameModeComponent() override;
-
-        /** @brief 자동 계획을 켜고 끕니다(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다). 판이 열리기 전이면 false 입니다. */
-        [[nodiscard]] bool submitAutoPlanToggle() override;
 
         const Wallet* findCityWallet() const override { return &_wallet; }
         /** @brief 해 · 달 · 자동 계획 진행을 더한 도시 현황입니다. */
@@ -58,6 +57,20 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 자동 계획을 켜고 끄는 포트입니다(`REFLECT_INTERFACE`). 입력 컴포넌트가 `findInterface` 로 찾는다. 설정 PROPERTY 와 전역 변수와는 별개인 실행 상태를 뒤집는다. */
+        class AutoPlanPort final : public ICityAutoPlan
+        {
+        public:
+            explicit AutoPlanPort( NileGameModeComponent& owner )
+                : _owner{ owner }
+            {
+            }
+            [[nodiscard]] bool submitAutoPlanToggle() override;
+
+        private:
+            NileGameModeComponent& _owner;
+        };
+
         /** @brief 나일 달력입니다. 아케트, 페레트, 셰무가 각각 네 달씩(열두 달)이며, 계절 하루가 한 달입니다. */
         WorldClockRules makeClockSettings() const;
         /** @brief 이번 걸음의 도시 알림에서 달 · 진화 · 범람을 세고 달마다 로그를 남깁니다. */
@@ -90,7 +103,9 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "Nile.Month", Tooltip = "Months the city has run" )
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
+        int32        _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
+        AutoPlanPort _autoPlanPort;      ///< `REFLECT_INTERFACE` 포트
+
         PROPERTY( RuntimeState )
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;
