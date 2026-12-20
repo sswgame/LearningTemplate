@@ -929,9 +929,8 @@ namespace sw
                 {
                     GameObject*             pTarget = manager.resolveGameObject( target );
                     ShooterPlayerComponent* pVictim = pTarget != nullptr ? pTarget->getComponent<ShooterPlayerComponent>() : nullptr;
-                    if ( pVictim == nullptr || VectorUtil::contains( _listMeleeHitTarget, target ) )
+                    if ( pVictim == nullptr || VectorUtil::addUnique( _listMeleeHitTarget, target ) == false )
                         continue;
-                    _listMeleeHitTarget.push_back( target );
                     bHitLanded = strikePlayer( *pVictim, _meleeDamage ) || bHitLanded;
                 }
             }

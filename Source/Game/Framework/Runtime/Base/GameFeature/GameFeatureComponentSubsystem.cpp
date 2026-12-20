@@ -52,9 +52,8 @@ namespace sw
 
     void GameFeatureComponentSubsystem::addReceiver( GameFeatureReceiverComponent& receiver )
     {
-        if ( VectorUtil::contains( _listReceiver, &receiver ) )
+        if ( VectorUtil::addUnique( _listReceiver, &receiver ) == false )
             return;
-        _listReceiver.push_back( &receiver );
         receiver.linkComponents( this );
         for ( const GameFeatureComponentRule& rule : _listRule )
         {

@@ -229,9 +229,8 @@ namespace sw
                         else if ( pField == nullptr )
                         {
                             const string name{ element.getName() };
-                            if ( VectorUtil::contains( listReplacedName, name ) )
+                            if ( VectorUtil::addUnique( listReplacedName, name ) == false )
                                 continue;
-                            listReplacedName.push_back( name );
                             appendAllNamed( child, element.getName(), out );
                         }
                         else
@@ -473,9 +472,8 @@ namespace sw
                     {
                         // 합치기가 같은 이름의 형제를 묶음으로 바꾸므로 묶음으로 맞대고 묶음으로 적는다.
                         const string name{ element.getName() };
-                        if ( VectorUtil::contains( listComparedName, name ) )
+                        if ( VectorUtil::addUnique( listComparedName, name ) == false )
                             continue;
-                        listComparedName.push_back( name );
                         if ( joinAllNamed( parent, element.getName() ) != joinAllNamed( full, element.getName() ) )
                             appendAllNamed( full, element.getName(), out );
                         continue;

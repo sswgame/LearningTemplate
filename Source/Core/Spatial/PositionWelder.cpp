@@ -89,13 +89,8 @@ namespace sw
         const uint32 newIndex = static_cast<uint32>( _listPoint.size() );
         _listPoint.push_back( position );
         _listNextInCell.push_back( constant::invalid_index::kUint32 );
-        const uint64 cellKey = Internal::makeCellKey( cellX, cellY, cellZ );
-        const auto   found   = _mapCellToChain.find( cellKey );
-        if ( found == _mapCellToChain.end() )
-        {
-            _mapCellToChain.emplace( cellKey, CellChain{ newIndex, newIndex } );
-        }
-        else
+        const auto [found, bNewCell] = _mapCellToChain.try_emplace( Internal::makeCellKey( cellX, cellY, cellZ ), CellChain{ newIndex, newIndex } );
+        if ( bNewCell == false )
         {
             _listNextInCell[found->second._last] = newIndex;
             found->second._last                  = newIndex;

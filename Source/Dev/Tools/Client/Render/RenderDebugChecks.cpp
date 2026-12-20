@@ -90,9 +90,8 @@ namespace sw
                     {
                         const TransientAttachmentPool::Attachment attachment = pool.find( output._attachment );
                         const bool                                bScannable = attachment._texture != nullptr && attachment._srv != kInvalidDescriptorIndex && RHIFormatInfo::isFloatTexel( attachment._format );
-                        if ( bScannable == false || VectorUtil::contains( _listScannedTexture, attachment._texture ) )
+                        if ( bScannable == false || VectorUtil::addUnique( _listScannedTexture, attachment._texture ) == false )
                             continue;
-                        _listScannedTexture.push_back( attachment._texture );
 
                         StringBuilder<constant::buffer::kMax64> name; // 슬롯을 이름으로 찾는다(GPUNanCheck::getOrCreateSlot)
                         name.appendFormat( "%#:%#", pass._name, output._attachment.view() );

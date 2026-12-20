@@ -57,9 +57,8 @@ namespace sw
                     if ( child.isElement() == false )
                         continue;
                     const string name{ child.getName() };
-                    if ( VectorUtil::contains( listSeen, name ) )
+                    if ( VectorUtil::addUnique( listSeen, name ) == false )
                         continue;
-                    listSeen.push_back( name );
                     const DataInheritanceSchema* pField = schema.findField( name );
                     if ( pField != nullptr && pField->_keyAttribute.empty() )
                     {

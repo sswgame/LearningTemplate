@@ -52,9 +52,8 @@ namespace sw
     {
         if ( achievementID.empty() )
             return false;
-        if ( VectorUtil::contains( _listUnlocked, string( achievementID ) ) )
+        if ( VectorUtil::addUnique( _listUnlocked, achievementID ) == false )
             return true; // 이미 풀렸어도 true 다(계약)
-        _listUnlocked.push_back( string( achievementID ) );
         _bAchievementsDirty = SW_TRUE;
         return true;
     }

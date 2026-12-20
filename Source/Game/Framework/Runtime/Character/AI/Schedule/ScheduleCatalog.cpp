@@ -537,9 +537,8 @@ namespace sw
                     break;
                 for ( const ScheduleRoutineDef& routine : pArchetype->_listRoutine )
                 {
-                    if ( VectorUtil::contains( listRoutineID, routine._id ) )
+                    if ( VectorUtil::addUnique( listRoutineID, routine._id ) == false )
                         continue;
-                    listRoutineID.push_back( routine._id );
                     npc._listRoutine.push_back( routine );
                 }
                 current = pArchetype->_parent;

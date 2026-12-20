@@ -647,9 +647,8 @@ namespace sw
         if ( pUpstream == nullptr || pUpstream == this )
             return;
         const TComponentHandle<SkeletalMeshComponent> handle{ pUpstream };
-        if ( VectorUtil::contains( _listDependency, handle ) )
+        if ( VectorUtil::addUnique( _listDependency, handle ) == false )
             return;
-        _listDependency.push_back( handle );
         notifyOrderChanged();
     }
 

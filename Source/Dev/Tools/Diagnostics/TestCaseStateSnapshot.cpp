@@ -160,9 +160,8 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#: %#", pSubsystem->getSubsystemName(), pState );
             const string text = line.toString();
-            if ( VectorUtil::contains( _listKnownState, text ) )
+            if ( VectorUtil::addUnique( _listKnownState, text ) == false )
                 continue;
-            _listKnownState.push_back( text );
             outListState.push_back( text );
         }
     }

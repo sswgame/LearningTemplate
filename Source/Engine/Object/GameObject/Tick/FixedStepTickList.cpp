@@ -26,11 +26,10 @@ namespace sw
         SW_CHECK_INDEX( bucket, kPhaseBucketCount );
         if ( pFunction == nullptr )
             return false;
-        auto found = _mapLocation.find( &component );
-        if ( found == _mapLocation.end() )
+        vector<Member>& listMember        = _arrListMember[bucket];
+        const auto [found, bNewComponent] = _mapLocation.try_emplace( &component, Location{ bucket, static_cast<uint32>( listMember.size() ) } );
+        if ( bNewComponent )
         {
-            vector<Member>& listMember = _arrListMember[bucket];
-            found                      = _mapLocation.insert_or_assign( &component, Location{ bucket, static_cast<uint32>( listMember.size() ) } ).first;
             listMember.push_back( Member{ &component, {}, SW_TRUE } );
         }
         else if ( found->second._bucket != bucket )

@@ -30,11 +30,9 @@ namespace sw
                 if ( pTarget == nullptr )
                     continue;
                 // 공격자 계층(든 무기, 판정 자식)은 맞지 않는다. 바디 필터는 공격자 자신의 바디만 거르므로 계층은 여기서 거른다.
-                const GameObjectHandle target         = pTarget->getHandle();
-                const bool             bSkipCandidate = pTarget->isDescendantOf( &attacker ) || VectorUtil::contains( inoutListHitTarget, target );
-                if ( bSkipCandidate )
+                const GameObjectHandle target = pTarget->getHandle();
+                if ( pTarget->isDescendantOf( &attacker ) || VectorUtil::addUnique( inoutListHitTarget, target ) == false )
                     continue;
-                inoutListHitTarget.push_back( target );
                 MeleeHit& melee  = outListHit.emplace_back();
                 melee._target    = target;
                 melee._hit       = CharacterRayHit::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );

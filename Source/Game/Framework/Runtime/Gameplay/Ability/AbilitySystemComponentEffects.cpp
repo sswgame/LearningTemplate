@@ -80,8 +80,8 @@ namespace sw
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
                 const AttributeData* pData = pAttributeSet->findAttribute( name );
-                if ( pData != nullptr && spec._mapSourceAttribute.find( name ) == spec._mapSourceAttribute.end() )
-                    spec._mapSourceAttribute.insert_or_assign( name, pData->_currentValue );
+                if ( pData != nullptr )
+                    spec._mapSourceAttribute.try_emplace( name, pData->_currentValue );
             }
         }
         return spec;

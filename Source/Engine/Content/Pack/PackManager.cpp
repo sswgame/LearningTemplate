@@ -184,10 +184,9 @@ namespace sw
                 {
                     const string& domain      = mounted._domainName;
                     const bool    bDomainPack = domain.empty() == false && mounted._pReader != nullptr;
-                    if ( bDomainPack == false || VectorUtil::contains( listTriedDomain, domain ) )
+                    if ( bDomainPack == false || VectorUtil::addUnique( listTriedDomain, domain ) == false )
                         continue; // 패치 팩(도메인 없음)은 전체 키 찾기에서 본다
                     string fullKey = PathText::joinPath( domain, relativePath );
-                    listTriedDomain.push_back( domain );
                     if ( visitPacksWithFullKey( listMountedPack, fullKey, visit ) )
                         return true;
                 }
@@ -699,9 +698,9 @@ namespace sw
         // 목록은 우선순위 내림차순이다(`mountReader`) — 뒤에서부터 훑어 낮은 우선순위가 먼저다.
         for ( auto it = _listMountedPack.rbegin(); it != _listMountedPack.rend(); ++it )
         {
-            if ( it->_domainName.empty() || VectorUtil::contains( listDomain, it->_domainName ) )
+            if ( it->_domainName.empty() )
                 continue;
-            listDomain.push_back( it->_domainName );
+            VectorUtil::addUnique( listDomain, it->_domainName );
         }
         return listDomain;
     }

@@ -138,9 +138,8 @@ namespace sw
         if ( pRecord == nullptr )
             return result;
         const GameObjectHandle handle = target.getHandle();
-        if ( VectorUtil::contains( inoutListHitTarget, handle ) )
+        if ( VectorUtil::addUnique( inoutListHitTarget, handle ) == false )
             return result; // 창에서 이미 맞았다 — 서버 스윕이 먼저 닿았다
-        inoutListHitTarget.push_back( handle );
 
         const MeleeHitParams& params = pRecord->_params;
         float3                from;

@@ -296,9 +296,8 @@ namespace sw
             vector<hashed_string> listSeenDish;
             for ( const MenuEntry& saved : listSavedMenu )
             {
-                if ( io.check( VectorUtil::contains( listSeenDish, saved._dishID ) == false ) == false )
+                if ( io.check( VectorUtil::addUnique( listSeenDish, saved._dishID ) ) == false )
                     return;
-                listSeenDish.push_back( saved._dishID );
                 for ( MenuEntry& entry : _listMenu )
                 {
                     if ( entry._dishID == saved._dishID )

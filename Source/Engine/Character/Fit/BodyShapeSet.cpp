@@ -195,10 +195,8 @@ namespace sw
                 const utf8* pName = axisNode.findAttribute( "name" );
                 if ( pName != nullptr && pName[0] != '\0' )
                     name = hashed_string( pName );
-                if ( name.empty() || VectorUtil::contains( _listUnsupported, name ) )
+                if ( name.empty() || VectorUtil::addUnique( _listUnsupported, name ) == false )
                     reader.addError( "Character.BodyUnsupportedInvalid", axisNode, "needs a unique non-empty 'name'" );
-                else
-                    _listUnsupported.push_back( name );
                 continue;
             }
             if ( axisNode.isNamed( "Axis" ) == false )

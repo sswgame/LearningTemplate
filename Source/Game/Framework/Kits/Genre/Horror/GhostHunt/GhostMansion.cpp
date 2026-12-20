@@ -126,10 +126,9 @@ namespace sw
         bool bCaughtAny = false;
         for ( const GhostInstance& ghost : _encounter.getGhosts() )
         {
-            if ( ghost._state != GhostState::Caught || VectorUtil::contains( _listRewardedGhost, ghost._id ) )
+            if ( ghost._state != GhostState::Caught || VectorUtil::addUnique( _listRewardedGhost, ghost._id ) == false )
                 continue;
             bCaughtAny = true;
-            _listRewardedGhost.push_back( ghost._id );
             _listCaughtRoomGhost.push_back( CaughtRoomGhost{ _currentRoom, ghost._pDef->_id } );
             _pWallet->add( _pCatalog->getCurrency(), ghost._pDef->_coins );
             pushEvent( GhostMansionEventKind::CoinsCollected, hashed_string{}, _currentRoom, ghost._pDef->_coins );

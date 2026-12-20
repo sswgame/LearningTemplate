@@ -477,9 +477,8 @@ namespace sw
             listPending.pop_back();
             if ( pCurrent == _phaseTaskLink.findSkeletalMesh() )
                 return true;
-            if ( VectorUtil::contains( listVisited, pCurrent ) )
+            if ( VectorUtil::addUnique( listVisited, pCurrent ) == false )
                 continue;
-            listVisited.push_back( pCurrent );
             for ( const TComponentHandle<SkeletalMeshComponent> handle : pCurrent->getAnimationDependencies() )
             {
                 const SkeletalMeshComponent* pNext = pManager->resolveComponent( handle );
