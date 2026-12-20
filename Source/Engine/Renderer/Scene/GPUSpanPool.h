@@ -130,10 +130,11 @@ namespace sw
             }
             for ( const Key& key : _listRemoved )
             {
-                Entry& entry = _mapEntry.find( key )->second;
+                const auto it    = _mapEntry.find( key );
+                Entry&     entry = it->second;
                 onRemove( entry );
                 freeDeferred( entry, retireFenceValue );
-                _mapEntry.erase( key );
+                _mapEntry.erase( it );
             }
             return _listRemoved.empty() == false || _bMarkedChange != SW_FALSE;
         }

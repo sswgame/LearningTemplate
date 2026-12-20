@@ -571,7 +571,7 @@ namespace sw::editor
         // 임포트가 도는 동안 그 밖의 파일은 미룬다 — 임포트 결과는 여러 파일이라, 쓰는 도중에 읽으면 반쯤 쓴 DDS 나 옆 폴더가 비어 있는 메시를 읽는다.
         if ( isImportBusy() )
         {
-            (void)_deferredFile.add( relPath );
+            (void)_deferredFile.add( std::move( relPath ) );
             return;
         }
         handleChangedFile( relPath );

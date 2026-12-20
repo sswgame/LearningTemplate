@@ -35,6 +35,15 @@ namespace sw
             static_assert( kKeyIsElement, "a UniqueList with a separate key takes add( value, key )" );
             return add( value, value );
         }
+        /** @brief 원소가 곧 키인 목록에서 임시 값을 옮겨 붙입니다. 이미 있으면 @p value 는 그대로입니다(옮기지 않는다). */
+        bool add( T&& value )
+        {
+            static_assert( kKeyIsElement, "a UniqueList with a separate key takes add( value, key )" );
+            if ( _unique.insert( value ).second == false )
+                return false;
+            _list.push_back( std::move( value ) );
+            return true;
+        }
 
         /** @brief 키 @p key 를 가진 원소가 있으면 true 입니다(상수 시간). 키와 견줄 수 있는 값(`string` 키에 `string_view`)도 받아 사본을 만들지 않는다. */
         template <typename TQuery>

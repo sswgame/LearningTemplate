@@ -283,12 +283,7 @@ namespace sw
             return pMaterial;
         // 대표는 퍼뮤테이션 단위다. 셰이더 경로만 보면 같은 .hlsl 을 쓰지만 정적 스위치가 다른 머티리얼이
         // 한 배치로 합쳐지고, 배치는 PSO 하나로 그리므로 한쪽 퍼뮤테이션이 통째로 버려진다.
-        const uint64 hash = permutationHash;
-        auto         it   = _mapShaderRepresentative.find( hash );
-        if ( it != _mapShaderRepresentative.end() )
-            return it->second;
-        _mapShaderRepresentative.emplace( hash, pMaterial );
-        return pMaterial;
+        return _mapShaderRepresentative.try_emplace( permutationHash, pMaterial ).first->second;
     }
 
     void GPUSceneBuilder::rebuildPartitionTables()
@@ -303,11 +298,7 @@ namespace sw
         // 칸을 차례로 도므로 처음 넣은 값이 그 주소를 쓴 가장 작은 칸 번호다.
         auto findFirstSlot = [this]( const void* pAddress, uint32 slot ) -> uint32
         {
-            const auto it = _mapScratchFirstSlot.find( pAddress );
-            if ( it != _mapScratchFirstSlot.end() )
-                return it->second;
-            _mapScratchFirstSlot.emplace( pAddress, slot );
-            return slot;
+            return _mapScratchFirstSlot.try_emplace( pAddress, slot ).first->second;
         };
 
         for ( uint32 instanceIndex = 0; instanceIndex < count; ++instanceIndex )

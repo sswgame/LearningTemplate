@@ -773,8 +773,7 @@ namespace sw
         const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
         ScopedLock<mutex>                                  lock{ shard._mutex };
         shard._mapBlock[pPointer] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
-        if ( ContainerUtil::contains( shard._mapStack, stack._hash ) == false )
-            shard._mapStack.emplace( stack._hash, stack );
+        shard._mapStack.try_emplace( stack._hash, stack );
     }
 
     void MemoryLeakWindow::releaseBlock( void* pPointer, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
@@ -877,8 +876,7 @@ namespace sw
                 }
                 for ( const auto& stackPair : shard._mapStack )
                 {
-                    if ( ContainerUtil::contains( mapStack, stackPair.first ) == false )
-                        mapStack.emplace( stackPair.first, stackPair.second );
+                    mapStack.try_emplace( stackPair.first, stackPair.second );
                 }
                 shard._mapBlock.clear();
                 shard._mapStack.clear();

@@ -442,9 +442,8 @@ namespace sw
         const NavAgentTypeDef* pType = getSettings().findAgentType( agentType );
         if ( pType != nullptr )
             return pType;
-        if ( VectorUtil::contains( _listFailedAgentType, agentType ) )
+        if ( VectorUtil::addUnique( _listFailedAgentType, agentType ) == false )
             return nullptr;
-        _listFailedAgentType.push_back( agentType );
         SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavigationAgentTypeNot", "Navigation agent type '%#' is not in the navigation settings", agentType.c_str() );
         return nullptr;
     }

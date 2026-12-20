@@ -230,14 +230,12 @@ namespace sw
             const ShaderBindingSlot& slot = _listSlot[index];
             if ( slot._name.getHash() == 0 )
                 continue;
-            auto it = _mapNameToSlot.find( slot._name );
-            if ( it != _mapNameToSlot.end() )
+            if ( _mapNameToSlot.try_emplace( slot._name, index ).second == false )
             {
                 SW_LOG_TRACE_ID( "ShaderBindingLayout.DuplicateBindingNameSpace", "Duplicate binding name '%#' (space %#, register %#) — keeping first.",
                                  slot._name.c_str(), slot._space, slot._registerIndex );
                 continue;
             }
-            _mapNameToSlot[slot._name] = index;
 
             EngineStructuredBuffer engineBuffer{};
             if ( shaderslot::tryFindEngineStructuredBuffer( slot._name.view(), engineBuffer ) )

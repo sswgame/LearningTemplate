@@ -1162,11 +1162,8 @@ namespace sw
                     continue; // 깨진 색인 줄이다. 지우기만 한다
                 transaction.erase( ChatLogic::getHistoryTable(), historyKey );
                 const string senderIndexKey = Internal::makeSenderIndexKey( accountID, sent );
-                if ( VectorUtil::contains( listSenderIndexKey, senderIndexKey ) == false )
-                {
+                if ( VectorUtil::addUnique( listSenderIndexKey, senderIndexKey ) )
                     transaction.erase( ChatLogic::getSenderIndexTable(), senderIndexKey );
-                    listSenderIndexKey.push_back( senderIndexKey );
-                }
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
             if ( committed != ServiceStoreResult::Ok )

@@ -46,12 +46,11 @@ namespace sw
             auto [params, bParamsRead] = XMLFields::readProperties<FlagTableEntryParams>( child, context );
             if ( bParamsRead == false )
                 continue;
-            if ( params._name.empty() || VectorUtil::contains( _listName, params._name ) )
+            if ( params._name.empty() || VectorUtil::addUnique( _listName, params._name ) == false )
             {
                 context.addError( "FlagTable.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", params._name.c_str() );
                 continue;
             }
-            _listName.push_back( params._name );
         }
         if ( context.hasError() )
             _listName.clear();

@@ -415,9 +415,8 @@ namespace sw::editor
                     {
                         const float3 point = vertex.getPosition();
                         const uint64 key   = makePointKey( point );
-                        if ( mapSeen.find( key ) != mapSeen.end() )
+                        if ( mapSeen.try_emplace( key, static_cast<uint32>( listUnique.size() ) ).second == false )
                             continue;
-                        mapSeen.emplace( key, static_cast<uint32>( listUnique.size() ) );
                         listUnique.push_back( point - centroid );
                     }
                 }

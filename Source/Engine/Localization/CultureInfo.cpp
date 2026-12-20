@@ -203,9 +203,8 @@ namespace sw
                         return false;
                     if ( def._id.empty() )
                         return fail( context, system, "<numberingSystem> needs a non-empty id" );
-                    if ( VectorUtil::contains( _listFileID, def._id ) )
+                    if ( VectorUtil::addUnique( _listFileID, def._id ) == false )
                         return fail( context, system, "numbering system '%#' is written twice", def._id );
-                    _listFileID.push_back( def._id );
                     vector<string> listDigit;
                     size_t         offset = 0;
                     while ( offset < def._digits.size() )
@@ -236,9 +235,8 @@ namespace sw
                         return false;
                     if ( def._code.empty() || def._symbol.empty() )
                         return fail( context, entry, "<currency> needs a non-empty code and symbol" );
-                    if ( VectorUtil::contains( _listFileCode, def._code ) )
+                    if ( VectorUtil::addUnique( _listFileCode, def._code ) == false )
                         return fail( context, entry, "currency '%#' is written twice", def._code );
-                    _listFileCode.push_back( def._code );
                     CurrencyInfo currency;
                     currency._code                = def._code;
                     currency._symbol              = def._symbol;

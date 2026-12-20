@@ -856,9 +856,8 @@ namespace sw::editor
         }
         outListDecl.clear();
         _mapDeclaration[&type] = outListDecl; // 틀린 선언은 빈 목록으로 둔다 — 오류는 아래에서 한 번만 알린다
-        if ( VectorUtil::contains( _listReportedType, &type ) )
+        if ( VectorUtil::addUnique( _listReportedType, &type ) == false )
             return;
-        _listReportedType.push_back( &type );
         SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
     }
 

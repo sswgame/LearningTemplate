@@ -246,9 +246,8 @@ namespace sw
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
                 const string_view typeName{ pCodec->_pTypeName };
-                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::contains( listTakenType, typeName ) )
+                if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( listTakenType, typeName ) == false )
                     continue; // 같은 형식의 코덱이 둘이면 먼저 것
-                listTakenType.push_back( typeName );
                 stateBytes.clear();
                 if ( pCodec->_pWrite( *pComponent, stateBytes ) == false )
                 {

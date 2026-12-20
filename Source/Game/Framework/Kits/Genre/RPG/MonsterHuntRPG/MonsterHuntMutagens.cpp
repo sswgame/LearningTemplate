@@ -145,9 +145,8 @@ namespace sw
             {
                 if ( skillID.empty() )
                     continue;
-                if ( io.check( VectorUtil::contains( listSeenSkill, skillID ) == false ) == false ) // `equipSkill` 의 `AlreadyEquipped` 와 같은 약속 — 겹치면 색 맞춤을 두 번 센다
+                if ( io.check( VectorUtil::addUnique( listSeenSkill, skillID ) ) == false ) // `equipSkill` 의 `AlreadyEquipped` 와 같은 약속 — 겹치면 색 맞춤을 두 번 센다
                     return;
-                listSeenSkill.push_back( skillID );
             }
             if ( io.check( saved._mutagenID.empty() || _pCatalog->findMutagen( saved._mutagenID ) != nullptr ) == false )
                 return;

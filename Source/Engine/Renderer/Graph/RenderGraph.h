@@ -313,34 +313,33 @@ namespace sw
          */
         optional<RenderGraphAccess> transitionTo( hashed_string resource, RenderGraphAccess desired )
         {
-            const auto it = _mapResourceToIndex.find( resource );
-            if ( it != _mapResourceToIndex.end() )
+            const auto [it, bNewResource] = _mapResourceToIndex.try_emplace( resource, _listResourceState.size() );
+            if ( bNewResource )
             {
-                RenderGraphAccess&      entry  = _listResourceState[it->second].second;
-                const RenderGraphAccess before = entry;
-                if ( before != desired )
-                {
-                    entry = desired;
-                    ++_lastTransitionCount;
-                }
-                return before;
+                _listResourceState.push_back( { resource, desired } );
+                ++_lastTransitionCount;
+                return nullopt;
             }
-            seedAccess( resource, desired );
-            ++_lastTransitionCount;
-            return nullopt;
+            RenderGraphAccess&      entry  = _listResourceState[it->second].second;
+            const RenderGraphAccess before = entry;
+            if ( before != desired )
+            {
+                entry = desired;
+                ++_lastTransitionCount;
+            }
+            return before;
         }
 
         /** @brief 그래프가 내지 않은 접근을 적습니다 — 들인 버퍼의 처음 접근(`RenderGraph::importResource`)과 패스 안 전이의 끝 접근. 전이로 세지 않습니다. */
         void seedAccess( hashed_string resource, RenderGraphAccess access )
         {
-            const auto it = _mapResourceToIndex.find( resource );
-            if ( it != _mapResourceToIndex.end() )
+            const auto [it, bNewResource] = _mapResourceToIndex.try_emplace( resource, _listResourceState.size() );
+            if ( bNewResource )
             {
-                _listResourceState[it->second].second = access;
+                _listResourceState.push_back( { resource, access } );
                 return;
             }
-            _mapResourceToIndex[resource] = _listResourceState.size();
-            _listResourceState.push_back( { resource, access } );
+            _listResourceState[it->second].second = access;
         }
 
         /** @brief 실행이 끝난 뒤 자원의 마지막 접근입니다(들인 자원의 끝 상태를 내보낼 때 — 언리얼 `QueueBufferExtraction` 의 끝 접근). 이번 프레임에 보지 않았으면 없음입니다. */

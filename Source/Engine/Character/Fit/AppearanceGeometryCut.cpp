@@ -272,24 +272,21 @@ namespace sw
                 const uint32 to   = listWelded[geometry.getCornerVertexIndex( triangle, ( corner + 1 ) % 3 )];
                 if ( mapEdgeCount.find( GeometryCutInternal::makeEdgeKey( to, from ) ) != mapEdgeCount.end() )
                     continue;
-                if ( mapNext.find( from ) != mapNext.end() )
+                if ( mapNext.try_emplace( from, to ).second == false )
                     continue; // 나비 모양(한 정점에 경계 둘)이면 첫 것만 잇는다.
-                mapNext.emplace( from, to );
                 listStart.push_back( from );
             }
         }
         unordered_map<uint32, uint8> mapVisited;
         for ( const uint32 start : listStart )
         {
-            if ( mapVisited.find( start ) != mapVisited.end() )
-                continue;
             vector<uint32> listLoopVertex;
             uint32         current = start;
             for ( size_t step = 0; step <= mapNext.size(); ++step )
             {
-                if ( mapVisited.find( current ) != mapVisited.end() )
+                // 이미 지난 정점이면 멈춘다. 시작 정점이 지났으면 빈 고리라 버려진다.
+                if ( mapVisited.try_emplace( current, static_cast<uint8>( SW_TRUE ) ).second == false )
                     break;
-                mapVisited.emplace( current, static_cast<uint8>( SW_TRUE ) );
                 listLoopVertex.push_back( current );
                 const auto next = mapNext.find( current );
                 if ( next == mapNext.end() )

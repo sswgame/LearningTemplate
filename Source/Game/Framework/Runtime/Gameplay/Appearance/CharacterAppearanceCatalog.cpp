@@ -555,9 +555,8 @@ namespace sw
         outListChain.clear();
         for ( const CharacterAppearanceDef* pDef = findPreset( id ); pDef != nullptr; pDef = pDef->_parent.empty() ? nullptr : findPreset( pDef->_parent ) )
         {
-            if ( VectorUtil::contains( outListChain, pDef ) )
+            if ( VectorUtil::addUnique( outListChain, pDef ) == false )
                 return false; // 순환
-            outListChain.push_back( pDef );
             if ( pDef->_parent.empty() == false && findPreset( pDef->_parent ) == nullptr )
                 return false; // 알 수 없는 부모
         }
