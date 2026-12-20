@@ -247,7 +247,8 @@ namespace sw
 
     void ParkGameModeComponent::bindSharedLand( ThemeParkSimulation& simulation ) const
     {
-        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        // 월드 상태는 씬에 하나라 하위 레벨로 얹히는 공원 씬은 자기 상태를 두지 않는다 — 바탕 씬이 연 상태의 땅을 빌린다(땅이 없으면 단독으로 돈다).
+        GameStateComponent* const pState = GameStateComponent::findOpen( findManager() );
         if ( pState != nullptr && pState->getLand().isInitialized() )
             simulation.claimLand( pState->getLand() );
     }
