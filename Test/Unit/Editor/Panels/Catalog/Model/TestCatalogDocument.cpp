@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
@@ -11,7 +12,6 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 #include "Editor/Panels/Catalog/Model/CatalogTableEditModel.h"
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLWriter.h"
@@ -367,7 +367,7 @@ SW_TEST_CASE( CatalogDocumentTest, AddedRowFillsTheDeclaredKeyNotAGuessedOne )
     SW_REQUIRE_EQUAL( size_t{ 2 }, sockets._listRow.size() );
     SW_EXPECT_TRUE( *document.findCellValue( sockets._listRow[1], "name" ) == "new" );
     SW_EXPECT_TRUE( *document.findCellValue( sockets._listRow[1], "id" ) == "1" ); // 선언하지 않은 `id` 칸은 열쇠가 아니다
-    SW_REQUIRE_TRUE( document.addRow( "VirtualBone" ) ); // 선언한 종류의 첫 행은 열쇠 하나로 시작한다
+    SW_REQUIRE_TRUE( document.addRow( "VirtualBone" ) );                           // 선언한 종류의 첫 행은 열쇠 하나로 시작한다
     SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[1]._listRow[0], "name" ) == "new" );
 }
 
@@ -516,7 +516,7 @@ SW_TEST_CASE( CatalogCurveModelTest, FindsCurvesWithLabelsAndKeys )
     SW_EXPECT_NEAR( 2.0f, listCurve[0]._listKey[1]._time, 1e-5f );
     SW_EXPECT_FALSE( listCurve[0]._listKey[2]._bValid ); // 숫자가 아닌 시각
     SW_EXPECT_TRUE( listCurve[1]._label == "_listEmitter/VFXEmitterDef(Smoke)/_colorOverLife/_red" );
-    SW_EXPECT_TRUE( listCurve[2]._listKey.empty() ); // 키 없는 채널도 곡선이다(형식이 선언한 칸)
+    SW_EXPECT_TRUE( listCurve[2]._listKey.empty() );                                                     // 키 없는 채널도 곡선이다(형식이 선언한 칸)
     SW_EXPECT_TRUE( listCurve[4]._gradientChannel.has_value() && *listCurve[4]._gradientChannel == 3u ); // 선언 차례의 넷째 칸이 알파다
 
     vector<CatalogCurve> listNone;
@@ -829,17 +829,24 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
 SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange )
 {
     CatalogFileList list;
-    list.setRows( { CatalogFileRow{ "game/a.items.xml", "Items" } } );
+    list.setRows( {
+        CatalogFileRow{ "game/a.items.xml", "Items" }
+    } );
     SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
     const uint32 builtCount = list.getGroupRebuildCount();
     SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
     SW_EXPECT_EQUAL( builtCount, list.getGroupRebuildCount() ); // 같은 프레임 꼴의 물음은 모으지 않는다
 
-    list.setRows( { CatalogFileRow{ "game/a.items.xml", "Items" }, CatalogFileRow{ "game/b.vfx.xml", "VFX" } } );
+    list.setRows( {
+        CatalogFileRow{"game/a.items.xml", "Items"},
+        CatalogFileRow{  "game/b.vfx.xml",   "VFX"}
+    } );
     SW_EXPECT_EQUAL( size_t{ 2 }, list.updateGroups( "" ).size() );
     SW_EXPECT_EQUAL( builtCount + 1, list.getGroupRebuildCount() );
 
-    list.setRows( { CatalogFileRow{ "game/b.vfx.xml", "VFX" } } );
+    list.setRows( {
+        CatalogFileRow{ "game/b.vfx.xml", "VFX" }
+    } );
     SW_EXPECT_TRUE( list.updateGroups( "" ).front()._kindLabel == "VFX" ); // 거르개가 같아도 새 목록으로 모은다
 }
 
@@ -931,8 +938,8 @@ SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
     using Util = CatalogInheritanceTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_EXPECT_TRUE( document.getInheritanceError().empty() );
@@ -957,8 +964,8 @@ SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
     using Util = CatalogInheritanceTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
 
@@ -991,8 +998,8 @@ SW_TEST_CASE( CatalogDocumentTest, CreatesVariantRows )
     using Util = CatalogInheritanceTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_REQUIRE_TRUE( document.createVariant( Util::findRow( document, "a" ).value() ) );
@@ -1077,8 +1084,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
     using Util = CatalogChildTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1117,8 +1124,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
     using Util = CatalogChildTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1160,8 +1167,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesAddAndRemove )
     using Util = CatalogChildTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1195,8 +1202,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesMoveWithBeforeAfter )
     using Util = CatalogChildTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1223,8 +1230,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
     using Util = CatalogChildTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1276,8 +1283,8 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
     using Util = CatalogInheritanceTestUtil;
     test::MapDataInheritanceSource source;
     CatalogInheritanceTestUtil::addFarCatalog( source );
-    CommandStack                 documentStack{ kTestLimit };
-    CatalogDocument              document{ documentStack };
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 a = Util::findRow( document, "a" ).value();

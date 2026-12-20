@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
+#include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Path/DiskPath.h"

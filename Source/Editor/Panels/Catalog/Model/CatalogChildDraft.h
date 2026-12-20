@@ -8,8 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 namespace sw
 {
