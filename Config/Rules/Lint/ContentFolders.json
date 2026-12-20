@@ -141,5 +141,14 @@
     },
     "_exemptPaths": {
         "engine/textures/test/": "텍스처 곁 시험 자료(손으로 둔 콘텐츠 — 원본이 없어 커밋한다)"
+    },
+    "_layerReferences": {
+        "_comment": "층 사이 참조 방향(lint assets 의 layers 갈래 — GUID · 경로 참조를 모두 본다). 낮은 층은 높은 층을 가리키지 않는다: engine → engine, editor → engine · editor · common, common → engine · common, game/<팩> → engine · common · 제 팩. 다른 팩은 참조하는 팩 매니페스트의 <Depends> 가 적은 것만 가리킨다(허브 팩이 모든 게임 팩을 싣는다). _testPacks 는 시험 자료라 어느 팩이든 가리킨다. _testFolders 아래 파일(시험 묶음 · 시나리오)은 어느 층이든 가리킨다.",
+        "_testPacks": {
+            "game/testbed": "자동화 · 편집기 시험 자료 팩 — 다른 게임의 맵 · 재질을 불러 시험한다(허브가 automationOnly 로 싣는다)"
+        },
+        "_testFolders": {
+            "automation": "시험 묶음 — 시나리오가 다른 층의 맵 · 에셋을 열어 시험한다"
+        }
     }
 }

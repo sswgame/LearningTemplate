@@ -1048,7 +1048,7 @@ namespace sw
             { "g_SwParticleDraws", sizeof( shadermath::ParticleDrawData ) }, // particle
             // 렌즈 플레어 스프라이트(lens_flare_sprite.hlsli, 두 언어 공유 선언)
             { "g_LensFlareSprites", sizeof( shadermath::LensFlareSprite ) },
-            // ComputeData(Content/common sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
+            // ComputeData(Content/engine sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
             { "g_OutputBuffer", 32 },
             // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
             { kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection },

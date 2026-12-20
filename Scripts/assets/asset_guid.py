@@ -635,6 +635,29 @@ def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
                       contribute=lambda _, list_output: list_output)
 
 
+def read_guid_rows(asset_id: str, text: str | None, rules: Rules) -> list[list[str]]:
+    """머리 글 · 원본 `.meta` 한 파일이 든 [GUID, 에셋 id] 줄 — 머리는 제 줄 하나, `.meta` 는 원본 줄과 산출물 표의 줄마다(산출물 id 는 원본과 같은 콘텐츠 경로)."""
+    kind = classify(asset_id, rules)
+    if kind == HEADER:
+        guid = read_identity(asset_id, text, rules)
+        return [[guid, asset_id]] if guid else []
+    meta = parse_meta(text) if text and kind == SIDECAR else None
+    if meta is None:
+        return []
+    source_id = asset_id[:-len(META_EXTENSION)]
+    return [[meta[0], source_id]] + [[guid, output_id] for name, guid in meta[3] if (output_id := make_output_id(source_id, name, rules.list_imported)) is not None]
+
+
+def open_index_guid_rows(project_root: Path, rules: Rules) -> Facts:
+    """인덱스의 정체성 파일(머리 글 · .meta)마다 든 [GUID, 에셋 id] 줄의 색인(`index_cache`) — 참조의 `guid:` 를 에셋 id 로 푸는 지도의 재료다. 사실은 파일마다 줄 목록이다."""
+    map_key = get_index_keys(project_root)
+    list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) in (HEADER, SIDECAR)]
+    return open_facts(project_root, "assets-guid-rows", [__file__, str(project_root / RULES_PATH)], list_carrier,
+                      lambda path, text: read_guid_rows(find_asset_id(path) or "", text, rules), map_key=map_key,
+                      read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
+                      contribute=lambda _, list_row: [row[0] for row in list_row], want=list_carrier)
+
+
 def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str], rules: Rules) -> dict[str, list[str]]:
     """
     인덱스에서 GUID 들을 정체성으로 든 파일: GUID → 에셋 id 목록. @p set_own 은 이 커밋의 파일이 든 GUID 다(색인에 한 번씩 들어 있다).
