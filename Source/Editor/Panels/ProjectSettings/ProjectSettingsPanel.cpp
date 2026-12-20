@@ -64,7 +64,6 @@ namespace sw::editor
         ~ProjectSettingsPanel() override;
 
         const utf8* getPanelTitle() const override { return "Project Settings"; }
-        void        drawContent() override;
 
         /** @brief 목록에 오른 설정 파일 수입니다(감시 값 `Editor.ProjectSettingsPageCount`). */
         uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
@@ -73,16 +72,18 @@ namespace sw::editor
         /** @brief 저장하지 않은 편집이 있는 파일 수입니다(감시 값 `Editor.ProjectSettingsDirtyPageCount`). */
         uint32 countDirtyPages() const;
 
-    protected:
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 고친 설정 파일들(`ProjectSettingsEntry::_absolutePath`)입니다 — `saveDocument` 가 고친 페이지만 쓴다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        void revertDocument() override;
+
+    protected:
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        void               revertDocument() override;
         /** @brief 고친 설정 파일 하나의 저장 글입니다(`ProjectSettingsPage::tryMakeText`). */
         [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& absolutePath ) const override;
         [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override;
         /** @brief 설정 파일 하나의 사본 글을 그 페이지에 입히고 고릅니다. 되돌리기 단계는 버립니다. */
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
+        void               drawContent() override;
 
     private:
         using Page = ProjectSettingsPage;

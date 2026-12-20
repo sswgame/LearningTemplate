@@ -42,9 +42,7 @@ namespace sw::editor
 
         BehaviorTreePanel();
 
-        const utf8*        getPanelTitle() const override { return kPanelTitle; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        const utf8* getPanelTitle() const override { return kPanelTitle; }
 
     private:
         /** @brief 자동 배치 결과 노드 하나의 캔버스 좌표입니다. */
@@ -55,10 +53,11 @@ namespace sw::editor
         };
 
     protected:
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override;
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+        string             captureDocumentText() const override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
     private:
         // 그리기
@@ -87,6 +86,9 @@ namespace sw::editor
         void    markStructureChanged();
         void    layoutTree();
         float32 layoutNode( uint32 id, uint32 depth, float32& inoutNextRow );
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         BehaviorTreeEditModel        _model;

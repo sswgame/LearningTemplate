@@ -38,8 +38,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 창 제목을 반환합니다. */
         const utf8* getPanelTitle() const override { return "Global Variables"; }
-        /** @brief 전역 변수 UI를 그립니다. */
-        void drawContent() override;
         /** @brief 검색·그룹화·리셋·프리셋 툴바를 그립니다. */
         void drawVariableToolbar();
         /** @brief "Presets..." 단추의 팝업입니다. 이름을 붙여 저장하고, 저장한 프리셋 목록에서 불러옵니다. */
@@ -48,15 +46,8 @@ namespace sw::editor
         void drawPinnedSection();
         /** @brief 모듈별 그룹 또는 평면 모드로 변수 테이블을 그립니다. */
         void drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered );
-        /** @brief 기본 창 크기를 반환합니다. */
-        /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 세션 프리셋 문서 하나입니다(`GlobalVariablesViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        void revertDocument() override;
-        /** @brief 값 · Reset All · 프리셋 불러오기를 되돌리는 스택입니다. */
-        /** @brief 값은 전역 변수 관리자에 바로 적용되어 있어 창을 닫아도 잃는 것이 없다 — 닫기에 확인을 두면 저장하거나 값을 초기화하지 않고는 창을 숨길 수 없다. */
-        bool shouldAskBeforeClose() const override { return false; }
         /** @brief 보일 변수 목록을 다시 지은 횟수입니다. 감시 값 `Editor.GlobalVariablesRebuildCount` 가 읽습니다(등록 · 검색 글이 그대로면 늘지 않는다). */
         uint32 getListRebuildCount() const { return _model.getListRebuildCount(); }
 
@@ -64,6 +55,18 @@ namespace sw::editor
         [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& /*absolutePath*/ ) const override { return GlobalVariablesViewModel::makeSessionText(); } // 저장할 파일은 세션 문서 하나다
         [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override { return GlobalVariablesViewModel::isSessionFile( absolutePath ); }
         [[nodiscard]] bool             applyFileText( const DiskPath& /*absolutePath*/, const string& text ) override { return _model.applySessionText( text ); }
+
+        /** @brief 전역 변수 UI를 그립니다. */
+        void drawContent() override;
+
+        /** @brief 기본 창 크기를 반환합니다. */
+        /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        void               revertDocument() override;
+
+        /** @brief 값 · Reset All · 프리셋 불러오기를 되돌리는 스택입니다. */
+        /** @brief 값은 전역 변수 관리자에 바로 적용되어 있어 창을 닫아도 잃는 것이 없다 — 닫기에 확인을 두면 저장하거나 값을 초기화하지 않고는 창을 숨길 수 없다. */
+        bool shouldAskBeforeClose() const override { return false; }
 
     private:
         /** @brief 단일 전역 변수의 편집 컨트롤을 그립니다. */

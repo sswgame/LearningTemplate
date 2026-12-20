@@ -39,7 +39,6 @@ namespace sw
         int64  getBalance( const hashed_string& currency ) const override;
         uint32 getRevision() const override;
         bool   isPurchasePending() const override;
-        void   startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
         /** @brief 상품 정의 @p def 가 이 화면에 실을 수 있는 것(값 하나 · 결제 상품 아님 · 범위 안)이면 그 줄을 @p outOffer 에 씁니다. */
         [[nodiscard]] static bool makeOffer( const OfferDef& def, ShopOffer& outOffer );
@@ -48,6 +47,9 @@ namespace sw
          * @details 공통 오류는 `ServerError`, 업무 결과는 상태로 옮기고, 성공 답은 위 머리말의 대조를 거쳐 `Succeeded` 또는 `Unverified` 입니다.
          */
         [[nodiscard]] static ShopPurchaseStatus evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& listBefore, const OnlineResult<EconomyPurchaseReply>& result );
+
+    protected:
+        void startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
     private:
         struct PurchaseState;

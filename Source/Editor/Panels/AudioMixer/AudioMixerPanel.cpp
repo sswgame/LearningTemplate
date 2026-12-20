@@ -71,7 +71,9 @@ namespace sw::editor
         AudioMixerPanel();
 
         const utf8* getPanelTitle() const override { return "Audio Mixer"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         void drawPreviewBar();

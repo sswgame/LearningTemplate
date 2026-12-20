@@ -30,7 +30,9 @@ namespace sw::editor
         DataLayersPanel();
 
         const utf8* getPanelTitle() const override { return "Data Layers"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         DataLayersViewModel _viewModel;

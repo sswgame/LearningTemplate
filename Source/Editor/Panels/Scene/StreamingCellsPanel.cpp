@@ -39,7 +39,9 @@ namespace sw::editor
         StreamingCellsPanel();
 
         const utf8* getPanelTitle() const override { return "Streaming Cells"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         /** @brief 셀을 넘는 참조 표 — 줄을 누르면 가리키는 쪽 오브젝트를 고른다. */

@@ -40,30 +40,36 @@ namespace sw::editor
 
         PairedAnimationPanel();
 
-        const utf8*        getPanelTitle() const override { return "Paired Animation"; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        bool               canSaveDocument() const override { return isDocumentLoadFailed() == false && _model.isUnsaved(); }
+        const utf8* getPanelTitle() const override { return "Paired Animation"; }
 
         const PairedAnimationEditModel& getModel() const { return _model; }
 
-    private:
-        /** @brief 모델이 끄는 구간을 쥘지 읽는 함수입니다(생성자로 넘긴다). ImGui 활성 항목과 오프셋 기즈모 끌기를 함께 본다. */
-        EditInteraction     readEditInteraction() const;
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        bool               canSaveDocument() const override { return isDocumentLoadFailed() == false && _model.isUnsaved(); }
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+
         /**
          * @brief 파일의 저장 지점(편집 단계 번호)이 정본이다. 파일이 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다.
          * @details 창 스택에는 저장이 쓰지 않는 미리보기 씬 편집도 오른다 — 스택 판 번호로 보면 저장할 것이 없는데 미저장으로 남는다(`canSaveDocument` 는 파일을 본다).
          */
         void syncDocumentDirty() override;
         void populatePreviewScene( Scene& scene ) override;
+
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
         bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+
         /** @brief 문지르기 막대의 시각 · 길이 — 짝 애니메이션의 공유 시간축입니다. */
         bool tryGetPreviewTimeline( float32& outTime, float32& outDuration ) const override;
+
         /** @brief 공유 시간축을 그 시각으로 옮깁니다(모든 역할이 따른다). */
         void seekPreviewTimeline( float32 seconds ) override;
+
+    private:
+        /** @brief 모델이 끄는 구간을 쥘지 읽는 함수입니다(생성자로 넘긴다). ImGui 활성 항목과 오프셋 기즈모 끌기를 함께 본다. */
+        EditInteraction     readEditInteraction() const;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
         /** @brief 길이 칸과 역할 트랙(역할 구간 · 그 역할의 알림 키)을 그립니다. 키를 끌면 알림 시각이 옮겨 간다. */
         void drawTimeline();

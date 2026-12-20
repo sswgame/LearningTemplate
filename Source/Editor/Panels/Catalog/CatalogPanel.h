@@ -47,8 +47,6 @@ namespace sw::editor
     protected:
         /** @brief 카탈로그 종류 하나에 맞는 파일만 받습니다(목록에 서는 파일과 같은 규칙 — 종류가 겹치는 파일은 스키마 테스트가 잡는다). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 기반이 고른 경로 @p path 의 글을 세션에 읽습니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 라 저장이 막히고 앞 파일이 그대로다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
         void onPanelOpened() override;
 
@@ -74,6 +72,10 @@ namespace sw::editor
         /** @brief 목록의 @p rowIndex 번째 파일 줄(이름 + 회색 폴더)을 그립니다. @p bFirstFile 이면 시나리오 표식 `catalog.file.first` 를 단다. */
         void drawCatalogFileRow( uint32 rowIndex, bool bFirstFile );
         void restorePreviousFile();
+
+    private:
+        /** @brief 기반이 고른 경로 @p path 의 글을 세션에 읽습니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 라 저장이 막히고 앞 파일이 그대로다. */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         fixed_string<constant::buffer::kMax128> _filter;

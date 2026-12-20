@@ -54,10 +54,11 @@ namespace sw
         VoxelWorldViewComponent();
         ~VoxelWorldViewComponent() override;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 청크를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void destroyViews( GameObjectManager& manager ) override;
 
+    private:
         /** @brief 틱 뒤 게임 스레드: 그릴 범위의 올라온 청크만 보이게 맞추고(`SimulationViewSync`) 낡은 청크에 다시 메싱을 요청합니다. */
         void updateViews( GameObjectManager& manager, const VoxelGameModeComponent& director );
         /** @brief 청크 하나의 뷰를 세웁니다. 프리팹이 틀리면 한 번 오류를 남기고 더 세우지 않습니다(빈 핸들). */

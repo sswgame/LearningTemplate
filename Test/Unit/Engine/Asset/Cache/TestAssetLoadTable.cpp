@@ -306,7 +306,7 @@ namespace
         const sw::shared_ptr<FakeAsset>& getAsset() const { return _pAsset; }
         bool                             isKeep() const { return _bKeep != 0; }
 
-    private:
+    protected:
         [[nodiscard]] sw::expected<void> runLoad() override;
 
     private:

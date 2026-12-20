@@ -38,8 +38,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 창 제목을 반환합니다. */
         const utf8* getPanelTitle() const override { return "Render Targets"; }
-        /** @brief 목록, 검색, 미리보기를 그립니다. */
-        void drawContent() override;
         /** @brief 기본 창 크기를 반환합니다. */
         /** @brief 필요할 때 여는 도구이므로 닫힌 채로 시작합니다. */
         /** @brief ImGui 에 등록한 미리보기 텍스처를 해제합니다. */
@@ -66,6 +64,10 @@ namespace sw::editor
         uint32 getHistogramCount() const { return _viewState._bHasHistogram != SW_FALSE ? _viewState._histogram._countedCount : 0u; }
         /** @brief 값 범위를 고정해 보면 true 입니다. */
         bool isValueRangeFixed() const { return _viewState._viewParams._bFixedRange != SW_FALSE; }
+
+    protected:
+        /** @brief 목록, 검색, 미리보기를 그립니다. */
+        void drawContent() override;
 
     private:
         /** @brief 검색 입력란과 요약 행을 그립니다. */

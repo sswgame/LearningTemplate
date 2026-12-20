@@ -214,8 +214,6 @@ namespace sw
         uint16                  getMessageKindMask() const override { return 0; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
         uint16                  getNotifiedKindMask() const override { return NetMMOMessage::Table::makeMask<NetMMOMessage::Update>(); }
-        /** @brief 받는 종류가 없으므로 라우터는 부르지 않는다. 직접 전달하면 NotMine 이다. */
-        NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
         /** @brief 갱신 하나(값 = 그 틱)의 판정을 그 관찰자의 판정 테이블에 적습니다. 다음 `update` 가 전송 중인 갱신을 판정할 때 읽는다. */
         void onDeliveryNotification( const NetDeliveryNotification& notification ) override;
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
@@ -283,6 +281,10 @@ namespace sw
         uint64 getOversizedNetObjectCount() const { return _oversizedNetObjectCount; }
         /** @brief 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이라(자리 NaN · 무한대 · 범위 밖) 받지 않은 `setNetObject` 호출 수를 반환합니다. */
         uint64 getOutOfRangeNetObjectCount() const { return _outOfRangeNetObjectCount; }
+
+    protected:
+        /** @brief 받는 종류가 없으므로 라우터는 부르지 않는다. 직접 전달하면 NotMine 이다. */
+        NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
     private:
         struct VisibleEntry

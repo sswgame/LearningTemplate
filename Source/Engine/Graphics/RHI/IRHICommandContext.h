@@ -72,8 +72,6 @@ namespace sw
         IRHICommandContext& operator=( const IRHICommandContext& ) = delete;
 
         void beginCommandList() override {}
-        /** @brief 이어 그리려고 열어 둔 네이티브 패스를 닫은 뒤 기록을 닫습니다(`endCommandListNative`). 열린 네이티브 패스를 안고 닫힌 리스트는 낼 수 없다. */
-        void endCommandList() final;
 
         // ------------------------------------------------------------------------------
         // 바인딩 상태 — 여기서 적고, 백엔드는 드로우 · 디스패치 직전에 낸다
@@ -328,6 +326,10 @@ namespace sw
         bool isNativeBindless();
         /** @brief `bindTextureParameter` · `bindComputeTextureParameter` 의 몸통입니다(단계 @p point 만 다르다). */
         RHIShaderTextureRef bindTextureAt( RHIBindPoint point, RHITextureParameter parameter, RHITextureSRVIndex srv, const utf8* pOperation );
+
+    protected:
+        /** @brief 이어 그리려고 열어 둔 네이티브 패스를 닫은 뒤 기록을 닫습니다(`endCommandListNative`). 열린 네이티브 패스를 안고 닫힌 리스트는 낼 수 없다. */
+        void endCommandList() final;
 
     protected:
         RHIRecordingBindings _bindings; ///< 이 스트림에 건 것 — 쓰는 쪽은 기반, 백엔드는 낸 것을 표시한다

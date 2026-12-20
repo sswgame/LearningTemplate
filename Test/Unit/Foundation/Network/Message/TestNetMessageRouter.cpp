@@ -61,6 +61,11 @@ namespace
             uint32          getMaxPerPoll( uint8 kind ) const override { return kind == _acceptedKind ? _maxPerPoll : 0u; }
             uint32          getWireVersion() const override { return _wireVersion; }
             void            setMaxPerPoll( uint32 maxPerPoll ) { _maxPerPoll = maxPerPoll; }
+
+            int32 getHandledCount() const { return _handledCount; }
+            int32 getLastConnectionID() const { return _lastConnectionID; }
+
+        protected:
             NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override
             {
                 (void)body.readVarUint(); // 값은 쓰지 않는다 — 넘침은 바로 아래에서 본다
@@ -70,9 +75,6 @@ namespace
                 _lastConnectionID = context._connectionID;
                 return NetHandleResult::Handled;
             }
-
-            int32 getHandledCount() const { return _handledCount; }
-            int32 getLastConnectionID() const { return _lastConnectionID; }
 
         private:
             uint32              _wireVersion;
@@ -328,13 +330,6 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
         uint32                  getWireVersion() const override { return kNoMessageTable; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{ 0xFFFFu, 0xFFFFu }; } // 맡는 종류(기본 0xFFFF) 모두 양쪽
         uint32                  getMaxPerPoll( uint8 ) const override { return 64u; }
-        NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override
-        {
-            (void)context;
-            (void)body;
-            _log.push_back( _bOpen ? 'M' : 'x' );
-            return NetHandleResult::Handled;
-        }
         void onConnectionOpened( int32 connectionID ) override
         {
             (void)connectionID;
@@ -351,6 +346,15 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
 
         string _log;
         bool   _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+
+    protected:
+        NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override
+        {
+            (void)context;
+            (void)body;
+            _log.push_back( _bOpen ? 'M' : 'x' );
+            return NetHandleResult::Handled;
+        }
     };
 
     test::LoopbackCluster pair( 77u );
@@ -548,6 +552,8 @@ SW_TEST_CASE( NetMessageRouterTest, HandlerWithoutDirectionIsRefused )
         uint16                  getMessageKindMask() const override { return 0x3u; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{ 0x1u, 0x0u }; } // 종류 + 1 의 방향이 없다
         uint32                  getWireVersion() const override { return kNoMessageTable; }
+
+    protected:
         NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override
         {
             (void)context;

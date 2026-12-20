@@ -39,6 +39,9 @@ namespace sw
         void             describeAccessible( AccessibleInfo& outInfo ) override;
         CheckedDelegate& getOnCheckedChanged() { return _onCheckedChanged; }
 
+        /** @brief 버튼 상태에 켜짐(`:checked`)을 더합니다. */
+        uint32 computeStyleStates() const override;
+
     protected:
         /** @brief 바인딩이 쓴 필드에 맞춰 무효화합니다(체크는 스타일과 그리기). */
         void   onBoundPropertyChanged( const PropertyInfo& property ) override;
@@ -46,8 +49,6 @@ namespace sw
         void   arrangeChildren( const UILayoutContext& context, const float2& size ) override;
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
         void   handleClick() override;
-        /** @brief 버튼 상태에 켜짐(`:checked`)을 더합니다. */
-        uint32 computeStyleStates() const override;
 
     private:
         CheckedDelegate _onCheckedChanged;

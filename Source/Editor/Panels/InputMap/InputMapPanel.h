@@ -33,13 +33,6 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Input Map Editor"; }
 
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
-        void           drawDocumentContent() override;
-
-        /**
-         * @brief InputMap XML 을 씁니다.
-         * @details dirty 비트는 기반 클래스가 보관한다. 그래서 Ctrl+S(`saveFocusedOrScene`)와 종료 확인이 이 패널의 편집을 본다.
-         */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         /** @brief 감시 값용입니다. 선택한 액션의 바인딩 수를 반환합니다. 선택한 액션이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSelectedBindingCount( uint32& outCount ) const { return _document.tryGetSelectedBindingCount( outCount ); }
@@ -54,14 +47,23 @@ namespace sw::editor
     protected:
         /** @brief 입력 맵 파일(`*.input.xml`)과 입력 맵 묶음(게임 설정 파일)만 받습니다(`InputMapViewModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 기반이 고른 경로 @p path 의 맵을 읽습니다. 읽지 못하면 `Malformed` 라 저장이 막히고 편집 중인 바인딩은 그대로다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        /** @brief 처음 여는 맵입니다(`InputMapViewModel::getDefaultDocument`). */
-        string getDefaultDocumentPath() const override;
         /** @brief 탭이 가려져도 녹화 · 재생은 이어진다 — 게임 뷰를 앞에 두고 녹화한다. 그래서 문서는 가려진 프레임에도 돈다. */
         void onPanelCollapsed() override;
         /** @brief 닫으면 녹화를 끝내고 재생 중인 리플레이를 뗍니다. 닫힌 패널은 `update` 이 돌지 않아 끝난 재생을 뗄 사람이 없다. */
         void onPanelClosed() override { _document.releaseInput(); }
+        void drawDocumentContent() override;
+
+        /**
+         * @brief InputMap XML 을 씁니다.
+         * @details dirty 비트는 기반 클래스가 보관한다. 그래서 Ctrl+S(`saveFocusedOrScene`)와 종료 확인이 이 패널의 편집을 본다.
+         */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 편집하는 맵의 저장 글입니다(문서 되돌리기 — 감사 E-13). 묶음이면 파일마다 몫을 잇는다(`InputMapViewModel::captureText`). */
+        string captureDocumentText() const override;
+
+        /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. */
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
         /** @brief Mappings 탭을 그립니다. 왼쪽은 레이어와 액션 목록이고 오른쪽은 선택한 액션의 바인딩, 발화 규칙, 충돌, 글리프입니다. 언리얼 Enhanced Input 의 한 화면에 해당합니다. */
@@ -109,10 +111,14 @@ namespace sw::editor
         void drawAddActionSection();
         void drawCaptureModal();
         void drawGamepadStickVisualizer( const utf8* pLabel, float32 stickX, float32 stickY, float32 deadzone );
-        /** @brief 편집하는 맵의 저장 글입니다(문서 되돌리기 — 감사 E-13). 묶음이면 파일마다 몫을 잇는다(`InputMapViewModel::captureText`). */
-        string captureDocumentText() const override;
-        /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. */
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+    private:
+        /** @brief 기반이 고른 경로 @p path 의 맵을 읽습니다. 읽지 못하면 `Malformed` 라 저장이 막히고 편집 중인 바인딩은 그대로다. */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
+
+    private:
+        /** @brief 처음 여는 맵입니다(`InputMapViewModel::getDefaultDocument`). */
+        string getDefaultDocumentPath() const override;
 
     private:
         InputMapViewModel            _document;    ///< 편집하는 InputMap · 리플레이와 명령

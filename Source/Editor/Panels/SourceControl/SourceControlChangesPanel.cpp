@@ -85,9 +85,11 @@ namespace sw::editor
 
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Changes"; }
+        /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
+
+    protected:
         /** @brief 툴바 · 표 · 상세를 그립니다. */
         void drawContent() override;
-        /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
 
     private:
         /** @brief 고른 파일의 Diff · History · Revert 단추와 상세 줄을 그립니다. */

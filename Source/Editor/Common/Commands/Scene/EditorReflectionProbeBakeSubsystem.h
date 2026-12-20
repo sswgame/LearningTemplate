@@ -39,13 +39,14 @@ namespace sw::editor
         EditorReflectionProbeBakeSubsystem();
         ~EditorReflectionProbeBakeSubsystem() override;
 
-    private:
+    protected:
         void        collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const override;
         const utf8* findStartBlocker() const override;
         void        bakeSlice( Scene& scene ) override;
         /** @brief 접기 잡의 요청을 버립니다(`EditorBackgroundJob::discard`). 취소한 베이크의 접기 결과가 다음 베이크에서 옛 경로에 쓰이고 엉뚱한 프로브에 넘겨지지 않게 한다. */
         void onFinish() override;
 
+    private:
         /** @brief 다음 프로브 하나를 GPU 로 찍고 접기 잡을 냅니다. 실패하면 이유를 남깁니다(베이크는 다음 프로브로 계속한다). */
         void captureNextProbe( Scene& scene );
         /** @brief 끝난 접기 잡의 결과를 파일로 쓰고 프로브에 넘깁니다. 실패했거나 프로브가 사라졌으면 이유를 남깁니다. */

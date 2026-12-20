@@ -49,11 +49,6 @@ namespace sw::editor
         VFXPreviewPanel();
 
         const utf8* getPanelTitle() const override { return "VFX Preview"; }
-        void        drawDocumentContent() override;
-        /** @brief 고친 효과 원문을 씁니다. 저장한 파일을 공유 캐시가 다시 읽고(`onDocumentSaved`) 미리보기가 다음 그리기에 다시 건다. */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다. 사본이 없으면 원문이 빈 글이라 저장하면 효과 파일이 비워진다. */
-        bool canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
         /** @brief 고른 방출기 번호입니다. 없으면 -1 입니다(감시 값 `Editor.VFXSelectedEmitter`). */
         int32 getSelectedEmitter() const;
         /** @brief 방출기 수입니다(편집 중인 원문, 감시 값 `Editor.VFXEmitterCount`). */
@@ -73,18 +68,29 @@ namespace sw::editor
         /** @brief 캐릭터 타깃 몸이 미리보기 씬에 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */
         [[nodiscard]] bool hasPreviewTarget() const { return _model.hasTarget( getPreviewScene() ); }
 
+    protected:
+        void drawDocumentContent() override;
+
+        /** @brief 고친 효과 원문을 씁니다. 저장한 파일을 공유 캐시가 다시 읽고(`onDocumentSaved`) 미리보기가 다음 그리기에 다시 건다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다. 사본이 없으면 원문이 빈 글이라 저장하면 효과 파일이 비워진다. */
+        bool               canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+        string             captureDocumentText() const override { return _model.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+
+        /** @brief 미리보기 씬에 효과 오브젝트 하나(`PreviewSubject`)를 스폰합니다. */
+        void populatePreviewScene( Scene& scene ) override;
+
+        /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
+        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+
     private:
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override { return _model.applyText( text ); }
         /** @brief 방출기 편집 칸(고른 방출기의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 효과면 까닭을 보인다. */
         void drawEmitterEditor();
         void onEmitterPropertyEdited( const PropertyInfo& property );
-        /** @brief 미리보기 씬에 효과 오브젝트 하나(`PreviewSubject`)를 스폰합니다. */
-        void populatePreviewScene( Scene& scene ) override;
-        /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
         VFXPreviewViewModel _model;

@@ -31,8 +31,6 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Left; }
-        /** @brief Hierarchy UI를 그립니다. */
-        void drawContent() override;
 
         /** @brief 검색 필드의 글을 바꿉니다. 다음 프레임의 트리가 이 필터로 그려집니다(에디터 자체 테스트가 사람 대신 칩니다). */
         void setFilterText( string_view filterText ) { _filterBuffer = filterText; }
@@ -46,6 +44,10 @@ namespace sw::editor
         uint64 getLastDrawnRootID() const { return _lastDrawnRootID; }
         /** @brief 화면 밖의 행을 빈 공간으로 둘지 정합니다(기본 켬). 에디터 자체 테스트가 껐다 켜며 위치가 같은지 본다. */
         void setOffscreenRowSkipEnabled( bool bEnabled ) { _bSkipOffscreenRows = bEnabled; }
+
+    protected:
+        /** @brief Hierarchy UI를 그립니다. */
+        void drawContent() override;
 
     private:
         /** @brief 생성 버튼과 검색창이 있는 위쪽 막대를 그립니다. */

@@ -67,9 +67,11 @@ namespace sw
         /** @brief 일꾼 종류와 서비스의 모습을 반환합니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& findWalkerLook( const CityWalker& walker ) const;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 모습을 걷고 건물 모델 표를 놓습니다. */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews( GameObjectManager& manager );
         /** @brief 건물 슬롯 하나가 지금 보이는 것 — 정의와 자리입니다. 같은 정의라도 자리가 바뀌면(복원 · 다시 짓기) 다시 세운다. */

@@ -67,9 +67,11 @@ namespace sw
         bool                          isConnectionSaturated( int32 connectionID ) const override;
         void                          addSentKindStats( NetMessageKindStatsTable& outTable ) const override;
 
-    private:
+    protected:
         /** @brief 한 연결이면 그 샤드에, 모두면 샤드마다(뺄 연결은 그 샤드에서만 뺀다) 넘깁니다. */
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override;
+
+    private:
         /** @brief 묶음의 연결 ID 를 샤드와 샤드 안의 ID 로 풉니다. 범위 밖이면 nullptr 입니다. */
         NetEndpoint* findShard( int32 connectionID, int32& outLocalConnectionID ) const;
         /** @brief @p connectionID 의 샤드에서 @p pMethod 를 샤드 안의 ID 와 @p args 로 부릅니다. 범위 밖이면 @p fallback 입니다. */

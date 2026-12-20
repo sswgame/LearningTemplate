@@ -28,8 +28,6 @@ namespace sw::editor
 
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Memory"; }
-        /** @brief 단추 줄 · 요약 · 시트 탭 · 표를 그립니다. */
-        void drawContent() override;
 
         /** @brief 들고 있는 스냅숏 수입니다(감시 값 `Editor.MemorySnapshotCount`). */
         uint32 getSnapshotCount() const { return _viewModel.getSnapshotCount(); }
@@ -38,6 +36,10 @@ namespace sw::editor
         uint32 getVisibleRowCount() const { return _viewModel.getVisibleRowCount(); }
         /** @brief 비교 중이면 true 입니다(감시 값 `Editor.MemoryCompareMode`). */
         bool isCompareMode() const { return _viewModel.isCompareMode(); }
+
+    protected:
+        /** @brief 단추 줄 · 요약 · 시트 탭 · 표를 그립니다. */
+        void drawContent() override;
 
     private:
         void drawToolbar();

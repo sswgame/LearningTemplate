@@ -30,13 +30,8 @@ namespace sw::editor
         ~RenderDebuggerPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Render Debugger"; }
-        void        drawContent() override;
         /** @brief 노드 편집기 문맥을 놓습니다. 프레임 디버거는 끈다 — 창이 닫혀도 렌더러가 드로우를 건너뛰면 안 된다. */
         void shutdown() override;
-        /** @brief 창을 닫으면 프레임 디버거를 끕니다(`RenderDebuggerViewModel::hideView`). */
-        void onPanelClosed() override { _viewModel.hideView(); }
-        /** @brief 다른 탭 뒤로 가려져도 닫힌 것과 같이 끕니다. */
-        void onPanelCollapsed() override { _viewModel.hideView(); }
 
         // ------------------------------------------------------------------------------
         // 테스트 감시 값(`RenderDebuggerWatches.cpp`)
@@ -55,6 +50,15 @@ namespace sw::editor
         uint32 getBufferCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_listBuffer.size() ) : 0u; }
         /** @brief 고른 버퍼를 읽어 표가 있으면 행 수, 아니면 0 입니다. */
         uint32 getBufferRowCount() const;
+
+    protected:
+        void drawContent() override;
+
+        /** @brief 창을 닫으면 프레임 디버거를 끕니다(`RenderDebuggerViewModel::hideView`). */
+        void onPanelClosed() override { _viewModel.hideView(); }
+
+        /** @brief 다른 탭 뒤로 가려져도 닫힌 것과 같이 끕니다. */
+        void onPanelCollapsed() override { _viewModel.hideView(); }
 
     private:
         void drawFrameDebuggerTab();

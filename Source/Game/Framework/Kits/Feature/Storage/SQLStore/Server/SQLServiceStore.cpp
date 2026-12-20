@@ -93,6 +93,7 @@ namespace sw
                     return ServiceStoreResult::Ok;
                 }
 
+            protected:
                 ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
                 {
                     if ( _mode == ConnectionMode::Unusable )
@@ -103,7 +104,6 @@ namespace sw
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(`readRecord` 와 같다)
                     return ServiceStoreResult::Ok;
                 }
-
                 ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
                 {
                     ServiceCommitResponse info;

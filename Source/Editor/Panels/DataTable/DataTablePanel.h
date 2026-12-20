@@ -40,10 +40,6 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Data Table Editor"; }
         /** @brief 떠 있는 도구 창입니다(문서 기반의 기본인 가운데 탭이 아니다 — 옮기기 전 자리를 지킨다). */
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; }
-        /** @brief 패널 UI를 그립니다. */
-        void drawDocumentContent() override;
-        /** @brief 고친 현지화 표와 열린 게임 데이터 표를 저장합니다(`DataTableViewModel::saveDocument`). */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 연 문서가 아니라 모델이 쓸 파일들이다(현지화 표 · 게임 데이터 파일 — `DataTableViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 현지화 표의 레코드 수입니다. 표를 아직 읽지 않았으면 false 입니다(감시 값 `Editor.DataTableRecordCount`). */
@@ -56,10 +52,23 @@ namespace sw::editor
     protected:
         /** @brief 데이터 XML(`.xml`)을 받습니다 — 어떤 데이터 XML 이든 원소 표(또는 원문)로 연다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 받아들인 게임 데이터 파일을 디스크 자리(`getDocumentDiskPath`)에서 읽습니다. 읽지 못하면 `Malformed` 라 저장이 막힌다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 고친 현지화 표를 되돌리고 열린 게임 데이터 표를 디스크에서 다시 읽습니다("저장 안 함" · `panel.reloadDocument`). */
         void revertDocument() override;
+
+        /** @brief 패널 UI를 그립니다. */
+        void drawDocumentContent() override;
+
+        /** @brief 고친 현지화 표와 열린 게임 데이터 표를 저장합니다(`DataTableViewModel::saveDocument`). */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 모델의 두 표 dirty 비트를 문서의 미저장에 반영합니다(`markDocumentDirty` · `clearDocumentDirty`). */
+        void syncDocumentDirty() override;
+
+        /** @brief 열린 게임 데이터 표의 원문입니다(문서 되돌리기 — 감사 E-13). 현지화 표는 연 문서가 아니라 되돌리기에 들지 않는다. */
+        string captureDocumentText() const override;
+
+        /** @brief 되돌리기가 준 원문으로 게임 데이터 표를 맞춥니다. */
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
         void drawLocalizationTab();
@@ -74,12 +83,10 @@ namespace sw::editor
         /** @brief 번역 필드 하나를 상태 색 · 길이 경고 · 맥락 툴팁과 함께 그리고, 낡음 · 검토면 확인 단추를 답니다. 고친 것은 모델에 알립니다. */
         void drawTranslationCell( LocalizationRecord& record, size_t cultureIndex );
         void drawGameDataTab();
-        /** @brief 모델의 두 표 dirty 비트를 문서의 미저장에 반영합니다(`markDocumentDirty` · `clearDocumentDirty`). */
-        void syncDocumentDirty() override;
-        /** @brief 열린 게임 데이터 표의 원문입니다(문서 되돌리기 — 감사 E-13). 현지화 표는 연 문서가 아니라 되돌리기에 들지 않는다. */
-        string captureDocumentText() const override;
-        /** @brief 되돌리기가 준 원문으로 게임 데이터 표를 맞춥니다. */
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+    private:
+        /** @brief 받아들인 게임 데이터 파일을 디스크 자리(`getDocumentDiskPath`)에서 읽습니다. 읽지 못하면 `Malformed` 라 저장이 막힌다. */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         DataTableViewModel                      _model;

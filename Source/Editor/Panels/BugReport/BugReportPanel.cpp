@@ -35,6 +35,8 @@ namespace sw::editor
 
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Bug Report"; }
+
+    protected:
         /** @brief 메모 필드 · 모으기 단추 · 폴더 목록을 그립니다. */
         void drawContent() override;
 

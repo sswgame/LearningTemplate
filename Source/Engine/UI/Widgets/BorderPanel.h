@@ -43,6 +43,9 @@ namespace sw
         /** @brief 지금 칠할 배경입니다. 상태 브러시(`getBackgroundBrush`) 위에 계산된 스타일이 정한 필드(배경색, 모서리, 테두리)를 덧씌웁니다. */
         UIBrush computeEffectiveBrush() const;
 
+        /** @brief 상태 @p styleStates 의 배경 브러시 색 · 모서리 · 테두리, 여백, 그림자를 자기 값으로 씁니다(스타일 전환의 "한쪽만 정한 필드"). */
+        void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const override;
+
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;
         void   arrangeChildren( const UILayoutContext& context, const float2& size ) override;
@@ -51,8 +54,6 @@ namespace sw
         const UIBrush& getBackgroundBrush() const { return selectBackgroundBrush( computeStyleStates() ); }
         /** @brief 상태 @p styleStates(`UIStyleState` 비트)에서 칠할 배경입니다. 기본은 `_background` 이며, 버튼은 호버 · 누름 · 꺼짐 브러시를 고릅니다. */
         virtual const UIBrush& selectBackgroundBrush( [[maybe_unused]] uint32 styleStates ) const { return _background; }
-        /** @brief 상태 @p styleStates 의 배경 브러시 색 · 모서리 · 테두리, 여백, 그림자를 자기 값으로 씁니다(스타일 전환의 "한쪽만 정한 필드"). */
-        void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const override;
 
     private:
         /** @brief 상태 브러시에 겉모습 @p style(`computeEffectiveStyle`)의 배경색 · 모서리 · 테두리를 옮긴 브러시입니다. */

@@ -43,15 +43,8 @@ namespace sw::editor
         MeshModifiersPanel();
 
         const utf8* getPanelTitle() const override { return "Mesh Modifiers"; }
-        /** @brief 스택 목록 · 기즈모 · 매개변수 · 하위 스택이 세로로 길다 - 기본(640 x 420)이면 매개변수가 첫 화면 밖으로 밀린다. */
-        void drawContent() override;
-        /** @brief 스택을 사이드카 문서에 씁니다(닫기 · 종료 확인의 Save). */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierEditorSubsystem::findSidecarPath`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        bool canSaveDocument() const override;
-        /** @brief 스택은 패널 밖의 세션(`MeshModifierEditorSubsystem`)에 살아 있어 창을 닫아도 잃지 않는다 — 닫기는 묻지 않고, 종료 확인만 미저장 스택을 묻는다. */
-        bool shouldAskBeforeClose() const override { return false; }
 
     protected:
         [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& absolutePath ) const override;
@@ -59,14 +52,26 @@ namespace sw::editor
         [[nodiscard]] bool isEditingFile( const DiskPath& absolutePath ) override;
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
 
-    private:
+        /** @brief 스택 목록 · 기즈모 · 매개변수 · 하위 스택이 세로로 길다 - 기본(640 x 420)이면 매개변수가 첫 화면 밖으로 밀린다. */
+        void drawContent() override;
+
+        /** @brief 스택을 사이드카 문서에 씁니다(닫기 · 종료 확인의 Save). */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        bool               canSaveDocument() const override;
+
+        /** @brief 스택은 패널 밖의 세션(`MeshModifierEditorSubsystem`)에 살아 있어 창을 닫아도 잃지 않는다 — 닫기는 묻지 않고, 종료 확인만 미저장 스택을 묻는다. */
+        bool shouldAskBeforeClose() const override { return false; }
+
         /**
          * @brief 세션의 문서입니다(`MeshModifierEditorSubsystem::getDocument`). Ctrl+Z · History 창 · 미저장 · 사이드카 쓰기 문이 창 단추와 같은 기록을 본다.
          * @details 세션은 패널보다 오래 살고 대상을 바꿀 때마다 사이드카를 새로 읽는다. 세션이 없으면 패널의 문서다.
          */
         EditorDocument& getEditorDocument() const override;
+
         /** @brief "Don't Save" — 스택을 마지막으로 읽거나 쓴 사이드카 상태로 돌립니다. */
         void revertDocument() override;
+
+    private:
         void drawTargetRow( MeshModifierEditorSubsystem& session );
         void drawStackList( MeshModifierEditorSubsystem& session );
         /**

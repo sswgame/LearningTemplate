@@ -1083,6 +1083,8 @@ namespace
         {
             return _otherServer._database.readRecord( table, key, outRecord );
         }
+
+    protected:
         ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
             return _otherServer._database.listRecords( table, query, outListRecord );

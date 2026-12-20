@@ -48,25 +48,30 @@ namespace sw::editor
 
         MeshPreviewPanel();
 
-        const utf8*        getPanelTitle() const override { return "Mesh Preview"; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
-        bool               canSaveDocument() const override { return false; }
+        const utf8* getPanelTitle() const override { return "Mesh Preview"; }
 
         /** @brief 미리보기 메시의 LOD 0 정점 수입니다. 아직 읽는 중이거나 읽지 못했거나 씬이 없으면 false 입니다(감시 값 `Editor.MeshPreviewVertexCount`). */
         [[nodiscard]] bool findPreviewVertexCount( uint32& outCount ) const;
         /** @brief 미리보기 메시가 지금 그리는 LOD 단계입니다. 없으면 false 입니다(감시 값 `Editor.MeshPreviewDrawnLOD`). */
         [[nodiscard]] bool findPreviewDrawnLOD( uint32& outLOD ) const;
 
-    private:
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
+        bool               canSaveDocument() const override { return false; }
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+
         /** @brief 구경 바닥을 끕니다 — 메시 원점이 바닥에 겹쳐 가리지 않게 한다. */
         EditorPreviewEnvironment getPreviewEnvironment() const override;
+
         /** @brief 미리보기 씬에 메시 오브젝트 하나(`PreviewSubject`)를 스폰합니다. */
         void populatePreviewScene( Scene& scene ) override;
+
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
         bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 미리보기 메시가 지금 문서를 그리게 하고 읽힌 뒤 한 번 카메라를 맞춥니다. */
         void syncPreviewSubject();
         void drawLODTable();

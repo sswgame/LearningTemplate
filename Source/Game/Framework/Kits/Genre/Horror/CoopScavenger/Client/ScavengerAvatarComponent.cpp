@@ -59,6 +59,7 @@ namespace sw
         ScavengerAvatarComponent();
         ~ScavengerAvatarComponent() override;
 
+    protected:
         /** @brief 세운 표식을 지웁니다. */
         void destroyViews( GameObjectManager& manager ) override;
 

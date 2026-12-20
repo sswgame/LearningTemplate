@@ -88,16 +88,9 @@ namespace sw::editor
 
         CharacterEditorPanel();
 
-        const utf8*        getPanelTitle() const override { return "Character Editor"; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        const utf8* getPanelTitle() const override { return "Character Editor"; }
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 소켓 표를 고쳤으면 경로 칸의 자리에 쓴다 — 칸이 연 문서가 아니면 다른 이름 저장이고 기반이 열린 경로를 옮긴다. 고치지 않았으면 소켓 파일을 쓰지 않아 연 문서 그대로다. */
-        string getSaveAssetPath() const override;
-        /** @brief 저장 자리인 소켓 경로 칸에서 연 문서를 가리키던 칸을 새 자리로 고친다. */
-        void onAssetMoved( string_view oldPath, string_view newPath ) override;
-        bool canSaveDocument() const override { return isDocumentLoadFailed() == false && _document.isUnsaved(); }
         /** @brief 미리보기 몸 오브젝트입니다. 외형 데이터를 읽기 전이거나 씬이 없으면 무효입니다(자동화 · 테스트). */
         GameObjectHandle getPreviewBody() const { return _previewBody; }
 
@@ -108,34 +101,52 @@ namespace sw::editor
         /** @brief 요청한 썸네일 캡처를 아직 거두지 않았으면 true 입니다 — 자동화의 끝 차단(`CharacterEditorThumbnail`)이 캡처 · 저장 사이 틈을 진행 중인 일로 본다. */
         [[nodiscard]] bool isThumbnailCapturePending() const { return _thumbnailCaptureTicket != 0; }
 
-    private:
-        /**
-         * @brief 편집 모델이 끄는 구간을 쥘지 읽는 함수입니다(`CharacterEditorViewModel` 생성자로 넘긴다). ImGui 활성 항목 · 기즈모 끌기 · 몸 표면 층 끌기를 함께 본다.
-         * @details 기즈모 끌기는 ImGui 항목이 아니라 위젯 상태만으로는 끌기 한 번이 프레임마다 단계가 된다. 언리얼이 기즈모를 누를 때 트랜잭션을 열고 놓을 때 닫는 자리다.
-         */
-        EditInteraction readEditInteraction() const;
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 소켓 표를 고쳤으면 경로 칸의 자리에 쓴다 — 칸이 연 문서가 아니면 다른 이름 저장이고 기반이 열린 경로를 옮긴다. 고치지 않았으면 소켓 파일을 쓰지 않아 연 문서 그대로다. */
+        string getSaveAssetPath() const override;
+
+        /** @brief 저장 자리인 소켓 경로 칸에서 연 문서를 가리키던 칸을 새 자리로 고친다. */
+        void onAssetMoved( string_view oldPath, string_view newPath ) override;
+        bool canSaveDocument() const override { return isDocumentLoadFailed() == false && _document.isUnsaved(); }
+
         /** @brief 소켓 · 포즈 · 몸 데이터 파일이 미저장이면 true 입니다. 파일마다 저장 지점(편집 단계 번호)을 두어 창 스택 판 번호로는 알 수 없다(닫기 확인 · 종료 확인 · 제목 표시가 이 값까지 본다). */
         bool hasUnsavedEditsOutsideStack() const override;
+
         /**
          * @brief 파일이 모두 깨끗하면 창 스택 저장 지점을 지금 판으로 따라 찍습니다.
          * @details 창 스택에는 파일 여럿 · 외형 선택(프리셋은 따로 저장한다) · 미리보기 씬 편집이 함께 오른다. 몸 데이터만 저장하거나 한 파일을 다시 읽어 모두 깨끗해져도
          *          스택 판 번호는 저장 지점이 아니어서, 저장할 것이 없는데(`canSaveDocument`) 미저장으로 남았다. 언리얼 에셋 편집기도 창의 dirty 를 패키지 dirty 로 본다.
          */
         void syncDocumentDirty() override;
+
         /** @brief "Don't Save" — 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라(프리셋 저장은 따로 누른다) 건드리지 않습니다. */
         void revertDocument() override;
+
         /** @brief 소켓 파일(`*.sockets.xml`)만 문서로 받습니다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
+
+        /** @brief 미리보기 씬을 만든 직후 — 카메라를 몸 높이에 맞추고 몸 핸들을 비웁니다(다음 그리기의 `syncPreviewBody` 가 세운다). */
+        void populatePreviewScene( Scene& scene ) override;
+
+        /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
+        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+
+        /** @brief 기본 정책에 플레이를 더합니다 — 몸의 애니메이터가 `onBeginPlay` 에서 스켈레톤 유닛에 붙어야 클립이 포즈를 낸다. */
+        ScenePreviewPolicy getPreviewPolicy() const override;
+
+    private:
+        /**
+         * @brief 편집 모델이 끄는 구간을 쥘지 읽는 함수입니다(`CharacterEditorViewModel` 생성자로 넘긴다). ImGui 활성 항목 · 기즈모 끌기 · 몸 표면 층 끌기를 함께 본다.
+         * @details 기즈모 끌기는 ImGui 항목이 아니라 위젯 상태만으로는 끌기 한 번이 프레임마다 단계가 된다. 언리얼이 기즈모를 누를 때 트랜잭션을 열고 놓을 때 닫는 자리다.
+         */
+        EditInteraction readEditInteraction() const;
         /** @brief 문서(소켓 파일 @p path)를 읽습니다. 경로는 기반이 정한다(포커스 · 열린 문서 · `getDefaultDocumentPath`). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 처음 열 문서입니다. 팩 데이터가 채운 경로 칸의 소켓 파일입니다. */
         string getDefaultDocumentPath() const override;
-        /** @brief 미리보기 씬을 만든 직후 — 카메라를 몸 높이에 맞추고 몸 핸들을 비웁니다(다음 그리기의 `syncPreviewBody` 가 세운다). */
-        void populatePreviewScene( Scene& scene ) override;
-        /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
-        /** @brief 기본 정책에 플레이를 더합니다 — 몸의 애니메이터가 `onBeginPlay` 에서 스켈레톤 유닛에 붙어야 클립이 포즈를 낸다. */
-        ScenePreviewPolicy getPreviewPolicy() const override;
         /** @brief 미리보기 탭(뷰포트)을 그립니다. 외형 데이터를 읽기 전이면 안내 글입니다. */
         void drawPreviewTab();
         /**

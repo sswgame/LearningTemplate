@@ -48,16 +48,15 @@ namespace
         void          setFailsToWrite( bool bFails ) { _bFailsToWrite = bFails ? SW_TRUE : SW_FALSE; }
         uint32        getSavedCount() const { return _savedCount; }
         const string& getText() const { return _text; }
+        void collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return FileUtil::readTextFile( _file, _text ).has_value() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
         [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
         {
             return writer.save( _file, [this]( const AbsolutePath& writable )
             { return _bFailsToWrite == SW_FALSE && FileUtil::writeFile( writable, _text ).has_value(); } ) == AssetWriteResult::Written;
         }
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
         void onDocumentSaved() override
         {
             ++_savedCount;
@@ -69,6 +68,9 @@ namespace
             _text = string{ text };
             return true;
         }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return FileUtil::readTextFile( _file, _text ).has_value() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
 
     private:
         DiskPath _file;
@@ -92,12 +94,12 @@ namespace
             _text = string{ text };
             markDocumentDirty();
         }
+        void                           collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
 
     protected:
         void                           drawContent() override {}
         [[nodiscard]] bool             saveDocument( AssetWriter& writer ) override { return writer.writeText( _file, _text ) == AssetWriteResult::Written; }
         void                           revertDocument() override {}
-        void                           collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
         [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& /*absolutePath*/ ) const override { return _text; }
         [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override { return absolutePath == _file; }
         [[nodiscard]] bool             applyFileText( const DiskPath& /*absolutePath*/, const string& text ) override

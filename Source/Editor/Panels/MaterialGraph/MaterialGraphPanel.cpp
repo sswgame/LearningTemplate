@@ -65,16 +65,15 @@ namespace sw::editor
         MaterialGraphPanel();
 
         /** @brief 캔버스 컨텍스트를 놓은 뒤 미리보기를 닫습니다. */
-        void               shutdown() override;
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        void shutdown() override;
 
     protected:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
-        void                populatePreviewScene( Scene& scene ) override;
-        bool                findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        string             captureDocumentText() const override { return _model.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        void               populatePreviewScene( Scene& scene ) override;
+        bool               findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
     private:
         void drawToolbar();
@@ -92,6 +91,9 @@ namespace sw::editor
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 등록표에서 노드 메뉴 · 에셋 놓기 표를 다시 짓습니다. */
         void rebuildKindMenu();
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         MaterialGraphViewModel               _model;

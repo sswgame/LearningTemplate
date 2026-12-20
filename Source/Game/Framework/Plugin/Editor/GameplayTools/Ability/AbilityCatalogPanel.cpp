@@ -120,8 +120,6 @@ namespace sw::editor
     protected:
         /** @brief 어빌리티 카탈로그 문서만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
 
         const CatalogDocument& getCatalogDocument() const override { return _model.getDocument(); }
         CatalogDocument&       editCatalogDocument() override { return _model.editDocument(); }
@@ -154,6 +152,10 @@ namespace sw::editor
         void reportEdit( bool bEdited );
         /** @brief 거르개가 비었거나 id 에 거르개 글이 들었습니다(대소문자 무시). */
         bool isShownByFilter( const AbilityCatalogEntry& entry ) const { return _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ); }
+
+    private:
+        /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         AbilityCatalogEditModel                _model;

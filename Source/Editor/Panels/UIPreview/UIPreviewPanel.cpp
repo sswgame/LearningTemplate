@@ -110,7 +110,6 @@ namespace sw::editor
         UIPreviewPanel();
         ~UIPreviewPanel() override;
 
-        void drawDocumentContent() override;
         /** @brief 미리보기 화면을 닫고 ImGui 텍스처를 놓습니다. */
         void shutdown() override;
 
@@ -126,12 +125,9 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 문서를 읽었고(기반) 미리보기 트리가 문서 값 그대로일 때만(모델) 저장합니다. */
         [[nodiscard]] bool canSaveDocument() const override;
-        /** @brief 미리보기를 닫습니다. 다음 그리기의 `syncPreview` 가 열린 경로(이 읽기 뒤의 @p path)를 디스크에서 다시 짓는다. 고친 값은 버린다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        /** @brief 처음 여는 문서입니다(`UIPreviewViewModel::getDefaultDocument`). */
-        string getDefaultDocumentPath() const override;
         /** @brief 문서 기반의 구간에 더해, 활성 위젯이 풀렸으면 모델이 쥔 프로퍼티 편집 구간을 되돌리기 항목 하나로 맺습니다(감사 P0-1). */
         void flushDocumentInteraction() override;
+        void drawDocumentContent() override;
 
     private:
         /** @brief Slot 필드 한 번 그리기의 상태(슬롯 사본 · 필터 · 직전 컨트롤을 그렸는지)와 컨트롤 그룹별 그리기입니다. */
@@ -172,6 +168,14 @@ namespace sw::editor
         void drawSlotSection( Widget& widget );
         /** @brief 방금 그린 Slot 필드 컨트롤 하나의 편집을 맺습니다. @p frameText 는 그 컨트롤을 그리기 전 `_slot` 텍스트, @p bImmediate 는 콤보 · 체크처럼 한 번에 끝나는 편집입니다. */
         void finishSlotField( Widget& widget, const PropertyInfo& slotProp, const string& frameText, bool bChanged, bool bImmediate );
+
+    private:
+        /** @brief 미리보기를 닫습니다. 다음 그리기의 `syncPreview` 가 열린 경로(이 읽기 뒤의 @p path)를 디스크에서 다시 짓는다. 고친 값은 버린다. */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
+
+    private:
+        /** @brief 처음 여는 문서입니다(`UIPreviewViewModel::getDefaultDocument`). */
+        string getDefaultDocumentPath() const override;
 
     private:
         UIPreviewViewModel                     _model;               ///< 상태와 명령(ImGui 없음)

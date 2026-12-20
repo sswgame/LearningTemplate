@@ -45,15 +45,6 @@ namespace sw
         public:
             OnlineSelfMailJob( HubOnlineFlow& flow, ServiceMailMessage message );
 
-            void run( ServiceReadSetConnection& connection ) override
-            {
-                ServiceTransaction transaction;
-                string             mailKey;
-                bool               bReplayed = false;
-                const bool         bStaged   = ServiceMail::stageSend( connection, _message, transaction, mailKey, bReplayed ) == LedgerResult::Ok;
-                _bSent                       = ( bStaged && ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ) ? SW_TRUE : SW_FALSE;
-            }
-
             void complete() override
             {
                 if ( _bSent )
@@ -65,6 +56,16 @@ namespace sw
                 {
                     SW_LOG_ERROR_ID( "Hub.OnlineSelfMailFailed", "[Hub] the self mail could not be written to the local server store" );
                 }
+            }
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                ServiceTransaction transaction;
+                string             mailKey;
+                bool               bReplayed = false;
+                const bool         bStaged   = ServiceMail::stageSend( connection, _message, transaction, mailKey, bReplayed ) == LedgerResult::Ok;
+                _bSent                       = ( bStaged && ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ) ? SW_TRUE : SW_FALSE;
             }
 
         private:

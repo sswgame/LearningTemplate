@@ -62,9 +62,11 @@ namespace sw
         /** @brief 유닛 주인(또는 자원 종류)과 선택 여부의 색 인스턴스입니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& findUnitLook( const RTSUnit& unit, bool bSelected ) const;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 모습을 걷고 유닛 모델 표를 놓습니다. */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews( GameObjectManager& manager );
         /** @brief 틱 뒤 게임 스레드: 보일 유닛과 세운 모습을 비교해 바뀐 슬롯만 다시 세웁니다. 처음이면 절벽도 놓습니다. */

@@ -49,26 +49,32 @@ namespace sw::editor
 
         AnimationClipPreviewPanel();
 
-        const utf8*        getPanelTitle() const override { return "Clip Preview"; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
-        bool               canSaveDocument() const override { return false; }
+        const utf8* getPanelTitle() const override { return "Clip Preview"; }
 
         /** @brief 몸이 지금 재생하는 클립의 길이(초)입니다. 몸이 없거나 클립을 읽지 못했으면 false 입니다(감시 값 `Editor.ClipPreviewDuration`). */
         [[nodiscard]] bool findPreviewClipDuration( float32& outSeconds ) const;
 
-    private:
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
+        bool               canSaveDocument() const override { return false; }
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+
         /** @brief 미리보기 씬은 조명과 바닥뿐이다 — 몸은 "Spawn" 을 누르면 놓는다. */
         void populatePreviewScene( Scene& scene ) override;
+
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
         bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+
         /** @brief 문지르기 막대의 시각 · 길이 — 몸이 재생하는 클립입니다. */
         bool tryGetPreviewTimeline( float32& outTime, float32& outDuration ) const override;
+
         /** @brief 문지르기 막대가 고른 시각으로 몸의 클립을 옮깁니다. */
         void seekPreviewTimeline( float32 seconds ) override;
-        void drawClipInfo();
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
+        void                drawClipInfo();
 
     private:
         AnimationClipPreviewViewModel _model;

@@ -70,6 +70,9 @@ namespace sw
         {
         }
 
+        void complete() override;
+
+    private:
         void run( ServiceReadSetConnection& connection ) override
         {
             if constexpr ( std::is_void_v<RunResult> )
@@ -77,8 +80,6 @@ namespace sw
             else
                 _result = _run( connection );
         }
-
-        void complete() override;
 
     private:
         TRun                 _run;

@@ -52,8 +52,6 @@ namespace sw::editor
 
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Packaging"; }
-        /** @brief 설정 · 진행 · 로그를 그립니다. */
-        void drawContent() override;
         /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
         /** @brief 처음 열 때의 크기입니다(96 DPI 기준). */
         /** @brief 도는 패키징을 끝냅니다(모듈이 언로드되기 전). */
@@ -67,6 +65,10 @@ namespace sw::editor
         ProcessCommand makeCommand() const { return _model.makeCommand(); }
         /** @brief 패키징을 띄웁니다. 이미 돌면 false 입니다. */
         bool startPackaging() { return _model.startPackaging(); }
+
+    protected:
+        /** @brief 설정 · 진행 · 로그를 그립니다. */
+        void drawContent() override;
 
     private:
         /** @brief 타깃 · 게임 · RHI 콤보, 출력 폴더, 건너뛰기 체크칸입니다. 패키징이 도는 동안은 막습니다. */

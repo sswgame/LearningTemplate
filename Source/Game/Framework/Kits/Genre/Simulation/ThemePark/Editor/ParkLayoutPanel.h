@@ -26,7 +26,9 @@ namespace sw::editor
         ParkLayoutPanel();
 
         const utf8* getPanelTitle() const override { return kPanelTitle; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         fixed_string<constant::buffer::kMax64> _filter; ///< 놀이기구 검색어

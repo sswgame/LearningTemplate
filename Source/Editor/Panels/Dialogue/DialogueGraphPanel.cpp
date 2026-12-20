@@ -73,12 +73,19 @@ namespace sw::editor
         /** @brief 노드 에디터 범위를 해제합니다. */
         ~DialogueGraphPanel() override = default;
 
+    protected:
         // ------------------------------------------------------------------------------
         // 1) EditorPanel: 수명 주기와 UI 렌더링
         // ------------------------------------------------------------------------------
         /** @brief 대화 노드 그래프 UI 를 그립니다. */
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        // ------------------------------------------------------------------------------
+        // 2) 내부 처리 함수. 공통 뼈대는 EditorGraphDocumentPanel 에 있다
+        // ------------------------------------------------------------------------------
+        /** @brief 기본 샘플 노드를 구성합니다. */
+        void ensureDefaults() override;
 
     private:
         /** @brief 노드 추가, 저장, 줌 등 그래프 툴바를 그립니다. */
@@ -107,11 +114,6 @@ namespace sw::editor
         using DialogueNode = NodeType;
         using DialogueLink = LinkType;
 
-        // ------------------------------------------------------------------------------
-        // 2) 내부 처리 함수. 공통 뼈대는 EditorGraphDocumentPanel 에 있다
-        // ------------------------------------------------------------------------------
-        /** @brief 기본 샘플 노드를 구성합니다. */
-        void ensureDefaults() override;
         /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
         ToolAssetLoadResult readGraph( string_view path, DialogueGraphAsset& outStaged ) const override;
         /** @brief 새 문서의 미리보기와 고른 노드를 비웁니다. */

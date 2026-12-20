@@ -116,6 +116,12 @@ namespace sw::editor
         /** @brief 모듈 리로드로 맡아 둔 미리보기 상태가 남아 있으면 저장 앞에 되돌립니다 — 컴포넌트가 빠진 씬을 저장하지 않는다. */
         [[nodiscard]] bool prepareDocumentForSave() override;
 
+        /**
+         * @brief 닫히면 미리보기 씬 · 렌더 타깃 · 창 스택을 놓습니다(`releasePreview`). 닫힌 창은 그려지지 않아 `beginPreviewFrame` 의 `applyWindowFocus( false )` 가 다시 돌지 않습니다.
+         * @details 언리얼은 에셋 편집기를 닫으면 `FPreviewScene` 을 파괴한다 — 닫힌 창의 씬 · 타깃이 세션 끝까지 남지 않게 같은 수명을 따른다(감사 E-14).
+         */
+        void onPanelClosed() override { releasePreview(); }
+
     private:
         /**
          * @brief 뷰포트 위 재생 막대입니다 — 재생/멈춤 · 한 프레임 · 속도 · 문지르기 · 맞춤 · 바닥 · 축(언리얼 애셋 편집기 뷰포트 툴바 · Persona 재생 막대).
@@ -141,11 +147,6 @@ namespace sw::editor
         void framePreviewSubject();
         /** @brief @p bFocused 면 초점 씬과 창 선택을 이 창의 것으로 등록하고, 아니면 이 창이 등록해 둔 초점 씬을 해제합니다. Ctrl+Z 의 스택은 패널 관리자가 건다(`findPanelCommandStack`). */
         void applyWindowFocus( bool bFocused );
-        /**
-         * @brief 닫히면 미리보기 씬 · 렌더 타깃 · 창 스택을 놓습니다(`releasePreview`). 닫힌 창은 그려지지 않아 `beginPreviewFrame` 의 `applyWindowFocus( false )` 가 다시 돌지 않습니다.
-         * @details 언리얼은 에셋 편집기를 닫으면 `FPreviewScene` 을 파괴한다 — 닫힌 창의 씬 · 타깃이 세션 끝까지 남지 않게 같은 수명을 따른다(감사 E-14).
-         */
-        void onPanelClosed() override { releasePreview(); }
         /** @brief 초점과 선택 바인딩을 풀고 창 스택을 비운 뒤 씬과 렌더 타깃을 놓습니다. 닫기와 종료가 같이 쓰며 여러 번 불러도 됩니다. */
         void releasePreview();
         /**

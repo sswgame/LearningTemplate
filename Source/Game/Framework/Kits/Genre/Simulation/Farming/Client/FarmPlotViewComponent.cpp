@@ -70,9 +70,11 @@ namespace sw
         FarmPlotViewComponent();
         ~FarmPlotViewComponent() override;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 모습을 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 틱 뒤 게임 스레드: 빨리 감기 입력을 넘기고, 밭이 바뀌었으면 모습을 맞춥니다. */
         void updateView( GameObjectManager& manager, FarmPlotGameModeComponent& director );
         void submitInput( const GameModeInput& input, FarmPlotGameModeComponent& director );

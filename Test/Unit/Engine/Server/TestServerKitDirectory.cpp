@@ -16,17 +16,17 @@ using namespace sw;
 SW_TEST_CASE( ServerKitDirectoryTest, PublishedScopeIsVisibleUntilWithdrawn )
 {
     ServerKitDirectory directory;
-    SW_EXPECT_TRUE( directory.findKitScope() == nullptr ); // 온라인 조립이 서기 전
+    SW_EXPECT_TRUE( directory.getPublishedScope() == nullptr ); // 온라인 조립이 서기 전
     SubsystemCollection kits;
     SubsystemCollection other;
     directory.publish( &kits );
-    SW_EXPECT_TRUE( directory.findKitScope() == &kits );
+    SW_EXPECT_TRUE( directory.getPublishedScope() == &kits );
     directory.withdraw( &other );
-    SW_EXPECT_TRUE( directory.findKitScope() == &kits );
+    SW_EXPECT_TRUE( directory.getPublishedScope() == &kits );
     directory.withdraw( &kits ); // 서버 서비스가 내려간다
-    SW_EXPECT_TRUE( directory.findKitScope() == nullptr );
+    SW_EXPECT_TRUE( directory.getPublishedScope() == nullptr );
     directory.publish( &kits ); // 리로드 뒤 다시 선다
-    SW_EXPECT_TRUE( directory.findKitScope() == &kits );
+    SW_EXPECT_TRUE( directory.getPublishedScope() == &kits );
 }
 
 /** @brief [ServerKitDirectoryTest] 거두기 직전에 알리고, 그 안에서는 범위를 아직 찾을 수 있다 — 게임 서버 코드가 마지막 저장을 맡기는 자리다 */
@@ -40,7 +40,7 @@ SW_TEST_CASE( ServerKitDirectoryTest, WithdrawIsAnnouncedWhileTheScopeIsVisible 
     const Subscription       beforeWithdraw = directory.subscribeBeforeWithdraw( SW_DELEGATE_LAMBDA( Delegate<void()>, [&announcedCount, &pSeen, &directory]()
           {
         ++announcedCount;
-        pSeen = directory.findKitScope();
+        pSeen = directory.getPublishedScope();
     } ) );
     directory.publish( &kits );
     directory.withdraw( &other ); // 공개한 범위가 아니다
@@ -48,7 +48,7 @@ SW_TEST_CASE( ServerKitDirectoryTest, WithdrawIsAnnouncedWhileTheScopeIsVisible 
     directory.withdraw( &kits );
     SW_EXPECT_EQUAL( 1u, announcedCount );
     SW_EXPECT_TRUE( pSeen == &kits );
-    SW_EXPECT_TRUE( directory.findKitScope() == nullptr );
+    SW_EXPECT_TRUE( directory.getPublishedScope() == nullptr );
 }
 
 SW_TEST_FILE_END()

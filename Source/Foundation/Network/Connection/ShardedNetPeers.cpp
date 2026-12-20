@@ -84,13 +84,13 @@ namespace sw
         int32        localConnectionID = constant::invalid_index::kInt32;
         NetEndpoint* pTargetShard      = findShard( target._connectionID, localConnectionID );
         if ( target._kind == NetSendTarget::Kind::Connection )
-            return pTargetShard != nullptr ? pTargetShard->sendTo( NetSendTarget::connection( localConnectionID ), channel, pData, size, mode ) : 0;
+            return pTargetShard != nullptr ? pTargetShard->send( NetSendTarget::connection( localConnectionID ), channel, pData, size, mode ) : 0;
         int32 sentCount = 0;
         for ( NetEndpoint* pShard : _listShard )
         {
             // 샤드는 null 이 아니다(`initialize` 가 거절한다). 빠진 대상(null)과 바로 견주면 분석기가 샤드도 null 일 수 있다고 본다.
             const bool bExceptShard = pTargetShard != nullptr && pShard == pTargetShard;
-            sentCount += pShard->sendTo( NetSendTarget::all( bExceptShard ? localConnectionID : constant::invalid_index::kInt32 ), channel, pData, size, mode );
+            sentCount += pShard->send( NetSendTarget::all( bExceptShard ? localConnectionID : constant::invalid_index::kInt32 ), channel, pData, size, mode );
         }
         return sentCount;
     }

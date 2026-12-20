@@ -50,9 +50,11 @@ namespace sw
         /** @brief 투사체 풀을 정하고 틱 그룹을 뷰의 `PostUpdate` 로 둡니다. */
         void onBeginPlay() override;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 모습을 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 틱 뒤 게임 스레드: 유닛에 색을 입히고 투사체 모습을 맞춥니다. */
         void updateViews( GameObjectManager& manager, const ArenaGameModeComponent& director );
         /** @brief 유닛마다 종류의 색을 입힙니다(입은 색은 메시가 거른다). */

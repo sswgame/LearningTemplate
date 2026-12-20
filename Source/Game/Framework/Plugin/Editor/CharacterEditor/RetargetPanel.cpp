@@ -110,15 +110,23 @@ namespace sw::editor
 
         RetargetPanel();
 
-        const utf8*        getPanelTitle() const override { return "Retarget Profile"; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        const utf8* getPanelTitle() const override { return "Retarget Profile"; }
 
         const RetargetProfile&           getProfile() const { return _model.getProfile(); }
         const RetargetProfileInspection& getInspection() const { return _inspection; }
         /** @brief 지난 점검이 실패한 까닭입니다. 묶였으면 비어 있습니다. */
         const string&    getInspectionError() const { return _inspectionError; }
         const Published& getPublished() const { return _published; }
+
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+        string             captureDocumentText() const override { return _model.getProfile().toXML(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+        /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
+        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override { return _preview.findFrameSphere( outCenter, outRadius ); }
 
     private:
         /** @brief 사슬 한 줄의 편집 글(이름과 쉼표로 나눈 본 이름)입니다. 프로필과 같은 순서입니다. 본이 많은 사슬이 잘리지 않게 길이 제한 없는 글로 둔다. */
@@ -129,12 +137,7 @@ namespace sw::editor
             string _target{};
         };
 
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override { return _model.getProfile().toXML(); }
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
-        /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override { return _preview.findFrameSphere( outCenter, outRadius ); }
 
         void drawNewDocumentRow();
         void drawSkeletonRows();

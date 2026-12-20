@@ -36,7 +36,9 @@ namespace sw::editor
         ~SequenceDebuggerPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Cutscene Debugger"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         void drawPlayerPicker();

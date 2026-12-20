@@ -42,14 +42,16 @@ namespace sw
         ~SRPGCursorComponent() override;
 
         void onBeginPlay() override;
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
 
         // ---- 자동화 감시 값이 읽는 것 ----
         FUNCTION( Watch = "SRPG.CursorX", Tooltip = "Cursor cell X" )
         int32 getCursorX() const { return _cursor._x; }
         FUNCTION( Watch = "SRPG.CursorY", Tooltip = "Cursor cell Y" )
         int32 getCursorY() const { return _cursor._y; }
+
+    protected:
+        /** @brief 세운 모습을 지웁니다. */
+        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 읽어 커서 · 명령을 내고 전장을 그립니다. */

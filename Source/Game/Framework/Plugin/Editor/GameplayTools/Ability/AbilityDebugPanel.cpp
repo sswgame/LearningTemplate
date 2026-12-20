@@ -48,9 +48,11 @@ namespace sw::editor
         }
 
         const utf8* getPanelTitle() const override { return "Ability Debugger"; }
-        void        drawContent() override;
         /** @brief 지난 그리기가 모은 대상의 상태입니다. 플레이 중이 아니었거나 대상이 없었으면 nullptr 입니다(감시 값 `Editor.AbilityDebug*`). */
         const AbilityDebugSnapshot* findSnapshot() const { return _state._bHasSnapshot != SW_FALSE ? &_state._snapshot : nullptr; }
+
+    protected:
+        void drawContent() override;
 
     private:
         void drawTargetPicker();

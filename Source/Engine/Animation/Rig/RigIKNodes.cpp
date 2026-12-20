@@ -231,6 +231,7 @@ namespace sw
                 _outputReachError = _reachError; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
             }
 
+        protected:
             /**
              * @brief 출력: `reach_error`(지난 평가에서 풀이 뒤 끝 본과 목표 사이 거리, 미터 · 팔이 닿지 않으면 0 보다 크다).
              * @details 손이 총 손잡이 · 받침에 닿는지를 사진 대신 값으로 본다(시나리오 감시). 언리얼 Two Bone IK 의 닿음 디버그 자리다.
@@ -242,7 +243,6 @@ namespace sw
                 };
                 return kArrPin;
             }
-
             bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
             {
                 (void)ref; // 핀이 하나다
@@ -622,6 +622,7 @@ namespace sw
                 }
             }
 
+        protected:
             /**
              * @brief 출력: `pelvis_offset`(땅 보정으로 골반을 옮긴 높이, 미터 · 음수면 내림 · 굽 제외), `foot_lift`(골반 · 발에 더 올린 굽 높이, 미터),
              *        `foot_offset_<번호>`(`feet` 순서의 발 높이 보정), `ground_hits`(땅에 닿은 발 수), `leg_lift`(체형의 다리 길이로 골반을 옮긴 높이), `rest_leg_lift`(같은 비를 쉬는 자세 엉덩 높이에 건 값 — 흔들리지 않는다, 1인칭 눈높이),
@@ -828,6 +829,7 @@ namespace sw
                 }
             }
 
+        protected:
             bool applyControl( const hashed_string& control, float32 value ) override
             {
                 if ( control == hashed_string( "stride_scale" ) )

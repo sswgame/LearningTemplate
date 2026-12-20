@@ -35,8 +35,6 @@ namespace sw::editor
         /** @brief 패널 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Right; }
-        /** @brief 인스펙터 UI 를 그립니다. 맨 위에서 `InspectorViewModel::gather` 를 한 번 부릅니다. */
-        void drawContent() override;
         /** @brief 프로퍼티 그리드가 배치 묶음을 새로 지은 횟수입니다(감시 값 `Editor.InspectorLayoutRebuildCount`). */
         uint32 getLayoutRebuildCount() const { return _propertyGrid.getLayoutRebuildCount(); }
         /** @brief 그리드가 마지막 프레임에 그린 메서드 행 수입니다(`EditorPropertyGrid::getMethodRowCount`). */
@@ -53,6 +51,10 @@ namespace sw::editor
         uint32 getSkippedRowCount() const { return _propertyGrid.getSkippedRowCount(); }
         /** @brief 컴포넌트 메뉴의 Presets 하위 메뉴 안(이름 붙여 저장, 저장한 프리셋 적용)을 그립니다. 하위 메뉴 명령 `inspector.component.presets` 가 부릅니다. */
         void drawComponentPresetItems( const EditorCommandTarget& target );
+
+    protected:
+        /** @brief 인스펙터 UI 를 그립니다. 맨 위에서 `InspectorViewModel::gather` 를 한 번 부릅니다. */
+        void drawContent() override;
 
     private:
         /** @brief 현재 선택 섹션을 그립니다. */

@@ -46,7 +46,9 @@ namespace sw::editor
         MultiplayerPanel();
 
         const utf8* getPanelTitle() const override { return "Multiplayer"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         /** @brief 탭 인스턴스 하나와 그것을 만든 등록입니다. */

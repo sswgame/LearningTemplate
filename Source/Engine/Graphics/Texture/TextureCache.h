@@ -403,17 +403,21 @@ namespace sw
          */
         RHITextureSRVIndex getStableSRV() const;
 
-    private:
+    protected:
         [[nodiscard]] expected<void> runLoad() override;
-        /** @brief 스트리밍 로드의 읽기입니다(워커) — 머리로 밉 구간을 구하고 꼬리 밉(스트리밍 기반이 올리는 밉부터 끝까지)만 읽는다(MR-3). 읽은 바이트 수를 돌려줍니다. */
-        [[nodiscard]] expected<uint64> readHeadAndTail();
-        bool                           hasCompletion() const override { return true; }
+        bool                         hasCompletion() const override { return true; }
+
         /** @brief 완료 1단계 — 텍스처를 만들고 업로드를 제출합니다(`Texture2D::beginUploadFromImage`). 블로킹이면 이어서 끝까지 기다립니다. */
         [[nodiscard]] expected<AssetCompletionStep> beginCompletion( AsyncWait asyncWait ) override;
+
         /** @brief 완료 2단계 — 업로드가 끝났는지 보고 bindless 에 등록해 항목을 공개합니다(`Texture2D::finishUpload`). */
         [[nodiscard]] expected<AssetCompletionStep> pollCompletion( AsyncWait asyncWait ) override;
         void                                        onAwaitingCompletion() override;
         void                                        onUploadSubmitted() override;
+
+    private:
+        /** @brief 스트리밍 로드의 읽기입니다(워커) — 머리로 밉 구간을 구하고 꼬리 밉(스트리밍 기반이 올리는 밉부터 끝까지)만 읽는다(MR-3). 읽은 바이트 수를 돌려줍니다. */
+        [[nodiscard]] expected<uint64> readHeadAndTail();
         /** @brief 두 대기 목록에서 이 로드 작업을 뺍니다(다른 스레드가 먼저 집었거나 끝났을 때). */
         void removeFromPollLists( TextureCache::Impl& cache );
         /** @brief 업로드가 끝난(또는 실패한) 뒤의 마무리입니다 — 항목을 공개하고 결과를 단계 결과로 바꿉니다. */

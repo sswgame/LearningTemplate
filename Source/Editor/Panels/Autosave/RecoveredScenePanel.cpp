@@ -123,6 +123,8 @@ namespace sw::editor
 
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Recovered Work"; }
+
+    protected:
         /** @brief 후보 표를 그립니다 — 씬 줄, 그 아래 문서 줄(감사 E-1). */
         void drawContent() override;
 

@@ -29,11 +29,13 @@ namespace sw::editor
         ModulesPanel();
 
         const utf8* getPanelTitle() const override { return "Modules"; }
-        void        drawContent() override;
-        void        onPanelOpened() override;
 
         /** @brief 지금 묻고 있는 미리보기에서 새로 꺼지는 모듈 수입니다(감시 값 `Editor.ModulePreviewNewlyInactive`). 묻지 않으면 0 입니다. */
         static uint32 getPreviewNewlyInactiveCount();
+
+    protected:
+        void drawContent() override;
+        void onPanelOpened() override;
 
     private:
         void drawFilters();

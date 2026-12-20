@@ -95,11 +95,6 @@ namespace sw::test
             ++_beginCount;
             _bOpen = true;
         }
-        void endCommandList() override
-        {
-            ++_endCount;
-            _bOpen = false;
-        }
         void                setViewport( const RHIViewport& ) override {}
         void                setScissorRect( const RHIScissorRect& ) override {}
         void                setPipelineState( RHIPipelineStateHandle ) override {}
@@ -152,6 +147,13 @@ namespace sw::test
         void beginEventMarker( const utf8* ) override {}
         void endEventMarker() override {}
         void writeBreadcrumb( uint32 ) override {}
+
+    protected:
+        void endCommandList() override
+        {
+            ++_endCount;
+            _bOpen = false;
+        }
     };
 } // namespace sw::test
 

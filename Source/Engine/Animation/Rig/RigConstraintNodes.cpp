@@ -153,21 +153,6 @@ namespace sw
                 return true;
             }
 
-            bool applyControl( const hashed_string& control, float32 value ) override
-            {
-                // 범위는 실수로 먼저 본다 — 2^32 이상을 uint32 로 바꾸면 UB 다.
-                const bool bParentInRange = 0.0f <= value && value < static_cast<float32>( _listParent.size() );
-                if ( control != hashed_string( "parent" ) || bParentInRange == false )
-                    return false;
-                const uint32 parent = static_cast<uint32>( value );
-                if ( parent != _activeParent )
-                {
-                    _activeParent   = parent;
-                    _bSwitchPending = SW_TRUE;
-                }
-                return true;
-            }
-
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
@@ -205,6 +190,22 @@ namespace sw
                 _bCaptured      = SW_FALSE;
                 _bSwitchPending = SW_FALSE;
                 _settleElapsed  = 0.0f;
+            }
+
+        protected:
+            bool applyControl( const hashed_string& control, float32 value ) override
+            {
+                // 범위는 실수로 먼저 본다 — 2^32 이상을 uint32 로 바꾸면 UB 다.
+                const bool bParentInRange = 0.0f <= value && value < static_cast<float32>( _listParent.size() );
+                if ( control != hashed_string( "parent" ) || bParentInRange == false )
+                    return false;
+                const uint32 parent = static_cast<uint32>( value );
+                if ( parent != _activeParent )
+                {
+                    _activeParent   = parent;
+                    _bSwitchPending = SW_TRUE;
+                }
+                return true;
             }
 
         private:

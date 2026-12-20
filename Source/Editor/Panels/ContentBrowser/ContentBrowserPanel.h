@@ -50,8 +50,6 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Bottom; }
-        /** @brief 소스 트리, 브레드크럼, 애셋 타일/리스트를 그립니다. */
-        void drawContent() override;
         /** @brief 썸네일 캐시가 가진 텍스처와 ImGui 등록을 해제합니다. */
         void shutdown() override;
 
@@ -131,6 +129,16 @@ namespace sw::editor
         /** @brief 펼친 컬렉션의 에셋 수입니다. 펼친 컬렉션이 없으면 -1 입니다(감시 값 `Editor.ContentCollectionItemCount`). */
         int32 getActiveCollectionItemCount() const;
 
+    protected:
+        /** @brief 소스 트리, 브레드크럼, 애셋 타일/리스트를 그립니다. */
+        void drawContent() override;
+
+        /** @brief 탭이 가려지거나 창이 접혀 내용을 그리지 않는 프레임입니다. 색인을 기다리지 않게 표시합니다. */
+        void onPanelCollapsed() override;
+
+        /** @brief 패널을 닫았습니다. 색인을 기다리지 않게 표시합니다. */
+        void onPanelClosed() override;
+
     private:
         // ------------------------------------------------------------------------------
         // 2) 필터, 뷰 모드, 항목
@@ -199,10 +207,6 @@ namespace sw::editor
         void drawCollectionNamePopups();
         /** @brief 바뀐 범위의 파일을 씁니다. */
         void saveCollections( bool bShared );
-        /** @brief 탭이 가려지거나 창이 접혀 내용을 그리지 않는 프레임입니다. 색인을 기다리지 않게 표시합니다. */
-        void onPanelCollapsed() override;
-        /** @brief 패널을 닫았습니다. 색인을 기다리지 않게 표시합니다. */
-        void onPanelClosed() override;
         /** @brief 참조 찾기 결과 창을 그립니다. `showReferences` 가 이 창을 엽니다. */
         void drawReferenceResults();
         /** @brief 툴바 Add 팝업을 그립니다. 새 폴더, 머티리얼, 씬, 프리팹을 만들 수 있습니다. */

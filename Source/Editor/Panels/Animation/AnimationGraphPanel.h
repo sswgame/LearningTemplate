@@ -27,16 +27,10 @@ namespace sw::editor
         /** @brief 노드 에디터 범위를 해제합니다. */
         ~AnimationGraphPanel() override = default;
 
-        // ------------------------------------------------------------------------------
-        // 1) EditorPanel: 제목과 그리기
-        // ------------------------------------------------------------------------------
-        /** @brief 애니메이션 그래프 UI 를 그립니다. */
-        void drawDocumentContent() override;
         /** @brief 노드 추가, 저장, 줌 툴바를 그립니다. */
         void drawAnimationToolbar();
         /** @brief 노드 그래프 캔버스를 그립니다. */
-        void               drawAnimationCanvas();
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        void drawAnimationCanvas();
         /** @brief 조건이 있는 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphConditionCount` 가 읽습니다. */
         uint32 countConditionLinks() const;
         /** @brief 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphLinkCount` 가 읽습니다. */
@@ -58,23 +52,34 @@ namespace sw::editor
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다(0 이 아니면 저장한 글이 로드 오류). 감시 값 `Editor.AnimationGraphUndeclaredParameterUses` 가 읽습니다. */
         uint32 countUndeclaredParameterUses() const;
 
-    private:
-        using GraphNode = NodeType;
-        using GraphLink = LinkType;
+    protected:
+        // ------------------------------------------------------------------------------
+        // 1) EditorPanel: 제목과 그리기
+        // ------------------------------------------------------------------------------
+        /** @brief 애니메이션 그래프 UI 를 그립니다. */
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         // ------------------------------------------------------------------------------
         // 2) 그래프 조작과 JSON 로드, 저장. 공통 뼈대는 EditorGraphDocumentPanel 에 있다
         // ------------------------------------------------------------------------------
         /** @brief 기본 노드가 없으면 넣습니다. */
         void ensureDefaults() override;
+
         /** @brief 노드를 더하거나 뺀 그래프의 진입 노드를 맞춥니다(`AnimationGraphEditModel::fitEntryNode`). */
         void fitNodeRules( AnimationGraphAsset& inoutGraph ) const override;
+
+        /** @brief 되돌리기 글은 펼친 그래프라 부모를 적지 않는다. 문서의 부모(`_baseID`)를 지켜 저장이 계속 차이만 쓰게 합니다. */
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+    private:
+        using GraphNode = NodeType;
+        using GraphLink = LinkType;
+
         /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
         ToolAssetLoadResult readGraph( string_view path, AnimationGraphAsset& outStaged ) const override;
         /** @brief 새 문서의 미리보기 · 레이어 고름 · 포즈 초안을 비웁니다. */
         void onGraphApplied( string_view path ) noexcept override;
-        /** @brief 되돌리기 글은 펼친 그래프라 부모를 적지 않는다. 문서의 부모(`_baseID`)를 지켜 저장이 계속 차이만 쓰게 합니다. */
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
         /** @brief 그래프 데이터를 저장합니다. */
         /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */
         uint32 addNamedNode( const utf8* pName );

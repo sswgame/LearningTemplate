@@ -102,11 +102,6 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Audio Events"; }
 
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
-        void           drawDocumentContent() override;
-        /** @brief 고치는 라이브러리 사본을 파일에 씁니다(닫기 · 종료 확인의 Save). 검사를 통과하지 못하면 쓰지 않고 false 입니다. */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 읽은 라이브러리를 고치는 중일 때만 저장합니다("고치기 그만" 뒤에는 쓸 사본이 없다). */
-        bool canSaveDocument() const override { return EditorDocumentPanel::canSaveDocument() && _edit.isEditingAny(); }
         /** @brief 엔진에서 모은 이벤트 이름 수입니다(감시 값 `Editor.AudioEventCount`). */
         uint32 getEventCount() const { return static_cast<uint32>( _listEventName.size() ); }
         /** @brief 목록에서 이벤트를 골랐습니다(감시 값 `Editor.AudioEventSelected`). */
@@ -117,16 +112,23 @@ namespace sw::editor
     protected:
         /** @brief 이벤트 라이브러리 파일(`*.audioevents.xml`)만 받습니다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Malformed` 입니다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        void drawDocumentContent() override;
 
-    private:
+        /** @brief 고치는 라이브러리 사본을 파일에 씁니다(닫기 · 종료 확인의 Save). 검사를 통과하지 못하면 쓰지 않고 false 입니다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 읽은 라이브러리를 고치는 중일 때만 저장합니다("고치기 그만" 뒤에는 쓸 사본이 없다). */
+        bool canSaveDocument() const override { return EditorDocumentPanel::canSaveDocument() && _edit.isEditingAny(); }
+
         /** @brief 사본 라이브러리의 저장 글입니다(문서 되돌리기 — 감사 E-13). */
         string captureDocumentText() const override;
+
         /** @brief 되돌리기가 준 글로 사본을 다시 읽습니다. */
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
-        void               drawEventList();
-        void               drawEventDetail();
+
+    private:
+        void drawEventList();
+        void drawEventDetail();
         /**
          * @brief 고치는 라이브러리 사본을 그립니다 — 저장 · 그만두기, 고칠 이벤트 고르기 · 복제 · 지우기, 이벤트 속성 그리드, 라이브러리의 파라미터 · 감쇠 프리셋 그리드.
          * @details 고칠 이벤트(`AudioEventEditModel::getEventName`)는 사본에서 고른다. 복제 · 지운 이벤트는 저장 뒤 핫 리로드가 엔진 목록에 올리기 전까지 사본에만 있다.
@@ -140,6 +142,10 @@ namespace sw::editor
         void onEventEdited( const PropertyInfo& prop );
         void drawPlayingInstances();
         void drawVoiceProfiler( const AudioEngineStats& stats );
+
+    private:
+        /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Malformed` 입니다. */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         AudioEventEditModel                     _edit;             ///< 고치기 상태

@@ -26,7 +26,9 @@ namespace sw::editor
         ~UserSettingsPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "User Settings"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         void drawToolbar();
