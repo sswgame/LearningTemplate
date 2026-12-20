@@ -187,7 +187,7 @@ namespace
     /** @brief 계약 조사의 판입니다. */
     struct MonsterHuntContractTest
     {
-        sw::QuestLog           _questLog{}; ///< 진행 중인 퀘스트가 없는 일지
+        sw::QuestLog           _questLog{ sw::QuestCatalog::getEmpty() }; ///< 진행 중인 퀘스트가 없는 일지
         sw::MonsterHuntCatalog _catalog{};
 
         MonsterHuntContractTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) ); }
@@ -843,8 +843,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationDrivesQuestLog )
   <Stage id="done" complete="true"/>
 </Quest></QuestCatalog>)";
     SW_REQUIRE_TRUE( questCatalog.loadFromDetachedText( kQuestXML, "MonsterHuntTest" ) );
-    sw::QuestLog questLog;
-    questLog.initialize( questCatalog );
+    sw::QuestLog questLog{ questCatalog };
     SW_REQUIRE_EQUAL( sw::QuestStartResult::Ok, questLog.start( "griffin_quest", 1 ) );
 
     sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", questLog );

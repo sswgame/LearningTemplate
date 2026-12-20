@@ -57,7 +57,7 @@ namespace
     {
         sw::CreatureLifeCatalog _catalog{};
         sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
-        sw::QuestLog            _questLog{};
+        sw::QuestLog            _questLog{ sw::QuestCatalog::getEmpty() };
         sw::WorldClock          _clock{};
         sw::Inventory           _yieldBag{}; ///< 능력이 내는 물건을 받는다(새싹의 능력은 내는 것이 없다)
 
@@ -141,7 +141,7 @@ SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
     sw::CreatureLifeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kYieldCatalogXML, "CreatureTownRulesTest" ) );
     sw::ReputationState reputation{ sw::ReputationCatalog::getEmpty() };
-    sw::QuestLog        questLog;
+    sw::QuestLog        questLog{ sw::QuestCatalog::getEmpty() };
     sw::WorldClock      clock;
     sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
     SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
@@ -197,7 +197,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
   <Quest id="more_berries"><Stage id="bring" next="end"><Objective kind="Deliver" target="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                   "CreatureTownRulesTest" ) );
-    _questLog.initialize( quests );
+    _questLog = sw::QuestLog{ quests }; // 마을이 빌린 일지의 자리는 그대로이고 카탈로그만 바뀐다
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kRulesItemXML, "CreatureTownRulesTest" ) );
     sw::Inventory inventory;
@@ -251,7 +251,7 @@ namespace
     struct CreatureTownRun
     {
         sw::ReputationState _reputation{ sw::ReputationCatalog::getEmpty() };
-        sw::QuestLog        _questLog{};
+        sw::QuestLog        _questLog{ sw::QuestCatalog::getEmpty() };
         sw::WorldClock      _clock{};
         sw::Inventory       _yieldBag{};
         sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다

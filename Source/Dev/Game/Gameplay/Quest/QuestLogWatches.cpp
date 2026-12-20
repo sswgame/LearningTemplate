@@ -30,7 +30,7 @@ namespace sw
                 outValue.setText( "the active scene has no single open QuestLogComponent" );
                 return false;
             }
-            outValue.setEnum( pQuestLog->getQuestLog().getStatus( hashed_string( query._target ) ) );
+            outValue.setEnum( pQuestLog->requireQuestLog().getStatus( hashed_string( query._target ) ) );
             return true;
         }
     } // namespace

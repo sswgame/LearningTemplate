@@ -65,7 +65,7 @@ namespace sw
     optional<MonsterHuntRun> MonsterHuntGameModeComponent::makeRun()
     {
         optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
-        optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), _questLog );
+        optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), *_questLog );
         optional<MonsterHuntCombat>        combat        = MonsterHuntCombat::make( *_pCatalog, _seed );
         const bool                         bRulesBuilt   = haggle.has_value() && investigation.has_value();
         if ( bRulesBuilt == false || combat.has_value() == false )
@@ -124,13 +124,16 @@ namespace sw
     bool MonsterHuntGameModeComponent::startQuest()
     {
         const hashed_string& questID = _pCatalog->findContract( _contract.key() )->_questID; // 계약은 validateSetup 이 보았다
-        _questLog                    = QuestLog{};
+        _questLog.reset();
         if ( questID.empty() )
+        {
+            _questLog.emplace( QuestCatalog::getEmpty() ); // 퀘스트를 적지 않은 계약도 조사가 빌릴 일지는 있다
             return true;
+        }
         if ( acquireRequired( _quests.path(), _pQuests ) == false )
             return false;
-        _questLog.initialize( *_pQuests );
-        const QuestStartResult result = _questLog.start( questID, _hunterLevel );
+        _questLog.emplace( *_pQuests );
+        const QuestStartResult result = _questLog->start( questID, _hunterLevel );
         if ( result == QuestStartResult::Ok )
             return true;
         SW_LOG_ERROR_ID( "MonsterHunt.QuestNotStarted", "Monster hunt game mode: quest '%#' of contract '%#' does not start from '%#' (result %#) - the contract does not open", questID.c_str(), _contract.c_str(),
@@ -143,7 +146,7 @@ namespace sw
         if ( _run.has_value() == false )
             return nullopt;
         const MonsterHuntContractDef* const pContract = _pCatalog->findContract( _contract.key() ); // 열린 판의 계약은 validateSetup 이 보았다
-        return pContract->_questID.empty() == false && _questLog.getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
+        return pContract->_questID.empty() == false && _questLog->getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
     }
 
     bool MonsterHuntGameModeComponent::initializeSkills()
@@ -485,7 +488,7 @@ namespace sw
             }
         }
         _listQuestEvent.clear();
-        _questLog.pollEvents( _listQuestEvent );
+        _questLog->pollEvents( _listQuestEvent );
         for ( const QuestEvent& event : _listQuestEvent )
         {
             if ( event._kind != QuestEvent::Kind::Completed )
@@ -577,12 +580,8 @@ namespace sw
         {
             io.value( run._haggle );
             io.value( run._investigation );
-            const bool bQuestLogRead = io.valueInitialized( _questLog, [this]( QuestLog& questLog )
-            {
-                if ( _pQuests != nullptr )
-                    questLog.initialize( *_pQuests );
-                return true;
-            } );
+            const bool bQuestLogRead = io.valueMade( _questLog, [this]()
+            { return optional<QuestLog>{ QuestLog{ _pQuests != nullptr ? *_pQuests : QuestCatalog::getEmpty() } }; } );
             io.value( run._bestiary );
             io.value( run._combat );
             io.value( run._alchemy );

@@ -132,14 +132,14 @@ SW_TEST_CASE( PlayerStateComponentsTest, QuestLogRoundTripsWithItsCatalog )
     QuestLogComponent*  pQuestLog = manager.createGameObject( hashed_string( "Player" ) )->addComponent<QuestLogComponent>();
     SW_REQUIRE_NOT_NULL( pQuestLog );
     SW_REQUIRE_TRUE( pQuestLog->initialize( catalog ) == GameStateInitResult::Fresh );
-    (void)pQuestLog->getQuestLog().start( intro, 1 );
-    SW_REQUIRE_TRUE( pQuestLog->getQuestLog().getStatus( intro ) == QuestStatus::Active );
+    (void)pQuestLog->requireQuestLog().start( intro, 1 );
+    SW_REQUIRE_TRUE( pQuestLog->requireQuestLog().getStatus( intro ) == QuestStatus::Active );
 
     QuestLogComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<QuestLogComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
     ComponentStateCodec::restoreComponent( *pRestored, captureState( *pQuestLog ) );
     SW_EXPECT_TRUE( pRestored->initialize( catalog ) == GameStateInitResult::Restored );
-    SW_EXPECT_TRUE( pRestored->getQuestLog().getStatus( intro ) == QuestStatus::Active );
+    SW_EXPECT_TRUE( pRestored->requireQuestLog().getStatus( intro ) == QuestStatus::Active );
 }
 
 /** @brief [PlayerStateComponentsTest] 평판은 열린 뒤에 받은 복원 바이트를 바로 적용한다(핫 리로드 · 같은 씬 불러오기) */

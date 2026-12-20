@@ -58,10 +58,9 @@ namespace
 
         QuestLogTest()
             : _catalog{}
-            , _log{}
+            , _log{ _catalog }
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kQuestXML, "QuestLogTest" ) );
-            _log.initialize( _catalog );
         }
 
         int32 countEvents( QuestEvent::Kind kind )
@@ -205,7 +204,7 @@ SW_TEST_CASE_F( QuestLogTest, BranchesWaitForChoice )
     SW_EXPECT_TRUE( bSawReward );
 }
 
-/** @brief [QuestLogTest] 카탈로그 없이 연 일지(허브)가 선택 대기로 읽은 퀘스트를 고르면 거절한다(카탈로그를 거치지 않고 정의를 읽어 멈췄다) */
+/** @brief [QuestLogTest] 빈 카탈로그로 연 일지(허브)는 읽은 진행을 지우지 않고, 선택 대기로 읽은 퀘스트를 고르면 거절한다(정의가 없는데 읽어 멈췄다) */
 SW_TEST_CASE_F( QuestLogTest, ChooseWithoutCatalogIsRefused )
 {
     finishIntro();
@@ -216,7 +215,7 @@ SW_TEST_CASE_F( QuestLogTest, ChooseWithoutCatalogIsRefused )
     Archive archive;
     _log.writeState( archive );
 
-    QuestLog withoutCatalog;
+    QuestLog withoutCatalog{ QuestCatalog::getEmpty() };
     Archive  reading( archive.getData(), archive.getSize() );
     SW_REQUIRE_TRUE( withoutCatalog.readState( reading ) );
     SW_REQUIRE_EQUAL( SW_TRUE, withoutCatalog.findProgress( "wolves" )->_bAwaitingChoice );
@@ -261,8 +260,7 @@ SW_TEST_CASE( QuestLogRewardTest, RewardActionStartingQuestKeepsProgress )
 {
     QuestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRewardStartsQuestXML, "QuestLogRewardTest" ) );
-    QuestLog log;
-    log.initialize( catalog );
+    QuestLog        log{ catalog };
     GameplayContext context;
     context.set<QuestLogTestSlot>( &log );
     log.setActionContext( context );
@@ -290,9 +288,8 @@ SW_TEST_CASE_F( QuestLogTest, StateRoundTrips )
     Archive archive;
     _log.writeState( archive );
 
-    QuestLog restored;
-    restored.initialize( _catalog );
-    Archive reading( archive.getData(), archive.getSize() );
+    QuestLog restored{ _catalog };
+    Archive  reading( archive.getData(), archive.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getStatus( "intro" ) == QuestStatus::Completed );
     SW_EXPECT_EQUAL( 1, restored.findProgress( "intro" )->_completedCount );
@@ -318,9 +315,8 @@ SW_TEST_CASE_F( QuestLogTest, SaveSurvivesChangedData )
 
     QuestCatalog changed;
     SW_REQUIRE_TRUE( changed.loadFromDetachedText( kChangedQuestXML, "QuestLogTest" ) );
-    QuestLog restored;
-    restored.initialize( changed );
-    Archive reading( archive.getData(), archive.getSize() );
+    QuestLog restored{ changed };
+    Archive  reading( archive.getData(), archive.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_TRUE( restored.getStatus( "intro" ) == QuestStatus::NotStarted ); // 지워졌다

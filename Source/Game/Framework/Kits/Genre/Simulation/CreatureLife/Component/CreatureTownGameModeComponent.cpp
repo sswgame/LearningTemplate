@@ -65,7 +65,7 @@ namespace sw
 
     optional<CreatureTown> CreatureTownGameModeComponent::makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
     {
-        return CreatureTown::make( *_pCatalog, reputation.requireReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
+        return CreatureTown::make( *_pCatalog, reputation.requireReputation(), questLog.requireQuestLog(), state.getClock(), _townSize, _townSize );
     }
 
     bool CreatureTownGameModeComponent::startGame()
@@ -150,7 +150,7 @@ namespace sw
                 town.advanceDay();
             }
         }
-        startOfferedRequests( pQuestLog->getQuestLog() );
+        startOfferedRequests( pQuestLog->requireQuestLog() );
         // 앞 디렉터가 이번 틱에 번 돈도 여기서 보인다 — 같은 오브젝트에서 먼저 돈다.
         buyUpgrade( pWallet->getWallet(), clock.getDay() );
         reportTownEvents( clock.getDay() );

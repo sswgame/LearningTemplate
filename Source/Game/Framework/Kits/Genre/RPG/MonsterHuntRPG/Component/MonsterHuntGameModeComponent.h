@@ -333,7 +333,7 @@ namespace sw
         BoundAssetRef<ItemCatalog>        _pItemCatalog;
         BoundAssetRef<QuestCatalog>       _pQuests; ///< 퀘스트를 적지 않은 계약이면 비었다
         PROPERTY( CustomState )
-        QuestLog _questLog; ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다
+        optional<QuestLog> _questLog; ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다. 의뢰가 열린 동안만 있다(`startQuest`)
         PROPERTY( Transient )
         vector<QuestEvent>              _listQuestEvent;
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다

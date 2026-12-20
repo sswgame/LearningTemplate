@@ -49,7 +49,7 @@ namespace sw
             static void writeQuest( DebugHUDSectionWriter& writer )
             {
                 if ( const QuestLogComponent* pQuestLog = findDebugTarget<QuestLogComponent>( writer ) )
-                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), GameplayDebugTarget::kMaxLines );
+                    QuestLogDebugLines::write( writer, pQuestLog->requireQuestLog(), GameplayDebugTarget::kMaxLines );
             }
 
             /**
