@@ -67,7 +67,7 @@
 - `-scenario-record-missing-golden` 은 없는 골든만 쓰고 그 시나리오는 `MissingBaseline` 으로 진다. 두 깃발을 함께 주면 이미지 단언마다 진다.
 - 기록 모드가 아닌 실행은 보고 `goldenSamples[]` 에 골든마다 측정값과 상한을 남긴다. 실행 사이 흔들림은 `py -3 -m Scripts scenario-bisect --golden-margins [보고 폴더…]`.
 - 검증 체인 백엔드(쿠킹 표 `scenario_backends`)마다 골든이 있는지는 `ScenarioGoldensTest` 가 본다. 백엔드를 고르는 시나리오(`<SkipUnless>` · `<SwapBackend>`)는 하나 이상이면 된다.
-- 개발 겹치기 층(`UILayer::DevOverlay` — 디버그 HUD · 개발 콘솔)의 화면은 캡처를 백버퍼로 옮긴 뒤에 그려 사진에 들지 않는다. 게임 UI(토스트 포함)는 든다. 감시 값 `UI.MenuStackDepth` 는 게임 화면만 센다. 디버그 드로우 · 테스트 그림 겹치기(`CanvasOverlays`)는 아직 주 출력에 칠한다.
+- 개발 겹치기 층(`CanvasOverlayLayer::DevOverlay` — 디버그 HUD · 개발 콘솔 · 디버그 드로우, 화면은 스택 밖의 `DevOverlayScreensSubsystem` 이 든다)은 캡처를 백버퍼로 옮긴 뒤에 그려 사진에 들지 않는다. 게임 UI(토스트 포함)는 든다. 감시 값 `UI.MenuStackDepth` 는 게임 화면 스택만 센다. 주 출력 층 겹치기(`CanvasOverlayLayer::MainOutput`, 캔버스 테스트 그림)는 사진에 든다.
 - 같은 시나리오 안에서 같은 파일을 두 번 찍지 못한다(읽을 때 거절). 파일 쓰기와 `<ExpectImage>` · `<CaptureEditorUI>` 의 마젠타 판정은 `<Pass/>` 에서 한 번에 한다.
 
 ## 로그 · 기록

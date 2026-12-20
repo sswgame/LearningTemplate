@@ -11,6 +11,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
+
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Profiling/FrameProfilerEnableRequest.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
@@ -35,7 +37,7 @@ namespace sw
      * @details 상태는 사용자 설정(`engine/settings/debughud.settings.xml`의 `debug.hud`, `debug.hudSections`, `debug.hudCorner`, `debug.hudOpacity`)이고
      *          전역 변수(`gv_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
      *
-     *          - HUD 화면은 오버레이 레이어라서 포커스, 포인터, 게임 입력을 받지 않는다. 켜진 섹션만 4 Hz 로 본문을 부르고 줄을 다시 쓴다.
+     *          - HUD 화면은 게임 UI 스택 밖의 개발 화면(`DevOverlayScreensSubsystem`)이라서 포커스, 포인터, 게임 입력을 받지 않는다. 켜진 섹션만 4 Hz 로 본문을 부르고 줄을 다시 쓴다.
      *          - 설정 창(`engine/ui/debughud.ui.xml`)은 모달이라 열린 동안만 UI 가 입력을 가진다(`UISubsystem::isGameInputBlocked`).
      *          - 꺼져 있으면 프레임 비용은 디버그 키 맵 액션 하나를 읽는 것뿐이다(할당 없음).
      *          - `kUsesFrameProfiler` 섹션이 보이는 동안 `FrameProfilerSubsystem` 를 켜고, HUD 가 켠 것이면 감출 때 끈다.
@@ -59,10 +61,11 @@ namespace sw
         static constexpr float32 kMaxOpacity = 1.0f;
 
         /**
-         * @brief UI 시스템과 설정 출처를 잇습니다. 개발 도구(`DevToolsHostSubsystem`)가 UI 가 있는 기동 단계 범위에 더한다.
+         * @brief UI 시스템 · 개발 화면 목록과 설정 출처를 잇습니다. 개발 도구(`DevToolsHostSubsystem`)가 UI 가 있는 기동 단계 범위에 더한다.
+         * @param overlay HUD 화면을 올리는 개발 화면 목록입니다(HUD 보다 먼저 서 있어야 한다).
          * @param pSettings 설정 매니저입니다(nullptr 이거나 HUD 스키마를 읽지 않았으면 전역 변수에 바로 씁니다).
          */
-        DebugHUDSubsystem( UISubsystem& ui, UserSettingsSubsystem* pSettings );
+        DebugHUDSubsystem( UISubsystem& ui, DevOverlayScreensSubsystem& overlay, UserSettingsSubsystem* pSettings );
         ~DebugHUDSubsystem() override;
         DebugHUDSubsystem( const DebugHUDSubsystem& )            = delete;
         DebugHUDSubsystem& operator=( const DebugHUDSubsystem& ) = delete;
@@ -82,7 +85,7 @@ namespace sw
         /**
          * @brief 자동화 실행 상태 섹션(`DebugHUDSectionFlag::kAutomationRun`)을 그릴 때면 true 입니다 — 시나리오가 있고(`IAutomationRuntime::findRunStatus`),
          *        창이 보이는 실행이며(`MainWindowSubsystem::shouldRenderOffScreen` 이 false), `gv_debugHUDScenario` 가 켜져 있을 때.
-         * @details 사용자 설정에 쓰지 않는다 — 실행 중에만 HUD 화면을 띄운다. 그 화면은 개발 겹치기 층이라 사진 · 골든 · 에디터 UI 캡처에 들지 않는다(`UIScreen::isDevOverlay`).
+         * @details 사용자 설정에 쓰지 않는다 — 실행 중에만 HUD 화면을 띄운다. 그 화면은 게임 UI 스택 밖이라 사진 · 골든 · 에디터 UI 캡처에 들지 않는다(`DevOverlayScreensSubsystem`).
          *          언리얼 Automation 이 테스트 중 화면 구석에 상태를 띄우는 것(Gauntlet 의 테스트 상태 표시)과 같은 자리이고, 실행기는 HUD 를 모른다(읽기 창구만 낸다).
          */
         bool isRunStatusShown() const;
@@ -153,9 +156,10 @@ namespace sw
 
     private:
         UISubsystem*                               _pUI;
+        DevOverlayScreensSubsystem*                _pOverlay;
         UserSettingsSubsystem*                     _pSettings;
         hashed_string                              _toggleAction;
-        UIOwnedScreen                              _screen;                     ///< HUD 화면입니다(오버레이 레이어이며, 없으면 무효).
+        DevOverlayOwnedScreen                      _screen;                     ///< HUD 화면입니다(개발 화면 목록이 들고 있으며, 없으면 무효).
         UIOwnedScreen                              _window;                     ///< 설정 창입니다(모달이며, 없으면 무효).
         uint64                                     _seenSectionRevision;        ///< `refreshSectionCache` 가 마지막으로 본 레지스트리 판 번호입니다(처음은 아무 판과도 다른 값).
         vector<const DebugHUDSectionRegistration*> _listShownSection;           ///< 켜진 사용자 섹션입니다(`refreshSectionCache`).

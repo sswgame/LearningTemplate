@@ -38,7 +38,7 @@ namespace sw
             else
                 _frame._pMainOutput = pOverlay;
             if ( pOverlay->isEmpty() )
-                pOverlay->_targetSize = _targetSize; // UI(디버그 HUD)가 없는 프레임 — 가위가 맞게 대상 크기를 둔다
+                pOverlay->_targetSize = _targetSize; // 실린 목록이 없는 프레임 — 가위가 맞게 대상 크기를 둔다
         }
         return *pOverlay;
     }
@@ -55,7 +55,7 @@ namespace sw
 
     CanvasTargetDrawList& CanvasOverlayTarget::acquireDevOverlayTarget()
     {
-        // 디버그 HUD 가 이미 실었으면 그 사본에 이어 칠한다(패킷이 든 값이라 제자리에 써도 된다). 대상은 몇 개뿐이라 찾을 때마다 훑는다.
+        // 앞선 개발 겹치기(디버그 HUD 화면)가 이미 실었으면 그 사본에 이어 칠한다(패킷이 든 값이라 제자리에 써도 된다). 대상은 몇 개뿐이라 찾을 때마다 훑는다.
         const hashed_string   targetPath( CanvasFrameData::kDevOverlayTargetPath );
         CanvasTargetDrawList* pFound = VectorUtil::findBy<&CanvasTargetDrawList::_targetPath>( _frame._listTarget, targetPath );
         if ( pFound != nullptr )

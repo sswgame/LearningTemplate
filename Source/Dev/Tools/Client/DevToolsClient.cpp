@@ -21,6 +21,7 @@
 #include "Dev/Tools/Client/Capture/PortraitStudio.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
+#include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 #include "Dev/Tools/Console/DevConsoleController.h"
@@ -46,7 +47,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/UISubsystem.h"
@@ -114,7 +114,6 @@ namespace sw
                 (void)root->addChild( std::move( panel ) );
 
                 UIScreenDef desc{};
-                desc._layer       = UILayer::DevOverlay;
                 desc._bTakesFocus = false;
                 desc._bShowCursor = false;
                 return sw::make_unique<DevConsoleScreen>( desc, std::move( root ), columnID );
@@ -156,14 +155,14 @@ namespace sw
 
         /**
          * @class DevConsoleOverlay
-         * @brief 게임 창 위쪽에 출력 줄과 입력 줄을 런타임 UI 오버레이로 그리는 화면 하나입니다(플랫폼 창을 띄우지 않는다. 언리얼 `UConsole` 이 뷰포트 캔버스에 그리는 자리). 그리기만 한다. 키보드는 `InputSubsystem` 의 콘솔 포커스로 받는다.
-         * @details 화면은 오버레이 레이어라서 포커스 · 포인터 · 게임 입력을 받지 않는다. 줄 위젯은 처음 보일 때 정해진 수만큼 만들고 글만 바꾼다.
+         * @brief 게임 창 위쪽에 출력 줄과 입력 줄을 개발 화면으로 그리는 화면 하나입니다(플랫폼 창을 띄우지 않는다. 언리얼 `UConsole` 이 뷰포트 캔버스에 그리는 자리). 그리기만 한다. 키보드는 `InputSubsystem` 의 콘솔 포커스로 받는다.
+         * @details 화면은 게임 UI 스택 밖(`DevOverlayScreensSubsystem`)이라서 포커스 · 포인터 · 게임 입력을 받지 않는다. 줄 위젯은 처음 보일 때 정해진 수만큼 만들고 글만 바꾼다.
          */
         class DevConsoleOverlay final : public IDevConsoleView
         {
         public:
-            explicit DevConsoleOverlay( UISubsystem& ui )
-                : _pUI{ &ui }
+            explicit DevConsoleOverlay( DevOverlayScreensSubsystem& overlay )
+                : _pOverlay{ &overlay }
                 , _screen{}
             {
             }
@@ -178,7 +177,7 @@ namespace sw
                     return;
                 if ( bVisible )
                 {
-                    _screen = UIOwnedScreen( *_pUI, _pUI->pushScreen( DevConsoleScreen::create() ) );
+                    _screen = _pOverlay->open( DevConsoleScreen::create() );
                     return;
                 }
                 _screen.reset();
@@ -192,8 +191,8 @@ namespace sw
             }
 
         private:
-            UISubsystem*  _pUI;
-            UIOwnedScreen _screen; ///< 오버레이 화면입니다(닫혀 있으면 무효).
+            DevOverlayScreensSubsystem* _pOverlay;
+            DevOverlayOwnedScreen       _screen; ///< 개발 화면입니다(닫혀 있으면 무효).
         };
     } // namespace
 
@@ -417,9 +416,12 @@ namespace sw
                         (void)startup.emplaceSubsystem<StartupFaultSwitchSubsystem>( pEngineRenderer->getEngineRenderer() );
                     (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                 }
-                // 디버그 HUD 는 런타임 UI 위에 그린다 — UI 가 있는 실행만.
+                // 디버그 HUD · 콘솔 뷰는 UI 스택 밖의 개발 화면이다 — UI 가 있는 실행만(개발 화면 목록이 HUD 보다 먼저 선다).
                 if ( UISubsystem* const pUISystem = startup.find<UISubsystem>() )
-                    (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, startup.find<UserSettingsSubsystem>() );
+                {
+                    DevOverlayScreensSubsystem& overlay = startup.emplaceSubsystem<DevOverlayScreensSubsystem>( *pUISystem );
+                    (void)startup.emplaceSubsystem<DebugHUDSubsystem>( *pUISystem, overlay, startup.find<UserSettingsSubsystem>() );
+                }
             }
 
             void onAfterSceneTick( InputMap* pShellMap ) override
@@ -457,8 +459,8 @@ namespace sw
 
             unique_ptr<IDevConsoleView> createConsoleView() override
             {
-                UISubsystem* const pUI = engine::findSubsystem<UISubsystem>();
-                return pUI != nullptr ? make_unique<DevConsoleOverlay>( *pUI ) : nullptr;
+                DevOverlayScreensSubsystem* const pOverlay = engine::findSubsystem<DevOverlayScreensSubsystem>();
+                return pOverlay != nullptr ? make_unique<DevConsoleOverlay>( *pOverlay ) : nullptr;
             }
 
             HostTaskResult runPortraitBake( Engine& engine, const CommandLine& commandLine ) override

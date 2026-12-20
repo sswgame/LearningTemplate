@@ -37,7 +37,7 @@ namespace sw
         UILayer _layer{ UILayer::Menu };
         PROPERTY( DisplayName = "Modal", Tooltip = "Blocks input to screens below and to the game" )
         bool _bModal{ false };
-        PROPERTY( DisplayName = "Takes Focus", Tooltip = "Receives focus and UI actions (never on the HUD, Overlay and DevOverlay layers)" )
+        PROPERTY( DisplayName = "Takes Focus", Tooltip = "Receives focus and UI actions (never on the HUD and Overlay layers)" )
         bool _bTakesFocus{ true };
         PROPERTY( DisplayName = "Show Cursor", Tooltip = "Show the OS cursor while this screen is the active screen" )
         bool _bShowCursor{ true };

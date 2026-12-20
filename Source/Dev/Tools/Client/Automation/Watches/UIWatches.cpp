@@ -213,7 +213,7 @@ namespace sw
                 uint32 count = 0;
                 for ( const unique_ptr<UIScreen>& screen : pUISystem->getScreens() )
                 {
-                    const bool bSkipped = screen->isDevOverlay() || screen->isClosing() || screen->isHiddenByLayer() || screen->getTree().getRoot() == nullptr;
+                    const bool bSkipped = screen->isClosing() || screen->isHiddenByLayer() || screen->getTree().getRoot() == nullptr;
                     if ( bSkipped == false )
                         count += countTextOverflow( *screen->getTree().getRoot() );
                 }

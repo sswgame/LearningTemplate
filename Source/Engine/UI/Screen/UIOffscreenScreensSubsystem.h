@@ -16,6 +16,7 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
@@ -33,9 +34,7 @@ namespace sw
         unique_ptr<UIScreen> _screen{};
         hashed_string        _targetPath{};
         UIViewport           _viewport{};
-        CanvasDrawList       _canvas{};
-        CanvasDrawList       _scratch{};
-        uint64               _revision{ 0 };
+        UICanvasOutput       _output{}; ///< 그리기 목록과 내용 번호(바뀐 프레임만 번호가 오른다)
         float32              _textScale{ 1.0f };
         /// 이 화면의 글을 해석하는 문화권입니다(소유하지 않는다 — 부르는 쪽이 화면보다 오래 둡니다). nullptr 이면 게임 UI 와 같은 문화권입니다.
         const LocalizationSubsystem* _pLocalization{ nullptr };
