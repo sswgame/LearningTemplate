@@ -16,10 +16,10 @@
  * 번호는 부르는 쪽이 정한다(렌더러 풀은 GPU 펜스 값 — 이 헤더의 `RHIFence`).
  *
  * [펜스]
- * `RHIFence` 는 그 번호를 내는 쪽이다. 쓰는 곳이 구간 풀(`GPUSpanPool`)뿐이고 늘 이 할당기와 짝이라 같은 헤더에 둔다.
+ * `RHIFence` 는 그 번호를 내는 쪽이다. 펜스를 쓰는 곳은 구간 풀(`GPUSpanPool`)뿐이라 같은 헤더에 둔다(헤더를 따로 두면 `FrameRecorder.h` 가 끌어오는 헤더가 하나 늘어 린트 `header-include-limits` 에 걸린다).
  *
  * @note 잠금은 없다 — 한 스레드(정점 풀은 렌더 스레드)가 소유한다. 같은 구간을 두 번 반납하거나 범위 밖을 반납하는 것은 부르는 쪽의
- *       결함이라 단언으로 알리고 무시한다. 쓰는 곳이 GPU 버퍼 풀(RHI · Renderer)뿐이라 RHI 에 둔다.
+ *       결함이라 단언으로 알리고 무시한다. 미뤄 돌려받기 없이 쓰는 곳(`PrimitiveRegistry` 의 인스턴스 항목 구간)도 있지만, 펜스와 한 헤더라 RHI 에 둔다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
