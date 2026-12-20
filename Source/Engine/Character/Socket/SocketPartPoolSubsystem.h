@@ -18,6 +18,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -28,9 +29,11 @@ namespace sw
      * @class SocketPartPoolSubsystem
      * @brief 씬마다 하나 있는 소켓 부품 풀입니다(파일 머리말 참고). 에셋 경로마다 쉬는 부품 목록을 둡니다.
      */
+    REFLECT( DevOnly )
     class SW_API SocketPartPoolSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_DEV_BODY();
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 쉬는 부품을 꺼내든 새로 세우든 같은 프리팹 상태다(복원은 풀을 비우고, 다른 것은 오브젝트 id 뿐이다).
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -63,8 +66,9 @@ namespace sw
         const DevCounter& getStoredCount() const { return _storedCount; }
 
     private:
-        friend struct SocketPartPoolTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-        GameObjectManager*                                     _pManager;
+        PROPERTY( Transient )
+        GameObjectManager* _pManager;
+        PROPERTY( Transient )
         unordered_map<hashed_string, vector<GameObjectHandle>> _mapResting; ///< 에셋 경로마다 쉬는 부품이다
         DevCounter                                             _takeHitCount;
         DevCounter                                             _takeMissCount;

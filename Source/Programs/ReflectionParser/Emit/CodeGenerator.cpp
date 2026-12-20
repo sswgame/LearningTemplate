@@ -584,6 +584,9 @@ namespace sw
         const string registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
         string       keyDeclaration;
         const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
+        // 개발 전용 형식(`REFLECT( DevOnly )`)은 등록기 전체가 개발 구성에만 든다 — 배포 구성의 등록 · 형식 정보 · 레이아웃 스키마는 그대로다.
+        if ( typeInfo._bDevOnly == SW_TRUE )
+            outBuffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
         outBuffer.append( keyDeclaration );
         outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
                                 typeInfo._fullyQualifiedName, registrarKey, typeInfo._fullyQualifiedName );
@@ -755,7 +758,10 @@ namespace sw
             emit.linef( "%#%#", listPart[partIndex], partIndex + 1 == listPart.size() ? ";" : "" );
         }
         emit.pop();
-        outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
+        outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n", registrarName, registrarKey );
+        if ( typeInfo._bDevOnly == SW_TRUE )
+            outBuffer.appendFormat( "%#\n", emitdirective::kEndif );
+        outBuffer.append( "\n" );
     }
 
     void CodeGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const

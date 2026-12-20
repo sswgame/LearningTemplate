@@ -24,6 +24,8 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/AnimationCore/IAnimationPlayable.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AnimationGraphNode;
@@ -193,9 +195,11 @@ namespace sw
      *          분기 파라미터는 섹션 끝에 닿는 순간에 읽는다. 다음 섹션이 없으면 그 섹션 끝에서 멈춘다.
      *          길이는 첫 섹션에서 `next` 만 따라간 길이의 합이고, 그 길이 순환하면(반복 섹션) 끝이 없어 `kEndlessLength` 다 — "끝나면 다음" 전이는 분기가 끝 섹션으로 보낼 때만 탄다.
      */
+    REFLECT( DevOnly )
     class SW_API MontagePoseNode final : public IAnimationPoseNode
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 반복 섹션이 있는 몽타주의 길이입니다. */
         static constexpr float32 kEndlessLength = 3.0e38f;
         /** @brief 다음 섹션이 없음(멈춤)입니다. */
@@ -224,7 +228,6 @@ namespace sw
         void                        accumulateCurves( const AnimationParameterSet& parameter, float32 time, float32 weight, IAnimationCurveSink& sink ) const override;
 
     private:
-        friend struct MontagePoseNodeTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 섹션 위의 자리입니다. */
         struct Cursor
         {
@@ -253,10 +256,12 @@ namespace sw
         const IAnimationPlayable* _pInput;
         vector<Section>           _listSection;
         float32                   _playLength;
-        mutable float32           _lastTime;        ///< 마지막으로 커서를 정한 플레이어 시각(음수 = 아직 정하지 않음)
-        mutable float32           _clipTime;        ///< 입력 클립 시각
-        mutable uint32            _currentSection;  ///< 지금 섹션 번호
-        mutable vector<ClipSpan>  _listScratchSpan; ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
+        mutable float32           _lastTime; ///< 마지막으로 커서를 정한 플레이어 시각(음수 = 아직 정하지 않음)
+        PROPERTY( Transient )
+        mutable float32 _clipTime; ///< 입력 클립 시각
+        PROPERTY( Transient )
+        mutable uint32           _currentSection;  ///< 지금 섹션 번호
+        mutable vector<ClipSpan> _listScratchSpan; ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
     };
 } // namespace sw
 

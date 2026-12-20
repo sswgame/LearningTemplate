@@ -10,15 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @brief 테스트만 읽는 스트림 창의 개발 카운터(되감은 횟수 · 푼 프레임 수)입니다. */
-    struct AudioStreamWindowTestAccess
-    {
-        static const DevCounter& getSeekCount( const AudioStreamWindow& window ) { return window._seekCount; }
-        static const DevCounter& getDecodedFrameCount( const AudioStreamWindow& window ) { return window._decodedFrameCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioStreamSource )
 
@@ -26,6 +18,16 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 스트림 창의 개발 카운터(되감은 횟수 · 푼 프레임 수)를 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct AudioStreamWindowTestAccess
+    {
+        static constexpr const utf8* kSeekCountField         = "_seekCount";
+        static constexpr const utf8* kDecodedFrameCountField = "_decodedFrameCount";
+
+        static const DevCounter& getSeekCount( const AudioStreamWindow& window ) { return test::ReflectedFieldRead::readReference<DevCounter>( window, kSeekCountField ); }
+        static const DevCounter& getDecodedFrameCount( const AudioStreamWindow& window ) { return test::ReflectedFieldRead::readReference<DevCounter>( window, kDecodedFrameCountField ); }
+    };
+
     /** @brief 프레임 번호를 값으로 내는 디코더입니다. 채널 c 의 값은 프레임 + c × 0.25 입니다. */
     class AudioStreamRampDecoder final : public IAudioStreamDecoder
     {

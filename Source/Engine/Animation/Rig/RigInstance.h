@@ -23,6 +23,8 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class RigAsset;
@@ -62,9 +64,11 @@ namespace sw
 namespace sw
 {
     /** @class RigInstance @brief 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class SW_API RigInstance
     {
     public:
+        REFLECT_DEV_BODY();
         RigInstance();
         ~RigInstance();
         RigInstance( const RigInstance& )            = delete;
@@ -168,8 +172,6 @@ namespace sw
         void collectBoundBones( vector<uint32>& inoutListBone ) const;
 
     private:
-        friend struct RigInstanceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-
         /** @brief 대상이 무엇에 붙는지입니다. 본 번호는 `Bone` 일 때만 뜻이 있다(예전에는 한 int 칸에 -1 · -2 를 섞었다). */
         enum class TargetAnchorKind : uint8
         {
@@ -220,6 +222,7 @@ namespace sw
         const IRigCurveSource*      _pCurveSource;
         float3                      _worldGravity; ///< 마지막 준비 단계가 받은 월드 중력이다.
         float32                     _pendingDeltaSeconds;
-        DevCounter                  _evaluationCount;
+        PROPERTY( Transient )
+        DevCounter _evaluationCount;
     };
 } // namespace sw

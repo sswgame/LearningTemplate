@@ -25,6 +25,8 @@
 
 #include "Engine/Destruction/DestructionProfile.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct DestructionDamageEvent;
@@ -68,9 +70,12 @@ namespace sw
 namespace sw
 {
     /** @class DestructionState @brief 파일 머리말을 참고하세요. */
+    REFLECT( DevOnly )
     class SW_API DestructionState
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 무너짐 계산을 반복하는 상한입니다. 연결이 한 번 끊기면 하중이 다시 흐르기 때문입니다. */
         static constexpr uint32 kMaxSupportPass = 8;
 
@@ -140,7 +145,6 @@ namespace sw
         [[nodiscard]] bool readSnapshot( const uint8* pData, size_t size );
 
     private:
-        friend struct DestructionStateTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 잎의 연결 번호들을 반환합니다. */
         vector_reference<const uint32> getLeafLinks( uint32 leaf ) const;
         /** @brief 노드를 갈라 자식들을 활성으로 둡니다. 그룹은 다시 만들지 않으므로 호출한 쪽이 `regroup` 해야 합니다. */
@@ -179,16 +183,17 @@ namespace sw
         [[nodiscard]] optional<uint32> findGroupIndex( uint32 groupID ) const;
 
     private:
-        const FractureGraph*     _pGraph;
-        DestructionProfile       _profile;
-        float32                  _gravity; ///< 시작할 때 받은 중력 크기다(해시 · 스냅숏에 싣는다).
-        vector<uint8>            _listInitialAnchor;
-        vector<float32>          _listNodeStrain;
-        vector<uint8>            _listNodeBroken;
-        vector<uint32>           _listLeafActive;
-        vector<uint32>           _listLeafGroup;
-        vector<uint8>            _listLeafAnchored;
-        vector<float32>          _listLinkStrain;
+        const FractureGraph* _pGraph;
+        DestructionProfile   _profile;
+        float32              _gravity; ///< 시작할 때 받은 중력 크기다(해시 · 스냅숏에 싣는다).
+        vector<uint8>        _listInitialAnchor;
+        vector<float32>      _listNodeStrain;
+        vector<uint8>        _listNodeBroken;
+        vector<uint32>       _listLeafActive;
+        vector<uint32>       _listLeafGroup;
+        vector<uint8>        _listLeafAnchored;
+        vector<float32>      _listLinkStrain;
+        PROPERTY( Transient )
         vector<float32>          _listLinkLoad;
         vector<uint8>            _listLinkBroken;
         vector<uint32>           _listLeafLinkStart; ///< 잎마다 `_listLeafLinkIndex` 의 시작 위치다(잎 수 + 1).

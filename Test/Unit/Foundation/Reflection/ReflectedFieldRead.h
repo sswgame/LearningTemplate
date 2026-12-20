@@ -33,5 +33,21 @@ namespace sw::test
         {
             return *TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<const void*>( &object ) );
         }
+
+        /**
+         * @brief @p object 의 칸 @p pName 에 @p value 를 씁니다. 깃발은 비트 필드여도 `TValue = bool` 로 쓴다. 자리만 든 칸은 `edit` 로 참조를 받아 쓴다.
+         */
+        template <typename TValue, typename TObject>
+        static void write( TObject& object, const utf8* pName, const TValue& value )
+        {
+            TObject::StaticType()->requireProperty( hashed_string( pName ) ).setValue( &object, value );
+        }
+
+        /** @brief @p object 의 칸 @p pName 을 고칠 수 있는 참조로 받습니다(`readReference` 와 같은 계약 — 칸이 형식을 검사하지 않으니 `TValue` 는 선언 형식 그대로). */
+        template <typename TValue, typename TObject>
+        static TValue& edit( TObject& object, const utf8* pName )
+        {
+            return *TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<void*>( &object ) );
+        }
     };
 } // namespace sw::test

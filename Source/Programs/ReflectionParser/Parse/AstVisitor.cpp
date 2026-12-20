@@ -426,6 +426,16 @@ namespace sw
             return;
         }
 
+        // 컴포넌트의 팩토리 · 틱 · 물리 등록은 배포에도 들어 개발 구성 전용으로 뺄 수 없다. 개발 전용은 컴포넌트가 아닌 형식의 비공개 칸을 읽으려는 선언이다.
+        if ( typeInfo._bDevOnly == SW_TRUE && typeInfo._bComponent == SW_TRUE )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevOnlyComponent", typeInfo._site,
+                                    "REFLECT( DevOnly ) on component '%#' - a component's factory and tick registration are in the shipping build, so it cannot be development-only.",
+                                    typeInfo._fullyQualifiedName );
+            markHeaderError( outHeader );
+            return;
+        }
+
         // REFLECT() 를 붙였으면 REFLECT_BODY() 도 있어야 한다. 없으면 그 타입만 StaticType() 이
         // 없어서, 다른 타입은 `T::StaticType()` 으로 되는 일을 그 타입만 레지스트리 이름 조회로
         // 우회해야 한다. 쓰는 쪽이 타입마다 접근 방법을 외워야 하는 상태가 된다. 경고로 두면

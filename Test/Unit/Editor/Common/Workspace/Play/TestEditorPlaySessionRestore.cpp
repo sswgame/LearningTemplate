@@ -20,15 +20,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). 스냅샷 저장 함수를 갈아 끼운다. */
-    struct PlaySessionDataTestAccess
-    {
-        static void setSnapshotSave( PlaySessionData& data, PlaySessionData::SnapshotSaveFunc pfnSave ) { data._pfnSnapshotSaveForTest = pfnSave; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPlaySessionRestore )
 
@@ -37,6 +29,17 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @brief 스냅샷 저장 함수를 칸으로 갈아 끼웁니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct PlaySessionDataTestAccess
+    {
+        static constexpr const utf8* kSnapshotSaveField = "_pfnSnapshotSaveForTest";
+
+        static void setSnapshotSave( PlaySessionData& data, PlaySessionData::SnapshotSaveFunc pfnSave )
+        {
+            test::ReflectedFieldRead::edit<PlaySessionData::SnapshotSaveFunc>( data, kSnapshotSaveField ) = pfnSave;
+        }
+    };
+
     struct EditorPlaySessionRestoreTestInternal
     {
         static constexpr UndoBufferLimit kUndoLimit{ 128u, 1ull << 20 }; ///< 작업 공간 씬 문서의 스택 한도
