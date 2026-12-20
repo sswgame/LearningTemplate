@@ -182,10 +182,13 @@ namespace sw
 
     bool FarmGameModeComponent::findTargetTile( int32& outX, int32& outY ) const
     {
+        // 판이 열리기 전에도 불린다(`FarmerComponent` 가 매 틱 묻는다 — 에디터 허브 시나리오에서 열기 전 틱이 계약 위반으로 멈췄다). 밭이 없으면 칸도 없다.
+        if ( _field.has_value() == false )
+            return false;
         const float3 target = _playerPosition + _facing * _reach;
         outX                = GridTopology::floorToCoordinate( target._x );
         outY                = GridTopology::floorToCoordinate( target._z );
-        return requireField().findTile( outX, outY ) != nullptr;
+        return _field->findTile( outX, outY ) != nullptr;
     }
 
     AbsolutePosition FarmGameModeComponent::computeTileCenter( int32 x, int32 y )

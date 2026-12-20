@@ -104,8 +104,18 @@ namespace sw
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "FrameProfilerSubsystem" );
 
-        /** @brief 등록할 수 있는 구간 수입니다. 넘으면 새 구간은 조용히 무시됩니다(측정이 실행을 막으면 안 되기 때문입니다). */
-        static constexpr uint32 kMaxScope = 512;
+        /** @brief 구간 쪽(page) 하나의 구간 수를 정하는 비트 수입니다. 구간은 쪽 단위로 처음 쓸 때 힙에 올라와 쓰지 않은 구간의 히스토그램(구간당 2 KB)은 메모리를 먹지 않습니다. */
+        static constexpr uint32 kScopePageBit = 7;
+        /** @brief 쪽 하나의 구간 수입니다. */
+        static constexpr uint32 kScopePageSize = 1u << kScopePageBit;
+        /** @brief 쪽 수의 상한입니다. 쪽 표(포인터 배열)만 고정이다. */
+        static constexpr uint32 kMaxScopePage = 64;
+        /**
+         * @brief 등록할 수 있는 구간 수의 상한입니다. 넘으면 새 구간은 조용히 무시됩니다(측정이 실행을 막으면 안 되기 때문입니다).
+         * @details 구간은 콘텐츠가 늘수록 는다(컴포넌트 형식마다 틱 구간, 패스마다 GPU 구간, 에셋 종류마다 로드 구간). 고정 512 칸은 한 프로세스에서 시나리오를 이어 돌리면
+         *          넘쳐 `GPU.Frame` 이 등록되지 못하고 감시 값 `GPU.FrameMs` 가 비었다. 상한은 폭주(인스턴스마다 이름을 짓는 구간)만 막는다.
+         */
+        static constexpr uint32 kMaxScope = kMaxScopePage * kScopePageSize;
         /** @brief 슬롯을 받지 못했을 때의 값입니다. */
         static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
         /** @brief 분포 히스토그램에서 옥타브(2배 구간) 하나를 나누는 비트 수입니다. 3 이면 옥타브당 8 칸, 해상도는 약 9% 입니다. */
@@ -187,7 +197,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 실시간 조회 — 에디터 프로파일러 패널이 프레임마다 읽는다(게임 스레드가 쓰는 중에 다른 스레드가 읽어도 된다)
         // ------------------------------------------------------------------------------
-        /** @brief 등록된 구간 수입니다(`kMaxScope` 이하). */
+        /** @brief 등록된 구간 수입니다(`kMaxScope` 이하). 마지막 몇 슬롯은 이름이 아직 실리지 않았을 수 있다. */
         uint32 getScopeCount() const;
         /** @brief 슬롯의 구간 이름입니다. 아직 이름이 실리지 않았거나 범위 밖이면 nullptr 입니다. */
         const utf8* findScopeName( uint32 slot ) const;
@@ -250,7 +260,7 @@ namespace sw
             uint64                  _sampledFrames{ 0 };
             /**
              * @brief 프레임 값의 분포입니다. 옥타브마다 `kSubBucketCount` 칸이라 해상도는 약 ±9% 입니다.
-             * @details `endFrame` 만 씁니다(게임 스레드 하나). 그래서 원자가 아니어도 됩니다. 구간 512 × 칸 512 × 4 바이트 = 1 MB(에디터 + 게임 + 렌더 스레드 구간이 128 을 넘었다).
+             * @details `endFrame` 만 씁니다(게임 스레드 하나). 그래서 원자가 아니어도 됩니다. 구간당 칸 512 × 4 바이트 = 2 KB 라 쪽(`kScopePageSize` 구간)을 올릴 때 약 270 KB 다.
              */
             uint32 _arrBucket[kBucketCount]{};
         };
@@ -261,8 +271,16 @@ namespace sw
         /** @brief 카운터 구간의 프레임 합을 외부 출력 그래프 한 점으로 냅니다(`endFrame`, 게임 스레드). */
         static void plotCounter( IProfilerBackend& backend, Scope& scope, uint64 value );
 
+        /** @brief 슬롯의 구간입니다. 범위 밖이거나 그 쪽이 아직 올라오지 않았으면 nullptr 입니다(슬롯을 잡은 스레드가 쪽을 올리기 전의 짧은 틈). */
+        Scope* findScope( uint32 slot ) const;
+        /** @brief 슬롯의 구간입니다. 쪽이 없으면 올립니다. 슬롯을 잡은 스레드만 부릅니다(`slot < kMaxScope`). */
+        Scope& requireScope( uint32 slot );
+
     private:
-        unique_ptr<Scope[]>     _arrScope{ make_unique<Scope[]>( kMaxScope ) }; ///< 힙에 둔다 — 구간 512 개면 1 MB 라 스택(테스트의 지역 프로파일러)에 못 놓는다
+        /** @brief 구간 쪽의 공개 표입니다. 쪽은 한 번 올라오면 프로세스 끝까지 그대로라 읽는 쪽은 잠금 없이 acquire 로 읽는다. */
+        atomic<Scope*> _arrScopePage[kMaxScopePage];
+        /** @brief 쪽의 소유입니다. 올리는 데 이긴 스레드가 칸마다 한 번 쓴다(내리는 것은 소멸자뿐이다). 쪽을 힙에 두는 까닭은 스택(테스트의 지역 프로파일러)에 못 놓아서다. */
+        unique_ptr<Scope[]>     _arrScopePageOwner[kMaxScopePage];
         ProfilerTimeline        _timeline;
         ProfilerTraceSession    _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
         ProfilerCommandRequests _commandRequests{ *this };

@@ -151,7 +151,7 @@ namespace sw
         /** @brief 폰 버튼의 이름을 반환합니다(입력 맵 액션 이름과 같습니다). */
         static const utf8* getButtonName( FarmButton button );
 
-        /** @brief 농부가 바라보는 타일을 반환합니다. 밭 밖이면 false 입니다. */
+        /** @brief 농부가 바라보는 타일을 반환합니다. 밭 밖이거나 판이 열리기 전(밭 없음)이면 false 입니다. */
         [[nodiscard]] bool findTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
