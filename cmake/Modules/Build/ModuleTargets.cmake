@@ -366,9 +366,10 @@ function(sw_link_game_framework_dev TARGET_NAME)
 endfunction()
 
 # GameFramework 장르 키트 — 폴더의 소스 전부. 리플렉션 헤더는 폴더를 재귀로 훑는다(키트 루트의 *.h 만 모으면 하위 폴더의 REFLECT() 가 조용히 빠진다).
-function(sw_add_game_framework_kit KIT_NAME)
+function(sw_add_game_framework_kit)
+	sw_get_module_name_of_folder(kit_name)
 	# 꺼진 키트(프로젝트가 껐거나 이 플랫폼 · 구성에 없는 것)는 짓지 않는다 — 매니페스트(`<키트>.module.json`)가 정한다.
-	sw_skip_inactive_module(${KIT_NAME} skip)
+	sw_skip_inactive_module(${kit_name} skip)
 	if(skip)
 		return()
 	endif()
@@ -382,10 +383,10 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/` 는 sw_add_module_library 가 대상 종류로 거른다
 	# 키트는 개발 헤더 · EngineDev 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
-	sw_add_module_library(${KIT_NAME}
+	sw_add_module_library(${kit_name}
 		DEV_TYPE SHARED
 		EXPORTS GAME
-		LOG_TAG "${KIT_NAME}"
+		LOG_TAG "${kit_name}"
 		FOLDER "Source/Game/Framework/Kits"
 		SOURCES ${list_kit_source}
 		LINK_PUBLIC GameFramework Engine sw_public_source_includes
@@ -395,13 +396,13 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# 런타임 키트(Game_<X>)와 Game_Server_OnlineCore 를 쓰는 자리. CMake 에 다시 적지 않는다(매니페스트가 원본, 에디터 확장 · 게임 모듈과 같은 방식).
 	# 일반 import 다 — 모듈 호스트가 런타임 키트의 섀도 복사본에 세대 이름을 주고 이 키트 복사본의 import 이름을 그 이름으로 바꾼다
 	# (`ModuleShadowCopy::writeShadowCopy`). 키트 폴더를 의존 순서로 들어가므로(Kits/CMakeLists.txt) 의존 키트 타깃이 먼저 서 있다.
-	sw_get_module_dependencies_of_kind(${KIT_NAME} Kit list_kit_dependency)
+	sw_get_module_dependencies_of_kind(${kit_name} Kit list_kit_dependency)
 	foreach(kit_dependency IN LISTS list_kit_dependency)
 		if(NOT TARGET ${kit_dependency})
 			get_property(dependency_reason GLOBAL PROPERTY SW_MODULE_${kit_dependency}_REASON)
-			message(FATAL_ERROR "sw_add_game_framework_kit(${KIT_NAME}): manifest dependency '${kit_dependency}' has no target (${dependency_reason})")
+			message(FATAL_ERROR "sw_add_game_framework_kit(${kit_name}): manifest dependency '${kit_dependency}' has no target (${dependency_reason})")
 		endif()
-		target_link_libraries(${KIT_NAME} PUBLIC ${kit_dependency})
+		target_link_libraries(${kit_name} PUBLIC ${kit_dependency})
 	endforeach()
 	# 키트의 에디터 확장(언리얼 플러그인의 <X>Editor 모듈)은 키트 폴더의 Editor/ 다. 런타임 · 서버로 나뉜 키트는 `Runtime/` 이 이 함수를 부르고
 	# 확장은 그 옆(`<기능>/Editor/`)에 있다.
@@ -465,9 +466,10 @@ endfunction()
 #   바로 아래 `Client/` · `Server/` 는 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 빼고, Source/Dev 가 매니페스트로 따로 올린다.
 #   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(DevTools · SW_TOOL_INTERNAL)이다.
 # ------------------------------------------------------------------------------
-function(sw_add_dev_feature MODULE_NAME)
+function(sw_add_dev_feature)
+	sw_get_module_name_of_folder(dev_feature_name)
 	cmake_parse_arguments(ARG "" "" "LINK_PRIVATE;DEFINITIONS" ${ARGN})
-	sw_skip_inactive_module(${MODULE_NAME} skip)
+	sw_skip_inactive_module(${dev_feature_name} skip)
 	if(skip)
 		return()
 	endif()
@@ -478,10 +480,10 @@ function(sw_add_dev_feature MODULE_NAME)
 	list(FILTER list_dev_feature_cpp INCLUDE REGEX "\\.cpp$")
 	if(NOT list_dev_feature_cpp)
 		# 등록할 것이 없는 개발 기능 DLL 은 빈 DLL 을 짓고 올린다 — 마지막 소스를 옮기면 폴더 · 매니페스트도 지운다
-		message(FATAL_ERROR "sw_add_dev_feature(${MODULE_NAME}): ${CMAKE_CURRENT_SOURCE_DIR} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
+		message(FATAL_ERROR "sw_add_dev_feature(${dev_feature_name}): ${CMAKE_CURRENT_SOURCE_DIR} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
 	endif()
-	sw_get_module_dependencies_of_kind(${MODULE_NAME} "Kit;GameFramework" list_linked_module)
-	sw_add_module_library(${MODULE_NAME}
+	sw_get_module_dependencies_of_kind(${dev_feature_name} "Kit;GameFramework" list_linked_module)
+	sw_add_module_library(${dev_feature_name}
 		DEV_TYPE MODULE
 		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_DEV_FEATURE` · `SW_DEV_COMMAND` · 감시 값)만 한다
 		LOG_TAG "DevFeature"
@@ -504,16 +506,17 @@ endfunction()
 #   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다. 에디터 Model 과 같은 View 헤더 가드를 받는다
 #   (`EditorLayers.toml [modelViewExempt]` — 전역 속성 SW_EDITOR_MODEL_VIEW_GUARD_ROOT), 자기 모듈의 `Model` 밖 헤더 가드, ImGui 막기(SW_EDITOR_MODEL_IMGUI_BLOCK)를 받는다.
 # ------------------------------------------------------------------------------
-function(sw_add_editor_extension TARGET_NAME)
+function(sw_add_editor_extension)
+	sw_get_module_name_of_folder(extension_name)
 	if(ARGN)
-		message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): unexpected arguments '${ARGN}' - PANEL_VIEW_SOURCES is gone; every non-Model .cpp is a view, list exemptions in Config/Rules/Layers/EditorLayers.toml [extensionViewExempt]")
+		message(FATAL_ERROR "sw_add_editor_extension(${extension_name}): unexpected arguments '${ARGN}' - PANEL_VIEW_SOURCES is gone; every non-Model .cpp is a view, list exemptions in Config/Rules/Layers/EditorLayers.toml [extensionViewExempt]")
 	endif()
 	sw_glob_source_tree(list_extension_source RECURSE "*.cpp" "*.h")
 	if(SW_STATIC_MODULES) # 에디터가 없는 구성(배포 · 웹 · Android 개발)
 		sw_declare_excluded_sources(${list_extension_source})
 		return()
 	endif()
-	sw_skip_inactive_module(${TARGET_NAME} skip)
+	sw_skip_inactive_module(${extension_name} skip)
 	if(skip)
 		return()
 	endif()
@@ -547,15 +550,15 @@ function(sw_add_editor_extension TARGET_NAME)
 	foreach(view_exempt IN LISTS list_view_exempt)
 		string(FIND "${view_exempt}/" "${extension_relative}/" own_position)
 		if(own_position EQUAL 0 AND NOT view_exempt IN_LIST list_view_exempt_used)
-			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): EditorLayers.toml [extensionViewExempt] '${view_exempt}' exempts no view .cpp (Model folder only, headers only, or empty) - remove the row")
+			message(FATAL_ERROR "sw_add_editor_extension(${extension_name}): EditorLayers.toml [extensionViewExempt] '${view_exempt}' exempts no view .cpp (Model folder only, headers only, or empty) - remove the row")
 		endif()
 	endforeach()
 
-	set(SW_EDITOR_EXTENSION_NAME ${TARGET_NAME})
-	set(binder_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}UIBinder.cpp")
+	set(SW_EDITOR_EXTENSION_NAME ${extension_name})
+	set(binder_source "${CMAKE_CURRENT_BINARY_DIR}/${extension_name}UIBinder.cpp")
 	configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/EditorExtensionUIBinder.cpp.in" "${binder_source}" @ONLY)
 
-	sw_get_module_dependencies_of_kind(${TARGET_NAME} "Kit;GameFramework" list_linked_module)
+	sw_get_module_dependencies_of_kind(${extension_name} "Kit;GameFramework" list_linked_module)
 
 	if(list_panel_view_source)
 		list(REMOVE_ITEM list_extension_source ${list_panel_view_source}) # View 는 가드를 받는 부분이 짓는다(아래)
@@ -571,44 +574,44 @@ function(sw_add_editor_extension TARGET_NAME)
 	if(list_model_source)
 		list(REMOVE_ITEM list_extension_source ${list_model_source})
 	endif()
-	sw_add_module_library(${TARGET_NAME}
+	sw_add_module_library(${extension_name}
 		DEV_TYPE SHARED
 		EXPORTS MODULE_SHARED
-		LOG_TAG "${TARGET_NAME}"
+		LOG_TAG "${extension_name}"
 		FOLDER "Source/EditorExtensions"
 		SOURCES ${list_extension_source} "${binder_source}"
 		LINK_PRIVATE EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 	)
-	sw_apply_editor_input_guard(${TARGET_NAME}) # 확장 패널도 에디터 코드다 — ImGui 입력은 입력 맵 · EditorInputGUI 로
+	sw_apply_editor_input_guard(${extension_name}) # 확장 패널도 에디터 코드다 — ImGui 입력은 입력 맵 · EditorInputGUI 로
 	if(list_panel_view_source)
 		get_property(panel_view_guard_root GLOBAL PROPERTY SW_EDITOR_PANEL_VIEW_GUARD_ROOT)
 		if(NOT panel_view_guard_root)
-			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): SW_EDITOR_PANEL_VIEW_GUARD_ROOT is not set - Source/Editor must be configured first")
+			message(FATAL_ERROR "sw_add_editor_extension(${extension_name}): SW_EDITOR_PANEL_VIEW_GUARD_ROOT is not set - Source/Editor must be configured first")
 		endif()
-		sw_add_module_part(${TARGET_NAME}PanelView
-			OWNER ${TARGET_NAME}
+		sw_add_module_part(${extension_name}PanelView
+			OWNER ${extension_name}
 			SOURCES ${list_panel_view_source}
 			LINK EditorModule Engine EngineDev ${list_linked_module} imgui implot imgui_nodeeditor
 		)
-		target_include_directories(${TARGET_NAME}PanelView BEFORE PRIVATE "${panel_view_guard_root}")
-		target_compile_definitions(${TARGET_NAME}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
-		sw_apply_editor_input_guard(${TARGET_NAME}PanelView)
+		target_include_directories(${extension_name}PanelView BEFORE PRIVATE "${panel_view_guard_root}")
+		target_compile_definitions(${extension_name}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
+		sw_apply_editor_input_guard(${extension_name}PanelView)
 	endif()
 	if(list_model_source)
 		get_property(model_view_guard_root GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_GUARD_ROOT)
 		get_property(model_imgui_block GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK)
 		if(NOT model_view_guard_root OR NOT model_imgui_block)
-			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): SW_EDITOR_MODEL_VIEW_GUARD_ROOT / SW_EDITOR_MODEL_IMGUI_BLOCK is not set - Source/Editor must be configured first")
+			message(FATAL_ERROR "sw_add_editor_extension(${extension_name}): SW_EDITOR_MODEL_VIEW_GUARD_ROOT / SW_EDITOR_MODEL_IMGUI_BLOCK is not set - Source/Editor must be configured first")
 		endif()
-		sw_add_module_part(${TARGET_NAME}Model
-			OWNER ${TARGET_NAME}
+		sw_add_module_part(${extension_name}Model
+			OWNER ${extension_name}
 			SOURCES ${list_model_source}
 			LINK EditorModule Engine EngineDev ${list_linked_module}
 		)
-		target_include_directories(${TARGET_NAME}Model BEFORE PRIVATE "${model_view_guard_root}")
+		target_include_directories(${extension_name}Model BEFORE PRIVATE "${model_view_guard_root}")
 		# 자기 모듈의 `Model` 밖 헤더(View)도 가드한다 — 에디터 층과 같이 기본으로 막고 `[modelViewAllowed]` 에 오른 헤더만 연다.
 		get_property(list_model_view_allowed GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS)
-		set(own_view_guard_root "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}ModelViewGuards")
+		set(own_view_guard_root "${CMAKE_CURRENT_BINARY_DIR}/${extension_name}ModelViewGuards")
 		set(list_own_view_guard "")
 		foreach(source IN LISTS list_extension_source)
 			file(RELATIVE_PATH source_relative "${CMAKE_SOURCE_DIR}/Source" "${source}")
@@ -617,11 +620,11 @@ function(sw_add_editor_extension TARGET_NAME)
 			endif()
 			sw_write_layer_guard(list_own_view_guard "${own_view_guard_root}/${source_relative}" "#error \"Editor extension model/view model (a Model folder file) cannot include the view header '${source_relative}' (Config/Rules/Layers/EditorLayers.toml [modelViewAllowed]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
 		endforeach()
-		sw_apply_layer_guards(${TARGET_NAME}Model "${own_view_guard_root}" ${list_own_view_guard})
+		sw_apply_layer_guards(${extension_name}Model "${own_view_guard_root}" ${list_own_view_guard})
 		# 에디터 Model 과 같이 imgui 를 링크하지 않고, vcpkg 의 한 include 자리로 보이는 imgui.h 는 사용자 설정 자리의 #error 가 멈춘다(입력 금지 헤더는 그래서 필요 없다).
-		target_compile_definitions(${TARGET_NAME}Model PRIVATE "IMGUI_USER_CONFIG=\"${model_imgui_block}\"")
+		target_compile_definitions(${extension_name}Model PRIVATE "IMGUI_USER_CONFIG=\"${model_imgui_block}\"")
 	endif()
-	add_dependencies(EditorAll ${TARGET_NAME})
+	add_dependencies(EditorAll ${extension_name})
 endfunction()
 
 # ------------------------------------------------------------------------------
