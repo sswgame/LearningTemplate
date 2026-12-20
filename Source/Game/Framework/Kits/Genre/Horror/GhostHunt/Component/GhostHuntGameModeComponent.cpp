@@ -185,7 +185,7 @@ namespace sw
         }
         if ( isSucking() )
         {
-            const GhostSuctionResult suction = encounter.updateSuction( float3{ command._move._x, 0.0f, command._move._y }, frameTime );
+            const GhostSuctionResult suction = encounter.updateSuction( float3::fromHorizontal( command._move ), frameTime );
             movePlayer( float2{ suction._drag._x, suction._drag._z } );
             return;
         }
@@ -260,7 +260,7 @@ namespace sw
             else
                 continue;
             moved = pArea->clamp( moved, GhostHuntGameModeComponentInternal::kGhostWallGap );
-            requireMansion().getEncounter().setGhostPosition( ghost._id, float3{ moved._x, 0.0f, moved._y } );
+            requireMansion().getEncounter().setGhostPosition( ghost._id, float3::fromHorizontal( moved ) );
         }
     }
 

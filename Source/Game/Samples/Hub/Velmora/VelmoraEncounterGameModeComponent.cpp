@@ -122,7 +122,7 @@ namespace sw
         const float2 aim     = bMoving ? move : float2{ static_cast<float32>( FacingDirectionInfo::getStepX( input._facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( input._facing ) ) };
         const bool   bHeld   = _bTargetHeld == SW_TRUE;
         if ( bHeld && _targeting.isHeld() == false )
-            (void)_targeting.press( eye, float3{ aim._x, 0.0f, aim._y }, _listLockCandidate ); // 못 잡으면 평행 주목이다
+            (void)_targeting.press( eye, float3::fromHorizontal( aim ), _listLockCandidate ); // 못 잡으면 평행 주목이다
         else if ( bHeld == false && _targeting.isHeld() )
             _targeting.release();
 

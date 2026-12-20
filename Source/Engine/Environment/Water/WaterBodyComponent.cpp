@@ -256,7 +256,7 @@ namespace sw
         const float3 origin = getWorldPosition();
         if ( _shape != WaterBodyShape::River )
         {
-            outBox = AABB::fromCenterHalfSize( origin, float3{ 0.5f * _size._x, 0.0f, 0.5f * _size._y } );
+            outBox = AABB::fromCenterHalfSize( origin, float3::fromHorizontal( _size * 0.5f ) );
             return true;
         }
         if ( _listRiverPoint.empty() )
@@ -487,7 +487,7 @@ namespace sw
             float2 direction{};
             if ( findRiverBase( worldX, worldZ, outBaseHeight, direction ) == false )
                 return false;
-            outFlowVelocity = float3{ direction._x, 0.0f, direction._y } * _flowSpeed;
+            outFlowVelocity = float3::fromHorizontal( direction ) * _flowSpeed;
             return true;
         }
         if ( findBaseHeight( worldX, worldZ, outBaseHeight ) == false )

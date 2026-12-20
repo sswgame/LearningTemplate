@@ -575,7 +575,7 @@ namespace sw
 
     bool AdventureGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( float3( _playerPosition._x, 0.0f, _playerPosition._y ), outFocusObject, outFocusPosition ); // 지역 표 · 자리는 절대 자리다
+        return answerCameraFocus( float3::fromHorizontal( _playerPosition ), outFocusObject, outFocusPosition ); // 지역 표 · 자리는 절대 자리다
     }
 
     bool AdventureGameModeComponent::isUniqueInScene() const

@@ -159,7 +159,7 @@ namespace sw
         {
             WindSettings wind;
             (void)WindComponent::findWind( *pManager, wind ); // 바람 컴포넌트가 없으면 식생과 같은 엔진 기본 바람이다(WindSettings)
-            const float3 windVelocity = float3{ wind._direction._x, 0.0f, wind._direction._y } * wind._speed;
+            const float3 windVelocity = float3::fromHorizontal( wind._direction ) * wind._speed;
             const float3 apparentWind = windVelocity - linearVelocity;
             float32      sailAngle    = 0.0f;
             if ( computeSailAngle( forward, apparentWind, sailAngle ) )

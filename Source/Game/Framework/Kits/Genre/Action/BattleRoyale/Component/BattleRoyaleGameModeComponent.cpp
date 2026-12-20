@@ -460,7 +460,7 @@ namespace sw
         const float2  aim      = BattleRoyaleGameModeComponentInternal::makeDirection( from, to );
         Ray           ray;
         ray._origin    = float3{ from._x, _groundHeight + _eyeHeight, from._y };
-        ray._direction = float3{ aim._x, 0.0f, aim._y };
+        ray._direction = float3::fromHorizontal( aim );
         WeaponShot shot;
         if ( weapon.pullTrigger( ray, bTriggerJustPressed, shot ) != WeaponFireResult::Fired )
             return;
