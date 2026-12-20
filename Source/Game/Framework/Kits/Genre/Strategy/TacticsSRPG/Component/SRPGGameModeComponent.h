@@ -75,9 +75,9 @@ namespace sw
         bool isAcceptingInput() const override { return isAwaitingCommand(); }
         /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(전장이 아직 없다). */
         FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
-        optional<int32> findPhaseTeam() const { return _field.has_value() ? optional<int32>( _field->getPhaseTeam() ) : nullopt; }
+        optional<int32> findPhaseTeam() const { return _field.transform( &SRPGBattlefield::getPhaseTeam ); }
         FUNCTION( Watch = "SRPG.Turn", Tooltip = "Battle turn (1 = first)" )
-        optional<int32> findTurn() const { return _field.has_value() ? optional<int32>( _field->getTurn() ) : nullopt; }
+        optional<int32> findTurn() const { return _field.transform( &SRPGBattlefield::getTurn ); }
         int32           getSelectedUnit() const { return _selectedUnit; }
         FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
         optional<int32> findEnemiesAlive() const { return _field.has_value() ? optional<int32>( _field->countAlive( kSRPGEnemyTeam ) ) : nullopt; }

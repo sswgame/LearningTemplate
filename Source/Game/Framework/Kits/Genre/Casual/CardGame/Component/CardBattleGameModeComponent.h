@@ -62,17 +62,17 @@ namespace sw
         int32                   getEnergy() const { return requireBattle().getEnergy(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
-        optional<MatchResult> findPhase() const { return _battle.has_value() ? optional<MatchResult>( _battle->getPhase() ) : nullopt; }
+        optional<MatchResult> findPhase() const { return _battle.transform( &CardBattle::getPhase ); }
         FUNCTION( Watch = "CardBattle.Turn", Tooltip = "Deck battle turn (1 = first)" )
-        optional<int32> findTurn() const { return _battle.has_value() ? optional<int32>( _battle->getTurn() ) : nullopt; }
+        optional<int32> findTurn() const { return _battle.transform( &CardBattle::getTurn ); }
         FUNCTION( Watch = "CardBattle.PlayerHP", Tooltip = "Player HP" )
-        optional<int32> findPlayerHP() const { return _battle.has_value() ? optional<int32>( _battle->getPlayerHP() ) : nullopt; }
+        optional<int32> findPlayerHP() const { return _battle.transform( &CardBattle::getPlayerHP ); }
         FUNCTION( Watch = "CardBattle.EnemyHP", Tooltip = "Enemy HP" )
         optional<int32> findEnemyHP() const { return _battle.has_value() ? optional<int32>( _battle->getEnemy()._hp ) : nullopt; }
         FUNCTION( Watch = "CardBattle.HandCount", Tooltip = "Cards in hand" )
         optional<int32> findHandCount() const { return _battle.has_value() ? optional<int32>( _battle->getHand().getCount() ) : nullopt; }
         FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
-        optional<int32> findEnergy() const { return _battle.has_value() ? optional<int32>( _battle->getEnergy() ) : nullopt; }
+        optional<int32> findEnergy() const { return _battle.transform( &CardBattle::getEnergy ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

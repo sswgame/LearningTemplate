@@ -69,13 +69,13 @@ namespace sw
         float2                getPlayerPosition() const { return _body.getPosition(); }
         /** @brief 아래 감시 값 다섯은 판이 열리기 전이면 빈 값입니다(진행이 아직 없다). */
         FUNCTION( Watch = "ActionPlatformer.State", Tooltip = "ActionStageState name of the action platformer run" )
-        optional<ActionStageState> findRunState() const { return _run.has_value() ? optional<ActionStageState>( _run->getState() ) : nullopt; }
+        optional<ActionStageState> findRunState() const { return _run.transform( &ActionStageRun::getState ); }
         FUNCTION( Watch = "ActionPlatformer.Checkpoint", Tooltip = "Last checkpoint index passed (-1 = the stage start)" )
-        optional<int32> findCheckpointIndex() const { return _run.has_value() ? optional<int32>( _run->getCheckpointIndex() ) : nullopt; }
+        optional<int32> findCheckpointIndex() const { return _run.transform( &ActionStageRun::getCheckpointIndex ); }
         FUNCTION( Watch = "ActionPlatformer.Secrets", Tooltip = "Secrets picked up (committed and carried)" )
         optional<int32> findSecretCount() const { return _run.has_value() ? optional<int32>( _run->getSecretCommittedCount() + _run->getSecretPendingCount() ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.Lives", Tooltip = "Lives left" )
-        optional<int32> findLives() const { return _run.has_value() ? optional<int32>( _run->getLives() ) : nullopt; }
+        optional<int32> findLives() const { return _run.transform( &ActionStageRun::getLives ); }
         FUNCTION( Watch = "ActionPlatformer.Score", Tooltip = "Run score 0..100 (time, hits, secrets)" )
         optional<float32> findScore() const { return _run.has_value() ? optional<float32>( _run->computeResult()._score ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.PlayerX", Tooltip = "Player body world X" )

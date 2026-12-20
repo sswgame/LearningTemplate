@@ -70,9 +70,9 @@ namespace sw
         float32 getCommanderX() const { return requireWorld().getCommander()._x; }
         /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(판이 아직 없다). */
         FUNCTION( Watch = "Conquest.Territory", Tooltip = "Sites the player owns" )
-        optional<int32> findTerritory() const { return _world.has_value() ? optional<int32>( _world->computeTerritory() ) : nullopt; }
+        optional<int32> findTerritory() const { return _world.transform( &ConquestSimulation::computeTerritory ); }
         FUNCTION( Watch = "Conquest.Squad", Tooltip = "Soldiers in the commander's squad" )
-        optional<int32> findSquadSize() const { return _world.has_value() ? optional<int32>( _world->getSquadSize() ) : nullopt; }
+        optional<int32> findSquadSize() const { return _world.transform( &ConquestSimulation::getSquadSize ); }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
         optional<float32> findCommanderX() const { return _world.has_value() ? optional<float32>( _world->getCommander()._x ) : nullopt; }
 

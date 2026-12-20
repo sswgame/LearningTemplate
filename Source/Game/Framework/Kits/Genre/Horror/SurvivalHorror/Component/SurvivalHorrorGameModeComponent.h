@@ -115,7 +115,7 @@ namespace sw
         optional<bool> findInDarkness() const { return _session.has_value() ? optional<bool>( isInDarkness() ) : nullopt; }
         float32        getHealth() const { return requireSession().getHealth(); }
         FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
-        optional<float32> findHealth() const { return _session.has_value() ? optional<float32>( _session->getHealth() ) : nullopt; }
+        optional<float32> findHealth() const { return _session.transform( &SurvivalHorrorSession::getHealth ); }
         float32           getHealthRatio() const;
         float32           getSanity() const { return requireSession().getSanity().getValue(); }
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
@@ -124,7 +124,7 @@ namespace sw
         float32           getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
         bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
-        optional<bool> findFlashlightOn() const { return _session.has_value() ? optional<bool>( _session->isFlashlightOn() ) : nullopt; }
+        optional<bool> findFlashlightOn() const { return _session.transform( &SurvivalHorrorSession::isFlashlightOn ); }
         FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
         int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
