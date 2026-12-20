@@ -149,7 +149,7 @@ namespace sw
             uint8 _bAllowFixedSaltSeed                  : 1; ///< 고정 챌린지 시드(`NetEndpointDesc::_saltSeed`)를 받는다. 배포가 받으면 설정 한 칸으로 챌린지 값을 맞힐 수 있다
             bool ( *_pIsDebuggerAttached )();                ///< 디버거 대기를 알릴지 묻는다. nullptr 면 알리지 않는다(`NetDebugHold` 설정을 보지 않는다)
 
-            static RegistrationSlot<const NetEndpointSecurityPolicy>& getDevOnline();
+            static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const NetEndpointSecurityPolicy );
             /** @brief 지금 구성의 정책입니다. 개발 등록이 없으면 배포 정책입니다. */
             static const NetEndpointSecurityPolicy& getActive();
         };

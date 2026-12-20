@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/RegistrationSlotFwd.h"
 
 #include <atomic>
 
@@ -26,7 +27,7 @@ namespace sw
     {
     public:
         /** @param pSlotName 전역 열거 · 거절 로그에 나오는 칸 이름이고, 항목도 이 이름으로 목록에 오른다. 문자열 리터럴이어야 합니다. */
-        explicit RegistrationSlot( const utf8* pSlotName )
+        explicit RegistrationSlot( const utf8* pSlotName ) noexcept // 정적 초기화에서 불린다. 던질 수 있는 길은 메모리 부족뿐이고 그때는 멈춘다(`StaticRegistrar.h`)
             : _list{ pSlotName, RegistrationOrder::Insertion, TextCase::Exact, SW_DELEGATE_METHOD( RegistrationList<T>::ReleaseFunction, &RegistrationSlot::releaseBound, this ) }
             , _pItem{ nullptr }
             , _generation{ 0 }
@@ -95,7 +96,7 @@ namespace sw
  * @param T 거는 항목의 타입입니다. @param pSlotName 칸 이름(문자열 리터럴)입니다.
  */
 #define SW_DEFINE_REGISTRATION_SLOT( getName, T, pSlotName )  \
-    ::sw::RegistrationSlot<T>& getName()                      \
+    SW_DECLARE_REGISTRATION_SLOT( getName, T )                \
     {                                                         \
         static ::sw::RegistrationSlot<T> s_slot{ pSlotName }; \
         return s_slot;                                        \

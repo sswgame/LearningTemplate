@@ -20,7 +20,7 @@ namespace sw
      * @struct DevOnlineExtension
      * @brief 개발 대체물 하나의 칸(`TValue::getDevOnline()` — 정적 등록 칸 `RegistrationSlot`)을 읽고 거는 창구입니다. 파일 머리말 참고.
      * @details 칸은 공통 틀(`SW_DEFINE_REGISTRATION_SLOT`)이라 다른 TU 의 등록자가 먼저 와도 서 있고, 등록자가 내려가며 뗀다. 예전에는 값 타입마다 클래스 정적 칸을 두었다.
-     * @tparam TValue `static RegistrationSlot<const TValue>& getDevOnline();` 을 선언한 값 타입입니다.
+     * @tparam TValue `static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const TValue );` 로 선언한 값 타입입니다.
      */
     template <typename TValue>
     struct DevOnlineExtension
@@ -43,7 +43,7 @@ namespace sw
 
 /**
  * @brief 값 타입 @p Type 의 확장점 칸 `Type::getDevOnline()` 을 정의합니다. 그 타입을 쓰는 기능의 `.cpp`(배포도 짓는 파일)의 `namespace sw` 안에서 한 번 씁니다.
- * @details @p Type 은 `static RegistrationSlot<const Type>& getDevOnline();` 을 선언한다.
+ * @details @p Type 은 `static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const Type );` 로 선언한다.
  * @param OptionName 오류 글 · 칸 이름에 나오는 개발 옵션 이름(문자열 리터럴)
  */
 #define SW_DEFINE_DEV_ONLINE_EXTENSION( Type, OptionName ) SW_DEFINE_REGISTRATION_SLOT( Type::getDevOnline, const Type, OptionName )

@@ -119,11 +119,13 @@ namespace sw::test
     /**
      * @brief `SW_TEST_CASE_EACH` 가 두는 정적 등록자입니다 — 원소마다 이름(`<기본 이름>/<안정 이름 또는 번호>`)과 등록 줄을 만들어 올린다.
      * @details 안정 이름이 비었거나 겹치면 등록표가 거절하고 알린다(같은 이름의 케이스 둘은 거르개 · 보고가 가르지 못한다).
+     *          생성자는 정적 초기화에서 불려 던지면 잡을 곳이 없다. 던질 수 있는 길은 이름 · 등록 줄 할당(메모리 부족)뿐이라 `noexcept` 로 두고, 그 경우 멈춘다.
+     *          원소 수만큼 이름이 필요해 할당을 없앨 수 없다(`TestCaseRegistrar` 는 할당 없는 사슬이라 이미 `noexcept`).
      */
     struct SW_API TestCaseEachRegistrar
     {
         TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
-                               const TestCaseParams& params );
+                               const TestCaseParams& params ) noexcept;
         ~TestCaseEachRegistrar();
         TestCaseEachRegistrar( const TestCaseEachRegistrar& )            = delete;
         TestCaseEachRegistrar& operator=( const TestCaseEachRegistrar& ) = delete;

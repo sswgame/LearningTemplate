@@ -14,14 +14,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/RegistrationSlotFwd.h"
 
 namespace sw
 {
     class INetSecurityProvider;
     class ITLSContext;
-
-    template <typename T>
-    class RegistrationSlot;
 } // namespace sw
 
 namespace sw
@@ -73,6 +71,6 @@ namespace sw
 
         EnsureDevCertificateFunction _pEnsureDevCertificate{ nullptr };
 
-        static RegistrationSlot<const NetSecurityDevExtension>& getDevOnline(); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const NetSecurityDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
     };
 } // namespace sw

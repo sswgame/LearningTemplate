@@ -528,7 +528,7 @@ namespace sw::test
     }
 
     TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
-                                                  const TestCaseParams& params )
+                                                  const TestCaseParams& params ) noexcept
     {
         _listName.reserve( count );
         _listRegistration.reserve( count ); // 크기를 먼저 정한다 — 등록표가 원소의 주소를 쥔다
