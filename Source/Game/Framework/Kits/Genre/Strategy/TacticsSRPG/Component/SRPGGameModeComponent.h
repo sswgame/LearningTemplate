@@ -75,9 +75,9 @@ namespace sw
         bool isAcceptingInput() const override { return isAwaitingCommand(); }
         /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(전장이 아직 없다). */
         FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
-        optional<int32> findPhaseTeam() const { return _field.has_value() ? optional<int32>( _field->getPhaseTeam() ) : nullopt; }
+        optional<int32> findPhaseTeam() const { return _field.transform( &SRPGBattlefield::getPhaseTeam ); }
         FUNCTION( Watch = "SRPG.Turn", Tooltip = "Battle turn (1 = first)" )
-        optional<int32> findTurn() const { return _field.has_value() ? optional<int32>( _field->getTurn() ) : nullopt; }
+        optional<int32> findTurn() const { return _field.transform( &SRPGBattlefield::getTurn ); }
         int32           getSelectedUnit() const { return _selectedUnit; }
         FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
         optional<int32> findEnemiesAlive() const { return _field.has_value() ? optional<int32>( _field->countAlive( kSRPGEnemyTeam ) ) : nullopt; }
@@ -95,18 +95,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const SRPGBattlefield& requireField() const
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
-        SRPGBattlefield& requireField()
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
+        const SRPGBattlefield& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
+        SRPGBattlefield&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 빈 값입니다. 카탈로그는 이미 받은 뒤여야 한다. */
         [[nodiscard]] optional<SRPGBattlefield> makeField() const;
         /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */

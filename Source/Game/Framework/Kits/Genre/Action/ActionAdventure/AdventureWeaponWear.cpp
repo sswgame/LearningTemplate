@@ -20,12 +20,11 @@ namespace sw
         const InventorySlot stack = inventory.getSlot( slot );
         if ( stack.isEmpty() )
             return result;
-        result._itemID                   = stack._itemID;
-        result._damage                   = baseDamage;
-        result._durabilityLeft           = stack._durability;
-        const ItemCatalog* pCatalog      = inventory.getCatalog();
-        const ItemDef*     pItem         = pCatalog != nullptr ? pCatalog->find( stack._itemID ) : nullptr;
-        const float32      maxDurability = pItem != nullptr ? pItem->_maxDurability : 0.0f;
+        result._itemID               = stack._itemID;
+        result._damage               = baseDamage;
+        result._durabilityLeft       = stack._durability;
+        const ItemDef* pItem         = inventory.getCatalog().find( stack._itemID );
+        const float32  maxDurability = pItem != nullptr ? pItem->_maxDurability : 0.0f;
         if ( maxDurability <= 0.0f || stack._durability <= 0.0f )
             return result; // 닳지 않는 무기
         const float32 wear = bThrown ? _settings._wearPerThrow : _settings._wearPerHit;

@@ -22,6 +22,24 @@
 		<bind source="Key" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<!-- 액션 플랫포머 싸움 · 이동 모드: 공격은 위 KitDemo.Attack 을 함께 쓴다. 패리 · 사격 · 글라이드 · 갈고리 · 드릴(갈고리 · 드릴은 키보드만) -->
+	<action name="KitDemo.Parry" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="L"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="KitDemo.Fire" layer="Gameplay" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="KitDemo.Glide" layer="Gameplay" trigger="Down">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="KitDemo.Grapple" layer="Gameplay" trigger="Down">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="KitDemo.Drill" layer="Gameplay" trigger="Down">
+		<bind source="Key" code="R"/>
+	</action>
 	<!-- 택틱스: 고르기 · 차례 끝 -->
 	<action name="KitDemo.Confirm" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="Enter"/>

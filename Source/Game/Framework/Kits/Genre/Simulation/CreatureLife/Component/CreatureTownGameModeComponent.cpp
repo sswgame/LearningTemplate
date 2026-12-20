@@ -57,8 +57,8 @@ namespace sw
             if ( bodyIO.check( read.has_value() ) == false )
                 return; // 까닭은 마을이 남겼다
             bodyIO.value( *read );
-            if ( bodyIO.isOk() )
-                _town = std::move( read ); // 읽다 어긋나면 열린 마을을 그대로 둔다
+            if ( bodyIO.isOk() && bodyIO.check( claimTownLand( *pState, *read ) ) ) // 새 마을은 땅을 모른다 — 읽은 오브젝트 셀을 다시 차지한다
+                _town = std::move( read );                                          // 읽다 어긋나면 열린 마을을 그대로 둔다
         } );
         io.end();
         if ( io.isReading() && io.isOk() )
@@ -67,7 +67,16 @@ namespace sw
 
     optional<CreatureTown> CreatureTownGameModeComponent::makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
     {
-        return CreatureTown::make( *_pCatalog, reputation.getReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
+        return CreatureTown::make( *_pCatalog, reputation.requireReputation(), questLog.requireQuestLog(), state.getClock(), _townSize, _townSize );
+    }
+
+    bool CreatureTownGameModeComponent::claimTownLand( GameStateComponent& state, CreatureTown& town ) const
+    {
+        LandRegistry& land = state.getLand();
+        if ( land.isInitialized() == false || town.claimLand( land, _landCell ) )
+            return true;
+        SW_LOG_ERROR_ID( "CreatureTown.LandTaken", "[CreatureTown] 마을이 땅 셀 (%#, %#) 에서 다른 키트가 쥔 칸과 겹치거나 땅 밖에 있습니다 - 땅 셀과 마을 크기를 확인하세요", _landCell._x, _landCell._y );
+        return false;
     }
 
     bool CreatureTownGameModeComponent::startGame()
@@ -103,6 +112,11 @@ namespace sw
         _town = makeTown( *pState, *pReputation, *pQuestLog );
         if ( _town.has_value() == false )
             return false; // 까닭은 마을이 남겼다
+        if ( claimTownLand( *pState, *_town ) == false )
+        {
+            _town.reset();
+            return false;
+        }
         // 업그레이드 오브젝트가 없거나 마을 밖이면 영영 사지 못한다. 데이터 오류라 판을 열 때 멈춘다.
         bool bUpgradeInTown = _upgradeHabitat.empty() || _listUpgradeObject.empty() == false;
         for ( const CreatureTownPlacement& placement : _listUpgradeObject )
@@ -137,7 +151,7 @@ namespace sw
         if ( pBag == nullptr )
             return false;
         CreatureTown&                town   = requireTown();
-        const CreatureInteractResult result = town.giveGift( speciesID, itemID, pBag->getInventory() );
+        const CreatureInteractResult result = town.giveGift( speciesID, itemID, pBag->requireInventory() );
         SW_LOG_INFO_ID( "CreatureTown.Gift", "[CreatureTown] gift '%#' to '%#': %# (friendship %# '%#')", itemID.c_str(), speciesID.c_str(), getEnumName( result ), town.getFriendship( speciesID ),
                         town.getFriendshipTier( speciesID ).c_str() );
         return result == CreatureInteractResult::Ok;
@@ -148,7 +162,7 @@ namespace sw
         InventoryComponent* const pBag = isStarted() ? findOnPlayerState<InventoryComponent>() : nullptr;
         if ( pBag == nullptr )
             return false;
-        const int32 givenCount = requireTown().deliverItem( itemID, pBag->getInventory().getItemCount( itemID ), pBag->getInventory() );
+        const int32 givenCount = requireTown().deliverItem( itemID, pBag->requireInventory().getItemCount( itemID ), pBag->requireInventory() );
         SW_LOG_INFO_ID( "CreatureTown.Deliver", "[CreatureTown] delivered %# of '%#' to the requests", givenCount, itemID.c_str() );
         return 0 < givenCount;
     }
@@ -159,7 +173,7 @@ namespace sw
         if ( pBag == nullptr )
             return false;
         CreatureTown&               town   = requireTown();
-        const CreatureAbilityResult result = town.useAbility( speciesID, abilityID, x, y, pBag->getInventory() );
+        const CreatureAbilityResult result = town.useAbility( speciesID, abilityID, x, y, pBag->requireInventory() );
         if ( result == CreatureAbilityResult::Ok )
             ++_townRevision; // 셀의 오브젝트가 바뀌었다
         SW_LOG_INFO_ID( "CreatureTown.UseAbility", "[CreatureTown] '%#' uses '%#' on (%#, %#): %# (%# uses left)", speciesID.c_str(), abilityID.c_str(), x, y, getEnumName( result ),
@@ -209,7 +223,7 @@ namespace sw
                 town.advanceDay();
             }
         }
-        startOfferedRequests( pQuestLog->getQuestLog() );
+        startOfferedRequests( pQuestLog->requireQuestLog() );
         // 앞 디렉터가 이번 틱에 번 돈도 여기서 보인다 — 같은 오브젝트에서 먼저 돈다.
         buyUpgrade( pWallet->getWallet(), clock.getDay() );
         reportTownEvents( clock.getDay() );

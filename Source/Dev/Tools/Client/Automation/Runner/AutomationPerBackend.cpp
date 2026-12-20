@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
@@ -22,7 +23,6 @@
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationChildDump.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
@@ -41,6 +41,20 @@
 #include "Framework/TestReportWriter.h"
 #include "Framework/TestResultLine.h"
 
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
+    #include "Core/String/fixed_string.h"
+    #include "Core/String/formatString.h"
+
+    #include <DbgHelp.h>
+#elif defined( SW_PLATFORM_WEB )
+// 웹은 자식이 없어 OS 헤더가 필요 없다
+#elif defined( SW_PLATFORM_POSIX )
+    #include <signal.h>
+#else
+    #error "Unsupported platform"
+#endif
+
 namespace sw
 {
     namespace
@@ -48,10 +62,63 @@ namespace sw
         struct AutomationPerBackendInternal
         {
             static constexpr uint32      kTileColumnCount  = 2;            ///< 자식 창 바둑판의 열 수 — 백엔드 넷이면 2×2
-            static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `AutomationChildDump`)
+            static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `requestChildDump`)
             /** @brief 자식 로그가 자랐는지 다시 보는 간격입니다(`observeProgress`). 파일이 자란 것을 알리는 사건이 없어 표본으로 본다 — 정지 시한이 이만큼 늦게 걸릴 수 있다. */
             static constexpr Duration kProgressSampleInterval = Duration::fromSeconds( 1 );
             static_assert( kProgressSampleInterval * 2 <= ScopedProgressReport::kInterval, "로그 크기 표본 간격은 진행 줄 간격보다 훨씬 짧아야 한다" );
+
+            /**
+             * @brief 죽이기 전에 자식 @p child 의 모든 스레드 스택을 남깁니다 — 멈춘 자식을 시한으로 죽이는 부모가 부른다(언리얼 Gauntlet 의 시한 덤프 자리). 부르는 곳이 여기 하나라 Core 의 `Process` 가 아니라 이 개발 도구가 갖는다.
+             * @details Windows 는 자식 핸들로 미니덤프(모든 스레드의 스택 · 스레드 정보)를 @p dumpPath 에 쓴다 — 쓰는 동안 자식의 스레드가 멈추고 다 쓰면 다시 돈다.
+             *          POSIX 는 살아 있는 남의 프로세스를 할당 없이 덤프할 길이 없어 자식에게 SIGABRT 를 보내 자식의 크래시 처리기가 제 보고를 쓰게 하고, 끝나기를 잠깐 기다린다
+             *          (@p dumpPath 는 쓰지 않는다). 웹은 자식이 없어 거절한다. 어느 쪽이든 자식을 죽이는 것은 부른 쪽의 `terminate` 다.
+             * @return 남긴 자리(Windows 는 @p dumpPath, POSIX 는 자식의 크래시 보고)를 적은 글입니다. 띄우지 않았거나 쓰지 못하면 그 까닭입니다.
+             */
+            [[nodiscard]] static expected<string> requestChildDump( const Process& child, string_view dumpPath )
+            {
+#if defined( SW_PLATFORM_WINDOWS )
+                const int32 processID = child.getProcessID();
+                if ( child.getNativeHandle() == nullptr || processID <= 0 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
+                const string path{ dumpPath };
+                // 파일 층(`PlatformFileUtil`)을 거치지 않고 OS 에 바로 연다(구분자는 실행 파일 이름과 같은 규칙으로 바꾼다).
+                string nativePath{ path };
+                StringUtil::replaceChar( nativePath, '/', '\\' );
+                ScopedWindowsHandle file{ CreateFileW( StringUtil::utf8ToUTF16( nativePath.c_str() ).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr ) };
+                if ( file.isValid() == false )
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the dump file", path } );
+                // 남의 프로세스라 스냅샷이 필요 없다(자기 덤프의 로더 교착은 덤프하는 스레드가 덤프되는 프로세스 안에 있을 때의 일이다 — `WindowsCrashHandler`).
+                constexpr MINIDUMP_TYPE kDumpType = static_cast<MINIDUMP_TYPE>( MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory );
+                const BOOL              bWritten  = MiniDumpWriteDump( static_cast<HANDLE>( child.getNativeHandle() ), static_cast<DWORD>( processID ), file.get(), kDumpType, nullptr, nullptr, nullptr );
+                const DWORD             dumpError = bWritten != FALSE ? ERROR_SUCCESS : GetLastError();
+                file.reset(); // 돌려주기 전에 닫는다(부른 쪽이 그 경로를 바로 읽는다)
+                if ( bWritten == FALSE )
+                {
+                    fixed_string<constant::buffer::kMax1024> detail;
+                    detail.assignFormatTruncated( "%# (error %#)", path, static_cast<uint32>( dumpError ) );
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
+                }
+                return path;
+#elif defined( SW_PLATFORM_WEB )
+                (void)child;
+                (void)dumpPath;
+                return unexpected( Error{ ErrorKind::Unsupported, "the browser has no child processes to dump" } );
+#elif defined( SW_PLATFORM_POSIX )
+                (void)dumpPath; // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다
+                // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다).
+                constexpr Duration kCrashReportWait = Duration::fromSeconds( 15 );
+                const pid_t        childPid         = static_cast<pid_t>( child.getProcessID() );
+                if ( childPid <= 0 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
+                // 그룹이 아니라 자식 하나에만 보낸다 — 손자의 크래시 보고는 이 멈춤과 무관하다.
+                if ( kill( childPid, SIGABRT ) != 0 )
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
+                (void)Process::waitForAnyExit( { &child }, kCrashReportWait ); // 보고를 쓰고 끝나면 바로 깬다. 시한을 넘긴 자식은 부른 쪽이 죽인다
+                return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
+#else
+    #error "Unsupported platform"
+#endif
+            }
 
             /** @brief `-scenario-backends` 를 거절하는 오류입니다. 받는 이름은 백엔드 기술자 표의 명령줄 이름이라 대상 끝에 그 목록을 붙인다(손으로 적은 목록이 `wgpu` 를 빠뜨렸다). */
             static Error makeBackendListError( const utf8* pMessage, string_view name )
@@ -822,7 +889,7 @@ namespace sw
                 }
                 else
                 {
-                    const expected<string> dump = AutomationChildDump::request( child._process, child._runRoot.join( Internal::kKillDumpFileName ).str() );
+                    const expected<string> dump = Internal::requestChildDump( child._process, child._runRoot.join( Internal::kKillDumpFileName ).str() );
                     if ( dump.has_value() )
                     {
                         where = *dump;

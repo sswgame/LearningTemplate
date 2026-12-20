@@ -72,8 +72,16 @@ namespace sw
         if ( pWallet == nullptr )
             return false; // 까닭은 찾기가 남겼다
         if ( pWallet->isFreshGame() )
-            pWallet->getWallet().add( Wallet::getDefaultCurrency(), _startingGold );
+            pWallet->getWallet().add( _pCropCatalog->getCurrency(), _startingGold );
         _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
+        // 같은 판의 공유 땅이 있으면 밭 칸을 거기서 차지한다(마을 · 집 부지가 같은 땅을 나눈다). 복원한 판은 땅 상태가 같은 칸을 이미 이 키트의 것으로 싣는다.
+        LandRegistry& land = pState->getLand();
+        if ( land.isInitialized() && _field->claimLand( land, _landCell ) == false )
+        {
+            SW_LOG_ERROR_ID( "FarmPlot.LandTaken", "[FarmPlot] the field at land cell (%#, %#) overlaps land another kit owns or lies outside the land - the field cannot start", _landCell._x, _landCell._y );
+            _field.reset();
+            return false;
+        }
         const hashed_string season = pState->getClock().getSeasonName();
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
@@ -109,8 +117,8 @@ namespace sw
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
-        if ( pWallet != nullptr )
-            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) - _startingGold );
+        if ( pWallet != nullptr && _pCropCatalog.get() != nullptr ) // 밭이 열리지 못한 판은 카탈로그가 없다
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
     void FarmPlotGameModeComponent::updateGame( GameSeconds frameTime )
@@ -137,6 +145,7 @@ namespace sw
         FarmField&          field  = requireField();
         field.advanceDay( season, false );
         FarmShippingBin harvest; // 거둔 것은 출하함과 같은 정산(64 비트 합, 카탈로그 가격)으로 판다
+        harvest.setCurrency( _pCropCatalog->getCurrency() );
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
             for ( int32 x = 0; x < _fieldWidth; ++x )
@@ -162,7 +171,7 @@ namespace sw
         if ( 0 < earned )
         {
             SW_LOG_INFO_ID( "FarmPlot.DayHarvestSold", "[FarmPlot] day %# - harvest sold for %# G (wallet %# G)", state.getClock().getDay(), earned,
-                            wallet.getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+                            wallet.getWallet().getBalance( _pCropCatalog->getCurrency() ) );
         }
         ++_fieldRevision;
     }

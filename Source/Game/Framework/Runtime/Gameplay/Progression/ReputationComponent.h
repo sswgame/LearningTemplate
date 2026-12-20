@@ -63,19 +63,32 @@ namespace sw
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
-        bool                   isOpen() const { return _restore.isOpen(); }
-        bool                   isFreshGame() const { return _restore.isFreshGame(); }
-        ReputationState&       getReputation() { return _reputation; }
-        const ReputationState& getReputation() const { return _reputation; }
+        bool isOpen() const { return _restore.isOpen(); }
+        bool isFreshGame() const { return _restore.isFreshGame(); }
+        /** @brief 열린 평판입니다. 열리기 전에는 계약 위반으로 멈춥니다(`isOpen` 으로 먼저 거른다). */
+        ReputationState& requireReputation()
+        {
+            if ( _reputation.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_reputation;
+        }
+        const ReputationState& requireReputation() const
+        {
+            if ( _reputation.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_reputation;
+        }
 
     private:
         /** @brief 평판을 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
+        /** @brief 열린 카탈로그(없이 열었으면 빈 카탈로그)로 새 평판을 만듭니다. 상태를 읽을 때 쓴다. */
+        [[nodiscard]] optional<ReputationState> makeReputation() const;
 
     private:
         SharedAssetBinding<ReputationCatalog> _catalog; ///< 연 카탈로그와 평판이 가리키는 판. 카탈로그 없이 열었으면 비었다
-        PROPERTY( RuntimeState )
-        ReputationState _reputation{};
+        PROPERTY( CustomState )
+        optional<ReputationState> _reputation; ///< 열린 뒤에만 있다(`initialize` · `onBeginPlay`). 상태는 `serializeState` 가 `valueMade` 로 싣는다
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
         PROPERTY( Tooltip = "Open without a reputation catalog at begin play - only for scenes without a kit director (the hub); a director opens it with its own catalog" )

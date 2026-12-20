@@ -109,7 +109,7 @@ namespace
         sw::MonsterHuntCatalog _catalog{};
         sw::ItemCatalog        _itemCatalog{};
         sw::RecipeCatalog      _recipeCatalog{};
-        sw::Inventory          _inventory{};
+        sw::Inventory          _inventory{ _itemCatalog, 16 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
         sw::MonsterHuntAlchemy _alchemy{ _catalog, _recipeCatalog, _itemCatalog };
 
         MonsterHuntAlchemyTest()
@@ -117,7 +117,6 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kMonsterHuntItemXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _recipeCatalog.loadFromDetachedText( kMonsterHuntRecipeXML, "MonsterHuntTest" ) );
-            SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 16 ) );
             SW_EXPECT_EQUAL( 40, _inventory.addItem( "herb", 40 ) );
         }
 
@@ -188,7 +187,7 @@ namespace
     /** @brief 계약 조사의 판입니다. */
     struct MonsterHuntContractTest
     {
-        sw::QuestLog           _questLog{}; ///< 진행 중인 퀘스트가 없는 일지
+        sw::QuestLog           _questLog{ sw::QuestCatalog::getEmpty() }; ///< 진행 중인 퀘스트가 없는 일지
         sw::MonsterHuntCatalog _catalog{};
 
         MonsterHuntContractTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) ); }
@@ -857,8 +856,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationDrivesQuestLog )
   <Stage id="done" complete="true"/>
 </Quest></QuestCatalog>)";
     SW_REQUIRE_TRUE( questCatalog.loadFromDetachedText( kQuestXML, "MonsterHuntTest" ) );
-    sw::QuestLog questLog;
-    questLog.initialize( questCatalog );
+    sw::QuestLog questLog{ questCatalog };
     SW_REQUIRE_EQUAL( sw::QuestStartResult::Ok, questLog.start( "griffin_quest", 1 ) );
 
     sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", questLog );

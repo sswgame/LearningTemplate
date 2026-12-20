@@ -102,20 +102,12 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        const CreatureTown& requireTown() const
-        {
-            if ( _town.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_town;
-        }
-        CreatureTown& requireTown()
-        {
-            if ( _town.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_town;
-        }
+        const CreatureTown& requireTown() const { return _town.value( SW_FUNCTION_SIGNATURE ); }
+        CreatureTown&       requireTown() { return _town.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 마을을 만들고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 만든다). 크기가 범위 밖이면 마을이 오류를 남기고 nullopt 입니다. */
         [[nodiscard]] optional<CreatureTown> makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const;
+        /** @brief 같은 판의 공유 땅이 있으면 마을 셀을 `_landCell` 에서 차지합니다(마을 · 밭 · 집 부지가 같은 땅을 나눈다). 땅이 없으면 단독이라 true, 다른 키트가 쥔 칸과 겹치면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool claimTownLand( GameStateComponent& state, CreatureTown& town ) const;
         /** @brief 배치 목록을 셀에 놓습니다. 놓지 못한 줄마다 오류를 남기고 false 입니다(데이터 오류). */
         [[nodiscard]] bool placeObjects( const vector<CreatureTownPlacement>& listPlacement );
         /** @brief 마을에 사는 생물이 카탈로그의 부탁 가운데 아직 받지 않은 것을 합니다. */
@@ -134,6 +126,8 @@ namespace sw
         AssetRef<ReputationCatalog> _friendshipDataPath;
         PROPERTY( Category = "World", DisplayName = "Town Size", Tooltip = "Cells on one side of the square town (1 cell = 1 m); required", Min = 1 )
         int32 _townSize{ 0 };
+        PROPERTY( Category = "World", DisplayName = "Land Cell", Tooltip = "Cell of the shared land where the town's first cell stands; unused when the shared state has no land" )
+        int2 _landCell{};
         PROPERTY( Category = "Player", DisplayName = "Bag Slots", Tooltip = "Slots of the player bag the gifts, deliveries and ability yields use; required", Min = 1 )
         int32 _bagSlotCount{ 0 };
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )

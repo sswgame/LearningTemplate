@@ -62,17 +62,17 @@ namespace sw
         int32                   getEnergy() const { return requireBattle().getEnergy(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
-        optional<MatchResult> findPhase() const { return _battle.has_value() ? optional<MatchResult>( _battle->getPhase() ) : nullopt; }
+        optional<MatchResult> findPhase() const { return _battle.transform( &CardBattle::getPhase ); }
         FUNCTION( Watch = "CardBattle.Turn", Tooltip = "Deck battle turn (1 = first)" )
-        optional<int32> findTurn() const { return _battle.has_value() ? optional<int32>( _battle->getTurn() ) : nullopt; }
+        optional<int32> findTurn() const { return _battle.transform( &CardBattle::getTurn ); }
         FUNCTION( Watch = "CardBattle.PlayerHP", Tooltip = "Player HP" )
-        optional<int32> findPlayerHP() const { return _battle.has_value() ? optional<int32>( _battle->getPlayerHP() ) : nullopt; }
+        optional<int32> findPlayerHP() const { return _battle.transform( &CardBattle::getPlayerHP ); }
         FUNCTION( Watch = "CardBattle.EnemyHP", Tooltip = "Enemy HP" )
         optional<int32> findEnemyHP() const { return _battle.has_value() ? optional<int32>( _battle->getEnemy()._hp ) : nullopt; }
         FUNCTION( Watch = "CardBattle.HandCount", Tooltip = "Cards in hand" )
         optional<int32> findHandCount() const { return _battle.has_value() ? optional<int32>( _battle->getHand().getCount() ) : nullopt; }
         FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
-        optional<int32> findEnergy() const { return _battle.has_value() ? optional<int32>( _battle->getEnergy() ) : nullopt; }
+        optional<int32> findEnergy() const { return _battle.transform( &CardBattle::getEnergy ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -82,18 +82,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 전투입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const CardBattle& requireBattle() const
-        {
-            if ( _battle.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_battle;
-        }
-        CardBattle& requireBattle()
-        {
-            if ( _battle.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_battle;
-        }
+        const CardBattle& requireBattle() const { return _battle.value( SW_FUNCTION_SIGNATURE ); }
+        CardBattle&       requireBattle() { return _battle.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 덱 · 상대로 전투를 엽니다. 없는 덱 · 상대이거나 덱이 비면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */
         [[nodiscard]] optional<CardBattle> makeBattle() const;
         /** @brief 자동 플레이의 한 수 — 낼 수 있는 앞 패를 내거나, 없으면 턴을 마칩니다. */

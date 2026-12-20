@@ -73,18 +73,8 @@ namespace sw
         void startNextDay( GameStateComponent& state, WalletComponent& wallet );
         void replant( int32 x, int32 y, const hashed_string& season );
 
-        [[nodiscard]] FarmField& requireField()
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
-        [[nodiscard]] const FarmField& requireField() const
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
+        [[nodiscard]] FarmField&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
+        [[nodiscard]] const FarmField& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
@@ -99,6 +89,8 @@ namespace sw
         int32 _fieldWidth{ 4 };
         PROPERTY( Category = "Field", DisplayName = "Field Height", Min = 1, Tooltip = "Tiles along Z" )
         int32 _fieldHeight{ 2 };
+        PROPERTY( Category = "Field", DisplayName = "Land Cell", Tooltip = "Cell of the shared land where the field's first tile stands; unused when the shared state has no land" )
+        int2 _landCell{};
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Min = 0 )
         int32 _startingGold{ 20 };
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )

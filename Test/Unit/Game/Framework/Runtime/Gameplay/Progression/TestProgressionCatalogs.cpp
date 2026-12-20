@@ -171,8 +171,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationExtremeDeltaClampsWithoutOverfl
                                                    "reputation" ) );
     const hashed_string town( "Town" );
     const hashed_string linked( "Rival" );
-    ReputationState     state;
-    state.initialize( catalog );
+    ReputationState     state{ catalog };
     SW_EXPECT_EQUAL( 90, state.changeValue( town, MathUtil::kMaxInt32 ) );
     SW_EXPECT_EQUAL( 100, state.getValue( town ) );
     SW_EXPECT_EQUAL( 50, state.getValue( linked ) );

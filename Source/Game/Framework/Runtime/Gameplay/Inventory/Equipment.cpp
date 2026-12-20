@@ -26,21 +26,13 @@ namespace sw
 
 namespace sw
 {
-    Equipment::Equipment()
+    Equipment::Equipment( const ItemCatalog& catalog, string_view slotLayout, const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext* pCharacter )
         : _listSlot{}
-        , _pCatalog{ nullptr }
-        , _pSetLookup{ nullptr }
-        , _pCharacter{ nullptr }
-        , _revision{ 0 }
+        , _pCatalog{ &catalog }
+        , _pSetLookup{ pSetLookup }
+        , _pCharacter{ pCharacter }
+        , _revision{ 1 }
     {
-    }
-
-    void Equipment::initialize( const ItemCatalog& catalog, string_view slotLayout, const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext* pCharacter )
-    {
-        _pCatalog   = &catalog;
-        _pSetLookup = pSetLookup;
-        _pCharacter = pCharacter;
-        _listSlot.clear();
         StringUtil::forEachToken( slotLayout, ", ", [&]( string_view token )
         {
             EquipmentSlot     slot;
@@ -50,7 +42,6 @@ namespace sw
             slot._accept            = hashed_string( colon == string_view::npos ? name : token.substr( colon + 1 ) );
             _listSlot.push_back( slot );
         } );
-        ++_revision;
     }
 
     optional<int32> Equipment::findSlotIndex( const hashed_string& slot ) const
@@ -72,8 +63,6 @@ namespace sw
 
     EquipResult Equipment::settleConditions( vector<EquipmentSlot>& inoutListSlot, bool bAllowRefuse, vector<InventorySlot>& outListRemoved ) const
     {
-        if ( _pCatalog == nullptr )
-            return EquipResult::Ok;
         const size_t limit = EquipmentInternal::computeSettleLimit( inoutListSlot.size() );
         for ( size_t pass = 0; pass < limit; ++pass )
         {
@@ -126,7 +115,7 @@ namespace sw
         if ( foundSlot.has_value() == false )
             return EquipResult::UnknownSlot;
         const int32    slotIndex = *foundSlot;
-        const ItemDef* pDef      = _pCatalog != nullptr ? _pCatalog->find( item._itemID ) : nullptr;
+        const ItemDef* pDef      = _pCatalog->find( item._itemID );
         if ( pDef == nullptr || item.isEmpty() )
             return EquipResult::UnknownItem;
         if ( pDef->_equipSlot != _listSlot[static_cast<size_t>( slotIndex )]._accept )
@@ -181,7 +170,7 @@ namespace sw
     hashed_string Equipment::findSlotFor( const hashed_string& itemID ) const
     {
         hashed_string  firstMatch{};
-        const ItemDef* pDef = _pCatalog != nullptr ? _pCatalog->find( itemID ) : nullptr;
+        const ItemDef* pDef = _pCatalog->find( itemID );
         if ( pDef == nullptr || pDef->isEquipment() == false )
             return firstMatch;
         for ( const EquipmentSlot& equipSlot : _listSlot )
@@ -293,7 +282,7 @@ namespace sw
         for ( const EquipmentSlot& worn : listWorn )
         {
             const optional<int32> foundSlot    = findSlotIndex( worn._name );
-            const ItemDef*        pDef         = _pCatalog != nullptr ? _pCatalog->find( worn._item._itemID ) : nullptr;
+            const ItemDef*        pDef         = _pCatalog->find( worn._item._itemID );
             EquipmentSlot*        pTarget      = foundSlot.has_value() ? &listRestored[static_cast<size_t>( *foundSlot )] : nullptr;
             const bool            bSlotAccepts = pTarget != nullptr && pDef != nullptr && pDef->_equipSlot == pTarget->_accept;
             if ( bSlotAccepts == false || pTarget->_item.isEmpty() == false )
@@ -349,7 +338,7 @@ namespace sw
         {
             if ( equipSlot._item.isEmpty() || equipSlot._bSuppressed == SW_TRUE )
                 continue;
-            const ItemDef* pDef = _pCatalog != nullptr ? _pCatalog->find( equipSlot._item._itemID ) : nullptr;
+            const ItemDef* pDef = _pCatalog->find( equipSlot._item._itemID );
             if ( pDef != nullptr )
                 outStats.merge( pDef->_stats );
         }

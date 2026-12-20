@@ -31,8 +31,7 @@ SW_TEST_CASE( InventorySlotUpgradeTest, CurrentRoundTripAndNewerRefused )
 {
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "InventorySlotUpgradeTest" ) );
-    Inventory original;
-    SW_REQUIRE_TRUE( original.initialize( catalog, 2 ) );
+    Inventory original{ catalog, 2 };
     InventorySlot dyed;
     dyed._itemID = hashed_string( "sword" );
     dyed._count  = 1;
@@ -43,8 +42,7 @@ SW_TEST_CASE( InventorySlotUpgradeTest, CurrentRoundTripAndNewerRefused )
     SW_REQUIRE_TRUE( original.addStack( dyed ) );
     Archive written;
     original.writeState( written );
-    Inventory restored;
-    SW_REQUIRE_TRUE( restored.initialize( catalog, 2 ) );
+    Inventory restored{ catalog, 2 };
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getSlot( 0 ).getCustomization().getSchemaVersion() == uint32{ 7 } );
@@ -86,13 +84,11 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
 
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "InventorySlotUpgradeTest" ) );
-    Inventory original;
-    SW_REQUIRE_TRUE( original.initialize( catalog, 1 ) );
+    Inventory original{ catalog, 1 };
     SW_REQUIRE_TRUE( original.addStack( sword ) );
     Archive written;
     original.writeState( written );
-    Inventory restored;
-    SW_REQUIRE_TRUE( restored.initialize( catalog, 1 ) );
+    Inventory restored{ catalog, 1 };
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getSlot( 0 ).getCustomization().getSchemaVersion() == uint32{ 2 } );

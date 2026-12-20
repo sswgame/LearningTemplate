@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <algorithm>
 
@@ -52,6 +53,7 @@ namespace sw
         , _mapSeedIndex{}
         , _mapProduceIndex{}
         , _listKnownSeason{}
+        , _currency{ Wallet::getDefaultCurrency() }
     {
     }
 
@@ -105,13 +107,14 @@ namespace sw
             StringUtil::forEachToken( string_view( pKnownSeasons ), XMLReadUtil::kListSeparators, [this]( string_view token )
             { _listKnownSeason.push_back( hashed_string( token ) ); } );
         }
+        const utf8* pCurrency                  = root.findAttribute( "currency" );
+        _currency                              = pCurrency != nullptr ? hashed_string( pCurrency ) : Wallet::getDefaultCurrency();
         using Element                          = XMLCatalogElement<CropCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        rebuildItemIndex(); // 인덱스는 한 번에 만들고, 작물마다 다시 만들지 않는다
-        return result;
+        rebuildItemIndex(); // 작물이 없는 파일도 앞 읽기의 인덱스를 비운다. 읽는 작물은 `addCrop` 이 하나씩 더하며 인덱스를 맞춘다
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool CropCatalog::loadCrop( const XMLNode& node, ValidationContext& context )
@@ -135,7 +138,7 @@ namespace sw
         }
         if ( crop._regrowDays > crop._growthDays )
             context.addWarning( "CropCatalog.CropRegrowsSlowerFirst", "crop '%#' regrows slower (%#) than it first grows (%#)", crop._id.c_str(), crop._regrowDays, crop._growthDays );
-        return bValid && GameDataXML::addUnique( crop, context, _catalog );
+        return bValid && GameDataXML::isAdded( addCrop( crop ), context );
     }
 
     void CropCatalog::fillItemCatalog( ItemCatalog& inoutItems, int32 maxStack ) const

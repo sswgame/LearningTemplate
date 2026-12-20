@@ -2,7 +2,7 @@
 <?asset guid="3bfe8629c189f66bac7263017ff470aa"?>
 <!--
   늪지 사냥 미니게임의 오일 · 표식 상성 — 맞는 오일은 한 배 반, 바람 표식과 폭탄(Blast)은 보통이다.
-  바람 표식은 늘(chance 1) 괴물에게 stagger 를 건다(data/monsterhunt.xml 의 <Status>: 3 초 동안 절반 속도).
+  바람 표식은 늘(chance 1) 괴물에게 stagger 를 건다(data/monsterhunt.xml 의 <Status>: 1.2 초 동안 절반 속도, 0.5 초마다 피해 2).
 -->
 <ElementChart>
 	<Element id="Mire"/>

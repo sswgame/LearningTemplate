@@ -105,6 +105,10 @@ namespace sw
         [[nodiscard]] bool submitChallenge();
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
+        /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
+        [[nodiscard]] bool submitReplaceMove( int32 moveSlot );
+        /** @brief 못 배워 `submitReplaceMove` 를 기다리는 기술이 있으면 true 입니다. */
+        bool hasPendingMove() const { return _pendingMove.empty() == false; }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -155,18 +159,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MonsterCollectorRun& requireRun() const
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
-        MonsterCollectorRun& requireRun()
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
+        const MonsterCollectorRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MonsterCollectorRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 시작 개체로 보관함을 만듭니다. 모르는 종이거나 하나도 없으면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<MonsterStorage> makeStorage();
         void                                   updateExplore( float32 deltaTime );
@@ -274,6 +268,10 @@ namespace sw
         int32 _captureCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
+        PROPERTY( RuntimeState )
+        hashed_string _pendingMove{}; ///< 슬롯이 차 못 배운 기술(없으면 비어 있다) — 마지막 한 건만 기다린다. shortcut: 한 레벨업에 둘이 막히면 앞의 것을 잃는다, 레벨 기술이 한 레벨에 둘 넘게 몰리는 데이터가 생기면 목록으로 올린다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _pendingMonster{ 0 }; ///< `_pendingMove` 를 배울 파티 개체의 순서(파티 순서가 바뀌면 기다림을 버린다)
         PROPERTY( RuntimeState )
         MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
         PROPERTY( RuntimeState )

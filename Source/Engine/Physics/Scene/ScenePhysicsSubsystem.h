@@ -319,9 +319,8 @@ namespace sw
         const DebrisBudget& getDebrisBudget() const { return _debrisBudget; }
 
     private:
-        friend struct PhysicsReadScopeTestAccess; ///< 테스트만 안을 본다
-        friend struct ScenePhysicsTestAccess;     ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-        friend class PhysicsComponent;            ///< 첫 바디를 알린다(`markObjectSpawned`) — 나타남 표시는 바디를 만드는 쪽만 적는다
+        friend struct ScenePhysicsTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        friend class PhysicsComponent;        ///< 첫 바디를 알린다(`markObjectSpawned`) — 나타남 표시는 바디를 만드는 쪽만 적는다
 
         /** @brief 첫 바디가 생긴 오브젝트 하나입니다(`markObjectSpawned`). */
         struct SpawnedObject

@@ -17,6 +17,9 @@
 	<Site id="lift_throne" area="throne" fastTravel="true"/>
 	<Pickup id="wings" area="gallery" ability="wings"/>
 	<Pickup id="edge" area="throne" charm="edge"/>
-	<Enemy id="husk" currency="5"/>
+	<Pickup id="vessel" area="hall" flaskChargeUpgrades="1"/>
+	<Pickup id="notch" area="gallery" notches="1"/>
+	<Pickup id="draught" area="gallery" flaskPotencyUpgrades="1"/>
+	<Enemy id="husk" currency="5" loot="husk"/>
 	<Enemy id="warden" boss="true" flag="boss_warden" currency="60"/>
 </Metroidvania>

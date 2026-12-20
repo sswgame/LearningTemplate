@@ -422,9 +422,9 @@ namespace sw
         PROPERTY( Transient )
         vector<IngredientSpoilage> _listSpoilageScratch;
         PROPERTY( RuntimeState )
-        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
+        Crafter _crafter; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )
-        ShopManager _market{}; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — 생성자가 카탈로그로 세운 가게 목록에 짝지어 읽는다
+        ShopManager _market; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — 생성자가 카탈로그로 세운 가게 목록에 짝지어 읽는다
         PROPERTY( Transient )
         RestaurantRules _settings; ///< 생성자가 받는 설정이라 싣지 않는다
         PROPERTY( RuntimeState )

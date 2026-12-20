@@ -100,6 +100,8 @@ namespace sw
          */
         int32                  findSellPrice( const hashed_string& itemID ) const;
         const vector<CropDef>& getCrops() const { return _catalog.getAll(); }
+        /** @brief 가격이 매겨진 통화입니다(루트 `currency`, 적지 않으면 지갑의 기본 통화). 출하 정산 · 씨앗 값 · 시작 돈이 같은 통화를 쓴다. */
+        const hashed_string& getCurrency() const { return _currency; }
 
         /** @brief 작물마다 씨앗과 수확물 아이템을 @p inoutItems 에 더합니다(이미 있으면 그대로 둡니다). 플레이어 가방(`Inventory`)이 겹침 수를 물을 때 씁니다. */
         void fillItemCatalog( ItemCatalog& inoutItems, int32 maxStack ) const;
@@ -117,6 +119,7 @@ namespace sw
         unordered_map<hashed_string, uint32> _mapSeedIndex;    ///< 씨앗 아이템에서 index 로 가는 맵
         unordered_map<hashed_string, uint32> _mapProduceIndex; ///< 수확물 아이템에서 index 로 가는 맵
         vector<hashed_string>                _listKnownSeason; ///< 읽을 때 검사하는 계절 이름이다(루트 `seasons`, 비어 있으면 검사하지 않는다)
+        hashed_string                        _currency;        ///< 루트 `currency`(`getCurrency`)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CropCatalog>::acquire` 로 한 벌을 받습니다. */

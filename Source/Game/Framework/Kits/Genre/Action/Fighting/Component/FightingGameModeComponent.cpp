@@ -108,16 +108,12 @@ namespace sw
 
     const FightingMatch& FightingGameModeComponent::requireMatch() const
     {
-        if ( _match.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_match;
+        return _match.value( SW_FUNCTION_SIGNATURE );
     }
 
     FightingMatch& FightingGameModeComponent::requireMatch()
     {
-        if ( _match.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_match;
+        return _match.value( SW_FUNCTION_SIGNATURE );
     }
 
     bool FightingGameModeComponent::isAcceptingInput() const
@@ -247,7 +243,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 대전도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _match.has_value() ) == false )
+        if ( io.validateFilled( _match ) == false )
             return;
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingCPUHand` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
         if ( io.valueMade( _match, [this]() -> optional<FightingMatch>

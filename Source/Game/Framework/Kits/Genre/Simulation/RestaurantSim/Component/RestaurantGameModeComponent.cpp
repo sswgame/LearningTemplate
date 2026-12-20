@@ -26,8 +26,7 @@ namespace sw
             /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
             static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
             {
-                static const ReputationCatalog s_withoutTier{};
-                return pScene != nullptr ? *pScene : s_withoutTier;
+                return pScene != nullptr ? *pScene : ReputationCatalog::getEmpty();
             }
         };
     } // namespace
@@ -49,7 +48,7 @@ namespace sw
 
     RestaurantSimulation RestaurantGameModeComponent::makeSimulation()
     {
-        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, _reputation, _clock, _pantry, _settings };
+        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, *_pantry, _settings };
     }
 
     bool RestaurantGameModeComponent::startGame()
@@ -68,11 +67,12 @@ namespace sw
         }
         WorldClockRules clockSettings;
         clockSettings._startHour = static_cast<float32>( _pCatalog->getOpenHour() );
-        if ( _pantry.initialize( *_pItemCatalog, _pantrySlotCount ) == false || _clock.initialize( clockSettings ) == false )
+        _pantry.emplace( *_pItemCatalog, _pantrySlotCount ); // 식당은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
+        if ( _clock.initialize( clockSettings ) == false )
             return false;
         if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
-        _reputation.initialize( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
+        _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
         _wallet.clear();
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
@@ -280,7 +280,7 @@ namespace sw
             return false;
         _clock.advanceToHour( static_cast<float32>( _pCatalog->getOpenHour() ) ); // 다음 날 여는 시각
         requireSimulation().advanceDay();
-        _reputation.advanceDay();
+        _reputation->advanceDay();
         reportEvents();
         ++_day;
         _phase = RestaurantPhase::Prepare;
@@ -356,13 +356,12 @@ namespace sw
             io.fail();
             return;
         }
-        const bool bBorrowed = io.valueInitialized( _pantry, [this]( Inventory& pantry )
-        { return pantry.initialize( *_pItemCatalog, _pantrySlotCount ); } ) &&
-                               io.valueInitialized( _reputation, [this]( ReputationState& reputation )
-        {
-            reputation.initialize( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
-            return true;
-        } );
+        const bool bBorrowed = io.valueMade( _pantry, [this]()
+        { return optional<Inventory>{
+              Inventory{ *_pItemCatalog, _pantrySlotCount }
+ }; } ) &&
+                               io.valueMade( _reputation, [this]()
+        { return optional<ReputationState>{ ReputationState{ RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) } }; } );
         if ( bBorrowed == false )
             return;
         if ( io.isWriting() )

@@ -38,7 +38,19 @@ namespace
   <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
 </MonsterCollectorCatalog>)";
 
-    constexpr const utf8* kCollectorChartXML = R"(<ElementChart><Element id="Moss"/><Element id="Spark"/></ElementChart>)";
+    // 시작 레벨 10 에 슬롯 넷이 차는 개체다(`m5` 는 배우는 줄 없이 막혔다고 친 기술).
+    constexpr const utf8* kFullMovesXML = R"(<MonsterCollectorCatalog>
+  <Move id="m1" name="M1" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m2" name="M2" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m3" name="M3" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m4" name="M4" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Move id="m5" name="M5" type="Moss" power="40" accuracy="0" pp="30"/>
+  <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="m1"/><Learn level="2" move="m2"/><Learn level="3" move="m3"/><Learn level="4" move="m4"/></Species>
+  <Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56"><Learn level="1" move="m1"/></Species>
+  <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
+</MonsterCollectorCatalog>)";
+
+    constexpr const utf8* kCollectorChartXML =R"(<ElementChart><Element id="Moss"/><Element id="Spark"/></ElementChart>)";
 
     constexpr float32 kCollectorFrame = 0.125f; ///< 한 프레임에 0.5 m — 걸음(1 m) 하나가 두 프레임이고 float 오차가 없다
 
@@ -52,12 +64,12 @@ namespace
         MonsterCollectorGameModeComponent* _pGameMode{ nullptr };
 
         /** @param pExtraAttributes 디렉터 원소에 더할 속성(앞 공백 없이, 끝 공백 포함). @param pExtraChildren 디렉터 원소에 더할 자식 원소 */
-        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, const utf8* pExtraAttributes = "", const utf8* pExtraChildren = "" )
+        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, const utf8* pExtraAttributes = "", const utf8* pExtraChildren = "", const utf8* pCatalogXML = kCollectorGameModeXML )
         {
             (void)domain.makeDiskFolder( "glade" ); // 폴더만 만든다
             if ( FileUtil::writeFile( domain.makeDiskPath( "glade/types.elementchart.xml" ), kCollectorChartXML ).has_value() == false )
                 return false;
-            const bool bCatalogBound = _catalog.loadFromDetachedText( kCollectorGameModeXML, "MonsterCollectorGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const MonsterCollectorCatalog>( &_catalog );
+            const bool bCatalogBound = _catalog.loadFromDetachedText( pCatalogXML, "MonsterCollectorGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const MonsterCollectorCatalog>( &_catalog );
             if ( bCatalogBound == false )
                 return false;
             StringBuilder<constant::buffer::kMax4096> sceneText;
@@ -198,6 +210,31 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getTrainerWinCount() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitChallenge() ); // 이미 이겼다
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 슬롯이 가득 차 못 배운 기술은 기다리고, 고른 슬롯을 잊고 배우며 한 번 배우면 끝난다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, ReplaceMoveForgetsTheChosenSlot )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "", "", kFullMovesXML ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_REQUIRE_EQUAL( 4, fixture._pGameMode->findLead()->countMoves() );
+    SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) ); // 기다리는 기술이 없다
+
+    *MonsterCollectorGameModeComponent::StaticType()->findProperty( "_pendingMove" )->getValuePointer<hashed_string>( fixture._pGameMode ) = hashed_string( "m5" );
+    SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( MonsterInstance::kMoveSlotCount ) ); // 슬롯 밖은 거절하고 기다림은 그대로다
+    SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitReplaceMove( 2 ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[2]._moveID == hashed_string( "m5" ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[1]._moveID == hashed_string( "m2" ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) );
     fixture._manager.endPlay();
 }
 

@@ -94,19 +94,13 @@ namespace
     /** @brief 말을 만듭니다. 만들지 못하면 멈춥니다(`make` 가 nullopt 를 돌려주는 경우는 별도 테스트가 본다). */
     sw::WesternHorse requireHorse( const sw::WesternCatalog& catalog, const sw::ItemCatalog& items, const sw::hashed_string& horseID, uint32 seed )
     {
-        sw::optional<sw::WesternHorse> made = sw::WesternHorse::make( catalog, items, horseID, seed );
-        if ( made.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return std::move( *made );
+        return sw::WesternHorse::make( catalog, items, horseID, seed ).value( SW_FUNCTION_SIGNATURE );
     }
 
     /** @brief 생존을 만듭니다. 만들지 못하면 멈춥니다. */
     sw::WesternSurvival requireSurvival( const sw::WesternCatalog& catalog, const sw::ItemCatalog& items )
     {
-        sw::optional<sw::WesternSurvival> made = sw::WesternSurvival::make( catalog, items );
-        if ( made.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return std::move( *made );
+        return sw::WesternSurvival::make( catalog, items ).value( SW_FUNCTION_SIGNATURE );
     }
 
     /** @brief 지정한 목격자만 못 보는 시야입니다. */
@@ -283,10 +277,8 @@ namespace
 
     struct WesternHonorTest : WesternCatalogBase
     {
-        sw::ReputationState _reputation{};
+        sw::ReputationState _reputation{ _catalog.getHonorReputation() };
         sw::WesternHonor    _honor{ _catalog, _reputation };
-
-        WesternHonorTest() { _reputation.initialize( _catalog.getHonorReputation() ); }
     };
 } // namespace
 

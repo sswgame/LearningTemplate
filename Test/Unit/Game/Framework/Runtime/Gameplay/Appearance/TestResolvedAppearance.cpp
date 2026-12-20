@@ -564,8 +564,7 @@ SW_TEST_CASE( CharacterAppearanceSpecTest, ApplyEquipmentCopiesTheInstanceState 
 {
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" durability="100"/></ItemCatalog>)", "test" ) );
-    Equipment equipment;
-    equipment.initialize( catalog, "Head", nullptr, nullptr );
+    Equipment equipment{ catalog, "Head", nullptr, nullptr };
 
     InventorySlot item;
     item._itemID     = hashed_string( "helm" );

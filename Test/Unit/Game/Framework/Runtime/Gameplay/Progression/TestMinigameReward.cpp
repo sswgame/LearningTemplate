@@ -161,7 +161,7 @@ SW_TEST_CASE( MinigameRewardTest, ResultValuesReachThePlayerState )
         MinigameResultValue{ hashed_string( "fame" ), -5}
     } ) ) );
     SW_EXPECT_EQUAL( int64{ 15 }, pWallet->getWallet().getBalance( gold ) );
-    SW_EXPECT_EQUAL( 10, pReputation->getReputation().getValue( town ) );
+    SW_EXPECT_EQUAL( 10, pReputation->requireReputation().getValue( town ) );
     SW_EXPECT_EQUAL( 3u, rig._pReward->getAppliedCount().get() );
 
     SW_EXPECT_LOG( "MinigameReward.AmountNotPositive" );

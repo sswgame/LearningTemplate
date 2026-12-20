@@ -109,10 +109,9 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
     QuestCatalog           quests;
     SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
-    QuestLog  log;
+    QuestLog  log{ quests };
     GameFlags flags;
     Wallet    wallet;
-    log.initialize( quests );
     AdventureCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ) ) );
     const AdventureRegionDef& hearth = *regions.find( hashed_string( "hearth" ) );
@@ -145,9 +144,8 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
     QuestCatalog           quests;
     SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
-    QuestLog  log;
+    QuestLog  log{ quests };
     GameFlags flags;
-    log.initialize( quests );
     AdventureCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ) ) );
     const AdventureRegionDef& ridge = *regions.find( hashed_string( "ridge" ) );
@@ -234,8 +232,7 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
     SW_REQUIRE_TRUE( baseQuests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     SW_REQUIRE_TRUE( expandedQuests.loadFromDetachedText( kExpandedQuestXML, "AdventureCampaignTest" ) );
 
-    QuestLog baseLog;
-    baseLog.initialize( baseQuests );
+    QuestLog baseLog{ baseQuests };
     SW_REQUIRE_TRUE( baseLog.start( hashed_string( "oath" ), 0 ) == QuestStartResult::Ok );
     (void)baseLog.notify( hashed_string( "Enter" ), hashed_string( "ridge" ) );
     (void)baseLog.notify( hashed_string( "Light" ), hashed_string( "ridge_beacon" ) );
@@ -244,8 +241,7 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
     Archive baseSave;
     baseLog.writeState( baseSave );
 
-    QuestLog expandedLog;
-    expandedLog.initialize( expandedQuests );
+    QuestLog expandedLog{ expandedQuests };
     Archive baseReading( baseSave.getData(), baseSave.getSize() );
     SW_REQUIRE_TRUE( expandedLog.readState( baseReading ) );
     SW_EXPECT_TRUE( expandedLog.getStatus( hashed_string( "oath" ) ) == QuestStatus::Completed );
@@ -253,8 +249,7 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
     Archive expandedSave;
     expandedLog.writeState( expandedSave );
 
-    QuestLog backLog;
-    backLog.initialize( baseQuests );
+    QuestLog backLog{ baseQuests };
     Archive readingExpanded( expandedSave.getData(), expandedSave.getSize() );
     SW_EXPECT_LOG( "QuestLog.QuestLogSavedQuestNot" );
     SW_REQUIRE_TRUE( backLog.readState( readingExpanded ) );

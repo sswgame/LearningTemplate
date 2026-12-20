@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="35d6e526a9f64ad9a2a64f221d6eac7f"?>
+<!--
+  액션 플랫포머 키트(Game_ActionPlatformer)의 이동 모드와 싸움 — 글라이드 · 갈고리 · 드릴로 길을 열고, 적 넷(근접 · 총 · 패리 · 맞고 되받기)을 차례로 쓰러뜨린다.
+  플레이어와 같은 입력(Key.D 달리기, Key.Space 점프, Key.G 글라이드, Key.F 갈고리, Key.R 드릴, Key.J 공격, Key.K 사격, Key.L 패리)으로만 움직인다.
+  씬(maps/kitdemo_platformercombat): 바닥 윗면 y 1, 갈고리 지점 (2.5, 3.5), 흙 벽 x 6..9(높이 3), 적 dummy x 13(1 방) · dummy x 21(2 방, 총) · shooter x 31(깨어나 쏜다, 패리로 되받는다) · striker x 38(다가와 내리친다).
+  패리 규칙(data/actionplatformer.xml <Parry>)은 창이 150 프레임이라 적 탄이 오는 때를 맞추지 않아도 된다. 감시 값: ActionPlatformer.MoveMode(Normal · Glide · Grapple · Drill) · .EnemiesAlive · .Hits.
+  실행: ctest -R Scenario.game.testbed.kitdemo_platformercombat
+-->
+<Scenario name="game.testbed.kitdemo_platformercombat" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kitdemo_platformercombat"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<!-- 바닥에 내려앉는다(몸 가운데 y = 1 + 0.45) -->
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="4"/>
+	<Expect watch="ActionPlatformer.Hits" equals="0"/>
+	<Expect watch="ActionPlatformer.MoveMode" is="Normal"/>
+	<!-- 글라이드: 점프로 떠올라 공중에서 글라이드 키를 누르면 우산이 펴진다 -->
+	<Press slot="Key.Space"/>
+	<AdvanceSimulation frames="8"/>
+	<Press slot="Key.G"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Glide" timeoutFrames="30"/>
+	<Release slot="Key.G"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="240"/>
+	<Expect watch="ActionPlatformer.MoveMode" is="Normal"/>
+	<!-- 갈고리: 가까운 갈고리 지점에 걸리고, 키를 놓으면 풀린다 -->
+	<Press slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Grapple" timeoutFrames="30"/>
+	<Release slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Normal" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="240"/>
+	<!-- 드릴: 흙 벽 앞에서 드릴 키를 누른 채 달리면 벽 속을 파고들어 반대편으로 나온다 -->
+	<Press slot="Key.D"/>
+	<Press slot="Key.R"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Drill" timeoutFrames="240"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Normal" timeoutFrames="120"/>
+	<Release slot="Key.R"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="9" timeoutFrames="60"/>
+	<!-- 근접: 첫 적 앞에서 멈추고 공격한다(기술의 지속 프레임이 닿는 한 적을 맞힌다) -->
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="11.5" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="30"/> <!-- 미끄러져 멈춘다 -->
+	<Press slot="Key.J"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.J"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="3" timeoutFrames="60"/>
+	<!-- 총: 사격 키를 누른 채 두 번째 적(두 방)을 쏜다 -->
+	<Press slot="Key.K"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="2" timeoutFrames="240"/>
+	<Release slot="Key.K"/>
+	<!-- 패리: 쏘는 적이 깨어날 만큼 다가가 패리를 눌러 두면, 창 안에 온 첫 탄이 되돌아가 그 적을 쓰러뜨린다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="18.5" timeoutFrames="240"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="60"/>
+	<Press slot="Key.L"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.L"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="1" timeoutFrames="400"/>
+	<!-- 맞고 되받기: 마지막 적이 다가와 내리친다. 한 대 맞은 뒤 눈앞에 선 적을 벤다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="33.5" timeoutFrames="400"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.Hits" atLeast="1" timeoutFrames="300"/>
+	<Press slot="Key.J"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.J"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="0" timeoutFrames="120"/>
+	<Expect watch="ActionPlatformer.State" is="Playing"/>
+	<Expect watch="ActionPlatformer.Lives" equals="3"/>
+	<ExpectLog id="ActionPlatformer.MoveStarted" atLeast="2"/>
+	<ExpectLog id="ActionPlatformer.ComboEnded" atLeast="1"/>
+	<ExpectLog id="ActionPlatformer.GunFired" atLeast="2"/>
+	<ExpectLog id="ActionPlatformer.ParryStarted" count="1"/>
+	<ExpectLog id="ActionPlatformer.ProjectileReflected" atLeast="1"/>
+	<ExpectLog id="ActionPlatformer.PlayerHit" atLeast="1"/>
+	<ExpectLog id="ActionPlatformer.EnemyDefeated" count="4"/>
+	<Record watch="ActionPlatformer.Hits"/>
+	<Record watch="ActionPlatformer.PlayerX"/>
+	<Pass/>
+</Scenario>

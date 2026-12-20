@@ -72,11 +72,12 @@
 	<Action name="MonsterHunt.Book"/>
 	<WaitUntil watch="MonsterHunt.Knowledge" equals="3" timeoutFrames="30"/>
 	<Expect watch="MonsterHunt.KillCount" equals="0"/>
-	<!-- 사냥 — 다가오는 괴물에게 대체 표식(39, 바람 표식이 괴물을 3 초 동안 절반 속도로 만든다), 칼에 오일, 물약 한 모금, 구르기 -->
+	<!-- 사냥 — 다가오는 괴물에게 대체 표식(39, 바람 표식이 괴물을 1.2 초 동안 절반 속도로 만들고 0.5 초마다 2 의 피해를 준다), 칼에 오일, 물약 한 모금, 구르기 -->
 	<Action name="MonsterHunt.AlternateSign"/>
 	<WaitUntil watch="MonsterHunt.MonsterHP" equals="81" timeoutFrames="30"/>
 	<WaitUntil watch="MonsterHunt.StatusActive" equals="1" timeoutFrames="30"/>
 	<ExpectLog id="MonsterHunt.StatusApplied" count="1"/>
+	<WaitUntil watch="MonsterHunt.MonsterHP" equals="77" timeoutFrames="90"/> <!-- 주기 피해 둘(2 × 2)이 끝난 뒤 첫 적중을 잰다 -->
 	<Action name="MonsterHunt.Oil"/>
 	<WaitUntil watch="MonsterHunt.OilHits" equals="6" timeoutFrames="30"/>
 	<Action name="MonsterHunt.Potion"/>
@@ -86,7 +87,7 @@
 	<ExpectLog id="MonsterHunt.Rolled" count="1"/>
 	<WaitUntil watch="MonsterHunt.MonsterInReach" equals="1" timeoutFrames="180"/>
 	<Action name="MonsterHunt.Fast"/>
-	<WaitUntil watch="MonsterHunt.MonsterHP" equals="48" timeoutFrames="30"/>
+	<WaitUntil watch="MonsterHunt.MonsterHP" equals="44" timeoutFrames="30"/>
 	<Expect watch="MonsterHunt.OilHits" equals="5"/>
 	<!-- 첫 적중으로 아드레날린 한 포인트가 쌓인다 — 써서 체력으로 바꾸면 뒤 공격의 피해 배율이 그대로다 -->
 	<WaitUntil watch="MonsterHunt.AdrenalinePoints" equals="1" timeoutFrames="10"/>
@@ -101,7 +102,7 @@
 	<ExpectLog id="MonsterHunt.Brewed" count="1"/>
 	<WaitUntil watch="MonsterHunt.AttackReady" equals="1" timeoutFrames="60"/>
 	<Action name="MonsterHunt.Fast"/>
-	<WaitUntil watch="MonsterHunt.MonsterHP" equals="15" timeoutFrames="30"/>
+	<WaitUntil watch="MonsterHunt.MonsterHP" equals="11" timeoutFrames="30"/>
 	<!-- 마무리는 폭탄(15 × 상성 1)이다 -->
 	<Action name="MonsterHunt.Bomb"/>
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>

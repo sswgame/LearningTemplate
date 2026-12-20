@@ -14,6 +14,9 @@
           spreadPerShot="0.8" spreadRecovery="6" recoilPitch="1.1" magazineSize="12" maxReserveAmmo="96" pelletCount="1" automatic="false"/>
   <!-- 기체 대전 미니게임(minigames/mecharena)의 주무기 — 기체(data/mechs.xml)의 Shot 슬롯이 가리킨다. 사격장은 이 탄을 받지 않는다. -->
   <Weapon id="mech_rifle" fireSound="WeaponMechFire" reloadSound="WeaponMechReload" emptySound="WeaponEmpty" projectile="mech_beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.35" reloadTime="1.6" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="4" magazineSize="8" maxReserveAmmo="400" pelletCount="1" automatic="true"/>
+  <!-- 액션 플랫포머 싸움 시연(kitdemos)의 볼트 총 — 날아가는 탄 arena_bolt 를 쓰고 퍼짐이 없어 화면 평면에서 곧게 간다. 사격장은 Ammo.Bolt 를 받는 무기가 이것뿐이다. -->
+  <Weapon id="platformer_bolter" projectile="arena_bolt" accepts="tag(Ammo.Bolt)" fireInterval="0.3" reloadTime="1" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="6" maxReserveAmmo="100" pelletCount="1"
+          automatic="true"/>
   <!-- 배틀로얄 미니게임(minigames/battleroyale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
   <Weapon id="br_pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" ammo="ammo_light" projectile="br_light_round" accepts="tag(Ammo.RoyaleLight)" fireInterval="0.4" reloadTime="1.4" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="6" magazineSize="12" maxReserveAmmo="60" pelletCount="1" automatic="false"/>
   <Weapon id="br_shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" ammo="ammo_shell" projectile="br_shell" accepts="tag(Ammo.RoyaleShell)" fireInterval="0.9" reloadTime="2.2" minSpread="5" maxSpread="6.5" spreadPerShot="1.5" spreadRecovery="4" magazineSize="5" maxReserveAmmo="25" pelletCount="5" automatic="false" twoHanded="true"/>

@@ -101,6 +101,8 @@ namespace sw
         hashed_string _challengeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Stone Action", Tooltip = "InputMap action that uses an evolution stone on the lead (required)" )
         hashed_string _stoneAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Replace Move Action", Tooltip = "InputMap action that makes the monster forget the move slot picked in the last battle and learn the move it could not (required)" )
+        hashed_string _replaceMoveAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -185,6 +187,8 @@ namespace sw
             (void)director.submitChallenge();
         if ( input.wasActionTriggered( _stoneAction ) )
             (void)director.submitUseStone();
+        if ( input.wasActionTriggered( _replaceMoveAction ) )
+            (void)director.submitReplaceMove( _moveSlot );
     }
 
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )

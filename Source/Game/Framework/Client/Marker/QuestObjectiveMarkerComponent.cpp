@@ -133,7 +133,7 @@ namespace sw
     const QuestLog* QuestObjectiveMarkerComponent::findPlayerQuestLog() const
     {
         const QuestLogComponent* pQuestLog = PlayerComponentUtil::findOpen<QuestLogComponent>( findManager() ); // 둘 이상이면 오류로 nullptr
-        return pQuestLog != nullptr ? &pQuestLog->getQuestLog() : nullptr;
+        return pQuestLog != nullptr ? &pQuestLog->requireQuestLog() : nullptr;
     }
 } // namespace sw
 

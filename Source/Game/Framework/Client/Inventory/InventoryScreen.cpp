@@ -134,7 +134,7 @@ namespace sw
         }
         pGrid->clearChildren();
         _listSlotWidget.clear();
-        for ( int32 index = 0; index < pCharacter->getBag().getSlotCount(); ++index )
+        for ( int32 index = 0; index < pCharacter->requireBag().getSlotCount(); ++index )
         {
             unique_ptr<InventorySlotWidget>         slot = make_unique<InventorySlotWidget>( *this, index );
             StringBuilder<constant::buffer::kMax32> nameBuilder;
@@ -147,7 +147,7 @@ namespace sw
             (void)pGrid->addChild( std::move( slot ) );
         }
         pEquipment->clearChildren();
-        for ( const EquipmentSlot& equipSlot : pCharacter->getEquipment().getSlots() )
+        for ( const EquipmentSlot& equipSlot : pCharacter->requireEquipment().getSlots() )
         {
             unique_ptr<InventoryEquipSlotWidget> button = make_unique<InventoryEquipSlotWidget>( equipSlot._name );
             button->setName( equipSlot._name ); // 시나리오 · 스타일이 찾는 이름일 뿐, 칸은 `getEquipSlot` 이 정한다
@@ -164,7 +164,7 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr || _listSlotWidget.empty() )
             return;
-        const Inventory& bag = pCharacter->getBag();
+        const Inventory& bag = pCharacter->requireBag();
         if ( static_cast<int32>( _listSlotWidget.size() ) != bag.getSlotCount() )
         {
             // 가방 칸 수가 화면을 지은 뒤 바뀌었다(가방 바꿈 · 칸 늘림). 옛 칸 수로 돌면 줄어든 가방의 칸 밖을 읽는다. 여기서 바로 다시 지으면 칸 처리기(이 호출을 부른
@@ -172,12 +172,12 @@ namespace sw
             _bBuilt = SW_FALSE;
             return;
         }
-        const ItemCatalog* pCatalog = bag.getCatalog();
+        const ItemCatalog& catalog = bag.getCatalog();
         for ( InventorySlotWidget* pWidget : _listSlotWidget )
         {
             const int32          index = pWidget->getBagSlot();
             const InventorySlot& item  = bag.getSlot( index );
-            const ItemDef*       pDef  = pCatalog != nullptr && item.isEmpty() == false ? pCatalog->find( item._itemID ) : nullptr;
+            const ItemDef*       pDef  = item.isEmpty() == false ? catalog.find( item._itemID ) : nullptr;
             TextWidget*          pText = castTo<TextWidget>( pWidget->getChild( 0 ) );
             if ( pText != nullptr )
                 pText->setText( pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, item._count ) : string{} );
@@ -190,11 +190,11 @@ namespace sw
         PanelWidget* pEquipment = getTree().findWidget<PanelWidget>( hashed_string( kEquipmentName ) );
         if ( pEquipment != nullptr )
         {
-            for ( const InventoryEquipSlotWidget::SlotMatch& match : InventoryEquipSlotWidget::matchPanelChildren( *pEquipment, pCharacter->getEquipment().getSlots() ) )
+            for ( const InventoryEquipSlotWidget::SlotMatch& match : InventoryEquipSlotWidget::matchPanelChildren( *pEquipment, pCharacter->requireEquipment().getSlots() ) )
             {
                 const EquipmentSlot&      slot   = *match._pSlot;
                 InventoryEquipSlotWidget& button = *match._pButton;
-                const ItemDef*            pDef   = pCatalog != nullptr && slot._item.isEmpty() == false ? pCatalog->find( slot._item._itemID ) : nullptr;
+                const ItemDef*            pDef   = slot._item.isEmpty() == false ? catalog.find( slot._item._itemID ) : nullptr;
                 TextWidget*               pText  = button.getChildCount() > 0 ? castTo<TextWidget>( button.getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
                     pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", slot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
@@ -202,7 +202,7 @@ namespace sw
             }
         }
         StatBlock stats;
-        pCharacter->getEquipment().computeStats( stats );
+        pCharacter->requireEquipment().computeStats( stats );
         vector<string> listStat;
         for ( const StatValue& stat : stats.getValues() )
         {
@@ -216,7 +216,7 @@ namespace sw
             weightBuilder.appendFormat( "%#", bag.computeWeight() );
         _viewModel.setWeight( string( weightBuilder.view() ) );
         _shownBagRevision       = bag.getRevision();
-        _shownEquipmentRevision = pCharacter->getEquipment().getRevision();
+        _shownEquipmentRevision = pCharacter->requireEquipment().getRevision();
     }
 
     void InventoryScreen::refreshDetails()
@@ -256,12 +256,12 @@ namespace sw
     void InventoryScreen::onSlotActivated( int32 bagSlot )
     {
         CharacterEquipmentComponent* const pCharacter = _character.get();
-        const bool                         bValidSlot = pCharacter != nullptr && 0 <= bagSlot && bagSlot < pCharacter->getBag().getSlotCount();
+        const bool                         bValidSlot = pCharacter != nullptr && 0 <= bagSlot && bagSlot < pCharacter->requireBag().getSlotCount();
         if ( bValidSlot == false )
             return;
         if ( _heldSlot == kNoSlot )
         {
-            if ( pCharacter->getBag().getSlot( bagSlot ).isEmpty() == false )
+            if ( pCharacter->requireBag().getSlot( bagSlot ).isEmpty() == false )
             {
                 _heldSlot = bagSlot;
                 setStatus( SW_LOCKEYREF( "Inventory", "Picked" ) );
@@ -325,8 +325,8 @@ namespace sw
     void InventoryScreen::openActions( int32 bagSlot )
     {
         CharacterEquipmentComponent* const pCharacter = _character.get();
-        const bool                         bValidSlot = pCharacter != nullptr && 0 <= bagSlot && bagSlot < pCharacter->getBag().getSlotCount();
-        if ( bValidSlot == false || pCharacter->getBag().getSlot( bagSlot ).isEmpty() )
+        const bool                         bValidSlot = pCharacter != nullptr && 0 <= bagSlot && bagSlot < pCharacter->requireBag().getSlotCount();
+        if ( bValidSlot == false || pCharacter->requireBag().getSlot( bagSlot ).isEmpty() )
             return;
         Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
         if ( pActions == nullptr )
@@ -337,7 +337,7 @@ namespace sw
         // 나누기는 둘 이상일 때만 켠다.
         Widget* pSplit = getTree().findWidgetByName( hashed_string( "ActSplit" ) );
         if ( pSplit != nullptr )
-            pSplit->setEnabled( pCharacter->getBag().getSlot( bagSlot )._count > 1 );
+            pSplit->setEnabled( pCharacter->requireBag().getSlot( bagSlot )._count > 1 );
         Widget*      pFirst = getTree().findWidgetByName( hashed_string( "ActUse" ) );
         UISubsystem* pUI    = getUISystem();
         if ( pFirst != nullptr && pUI != nullptr )
@@ -363,12 +363,12 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr )
             return;
-        const Inventory&      bag      = pCharacter->getBag();
-        const ItemCatalog*    pCatalog = bag.getCatalog();
+        const Inventory&      bag     = pCharacter->requireBag();
+        const ItemCatalog&    catalog = bag.getCatalog();
         vector<hashed_string> listCategory;
-        for ( int32 index = 0; index < bag.getSlotCount() && pCatalog != nullptr; ++index )
+        for ( int32 index = 0; index < bag.getSlotCount(); ++index )
         {
-            const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : pCatalog->find( bag.getSlot( index )._itemID );
+            const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : catalog.find( bag.getSlot( index )._itemID );
             const bool     bHasCategory = pDef != nullptr && pDef->_category.empty() == false;
             if ( bHasCategory && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
                 listCategory.push_back( pDef->_category );
@@ -448,7 +448,7 @@ namespace sw
             return true;
         InventoryCommand action{};
         action._fromSlot  = slot;
-        const int32 count = pCharacter->getBag().getSlot( slot )._count;
+        const int32 count = pCharacter->requireBag().getSlot( slot )._count;
         if ( *parsed == InventoryScreenCommand::ActUse )
         {
             action._kind = InventoryCommandKind::Use;
@@ -531,7 +531,7 @@ namespace sw
             buildWidgets(); // 칸 수가 바뀌어 `refresh` 가 미룬 짓기다(짓기가 끝에서 `refresh` 한다)
             return;
         }
-        if ( pCharacter->getBag().getRevision() != _shownBagRevision || pCharacter->getEquipment().getRevision() != _shownEquipmentRevision )
+        if ( pCharacter->requireBag().getRevision() != _shownBagRevision || pCharacter->requireEquipment().getRevision() != _shownEquipmentRevision )
             refresh();
         refreshDetails();
         // 길게 누르기(터치 · 마우스): 엔진 입력 설정의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.

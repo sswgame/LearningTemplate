@@ -12,11 +12,15 @@
 	<Move id="rootgrip" name="Root Grip" type="Moss" category="Status" pp="20" stat="Speed" stages="-1" target="Foe" useSound="MonsterCollectorStatusMove"/>
 	<Move id="nudge" name="Nudge" type="Spark" power="10" accuracy="0" pp="30" useSound="MonsterCollectorMove"/>
 	<Move id="splash_jab" name="Splash Jab" type="Tide" power="10" accuracy="0" pp="30" useSound="MonsterCollectorMove"/>
+	<Move id="thorn_burst" name="Thorn Burst" type="Moss" power="55" accuracy="0" pp="15" useSound="MonsterCollectorMove"/>
 	<Nature id="brisk" up="Speed" down="SpecialDefense" upPercent="110" downPercent="90"/>
 	<Nature id="stout" up="SpecialDefense" down="SpecialAttack" upPercent="110" downPercent="90"/>
 	<Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
 		<Learn level="1" move="leafslap"/>
 		<Learn level="5" move="rootgrip"/>
+		<Learn level="7" move="nudge"/>
+		<Learn level="9" move="splash_jab"/>
+		<Learn level="11" move="thorn_burst"/> <!-- 시작 레벨 10 에 슬롯 넷이 다 차 있어 레벨 11 에 막힌다(MoveLearnBlocked → submitReplaceMove) -->
 		<Evolve to="fernwarden" level="16"/>
 		<Evolve to="fernwarden" item="leaf_stone"/>
 	</Species>

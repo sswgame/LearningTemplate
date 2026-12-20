@@ -43,4 +43,7 @@
 	<action name="MonsterCollector.Stone" layer="MonsterCollector" trigger="Pressed">
 		<bind source="Key" code="U"/>
 	</action>
+	<action name="MonsterCollector.ReplaceMove" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
 </InputMap>

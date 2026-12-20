@@ -106,7 +106,7 @@ namespace sw
      * @details 단계에 들어서면 그 단계의 보상이 알림으로 나간다. 경험치와 아이템을 실제로 주는 것은 게임이다. 목표가 없고 다음 단계가 있는 단계는 바로 넘어간다(대사만 있는 단계).
      *          선택지가 있는 단계는 목표를 다 한 뒤 `choose` 를 기다린다. 카탈로그는 소유하지 않고 참조만 한다.
      */
-    REFLECT( ReadValidate = validateRead )
+    REFLECT( Abstract, ReadValidate = validateRead )
     class SW_GAME_API QuestLog
     {
     public:
@@ -115,10 +115,8 @@ namespace sw
         static constexpr int32      kMaxChainedStages = 32; ///< 한 번에 넘어가는 단계 수의 상한. 서로를 가리키는 단계에서 멈추게 한다
         static constexpr FormatDesc kStateFormat{ "QLOG" };
 
-        QuestLog();
-
-        /** @brief 카탈로그를 빌려 빈 일지를 엽니다. 열지 않은 일지는 시작할 퀘스트가 없고 읽은 진행을 그대로 둔다. */
-        void initialize( const QuestCatalog& catalog );
+        /** @brief 카탈로그를 빌려 빈 일지를 엽니다. 카탈로그는 이 일지보다 오래 살아야 한다. 정의 없이 쓰는 판(허브)은 `QuestCatalog::getEmpty()` 를 주며, 빈 카탈로그의 일지는 읽은 진행을 정의 대조 없이 그대로 둔다. */
+        explicit QuestLog( const QuestCatalog& catalog );
         /** @brief 보상 동작(`<Reward><Action>`)이 쓸 문맥입니다. 값을 복사합니다. 주지 않으면 세계 칸이 없어 동작이 실패합니다. */
         void setActionContext( const GameplayContext& context ) { _actionWorld = context; }
 
@@ -153,8 +151,8 @@ namespace sw
         /** @brief 진행 중인 퀘스트의 id 목록입니다. 받은 순서입니다. */
         void collectActive( vector<hashed_string>& outListQuest ) const;
         void pollEvents( vector<QuestEvent>& outListEvent );
-        /** @brief 퀘스트 정의 카탈로그입니다(`initialize` 전이면 nullptr). */
-        const QuestCatalog* getCatalog() const { return _pCatalog; }
+        /** @brief 퀘스트 정의 카탈로그입니다. */
+        const QuestCatalog& getCatalog() const { return *_pCatalog; }
         /**
          * @brief 퀘스트마다 진행 상황(단계, 목표 개수, 단계 시간, 완료 횟수, 상태, 선택 대기)을 씁니다(리플렉션 상태 칸).
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
@@ -187,7 +185,7 @@ namespace sw
         vector<QuestProgress> _listProgress{};
         PROPERTY( Transient )
         NotificationBuffer<QuestEvent> _eventBuffer;
-        const QuestCatalog*            _pCatalog;
+        const QuestCatalog*            _pCatalog; ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         PROPERTY( Transient )
         GameplayContext _actionWorld;
     };

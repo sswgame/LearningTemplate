@@ -83,6 +83,24 @@ namespace sw
         return VectorUtil::removeSingle( _listEquipped, charmID ) != 0 ? MetroidvaniaTrinketResult::Unequipped : MetroidvaniaTrinketResult::NotEquipped;
     }
 
+    void MetroidvaniaTrinketLoadout::toggleAll()
+    {
+        if ( _listEquipped.empty() == false )
+        {
+            const vector<hashed_string> listEquipped = _listEquipped; // 벗으며 원본이 줄어든다
+            for ( const hashed_string& charmID : listEquipped )
+            {
+                (void)unequip( charmID );
+            }
+            return;
+        }
+        for ( const hashed_string& charmID : _listOwned )
+        {
+            if ( equip( charmID ) != MetroidvaniaTrinketResult::Equipped )
+                break;
+        }
+    }
+
     void MetroidvaniaTrinketLoadout::mergeStats( StatBlock& outStats ) const
     {
         for ( const hashed_string& charmID : _listEquipped )

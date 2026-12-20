@@ -17,11 +17,11 @@
 namespace sw
 {
     MonsterHuntAlchemy::MonsterHuntAlchemy( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog )
-        : _pCatalog{ &catalog }
+        : _crafter{ recipeCatalog }
+        , _pCatalog{ &catalog }
         , _pRecipeCatalog{ &recipeCatalog }
         , _pItemCatalog{ &itemCatalog }
     {
-        _crafter.initialize( recipeCatalog );
     }
 
     CraftResult MonsterHuntAlchemy::brew( const hashed_string& recipeID, Inventory& inoutInventory, const hashed_string& station, int32 level )
