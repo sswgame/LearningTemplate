@@ -29,7 +29,7 @@ namespace sw
         _pSocialLogic = pSocialLogic;
         _pGuildLogic  = pGuildLogic;
         _pPresence    = pPresence;
-        initializeCalls( metricRegistry, "social", pSocialLogic != nullptr && pGuildLogic != nullptr );
+        initializeCalls( metricRegistry, OnlineServerKitName::kSocial, pSocialLogic != nullptr && pGuildLogic != nullptr );
     }
 
     void SocialService::shutdown()
@@ -253,19 +253,8 @@ namespace sw
         }
         _listJoinedAccount.clear();
 
-        _listSocialScratch.clear();
-        _pSocialLogic->takeCompletions( _listSocialScratch );
-        for ( SocialCompletion& completion : _listSocialScratch )
-        {
-            (void)completeByMethod( completion._requestTag, completion ); // 응답 타입은 호출의 메서드가 정한다(`fillReply`). 요청 태그가 0이면(내부에서 건 작업) 버린다
-        }
-
-        _listGuildScratch.clear();
-        _pGuildLogic->takeCompletions( _listGuildScratch );
-        for ( GuildCompletion& completion : _listGuildScratch )
-        {
-            (void)completeByMethod( completion._requestTag, completion ); // 연결이 닫혔으면 호스트가 버린다
-        }
+        completeAllByMethod( *_pSocialLogic, _listSocialScratch );
+        completeAllByMethod( *_pGuildLogic, _listGuildScratch );
         sendNotifications( host );
     }
 

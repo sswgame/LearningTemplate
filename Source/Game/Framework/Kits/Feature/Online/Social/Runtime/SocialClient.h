@@ -12,7 +12,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
 #include "Core/Event/EventBuffer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
@@ -29,10 +28,8 @@ namespace sw
     public:
         SocialClient();
 
-        /** @brief 알림 버퍼를 꺼낼 권한을 @p outLease 에 받습니다. 클라이언트마다 한 곳만 받을 수 있어 이미 다른 표가 있으면 false 입니다(알림을 서로 가져가는 일을 막는다). */
-        [[nodiscard]] bool claimNotifications( ConsumerLease& outLease ) { return _notificationBuffer.claim( outLease ); }
-        /** @brief 쌓인 알림을 꺼냅니다. @p lease 는 `claimNotifications` 로 받은 표여야 합니다(아니면 어서션이고 꺼내지 않습니다). */
-        void pollNotifications( const ConsumerLease& lease, vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( lease, outListNotification ); }
+        /** @brief 쌓인 알림을 꺼내는 창구입니다. 표는 클라이언트마다 한 곳만 받을 수 있습니다. */
+        NotificationPoller<SocialNotification> acquireNotificationPoller() { return NotificationPoller<SocialNotification>{ _notificationBuffer }; }
 
         // OnlineProtocolClient 의 훅
         void onPush( SocialMethod::Notification, const SocialNotification& body ) { _notificationBuffer.push( body ); }

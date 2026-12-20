@@ -205,7 +205,10 @@ namespace sw
         LoadBotGameSession         _gameSession;
         ConsumerLease              _chatLease;
         ConsumerLease              _socialLease;
-        ConsumerLease              _matchmakingLease;
+        ConsumerLease              _partyLease;
+        ConsumerLease              _inviteLease;
+        ConsumerLease              _lobbyLease;
+        ConsumerLease              _matchLease;
         ConsumerLease              _mailboxLease;
         GameRandom                 _random;
         LoadBotSchedule            _schedule; ///< 기다림이 끝나는 시각과 지연을 잴 기준 시각이다(시나리오 `_pacing`)

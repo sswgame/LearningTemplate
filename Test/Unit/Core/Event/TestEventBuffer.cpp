@@ -96,6 +96,23 @@ SW_TEST_CASE( EventBufferTest, LeaseHolderDrainsAndCopiesCarryNoLease )
     SW_EXPECT_EQUAL( 3, listEvent[0] );
 }
 
+/** @brief [EventBufferTest] 꺼내기 창구는 표를 받은 쪽만 버퍼를 비우고, 다른 표는 거절한다. */
+SW_TEST_CASE( EventBufferTest, PollerGatesTheBufferByLease )
+{
+    NotificationBuffer<int32> buffer;
+    NotificationPoller<int32>  poller{ buffer };
+    ConsumerLease             first;
+    ConsumerLease             second;
+    SW_REQUIRE_TRUE( poller.claim( first ) );
+    buffer.push( 7 );
+    vector<int32> listEvent;
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), poller.moveAllTo( first, listEvent ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
+    SW_EXPECT_EQUAL( 7, listEvent[0] );
+    first.release();
+    SW_EXPECT_TRUE( poller.claim( second ) );
+}
+
 /** @brief [EventBufferTest] takeAll 은 쌓인 것만 돌려주고, 순회 중에 쌓은 알림은 다음 번에 나온다. */
 SW_TEST_CASE( EventBufferTest, TakeAllReturnsPendingAndKeepsLaterPushes )
 {

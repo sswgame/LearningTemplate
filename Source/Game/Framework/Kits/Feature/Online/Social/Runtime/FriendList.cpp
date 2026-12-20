@@ -145,7 +145,7 @@ namespace sw
     {
         _consumerLease.release();
         _pClient = nullptr;
-        if ( pClient != nullptr && pClient->claimNotifications( _consumerLease ) == false )
+        if ( pClient != nullptr && pClient->acquireNotificationPoller().claim( _consumerLease ) == false )
             return false;
         _pClient = pClient;
         return true;
@@ -156,7 +156,7 @@ namespace sw
         if ( _pClient == nullptr )
             return;
         _listPolled.clear();
-        _pClient->pollNotifications( _consumerLease, _listPolled );
+        _pClient->acquireNotificationPoller().moveAllTo( _consumerLease, _listPolled );
         for ( const SocialNotification& notification : _listPolled )
         {
             applyNotification( notification );

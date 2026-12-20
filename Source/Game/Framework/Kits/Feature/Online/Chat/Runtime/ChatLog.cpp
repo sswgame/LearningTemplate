@@ -18,7 +18,7 @@ namespace sw
     {
         _consumerLease.release();
         _pClient = nullptr;
-        if ( pClient != nullptr && pClient->claimMessages( _consumerLease ) == false )
+        if ( pClient != nullptr && pClient->acquireMessagePoller().claim( _consumerLease ) == false )
             return false;
         _pClient = pClient;
         return true;
@@ -29,7 +29,7 @@ namespace sw
         if ( _pClient == nullptr )
             return;
         _listPolled.clear();
-        _pClient->pollMessages( _consumerLease, _listPolled );
+        _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
         for ( const ChatMessage& message : _listPolled )
         {
             appendMessage( message );

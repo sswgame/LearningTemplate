@@ -143,7 +143,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepInterval %# must be at least a minute)", schedule._interval.toMilliseconds() );
             return false;
         }
-        initializeCalls( metricRegistry, "mailbox", true );
+        initializeCalls( metricRegistry, OnlineServerKitName::kMailbox, true );
         return true;
     }
 

@@ -40,7 +40,7 @@ namespace sw
         _store.linkStore( &store );
         _settings      = settings;
         _pLedgerPolicy = &ledgerPolicy;
-        initializeCalls( metricRegistry, "admin", true );
+        initializeCalls( metricRegistry, OnlineServerKitName::kAdmin, true );
         return true;
     }
 
