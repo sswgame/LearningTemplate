@@ -25,6 +25,10 @@
 		<entity id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
+					<!-- 공유 땅 16 x 16 칸(칸 1 m) — 전장은 땅 칸 0,0 에 얹혀 차지한다(`SRPGGameModeComponent::claimFieldLand`, 작전마다 앞 전장을 놓고 다시 차지한다). 이 씬의 작전 전장(Battle · Boss)은 6 x 3 이다 -->
+					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
+						<_openSettings _landWidth="16" _landHeight="16" _landCellSize="1" _landOrigin="0,0,0" />
+					</GameStateComponent>
 					<SRPGGameModeComponent _localID="8552409527683663359" _componentName="SRPGGameModeComponent"
 					                       _bActive="true"
 					                       _seed="7"

@@ -68,7 +68,7 @@ namespace sw
      *            매 틱 같고, 디렉터는 앞 디렉터가 이번 틱에 쓴 플래그를 잠금 없이 읽는다. 주의할 점이 있다. 공유 상태를 쓰는 디렉터를 다른 오브젝트에 두면
      *            같은 그룹에서 동시에 실행되어 데이터 경쟁이 생긴다. 그래서 찾는 함수도 `findOnOwner`(같은 오브젝트) 하나뿐이다.
      *          - 알림: 시계 알림은 이 컴포넌트가 틱마다 꺼내서 `getClockEvents` 로 내준다. 다음 틱 처음에 비운다(`ReputationComponent` 가 날이 넘어갈 때 평판을 식히며 읽는다).
-     *          - 여는 쪽: 같은 오브젝트의 첫 디렉터가 `startGame` 에서 `initialize` 를 부른다. 디렉터가 없는 씬(시연 · 테스트)은 `_bOpenAtBeginPlay` 로 기본 설정으로 연다. 시작값(공유 상태를 건드리는 시작 배치 포함)은
+     *          - 여는 쪽: 같은 오브젝트의 첫 디렉터가 `startGame` 에서 `initialize` 를 부른다. 디렉터가 열지 않는 씬(시연 · 테스트 · 땅만 차지하는 키트)은 `_bOpenAtBeginPlay` 로 `_openSettings` 를 담아 연다. 시작값(공유 상태를 건드리는 시작 배치 포함)은
      *            `isFreshGame()` 일 때만 넣는다. 복원한 판 위에 시작값이 중복으로 쌓이지 않게 하기 위해서다.
      *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨는 카탈로그 id 로 다시 찾는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
      *            정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
@@ -202,7 +202,9 @@ namespace sw
         vector<WorldClockEvent> _listClockEvent;
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 열리기 전에 받은 복원 바이트 · 열림 · 새 판
-        PROPERTY( Tooltip = "Open with default settings at begin play - only for scenes without a kit director (showcases, tests); a director opens it with its own settings" )
+        PROPERTY( Category = "Open", DisplayName = "Open Settings", Tooltip = "Clock, weather seed and shared land used when Open At Begin Play opens the state; the land origin is relative to this object's position" )
+        GameStateDesc _openSettings{};
+        PROPERTY( Tooltip = "Open with Open Settings at begin play - for scenes whose director does not open the state itself (showcases, tests, kits that only claim the shared land); a director that opens it uses its own settings" )
         uint8 _bOpenAtBeginPlay : 1;
         PROPERTY( Transient )
         uint8                  _bRefusedInScene : 1; ///< 같은 씬에 이미 월드 상태가 있어 등록에서 거절됐다(`onRegister`) — 열리지 않는다

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="91ae5cd816a44b588531735f37d9e16a"?>
+<!--
+  배틀로얄 자기장(클라이언트) — `hubmatch_host` 의 짝. 호스트가 간격(0.25 초)마다 보낸 자기장 원 상태(`BattleRoyaleZone::writeState`)가 넷 메시지 표(`HubMatchNetMessage::Zone`)로 건너와
+  이 프로세스의 자기장에 읽히고(`readState` 가 맞아야 값이 생긴다) 반지름이 들어오는지 본다.
+  realTime 인 까닭: 두 앱 프로세스가 실제 소켓으로 상태를 주고받는다.
+-->
+<Scenario name="game.testbed.netpair.hubmatch_battleroyale_client" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<WaitUntil watch="BattleRoyaleNet.ZoneRadius" atLeast="1" timeoutWall="240"/>
+	<Pass/>
+</Scenario>

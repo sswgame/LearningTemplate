@@ -228,6 +228,8 @@ namespace sw
         float32 _botHitChance{ 0.3f };
         PROPERTY( Category = "Weapon", DisplayName = "Head Chance", Tooltip = "Chance that a hit lands on the head (the helmet absorbs) instead of the body", Min = 0.0, Max = 1.0 )
         float32 _headChance{ 0.2f };
+        PROPERTY( Category = "Weapon", DisplayName = "Limb Chance", Tooltip = "Chance that a hit that missed the head lands on a limb (armor does not absorb it) instead of the body; 0 = never, and the random sequence is not drawn", Min = 0.0, Max = 1.0 )
+        float32 _limbChance{ 0.0f };
         PROPERTY( Category = "Use", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
         float32 _pickupRadius{ 1.5f };
         PROPERTY( Category = "Use", DisplayName = "Revive Range", Min = 0.1, Units = m )

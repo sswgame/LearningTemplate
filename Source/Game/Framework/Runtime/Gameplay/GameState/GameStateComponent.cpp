@@ -9,6 +9,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -98,9 +99,17 @@ namespace sw
     void GameStateComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        // 디렉터 없는 씬(시연 · 시험)만 데이터로 연다 — 디렉터가 있으면 그 설정으로 디렉터가 연다.
-        if ( _bOpenAtBeginPlay == SW_TRUE && initialize( GameStateDesc{} ) == GameStateInitResult::Refused )
-            SW_LOG_ERROR_ID( "GameState.OpenAtBeginPlayRefused", "GameState: could not open with default settings at begin play" );
+        // 디렉터가 열지 않는 씬(시연 · 테스트 · 땅만 차지하는 키트)만 데이터로 연다 — 디렉터가 여는 씬은 그 설정으로 디렉터가 연다.
+        if ( _bOpenAtBeginPlay == SW_FALSE )
+            return;
+        // 땅 원점은 이 오브젝트 기준이다 — 하위 레벨로 얹은 미니게임(놀이공원처럼 땅을 절대 자리로 차지하는 키트)이 앵커를 따라간다.
+        GameStateDesc               settings = _openSettings;
+        const SceneComponent* const pOrigin  = findOwnerScene();
+        const GameObjectManager*    pManager = findManager();
+        if ( pOrigin != nullptr && pManager != nullptr )
+            settings._landOrigin = settings._landOrigin + pManager->getWorldOrigin().toAbsolute( pOrigin->getWorldPosition() );
+        if ( initialize( settings ) == GameStateInitResult::Refused )
+            SW_LOG_ERROR_ID( "GameState.OpenAtBeginPlayRefused", "GameState: could not open with the open settings at begin play" );
     }
 
     void GameStateComponent::onTick( TickContext& context )

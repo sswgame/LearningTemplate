@@ -109,6 +109,8 @@ namespace sw
         AssetRef<ReputationCatalog> _friendshipDataPath;
         PROPERTY( Category = "World", DisplayName = "Town Size", Tooltip = "Cells on one side of the square town (1 cell = 1 m); required", Min = 1 )
         int32 _townSize{ 0 };
+        PROPERTY( Category = "World", DisplayName = "Land Origin", Tooltip = "Shared land cell that town cell (0, 0) sits on; kits on one shared land need different origins" )
+        int2 _landOrigin{};
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )
         hashed_string _fixedWeatherID{};
         PROPERTY( Category = "Layout", DisplayName = "Start Objects", Tooltip = "Objects a fresh town starts with" )

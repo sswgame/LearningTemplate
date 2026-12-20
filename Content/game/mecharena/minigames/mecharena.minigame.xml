@@ -2,7 +2,7 @@
 <?asset guid="0174890bb42547acaa3dcfdfc30445eb"?>
 <!--
   기체 대전 미니게임(둘 대 둘, 플레이어 말고는 컴퓨터 — 팀 전력 게이지가 먼저 바닥나는 쪽이 진다) — MechArena 키트. 기체(data/mechs.xml)는 게임 기능 MechArena 가 미니게임 범위에 건다.
-  맵의 MechArenaGameMode 오브젝트에 MechArenaGameModeComponent → MechArenaViewComponent(Game_Client_MechArena) → HUDControllerComponent 가 그 순서로 붙는다.
+  맵의 MechArenaGameMode 오브젝트에 NetMechArenaGameModeComponent(허브 · 넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → MechArenaViewComponent(Game_Client_MechArena) → HUDControllerComponent 가 그 순서로 붙는다.
   입력은 걷기 공통 레이어와 MechArena 레이어(mecharena/data/mecharena.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
   시나리오 automation/mecharena_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
 -->

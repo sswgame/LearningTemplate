@@ -116,6 +116,8 @@ namespace sw
         [[nodiscard]] bool placeLayout( const ParkLayout& layout );
         /** @brief 손님이 걷는 격자를 세우고 막는 오브젝트(정적 바디)와 평지 놀이기구의 땅을 막습니다. 막는 오브젝트에 정적 바디가 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool rebuildWalkGrid();
+        /** @brief 같은 오브젝트의 월드 상태에 공유 땅이 있으면 @p simulation 이 그 땅을 빌립니다(이후 지은 놀이기구의 영역이 남의 셀과 겹치면 건설이 거절된다). 땅이 없으면 단독입니다(선택 연동). */
+        void bindSharedLand( ThemeParkSimulation& simulation ) const;
         /**
          * @brief 배치의 코스터(트랙, 열차)를 만듭니다. 배치나 설계가 없으면 nullptr 을 반환합니다.
          * @details 건설(`buildPlacement`)과 복원이 같은 트랙을 만든다. 테스트 운행은 건설만 돈다. 열차는 트랙을 가리키므로 트랙째 힙에 둔다.

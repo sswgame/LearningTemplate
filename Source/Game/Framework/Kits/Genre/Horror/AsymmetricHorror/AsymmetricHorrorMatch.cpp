@@ -8,7 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Network/NetMessageChannel.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -1181,18 +1180,6 @@ namespace sw
         {
             outSnapshot._listWindowBlocked.push_back( window._blockedRemaining > 0.0f ? SW_TRUE : SW_FALSE );
         }
-    }
-
-    bool AsymmetricHorrorMatch::registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind )
-    {
-        return inoutChannel.registerMessage<AsymmetricHorrorSnapshot>( kind );
-    }
-
-    bool AsymmetricHorrorMatch::writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const
-    {
-        AsymmetricHorrorSnapshot snapshot;
-        makeSnapshot( snapshot );
-        return channel.writeMessage( kind, snapshot, outWriter );
     }
 
     void AsymmetricHorrorMatch::serializeState( StateIO& io )

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="f908d8e6dc8f4fe78e857c7d78767be3"?>
+<!--
+  메카 아레나 판 스냅샷(클라이언트) — `hubmatch_host` 의 짝. 호스트가 간격(0.2 초)마다 보낸 스냅샷이 넷 메시지 표(`HubMatchNetMessage::Mech`)로 건너와 틱이 오르는지 본다.
+  realTime 인 까닭: 두 앱 프로세스가 실제 소켓으로 상태를 주고받는다.
+-->
+<Scenario name="game.testbed.netpair.hubmatch_mecharena_client" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<WaitUntil watch="MechArenaNet.SnapshotTick" atLeast="1" timeoutWall="120"/>
+	<WaitUntil watch="MechArenaNet.SnapshotTick" atLeast="120" timeoutWall="120"/>
+	<Pass/>
+</Scenario>

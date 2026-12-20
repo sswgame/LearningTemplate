@@ -1,0 +1,117 @@
+/**
+ * @file HubMatchNetSession.h
+ * @brief 허브 미니게임 셋(배틀로얄 · 메카 아레나 · 비대칭 호러)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 넷 메시지 표와 처리기입니다.
+ * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다(서버 → 클라이언트 한 방향뿐이라 서버가 받는 메시지가 없고 요청 상한도 필요 없다).
+ *          - 배틀로얄 자기장은 복제 스키마(`BattleRoyaleZone::writeState`)로 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 읽는다.
+ *          - 메카 · 호러 스냅샷은 `makeSnapshot` 결과(`REFLECT` 레이아웃)를 그대로 싣는다. 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot` 설명).
+ *          - 월드 범위 표(`NetWorldMessageTable`)라 서버가 씬을 바꾸면 앞 월드의 메시지는 라우터가 버린다. 허브 서버 처리기(`kGame` 영역)와 겹치지 않게 다음 영역을 쓴다.
+ *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/CoreFwd.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Network/NetMessageBodyCodec.h"
+#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
+#include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
+#include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
+
+namespace sw
+{
+    class NetSessionSubsystem;
+
+    /**
+     * @brief 자기장 메시지의 서술자입니다. 본문은 손으로 쓴 비트(`BattleRoyaleZone::writeState`)이지만 판은 자기장의 복제 스키마 해시라, 칸을 바꾸면 와이어 버전이 갈려 라우터가 끊습니다.
+     */
+    struct HubBattleRoyaleZoneDesc : NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>
+    {
+        /** @brief 64 비트 스키마 해시를 와이어 버전 칸(32 비트)으로 접은 값입니다(`NetMessageBodyCodec::computeRevision` 와 같은 접기). */
+        static uint32 getBodyRevision()
+        {
+            const uint64 schemaHash = ReplicatedLayout::getSchemaHash<BattleRoyaleZone>();
+            return static_cast<uint32>( schemaHash ) ^ static_cast<uint32>( schemaHash >> 32 );
+        }
+    };
+
+    /**
+     * @brief 허브 판 상태 메시지의 표입니다. 셋 모두 서버 → 클라이언트입니다. 스냅샷은 신뢰 순서 채널이라(255 개 목록이 한 패킷을 넘을 수 있다) 보내는 간격을 판 디렉터가 늦춘다.
+     */
+    struct HubMatchNetMessage
+    {
+        using Zone   = HubBattleRoyaleZoneDesc;
+        using Mech   = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MechArenaSnapshot>;
+        using Horror = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, AsymmetricHorrorSnapshot>;
+        using Table  = NetWorldMessageTable<static_cast<uint8>( NetMessageRange::kGame + NetMessageRange::kSize ), Zone, Mech, Horror>;
+    };
+
+    /**
+     * @class HubMatchNetSession
+     * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
+     */
+    class HubMatchNetSession : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, HubMatchNetMessage::Zone, HubMatchNetMessage::Mech, HubMatchNetMessage::Horror>
+    {
+    public:
+        HubMatchNetSession();
+        ~HubMatchNetSession();
+
+        // 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
+        HubMatchNetSession( const HubMatchNetSession& )            = delete;
+        HubMatchNetSession& operator=( const HubMatchNetSession& ) = delete;
+
+        /**
+         * @brief 넷 세션이 열려 있으면 처리기를 답니다. 넷 세션이 없으면 혼자 하는 판이라 아무것도 하지 않고 true 입니다.
+         * @return 넷 세션은 열렸는데 이 영역을 다른 처리기가 쥐었으면 오류를 남기고 false 입니다(판을 열지 않는다).
+         */
+        [[nodiscard]] bool open();
+        void               close();
+
+        bool isActive() const { return _handlerSubscription.isActive(); }
+        /** @brief 서버이고 월드에 들어온 클라이언트가 있으면 true 입니다(받을 쪽이 없는 메시지는 보내지 않는다). */
+        bool canSend() const;
+        /**
+         * @brief 보낼 차례이면 true 이고 간격을 다시 셉니다. 보낼 수 있고(`canSend`) 마지막으로 보낸 뒤 @p interval 이 지났거나 @p bFinal(판의 마지막 상태)일 때입니다.
+         * @details 상태 간격은 판 디렉터의 칸이다. 시간은 보낼 수 있을 때만 쌓으므로 클라이언트가 붙은 뒤 첫 걸음에 바로 보낸다.
+         */
+        [[nodiscard]] bool consumeSendTurn( float32 deltaSeconds, Duration interval, bool bFinal );
+
+        /** @brief 배틀로얄: 클라이언트가 읽을 자기장의 본(설정 · 시드가 같은 자기 판의 자기장)을 정합니다. 받은 상태가 이 위에 덮인다. */
+        void seedZone( const BattleRoyaleZone& local ) { _remoteZone = local; }
+
+        void sendZone( const BattleRoyaleZone& zone );
+        void sendMech( const MechArenaSnapshot& snapshot );
+        void sendHorror( const AsymmetricHorrorSnapshot& snapshot );
+
+        /** @brief 서버가 보낸 마지막 값입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
+        const BattleRoyaleZone*         findRemoteZone() const { return _bZoneReceived == SW_TRUE ? &*_remoteZone : nullptr; }
+        const MechArenaSnapshot*        findRemoteMech() const { return _remoteMech.has_value() ? &*_remoteMech : nullptr; }
+        const AsymmetricHorrorSnapshot* findRemoteHorror() const { return _remoteHorror.has_value() ? &*_remoteHorror : nullptr; }
+
+        NetHandleResult receive( HubMatchNetMessage::Zone, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( HubMatchNetMessage::Mech, const NetMessageContext& context, const MechArenaSnapshot& body );
+        NetHandleResult receive( HubMatchNetMessage::Horror, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body );
+        /** @brief 새 월드입니다 — 앞 월드의 값을 잊습니다. */
+        void onWorldOpened( uint32 generation ) override;
+        /** @brief 서버 — 클라이언트가 이 월드를 떠났습니다(로그 하나를 남긴다. 두 프로세스 시나리오가 호스트를 끝내는 신호다). */
+        void onPeerLeftWorld( int32 connectionID ) override;
+
+    private:
+        Subscription                       _handlerSubscription;
+        NetSessionSubsystem*               _pNetSession;
+        NetMessageWriter                   _writer;
+        optional<BattleRoyaleZone>         _remoteZone;
+        optional<MechArenaSnapshot>        _remoteMech;
+        optional<AsymmetricHorrorSnapshot> _remoteHorror;
+        float32                            _sinceSend;
+        uint8                              _bZoneReceived;
+    };
+} // namespace sw
