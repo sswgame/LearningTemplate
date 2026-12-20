@@ -13,11 +13,11 @@
 
 namespace sw::editor
 {
-    DiskPath EditorFontSetup::findFontFile( const vector<string>& listFileName )
+    DiskPath EditorFontSetup::findFontFile( vector_reference<const string_view> listFileName )
     {
         // 에디터 팩의 글꼴 폴더가 먼저다(예전에는 같은 폴더를 두 길 - 도메인 폴더 · 콘텐츠 루트 + 도메인 - 로 두 번 봤다).
         const DiskPath fontsFolder = EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, EditorPaths::kFontsFolderName ) );
-        for ( const string& name : listFileName )
+        for ( const string_view name : listFileName )
         {
             if ( name.empty() )
                 continue;
@@ -28,7 +28,7 @@ namespace sw::editor
                     return candidate;
             }
             // 결함: OS 폴더 바로 아래만 봐 리눅스(`truetype/<패밀리>/`)에서 글꼴을 못 찾고 에디터가 서지 못했다 - 엔진의 찾기를 그대로 쓴다.
-            const DiskPath systemFont = getSubsystem<FontSubsystem>().findSystemFontFile( name.c_str() );
+            const DiskPath systemFont = getSubsystem<FontSubsystem>().findSystemFontFile( name );
             if ( systemFont.empty() == false )
                 return systemFont;
         }

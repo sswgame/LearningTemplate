@@ -167,8 +167,6 @@ namespace sw
          *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
          */
         [[nodiscard]] static optional<float4> computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height );
-        /** @brief 패스 종류 @p type 이 실행 함수 표에 칸을 가졌는지 반환합니다. 뷰 패스 종류(`RenderPassKindInfo::isViewPass`)만 칸이 있다(테스트가 불러 공개). */
-        [[nodiscard]] static bool hasPassExecutor( RenderPassKind type );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 엔진 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
@@ -216,6 +214,7 @@ namespace sw
 
     private:
         friend class ExtensionPassContext;
+        friend struct PassKindExecutorTestAccess; ///< 테스트만 종류 → 실행 함수 표의 칸 유무를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
 
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상입니다. 지금 뷰가 정하며 `resolvePresentTarget` 이 구합니다. */
         struct PresentTarget

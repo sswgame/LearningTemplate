@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Config/RHIBackend.h"
+#include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
@@ -36,6 +37,10 @@ namespace sw
     struct RHIDeviceTestAccess
     {
         static size_t getDeferredHandleCount( const IRHIDevice& device ) { return device.getDeferredHandleCount(); }
+        /** @brief 장치의 버퍼 쓰임 기록입니다(`RHIContractValidator` 의 friend — 테스트가 판정을 직접 본다). */
+        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return device.getContractValidator()._bufferUploads; }
+        /** @brief 장치의 텍스처 쓰임 기록입니다. */
+        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return device.getContractValidator()._textureUploads; }
         /** @brief 백엔드 훅 `createBufferNative` 를 직접 부릅니다(보호 구역이다 — 공용 입구의 검사 없이 백엔드 몸통만 본다). */
         static RHIBufferHandle createBufferNative( IRHIDevice& device, const RHIBufferDesc& desc ) { return device.createBufferNative( desc ); }
         /** @brief 백엔드 훅 `createTextureNative` 를 직접 부릅니다. */

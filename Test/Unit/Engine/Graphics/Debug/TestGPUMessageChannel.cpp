@@ -147,7 +147,13 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
 {
     SW_EXPECT_TRUE( GPUMessageFormat::find( SW_GPU_ASSERT_ID_CULL_LOD_LEVEL ) != nullptr );
     SW_EXPECT_TRUE( GPUMessageFormat::find( SW_GPU_MESSAGE_ID_PRESENT_PIXEL ) != nullptr );
-    const uint32 before = GPUMessageFormat::getRegisteredCount();
+    // 표의 항목 수는 목록 자체에 묻는다(제품 코드는 세지 않는다).
+    const auto countFormats = []() -> uint32
+    {
+        return GPUMessageFormat::getEntries().withLock( []( const RegistrationList<const GPUMessageFormat>& list )
+        { return list.getCount(); } );
+    };
+    const uint32 before = countFormats();
 
     const GPUMessageFormat added{
         90010u,
@@ -158,7 +164,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
     };
     Subscription addedBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &added );
     SW_EXPECT_TRUE( addedBinding.isActive() );
-    SW_EXPECT_EQUAL( before + 1u, GPUMessageFormat::getRegisteredCount() );
+    SW_EXPECT_EQUAL( before + 1u, countFormats() );
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
 
     SW_EXPECT_LOG( "Registration.DuplicateName" );
@@ -179,7 +185,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
 
     addedBinding.reset();
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == nullptr );
-    SW_EXPECT_EQUAL( before, GPUMessageFormat::getRegisteredCount() );
+    SW_EXPECT_EQUAL( before, countFormats() );
 }
 
 /**

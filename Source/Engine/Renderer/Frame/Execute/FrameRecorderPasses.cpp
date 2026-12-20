@@ -272,11 +272,6 @@ namespace sw
         return kTable.find( type );
     }
 
-    bool FrameRecorder::hasPassExecutor( RenderPassKind type )
-    {
-        return findPassExecutor( type ) != nullptr;
-    }
-
     void FrameRecorder::executeShadowPass( const PassExecuteInput& input )
     {
         // 클리어 값은 실제로 바인딩하는 뎁스 첨부의 선언에서 읽는다(이름 ShadowMap 으로 찾지 않는다).

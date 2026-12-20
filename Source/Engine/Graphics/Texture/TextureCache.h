@@ -249,8 +249,6 @@ namespace sw
         void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace );
         /** @brief `declareRenderTarget` 이 남긴 크기 · 색 공간을 지웁니다. 이미 만든 텍스처는 건드리지 않고, 다음 선언은 처음 선언처럼 받는다. */
         void removeRenderTargetDeclaration( string_view relativePath );
-        /** @brief 남아 있는 렌더 타깃 선언 수입니다(선언을 놓지 않는 주인을 테스트가 잡는다). */
-        [[nodiscard]] size_t getRenderTargetDeclarationCount() const;
         /** @brief `declareRenderTarget` 으로 넘기는 렌더 타깃 크기 수신 객체입니다. 수명은 이 캐시와 같습니다. */
         IRenderTargetDeclarationSink& getRenderTargetDeclarationSink() { return _renderTargetDeclarationSink; }
         /**
@@ -345,8 +343,12 @@ namespace sw
             TextureCache& _owner;
         };
 
-        friend class TextureLoadOperation; // 로드 작업이 항목 표(`Impl`)에 결과를 적고 참조를 놓는다
+        friend class TextureLoadOperation;    // 로드 작업이 항목 표(`Impl`)에 결과를 적고 참조를 놓는다
+        friend struct TextureCacheTestAccess; ///< 테스트만 남은 렌더 타깃 선언 수를 본다(선언을 놓지 않는 주인을 잡는다) — 배포 공개 API 에 진단 조회를 두지 않는다
         struct Impl;
+
+        /** @brief 남아 있는 렌더 타깃 선언 수입니다(항목 표 `Impl` 이 cpp 안이라 본문도 cpp 에 있다). */
+        [[nodiscard]] size_t getRenderTargetDeclarationCount() const;
 
         /**
          * @brief 이번 프레임의 요구(@p mapFrameDemand — 화면 크기)를 항목의 필요한 밉 · 유휴 프레임에 적고, `TextureStreamingPolicy` 가 고른 내리기 · 다시 올리기를 줄 앞에 넣습니다(R6-6).

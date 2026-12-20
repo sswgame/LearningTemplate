@@ -16,6 +16,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
 
+namespace sw
+{
+    /** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`TextureCache` 의 friend). */
+    struct TextureCacheTestAccess
+    {
+        static size_t getRenderTargetDeclarationCount( const TextureCache& cache ) { return cache.getRenderTargetDeclarationCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )
 
 using namespace sw;
@@ -177,7 +186,7 @@ SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
     TextureCache&             textures       = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
     IRHIDevice* const         pPreviousDevice = textures.getBoundDevice();
     textures.linkDevice( &device );
-    const size_t declaredBefore = textures.getRenderTargetDeclarationCount();
+    const size_t declaredBefore = TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
     {
         EditorRenderViewSubsystem views;
         views.setRHIDevice( &device );
@@ -185,10 +194,10 @@ SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
         views.ensurePreviewTargetSize( id, 8u, 8u );
         views.ensurePreviewTargetSize( id, 16u, 16u ); // 앞 요청이 준비되기 전에 크기가 바뀐다
         views.ensurePreviewTargetSize( id, 24u, 24u );
-        SW_EXPECT_EQUAL( declaredBefore + 1u, textures.getRenderTargetDeclarationCount() );
+        SW_EXPECT_EQUAL( declaredBefore + 1u, TextureCacheTestAccess::getRenderTargetDeclarationCount( textures ) );
         views.freePreviewTarget( id );
     }
-    const size_t declaredAfter = textures.getRenderTargetDeclarationCount();
+    const size_t declaredAfter = TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
     textures.linkDevice( pPreviousDevice );
     SW_EXPECT_EQUAL( declaredBefore, declaredAfter );
 }

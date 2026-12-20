@@ -19,6 +19,15 @@
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
 
+namespace sw
+{
+    /** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`TickBatchRegistrySubsystem` 의 friend). */
+    struct TickBatchRegistryTestAccess
+    {
+        static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry ) { return registry.getRegisteredCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTickModes )
 
 using namespace sw;
@@ -240,12 +249,12 @@ SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
     SW_EXPECT_TRUE( inherited._bInheritsTick );
     SW_EXPECT_FALSE( registry.subscribeEntry( inherited ).isActive() );
     SW_EXPECT_FALSE( registry.subscribeEntry( declared ).isActive() ); // 이미 오른 줄은 먼저 받은 구독이 쥔다
-    SW_EXPECT_EQUAL( 1u, registry.getRegisteredCount() );
+    SW_EXPECT_EQUAL( 1u, TickBatchRegistryTestAccess::getRegisteredCount( registry ) );
     SW_EXPECT_EQUAL( generationAfterAdd, registry.getGeneration() );
 
     // 구독을 풀면 그 줄이 빠지고 세대가 오른다(일괄 목록이 다시 지어진다).
     declaredBinding.reset();
-    SW_EXPECT_EQUAL( 0u, registry.getRegisteredCount() );
+    SW_EXPECT_EQUAL( 0u, TickBatchRegistryTestAccess::getRegisteredCount( registry ) );
     SW_EXPECT_TRUE( registry.getGeneration() != generationAfterAdd );
 }
 
