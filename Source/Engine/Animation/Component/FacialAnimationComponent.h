@@ -106,10 +106,6 @@ namespace sw
         /** @brief 시선에 사카드를 더할지입니다. */
         void setSaccades( bool bSaccades ) { _bSaccades = bSaccades ? SW_TRUE : SW_FALSE; }
 
-        /** @brief 지금 깜빡임 정도(0 = 뜸, 1 = 감음)입니다(진단 · 테스트). */
-        float32 getBlinkAmount() const { return _blinkAmount; }
-        /** @brief 지금 사카드 오프셋(요 · 피치 라디안)입니다(진단 · 테스트). */
-        const float2& getSaccadeOffset() const { return _saccadeOffset; }
         /**
          * @brief 주름 맵 매핑을 겁니다(캐릭터 몸 프로필이 준다). nullptr 이면 주름이 없다. 표정 이름이 리그에 없으면 오류를 남기고 그 출처는 0 이다.
          * @details 후처리 단계(워커)가 표정 가중치로 마스크 가중치를 구하고, 프레임 끝(게임 스레드)에 유닛의 머티리얼 인스턴스 매개변수(`WrinkleMap::kMaskAParameter` · `kMaskBParameter`)로 넣는다.

@@ -203,7 +203,7 @@ namespace sw
      * @details 방향은 위쪽 반구 팔면체 사상으로 [0, 1]² 에 펴고, 프레임 N × N 은 그 격자의 꼭짓점(uv = i / (N - 1))이다. 시선 방향이 든 격자 칸의 삼각형 하나(꼭짓점 셋)와
      *          무게 중심 좌표가 섞는 세 프레임과 무게다(Ryan Brucks 의 octahedral impostor 공개 설명 · 언리얼 Impostor Baker 문서와 같은 방식, 클린룸).
      *          굽기는 쿠킹(모델 임포트, `ModelImporter`)이 CPU 래스터로 한다(`bake`, 구현은 MeshImpostor.cpp). 아틀라스 텍스처는 메시 옆 폴더의 DDS 두 장이다.
-     *          셰이더(`impostor.hlsl`)가 같은 사상 · 프레임 축 · 고르기 식을 쓴다 — 식을 바꾸면 둘을 같이 바꾼다.
+     *          사상 · 프레임 축 · 고르기 식은 셰이더(`impostor.hlsl`)와 같은 파일 `impostor_math.hlsli` 를 컴파일한다.
      */
     struct SW_API MeshImpostor
     {
@@ -253,8 +253,7 @@ namespace sw
         };
         /**
          * @brief 메시 공간 시선 방향(물체에서 카메라 쪽) @p localViewDirection 에 섞을 세 프레임입니다. 방향이 든 격자 칸을 대각선으로 나눈 삼각형의 꼭짓점 셋과 무게 중심 좌표다.
-         * @details 방향이 프레임 방향과 같으면 그 프레임의 무게가 1 이다. 셰이더 `Impostor::selectFrames` 와 같은 식이다.
-         */
+         * @details 방향이 프레임 방향과 같으면 그 프레임의 무게가 1 이다.         */
         [[nodiscard]] FrameBlend selectFrames( const float3& localViewDirection ) const;
 
         /**

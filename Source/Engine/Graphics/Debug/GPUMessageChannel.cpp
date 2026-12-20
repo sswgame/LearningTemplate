@@ -166,14 +166,6 @@ namespace sw
         return getEntries().findByName( arrName );
     }
 
-    uint32 GPUMessageFormat::getRegisteredCount()
-    {
-        return getEntries().withLock( []( const RegistrationList<const GPUMessageFormat>& list )
-        {
-            return list.getCount();
-        } );
-    }
-
     GPUMessageRingRead GPUMessageRingRead::read( const uint32* pWords, uint32 wordCount, uint32 processedCounter )
     {
         GPUMessageRingRead result;

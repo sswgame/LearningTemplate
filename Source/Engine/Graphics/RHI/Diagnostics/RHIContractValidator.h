@@ -103,12 +103,10 @@ namespace sw
             if constexpr ( kEnabled )
                 recordTextureUploadInternal( texture, pWhat );
         }
-        /** @brief 버퍼 쓰임 기록입니다(단위 테스트가 판정을 직접 본다). */
-        RHIUploadLog<RHIBufferHandle>& getBufferUploadLog() { return _bufferUploads; }
-        /** @brief 텍스처 쓰임 기록입니다(단위 테스트가 판정을 직접 본다). */
-        RHIUploadLog<RHITextureHandle>& getTextureUploadLog() { return _textureUploads; }
 
     private:
+        friend struct RHIDeviceTestAccess; ///< 테스트만 쓰임 기록의 판정을 직접 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+
         void beginConstantBufferFrame();
         bool recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
         void recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat );

@@ -86,8 +86,6 @@ namespace sw
 
         /** @brief id 의 항목입니다. 없으면(셰이더와 표가 어긋남) nullptr 입니다. */
         [[nodiscard]] static const GPUMessageFormat* find( uint32 id );
-        /** @brief 표의 항목 수입니다(검사 · 테스트용). */
-        [[nodiscard]] static uint32 getRegisteredCount();
     };
 
     /** @brief `SW_GPU_MESSAGE_FORMAT` 이 두는 정적 등록자입니다(거절된 등록은 떼지 않는다). */

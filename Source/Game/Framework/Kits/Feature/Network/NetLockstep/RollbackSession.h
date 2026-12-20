@@ -117,11 +117,8 @@ namespace sw
 
         int32             getFrame() const { return _frame; }
         const DevCounter& getRollbackCount() const { return _rollbackCount; }
-        const DevCounter& getResimulatedFrameCount() const { return _resimulatedFrameCount; }
         /** @brief 확인된 상대 입력보다 너무 앞서 멈춘 횟수입니다. */
         int32 getStallCount() const { return _stallCount; }
-        /** @brief 상대보다 앞서 시간 동기로 쉰 프레임 수입니다. */
-        const DevCounter& getTimeSyncWaitCount() const { return _timeSyncWaitCount; }
         /** @brief 모든 플레이어의 입력이 확인된 마지막 프레임입니다. 그 이전 프레임은 다시 바뀌지 않습니다. */
         int32 getConfirmedFrame() const;
         /**
@@ -191,9 +188,7 @@ namespace sw
         int32                         _frame;
         int32                         _pendingRollbackFrame; ///< 예측이 틀린 가장 이른 프레임. 없으면 -1이다
         DevCounter                    _rollbackCount;
-        DevCounter                    _resimulatedFrameCount;
         int32                         _stallCount;
-        DevCounter                    _timeSyncWaitCount;
         NetMessageWriter              _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
         StateHashChannel              _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
     };

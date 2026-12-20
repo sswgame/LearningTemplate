@@ -17,7 +17,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
-#include "binding_slots.hlsli"
+#include "impostor_math.hlsli"
 
 namespace sw
 {
@@ -29,8 +29,6 @@ namespace sw
             static constexpr uint32 kTexelBytes = 4;
             /** @brief 빈 텍셀을 이웃 표면 색으로 채우는 횟수입니다(밉 · 쌍선형이 끌어오는 거리만큼). */
             static constexpr uint32 kPaddingPassCount = 4;
-            /** @brief 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(impostor.hlsl 과 같은 정의). */
-            static constexpr float32 kVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSILON;
             /** @brief 덮인 텍셀의 알파 바이트입니다. */
             static constexpr uint8 kCoveredAlpha = 255u;
             /** @brief 이보다 작은 화면 넓이의 삼각형은 프레임에 그리지 않는다(옆에서 본 면). */
@@ -340,31 +338,21 @@ namespace sw
 
     float2 MeshImpostor::encodeHemisphereOctahedral( const float3& direction )
     {
-        // 아래 반구는 수평으로 누른다 — 위쪽 반구 사상이라 그 아래 프레임이 없다(나무는 아래에서 보지 않는다).
-        const float32 y      = MathUtil::max( direction._y, 0.0f );
-        const float32 length = MathUtil::abs( direction._x ) + y + MathUtil::abs( direction._z );
-        const float32 x      = length > 0.0f ? direction._x / length : 0.0f;
-        const float32 z      = length > 0.0f ? direction._z / length : 0.0f;
-        // 마름모 |x| + |z| <= 1 을 45° 돌려 정사각형 [-1, 1]² 에 편다.
-        return float2{ ( x + z ) * 0.5f + 0.5f, ( z - x ) * 0.5f + 0.5f };
+        const shadermath::ImpostorUV uv = shadermath::ImpostorMath::encodeHemisphereOctahedral( direction._x, direction._y, direction._z );
+        return float2{ uv._u, uv._v };
     }
 
     float3 MeshImpostor::decodeHemisphereOctahedral( const float2& uv )
     {
-        const float32 u = uv._x * 2.0f - 1.0f;
-        const float32 v = uv._y * 2.0f - 1.0f;
-        const float32 x = ( u - v ) * 0.5f;
-        const float32 z = ( u + v ) * 0.5f;
-        const float32 y = 1.0f - MathUtil::abs( x ) - MathUtil::abs( z );
-        return float3{ x, y, z }.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
+        const shadermath::ImpostorDirection direction = shadermath::ImpostorMath::decodeHemisphereOctahedral( uv._x, uv._y );
+        return float3{ direction._x, direction._y, direction._z };
     }
 
     void MeshImpostor::makeFrameBasis( const float3& direction, float3& outRight, float3& outUp )
     {
-        // (0, 1, 0) × 방향 = (z, 0, -x). 셰이더(`Impostor::makeFrameBasis`)가 같은 식을 풀어 쓴다.
-        const float32 length = MathUtil::sqrt( direction._z * direction._z + direction._x * direction._x );
-        outRight             = length > MeshImpostorInternal::kVerticalAxisEpsilon ? float3{ direction._z / length, 0.0f, -direction._x / length } : float3{ 1.0f, 0.0f, 0.0f };
-        outUp                = direction.cross( outRight );
+        const shadermath::ImpostorBasis basis = shadermath::ImpostorMath::makeFrameBasis( direction._x, direction._y, direction._z );
+        outRight                              = float3{ basis._rightX, 0.0f, basis._rightZ };
+        outUp                                 = float3{ basis._upX, basis._upY, basis._upZ };
     }
 
     float3 MeshImpostor::computeFrameDirection( uint32 frameX, uint32 frameY ) const
@@ -375,27 +363,11 @@ namespace sw
 
     MeshImpostor::FrameBlend MeshImpostor::selectFrames( const float3& localViewDirection ) const
     {
-        const float32 last      = static_cast<float32>( _framesPerAxis - 1u );
-        const float2  uv        = encodeHemisphereOctahedral( localViewDirection );
-        const float32 gridX     = uv._x * last;
-        const float32 gridY     = uv._y * last;
-        const uint32  cellX     = static_cast<uint32>( MathUtil::clamp( MathUtil::floor( gridX ), 0.0f, last - 1.0f ) );
-        const uint32  cellY     = static_cast<uint32>( MathUtil::clamp( MathUtil::floor( gridY ), 0.0f, last - 1.0f ) );
-        const float32 fractionX = MathUtil::saturate( gridX - static_cast<float32>( cellX ) );
-        const float32 fractionY = MathUtil::saturate( gridY - static_cast<float32>( cellY ) );
-        // 칸을 (1, 0)-(0, 1) 대각선으로 나눈 두 삼각형의 무게 중심 좌표다.
-        if ( fractionX + fractionY <= 1.0f )
-        {
-            return FrameBlend{
-                {                       cellX, cellX + 1u,      cellX},
-                {                       cellY,      cellY, cellY + 1u},
-                {1.0f - fractionX - fractionY,  fractionX,  fractionY}
-            };
-        }
+        const shadermath::ImpostorBlend blend = shadermath::ImpostorMath::selectFrames( localViewDirection._x, localViewDirection._y, localViewDirection._z, static_cast<float32>( _framesPerAxis ) );
         return FrameBlend{
-            {                  cellX + 1u,       cellX + 1u,            cellX},
-            {                  cellY + 1u,            cellY,       cellY + 1u},
-            {fractionX + fractionY - 1.0f, 1.0f - fractionY, 1.0f - fractionX}
+            {blend._x0, blend._x1, blend._x2},
+            {blend._y0, blend._y1, blend._y2},
+            {blend._w0, blend._w1, blend._w2}
         };
     }
 

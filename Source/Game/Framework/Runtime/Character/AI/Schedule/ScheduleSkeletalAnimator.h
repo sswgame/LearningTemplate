@@ -4,14 +4,13 @@
  * @details 활동이 시작되면 NPC 오브젝트(이름이 NPC id)의 애니메이터에서 상태를 재생한다. 상태 이름은 블록의 `animation` 이고, 없으면 활동 종류에 정해 둔 기본 상태다.
  *          활동이 끝나면 쉬는 상태(기본 `Idle`)로 돌아간다. 활동이 바로 이어지면 끝남 뒤에 시작이 불려 새 상태가 이긴다.
  *          일정은 화면 안(Near) NPC 에게만 이 훅을 부르므로, 화면 밖 NPC 의 애니메이터는 건드리지 않는다.
- *          그래프에 없는 상태는 재생하지 않고 횟수만 센다(`getFailedPlayCount`).
+ *          그래프에 없는 상태는 재생하지 않고 그냥 건너뛴다(재생 성공 수는 `getPlayCount`).
  */
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -45,8 +44,6 @@ namespace sw
         /** @brief 신호가 고르는 상태입니다: 블록의 `animation`, 없으면 활동 종류의 기본 상태, 둘 다 없으면 빈 이름입니다. */
         hashed_string chooseState( const ScheduleActivityCue& cue ) const;
 
-        /** @brief NPC 오브젝트나 애니메이터가 없거나 그래프에 없는 상태라 재생하지 못한 횟수입니다. */
-        const DevCounter& getFailedPlayCount() const { return _failedPlayCount; }
         /** @brief 재생을 시작한 횟수입니다. */
         uint32 getPlayCount() const { return _playCount; }
 
@@ -66,6 +63,5 @@ namespace sw
         vector<ActivityState> _listActivityState;
         optional<Duration>    _blend;
         uint32                _playCount;
-        DevCounter            _failedPlayCount;
     };
 } // namespace sw

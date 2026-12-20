@@ -76,9 +76,6 @@ namespace sw
         bool setEnabled( const Component& component, bool bEnabled );
         /** @brief @p component 가 구성원이고 켜져 있으면 true 입니다. */
         bool isEnabled( const Component& component ) const;
-        /** @brief 구성원 수입니다(꺼진 것 포함). */
-        uint32 getMemberCount() const { return static_cast<uint32>( _mapLocation.size() ); }
-
         /**
          * @brief 그룹 @p group 을 돕니다 — 구간이 낡았으면(구성원 · 켜짐) 먼저 다시 짓고, 구간마다 그 메서드의 일괄 함수를 한 번 부릅니다.
          * @param freeze 열려 있는 콜백 동결 — 이것 없이는 부를 수 없다(파일 머리말)
@@ -87,6 +84,8 @@ namespace sw
         uint32 run( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze );
 
     private:
+        friend struct FixedStepTickListTestAccess; ///< 테스트가 구성원 수(꺼진 것 포함)를 읽는다
+
         /** @brief 구성원 하나입니다. */
         struct Member
         {

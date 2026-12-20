@@ -71,8 +71,6 @@ namespace sw
          * @return 내비메시 타일을 하나라도 다시 지었으면 true 입니다(링크 막기 · 경로 캐시를 다시 맞춘다).
          */
         [[nodiscard]] bool update( float32 deltaSeconds, dtNavMesh& navMesh );
-        /** @brief 지금 든 장애물 수입니다(진단 · 테스트). */
-        uint32 getObstacleCount() const;
 
     private:
         /** @brief `installPack` 의 한 번 끼우기입니다. 실패하면 그 자리에 새 묶음의 일부가 남을 수 있다 — 부른 쪽이 옛 묶음으로 다시 부른다. */

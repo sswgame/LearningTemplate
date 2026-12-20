@@ -15,6 +15,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
+namespace sw
+{
+    /** @brief 테스트만 보는 그래프 안쪽 값(실제 버퍼 칸 수)입니다. */
+    struct RenderGraphTestAccess
+    {
+        static uint32 getBufferSlotCount( const RenderGraph& graph ) { return RenderGraphTestAccess::getBufferSlotCount( graph ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRenderGraph )
 
 using namespace sw;
@@ -1136,10 +1145,10 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     graph.importResources( table );
     graph.createBuffer( buffer, RenderGraphBufferDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource } );
     graph.allocateBuffers( device, table );
-    SW_REQUIRE_EQUAL( 1u, graph.getBufferSlotCount() );
+    SW_REQUIRE_EQUAL( 1u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
-    SW_EXPECT_EQUAL( 1u, graph.getBufferSlotCount() );
+    SW_EXPECT_EQUAL( 1u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
     SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
     graph.releaseDeviceResources();
 }
@@ -1176,7 +1185,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
             graph.createBuffer( name, kDesc );
         }
         graph.allocateBuffers( device, table );
-        SW_EXPECT_EQUAL( 2u, graph.getBufferSlotCount() );
+        SW_EXPECT_EQUAL( 2u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
         SW_EXPECT_EQUAL( 2u, device._structuredCreateCount );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) == table.findBuffer( bufferC, 0 ) );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) != table.findBuffer( bufferB, 0 ) );
@@ -1192,7 +1201,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
         SW_EXPECT_TRUE( listA[0]._access == RenderGraphAccess::UnorderedAccess );
     }
     graph.releaseDeviceResources();
-    SW_EXPECT_EQUAL( 0u, graph.getBufferSlotCount() );
+    SW_EXPECT_EQUAL( 0u, RenderGraphTestAccess::getBufferSlotCount( graph ) );
 }
 
 SW_TEST_FILE_END()

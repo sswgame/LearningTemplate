@@ -14,6 +14,32 @@
 namespace sw
 {
     /**
+     * @struct SystemFontCandidates
+     * @brief 용도별 글꼴 파일 이름 후보의 정본 한 벌입니다(앞의 것부터 `SystemFontLocator` 가 찾는다. 에디터 ImGui 글꼴과 Wayland 스플래시 글이 함께 읽는다).
+     * @details OS 가 싣는 파일 이름은 조절 값이 아니라 플랫폼 사실이라 코드 표다. 한 목록에 Windows · 리눅스 이름을 함께 두며 없는 OS 의 이름은 찾지 못해 건너뛴다.
+     *          내보내지 않는 헤더 전용 형식이다(`SW_API` 클래스 안의 인라인 정적 배열은 DLL 경계에서 주소가 갈린다). 후보가 바뀌면 여기 한 곳만 고친다.
+     *          글꼴 패밀리 단위 대체 사슬은 `fontcatalog.xml` 의 몫이고 이 표와 다른 일이다(패밀리 → 플랫폼별 파일).
+     */
+    struct SystemFontCandidates
+    {
+        /** @brief 라틴 본문(산세리프) 후보입니다. */
+        static constexpr string_view kBase[] = { "segoeui.ttf", "NotoSans-Regular.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Ubuntu-R.ttf", "FreeSans.ttf" };
+        /** @brief 고정폭 후보입니다(에디터 로그 · 콘솔 줄). */
+        static constexpr string_view kMono[] = { "consola.ttf", "Consolas.ttf", "DejaVuSansMono.ttf", "LiberationMono-Regular.ttf", "NotoSansMono-Regular.ttf", "UbuntuMono-R.ttf", "FreeMono.ttf" };
+        /** @brief 한글 후보입니다(라틴 글꼴에 없는 글자를 채운다). */
+        static constexpr string_view kKorean[] = { "malgun.ttf",
+                                                   "malgunsl.ttf",
+                                                   "NanumGothic.ttf",
+                                                   "NanumBarunGothic.ttf",
+                                                   "NotoSansCJK-Regular.ttc",
+                                                   "NotoSansCJKkr-Regular.otf",
+                                                   "NotoSansKR-Regular.otf",
+                                                   "DroidSansFallbackFull.ttf" };
+        /** @brief 한글 글꼴에 없는 가나 · 한자 후보입니다(한글 다음에 병합). */
+        static constexpr string_view kJapanese[] = { "YuGothR.ttc", "meiryo.ttc", "msgothic.ttc", "NotoSansCJK-Regular.ttc", "NotoSansCJKjp-Regular.otf", "NotoSansJP-Regular.otf", "DroidSansFallbackFull.ttf" };
+    };
+
+    /**
      * @class SystemFontLocator
      * @brief 시스템 폰트 폴더 목록과 파일 이름으로 찾기를 제공합니다. 찾는 쪽(글꼴 서비스 · Wayland 글 그리기)이 값으로 들고, 리눅스의 하위 폴더 색인은 그 값이 갖는다.
      * @details 찾는 쪽마다 하나라 색인을 두 번 훑을 수 있지만, 훑기는 쓰는 쪽마다 처음 한 번이다

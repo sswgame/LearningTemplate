@@ -63,10 +63,10 @@ namespace sw
 
         /** @brief `start` 뒤 `stop` 전입니다(소유 스레드에서 묻는다 — 띄우고 합류하는 스레드와 같다). */
         bool isRunning() const { return _thread.joinable(); }
-        /** @brief 스레드가 `update` 를 돈 수입니다(진단 · 테스트). */
-        uint64 getUpdateCount() const { return _updateCount.load( std::memory_order_relaxed ); }
 
     private:
+        friend struct NetEndpointThreadTestAccess; ///< 테스트가 `update` 를 돈 수를 읽는다
+
         /** @brief 스레드 본문입니다. @p stopToken 이 정지를 받을 때까지 엔드포인트를 갱신합니다. */
         void run( const StopToken& stopToken );
 

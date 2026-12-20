@@ -300,11 +300,6 @@ namespace sw
         return kTable.find( type );
     }
 
-    bool FramePassRecorder::hasPassExecutor( RenderPassKind type )
-    {
-        return findPassExecutor( type ) != nullptr;
-    }
-
     void FramePassRecorder::recordVFXSimulation( const RenderGraphPassContext& graphContext )
     {
         // 빌보드 · 띠는 투명 패스가 렌더 입력과 간접 인자를 읽는다(그 상태는 그래프 끝에 그래프가 되돌린다 — `RenderGraph::importResources`).

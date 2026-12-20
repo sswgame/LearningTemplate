@@ -176,13 +176,6 @@ namespace sw
             }
         }
 
-        /** @brief 서브리소스 하나의 상태입니다(진단 · 테스트). */
-        TState loadSubresource( uint32 subresource ) const
-        {
-            ScopedLock<SpinLock> lock{ _lock };
-            return _listState.empty() || subresource >= _listState.size() ? _whole : _listState[subresource];
-        }
-
     private:
         static uint32 clampEnd( uint16 first, uint16 count, uint16 total )
         {

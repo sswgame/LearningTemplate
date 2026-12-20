@@ -21,7 +21,6 @@ namespace sw
         , _pWorldClock{ nullptr }
         , _renderClock{}
         , _stride{ 1 }
-        , _decodeFailureCount{}
         , _messageWriter{}
         , _acceptedTypes{ acceptedTypes }
         , _bracket{}
@@ -53,7 +52,6 @@ namespace sw
 
         _listSnapshot.initialize( settings._historySize ); // 범위(4 이상)는 위에서 봤다
         _inputWindow.initialize( NetClientServerMessage::kMaxInputCount, NetClientServerMessage::kInputFormat );
-        _decodeFailureCount.reset();
         resetHistory();
         return true;
     }
@@ -99,10 +97,7 @@ namespace sw
         if ( readResult == NetSnapshot::ReadResult::Malformed )
             return NetHandleResult::Malformed; // 잘림 · 상한 넘는 길이 · 모르는 타입 번호
         if ( readResult == NetSnapshot::ReadResult::BaselineMissing )
-        {
-            _decodeFailureCount.add(); // 기준을 이미 잃은 델타다. 형식은 맞으므로 손상된 메시지로 세지 않는다
-            return NetHandleResult::Handled;
-        }
+            return NetHandleResult::Handled; // 기준을 이미 잃은 델타다. 형식은 맞으므로 손상된 메시지로 세지 않는다
         if ( body.readEnd() == false )
             return NetHandleResult::Malformed;                             // 적용 전에 본다 — 남는 바이트가 있는 스냅샷은 복원하지 않는다
         _inputWindow.acknowledge( _decodeScratch._firstMissingInputTick ); // 서버가 빈틈없이 받은 다음 틱이다. 그 이전 입력은 다시 싣지 않는다

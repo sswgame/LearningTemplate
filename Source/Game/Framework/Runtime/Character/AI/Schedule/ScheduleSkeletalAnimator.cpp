@@ -16,7 +16,6 @@ namespace sw
         , _listActivityState{}
         , _blend{}
         , _playCount{ 0 }
-        , _failedPlayCount{}
     {
     }
 
@@ -24,7 +23,6 @@ namespace sw
     {
         _pManager  = pManager;
         _playCount = 0;
-        _failedPlayCount.reset();
     }
 
     void ScheduleSkeletalAnimator::setActivityState( const hashed_string& activity, const hashed_string& stateName )
@@ -49,10 +47,7 @@ namespace sw
         GameObject*                pObject   = _pManager != nullptr ? _pManager->findGameObjectByName( npc ) : nullptr;
         SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator == nullptr || ( _blend.has_value() ? pAnimator->crossfade( stateName, LoopMode::Loop, *_blend ) : pAnimator->play( stateName, LoopMode::Loop ) ) == false )
-        {
-            _failedPlayCount.add();
             return false;
-        }
         ++_playCount;
         return true;
     }
@@ -62,13 +57,13 @@ namespace sw
         const hashed_string state = chooseState( cue );
         if ( state.empty() )
             return;                         // 이 활동에 정한 상태가 없다 — 애니메이터를 건드리지 않는다
-        (void)playState( cue._npc, state ); // 못 재생하면 getFailedPlayCount 에 센다. 일정은 애니메이션 없이도 간다
+        (void)playState( cue._npc, state ); // 못 재생해도 일정은 애니메이션 없이 간다
     }
 
     void ScheduleSkeletalAnimator::onActivityEnded( const ScheduleActivityCue& cue )
     {
         if ( _idleState.empty() )
             return;
-        (void)playState( cue._npc, _idleState ); // 쉬는 상태가 그래프에 없으면 센다
+        (void)playState( cue._npc, _idleState ); // 쉬는 상태가 그래프에 없으면 재생하지 않는다
     }
 } // namespace sw

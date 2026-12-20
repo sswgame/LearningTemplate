@@ -14,6 +14,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/FixedStepTickListTestAccess.h"
 
 namespace sw
 {
@@ -252,7 +253,7 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
 {
     FixedStepRig       rig;
     FixedStepTickList& list = rig._manager.getFixedStepTickList();
-    SW_EXPECT_EQUAL( 2u, list.getMemberCount() );
+    SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
     rig._pLate->getOwner()->setActive( false );
     (void)rig.configure();
     rig.getPhysics().step( GameSeconds{ 0.0f } );
@@ -261,7 +262,7 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
     rig._manager.destroyGameObject( rig._pBody->getOwner() );
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( 1u, list.getMemberCount() );
+    SW_EXPECT_EQUAL( 1u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 
 /**
@@ -281,10 +282,10 @@ SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
     SW_EXPECT_TRUE( rig._pBody->isPendingDestroy() );
     SW_EXPECT_TRUE( rig._pLate->isPendingDestroy() );
     SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::PreStep, rig._pLate ) ); // 지운 그룹의 이번 구간은 끝까지 돌았다
-    SW_EXPECT_EQUAL( 2u, list.getMemberCount() );
+    SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
 
     rig._manager.processDeferredDestruction();
-    SW_EXPECT_EQUAL( 0u, list.getMemberCount() );
+    SW_EXPECT_EQUAL( 0u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 
 SW_TEST_FILE_END()

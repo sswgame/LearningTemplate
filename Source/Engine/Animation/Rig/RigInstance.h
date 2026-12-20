@@ -166,10 +166,13 @@ namespace sw
         void applyWorldOffset( const float3& delta );
         /** @brief 묶은 자기 유닛 본(대상 본과 노드가 쓰는 본)을 @p inoutListBone 에 덧붙입니다. 본 LOD 가 이 본을 핵심 본으로 지킵니다. */
         void collectBoundBones( vector<uint32>& inoutListBone ) const;
-        /** @brief 평가한 횟수를 반환합니다(테스트와 진단용). */
-        const DevCounter& getEvaluationCount() const { return _evaluationCount; }
 
     private:
+        friend struct RigInstanceTestAccess;
+
+        /** @brief 평가한 횟수를 반환합니다(테스트만 부른다). */
+        const DevCounter& getEvaluationCount() const { return _evaluationCount; }
+
         /** @brief 대상이 무엇에 붙는지입니다. 본 번호는 `Bone` 일 때만 뜻이 있다(예전에는 한 int 칸에 -1 · -2 를 섞었다). */
         enum class TargetAnchorKind : uint8
         {

@@ -4,16 +4,14 @@
  *
  * 머티리얼 셰이더 뼈대(material_shader.hlsli)의 사용자다. 위치 오프셋 훅이 쿼드 꼭짓점을 카메라를 보는 판 위로 옮긴다(카드 메시의 꼭짓점은 구 상자의 모서리라 부호만 읽는다 —
  * 컬링 상자가 구를 덮게). 보간 칸 훅이 프레임 셋과 프레임마다의 UV(카메라 → 꼭짓점 광선이 프레임 그림 면과 만나는 자리)를 낸다.
- * 방향 사상 · 프레임 축 · 고르기는 C++ MeshImpostor(encodeHemisphereOctahedral · makeFrameBasis · selectFrames)와 같은 식이다 — 둘을 같이 바꾼다.
+ * 방향 사상 · 프레임 축 · 고르기는 C++ MeshImpostor 와 같은 파일(impostor_math.hlsli)을 컴파일한다.
  * 머티리얼은 정점에서만 읽는다(GL 은 두 단계가 구조버퍼를 읽으면 링크를 거절한다) — 텍스처 번호 · 컷오프는 보간 칸으로 넘긴다.
  * 그림자도 드리운다. 판이 바라보는 눈은 지금 패스의 뷰-투영에서 구해(`Impostor::computeViewEye`) 그림자 패스에서는 판이 빛을 보고 프레임도 빛 방향으로 고른다
  * (언리얼 Impostor Baker 의 그림자와 같은 방식). 먼 셀도 그림자 거리 안에 들 수 있어 끄면 땅 그림자와 수관의 자기 그늘이 빠지고 메시 LOD 보다 밝아진다.
  */
 #include "foliage_common.hlsli"
+#include "impostor_math.hlsli"
 #include "lighting.hlsli"
-
-/// 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(C++ MeshImpostorInternal::kVerticalAxisEpsilon).
-static const float kVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSILON;
 
 // impostor.material 의 프로퍼티와 같은 이름 · 타입 · 순서다.
 SW_MATERIAL_BEGIN
@@ -47,7 +45,6 @@ struct MaterialVaryings
 
 struct Impostor
 {
-    static float2 encodeHemisphereOctahedral( float3 direction );
     static float3 decodeHemisphereOctahedral( float2 uv );
     static void   makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp );
     static void   selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight );
@@ -73,45 +70,29 @@ static float4 Impostor::computeViewEye( float4x4 viewProj )
     return bDirection ? float4( normalize( eye.xyz ) * ( eye.y < 0.0f ? -1.0f : 1.0f ), 0.0f ) : eyePoint;
 }
 
-/** @brief 위쪽 반구 팔면체 사상 — C++ MeshImpostor::encodeHemisphereOctahedral. 아래 반구는 수평으로 누른다. */
-static float2 Impostor::encodeHemisphereOctahedral( float3 direction )
-{
-    const float  y      = max( direction.y, 0.0f );
-    const float  length = abs( direction.x ) + y + abs( direction.z );
-    const float2 xz     = length > 0.0f ? direction.xz / length : float2( 0.0f, 0.0f );
-    return float2( xz.x + xz.y, xz.y - xz.x ) * 0.5f + 0.5f;
-}
-
-/** @brief `encodeHemisphereOctahedral` 의 역 — C++ MeshImpostor::decodeHemisphereOctahedral. */
+/** @brief 팔면체 사상의 역 — `ImpostorMath::decodeHemisphereOctahedral` 의 벡터 꼴. */
 static float3 Impostor::decodeHemisphereOctahedral( float2 uv )
 {
-    const float2 square = uv * 2.0f - 1.0f;
-    const float  x      = ( square.x - square.y ) * 0.5f;
-    const float  z      = ( square.x + square.y ) * 0.5f;
-    return normalize( float3( x, 1.0f - abs( x ) - abs( z ), z ) );
+    const ImpostorDirection direction = ImpostorMath::decodeHemisphereOctahedral( uv.x, uv.y );
+    return float3( direction._x, direction._y, direction._z );
 }
 
-/** @brief 프레임 그림 축 — C++ MeshImpostor::makeFrameBasis. 오른쪽 = normalize( (0, 1, 0) × 방향 ) = (z, 0, -x) / 길이, 위 = 방향 × 오른쪽. */
+/** @brief 프레임 그림 축 — `ImpostorMath::makeFrameBasis` 의 벡터 꼴. */
 static void Impostor::makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp )
 {
-    const float length = sqrt( direction.z * direction.z + direction.x * direction.x );
-    outRight           = length > kVerticalAxisEpsilon ? float3( direction.z, 0.0f, -direction.x ) / length : float3( 1.0f, 0.0f, 0.0f );
-    outUp              = cross( direction, outRight );
+    const ImpostorBasis basis = ImpostorMath::makeFrameBasis( direction.x, direction.y, direction.z );
+    outRight                  = float3( basis._rightX, 0.0f, basis._rightZ );
+    outUp                     = float3( basis._upX, basis._upY, basis._upZ );
 }
 
-/** @brief 시선이 든 격자 칸을 (1, 0)-(0, 1) 대각선으로 나눈 삼각형의 꼭짓점 셋과 무게 — C++ MeshImpostor::selectFrames. */
+/** @brief 시선이 든 격자 칸의 세 프레임과 무게 — `ImpostorMath::selectFrames` 의 벡터 꼴. */
 static void Impostor::selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight )
 {
-    const float  last = framesPerAxis - 1.0f;
-    const float2 grid = Impostor::encodeHemisphereOctahedral( localViewDirection ) * last;
-    const float2 cell = clamp( floor( grid ), 0.0f, last - 1.0f );
-    const float2 f    = saturate( grid - cell );
-    const uint2  base = uint2( cell );
-    const bool   bLow = f.x + f.y <= 1.0f;
-    outFrame0         = bLow ? base : base + uint2( 1u, 1u );
-    outFrame1         = base + uint2( 1u, 0u );
-    outFrame2         = base + uint2( 0u, 1u );
-    outWeight         = bLow ? float3( 1.0f - f.x - f.y, f.x, f.y ) : float3( f.x + f.y - 1.0f, 1.0f - f.y, 1.0f - f.x );
+    const ImpostorBlend blend = ImpostorMath::selectFrames( localViewDirection.x, localViewDirection.y, localViewDirection.z, framesPerAxis );
+    outFrame0                 = uint2( blend._x0, blend._y0 );
+    outFrame1                 = uint2( blend._x1, blend._y1 );
+    outFrame2                 = uint2( blend._x2, blend._y2 );
+    outWeight                 = float3( blend._w0, blend._w1, blend._w2 );
 }
 
 /**

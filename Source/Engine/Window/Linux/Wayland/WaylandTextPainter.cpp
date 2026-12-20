@@ -15,13 +15,6 @@ namespace sw
     {
         struct WaylandTextPainterInternal
         {
-            /**
-             * @brief 라틴 본문 글꼴 후보(시스템 글꼴 폴더의 파일 이름, 앞의 것부터 찾는다). `Config/Editor/editortooldefaults.json` 의 `_listBaseFont`(에디터 ImGui 가 쓰는 같은 후보)의 리눅스 이름이다 —
-             *        에디터 설정은 에디터 DLL 의 것이라 엔진 창 계층이 읽지 못해 여기에 이름만 따로 둔다. 후보가 바뀌면 둘을 함께 고친다.
-             */
-            static constexpr string_view kLatinFonts[] = { "NotoSans-Regular.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Ubuntu-R.ttf", "FreeSans.ttf" };
-            /** @brief 한글 · 일본어 글꼴 후보입니다(`_listKoreanFont` 의 리눅스 이름). 없으면 그 글자는 건너뛴다. */
-            static constexpr string_view kFallbackFonts[] = { "NotoSansCJK-Regular.ttc", "NotoSansCJKkr-Regular.otf", "NotoSansKR-Regular.otf", "NanumGothic.ttf", "NanumBarunGothic.ttf", "DroidSansFallbackFull.ttf" };
             /** @brief 윤곽 둘레로 거리값을 담는 픽셀 수입니다(덮임 비율을 구하는 데 1 픽셀이면 된다). */
             static constexpr uint32 kSpreadPx = 2;
             /** @brief SDF 바이트에서 윤곽(거리 0)의 값과 거리 한 칸(spread 픽셀)이 바이트 몇을 움직이는지입니다(`SDFGlyphBitmap`: 128 = 윤곽, 큰 값 = 안쪽). */
@@ -35,6 +28,7 @@ namespace sw
         : _pRasterizer{ nullptr }
         , _latinFace{ kInvalidFontFaceID }
         , _fallbackFace{ kInvalidFontFaceID }
+        , _kanaFace{ kInvalidFontFaceID }
         , _pixelSize{ 0 }
         , _ascent{ 0 }
         , _lineHeight{ 0 }
@@ -47,6 +41,8 @@ namespace sw
     {
         if ( _pRasterizer != nullptr )
         {
+            if ( _kanaFace != kInvalidFontFaceID )
+                _pRasterizer->unloadFace( _kanaFace );
             if ( _fallbackFace != kInvalidFontFaceID )
                 _pRasterizer->unloadFace( _fallbackFace );
             if ( _latinFace != kInvalidFontFaceID )
@@ -82,14 +78,15 @@ namespace sw
             return false;
         }
         _pixelSize = pixelSize;
-        _latinFace = openFirstFace( WaylandTextPainterInternal::kLatinFonts );
+        _latinFace = openFirstFace( SystemFontCandidates::kBase );
         if ( _latinFace == kInvalidFontFaceID )
         {
             SW_LOG_ERROR_ID( "WaylandTextPainter.WaylandTextNoLatin", "Wayland text: no Latin font from the system font folders (NotoSans, DejaVuSans, LiberationSans ...) - text is not drawn" );
             return false;
         }
-        _fallbackFace = openFirstFace( WaylandTextPainterInternal::kFallbackFonts );
-        if ( _fallbackFace == kInvalidFontFaceID )
+        _fallbackFace = openFirstFace( SystemFontCandidates::kKorean ); // 없으면 그 글자는 건너뛴다
+        _kanaFace     = openFirstFace( SystemFontCandidates::kJapanese );
+        if ( _fallbackFace == kInvalidFontFaceID && _kanaFace == kInvalidFontFaceID )
             SW_LOG_INFO_ID( "WaylandTextPainter.WaylandTextNoKorean", "Wayland text: no Korean/Japanese font was found - those letters are skipped" );
 
         FontFaceMetrics metrics{};
@@ -109,13 +106,15 @@ namespace sw
     {
         FontFaceID       face       = _latinFace;
         optional<uint32> glyphIndex = _pRasterizer->findGlyphIndex( face, codepoint );
-        if ( glyphIndex.has_value() == false && _fallbackFace != kInvalidFontFaceID )
+        for ( const FontFaceID fallback : { _fallbackFace, _kanaFace } )
         {
-            face       = _fallbackFace;
+            if ( glyphIndex.has_value() || fallback == kInvalidFontFaceID )
+                continue;
+            face       = fallback;
             glyphIndex = _pRasterizer->findGlyphIndex( face, codepoint );
         }
         if ( glyphIndex.has_value() == false )
-            return false; // 두 글꼴 어디에도 없다
+            return false; // 라틴 · 한글 · 가나 글꼴 어디에도 없다
         SDFRasterParams params{};
         params._pixelSize = _pixelSize;
         params._spreadPx  = WaylandTextPainterInternal::kSpreadPx;
