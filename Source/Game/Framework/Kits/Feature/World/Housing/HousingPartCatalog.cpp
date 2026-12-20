@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -33,14 +32,13 @@ namespace sw
         { return part._replacedID == removedID; } );
     }
 
-    bool HousingPartCatalog::validatePart( const HousingPartDef& part, vector<string>& outListProblem ) const
+    bool HousingPartCatalog::validatePart( const HousingPartDef& part, ValidationContext& context ) const
     {
-        const size_t firstCount = outListProblem.size();
+        bool bValid = true;
         if ( part._minLoadVersion > part._version )
         {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "part '%#' has minLoadVersion %# above its version %#", part._id.c_str(), part._minLoadVersion, part._version );
-            outListProblem.push_back( string( textBuilder.view() ) );
+            context.addError( "HousingPartCatalog.PartInvalid", "part '%#' has minLoadVersion %# above its version %#", part._id.c_str(), part._minLoadVersion, part._version );
+            bValid = false;
         }
         // 소켓은 점유 상자(회전 0) 안이다 — 밖의 소켓에 붙은 부품은 자기 칸 밖에 놓여 겹침 검사와 어긋난다.
         const float32 halfX = static_cast<float32>( part._sizeX ) * _root._cellSize * 0.5f + MathUtil::kCoarseEpsilon;
@@ -52,10 +50,9 @@ namespace sw
                                  position._y <= part._height + MathUtil::kCoarseEpsilon;
             if ( bInside == false )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "part '%#' has socket '%#' at %#,%#,%# outside its %#x%# footprint and %# m height", part._id.c_str(), socket._kind.c_str(),
-                                          position._x, position._y, position._z, part._sizeX, part._sizeZ, part._height );
-                outListProblem.push_back( string( textBuilder.view() ) );
+                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' has socket '%#' at %#,%#,%# outside its %#x%# footprint and %# m height", part._id.c_str(), socket._kind.c_str(),
+                                  position._x, position._y, position._z, part._sizeX, part._sizeZ, part._height );
+                bValid = false;
             }
         }
         if ( part._snapKind.empty() == false )
@@ -64,12 +61,11 @@ namespace sw
             { return VectorUtil::containsBy<&HousingSocketDef::_kind>( other._listSocket, part._snapKind ); } );
             if ( bKnownKind == false )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "part '%#' snaps to socket kind '%#', which no part of this catalog has", part._id.c_str(), part._snapKind.c_str() );
-                outListProblem.push_back( string( textBuilder.view() ) );
+                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' snaps to socket kind '%#', which no part of this catalog has", part._id.c_str(), part._snapKind.c_str() );
+                bValid = false;
             }
         }
-        return outListProblem.size() == firstCount;
+        return bValid;
     }
 
     XMLElementReadResult HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -84,16 +80,12 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 스냅 지점 · 판은 모든 부품을 읽은 뒤에 본다(앞 부품이 뒤 부품의 소켓 종류를 가리킬 수 있다). 이어받기(`replaces`)는 참조 표(`datacatalogreferences.xml`)가 본다. 하나라도 틀리면 파일 전체를 거절한다 — 틀린 부품을 빼고 쓰면 그 부품의 세이브가 조용히 사라진다.
-        vector<string> listProblem;
+        bool bAllValid = true;
         for ( const HousingPartDef& part : getParts() )
         {
-            (void)validatePart( part, listProblem );
+            bAllValid = validatePart( part, context ) && bAllValid;
         }
-        for ( const string& problem : listProblem )
-        {
-            context.addError( "HousingPartCatalog.PartInvalid", "%#", problem );
-        }
-        return listProblem.empty() ? result : XMLElementReadResult::makeFailed();
+        return bAllValid ? result : XMLElementReadResult::makeFailed();
     }
 
     bool HousingPartCatalog::loadPart( const XMLNode& node, ValidationContext& context )

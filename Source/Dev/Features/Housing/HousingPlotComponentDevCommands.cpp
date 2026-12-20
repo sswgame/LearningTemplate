@@ -317,22 +317,17 @@ namespace sw
                     return;
                 }
                 // 스냅 지점 · 판: 카탈로그 읽기와 같은 검사다(읽기를 지난 카탈로그는 비어 있다 — 핫 리로드 전 편집 사본을 보는 길이 같다).
-                vector<string> listProblem;
                 for ( const HousingPartDef& part : pCatalog->getParts() )
                 {
-                    (void)pCatalog->validatePart( part, listProblem );
+                    (void)pCatalog->validatePart( part, context );
                     const bool bFits        = part._sizeX <= settings._sizeX && part._sizeZ <= settings._sizeZ;
                     const bool bFitsRotated = part._sizeZ <= settings._sizeX && part._sizeX <= settings._sizeZ;
                     if ( bFits == false && bFitsRotated == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "part '%#' (%#x%#) never fits this %#x%# plot", part._id.c_str(), part._sizeX, part._sizeZ, settings._sizeX, settings._sizeZ );
-                        listProblem.push_back( string( textBuilder.view() ) );
+                        context.addError( textBuilder.view() );
                     }
-                }
-                for ( const string& problem : listProblem )
-                {
-                    context.addError( problem );
                 }
                 // 부지 경계: 같은 씬의 다른 부지와 겹치거나 같은 id 를 쓰면 세이브가 남의 부지에 들어간다.
                 const GameObject* pOwner = plot.getOwner();
