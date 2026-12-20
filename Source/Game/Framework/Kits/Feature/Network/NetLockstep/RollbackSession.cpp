@@ -250,6 +250,14 @@ namespace sw
         return true;
     }
 
+    void RollbackSession::onWorldOpened( uint32 generation )
+    {
+        // 한 프레임이라도 냈으면 판이 이미 돈다 - 번호를 바꾸면 상대와 갈라지므로 바꾸지 않는다.
+        const bool bChangeMatch = _pGame != nullptr && _settings._bMatchFollowsWorld && generation != _settings._matchID && _frame == 0;
+        if ( bChangeMatch )
+            _settings._matchID = generation;
+    }
+
     NetHandleResult RollbackSession::receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body )
     {
         const uint32 matchID     = body.readVarUint<uint32>();
