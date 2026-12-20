@@ -63,8 +63,6 @@ namespace sw
          * @details 스트리밍이 바이트 안의 샘플 자리를 바로 읽으려고 씁니다. `decodeWAV` 가 같은 코드를 씁니다.
          */
         [[nodiscard]] static bool parseWAVLayout( const uint8* pBytes, size_t byteCount, AudioPCM& outFormat, size_t& outDataOffset, uint32& outDataSize );
-        /** @brief 이 디코더가 확장자로 다루는 형식(`.wav`, `.ogg`)인지 반환합니다. */
-        static bool isSupportedExtension( string_view path );
         /** @brief @p path 의 확장자로 디코더를 고릅니다. 다루지 않는 확장자면 false 입니다. */
         [[nodiscard]] static bool decode( string_view path, const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
         /**

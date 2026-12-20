@@ -437,7 +437,7 @@ namespace sw::editor
         string                 body;
         MemorySnapshot         snapshot;
         // 요청은 루프백 채널에서 답을 기다리는 동기 방식이다 — 누를 때만 묻는다(Multiplayer 창 Inspector 와 같은 규칙).
-        const bool bSnapshotRead = inspector.isConnected() && inspector.requestReply( "memory.snapshot", body ) && MemorySnapshot::readText( body, snapshot );
+        const bool bSnapshotRead = inspector.isConnected() && inspector.request( "memory.snapshot", body ) && MemorySnapshot::readText( body, snapshot );
         if ( bSnapshotRead == false )
         {
             const string reason = inspector.isConnected() == false ? string{ "not attached (Multiplayer > Inspector)" } : inspector.getLastError().empty() ? body
