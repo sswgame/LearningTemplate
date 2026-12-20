@@ -79,17 +79,20 @@ namespace sw
 
     void ActionCombatRoomHUDComponent::onGateStateChanged( const ClearGateStateChangedEvent& event )
     {
+        if ( _zoneID.empty() == false && event._zoneID != _zoneID )
+            return; // 다른 존의 문이다
         _bGateLocked = event._bLocked;
     }
 
     void ActionCombatRoomHUDComponent::onRoomCleared( const RoomClearedEvent& event )
     {
+        SW_LOG_INFO_ID( "ActionCombat.HUDRoomCleared", "[ActionCombatHUD] room '%#' cleared%#", event._mapPath, event._bBossDefeated ? " - the boss fell" : "" );
         showNotification( Notification::Cleared, event._bBossDefeated ? _clearShake * _bossShakeScale : _clearShake );
     }
 
     void ActionCombatRoomHUDComponent::onPlayerDefeated( const PlayerDefeatedInRoomEvent& event )
     {
-        (void)event;
+        SW_LOG_INFO_ID( "ActionCombat.HUDPlayerDefeated", "[ActionCombatHUD] the player fell - back to '%#'", event._returnMapPath );
         showNotification( Notification::Defeated, _defeatShake );
     }
 

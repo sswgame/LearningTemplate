@@ -34,7 +34,17 @@ namespace sw
     bool ActionCombatGameModeComponent::startGame()
     {
         configureRoom( _room );
-        _room.startHall(); // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
+        // 종이 카탈로그에 없으면 룸이 오류를 남기고 그 적을 세우지 않는다 — 시나리오의 첫 Alive 판정이 진다
+        if ( _listEntranceSpawn.empty() )
+        {
+            _room.startHall();
+            _phase = ActionCombatPhase::Hall;
+        }
+        else
+        {
+            _room.startEntrance();
+            _phase = ActionCombatPhase::Entrance;
+        }
         _facing   = FacingDirection::Right;
         _playerHP = _playerMaxHP;
         _bossDelay.clear();
@@ -46,7 +56,8 @@ namespace sw
 
     void ActionCombatGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "ActionCombat.Started", "[ActionCombat] hall with %# enemies - the player input arrives as commands (move, attack, dash)", _room.getAliveEnemyCount() );
+        SW_LOG_INFO_ID( "ActionCombat.Started", "[ActionCombat] %# with %# enemies - the player input arrives as commands (move, attack, dash)", _phase == ActionCombatPhase::Entrance ? "entrance" : "hall",
+                        _room.getAliveEnemyCount() );
     }
 
     bool ActionCombatGameModeComponent::isAcceptingInput() const
@@ -92,6 +103,13 @@ namespace sw
         }
         if ( result._bClearedThisFrame == SW_FALSE )
             return;
+        if ( _phase == ActionCombatPhase::Entrance )
+        {
+            _room.startHall();
+            _phase = ActionCombatPhase::Hall;
+            SW_LOG_INFO_ID( "ActionCombat.EntranceCleared", "[ActionCombat] entrance cleared, hall with %# enemies", _room.getAliveEnemyCount() );
+            return;
+        }
         if ( _phase == ActionCombatPhase::Hall )
         {
             _phase = ActionCombatPhase::BossWait;
@@ -130,8 +148,10 @@ namespace sw
     void ActionCombatGameModeComponent::configureRoom( ActionCombatRoom& room ) const
     {
         ActionCombatRoomLayout layout;
-        layout._listHallSpawn = _listHallSpawn;
-        layout._listBossSpawn = _listBossSpawn;
+        layout._listEntranceSpawn = _listEntranceSpawn;
+        layout._listHallSpawn     = _listHallSpawn;
+        layout._listBossSpawn     = _listBossSpawn;
+        room.setSite( ActionCombatRoomSite{ _mapPath, _zoneID, _returnMapPath } );
         room.setSettings( _roomSettings );
         room.setLayout( layout );
     }

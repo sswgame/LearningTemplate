@@ -66,9 +66,10 @@
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Velmora.Phase" is="Explore" timeoutFrames="60"/>
 	<ExpectLog id="Velmora.RegionCleared" count="1"/>
-	<!-- 보상: 퀘스트가 끝나 금 50 · 하트 그릇 하나(가득 찬다) -->
+	<!-- 보상: 도깨비(2) · 파수꾼(10)의 처치 보상과 퀘스트가 끝나 금 50 · 하트 그릇 하나(가득 찬다) -->
 	<WaitUntil watch="Quest.Status" target="ember_oath" is="Completed" timeoutFrames="30"/>
-	<Expect watch="Session.Money" equals="50"/>
+	<ExpectLog id="Velmora.MonsterDefeated" count="2"/>
+	<Expect watch="Session.Money" equals="62"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<Expect watch="Adventure.Health" equals="16"/>
 	<Expect watch="Adventure.Falls" equals="0"/>
@@ -86,7 +87,7 @@
 	<Expect watch="Adventure.Region" is="cinderhold"/>
 	<Expect watch="Velmora.Phase" is="Explore"/> <!-- 깬 지역이라 다시 들어서도 게이트가 닫히지 않는다 -->
 	<Expect watch="Quest.Status" target="ember_oath" is="Completed"/>
-	<Expect watch="Session.Money" equals="50"/>
+	<Expect watch="Session.Money" equals="62"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<Expect watch="Adventure.Respawn" is="fernwood"/>
 	<Pass/>

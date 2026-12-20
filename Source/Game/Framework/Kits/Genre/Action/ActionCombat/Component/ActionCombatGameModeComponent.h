@@ -1,6 +1,6 @@
 /**
  * @file ActionCombatGameModeComponent.h
- * @brief 액션 컴뱃 키트(`Game_ActionCombat`)의 디렉터 — 홀 → 보스 → 결과 한 판을 진행합니다. 키트의 `ActionCombatRoom` 을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
+ * @brief 액션 컴뱃 키트(`Game_ActionCombat`)의 디렉터 — (입구 →) 홀 → 보스 → 결과 한 판을 진행합니다. 키트의 `ActionCombatRoom` 을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `ActionCombatRoom`)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HP 바는 클라이언트 모듈
  *          (`Game_Client_ActionCombat` 의 `ActionCombatAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          룸은 전투만 안다. 플레이어 자리 · HP · 판의 단계(홀, 보스 대기, 보스, 승리, 패배)는 이 디렉터가 가진다(언리얼 GameMode 가 폰의 죽음을 받는 자리).
@@ -13,6 +13,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -32,7 +33,8 @@ namespace sw
     {
         Hall = 0, ///< 홀 전투 중
         BossWait, ///< 홀을 깨고 보스 룸이 열리기를 기다린다
-        Boss      ///< 보스 전투 중(보스를 쓰러뜨리면 Win, 플레이어 HP 가 0 이면 Lose 로 끝난다)
+        Boss,     ///< 보스 전투 중(보스를 쓰러뜨리면 Win, 플레이어 HP 가 0 이면 Lose 로 끝난다)
+        Entrance  ///< 홀 앞의 입구 전투 중(입구 배치가 있을 때만 — 깨면 홀이 열린다)
     };
 } // namespace sw
 
@@ -87,16 +89,24 @@ namespace sw
         ActionCombatRoomFrameInput consumeInput( float32 deltaTime );
         /** @brief 룸 결과(피해 · 클리어)로 단계를 넘깁니다. */
         void applyResult( const ActionCombatRoomFrameResult& result );
-        /** @brief 씬의 룸 설정과 스폰 목록(홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
+        /** @brief 씬의 룸 설정 · 자리와 스폰 목록(입구 · 홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
         void configureRoom( ActionCombatRoom& room ) const;
 
     private:
+        PROPERTY( Category = "Room", DisplayName = "Entrance Spawns", Tooltip = "Monsters and positions of the entrance fight before the hall; empty starts in the hall" )
+        vector<ActionCombatRoomSpawnDef> _listEntranceSpawn{};
         PROPERTY( Category = "Room", DisplayName = "Hall Spawns", Tooltip = "Monsters and positions of the hall fight" )
         vector<ActionCombatRoomSpawnDef> _listHallSpawn{};
         PROPERTY( Category = "Room", DisplayName = "Boss Spawns", Tooltip = "Monsters and positions of the boss fight" )
         vector<ActionCombatRoomSpawnDef> _listBossSpawn{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
+        PROPERTY( Category = "Room", DisplayName = "Zone ID", Tooltip = "Zone whose clear gate the room locks (ClearGateStateChangedEvent); the room HUD of that zone follows it" )
+        string _zoneID{};
+        PROPERTY( Category = "Room", DisplayName = "Map Path", Tooltip = "Map of this room (RoomClearedEvent)" )
+        string _mapPath{};
+        PROPERTY( Category = "Room", DisplayName = "Return Map Path", Tooltip = "Overworld map to go back to when the player falls (PlayerDefeatedInRoomEvent)" )
+        string _returnMapPath{};
         PROPERTY( Category = "Player", DisplayName = "Max HP", Min = 1 )
         int32 _playerMaxHP{ 100 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )

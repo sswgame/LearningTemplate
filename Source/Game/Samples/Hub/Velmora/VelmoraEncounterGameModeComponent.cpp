@@ -29,6 +29,12 @@ namespace sw
                 return listRoomSpawn;
             }
 
+            /** @brief 룸이 이 지역에 있음을 이벤트에 싣는 자리입니다(문 · 클리어 이벤트가 지역 id 를 단다 — 지역마다 존 하나). 돌아갈 지역은 지는 때 정한다. */
+            static ActionCombatRoomSite makeSite( const AdventureRegionDef& region )
+            {
+                return ActionCombatRoomSite{ string( region._id.c_str() ), string( region._id.c_str() ), string{} };
+            }
+
             static ActionCombatRoomLayout makeLayout( const AdventureRegionDef& region )
             {
                 ActionCombatRoomLayout layout;
@@ -121,6 +127,24 @@ namespace sw
         _bDashQueued   = SW_FALSE;
     }
 
+    void VelmoraEncounterGameModeComponent::payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director )
+    {
+        const MonsterCatalog* const pMonsters = game::findSubsystem<const MonsterCatalog>();
+        if ( pMonsters == nullptr )
+            return; // 서비스가 없으면 `startGame` 이 판을 열지 않았다
+        for ( const hashed_string& monsterID : result._listDefeatedMonster )
+        {
+            const MonsterDef* const pMonster = pMonsters->find( monsterID );
+            if ( pMonster == nullptr )
+                continue;
+            SW_LOG_INFO_ID( "Velmora.MonsterDefeated", "[Velmora] '%#' fell", pMonster->_name );
+            for ( const auto& [rewardID, amount] : pMonster->_mapDrop )
+            {
+                director.grantReward( rewardID, amount, monsterID );
+            }
+        }
+    }
+
     void VelmoraEncounterGameModeComponent::beginBossWait( AdventureGameModeComponent& director )
     {
         _phase = VelmoraPhase::BossWait;
@@ -132,6 +156,7 @@ namespace sw
     {
         _region = region._id;
         _room.setSettings( _roomSettings ); // 룸 규칙에는 기본값이 없다 — 씬 데이터가 그대로 들어간다(ActionCombatGameModeComponent 와 같다)
+        _room.setSite( VelmoraEncounterGameModeComponentInternal::makeSite( region ) );
         _room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( region ) );
         if ( region._listHallSpawn.empty() )
         {
@@ -183,9 +208,13 @@ namespace sw
         input._playerPosition                    = pDirector->getPlayerPosition();
         input._facing                            = pDirector->getFacing();
         const ActionCombatRoomFrameResult result = _room.update( frameTime, input );
+        payDrops( result, *pDirector );
         // 적의 닿은 피해(`MonsterStatsDef::_atk`)는 4분의 1 하트 단위다.
         if ( result._damageToPlayer > 0 && pDirector->applyPlayerDamage( result._damageToPlayer ) )
         {
+            ActionCombatRoomSite site = _room.getSite();
+            site._returnMapPath       = string( pDirector->getRespawnRegion().c_str() ); // 일어선 지역이 돌아갈 곳이다(디렉터가 이미 옮겼다)
+            _room.setSite( site );
             _room.onPlayerDefeated();
             stopEncounter();
             return;
@@ -236,7 +265,10 @@ namespace sw
             {
                 room.setSettings( _roomSettings );
                 if ( pRegion != nullptr )
+                {
+                    room.setSite( VelmoraEncounterGameModeComponentInternal::makeSite( *pRegion ) );
                     room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( *pRegion ) );
+                }
                 return true;
             } ); // 실패는 구간 입구가 바깥 아카이브로 옮긴다
         } );

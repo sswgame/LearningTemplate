@@ -199,7 +199,7 @@ namespace sw
             result._bDashStarted = SW_TRUE;
         }
 
-        tryPlayerAttack( input );
+        tryPlayerAttack( input, result );
         updateCombatant( frameTime, input._playerPosition._x, input._playerPosition._y, result );
         updateProjectiles( deltaTime );
         resolvePlayerHits( input._playerPosition._x, input._playerPosition._y, result );
@@ -261,7 +261,7 @@ namespace sw
         return static_cast<int32>( _listMonsterDef.size() - 1 );
     }
 
-    void ActionCombatRoom::tryPlayerAttack( const ActionCombatRoomFrameInput& input )
+    void ActionCombatRoom::tryPlayerAttack( const ActionCombatRoomFrameInput& input, ActionCombatRoomFrameResult& outResult )
     {
         if ( _attackCooldown.isActive() )
             return;
@@ -278,8 +278,10 @@ namespace sw
                 continue;
             // 방어 공식은 유닛 스탯과 같다(고정 방어를 빼고 최소 1을 보장한다). 같은 몬스터 정의를 두 곳이 다르게 읽지 않는다.
             const float32 defense = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
-            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_TRUE )
-                combatant._bAlive = SW_FALSE;
+            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+                continue;
+            combatant._bAlive = SW_FALSE;
+            outResult._listDefeatedMonster.push_back( _listMonsterDef[combatant._defIndex]._id );
         }
     }
 

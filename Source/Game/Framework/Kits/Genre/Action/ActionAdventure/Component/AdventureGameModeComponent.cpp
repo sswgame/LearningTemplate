@@ -165,6 +165,14 @@ namespace sw
         applyQuestEvents( pQuestLog->getQuestLog(), pWallet->getWallet() ); // 끝난 퀘스트와 그 보상이 같은 걸음에 보인다
     }
 
+    void AdventureGameModeComponent::grantReward( const hashed_string& rewardID, int32 amount, const hashed_string& sourceID )
+    {
+        WalletComponent* const pWallet = findOnPlayerState<WalletComponent>();
+        if ( pWallet == nullptr )
+            return;
+        _campaign.applyReward( rewardID, amount, pWallet->getWallet(), sourceID.c_str() );
+    }
+
     void AdventureGameModeComponent::interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog )
     {
         const float32 radiusSquared = _useRadius * _useRadius;

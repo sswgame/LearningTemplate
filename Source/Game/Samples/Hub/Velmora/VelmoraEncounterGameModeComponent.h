@@ -84,6 +84,8 @@ namespace sw
         /** @brief @p region 의 전투를 엽니다(홀이 있으면 홀, 없으면 보스 대기). */
         void startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director );
         void beginBossWait( AdventureGameModeComponent& director );
+        /** @brief 이번 걸음에 쓰러진 적의 처치 보상(`MonsterDef::_mapDrop`)을 디렉터를 거쳐 지갑 · 몸에 줍니다. 종은 `startGame` 이 몬스터 표에 있음을 보았다. */
+        static void payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director );
         /** @brief 룸을 비우고 탐험으로 되돌립니다(클리어가 아닌 끝). */
         void stopEncounter();
 

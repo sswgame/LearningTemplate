@@ -115,6 +115,7 @@ namespace sw
     {
         int32                  _damageToPlayer{ 0 };   ///< 이번 프레임에 플레이어가 받은 피해(방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다)
         int32                  _enemyVolleyCount{ 0 }; ///< 이번 프레임에 적이 쏜 횟수(한 번에 여러 발을 쏴도 1이다. 소리와 연출에 쓴다)
+        vector<hashed_string>  _listDefeatedMonster{}; ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_mapDrop` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
         uint8                  _bClearedThisFrame : 1;
         uint8                  _bBossDefeated     : 1;
         uint8                  _bDashStarted      : 1;
@@ -336,8 +337,8 @@ namespace sw
          * @return 정의 인덱스입니다. 카탈로그가 없거나 그 id 가 없거나, 쏘는 종인데 탄 카탈로그가 없거나 탄이 없거나 수명 · 사거리가 둘 다 없는 탄이면 -1 이고 오류를 남깁니다.
          */
         int32 getOrCreateMonsterDef( const hashed_string& monsterID );
-        /** @brief 플레이어 공격을 시도합니다. */
-        void tryPlayerAttack( const ActionCombatRoomFrameInput& input );
+        /** @brief 플레이어 공격을 시도합니다. 쓰러진 적의 종 id 를 @p outResult 에 더합니다. */
+        void tryPlayerAttack( const ActionCombatRoomFrameInput& input, ActionCombatRoomFrameResult& outResult );
         /** @brief 액터를 갱신합니다. 적이 쏜 횟수를 @p outResult 에 더합니다. */
         void updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
         /** @brief 투사체를 갱신합니다. */

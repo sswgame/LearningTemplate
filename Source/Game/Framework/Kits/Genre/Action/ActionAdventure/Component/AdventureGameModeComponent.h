@@ -91,6 +91,11 @@ namespace sw
         void finishEncounter();
         /** @brief 깨지 않고 열린 전투를 닫습니다(전투 지역이 다시 읽은 표에서 빠진 때). 다시 들어서면 다시 기다린다. */
         void cancelEncounter() { _encounterRegion = hashed_string{}; }
+        /**
+         * @brief 쓰러뜨린 몬스터의 처치 보상 한 줄(`gold` · `heart`)을 줍니다 — 몬스터 표는 전투 키트의 것이라 전투를 도는 쪽이 `<Drop>` 을 한 줄씩 넘긴다.
+         * @param sourceID 경고에 붙일 몬스터 종 id 입니다. 지갑이 없으면(판이 열리지 않음) 주지 않는다.
+         */
+        void grantReward( const hashed_string& rewardID, int32 amount, const hashed_string& sourceID );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 쥔 지역 표입니다. 판을 열기 전에는 nullptr 입니다. */
