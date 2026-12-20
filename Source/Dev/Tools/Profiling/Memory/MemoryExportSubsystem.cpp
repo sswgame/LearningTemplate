@@ -9,6 +9,7 @@
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
@@ -98,7 +99,7 @@ namespace sw
     {
         const CommandLine* pCommandLine = engine::findSubsystem<CommandLine>();
         AbsolutePath       root;
-        if ( pCommandLine == nullptr || pCommandLine->getArgument( CommandLineArgument::MEMORY_EXPORT, root ) == false )
+        if ( pCommandLine == nullptr || pCommandLine->getArgument( DevToolsArguments::kMemoryExport, root ) == false )
             return;
         const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )

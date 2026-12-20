@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/AssetReload/ContentFolderWatcher.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Host/EditorModuleHeadlessSession.h"
@@ -20,6 +21,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Launch/Engine.h"
@@ -186,7 +188,7 @@ namespace sw
                 if ( _pAutomation != nullptr )
                     return _pAutomation->start( *_pEngine, commandLine );
                 string     value;
-                const bool bAsked = commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value );
+                const bool bAsked = commandLine.getArgument( EngineDevArguments::kScenario, value ) || commandLine.getArgument( DevToolsArguments::kScenarioRecord, value );
                 if ( bAsked )
                     SW_LOG_ERROR_ID( "HostDevLayer.ScenarioNeedsRunner", "-scenario / -scenario-record need the automation runner, which this configuration does not build" );
                 return bAsked == false;

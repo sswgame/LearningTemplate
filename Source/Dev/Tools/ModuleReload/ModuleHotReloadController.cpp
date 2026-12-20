@@ -9,6 +9,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
@@ -174,7 +175,7 @@ namespace sw
         const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
         // 테스트 자식(자식 역할 · 격리 케이스)은 그 케이스가 등록된 모듈과 그 의존만 연다 — 엔진 · 개발 도구의 케이스면 하나도 열지 않는다.
         string childModule;
-        if ( commandLine.readText( CommandLineArgument::TEST_CHILD_MODULE, childModule ) )
+        if ( commandLine.readText( DevToolsArguments::kTestChildModule, childModule ) )
             outResolution.keepOnly( outCatalog, childModule );
         moduleLibraryHost.setResolution( outResolution );
 

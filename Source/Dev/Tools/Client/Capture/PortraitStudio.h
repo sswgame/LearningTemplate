@@ -61,7 +61,7 @@ namespace sw
     class SW_DEV_TOOLS_API PortraitStudio
     {
     public:
-        /** @brief 초상화 한 변의 범위(픽셀)입니다. 명령줄 `--portrait-size` 범위 표(`ArgumentList.xxx`)가 같은 값이고 PortraitStudio.cpp 가 static_assert 로 맞춘다. */
+        /** @brief 초상화 한 변의 범위(픽셀)입니다. 명령줄 `--portrait-size` 범위(`DevToolsArgumentList.xxx`)가 같은 값이고 PortraitStudio.cpp 가 static_assert 로 맞춘다. */
         static constexpr uint32 kMinSize = 16;
         static constexpr uint32 kMaxSize = 4096;
 

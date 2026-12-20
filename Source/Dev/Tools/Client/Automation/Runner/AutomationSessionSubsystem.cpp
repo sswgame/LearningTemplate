@@ -28,12 +28,14 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Config/GameSelection.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
@@ -254,7 +256,7 @@ namespace sw
         if ( engine::isEveryEngineSubsystemBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
-            (void)commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, _reproduceInput._bEditor ); // 적지 않았으면 false 그대로
+            (void)commandLine.getArgument( EngineDevArguments::kEnableEditor, _reproduceInput._bEditor ); // 적지 않았으면 false 그대로
             _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
         }
         // 녹화(`Saved/Automation/…`)를 id(`saved/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
@@ -669,20 +671,20 @@ namespace sw
     {
         string recordPath;
         string recordProbes;
-        if ( commandLine.readText( CommandLineArgument::SCENARIO_RECORD, recordPath ) )
+        if ( commandLine.readText( DevToolsArguments::kScenarioRecord, recordPath ) )
         {
-            (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_PROBES, recordProbes ); // 없으면 검사점 없이 입력만 녹화한다
-            (void)_owner.beginRecording( recordPath, recordProbes );                                    // 거절하면 이유를 로그로 남기고 녹화 없이 돈다
+            (void)commandLine.getArgument( DevToolsArguments::kScenarioRecordProbes, recordProbes ); // 없으면 검사점 없이 입력만 녹화한다
+            (void)_owner.beginRecording( recordPath, recordProbes );                                 // 거절하면 이유를 로그로 남기고 녹화 없이 돈다
         }
 
         string       scenarioPath;
         AbsolutePath reportPath;
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, reportPath ); // 없으면 보고 파일을 쓰지 않는다
+        (void)commandLine.getArgument( DevToolsArguments::kScenarioReport, reportPath ); // 없으면 보고 파일을 쓰지 않는다
         IEngineRenderer* const      pEngineRenderer = engine.getEngineRenderer();
-        const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
-                                                                                                                                 : ScenarioFailurePolicy::StopAtFailure;
+        const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( DevToolsArguments::kScenarioKeepGoing ) ? ScenarioFailurePolicy::KeepGoing
+                                                                                                                              : ScenarioFailurePolicy::StopAtFailure;
         _owner._bUnattended                         = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                        = commandLine.readText( CommandLineArgument::SCENARIO, scenarioPath );
+        const bool bScenario                        = commandLine.readText( EngineDevArguments::kScenario, scenarioPath );
         const bool bStarted                         = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
         _owner._pEngineRenderer                     = pEngineRenderer;
         if ( bStarted )
@@ -724,17 +726,17 @@ namespace sw
         // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
         inoutState.enterHeadless();
         AutomationPerBackendParams params;
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO, params._scenarioPath );
+        (void)commandLine.getArgument( EngineDevArguments::kScenario, params._scenarioPath );
         (void)commandLine.getArgument( CommandLineArgument::LOG_FILE, params._logFilePath );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, params._reportPath );
-        (void)commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_LOG, params._shaderRequestLogPath );
+        (void)commandLine.getArgument( DevToolsArguments::kScenarioReport, params._reportPath );
+        (void)commandLine.getArgument( EngineDevArguments::kShaderRequestLog, params._shaderRequestLogPath );
         params._executablePath          = FileUtil::getExecutablePath();
         params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, params._splitOffset );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SLOTS, params._slotCount );
+        (void)commandLine.getArgument( DevToolsArguments::kScenarioBackendSplitOffset, params._splitOffset );
+        (void)commandLine.getArgument( DevToolsArguments::kScenarioBackendSlots, params._slotCount );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
-        if ( commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT, splitText ) )
+        if ( commandLine.getArgument( DevToolsArguments::kScenarioBackendSplit, splitText ) )
             split = AutomationPerBackend::parseBackendSplit( splitText );
         if ( split.has_value() )
             params._split = *split;

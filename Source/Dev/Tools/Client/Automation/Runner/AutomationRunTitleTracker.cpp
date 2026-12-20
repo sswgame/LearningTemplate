@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -163,7 +164,7 @@ namespace sw
         if ( bScenarioInArgs == false )
         {
             namedArgument.clear();
-            namedArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO ), input._scenarioArgument );
+            namedArgument.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, input._scenarioArgument );
             appendArgument( command, namedArgument.view() );
         }
         if ( input._failurePolicy == ScenarioFailurePolicy::KeepGoing && hasInOriginal( "scenario-keep-going" ) == false )

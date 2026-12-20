@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
@@ -81,8 +82,8 @@ namespace sw
             return test::BaselineWriteMode::Off;
         bool bUpdate        = false;
         bool bRecordMissing = false;
-        (void)pCommandLine->getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdate );
-        (void)pCommandLine->getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissing );
+        (void)pCommandLine->getArgument( DevToolsArguments::kScenarioUpdateGolden, bUpdate );
+        (void)pCommandLine->getArgument( DevToolsArguments::kScenarioRecordMissingGolden, bRecordMissing );
         if ( bUpdate && bRecordMissing )
             return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-update-golden rewrites every golden and -scenario-record-missing-golden only the missing ones - pick one" } );
         return bUpdate ? test::BaselineWriteMode::All : bRecordMissing ? test::BaselineWriteMode::Missing

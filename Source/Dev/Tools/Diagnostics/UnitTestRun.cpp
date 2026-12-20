@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/TestCaseStateSnapshot.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -20,8 +21,8 @@ namespace sw
         test::TestRunParams params;
         int32               seed        = 0;
         int32               repeatCount = 1;
-        (void)commandLine.getArgument( CommandLineArgument::TEST_FILTER, params._filter );
-        (void)commandLine.getArgument( CommandLineArgument::TEST_SOURCE, params._sourceFolder );
+        (void)commandLine.getArgument( DevToolsArguments::kTestFilter, params._filter );
+        (void)commandLine.getArgument( DevToolsArguments::kTestSource, params._sourceFolder );
         if ( params._sourceFolder.empty() )
             params._sourceFolder = string( defaultSourceFolder );
         if ( excludedTag.empty() == false )
@@ -30,13 +31,13 @@ namespace sw
             filter.appendFormat( "%#,-[%#]", params._filter, excludedTag );
             params._filter = string( filter.view() );
         }
-        (void)commandLine.getArgument( CommandLineArgument::TEST_SEED, seed );
-        (void)commandLine.getArgument( CommandLineArgument::TEST_REPEAT, repeatCount );
-        (void)commandLine.getArgument( CommandLineArgument::TEST_REPORT, params._reportPath );
+        (void)commandLine.getArgument( DevToolsArguments::kTestSeed, seed );
+        (void)commandLine.getArgument( DevToolsArguments::kTestRepeat, repeatCount );
+        (void)commandLine.getArgument( DevToolsArguments::kTestReport, params._reportPath );
         bool bUpdateSnapshots        = false;
         bool bRecordMissingSnapshots = false;
-        (void)commandLine.getArgument( CommandLineArgument::UPDATE_SNAPSHOTS, bUpdateSnapshots );
-        (void)commandLine.getArgument( CommandLineArgument::RECORD_MISSING_SNAPSHOTS, bRecordMissingSnapshots );
+        (void)commandLine.getArgument( DevToolsArguments::kUpdateSnapshots, bUpdateSnapshots );
+        (void)commandLine.getArgument( DevToolsArguments::kRecordMissingSnapshots, bRecordMissingSnapshots );
         if ( bUpdateSnapshots && bRecordMissingSnapshots )
         {
             SW_LOG_ERROR_ID( "Headless.SnapshotFlagsConflict", "--update-snapshots rewrites every snapshot and --record-missing-snapshots only the missing ones - pick one" );
@@ -45,12 +46,12 @@ namespace sw
         params._snapshotWriteMode = bUpdateSnapshots        ? test::BaselineWriteMode::All
                                   : bRecordMissingSnapshots ? test::BaselineWriteMode::Missing
                                                             : test::BaselineWriteMode::Off;
-        (void)commandLine.getArgument( CommandLineArgument::TEST_RUN_DISABLED, params._bRunDisabled );
-        (void)commandLine.getArgument( CommandLineArgument::TEST_CHILD_ROLE, params._childRole );
-        (void)commandLine.getArgument( CommandLineArgument::TEST_CHILD_ARG, params._childArgument );
-        (void)commandLine.getArgument( CommandLineArgument::TEST_ISOLATED_CASE, params._isolatedCase );
+        (void)commandLine.getArgument( DevToolsArguments::kTestRunDisabled, params._bRunDisabled );
+        (void)commandLine.getArgument( DevToolsArguments::kTestChildRole, params._childRole );
+        (void)commandLine.getArgument( DevToolsArguments::kTestChildArg, params._childArgument );
+        (void)commandLine.getArgument( DevToolsArguments::kTestIsolatedCase, params._isolatedCase );
         string shard{ "0/1" }; // 주지 않으면 몫 하나(전부)
-        (void)commandLine.getArgument( CommandLineArgument::TEST_SHARD, shard );
+        (void)commandLine.getArgument( DevToolsArguments::kTestShard, shard );
         if ( test::TestRunner::parseShard( shard, params._shardIndex, params._shardCount ) == false )
         {
             SW_LOG_ERROR_ID( "Headless.TestShardNotI", "--test-shard=%# is not i/n (0 <= i < n)", shard.c_str() );

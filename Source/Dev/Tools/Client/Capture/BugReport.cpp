@@ -25,6 +25,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
@@ -448,7 +449,7 @@ namespace sw
             inputs._report._inputFrameCount      = recording.getFrameCount();
             inputs._report._inputSeconds         = recording.getTotalDuration();
         }
-        (void)engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::ENABLE_EDITOR, inputs._bEditor ); // 없으면 false 그대로
+        (void)engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kEnableEditor, inputs._bEditor ); // 없으면 false 그대로
         return inputs;
     }
 

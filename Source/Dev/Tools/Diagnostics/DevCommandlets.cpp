@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/ReflectionDocWriter.h"
 #include "Dev/Tools/Diagnostics/UnitTestRun.h"
 
@@ -23,7 +24,7 @@ namespace sw
         /** @brief 쿠킹 밖의 개발 헤드리스 작업(단위 테스트 · 백엔드마다 시나리오 · 리플렉션 문서 · 리타깃 베이크)입니다. */
         struct DevCommandletsInternal
         {
-            static bool isUnitTestRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::TEST ); }
+            static bool isUnitTestRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( DevToolsArguments::kTest ); }
 
             /**
              * @brief `--test` — 엔진 안 단위 테스트(`Test/Unit/<모듈 경로>/` 의 `SW_TEST_CASE`)를 돌린다.
@@ -38,7 +39,7 @@ namespace sw
                 return bPassed;
             }
 
-            static bool isScenarioPerBackendRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::SCENARIO_BACKENDS ); }
+            static bool isScenarioPerBackendRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kScenarioBackends ); }
 
             /**
              * @brief `-scenario=<경로> -scenario-backends=all|dx11,vk` — 시나리오를 백엔드마다 자식 App 으로 동시에 돌리고 모은다(`AutomationPerBackend`).
@@ -54,28 +55,28 @@ namespace sw
                     return false;
                 }
                 string backends;
-                (void)context._commandLine.getArgument( CommandLineArgument::SCENARIO_BACKENDS, backends );
+                (void)context._commandLine.getArgument( DevToolsArguments::kScenarioBackends, backends );
                 pAutomation->runPerBackend( backends, context._commandLine, context._state );
                 return context._state._bFailed == SW_FALSE;
             }
 
-            static bool isReflectionDocsRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::WRITE_REFLECTION_DOCS ); }
+            static bool isReflectionDocsRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kWriteReflectionDocs ); }
 
             /** @brief 리플렉션 문서도 같은 자리다 — 모든 타입 공급자가 등록을 끝낸 뒤(ModuleLoadStage)라 게임 · 킷의 타입까지 든다. */
             static bool runReflectionDocsTask( CommandletContext& context )
             {
                 AbsolutePath reflectionDocsDir;
-                (void)context._commandLine.getArgument( CommandLineArgument::WRITE_REFLECTION_DOCS, reflectionDocsDir );
+                (void)context._commandLine.getArgument( DevToolsArguments::kWriteReflectionDocs, reflectionDocsDir );
                 return ReflectionDocWriter::writeMarkdown( engine::getSubsystem<TypeRegistry>(), reflectionDocsDir ) != 0;
             }
 
-            static bool isBakeRetargetRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::BAKE_RETARGET ); }
+            static bool isBakeRetargetRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kBakeRetarget ); }
 
             /** @brief 리타깃 베이크(`--bake-retarget=<프로필>,<원본 클립>,<출력 클립>`) — 클립 · 스켈레톤 · 코덱이 모두 엔진 것이라 여기서 한다. */
             static bool runBakeRetargetTask( CommandletContext& context )
             {
                 string bakeRetarget;
-                (void)context._commandLine.getArgument( CommandLineArgument::BAKE_RETARGET, bakeRetarget );
+                (void)context._commandLine.getArgument( DevToolsArguments::kBakeRetarget, bakeRetarget );
                 const vector<string_view> listArgument = StringUtil::split( bakeRetarget, ",", { ._bDropEmpty = true } );
                 if ( listArgument.size() != 3 )
                 {

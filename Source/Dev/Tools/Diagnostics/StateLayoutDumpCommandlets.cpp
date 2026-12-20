@@ -4,6 +4,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Tools/DevToolsArguments.h"
+
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Format/DurableRecordType.h"
@@ -27,12 +29,12 @@ namespace sw
          */
         struct StateLayoutDumpCommandletsInternal
         {
-            static bool isRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::WRITE_STATE_LAYOUTS ); }
+            static bool isRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kWriteStateLayouts ); }
 
             static bool run( CommandletContext& context )
             {
                 AbsolutePath outputPath;
-                (void)context._commandLine.getArgument( CommandLineArgument::WRITE_STATE_LAYOUTS, outputPath );
+                (void)context._commandLine.getArgument( DevToolsArguments::kWriteStateLayouts, outputPath );
                 JSONDocument      document;
                 const JSONValue   root = document.makeObject();
                 ValidationContext ignored;

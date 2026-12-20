@@ -27,9 +27,11 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
 #include "Engine/Base/PathRemoval.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -453,15 +455,20 @@ namespace sw
 
     vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
     {
-        static constexpr CommandLineArgument kArrOwned[] = { CommandLineArgument::SCENARIO, CommandLineArgument::SCENARIO_BACKENDS, CommandLineArgument::SCENARIO_BACKEND_SPLIT, CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, CommandLineArgument::SCENARIO_BACKEND_SLOTS, CommandLineArgument::SCENARIO_REPORT,
-                                                             CommandLineArgument::LOG_FILE, CommandLineArgument::SHADER_REQUEST_LOG };
-        vector<string>                       listArgument;
+        static constexpr const utf8* kArrOwnedSpelling[] = { EngineDevArguments::kScenario._pSpelling,
+                                                             DevToolsArguments::kScenarioBackends._pSpelling,
+                                                             DevToolsArguments::kScenarioBackendSplit._pSpelling,
+                                                             DevToolsArguments::kScenarioBackendSplitOffset._pSpelling,
+                                                             DevToolsArguments::kScenarioBackendSlots._pSpelling,
+                                                             DevToolsArguments::kScenarioReport._pSpelling,
+                                                             CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ),
+                                                             EngineDevArguments::kShaderRequestLog._pSpelling };
+        vector<string>               listArgument;
         for ( const string& argument : listOriginalArgument )
         {
             const string_view key    = CommandLine::getArgumentName( argument );
-            const bool        bOwned = std::any_of( std::begin( kArrOwned ), std::end( kArrOwned ),
-                                                    [key]( CommandLineArgument owned )
-                   { return key == CommandLine::getArgumentSpelling( owned ); } ) ||
+            const bool        bOwned = std::any_of( std::begin( kArrOwnedSpelling ), std::end( kArrOwnedSpelling ), [key]( const utf8* pOwned )
+                   { return key == pOwned; } ) ||
                                 RHIBackendInfoTable::findByCommandLineName( key ) != nullptr;
             if ( bOwned == false )
                 listArgument.push_back( argument );
@@ -674,7 +681,7 @@ namespace sw
         const bool bTileWindows = std::none_of( params._listPassThroughArgument.begin(), params._listPassThroughArgument.end(), []( const string& argument )
         {
             const string_view key = CommandLine::getArgumentName( argument );
-            return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE );
+            return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == EngineDevArguments::kWindowTile._pSpelling;
         } );
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
         AutomationPerBackendParams assignParams = params;
@@ -717,7 +724,7 @@ namespace sw
 
             vector<string>                            listArgument;
             StringBuilder<constant::buffer::kMax1024> argument;
-            argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO ), scenarioList );
+            argument.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioList );
             listArgument.emplace_back( argument.view() );
             argument.clear();
             argument.appendFormat( "-%#", backend );
@@ -726,21 +733,21 @@ namespace sw
             argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ), pChild->_logPath.str() );
             listArgument.emplace_back( argument.view() );
             argument.clear();
-            argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO_REPORT ), pChild->_reportPath.str() );
+            argument.appendFormat( "-%#=%#", DevToolsArguments::kScenarioReport._pSpelling, pChild->_reportPath.str() );
             listArgument.emplace_back( argument.view() );
             if ( bTileWindows )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder2;
-                textBuilder2.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE ), listChild.size() );
+                textBuilder2.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
                 listArgument.push_back( string( textBuilder2.view() ) );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), Internal::kTileColumnCount );
+                textBuilder.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
                 listArgument.push_back( string( textBuilder.view() ) );
             }
             if ( params._shaderRequestLogPath.empty() == false )
             {
                 StringBuilder<constant::buffer::kMax256> requestLogArgument;
-                requestLogArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SHADER_REQUEST_LOG ), insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
+                requestLogArgument.appendFormat( "-%#=%#", EngineDevArguments::kShaderRequestLog._pSpelling, insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
                 listArgument.push_back( string( requestLogArgument.view() ) );
             }
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );

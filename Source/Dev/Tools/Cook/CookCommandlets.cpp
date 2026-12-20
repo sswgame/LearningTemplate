@@ -21,6 +21,7 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/SceneNavigationCooker.h"
 #include "Dev/Tools/Cook/VertexAnimationCooker.h"
+#include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Base/CommandletRegistration.h"
@@ -162,12 +163,12 @@ namespace sw
                 params._projectRoot = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
                 params._contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 params._cookedDir   = cookedDir;
-                (void)commandLine.getArgument( CommandLineArgument::PACK_DIR, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
+                (void)commandLine.getArgument( DevToolsArguments::kPackDir, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;
                 // 실행기가 없는 구성(Shipping · 전용 서버)은 실행기가 스스로 등록하지 않는다 — 그 구성이 굽는 팩에는 시나리오를 담지 않는다.
                 // 배포 대상의 팩(`-pack-for-shipping`)도 담지 않는다 — 교차 빌드(Android · 웹)는 호스트 개발 App(실행기가 있다)이 굽는다.
-                const bool bShippingPack   = commandLine.isArgumentProvided( CommandLineArgument::PACK_FOR_SHIPPING );
+                const bool bShippingPack   = commandLine.isArgumentProvided( DevToolsArguments::kPackForShipping );
                 const bool bHasAutomation  = engine::findSubsystem<IAutomationRuntime>() != nullptr;
                 params._bIncludeAutomation = bHasAutomation && bShippingPack == false;
                 // 청크 목록의 팩 SHA-256 은 GameFramework 가 공개한 제공자로 센다. 없으면 미루는 청크를 쓰는 쿠킹이 목록 단계에서 멈춘다(`PackCooker.ChunkDigestProviderMissing`).
@@ -208,7 +209,7 @@ namespace sw
                 // 설치된 빌드의 출처 — 시작 마운트가 패치를 적용할 때 이 빌드부터 이어지는 사슬을 찾는다. 빌드 번호를 안 주면 패치를 쓰지 않는 빌드이며, 기록을 남기지 않는 대신
                 // `patching="none"` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
                 string build;
-                (void)commandLine.getArgument( CommandLineArgument::PACK_BUILD, build );
+                (void)commandLine.getArgument( DevToolsArguments::kPackBuild, build );
                 if ( build.empty() )
                     return PackPatchBuilder::writeNoPatchingRecord( params._packOutputDir.join( PackBuildRecord::kFileName ) );
                 return PackPatchBuilder::writeBuildRecord( params._packOutputDir, build, params._packOutputDir.join( PackBuildRecord::kFileName ) );
@@ -237,7 +238,7 @@ namespace sw
             {
                 outSigner.reset();
                 AbsolutePath signKeyPath;
-                (void)commandLine.getArgument( CommandLineArgument::PATCH_SIGN_KEY, signKeyPath );
+                (void)commandLine.getArgument( DevToolsArguments::kPatchSignKey, signKeyPath );
                 if ( signKeyPath.empty() )
                     return true;
                 INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
@@ -265,10 +266,10 @@ namespace sw
             [[nodiscard]] static bool makePatchStage( const CommandLine& commandLine )
             {
                 PackPatchBuildParams params;
-                (void)commandLine.getArgument( CommandLineArgument::PACK_DIR, params._packsFolder ); // 비면 makePatch 가 오류로 멈춘다
-                (void)commandLine.getArgument( CommandLineArgument::PATCH_BASE, params._previousRecordPath );
-                (void)commandLine.getArgument( CommandLineArgument::PACK_BUILD, params._newBuild );
-                (void)commandLine.getArgument( CommandLineArgument::PATCH_DIR, params._outputFolder );
+                (void)commandLine.getArgument( DevToolsArguments::kPackDir, params._packsFolder ); // 비면 makePatch 가 오류로 멈춘다
+                (void)commandLine.getArgument( DevToolsArguments::kPatchBase, params._previousRecordPath );
+                (void)commandLine.getArgument( DevToolsArguments::kPackBuild, params._newBuild );
+                (void)commandLine.getArgument( DevToolsArguments::kPatchDir, params._outputFolder );
                 if ( tryReadSigner( commandLine, params._signer ) == false )
                     return false;
                 PackConfig packConfig;
@@ -278,21 +279,21 @@ namespace sw
                 return PackPatchBuilder::makePatch( params );
             }
 
-            static bool isCookShadersRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::COOK_SHADERS ); }
+            static bool isCookShadersRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( DevToolsArguments::kCookShaders ); }
 
             /** @brief 셰이더 쿠킹은 렌더러의 일이다(`IShaderCookProvider`) — 렌더러를 짓지 않는 구성은 쿠커가 없다는 오류로 멈춘다. */
             static bool runCookShadersTask( CommandletContext& context )
             {
                 const CommandLine& commandLine = context._commandLine;
                 AbsolutePath       cookedDir;
-                commandLine.getArgument( CommandLineArgument::COOKED_DIR, cookedDir );
+                commandLine.getArgument( DevToolsArguments::kCookedDir, cookedDir );
                 // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 지난 실행의 요청 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
                 AbsolutePath requestDir;
-                if ( commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_DIR, requestDir ) )
+                if ( commandLine.getArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
                     return ShaderRequestLog::warmFromFolder( requestDir );
                 // `-shader-plan` 은 컴파일 계획만 쓴다 — 워크트리가 이 계획으로 셰이더를 dxc · fxc 에 넣어 본다(`py -3 -m Scripts shader-syntax-check`).
                 AbsolutePath planFile;
-                if ( commandLine.getArgument( CommandLineArgument::SHADER_PLAN, planFile ) )
+                if ( commandLine.getArgument( DevToolsArguments::kShaderPlan, planFile ) )
                 {
                     IShaderCookProvider* const pPlanService = requireShaderCookProvider( "--cook-shaders -shader-plan" );
                     return pPlanService != nullptr && pPlanService->writeCompilePlan( planFile );
@@ -302,7 +303,7 @@ namespace sw
                 vector<RHIBackend> listFormat;
                 (void)collectShaderTargets( commandLine, listFormat );
                 // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
-                const ShaderCookScope      scope    = commandLine.isFlagGiven( CommandLineArgument::COOK_SHADERS_SAMPLE ) ? ShaderCookScope::Sample : ShaderCookScope::All;
+                const ShaderCookScope      scope    = commandLine.isFlagGiven( DevToolsArguments::kCookShadersSample ) ? ShaderCookScope::Sample : ShaderCookScope::All;
                 IShaderCookProvider* const pService = requireShaderCookProvider( "--cook-shaders" );
                 return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
             }
@@ -310,14 +311,14 @@ namespace sw
             /** @brief 쿠킹 인자(씬 · 팩 · 전부) 중 하나라도 주어졌는지입니다. */
             static bool isCookRequested( const CommandLine& commandLine )
             {
-                return commandLine.isFlagGiven( CommandLineArgument::COOK_SCENES ) || commandLine.isFlagGiven( CommandLineArgument::COOK_PACKS ) ||
-                       commandLine.isFlagGiven( CommandLineArgument::COOK_ALL );
+                return commandLine.isFlagGiven( DevToolsArguments::kCookScenes ) || commandLine.isFlagGiven( DevToolsArguments::kCookPacks ) ||
+                       commandLine.isFlagGiven( DevToolsArguments::kCookAll );
             }
 
             /** @brief 셰이더 판정만이다 — 쿠킹과 함께 주어지면 쿠킹이 판정을 포함하므로 청하지 않은 것으로 본다. */
             static bool isVerifyShadersRequested( const CommandLine& commandLine )
             {
-                return commandLine.isFlagGiven( CommandLineArgument::VERIFY_SHADERS ) && isCookRequested( commandLine ) == false;
+                return commandLine.isFlagGiven( DevToolsArguments::kVerifyShaders ) && isCookRequested( commandLine ) == false;
             }
 
             /** @brief 셰이더 판정 — 쿠킹 스테이징(`-cooked-dir`)의 쿠킹 표 모든 백엔드를 본다. 고치지 않는다. */
@@ -325,7 +326,7 @@ namespace sw
             {
                 const CommandLine& commandLine = context._commandLine;
                 AbsolutePath       cookedDir;
-                commandLine.getArgument( CommandLineArgument::COOKED_DIR, cookedDir );
+                commandLine.getArgument( DevToolsArguments::kCookedDir, cookedDir );
                 // 굽기와 같은 규칙 — 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 모든 백엔드를 본다(그 형식만 구운 폴더를 다른 형식으로 판정하지 않는다).
                 vector<RHIBackend>         listFormat;
                 const bool                 bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
@@ -336,7 +337,7 @@ namespace sw
                 return bAllCurrent;
             }
 
-            static bool isMakePatchRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::MAKE_PATCH ); }
+            static bool isMakePatchRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( DevToolsArguments::kMakePatch ); }
 
             /** @brief 패치 만들기(`-make-patch`) — 베이크한 팩끼리만 보므로 씬 쿠킹도 에셋 로드도 필요 없다. 로그와 명령줄이 있는 이 단계에서 한다. */
             static bool runMakePatchTask( CommandletContext& context )
@@ -349,11 +350,11 @@ namespace sw
             static bool runCookTask( CommandletContext& context )
             {
                 const CommandLine& commandLine = context._commandLine;
-                const bool         bCookPacks  = commandLine.isFlagGiven( CommandLineArgument::COOK_PACKS );
-                const bool         bCookAll    = commandLine.isFlagGiven( CommandLineArgument::COOK_ALL );
-                const bool         bCookScenes = commandLine.isFlagGiven( CommandLineArgument::COOK_SCENES );
+                const bool         bCookPacks  = commandLine.isFlagGiven( DevToolsArguments::kCookPacks );
+                const bool         bCookAll    = commandLine.isFlagGiven( DevToolsArguments::kCookAll );
+                const bool         bCookScenes = commandLine.isFlagGiven( DevToolsArguments::kCookScenes );
                 AbsolutePath       cookedDir;
-                commandLine.getArgument( CommandLineArgument::COOKED_DIR, cookedDir );
+                commandLine.getArgument( DevToolsArguments::kCookedDir, cookedDir );
                 if ( cookedDir.empty() )
                 {
                     SW_LOG_ERROR_ID( "Headless.CookingNeedsCookedDir", "Cooking needs -cooked-dir=<folder> (the staging folder of cooked scenes and prefabs)" );
@@ -361,7 +362,7 @@ namespace sw
                 }
                 // 교차 쿠킹(호스트 App 이 Android · 웹 팩을 굽는다)은 대상 플랫폼의 조건을 푼다 — 주지 않으면 이 기계의 플랫폼이다(`Engine` 기동). 쿠킹 입력을 읽기 전에 둔다.
                 string cookPlatform;
-                commandLine.getArgument( CommandLineArgument::COOK_PLATFORM, cookPlatform );
+                commandLine.getArgument( DevToolsArguments::kCookPlatform, cookPlatform );
                 if ( cookPlatform.empty() == false && engine::getSubsystem<AssetTags>().setAxisValue( "platform", cookPlatform ) == false )
                     return false; // 모르는 플랫폼 — 이유는 setAxisValue 가 남겼다
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCook", "Starting Headless (Cook%#) -> '%#'...", bCookAll ? "All" : ( bCookPacks ? "Packs" : "Scenes" ), cookedDir.str() );
