@@ -82,15 +82,15 @@ SW_TEST_CASE( StringTest, ClearedInternTableIsRebuiltNotLeftEmpty )
 
     sw::HashedStringPoolStorage info;
     SW_EXPECT_EQUAL( predefinedCount, info._entryCount.load() );
-    SW_REQUIRE_TRUE( info._arrChunk[0].load() != nullptr );
+    SW_REQUIRE_TRUE( info._entryTable.find( 0 ) != nullptr );
 
     info.clear();
     SW_EXPECT_EQUAL( uint32{ 0 }, info._entryCount.load() );
-    SW_EXPECT_TRUE( info._arrChunk[0].load() == nullptr );
+    SW_EXPECT_TRUE( info._entryTable.find( 0 ) == nullptr );
 
     info.initializeStorage();
     SW_EXPECT_EQUAL( predefinedCount, info._entryCount.load() );
-    SW_EXPECT_TRUE( info._arrChunk[0].load() != nullptr );
+    SW_EXPECT_TRUE( info._entryTable.find( 0 ) != nullptr );
 
     info.clear();
 }
