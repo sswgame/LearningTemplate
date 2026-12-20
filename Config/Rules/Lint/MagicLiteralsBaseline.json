@@ -567,7 +567,6 @@
     "Source/Game/Framework/Runtime/Character/Combat/Killcam/KillcamShot.cpp": {"float": 2},
     "Source/Game/Framework/Runtime/Character/Combat/MeleeHitboxComponent.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.cpp": {"float": 1},
-    "Source/Game/Framework/Runtime/Character/Input/InputCommandBuffer.h": {"integer": 1},
     "Source/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h": {"minus-one": 1, "float": 4},
     "Source/Game/Framework/Runtime/Character/Movement/LocomotionMath.h": {"float": 3},

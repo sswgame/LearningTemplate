@@ -147,6 +147,54 @@ SW_TEST_CASE( RingBufferTest, DynamicCapacityOverwritesOldest )
     SW_EXPECT_EQUAL( 5, ring[2] );
 }
 
+/**
+ * @brief [RingBufferTest] 지연선 꼴: `fill` 한 링에서 `ring[size - delay]` 를 읽고 `push` 하면 `delay` 번 전에 넣은 값이 나온다(용량이 2 의 거듭제곱이 아니어도).
+ * @details 오디오 지연선(콤 · 올패스 · 사전 지연 · 지연 효과)이 쓰는 꼴이다. 처음 `delay` 번은 채운 값(0)이 나온다.
+ */
+SW_TEST_CASE( RingBufferTest, FilledRingActsAsDelayLine )
+{
+    constexpr uint32                        kCapacity = 5;
+    RingBuffer<int32, kRingDynamicCapacity> ring;
+    ring.initialize( kCapacity );
+    ring.fill( 0 );
+    SW_REQUIRE_EQUAL( kCapacity, ring.size() );
+    SW_EXPECT_TRUE( ring.full() );
+
+    constexpr uint32 kDelay = 3;
+    for ( int32 tick = 1; tick <= 12; ++tick )
+    {
+        const int32 delayed = ring[ring.size() - kDelay];
+        ring.push( tick );
+        SW_EXPECT_EQUAL( tick > static_cast<int32>( kDelay ) ? tick - static_cast<int32>( kDelay ) : 0, delayed );
+    }
+
+    // 가장 오래된 값을 읽고 넣는 쪽(`front` 후 `push`)은 용량만큼의 지연이다.
+    SW_EXPECT_EQUAL( 8, ring.front() );
+    ring.fill( 7 );
+    SW_EXPECT_EQUAL( 7, ring.front() );
+    SW_EXPECT_EQUAL( 7, ring.back() );
+}
+
+/** @brief [RingBufferTest] `resize` 는 줄이면 가장 새 값부터 버리고 늘리면 `T{}` 를 새것 쪽에 붙인다(감긴 링에서도). */
+SW_TEST_CASE( RingBufferTest, ResizeKeepsOldestAndAppendsDefaults )
+{
+    RingBuffer<int32, 4> ring;
+    for ( int32 value = 1; value <= 6; ++value )
+    {
+        ring.push( value ); // 3 4 5 6 (시작이 감겼다)
+    }
+    ring.resize( 2 );
+    SW_REQUIRE_EQUAL( 2u, ring.size() );
+    SW_EXPECT_EQUAL( 3, ring[0] );
+    SW_EXPECT_EQUAL( 4, ring[1] );
+
+    ring.resize( 4 );
+    SW_REQUIRE_EQUAL( 4u, ring.size() );
+    SW_EXPECT_EQUAL( 4, ring[1] );
+    SW_EXPECT_EQUAL( 0, ring[2] );
+    SW_EXPECT_EQUAL( 0, ring[3] );
+}
+
 /** @brief [RingBufferTest] (SPSC) 용량은 2의 거듭제곱으로 오르고, 빈 링은 아무것도 꺼내지 않는다. */
 SW_TEST_CASE( RingBufferTest, ProducerConsumerEmptyPopsNothing )
 {

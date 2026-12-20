@@ -118,6 +118,8 @@ namespace sw
         inline constexpr const utf8* kComponentHandle      = "sw::ComponentHandle";
         inline constexpr const utf8* kDynamicBitset        = "sw::DynamicBitset";
         inline constexpr const utf8* kEnumArray            = "sw::EnumArray";
+        /** @brief 최근 N 개를 쥐는 링입니다. 레이아웃에서는 가변 길이 시퀀스(오래된 값부터)이고 `MaxCount` 가 용량이다. */
+        inline constexpr const utf8* kRingBuffer = "sw::RingBuffer";
         /** @brief 시각 템플릿입니다 — 컨테이너 원소는 clang 이 별칭(`UnixMilliseconds`)을 벗긴 철자로 주므로 이름이 아니라 정체로 가른다. */
         inline constexpr const utf8* kTimePoint = "sw::TimePoint";
         /** @brief 남은 시간 템플릿입니다. `Countdown` 은 별칭이라 원소 자리에서는 철자가 벗겨져 정체로 가른다. */

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/deque.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -60,6 +61,39 @@ SW_TEST_CASE( ReflectionContainersTest, DequeWrapper )
 
     SW_EXPECT_EQUAL( 3u, wrapper.getSize( &dq ) );
     SW_EXPECT_NEAR( 2.5f, *static_cast<float32*>( wrapper.getElement( &dq, 1 ) ), 0.001f );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 링 래퍼: 번호 0 이 가장 오래된 값이고, 읽어 넣기는 새것 쪽에 붙고 용량에서 거절하며, 지우기는 맨 앞만 받는다
+ */
+SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
+{
+    sw::RingBuffer<int32, 4>                        ring;
+    sw::RingBufferWrapper<sw::RingBuffer<int32, 4>> wrapper;
+    ring.push( 1 );
+    ring.push( 2 );
+    ring.push( 3 );
+    ring.push( 4 );
+    ring.push( 5 ); // 1 은 밀려났다
+    SW_EXPECT_EQUAL( 4u, wrapper.getSize( &ring ) );
+    SW_EXPECT_EQUAL( 2, *static_cast<int32*>( wrapper.getElement( &ring, 0 ) ) );
+    SW_EXPECT_EQUAL( 5, *static_cast<int32*>( wrapper.getElement( &ring, 3 ) ) );
+
+    // 읽어 넣은 값은 새것 쪽에 붙고, 가득 차면 거절한다(읽은 원소를 조용히 밀어내지 않는다).
+    SW_EXPECT_TRUE( wrapper.eraseAt( &ring, 0 ) );
+    SW_EXPECT_FALSE( wrapper.eraseAt( &ring, 1 ) );
+    SW_EXPECT_TRUE( wrapper.appendElement( &ring, 0, [&]( void* pElement ) -> bool
+    {
+        *static_cast<int32*>( pElement ) = 9;
+        return true;
+    } ) );
+    SW_EXPECT_EQUAL( 9, *static_cast<int32*>( wrapper.getElement( &ring, 3 ) ) );
+    SW_EXPECT_FALSE( wrapper.appendElement( &ring, 0, [&]( void* ) -> bool
+    { return true; } ) );
+
+    wrapper.clear( &ring );
+    SW_EXPECT_EQUAL( 0u, wrapper.getSize( &ring ) );
+    SW_EXPECT_FALSE( wrapper.eraseAt( &ring, 0 ) );
 }
 
 /**

@@ -455,11 +455,11 @@ namespace sw
             {
                 const LayoutSequenceOps& ops     = *desc._pSequenceOps;
                 const size_t             count   = ops._pSize( pSequence );
-                const uint8* const       pData   = static_cast<const uint8*>( ops._pData( pSequence ) );
+                const uint8* const       pData   = ops.getData( pSequence );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    if ( writeField( schema, element, writer, pData + index * ops._elementSize, scope ) == false )
+                    if ( writeField( schema, element, writer, ops.getElement( pSequence, pData, index ), scope ) == false )
                         return false;
                 }
                 return true;
@@ -635,11 +635,11 @@ namespace sw
             {
                 const LayoutSequenceOps& ops     = *desc._pSequenceOps;
                 const size_t             count   = ops._pSize( pSequence );
-                uint8* const             pData   = static_cast<uint8*>( ops._pWritableData( pSequence ) );
+                uint8* const             pData   = ops.getWritableData( pSequence );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    const LayoutReadResult result = readField( schema, element, reader, pData + index * ops._elementSize, scope );
+                    const LayoutReadResult result = readField( schema, element, reader, ops.getWritableElement( pSequence, pData, index ), scope );
                     if ( result != LayoutReadResult::Ok )
                         return result;
                 }
@@ -738,7 +738,8 @@ namespace sw
                         const LayoutReadResult result = LayoutFieldCodec::readCount( reader, desc._maxCount, computeMinElementBits( schema._pField[desc._firstChild] ), count );
                         if ( result != LayoutReadResult::Ok )
                             return result;
-                        desc._pSequenceOps->_pResize( pValue, count );
+                        if ( desc._pSequenceOps->_pResize( pValue, count ) == false )
+                            return LayoutReadResult::OutOfRange; // 링의 용량보다 많은 원소(스키마의 `MaxCount` 가 용량보다 큼)
                         return readElements( schema, desc, reader, pValue, scope );
                     }
                     case LayoutFieldKind::StaticArray:
@@ -791,12 +792,12 @@ namespace sw
             {
                 const LayoutSequenceOps& ops     = *desc._pSequenceOps;
                 const size_t             count   = ops._pSize( pSequenceA );
-                const uint8* const       pDataA  = static_cast<const uint8*>( ops._pData( pSequenceA ) );
-                const uint8* const       pDataB  = static_cast<const uint8*>( ops._pData( pSequenceB ) );
+                const uint8* const       pDataA  = ops.getData( pSequenceA );
+                const uint8* const       pDataB  = ops.getData( pSequenceB );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    if ( equalsField( schema, element, pDataA + index * ops._elementSize, pDataB + index * ops._elementSize ) == false )
+                    if ( equalsField( schema, element, ops.getElement( pSequenceA, pDataA, index ), ops.getElement( pSequenceB, pDataB, index ) ) == false )
                         return false;
                 }
                 return true;

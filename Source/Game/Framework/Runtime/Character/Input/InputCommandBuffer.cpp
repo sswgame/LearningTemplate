@@ -4,11 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-
-#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <limits>
 
@@ -169,44 +166,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     // InputCommandBuffer
     // ------------------------------------------------------------------------------
-    InputCommandBuffer::InputCommandBuffer( int32 capacity )
-        : _capacity{ MathUtil::max( 4, capacity ) }
-    {
-        _listFrame.assign( static_cast<size_t>( _capacity ), InputFrame{} );
-    }
-
-    void InputCommandBuffer::push( const InputFrame& frame )
-    {
-        _listFrame[static_cast<size_t>( _head )] = frame;
-        _head                                    = ( _head + 1 ) % _capacity;
-        _count                                   = MathUtil::min( _count + 1, _capacity );
-    }
-
-    void InputCommandBuffer::clear()
-    {
-        // 칸까지 비워야 같은 입력 내력이 같은 상태 바이트가 된다(고리 버퍼 전체가 롤백 상태다).
-        _listFrame.assign( static_cast<size_t>( _capacity ), InputFrame{} );
-        _head  = 0;
-        _count = 0;
-    }
-
-    void InputCommandBuffer::validateState( ValidationContext& context ) const
-    {
-        if ( _listFrame.size() != static_cast<size_t>( _capacity ) )
-            context.addError( "input ring length does not match the buffer capacity" );
-        const bool bHeadInRing  = 0 <= _head && _head < _capacity;
-        const bool bCountInRing = 0 <= _count && _count <= _capacity;
-        if ( bHeadInRing == false || bCountInRing == false )
-            context.addError( "input ring head or count is outside the buffer capacity" );
-    }
-
     const InputFrame& InputCommandBuffer::getFrame( int32 framesAgo ) const
     {
         static const InputFrame kNeutralFrame{};
-        if ( framesAgo < 0 || framesAgo >= _count )
+        if ( framesAgo < 0 || framesAgo >= getFrameCount() )
             return kNeutralFrame;
-        const int32 index = ( _head - 1 - framesAgo + _capacity * 2 ) % _capacity;
-        return _listFrame[static_cast<size_t>( index )];
+        return _ring[_ring.size() - 1 - static_cast<uint32>( framesAgo )];
     }
 
     uint8 InputCommandBuffer::mirrorDirection( uint8 direction, int32 facing )
@@ -253,7 +218,7 @@ namespace sw
 
     bool InputCommandBuffer::isCompleted( const InputCommand& command, int32 facing ) const
     {
-        if ( command._listStep.empty() || _count == 0 )
+        if ( command._listStep.empty() || _ring.empty() )
             return false;
         // 마지막 단계는 이번 틱에, 앞 단계들은 거꾸로 `_maxGap` 안에서.
         int32 framesAgo      = 0;
@@ -269,7 +234,7 @@ namespace sw
             const bool  bNeedRelease = laterFrame >= 0 && direction != 0 && direction == laterDirection && step._bHold == SW_FALSE;
             bool        bReleased    = bNeedRelease == false;
             bool        bFound       = false;
-            for ( int32 gap = bLast ? 0 : 1; gap <= limit && framesAgo + gap < _count; ++gap )
+            for ( int32 gap = bLast ? 0 : 1; gap <= limit && framesAgo + gap < getFrameCount(); ++gap )
             {
                 if ( bReleased && matchesStep( step, framesAgo + gap, facing ) )
                 {

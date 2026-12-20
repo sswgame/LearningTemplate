@@ -130,30 +130,107 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 컨테이너(`vector` · `array` · `T[N]`)를 타입 없이 다루는 함수 묶음입니다. 컨테이너 타입마다 정적 객체 하나입니다(`LayoutVectorOpsOf` · `LayoutArrayOpsOf`). */
+    /**
+     * @brief 컨테이너(`vector` · `array` · `T[N]` · `RingBuffer`)를 타입 없이 다루는 함수 묶음입니다. 컨테이너 타입마다 정적 객체 하나입니다(`LayoutVectorOpsOf` · `LayoutArrayOpsOf`).
+     * @details 원소는 이어진 저장이면 `_pData` 한 번에 첫 주소를 얻어 `원소 크기 * 번호` 로 건너고, 링처럼 이어지지 않으면(`_pData` 가 nullptr) 원소마다 `_pElement` 로 주소를 얻는다.
+     */
     struct LayoutSequenceOps
     {
         size_t ( *_pSize )( const void* pSequence );
-        void ( *_pResize )( void* pSequence, size_t count ); ///< 고정 길이면 nullptr 입니다
-        const void* ( *_pData )( const void* pSequence );
+        bool ( *_pResize )( void* pSequence, size_t count ); ///< 고정 길이면 nullptr 입니다. 컨테이너가 받을 수 없는 개수(링의 용량 초과)면 false 입니다
+        const void* ( *_pData )( const void* pSequence );    ///< 이어진 저장이 아니면 nullptr 입니다
         void* ( *_pWritableData )( void* pSequence );
+        const void* ( *_pElement )( const void* pSequence, size_t index ); ///< 이어진 저장이면 nullptr 입니다
+        void* ( *_pWritableElement )( void* pSequence, size_t index );
         size_t _elementSize;
+
+        /** @brief 읽을 원소의 주소입니다. @p pData 는 `_pData( pSequence )` 의 결과입니다(이어진 저장일 때만 쓴다). */
+        const uint8* getElement( const void* pSequence, const uint8* pData, const size_t index ) const
+        {
+            return _pData != nullptr ? pData + index * _elementSize : static_cast<const uint8*>( _pElement( pSequence, index ) );
+        }
+        /** @brief 쓸 원소의 주소입니다. @p pData 는 `_pWritableData( pSequence )` 의 결과입니다(이어진 저장일 때만 쓴다). */
+        uint8* getWritableElement( void* pSequence, uint8* pData, const size_t index ) const
+        {
+            return _pData != nullptr ? pData + index * _elementSize : static_cast<uint8*>( _pWritableElement( pSequence, index ) );
+        }
+        /** @brief `_pData` 의 결과입니다. 이어진 저장이 아니면 nullptr 입니다(`getElement` 가 쓰지 않는다). */
+        const uint8* getData( const void* pSequence ) const { return _pData != nullptr ? static_cast<const uint8*>( _pData( pSequence ) ) : nullptr; }
+        uint8*       getWritableData( void* pSequence ) const { return _pData != nullptr ? static_cast<uint8*>( _pWritableData( pSequence ) ) : nullptr; }
     };
 
     /** @brief 컨테이너 @p C 의 원소 타입입니다. 생성 코드가 원소의 수 꼴 · 크기를 이 타입으로 구합니다. */
     template <typename C>
     using LayoutElementType = std::remove_cv_t<std::remove_reference_t<decltype( *std::begin( std::declval<C&>() ) )>>;
 
-    /** @brief 가변 길이 시퀀스(`vector`)의 함수 묶음입니다. */
+    /** @brief @p C 가 원소를 이어진 메모리에 두는지입니다(`data()` 가 있다). 링(`RingBuffer`)은 이어지지 않는다. */
+    template <typename C, typename = void>
+    struct IsContiguousSequence : std::false_type
+    {
+    };
+    template <typename C>
+    struct IsContiguousSequence<C, std::void_t<decltype( std::declval<C&>().data() )>> : std::true_type
+    {
+    };
+
+    /** @brief 가변 길이 시퀀스(`vector` · 용량이 있는 `RingBuffer`)의 함수 묶음입니다. */
     template <typename C>
     struct LayoutVectorOpsOf
     {
-        static size_t      size( const void* pSequence ) { return static_cast<const C*>( pSequence )->size(); }
-        static void        resize( void* pSequence, const size_t count ) { static_cast<C*>( pSequence )->resize( count ); }
-        static const void* data( const void* pSequence ) { return static_cast<const C*>( pSequence )->data(); }
-        static void*       getWritableData( void* pSequence ) { return static_cast<C*>( pSequence )->data(); }
+        static constexpr bool kContiguous = IsContiguousSequence<C>::value;
 
-        static constexpr LayoutSequenceOps kInstance{ &size, &resize, &data, &getWritableData, sizeof( LayoutElementType<C> ) };
+        static size_t size( const void* pSequence ) { return static_cast<const C*>( pSequence )->size(); }
+        static bool   resize( void* pSequence, const size_t count )
+        {
+            C& sequence = *static_cast<C*>( pSequence );
+            if constexpr ( kContiguous )
+            {
+                sequence.resize( count );
+            }
+            else
+            {
+                if ( count > sequence.getCapacity() )
+                    return false;
+                sequence.resize( static_cast<uint32>( count ) );
+            }
+            return true;
+        }
+        static const void* data( const void* pSequence )
+        {
+            if constexpr ( kContiguous )
+                return static_cast<const C*>( pSequence )->data();
+            else
+                return nullptr;
+        }
+        static void* getWritableData( void* pSequence )
+        {
+            if constexpr ( kContiguous )
+                return static_cast<C*>( pSequence )->data();
+            else
+                return nullptr;
+        }
+        static const void* element( const void* pSequence, const size_t index )
+        {
+            if constexpr ( kContiguous )
+                return nullptr;
+            else
+                return &( *static_cast<const C*>( pSequence ) )[static_cast<uint32>( index )];
+        }
+        static void* getWritableElement( void* pSequence, const size_t index )
+        {
+            if constexpr ( kContiguous )
+                return nullptr;
+            else
+                return &( *static_cast<C*>( pSequence ) )[static_cast<uint32>( index )];
+        }
+
+        static constexpr LayoutSequenceOps kInstance{ &size,
+                                                      &resize,
+                                                      kContiguous ? &data : nullptr,
+                                                      kContiguous ? &getWritableData : nullptr,
+                                                      kContiguous ? nullptr : &element,
+                                                      kContiguous ? nullptr : &getWritableElement,
+                                                      sizeof( LayoutElementType<C> ) };
     };
 
     /** @brief @p C 가 `EnumArray<E, T>` 인지입니다. 길이를 `std::tuple_size` 대신 `kSize` 로 읽습니다. */
@@ -183,7 +260,7 @@ namespace sw
         static const void* data( const void* pSequence ) { return std::data( *static_cast<const C*>( pSequence ) ); }
         static void*       getWritableData( void* pSequence ) { return std::data( *static_cast<C*>( pSequence ) ); }
 
-        static constexpr LayoutSequenceOps kInstance{ &size, nullptr, &data, &getWritableData, sizeof( LayoutElementType<C> ) };
+        static constexpr LayoutSequenceOps kInstance{ &size, nullptr, &data, &getWritableData, nullptr, nullptr, sizeof( LayoutElementType<C> ) };
     };
 } // namespace sw
 
