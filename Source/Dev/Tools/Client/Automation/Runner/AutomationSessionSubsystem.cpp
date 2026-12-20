@@ -309,12 +309,10 @@ namespace sw
             restoreStartVariables();
             // 사람(무인 실행에서는 앞 단계)이 정한 프로세스 수명 값도 시작 값으로 — 사용자 설정, 마지막 입력 장치(글리프 · UI 입력 방식). 게임을 다시 시작하는 것만으로는 바뀌지 않아야 한다
             // (패드를 쥔 사람의 타이틀 복귀가 키보드 글리프로 바뀌지 않게).
-            if ( UserSettingsSubsystem* const pSettings = engine::findSubsystem<UserSettingsSubsystem>() )
-                (void)pSettings->restoreStageBaseline();
-            if ( InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>() )
-                pInput->setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
-            if ( UISubsystem* const pUISystem = engine::findSubsystem<UISubsystem>() )
-                pUISystem->setInputMode( UIInputMode::Pointer );
+            // 셋 다 필수 서브시스템이다(`SW_SUBSYSTEM_SLOT( …, Required, … )`) — 없으면 바인딩이 이미 멈췄으므로 널 검사로 넘기지 않는다.
+            (void)engine::getSubsystem<UserSettingsSubsystem>().restoreStageBaseline();
+            engine::getSubsystem<InputSubsystem>().setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
+            engine::getSubsystem<UISubsystem>().setInputMode( UIInputMode::Pointer );
             // 창 크기도 시작 때로 — 앞 단계가 바꾼 크기에서 편집기의 기본 배치를 세우면 도크 칸이 새 프로세스와 화소 몇 개 달라 골든이 어긋났다(씬 뷰 160x64 대 62).
             restoreStartWindowSize();
             // 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)도 새 프로세스처럼 — 에디터가 등록한 되돌리기를 부른다. 게임과 함께 사라질 상태는 아래 재시작이 비운다.
