@@ -1,10 +1,12 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
+
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
@@ -12,7 +14,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw::editor

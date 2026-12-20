@@ -3,7 +3,7 @@
  * @brief 한 프로세스 재생(`NetSimHarness`)에서 돌아가는 가장 작은 서버 권위 게임입니다 — 클라이언트마다 상자 아바타 하나가 있고, 입력을 받은 월드의 아바타만 움직입니다.
  * @details 실제 게임이 `INetSimGame` 을 구현할 때의 본보기이기도 하다(게임 모듈은 활성 씬 하나를 가정하므로 월드마다 씬을 쓰는 세션을 직접 짜야 한다 — ServerDebug S8).
  *          - 메시지는 게임 영역(`NetMessageRange::kGame`)의 둘이다 — 클라이언트 → 서버 이동 입력, 서버 → 클라이언트 아바타 목록(둘 다 비신뢰 채널, 낡은 틱은 받는 쪽이 버린다).
- *            복제 키트를 쓰지 않으므로 이 확장은 하니스 키트(Game_NetSimulation)만 안다.
+ *            복제 키트를 쓰지 않으므로 이 확장은 하니스(GameFrameworkDev 의 `NetSimHarness`)만 안다.
  *          - 서버 세션: 연결마다 아바타 하나(복제 객체 id = 연결 id + 1)를 만들고, 클라이언트가 보낸 이동 입력으로 고정 스텝마다 움직여 모든 클라이언트에 보낸다.
  *            서버 월드의 씬에도 모든 아바타가 보인다. 입력이 한 번도 오지 않은 연결의 아바타는 서 있다.
  *          - 클라이언트 세션: 틱마다 이동 입력을 서버로 보내고(입력 초점이 없는 월드는 0 이동을 보낸다 — 보내지 않으면 서버가 마지막 입력을 계속 쓴다),
@@ -23,7 +23,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

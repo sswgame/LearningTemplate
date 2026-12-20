@@ -11,12 +11,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 
 namespace sw

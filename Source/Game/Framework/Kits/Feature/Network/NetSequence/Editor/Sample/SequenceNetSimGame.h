@@ -15,7 +15,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
+#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
 
 namespace sw
 {

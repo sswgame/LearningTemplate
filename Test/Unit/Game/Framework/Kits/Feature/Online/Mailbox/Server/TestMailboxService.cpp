@@ -23,6 +23,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
@@ -351,7 +352,7 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
     settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
     MailboxFixture rig( settings );
     (void)rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
-    rig._service.requestSweep();
+    MailboxServiceTestAccess::requestSweep( rig._service );
     rig.update( kNow + Duration::fromMilliseconds( 11 ) );
     SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._listMail.empty() );
     SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
@@ -385,10 +386,10 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
-    rig._service.requestSweep();
+    MailboxServiceTestAccess::requestSweep( rig._service );
     rig.update( kNow + Duration::fromMilliseconds( 11 ) );
     SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMail::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
-    rig._service.requestSweep();
+    MailboxServiceTestAccess::requestSweep( rig._service );
     rig.update( kNow + kClaimedRetention );
     SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMail::getMailTable() ) );
     SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );

@@ -209,7 +209,6 @@ namespace sw
         uint32 _hashMatchCount{ 0 };    ///< 클라이언트가 해시를 비교해 같았던 횟수
         uint32 _hashMismatchCount{ 0 }; ///< 클라이언트가 해시가 달라 스냅숏을 요청한 횟수
         uint32 _snapshotAppliedCount{ 0 };
-        uint32 _skippedEventCount{ 0 };   ///< 클라이언트가 일부러 건너뛴 이벤트 수(`skipNextEvent`)
         uint32 _staleEventCount{ 0 };     ///< 클라이언트가 버린 이벤트 수. 스냅숏이 이미 담은 앞 번호의 이벤트이다
         uint32 _sendRejectedCount{ 0 };   ///< 서버의 메시지를 연결이 거절한 횟수. 신뢰 창이 찼거나 스냅숏이 64 KB를 넘은 경우이다. 이벤트는 해시 비교와 스냅숏으로 복구하고, 스냅숏은 다음 update 에서 다시 보낸다
         uint32 _outOfRangePoseCount{ 0 }; ///< 자세가 선언 범위 밖이라 보내지 않은 횟수 — 움직이는 자세는 양자화 범위(`DestructionMovingPoseNetState::kPositionRange`, 멈추면 비트 그대로 보낸다), 멈춘 자세는 유한하지 않은 값
@@ -352,8 +351,6 @@ namespace sw
         void update();
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다 — 앞 월드의 이벤트 번호 · 그리던 시각을 버리고, 앞 월드의 이벤트가 쌓인 오브젝트는 스냅숏을 요청합니다. */
         void onWorldOpened( uint32 generation ) override;
-        /** @brief 테스트용 결함 주입입니다. 그 오브젝트의 다음 이벤트 하나를 적용하지 않고 건너뛰며, 해시 불일치에서 스냅숏 복구까지의 흐름을 확인할 때 씁니다. */
-        void skipNextEvent( NetObjectID netID );
 
         // 표의 메시지 — 이벤트, 스냅숏, 자세, 해시를 받는다. 같은 영역의 스냅숏 요청은 서버가 받는다
         NetHandleResult receive( NetDestructionMessage::Event, const NetMessageContext& context, BitReader& body );
@@ -394,7 +391,6 @@ namespace sw
             TComponentHandle<FractureBaseComponent> _component{};
             NetObjectID                             _netID{ 0 };
             uint32                                  _nextEventIndex{ 0 };
-            uint32                                  _skipCount{ 0 };
             uint8                                   _bAwaitingSnapshot{ SW_FALSE };
             uint8                                   _bRequestPending{ SW_FALSE }; ///< 신뢰 창이 차서 요청을 보내지 못했다 — `update` 가 다시 보낸다
         };

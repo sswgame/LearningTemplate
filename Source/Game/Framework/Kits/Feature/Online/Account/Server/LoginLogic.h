@@ -145,8 +145,6 @@ namespace sw
         [[nodiscard]] bool setAfterDeleteAccount( vector<AfterDeleteAccountEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout );
         /** @brief 외부 확인 결과와 끝난 비밀번호 해시를 회수합니다. 제공자의 `tick` 과 `pollVerifications` 를 부르며, 서비스 스레드의 틱마다 호출합니다. */
         void update( UnixMilliseconds now );
-        /** @brief 도는 비밀번호 해시가 끝나거나 @p timeout 이 지날 때까지 잡니다(작업 풀 일을 돕지 않는다). 완료는 다음 `update` 가 잇는다. 테스트가 쓴다. */
-        bool waitForPasswordHashes( Duration timeout ) { return _hashQueue.waitForRunning( timeout ); }
         /**
          * @brief 서버 사이에 나누는 휘발 저장소를 받습니다(빌려 쓴다, 서비스보다 오래 산다). 키트 조립이 `start` 에서 부릅니다.
          * @details 쓰는 곳: 주소 단위 시도 한도(`login/rate/<주소 다이제스트>` 짧은 창 · `login/attempt/<주소 다이제스트>` 긴 창, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14),
@@ -224,6 +222,8 @@ namespace sw
         uint64 findOnlineSessionID( AccountID accountID ) const;
 
     private:
+        friend struct LoginLogicTestAccess; ///< 테스트만 해시 끝을 기다린다 — 배포 공개 API 에 두지 않는다
+
         /** @brief 외부 제공자의 확인을 기다리는 요청입니다(확인 완료 람다가 값으로 잡는다). */
         struct PendingVerification
         {

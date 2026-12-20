@@ -1,6 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
+
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -86,7 +87,7 @@ namespace
         static float64 readServerValue( NetSimHarness& harness, string_view key )
         {
             AutomationWatchValue  value{};
-            const INetSimSession* pSession = harness.getServer().getSession();
+            const INetSimSession* pSession   = harness.getServer().getSession();
             const bool            bValueRead = pSession != nullptr && pSession->readValue( key, value );
             if ( bValueRead == false || value._bText )
                 return -1.0;

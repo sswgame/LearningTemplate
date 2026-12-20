@@ -8,7 +8,7 @@
             "_name": "EditorModule"
         },
         {
-            "_name": "Game_NetSimulation"
+            "_name": "GameFrameworkDev"
         },
         {
             "_name": "Game_NetSequence"

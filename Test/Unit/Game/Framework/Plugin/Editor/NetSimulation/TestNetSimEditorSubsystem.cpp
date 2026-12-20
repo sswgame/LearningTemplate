@@ -1,11 +1,12 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/MultiplayerInProcessViewModel.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimEditorSubsystem.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Sample/NetSimSampleGame.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
-
 #include "Core/Registry/RegistrationList.h"
+
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimSampleGame.h"
 
 #include "Framework/TestCaseRegistration.h"
 

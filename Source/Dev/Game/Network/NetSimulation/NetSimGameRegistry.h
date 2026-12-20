@@ -46,7 +46,7 @@ namespace sw
         const string& getEntryName() const { return _name; }
         bool          isEntryValid() const { return _pfnCreate != nullptr; }
         /** @brief 등록 목록입니다(이름순이라 목록 첫 칸(기본 선택)이 모듈 로드 순서에 달리지 않는다). 게임 스레드에서만 만진다. */
-        SW_KIT_API static RegistrationList<const NetSimGameEntry>& getEntries();
+        SW_DEV_GAME_API static RegistrationList<const NetSimGameEntry>& getEntries();
     };
 } // namespace sw
 

@@ -14,9 +14,6 @@
             "_name": "Game_NetPairedAnimation"
         },
         {
-            "_name": "Game_NetSimulation"
-        },
-        {
             "_name": "Game_NetSequence"
         },
         {

@@ -1,15 +1,16 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/MultiplayerInProcessViewModel.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimEditorSubsystem.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
 
 namespace sw::editor
 {
