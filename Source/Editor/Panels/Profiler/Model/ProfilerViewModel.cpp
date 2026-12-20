@@ -113,12 +113,10 @@ namespace sw::editor
         return static_cast<uint32>( editor::getSubsystem<TaskSubsystem>().getWorkerCount() );
     }
 
-#if !defined( SW_SHIPPING )
     AbsolutePath ProfilerViewModel::takeMergedNetPlayTrace()
     {
         return editor::getSubsystem<EditorNetPlaySessionSubsystem>().takeUnopenedMergedTrace();
     }
-#endif
 
     void ProfilerViewModel::gatherScene( ProfilerSceneViewState& outState ) const
     {

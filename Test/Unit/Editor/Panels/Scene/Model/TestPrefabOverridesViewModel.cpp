@@ -13,7 +13,7 @@ SW_TEST_FILE_BEGIN( TestPrefabOverridesViewModel )
  */
 SW_TEST_CASE( PrefabOverridesViewModelTest, RevertOutOfRangeFailsWithAnError )
 {
-    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 모델은 메인 선택 · 작업 공간을 읽는다
+    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 모델은 메인 선택 · 작업 공간을 읽는다
     SW_EXPECT_LOG( "PrefabTool.RevertIndexOutOfRange" );
     sw::editor::PrefabOverridesViewModel model;
     SW_EXPECT_FALSE( model.revertOverride( model.getOverrides().size() ) );

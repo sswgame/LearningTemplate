@@ -81,7 +81,11 @@ namespace sw::editor
             return false;
         _sceneKey   = sceneManager.getPreviewSceneKey( _pScene );
         _bOwnsScene = SW_TRUE;
-        (void)spawnEnvironment( environment ); // 환경이 없어도 씬은 그려진다(키 라이트 폴백)
+        if ( spawnEnvironment( environment ) == false ) // 청한 조명 환경을 만들지 못한 미리보기는 열지 않는다(오류는 spawnEnvironment 가 남겼다)
+        {
+            shutdown();
+            return false;
+        }
 
         _targetID = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
@@ -100,8 +104,7 @@ namespace sw::editor
 
     void EditorPreviewViewport::shutdown()
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( _targetID != 0 && bEditorActive )
+        if ( _targetID != 0 )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
         _targetID = 0;
 
@@ -260,12 +263,19 @@ namespace sw::editor
             pFloor->setActive( bVisible );
     }
 
-    uint32 EditorPreviewViewport::spawnEnvironment( const EditorPreviewEnvironment& environment )
+    bool EditorPreviewViewport::spawnEnvironment( const EditorPreviewEnvironment& environment )
     {
         GameObjectManager* pManager = Scene::findObjectManager( _pScene );
         if ( pManager == nullptr )
-            return 0;
-        uint32 spawnedCount = 0;
+        {
+            SW_LOG_ERROR_ID( "EditorPreviewViewport.EnvironmentNoScene", "Preview environment cannot be spawned - the preview scene has no object manager" );
+            return false;
+        }
+        uint32 spawnedCount   = 0;
+        uint32 requestedCount = 0;
+        requestedCount += environment._bDirectionalLight ? 1u : 0u;
+        requestedCount += environment._bFloor ? 1u : 0u;
+        requestedCount += environment._bSky ? 1u : 0u;
         if ( environment._bDirectionalLight )
         {
             GameObject*                pLightObject = pManager->createGameObject( hashed_string( "PreviewKeyLight" ) );
@@ -299,6 +309,11 @@ namespace sw::editor
             if ( pSky != nullptr )
                 ++spawnedCount;
         }
-        return spawnedCount;
+        if ( spawnedCount != requestedCount )
+        {
+            SW_LOG_ERROR_ID( "EditorPreviewViewport.EnvironmentSpawnFailed", "Preview environment spawned %# of %# requested objects - the preview lighting is incomplete", spawnedCount, requestedCount );
+            return false;
+        }
+        return true;
     }
 } // namespace sw::editor

@@ -145,8 +145,8 @@ namespace sw::editor
 
     uint32 EditorRedrawUtil::collectReasons()
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( bEditorActive == false || ImGui::GetCurrentContext() == nullptr )
+        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        if ( pViews == nullptr || ImGui::GetCurrentContext() == nullptr )
             return static_cast<uint32>( EditorRedrawReason::None ); // 그릴 에디터 UI 가 없다
         const bool bRunning = ( EditorPlaySessionSubsystem::isPlayerActive() || EditorPlaySessionSubsystem::isSimulating() ) && EditorPlaySessionSubsystem::isPaused() == false;
         // 프레임 단계가 나르는 일 — 워커가 끝내도 창 메시지가 오지 않으므로 끝날 때까지 깨어 있는다.
@@ -160,7 +160,7 @@ namespace sw::editor
         const Scene* const pScene       = sceneManager.getActiveScene();
         const bool         bLoading     = sceneManager.isTransitioning() || CaptureReadiness::countPendingJobs( Scene::findObjectManager( pScene ) ) > 0;
         // UI 쪽 까닭은 UI 프레임 끝에 넘긴 값 묶음에서 읽는다 — 살아 있는 ImGui 상태를 게임 스레드가 읽지 않는다.
-        uint32 reasons = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame()._redrawReasons;
+        uint32 reasons = pViews->getPublishedUIFrame()._redrawReasons;
         reasons |= bRunning ? static_cast<uint32>( EditorRedrawReason::Simulation ) : 0u;
         reasons |= bWorking ? static_cast<uint32>( EditorRedrawReason::BackgroundJob ) : 0u;
         reasons |= bLoading ? static_cast<uint32>( EditorRedrawReason::AssetsLoading ) : 0u;
@@ -427,7 +427,6 @@ namespace sw::editor
         , _fileDrop{}
         , _bInitialized{ SW_FALSE }
         , _bAppExiting{ SW_FALSE }
-        , _bHeadless{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
@@ -450,7 +449,6 @@ namespace sw::editor
         }
         _pWindow    = pWindow;
         _pRHIDevice = pRHIDevice;
-        _bHeadless  = SW_FALSE;
         return startStages();
     }
 
@@ -458,8 +456,7 @@ namespace sw::editor
     {
         if ( _bInitialized != SW_FALSE )
             return true;
-        _bHeadless = SW_TRUE;
-        if ( startStages() == false )
+        if ( startStages() == false ) // 창 · 디바이스가 없는 채로 선다(`_pWindow == nullptr` 이 헤드리스다)
             return false;
         EditorBuiltinSubsystems::syncExtensionRegistrations(); // 프레임 앞(`prepareFrameState`)이 하던 일 — 헤드리스는 프레임을 돌지 않는다
         return true;
@@ -483,7 +480,7 @@ namespace sw::editor
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ), listNone, MemoryTag::Editor ) );
         _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
                                                       SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ), listNone, MemoryTag::Editor ) );
-        if ( _bHeadless == SW_FALSE )
+        if ( _pWindow != nullptr )
         {
             _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
                                                           SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ), listNone, MemoryTag::Editor ) );
@@ -553,9 +550,9 @@ namespace sw::editor
         // createRendererBackend 가 nullptr 을 반환하고 초기화가 거기서 멈춘다.
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
-        // 헤드리스 에디터(단위 테스트)는 저장된 레이아웃을 읽지도 쓰지도 않는다. 도킹은 실행 방식을 모르므로 셸이 알려 준다.
-        _dockLayout.setPanelOverrideRequested( _bHeadless == SW_TRUE );
-        _dockLayout.initializePersistencePaths();
+        // 헤드리스 에디터(단위 테스트)는 저장 경로를 두지 않아 저장된 레이아웃을 읽지도 쓰지도 않는다(경로가 빈 도킹은 저장소가 없는 것이다).
+        if ( _pWindow != nullptr )
+            _dockLayout.initializePersistencePaths();
         _dockLayout.applyINIFilename();
 
         // 글꼴은 데이터(editortooldefaults.json 후보 · 테마 글자 크기)에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
@@ -579,14 +576,9 @@ namespace sw::editor
 
     bool ImGuiEditor::initializePlatformBackend()
     {
-        if ( _bHeadless == SW_TRUE )
-            return true; // 창이 없다
-        SW_LOG_TRACE_ID( "ImGuiEditor.CreatingPlatformBackend", "Creating Platform Backend" );
         if ( _pWindow == nullptr )
-        {
-            SW_LOG_ERROR_ID( "ImGuiEditor.FailedCreatePlatformBackend", "Failed to create platform backend: the editor has no window" );
-            return false;
-        }
+            return true; // 창이 없다(헤드리스)
+        SW_LOG_TRACE_ID( "ImGuiEditor.CreatingPlatformBackend", "Creating Platform Backend" );
         _platformBackend = IImGuiPlatformBackend::createPlatformBackendFor( *_pWindow );
         if ( _platformBackend == nullptr )
         {
@@ -622,7 +614,7 @@ namespace sw::editor
 
     bool ImGuiEditor::initializeRendererBackend()
     {
-        if ( _bHeadless == SW_TRUE )
+        if ( _pRHIDevice == nullptr )
             return true; // 디바이스가 없다 — 프레임을 돌지 않아 그릴 것도 없다
         SW_LOG_TRACE_ID( "ImGuiEditor.CreatingRendererBackend", "Creating Renderer Backend" );
         // 네 RHI 백엔드가 같은 렌더러 하나를 쓴다(ImGuiRenderer — RHI 로 그린다).
@@ -647,9 +639,9 @@ namespace sw::editor
     bool ImGuiEditor::initializeEditorScope()
     {
         _editorScope = make_unique<SubsystemCollection>();
-        // 셸 자신(`isEditorShellActive`)과 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
+        // 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
         // 내리는 것은 `shutdownEditorScope` 다.
-        const bool bShellBound = _editorScope->registerBorrowed( this ) && _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
+        const bool bShellBound = _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
                                  _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
                                  _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다

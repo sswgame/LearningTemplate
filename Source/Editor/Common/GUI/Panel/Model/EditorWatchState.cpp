@@ -31,23 +31,21 @@ namespace sw::editor
     /** @brief 감시 값 `Editor.SelectedProperty` 가 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
 
-    bool isWatchEditorActive( const utf8* pWatch )
+    EditorPanelRegistrySubsystem* findWatchPanelManager()
     {
-        const bool bEditorActive = editor::isEditorShellActive(); // 필수: 감시 값은 셸이 도는 동안만 불린다
-        if ( bEditorActive == false )
-            SW_LOG_ERROR_ID( "EditorWatchSupport.EditorShellMissingReadsNothing", "[Watch] Editor shell is not running - %# reads nothing", pWatch );
-        return bEditorActive;
+        return editor::findSubsystem<EditorPanelRegistrySubsystem>();
     }
 
-    EditorPanelRegistrySubsystem* getWatchPanelManager( const utf8* pWatch )
+    const EditorPanel* findWatchedPanel()
     {
-        return isWatchEditorActive( pWatch ) ? &editor::getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
-    }
-
-    const EditorPanel* findWatchedPanel( const utf8* pWatch )
-    {
-        const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( pWatch );
+        const EditorPanelRegistrySubsystem* pPanels = findWatchPanelManager();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
+    }
+
+    GameObject* findPrimarySelectedObject()
+    {
+        EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+        return pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
     }
 
     const GameObject* findWatchedObject()
@@ -92,7 +90,7 @@ namespace sw::editor
 
     bool tryGetSelectedObjectLocalRotation( float3& outRotation )
     {
-        const GameObject*     pObject = editor::getMainSceneSelection().getPrimaryObject();
+        const GameObject*     pObject = findPrimarySelectedObject();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr )
             return false;

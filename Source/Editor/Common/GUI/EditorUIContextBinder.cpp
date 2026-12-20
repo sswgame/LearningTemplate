@@ -47,13 +47,14 @@ namespace sw::editor
             /** @brief 도킹 배치입니다. 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없어 nullptr 입니다. */
             static EditorDockLayout* findDockLayout()
             {
-                return editor::isEditorShellActive() ? editor::findSubsystem<EditorDockLayout>() : nullptr;
+                return editor::findSubsystem<EditorDockLayout>();
             }
 
             /** @brief id 의 패널입니다. 셸이 없거나 그 id 가 없으면 nullptr 입니다. */
             static EditorPanel* findPanel( const string& panelID )
             {
-                return editor::isEditorShellActive() ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( panelID ) : nullptr;
+                EditorPanelRegistrySubsystem* const pPanels = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                return pPanels != nullptr ? pPanels->findPanelByID( panelID ) : nullptr;
             }
 
             static DevCommandResult runTheme( const vector<string>& listArgument )
@@ -248,11 +249,11 @@ namespace sw::editor
 
             static DevCommandResult runPanelClose( const vector<string>& listArgument )
             {
-                const bool bEditorActive     = editor::isEditorShellActive();
-                const bool bClosePanelFailed = bEditorActive == false || editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( listArgument[0], false ) == false;
+                EditorPanelRegistrySubsystem* const pPanels           = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                const bool                          bClosePanelFailed = pPanels == nullptr || pPanels->setPanelOpen( listArgument[0], false ) == false;
                 if ( bClosePanelFailed )
                     return DevCommandFailure::invalidArguments();
-                const EditorPanel*                       pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] );
+                const EditorPanel*                       pPanel = pPanels->findPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#%#", ( pPanel != nullptr && pPanel->isOpen() ? "waiting for the close confirmation of " : "closed " ), listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
@@ -261,10 +262,10 @@ namespace sw::editor
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
             static DevCommandResult runPanelResetOptional( const vector<string>& /*listArgument*/ )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
+                EditorPanelRegistrySubsystem* const pPanels = editor::findSubsystem<EditorPanelRegistrySubsystem>();
+                if ( pPanels == nullptr )
                     return DevCommandFailure::invalidArguments();
-                const uint32                             resetCount = editor::getSubsystem<EditorPanelRegistrySubsystem>().resetOptionalPanels();
+                const uint32                             resetCount = pPanels->resetOptionalPanels();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reset %# optional panel(s)", resetCount );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );

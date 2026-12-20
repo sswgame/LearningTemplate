@@ -43,7 +43,7 @@ namespace sw::editor
         {
             Component*          pComponent = nullptr;
             const PropertyInfo* pProperty  = nullptr;
-            if ( isWatchEditorActive( __func__ ) == false || tryGetWatchedProperty( editor::getMainSceneSelection().getPrimaryObject(), pComponent, pProperty ) == false )
+            if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
             return pProperty->readObjectNumber( pProperty->resolveValueFacts( editor::getSubsystem<TypeRegistry>() )._builtinIndex, static_cast<const void*>( pComponent ), outValue );
         }
@@ -56,7 +56,7 @@ namespace sw::editor
         {
             Component*          pComponent = nullptr;
             const PropertyInfo* pProperty  = nullptr;
-            if ( isWatchEditorActive( __func__ ) == false || tryGetWatchedProperty( editor::getMainSceneSelection().getPrimaryObject(), pComponent, pProperty ) == false )
+            if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
             const Component* pDefault = editor::getSubsystem<EditorDefaultObjectSubsystem>().findDefault( *pComponent->getTypeInfo() );
             if ( pDefault == nullptr )
@@ -68,10 +68,11 @@ namespace sw::editor
         /** @brief 선택한 오브젝트 모두의 `-gv_editorWatchProperty` 값의 합입니다. 다중 편집이 모든 오브젝트에 적용되었는지 확인하는 데 씁니다. 읽는 형식은 `Editor.SelectedProperty` 와 같습니다. */
         [[nodiscard]] bool tryGetSelectedPropertySum( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( isWatchEditorActive( __func__ ) == false )
+            const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+            if ( pSelection == nullptr )
                 return false;
             vector<GameObject*> listSelected;
-            editor::getMainSceneSelection().getSelectedObjects( listSelected );
+            pSelection->getSelectedObjects( listSelected );
             const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
             float64             sum{ 0.0 };
             for ( GameObject* pObject : listSelected )
@@ -94,7 +95,7 @@ namespace sw::editor
         {
             Component*          pComponent = nullptr;
             const PropertyInfo* pProperty  = nullptr;
-            if ( isWatchEditorActive( __func__ ) == false || tryGetWatchedProperty( editor::getMainSceneSelection().getPrimaryObject(), pComponent, pProperty ) == false )
+            if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
             if ( pProperty->_typeName != hashed_string( "FloatCurve" ) )
                 return false;
@@ -105,8 +106,7 @@ namespace sw::editor
         /** @brief 주 선택 오브젝트의 컴포넌트 수입니다. */
         [[nodiscard]] bool tryGetSelectedComponentCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const bool  bEditorActive = isWatchEditorActive( __func__ );
-            GameObject* pObject       = bEditorActive ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
+            GameObject* const pObject = findPrimarySelectedObject();
             if ( pObject == nullptr )
                 return false;
             outValue = static_cast<float64>( pObject->getComponentCount() );
@@ -119,7 +119,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool tryGetSelectedHandle( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
-            GameObject*         pObject    = editor::getMainSceneSelection().getPrimaryObject();
+            GameObject*         pObject    = findPrimarySelectedObject();
             Component*          pComponent = nullptr;
             const PropertyInfo* pProperty  = nullptr;
             if ( tryGetWatchedProperty( pObject, pComponent, pProperty ) == false || pObject->getMutableManager() == nullptr )
@@ -143,7 +143,7 @@ namespace sw::editor
         {
             Component*          pComponent = nullptr;
             const PropertyInfo* pProperty  = nullptr;
-            if ( tryGetWatchedProperty( editor::getMainSceneSelection().getPrimaryObject(), pComponent, pProperty ) == false )
+            if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
             if ( SceneObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
                 return false;

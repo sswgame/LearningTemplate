@@ -30,8 +30,7 @@ namespace sw::editor
             /** @brief 확장 서브시스템이 에디터 범위에 걸렸는지 확인합니다. 패널 그리기는 `panels.everyPanelDraws` 가 등록된 모든 패널에 대해 본다. */
             static test::TestStep runSubsystemBound( test::TestStepContext& context )
             {
-                if ( context.expect( editor::isEditorShellActive(), "no editor context" ) )
-                    context.expect( findSubsystem<AdminToolSubsystem>() != nullptr, "the extension subsystem AdminToolSubsystem is not bound in the editor scope" );
+                context.expect( findSubsystem<AdminToolSubsystem>() != nullptr, "the extension subsystem AdminToolSubsystem is not bound in the editor scope" );
                 return test::TestStep::Done;
             }
 

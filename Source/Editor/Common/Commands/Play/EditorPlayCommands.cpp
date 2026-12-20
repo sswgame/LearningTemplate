@@ -90,12 +90,12 @@ namespace sw::editor
     void EditorPlayCommands::update()
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.playLayout" );
-        const bool                       bEditorActive = editor::isEditorShellActive();
-        EditorPlayLayoutSubsystem* const pLayout       = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
-        if ( bEditorActive == false || pLayout == nullptr )
+        EditorPlayLayoutSubsystem* const pLayout = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
+        IEditorPanelSubsystem* const     pPanels = editor::findSubsystem<IEditorPanelSubsystem>();
+        if ( pLayout == nullptr || pPanels == nullptr )
             return;
         EditorPlayLayoutSubsystem&    layout = *pLayout;
-        IEditorPanelSubsystem&        panels = editor::getSubsystem<IEditorPanelSubsystem>();
+        IEditorPanelSubsystem&        panels = *pPanels;
         const EditorPlayStateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
         if ( play.isStopped() )
         {

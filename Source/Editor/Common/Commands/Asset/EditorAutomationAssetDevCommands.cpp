@@ -579,7 +579,9 @@ namespace sw::editor
              */
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )
             {
-                if ( editor::isEditorShellActive() == false )
+                // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
+                const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+                if ( pSelection == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
@@ -587,8 +589,7 @@ namespace sw::editor
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create prefab" ) == false ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
-                // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
-                GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+                GameObject* pObject = pSelection->getPrimaryObject();
                 if ( pObject == nullptr )
                     return DevCommandFailure::make( "select the object to turn into a prefab first" );
                 const EditorInspectorCommands::AttachResult applied = EditorInspectorCommands::attachChildPrefabInstances( pObject ); // 옮긴 수는 로그가 알린다

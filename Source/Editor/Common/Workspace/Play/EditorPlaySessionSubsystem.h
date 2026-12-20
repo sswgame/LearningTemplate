@@ -70,6 +70,8 @@ namespace sw::editor
         Refused,  ///< 정지인데 오래 도는 작업(베이크)이 편집을 잠갔다. 바꾸지 않는다
     };
 
+    class EditorPlaySessionSubsystem;
+
     /**
      * @struct PlaySessionData
      * @brief 플레이 세션의 모든 상태를 담습니다. 소유자는 에디터 서브시스템 `EditorPlaySessionSubsystem` 입니다.
@@ -83,11 +85,6 @@ namespace sw::editor
 
         /** @brief 플레이 전 편집 씬의 롤백 스냅샷과 남길 변경입니다. 에디터 모듈 리로드 동안 씬 관리자가 맡는다(`EditorPlaySessionSubsystem::carryOut`). */
         ScenePlaySnapshot _snapshot;
-        /**
-         * @brief 테스트 주입점 — 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다. 맡기지 않는다.
-         * @details 저장 실패를 일으키는 실제 형식은 테스트에서 만들 수 없어, Play 거절 경로(`captureSnapshot`)를 보는 테스트가 `SW_DEV_ONLY_FUNCTION( &실패 함수 )` 를 넣는다.
-         */
-        SnapshotSaveFunc _pfnSnapshotSaveForTest;
         /** @brief "카메라 위치에서 시작" 의 위치입니다. `_bStartAtPosition` 일 때만 의미가 있습니다. */
         float3 _startPosition;
         /** @brief 아직 진행할 Step 프레임 수입니다. 0 이 되면 일시정지로 돌아갑니다(`consumePendingStep`). */
@@ -113,7 +110,6 @@ namespace sw::editor
 
         PlaySessionData()
             : _snapshot{}
-            , _pfnSnapshotSaveForTest{ nullptr }
             , _startPosition{}
             , _pendingStepCount{ 0 }
             , _state{ PlaySessionState::Stopped }
@@ -127,8 +123,16 @@ namespace sw::editor
             , _bStartAtPosition{ SW_FALSE }
             , _bStartMovePending{ SW_FALSE }
             , _bEjected{ SW_FALSE }
+            , _pfnSnapshotSaveForTest{ nullptr }
         {
         }
+
+    private:
+        friend class EditorPlaySessionSubsystem;
+        friend struct PlaySessionDataTestAccess; ///< 테스트만 스냅샷 저장 함수를 갈아 끼운다 — 저장 실패를 일으키는 실제 형식은 테스트에서 만들 수 없다
+
+        /** @brief 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다(Play 거절 경로 `captureSnapshot` 를 보는 테스트의 주입점). */
+        SnapshotSaveFunc _pfnSnapshotSaveForTest;
     };
 } // namespace sw::editor
 

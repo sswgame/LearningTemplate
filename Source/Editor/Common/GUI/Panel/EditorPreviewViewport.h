@@ -150,10 +150,10 @@ namespace sw::editor
         void drawAxisIndicator() const;
 
         /**
-         * @brief 환경 프리셋(방향광, 바닥, 하늘)을 이 뷰포트의 씬에 오브젝트로 스폰하고 만든 수를 반환합니다. 씬이 없으면 0 입니다.
-         * @details 바닥은 핸들로 쥔다(`hasFloor` · `setFloorVisible`) — 이름으로 다시 찾으면 씬의 같은 이름 오브젝트를 집는다. 붙인 씬(`attachScene`)도 이것으로 환경을 더한다.
+         * @brief 환경 프리셋(방향광, 바닥, 하늘)을 이 뷰포트의 씬에 오브젝트로 스폰합니다. 프리셋이 청한 것을 모두 만들었으면 true 입니다(청한 것이 없어도 true).
+         * @details 씬이 없거나 청한 것을 하나라도 만들지 못하면 오류 로그를 남기고 false 다. 바닥은 핸들로 쥔다(`hasFloor` · `setFloorVisible`) — 이름으로 다시 찾으면 씬의 같은 이름 오브젝트를 집는다. 붙인 씬(`attachScene`)도 이것으로 환경을 더한다.
          */
-        uint32 spawnEnvironment( const EditorPreviewEnvironment& environment );
+        [[nodiscard]] bool spawnEnvironment( const EditorPreviewEnvironment& environment );
 
     private:
         /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). */

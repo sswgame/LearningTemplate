@@ -165,9 +165,9 @@ namespace sw::editor
     {
         // 다시 올라온 확장 모듈의 섹션은 아직 기본값이다. 그대로 쓰면 파일에 있던 그 섹션 값이 지워지므로 먼저 읽어 입힌다.
         (void)EditorPreferencesStore::loadNewSections( filePath ); // 입힌 수는 쓰지 않는다
-        JSONDocument            document;
-        const JSONValue         root = document.makeObject();
-        [[maybe_unused]] uint32 keyCount{ 0 }; // Shipping 은 SW_LOG_INFO 가 빠져 쓰는 곳이 없다
+        JSONDocument    document;
+        const JSONValue root = document.makeObject();
+        uint32          keyCount{ 0 };
         using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
         // 지금 등록되지 않은 섹션(먼저 내려간 모듈 — 모듈이 내려갈 때마다 저장한다)은 파일에 있던 그대로 둔다. 등록된 섹션만으로 새로 쓰면
         // 종료 중 앞서 내려간 모듈의 값이 지워져 다시 켜면 기본값이었다(테마 액센트 — statedir/savedstate).

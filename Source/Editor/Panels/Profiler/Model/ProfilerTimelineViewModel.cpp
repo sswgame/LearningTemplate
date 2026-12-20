@@ -39,7 +39,9 @@ namespace sw::editor
         , _bTimelineFrozen{ SW_FALSE }
         , _bTimelineZoomed{ SW_FALSE }
         , _bCallTreeFrozen{ SW_FALSE }
-#if !defined( SW_SHIPPING )
+        , _bLoadedTrace{ SW_FALSE }
+        , _bSelectTimelineTab{ SW_FALSE }
+        , _bDrawStale{ SW_TRUE }
         , _loadedTrace{}
         , _listDraw{}
         , _listLoadedFrameDraw{}
@@ -47,10 +49,6 @@ namespace sw::editor
         , _arrTraceSearch{}
         , _drawShift{ 0 }
         , _traceSearchMatched{ 0 }
-        , _bLoadedTrace{ SW_FALSE }
-        , _bSelectTimelineTab{ SW_FALSE }
-        , _bDrawStale{ SW_TRUE }
-#endif
     {
     }
 
@@ -144,14 +142,11 @@ namespace sw::editor
         if ( _bTimelineFrozen == SW_FALSE && timeline.collectRecentFrames( _frameCount, _listThread, _windowBegin, _windowEnd ) == false )
             _listThread.clear();
         followWindow();
-#if !defined( SW_SHIPPING )
         composeDraw( _bTimelineFrozen == SW_FALSE && ( bHadLive || _listThread.empty() == false ) );
-#endif
         _listFrameBegin.clear();
         if ( getDrawThreads().empty() )
             return;
         timeline.collectFrameBegins( _viewBegin, _viewEnd, _listFrameBegin );
-#if !defined( SW_SHIPPING )
         if ( _bLoadedTrace == SW_TRUE )
         {
             for ( const uint64 frameBegin : _listLoadedFrameDraw )
@@ -160,25 +155,16 @@ namespace sw::editor
                     _listFrameBegin.push_back( frameBegin );
             }
         }
-#endif
     }
 
     const vector<ProfilerTimelineThread>& ProfilerTimelineViewModel::getDrawThreads() const
     {
-#if !defined( SW_SHIPPING )
         return _bLoadedTrace == SW_TRUE ? _listDraw : _listThread;
-#else
-        return _listThread;
-#endif
     }
 
     const vector<string>* ProfilerTimelineViewModel::getLoadedSlotNames() const
     {
-#if !defined( SW_SHIPPING )
         return _bLoadedTrace == SW_TRUE ? &_loadedTrace._listSlotName : nullptr;
-#else
-        return nullptr;
-#endif
     }
 
     void ProfilerTimelineViewModel::layout( float32 trackWidth )
@@ -198,7 +184,6 @@ namespace sw::editor
         _bTimelineZoomed = SW_TRUE;
     }
 
-#if !defined( SW_SHIPPING )
     void ProfilerTimelineViewModel::saveTrace() const
     {
         const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
@@ -314,7 +299,6 @@ namespace sw::editor
             _listLoadedFrameDraw.push_back( static_cast<uint64>( static_cast<int64>( frameBegin ) + shift ) );
         }
     }
-#endif
 
     void ProfilerTimelineViewModel::beginCallTreeRecording( ProfilerTimeline& timeline )
     {

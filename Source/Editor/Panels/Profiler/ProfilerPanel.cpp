@@ -63,7 +63,6 @@ namespace sw::editor
                 return ImGui::GetColorU32( EditorColorUtil::toImVec4( Color::fromHueSaturationValue( hue, 0.55f, 0.85f ) ) );
             }
 
-#if !defined( SW_SHIPPING )
             /**
              * @brief 프레임 단계 — 멀티 프로세스 재생이 Stop 뒤에 합친 트레이스를 Profiler 창 Timeline 탭에 한 번 엽니다.
              * @details 멈추는 길(툴바 · Session 탭 · `netplay.stop`)이 셋이고 툴바(GUI 층)는 이 창(Panels 층)을 include 하지 못하므로, 창이 닫혀 있어도 도는 단계에서 묻는다.
@@ -74,7 +73,6 @@ namespace sw::editor
                 if ( mergedTracePath.empty() == false )
                     (void)ProfilerPanel::openTraceInTimeline( getInEditorScope<EditorPanelRegistrySubsystem>(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
             }
-#endif
 
             /** @brief 태그별 메모리 통계 표입니다. */
             static void drawMemoryTagTable( const ProfilerMemoryViewState& state )
@@ -202,11 +200,9 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( ProfilerPanel, ProfilerPanel::kPanelID, EditorPanelCategory::Core, Profiler );
-#if !defined( SW_SHIPPING )
     // 패널보다 앞 — 이번 프레임에 연 창이 그대로 그려진다(`EditorFrameStepOrder::kCommands` 와 같은 위치).
     SW_EDITOR_FRAME_STEP( ProfilerOpenMergedNetPlayTrace, "profiler.openMergedNetPlayTrace", EditorFrameStepOrder::kCommands + 10,
                           &ProfilerPanelInternal::openMergedNetPlayTrace );
-#endif
 
     ProfilerPanel::ProfilerPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
@@ -235,11 +231,7 @@ namespace sw::editor
                 drawScopeTab( ProfilerScopeKind::GPU );
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Counters" ) ) )
                 drawScopeTab( ProfilerScopeKind::Counter );
-#if !defined( SW_SHIPPING )
             const ImGuiTabItemFlags timelineFlags = _timeline.takeTimelineTabRequest() ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
-#else
-            constexpr ImGuiTabItemFlags timelineFlags = ImGuiTabItemFlags_None;
-#endif
             {
                 const EditorTabScope timelineTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Timeline" ), timelineFlags );
                 EditorAutomationMarks::record( "profiler.timeline.tab" );
@@ -394,13 +386,11 @@ namespace sw::editor
         drawRecordingControls( ProfilerRecordingView::Timeline );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Fit" ), SW_LOCKEY( "EditorProfiler", "Fit" ) ) ) )
             _timeline.fit();
-#if !defined( SW_SHIPPING )
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ), SW_LOCKEY( "EditorProfiler", "SaveTrace" ) ) ) )
             _timeline.saveTrace();
         EditorAutomationMarks::record( "profiler.timeline.saveTrace" );
         ImGui::NewLine();
         drawTraceControls();
-#endif
         ImGui::SameLine();
         ImGui::TextDisabled( "| wheel = zoom, drag = pan, deep analysis: Tracy" );
     }
@@ -420,7 +410,6 @@ namespace sw::editor
         drawTimelineCanvas( listDraw );
     }
 
-#if !defined( SW_SHIPPING )
     bool ProfilerPanel::openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path )
     {
         ProfilerPanel* pPanel = panelManager.findPanel<ProfilerPanel>();
@@ -453,8 +442,6 @@ namespace sw::editor
         if ( _timeline.getTraceStatus().empty() == false )
             ImGui::TextDisabled( "%s", _timeline.getTraceStatus().c_str() );
     }
-
-#endif
 
     namespace
     {
@@ -505,13 +492,11 @@ namespace sw::editor
                     const ImVec2                 maxPoint{ area._left + rect._x1, minPoint.y + laneHeight - 1.0f };
                     const utf8*                  pName     = _timeline.findSlotName( event._slot );
                     ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
-#if !defined( SW_SHIPPING )
                     // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
                     if ( _timeline.matchesTraceSearch( pName ) )
                         ++_searchMatched;
                     else
                         slotColor = ( slotColor & 0x00FFFFFFu ) | ( 50u << IM_COL32_A_SHIFT );
-#endif
                     pDrawList->AddRectFilled( minPoint, maxPoint, slotColor );
                     if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
                     {
@@ -577,9 +562,7 @@ namespace sw::editor
         const float32              lineHeight = ImGui::GetTextLineHeight();
         ProfilerThreadTracks       tracks{ _timeline, listThread, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
         const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
-#if !defined( SW_SHIPPING )
         _timeline.setTraceSearchMatchCount( tracks._searchMatched );
-#endif
         if ( tracks._pHoveredRect != nullptr )
             drawTimelineTooltip( listThread, *tracks._pHoveredRect );
         if ( result._zoomFactor != 1.0f )

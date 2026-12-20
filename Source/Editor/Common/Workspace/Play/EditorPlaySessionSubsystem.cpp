@@ -47,7 +47,7 @@ namespace sw::editor
                 editor::getSubsystem<SceneSubsystem>().setWorldPlaying( bPlaying ); // 플레이는 에디터가 떠 있을 때만 시작한다 - SceneSubsystem 는 필수
             }
 
-            [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data )
+            [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data, PlaySessionData::SnapshotSaveFunc pfnSave )
             {
                 data._snapshot._listSnapshot.clear();
                 data._snapshot._listStartObjectID.clear();
@@ -95,8 +95,8 @@ namespace sw::editor
                         StateIO::writeBytes( *pTerrain, entry._listTerrainEdit );
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
-                    const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pSceneObject, entry._bytes )
-                                                                                : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } );
+                    const bool bSaved = pfnSave != nullptr ? pfnSave( pSceneObject, entry._bytes )
+                                                           : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } );
                     if ( bSaved == false )
                     {
                         SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );
@@ -789,7 +789,7 @@ namespace sw::editor
 
     bool EditorPlaySessionSubsystem::captureSnapshot( PlaySessionData& data )
     {
-        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data );
+        return EditorPlaySessionSubsystemInternal::capturePlaySnapshot( data, data._pfnSnapshotSaveForTest );
     }
 
     void EditorPlaySessionSubsystem::restoreSnapshot( PlaySessionData& data )

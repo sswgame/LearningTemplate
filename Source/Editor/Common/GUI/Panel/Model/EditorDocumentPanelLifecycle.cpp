@@ -167,10 +167,10 @@ namespace sw::editor
         syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
-        _lastCopyTextHash        = 0;
-        const bool bEditorActive = editor::isEditorShellActive(); // 컨텍스트 없는 패널 테스트는 감시도 없다
-        if ( _loadedAssetPath.empty() == false && bEditorActive )
-            editor::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( _loadedAssetPath );
+        _lastCopyTextHash                         = 0;
+        AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>(); // 컨텍스트 없는 패널 테스트는 감시도 없다
+        if ( _loadedAssetPath.empty() == false && pHotReload != nullptr )
+            pHotReload->applySavedAsset( _loadedAssetPath );
     }
 
     EditorDocumentPanel::~EditorDocumentPanel() = default; // 글 기록이 사라지며 그 단계가 문서 스택에서 빠진다(스택은 기반의 문서라 더 오래 산다)
