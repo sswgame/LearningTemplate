@@ -81,6 +81,12 @@ namespace sw
         return &_catalog.getAt( static_cast<size_t>( index - 1 ) );
     }
 
+    const utf8* VoxelBlockCatalog::getBlockLogName( VoxelBlockIndex index ) const
+    {
+        const VoxelBlockDef* pBlock = findBlock( index );
+        return pBlock != nullptr ? pBlock->_name.c_str() : "empty";
+    }
+
     optional<VoxelBlockIndex> VoxelBlockCatalog::findBlockIndex( const hashed_string& blockID ) const
     {
         return _catalog.findIndex( blockID ).transform( []( int32 index )

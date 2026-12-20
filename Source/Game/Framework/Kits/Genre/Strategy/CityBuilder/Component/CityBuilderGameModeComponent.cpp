@@ -70,10 +70,9 @@ namespace sw
 
     void CityBuilderGameModeComponent::logStatus() const
     {
-        constexpr float32                    kPercent    = constant::ratio::kPercent<float32>;
-        [[maybe_unused]] const Wallet* const pCityWallet = findCityWallet();
+        constexpr float32 kPercent = constant::ratio::kPercent<float32>;
         SW_LOG_INFO_ID( "City.Status", "[City] pop %# · money $%# · workers %#/%# · avg house level %# · culture %#%% · fertility %#%%", _city.getPopulation(),
-                        pCityWallet != nullptr ? pCityWallet->getBalance( _city.getCurrency() ) : 0, _city.getEmployed(), _city.getWorkforce(), _city.computeAverageHouseLevel(),
+                        findMoney().value_or( 0 ), _city.getEmployed(), _city.getWorkforce(), _city.computeAverageHouseLevel(),
                         static_cast<int32>( _city.computeCultureCoverage() * kPercent ), static_cast<int32>( _city.getFloodFertility() * kPercent ) );
     }
 

@@ -84,9 +84,9 @@ namespace sw::editor
         , _spawnedAssetPath{}
         , _impulse{ kDefaultImpulse }
         , _selectedBody{}
-        , _bDrawSkeleton{ true }
-        , _bDrawBodies{ true }
-        , _bDrawJoints{ true }
+        , _bDrawSkeleton{ SW_TRUE }
+        , _bDrawBodies{ SW_TRUE }
+        , _bDrawJoints{ SW_TRUE }
     {
     }
 
@@ -405,7 +405,7 @@ namespace sw::editor
         SkeletalMeshComponent* const pUnit         = pRagdoll->findSiblingComponent<SkeletalMeshComponent>();
         IPhysicsScene3D* const       pPhysicsScene = pScene->getObjectManager()->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
 
-        if ( _bDrawSkeleton && pUnit != nullptr )
+        if ( _bDrawSkeleton == SW_TRUE && pUnit != nullptr )
         {
             const vector<float4x4>& listModel  = pUnit->getModelSpaceTransforms();
             const vector<int32>&    listParent = pUnit->getSkeleton().getParentIndices();
@@ -438,12 +438,12 @@ namespace sw::editor
         {
             if ( pPhysicsScene->isBodyValid( ragdoll._listBody[bodyIndex] ) == false )
                 continue;
-            if ( _bDrawBodies )
+            if ( _bDrawBodies == SW_TRUE )
                 (void)pPhysicsScene->drawBodyDebug( ragdoll._listBody[bodyIndex], renderer );
 
             float3     position{};
             quaternion rotation{};
-            if ( _bDrawJoints == false || pPhysicsScene->getBodyTransform( ragdoll._listBody[bodyIndex], position, rotation ) == false )
+            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->getBodyTransform( ragdoll._listBody[bodyIndex], position, rotation ) == false )
                 continue;
             const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
             renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );

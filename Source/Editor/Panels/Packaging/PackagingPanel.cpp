@@ -154,11 +154,11 @@ namespace sw::editor
             (void)EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "OutputFolder" ), "Output Folder" ), _model.editOutputFolder() ); // 바뀐 값은 다음 Package 가 쓴다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OutputFolder" ) );
 
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ), &_model.editSkipBuild() } ); // 바뀐 값은 다음 Package 가 쓴다
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ) }, _model.editSkipBuild() ); // 바뀐 값은 다음 Package 가 쓴다
             EditorAutomationMarks::record( "packaging.skipBuild" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipBuild" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "SkipCook" ) ) );
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ), &_model.editSkipCook() } );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ) }, _model.editSkipCook() );
             EditorAutomationMarks::record( "packaging.skipCook" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipCook" ) );
         }

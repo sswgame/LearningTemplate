@@ -903,8 +903,8 @@ namespace sw::editor
                     return false;
                 if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
                     return false;
-                [[maybe_unused]] uint64 rawByteTotal        = 0;
-                [[maybe_unused]] uint64 compressedByteTotal = 0;
+                uint64 rawByteTotal        = 0;
+                uint64 compressedByteTotal = 0;
                 if ( writeClips( assetPaths, result, rule, contentRoot, sourcePath, sideFolder, stem, rawByteTotal, compressedByteTotal ) == false )
                     return false;
                 SW_LOG_INFO_ID( "ModelImporter.ImportedSkinnedModelTriangles", "Imported skinned model: %# -> %# (%# triangles, %# bones, %# attachments, %# clips, clips %# -> %# bytes)", sourcePath.str(),

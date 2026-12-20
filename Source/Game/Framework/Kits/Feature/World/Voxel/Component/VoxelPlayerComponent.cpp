@@ -326,8 +326,7 @@ namespace sw
             _hotbar.selectRelative( scroll > 0.0f ? -1 : 1 );
         if ( previousSlot != _hotbar.getSelectedIndex() )
         {
-            [[maybe_unused]] const VoxelBlockDef* pBlock = catalog.findBlock( _hotbar.getSelectedSlot()._block );
-            SW_LOG_INFO_ID( "VoxelPlayer.SlotX", "[Voxel] slot %#: %# x%#", _hotbar.getSelectedIndex() + 1, pBlock != nullptr ? pBlock->_name.c_str() : "empty",
+            SW_LOG_INFO_ID( "VoxelPlayer.SlotX", "[Voxel] slot %#: %# x%#", _hotbar.getSelectedIndex() + 1, catalog.getBlockLogName( _hotbar.getSelectedSlot()._block ),
                             _hotbar.getSelectedSlot()._count );
         }
     }

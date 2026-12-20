@@ -72,7 +72,7 @@ namespace sw::editor
         , _layer{ PaintLayer::Flag }
         , _flagLayer{ TileFlagLayer::Walkable }
         , _tool{ PaintTool::Brush }
-        , _bErase{ false }
+        , _bErase{ SW_FALSE }
         , _bStrokeActive{ SW_FALSE }
         , _bDragActive{ SW_FALSE }
         , _bAwaitRelease{ SW_FALSE }
@@ -311,12 +311,12 @@ namespace sw::editor
                 _arrTint[0]                          = unorm8::fromRaw( visual._tintR ).toFloat();
                 _arrTint[1]                          = unorm8::fromRaw( visual._tintG ).toFloat();
                 _arrTint[2]                          = unorm8::fromRaw( visual._tintB ).toFloat();
-                _bErase                              = false;
+                _bErase                              = SW_FALSE;
                 break;
             }
             case PaintLayer::Warp:
             {
-                _bErase = true;
+                _bErase = SW_TRUE;
                 for ( const TileMapXMLData::Warp& warp : _map._listWarp )
                 {
                     if ( warp._tileX != x || warp._tileY != y )
@@ -324,7 +324,7 @@ namespace sw::editor
                     _warpTarget = warp._targetMap.c_str();
                     _warpTx     = warp._targetTileX;
                     _warpTy     = warp._targetTileY;
-                    _bErase     = false;
+                    _bErase     = SW_FALSE;
                     break;
                 }
                 break;
@@ -333,14 +333,14 @@ namespace sw::editor
             {
                 const string_view      brushName = _map.getTileBrushName( x, y );
                 const optional<uint32> found     = brushName.empty() ? nullopt : _tileSet.findBrush( hashed_string( brushName ) );
-                _bErase                          = found.has_value() == false;
+                _bErase                          = found.has_value() == false ? SW_TRUE : SW_FALSE;
                 if ( found.has_value() )
                     _brushIndex = static_cast<int32>( *found );
                 break;
             }
             case PaintLayer::Flag:
             {
-                _bErase = _map.getFlagLayer( _flagLayer )[tileIndex] == 0;
+                _bErase = _map.getFlagLayer( _flagLayer )[tileIndex] == 0 ? SW_TRUE : SW_FALSE;
                 break;
             }
             case PaintLayer::Data:
@@ -349,7 +349,7 @@ namespace sw::editor
                 if ( _map.getCellData( _dataLayerIndex, x, y, value ) )
                 {
                     _paintDataValue = value;
-                    _bErase         = false;
+                    _bErase         = SW_FALSE;
                 }
                 break;
             }
@@ -556,7 +556,7 @@ namespace sw::editor
             {
                 // 지우기는 새 칸의 값으로 되돌린다(데이터 레이어의 지우기와 같다). 칸은 0..255 를 적는다고 알리므로 묶는다 - 그대로 자르면 -1 이 255, 300 이 44 가 됐다.
                 TileMapXMLData::Visual visual{};
-                if ( _bErase == false )
+                if ( _bErase == SW_FALSE )
                 {
                     visual._height  = static_cast<uint8>( MathUtil::clamp( _paintHeight, 0, 255 ) );
                     visual._atlasID = static_cast<uint8>( MathUtil::clamp( _atlasID, 0, 255 ) );
@@ -572,7 +572,7 @@ namespace sw::editor
             case PaintLayer::Flag:
             {
                 uint8&      flag  = _map.getFlagLayer( _flagLayer )[tileIndex];
-                const uint8 value = _bErase ? 0 : 1;
+                const uint8 value = _bErase == SW_TRUE ? 0 : 1;
                 if ( flag == value )
                     return false;
                 flag = value;
@@ -583,7 +583,7 @@ namespace sw::editor
                 if ( _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() )
                     return false;
                 // 지우기는 그 레이어의 기본값으로 되돌린다(0 이 아니다 — 기본값은 맵 데이터가 정한다).
-                const int32 value = _bErase ? _map._listDataLayer[static_cast<size_t>( _dataLayerIndex )]._defaultValue : _paintDataValue;
+                const int32 value = _bErase == SW_TRUE ? _map._listDataLayer[static_cast<size_t>( _dataLayerIndex )]._defaultValue : _paintDataValue;
                 int32       current{ 0 };
                 if ( _map.getCellData( _dataLayerIndex, x, y, current ) && current == value )
                     return false; // 끌어 칠할 때 같은 셀을 프레임마다 되돌리기 기록에 넣지 않는다
@@ -594,9 +594,9 @@ namespace sw::editor
             {
                 const vector<TileBrush>& listBrush     = _tileSet.getBrushes();
                 const bool               bBrushInRange = 0 <= _brushIndex && _brushIndex < static_cast<int32>( listBrush.size() );
-                if ( _bErase == false && bBrushInRange == false )
+                if ( _bErase == SW_FALSE && bBrushInRange == false )
                     return false;
-                const string_view brushName = _bErase ? string_view{} : string_view( listBrush[static_cast<size_t>( _brushIndex )]._name.c_str() );
+                const string_view brushName = _bErase == SW_TRUE ? string_view{} : string_view( listBrush[static_cast<size_t>( _brushIndex )]._name.c_str() );
                 if ( _map.getTileBrushName( x, y ) == brushName )
                     return false;                           // 끌어 칠할 때 같은 셀을 프레임마다 되돌리기 기록에 넣지 않는다
                 (void)_map.setTileBrush( x, y, brushName ); // 범위는 위에서 봤다

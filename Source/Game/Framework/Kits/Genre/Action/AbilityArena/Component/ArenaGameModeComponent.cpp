@@ -778,8 +778,8 @@ namespace sw
             const optional<float32> manaValue   = pAbilitySystem->getAttributeValue( CombatAttributes::mana() );
             if ( healthValue.has_value() == false || manaValue.has_value() == false )
                 continue; // 전투 세트가 없는 플레이어는 상태 줄이 없다
-            [[maybe_unused]] const int32 health = static_cast<int32>( *healthValue );
-            [[maybe_unused]] const int32 mana   = static_cast<int32>( *manaValue );
+            const int32 health = static_cast<int32>( *healthValue );
+            const int32 mana   = static_cast<int32>( *manaValue );
             SW_LOG_INFO_ID( "ArenaGameMode.WaveKillsPlayerHP", "[Arena] wave %# · kills %# · player HP %# · MP %# · units %# · projectiles %#", _wave, _killCount, health, mana,
                             static_cast<uint32>( _listUnit.size() ), static_cast<uint32>( _projectiles.getProjectiles().size() ) );
         }

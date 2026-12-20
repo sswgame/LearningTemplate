@@ -246,8 +246,8 @@ namespace sw
             return;
         _loggedSecond = second;
         // `[[maybe_unused]]` 를 붙인 이유: 아래 SW_LOG_INFO 에서만 쓰이는데, 그 매크로는 Shipping 빌드에서 사라집니다.
-        [[maybe_unused]] const RagdollComponent* pRagdoll = enemy.getComponent<RagdollComponent>();
-        [[maybe_unused]] const float3            swordAt  = sword.getPrimarySceneComponent() != nullptr ? sword.getPrimarySceneComponent()->getWorldPosition() : float3{};
+        const RagdollComponent* pRagdoll = enemy.getComponent<RagdollComponent>();
+        const float3            swordAt  = sword.getPrimarySceneComponent() != nullptr ? sword.getPrimarySceneComponent()->getWorldPosition() : float3{};
         SW_LOG_INFO_ID( "StressTestCombat.TFootstepsRagdollState", "[StressTestCombat] t=%# footsteps %# ragdoll state %# sword (%#, %#, %#)", second, _footstepCount,
                         pRagdoll != nullptr ? static_cast<uint32>( pRagdoll->getState() ) : 0u, swordAt._x, swordAt._y, swordAt._z );
     }

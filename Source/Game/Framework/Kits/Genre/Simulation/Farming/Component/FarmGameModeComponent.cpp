@@ -508,14 +508,14 @@ namespace sw
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pWallet == nullptr )
             return;
-        WorldClock&                  clock        = pState->getClock();
-        [[maybe_unused]] const int64 earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet() );
-        const hashed_string          seasonBefore = clock.getSeasonName();
-        const float32                hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
+        WorldClock&         clock        = pState->getClock();
+        const int64         earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet() );
+        const hashed_string seasonBefore = clock.getSeasonName();
+        const float32       hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
         clock.advanceToHour( _stateSettings._clock._startHour ); // 수면. 다음 날 아침이 된다.
-        _dayStarted                               = clock.getDay();
-        _hourOfDay                                = clock.getHour();
-        [[maybe_unused]] const bool bSeasonChange = clock.getSeasonName() != seasonBefore;
+        _dayStarted              = clock.getDay();
+        _hourOfDay               = clock.getHour();
+        const bool bSeasonChange = clock.getSeasonName() != seasonBefore;
         // 잠은 시계를 건너뛴다 — 판 상태 날씨도 같은 시간만큼 흘린다(틱으로는 흐르지 않은 몫). 오늘 비는 그 날씨가 정한다(계절 가중치는 카탈로그 데이터).
         const float32 sleptHours = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour() - hoursBefore;
         (void)pState->getWeather().update( sleptHours * FarmGameModeComponentInternal::kGameSecondsInDay / 24.0f, clock.getSeasonName() );
@@ -539,9 +539,9 @@ namespace sw
         _selectedSeedIndex = MathUtil::wrapIndex( _selectedSeedIndex + offset, count );
         if ( isAutoPlayOn() )
             return; // 자동 농부는 씨앗을 하나씩 넘겨 가며 고른다. 그 줄은 로그에 남기지 않는다.
-        [[maybe_unused]] const CropDef*            pCrop  = _pCropCatalog->findCropBySeed( getSelectedSeed() );
-        [[maybe_unused]] const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
-        [[maybe_unused]] const InventoryComponent* pBag   = findOnPlayerState<InventoryComponent>();
+        const CropDef*            pCrop  = _pCropCatalog->findCropBySeed( getSelectedSeed() );
+        const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
+        const InventoryComponent* pBag   = findOnPlayerState<InventoryComponent>();
         SW_LOG_INFO_ID( "FarmGameMode.SeedG", "[Farm] seed: %# (have %#, %#G)%#", getSelectedSeed().c_str(), pBag != nullptr ? pBag->getInventory().getItemCount( getSelectedSeed() ) : 0,
                         pCrop != nullptr ? pCrop->_seedPrice : 0, pCrop != nullptr && pState != nullptr && pCrop->canGrowIn( pState->getClock().getSeasonName() ) ? "" : " - not this season" );
     }
@@ -559,8 +559,8 @@ namespace sw
         const bool        bReportHour = hour != _lastLoggedHour && hour % 6 == 0;
         if ( bForce == false && bReportHour == false )
             return;
-        _lastLoggedHour                       = hour;
-        [[maybe_unused]] const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
+        _lastLoggedHour      = hour;
+        const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
                         clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _shipment.getCurrency() ), _stamina, _maxStamina,
                         getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->getInventory().getItemCount( getSelectedSeed() ),

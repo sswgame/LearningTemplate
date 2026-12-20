@@ -15,6 +15,7 @@ namespace sw
     TagGateComponent::TagGateComponent()
         : _bStaysOpen{ SW_TRUE }
         , _bPlanar{ SW_FALSE }
+        , _bOpen{ SW_FALSE }
         , _listTagged{}
     {
     }
@@ -24,7 +25,7 @@ namespace sw
         Component::onBeginPlay();
         // 세이브나 핫 리로드로 열린 채 돌아왔으면 몸을 꺼 둔다.
         GameObject* pOwner = getOwner();
-        if ( _bOpen && pOwner != nullptr )
+        if ( _bOpen == SW_TRUE && pOwner != nullptr )
             GimmickUtil::setBodyActive( *pOwner, false, this );
     }
 
@@ -39,7 +40,7 @@ namespace sw
         GameObject*              pOwner           = getOwner();
         const GameObjectManager* pManager         = findManager();
         const SceneComponent*    pScene           = findOwnerScene();
-        const bool               bCannotCheckDoor = pManager == nullptr || pScene == nullptr || ( _bOpen && _bStaysOpen ) || _requiredTags.getTagCount() == 0;
+        const bool               bCannotCheckDoor = pManager == nullptr || pScene == nullptr || ( _bOpen == SW_TRUE && _bStaysOpen == SW_TRUE ) || _requiredTags.getTagCount() == 0;
         if ( bCannotCheckDoor )
             return;
         const float3 center     = pScene->getWorldPosition();
@@ -60,9 +61,9 @@ namespace sw
             if ( bQualified )
                 break;
         }
-        if ( bQualified == _bOpen )
+        if ( bQualified == ( _bOpen == SW_TRUE ) )
             return;
-        _bOpen = bQualified;
-        GimmickUtil::setBodyActive( *pOwner, _bOpen == false, this );
+        _bOpen = bQualified ? SW_TRUE : SW_FALSE;
+        GimmickUtil::setBodyActive( *pOwner, bQualified == false, this );
     }
 } // namespace sw

@@ -532,9 +532,9 @@ namespace sw
         Stopwatch runTimer;
         Stopwatch phaseTimer;
         addPhaseTime( parsephase::kSetup, setupSeconds );
-        int32                   errorCount = 0;
-        [[maybe_unused]] uint32 upToDate   = 0;
-        [[maybe_unused]] uint32 noReflect  = 0;
+        int32  errorCount = 0;
+        uint32 upToDate   = 0;
+        uint32 noReflect  = 0;
 
         // 이번 실행의 시작을 먼저 적는다 — 이 뒤에 바뀐 의존은 0 으로 적혀 다음 실행이 다시 본다(`GeneratedFileUtil::markRunStart`).
         _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_outputDir );

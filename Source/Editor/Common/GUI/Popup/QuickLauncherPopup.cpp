@@ -210,7 +210,7 @@ namespace sw::editor
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }
         , _mode{ QuickLauncherMode::QuickOpen }
-        , _bJustOpened{ false }
+        , _bJustOpened{ SW_FALSE }
         , _bExecuteWhenIndexed{ SW_FALSE }
         , _bFilteredWithTail{ SW_FALSE }
     {
@@ -257,7 +257,7 @@ namespace sw::editor
 
     void QuickLauncherPopup::onOpen()
     {
-        _bJustOpened = true;
+        _bJustOpened = SW_TRUE;
         _selectedIndex.select( 0 );
         _scrollFollow.reset();
         _bExecuteWhenIndexed = SW_FALSE;

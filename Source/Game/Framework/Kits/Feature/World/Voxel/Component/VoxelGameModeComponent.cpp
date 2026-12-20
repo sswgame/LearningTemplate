@@ -174,11 +174,9 @@ namespace sw
         const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
         if ( pPlayer == nullptr )
             return;
-        const VoxelBody&                      body     = pPlayer->getBody();
-        [[maybe_unused]] const float3&        position = body.getPosition();
-        [[maybe_unused]] const VoxelBlockDef* pBlock   = _world.getCatalog()->findBlock( pPlayer->getHotbar().getSelectedSlot()._block );
-        SW_LOG_INFO_ID( "VoxelGameMode.BrokenPlacedHandX", "[Voxel] at (%#, %#, %#)%#%# · broken %# · placed %# · hand %# x%#", static_cast<int32>( position._x ), static_cast<int32>( position._y ),
-                        static_cast<int32>( position._z ), body.isOnGround() ? " on ground" : "", body.isInWater() ? " swimming" : "", pPlayer->getBrokenCount(),
-                        pPlayer->getPlacedCount(), pBlock != nullptr ? pBlock->_name.c_str() : "empty", pPlayer->getHotbar().getSelectedSlot()._count );
+        const VoxelBody& body = pPlayer->getBody();
+        SW_LOG_INFO_ID( "VoxelGameMode.BrokenPlacedHandX", "[Voxel] at (%#, %#, %#)%#%# · broken %# · placed %# · hand %# x%#", static_cast<int32>( body.getPosition()._x ), static_cast<int32>( body.getPosition()._y ),
+                        static_cast<int32>( body.getPosition()._z ), body.isOnGround() ? " on ground" : "", body.isInWater() ? " swimming" : "", pPlayer->getBrokenCount(),
+                        pPlayer->getPlacedCount(), _world.getCatalog()->getBlockLogName( pPlayer->getHotbar().getSelectedSlot()._block ), pPlayer->getHotbar().getSelectedSlot()._count );
     }
 } // namespace sw
