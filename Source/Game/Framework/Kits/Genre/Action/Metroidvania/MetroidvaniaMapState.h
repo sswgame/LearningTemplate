@@ -36,8 +36,9 @@ namespace sw
     /**
      * @class MetroidvaniaMapState
      * @brief 지도와 수집 상태입니다. 방 그래프(`AreaGraph`)는 빌려 씁니다. 방문과 발견은 그래프가, 산 지도, 연 정거장, 주운 것은 이 클래스가 가집니다.
+     * @details `Abstract`: 카탈로그 · 방 그래프를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다 — 비const 참조 인자는 생성기가 못 넘긴다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MetroidvaniaMapState
     {
     public:

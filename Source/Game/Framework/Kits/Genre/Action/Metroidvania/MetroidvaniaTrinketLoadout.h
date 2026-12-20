@@ -39,8 +39,9 @@ namespace sw
     /**
      * @class MetroidvaniaTrinketLoadout
      * @brief 캐릭터 하나의 부적입니다. 넘겨 끼기는 규칙 `_bAllowOvercharm` 이 켜져 있고, 끼기 전에 쓴 슬롯이 전체보다 적을 때만 됩니다.
+     * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MetroidvaniaTrinketLoadout
     {
     public:

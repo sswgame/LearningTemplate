@@ -52,8 +52,9 @@ namespace sw
     /**
      * @class MetroidvaniaDuelist
      * @brief 한 전투원의 체력, 스태미나, 패리, 막기입니다. 적 하나도 같은 것을 씁니다(보스의 강인도가 붕괴하면 반격할 수 있습니다).
+     * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MetroidvaniaDuelist
     {
     public:

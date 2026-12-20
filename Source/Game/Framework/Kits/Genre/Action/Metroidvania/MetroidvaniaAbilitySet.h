@@ -25,8 +25,9 @@ namespace sw
     /**
      * @class MetroidvaniaAbilitySet
      * @brief 캐릭터 하나가 얻은 능력과, 거기서 나온 몸 설정입니다.
+     * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MetroidvaniaAbilitySet
     {
     public:
