@@ -10,6 +10,28 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw
+{
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
+    struct EventDispatcherSubsystemTestAccess
+    {
+        /** @brief 큐에 대기 중인 이벤트 수입니다. */
+        static size_t getPendingEventCount( const EventDispatcherSubsystem& dispatcher )
+        {
+            ScopedLock<SpinLock> lock{ dispatcher._queueSpinLock };
+            size_t               count = 0;
+            for ( const auto& [channel, list] : dispatcher._mapChannelQueue )
+            {
+                for ( const EventBase* pCurrent = list._pHead; pCurrent != nullptr; pCurrent = pCurrent->_next )
+                {
+                    ++count;
+                }
+            }
+            return count;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestEvent )
 
 namespace
@@ -239,7 +261,7 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
         event._width = width;
         dispatcher.push( event );
     }
-    SW_EXPECT_EQUAL( size_t{ 4 }, dispatcher.getPendingEventCount() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     dispatcher.processEvents();
     SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
@@ -247,7 +269,7 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
     {
         SW_EXPECT_EQUAL( index + 1, listWidth[static_cast<size_t>( index )] );
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, dispatcher.getPendingEventCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
     subscription.reset();
 }
 
@@ -405,13 +427,13 @@ SW_TEST_CASE( EventTest, ClearDestroysQueuedEvents )
     }
     // 지역 변수는 죽고 큐에 든 복사본만 남는다.
     SW_EXPECT_EQUAL( 1, DestructorCountingEvent::s_liveCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, dispatcher.getPendingEventCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     dispatcher.clear();
 
     SW_EXPECT_TRUE_MSG( DestructorCountingEvent::s_liveCount == 0,
                         "clear() 가 큐에 남은 이벤트의 소멸자를 부르지 않았다 — 멤버가 든 힙이 샌다" );
-    SW_EXPECT_EQUAL( size_t{ 0 }, dispatcher.getPendingEventCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 }
 
 /**
@@ -500,13 +522,13 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
         worker.join();
     }
 
-    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kEventsPerThread ), dispatcher.getPendingEventCount() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kEventsPerThread ), sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     dispatcher.processEvents();
 
     SW_EXPECT_EQUAL( kThreadCount * kEventsPerThread, receivedCount );
     SW_EXPECT_EQUAL( kThreadCount * kEventsPerThread, widthSum );
-    SW_EXPECT_EQUAL( size_t{ 0 }, dispatcher.getPendingEventCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     dispatcher.clear();
 }

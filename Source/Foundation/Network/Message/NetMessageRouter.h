@@ -52,7 +52,7 @@ namespace sw
      *          - 처리기는 빌려 쓴다. 등록은 `registerHandler` 가 돌려주는 구독(`Subscription`)이 소유한다 — 처리기와 같은 수명의 객체(보통 처리기를 가진 쪽)가 들고,
      *            구독이 사라지면 처리기가 빠진다. 라우터가 먼저 사라지거나 세션이 닫히면(`closeSession`) 구독은 무효가 된다. 한 종류를 둘이 맡으려 하면 나중 것을 받지 않는다(빈 구독).
      *          - `poll` 는 엔드포인트에서 사건과 메시지를 잠금 한 번에 꺼내(`INetPeers::pollInbound` — 엔드포인트 하나든 포트 샤드 묶음이든) 잠금 밖에서 나눠 준다. 처리기는 그 안에서 보내도 된다.
-     *          - 깨진 메시지(처리기가 Malformed 를 반환)는 세고(`getMalformedCount`) 버린다.
+     *          - 깨진 메시지(처리기가 Malformed 를 반환)는 세고 버린다.
      *          - 등록과 구독의 해제는 `poll` 를 부르는 스레드에서 한다(구독 목록에 잠금이 없다).
      * @code
      *     _replicationSubscription = router.registerHandler( &replicationServer );
@@ -88,8 +88,6 @@ namespace sw
 
         /** @brief 보류 시한의 시계를 바꿉니다(기본은 `MonotonicClock`). 테스트 · 하니스가 실행 속도와 무관하게 돌린다. nullptr 은 받지 않는다(`SW_ASSERT`). */
         void setClock( ClockFunction pClock );
-        /** @brief 보류 중인 메시지 수입니다. */
-        int32 getHeldMessageCount() const;
 
         NetMessageRouter( const NetMessageRouter& )            = delete;
         NetMessageRouter& operator=( const NetMessageRouter& ) = delete;
@@ -155,20 +153,13 @@ namespace sw
          * @brief 서버가 받은 메시지를 보낸 연결을 뺀 모두에게 받은 채널 그대로 다시 보냅니다. 클라이언트에서는 하지 않고 0을 반환합니다. 반환값은 보낸 수입니다.
          * @details 처리기 안에서 부른다(@p context 의 메시지 바이트는 처리기 호출 동안만 유효하다).
          */
-        static int32      relayToOtherPeers( INetPeers& peers, const NetMessageContext& context );
-        const DevCounter& getMalformedCount() const { return _malformedCount; }
-        /** @brief 다른 월드의 메시지라 처리기에 넘기지 않은 수입니다(월드가 바뀌는 사이 날아오던 것). */
-        const DevCounter& getOtherWorldCount() const { return _otherWorldCount; }
-        /** @brief 서버 수신 상한(`NetLimitedMessageDesc`)을 넘어 버린 비신뢰 메시지 수입니다. */
-        const DevCounter& getOverLimitCount() const { return _overLimitCount; }
-        /** @brief 보류했다가 시한 · 상한 · 월드 바뀜으로 전하지 못한 메시지 수입니다. */
-        const DevCounter& getDeliveryFailedCount() const { return _deliveryFailedCount; }
-        /** @brief 그 종류를 보낸다고 등록한 처리기가 없어 버린 전달 통지 수입니다(첫 번째는 오류 로그도 남긴다 — 보낸 쪽이 처리기를 등록하지 않았다). */
-        uint64 getUnclaimedNotificationCount() const { return _unclaimedNotificationCount; }
+        static int32 relayToOtherPeers( INetPeers& peers, const NetMessageContext& context );
         /** @brief `poll` 가 지금까지 꺼낸 종류별 메시지 수와 바이트입니다(받은 쪽 셈 — 처리기가 없는 메시지도 센다. 보낸 쪽은 `INetPeers::addSentKindStats`). */
         const NetMessageKindStatsTable& getKindStats() const { return _kindStats; }
 
     private:
+        friend struct NetMessageRouterTestAccess;
+
         /** @brief 처리기의 등록 구독이 풀렸습니다. 그 처리기(같은 처리기가 여럿 올랐으면 먼저 것 하나)를 빼고 종류 표를 다시 짓습니다. */
         void releaseHandler( INetMessageHandler* pHandler );
         void rebuildKindTable();

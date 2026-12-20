@@ -39,8 +39,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 값 트랙이 섞을 수 있는 타입(실수 · 정수 · float2/3/4 · quaternion)인지 봅니다. 비트필드 · 컨테이너는 아닙니다. */
         static bool isInterpolatable( const PropertyInfo& prop );
-        /** @brief 상속분까지 `Interp` 프로퍼티를 기반부터 모읍니다. */
-        static void collectInterpProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty );
         /**
          * @brief @p from · @p to(프로퍼티 타입의 값 자체의 주소) 사이를 @p alpha 로 섞어 @p instance(객체의 주소)의 프로퍼티에 씁니다. 정수는 반올림, quaternion 은 slerp 입니다.
          * @return 섞을 수 없는 타입이면 false(아무것도 쓰지 않는다)

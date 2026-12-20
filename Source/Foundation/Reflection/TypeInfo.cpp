@@ -384,11 +384,6 @@ namespace sw
         return _derived._schemaLayoutHash.load( std::memory_order_relaxed );
     }
 
-    bool TypeInfo::usesPODCopyFastPath() const
-    {
-        return ( loadBuiltDerivedFlags() & kDerivedPODFastPath ) != 0;
-    }
-
     bool TypeInfo::hasValidator() const
     {
         return ( loadBuiltDerivedFlags() & kDerivedHasValidator ) != 0;

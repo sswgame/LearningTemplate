@@ -73,7 +73,6 @@ namespace sw
         uint16 _toServerMask{ 0 }; ///< 클라이언트 → 서버로 갈 수 있는 종류(`ToServer` · `Both`)
         uint16 _toClientMask{ 0 }; ///< 서버 → 클라이언트로 갈 수 있는 종류(`ToClient` · `Both`)
 
-        constexpr uint16 getInboundMask( NetPeerRole role ) const { return role == NetPeerRole::Server ? _toServerMask : _toClientMask; }
         constexpr uint16 getDeclaredMask() const { return static_cast<uint16>( _toServerMask | _toClientMask ); }
     };
 

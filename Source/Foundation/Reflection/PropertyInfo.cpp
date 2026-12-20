@@ -353,11 +353,6 @@ namespace sw
         return _pValueBindings != nullptr ? &_pValueBindings->_element : nullptr;
     }
 
-    const ReflectValueBinding* PropertyInfo::findKeyBinding() const noexcept
-    {
-        return _pValueBindings != nullptr ? &_pValueBindings->_key : nullptr;
-    }
-
     ReflectValueFacts PropertyInfo::resolveValueFacts( const TypeRegistry& registry ) const
     {
         return resolvePropertyFacts( findValueBinding(), _typeName, registry );

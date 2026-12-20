@@ -70,7 +70,7 @@ SW_TEST_CASE( FindInterfaceTest, InterfaceTypeAndTableAreRegistered )
 {
     const TypeInfo* pInterface = ICountSourceTest::StaticType();
     SW_REQUIRE_NOT_NULL( pInterface );
-    SW_EXPECT_TRUE( pInterface->isInterface() );
+    SW_EXPECT_TRUE( pInterface->hasFlag( TypeDescFlag::kInterface ) );
     SW_EXPECT_FALSE( pInterface->canConstruct() );
 
     const TypeInterfaceTable& table = CountSourceTestComponent::StaticType()->getInterfacesWithBase();

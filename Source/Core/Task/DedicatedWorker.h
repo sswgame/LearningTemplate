@@ -95,13 +95,6 @@ namespace sw
         /** @brief `start` 뒤 `stop` 전이면 true 입니다. 처음 일이 올 때 스레드를 띄우는 쪽이 봅니다(`start` · `stop` 과 같은 순서로 부른다). */
         bool isRunning() const { return _thread.joinable(); }
 
-        /** @brief 큐에서 기다리는 일의 수입니다(처리 중인 일은 세지 않는다). */
-        uint32 getQueuedCount() const
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            return static_cast<uint32>( _listQueuedJob.size() );
-        }
-
     private:
         void run()
         {
@@ -129,7 +122,7 @@ namespace sw
         deque<TJob>                 _listQueuedJob;
         ProcessDelegate             _process;
         sw::thread                  _thread;
-        mutable mutex               _mutex;
+        mutex                       _mutex;
         std::condition_variable_any _jobReady;
         uint8                       _bAccepting;
     };

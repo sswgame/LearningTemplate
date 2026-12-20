@@ -82,8 +82,6 @@ namespace sw
             _start = std::move( value );
             _revision.fetch_add( 1u, std::memory_order_relaxed );
         }
-        /** @brief 시작 층 값입니다. */
-        const T& getStart() const { return _start; }
         /** @brief 도구 층이 값을 쥐었으면 true 입니다. */
         bool isOverridden() const { return _bOverridden.load( std::memory_order_relaxed ) != SW_FALSE; }
         /** @brief 값이 바뀔 때마다(쓰기 · 시작 값 · 되돌리기) 느는 판입니다. 값을 다른 스레드에 넘기는 주인이 다시 보낼지 고른다. */

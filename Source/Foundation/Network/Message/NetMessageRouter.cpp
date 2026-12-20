@@ -471,16 +471,6 @@ namespace sw
         _pClock = pClock;
     }
 
-    int32 NetMessageRouter::getHeldMessageCount() const
-    {
-        size_t count = 0;
-        for ( const vector<HeldMessage>& listHeld : _listHeldByConnection )
-        {
-            count += listHeld.size();
-        }
-        return static_cast<int32>( count );
-    }
-
     bool NetMessageRouter::isBlockedByHeld( int32 connectionID, uint8 rangeBase, uint64 key ) const
     {
         if ( connectionID < 0 || static_cast<size_t>( connectionID ) >= _listHeldByConnection.size() )
