@@ -180,7 +180,7 @@ namespace sw
         if ( _schedule.getNPCCount() > 0 )
         {
             // 일정표가 다시 읽혔으면 새 판으로 일정을 다시 세운 뒤 저장을 건다(NPC 는 id 로 다시 찾는다). 빈 일정표는 받지 않는다 — 지금 일정이 그대로다.
-            const bool bCatalogReloaded = _pCatalog != nullptr && _schedule.getCatalog() != _pCatalog.get();
+            const bool bCatalogReloaded = _schedule.getCatalog() != _pCatalog.get();
             if ( bCatalogReloaded )
             {
                 const GameStateComponent* const pState          = GameStateComponent::findOnOwner( *this );

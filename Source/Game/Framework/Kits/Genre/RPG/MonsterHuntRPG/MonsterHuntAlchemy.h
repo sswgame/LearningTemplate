@@ -63,19 +63,17 @@ namespace sw
      * @brief 위쳐 한 명의 연금술입니다. 물건 하나는 한 번 만들면 인벤토리에 남고(아이템 하나) 사용 횟수만 줄어듭니다. 명상하면 술 하나로 모든 물건이
      *        가득 찹니다. 독성은 묶이지 않은 부분이 초당 일정량 줄고, 변이 혼합물이 가진 부분은 효과가 끝날 때 풀립니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterHuntAlchemy
     {
     public:
         REFLECT_BODY();
 
-        MonsterHuntAlchemy();
-
         /**
          * @brief 카탈로그 · 레시피 · 아이템 카탈로그를 빌립니다(연금술보다 오래 살아야 합니다). 만들지 않는 판은 레시피 줄이 없는 카탈로그를 줍니다.
          * @details 물건의 종류 · 수치는 아이템의 `MonsterHuntAlchemy` 조각이다(조각이 없는 아이템은 연금술 물건이 아니다).
          */
-        void initialize( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog );
+        MonsterHuntAlchemy( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog );
         /** @brief 레시피로 물건을 만듭니다(기반 `Crafter::craft`). 결과가 연금술 물건이면 사용 횟수를 가득 채웁니다. */
         CraftResult brew( const hashed_string& recipeID, Inventory& inoutInventory, const hashed_string& station, int32 level );
         /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */

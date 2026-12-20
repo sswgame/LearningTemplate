@@ -15,19 +15,12 @@
 
 namespace sw
 {
-    FarmField::FarmField()
+    FarmField::FarmField( int32 width, int32 height, const CropCatalog& catalog )
         : _listTile{}
-        , _pCatalog{ nullptr }
-        , _topology{}
+        , _pCatalog{ &catalog }
+        , _topology{ width, height } // 음수는 0 타일로 처리한다(GridTopology 생성자)
         , _land{}
     {
-    }
-
-    void FarmField::initialize( int32 width, int32 height, const CropCatalog& catalog )
-    {
-        _topology = GridTopology{ width, height }; // 음수는 0 타일로 처리한다(GridTopology 생성자)
-        _pCatalog = &catalog;
-        _listTile.clear();
         _listTile.resize( static_cast<size_t>( _topology.getCellCount() ) );
     }
 
@@ -51,16 +44,21 @@ namespace sw
         { return tile.hasCrop() == false && tile._bTilled == SW_FALSE; } );
     }
 
-    void FarmField::serializeSection( StateIO& io, int32 width, int32 height, const CropCatalog* pCatalog )
+    void FarmField::serializeSection( StateIO& io, optional<FarmField>& inoutField, int32 width, int32 height, const CropCatalog& catalog )
     {
-        io.section( kStateFormat, [this, width, height, pCatalog]( StateIO& bodyIO )
-        { (void)bodyIO.valueInitialized( *this, [width, height, pCatalog]( FarmField& field )
-          {
-              if ( pCatalog == nullptr )
-                  return false;
-              field.initialize( width, height, *pCatalog );
-              return true;
-          } ); } );
+        io.section( kStateFormat, [&]( StateIO& bodyIO )
+        {
+            if ( bodyIO.isWriting() )
+            {
+                if ( bodyIO.check( inoutField.has_value() ) )
+                    bodyIO.value( *inoutField );
+                return;
+            }
+            FarmField read{ width, height, catalog };
+            bodyIO.value( read );
+            if ( bodyIO.isOk() )
+                inoutField = std::move( read ); // 읽다 어긋나면 열린 밭을 그대로 둔다
+        } );
     }
 
     void FarmField::serializeTile( StateIO& io, FarmTile& tile ) const
@@ -135,7 +133,7 @@ namespace sw
             return FarmActionResult::NotTilled;
         if ( pTile->hasCrop() )
             return FarmActionResult::Occupied;
-        const CropDef* pCrop = _pCatalog != nullptr ? _pCatalog->findCropBySeed( seedItem ) : nullptr;
+        const CropDef* pCrop = _pCatalog->findCropBySeed( seedItem );
         if ( pCrop == nullptr )
             return FarmActionResult::UnknownSeed;
         if ( pCrop->canGrowIn( season ) == false )
@@ -251,7 +249,7 @@ namespace sw
 
     const CropDef* FarmField::findCropDef( const FarmTile& tile ) const
     {
-        return _pCatalog != nullptr ? _pCatalog->findCrop( tile._cropID ) : nullptr;
+        return _pCatalog->findCrop( tile._cropID );
     }
 } // namespace sw
 

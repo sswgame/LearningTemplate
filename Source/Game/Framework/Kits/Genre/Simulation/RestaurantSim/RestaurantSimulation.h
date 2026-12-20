@@ -281,7 +281,7 @@ namespace sw
      *          팁 = 가격 x 성향 팁 비율 x 품질 비율 x (1 - 기다림 비율)이고, 별점 = 1 + 4 x 최근 N 손님 만족도 평균이다(떠난 손님은 0).
      *          카탈로그는 빌려 쓰므로 시뮬레이션보다 오래 살아야 한다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API RestaurantSimulation
     {
     public:
@@ -289,13 +289,11 @@ namespace sw
 
         static constexpr float32 kStepMinutes = 1.0f;
 
-        RestaurantSimulation();
-
         /**
-         * @brief 새 식당을 엽니다. 돈은 빌린 지갑을, 평판은 빌린 평판(세력 `_reputationFaction`)을 씁니다. 날은 빌린 시계를 따르며(디렉터가 날이 넘어갈 때 `advanceDay` 를 호출합니다), 재료는 빌린 창고(@p pantry)에 보관합니다. 빌린 것은 모두 식당보다 오래 살아야 합니다. 직원이 자라는지는 카탈로그의 `<ExperienceCurve>` 가 정합니다. 여러 장르가 섞인 게임이 플레이어 가방을 넘기면 "밭에서 식탁까지" 가 그대로 이어집니다.
+         * @brief 새 식당을 짓습니다. 돈은 빌린 지갑을, 평판은 빌린 평판(세력 `_reputationFaction`)을 씁니다. 날은 빌린 시계를 따르며(디렉터가 날이 넘어갈 때 `advanceDay` 를 호출합니다), 재료는 빌린 창고(@p pantry)에 보관합니다. 빌린 것은 모두 식당보다 오래 살아야 합니다. 직원이 자라는지는 카탈로그의 `<ExperienceCurve>` 가 정합니다. 여러 장르가 섞인 게임이 플레이어 가방을 넘기면 "밭에서 식탁까지" 가 그대로 이어집니다.
          */
-        void initialize( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
-                         ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings );
+        RestaurantSimulation( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
+                              ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings );
         /** @brief 조리 스테이션 수를 정합니다(예: "Stove" 2개, "Oven" 1개). */
         void setStationCount( const hashed_string& station, int32 count );
         /** @brief 직원을 고용하고 직원 index 를 반환합니다. */
@@ -329,7 +327,7 @@ namespace sw
         /**
          * @brief 직원(레벨 포함), 손님, 주문, 메뉴, 스테이션, 만족도, 재료 배치, 조리(`Crafter`), 시세(`ShopManager`), 오늘 결산, 걸음, 난수, 날씨 id, 분,
          *        도착 누적, 미룬 폐기비, 다음 손님 번호, 영업 중 여부를 씁니다. 카탈로그, 설정, 빌린 지갑, 시계, 평판, 주방 창고는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그와 설정으로 `initialize` 한 뒤에 호출해야 합니다. 데이터가 깨졌거나, 메뉴 수가 다르거나, 음수 · 범위 밖 값, 없는 손님 · 요리 · 직원, 겹친 줄이나 자리가 있으면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그와 설정으로 지은 식당에 호출해야 합니다. 데이터가 깨졌거나, 메뉴 수가 다르거나, 음수 · 범위 밖 값, 없는 손님 · 요리 · 직원, 겹친 줄이나 자리가 있으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
@@ -345,7 +343,7 @@ namespace sw
         int32   getReputation() const;
         /** @brief 조리 중인 주문 수를 반환합니다. */
         int32 countCooking() const;
-        /** @brief 지금 시각(시)입니다. 여는 시각에 지난 분을 시로 더합니다. 카탈로그 전이면 0 입니다. */
+        /** @brief 지금 시각(시)입니다. 여는 시각에 지난 분을 시로 더합니다. */
         int32 getCurrentHour() const;
         /** @brief 영업 시간(닫는 시각 - 여는 시각)이 다 지났는지입니다. 그 뒤로는 손님을 받지 않습니다. */
         bool  isPastClosing() const;
@@ -420,16 +418,16 @@ namespace sw
         PROPERTY( Transient )
         vector<IngredientSpoilage> _listSpoilageScratch;
         PROPERTY( RuntimeState )
-        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — `initialize` 가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
+        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )
-        ShopManager _market{}; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — `initialize` 가 카탈로그로 세운 가게 목록에 짝지어 읽는다
+        ShopManager _market{}; ///< 값 코덱(`ShopManager::serializeState`)이 싣는다 — 생성자가 카탈로그로 세운 가게 목록에 짝지어 읽는다
         PROPERTY( Transient )
-        RestaurantRules _settings; ///< `initialize` 가 받는 설정이라 싣지 않는다
+        RestaurantRules _settings; ///< 생성자가 받는 설정이라 싣지 않는다
         PROPERTY( RuntimeState )
         RestaurantDaySummary _today{};
         PROPERTY( RuntimeState )
         hashed_string            _weatherID{};
-        const RestaurantCatalog* _pCatalog;    ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
+        const RestaurantCatalog* _pCatalog;    ///< 빌린 카탈로그(아래 빌림도 같다)
         Inventory*               _pPantry;     ///< 주방 창고(빌림)
         Wallet*                  _pWallet;     ///< 빌린 지갑
         ReputationState*         _pReputation; ///< 빌린 평판이다(공유 상태의 주인이 날이 넘어갈 때 갱신한다)
@@ -447,7 +445,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bOpen{ SW_FALSE };
         PROPERTY( RuntimeState )
-        IngredientStock _stock{}; ///< 빌린 창고를 가리키는 채로 배치만 읽는다(`initialize` 뒤에 읽는다)
+        IngredientStock _stock{}; ///< 빌린 창고를 가리키는 채로 배치만 읽는다
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) };
         PROPERTY( RuntimeState )

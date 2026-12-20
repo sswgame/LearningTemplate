@@ -29,6 +29,12 @@ namespace sw
 
     void CreatureTownGameModeComponent::serializeGameState( StateIO& io )
     {
+        if ( _town.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "CreatureTown.StateNeedsTown", "[CreatureTown] state read or written before the town is open - refused" );
+            io.fail();
+            return;
+        }
         GameStateComponent*  pState       = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
         ReputationComponent* pReputation  = io.isReading() ? findOnPlayerState<ReputationComponent>() : nullptr;
         QuestLogComponent*   pQuestLog    = io.isReading() ? findOnPlayerState<QuestLogComponent>() : nullptr;
@@ -40,21 +46,31 @@ namespace sw
             return;
         io.section( CreatureTown::kStateFormat, [&]( StateIO& bodyIO )
         {
-            (void)bodyIO.valueInitialized( _town, [&]( CreatureTown& town )
-            { return initializeTown( town, *pState, *pReputation, *pQuestLog ); } ); // 실패는 아카이브에 남는다
+            if ( bodyIO.isWriting() )
+            {
+                bodyIO.value( *_town );
+                return;
+            }
+            optional<CreatureTown> read = makeTown( *pState, *pReputation, *pQuestLog );
+            if ( bodyIO.check( read.has_value() ) == false )
+                return; // 까닭은 마을이 남겼다
+            bodyIO.value( *read );
+            if ( bodyIO.isOk() )
+                _town = std::move( read ); // 읽다 어긋나면 열린 마을을 그대로 둔다
         } );
         io.end();
         if ( io.isReading() && io.isOk() )
             ++_townRevision;
     }
 
-    bool CreatureTownGameModeComponent::initializeTown( CreatureTown& outTown, GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
+    optional<CreatureTown> CreatureTownGameModeComponent::makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
     {
-        return _pCatalog != nullptr && outTown.initialize( *_pCatalog, reputation.getReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
+        return CreatureTown::make( *_pCatalog, reputation.getReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
     }
 
     bool CreatureTownGameModeComponent::startGame()
     {
+        _town.reset();
         // 셋 모두 본다 — 첫 오류에서 멈추면 씬을 고칠 때마다 하나씩 드러난다.
         // 일지 · 평판은 처음 열 때의 카탈로그를 계속 빌린다(`initialize` 는 첫 호출만 듣는다) — 판을 다시 열 때 새 판으로 바꾸면 빌린 쪽이 사라진 카탈로그를 가리킨다.
         const bool bCreaturesLoaded  = acquireRequired( _creatureDataPath, _pCatalog );
@@ -76,13 +92,16 @@ namespace sw
         QuestLogComponent*   pQuestLog   = PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuestCatalog );
         ReputationComponent* pReputation = PlayerComponentUtil::openOn<ReputationComponent>( *pPlayerState, *_pFriendshipCatalog );
         const bool           bLogsOpened = pQuestLog != nullptr && pReputation != nullptr;
-        if ( bLogsOpened == false || initializeTown( _town, *pState, *pReputation, *pQuestLog ) == false )
+        if ( bLogsOpened == false )
             return false;
+        _town = makeTown( *pState, *pReputation, *pQuestLog );
+        if ( _town.has_value() == false )
+            return false; // 까닭은 마을이 남겼다
         // 업그레이드 오브젝트가 없거나 마을 밖이면 영영 사지 못한다. 데이터 오류라 판을 열 때 멈춘다.
         bool bUpgradeInTown = _upgradeHabitat.empty() || _listUpgradeObject.empty() == false;
         for ( const CreatureTownPlacement& placement : _listUpgradeObject )
         {
-            bUpgradeInTown = bUpgradeInTown && _town.findObject( placement._x, placement._y ) != nullptr;
+            bUpgradeInTown = bUpgradeInTown && _town->findObject( placement._x, placement._y ) != nullptr;
         }
         if ( bUpgradeInTown == false )
         {
@@ -91,7 +110,7 @@ namespace sw
         }
         if ( pState->isFreshGame() && placeObjects( _listStartObject ) == false )
             return false;
-        _town.pollEvents( _listTownEvent ); // 시작 배치가 이룬 서식지는 새 소식이 아니다
+        _town->pollEvents( _listTownEvent ); // 시작 배치가 이룬 서식지는 새 소식이 아니다
         ++_townRevision;
         return true;
     }
@@ -100,8 +119,9 @@ namespace sw
     {
         if ( isStarted() == false )
             return false;
-        const CreatureInteractResult result = _town.talkTo( speciesID );
-        SW_LOG_INFO_ID( "CreatureTown.Talk", "[CreatureTown] talk to '%#': %# (friendship %#)", speciesID.c_str(), getEnumName( result ), _town.getFriendship( speciesID ) );
+        CreatureTown&                town   = requireTown();
+        const CreatureInteractResult result = town.talkTo( speciesID );
+        SW_LOG_INFO_ID( "CreatureTown.Talk", "[CreatureTown] talk to '%#': %# (friendship %#)", speciesID.c_str(), getEnumName( result ), town.getFriendship( speciesID ) );
         return result == CreatureInteractResult::Ok;
     }
 
@@ -114,6 +134,7 @@ namespace sw
         const bool          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
         if ( pState == nullptr || bPlayerStateFound == false )
             return;
+        CreatureTown&       town     = requireTown();
         const WorldClock&   clock    = pState->getClock();
         const WeatherState* pWeather = pState->findWeather();
         const hashed_string weather  = pWeather != nullptr ? pWeather->getCurrent() : _fixedWeatherID;
@@ -121,12 +142,12 @@ namespace sw
         {
             if ( clockEvent._kind == WorldClockEvent::Kind::HourChanged )
             {
-                if ( 0 < _town.attractVisitorsAt( clock.getDay(), clockEvent._value, clock.getDayPhase(), weather ) )
+                if ( 0 < town.attractVisitorsAt( clock.getDay(), clockEvent._value, clock.getDayPhase(), weather ) )
                     ++_townRevision;
             }
             else if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
             {
-                _town.advanceDay();
+                town.advanceDay();
             }
         }
         startOfferedRequests( pQuestLog->getQuestLog() );
@@ -139,7 +160,7 @@ namespace sw
     {
         using Kind = CreatureTownEvent::Kind;
         _listTownEvent.clear();
-        _town.pollEvents( _listTownEvent );
+        requireTown().pollEvents( _listTownEvent );
         for ( const CreatureTownEvent& event : _listTownEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._kind] );
@@ -190,10 +211,11 @@ namespace sw
 
     bool CreatureTownGameModeComponent::placeObjects( const vector<CreatureTownPlacement>& listPlacement )
     {
-        bool bPlaced = true;
+        bool          bPlaced = true;
+        CreatureTown& town    = requireTown();
         for ( const CreatureTownPlacement& placement : listPlacement )
         {
-            if ( _town.setObject( placement._x, placement._y, placement._object.key() ) )
+            if ( town.setObject( placement._x, placement._y, placement._object.key() ) )
                 continue;
             SW_LOG_ERROR_ID( "CreatureTown.PlacementRefused", "[CreatureTown] object '%#' at (%#, %#) was refused - check the scene layout and the town size", placement._object.c_str(), placement._x, placement._y );
             bPlaced = false;
@@ -204,14 +226,15 @@ namespace sw
     void CreatureTownGameModeComponent::startOfferedRequests( const QuestLog& questLog )
     {
         // 부탁을 받아도 생물 목록은 그대로다(호감도 · 일지만 바뀐다) — 도는 동안 안전하다.
-        for ( const TownCreature& creature : _town.getCreatures() )
+        CreatureTown& town = requireTown();
+        for ( const TownCreature& creature : town.getCreatures() )
         {
             const CreatureSpeciesDef* const pSpecies = _pCatalog->findSpecies( creature._speciesID );
             if ( pSpecies == nullptr )
                 continue;
             for ( const hashed_string& request : pSpecies->_listRequest )
             {
-                if ( questLog.getStatus( request ) == QuestStatus::NotStarted && _town.startRequest( creature._speciesID, request ) == CreatureRequestResult::Ok )
+                if ( questLog.getStatus( request ) == QuestStatus::NotStarted && town.startRequest( creature._speciesID, request ) == CreatureRequestResult::Ok )
                     SW_LOG_INFO_ID( "CreatureTown.RequestStarted", "[CreatureTown] '%#' asks for '%#'", creature._speciesID.c_str(), request.c_str() );
             }
         }
@@ -219,16 +242,17 @@ namespace sw
 
     void CreatureTownGameModeComponent::buyUpgrade( Wallet& wallet, int32 day )
     {
-        const bool bWantsUpgrade = _upgradeHabitat.empty() == false && _town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.canAfford( Wallet::getDefaultCurrency(), _upgradePrice );
+        CreatureTown& town          = requireTown();
+        const bool    bWantsUpgrade = _upgradeHabitat.empty() == false && town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.canAfford( Wallet::getDefaultCurrency(), _upgradePrice );
         if ( bWantsUpgrade == false )
             return;
         // 셀이 모두 받고 하나라도 바뀔 때만 산다. 남의 땅이거나 이미 같은 물건이 놓였는데 서식지가 서지 않으면(먼저 맞는 다른 서식지), 사도 서식지가 없어 틱마다 다시 치른다.
         bool bChangesTown = false;
         for ( const CreatureTownPlacement& placement : _listUpgradeObject )
         {
-            if ( _town.canSetObject( placement._x, placement._y, placement._object.key() ) == false )
+            if ( town.canSetObject( placement._x, placement._y, placement._object.key() ) == false )
                 return;
-            const hashed_string* const pTileObject = _town.findObject( placement._x, placement._y );
+            const hashed_string* const pTileObject = town.findObject( placement._x, placement._y );
             bChangesTown                           = bChangesTown || ( pTileObject != nullptr && *pTileObject != placement._object.key() );
         }
         if ( bChangesTown == false || wallet.trySpend( Wallet::getDefaultCurrency(), _upgradePrice ) == false )

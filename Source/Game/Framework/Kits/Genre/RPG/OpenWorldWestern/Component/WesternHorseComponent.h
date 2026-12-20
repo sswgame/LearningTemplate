@@ -57,11 +57,11 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 말을 열었으면 그 상태이고, 아니면 nullptr 입니다(HUD · 감시 값이 읽는다). */
-        const WesternHorse* findHorse() const { return _bOpened == SW_TRUE ? &_horse : nullptr; }
+        const WesternHorse* findHorse() const { return _horse.has_value() ? &*_horse : nullptr; }
         FUNCTION( Watch = "Western.Stamina", Tooltip = "Stamina ratio (0..1) of the western horse on target" )
-        optional<float32> findStaminaRatio() const { return _bOpened == SW_TRUE ? optional<float32>( _horse.getStamina().getRatio() ) : nullopt; }
+        optional<float32> findStaminaRatio() const { return _horse.has_value() ? optional<float32>( _horse->getStamina().getRatio() ) : nullopt; }
         /** @brief 먹이를 줍니다(`WesternHorse::feed` — 코어 · 게이지 회복, 유대 경험치). 말을 열지 않았거나 카탈로그에 없는 먹이면 false 입니다. */
-        [[nodiscard]] bool feed( const hashed_string& foodID ) { return _bOpened == SW_TRUE && _horse.feed( foodID ); }
+        [[nodiscard]] bool feed( const hashed_string& foodID ) { return _horse.has_value() && _horse->feed( foodID ); }
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
         WesternHorseReaction frighten( float32 amount );
 
@@ -69,7 +69,7 @@ namespace sw
         /** @brief 디렉터의 카탈로그로 말을 엽니다. 열지 못하면 까닭을 오류로 남기고 false 입니다. */
         [[nodiscard]] bool initializeHorse();
         /** @brief 같은 오브젝트의 탈것 이동에 탄 사람 · 걸음새 상한 · 질주 허용을 맞추고 이번 프레임 질주로 스태미나를 씁니다. 탈것 이동이 없으면 아무것도 하지 않는다. */
-        void ride( float32 deltaTime );
+        void ride( WesternHorse& horse, float32 deltaTime );
         /** @brief 이 말의 좌석에 앉은 이를 모두 강제로 내립니다. */
         void throwRiders();
         /** @brief 운전석에 누가 앉아 있는지 반환합니다. */
@@ -90,13 +90,11 @@ namespace sw
         float32 _resumeGallopRatio{ 0.25f };
 
         PROPERTY( CustomState )
-        WesternHorse _horse;
+        optional<WesternHorse> _horse; ///< 말을 열었으면 값이 있다
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 말을 열기 전에 받은 상태
-        PROPERTY( CustomState )
-        uint8 _bOpened : 1; ///< 말을 열었다
         PROPERTY( Transient )
         uint8                  _bFailed  : 1; ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)
-        [[maybe_unused]] uint8 _reserved : 6;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

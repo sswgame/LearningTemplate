@@ -31,20 +31,16 @@ namespace sw
 
     SW_SERIALIZE_POST_READ( sw::WesternLawState, WesternLawState, &WesternLawState::discardEventsAfterRead );
 
-    WesternLawState::WesternLawState()
+    WesternLawState::WesternLawState( const WesternCatalog& catalog )
         : _eventBuffer{}
-        , _pCatalog{ nullptr }
+        , _pCatalog{ &catalog }
     {
+        _incidentIDAllocator.restore( 1 );
     }
 
     void WesternLawState::validateRead( ValidationContext& context ) const
     {
         // 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 여기서는 카탈로그 · 칸 사이만 본다
-        if ( _pCatalog == nullptr )
-        {
-            context.addError( "law state was read without a catalog" );
-            return;
-        }
         for ( const RegionRecord& record : _listRecord )
         {
             const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
@@ -68,21 +64,9 @@ namespace sw
         static_cast<WesternLawState*>( pLaw )->_eventBuffer.clear();
     }
 
-    void WesternLawState::initialize( const WesternCatalog& catalog )
-    {
-        _pCatalog = &catalog;
-        _listRecord.clear();
-        _listPending.clear();
-        _eventBuffer.clear();
-        _incidentIDAllocator.restore( 1 );
-        _bDisguised = SW_FALSE;
-    }
-
     uint32 WesternLawState::commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position,
                                          const vector<WesternWitness>& listCandidate, const IWesternWitnessSight& sight, bool bMasked )
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         const WesternCrimeDef* pCrime = _pCatalog->findCrime( crimeID );
         if ( pCrime == nullptr || _pCatalog->findRegion( regionID ) == nullptr )
             return 0;
@@ -142,7 +126,7 @@ namespace sw
     void WesternLawState::setSeenByLaw( const hashed_string& regionID, bool bSeen )
     {
         // 모르는 지역의 기록을 만들면 쓴 상태를 `readState` 가 통째로 거절한다 — 세이브 하나가 이름 하나에 막힌다
-        if ( _pCatalog == nullptr || _pCatalog->findRegion( regionID ) == nullptr )
+        if ( _pCatalog->findRegion( regionID ) == nullptr )
             return;
         RegionRecord& record = getOrCreateRecord( regionID );
         record._bSeenByLaw   = bSeen ? SW_TRUE : SW_FALSE;
@@ -153,7 +137,7 @@ namespace sw
     void WesternLawState::update( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f || _pCatalog == nullptr )
+        if ( deltaTime <= 0.0f )
             return;
         // 먼저 도착한 목격자가 신고하면 같은 사건의 나머지는 지운다. 넣은 순서대로 확인하므로 결과가 항상 같다.
         for ( PendingReport& report : _listPending )
@@ -195,8 +179,6 @@ namespace sw
 
     void WesternLawState::advanceDay()
     {
-        if ( _pCatalog == nullptr )
-            return;
         for ( RegionRecord& record : _listRecord )
         {
             const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
@@ -207,7 +189,7 @@ namespace sw
 
     WesternPayResult WesternLawState::payBounty( const hashed_string& regionID, Wallet& inoutWallet )
     {
-        if ( _pCatalog == nullptr || _pCatalog->findRegion( regionID ) == nullptr )
+        if ( _pCatalog->findRegion( regionID ) == nullptr )
             return WesternPayResult::UnknownRegion;
         RegionRecord* pRecord = findRecordMutable( regionID );
         if ( pRecord == nullptr || pRecord->_bounty <= 0 )
@@ -236,7 +218,7 @@ namespace sw
 
     const WesternPursuitDef* WesternLawState::findPursuit( const hashed_string& regionID ) const
     {
-        return _pCatalog != nullptr ? _pCatalog->findPursuit( getWantedLevel( regionID ) ) : nullptr;
+        return _pCatalog->findPursuit( getWantedLevel( regionID ) );
     }
 
     void WesternLawState::pollEvents( vector<WesternLawEvent>& outListEvent )
@@ -246,8 +228,6 @@ namespace sw
 
     void WesternLawState::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 지역 기록 · 신고 대기 · 다음 사건 번호 · 변장. 카탈로그 검사는 `validateRead`, 알림 비우기는 `discardEventsAfterRead` 가 한다
     }
 

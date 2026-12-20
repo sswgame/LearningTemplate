@@ -31,7 +31,13 @@ namespace sw
         io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
-        _field.serializeSection( io, _fieldWidth, _fieldHeight, _pCropCatalog.get() );
+        if ( _field.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "FarmPlot.StateNeedsField", "[FarmPlot] 판이 열리기 전에는 상태를 읽고 쓰지 않는다" );
+            io.fail();
+            return;
+        }
+        FarmField::serializeSection( io, _field, _fieldWidth, _fieldHeight, *_pCropCatalog );
         io.end();
         if ( io.isReading() && io.isOk() )
             ++_fieldRevision;
@@ -39,6 +45,7 @@ namespace sw
 
     bool FarmPlotGameModeComponent::startGame()
     {
+        _field.reset(); // 시작이 실패하면 밭이 없는 채로 둔다
         if ( acquireRequired( _cropDataPath, _pCropCatalog ) == false || _speed.initialize( _speedRange ) == false )
             return false; // 까닭은 남았다
         if ( _pCropCatalog->findCrop( _crop.key() ) == nullptr )
@@ -66,7 +73,7 @@ namespace sw
             return false; // 까닭은 찾기가 남겼다
         if ( pWallet->isFreshGame() )
             pWallet->getWallet().add( Wallet::getDefaultCurrency(), _startingGold );
-        _field.initialize( _fieldWidth, _fieldHeight, *_pCropCatalog );
+        _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
         const hashed_string season = pState->getClock().getSeasonName();
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
@@ -127,21 +134,22 @@ namespace sw
     void FarmPlotGameModeComponent::startNextDay( GameStateComponent& state, WalletComponent& wallet )
     {
         const hashed_string season = state.getClock().getSeasonName(); // 계절은 공유 시계의 데이터
-        _field.advanceDay( season, false );
+        FarmField&          field  = requireField();
+        field.advanceDay( season, false );
         FarmShippingBin harvest; // 거둔 것은 출하함과 같은 정산(64 비트 합, 카탈로그 가격)으로 판다
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
             for ( int32 x = 0; x < _fieldWidth; ++x )
             {
-                const FarmTile* pTile = _field.findTile( x, y );
+                const FarmTile* pTile = field.findTile( x, y );
                 if ( pTile == nullptr || pTile->_bReady == SW_FALSE )
                 {
-                    (void)_field.water( x, y );
+                    (void)field.water( x, y );
                     continue;
                 }
                 hashed_string produce;
                 int32         count           = 0;
-                const bool    bHarvestedCrops = _field.harvest( x, y, produce, count ) == FarmActionResult::Done && 0 < count;
+                const bool    bHarvestedCrops = field.harvest( x, y, produce, count ) == FarmActionResult::Done && 0 < count;
                 if ( bHarvestedCrops )
                 {
                     harvest.addItem( produce, count );
@@ -161,10 +169,11 @@ namespace sw
 
     void FarmPlotGameModeComponent::replant( int32 x, int32 y, const hashed_string& season )
     {
-        (void)_field.till( x, y );
-        (void)_field.water( x, y );
+        FarmField& field = requireField();
+        (void)field.till( x, y );
+        (void)field.water( x, y );
         const CropDef* const pCrop = _pCropCatalog->findCrop( _crop.key() ); // 판을 열 때 보았다 — 다시 읽은 카탈로그가 지웠으면 심지 않는다
         if ( pCrop != nullptr )
-            (void)_field.plant( x, y, pCrop->_seedItem, season );
+            (void)field.plant( x, y, pCrop->_seedItem, season );
     }
 } // namespace sw

@@ -16,24 +16,12 @@
 
 namespace sw
 {
-    MonsterHuntAlchemy::MonsterHuntAlchemy()
-        : _pCatalog{ nullptr }
-        , _pRecipeCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
+    MonsterHuntAlchemy::MonsterHuntAlchemy( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog )
+        : _pCatalog{ &catalog }
+        , _pRecipeCatalog{ &recipeCatalog }
+        , _pItemCatalog{ &itemCatalog }
     {
-    }
-
-    void MonsterHuntAlchemy::initialize( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog )
-    {
-        _pCatalog       = &catalog;
-        _pRecipeCatalog = &recipeCatalog;
-        _pItemCatalog   = &itemCatalog;
         _crafter.initialize( recipeCatalog );
-        _listCharge.clear();
-        _listEffect.clear();
-        _oilID            = hashed_string{};
-        _floatingToxicity = 0.0f;
-        _oilHits          = 0;
     }
 
     CraftResult MonsterHuntAlchemy::brew( const hashed_string& recipeID, Inventory& inoutInventory, const hashed_string& station, int32 level )
@@ -41,7 +29,7 @@ namespace sw
         const CraftResult result = _crafter.craft( recipeID, inoutInventory, station, level );
         if ( result != CraftResult::Ok )
             return result;
-        const RecipeDef* pRecipe = _pRecipeCatalog != nullptr ? _pRecipeCatalog->find( recipeID ) : nullptr;
+        const RecipeDef* pRecipe = _pRecipeCatalog->find( recipeID );
         if ( pRecipe == nullptr )
             return result;
         for ( const auto& output : pRecipe->_outputs.getItems() )
@@ -130,8 +118,6 @@ namespace sw
 
     bool MonsterHuntAlchemy::meditate( Inventory& inoutInventory )
     {
-        if ( _pCatalog == nullptr )
-            return false;
         for ( const hashed_string& alcoholID : _pCatalog->getAlchemy()._listAlcohol )
         {
             if ( inoutInventory.hasItem( alcoholID ) == false || inoutInventory.consumeItem( alcoholID, 1 ) == false )
@@ -149,7 +135,7 @@ namespace sw
     void MonsterHuntAlchemy::update( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f || _pCatalog == nullptr )
+        if ( deltaTime <= 0.0f )
             return;
         _floatingToxicity = MathUtil::max( 0.0f, _floatingToxicity - _pCatalog->getAlchemy()._toxicityDecay * deltaTime );
         VectorUtil::removeIf( _listEffect, [frameTime]( MonsterHuntActiveEffect& effect )
@@ -171,7 +157,6 @@ namespace sw
 
     float32 MonsterHuntAlchemy::getMaxToxicity() const
     {
-        SW_ASSERT( _pCatalog != nullptr ); // 부르는 곳은 정의를 찾은 뒤의 `evaluateDrink` 하나다 — 정의는 카탈로그에서 나온다
         return _pCatalog->getAlchemy()._maxToxicity;
     }
 
@@ -194,7 +179,7 @@ namespace sw
 
     const MonsterHuntAlchemyFragment* MonsterHuntAlchemy::findDef( const hashed_string& itemID ) const
     {
-        return _pItemCatalog != nullptr ? _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( itemID ) : nullptr;
+        return _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( itemID );
     }
 
     MonsterHuntAlchemy::ChargeEntry* MonsterHuntAlchemy::findCharge( const hashed_string& itemID )
@@ -239,8 +224,6 @@ namespace sw
 
     void MonsterHuntAlchemy::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
-            return;
         const auto isKnownItem = [&]( const hashed_string& itemID )
         { return io.isWriting() || findDef( itemID ) != nullptr; };
         io.reflected( *this ); // 제작기 · 충전 · 도는 효과 · 오일 · 독성. 묶인 독성의 음수는 칸의 Min, NaN 은 실수 읽기가 거절한다

@@ -15,30 +15,22 @@
 
 namespace sw
 {
-    MonsterHuntBestiary::MonsterHuntBestiary()
+    MonsterHuntBestiary::MonsterHuntBestiary( const MonsterHuntCatalog& catalog, const ElementChart& chart )
         : _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pChart{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pChart{ &chart }
     {
-    }
-
-    void MonsterHuntBestiary::initialize( const MonsterHuntCatalog& catalog, const ElementChart& chart )
-    {
-        _pCatalog = &catalog;
-        _pChart   = &chart;
-        _listEntry.clear();
-        _eventBuffer.clear();
     }
 
     bool MonsterHuntBestiary::readBook( const hashed_string& monsterID )
     {
-        const MonsterHuntMonsterDef* pMonster = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
+        const MonsterHuntMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         return pMonster != nullptr && raiseKnowledge( monsterID, pMonster->_readLevel );
     }
 
     bool MonsterHuntBestiary::recordKill( const hashed_string& monsterID )
     {
-        const MonsterHuntMonsterDef* pMonster = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
+        const MonsterHuntMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         if ( pMonster == nullptr )
             return false;
         Entry& entry = getOrCreateEntry( monsterID );
@@ -49,7 +41,7 @@ namespace sw
 
     bool MonsterHuntBestiary::investigate( const hashed_string& monsterID )
     {
-        const MonsterHuntMonsterDef* pMonster = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
+        const MonsterHuntMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         return pMonster != nullptr && raiseKnowledge( monsterID, pMonster->_investigateLevel );
     }
 
@@ -68,7 +60,7 @@ namespace sw
     void MonsterHuntBestiary::collectKnownWeaknesses( const hashed_string& monsterID, vector<const MonsterHuntWeakness*>& outListWeakness ) const
     {
         outListWeakness.clear();
-        const MonsterHuntMonsterDef* pMonster = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
+        const MonsterHuntMonsterDef* pMonster = _pCatalog->findMonster( monsterID );
         if ( pMonster == nullptr )
             return;
         const int32 knowledge = getKnowledge( monsterID );
@@ -81,8 +73,8 @@ namespace sw
 
     float32 MonsterHuntBestiary::computeMultiplier( const hashed_string& monsterID, const hashed_string& attackElement ) const
     {
-        const MonsterHuntMonsterDef* pMonster             = _pCatalog != nullptr ? _pCatalog->findMonster( monsterID ) : nullptr;
-        const bool                   bNoElementMultiplier = pMonster == nullptr || _pChart == nullptr || attackElement.empty();
+        const MonsterHuntMonsterDef* pMonster             = _pCatalog->findMonster( monsterID );
+        const bool                   bNoElementMultiplier = pMonster == nullptr || attackElement.empty();
         if ( bNoElementMultiplier )
             return 1.0f;
         return _pChart->computeMultiplier( attackElement, pMonster->_listElement );
@@ -138,8 +130,6 @@ namespace sw
 
     void MonsterHuntBestiary::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this );
         if ( io.isWriting() )
             return;

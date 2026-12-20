@@ -49,6 +49,26 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 판이 열린 동안의 규칙 상태 둘(보관함 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
+     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getStorage` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
+     */
+    struct SW_KIT_API MonsterCollectorRun
+    {
+        MonsterStorage _storage;
+        MonsterBattle  _battle;
+
+        MonsterCollectorRun( MonsterStorage&& storage, MonsterBattle&& battle )
+            : _storage{ std::move( storage ) }
+            , _battle{ std::move( battle ) }
+        {
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @class MonsterCollectorGameModeComponent
      * @brief 걷기(걸음 조우) ↔ 야생 전투(기술 · 볼 · 교체 · 도망) → 정한 수 포획 · 전멸을 명령으로 진행합니다.
      */
@@ -79,25 +99,30 @@ namespace sw
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const MonsterCollectorCatalog* findCatalog() const { return _pCatalog.get(); }
-        const MonsterStorage&          getStorage() const { return _storage; }
-        const MonsterBattle&           getBattle() const { return _battle; }
+        /** @brief 보관함 · 전투 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        const MonsterStorage& getStorage() const { return requireRun()._storage; }
+        const MonsterBattle&  getBattle() const { return requireRun()._battle; }
         FUNCTION( Watch = "MonsterCollector.Phase", Tooltip = "MonsterCollectorPhase name of the monster collector game" )
         MonsterCollectorPhase getPhase() const { return _phase; }
         /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
-        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && _battle.needsSwitch( MonsterBattle::kPlayerTeam ); }
+        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().needsSwitch( MonsterBattle::kPlayerTeam ); }
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }
         int32 getCaptureCount() const { return _captureCount; }
         int32 getCaptureGoal() const { return _captureGoal; }
+        /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
+        int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
+        /** @brief 파티 맨 앞 개체의 총 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
+        int32 getLeaderXP() const;
+        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(보관함이 아직 없다). */
         FUNCTION( Watch = "MonsterCollector.PartySize", Tooltip = "Monsters in the party" )
-        int32 getPartySize() const { return static_cast<int32>( _storage.getParty().size() ); }
-        /** @brief 파티 맨 앞 개체의 총 경험치입니다(감시 값). 판이 열리기 전이면 0 입니다. */
+        optional<int32> findPartySize() const { return _run.has_value() ? optional<int32>( getPartySize() ) : nullopt; }
         FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
-        int32            getLeaderXP() const;
+        optional<int32>  findLeaderXP() const { return _run.has_value() ? optional<int32>( getLeaderXP() ) : nullopt; }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
         FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )
@@ -116,9 +141,22 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 씬 데이터의 시작 개체로 보관함을 엽니다. 모르는 종이거나 하나도 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeStorage();
-        void               updateExplore( float32 deltaTime );
+        /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const MonsterCollectorRun& requireRun() const
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
+        MonsterCollectorRun& requireRun()
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
+        /** @brief 씬 데이터의 시작 개체로 보관함을 만듭니다. 모르는 종이거나 하나도 없으면 오류를 남기고 빈 값입니다. */
+        [[nodiscard]] optional<MonsterStorage> makeStorage();
+        void                                   updateExplore( float32 deltaTime );
         /** @brief 조우 표에서 야생 개체를 뽑아 전투를 엽니다. 맞는 조우가 없으면 걷기를 잇습니다. */
         void startBattle();
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */
@@ -186,9 +224,7 @@ namespace sw
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
         PROPERTY( CustomState )
-        MonsterStorage _storage;
-        PROPERTY( CustomState )
-        MonsterBattle _battle;
+        optional<MonsterCollectorRun> _run; ///< 비어 있으면 열리지 않은 판이다
         PROPERTY( RuntimeState )
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
         PROPERTY( Transient )

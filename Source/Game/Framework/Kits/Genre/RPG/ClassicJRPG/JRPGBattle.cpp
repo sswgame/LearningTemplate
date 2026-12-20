@@ -38,21 +38,14 @@ namespace sw
 
 namespace sw
 {
-    JRPGBattle::JRPGBattle()
+    JRPGBattle::JRPGBattle( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
         : _eventBuffer{}
-        , _settings{}
-        , _pCatalog{ nullptr }
-        , _pJudge{ nullptr }
+        , _settings{ settings }
+        , _pCatalog{ &catalog }
+        , _pJudge{ &judge }
         , _pTimingInput{ nullptr }
         , _pParty{ nullptr }
     {
-    }
-
-    void JRPGBattle::initialize( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
-    {
-        _pCatalog = &catalog;
-        _pJudge   = &judge;
-        _settings = settings;
         _random.setSeed( seed );
         _turnOrder.initialize( TurnOrderMode::Rounds, GameRandom::deriveSeed( seed, 0x27d4eb2fu ) );
     }
@@ -63,14 +56,13 @@ namespace sw
         _listEnemy.clear();
         _eventBuffer.clear();
         _turnOrder.initialize( TurnOrderMode::Rounds, _random.nextUint() );
-        _comboPoints                  = 0;
-        _round                        = 0;
-        _fleeAttempts                 = 0;
-        _rewardExp                    = 0;
-        _rewardGold                   = 0;
-        _result                       = MatchResult::Ongoing;
-        const bool bCannotStartBattle = _pCatalog == nullptr || party.countAlive() == 0;
-        if ( bCannotStartBattle )
+        _comboPoints  = 0;
+        _round        = 0;
+        _fleeAttempts = 0;
+        _rewardExp    = 0;
+        _rewardGold   = 0;
+        _result       = MatchResult::Ongoing;
+        if ( party.countAlive() == 0 )
             return false;
         for ( const hashed_string& enemyID : listEnemyID )
         {
@@ -129,7 +121,7 @@ namespace sw
 
     bool JRPGBattle::isInProgress() const
     {
-        return _result == MatchResult::Ongoing && _pParty != nullptr && _pCatalog != nullptr && _listEnemy.empty() == false &&
+        return _result == MatchResult::Ongoing && _pParty != nullptr && _listEnemy.empty() == false &&
                static_cast<int32>( _listCommand.size() ) == _pParty->getMemberCount();
     }
 
@@ -203,7 +195,7 @@ namespace sw
 
     float32 JRPGBattle::computeFleeChance() const
     {
-        if ( _pParty == nullptr || _pCatalog == nullptr )
+        if ( _pParty == nullptr )
             return 0.0f;
         float32 enemyAgility = 0.0f;
         int32   enemyCount   = 0;
@@ -661,8 +653,6 @@ namespace sw
 
     void JRPGBattle::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 난수 · 턴 순서도 반사 칸이다
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -707,24 +697,18 @@ namespace sw
 
 namespace sw
 {
-    JRPGEncounterWalker::JRPGEncounterWalker()
+    JRPGEncounterWalker::JRPGEncounterWalker( const JRPGCatalog& catalog, uint32 seed )
         : _random{}
-        , _pCatalog{ nullptr }
+        , _pCatalog{ &catalog }
         , _counter{}
     {
-    }
-
-    void JRPGEncounterWalker::initialize( const JRPGCatalog& catalog, uint32 seed )
-    {
-        _pCatalog = &catalog;
         _random.setSeed( seed );
-        _counter.reset();
     }
 
     const JRPGEncounterGroup* JRPGEncounterWalker::step( const hashed_string& areaID )
     {
         _counter.advance();
-        const JRPGAreaDef* pArea = _pCatalog != nullptr ? _pCatalog->findArea( areaID ) : nullptr;
+        const JRPGAreaDef* pArea = _pCatalog->findArea( areaID );
         if ( pArea == nullptr || pArea->_listGroup.empty() )
             return nullptr;
         // 판정은 기반 걸음 조우 규칙(확률 + 유예)이다. 걸음마다 난수를 하나 쓰고, 유예 중에는 쓰지 않는다.

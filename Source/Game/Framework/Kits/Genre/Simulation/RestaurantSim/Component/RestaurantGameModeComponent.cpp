@@ -47,13 +47,14 @@ namespace sw
 
     RestaurantGameModeComponent::~RestaurantGameModeComponent() = default;
 
-    void RestaurantGameModeComponent::initializeSimulation( RestaurantSimulation& outSimulation )
+    RestaurantSimulation RestaurantGameModeComponent::makeSimulation()
     {
-        outSimulation.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, _reputation, _clock, _pantry, _settings );
+        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, _reputation, _clock, _pantry, _settings };
     }
 
     bool RestaurantGameModeComponent::startGame()
     {
+        _simulation.reset(); // 시작이 실패하면 식당이 없는 채로 둔다
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;
@@ -74,19 +75,18 @@ namespace sw
         _wallet.clear();
         if ( _startGold > 0 )
             _wallet.add( Wallet::getDefaultCurrency(), _startGold );
-        _simulation = RestaurantSimulation{};
-        initializeSimulation( _simulation );
+        RestaurantSimulation& simulation = _simulation.emplace( makeSimulation() );
         for ( const hashed_string& station : _listStation )
         {
-            _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
+            simulation.setStationCount( station, simulation.countStations( station ) + 1 );
         }
         for ( int32 cookIndex = 0; cookIndex < _cookCount; ++cookIndex )
         {
-            (void)_simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kCookName ), StaffRole::Cook, _dailyWage ); // 번호는 쓰지 않는다
+            (void)simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kCookName ), StaffRole::Cook, _dailyWage ); // 번호는 쓰지 않는다
         }
         for ( int32 serverIndex = 0; serverIndex < _serverCount; ++serverIndex )
         {
-            (void)_simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kServerName ), StaffRole::Server, _dailyWage );
+            (void)simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kServerName ), StaffRole::Server, _dailyWage );
         }
         return true;
     }
@@ -112,7 +112,7 @@ namespace sw
 
     int32 RestaurantGameModeComponent::getFirstStationCount() const
     {
-        return _simulation.countStations( findDishStation( 0 ) );
+        return _simulation.has_value() ? _simulation->countStations( findDishStation( 0 ) ) : 0;
     }
 
     bool RestaurantGameModeComponent::submitAddStation( int32 dishIndex )
@@ -122,10 +122,11 @@ namespace sw
         const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) );
         if ( bPaid == false )
             return false;
-        _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
+        RestaurantSimulation& simulation = requireSimulation();
+        simulation.setStationCount( station, simulation.countStations( station ) + 1 );
         _totalProfit -= _stationPrice; // 들인 돈도 장사의 비용이다
         getSoundQueue().queueEvent( _stationSound );
-        SW_LOG_INFO_ID( "Restaurant.StationAdded", "[Restaurant] %# '%#' stations, %# gold left", _simulation.countStations( station ), station.c_str(), getGold() );
+        SW_LOG_INFO_ID( "Restaurant.StationAdded", "[Restaurant] %# '%#' stations, %# gold left", simulation.countStations( station ), station.c_str(), getGold() );
         return true;
     }
 
@@ -133,7 +134,7 @@ namespace sw
     {
         if ( isStarted() == false || _pCatalog->getDishes().empty() )
             return 0;
-        return static_cast<int32>( _simulation.getMenuPrice( _pCatalog->getDishes().front()._id ) );
+        return static_cast<int32>( requireSimulation().getMenuPrice( _pCatalog->getDishes().front()._id ) );
     }
 
     bool RestaurantGameModeComponent::submitBuy( int32 ingredientIndex )
@@ -143,7 +144,7 @@ namespace sw
         if ( pIngredient == nullptr )
             return false;
         const hashed_string& itemID = pIngredient->key();
-        const ShopResult     result = _simulation.buyIngredient( _shop, itemID, _buyCount );
+        const ShopResult     result = requireSimulation().buyIngredient( _shop, itemID, _buyCount );
         if ( result != ShopResult::Ok )
         {
             SW_LOG_INFO_ID( "Restaurant.BuyRefused", "[Restaurant] could not buy %# '%#' (result %#)", _buyCount, itemID.c_str(), static_cast<int32>( result ) );
@@ -160,15 +161,16 @@ namespace sw
         const DishDef* const pDish     = bMenuOpen ? VectorUtil::findAt( _pCatalog->getDishes(), dishIndex ) : nullptr;
         if ( pDish == nullptr )
             return false;
-        const hashed_string& dishID = pDish->_id;
-        return _simulation.setMenuPrice( dishID, _simulation.getMenuPrice( dishID ) + static_cast<int64>( steps ) * _priceStep );
+        const hashed_string&  dishID     = pDish->_id;
+        RestaurantSimulation& simulation = requireSimulation();
+        return simulation.setMenuPrice( dishID, simulation.getMenuPrice( dishID ) + static_cast<int64>( steps ) * _priceStep );
     }
 
     bool RestaurantGameModeComponent::submitOpen()
     {
         if ( isStarted() == false || _phase != RestaurantPhase::Prepare )
             return false;
-        _simulation.openDay( _weather );
+        requireSimulation().openDay( _weather );
         _phase = RestaurantPhase::Open;
         getSoundQueue().queueEvent( _openSound );
         SW_LOG_INFO_ID( "Restaurant.Opened", "[Restaurant] day %# is open", _day );
@@ -180,7 +182,7 @@ namespace sw
         if ( isMatchInProgress() == false || _phase != RestaurantPhase::Closed )
             return false;
         _clock.advanceToHour( static_cast<float32>( _pCatalog->getOpenHour() ) ); // 다음 날 여는 시각
-        _simulation.advanceDay();
+        requireSimulation().advanceDay();
         _reputation.advanceDay();
         reportEvents();
         ++_day;
@@ -190,16 +192,17 @@ namespace sw
 
     bool RestaurantGameModeComponent::isDayOver() const
     {
-        if ( _simulation.isPastClosing() == false )
+        const RestaurantSimulation& simulation = requireSimulation();
+        if ( simulation.isPastClosing() == false )
             return false;
-        return VectorUtil::containsIf( _simulation.getCustomers(), []( const RestaurantCustomer& customer )
+        return VectorUtil::containsIf( simulation.getCustomers(), []( const RestaurantCustomer& customer )
         { return customer._state != CustomerState::Paid && customer._state != CustomerState::Left; } ) == false;
     }
 
     void RestaurantGameModeComponent::closeDay()
     {
         RestaurantDaySummary summary;
-        _simulation.closeDay( summary );
+        requireSimulation().closeDay( summary );
         _totalProfit += summary._profit;
         SW_LOG_INFO_ID( "Restaurant.DayClosed", "[Restaurant] day %#: served %#, revenue %#, profit %# (total %#)", _day, summary._served, summary._revenue, summary._profit, _totalProfit );
         _phase = RestaurantPhase::Closed;
@@ -218,7 +221,7 @@ namespace sw
     void RestaurantGameModeComponent::reportEvents()
     {
         _listEvent.clear();
-        _simulation.pollEvents( _listEvent );
+        requireSimulation().pollEvents( _listEvent );
         for ( const RestaurantEvent& event : _listEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._kind] );
@@ -233,7 +236,7 @@ namespace sw
     {
         if ( _phase != RestaurantPhase::Open )
             return; // 준비 · 결산은 명령이 진행한다
-        _simulation.update( frameTime, _minutesPerSecond );
+        requireSimulation().update( frameTime, _minutesPerSecond );
         reportEvents();
         if ( isDayOver() )
             closeDay();
@@ -250,10 +253,9 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
-        const bool bCatalogsLoaded = _pCatalog != nullptr && _pRecipes != nullptr && _pShops != nullptr && _pItemCatalog != nullptr;
-        if ( io.isReading() && bCatalogsLoaded == false )
+        if ( _simulation.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Restaurant.StateNeedsCatalog", "Restaurant game mode: state read before the restaurant, recipe, shop and item catalogs are loaded - refused" );
+            SW_LOG_ERROR_ID( "Restaurant.StateNeedsSimulation", "[Restaurant] 식당이 열리기 전에는 상태를 읽고 쓰지 않는다" );
             io.fail();
             return;
         }
@@ -266,13 +268,19 @@ namespace sw
         } );
         if ( bBorrowed == false )
             return;
-        if ( io.valueInitialized( _simulation, [this]( RestaurantSimulation& simulation )
+        if ( io.isWriting() )
         {
-            initializeSimulation( simulation );
-            return true;
-        } ) == false )
-            return;
+            io.value( *_simulation );
+        }
+        else
+        {
+            RestaurantSimulation read = makeSimulation(); // 새로 지은 식당에 읽고 다 읽었을 때만 바꾼다
+            io.value( read );
+            if ( io.isOk() == false )
+                return;
+            _simulation = std::move( read );
+        }
         io.end();
-        io.check( io.isWriting() || ( _day <= _dayCount && ( _phase == RestaurantPhase::Open ) == _simulation.isOpen() ) );
+        io.check( io.isWriting() || ( _day <= _dayCount && ( _phase == RestaurantPhase::Open ) == _simulation->isOpen() ) );
     }
 } // namespace sw

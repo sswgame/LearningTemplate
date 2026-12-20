@@ -63,7 +63,6 @@ namespace sw
     WesternHorseComponent::WesternHorseComponent()
         : _horse{}
         , _restore{}
-        , _bOpened{ SW_FALSE }
         , _bFailed{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -73,7 +72,7 @@ namespace sw
 
     void WesternHorseComponent::onEndPlay()
     {
-        _bOpened = SW_FALSE;
+        _horse.reset();
         _restore.close();
         Component::onEndPlay();
     }
@@ -83,7 +82,7 @@ namespace sw
         Component::onTick( context );
         if ( _bFailed == SW_TRUE || hasBegunPlay() == false ) // 편집 중인 에디터도 틱을 부른다 — 디렉터가 열리기 전이라 카탈로그가 없다
             return;
-        if ( _bOpened == SW_FALSE )
+        if ( _horse.has_value() == false )
         {
             if ( initializeHorse() == false )
             {
@@ -92,10 +91,11 @@ namespace sw
             }
             (void)_restore.open( *this );
         }
-        ride( context.getDeltaTime().count() );
-        _horse.update( context.getDeltaTime(), context.getDeltaTime().count() * _gameHoursPerSecond );
+        WesternHorse& horse = *_horse;
+        ride( horse, context.getDeltaTime().count() );
+        horse.update( context.getDeltaTime(), context.getDeltaTime().count() * _gameHoursPerSecond );
         vector<WesternHorseEvent> listEvent;
-        _horse.pollEvents( listEvent );
+        horse.pollEvents( listEvent );
         for ( const WesternHorseEvent& horseEvent : listEvent )
         {
             logHorseEvent( getOwnerName().c_str(), horseEvent );
@@ -114,30 +114,30 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternCatalog", "[Western] horse '%#' has no western catalog - %#", pName, pGameMode == nullptr ? "Game Mode does not point at a western game mode" : "the game mode did not start" );
             return false;
         }
-        if ( _horse.initialize( *pCatalog, *pItems, _breed.key(), static_cast<uint32>( _seed ) ) == false )
+        _horse = WesternHorse::make( *pCatalog, *pItems, _breed.key(), static_cast<uint32>( _seed ) );
+        if ( _horse.has_value() == false )
         {
             SW_LOG_ERROR_ID( "WesternHorse.HorseBreedNotWestern", "[Western] horse '%#' breed '%#' is not in the western catalog", pName, _breed.c_str() );
             return false;
         }
-        _bOpened = SW_TRUE;
         return true;
     }
 
-    void WesternHorseComponent::ride( float32 deltaTime )
+    void WesternHorseComponent::ride( WesternHorse& horse, float32 deltaTime )
     {
         MountMovementComponent* pMovement = findSiblingComponent<MountMovementComponent>();
         if ( pMovement == nullptr )
             return;
-        _horse.setRidden( isRidden() );
+        horse.setRidden( isRidden() );
         // 유대 능력이 없는 말은 질주하지 않는다.
-        const bool bCanGallop = _gallopAbility.empty() || _horse.hasAbility( _gallopAbility );
+        const bool bCanGallop = _gallopAbility.empty() || horse.hasAbility( _gallopAbility );
         pMovement->setMaxGait( bCanGallop ? MountGait::Gallop : MountGait::Canter );
         if ( pMovement->getGait() == MountGait::Gallop )
         {
-            if ( _horse.gallop( deltaTime ) == false )
+            if ( horse.gallop( deltaTime ) == false )
                 pMovement->setGallopAllowed( false );
         }
-        else if ( pMovement->isGallopAllowed() == false && _horse.getStamina().getRatio() >= _resumeGallopRatio )
+        else if ( pMovement->isGallopAllowed() == false && horse.getStamina().getRatio() >= _resumeGallopRatio )
         {
             pMovement->setGallopAllowed( true );
         }
@@ -145,9 +145,9 @@ namespace sw
 
     WesternHorseReaction WesternHorseComponent::frighten( float32 amount )
     {
-        if ( _bOpened == SW_FALSE )
+        if ( _horse.has_value() == false )
             return WesternHorseReaction::Calm;
-        const WesternHorseReaction reaction = _horse.frighten( amount );
+        const WesternHorseReaction reaction = _horse->frighten( amount );
         const GameObjectManager*   pManager = findManager();
         if ( reaction == WesternHorseReaction::Bucked && pManager != nullptr )
         {
@@ -192,10 +192,14 @@ namespace sw
     void WesternHorseComponent::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        uint8 bOpened = _bOpened;
+        uint8 bOpened = _horse.has_value() ? SW_TRUE : SW_FALSE;
         io.value( bOpened );
         if ( bOpened == SW_TRUE )
-            io.valueAtomic( _horse );
+        {
+            if ( io.check( _horse.has_value() ) == false ) // 말을 연 뒤에 복원한다(`_restore`)
+                return;
+            io.valueAtomic( *_horse );
+        }
         io.end();
     }
 } // namespace sw

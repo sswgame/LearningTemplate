@@ -16,26 +16,21 @@
 
 namespace sw
 {
-    MonsterHuntInvestigation::MonsterHuntInvestigation()
+    MonsterHuntInvestigation::MonsterHuntInvestigation( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract, QuestLog& questLog )
         : _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pContract{ nullptr }
-        , _pQuestLog{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pContract{ &contract }
+        , _pQuestLog{ &questLog }
     {
+        advanceFinishedSteps(); // 첫 단계에 단서가 없으면 찾을 것이 없어 조사가 영영 끝나지 않는다
     }
 
-    bool MonsterHuntInvestigation::initialize( const MonsterHuntCatalog& catalog, const hashed_string& contractID, QuestLog& questLog )
+    optional<MonsterHuntInvestigation> MonsterHuntInvestigation::make( const MonsterHuntCatalog& catalog, const hashed_string& contractID, QuestLog& questLog )
     {
-        _pCatalog  = &catalog;
-        _pContract = catalog.findContract( contractID );
-        _pQuestLog = &questLog;
-        _stepIndex = 0;
-        _listFound.clear();
-        _eventBuffer.clear();
-        if ( _pContract == nullptr )
-            return false;
-        advanceFinishedSteps(); // 첫 단계에 단서가 없으면 찾을 것이 없어 조사가 영영 끝나지 않는다
-        return true;
+        const MonsterHuntContractDef* pContract = catalog.findContract( contractID );
+        if ( pContract == nullptr )
+            return nullopt;
+        return MonsterHuntInvestigation{ catalog, *pContract, questLog };
     }
 
     void MonsterHuntInvestigation::senseClues( const float3& position, float32 senseRadius, vector<const MonsterHuntClueDef*>& outListClue ) const
@@ -106,8 +101,6 @@ namespace sw
 
     bool MonsterHuntInvestigation::isClueFound( const hashed_string& clueID ) const
     {
-        if ( _pContract == nullptr )
-            return false;
         if ( isFoundInternal( clueID ) )
             return true;
         // 지난 단계의 단서는 모두 찾았다.
@@ -124,7 +117,7 @@ namespace sw
 
     bool MonsterHuntInvestigation::isSolved() const
     {
-        return _pContract == nullptr || _stepIndex >= static_cast<int32>( _pContract->_listStep.size() );
+        return _stepIndex >= static_cast<int32>( _pContract->_listStep.size() );
     }
 
     hashed_string MonsterHuntInvestigation::getStepID() const
@@ -156,21 +149,19 @@ namespace sw
         return VectorUtil::contains( _listFound, clueID );
     }
 
-    MonsterHuntHaggle::MonsterHuntHaggle()
-        : _pCatalog{ nullptr }
-        , _pContract{ nullptr }
+    MonsterHuntHaggle::MonsterHuntHaggle( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract )
+        : _pCatalog{ &catalog }
+        , _pContract{ &contract }
+        , _offer{ contract._reward }
     {
     }
 
-    bool MonsterHuntHaggle::initialize( const MonsterHuntCatalog& catalog, const hashed_string& contractID )
+    optional<MonsterHuntHaggle> MonsterHuntHaggle::make( const MonsterHuntCatalog& catalog, const hashed_string& contractID )
     {
-        _pCatalog    = &catalog;
-        _pContract   = catalog.findContract( contractID );
-        _anger       = 0.0f;
-        _offer       = _pContract != nullptr ? _pContract->_reward : 0;
-        _finalReward = 0;
-        _bClosed     = _pContract != nullptr ? SW_FALSE : SW_TRUE;
-        return _pContract != nullptr;
+        const MonsterHuntContractDef* pContract = catalog.findContract( contractID );
+        if ( pContract == nullptr )
+            return nullopt;
+        return MonsterHuntHaggle{ catalog, *pContract };
     }
 
     MonsterHuntHaggleResult MonsterHuntHaggle::propose( int32 askReward )
@@ -209,16 +200,15 @@ namespace sw
 
     void MonsterHuntInvestigation::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this );
-        hashed_string contractID = _pContract != nullptr ? _pContract->_id : hashed_string{};
+        hashed_string contractID = _pContract->_id;
         io.value( contractID ); // 리플렉션 밖 값 — 계약 포인터는 id 로 싣는다
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _pContract = _pCatalog->findContract( contractID );
-        if ( io.check( _pContract != nullptr && _stepIndex <= static_cast<int32>( _pContract->_listStep.size() ) ) == false )
+        const MonsterHuntContractDef* pRead = _pCatalog->findContract( contractID );
+        if ( io.check( pRead != nullptr && _stepIndex <= static_cast<int32>( pRead->_listStep.size() ) ) == false )
             return;
+        _pContract                              = pRead;
         const MonsterHuntContractStepDef* pStep = _stepIndex < static_cast<int32>( _pContract->_listStep.size() ) ? &_pContract->_listStep[static_cast<size_t>( _stepIndex )] : nullptr;
         // 찾은 단서는 지금 단계의 것이고 겹치지 않으며 하나는 남아 있어야 한다. 다 찾은 단계에 멈춘 상태는 넘어갈 길이 없어 조사가 영영 끝나지 않는다.
         for ( const hashed_string& clueID : _listFound )
@@ -231,15 +221,14 @@ namespace sw
 
     void MonsterHuntHaggle::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this ); // 수의 범위는 `PROPERTY( Min · Max )` 가 지킨다
-        hashed_string contractID = _pContract != nullptr ? _pContract->_id : hashed_string{};
+        hashed_string contractID = _pContract->_id;
         io.value( contractID ); // 리플렉션 밖 값 — 계약 포인터는 id 로 싣는다
         if ( io.isReading() )
         {
-            _pContract = _pCatalog->findContract( contractID );
-            io.check( _pContract != nullptr );
+            const MonsterHuntContractDef* pRead = _pCatalog->findContract( contractID );
+            if ( io.check( pRead != nullptr ) )
+                _pContract = pRead;
         }
     }
 

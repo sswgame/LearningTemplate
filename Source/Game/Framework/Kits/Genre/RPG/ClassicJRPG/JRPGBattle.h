@@ -36,9 +36,9 @@ namespace sw
     public:
         static constexpr int32 kNoEncounterYet = StepEncounterCounter::kNoEncounterYet;
 
-        JRPGEncounterWalker();
+        /** @brief 카탈로그를 빌려(걷는 쪽보다 오래 살아야 합니다) 시드로 시작합니다. 카탈로그 없는 걸음이 형식으로 없으므로 기본 생성자가 없다. */
+        JRPGEncounterWalker( const JRPGCatalog& catalog, uint32 seed );
 
-        void initialize( const JRPGCatalog& catalog, uint32 seed );
         /** @brief @p areaID 에서 한 걸음 걷습니다. 조우하면 그 무리를 반환하고, 아니면 nullptr 을 반환합니다(모르는 지역이나 무리가 없는 지역도 nullptr 입니다). */
         const JRPGEncounterGroup* step( const hashed_string& areaID );
         /** @brief 유예를 처음부터 다시 셉니다(마을에서 나왔을 때나 성수를 썼을 때 호출합니다). */
@@ -254,7 +254,7 @@ namespace sw
      *          시전하는 적은 `castEvery` 번째 차례마다 시전을 시작하고 `castTurns` 차례 뒤에 터뜨린다. 그 사이 잠금과 같은 유형으로 맞히면 하나씩 깨지고,
      *          모두 깨면 시전이 취소된다. 깬 만큼 위력이 (남은 수 + 1) / (전체 + 1) 로 줄어든다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API JRPGBattle
     {
     public:
@@ -263,10 +263,8 @@ namespace sw
         static constexpr int32 kEnemyCombatantBase = 100; ///< TurnOrder 의 적 번호는 이 값에 적 인덱스를 더한 값이다
         static constexpr int32 kDefendPriority     = 1;
 
-        JRPGBattle();
-
-        /** @brief 카탈로그와 판정 창을 빌립니다(전투보다 오래 살아야 합니다). 타이밍을 쓰지 않는 판은 창이 없는 판정을 줍니다 — 타이밍은 항상 실패합니다. */
-        void initialize( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed );
+        /** @brief 카탈로그와 판정 창을 빌립니다(전투보다 오래 살아야 합니다). 타이밍을 쓰지 않는 판은 창이 없는 판정을 줍니다 — 타이밍은 항상 실패합니다. 카탈로그 없는 전투가 형식으로 없으므로 기본 생성자가 없다. */
+        JRPGBattle( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed );
         /** @brief 타이밍 누름을 답할 곳을 빌립니다. nullptr 은 이 라운드에 누르지 않았다는 뜻입니다. */
         void setTimingInput( const IJRPGTimingInput* pTimingInput ) { _pTimingInput = pTimingInput; }
         /** @brief 파티와 적 목록으로 전투를 시작합니다. 모르는 적이 있거나 적이 없거나 싸울 멤버가 없으면 시작하지 않고 false 를 반환합니다(그 전투의 명령과 라운드는 거절됩니다). */
@@ -341,7 +339,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         PROPERTY( Transient )
-        JRPGBattleRules         _settings; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
+        JRPGBattleRules         _settings; ///< 만들 때 받은 설정이다
         const JRPGCatalog*      _pCatalog;
         const TimingJudge*      _pJudge;
         const IJRPGTimingInput* _pTimingInput;
