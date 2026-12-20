@@ -212,7 +212,7 @@ namespace sw
         // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
         if ( _body.getPosition()._y < -10.0f )
             _body.setPosition( pGameMode->findSpawnPosition()._value );
-        pCamera->setEyePosition( getOwner()->getManager()->getWorldOrigin().toLocal( _body.getEyePosition() ) ); // 복셀 월드는 절대 자리다
+        placeCameraEye( *pCamera );
 
         updateTarget( *pGameMode, *pCamera );
         updateBreaking( step, *pCatalog, bBreak );
@@ -262,7 +262,12 @@ namespace sw
         _bBodyPlaced                        = SW_TRUE;
         FirstPersonCameraComponent* pCamera = findSiblingComponent<FirstPersonCameraComponent>();
         if ( pCamera != nullptr )
-            pCamera->setEyePosition( getOwner()->getManager()->getWorldOrigin().toLocal( _body.getEyePosition() ) ); // 복셀 월드는 절대 자리다
+            placeCameraEye( *pCamera );
+    }
+
+    void VoxelPlayerComponent::placeCameraEye( FirstPersonCameraComponent& camera )
+    {
+        camera.setEyePosition( getOwner()->getManager()->getWorldOrigin().toLocal( _body.getEyePosition() ) ); // 복셀 월드는 절대 자리다
     }
 
     bool VoxelPlayerComponent::resolveIntentSlots( const PawnComponent& pawn )

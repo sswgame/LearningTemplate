@@ -162,8 +162,6 @@ namespace sw
         int32                    getSizeX() const { return _chunkCountX * kVoxelChunkSize; }
         int32                    getSizeY() const { return kVoxelChunkHeight; }
         int32                    getSizeZ() const { return _chunkCountZ * kVoxelChunkSize; }
-        /** @brief 올라온 청크에서 번호가 @p block 인 블록 수를 반환합니다. 테스트와 디버그에 씁니다. */
-        uint32 countBlocks( VoxelBlockIndex block ) const;
 
         /**
          * @brief 블록 id 팔레트(세이브 번호 → id)를 한 번 쓰고, 바뀐 청크(저장본 + 올라와서 바뀐 청크)마다 청크 좌표와 같은 블록이 이어지는 구간(팔레트 번호와 길이)을 씁니다.

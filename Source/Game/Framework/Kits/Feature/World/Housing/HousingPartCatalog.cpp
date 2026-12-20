@@ -38,9 +38,9 @@ namespace sw
         const size_t firstCount = outListProblem.size();
         if ( part._minLoadVersion > part._version )
         {
-            StringBuilder<constant::buffer::kMax256> textBuilder3;
-            textBuilder3.appendFormat( "part '%#' has minLoadVersion %# above its version %#", part._id.c_str(), part._minLoadVersion, part._version );
-            outListProblem.push_back( string( textBuilder3.view() ) );
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( "part '%#' has minLoadVersion %# above its version %#", part._id.c_str(), part._minLoadVersion, part._version );
+            outListProblem.push_back( string( textBuilder.view() ) );
         }
         // 소켓은 점유 상자(회전 0) 안이다 — 밖의 소켓에 붙은 부품은 자기 칸 밖에 놓여 겹침 검사와 어긋난다.
         const float32 halfX = static_cast<float32>( part._sizeX ) * _root._cellSize * 0.5f + MathUtil::kCoarseEpsilon;

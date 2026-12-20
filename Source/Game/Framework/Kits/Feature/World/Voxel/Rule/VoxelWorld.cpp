@@ -418,17 +418,6 @@ namespace sw
         return chunkIt != _mapChunk.end() ? &chunkIt->second : nullptr;
     }
 
-    uint32 VoxelWorld::countBlocks( VoxelBlockIndex block ) const
-    {
-        uint32 count = 0;
-        for ( const auto& entry : _mapChunk )
-        {
-            count += static_cast<uint32>( VectorUtil::countIf( entry.second._listBlock, [block]( const VoxelBlockIndex value )
-            { return value == block; } ) );
-        }
-        return count;
-    }
-
     VoxelChunk* VoxelWorld::findChunkMutable( int32 chunkX, int32 chunkZ )
     {
         if ( isChunkInside( chunkX, chunkZ ) == false )
