@@ -47,7 +47,7 @@ namespace sw
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 일지를 다시 비우지 않는다
         _catalog.bindLive( catalog );
-        _questLog.initialize( catalog );
+        _questLog.emplace( catalog );
         return _restore.open( *this );
     }
 
@@ -64,7 +64,13 @@ namespace sw
     void QuestLogComponent::relinkCatalog()
     {
         _restore.relinkCatalog( *this, _catalog, [this]( const QuestCatalog& catalog )
-        { _questLog.initialize( catalog ); } );
+        { _questLog.emplace( catalog ); } );
+    }
+
+    optional<QuestLog> QuestLogComponent::makeQuestLog() const
+    {
+        const QuestCatalog* const pBound = _catalog.findBound();
+        return QuestLog{ pBound != nullptr ? *pBound : QuestCatalog::getEmpty() };
     }
 
     void QuestLogComponent::onRegister( GameObjectManager& manager )
@@ -90,8 +96,11 @@ namespace sw
     void QuestLogComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _bOpenAtBeginPlay == SW_TRUE )
-            (void)_restore.open( *this ); // 카탈로그를 빌리지 않은 일지다. 이미 열렸으면 open 이 그대로 둔다
+        if ( _bOpenAtBeginPlay == SW_FALSE || _restore.isOpen() )
+            return; // 이미 열렸으면(디렉터가 카탈로그로 열었다) 그대로 둔다
+        // 카탈로그를 빌리지 않은 일지다: 정의가 없어 퀘스트를 시작하지 못하고 읽은 진행은 그대로 둔다
+        _questLog.emplace( QuestCatalog::getEmpty() );
+        (void)_restore.open( *this );
     }
 
     bool QuestLogComponent::isOwnedPawn( const GameObjectHandle pawn ) const
@@ -113,7 +122,7 @@ namespace sw
         const hashed_string defeatKind = QuestObjective::getCountedKindName( QuestCountedKind::Defeat );
         for ( const TagID tag : pTarget->getTags().getTags() )
         {
-            (void)_questLog.notifyTag( defeatKind, tag );
+            (void)_questLog->notifyTag( defeatKind, tag );
         }
     }
 
@@ -122,7 +131,7 @@ namespace sw
         const bool bOpenAndNamed = _restore.isOpen() && event._request._interaction.empty() == false;
         if ( bOpenAndNamed == false || isOwnedPawn( event._request._interactor ) == false )
             return;
-        (void)_questLog.notify( QuestObjective::getCountedKindName( QuestCountedKind::Interact ), event._request._interaction );
+        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestCountedKind::Interact ), event._request._interaction );
     }
 
     void QuestLogComponent::handleCue( const GimmickCueEvent& event )
@@ -130,7 +139,7 @@ namespace sw
         const bool bOpenAndNamed = _restore.isOpen() && event._cue.empty() == false;
         if ( bOpenAndNamed == false || isOwnedPawn( event._target ) == false )
             return;
-        (void)_questLog.notify( QuestObjective::getCountedKindName( QuestCountedKind::Cue ), event._cue );
+        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestCountedKind::Cue ), event._cue );
     }
 
     void QuestLogComponent::serializeState( StateIO& io )
@@ -138,6 +147,9 @@ namespace sw
         if ( _restore.writeBeforeOpen( io ) )
             return;
         io.reflected( *this );
+        if ( io.valueMade( _questLog, [this]()
+        { return makeQuestLog(); } ) == false )
+            return;
         io.end();
     }
 } // namespace sw

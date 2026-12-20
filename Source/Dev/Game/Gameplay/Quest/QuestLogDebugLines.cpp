@@ -17,12 +17,10 @@ namespace sw
 {
     void QuestLogDebugLines::write( DebugHUDSectionWriter& writer, const QuestLog& log, uint32 maxLines )
     {
-        const QuestCatalog* const pCatalog = log.getCatalog();
-        if ( pCatalog == nullptr )
-            return;
+        const QuestCatalog& catalog = log.getCatalog();
         writer.setRemainingLineLimit( maxLines );
         // 받은 퀘스트를 먼저 적는다. 일지에서 진행은 카탈로그에 있는 퀘스트만 남는다(읽을 때 없는 것은 버린다).
-        for ( const QuestDef& quest : pCatalog->getAll() )
+        for ( const QuestDef& quest : catalog.getAll() )
         {
             const QuestProgress* const pProgress = log.findProgress( quest._id );
             if ( pProgress == nullptr )
@@ -57,7 +55,7 @@ namespace sw
             }
         }
         // 받지 않은 퀘스트는 "왜 못 받나" 를 적는다 — 빠진 선행 퀘스트의 이름까지(판정은 evaluateStart 와 같은 순서).
-        for ( const QuestDef& quest : pCatalog->getAll() )
+        for ( const QuestDef& quest : catalog.getAll() )
         {
             if ( log.findProgress( quest._id ) != nullptr )
                 continue;

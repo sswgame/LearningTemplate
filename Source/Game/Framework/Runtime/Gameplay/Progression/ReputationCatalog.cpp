@@ -80,17 +80,16 @@ namespace sw
         return GameDataXML::addUnique( faction, context, *this );
     }
 
-    ReputationState::ReputationState()
-        : _eventBuffer{}
-        , _pCatalog{ nullptr }
+    const ReputationCatalog& ReputationCatalog::getEmpty()
     {
+        static const ReputationCatalog s_empty{};
+        return s_empty;
     }
 
-    void ReputationState::initialize( const ReputationCatalog& catalog )
+    ReputationState::ReputationState( const ReputationCatalog& catalog )
+        : _eventBuffer{}
+        , _pCatalog{ &catalog }
     {
-        _pCatalog = &catalog;
-        _listEntry.clear();
-        _eventBuffer.clear();
     }
 
     ReputationState::Entry& ReputationState::getOrCreateEntry( const hashed_string& factionID )
@@ -105,7 +104,7 @@ namespace sw
 
     const FactionDef* ReputationState::findFaction( const hashed_string& factionID ) const
     {
-        return _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
+        return _pCatalog->find( factionID );
     }
 
     hashed_string ReputationState::getTierNameAt( const FactionDef* pFaction, const optional<int32>& tierIndex )
@@ -172,8 +171,6 @@ namespace sw
 
     void ReputationState::advanceDay()
     {
-        if ( _pCatalog == nullptr )
-            return;
         for ( const FactionDef& faction : _pCatalog->getAll() )
         {
             if ( faction._dailyDecay <= 0 )

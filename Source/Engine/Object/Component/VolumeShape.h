@@ -39,11 +39,16 @@ namespace sw
         PROPERTY( DisplayName = "Half Extents", Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeAxes=World" )
         float3 _halfExtents{ 5.0f, 5.0f, 5.0f };
 
-        /** @brief 반 크기 @p halfExtents 의 상자입니다. 음수 축은 0 으로 자른다(`VolumeShape::makeBox` 와 같다). */
+        /** @brief 음수 축을 0 으로 자른 반 크기입니다. 상자를 짓는 길(`make` · `VolumeShape::makeBox`)이 이 한 곳으로 자른다. */
+        static float3 clampHalfExtents( const float3& halfExtents )
+        {
+            return float3{ MathUtil::max( halfExtents._x, 0.0f ), MathUtil::max( halfExtents._y, 0.0f ), MathUtil::max( halfExtents._z, 0.0f ) };
+        }
+        /** @brief 반 크기 @p halfExtents 의 상자입니다. 음수 축은 0 으로 자른다. */
         static VolumeBox make( const float3& halfExtents )
         {
             VolumeBox box;
-            box._halfExtents = float3{ MathUtil::max( halfExtents._x, 0.0f ), MathUtil::max( halfExtents._y, 0.0f ), MathUtil::max( halfExtents._z, 0.0f ) };
+            box._halfExtents = clampHalfExtents( halfExtents );
             return box;
         }
         /** @brief 가운데 @p center 의 상자를 @p margin 만큼 넓혀 덮는 월드 상자입니다. */
@@ -74,7 +79,7 @@ namespace sw
         {
             VolumeShape shape;
             shape._kind        = VolumeShapeKind::Box;
-            shape._halfExtents = float3{ MathUtil::max( halfExtents._x, 0.0f ), MathUtil::max( halfExtents._y, 0.0f ), MathUtil::max( halfExtents._z, 0.0f ) };
+            shape._halfExtents = VolumeBox::clampHalfExtents( halfExtents );
             return shape;
         }
         /** @brief 반지름 @p radius 의 구입니다(0 이면 점). 음수는 0 으로 자른다. */

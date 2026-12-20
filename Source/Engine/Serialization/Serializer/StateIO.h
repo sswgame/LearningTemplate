@@ -380,7 +380,7 @@ namespace sw
         {
             if ( isWriting() )
             {
-                if ( check( inoutSlot.has_value() ) == false )
+                if ( validateFilled( inoutSlot ) == false )
                     return false;
                 value( *inoutSlot );
                 return true;
@@ -450,6 +450,17 @@ namespace sw
             if ( isReading() && bCondition == false )
                 _pArchive->setError();
             return isOk();
+        }
+        /**
+         * @brief 칸 @p slot 이 차 있으면 true 입니다. 비었으면 읽기와 쓰기 모두 거절하고(`fail`) false 입니다.
+         * @details `check` 는 쓰는 중에 늘 통과하므로(쓰는 값은 믿는다) 빈 `optional` 칸을 쓰려는 길을 못 막는다. 열리기 전 상태를 쓰면 호출 순서의 결함이라 거절로 끝낸다.
+         */
+        template <typename T>
+        [[nodiscard]] bool validateFilled( const optional<T>& slot )
+        {
+            if ( slot.has_value() == false )
+                fail();
+            return slot.has_value();
         }
         /** @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 최상위 형식이 끝에 부릅니다. */
         void end() { check( _pArchive->getRemainingBytes() == 0 ); }

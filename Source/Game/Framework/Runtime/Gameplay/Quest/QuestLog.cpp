@@ -21,18 +21,11 @@
 
 namespace sw
 {
-    QuestLog::QuestLog()
+    QuestLog::QuestLog( const QuestCatalog& catalog )
         : _eventBuffer{}
-        , _pCatalog{ nullptr }
+        , _pCatalog{ &catalog }
         , _actionWorld{}
     {
-    }
-
-    void QuestLog::initialize( const QuestCatalog& catalog )
-    {
-        _pCatalog = &catalog;
-        _listProgress.clear();
-        _eventBuffer.clear();
     }
 
     QuestProgress* QuestLog::findProgressMutable( const hashed_string& questID )
@@ -54,7 +47,7 @@ namespace sw
     const QuestStage* QuestLog::findCurrentStage( const hashed_string& questID ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
-        const QuestDef*      pQuest    = _pCatalog != nullptr ? _pCatalog->find( questID ) : nullptr;
+        const QuestDef*      pQuest    = _pCatalog->find( questID );
         return pProgress != nullptr && pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
     }
 
@@ -91,7 +84,7 @@ namespace sw
 
     QuestStartResult QuestLog::evaluateStart( const hashed_string& questID, int32 level ) const
     {
-        const QuestDef* pQuest = _pCatalog != nullptr ? _pCatalog->find( questID ) : nullptr;
+        const QuestDef* pQuest = _pCatalog->find( questID );
         if ( pQuest == nullptr )
             return QuestStartResult::UnknownQuest;
         const QuestProgress* pProgress = findProgress( questID );
@@ -284,8 +277,8 @@ namespace sw
         const bool     bNoPendingChoice = pProgress == nullptr || pProgress->_status != QuestStatus::Active || pProgress->_bAwaitingChoice == SW_FALSE;
         if ( bNoPendingChoice )
             return false;
-        // 카탈로그 없이 연 일지(허브의 `_bOpenAtBeginPlay`)는 읽은 진행을 대조 없이 들고 있다 — 선택 대기로 읽힌 퀘스트에 정의가 없을 수 있다.
-        const QuestDef*   pQuest = _pCatalog != nullptr ? _pCatalog->find( questID ) : nullptr;
+        // 빈 카탈로그의 일지(허브의 `_bOpenAtBeginPlay`)는 읽은 진행을 대조 없이 들고 있다 — 선택 대기로 읽힌 퀘스트에 정의가 없을 수 있다.
+        const QuestDef*   pQuest = _pCatalog->find( questID );
         const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
         if ( pStage == nullptr )
             return false;
@@ -377,11 +370,12 @@ namespace sw
     void QuestLog::finishStateRead()
     {
         // 읽은 진행을 지금 카탈로그에 맞춘다 — 리플렉션 밖 일(정의 대조)이다. 일지를 칸으로 든 형식의 상태 읽기도 이 처리기를 탄다
+        const bool            bHasDefinitions = _pCatalog->isEmpty() == false; // 정의 없이 연 허브는 다른 게임이 남긴 진행을 지우지 않는다
         vector<QuestProgress> listRestored;
         for ( QuestProgress& progress : _listProgress )
         {
-            const QuestDef* pQuest = _pCatalog != nullptr ? _pCatalog->find( progress._questID ) : nullptr;
-            if ( _pCatalog != nullptr && pQuest == nullptr )
+            const QuestDef* pQuest = _pCatalog->find( progress._questID );
+            if ( bHasDefinitions && pQuest == nullptr )
             {
                 SW_LOG_WARNING_ID( "QuestLog.QuestLogSavedQuestNot", "QuestLog: saved quest '%#' is not in the catalog - dropped", progress._questID.c_str() );
                 continue;

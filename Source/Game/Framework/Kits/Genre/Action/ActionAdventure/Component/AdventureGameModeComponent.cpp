@@ -160,9 +160,9 @@ namespace sw
         const bool                          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
         if ( bWorldFound == false || bPlayerStateFound == false )
             return;
-        _campaign.clearEncounter( *pRegion, pQuestLog->getQuestLog(), pState->getFlags() );
+        _campaign.clearEncounter( *pRegion, pQuestLog->requireQuestLog(), pState->getFlags() );
         _encounterRegion = hashed_string{};
-        applyQuestEvents( pQuestLog->getQuestLog(), pWallet->getWallet() ); // 끝난 퀘스트와 그 보상이 같은 걸음에 보인다
+        applyQuestEvents( pQuestLog->requireQuestLog(), pWallet->getWallet() ); // 끝난 퀘스트와 그 보상이 같은 걸음에 보인다
     }
 
     void AdventureGameModeComponent::interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog )
@@ -237,15 +237,15 @@ namespace sw
         const bool bUse = _bUseQueued == SW_TRUE;
         _bUseQueued     = SW_FALSE;
         movePlayer( _commandMove, deltaTime, *pRegions );
-        updateRegion( *pRegions, *pState, pQuestLog->getQuestLog() );
+        updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
         if ( bUse && _encounterRegion.empty() )
         {
             if ( const AdventureRegionDef* const pRegion = pRegions->find( _currentRegion ) )
-                interactWithSite( *pRegion, *pState, pQuestLog->getQuestLog() );
+                interactWithSite( *pRegion, *pState, pQuestLog->requireQuestLog() );
         }
 
         // 알림 그릇은 프레임마다 비운다 — 퀘스트 보상은 여기서 주고, 지갑 · 체력 알림은 소리로 알린다.
-        applyQuestEvents( pQuestLog->getQuestLog(), pWallet->getWallet() );
+        applyQuestEvents( pQuestLog->requireQuestLog(), pWallet->getWallet() );
         _listWalletEvent.clear();
         pWallet->getWallet().pollEvents( _listWalletEvent );
         for ( const WalletEvent& event : _listWalletEvent )

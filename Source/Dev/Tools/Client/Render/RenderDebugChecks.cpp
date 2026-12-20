@@ -393,7 +393,6 @@ namespace sw
             vector<RHITextureSRVIndex>          _listStormIndex{};   ///< 앞 프레임에 폭주가 등록한 번호
         };
 
-        const IRenderDebugChecks::Factory   s_renderDebugChecksFactory{ &RenderDebugChecks::create };
-        const IRenderDebugChecks::Registrar s_renderDebugChecksRegistrar{ &s_renderDebugChecksFactory };
+        const IRenderDebugChecks::Registrar s_renderDebugChecksRegistrar{ &RenderDebugChecks::create };
     } // namespace
 } // namespace sw

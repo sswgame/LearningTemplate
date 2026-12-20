@@ -123,7 +123,7 @@ namespace sw
         FUNCTION( Watch = "GhostHunt.Coins", Tooltip = "Coins collected" )
         optional<int32> findCoins() const { return _mansion.has_value() ? optional<int32>( getCoins() ) : nullopt; }
         FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
-        int32   getKeyCount() const { return _bag.getSlotCount() - _bag.countEmptySlots(); }
+        int32   getKeyCount() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
         float32 getHealth() const { return _health; }
         float32 getHealthRatio() const;
         FUNCTION( Watch = "GhostHunt.PlayerX", Tooltip = "Absolute X of the player (m)" )
@@ -219,7 +219,7 @@ namespace sw
         PROPERTY( CustomState )
         GameFlags _flags; ///< 한 판의 불 · 문(저택이 빌린다)
         PROPERTY( CustomState )
-        Inventory _bag; ///< 한 판의 열쇠 가방(저택이 빌린다)
+        optional<Inventory> _bag; ///< 한 판의 열쇠 가방(저택이 빌린다). 판을 열 때 만든다
         PROPERTY( CustomState )
         Wallet _wallet; ///< 한 판의 동전(저택이 빌린다)
         PROPERTY( CustomState )

@@ -226,7 +226,7 @@ namespace sw
         PROPERTY( CustomState )
         GridInventory _bag; ///< 한 판의 격자 가방(세션이 빌린다)
         PROPERTY( CustomState )
-        Inventory _itemBox; ///< 한 판의 아이템 상자(세션이 빌린다)
+        optional<Inventory> _itemBox; ///< 한 판의 아이템 상자(세션이 빌린다). 판을 열 때 만든다
         PROPERTY( CustomState )
         optional<SurvivalHorrorSession> _session; ///< 판이 열렸을 때만 있다(위 다섯을 빌린다)
         PROPERTY( CustomState )

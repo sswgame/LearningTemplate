@@ -132,12 +132,11 @@ namespace sw
         /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
         static constexpr int32 kMaxBatch = 9999;
 
-        Crafter();
+        /** @brief 레시피 카탈로그를 빌려 만듭니다(소유하지 않는다 — 제작기보다 오래 살아야 한다). 카탈로그 없는 제작기가 형식으로 없으므로 메서드가 널을 검사하지 않는다. 상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다. */
+        explicit Crafter( const RecipeCatalog& catalog );
 
-        void                 initialize( const RecipeCatalog& catalog );
-        const RecipeCatalog* getCatalog() const { return _pCatalog; }
-        void                 learnRecipe( const hashed_string& recipeID ) { _uniqueLearnedRecipe.insert( recipeID ); }
-        bool                 isLearned( const hashed_string& recipeID ) const;
+        void learnRecipe( const hashed_string& recipeID ) { _uniqueLearnedRecipe.insert( recipeID ); }
+        bool isLearned( const hashed_string& recipeID ) const;
 
         /** @brief 지금 @p count 번 만들 수 있는지 판정합니다. */
         CraftResult evaluate( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level, int32 count = 1 ) const;

@@ -84,11 +84,23 @@ namespace sw
          */
         [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
 
-        const Equipment& getEquipment() const { return _equipment; }
-        const Inventory& getBag() const { return _bag; }
-        /** @brief 가방에서 아이템이 든 칸 수입니다. */
+        /** @brief 장비입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 장비가 남는다). */
+        const Equipment& requireEquipment() const
+        {
+            if ( _equipment.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_equipment;
+        }
+        /** @brief 가방입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 가방이 남는다). */
+        const Inventory& requireBag() const
+        {
+            if ( _bag.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_bag;
+        }
+        /** @brief 가방에서 아이템이 든 칸 수입니다. 시작 전이면 0 입니다. */
         FUNCTION( Watch = "Equipment.BagUsedSlots", Tooltip = "Equipment bag slots that hold an item" )
-        int32 countUsedBagSlots() const { return _bag.getSlotCount() - _bag.countEmptySlots(); }
+        int32 countUsedBagSlots() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
         /** @brief 가방 칸 @p bagSlot(0 부터)에 든 개수입니다(빈 칸은 0). 칸 번호가 가방 밖이면 값이 없습니다. */
         FUNCTION( Watch = "Equipment.BagCount", Tooltip = "How many items the equipment bag slot key holds (0 when empty)" )
         optional<int32> findBagSlotCount( int32 bagSlot ) const;
@@ -97,7 +109,7 @@ namespace sw
         string describeWornItem( const hashed_string& slot ) const;
         /** @brief 가방에 든 아이템 @p itemID 개수의 합입니다. */
         FUNCTION( Watch = "Equipment.ItemCount", Tooltip = "How many of the item key the equipment bag holds" )
-        int32 countBagItem( const hashed_string& itemID ) const { return _bag.getItemCount( itemID ); }
+        int32 countBagItem( const hashed_string& itemID ) const { return _bag.has_value() ? _bag->getItemCount( itemID ) : 0; }
         /** @brief 낀 장비 능력치 @p stat(예: armor)의 합입니다(숨김 칸 제외, `Equipment::computeStats`). */
         FUNCTION( Watch = "Equipment.Stat", Tooltip = "Sum of the stat key over the worn equipment (suppressed slots excluded)" )
         float32 computeEquippedStat( const hashed_string& stat ) const;
@@ -105,7 +117,7 @@ namespace sw
          * @brief 명령 입구를 지난 바깥 거래(제작 대기열 · 가게 사기)에 가방을 빌려 줍니다. 시작 전이면 nullptr 입니다.
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
          */
-        [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return _bStarted == SW_TRUE ? &_bag : nullptr; }
+        [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return _bStarted == SW_TRUE ? &*_bag : nullptr; }
         /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
         const string& getPickupPrefab() const { return _pickupPrefab.path(); }
         bool          isStarted() const { return _bStarted == SW_TRUE; }
@@ -145,9 +157,9 @@ namespace sw
         TagContainer _specTags; ///< 외형 전개(프리셋)가 준 태그. 오브젝트 태그와 합쳐 `_character` 가 된다
         Subscription _tagSubscription;
         PROPERTY( CustomState )
-        Equipment _equipment;
+        optional<Equipment> _equipment; ///< 시작에서 카탈로그와 함께 만든다(외형이 주소를 빌리므로 다시 만들어도 자리는 그대로다). 비어 있으면 한 번도 시작하지 않은 것이다
         PROPERTY( CustomState )
-        Inventory _bag;
+        optional<Inventory> _bag; ///< 시작에서 카탈로그와 함께 만든다. 비어 있으면 한 번도 시작하지 않은 것이다
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1, Max = 256, Tooltip = "Item instances the character carries besides what it wears" )

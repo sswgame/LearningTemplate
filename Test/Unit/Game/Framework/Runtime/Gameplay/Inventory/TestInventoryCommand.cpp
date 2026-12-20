@@ -28,8 +28,8 @@ namespace
     struct BagFixture
     {
         sw::ItemCatalog               _items;
-        sw::Inventory                 _bag;
-        sw::Equipment                 _equipment;
+        sw::Inventory                 _bag{ _items, 4 };
+        sw::Equipment                 _equipment{ _items, "Head,MainHand", nullptr, nullptr };
         sw::vector<sw::InventorySlot> _listDropped;
 
         BagFixture()
@@ -40,8 +40,6 @@ namespace
   <Item id="stone" category="Material" maxStack="10" weight="1"/>
 </ItemCatalog>)",
                                                           "InventoryCommandTest" ) );
-            SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
-            _equipment.initialize( _items, "Head,MainHand", nullptr, nullptr );
         }
 
         sw::InventoryCommandResult run( sw::InventoryCommandKind kind, int32 from, int32 to = sw::InventoryCommand::kNoSlot, int32 count = 0, const utf8* pEquipSlot = "" )
@@ -253,10 +251,8 @@ SW_TEST_CASE( InventoryCommandTest, RestoredWornItemsDoNotDependOnSlotOrderAndAr
   <Item id="plate" category="Armor" slot="Body" maxStack="1" tags="InventoryCommandTest.Plate"/>
 </ItemCatalog>)",
                                                  "InventoryCommandTest" ) );
-    sw::Equipment equipment;
-    equipment.initialize( items, "Head,Back,Body", nullptr, nullptr );
-    sw::Inventory bag;
-    SW_REQUIRE_TRUE( bag.initialize( items, 1 ) );
+    sw::Equipment equipment{ items, "Head,Back,Body", nullptr, nullptr };
+    sw::Inventory bag{ items, 1 };
     SW_REQUIRE_EQUAL( 1, bag.addItem( sw::hashed_string( "plate" ), 1 ) ); // 가방이 찼다
 
     const auto makeWorn = []( const utf8* pSlot, const utf8* pItem )
@@ -293,8 +289,7 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
     SW_REQUIRE_TRUE( doc.parseData( R"(<EquipmentSetCatalog><Set id="Knight"><Piece slot="Head" items="helm"/></Set></EquipmentSetCatalog>)", "InventoryCommandTest" ) );
     sw::EquipmentSetCatalog sets;
     SW_REQUIRE_TRUE( sets.load( doc.getRoot(), context, sw::XMLSourceText{ "InventoryCommandTest", doc.getSourceText() } ) );
-    sw::Equipment equipment;
-    equipment.initialize( items, "Head,Back", &sets, nullptr );
+    sw::Equipment equipment{ items, "Head,Back", &sets, nullptr };
     SW_EXPECT_TRUE( equipment.evaluateEquip( sw::hashed_string( "Back" ), sw::hashed_string( "cape" ) ) == sw::EquipResult::ConditionNotMet );
     sw::InventorySlot helm;
     helm._itemID = sw::hashed_string( "helm" );
@@ -319,10 +314,8 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
     sw::EquipmentCharacterContext character;
     character._tags.addTag( sw::test::declareTestTag( "InventoryCommandTest.Royal" ) );
     character._bodyShape = sw::hashed_string( "Slim" );
-    sw::Equipment equipment;
-    equipment.initialize( items, "Head,Waist", nullptr, &character );
-    sw::Inventory bag;
-    SW_REQUIRE_TRUE( bag.initialize( items, 0 ) );
+    sw::Equipment equipment{ items, "Head,Waist", nullptr, &character };
+    sw::Inventory bag{ items, 0 };
     sw::InventorySlot item;
     item._count  = 1;
     item._itemID = sw::hashed_string( "crown" );

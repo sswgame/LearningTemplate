@@ -47,11 +47,11 @@ namespace sw
         , _pMoon{ nullptr }
         , _seed{ seed }
         , _facility{ data._catalog, flags }
+        , _shop{ data._shopCatalog, data._itemCatalog }
     {
         _random.setSeed( seed );
         _indoorDirector.initialize( nullptr, 1u );
         _outdoorDirector.initialize( nullptr, 1u );
-        _shop.initialize( data._shopCatalog, data._itemCatalog );
         _listCrew.resize( static_cast<size_t>( crewCount ) );
         _quota.initialize( data._catalog.getQuotaSettings() );
         if ( data._catalog.getMoons().empty() == false )

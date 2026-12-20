@@ -30,7 +30,7 @@ namespace sw
     /**
      * @class QuestLogComponent
      * @brief 플레이어 한 명의 퀘스트 일지입니다. 조종자 오브젝트에 다른 플레이어 상태 컴포넌트와 함께 둡니다.
-     * @details - 열기: 퀘스트 카탈로그를 받아 연다(디렉터의 `startGame` — `PlayerComponentUtil::openOn`). 카탈로그는 소유하지 않고 참조만 한다. 카탈로그가 없으면 퀘스트를 시작하지 못한다.
+     * @details - 열기: 퀘스트 카탈로그를 받아 연다(디렉터의 `startGame` — `PlayerComponentUtil::openOn`). 카탈로그는 소유하지 않고 참조만 한다. 카탈로그 없이 여는 판(허브)은 빈 카탈로그를 쓰므로 퀘스트를 시작하지 못한다.
      *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
      *          - 자동 세기: "game" 채널의 쓰러짐(`AbilityOwnerDiedEvent`)과 상호작용 완료(`InteractionCompletedEvent`)를 구독해, 이 일지 주인이 조종하는 폰이 한 것만
      *            `QuestCountedKind` 종류로 `notifyTag( "Defeat", <쓰러진 대상의 태그> )` · `notify( "Interact", <상호작용 이름> )` · `notify( "Cue", <연출 신호 이름> )`(`GimmickCueEvent` — 자기 폰이 트리거에 들어가 부른 것) 로 센다(Lyra 처럼 대상은 게임플레이 태그로 맞춘다). 게임 고유의 일(보스 종 ·
@@ -65,10 +65,21 @@ namespace sw
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
-        bool            isOpen() const { return _restore.isOpen(); }
-        bool            isFreshGame() const { return _restore.isFreshGame(); }
-        QuestLog&       getQuestLog() { return _questLog; }
-        const QuestLog& getQuestLog() const { return _questLog; }
+        bool isOpen() const { return _restore.isOpen(); }
+        bool isFreshGame() const { return _restore.isFreshGame(); }
+        /** @brief 열린 일지입니다. 열리기 전에는 계약 위반으로 멈춥니다(`isOpen` 으로 먼저 거른다). */
+        QuestLog& requireQuestLog()
+        {
+            if ( _questLog.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_questLog;
+        }
+        const QuestLog& requireQuestLog() const
+        {
+            if ( _questLog.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_questLog;
+        }
 
         /** @brief 쓰러짐을 받습니다. 이 일지 주인이 조종하는 폰이 마지막으로 친 것이면 쓰러진 대상의 태그마다 `Defeat` 를 셉니다. */
         void handleOwnerDied( const AbilityOwnerDiedEvent& event );
@@ -86,13 +97,15 @@ namespace sw
     private:
         /** @brief 일지를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
+        /** @brief 열린 카탈로그(없이 열었으면 빈 카탈로그)로 새 일지를 만듭니다. 상태를 읽을 때 쓴다. */
+        [[nodiscard]] optional<QuestLog> makeQuestLog() const;
         /** @brief @p pawn 가 이 일지 주인(조종자 오브젝트)이 조종하는 폰이면 true 입니다 — 다른 플레이어 · AI 가 한 일은 세지 않는다. */
         bool isOwnedPawn( GameObjectHandle pawn ) const;
 
     private:
         SharedAssetBinding<QuestCatalog> _catalog; ///< 연 카탈로그와 일지가 가리키는 판. 카탈로그 없이 열었으면 비었다
-        PROPERTY( RuntimeState )
-        QuestLog _questLog{};
+        PROPERTY( CustomState )
+        optional<QuestLog> _questLog; ///< 열린 뒤에만 있다(`initialize` · `onBeginPlay`). 상태는 `serializeState` 가 `valueMade` 로 싣는다
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
         Subscription         _ownerDiedSubscription;            ///< "game" 채널 쓰러짐 구독(`onRegister` 가 걸고 `onUnregister` 가 푼다)

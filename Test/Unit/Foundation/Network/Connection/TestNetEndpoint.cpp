@@ -19,15 +19,6 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
-namespace sw
-{
-    /** @struct NetEndpointTestAccess @brief `NetEndpoint` 이 슬롯을 들여다본 횟수를 테스트에 엽니다(`NetEndpoint` 의 friend). */
-    struct NetEndpointTestAccess
-    {
-        static uint64 getSlotVisitCount( const NetEndpoint& endpoint ) { return endpoint.getSlotVisitCount(); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestNetEndpoint )
 
 // 엔드포인트 — 핸드셰이크(도전 · 가득 참 · 다른 프로토콜 · 다른 와이어 판), 나쁜 망(지연 · 흔들림 · 손실 · 중복 · 깨짐)에서의 신뢰 순서, 끊기 · 타임아웃,

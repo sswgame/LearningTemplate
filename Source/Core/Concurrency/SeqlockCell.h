@@ -76,7 +76,15 @@ namespace sw
     public:
         static constexpr uint64 kWriting        = ~0ull; ///< 쓰는 중인 칸의 순번
         static constexpr uint32 kReadAttempts   = 64;    ///< `readRetrying` 이 읽어 보는 횟수(쓰기 하나는 낱말 몇 개를 담는 동안이라 넉넉하다)
-        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` 이 `cpuPause` 로 도는 횟수. 넘으면 차례를 내준다
+        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` · `readWaiting` 이 `cpuPause` 로 도는 횟수. 넘으면 차례를 내준다
+
+        /** @brief 쓴 적 없는 칸입니다(`tryRead` 는 false). */
+        SeqlockCell() = default;
+        /**
+         * @brief 처음부터 @p initial 이 읽히는 칸입니다(순번 1). 읽는 쪽이 "쓴 적 없음" 을 만나지 않는 칸(`readWaiting`)의 시작값입니다.
+         * @details 쓰기 스레드 검사를 거치지 않는다 — 함수 정적처럼 처음 부른 스레드가 정해지지 않는 곳에서 만들어도 그 스레드가 쓰는 쪽으로 박히지 않는다.
+         */
+        explicit SeqlockCell( const T& initial ) { writeWords( initial, 1 ); }
 
         /** @brief (단일 쓰기) 앞 순번 + 1 을 번호로 @p value 를 씁니다. */
         void write( const T& value )
@@ -113,19 +121,10 @@ namespace sw
          */
         void writeRetrying( const T& value )
         {
-            // 쥔 쪽이 선점돼 오래 쥐면 빈 고리가 그 코어를 빼앗는다. 잠깐 쉬며 돌다가 그 뒤로는 차례를 내준다.
             uint32 spinCount = 0;
             while ( tryWriteWithoutWaiting( value ) == false )
             {
-                if ( spinCount < kWriteSpinCount )
-                {
-                    sw::cpuPause();
-                    ++spinCount;
-                }
-                else
-                {
-                    ThreadUtil::yield();
-                }
+                pauseOrYield( spinCount );
             }
         }
         /** @brief (여러 쓰기) 부르는 쪽이 쥔 잠금(링의 `_writerLock`)이 쓰기를 한 줄로 세운 채 @p sequence 로 씁니다. */
@@ -154,10 +153,39 @@ namespace sw
             return false;
         }
 
+        /**
+         * @brief 쓰기와 겹치면 값을 받을 때까지 기다려 읽습니다(쓰기는 낱말 몇 개를 담는 동안뿐이라 기다림이 짧다). 쓰기가 선점돼도 기본값을 받지 않는다.
+         * @details 처음부터 값이 있는 칸(`SeqlockCell( initial )`)만 부른다 — 쓴 적 없는 칸에서는 끝나지 않아 검사 구성이 단언한다. 쓰는 스레드가 멈춘 채 읽을 수 있는
+         *          행 감시 · 크래시 처리기는 횟수에 끝이 있는 `readRetrying` 을 쓴다.
+         */
+        void readWaiting( T& outValue ) const
+        {
+            SW_ASSERT( _sequence.load( std::memory_order_relaxed ) != 0 );
+            uint32 spinCount = 0;
+            while ( tryRead( outValue ) == false )
+            {
+                pauseOrYield( spinCount );
+            }
+        }
+
         /** @brief 쓴 적 없는 칸으로 되돌립니다(다음 읽기는 false). 쓰기와 겹치면 그 쓰기가 남을 수 있습니다. */
         void reset() { _sequence.store( 0, std::memory_order_release ); }
 
     private:
+        /** @brief 기다리는 고리의 한 걸음입니다. 쥔 쪽이 선점돼 오래 쥐면 빈 고리가 그 코어를 빼앗으므로, 잠깐 쉬며 돌다가 그 뒤로는 차례를 내준다. */
+        static void pauseOrYield( uint32& inoutSpinCount )
+        {
+            if ( inoutSpinCount < kWriteSpinCount )
+            {
+                sw::cpuPause();
+                ++inoutSpinCount;
+            }
+            else
+            {
+                ThreadUtil::yield();
+            }
+        }
+
         /** @brief 쓰기가 하나뿐일 때의 seqlock 쓰기입니다. */
         void writeWords( const T& value, uint64 sequence )
         {

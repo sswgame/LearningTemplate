@@ -114,23 +114,16 @@ namespace sw
     // ------------------------------------------------------------------------------
     // Crafter
     // ------------------------------------------------------------------------------
-    Crafter::Crafter()
-        : _pCatalog{ nullptr }
+    Crafter::Crafter( const RecipeCatalog& catalog )
+        : _pCatalog{ &catalog }
         , _uniqueLearnedRecipe{}
         , _listJob{}
     {
     }
 
-    void Crafter::initialize( const RecipeCatalog& catalog )
-    {
-        _pCatalog = &catalog;
-        _uniqueLearnedRecipe.clear();
-        _listJob.clear();
-    }
-
     bool Crafter::isLearned( const hashed_string& recipeID ) const
     {
-        const RecipeDef* pRecipe = _pCatalog != nullptr ? _pCatalog->find( recipeID ) : nullptr;
+        const RecipeDef* pRecipe = _pCatalog->find( recipeID );
         return pRecipe != nullptr && ( pRecipe->_bStartsKnown == SW_TRUE || _uniqueLearnedRecipe.find( recipeID ) != _uniqueLearnedRecipe.end() );
     }
 
@@ -138,7 +131,7 @@ namespace sw
     {
         if ( count <= 0 || count > kMaxBatch )
             return CraftResult::InvalidCount;
-        const RecipeDef* pRecipe = _pCatalog != nullptr ? _pCatalog->find( recipeID ) : nullptr;
+        const RecipeDef* pRecipe = _pCatalog->find( recipeID );
         if ( pRecipe == nullptr )
             return CraftResult::UnknownRecipe;
         if ( isLearned( recipeID ) == false )
@@ -221,7 +214,7 @@ namespace sw
         while ( _listJob.empty() == false )
         {
             CraftJob&        job     = _listJob.front();
-            const RecipeDef* pRecipe = _pCatalog != nullptr ? _pCatalog->find( job._recipeID ) : nullptr;
+            const RecipeDef* pRecipe = _pCatalog->find( job._recipeID );
             if ( pRecipe == nullptr )
             {
                 _listJob.pop_front();

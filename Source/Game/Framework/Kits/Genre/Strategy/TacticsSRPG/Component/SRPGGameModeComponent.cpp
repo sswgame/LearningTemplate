@@ -216,7 +216,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_field`)만 쓰고 읽는다. 열리지 않은 판은 전장도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _field.has_value() ) == false )
+        if ( io.validateFilled( _field ) == false )
             return;
         if ( io.isWriting() )
         {

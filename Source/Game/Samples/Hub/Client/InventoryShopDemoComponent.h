@@ -62,8 +62,15 @@ namespace sw
         /** @brief 이 컴포넌트와 같은 오브젝트 관리자의 캐릭터 장비 컴포넌트입니다(시작했을 때만 — 재생 세계에서도 그 세계의 캐릭터를 찾는다). */
         CharacterEquipmentComponent* findCharacter() const;
         void                         closeScreens();
-        /** @brief @p outShop 을 가게 카탈로그와 아이템 표로 세웁니다. 둘 중 하나가 없으면 false 입니다. */
-        bool initializeShop( ShopManager& outShop ) const;
+        /** @brief 가게 카탈로그와 아이템 표로 가게를 세웁니다. 둘 중 하나가 없으면 비어 있습니다. */
+        [[nodiscard]] optional<ShopManager> makeShop() const;
+        /** @brief 시작한 판의 가게입니다. 시작 전이면 호출 순서의 결함이라 모든 구성에서 멈춘다(빈 값으로 답하지 않는다). */
+        ShopManager& requireShop()
+        {
+            if ( _shop.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_shop;
+        }
         /** @brief 가게 알림 @p kind 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
         const hashed_string& findSound( ShopEvent::Kind kind ) const;
 
@@ -89,7 +96,7 @@ namespace sw
 
         BoundAssetRef<ShopCatalog> _pShops;
         PROPERTY( CustomState )
-        ShopManager _shop;
+        optional<ShopManager> _shop; ///< 비어 있으면 열리지 않은 판이다(카탈로그를 받아야 만들 수 있다)
         PROPERTY( Transient )
         vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
         PROPERTY( RuntimeState )

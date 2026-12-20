@@ -241,7 +241,7 @@ namespace sw
             return;
         // 지형 · 카탈로그는 씬 데이터에서 `startGame` 이 이미 세웠다. 몸과 진행만 싣는다(진행은 카탈로그를 빌려 id 로 스테이지를 찾는다). 부활 흐름은 읽은 진행의 스테이지 규칙으로 연다.
         // 열리지 않은 판은 진행도 카탈로그도 없어 쓰기 · 읽기 모두 거절이다.
-        if ( io.check( _run.has_value() ) == false )
+        if ( io.validateFilled( _run ) == false )
             return;
         const bool bRead = io.valueInitialized( _body, [this]( ActionPlatformerBody& body )
         {

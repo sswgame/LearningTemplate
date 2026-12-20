@@ -329,7 +329,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 판도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _world.has_value() ) == false )
+        if ( io.validateFilled( _world ) == false )
             return;
         // 판은 같은 설정 · 카탈로그로 새로 열어 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터 손놀림은 상태 칸이고, 손놀림 수는 판의 조종사 수와 견준다. 입력 명령은 싣지 않는다.
         if ( io.valueMade( _world, [this]()

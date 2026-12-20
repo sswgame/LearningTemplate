@@ -43,7 +43,7 @@ namespace sw
     {
         if ( acquireRequired( _recipePath, _pRecipes ) == false )
             return false;
-        _crafter.initialize( *_pRecipes );
+        _crafter.emplace( *_pRecipes );
         _level = _startLevel;
         return true;
     }
@@ -77,15 +77,15 @@ namespace sw
         const bool            bCancelCommand = command._kind == InventoryCommandKind::CancelCraft && command._fromSlot >= 0;
         if ( command._kind == InventoryCommandKind::Craft )
         {
-            const CraftResult enqueued = _crafter.enqueue( command._itemID, *pBag, _station, _level, command._count );
+            const CraftResult enqueued = requireCrafter().enqueue( command._itemID, *pBag, _station, _level, command._count );
             _lastResult                = hashed_string( getEnumName( enqueued ) );
             result                     = enqueued;
         }
-        else if ( bCancelCommand && _crafter.cancel( static_cast<size_t>( command._fromSlot ), *pBag ) )
+        else if ( bCancelCommand && requireCrafter().cancel( static_cast<size_t>( command._fromSlot ), *pBag ) )
         {
             result = CraftResult::Ok;
         }
-        _queueCount = static_cast<int32>( _crafter.getQueue().size() );
+        _queueCount = static_cast<int32>( requireCrafter().getQueue().size() );
         return result;
     }
 
@@ -122,20 +122,20 @@ namespace sw
         if ( pReceiver == nullptr )
             return;
         vector<hashed_string> listFinished;
-        _crafter.update( deltaTime, pCharacter->getBag(), *pReceiver, listFinished );
+        Crafter&              crafter = requireCrafter();
+        crafter.update( deltaTime, pCharacter->requireBag(), *pReceiver, listFinished );
         _finishedCount += static_cast<int32>( listFinished.size() );
-        _queueCount = static_cast<int32>( _crafter.getQueue().size() );
+        _queueCount = static_cast<int32>( crafter.getQueue().size() );
     }
 
     void CraftingDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( CraftingDemoComponentInternal::kStateFormat );
-        (void)io.valueInitialized( _crafter, [this]( Crafter& crafter )
+        (void)io.valueMade( _crafter, [this]() -> optional<Crafter>
         {
             if ( _pRecipes == nullptr )
-                return false; // 조합표 없이 연 상태는 읽지 않는다
-            crafter.initialize( *_pRecipes );
-            return true;
+                return nullopt; // 조합표 없이 연 상태는 읽지 않는다
+            return Crafter{ *_pRecipes };
         } ); // 실패는 아카이브에 남는다
     }
 } // namespace sw
