@@ -25,7 +25,7 @@ namespace sw
         , _listMovedSource{}
         , _arrPendingEntry{}
         , _listEntry{}
-        , _listFreeEntry{}
+        , _freeEntry{}
         , _listRemovedEntry{}
         , _listLayer{}
         , _listChange{}
@@ -134,17 +134,9 @@ namespace sw
         waitBackBufferRebuild();
         SW_ASSERT( extent >= 0.0f );
         const uint32 layerIndex = getOrCreateLayer( layer );
-        uint32       entryIndex{ 0 };
-        if ( _listFreeEntry.empty() == false )
-        {
-            entryIndex = _listFreeEntry.back();
-            _listFreeEntry.pop_back();
-        }
-        else
-        {
-            entryIndex = static_cast<uint32>( _listEntry.size() );
+        const uint32 entryIndex = _freeEntry.reserve( _listEntry );
+        if ( entryIndex >= _listEntry.size() )
             _listEntry.emplace_back();
-        }
         Layer& addedLayer        = _listLayer[layerIndex];
         Entry& entry             = _listEntry[entryIndex];
         entry._pKey              = &key;
@@ -467,7 +459,7 @@ namespace sw
         for ( const uint32 entryIndex : _listRemovedEntry )
         {
             ++_listEntry[entryIndex]._generation;
-            _listFreeEntry.push_back( entryIndex );
+            _freeEntry.push( entryIndex );
         }
         _listRemovedEntry.clear();
         _frontIndex = static_cast<uint8>( 1u - _frontIndex );

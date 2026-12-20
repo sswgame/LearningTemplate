@@ -6,7 +6,7 @@
  *
  *          살아 있는 슬롯 · 빈 슬롯 목록(감사 N-8): 슬롯의 열기 · 닫기 · 놓기(`open` · `close` · `release`)는 여기서만 상태를 바꾼다.
  *          살아 있는(Connecting · Connected) 슬롯은 번호 순으로 정렬된 조밀한 목록에 다음에 볼 시각(`NetLiveSlot::_dueTime`)과 함께 있고,
- *          빈 슬롯은 내림차순 목록의 끝이 가장 낮은 번호다. 그래서 갱신은 정원(`_maxConnections`)이 아니라 기한이 된 연결만 보고,
+ *          빈 슬롯은 오름차순 집합의 처음이 가장 낮은 번호다. 그래서 갱신은 정원(`_maxConnections`)이 아니라 기한이 된 연결만 보고,
  *          위조 요청마다 빈 슬롯을 선형으로 찾지 않는다. 열기 · 닫기는 목록을 밀어 O(N) 이지만 드물다.
  *
  *          연결 객체는 열 때 만든다: `NetConnection`(신뢰 창 · 순서 버퍼 — 약 75 KB)은 `open` 이 만들고 `close` 가 놓는다. 빈 슬롯은 몇십 바이트라
@@ -20,6 +20,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/set.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -149,20 +150,18 @@ namespace sw
         /** @brief @p remote 와 상한 키(`NetAddress::makeLimitKey` — 포트를 빼고 IPv6 는 /64)가 같은 살아 있는 슬롯 수입니다. 핸드셰이크에서만 부르므로 선형으로 센다. */
         int32 countLiveFromRemote( const NetAddress& remote ) const;
         /** @brief 닫혔지만 게임 스레드가 끊김 사건을 꺼내지 않아 붙잡아 둔 슬롯 수입니다(`NetEndpointSlot::_bReleasePending`). 곧 빈 슬롯이 된다. */
-        int32 countReleasePending() const { return getCount() - static_cast<int32>( _listLiveSlot.size() ) - static_cast<int32>( _listFreeSlot.size() ); }
+        int32 countReleasePending() const { return getCount() - static_cast<int32>( _listLiveSlot.size() ) - static_cast<int32>( _uniqueFreeSlot.size() ); }
         /** @brief 연결된 슬롯 번호를 @p outListConnection 에 비운 뒤 담습니다. */
         void collectConnected( vector<int32>& outListConnection ) const;
 
     private:
         /** @brief 살아 있는 목록에서 @p slotIndex 의 자리입니다(정렬돼 있어 이분 탐색). 없으면 비어 있습니다. */
         [[nodiscard]] optional<size_t> findLive( int32 slotIndex ) const;
-        /** @brief @p slotIndex 를 빈 슬롯 목록에 내림차순 자리로 넣습니다(`findFreeSlot` 이 뒤에서 가장 작은 번호를 꺼낸다). */
-        void insertFreeSlot( int32 slotIndex );
 
     private:
         vector<NetEndpointSlot>          _listSlot;
         vector<NetLiveSlot>              _listLiveSlot;     ///< 살아 있는 슬롯, 번호 오름차순 — 순서를 번호 순으로 두어 사건 · 메시지를 꺼내는 순서가 예전 전 슬롯 훑기와 같다.
-        vector<int32>                    _listFreeSlot;     ///< 빈 슬롯, 번호 내림차순 — 끝이 가장 낮은 번호다.
+        set<int32>                       _uniqueFreeSlot;   ///< 빈 슬롯, 번호 오름차순 — 처음이 가장 낮은 번호다.
         unordered_map<uint32, int32>     _mapSlotByToken;   ///< 연결 값 → 슬롯 — 주소가 바뀐 연결을 찾는다(QUIC 의 연결 ID 자리)
         unordered_map<NetAddress, int32> _mapSlotByAddress; ///< 연결이 많아도 패킷마다 선형 탐색하지 않게 한다. 키는 주소 전체다 — 줄인 키는 IPv6 두 상대를 한 슬롯에 묶는다
     };

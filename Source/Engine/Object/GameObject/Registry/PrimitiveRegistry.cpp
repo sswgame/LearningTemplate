@@ -29,10 +29,10 @@ namespace sw
             return;
 
         // 칸은 고정이다 — 프리리스트에서 꺼내고, 비었으면 영역을 두 배로 늘린다(늘릴 때만 인스턴스 항목 번호가 밀린다).
-        if ( _listFreePrimitiveSlot.empty() )
+        if ( _freePrimitiveSlot.empty() )
             growMeshRegion();
-        const uint32 slot = _listFreePrimitiveSlot.back();
-        _listFreePrimitiveSlot.pop_back();
+        uint32 slot{ 0 };
+        (void)_freePrimitiveSlot.tryPop( slot ); // 위에서 늘려 비지 않았다
         _listPrimitive[slot]              = mesh._pMesh;
         _listPrimitiveTransformSlot[slot] = pComp->getTransformSlot();
         ++_listPrimitiveSerial[slot]; // 다시 쓰는 칸이면 지난 물체의 칸 상태(LOD 전환 · 칸 순 인스턴스)를 이어받지 않게 차례가 바뀐다
@@ -66,11 +66,10 @@ namespace sw
         // 아래에서 더티 비트를 버린다 — 버린 표시를 잃지 않게 모든 칸이 바뀐 것으로 친다(늘리기는 두 배씩이라 드물다).
         _listMeshChangeGeneration.assign( newCount, ++_meshChangeGeneration );
         // 스택이라 끝에서 꺼낸다 — 작은 번호부터 쓰이게 큰 번호를 먼저 넣는다. 빈 스택일 때만 부르므로(`add`) 새 칸 수가 곧 총량이다.
-        SW_ASSERT( _listFreePrimitiveSlot.empty() );
-        _listFreePrimitiveSlot.reserve( newCount - oldCount );
+        SW_ASSERT( _freePrimitiveSlot.empty() );
         for ( uint32 slot = newCount; slot > oldCount; --slot )
         {
-            _listFreePrimitiveSlot.push_back( slot - 1 );
+            _freePrimitiveSlot.push( slot - 1 );
         }
         // 인스턴스 항목의 번호(영역 크기 + 자리)가 밀렸다. 비트는 옛 번호라 버리고, 배치 세대를 올려 빌더가 모든 칸을 다시 모으게 한다.
         clearDirtyLocked();
@@ -123,7 +122,7 @@ namespace sw
         // 빈 칸을 더티로 올려 빌더가 그 칸의 후보를 빼게 한다. 트랜스폼 비트는 뜻이 없어 내린다.
         _listPrimitive[slot]              = nullptr;
         _listPrimitiveTransformSlot[slot] = SceneTransformStorageSubsystem::Pool::kInvalidSlot;
-        _listFreePrimitiveSlot.push_back( slot );
+        _freePrimitiveSlot.push( slot );
         if ( slot < _dirtyFlagCapacity )
         {
             (void)takeWordBit( _arrTransformDirtyWord.get(), slot );
@@ -321,44 +320,15 @@ namespace sw
         const uint32 entryTotal = static_cast<uint32>( _listInstanceEntry.size() );
         if ( count == 0 )
             return entryTotal;
-        // 첫 맞춤 — 지운 배치의 자리를 다시 쓴다(언리얼 GPUScene 의 `FSpanAllocator` 와 같은 모양). 맞는 구간이 없으면 끝에 붙인다(다른 칸은 그대로다).
-        for ( size_t spanIndex = 0; spanIndex < _listFreeEntrySpan.size(); ++spanIndex )
+        // 지운 배치의 자리를 다시 쓴다(언리얼 GPUScene 의 `FSpanAllocator`). 맞는 구간이 없으면 끝을 늘린다(다른 칸은 그대로다).
+        uint32 start = _entrySpan.allocate( count );
+        if ( start == SpanAllocator::kInvalidOffset )
         {
-            EntrySpan& span = _listFreeEntrySpan[spanIndex];
-            if ( span._count < count )
-                continue;
-            const uint32 start = span._start;
-            span._start += count;
-            span._count -= count;
-            if ( span._count == 0 )
-                _listFreeEntrySpan.erase( _listFreeEntrySpan.begin() + static_cast<ptrdiff_t>( spanIndex ) );
-            return start;
+            _entrySpan.grow( entryTotal + count );
+            _listInstanceEntry.resize( _entrySpan.getCapacity() );
+            start = _entrySpan.allocate( count ); // 늘린 꼬리 구간이 count 이상이라 늘 맞는다
         }
-        _listInstanceEntry.resize( static_cast<size_t>( entryTotal ) + count );
-        return entryTotal;
-    }
-
-    void PrimitiveRegistry::freeEntrySpan( uint32 start, uint32 count )
-    {
-        if ( count == 0 )
-            return;
-        // 자리 순으로 넣고 앞뒤 이웃과 합친다 — 잘게 쪼개지면 큰 배치가 빈 자리를 못 쓰고 목록 끝만 늘어난다.
-        const auto   it        = std::lower_bound( _listFreeEntrySpan.begin(), _listFreeEntrySpan.end(), start, []( const EntrySpan& span, uint32 value )
-                 { return span._start < value; } );
-        const size_t spanIndex = static_cast<size_t>( it - _listFreeEntrySpan.begin() );
-        _listFreeEntrySpan.insert( it, EntrySpan{ start, count } );
-        const bool bMergeNext = spanIndex + 1 < _listFreeEntrySpan.size() && start + count == _listFreeEntrySpan[spanIndex + 1]._start;
-        if ( bMergeNext )
-        {
-            _listFreeEntrySpan[spanIndex]._count += _listFreeEntrySpan[spanIndex + 1]._count;
-            _listFreeEntrySpan.erase( _listFreeEntrySpan.begin() + static_cast<ptrdiff_t>( spanIndex + 1 ) );
-        }
-        const bool bMergePrevious = spanIndex > 0 && _listFreeEntrySpan[spanIndex - 1]._start + _listFreeEntrySpan[spanIndex - 1]._count == start;
-        if ( bMergePrevious )
-        {
-            _listFreeEntrySpan[spanIndex - 1]._count += _listFreeEntrySpan[spanIndex]._count;
-            _listFreeEntrySpan.erase( _listFreeEntrySpan.begin() + static_cast<ptrdiff_t>( spanIndex ) );
-        }
+        return start;
     }
 
     void PrimitiveRegistry::removeInstanceBatch( PrimitiveBatch* pBatch )
@@ -415,7 +385,7 @@ namespace sw
                 markSlotDirty( meshRegion + first + index );
             }
             _liveSlotCount -= count;
-            freeEntrySpan( first, count );
+            _entrySpan.free( first, count );
         }
         // `resize` 는 슬롯의 기본 생성자를 요구한다. 빈 슬롯을 만들 수 없게 기본 생성자를 두지 않아서 뒤를 지운다.
         _listInstanceBatch.erase( _listInstanceBatch.begin() + static_cast<ptrdiff_t>( keepCount ), _listInstanceBatch.end() );

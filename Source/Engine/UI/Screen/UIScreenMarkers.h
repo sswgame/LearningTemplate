@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
@@ -40,7 +41,7 @@ namespace sw
         void releaseAnchor( uint32 anchor )
         {
             clearGPUMarker( anchor );
-            _listFreeAnchor.push_back( anchor );
+            _freeAnchor.push( anchor );
         }
         /** @brief 앵커 @p anchor 의 위치(UI 단위)와 배율을 정합니다. 마커 위젯이 살아 있는 동안만 부른다(번호는 `allocateAnchor` 가 줬다). */
         void setAnchor( uint32 anchor, const float2& position, float32 scale );
@@ -77,13 +78,13 @@ namespace sw
         void clear();
 
     private:
-        vector<CanvasAnchor>       _listAnchor;        ///< 화면 마커의 앵커입니다(번호 = 마커 위젯의 그리기 앵커, UI 단위).
-        vector<CanvasMarkerRecord> _listMarker;        ///< GPU 가 투영하는 마커의 입력입니다(앵커 번호가 인덱스, 비활성은 `_bActive` 0).
-        CanvasMarkerView           _markerView;        ///< 위 기록이 쓰는 공용 값입니다.
-        uint32                     _activeMarkerCount; ///< `_listMarker` 중 켜진 기록 수입니다.
-        const GameObjectManager*   _pGPUManager;       ///< `_markerView` 를 구한 관리자입니다(빌린 포인터).
-        vector<CanvasAnchor>       _listCanvasAnchor;  ///< 그리기 단계가 낸 앵커입니다(물리 픽셀 정수).
-        vector<uint32>             _listFreeAnchor;    ///< 뗀 마커가 돌려준 앵커 번호입니다.
-        UIOwnedScreen              _screen;            ///< 화면 마커를 담는 HUD 화면입니다(없으면 무효).
+        vector<CanvasAnchor>                 _listAnchor;        ///< 화면 마커의 앵커입니다(번호 = 마커 위젯의 그리기 앵커, UI 단위).
+        vector<CanvasMarkerRecord>           _listMarker;        ///< GPU 가 투영하는 마커의 입력입니다(앵커 번호가 인덱스, 비활성은 `_bActive` 0).
+        CanvasMarkerView                     _markerView;        ///< 위 기록이 쓰는 공용 값입니다.
+        uint32                               _activeMarkerCount; ///< `_listMarker` 중 켜진 기록 수입니다.
+        const GameObjectManager*             _pGPUManager;       ///< `_markerView` 를 구한 관리자입니다(빌린 포인터).
+        vector<CanvasAnchor>                 _listCanvasAnchor;  ///< 그리기 단계가 낸 앵커입니다(물리 픽셀 정수).
+        IDAllocator<uint32, IDPolicy::Reuse> _freeAnchor;        ///< 뗀 마커가 돌려준 앵커 번호입니다(`_listAnchor` 의 빈 칸).
+        UIOwnedScreen                        _screen;            ///< 화면 마커를 담는 HUD 화면입니다(없으면 무효).
     };
 } // namespace sw

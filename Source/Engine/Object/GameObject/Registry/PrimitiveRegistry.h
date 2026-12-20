@@ -23,12 +23,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Graphics/RHI/SpanAllocator.h"
 
 namespace sw
 {
@@ -264,22 +267,13 @@ namespace sw
         /** @brief 메시 칸 하나의 등록 · 해제를 그 칸의 변경 세대에 적고 집합 세대를 올립니다(`_mutex` 를 쥔 채). */
         void recordMeshSetChange( uint32 slot ) SW_REQUIRES_LOCK( _mutex );
 
-        /** @brief 비어 있는 인스턴스 항목 구간 하나입니다(`_listFreeEntrySpan`). */
-        struct EntrySpan
-        {
-            uint32 _start{ 0 };
-            uint32 _count{ 0 };
-        };
-
         /**
          * @brief 메시 칸 영역을 두 배로 늘리고 새 칸을 프리리스트에 넣습니다(`_mutex` 를 쥔 채). 인스턴스 항목 번호가 밀리므로 배치 세대를 올리고 더티 비트를 버립니다.
          * @details 비트를 버려도 잃는 것이 없다 — 배치 세대가 오르면 빌더가 모든 칸을 다시 모은다.
          */
         void growMeshRegion() SW_REQUIRES_LOCK( _mutex );
-        /** @brief 항목 @p count 개짜리 구간을 빈 구간에서 첫 맞춤으로 떼어 주고, 없으면 목록 끝에 붙입니다. 첫 자리를 반환합니다(`_mutex` 를 쥔 채). */
+        /** @brief 항목 @p count 개짜리 구간을 `_entrySpan` 에서 떼어 주고, 맞는 빈 구간이 없으면 목록 끝을 늘립니다. 첫 자리를 반환합니다(`_mutex` 를 쥔 채). */
         [[nodiscard]] uint32 allocateEntrySpan( uint32 count ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 구간을 빈 구간 목록에 넣고 앞뒤 이웃과 합칩니다(`_mutex` 를 쥔 채). 목록은 자리 순입니다. */
-        void freeEntrySpan( uint32 start, uint32 count ) SW_REQUIRES_LOCK( _mutex );
 
         /** @brief `_mutex` 를 이미 쥔 채로 더티 표시를 지웁니다. */
         void clearDirtyLocked() SW_REQUIRES_LOCK( _mutex );
@@ -308,16 +302,16 @@ namespace sw
         /** @brief 등록된 메시 컴포넌트입니다. 소유하지 않습니다(수명은 GameObject 가 관리합니다). */
         vector<MeshComponent*> _listPrimitive;
         /** @brief `_listPrimitive` 와 같은 위치의 트랜스폼 슬롯 번호입니다(`getTransformSlots`). 빈 칸은 무효 번호입니다. */
-        vector<uint32>                        _listPrimitiveTransformSlot;
-        vector<uint32>                        _listPrimitiveSerial;                                ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
-        vector<uint64>                        _listMeshChangeGeneration;                           ///< 메시 칸마다 마지막으로 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 변경 세대(`collectMeshChanges`). 게임 스레드만 씁니다
-        uint64                                _meshChangeGeneration{ issueGenerationBase() };      ///< `getMeshChangeGeneration`
-        uint64                                _meshChangeGenerationStart{ _meshChangeGeneration }; ///< 이 레지스트리의 첫 변경 세대 — 이보다 작은 세대는 다른 레지스트리의 것이다
-        vector<uint32> _listFreePrimitiveSlot SW_GUARDED_BY( _mutex );                             ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다
-        vector<EntrySpan> _listFreeEntrySpan  SW_GUARDED_BY( _mutex );                             ///< 빈 인스턴스 항목 구간(자리 순, 이웃끼리 합쳐 둔다)
-        vector<PrimitiveInstanceEntry>        _listInstanceEntry;                                  ///< 배치 순서대로 이어 붙은 항목들
-        vector<BatchSlot> _listInstanceBatch  SW_GUARDED_BY( _mutex );                             ///< 등록된 배치(등록 순). 빼기와 자리 당기기에 씁니다
-        vector<AssetWaiter>                   _listAssetWaiter;                                    ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
+        vector<uint32>                                          _listPrimitiveTransformSlot;
+        vector<uint32>                                          _listPrimitiveSerial;                                ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
+        vector<uint64>                                          _listMeshChangeGeneration;                           ///< 메시 칸마다 마지막으로 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 변경 세대(`collectMeshChanges`). 게임 스레드만 씁니다
+        uint64                                                  _meshChangeGeneration{ issueGenerationBase() };      ///< `getMeshChangeGeneration`
+        uint64                                                  _meshChangeGenerationStart{ _meshChangeGeneration }; ///< 이 레지스트리의 첫 변경 세대 — 이보다 작은 세대는 다른 레지스트리의 것이다
+        IDAllocator<uint32, IDPolicy::Reuse> _freePrimitiveSlot SW_GUARDED_BY( _mutex );                             ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다
+        SpanAllocator _entrySpan                                SW_GUARDED_BY( _mutex );                             ///< 인스턴스 항목 구간 할당기. 용량은 늘 `_listInstanceEntry` 의 크기다
+        vector<PrimitiveInstanceEntry>                          _listInstanceEntry;                                  ///< 배치 순서대로 이어 붙은 항목들
+        vector<BatchSlot> _listInstanceBatch                    SW_GUARDED_BY( _mutex );                             ///< 등록된 배치(등록 순). 빼기와 자리 당기기에 씁니다
+        vector<AssetWaiter>                                     _listAssetWaiter;                                    ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
         /// @brief 컴포넌트 → `_listAssetWaiter` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
         unordered_map<const Component*, uint32> _mapAssetWaiterToIndex SW_GUARDED_BY( _mutex );
         uint8 _bWalkingAssetWaiters                                    SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다

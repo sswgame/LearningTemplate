@@ -18,6 +18,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -351,8 +352,8 @@ namespace sw
          */
         struct NameSuffixState
         {
-            uint32         _nextSuffix{ 2 };  ///< 빈 번호가 없을 때 쓸 다음 새 번호다. 첫 중복은 `_2` 이다
-            vector<uint32> _listFreeSuffix{}; ///< 지운 오브젝트가 반납한 번호 목록이다
+            uint32                               _nextSuffix{ 2 }; ///< 빈 번호가 없을 때 쓸 다음 새 번호다. 첫 중복은 `_2` 이다
+            IDAllocator<uint32, IDPolicy::Reuse> _freeSuffix{};    ///< 지운 오브젝트가 반납한 번호 목록이다
         };
 
         /**
