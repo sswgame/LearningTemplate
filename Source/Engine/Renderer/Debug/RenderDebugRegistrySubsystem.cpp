@@ -103,18 +103,17 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _frameMutex };
             _frameSettings = settings;
-            _mapPassDraw.clear();
+            _mapPass.clear();
             _mapPSOBinding.clear();
             _listFrameEvent.clear();
             _frameDrawCount     = 0;
             _frameTriangleCount = 0;
             _stopOrder          = nullopt;
-            _mapPassOrder.clear();
             if ( settings._bEnabled != SW_FALSE )
             {
                 for ( uint32 order = 0; order < static_cast<uint32>( listPassOrder.size() ); ++order )
                 {
-                    _mapPassOrder[listPassOrder[order]] = order;
+                    _mapPass[listPassOrder[order]]._order = order;
                     if ( string_view{ listPassOrder[order].c_str() } == settings._stopPass )
                         _stopOrder = order;
                 }
@@ -133,9 +132,9 @@ namespace sw
     bool RenderDebugRegistrySubsystem::recordDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount )
     {
         ScopedLock<mutex>      lock{ _frameMutex };
-        const uint32           drawIndex = _mapPassDraw[passName]++;
-        const auto             orderIt   = _mapPassOrder.find( passName );
-        const optional<uint32> passOrder = orderIt != _mapPassOrder.end() ? optional<uint32>{ orderIt->second } : nullopt;
+        PassFrame&             pass      = _mapPass[passName];
+        const uint32           drawIndex = pass._drawCount++;
+        const optional<uint32> passOrder = pass._order;
         const bool             bAllowed  = _frameSettings._bEnabled == SW_FALSE || _stopOrder.has_value() == false ||
                               isPastStop( passOrder, drawIndex, *_stopOrder, _frameSettings._stopDraw ) == false;
         if ( bAllowed )
@@ -163,9 +162,9 @@ namespace sw
             {
                 vector<string> listBinding;
                 describeBindings( *pLayout, listBinding );
-                it = _mapPSOBinding.emplace( pso, std::move( listBinding ) ).first;
+                it = _mapPSOBinding.emplace( pso, sw::make_shared<const vector<string>>( std::move( listBinding ) ) ).first;
             }
-            event._listBinding = it->second;
+            event._pListBinding = it->second;
         }
         _listFrameEvent.push_back( std::move( event ) );
         return bAllowed;

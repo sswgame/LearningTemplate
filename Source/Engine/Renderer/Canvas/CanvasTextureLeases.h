@@ -62,8 +62,6 @@ namespace sw
         void acquirePathTextures( const CanvasDrawList& list );
         /** @brief 경로로 대상 상태를 찾습니다. 이번 목록과 순서가 같지 않으므로 경로로 찾습니다. 없으면 nullptr 입니다. */
         CanvasTargetLease* findTarget( const hashed_string& path );
-        /** @brief 경로로 빌린 이미지의 SRV 입니다. 빌리지 않았거나 아직 읽는 중이거나 읽지 못한 경로면 kInvalidDescriptorIndex 입니다. */
-        RHITextureSRVIndex findPathTextureSRV( const hashed_string& path ) const { return _pathTextures.findReadySRV( path ); }
         /** @brief 경로로 빌린 이미지입니다(`PathTextureSet::findReady`). 아직 읽는 중이거나 없으면 nullptr 입니다. */
         const Texture2D* findPathTexture( const hashed_string& path ) const { return _pathTextures.findReady( path ); }
         /** @brief 경로로 빌린 이미지를 아직 읽는 중이면 true 입니다(`PathTextureSet::isPending`). */
