@@ -191,8 +191,6 @@ namespace sw
         uint32 getVisibleMemberCount() const { return _visibleMemberCount; }
         /** @brief 이 묶음을 가리키는 유닛 수입니다(0 이고 오래 쉬면 지웁니다). */
         uint32 getReferenceCount() const { return _referenceCount; }
-        /** @brief 포즈를 만든 횟수입니다(진단과 테스트용). */
-        uint32 getEvaluationCount() const { return _evaluationCount; }
 
     private:
         friend class AnimationCrowd;
@@ -223,7 +221,6 @@ namespace sw
         uint32                          _memberCount;
         uint32                          _visibleMemberCount;
         uint32                          _referenceCount;
-        uint32                          _evaluationCount;
     };
 } // namespace sw
 

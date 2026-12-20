@@ -65,7 +65,7 @@ namespace sw
     }
 
     template <typename T>
-    bool GameObjectManager::isResolvedAs( ComponentHandle handle, const Component* pComponent ) const
+    bool GameObjectManager::isResolvedAs( [[maybe_unused]] ComponentHandle handle, [[maybe_unused]] const Component* pComponent ) const
     {
         static_assert( std::is_base_of_v<Component, T>, "T must derive from sw::Component" );
         static_assert( HasOwnReflectBody_v<T>, "T must declare its own REFLECT_BODY() (cannot slice to a base class StaticType)" );
@@ -75,9 +75,6 @@ namespace sw
             reportTypedResolveMismatch( handle, *pComponent, findStaticType<T>() );
             return false;
         }
-#else
-        (void)handle;
-        (void)pComponent;
 #endif
         return true;
     }

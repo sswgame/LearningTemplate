@@ -65,8 +65,6 @@ namespace sw
         void freeSlot( uint32 slot );
         /** @brief 슬롯이 들어 있는 페이지를 반환합니다. 잠금이 없습니다. 받은 적 없는 번호면 nullptr 일 수 있습니다. */
         SceneTransformPage* findPage( uint32 slot ) const { return _pool.findPage( slot ); }
-        /** @brief 지금 쓰이는 슬롯 수입니다(테스트와 진단용). */
-        uint32 getLiveSlotCount() const { return _pool.getLiveSlotCount(); }
 
         /**
          * @brief 슬롯의 로컬 값으로 월드 행렬과 LWC 를 합성합니다. 부모가 없으면 두 부모 포인터를 nullptr 로 줍니다.

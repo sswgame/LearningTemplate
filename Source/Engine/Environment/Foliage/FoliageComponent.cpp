@@ -466,8 +466,8 @@ namespace sw
 
     void FoliageComponent::refreshFromTerrainEdits()
     {
-        [[maybe_unused]] const Stopwatch stopwatch; // 아래 로그에만 쓴다. Shipping 은 로그가 빠진다.
-        const TerrainComponent*          pTerrain = findUnderlyingTerrain();
+        const Stopwatch         stopwatch;
+        const TerrainComponent* pTerrain = findUnderlyingTerrain();
         // 지형을 다시 읽으면 스플랫 세대가 0 으로 돌아간다. 영역이 바뀌면 후보 위치가 모두 바뀐다. 그때는 들고 있는 판정을 쓸 수 없다.
         const bool bCandidatesUsable = pTerrain != nullptr && _pPrimitiveRegistry != nullptr && _listLayerCandidate.size() == _listLayer.size() &&
                                        _listLayerMaterial.size() == _listLayer.size() && computeRegion() == _builtRegion &&
@@ -619,14 +619,14 @@ namespace sw
             _pPrimitiveRegistry->addAssetWaiter( this, &FoliageComponent::updateMeshArrival );
             return;
         }
-        [[maybe_unused]] const Stopwatch stopwatch; // 아래 로그에만 쓴다. Shipping 은 로그가 빠진다.
-        const TerrainComponent*          pTerrain = findUnderlyingTerrain();
-        _bBuiltOnTerrain                          = pTerrain != nullptr ? SW_TRUE : SW_FALSE;
-        _builtTerrainGeneration                   = pTerrain != nullptr ? pTerrain->getHeightfieldGeneration() : 0u;
-        _builtSplatRevision                       = pTerrain != nullptr ? pTerrain->getSplatRevision() : 0u;
-        _seenTerrainGeneration                    = _builtTerrainGeneration;
-        _seenSplatRevision                        = _builtSplatRevision;
-        _builtRegion                              = computeRegion();
+        const Stopwatch         stopwatch;
+        const TerrainComponent* pTerrain = findUnderlyingTerrain();
+        _bBuiltOnTerrain                 = pTerrain != nullptr ? SW_TRUE : SW_FALSE;
+        _builtTerrainGeneration          = pTerrain != nullptr ? pTerrain->getHeightfieldGeneration() : 0u;
+        _builtSplatRevision              = pTerrain != nullptr ? pTerrain->getSplatRevision() : 0u;
+        _seenTerrainGeneration           = _builtTerrainGeneration;
+        _seenSplatRevision               = _builtSplatRevision;
+        _builtRegion                     = computeRegion();
         if ( pTerrain != nullptr )
             _listLayerCandidate.resize( _listLayer.size() );
 
