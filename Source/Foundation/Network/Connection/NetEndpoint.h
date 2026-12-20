@@ -95,6 +95,7 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Security/NetPacketSealer.h"
 #include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
