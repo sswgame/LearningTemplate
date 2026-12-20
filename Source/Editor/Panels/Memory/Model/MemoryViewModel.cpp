@@ -452,14 +452,14 @@ namespace sw::editor
 
     void MemoryViewModel::selectSnapshot( int32 index )
     {
-        if ( index < 0 || index >= static_cast<int32>( _listSnapshot.size() ) )
+        if ( VectorUtil::isValidIndex( _listSnapshot, index ) == false )
             return;
         _currentIndex.select( index );
     }
 
     void MemoryViewModel::setCompareIndex( int32 index )
     {
-        _compareIndex.select( 0 <= index && index < static_cast<int32>( _listSnapshot.size() ) ? index : ListSelection::kNone );
+        _compareIndex.select( VectorUtil::isValidIndex( _listSnapshot, index ) ? index : ListSelection::kNone );
         selectSheet( _sheet ); // 칸이 바뀌므로 정렬 · 거르기를 처음으로
     }
 

@@ -2,6 +2,8 @@
 
 #include "Engine/Server/ServiceHealthRegistry.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 namespace sw
 {
     const utf8* toString( HealthState state )
@@ -51,7 +53,7 @@ namespace sw
     void ServiceHealthRegistry::setCheck( int32 validateIndex, HealthState state, string_view detail )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( validateIndex < 0 || validateIndex >= static_cast<int32>( _listCheck.size() ) )
+        if ( VectorUtil::isValidIndex( _listCheck, validateIndex ) == false )
             return;
         Check& check  = _listCheck[static_cast<size_t>( validateIndex )];
         check._state  = state;

@@ -338,7 +338,7 @@ namespace sw
 
     bool MonsterStorage::depositToBox( int32 partyIndex )
     {
-        const bool bCannotDeposit = partyIndex < 0 || partyIndex >= static_cast<int32>( _listParty.size() ) || static_cast<int32>( _listBox.size() ) >= _boxCapacity;
+        const bool bCannotDeposit = VectorUtil::isValidIndex( _listParty, partyIndex ) == false || static_cast<int32>( _listBox.size() ) >= _boxCapacity;
         if ( bCannotDeposit )
             return false;
         int32 usableOthers = 0;

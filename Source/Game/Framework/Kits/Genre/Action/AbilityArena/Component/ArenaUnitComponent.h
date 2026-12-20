@@ -75,9 +75,6 @@ namespace sw
         /** @brief 쓰러진 뒤 걷기까지 남은 비율입니다. 서 있으면 1, 걷을 때 0 입니다. 쓰러짐 연출(`ArenaDeathSquashComponent`)이 같은 오브젝트의 틱에서 읽습니다. */
         float32 getDeathRemainRatio() const { return _deathRemainRatio; }
 
-        /** @brief XZ 평면 성분만 남긴 단위 벡터입니다. 길이가 거의 0 이면 @p fallback 입니다. */
-        static float3 flattenDirection( const float3& direction, const float3& fallback );
-
         /**
          * @brief 다음 틱이 읽는 몸 상태(바라보는 쪽 · 쓰러짐 비율 · 지난 버튼)를 싣습니다. 상태 코덱이 부른다(`ComponentStateCodec::captureObject`).
          * @details 유닛은 디렉터가 세우는 파생 오브젝트라 씬 섹션에 없다. 디렉터가 유닛 기록에 이 오브젝트의 코덱 바이트를 실어 다시 세운 몸에 입힌다.

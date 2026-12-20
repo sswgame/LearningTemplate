@@ -24,14 +24,13 @@ namespace sw
      */
     struct ScheduleHash
     {
-        static constexpr uint32 kGoldenRatio32 = 0x9e3779b1u; ///< 2^32 / 황금비 — 키 섞기의 곱수(저장 · 네트워크 값이라 바꾸지 않는다)
-        static constexpr uint32 kMixOffset     = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
+        static constexpr uint32 kMixOffset = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
 
         /** @brief 이름 하나의 32 비트 키입니다(`Hasher::add( name )` 64 비트 해시의 아래 32 비트 — 길이와 ASCII 소문자로 맞춘 철자). 대소문자만 다른 같은 이름은 같은 키다. */
         [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( Hasher{}.add( name ).finish() ); }
 
         /** @brief 두 32 비트 키를 섞습니다(순서가 있다). */
-        [[nodiscard]] static uint32 mixKey( const uint32 lhs, const uint32 rhs ) { return RandomMix::mix32( lhs * kGoldenRatio32 ^ RandomMix::mix32( rhs + kMixOffset ) ); }
+        [[nodiscard]] static uint32 mixKey( const uint32 lhs, const uint32 rhs ) { return RandomMix::mix32( lhs * RandomMix::kCoordMultiplierX ^ RandomMix::mix32( rhs + kMixOffset ) ); }
 
         /** @brief 구간의 식별 키입니다. 출처, 블록, 시간, 위치, 출발이 같으면 같은 값입니다. 사건, 경로 캐시, 계획 비교가 씁니다. 0 은 쓰지 않습니다. */
         [[nodiscard]] static uint64 computeSegmentKey( const ScheduleSegment& segment )

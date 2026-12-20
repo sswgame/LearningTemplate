@@ -30,7 +30,7 @@ namespace sw
         /** @brief 무기 칸마다의 씨앗입니다 — 판은 결정적이라 판의 씨앗(`MechArenaRules::_seed`)에서 나온다. 판의 씨앗은 여는 쪽이 정한다(`WorldSeed::makeForWorld`). */
         uint32 mixMechArenaSeed( uint32 seed, int32 pilot, int32 slot )
         {
-            return GameRandom::deriveSeed( seed, RandomMix::mix32( static_cast<uint32>( pilot ) * 0x9E3779B1u + static_cast<uint32>( slot ) ) );
+            return GameRandom::deriveSeed( seed, RandomMix::mix32( static_cast<uint32>( pilot ) * RandomMix::kCoordMultiplierX + static_cast<uint32>( slot ) ) );
         }
 
         /** @brief 기체 정의에서 기반 `HealthStateMachine` 설정을 만듭니다(범위는 `HealthStateMachine::initialize` 가 본다). */
@@ -68,14 +68,6 @@ namespace sw
             static uint64 toLockOnID( int32 pilot ) { return static_cast<uint64>( pilot ) + 1u; }
             /** @brief 록온 대상 id 의 조종사 첨자입니다. 대상 없음(0)은 -1 이다(스냅샷 칸의 없음). 읽은 id 의 범위는 `serializeState` 가 본다. */
             static int32 toPilotIndex( uint64 lockOnID ) { return static_cast<int32>( lockOnID ) - 1; }
-
-            /** @brief XZ 평면에서 길이 1로 만듭니다. 너무 짧으면 @p fallback 을 반환합니다. */
-            static float3 flattenDirection( const float3& direction, const float3& fallback )
-            {
-                const float3  flat{ direction._x, 0.0f, direction._z };
-                const float32 length = flat.getLength();
-                return length > kTiny ? flat / length : fallback;
-            }
 
             static const hashed_string& getMeleeName()
             {
@@ -428,7 +420,7 @@ namespace sw
         MechPilot& target = _listPilot[static_cast<size_t>( pilot )];
         if ( target._state != MechPilotState::Destroyed )
             return MechSwapResult::NotDestroyed;
-        if ( deckIndex < 0 || deckIndex >= static_cast<int32>( target._listDeckMech.size() ) )
+        if ( VectorUtil::isValidIndex( target._listDeckMech, deckIndex ) == false )
             return MechSwapResult::InvalidSlot;
         const MatchTeam* pTeam         = _match.findTeam( target._team );
         const bool       bSwapOverCost = pTeam != nullptr && pTeam->_bIgnoreCost == SW_FALSE && target._listDeckMech[static_cast<size_t>( deckIndex )]->_cost > pTeam->_costPool;
@@ -922,7 +914,7 @@ namespace sw
             }
             if ( knockback > 0.0f )
             {
-                const float3 away = bAttacker ? Internal::flattenDirection( target._position - _listPilot[static_cast<size_t>( attacker )]._position, -target._forward )
+                const float3 away = bAttacker ? ( target._position - _listPilot[static_cast<size_t>( attacker )]._position ).getHorizontal().normalizeOr( -target._forward, Internal::kTiny )
                                               : -target._forward;
                 target._position += away * knockback;
                 target._position._x = MathUtil::clamp( target._position._x, -_settings._arenaHalfSize, _settings._arenaHalfSize );
@@ -1115,7 +1107,7 @@ namespace sw
                 return;
             pilot._bWasOverheated = bWasOverheated;
             pilot._mode           = mode;
-            if ( io.check( 0 <= mode && mode < static_cast<int32>( pMech->_listMode.size() ) ) == false )
+            if ( io.check( VectorUtil::isValidIndex( pMech->_listMode, mode ) ) == false )
                 return;
         }
         // 참가자는 `start` 가 덱 슬롯마다 만든다. `stepMatch` 와 `resolveHit` 가 지금 슬롯의 참가자를 그대로 찾는다.
@@ -1253,7 +1245,7 @@ namespace sw
             if ( bPressedDash && pilot._boost.trySpend( pMech->_dashCost * costScale ) )
             {
                 pilot._dashRemaining.start( pMech->_dashTime );
-                pilot._dashDirection = Internal::flattenDirection( move, pilot._forward );
+                pilot._dashDirection = move.getHorizontal().normalizeOr( pilot._forward, Internal::kTiny );
             }
             const bool bCanJump = bPressedJump && pilot._bGrounded == SW_TRUE && pilot._boost.trySpend( pMech->_jumpCost * costScale );
             if ( bCanJump )
@@ -1271,7 +1263,7 @@ namespace sw
                 horizontal = move * ( pMode->_speed * computeModifier( pilotIndex, MechArenaSimulationInternal::getSpeedName() ) );
             }
             if ( pilot._lockOn.hasTarget() == false && moveLength > Internal::kTiny )
-                pilot._forward = Internal::flattenDirection( move, pilot._forward );
+                pilot._forward = move.getHorizontal().normalizeOr( pilot._forward, Internal::kTiny );
             const bool bWantsHover = pilot._input._bHover == SW_TRUE && pilot._bGrounded == SW_FALSE && pilot._velocity._y <= 0.0f;
             if ( bWantsHover && pilot._boost.drain( pMech->_hoverPerSecond * costScale, deltaTime ) )
                 bHovering = true;
@@ -1323,7 +1315,7 @@ namespace sw
         if ( pilot._lockOn.hasTarget() )
         {
             const MechPilot& target = _listPilot[static_cast<size_t>( MechArenaSimulationInternal::toPilotIndex( pilot._lockOn.getTarget() ) )];
-            pilot._forward          = MechArenaSimulationInternal::flattenDirection( target._position - pilot._position, pilot._forward );
+            pilot._forward          = ( target._position - pilot._position ).getHorizontal().normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny );
         }
     }
 
