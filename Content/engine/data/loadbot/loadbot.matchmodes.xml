@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="b989d440e8774f6184af3fa5c696e7ec"?>
+<!-- 부하 봇 로컬 서버의 매칭 모드 — 봇이 solo · duo 줄을 선다. -->
+<MatchModeCatalog>
+	<Mode id="solo" teamCount="2" teamSize="1" matchTimeLimit="1800000"/>
+	<Mode id="duo" teamCount="2" teamSize="2" matchTimeLimit="1800000"/>
+</MatchModeCatalog>

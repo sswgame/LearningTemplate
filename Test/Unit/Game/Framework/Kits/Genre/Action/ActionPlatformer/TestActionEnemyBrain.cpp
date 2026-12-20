@@ -43,9 +43,10 @@ namespace
     struct ActionEnemyBrainTestUtil
     {
         /** @brief `ActionEnemyBrain::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
-        static void writeBrainBytes( sw::Archive& outArchive, const sw::hashed_string& patternID, const sw::hashed_string& stateID, int32 frame, int32 facing, uint8 bEntered )
+        static void writeBrainBytes( sw::Archive& outArchive, const sw::ActionEnemyBrain& headerSource, const sw::hashed_string& patternID, const sw::hashed_string& stateID, int32 frame, int32 facing,
+                                     uint8 bEntered )
         {
-            sw::StateBytesTestUtil::appendHeader<sw::ActionEnemyBrain>( outArchive );
+            sw::StateBytesTestUtil::appendHeader( outArchive, headerSource );
             outArchive << frame;
             outArchive << facing;
             outArchive << bEntered;
@@ -62,7 +63,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, TimeAdvancesAndFiresOnEnteringOnly )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain brain;
+    sw::ActionEnemyBrain brain{ catalog };
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
 
@@ -100,7 +101,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, NearRangeIsInclusiveAndBeatsTime )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain brain;
+    sw::ActionEnemyBrain brain{ catalog };
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
 
     (void)brain.advanceFrame( 1.0f ); // 들어선 프레임
@@ -121,7 +122,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, SelfTransitionRestartsTheClockOnly )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain brain;
+    sw::ActionEnemyBrain brain{ catalog };
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "guard" ) ) ) );
     (void)brain.advanceFrame( kBrainFar );
     for ( int32 frame = 0; frame < 5; ++frame )
@@ -150,7 +151,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, HitGoesToStaggerOnlyWhenTheStateHasOne )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain brain;
+    sw::ActionEnemyBrain brain{ catalog };
     SW_EXPECT_FALSE( brain.notifyHit() ); // 패턴 없음
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
     (void)brain.advanceFrame( kBrainFar );
@@ -171,7 +172,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, FacingKeepsOnlyTheSign )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain brain;
+    sw::ActionEnemyBrain brain{ catalog };
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ), -7 ) );
     SW_EXPECT_EQUAL( -1, brain.getFacing() );
     SW_EXPECT_NEAR( -1.0f, brain.advanceFrame( kBrainFar )._moveX, kBrainTolerance );
@@ -187,7 +188,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, InitializeRejectsMissingStartWithoutFallback
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain brain;
+    sw::ActionEnemyBrain brain{ catalog };
     SW_REQUIRE_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
     (void)brain.advanceFrame( kBrainFar );
     (void)brain.advanceFrame( kBrainFar );
@@ -221,7 +222,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, StateRoundTripResumesIdentically )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain original;
+    sw::ActionEnemyBrain original{ catalog };
     SW_REQUIRE_TRUE( original.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ), -1 ) );
     (void)original.advanceFrame( kBrainFar );
     SW_REQUIRE_TRUE( original.notifyHit() ); // 들어선 프레임이 남은 상태로 쓴다
@@ -229,13 +230,9 @@ SW_TEST_CASE( ActionEnemyBrainTest, StateRoundTripResumesIdentically )
     sw::Archive written;
     original.writeState( written );
 
-    sw::ActionEnemyBrain noCatalog;
-    sw::Archive          withoutCatalog( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( noCatalog.readState( withoutCatalog ) );
-
-    sw::ActionEnemyBrain restored;
-    restored.linkCatalog( catalog );
-    sw::Archive reading( written.getData(), written.getSize() );
+    static_assert( std::is_default_constructible_v<sw::ActionEnemyBrain> == false, "ActionEnemyBrain 은 카탈로그와 함께만 만든다" );
+    sw::ActionEnemyBrain restored{ catalog };
+    sw::Archive          reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( kStagger, restored.getStateID() );
     SW_EXPECT_EQUAL( -1, restored.getFacing() );
@@ -258,8 +255,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
-    sw::ActionEnemyBrain target;
-    target.linkCatalog( catalog );
+    sw::ActionEnemyBrain target{ catalog };
     SW_REQUIRE_TRUE( target.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
 
     const sw::hashed_string gunner{ "gunner" };
@@ -267,7 +263,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
     const auto              expectRejected = [&target]( const sw::hashed_string& patternID, const sw::hashed_string& stateID, int32 frame, int32 facing, uint8 bEntered )
     {
         sw::Archive written;
-        ActionEnemyBrainTestUtil::writeBrainBytes( written, patternID, stateID, frame, facing, bEntered );
+        ActionEnemyBrainTestUtil::writeBrainBytes( written, target, patternID, stateID, frame, facing, bEntered );
         sw::Archive reading( written.getData(), written.getSize() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_EQUAL( kPatrol, target.getStateID() );
@@ -282,7 +278,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
     expectRejected( gunner, kPatrol, 0, 1, 2 );
 
     sw::Archive written;
-    ActionEnemyBrainTestUtil::writeBrainBytes( written, gunner, kAim, 0, -1, SW_FALSE );
+    ActionEnemyBrainTestUtil::writeBrainBytes( written, target, gunner, kAim, 0, -1, SW_FALSE );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target.readState( truncated ) );
     SW_EXPECT_EQUAL( kPatrol, target.getStateID() );

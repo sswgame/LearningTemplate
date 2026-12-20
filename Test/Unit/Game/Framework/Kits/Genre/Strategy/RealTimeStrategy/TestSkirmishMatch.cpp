@@ -94,7 +94,7 @@ namespace
 
         [[nodiscard]] bool open( SkirmishMatch& match, const RTSCatalog& catalog, uint8 humanMask, const SkirmishMatchRules& settings ) const
         {
-            return match.initialize( &catalog, _map, _tileMap, humanMask, settings, kStartMinerals, nullptr );
+            return match.initialize( catalog, _map, _tileMap, humanMask, settings, kStartMinerals, nullptr );
         }
     };
 

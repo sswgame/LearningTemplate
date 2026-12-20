@@ -156,9 +156,13 @@ namespace sw
 
         // 아이템 자리는 무대 좌표다 — 무대 가운데가 절대 원점이라 그대로 절대 자리다(`PartyGameModeComponent`).
         _itemViews.begin();
-        for ( const PartyItemInstance& item : director.getArena().getItemSpawner().getInstances() )
+        const PartyItemSpawnProgress* const pItemSpawner = arena.findItemSpawner(); // 아이템 없는 판이면 놓인 것이 없다
+        if ( pItemSpawner != nullptr )
         {
-            (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ item._position }, float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _itemColor );
+            for ( const PartyItemInstance& item : pItemSpawner->getInstances() )
+            {
+                (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ item._position }, float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _itemColor );
+            }
         }
         _itemViews.end( manager );
     }

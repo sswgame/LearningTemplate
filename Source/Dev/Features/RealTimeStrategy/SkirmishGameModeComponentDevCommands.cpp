@@ -42,8 +42,10 @@ namespace sw
                 if ( director.has_value() == false )
                     return unexpected<DevCommandFailure>( director.error() );
                 SkirmishGameModeComponent* const pDirector = *director;
-                const int32                      player    = pDirector->getLocalPlayer();
-                RTSCommand                       command;
+                if ( pDirector->isStarted() == false )
+                    return DevCommandFailure::make( "skirmish: the match is not open" );
+                const int32 player = pDirector->getLocalPlayer();
+                RTSCommand  command;
                 command._kind        = RTSCommandKind::GroupMove;
                 command._target      = float3{ x, 0.0f, z };
                 command._bAttackMove = SW_TRUE;

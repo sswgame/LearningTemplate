@@ -44,27 +44,28 @@ namespace sw
 
 namespace sw
 {
-    ConquestSimulation::ConquestSimulation()
+    ConquestSimulation::ConquestSimulation( const ConquestCatalog& catalog )
         : _listSite{}
         , _listBuilding{}
         , _listUnit{}
         , _eventBuffer{}
-        , _pCatalog{ nullptr }
+        , _pCatalog{ &catalog }
     {
     }
 
-    bool ConquestSimulation::initialize( const ConquestCatalog& catalog )
+    optional<ConquestSimulation> ConquestSimulation::make( const ConquestCatalog& catalog )
     {
-        _pCatalog = &catalog;
-        _listSite.clear();
-        _listBuilding.clear();
-        _listUnit.clear();
-        _eventBuffer.clear();
-        _resource.clear();
-        _elapsed                   = 0.0f;
-        _nextUnitID                = 1;
-        _result                    = MatchResult::Ongoing;
-        const ConquestRules& rules = catalog.getRules();
+        optional<ConquestSimulation> world;
+        world.emplace( ConquestSimulation( catalog ) );
+        if ( world->populate() == false )
+            return nullopt;
+        return world;
+    }
+
+    bool ConquestSimulation::populate()
+    {
+        const ConquestCatalog& catalog = *_pCatalog;
+        const ConquestRules&   rules   = catalog.getRules();
         _incomeTimer.start( rules._incomeInterval ); // 첫 수입 · 첫 웨이브도 한 간격 뒤다
         _waveTimer.start( rules._waveInterval );
         _timer = FixedStepTimer( rules._fixedStep, 1.0f );
@@ -108,8 +109,6 @@ namespace sw
 
     void ConquestSimulation::update( GameSeconds frameTime )
     {
-        if ( _pCatalog == nullptr )
-            return;
         const int32 stepCount = _timer.consume( frameTime );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
@@ -124,8 +123,6 @@ namespace sw
 
     void ConquestSimulation::issueOrder( ConquestOrder order )
     {
-        if ( _pCatalog == nullptr )
-            return; // 카탈로그가 없으면 유닛도 없다
         const float32 spacing = _pCatalog->getRules()._formationSpacing;
         for ( ConquestUnit& unit : _listUnit )
         {
@@ -139,7 +136,7 @@ namespace sw
 
     ConquestResult ConquestSimulation::placeBuilding( const hashed_string& buildingID, const hashed_string& siteID )
     {
-        const ConquestBuildingDef* pDef = _pCatalog != nullptr ? _pCatalog->findBuilding( buildingID ) : nullptr;
+        const ConquestBuildingDef* pDef = _pCatalog->findBuilding( buildingID );
         if ( pDef == nullptr )
             return ConquestResult::UnknownDef;
         int32 siteIndex = constant::invalid_index::kInt32;
@@ -204,7 +201,7 @@ namespace sw
 
     optional<uint32> ConquestSimulation::spawnUnit( const hashed_string& unitID, int32 team, float32 x, ConquestOrder order )
     {
-        const ConquestUnitDef* pDef       = _pCatalog != nullptr ? _pCatalog->findUnit( unitID ) : nullptr;
+        const ConquestUnitDef* pDef       = _pCatalog->findUnit( unitID );
         const bool             bKnownTeam = 0 <= team && team < kConquestTeamCount;
         if ( pDef == nullptr || bKnownTeam == false )
             return nullopt;
@@ -239,8 +236,6 @@ namespace sw
 
     void ConquestSimulation::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         // 거점은 카탈로그의 거점마다 하나이다 — 저장한 거점은 id 로 짝짓는다(감사 A-6: 거점을 더하거나 순서를 바꾼 패치 뒤에도 성문 · 점령이 남는다).
         // 카탈로그에서 빠진 거점의 상태는 버리고, 새 거점은 지금 값 그대로다. 건물은 저장 번호를 지금 번호로 옮긴다. 이름(4) + 성문, 성벽, 점령(12) + 주인, 점령 편(2)
         uint32 savedSiteCount = static_cast<uint32>( _listSite.size() );
@@ -419,8 +414,6 @@ namespace sw
 
     int32 ConquestSimulation::computePopulationCap() const
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         int32 cap = _pCatalog->getRules()._basePopulation;
         for ( const ConquestSite& site : _listSite )
         {
@@ -457,8 +450,6 @@ namespace sw
 
     int32 ConquestSimulation::computeWaveSize() const
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         const ConquestRules& rules       = _pCatalog->getRules();
         const int32          byTime      = static_cast<int32>( _elapsed / static_cast<float32>( constant::time::kSecondsPerMinute ) * rules._waveCountPerMinute );
         const int32          byTerritory = MathUtil::max( 0, computeTerritory() - 1 ) * rules._waveCountPerSite;

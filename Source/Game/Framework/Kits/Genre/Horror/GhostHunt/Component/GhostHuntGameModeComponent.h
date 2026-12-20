@@ -93,7 +93,8 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const GhostHuntCommand& command );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const GhostMansion& getMansion() const { return _mansion; }
+        /** @brief 이 판의 저택입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
+        const GhostMansion& getMansion() const { return requireMansion(); }
         const AreaGraph&    getGraph() const { return _graph; }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const GhostCatalog* findCatalog() const { return _pCatalog.get(); }
@@ -108,15 +109,19 @@ namespace sw
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
         float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
+        // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
+        int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
         FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
-        int32 getRemainingGhosts() const { return _mansion.getEncounter().countRemaining(); }
-        int32 getCaughtBoos() const { return _mansion.countCaughtBoos(); }
+        optional<int32> findRemainingGhosts() const { return _mansion.has_value() ? optional<int32>( getRemainingGhosts() ) : nullopt; }
+        int32           getCaughtBoos() const { return requireMansion().countCaughtBoos(); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
-        FUNCTION( Watch = "GhostHunt.LitRooms", Tooltip = "Rooms whose light is on" )
         int32 countLitRooms() const;
-        int32 countRooms() const;
+        FUNCTION( Watch = "GhostHunt.LitRooms", Tooltip = "Rooms whose light is on" )
+        optional<int32> findLitRooms() const { return _mansion.has_value() ? optional<int32>( countLitRooms() ) : nullopt; }
+        int32           countRooms() const;
+        int32           getCoins() const;
         FUNCTION( Watch = "GhostHunt.Coins", Tooltip = "Coins collected" )
-        int32 getCoins() const;
+        optional<int32> findCoins() const { return _mansion.has_value() ? optional<int32>( getCoins() ) : nullopt; }
         FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
         int32   getKeyCount() const { return _bag.getSlotCount() - _bag.countEmptySlots(); }
         float32 getHealth() const { return _health; }
@@ -125,8 +130,9 @@ namespace sw
         float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "GhostHunt.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
         float32 getPlayerZ() const { return _playerPosition._y; }
+        bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
         FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
-        bool isSucking() const { return _mansion.getEncounter().getSuctionTarget() != 0; }
+        optional<bool> findSucking() const { return _mansion.has_value() ? optional<bool>( isSucking() ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -136,7 +142,27 @@ namespace sw
 
     private:
         /** @brief 지갑 · 깃발 · 가방 · 방 그래프를 비우고 저택을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 저택이 거절하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeMansion();
+        [[nodiscard]] bool  initializeMansion();
+        const GhostMansion& requireMansion() const
+        {
+            if ( _mansion.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_mansion;
+        }
+        GhostMansion& requireMansion()
+        {
+            if ( _mansion.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_mansion;
+        }
+        /** @brief 판을 열 때 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
+        const GhostCatalog& requireCatalog() const
+        {
+            const GhostCatalog* const pCatalog = _pCatalog.get();
+            if ( pCatalog == nullptr )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *pCatalog;
+        }
         /** @brief 방 @p roomID 에 들어가 그 방의 유령을 자리에 놓습니다. */
         void enterRoom( const hashed_string& roomID );
         /** @brief 걷고, 이어진 방으로 넘어가고, 잠긴 길이면 열쇠 문을 열어 봅니다. */
@@ -197,7 +223,7 @@ namespace sw
         PROPERTY( CustomState )
         Wallet _wallet; ///< 한 판의 동전(저택이 빌린다)
         PROPERTY( CustomState )
-        GhostMansion _mansion;
+        optional<GhostMansion> _mansion; ///< 판이 열렸을 때만 있다(위 넷을 빌린다)
         PROPERTY( RuntimeState )
         GhostHuntCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( Transient )

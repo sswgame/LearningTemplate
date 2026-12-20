@@ -82,6 +82,7 @@ namespace sw::editor
     { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다(읽기 함수는 그리기 때만 부른다 — 기즈모 멤버는 그때 섰다)
         , _newName{}
         , _renameBuffer{}
+        , _bClipLoop{ SW_TRUE }
         , _previewBody{}
         , _previewBodyRevision{ 0 }
         , _previewDatabaseRevision{ 0 }
@@ -92,12 +93,11 @@ namespace sw::editor
         , _bBodyPicking{ SW_FALSE }
         , _bBodyPickDrag{ SW_FALSE }
         , _bBodyPickShown{ SW_FALSE }
-        , _bClipLoop{ SW_TRUE }
-        , _bRigPreview{ SW_FALSE }
         , _seenFitRevision{ 0 }
         , _gizmo{}
         , _gizmoProxy{}
         , _placedGizmoWorld{}
+        , _bRigPreview{ SW_FALSE }
         , _published{}
         , _previewState{}
         , _bodyState{}

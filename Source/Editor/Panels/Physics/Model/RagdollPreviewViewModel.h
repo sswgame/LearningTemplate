@@ -186,12 +186,9 @@ namespace sw::editor
                 _selectedBody.select( bodyIndex );
         }
 
-        bool isDrawSkeleton() const { return _bDrawSkeleton == SW_TRUE; }
-        void setDrawSkeleton( bool bDraw ) { _bDrawSkeleton = bDraw ? SW_TRUE : SW_FALSE; }
-        bool isDrawBodies() const { return _bDrawBodies == SW_TRUE; }
-        void setDrawBodies( bool bDraw ) { _bDrawBodies = bDraw ? SW_TRUE : SW_FALSE; }
-        bool isDrawJoints() const { return _bDrawJoints == SW_TRUE; }
-        void setDrawJoints( bool bDraw ) { _bDrawJoints = bDraw ? SW_TRUE : SW_FALSE; }
+        uint8& editDrawSkeleton() { return _bDrawSkeleton; }
+        uint8& editDrawBodies() { return _bDrawBodies; }
+        uint8& editDrawJoints() { return _bDrawJoints; }
 
     private:
         /** @brief 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다). */
@@ -210,8 +207,8 @@ namespace sw::editor
         string                           _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
         float32                          _impulse;
         ListSelection                    _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
-        uint8                            _bDrawSkeleton : 1;
-        uint8                            _bDrawBodies   : 1;
-        uint8                            _bDrawJoints   : 1;
+        uint8                            _bDrawSkeleton;
+        uint8                            _bDrawBodies;
+        uint8                            _bDrawJoints;
     };
 } // namespace sw::editor

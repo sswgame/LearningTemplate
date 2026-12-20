@@ -32,8 +32,9 @@ namespace sw
             return;
         const CityBuilderGameModeComponent* pGameMode = findGameMode<CityBuilderGameModeComponent>();
         const CityViewComponent*            pCityView = findGameMode<CityViewComponent>(); // 디렉터와 같은 오브젝트다
-        if ( pGameMode == nullptr || pCityView == nullptr )
-            return;
+        const bool                          bOpen     = pGameMode != nullptr && pGameMode->isStarted();
+        if ( bOpen == false || pCityView == nullptr )
+            return; // 열린 판의 도시만 읽는다
         // 같은 그룹의 다른 일꾼과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
         const vector<CityWalker>& listWalker = pGameMode->getCity().getWalkers();
         const bool                bShown     = 0 <= _walkerIndex && _walkerIndex < static_cast<int32>( listWalker.size() );

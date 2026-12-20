@@ -333,7 +333,7 @@ namespace sw::editor
             {
                 const string_view      brushName = _map.getTileBrushName( x, y );
                 const optional<uint32> found     = brushName.empty() ? nullopt : _tileSet.findBrush( hashed_string( brushName ) );
-                _bErase                          = found.has_value() ? SW_FALSE : SW_TRUE;
+                _bErase                          = found.has_value() == false ? SW_TRUE : SW_FALSE;
                 if ( found.has_value() )
                     _brushIndex = static_cast<int32>( *found );
                 break;

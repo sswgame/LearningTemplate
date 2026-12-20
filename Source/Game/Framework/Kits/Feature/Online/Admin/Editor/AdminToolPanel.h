@@ -69,6 +69,6 @@ namespace sw::editor
         int64               _announcementID;
         int32               _announcementPriority;
         ServiceSanctionKind _sanctionKind;
-        uint8               _bRefund : 1;
+        uint8               _bRefund;
     };
 } // namespace sw::editor

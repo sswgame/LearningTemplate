@@ -79,13 +79,10 @@ namespace sw
             explicit ScopedQuery( const RecastNavMesh& navMesh )
                 : _navMesh{ navMesh }
                 , _bLocked{ SW_FALSE }
-                , _pQuery{ nullptr }
+                , _pQuery{ navMesh.acquireQuery( _bLocked ) }
             {
-                bool bLocked = false; // 출력 인자는 주소가 필요해 비트 필드에 직접 못 받는다
-                _pQuery      = navMesh.acquireQuery( bLocked );
-                _bLocked     = bLocked ? SW_TRUE : SW_FALSE;
             }
-            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked == SW_TRUE ); }
+            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked ); }
 
             ScopedQuery( const ScopedQuery& )            = delete;
             ScopedQuery& operator=( const ScopedQuery& ) = delete;
@@ -94,13 +91,13 @@ namespace sw
 
         private:
             const RecastNavMesh& _navMesh;
-            uint8                _bLocked : 1;
+            uint8                _bLocked;
             dtNavMeshQuery*      _pQuery;
         };
 
         /** @brief 이 스레드의 질의 객체입니다(스크래치 슬롯마다 하나이며 처음 쓸 때 만듭니다). 슬롯 밖의 스레드는 잠금 아래 하나를 나눠 씁니다. */
-        dtNavMeshQuery* acquireQuery( bool& outLocked ) const;
-        void            releaseQuery( bool bLocked ) const;
+        dtNavMeshQuery* acquireQuery( uint8& outLocked ) const;
+        void            releaseQuery( uint8 bLocked ) const;
         void            freeQueries();
         /** @brief 타일 자리 하나(모든 층)의 오프 메시 링크 폴리곤 표시를 막힌 목록에 맞춥니다(막힘 0, 아니면 영역 비트). */
         void applyLinkFlags( int32 tileX, int32 tileZ );

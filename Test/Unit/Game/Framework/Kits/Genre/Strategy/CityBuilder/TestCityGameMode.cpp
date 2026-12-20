@@ -26,11 +26,12 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
   <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
-    CityCatalog    catalog;
-    Wallet         wallet;
-    CitySimulation city;
+    CityCatalog catalog;
+    Wallet      wallet;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "CityGameModeTest" ) );
-    SW_REQUIRE_TRUE( city.initialize( catalog, 4, 4, wallet ) );
+    optional<CitySimulation> cityMade = CitySimulation::make( catalog, 4, 4, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    CitySimulation& city = *cityMade;
     ConsumerLease lease;
     SW_REQUIRE_TRUE( city.claimEvents( lease ) );
 

@@ -128,9 +128,9 @@ namespace sw::editor
         RagdollPreviewState                                  _ragdollState; ///< 프레임마다 다시 채운다(값만)
         EditorPropertyGrid                                   _grid;
         EditorHandleDragTracker<PropertyShapeHandle>         _handleTracker;
-        vector<PropertyShapeHandle>                          _listShapeHandle;      ///< 이번 그리기의 손잡이(재사용 버퍼)
-        vector<EditorHandleDragCommand<PropertyShapeHandle>> _listHandleCommand;    ///< 이번 그리기의 명령(재사용 버퍼)
-        uint8                                                _bHandleCapturing : 1; ///< 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
+        vector<PropertyShapeHandle>                          _listShapeHandle;   ///< 이번 그리기의 손잡이(재사용 버퍼)
+        vector<EditorHandleDragCommand<PropertyShapeHandle>> _listHandleCommand; ///< 이번 그리기의 명령(재사용 버퍼)
+        uint8                                                _bHandleCapturing;  ///< 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
     };
 
 } // namespace sw::editor
@@ -341,14 +341,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoBodyYetEnterAPrefabPathAnd" ) );
         }
 
-        if ( const optional<bool> drawSkeleton = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "Skeleton" ), _model.isDrawSkeleton() ) )
-            _model.setDrawSkeleton( *drawSkeleton );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ) }, _model.editDrawSkeleton() );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Bodies" ) ) );
-        if ( const optional<bool> drawBodies = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "Bodies" ), _model.isDrawBodies() ) )
-            _model.setDrawBodies( *drawBodies );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Bodies" ) }, _model.editDrawBodies() );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Joints" ) ) );
-        if ( const optional<bool> drawJoints = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "Joints" ), _model.isDrawJoints() ) )
-            _model.setDrawJoints( *drawJoints );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ) }, _model.editDrawJoints() );
         drawBodyTable();
 
         // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.

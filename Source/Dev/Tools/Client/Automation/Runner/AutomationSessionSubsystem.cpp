@@ -671,13 +671,13 @@ namespace sw
         string recordProbes;
         if ( commandLine.readText( CommandLineArgument::SCENARIO_RECORD, recordPath ) )
         {
-            (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_PROBES, recordProbes ); // 없으면 검사점 없이 입력만 녹화한다
-            (void)_owner.beginRecording( recordPath, recordProbes );                                    // 거절하면 이유를 로그로 남기고 녹화 없이 돈다
+            commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_RECORD_PROBES, recordProbes ); // 없으면 검사점 없이 입력만 녹화한다
+            (void)_owner.beginRecording( recordPath, recordProbes );                                  // 거절하면 이유를 로그로 남기고 녹화 없이 돈다
         }
 
         string       scenarioPath;
         AbsolutePath reportPath;
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, reportPath ); // 없으면 보고 파일을 쓰지 않는다
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_REPORT, reportPath ); // 없으면 보고 파일을 쓰지 않는다
         IEngineRenderer* const      pEngineRenderer = engine.getEngineRenderer();
         const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
                                                                                                                                  : ScenarioFailurePolicy::StopAtFailure;
@@ -724,14 +724,14 @@ namespace sw
         // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
         inoutState.enterHeadless();
         AutomationPerBackendParams params;
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO, params._scenarioPath );
-        (void)commandLine.getArgument( CommandLineArgument::LOG_FILE, params._logFilePath );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, params._reportPath );
-        (void)commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_LOG, params._shaderRequestLogPath );
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO, params._scenarioPath );
+        commandLine.overrideIfGiven( CommandLineArgument::LOG_FILE, params._logFilePath );
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_REPORT, params._reportPath );
+        commandLine.overrideIfGiven( CommandLineArgument::SHADER_REQUEST_LOG, params._shaderRequestLogPath );
         params._executablePath          = FileUtil::getExecutablePath();
         params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, params._splitOffset );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SLOTS, params._slotCount );
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, params._splitOffset );
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_BACKEND_SLOTS, params._slotCount );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
         if ( commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT, splitText ) )

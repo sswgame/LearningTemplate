@@ -46,9 +46,8 @@ namespace sw::editor
         const string&                     getInstanceName() const { return _selectedInstanceName; }
         const vector<PrefabOverrideItem>& getOverrides() const { return _listOverride; }
         const vector<string>&             getNestedPrefabs() const { return _listNestedPrefab; }
-        /** @brief 바뀐 프로퍼티만 보이는지입니다(체크 상자의 값). */
-        bool isShowOnlyModified() const { return _bShowOnlyModified == SW_TRUE; }
-        void setShowOnlyModified( bool bShowOnlyModified ) { _bShowOnlyModified = bShowOnlyModified ? SW_TRUE : SW_FALSE; }
+        /** @brief 바뀐 프로퍼티만 보이는지입니다(체크 상자가 직접 고친다). */
+        uint8& editShowOnlyModified() { return _bShowOnlyModified; }
         /** @brief 표에 @p item 을 보이면 true 입니다(바뀐 것만 보기면 바뀐 것만). */
         bool isVisible( const PrefabOverrideItem& item ) const { return _bShowOnlyModified == SW_FALSE || item._bModified; }
 
@@ -59,6 +58,6 @@ namespace sw::editor
         uint32                     _scannedEditSerial; ///< 지난 훑기의 씬 편집 번호
         vector<PrefabOverrideItem> _listOverride;
         vector<string>             _listNestedPrefab;
-        uint8                      _bShowOnlyModified : 1;
+        uint8                      _bShowOnlyModified;
     };
 } // namespace sw::editor

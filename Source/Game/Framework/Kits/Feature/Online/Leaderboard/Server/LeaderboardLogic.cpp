@@ -899,7 +899,6 @@ namespace sw
         , _unlockBuffer{}
         , _completionBuffer{}
         , _dependencies{}
-        , _pScheduler{ nullptr }
         , _queryIDAllocator{}
         , _settlementIDAllocator{}
         , _store{}
@@ -913,7 +912,7 @@ namespace sw
 
     void LeaderboardLogic::initialize( const LeaderboardLogicDependencies& dependencies )
     {
-        SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr );
+        SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr && dependencies._pScheduler != nullptr );
         _dependencies = dependencies;
         _replyOwner   = dependencies._pRouter->openReplyOwner();
         _store.linkStore( dependencies._pStore );
@@ -930,7 +929,6 @@ namespace sw
         _mapSettlement.clear(); // 남은 페이지는 맡기지 않는다 — 결과가 있는 사람은 건너뛰므로 다음 실행이 이어서 처리한다
         _uniqueExpiringRankKeys.clear();
         _dependencies = LeaderboardLogicDependencies{};
-        _pScheduler   = nullptr;
         _store.linkStore( nullptr );
     }
 
@@ -965,7 +963,7 @@ namespace sw
         const bool bAlreadyRegistered         = _boardCatalog.replace( board ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)
         if ( bAlreadyRegistered == false && _boardCatalog.tryAdd( board ).has_value() == false )
             return false; // id 는 위에서 보았다
-        const bool bSkipSeasonJobs = definition._reset != LeaderboardReset::Season || _pScheduler == nullptr || bAlreadyRegistered;
+        const bool bSkipSeasonJobs = definition._reset != LeaderboardReset::Season || bAlreadyRegistered;
         if ( bSkipSeasonJobs )
             return true; // 같은 보드를 다시 등록해도 정산 작업은 한 번만 만든다
         for ( const LeaderboardSeason& season : definition._listSeason )
@@ -976,7 +974,7 @@ namespace sw
             job._windowStart = season._end;
             job._windowEnd   = LeaderboardLogicInternal::computeSettlementEnd( season );
             job._lease       = LeaderboardLogicInternal::kSettlementLease;
-            if ( _pScheduler->registerJob( job, SW_DELEGATE_METHOD( ScheduledJobFunction, &LeaderboardLogic::onScheduledRun, this ) ) == false )
+            if ( _dependencies._pScheduler->registerJob( job, SW_DELEGATE_METHOD( ScheduledJobFunction, &LeaderboardLogic::onScheduledRun, this ) ) == false )
                 return false;
         }
         return true;
@@ -1734,8 +1732,8 @@ namespace sw
         const LeaderboardSeason* pSeason  = pBoard != nullptr ? pBoard->findSeason( seasonID ) : nullptr;
         if ( pSeason == nullptr )
         {
-            if ( _pScheduler != nullptr )
-                _pScheduler->completeRun( run, false );
+            if ( _dependencies._pScheduler != nullptr ) // 종료한 뒤에 온 회차는 적지 않는다
+                _dependencies._pScheduler->completeRun( run, false );
             return;
         }
         _mapJobToRun[run._jobID] = run; // 끝나면 completeRun 에 넘긴다. 작업마다 하나씩 두므로 보드 둘의 시즌이 같은 날 끝나도 섞이지 않는다
@@ -1822,8 +1820,8 @@ namespace sw
         const auto runIt = _mapJobToRun.find( jobID );
         if ( runIt == _mapJobToRun.end() )
             return;
-        if ( _pScheduler != nullptr )
-            _pScheduler->completeRun( runIt->second, bSucceeded );
+        if ( _dependencies._pScheduler != nullptr ) // 종료한 뒤에 끝난 정산은 적지 않는다
+            _dependencies._pScheduler->completeRun( runIt->second, bSucceeded );
         _mapJobToRun.erase( runIt );
     }
 } // namespace sw

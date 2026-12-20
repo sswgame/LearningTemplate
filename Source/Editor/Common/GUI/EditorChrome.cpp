@@ -486,8 +486,11 @@ namespace sw::editor
         if ( EditorInputGUI::wasCancelPressed() && desc._pOpen != nullptr )
             *desc._pOpen = false;
 
-        if ( desc._bFocusOnOpen )
+        if ( desc._pFocusOnOpen != nullptr && *desc._pFocusOnOpen == SW_TRUE )
+        {
             ImGui::SetKeyboardFocusHere();
+            *desc._pFocusOnOpen = SW_FALSE;
+        }
         return scope;
     }
 } // namespace sw::editor

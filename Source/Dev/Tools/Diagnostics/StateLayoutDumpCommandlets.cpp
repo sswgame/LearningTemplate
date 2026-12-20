@@ -32,7 +32,7 @@ namespace sw
             static bool run( CommandletContext& context )
             {
                 AbsolutePath outputPath;
-                (void)context._commandLine.getArgument( CommandLineArgument::WRITE_STATE_LAYOUTS, outputPath );
+                context._commandLine.overrideIfGiven( CommandLineArgument::WRITE_STATE_LAYOUTS, outputPath );
                 JSONDocument      document;
                 const JSONValue   root = document.makeObject();
                 ValidationContext ignored;

@@ -116,6 +116,7 @@ namespace sw
         AudioGraphInstance*             _pGraph;                                                  /**< `_stream` 이 가진 그래프 실행 상태입니다(빌린 포인터, 그래프 클립이 아니면 nullptr). */
         float32                         _firstFrameLeft;                                          /**< 스트리밍 루프 이음매 보간에 쓰는 클립 첫 프레임(왼쪽)입니다. */
         float32                         _firstFrameRight;                                         /**< 같은 첫 프레임의 오른쪽입니다. */
+        uint8                           _bHaveFirstFrame;                                         /**< 첫 프레임을 읽어 두었는지입니다. */
         float64                         _position;                                                /**< 클립 안의 위치(프레임, 소수)입니다. */
         float64                         _rate;                                                    /**< 출력 프레임당 진행하는 클립 프레임입니다. */
         float32                         _arrGain[AudioChannelLayoutInfo::kMaxChannelCount];       /**< 출력 채널마다 지금 게인입니다(램프 중). */
@@ -128,13 +129,12 @@ namespace sw
         uint32                          _fadeDelayFrames;                                         /**< 페이드가 시작되기까지 남은 프레임입니다. */
         uint32                          _startDelayFrames;                                        /**< 소리가 시작되기까지 남은 프레임입니다. */
         LoopMode                        _loopMode;                                                /**< 끝에서 멈추거나(`Once`) 처음으로 돌아갑니다(`Loop`). */
-        uint8                           _bFinished       : 1;                                     /**< 재생이 끝났습니다. */
-        uint8                           _bPaused         : 1;                                     /**< 일시정지 중입니다. */
-        uint8                           _bStopAtFade     : 1;                                     /**< 페이드가 목표에 닿으면 끝냅니다. */
-        uint8                           _bFirstBlock     : 1;                                     /**< 아직 한 번도 섞지 않았습니다. 게인을 0 에서 램프합니다. */
-        uint8                           _bRampIn         : 1;                                     /**< 첫 블록에서 게인을 0 에서 램프합니다. */
-        uint8                           _bBinaural       : 1;                                     /**< 이번 블록은 바이노럴(HRTF)로 낸다(바이노럴 레이아웃 · 모노 · 3D 방향). */
-        uint8                           _bHaveFirstFrame : 1;                                     /**< 첫 프레임을 읽어 두었는지입니다. */
-        [[maybe_unused]] uint8          _reservedVoice   : 1;                                     /**< 비트필드 패딩입니다. */
+        uint8                           _bFinished     : 1;                                       /**< 재생이 끝났습니다. */
+        uint8                           _bPaused       : 1;                                       /**< 일시정지 중입니다. */
+        uint8                           _bStopAtFade   : 1;                                       /**< 페이드가 목표에 닿으면 끝냅니다. */
+        uint8                           _bFirstBlock   : 1;                                       /**< 아직 한 번도 섞지 않았습니다. 게인을 0 에서 램프합니다. */
+        uint8                           _bRampIn       : 1;                                       /**< 첫 블록에서 게인을 0 에서 램프합니다. */
+        uint8                           _bBinaural     : 1;                                       /**< 이번 블록은 바이노럴(HRTF)로 낸다(바이노럴 레이아웃 · 모노 · 3D 방향). */
+        [[maybe_unused]] uint8          _reservedVoice : 1;                                       /**< 비트필드 패딩입니다. */
     };
 } // namespace sw

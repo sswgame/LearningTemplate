@@ -61,21 +61,23 @@ namespace sw
         /** @brief 판이 열렸고 진행 중(깸 · 게임 오버 전)이라 입력 명령을 받으면 true 입니다. */
         bool                   isAcceptingInput() const override;
         const PlatformTileMap& getTileMap() const { return _map; }
-        const ActionStageRun&  getRun() const { return _run; }
+        /** @brief 열린 판의 진행입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        const ActionStageRun& getRun() const { return requireRun(); }
         /** @brief 씬이 놓은 비밀 자리입니다(스테이지 정의의 비밀 순서). */
         const vector<float2>& getSecretPositions() const { return _listSecretPosition; }
         float32               getGoalX() const { return _goalX; }
         float2                getPlayerPosition() const { return _body.getPosition(); }
+        /** @brief 아래 감시 값 다섯은 판이 열리기 전이면 빈 값입니다(진행이 아직 없다). */
         FUNCTION( Watch = "ActionPlatformer.State", Tooltip = "ActionStageState name of the action platformer run" )
-        ActionStageState getRunState() const { return _run.getState(); }
+        optional<ActionStageState> findRunState() const { return _run.has_value() ? optional<ActionStageState>( _run->getState() ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.Checkpoint", Tooltip = "Last checkpoint index passed (-1 = the stage start)" )
-        int32 getCheckpointIndex() const { return _run.getCheckpointIndex(); }
+        optional<int32> findCheckpointIndex() const { return _run.has_value() ? optional<int32>( _run->getCheckpointIndex() ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.Secrets", Tooltip = "Secrets picked up (committed and carried)" )
-        int32 getSecretCount() const { return _run.getSecretCommittedCount() + _run.getSecretPendingCount(); }
+        optional<int32> findSecretCount() const { return _run.has_value() ? optional<int32>( _run->getSecretCommittedCount() + _run->getSecretPendingCount() ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.Lives", Tooltip = "Lives left" )
-        int32 getLives() const { return _run.getLives(); }
+        optional<int32> findLives() const { return _run.has_value() ? optional<int32>( _run->getLives() ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.Score", Tooltip = "Run score 0..100 (time, hits, secrets)" )
-        float32 getScore() const { return _run.computeResult()._score; }
+        optional<float32> findScore() const { return _run.has_value() ? optional<float32>( _run->computeResult()._score ) : nullopt; }
         FUNCTION( Watch = "ActionPlatformer.PlayerX", Tooltip = "Player body world X" )
         float32 getPlayerX() const { return _body.getPosition()._x; }
         FUNCTION( Watch = "ActionPlatformer.PlayerY", Tooltip = "Player body world Y" )
@@ -96,6 +98,19 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 열린 판의 진행입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const ActionStageRun& requireRun() const
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
+        ActionStageRun& requireRun()
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
         /** @brief 씬의 지형 줄로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool populateTerrain();
         /** @brief 씬의 체크포인트 · 비밀 자리 수가 스테이지 정의의 id 수와 같은지 봅니다. 다르면 오류를 남기고 false 입니다. */
@@ -133,7 +148,7 @@ namespace sw
         PROPERTY( CustomState )
         ActionPlatformerBody _body;
         PROPERTY( CustomState )
-        ActionStageRun _run;
+        optional<ActionStageRun> _run; ///< 열린 판의 진행(카탈로그와 함께만 만든다). 열리지 않았으면 비어 있다
         PROPERTY( CustomState )
         RespawnFlow _respawn; ///< 규칙은 스테이지의 `<Respawn>`
         PROPERTY( Transient )

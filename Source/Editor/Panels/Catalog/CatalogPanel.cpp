@@ -105,8 +105,7 @@ namespace sw::editor
             validateSavedFile();
         EditorAutomationMarks::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
-        if ( const optional<bool> rawMode = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "RawText" ), _bRawMode == SW_TRUE ) )
-            _bRawMode = *rawMode ? SW_TRUE : SW_FALSE;
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ) }, _bRawMode );
     }
 
     void CatalogPanel::drawCatalogList()

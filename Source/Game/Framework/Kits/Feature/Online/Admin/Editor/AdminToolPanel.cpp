@@ -198,8 +198,7 @@ namespace sw::editor
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Amount" ), ImGuiDataType_S64, &_amount, nullptr, nullptr, nullptr, 0, "admin.amount" );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MemoTicket" ), "Memo (ticket)" ), _memoText, EditorWidth::columns( AdminToolPanelInternal::kMemoFieldColumns ) );
         EditorAutomationMarks::record( "admin.memo" );
-        if ( const optional<bool> refund = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ), _bRefund == SW_TRUE ) )
-            _bRefund = *refund ? SW_TRUE : SW_FALSE;
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ) }, _bRefund );
 
         AccountID  accountID     = kInvalidAccountID;
         const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );

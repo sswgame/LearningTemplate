@@ -65,22 +65,24 @@ namespace sw
         [[nodiscard]] bool endPlayerPhase();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const SRPGBattlefield& getField() const { return _field; }
+        /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireField`, 클라이언트 뷰는 열린 판에서만 돈다). */
+        const SRPGBattlefield& getField() const { return requireField(); }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
         const GrowthLog&   getGrowthLog() const { return _growthLog; }
         /** @brief 판이 열렸고 진행 중이며 아군 페이즈라 명령을 받으면 true 입니다. */
         bool isAwaitingCommand() const;
         bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(전장이 아직 없다). */
         FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
-        int32 getPhaseTeam() const { return _field.getPhaseTeam(); }
+        optional<int32> findPhaseTeam() const { return _field.has_value() ? optional<int32>( _field->getPhaseTeam() ) : nullopt; }
         FUNCTION( Watch = "SRPG.Turn", Tooltip = "Battle turn (1 = first)" )
-        int32 getTurn() const { return _field.getTurn(); }
-        int32 getSelectedUnit() const { return _selectedUnit; }
+        optional<int32> findTurn() const { return _field.has_value() ? optional<int32>( _field->getTurn() ) : nullopt; }
+        int32           getSelectedUnit() const { return _selectedUnit; }
         FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
-        int32 getEnemiesAlive() const { return _field.countAlive( kSRPGEnemyTeam ); }
+        optional<int32> findEnemiesAlive() const { return _field.has_value() ? optional<int32>( _field->countAlive( kSRPGEnemyTeam ) ) : nullopt; }
         FUNCTION( Watch = "SRPG.PlayersAlive", Tooltip = "Living player units" )
-        int32 getPlayersAlive() const { return _field.countAlive( kSRPGPlayerTeam ); }
+        optional<int32> findPlayersAlive() const { return _field.has_value() ? optional<int32>( _field->countAlive( kSRPGPlayerTeam ) ) : nullopt; }
         /** @brief 성장 기록에 남은 레벨 오름 수입니다. */
         FUNCTION( Watch = "SRPG.LevelUps", Tooltip = "Level-ups left in the battle growth log (pilot and unit)" )
         int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }
@@ -92,8 +94,21 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeField( SRPGBattlefield& outField ) const;
+        /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const SRPGBattlefield& requireField() const
+        {
+            if ( _field.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_field;
+        }
+        SRPGBattlefield& requireField()
+        {
+            if ( _field.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_field;
+        }
+        /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 빈 값입니다. 카탈로그는 이미 받은 뒤여야 한다. */
+        [[nodiscard]] optional<SRPGBattlefield> makeField() const;
         /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */
         [[nodiscard]] bool attackTarget( int32 targetIndex );
         /** @brief 적 · 제3세력 페이즈를 AI 가 끝냅니다. 움직일 유닛이 없으면 페이즈를 넘깁니다. */
@@ -123,7 +138,7 @@ namespace sw
 
         BoundAssetRef<SRPGCatalog> _pCatalog;
         PROPERTY( CustomState )
-        SRPGBattlefield _field;
+        optional<SRPGBattlefield> _field; ///< 열린 판의 전장(열리지 않았으면 비어 있다). 카탈로그 없는 전장이 형식으로 없다
         PROPERTY( Transient )
         SRPGCommanderAI _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)
         ConsumerLease   _eventLease;

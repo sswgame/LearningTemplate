@@ -59,18 +59,21 @@ namespace sw
 
     bool ConquestGameModeComponent::startGame()
     {
+        _world.reset(); // 다시 여는 판이 앞 판을 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false || validateLayout() == false )
             return false;
-        if ( _world.initialize( *_pCatalog ) == false )
+        _world = ConquestSimulation::make( *_pCatalog );
+        if ( _world.has_value() == false )
             return false; // 까닭은 판이 남겼다
-        const ConquestResult placed = _world.placeBuilding( _startBuilding.key(), _startSite.key() );
+        const ConquestResult placed = _world->placeBuilding( _startBuilding.key(), _startSite.key() );
         if ( placed != ConquestResult::Ok )
         {
             SW_LOG_ERROR_ID( "Conquest.StartBuildingRefused", "Conquest game mode: building '%#' cannot stand at '%#' (result %#) - the match does not open", _startBuilding.c_str(), _startSite.c_str(),
                              static_cast<int32>( placed ) );
+            _world.reset();
             return false;
         }
-        if ( _eventLease.isHeld() == false && _world.claimEvents( _eventLease ) == false )
+        if ( _world->claimEvents( _eventLease ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listEvent.clear();
         return true;
@@ -78,7 +81,7 @@ namespace sw
 
     void ConquestGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "Conquest.Started", "[Conquest] %# of %# sites held - the commander waits for commands (move, order, train)", getTerritory(), _world.getSites().size() );
+        SW_LOG_INFO_ID( "Conquest.Started", "[Conquest] %# of %# sites held - the commander waits for commands (move, order, train)", getTerritory(), requireWorld().getSites().size() );
     }
 
     bool ConquestGameModeComponent::isAwaitingCommand() const
@@ -90,7 +93,7 @@ namespace sw
     {
         if ( isAwaitingCommand() == false )
             return false;
-        _world.setCommanderMove( axis );
+        requireWorld().setCommanderMove( axis );
         return true;
     }
 
@@ -98,9 +101,9 @@ namespace sw
     {
         if ( isAwaitingCommand() == false )
             return false;
-        _world.issueOrder( order );
+        requireWorld().issueOrder( order );
         getSoundQueue().queueEvent( _orderSound );
-        SW_LOG_INFO_ID( "Conquest.Order", "[Conquest] order %# to a squad of %#", static_cast<int32>( order ), _world.getSquadSize() );
+        SW_LOG_INFO_ID( "Conquest.Order", "[Conquest] order %# to a squad of %#", static_cast<int32>( order ), requireWorld().getSquadSize() );
         return true;
     }
 
@@ -108,7 +111,7 @@ namespace sw
     {
         if ( isAwaitingCommand() == false )
             return ConquestResult::InvalidBuilding;
-        const ConquestResult result = _world.trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() );
+        const ConquestResult result = requireWorld().trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() );
         if ( result != ConquestResult::Ok )
         {
             getSoundQueue().queueEvent( _refusedSound );
@@ -124,20 +127,22 @@ namespace sw
 
     bool ConquestGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
+        if ( _world.has_value() == false )
+            return false; // 열리기 전에는 비출 곳이 없다
         return answerCameraFocus( makePosition( getCommanderX() )._value, outFocusObject, outFocusPosition );
     }
 
     void ConquestGameModeComponent::stepAutoPlay()
     {
-        (void)_world.trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() ); // 자원 · 인구가 모자라면 다음 걸음에 다시 해 본다
-        _world.issueOrder( ConquestOrder::Charge );
-        _world.setCommanderMove( ConquestGameModeComponentInternal::kAutoPlayAxis );
+        (void)requireWorld().trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() ); // 자원 · 인구가 모자라면 다음 걸음에 다시 해 본다
+        requireWorld().issueOrder( ConquestOrder::Charge );
+        requireWorld().setCommanderMove( ConquestGameModeComponentInternal::kAutoPlayAxis );
     }
 
     void ConquestGameModeComponent::reportEvents()
     {
         _listEvent.clear();
-        _world.pollEvents( _eventLease, _listEvent );
+        requireWorld().pollEvents( _eventLease, _listEvent );
         for ( const ConquestEvent& event : _listEvent )
         {
             const hashed_string* pSound = &_arrEventSound[event._kind];
@@ -151,9 +156,9 @@ namespace sw
             else if ( event._kind == ConquestEvent::Kind::UnitTrained )
                 SW_LOG_INFO_ID( "Conquest.UnitTrained", "[Conquest] '%#' trained", event._id.c_str() );
             else if ( event._kind == ConquestEvent::Kind::Victory )
-                SW_LOG_INFO_ID( "Conquest.Won", "[Conquest] victory after %# s", _world.getElapsed() );
+                SW_LOG_INFO_ID( "Conquest.Won", "[Conquest] victory after %# s", requireWorld().getElapsed() );
             else if ( event._kind == ConquestEvent::Kind::Defeat )
-                SW_LOG_INFO_ID( "Conquest.Lost", "[Conquest] defeat after %# s", _world.getElapsed() );
+                SW_LOG_INFO_ID( "Conquest.Lost", "[Conquest] defeat after %# s", requireWorld().getElapsed() );
         }
     }
 
@@ -161,10 +166,10 @@ namespace sw
     {
         if ( isAutoPlayOn() )
             stepAutoPlay();
-        _world.update( frameTime );
+        requireWorld().update( frameTime );
         reportEvents();
-        if ( _world.getResult() != MatchResult::Ongoing )
-            finishMatch( _world.getResult() );
+        if ( requireWorld().getResult() != MatchResult::Ongoing )
+            finishMatch( requireWorld().getResult() );
     }
 
     void ConquestGameModeComponent::serializeGameState( StateIO& io )
@@ -172,9 +177,24 @@ namespace sw
         io.header( ConquestGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 판은 같은 카탈로그로 `initialize` 한 뒤에 읽는다(키트 계약). 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다.
-        if ( io.valueInitialized( _world, [this]( ConquestSimulation& world )
-        { return _pCatalog != nullptr && world.initialize( *_pCatalog ); } ) )
-            io.end();
+        // 열린 판(`_world`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( io.check( _world.has_value() ) == false )
+            return;
+        if ( io.isWriting() )
+        {
+            io.value( *_world );
+        }
+        else
+        {
+            // 같은 카탈로그로 새로 연 판에 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다). 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다.
+            optional<ConquestSimulation> restored = ConquestSimulation::make( *_pCatalog );
+            if ( io.check( restored.has_value() ) == false )
+                return;
+            io.value( *restored );
+            if ( io.isOk() == false )
+                return;
+            *_world = std::move( *restored );
+        }
+        io.end();
     }
 } // namespace sw

@@ -25,7 +25,7 @@ namespace sw
     {
         struct AssetLoadProfilerSubsystemInternal
         {
-            [[maybe_unused]] static float64 toMilliseconds( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
+            static float64 toMillis( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
         };
     } // namespace
 
@@ -77,7 +77,7 @@ namespace sw
         _bSceneUpdateActive.store( bActive ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
     }
 
-    void AssetLoadProfilerSubsystem::recordSyncLoad( [[maybe_unused]] const utf8* pKind, string_view path, uint64 elapsedNanoseconds )
+    void AssetLoadProfilerSubsystem::recordSyncLoad( const utf8* pKind, string_view path, uint64 elapsedNanoseconds )
     {
         if ( isEnabled() == false || _bSceneUpdateActive.load( std::memory_order_relaxed ) == SW_FALSE )
             return;
@@ -94,7 +94,7 @@ namespace sw
         if ( bReport )
         {
             SW_LOG_INFO_ID( "AssetLoad.SyncInSceneUpdate", "[AssetLoad] %# '%#' was loaded synchronously on the game thread during the scene update (%# ms) - request it ahead (preload list) or asynchronously",
-                            pKind, path, AssetLoadProfilerSubsystemInternal::toMilliseconds( elapsedNanoseconds ) );
+                            pKind, path, AssetLoadProfilerSubsystemInternal::toMillis( elapsedNanoseconds ) );
         }
     }
 
@@ -195,9 +195,8 @@ namespace sw
         outListRecord = _listSlowest;
     }
 
-    void AssetLoadProfilerSubsystem::report( [[maybe_unused]] const utf8* pTitle ) const
+    void AssetLoadProfilerSubsystem::report( const utf8* pTitle ) const
     {
-#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         using Internal = AssetLoadProfilerSubsystemInternal;
         vector<AssetLoadKindSummary> listSummary;
         vector<AssetLoadRecord>      listSlowest;
@@ -212,21 +211,20 @@ namespace sw
         for ( const AssetLoadKindSummary& summary : listSummary )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.KindSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._kind.c_str(), summary._count, summary._asyncCount, summary._failedCount,
-                            summary._bytes, Internal::toMilliseconds( summary.computeTotalNanos() ),
-                            Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
-                            Internal::toMilliseconds( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMilliseconds( summary._maxTotalNanos ) );
+                            summary._bytes, Internal::toMillis( summary.computeTotalNanos() ),
+                            Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
+                            Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMillis( summary._maxTotalNanos ) );
         }
         const SyncLoadTotal syncLoads = getSceneUpdateSyncLoads();
-        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SceneUpdateSyncLoads", "[AssetLoad] sync loads during scene updates: %# (%# ms)", syncLoads._count, Internal::toMilliseconds( syncLoads._nanoseconds ) );
+        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SceneUpdateSyncLoads", "[AssetLoad] sync loads during scene updates: %# (%# ms)", syncLoads._count, Internal::toMillis( syncLoads._nanoseconds ) );
         SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async kind path" );
         for ( const AssetLoadRecord& record : listSlowest )
         {
-            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMilliseconds( record.computeTotalNanos() ),
-                            Internal::toMilliseconds( record._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMilliseconds( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
-                            Internal::toMilliseconds( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
+            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMillis( record.computeTotalNanos() ),
+                            Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
+                            Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
                             record._kind.c_str(), record._path.c_str() );
         }
-#endif // 표는 Info 로그로만 나간다 — 그것이 사라지는 빌드(Shipping)에서는 모을 것만 모은다
     }
 
     void AssetLoadProfilerSubsystem::reset()

@@ -61,7 +61,7 @@ namespace sw::editor
         int32                        _stepTickCount;     ///< "Step" 이 서버를 돌릴 틱 수
         int32                        _logSource;         ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
         int32                        _gatheredLogSource; ///< `_listLogRow` 를 모은 때의 출처
-        uint8                        _bFollowLog   : 1;  ///< 새 줄이 오면 끝으로 스크롤
+        uint8                        _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤
         uint8                        _bLogGathered : 1;  ///< 한 번이라도 모았다(번호가 0 부터라 첫 프레임을 번호로 가를 수 없다)
     };
 } // namespace sw::editor
@@ -303,8 +303,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "LogSource" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Follow" ) ) );
-        if ( const optional<bool> followLog = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "Follow" ), _bFollowLog == SW_TRUE ) )
-            _bFollowLog = *followLog ? SW_TRUE : SW_FALSE;
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ) }, _bFollowLog );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "FollowLog" ) );
         // 줄은 세션 로그가 바뀌었거나 출처를 바꿨을 때만 다시 모은다 — 프레임마다 4000 줄을 베꼈다.
         const bool bLogChanged = state._logSerial != _gatheredLogSerial || _logSource != _gatheredLogSource || _bLogGathered == SW_FALSE;

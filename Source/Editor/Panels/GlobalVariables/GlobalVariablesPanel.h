@@ -77,6 +77,6 @@ namespace sw::editor
         GlobalVariablesViewModel                _model;
         fixed_string<constant::buffer::kMax128> _searchFilter;
         string                                  _presetNameBuffer;
-        uint8                                   _bGroupByModule : 1;
+        uint8                                   _bGroupByModule;
     };
 } // namespace sw::editor

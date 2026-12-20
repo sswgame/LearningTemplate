@@ -49,7 +49,7 @@ namespace sw
                 bool isOpen() const { return _bOpen == SW_TRUE; }
 
             private:
-                uint8 _bOpen : 1;
+                uint8 _bOpen;
             };
 
             /** @brief 클립보드 주인으로 둘 창입니다(활성 창). 없으면 nullptr 입니다. */

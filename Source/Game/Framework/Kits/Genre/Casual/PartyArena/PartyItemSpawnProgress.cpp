@@ -19,26 +19,17 @@ namespace sw
         };
     } // namespace
 
-    PartyItemSpawnProgress::PartyItemSpawnProgress()
-        : _pCatalog{ nullptr }
+    PartyItemSpawnProgress::PartyItemSpawnProgress( const PartyItemSpawner& catalog, const float3& center, float32 spawnRadius, uint32 seed )
+        : _pCatalog{ &catalog }
         , _director{}
         , _listInstance{}
         , _eventBuffer{}
-        , _center{}
-        , _spawnRadius{ 0.0f }
+        , _center{ center }
+        , _spawnRadius{ spawnRadius }
         , _placementRandom{}
     {
-    }
-
-    void PartyItemSpawnProgress::start( const PartyItemSpawner* pCatalog, const float3& center, float32 spawnRadius, uint32 seed )
-    {
-        _pCatalog    = pCatalog;
-        _center      = center;
-        _spawnRadius = spawnRadius;
-        _director.initialize( pCatalog != nullptr ? &pCatalog->getTable() : nullptr, seed );
+        _director.initialize( &catalog.getTable(), seed );
         _placementRandom.setSeed( GameRandom::deriveSeed( seed, RandomMix::kGoldenRatio32 ) );
-        _listInstance.clear();
-        _eventBuffer.clear();
     }
 
     void PartyItemSpawnProgress::serializeState( StateIO& io )
@@ -69,7 +60,7 @@ namespace sw
     void PartyItemSpawnProgress::update( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        if ( _pCatalog == nullptr || deltaTime <= 0.0f )
+        if ( deltaTime <= 0.0f )
             return;
         // 1) 수명. 치운 것은 감독에 알려 동시 상한의 자리를 돌려준다.
         const float32 lifetime   = _pCatalog->getSettings()._lifetime.toSecondsFloat32();

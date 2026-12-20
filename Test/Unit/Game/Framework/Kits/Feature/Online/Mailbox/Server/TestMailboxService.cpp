@@ -14,6 +14,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -51,11 +52,14 @@ namespace
     {
         MailboxService          _service{};
         test::OnlineTestFixture _rig{ false };
+        ServiceScheduler        _scheduler{}; ///< 만료 정리의 예약 테이블이다(이 테스트는 갱신하지 않고 `requestSweep` 로 정리를 돌린다)
         MailboxClient           _client{};
         int32                   _clientIndex{ -1 };
 
         explicit MailboxFixture( MailboxServiceDesc settings, bool bLogin = true )
         {
+            _scheduler.initialize( _rig._server._store, 1 );
+            settings._pScheduler = &_scheduler;
             SW_EXPECT_TRUE( _service.initialize( _rig._server._store, getOpenLedgerPolicy(), settings, _rig._server._metricRegistry ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
             _rig._server.start();
@@ -348,9 +352,7 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 /** @brief [MailboxServiceTest] 정리: 만료된 우편을 치워 목록에서 사라진다 */
 SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
 {
-    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
-    MailboxFixture rig( settings );
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
     (void)rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     MailboxServiceTestAccess::requestSweep( rig._service );
     rig.update( kNow + Duration::fromMilliseconds( 11 ) );
@@ -371,6 +373,17 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
     SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), settings, metricRegistry ) );
 }
 
+/** @brief [MailboxServiceTest] 시작: 예약 테이블이 없으면 서지 않는다(만료 정리가 조용히 꺼지지 않는다) */
+SW_TEST_CASE( MailboxServiceTest, NeedsScheduler )
+{
+    SW_EXPECT_LOG( "MailboxService.SchedulerMissing" );
+    MemoryServiceDatabase database;
+    MemoryServiceStore    store{ &database };
+    MetricRegistry        metricRegistry;
+    MailboxService        service;
+    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), MailboxServiceTestUtil::makeQuietSettings(), metricRegistry ) );
+}
+
 /** @brief [MailboxServiceTest] 시작: 우편함 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 다른 계정이 맡긴 유료 재화도 받는다 */
 SW_TEST_CASE( MailboxServiceTest, MailboxKitWithoutEconomyKitStopsStartup )
 {
@@ -381,9 +394,7 @@ SW_TEST_CASE( MailboxServiceTest, MailboxKitWithoutEconomyKitStopsStartup )
 /** @brief [MailboxServiceTest] 정리: 받은 우편은 받은 뒤 보관 기간이 지나면 정리가 지운다 — 우편 레코드가 0 이 되고 받은 재화는 그대로다 */
 SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
 {
-    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
-    MailboxFixture rig( settings );
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
     const string   mailKey = rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
     MailboxServiceTestAccess::requestSweep( rig._service );

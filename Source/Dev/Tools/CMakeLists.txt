@@ -48,6 +48,10 @@ target_link_libraries(DevTools
 		renderdoc # RenderDoc in-app API 헤더 하나(`RenderDoc/RenderDocCapture.cpp`)
 		sw_global_options
 )
+# 자식 프로세스 덤프(`Automation/Runner/AutomationChildDump.cpp` 의 MiniDumpWriteDump)
+if(WIN32)
+	target_link_libraries(DevTools PRIVATE dbghelp.lib)
+endif()
 # Engine 개발 전용(쿠킹 변환 표 · 수면 미리보기) — PUBLIC 이라 DevTools 를 링크하는 개발 호스트 · 에디터가 그 정적 등록을 함께 올린다. 배포 구성에는 타깃이 없다.
 if(TARGET EngineDev)
 	target_link_libraries(DevTools PUBLIC EngineDev)

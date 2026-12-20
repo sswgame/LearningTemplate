@@ -43,24 +43,24 @@ namespace sw
             AudioStreamWindow& _window;
             float32&           _firstLeft;
             float32&           _firstRight;
-            bool               _bHaveFirst; ///< 값 복사본이다 — 부른 쪽이 끝난 뒤 보이스 비트에 되쓴다
+            uint8&             _bHaveFirst;
 
-            void sample( uint32 index, uint32 next, float32 fraction, float32& outLeft, float32& outRight )
+            void sample( uint32 index, uint32 next, float32 fraction, float32& outLeft, float32& outRight ) const
             {
                 float32 leftA{ 0.0f };
                 float32 rightA{ 0.0f };
                 (void)_window.readFrame( index, leftA, rightA ); // 끝을 넘으면 0 이다(무음)
-                if ( index == 0 && _bHaveFirst == false )
+                if ( index == 0 && _bHaveFirst == SW_FALSE )
                 {
                     _firstLeft  = leftA;
                     _firstRight = rightA;
-                    _bHaveFirst = true;
+                    _bHaveFirst = SW_TRUE;
                 }
                 float32 leftB{ leftA };
                 float32 rightB{ rightA };
                 if ( next == 0 && index != 0 )
                 {
-                    if ( _bHaveFirst )
+                    if ( _bHaveFirst == SW_TRUE )
                     {
                         leftB  = _firstLeft;
                         rightB = _firstRight;
@@ -84,6 +84,7 @@ namespace sw
         , _pGraph{ nullptr }
         , _firstFrameLeft{ 0.0f }
         , _firstFrameRight{ 0.0f }
+        , _bHaveFirstFrame{ SW_FALSE }
         , _position{ 0.0 }
         , _rate{ 1.0 }
         , _arrGain{}
@@ -102,7 +103,6 @@ namespace sw
         , _bFirstBlock{ SW_TRUE }
         , _bRampIn{ SW_TRUE }
         , _bBinaural{ SW_FALSE }
-        , _bHaveFirstFrame{ SW_FALSE }
         , _reservedVoice{ 0 }
     {
     }
@@ -263,9 +263,8 @@ namespace sw
         // 스트리밍 클립과 소리 그래프는 같은 창으로 읽는다.
         if ( _pClip->isStreamed() || _pClip->isGraph() )
         {
-            AudioVoiceStreamSampler sampler{ _stream, _firstFrameLeft, _firstFrameRight, _bHaveFirstFrame == SW_TRUE };
+            AudioVoiceStreamSampler sampler{ _stream, _firstFrameLeft, _firstFrameRight, _bHaveFirstFrame };
             renderSource( sampler, source, arrFade, activeBegin, activeEnd );
-            _bHaveFirstFrame = sampler._bHaveFirst ? SW_TRUE : SW_FALSE;
         }
         else
         {

@@ -46,23 +46,23 @@ namespace
     struct SelectionWorld
     {
         Wallet            _arrWallet[2];
-        RTSSimulation     _world;
+        optional<RTSSimulation> _world;
         vector<RTSUnitID> _arrArmy[2];
 
         bool setUp( const RTSCatalog& catalog )
         {
-            if ( _world.initialize( catalog, kMapSize, kMapSize ) == false )
+            if ( RTSSimulation::tryEmplace( _world, catalog, kMapSize, kMapSize ) == false )
                 return false;
             for ( int32 player = 0; player < 2; ++player )
             {
-                (void)_world.addPlayer( player, _arrWallet[player], float3{} );
+                (void)_world->addPlayer( player, _arrWallet[player], float3{} );
                 const auto at = [player]( float32 x, float32 z )
                 { return player == 0 ? float3{ x, 0.0f, z } : float3{ kMapSize - x, 0.0f, kMapSize - z }; };
-                (void)_world.spawnUnit( hashed_string( "worker" ), player, at( 9.5f, 3.5f ) );
+                (void)_world->spawnUnit( hashed_string( "worker" ), player, at( 9.5f, 3.5f ) );
                 for ( int32 index = 0; index < 8; ++index )
                 {
                     const int32 gridRow = index / 4;
-                    _arrArmy[player].push_back( _world.spawnUnit( hashed_string( "marine" ), player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( gridRow ) ) ) );
+                    _arrArmy[player].push_back( _world->spawnUnit( hashed_string( "marine" ), player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( gridRow ) ) ) );
                 }
             }
             return _arrArmy[0].front().isValid() && _arrArmy[1].front().isValid();
@@ -145,27 +145,27 @@ SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatKindInTheRect )
     const float3 mapMax{ static_cast<float32>( kMapSize ), 0.0f, static_cast<float32>( kMapSize ) };
 
     // 맵 전체: 내 해병 8 — 내 일꾼과 상대 해병은 빠진다
-    selection.selectSameType( match._world, match._arrArmy[0][0], mapMin, mapMax );
+    selection.selectSameType( *match._world, match._arrArmy[0][0], mapMin, mapMax );
     SW_REQUIRE_EQUAL( size_t( 8 ), selection.getSelected().size() );
     SW_EXPECT_EQUAL( match._arrArmy[0][0].packed(), selection.getPrimary().packed() ); // 누른 유닛이 맨 앞이다
     for ( const RTSUnitID unitID : selection.getSelected() )
     {
-        const RTSUnit* pUnit = match._world.findUnit( unitID );
+        const RTSUnit* pUnit = match._world->findUnit( unitID );
         SW_REQUIRE_NOT_NULL( pUnit );
         SW_EXPECT_EQUAL( 0, pUnit->_owner );
         SW_EXPECT_TRUE( pUnit->_pDef->_id == hashed_string( "marine" ) );
     }
-    SW_EXPECT_TRUE( selection.isCommandable( match._world ) );
+    SW_EXPECT_TRUE( selection.isCommandable( *match._world ) );
 
     // 좁은 사각형: 앞줄(z 10.5)의 네 기만 — 모서리 순서는 상관없다
-    selection.selectSameType( match._world, match._arrArmy[0][0], float3{ 10.0f, 0.0f, 10.9f }, float3{ 6.0f, 0.0f, 10.0f } );
+    selection.selectSameType( *match._world, match._arrArmy[0][0], float3{ 10.0f, 0.0f, 10.9f }, float3{ 6.0f, 0.0f, 10.0f } );
     SW_EXPECT_EQUAL( size_t( 4 ), selection.getSelected().size() );
 
     // 남의 유닛을 누르면 그것 하나만 고른다
-    selection.selectSameType( match._world, match._arrArmy[1][0], mapMin, mapMax );
+    selection.selectSameType( *match._world, match._arrArmy[1][0], mapMin, mapMax );
     SW_REQUIRE_EQUAL( size_t( 1 ), selection.getSelected().size() );
     SW_EXPECT_TRUE( selection.isSelected( match._arrArmy[1][0] ) );
-    SW_EXPECT_FALSE( selection.isCommandable( match._world ) );
+    SW_EXPECT_FALSE( selection.isCommandable( *match._world ) );
 }
 
 /** @brief [RTSSelectionTest] 저장 계약: 고른 유닛 · 부대는 명령 입력 컴포넌트의 구간이다 — 쓰고 다른 컴포넌트에 되돌리면 같고, 깨진 바이트는 거절하고 고르기를 둔다 */

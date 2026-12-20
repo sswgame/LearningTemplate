@@ -503,7 +503,7 @@ namespace sw
                 pending.recordInputsTo( job );
                 // 캐시에 없어 실제로 컴파일하는 것만 알린다 — 빈 캐시의 첫 실행은 수 분 동안 이 줄만 나온다. 이 줄이 "멈춘 것이 아니라 일하는 중" 의 증거다
                 // (백엔드마다 실행의 정지 감시가 자식 로그가 자라는지로 본다 — AutomationPerBackend). 캐시가 찬 실행은 한 줄도 내지 않는다(언리얼 셰이더 컴파일 진행 줄과 같은 자리).
-                [[maybe_unused]] const MonotonicNanoseconds compileStart = MonotonicClock::now();
+                const MonotonicNanoseconds compileStart = MonotonicClock::now();
                 // 위 줄은 컴파일이 끝나야 찍힌다 — 한 번이 정지 시한보다 긴 컴파일(fxc 의 큰 셰이더)도 일하는 중임을 간격마다 알린다.
                 StringBuilder<constant::buffer::kMax256> progressBuilder;
                 progressBuilder.appendFormat( "%# %# (%#) compile", desc._source.c_str(), desc._entryPoint, setup._call._profile );

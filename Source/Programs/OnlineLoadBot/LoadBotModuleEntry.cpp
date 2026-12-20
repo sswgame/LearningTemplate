@@ -110,18 +110,18 @@ namespace sw
                 }
 
                 LoadBotParams params;
-                (void)commandLine.getArgument( kArgumentScenario, params._scenarioPath );
-                (void)commandLine.getArgument( kArgumentOnlineConfig, params._onlineConfigPath );
-                (void)commandLine.getArgument( kArgumentStoreConfig, params._storeConfigPath );
-                (void)commandLine.getArgument( kArgumentReport, params._reportPath );
-                (void)commandLine.getArgument( kArgumentTLS, params._tlsTrustFile );
-                (void)commandLine.getArgument( kArgumentServer, params._serverAddress );
-                (void)commandLine.getArgument( kArgumentGame, params._gameAddress );
-                (void)commandLine.getArgument( kArgumentMaxErrorPercent, params._maxErrorPercent );
+                commandLine.overrideIfGiven( kArgumentScenario, params._scenarioPath );
+                commandLine.overrideIfGiven( kArgumentOnlineConfig, params._onlineConfigPath );
+                commandLine.overrideIfGiven( kArgumentStoreConfig, params._storeConfigPath );
+                commandLine.overrideIfGiven( kArgumentReport, params._reportPath );
+                commandLine.overrideIfGiven( kArgumentTLS, params._tlsTrustFile );
+                commandLine.overrideIfGiven( kArgumentServer, params._serverAddress );
+                commandLine.overrideIfGiven( kArgumentGame, params._gameAddress );
+                commandLine.overrideIfGiven( kArgumentMaxErrorPercent, params._maxErrorPercent );
                 // 준 값이 음수여도 로컬 서버를 청한 것이다. "안 줌" 으로 읽으면 `--server` 와 함께 준 틀린 포트가 조용히 버려진다(아래 범위 검사가 거절한다).
                 const bool bLocalServer = commandLine.isArgumentProvided( kArgumentLocalServer );
                 if ( bLocalServer )
-                    (void)commandLine.getArgument( kArgumentLocalServer, params._localServerPort );
+                    commandLine.overrideIfGiven( kArgumentLocalServer, params._localServerPort );
 
                 const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
                 const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;

@@ -90,14 +90,14 @@ namespace sw
         {
             listTerrain.push_back( terrain.key() );
         }
-        CitySimulation& city = getMutableCity();
-        if ( city.initialize( *findCatalog(), tileMap._width, tileMap._height, _wallet ) == false )
+        optional<CitySimulation> city = CitySimulation::make( *findCatalog(), tileMap._width, tileMap._height, _wallet );
+        if ( city.has_value() == false )
             return false; // 범위 밖 도시 설정은 도시가 오류를 남겼다
-        if ( NileCityPlanner::paintTerrain( city, tileMap, listTerrain ) == false )
+        if ( NileCityPlanner::paintTerrain( *city, tileMap, listTerrain ) == false )
             return false; // 모자란 땅 · 레이어는 플래너가 남겼다
         if ( resetPlanner( _planner ) == false )
             return false;
-        return beginCity();
+        return beginCity( std::move( *city ) );
     }
 
     WorldClockRules NileGameModeComponent::makeClockSettings() const
@@ -126,11 +126,25 @@ namespace sw
         io.header( NileGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        const bool bCity = io.valueInitialized( getMutableCity(), [this]( CitySimulation& city )
-        { return findCatalog() != nullptr && city.initialize( *findCatalog(), getCity().getWidth(), getCity().getHeight(), _wallet ); } );
-        const bool bRead = bCity && io.valueInitialized( _planner, [this]( NileCityPlanner& planner )
-        { return resetPlanner( planner ); } );
-        if ( bRead == false )
+        // 열린 판(`hasCity`)만 쓰고 읽는다. 읽을 도시는 열린 도시와 같은 크기 · 카탈로그 · 지갑으로 만든다.
+        if ( io.check( hasCity() ) == false )
+            return;
+        if ( io.isWriting() )
+        {
+            io.value( getMutableCity() );
+        }
+        else
+        {
+            optional<CitySimulation> restored = CitySimulation::make( *findCatalog(), getCity().getWidth(), getCity().getHeight(), _wallet );
+            if ( io.check( restored.has_value() ) == false )
+                return;
+            io.value( *restored );
+            if ( io.isOk() == false )
+                return;
+            getMutableCity() = std::move( *restored ); // 열린 도시 자리에 옮겨 받아, 알림 소비자 표를 그대로 둔다
+        }
+        if ( io.valueInitialized( _planner, [this]( NileCityPlanner& planner )
+        { return resetPlanner( planner ); } ) == false )
             return;
         if ( io.valueInitialized( _clock, [this]( WorldClock& clock )
         { return clock.initialize( makeClockSettings() ); } ) == false )

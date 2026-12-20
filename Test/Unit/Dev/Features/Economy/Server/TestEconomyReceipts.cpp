@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
@@ -379,6 +380,7 @@ namespace
     {
         ReceiptFixture           _data;
         MemoryServiceStore       _store;
+        ServiceScheduler         _scheduler; ///< 보존 검사의 예약 테이블이다(이 테스트는 갱신하지 않는다)
         FakeReceiptValidator     _validator;
         ReceiptValidatorRegistry _registry;
         MetricRegistry           _metricRegistry;
@@ -390,6 +392,7 @@ namespace
         explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit )
             : _data{}
             , _store{ &_data._database }
+            , _scheduler{}
             , _validator{}
             , _registry{}
             , _metricRegistry{}
@@ -399,8 +402,10 @@ namespace
             , _lastServiceResult{}
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
+            _scheduler.initialize( _store, 1 );
             EconomyServiceDesc settings;
             static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+            settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &_data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
             settings._pReceiptRegistry              = &_registry;
@@ -456,6 +461,7 @@ namespace
         ReceiptValidatorRegistry   _registry;
         MetricRegistry             _metricRegistry;
         test::MemoryCacheRig       _cache;
+        ServiceScheduler           _scheduler; ///< 보존 검사의 예약 테이블이다(이 테스트는 갱신하지 않는다)
         EconomyService             _service;
         EconomyReplySink           _sink;
         MemoryServiceStore&        _store;
@@ -466,14 +472,17 @@ namespace
             , _registry{}
             , _metricRegistry{}
             , _cache{}
+            , _scheduler{}
             , _service{ _metricRegistry }
             , _sink{}
             , _store{ store }
             , _now{ now }
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
+            _scheduler.initialize( store, 1 );
             EconomyServiceDesc settings;
             static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+            settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
             settings._pReceiptRegistry              = &_registry;
@@ -770,8 +779,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
     SW_EXPECT_TRUE( registry.needsExternalLinks() );
 
+    ServiceScheduler scheduler;
+    scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;
@@ -1165,7 +1177,7 @@ SW_TEST_CASE( EconomyReceiptsTest, LedgerAuditStaysBalanced )
     rig._data.spend( kBuyer, 70 );
     rig._validator.pushRefund( "tx1", kNow );
     rig.poll();
-    rig._service.requestLedgerAudit();
+    EconomyServiceTestAccess::requestLedgerAudit( rig._service );
     rig.poll();
     SW_EXPECT_TRUE( rig._service.wasLastAuditBalanced() );
 }
@@ -1354,10 +1366,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
     MetricRegistry     metricRegistry;
-    const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry )
+    const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry, ServiceScheduler& scheduler )
     {
         EconomyServiceDesc settings;
         static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+        settings._pScheduler                    = &scheduler;
         settings._pCurrencyCatalog              = &data._currencies;
         settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
         settings._pReceiptRegistry              = &registry;
@@ -1378,8 +1391,10 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         CursorRecordingValidator validator;
         ReceiptValidatorRegistry registry;
         SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
+        ServiceScheduler scheduler;
+        scheduler.initialize( store, 1 );
         EconomyService service{ metricRegistry };
-        SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
+        SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry, scheduler ) ) );
         poll( service, kNow );
         SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() );
         SW_EXPECT_EQUAL( int64( 0 ), validator._listRestored[0].count() ); // 첫 기동이라 기준이 없다
@@ -1390,8 +1405,10 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     CursorRecordingValidator validator;
     ReceiptValidatorRegistry registry;
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
+    ServiceScheduler scheduler;
+    scheduler.initialize( store, 1 );
     EconomyService service{ metricRegistry };
-    SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
+    SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry, scheduler ) ) );
     poll( service, kNow + Duration::fromMilliseconds( 100 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() ); // 한 번만 넘긴다
     SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 5 ) ).count(), validator._listRestored[0].count() );
@@ -1407,8 +1424,11 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     CursorRecordingValidator validator;
     ReceiptValidatorRegistry registry;
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
+    ServiceScheduler scheduler;
+    scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;
@@ -1471,6 +1491,22 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
+}
+
+/** @brief [EconomyReceiptsTest] 시작: 예약 테이블이 없으면 서지 않는다(원장 보존 검사가 조용히 꺼지지 않는다) */
+SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
+{
+    SW_EXPECT_LOG( "EconomyService.EconomyServiceNeedsScheduler" );
+    ReceiptFixture     data;
+    MemoryServiceStore store{ &data._database };
+    EconomyServiceDesc settings;
+    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    settings._pCurrencyCatalog              = &data._currencies;
+    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
+    MetricRegistry metricRegistry;
+    EconomyService service{ metricRegistry };
+    SW_EXPECT_FALSE( service.initialize( store, settings ) );
 }
 
 namespace
@@ -1540,8 +1576,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     HoldingReceiptValidator  validator;
     ReceiptValidatorRegistry registry;
     SW_REQUIRE_TRUE( registry.registerValidator( &validator ) );
+    ServiceScheduler scheduler;
+    scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pReceiptRegistry              = &registry;

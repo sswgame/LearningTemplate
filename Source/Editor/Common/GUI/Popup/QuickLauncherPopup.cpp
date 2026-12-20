@@ -384,7 +384,7 @@ namespace sw::editor
         overlayDesc._pOpen        = &inoutKeepOpen;
         overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickLauncherPopupInternal::kQuickOpenColumns, QuickLauncherPopupInternal::kQuickOpenRows )
                                                : EditorTextExtent::ofText( QuickLauncherPopupInternal::kPaletteColumns, QuickLauncherPopupInternal::kPaletteRows );
-        overlayDesc._bFocusOnOpen = _bJustOpened == SW_TRUE;
+        overlayDesc._pFocusOnOpen = &_bJustOpened;
 
         bool                                   bVisible      = false;
         bool                                   bExecute      = false;
@@ -392,8 +392,7 @@ namespace sw::editor
         const vector<const EditorSearchItem*>& listFiltered  = _listFiltered;
         if ( const EditorChromeScope overlay = EditorChrome::beginSearchOverlay( overlayDesc ) )
         {
-            bVisible     = true;
-            _bJustOpened = SW_FALSE; // 포커스는 보이는 프레임에 한 번만 옮긴다
+            bVisible = true;
             if ( bQuickOpen )
                 EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), EditorWidth::fill(), true );
             else

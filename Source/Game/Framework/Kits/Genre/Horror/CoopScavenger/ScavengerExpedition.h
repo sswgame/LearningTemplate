@@ -136,7 +136,7 @@ namespace sw
      *          - 날마다 이륙하면 할당량의 남은 날이 줄고, 마감 날(남은 날 0)의 이륙에서 판정한다. 못 채우면 게임 오버이다.
      *          시드가 같고 같은 순서로 호출하면 같은 시설, 날씨, 위협, 손실이 나온다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API ScavengerExpedition
     {
     public:
@@ -152,16 +152,14 @@ namespace sw
         /** @brief 위협 배율 날씨 값 이름(`threat`)입니다. */
         static const hashed_string& getThreatWeatherName();
 
-        ScavengerExpedition();
-
         /**
          * @brief 새 원정을 엽니다. 회사 돈, 시계, 날씨, 플래그(시설 문 잠금 `<Facility unlockFlags>`)를 @p wallet · @p clock · @p weather · @p flags 로 빌립니다. 지갑은 시작 크레딧으로 맞추고, 시계와 날씨는 직접 흘리지 않습니다
          *        (공유 상태의 주인이 흘립니다). 내리면 그 위성의 날씨로 바꾸고, 떠나면 시계를 다음 날 도착 시각으로 넘깁니다.
          *        터미널에서 산 물건은 빌린 우주선 창고(@p shipStorage)에 들어가며, 창고는 원정보다 오래 살아야 합니다.
-         *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
+         *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이면 오류를 남기고 nullopt 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
          */
-        [[nodiscard]] bool initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
-                                       uint32 seed, int32 crewCount );
+        [[nodiscard]] static optional<ScavengerExpedition> make( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
+                                                                 uint32 seed, int32 crewCount );
 
         /** @brief 궤도에서 위성으로 이동합니다(비용을 냅니다). 이미 그 위성이면 공짜입니다. */
         ScavengerActionResult routeTo( const hashed_string& moonID );
@@ -198,7 +196,7 @@ namespace sw
         /**
          * @brief 사람(체력, 든 것, 위치, 시신), 우주선 고철, 할당량, 시설, 위협 감독 둘, 상점 시세, 난수, 위성 id, 시드, 내린 시간, 단계, 해 질 녘 알림을 씁니다.
          *        카탈로그, 빌린 지갑, 시계, 날씨, 플래그, 우주선 창고는 저장하지 않습니다(주인이 저장합니다). 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 데이터와 같은 사람 수로 `initialize` 한 뒤에 호출해야 합니다. 데이터가 깨졌거나 없는 위성이면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 데이터와 같은 사람 수로 연 원정에 호출해야 합니다. 데이터가 깨졌거나 없는 위성이면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
@@ -215,7 +213,7 @@ namespace sw
         const ScavengerCrewMember*    findCrewMember( int32 player ) const;
         int32                         getCrewCount() const { return static_cast<int32>( _listCrew.size() ); }
         int32                         countAlive() const;
-        /** @brief 빌린 시계의 날을 반환합니다(열기 전이면 0). 그날의 배치, 위협, 날씨 시드로 씁니다. */
+        /** @brief 빌린 시계의 날을 반환합니다. 그날의 배치, 위협, 날씨 시드로 씁니다. */
         int32 getDayIndex() const;
         /** @brief 내린 뒤 흐른 게임 시간(시)을 반환합니다. */
         float32 getHoursOnMoon() const { return _hoursOnMoon; }
@@ -225,6 +223,7 @@ namespace sw
         static float32 toWeatherScale( float32 value ) { return value > 0.0f ? value : 1.0f; }
 
     private:
+        ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount );
         bool isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listCrew.size() ); }
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isMatchEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
@@ -247,7 +246,7 @@ namespace sw
         vector<ScavengerScrap> _listShipScrap{};
         PROPERTY( Transient )
         NotificationBuffer<ScavengerEvent> _eventBuffer;
-        const ScavengerCatalog*            _pCatalog;        ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
+        const ScavengerCatalog*            _pCatalog;        ///< 빌린 카탈로그(생성 때 정해져 늘 있다 — 아래 빌림도 같다)
         const WeatherCatalog*              _pWeatherCatalog; ///< 빌린 날씨 표
         const SpawnTable*                  _pThreatTable;    ///< 빌린 위협 표
         PROPERTY( CustomState )
@@ -270,7 +269,7 @@ namespace sw
         PROPERTY( RuntimeState )
         ScavengerQuota _quota{};
         PROPERTY( RuntimeState )
-        ScavengerFacility _facility{}; ///< 읽기 검사 · 지도 다시 만들기는 시설 형식의 `ReadValidate` · 읽은 뒤 처리기가 맡는다
+        ScavengerFacility _facility; ///< 읽기 검사 · 지도 다시 만들기는 시설 형식의 `ReadValidate` · 읽은 뒤 처리기가 맡는다
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState )

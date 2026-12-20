@@ -72,11 +72,11 @@ namespace sw
                 const int64  sceneMs           = stageStopwatch.getElapsed().toMilliseconds();
                 uint32       prefabFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, prefabFailedCount );
-                const int64                   prefabMs                   = stageStopwatch.getElapsed().toMilliseconds();
-                uint32                        vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
+                const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, prefabFailedCount );
+                const int64  prefabMs                   = stageStopwatch.getElapsed().toMilliseconds();
+                uint32       vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 vertexAnimationCount =
+                const uint32 vertexAnimationCount =
                     bCrowdSettingsLoaded
                         ? VertexAnimationCooker::cookAll( contentRoot, cookedDir, crowdSettings._vertexAnimationFramesPerSecond, cookStore, vertexAnimationFailedCount )
                         : 0u;
@@ -84,12 +84,12 @@ namespace sw
                 // 내비메시 — 표면이 놓인 씬마다 런타임 베이크와 같은 함수로 `<씬>.navmesh` 를 쓴다.
                 uint32 navMeshFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
-                const int64                   navMeshMs    = stageStopwatch.getElapsed().toMilliseconds();
+                const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
+                const int64  navMeshMs    = stageStopwatch.getElapsed().toMilliseconds();
                 // 이진 번역 표 — 배포본은 저작 XML 대신 조회 사슬의 표만 읽는다(감사 A-16).
                 uint32 localizationFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 localizationCount = LocalizationCooker::cookAll( contentRoot, cookedDir, cookStore, localizationFailedCount );
+                const uint32 localizationCount = LocalizationCooker::cookAll( contentRoot, cookedDir, cookStore, localizationFailedCount );
                 SW_LOG_INFO_ID( "Headless.CookStageTimes", "Cook stage times: scenes %# ms, prefabs %# ms, vertex animations %# ms, navmeshes %# ms, localization tables %# ms", sceneMs,
                                 prefabMs, vertexAnimationMs, navMeshMs, stageStopwatch.getElapsed().toMilliseconds() );
                 SW_LOG_INFO_ID( "Headless.CookedScenesFailuresPrefabs", "Cooked %# scenes (%# failures), %# prefabs (%# failures), %# vertex animations (%# failures), "
@@ -101,8 +101,9 @@ namespace sw
                 if ( bFailed )
                     return false;
                 // 사라진 소스의 옛 쿠킹본이 스테이징에 남으면 팩에 실린다 — 다섯 쿠커가 모두 성공한 뒤에만(돌지 않은 쿠커의 출력을 지우지 않게) 요청에 없는 출력을 치운다.
-                uint32                        removeFailedCount = 0;
-                [[maybe_unused]] const uint32 removedCount      = cookStore.removeUnrequestedOutputs( cookedDir, removeFailedCount );
+                uint32       removeFailedCount = 0;
+                const uint32 removedCount      = cookStore.removeUnrequestedOutputs( cookedDir, removeFailedCount );
+                SW_LOG_INFO_ID( "Headless.RemovedUnrequestedOutputs", "Removed %# unrequested cooked outputs (%# failures).", removedCount, removeFailedCount );
                 return removeFailedCount == 0;
             }
 
@@ -162,7 +163,7 @@ namespace sw
                 params._projectRoot = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
                 params._contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 params._cookedDir   = cookedDir;
-                (void)commandLine.getArgument( CommandLineArgument::PACK_DIR, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
+                commandLine.overrideIfGiven( CommandLineArgument::PACK_DIR, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;
                 // 실행기가 없는 구성(Shipping · 전용 서버)은 실행기가 스스로 등록하지 않는다 — 그 구성이 굽는 팩에는 시나리오를 담지 않는다.
@@ -208,7 +209,7 @@ namespace sw
                 // 설치된 빌드의 출처 — 시작 마운트가 패치를 적용할 때 이 빌드부터 이어지는 사슬을 찾는다. 빌드 번호를 안 주면 패치를 쓰지 않는 빌드이며, 기록을 남기지 않는 대신
                 // `patching="none"` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
                 string build;
-                (void)commandLine.getArgument( CommandLineArgument::PACK_BUILD, build );
+                commandLine.overrideIfGiven( CommandLineArgument::PACK_BUILD, build );
                 if ( build.empty() )
                     return PackPatchBuilder::writeNoPatchingRecord( params._packOutputDir.join( PackBuildRecord::kFileName ) );
                 return PackPatchBuilder::writeBuildRecord( params._packOutputDir, build, params._packOutputDir.join( PackBuildRecord::kFileName ) );
@@ -237,7 +238,7 @@ namespace sw
             {
                 outSigner.reset();
                 AbsolutePath signKeyPath;
-                (void)commandLine.getArgument( CommandLineArgument::PATCH_SIGN_KEY, signKeyPath );
+                commandLine.overrideIfGiven( CommandLineArgument::PATCH_SIGN_KEY, signKeyPath );
                 if ( signKeyPath.empty() )
                     return true;
                 INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
@@ -265,10 +266,10 @@ namespace sw
             [[nodiscard]] static bool makePatchStage( const CommandLine& commandLine )
             {
                 PackPatchBuildParams params;
-                (void)commandLine.getArgument( CommandLineArgument::PACK_DIR, params._packsFolder ); // 비면 makePatch 가 오류로 멈춘다
-                (void)commandLine.getArgument( CommandLineArgument::PATCH_BASE, params._previousRecordPath );
-                (void)commandLine.getArgument( CommandLineArgument::PACK_BUILD, params._newBuild );
-                (void)commandLine.getArgument( CommandLineArgument::PATCH_DIR, params._outputFolder );
+                commandLine.overrideIfGiven( CommandLineArgument::PACK_DIR, params._packsFolder ); // 비면 makePatch 가 오류로 멈춘다
+                commandLine.overrideIfGiven( CommandLineArgument::PATCH_BASE, params._previousRecordPath );
+                commandLine.overrideIfGiven( CommandLineArgument::PACK_BUILD, params._newBuild );
+                commandLine.overrideIfGiven( CommandLineArgument::PATCH_DIR, params._outputFolder );
                 if ( tryReadSigner( commandLine, params._signer ) == false )
                     return false;
                 PackConfig packConfig;
@@ -375,9 +376,9 @@ namespace sw
                 }
                 const CookCache& cookStore = *localCookCache;
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
-                const LocalContentHashCacheScope                  hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
-                [[maybe_unused]] const ContentHashCacheSubsystem& hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
-                [[maybe_unused]] const uint64                     hashedBytesBefore = hashCache.getHashedByteCount(); // 로그로만 쓴다(Shipping 은 빠진다)
+                const LocalContentHashCacheScope hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
+                const ContentHashCacheSubsystem& hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
+                const uint64                     hashedBytesBefore = hashCache.getHashedByteCount();
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
                 if ( InputMapSourceList::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {

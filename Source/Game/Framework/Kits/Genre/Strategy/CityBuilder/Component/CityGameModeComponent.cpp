@@ -33,24 +33,37 @@ namespace sw
         io.header( kStateFormat ); // 배치를 마쳤는지는 상태 칸이다(`GameModeComponent::serializeState`)
         if ( io.isOk() == false )
             return;
+        // 열린 판(`hasCity`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( io.check( hasCity() ) == false )
+            return;
         io.section( CitySimulation::kStateFormat, [&]( StateIO& bodyIO )
         {
-            (void)bodyIO.valueInitialized( getMutableCity(), [&]( CitySimulation& city )
-            { return initializeCity( city, *pState, *pWallet ); } ); // 실패는 아카이브에 남는다
+            if ( bodyIO.isWriting() )
+            {
+                bodyIO.value( getMutableCity() );
+                return;
+            }
+            optional<CitySimulation> restored = makeCity( *pState, *pWallet );
+            if ( bodyIO.check( restored.has_value() ) == false )
+                return; // 실패는 아카이브에 남는다
+            bodyIO.value( *restored );
+            if ( bodyIO.isOk() == false )
+                return;
+            getMutableCity() = std::move( *restored ); // 열린 도시 자리에 옮겨 받아, 알림 소비자 표를 그대로 둔다
         } );
         io.end();
         if ( io.isReading() && io.isOk() )
             markLayoutChanged();
     }
 
-    bool CityGameModeComponent::initializeCity( CitySimulation& outCity, GameStateComponent& state, WalletComponent& wallet ) const
+    optional<CitySimulation> CityGameModeComponent::makeCity( GameStateComponent& state, WalletComponent& wallet ) const
     {
-        const CityCatalog* const pCatalog = findCatalog();
-        if ( pCatalog == nullptr || outCity.initialize( *pCatalog, _landSize, _landSize, wallet.getWallet() ) == false )
-            return false;
+        optional<CitySimulation> city = CitySimulation::make( *findCatalog(), _landSize, _landSize, wallet.getWallet() );
+        if ( city.has_value() == false )
+            return nullopt;
         // 땅은 놓기 전에 빌린다 — 이미 놓인 도로 · 건물은 땅을 얻지 않는다(CitySimulation::claimLand).
-        outCity.claimLand( state.getLand(), int2{ 0, 0 } );
-        return true;
+        city->claimLand( state.getLand(), int2{ 0, 0 } );
+        return city;
     }
 
     bool CityGameModeComponent::startGame()
@@ -72,10 +85,11 @@ namespace sw
             return false; // 까닭은 찾기가 남겼다
         if ( pWallet->isFreshGame() )
             pWallet->getWallet().add( findCatalog()->getRules()._currency, getStartingMoney() );
-        if ( initializeCity( getMutableCity(), *pState, *pWallet ) == false )
+        optional<CitySimulation> city = makeCity( *pState, *pWallet );
+        if ( city.has_value() == false )
             return false; // 범위 밖 도시 설정은 도시가 오류를 남겼다
         _bFastForward = SW_FALSE;
-        return beginCity();
+        return beginCity( std::move( *city ) );
     }
 
     void CityGameModeComponent::onGameStarted()

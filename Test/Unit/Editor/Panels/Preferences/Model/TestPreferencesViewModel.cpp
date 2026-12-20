@@ -136,8 +136,8 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesPropertiesAtDefault )
     _model.collectHiddenProperties( listHidden );
     SW_EXPECT_TRUE( listHidden.empty() ); // 체크칸을 켜지 않았다
 
-    _model.setModifiedOnly( true );
-    _model.collectHiddenProperties( listHidden );
+    _model.editModifiedOnly() = SW_TRUE;
+_model.collectHiddenProperties( listHidden );
     SW_EXPECT_EQUAL( size_t{ 2 }, listHidden.size() );
 
     _instance._name = "changed";
@@ -149,7 +149,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesPropertiesAtDefault )
 SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesNothingOnAPageOrWithoutSelection )
 {
     vector<hashed_string> listHidden;
-    _model.setModifiedOnly( true );
+    _model.editModifiedOnly() = SW_TRUE;
 
     _model.collectHiddenProperties( listHidden );
     SW_EXPECT_TRUE( listHidden.empty() );

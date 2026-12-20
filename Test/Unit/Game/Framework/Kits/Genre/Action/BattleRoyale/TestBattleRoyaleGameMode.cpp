@@ -239,7 +239,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, InputBeforeTheMatchOpensIsRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( float2{ 1.0f, 0.0f }, true, true, true ) );
-    SW_EXPECT_EQUAL( 0, pGameMode->getRemaining() );
+    SW_EXPECT_FALSE( pGameMode->findRemaining().has_value() );
 }
 
 /** @brief [BattleRoyaleGameModeTest] 규칙 카탈로그가 범위에 없으면 오류를 남기고 판을 열지 않는다 */
@@ -279,7 +279,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
-    SW_EXPECT_EQUAL( 2, test._pGameMode->getRemaining() );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->findRemaining().value() );
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
@@ -289,7 +289,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y );
     SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Ended ) );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
-    SW_EXPECT_TRUE( test._pGameMode->getRemaining() <= 1 );
+    SW_EXPECT_TRUE( test._pGameMode->findRemaining().value() <= 1 );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "BattleRoyaleZoneRevealed" ) ); // 단계가 하나인 구역이다
     test._manager.endPlay();
 }

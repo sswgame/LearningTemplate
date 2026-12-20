@@ -61,27 +61,22 @@ namespace sw
      * @class ScavengerFacility
      * @brief 위성 하나의 하루치 지도입니다. 방 id 는 `outside`(바깥), `ship`(우주선), `entrance`(정문 안), `room1`.. 이고 연결 종류는
      *        `Ship`, `MainEntrance`, `Door`, `FireExit` 입니다. 잠긴 문은 그 방의 잠금 해제 플래그(카탈로그 `<Facility unlockFlags>`, 플래그 표에 선언) 조건이라 `unlockDoor` 로 엽니다
-     *        (열쇠와 자물쇠 따개를 쓰며, 플래그는 `initialize` 로 빌립니다).
+     *        (열쇠와 자물쇠 따개를 쓰며, 플래그는 생성 때 빌립니다).
      * @details 방 n 은 앞선 방 하나에 이어 붙어 나무가 되고(잠금을 빼면 모든 방이 정문에서 닿는다), 확률로 고리 통로를 더하며, 정문에서 가장 먼 방부터
      *          화재 출구가 바깥으로 난다. 고철은 위성의 목록에서 `spawnWeight` 로 고르고, 가치는 정의 범위 x 위성 배율 x 날씨 배율이다.
      *          같은 시드와 같은 위성이면 같은 지도와 같은 고철이 나온다.
      */
-    REFLECT( ReadValidate = validateRead )
+    REFLECT( Abstract, ReadValidate = validateRead )
     class SW_KIT_API ScavengerFacility
     {
     public:
         REFLECT_BODY();
 
-        ScavengerFacility();
+        /** @brief 지도를 만들 카탈로그와 문 잠금을 둘 플래그를 함께 빌립니다. 둘 다 시설보다 오래 살아야 합니다. */
+        ScavengerFacility( const ScavengerCatalog& catalog, GameFlags& flags );
 
-        /** @brief 지도를 만들 카탈로그와 문 잠금을 둘 플래그를 함께 빌립니다. 둘 다 시설보다 오래 살아야 합니다. 새 객체에 `readState` 하기 전에 부릅니다. */
-        void initialize( const ScavengerCatalog& catalog, GameFlags& flags )
-        {
-            _pCatalog = &catalog;
-            _pFlags   = &flags;
-        }
         /** @brief 지도를 만들고 고철을 놓습니다. 회사 위성이면 바깥과 우주선만 있습니다. 지도를 읽다 실패하면 false 를 반환합니다. */
-        [[nodiscard]] bool createLayout( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, uint32 seed, float32 valueScale );
+        [[nodiscard]] bool createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale );
         void               clear();
 
         /** @brief 잠긴 문(그 방으로 들어가는 문)을 엽니다. 잠겨 있었으면 true 를 반환합니다. */
@@ -93,8 +88,8 @@ namespace sw
         [[nodiscard]] bool tryTakeScrap( uint32 uid, const hashed_string& areaID, ScavengerScrap& outScrap );
 
         const AreaGraph& getGraph() const { return _graph; }
-        /** @brief 빌린 플래그를 반환합니다(빌리지 않았으면 빈 플래그입니다). */
-        const GameFlags&              getFlags() const;
+        /** @brief 빌린 플래그를 반환합니다. */
+        const GameFlags&              getFlags() const { return *_pFlags; }
         const vector<ScavengerScrap>& getGroundScrap() const { return _listGroundScrap; }
         const ScavengerScrap*         findGroundScrap( uint32 uid ) const;
         /** @brief 바닥 고철 가치의 합을 반환합니다(시신은 제외합니다). */
@@ -106,8 +101,8 @@ namespace sw
         /**
          * @brief 지도를 만든 위성 id 와 시드, 바닥 고철, 빌린 플래그에 둔 잠금 해제 목록, 다음 고유 번호, 방 수, 잠긴 문 수를 씁니다(모두 리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`).
          *        그래프는 위성과 시드로 다시 만들 수 있으므로 저장하지 않고, 빌린 플래그 자체도 저장하지 않습니다(주인이 저장합니다).
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 그래프는 빌린 카탈로그의 위성으로 다시 만듭니다(`rebuildLayoutAfterRead`). 데이터가 깨졌거나, 만든 지도가 있는데 카탈로그가 없거나
-         *        없는 위성이면 false 를 반환하고 상태는 그대로입니다(`validateRead`). 원정의 상태 칸으로 실릴 때도 같은 검사와 다시 만들기가 돈다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 그래프는 빌린 카탈로그의 위성으로 다시 만듭니다(`rebuildLayoutAfterRead`). 데이터가 깨졌거나
+         *        카탈로그에 없는 위성이면 false 를 반환하고 상태는 그대로입니다(`validateRead`). 원정의 상태 칸으로 실릴 때도 같은 검사와 다시 만들기가 돈다.
          */
         SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 칸 사이 검사입니다. 만든 지도면 시드가 0 이 아니고 그 위성으로 그래프가 다시 만들어졌어야 하며, 바닥 고철 번호는 1 이상 다음 번호 미만입니다. */
@@ -133,8 +128,8 @@ namespace sw
         vector<FlagName> _listUnlockedFlag{}; ///< 이 시설이 빌린 플래그에 둔 것이다(하루가 끝나면 이것만 지운다). 상태는 표 철자로 싣는다(`FlagName::serializeState`)
         PROPERTY( RuntimeState )
         hashed_string           _layoutMoonID{}; ///< 그래프를 만든 위성이다(비어 있으면 만든 적이 없다. `clear` 뒤에도 그래프와 함께 남는다)
-        GameFlags*              _pFlags;         ///< 빌린 플래그
-        const ScavengerCatalog* _pCatalog;       ///< 빌린 카탈로그이다(지도를 다시 만들 때 쓴다)
+        GameFlags*              _pFlags;         ///< 빌린 플래그(생성 때 정해져 늘 있다)
+        const ScavengerCatalog* _pCatalog;       ///< 빌린 카탈로그이다(지도를 만들고 다시 만들 때 쓴다)
         PROPERTY( RuntimeState )
         uint32 _layoutSeed{ 0u }; ///< 그래프를 만든 시드
         PROPERTY( RuntimeState, Min = 1 )

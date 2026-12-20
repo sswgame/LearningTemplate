@@ -160,8 +160,8 @@ namespace
         GridInventory               _grid{};
         ItemCatalog                 _items{};
         Inventory                   _box{};
-        SurvivalHorrorSession       _session{};
-        vector<SurvivalHorrorEvent> _listEvent{};
+        optional<SurvivalHorrorSession> _session{};
+        vector<SurvivalHorrorEvent>     _listEvent{};
 
         SurvivalHorrorRulesTest()
         {
@@ -174,11 +174,19 @@ namespace
             SW_REQUIRE_TRUE( open() );
         }
 
-        bool open( const hashed_string& startArea = "hall" ) { return open( _session, startArea ); }
-
-        bool open( SurvivalHorrorSession& outSession, const hashed_string& startArea = "hall" )
+        /** @brief 새 세션을 열어 `_session` 으로 삼습니다. 거절되면 앞 세션이 그대로입니다. */
+        bool open( const hashed_string& startArea = "hall" )
         {
-            return outSession.initialize( _catalog, _graph, startArea, _flags, _grid, _box );
+            optional<SurvivalHorrorSession> made = makeSession( startArea );
+            if ( made.has_value() == false )
+                return false;
+            _session.emplace( std::move( *made ) );
+            return true;
+        }
+
+        optional<SurvivalHorrorSession> makeSession( const hashed_string& startArea = "hall" )
+        {
+            return SurvivalHorrorSession::make( _catalog, _graph, startArea, _flags, _grid, _box );
         }
 
         /** @brief 규칙 하나를 바꿔 새 판을 엽니다. */
@@ -194,7 +202,7 @@ namespace
         /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p kind 의 수를 셉니다. */
         int32 countEvents( SurvivalHorrorEvent::Kind kind )
         {
-            _session.pollEvents( _listEvent );
+            _session->pollEvents( _listEvent );
             return VectorUtil::countBy<&SurvivalHorrorEvent::_kind>( _listEvent, kind );
         }
 
@@ -514,8 +522,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownKeyItem )
     sw::test::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog broken;
     SW_REQUIRE_TRUE( broken.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" key="nothing" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SurvivalHorrorSession session;
-    SW_EXPECT_FALSE( session.initialize( broken, _graph, "hall", _flags, _grid, _box ) );
+    SW_EXPECT_FALSE( SurvivalHorrorSession::make( broken, _graph, "hall", _flags, _grid, _box ).has_value() );
 }
 
 /**
@@ -549,9 +556,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesOutOfRangeItem )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownStartArea )
 {
     SW_EXPECT_LOG( "SurvivalHorrorSession.UnknownStartArea" );
-    SurvivalHorrorSession session;
-    SW_EXPECT_FALSE( open( session, "nowhere" ) );
-    SW_EXPECT_TRUE( _session.getCurrentArea() == hashed_string( "hall" ) );
+    SW_EXPECT_FALSE( open( "nowhere" ) );
+    SW_EXPECT_TRUE( _session->getCurrentArea() == hashed_string( "hall" ) );
 }
 
 /**
@@ -560,10 +566,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownStartArea )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGauge )
 {
     SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
-    _session.applyDamage( 10.0f );
+    _session->applyDamage( 10.0f );
     SW_EXPECT_FALSE( reopen( []( SurvivalHorrorRules& rules )
     { rules._maxSanity = 0.0f; } ) );
-    SW_EXPECT_NEAR( 90.0f, _session.getHealth(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 90.0f, _session->getHealth(), kHorrorTolerance );
 }
 
 /**
@@ -572,15 +578,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGauge )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGridKeepsSession )
 {
     SW_EXPECT_LOG( "GridInventory.GridInventoryRefusedXCells" );
-    SurvivalHorrorSession session;
-    SurvivalHorrorRules   rules = _catalog.getRules();
-    rules._gridWidth            = 0;
+    SurvivalHorrorRules rules = _catalog.getRules();
+    rules._gridWidth          = 0;
     _catalog.setRules( rules );
-    SW_EXPECT_FALSE( open( session ) );
-    Archive written;
-    _session.writeState( written );
-    Archive reading( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( session.readState( reading ) ); // 카탈로그를 받지 않았다
+    SW_EXPECT_FALSE( makeSession().has_value() );
+    SW_EXPECT_EQUAL( 4, _grid.getWidth() ); // 거절된 열기는 빌린 가방을 건드리지 않는다
+    static_assert( std::is_default_constructible<SurvivalHorrorSession>::value == false, "세션은 카탈로그 없이 만들 수 없어야 한다" );
 }
 
 /**
@@ -588,19 +591,19 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGridKeepsSession )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
 {
-    SW_EXPECT_NEAR( 100.0f, _session.getHealth(), kHorrorTolerance );
-    SW_EXPECT_NEAR( 100.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    SW_EXPECT_NEAR( 10.0f, _session.getBattery().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 100.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 10.0f, _session->getBattery().getValue(), kHorrorTolerance );
     SW_EXPECT_TRUE( _graph.isVisited( "hall" ) );
     SW_EXPECT_EQUAL( 4, _grid.getWidth() );
 
-    _session.applyDamage( 40.0f );
-    _session.addClue( "knife" );
-    (void)_session.trySave();
+    _session->applyDamage( 40.0f );
+    _session->addClue( "knife" );
+    (void)_session->trySave();
     SW_REQUIRE_TRUE( open() );
-    SW_EXPECT_NEAR( 100.0f, _session.getHealth(), kHorrorTolerance );
-    SW_EXPECT_FALSE( _session.hasClue( "knife" ) );
-    SW_EXPECT_EQUAL( 0, _session.getSaveCount() );
+    SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
+    SW_EXPECT_FALSE( _session->hasClue( "knife" ) );
+    SW_EXPECT_EQUAL( 0, _session->getSaveCount() );
 }
 
 // ── 정신력과 손전등 ───────────────────────────────────────────────────
@@ -610,16 +613,16 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDrainsAndLightRegens )
 {
-    _session.update( GameSeconds{ 1.0f }, true );
-    SW_EXPECT_NEAR( 90.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    _session.update( GameSeconds{ 0.0f }, true );
-    _session.update( GameSeconds{ -1.0f }, true );
-    SW_EXPECT_NEAR( 90.0f, _session.getSanity().getValue(), kHorrorTolerance );
+    _session->update( GameSeconds{ 1.0f }, true );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    _session->update( GameSeconds{ 0.0f }, true );
+    _session->update( GameSeconds{ -1.0f }, true );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
 
-    _session.update( GameSeconds{ 1.0f }, false ); // 지연 2 초 안이다
-    SW_EXPECT_NEAR( 90.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    _session.update( GameSeconds{ 1.5f }, false ); // 지연 뒤 0.5 초 x 5
-    SW_EXPECT_NEAR( 92.5f, _session.getSanity().getValue(), kHorrorTolerance );
+    _session->update( GameSeconds{ 1.0f }, false ); // 지연 2 초 안이다
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    _session->update( GameSeconds{ 1.5f }, false ); // 지연 뒤 0.5 초 x 5
+    SW_EXPECT_NEAR( 92.5f, _session->getSanity().getValue(), kHorrorTolerance );
 }
 
 /**
@@ -629,10 +632,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDoesNotRegen )
 {
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
     { rules._sanityRegenDelay = Duration::zero(); } ) );
-    _session.update( GameSeconds{ 1.0f }, true );
-    SW_EXPECT_NEAR( 90.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    _session.update( GameSeconds{ 1.0f }, false );
-    SW_EXPECT_NEAR( 95.0f, _session.getSanity().getValue(), kHorrorTolerance );
+    _session->update( GameSeconds{ 1.0f }, true );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    _session->update( GameSeconds{ 1.0f }, false );
+    SW_EXPECT_NEAR( 95.0f, _session->getSanity().getValue(), kHorrorTolerance );
 }
 
 /**
@@ -640,22 +643,22 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDoesNotRegen )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, FlashlightUsesBatteryAndDies )
 {
-    SW_REQUIRE_TRUE( _session.trySetFlashlight( true ) );
-    SW_EXPECT_TRUE( _session.isFlashlightOn() );
-    _session.update( GameSeconds{ 1.0f }, true );
-    SW_EXPECT_NEAR( 8.0f, _session.getBattery().getValue(), kHorrorTolerance );
-    SW_EXPECT_NEAR( 100.0f, _session.getSanity().getValue(), kHorrorTolerance );
+    SW_REQUIRE_TRUE( _session->trySetFlashlight( true ) );
+    SW_EXPECT_TRUE( _session->isFlashlightOn() );
+    _session->update( GameSeconds{ 1.0f }, true );
+    SW_EXPECT_NEAR( 8.0f, _session->getBattery().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 100.0f, _session->getSanity().getValue(), kHorrorTolerance );
 
-    _session.update( GameSeconds{ 4.0f }, true );
-    SW_EXPECT_FALSE( _session.isFlashlightOn() );
+    _session->update( GameSeconds{ 4.0f }, true );
+    SW_EXPECT_FALSE( _session->isFlashlightOn() );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::FlashlightDied ) );
-    SW_EXPECT_NEAR( 60.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    SW_EXPECT_FALSE( _session.trySetFlashlight( true ) );
-    SW_EXPECT_TRUE( _session.trySetFlashlight( false ) );
+    SW_EXPECT_NEAR( 60.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_FALSE( _session->trySetFlashlight( true ) );
+    SW_EXPECT_TRUE( _session->trySetFlashlight( false ) );
 
-    SW_REQUIRE_TRUE( _session.tryUseItem( give( "cell" ) ) );
-    SW_EXPECT_NEAR( 5.0f, _session.getBattery().getValue(), kHorrorTolerance );
-    SW_EXPECT_TRUE( _session.trySetFlashlight( true ) );
+    SW_REQUIRE_TRUE( _session->tryUseItem( give( "cell" ) ) );
+    SW_EXPECT_NEAR( 5.0f, _session->getBattery().getValue(), kHorrorTolerance );
+    SW_EXPECT_TRUE( _session->trySetFlashlight( true ) );
 }
 
 /**
@@ -663,10 +666,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, FlashlightUsesBatteryAndDies )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, WitnessingMonsters )
 {
-    SW_EXPECT_NEAR( 20.0f, _session.witnessMonster( "zombie" ), kHorrorTolerance );
-    SW_EXPECT_NEAR( 10.0f, _session.witnessMonster( "zombie" ), kHorrorTolerance );
-    SW_EXPECT_NEAR( 0.0f, _session.witnessMonster( "nothing" ), kHorrorTolerance );
-    SW_EXPECT_NEAR( 70.0f, _session.getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 20.0f, _session->witnessMonster( "zombie" ), kHorrorTolerance );
+    SW_EXPECT_NEAR( 10.0f, _session->witnessMonster( "zombie" ), kHorrorTolerance );
+    SW_EXPECT_NEAR( 0.0f, _session->witnessMonster( "nothing" ), kHorrorTolerance );
+    SW_EXPECT_NEAR( 70.0f, _session->getSanity().getValue(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::SanityLost ) );
     SW_EXPECT_TRUE( _listEvent.back()._id == hashed_string( "zombie" ) );
 }
@@ -676,20 +679,20 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WitnessingMonsters )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, HallucinationFollowsSanity )
 {
-    SW_EXPECT_NEAR( 1.0f, _session.computeAimSwayScale(), kHorrorTolerance );
-    SW_EXPECT_FALSE( _session.isHallucinating() );
-    _session.loseSanity( 75.0f, "test" );
-    SW_EXPECT_TRUE( _session.isHallucinating() );
+    SW_EXPECT_NEAR( 1.0f, _session->computeAimSwayScale(), kHorrorTolerance );
+    SW_EXPECT_FALSE( _session->isHallucinating() );
+    _session->loseSanity( 75.0f, "test" );
+    SW_EXPECT_TRUE( _session->isHallucinating() );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::HallucinationStarted ) );
-    SW_EXPECT_NEAR( 2.5f, _session.computeAimSwayScale(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 2.5f, _session->computeAimSwayScale(), kHorrorTolerance );
 
-    SW_REQUIRE_TRUE( _session.tryUseItem( give( "calm" ) ) );
-    SW_EXPECT_FALSE( _session.isHallucinating() );
+    SW_REQUIRE_TRUE( _session->tryUseItem( give( "calm" ) ) );
+    SW_EXPECT_FALSE( _session->isHallucinating() );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::HallucinationEnded ) );
 
-    _session.loseSanity( 999.0f, "test" );
-    SW_EXPECT_NEAR( 0.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    SW_EXPECT_NEAR( 3.0f, _session.computeAimSwayScale(), kHorrorTolerance );
+    _session->loseSanity( 999.0f, "test" );
+    SW_EXPECT_NEAR( 0.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 3.0f, _session->computeAimSwayScale(), kHorrorTolerance );
 }
 
 // ── 가방, 상자, 조합 ─────────────────────────────────────────────────
@@ -700,19 +703,19 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, HallucinationFollowsSanity )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, UsingItems )
 {
     const uint32 herb = give( "herb", 2 );
-    _session.applyDamage( 50.0f );
-    _session.applyDamage( -5.0f );
-    SW_EXPECT_NEAR( 50.0f, _session.getHealth(), kHorrorTolerance );
-    SW_REQUIRE_TRUE( _session.tryUseItem( herb ) );
-    SW_EXPECT_NEAR( 75.0f, _session.getHealth(), kHorrorTolerance );
+    _session->applyDamage( 50.0f );
+    _session->applyDamage( -5.0f );
+    SW_EXPECT_NEAR( 50.0f, _session->getHealth(), kHorrorTolerance );
+    SW_REQUIRE_TRUE( _session->tryUseItem( herb ) );
+    SW_EXPECT_NEAR( 75.0f, _session->getHealth(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "herb" ) );
-    _session.applyDamage( -1.0f );
-    SW_REQUIRE_TRUE( _session.tryUseItem( herb ) );
-    SW_EXPECT_NEAR( 100.0f, _session.getHealth(), kHorrorTolerance );
+    _session->applyDamage( -1.0f );
+    SW_REQUIRE_TRUE( _session->tryUseItem( herb ) );
+    SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "herb" ) );
 
-    SW_EXPECT_FALSE( _session.tryUseItem( herb ) );
-    SW_EXPECT_FALSE( _session.tryUseItem( give( "keyRed" ) ) );
+    SW_EXPECT_FALSE( _session->tryUseItem( herb ) );
+    SW_EXPECT_FALSE( _session->tryUseItem( give( "keyRed" ) ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "keyRed" ) );
 }
 
@@ -722,10 +725,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, UsingItems )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeadCannotUseItems )
 {
     const uint32 herb = give( "herb" );
-    _session.applyDamage( 999.0f );
-    SW_EXPECT_TRUE( _session.isDead() );
-    SW_EXPECT_FALSE( _session.tryUseItem( herb ) );
-    SW_EXPECT_TRUE( _session.isDead() );
+    _session->applyDamage( 999.0f );
+    SW_EXPECT_TRUE( _session->isDead() );
+    SW_EXPECT_FALSE( _session->tryUseItem( herb ) );
+    SW_EXPECT_TRUE( _session->isDead() );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "herb" ) );
 }
 
@@ -735,9 +738,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeadCannotUseItems )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ConsumingAmmo )
 {
     (void)give( "ammo", 3 );
-    SW_EXPECT_FALSE( _session.getInventory().removeItem( "ammo", 4 ) );
+    SW_EXPECT_FALSE( _session->getInventory().removeItem( "ammo", 4 ) );
     SW_EXPECT_EQUAL( 3, _grid.getItemCount( "ammo" ) );
-    SW_EXPECT_TRUE( _session.getInventory().removeItem( "ammo", 2 ) );
+    SW_EXPECT_TRUE( _session->getInventory().removeItem( "ammo", 2 ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ammo" ) );
 }
 
@@ -747,17 +750,17 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ConsumingAmmo )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ItemBoxMovesItems )
 {
     const uint32 ammo = give( "ammo", 3 );
-    SW_EXPECT_FALSE( _session.storeInBox( ammo, 0 ) );
-    SW_EXPECT_FALSE( _session.storeInBox( ammo, -1 ) );
-    SW_EXPECT_FALSE( _session.storeInBox( ammo, 4 ) );
-    SW_EXPECT_FALSE( _session.storeInBox( 999, 1 ) );
-    SW_EXPECT_TRUE( _session.storeInBox( ammo, 3 ) );
+    SW_EXPECT_FALSE( _session->storeInBox( ammo, 0 ) );
+    SW_EXPECT_FALSE( _session->storeInBox( ammo, -1 ) );
+    SW_EXPECT_FALSE( _session->storeInBox( ammo, 4 ) );
+    SW_EXPECT_FALSE( _session->storeInBox( 999, 1 ) );
+    SW_EXPECT_TRUE( _session->storeInBox( ammo, 3 ) );
     SW_EXPECT_EQUAL( 3, _box.getItemCount( "ammo" ) );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ammo" ) );
 
-    SW_EXPECT_EQUAL( 0, _session.takeFromBox( "ammo", -1 ) );
-    SW_EXPECT_EQUAL( 0, _session.takeFromBox( "herb", 1 ) );
-    SW_EXPECT_EQUAL( 3, _session.takeFromBox( "ammo", 9 ) );
+    SW_EXPECT_EQUAL( 0, _session->takeFromBox( "ammo", -1 ) );
+    SW_EXPECT_EQUAL( 0, _session->takeFromBox( "herb", 1 ) );
+    SW_EXPECT_EQUAL( 3, _session->takeFromBox( "ammo", 9 ) );
     SW_EXPECT_EQUAL( 0, _box.getItemCount( "ammo" ) );
     SW_EXPECT_EQUAL( 3, _grid.getItemCount( "ammo" ) );
 }
@@ -768,17 +771,17 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ItemBoxMovesItems )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
 {
     const uint32 herb = give( "herb", 2 );
-    SW_EXPECT_FALSE( _session.combineItems( herb, 999 ) );
-    SW_EXPECT_FALSE( _session.combineItems( herb, give( "keyRed" ) ) );
+    SW_EXPECT_FALSE( _session->combineItems( herb, 999 ) );
+    SW_EXPECT_FALSE( _session->combineItems( herb, give( "keyRed" ) ) );
     SW_EXPECT_EQUAL( 2, _grid.getItemCount( "herb" ) );
 
-    SW_EXPECT_TRUE( _session.combineItems( herb, herb ) );
+    SW_EXPECT_TRUE( _session->combineItems( herb, herb ) );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "herb" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "mix" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::Combined ) );
 
     const uint32 lone = give( "herb" );
-    SW_EXPECT_FALSE( _session.combineItems( lone, lone ) );
+    SW_EXPECT_FALSE( _session->combineItems( lone, lone ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "herb" ) );
 }
 
@@ -791,7 +794,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
     SW_REQUIRE_TRUE( _grid.placeItem( "keyRed", 1, 1, 1, false ).has_value() );
     const uint32 ammo = give( "ammo" );
     const uint32 calm = give( "calm" );
-    SW_EXPECT_FALSE( _session.combineItems( ammo, calm ) );
+    SW_EXPECT_FALSE( _session->combineItems( ammo, calm ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ammo" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "calm" ) );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "big" ) );
@@ -806,7 +809,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace 
     const optional<uint32> wide = _grid.placeItem( "board", 1, 0, 0, false );
     const optional<uint32> calm = _grid.placeItem( "calm", 1, 3, 1, false );
     SW_REQUIRE_TRUE( wide.has_value() && calm.has_value() && _grid.placeItem( "keyRed", 1, 2, 0, false ).has_value() );
-    SW_EXPECT_FALSE( _session.combineItems( *calm, *wide ) ); // (2, 0) 의 열쇠 때문에 3 x 2 결과가 들어갈 자리가 없다
+    SW_EXPECT_FALSE( _session->combineItems( *calm, *wide ) ); // (2, 0) 의 열쇠 때문에 3 x 2 결과가 들어갈 자리가 없다
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "board" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "calm" ) );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "big" ) );
@@ -821,9 +824,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace 
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveUnlimited )
 {
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_EQUAL( 2, _session.getSaveCount() );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_EQUAL( 2, _session->getSaveCount() );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
 }
 
@@ -837,9 +840,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveLimited )
         rules._saveMode = SurvivalHorrorSaveMode::Limited;
         rules._maxSaves = 1;
     } ) );
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::NoSavesLeft );
-    SW_EXPECT_EQUAL( 1, _session.getSaveCount() );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSavesLeft );
+    SW_EXPECT_EQUAL( 1, _session->getSaveCount() );
 }
 
 /**
@@ -849,13 +852,13 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveInkRibbon )
 {
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
     { rules._saveMode = SurvivalHorrorSaveMode::InkRibbon; } ) );
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::NoSaveItem );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSaveItem );
     (void)give( "keyRed" );
     (void)give( "ribbon" );
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ribbon" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "keyRed" ) );
-    SW_EXPECT_TRUE( _session.trySave() == SurvivalHorrorSaveResult::NoSaveItem );
+    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSaveItem );
 }
 
 // ── 퍼즐, 지도 ───────────────────────────────────────────────────────
@@ -865,27 +868,27 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveInkRibbon )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
 {
-    SW_EXPECT_TRUE( _session.useKey( "nothing" ) == SurvivalHorrorPuzzleResult::Unknown );
-    SW_EXPECT_TRUE( _session.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::MissingItem );
-    SW_EXPECT_FALSE( _session.tryMoveTo( "cellar" ) );
-    SW_EXPECT_TRUE( _session.getCurrentArea() == hashed_string( "hall" ) );
+    SW_EXPECT_TRUE( _session->useKey( "nothing" ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::MissingItem );
+    SW_EXPECT_FALSE( _session->tryMoveTo( "cellar" ) );
+    SW_EXPECT_TRUE( _session->getCurrentArea() == hashed_string( "hall" ) );
 
     (void)give( "keyRed" );
-    SW_EXPECT_TRUE( _session.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "keyRed" ) );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "redOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DoorUnlocked ) );
-    SW_EXPECT_TRUE( _session.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 
-    SW_EXPECT_TRUE( _session.tryMoveTo( "cellar" ) );
-    SW_EXPECT_TRUE( _session.getCurrentArea() == hashed_string( "cellar" ) );
+    SW_EXPECT_TRUE( _session->tryMoveTo( "cellar" ) );
+    SW_EXPECT_TRUE( _session->getCurrentArea() == hashed_string( "cellar" ) );
     SW_EXPECT_TRUE( _graph.isVisited( "cellar" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::AreaEntered ) );
-    SW_EXPECT_FALSE( _session.tryMoveTo( "attic" ) ); // 이어지지 않았다
-    SW_EXPECT_FALSE( _session.tryMoveTo( "nowhere" ) );
+    SW_EXPECT_FALSE( _session->tryMoveTo( "attic" ) ); // 이어지지 않았다
+    SW_EXPECT_FALSE( _session->tryMoveTo( "nowhere" ) );
 
     (void)give( "keySpare" );
-    SW_EXPECT_TRUE( _session.useKey( "spareDoor" ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_EXPECT_TRUE( _session->useKey( "spareDoor" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "keySpare" ) );
 }
 
@@ -895,10 +898,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed )
 {
     GameFlags             otherFlags;
-    SurvivalHorrorSession session;
     _flags.setFlag( sw::test::declareTestFlag( "redOpen" ), 1 );
-    SW_REQUIRE_TRUE( session.initialize( _catalog, _graph, "hall", otherFlags, _grid, _box ) );
-    SW_EXPECT_FALSE( session.tryMoveTo( "cellar" ) );
+    optional<SurvivalHorrorSession> session = SurvivalHorrorSession::make( _catalog, _graph, "hall", otherFlags, _grid, _box );
+    SW_REQUIRE_TRUE( session.has_value() );
+    SW_EXPECT_FALSE( session->tryMoveTo( "cellar" ) );
 }
 
 /**
@@ -908,21 +911,21 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
 {
     const vector<int32> listRight{ 3, 1, 4 };
     const vector<int32> listWrong{ 3, 1, 5 };
-    SW_EXPECT_TRUE( _session.enterDialCode( "nothing", listRight ) == SurvivalHorrorPuzzleResult::Unknown );
-    SW_EXPECT_TRUE( _session.enterDialCode( "safe", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_TRUE( _session.enterDialCode( "safe", vector<int32>{} ) == SurvivalHorrorPuzzleResult::LockedOut );
-    SW_EXPECT_TRUE( _session.enterDialCode( "safe", listRight ) == SurvivalHorrorPuzzleResult::LockedOut );
+    SW_EXPECT_TRUE( _session->enterDialCode( "nothing", listRight ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session->enterDialCode( "safe", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
+    SW_EXPECT_TRUE( _session->enterDialCode( "safe", vector<int32>{} ) == SurvivalHorrorPuzzleResult::LockedOut );
+    SW_EXPECT_TRUE( _session->enterDialCode( "safe", listRight ) == SurvivalHorrorPuzzleResult::LockedOut );
     SW_EXPECT_FALSE( _flags.hasFlag( sw::test::declareTestFlag( "safeOpen" ) ) );
 
     const vector<int32> listFreeRight{ 1 };
     for ( int32 attempt = 0; attempt < 5; ++attempt )
     {
-        SW_EXPECT_TRUE( _session.enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
+        SW_EXPECT_TRUE( _session->enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
     }
-    SW_EXPECT_TRUE( _session.enterDialCode( "free", listFreeRight ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_EXPECT_TRUE( _session->enterDialCode( "free", listFreeRight ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "freeOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::PuzzleSolved ) );
-    SW_EXPECT_TRUE( _session.enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_EXPECT_TRUE( _session->enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
 /**
@@ -930,17 +933,17 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
 {
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "nothing", "low" ) == SurvivalHorrorPuzzleResult::Unknown );
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "mid" ) == SurvivalHorrorPuzzleResult::Unknown );   // 회로에 없는 버튼
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "order" ) == SurvivalHorrorPuzzleResult::Unknown ); // 트리거가 아닌 노드
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_NEAR( 95.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Wrong ); // 처음부터이다
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "nothing", "low" ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "mid" ) == SurvivalHorrorPuzzleResult::Unknown );   // 회로에 없는 버튼
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "order" ) == SurvivalHorrorPuzzleResult::Unknown ); // 트리거가 아닌 노드
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
+    SW_EXPECT_NEAR( 95.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Wrong ); // 처음부터이다
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "bellsDone" ) ) );
-    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
 /**
@@ -948,15 +951,15 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DocumentsGiveClues )
 {
-    SW_EXPECT_FALSE( _session.readDocument( "nothing" ) );
-    SW_EXPECT_TRUE( _session.readDocument( "diary" ) );
-    SW_EXPECT_TRUE( _session.hasClue( "knife" ) );
-    SW_EXPECT_TRUE( _session.hasClue( "gloves" ) );
+    SW_EXPECT_FALSE( _session->readDocument( "nothing" ) );
+    SW_EXPECT_TRUE( _session->readDocument( "diary" ) );
+    SW_EXPECT_TRUE( _session->hasClue( "knife" ) );
+    SW_EXPECT_TRUE( _session->hasClue( "gloves" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DocumentRead ) );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::ClueGained ) );
-    SW_EXPECT_FALSE( _session.readDocument( "diary" ) );
+    SW_EXPECT_FALSE( _session->readDocument( "diary" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DocumentRead ) );
-    _session.addClue( hashed_string{} ); // 빈 단서는 없다
+    _session->addClue( hashed_string{} ); // 빈 단서는 없다
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::ClueGained ) );
 }
 
@@ -965,17 +968,17 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DocumentsGiveClues )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ClueBoardLinks )
 {
-    SW_EXPECT_FALSE( _session.linkClues( "knife", "gloves" ) ); // 아직 없다
-    SW_REQUIRE_TRUE( _session.readDocument( "diary" ) );
-    SW_EXPECT_FALSE( _session.linkClues( "knife", "knife" ) );
-    SW_EXPECT_FALSE( _session.linkClues( "knife", "pantry" ) );
-    SW_EXPECT_TRUE( _session.linkClues( "knife", "gloves" ) );
-    SW_EXPECT_FALSE( _session.linkClues( "gloves", "knife" ) );
-    SW_EXPECT_TRUE( _session.isLinked( "gloves", "knife" ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, _session.getClueLinks().size() );
-    SW_EXPECT_TRUE( _session.unlinkClues( "gloves", "knife" ) );
-    SW_EXPECT_FALSE( _session.unlinkClues( "gloves", "knife" ) );
-    SW_EXPECT_TRUE( _session.getClueLinks().empty() );
+    SW_EXPECT_FALSE( _session->linkClues( "knife", "gloves" ) ); // 아직 없다
+    SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
+    SW_EXPECT_FALSE( _session->linkClues( "knife", "knife" ) );
+    SW_EXPECT_FALSE( _session->linkClues( "knife", "pantry" ) );
+    SW_EXPECT_TRUE( _session->linkClues( "knife", "gloves" ) );
+    SW_EXPECT_FALSE( _session->linkClues( "gloves", "knife" ) );
+    SW_EXPECT_TRUE( _session->isLinked( "gloves", "knife" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, _session->getClueLinks().size() );
+    SW_EXPECT_TRUE( _session->unlinkClues( "gloves", "knife" ) );
+    SW_EXPECT_FALSE( _session->unlinkClues( "gloves", "knife" ) );
+    SW_EXPECT_TRUE( _session->getClueLinks().empty() );
 }
 
 /**
@@ -983,25 +986,25 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ClueBoardLinks )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
 {
-    SW_EXPECT_TRUE( _session.submitDeduction( "nothing", "butler" ) == SurvivalHorrorPuzzleResult::Unknown );
-    SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::MissingItem );
-    SW_EXPECT_NEAR( 100.0f, _session.getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_TRUE( _session->submitDeduction( "nothing", "butler" ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::MissingItem );
+    SW_EXPECT_NEAR( 100.0f, _session->getSanity().getValue(), kHorrorTolerance );
 
-    SW_REQUIRE_TRUE( _session.readDocument( "diary" ) );
-    SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Wrong ); // 찍어서 맞히기를 막는다
-    SW_EXPECT_NEAR( 85.0f, _session.getSanity().getValue(), kHorrorTolerance );
-    SW_EXPECT_EQUAL( 1, _session.getWrongDeductionCount() );
+    SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
+    SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Wrong ); // 찍어서 맞히기를 막는다
+    SW_EXPECT_NEAR( 85.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_EQUAL( 1, _session->getWrongDeductionCount() );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionFailed ) );
 
-    SW_REQUIRE_TRUE( _session.linkClues( "knife", "gloves" ) );
-    SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_TRUE( _session.getClueLinks().empty() ); // 틀리면 지운다
+    SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
+    SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
+    SW_EXPECT_TRUE( _session->getClueLinks().empty() ); // 틀리면 지운다
 
-    SW_REQUIRE_TRUE( _session.linkClues( "knife", "gloves" ) );
-    SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
+    SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "solved" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionSolved ) );
-    SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
 /**
@@ -1011,10 +1014,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WrongDeductionCanKeepLinks )
 {
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
     { rules._bClearLinksOnWrong = false; } ) );
-    SW_REQUIRE_TRUE( _session.readDocument( "diary" ) );
-    SW_REQUIRE_TRUE( _session.linkClues( "knife", "gloves" ) );
-    SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_EQUAL( size_t{ 1 }, _session.getClueLinks().size() );
+    SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
+    SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
+    SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
+    SW_EXPECT_EQUAL( size_t{ 1 }, _session->getClueLinks().size() );
 }
 
 // ── 세션 왕복 ─────────────────────────────────────────────────────────
@@ -1024,34 +1027,34 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WrongDeductionCanKeepLinks )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionStateRoundTrip )
 {
-    (void)_session.witnessMonster( "zombie" );
-    SW_REQUIRE_TRUE( _session.readDocument( "diary" ) );
-    SW_REQUIRE_TRUE( _session.linkClues( "knife", "gloves" ) );
-    SW_REQUIRE_TRUE( _session.enterDialCode( "safe", vector<int32>{ 9 } ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_REQUIRE_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
+    (void)_session->witnessMonster( "zombie" );
+    SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
+    SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
+    SW_REQUIRE_TRUE( _session->enterDialCode( "safe", vector<int32>{ 9 } ) == SurvivalHorrorPuzzleResult::Wrong );
+    SW_REQUIRE_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     (void)give( "keyRed" );
-    SW_REQUIRE_TRUE( _session.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_REQUIRE_TRUE( _session.tryMoveTo( "cellar" ) );
-    SW_REQUIRE_TRUE( _session.trySetFlashlight( true ) );
-    _session.applyDamage( 10.0f );
-    (void)_session.trySave();
-    _session.update( GameSeconds{ 1.0f }, false );
+    SW_REQUIRE_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
+    SW_REQUIRE_TRUE( _session->tryMoveTo( "cellar" ) );
+    SW_REQUIRE_TRUE( _session->trySetFlashlight( true ) );
+    _session->applyDamage( 10.0f );
+    (void)_session->trySave();
+    _session->update( GameSeconds{ 1.0f }, false );
 
-    SurvivalHorrorSession restored;
-    SW_REQUIRE_TRUE( open( restored ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _session, restored ) );
-    SW_EXPECT_NEAR( 90.0f, restored.getHealth(), kHorrorTolerance );
-    SW_EXPECT_TRUE( restored.getCurrentArea() == hashed_string( "cellar" ) );
-    SW_EXPECT_TRUE( restored.isFlashlightOn() );
-    SW_EXPECT_TRUE( restored.isLinked( "knife", "gloves" ) );
-    SW_EXPECT_TRUE( restored.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
-    SW_EXPECT_TRUE( restored.pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved ); // 진행을 이어 간다
-    SW_EXPECT_TRUE( restored.enterDialCode( "safe", vector<int32>{ 9 } ) == SurvivalHorrorPuzzleResult::LockedOut );
-    vector<SurvivalHorrorEvent> listEvent;
-    SurvivalHorrorSession       fresh;
-    SW_REQUIRE_TRUE( open( fresh ) );
-    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( _session, fresh ) );
-    fresh.pollEvents( listEvent );
+    optional<SurvivalHorrorSession> restored = makeSession();
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_session, *restored ) );
+    SW_EXPECT_NEAR( 90.0f, restored->getHealth(), kHorrorTolerance );
+    SW_EXPECT_TRUE( restored->getCurrentArea() == hashed_string( "cellar" ) );
+    SW_EXPECT_TRUE( restored->isFlashlightOn() );
+    SW_EXPECT_TRUE( restored->isLinked( "knife", "gloves" ) );
+    SW_EXPECT_TRUE( restored->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_EXPECT_TRUE( restored->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved ); // 진행을 이어 간다
+    SW_EXPECT_TRUE( restored->enterDialCode( "safe", vector<int32>{ 9 } ) == SurvivalHorrorPuzzleResult::LockedOut );
+    vector<SurvivalHorrorEvent>     listEvent;
+    optional<SurvivalHorrorSession> fresh = makeSession();
+    SW_REQUIRE_TRUE( fresh.has_value() );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_session, *fresh ) );
+    fresh->pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
 }
 
@@ -1060,12 +1063,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionStateRoundTrip )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SolvedSequenceSaveCanBeRead )
 {
-    SW_REQUIRE_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
-    SW_REQUIRE_TRUE( _session.pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
-    SurvivalHorrorSession restored;
-    SW_REQUIRE_TRUE( open( restored ) );
-    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( _session, restored ) );
-    SW_EXPECT_TRUE( restored.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
+    SW_REQUIRE_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
+    SW_REQUIRE_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
+    optional<SurvivalHorrorSession> restored = makeSession();
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( *_session, *restored ) );
+    SW_EXPECT_TRUE( restored->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
 /**
@@ -1073,12 +1076,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SolvedSequenceSaveCanBeRead )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ResetSequenceWritesSameBytesAsUntouched )
 {
-    SurvivalHorrorSession other;
-    SW_REQUIRE_TRUE( open( other ) );
-    SW_EXPECT_TRUE( other.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
-    SW_EXPECT_TRUE( other.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
-    _session.loseSanity( 5.0f, "bells" ); // 틀린 벌칙만큼 맞춘다
-    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( other, _session ) );
+    optional<SurvivalHorrorSession> other = makeSession();
+    SW_REQUIRE_TRUE( other.has_value() );
+    SW_EXPECT_TRUE( other->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
+    SW_EXPECT_TRUE( other->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
+    _session->loseSanity( 5.0f, "bells" ); // 틀린 벌칙만큼 맞춘다
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *other, *_session ) );
 }
 
 /**
@@ -1097,78 +1100,78 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     good._listSequence = { "bells" };
     good._listLink.push_back( SurvivalHorrorClueLink{ "knife", "gloves" } );
     good._health = 50.0f;
-    SW_REQUIRE_TRUE( good.read( _session ) ); // 형식은 맞다
-    SW_EXPECT_NEAR( 50.0f, _session.getHealth(), kHorrorTolerance );
+    SW_REQUIRE_TRUE( good.read( *_session ) ); // 형식은 맞다
+    SW_EXPECT_NEAR( 50.0f, _session->getHealth(), kHorrorTolerance );
 
     SurvivalFixtureSession fixture = good;
     fixture._health                = 101.0f;
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture._health = -1.0f;
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture            = good;
     fixture._saveCount = -1;
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture             = good;
     fixture._wrongCount = -1;
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture             = good;
     fixture._flashlight = 2;
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture              = good;
     fixture._listMonster = { "nothing" };
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture               = good;
     fixture._listDocument = { "nothing" };
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture             = good;
     fixture._listSolved = { "nothing" };
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture              = good;
     fixture._listMonster = { "zombie", "zombie" }; // 집합에 겹침이 없다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture           = good;
     fixture._listDial = {
         { "nothing", 1 }
     };
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture._listDial = {
         { "safe", -1 }
     };
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture._listDial = {
         { "safe", 3 }
     }; // 상한 2 를 넘는다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture._listDial = {
         { "free", 99 }
     }; // 상한이 없는 자물쇠는 받는다
-    SW_EXPECT_TRUE( fixture.read( _session ) );
+    SW_EXPECT_TRUE( fixture.read( *_session ) );
 
     fixture               = good;
     fixture._listSequence = { "nothing" };
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture._listSequence = { "bells", "bells" }; // 같은 퍼즐의 회로가 둘이다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture = good;
     fixture._listLink.push_back( SurvivalHorrorClueLink{ "gloves", "knife" } ); // 겹친다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
     fixture._listLink.push_back( SurvivalHorrorClueLink{ "knife", "knife" } );
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
     fixture._listLink.push_back( SurvivalHorrorClueLink{ "knife", "pantry" } ); // 가지지 않았다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture       = good;
     fixture._area = "nowhere";
-    SW_EXPECT_FALSE( fixture.read( _session ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 
-    SW_REQUIRE_TRUE( good.read( _session ) );
-    SW_EXPECT_NEAR( 50.0f, _session.getHealth(), kHorrorTolerance );
+    SW_REQUIRE_TRUE( good.read( *_session ) );
+    SW_EXPECT_NEAR( 50.0f, _session->getHealth(), kHorrorTolerance );
 }
 
 /**
@@ -1183,21 +1186,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesSavesOverLimit )
     } ) );
     SurvivalFixtureSession fixture;
     fixture._saveCount = 2;
-    SW_EXPECT_TRUE( fixture.read( _session ) );
+    SW_EXPECT_TRUE( fixture.read( *_session ) );
     fixture._saveCount = 3;
-    SW_EXPECT_FALSE( fixture.read( _session ) );
-}
-
-/**
- * @brief [SurvivalHorrorRulesTest] 시작하지 않은 세션은 읽지 않는다
- */
-SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesUninitialized )
-{
-    Archive written;
-    _session.writeState( written );
-    Archive               reading( written.getData(), written.getSize() );
-    SurvivalHorrorSession session;
-    SW_EXPECT_FALSE( session.readState( reading ) );
+    SW_EXPECT_FALSE( fixture.read( *_session ) );
 }
 
 // ── 초자연 전투 ───────────────────────────────────────────────────────

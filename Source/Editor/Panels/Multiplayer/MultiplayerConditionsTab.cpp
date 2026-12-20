@@ -38,7 +38,7 @@ namespace sw::editor
         MultiplayerConditionsViewModel _viewModel;
         MultiplayerConditionsViewState _viewState;
         Duration                       _spike;
-        uint8                          _bApplyToAll : 1; ///< 대상 대신 모든 프로세스에 보낸다
+        uint8                          _bApplyToAll; ///< 대상 대신 모든 프로세스에 보낸다
     };
 } // namespace sw::editor
 
@@ -97,11 +97,10 @@ namespace sw::editor
         const int32                  targetIndex = *context._targetProcessIndex; // `_bActive` 는 대상이 있을 때만 참이다
         const MultiplayerProcessRow& status      = context._pState->_listProcess[static_cast<size_t>( targetIndex )];
 
-        if ( const optional<bool> applyToAll = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "AllProcesses" ), _bApplyToAll == SW_TRUE ) )
-            _bApplyToAll = *applyToAll ? SW_TRUE : SW_FALSE;
-        const bool bApplyToAll = _bApplyToAll == SW_TRUE;
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsApplyToAll" ) );
         ImGui::SameLine();
+        const bool bApplyToAll = _bApplyToAll == SW_TRUE;
         ImGui::TextDisabled( "%s", bApplyToAll ? "every process" : status._label.c_str() );
 
         // 프리셋 — 두 방향을 같은 값으로(왕복이 그 회선이 된다). 단추는 엔진 프리셋 테이블의 항목이다.

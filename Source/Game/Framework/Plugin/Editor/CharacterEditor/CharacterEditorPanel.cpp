@@ -209,8 +209,7 @@ namespace sw::editor
             drawAnimationControls();
         if ( _document.getPaths()._rigPath.empty() == false )
         {
-            if ( const optional<bool> rig = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), _bRigPreview == SW_TRUE ) )
-                _bRigPreview = *rig ? SW_TRUE : SW_FALSE;
+            EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ) }, _bRigPreview );
             EditorAutomationMarks::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
@@ -293,8 +292,7 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
-        if ( const optional<bool> loop = EditorWidgets::drawCheckbox( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), _bClipLoop == SW_TRUE ) )
-            _bClipLoop = *loop ? SW_TRUE : SW_FALSE;
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ) }, _bClipLoop );
         const hashed_string& clip = _document.getSelectedClip();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( clip.empty() );

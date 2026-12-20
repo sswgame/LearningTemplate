@@ -883,11 +883,18 @@ namespace sw::editor
          */
         static bool drawToggle( const EditorToggleDesc& desc );
         /**
-         * @brief 체크 상자 하나를 값으로 그립니다. 비트 필드 칸(`uint8 _bX : 1`)은 주소를 못 넘기므로 현재 값을 받고, 눌렀으면 새 값을 돌려줍니다(누르지 않았으면 빈 값).
-         * @details 칸에 쓰는 것은 부르는 쪽이다: `if ( const optional<bool> value = drawCheckbox( label, _bX != 0 ) ) _bX = *value ? SW_TRUE : SW_FALSE;`.
-         *          지역 `bool` 은 `drawToggle` 의 `_pValue` 로 넘긴다.
+         * @brief 체크 상자가 `SW_TRUE` · `SW_FALSE` 칸(`uint8`)을 뒤집는 판입니다. ImGui 가 `bool*` 만 받아 `bool` 로 두던 멤버가 이 판으로 플래그 칸이 된다.
+         * @details @p desc 의 `_pValue` 는 이 함수가 채운다. 바뀌었을 때만 칸을 쓴다.
          */
-        [[nodiscard]] static optional<bool> drawCheckbox( const utf8* pLabel, bool bValue );
+        static bool drawToggle( EditorToggleDesc desc, uint8& inoutFlag )
+        {
+            bool bValue         = inoutFlag != SW_FALSE;
+            desc._pValue        = &bValue;
+            const bool bChanged = drawToggle( desc );
+            if ( bChanged )
+                inoutFlag = bValue ? SW_TRUE : SW_FALSE;
+            return bChanged;
+        }
         /**
          * @brief 목록 · 콤보 · 표의 선택 행 하나의 입구입니다. 눌렸으면 true 이고, 막힌 행(`_pDisabledReason`)은 늘 false 입니다. 선택 상태는 부르는 쪽이 바꿉니다.
          * @details 언리얼 SListView 의 행, Godot ItemList 항목 자리다. 막힘 까닭과 단축키 툴팁은 `drawButton` 과 같은 규칙이라 행마다 따로 맞추지 않는다.
@@ -937,7 +944,7 @@ namespace sw::editor
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
-        /** @brief 검색어가 있는 0건 안내를 @p filteredFrame(그 ImGui 프레임)에 그렸다고 적습니다. */
+        /** @brief 0건 안내를 한 번 그렸다고 적습니다. @p filteredFrame 은 검색어가 있을 때 그 ImGui 프레임이고, 없으면 0 입니다. */
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getFilteredNoResultHintFrame();

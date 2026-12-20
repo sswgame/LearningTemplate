@@ -261,8 +261,7 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kSearchColumns ) );
             EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), EditorWidth::columns( kSearchColumns ), false, "dataTable.search" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) ) );
-            if ( const optional<bool> needsWorkOnly = EditorWidgets::drawCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), _bNeedsWorkOnly == SW_TRUE ) )
-                _bNeedsWorkOnly = *needsWorkOnly ? SW_TRUE : SW_FALSE;
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) }, _bNeedsWorkOnly );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
 
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveLocalization" ), SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) ) ) )
@@ -507,8 +506,7 @@ namespace sw::editor
                     EditorDocumentPanel::reloadDocument(); // 이 표만 디스크에서 다시 읽는다 — 현지화 표는 그대로다
 
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawXML" ) ) );
-                if ( const optional<bool> gameDataRaw = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "RawXML" ), _bGameDataRaw == SW_TRUE ) )
-                    _bGameDataRaw = *gameDataRaw ? SW_TRUE : SW_FALSE;
+                (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawXML" ) }, _bGameDataRaw );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TableEditsKeepCommentsAndIndentationNested" ) );
 
                 ImGui::Separator();

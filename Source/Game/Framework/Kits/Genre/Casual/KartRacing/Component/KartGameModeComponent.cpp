@@ -234,9 +234,12 @@ namespace sw
         io.header( KartGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
+        // 열린 판만 쓰고 읽는다. 열리지 않은 판은 트랙 카탈로그도 차 설정도 없어(`startGame` 이 받는다) 어느 쪽이든 거절이다.
+        if ( io.check( isStarted() ) == false )
+            return;
         // 경기는 같은 트랙 · 같은 차 수로 연 뒤에 읽는다(키트 계약).
         if ( io.valueInitialized( _race, [this]( KartRace& race )
-        { return _pTrackCatalog != nullptr && _pVehicle != nullptr && initializeRace( race ); } ) )
+        { return initializeRace( race ); } ) )
             io.end();
     }
 } // namespace sw

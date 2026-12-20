@@ -58,8 +58,9 @@ namespace sw
     /**
      * @class ActionPlatformerCombatSimulation
      * @brief 플레이어 하나의 근접, 총, 패리와 화면 위의 투사체입니다.
+     * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API ActionPlatformerCombatSimulation
     {
     public:
@@ -69,13 +70,14 @@ namespace sw
         static constexpr int32   kPlayerTeam = 0;            ///< 플레이어 편 팀 번호(`TeamAttitude` 규칙의 팀)
         static constexpr int32   kEnemyTeam  = 1;            ///< 적 편 팀 번호
 
-        ActionPlatformerCombatSimulation();
+        /** @brief 규칙(카탈로그)과 기술 테이블을 빌려 만듭니다. 기본 생성자가 없다: 카탈로그 없는 판을 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 둘은 이 객체보다 오래 산다. */
+        ActionPlatformerCombatSimulation( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves );
 
         /** @brief 화면 평면 위의 탄 하나입니다(적의 탄 · 테스트). 수명 @p lifetimeSeconds 가 지나면 사라집니다. @p team 은 `kPlayerTeam` · `kEnemyTeam` 입니다. */
         [[nodiscard]] static ProjectileState makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, Duration lifetimeSeconds );
 
-        /** @brief 규칙, 기술 테이블, 사용할 콤보를 설정합니다. 모르는 콤보이거나 콤보가 기술 테이블에 없는 기술을 들면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
-        [[nodiscard]] bool initialize( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves, const hashed_string& comboID );
+        /** @brief 사용할 콤보를 정하고 판을 비웁니다. 모르는 콤보이거나 콤보가 기술 테이블에 없는 기술을 들면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
+        [[nodiscard]] bool initialize( const hashed_string& comboID );
         /**
          * @brief 총에 탄 @p projectile 을 넣어 장비합니다(예비탄 @p reserveAmmo, 퍼짐 시드 @p seed).
          * @return 무기가 그 탄을 받지 않거나 탄이 광선(속도 0)이면 오류를 남기고 false 이며 장비는 그대로입니다. 2D 탄은 날아가는 것뿐이다(광선 판정은 게임의 몫이다).
@@ -114,8 +116,8 @@ namespace sw
 
         /**
          * @brief 콤보 id, 기술 타임라인(기술 id), 콤보 인덱스, 공격 기억, 패리 창, 히트스톱, 총(장비 여부와 `WeaponState`), 투사체(다음 탄 id 포함)를 씁니다.
-         *        카탈로그와 기술 테이블은 `initialize` 에서 받은 것이고 무기 정의는 `equipGun` 에서 받은 것이라 싣지 않으며, 알림은 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 콤보와 기술은 `initialize` 의 카탈로그에서 id 로 찾습니다. `initialize` 하지 않았거나, 없는 콤보나 기술이거나,
+         *        카탈로그와 기술 테이블은 생성 때 받은 것이고 무기 정의는 `equipGun` 에서 받은 것이라 싣지 않으며, 알림은 읽을 때 비웁니다.
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 콤보와 기술은 생성 때 받은 카탈로그에서 id 로 찾습니다. 없는 콤보나 기술이거나,
          *        총 장비 여부와 무기가 지금과 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();

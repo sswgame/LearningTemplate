@@ -671,7 +671,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( dashIntoOther() );
     step( 5 );
-    SW_EXPECT_FALSE( _arena.getItemSpawner().getInstances().empty() );
+    SW_REQUIRE_NOT_NULL( _arena.findItemSpawner() );
+    SW_EXPECT_FALSE( _arena.findItemSpawner()->getInstances().empty() );
 
     const vector<uint8> listSaved = StateIOTestUtil::computeStateBytes( _arena );
     TrampolineArena     restored;
@@ -741,10 +742,8 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
 {
     PartyItemSpawner catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kPartySpawnXML, "PartyArenaTest" ) );
-    PartyItemSpawnProgress spawner;
-    PartyItemSpawnProgress twin;
-    spawner.start( &catalog, float3{}, kPartySpawnRadius, 7u );
-    twin.start( &catalog, float3{}, kPartySpawnRadius, 7u );
+    PartyItemSpawnProgress spawner{ catalog, float3{}, kPartySpawnRadius, 7u };
+    PartyItemSpawnProgress twin{ catalog, float3{}, kPartySpawnRadius, 7u };
 
     spawner.update( GameSeconds{ 0.5f } );
     spawner.update( GameSeconds{ 0.0f } ); // 시간이 흐르지 않는다
@@ -777,27 +776,20 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
 }
 
 /**
- * @brief [PartyArenaTest] 카탈로그가 없으면 나오지 않고, 가중치 0 은 고르지 않는다. 수명 0 은 치우지 않는다
+ * @brief [PartyArenaTest] 가중치 0 은 고르지 않는다. 수명 0 은 치우지 않는다
  */
-SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
+SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeights )
 {
-    PartyItemSpawnProgress empty;
-    empty.start( nullptr, float3{}, kPartySpawnRadius, 7u );
-    empty.update( GameSeconds{ 5.0f } );
-    SW_EXPECT_TRUE( empty.getInstances().empty() );
-
     PartyItemSpawner weightlessItems;
     SW_REQUIRE_TRUE( weightlessItems.loadFromDetachedText( R"(<PartyItems minInterval="1" maxInterval="1" lifetime="0" maxActive="20"><Spawn item="zero" weight="0"/></PartyItems>)", "PartyArenaTest" ) );
-    PartyItemSpawnProgress weightless;
-    weightless.start( &weightlessItems, float3{}, kPartySpawnRadius, 7u );
+    PartyItemSpawnProgress weightless{ weightlessItems, float3{}, kPartySpawnRadius, 7u };
     weightless.update( GameSeconds{ 1.0f } );
     SW_EXPECT_TRUE( weightless.getInstances().empty() );
 
     PartyItemSpawner weightedItems;
     SW_REQUIRE_TRUE( weightedItems.loadFromDetachedText( R"(<PartyItems minInterval="1" maxInterval="1" lifetime="0" maxActive="20"><Spawn item="zero" weight="0"/><Spawn item="some" weight="1"/></PartyItems>)",
                                                          "PartyArenaTest" ) );
-    PartyItemSpawnProgress weighted;
-    weighted.start( &weightedItems, float3{}, kPartySpawnRadius, 7u );
+    PartyItemSpawnProgress weighted{ weightedItems, float3{}, kPartySpawnRadius, 7u };
     for ( int32 index = 0; index < 10; ++index )
     {
         weighted.update( GameSeconds{ 1.0f } );
@@ -816,8 +808,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
 {
     PartyItemSpawner catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kPartySpawnXML, "PartyArenaTest" ) );
-    PartyItemSpawnProgress spawner;
-    spawner.start( &catalog, float3{}, kPartySpawnRadius, 7u );
+    PartyItemSpawnProgress spawner{ catalog, float3{}, kPartySpawnRadius, 7u };
     spawner.update( GameSeconds{ 1.0f } );
     spawner.update( GameSeconds{ 1.0f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() );
@@ -844,14 +835,12 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
 {
     PartyItemSpawner catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<PartyItems minInterval="1" maxInterval="1" lifetime="0" height="1.5" maxActive="2"><Spawn item="a"/></PartyItems>)", "PartyArenaTest" ) );
-    PartyItemSpawnProgress source;
-    source.start( &catalog, float3{}, kPartySpawnRadius, 7u );
+    PartyItemSpawnProgress source{ catalog, float3{}, kPartySpawnRadius, 7u };
     source.update( GameSeconds{ 1.25f } );
     Archive written;
     source.writeState( written );
 
-    PartyItemSpawnProgress restored;
-    restored.start( &catalog, float3{}, kPartySpawnRadius, 99u );
+    PartyItemSpawnProgress restored{ catalog, float3{}, kPartySpawnRadius, 99u };
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_NEAR( source.getSpawnTimer(), restored.getSpawnTimer(), 0.0f );
@@ -873,8 +862,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRefusesCraftedState )
 {
     PartyItemSpawner catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kPartySpawnXML, "PartyArenaTest" ) );
-    PartyItemSpawnProgress spawner;
-    spawner.start( &catalog, float3{}, kPartySpawnRadius, 7u );
+    PartyItemSpawnProgress spawner{ catalog, float3{}, kPartySpawnRadius, 7u };
     spawner.update( GameSeconds{ 1.0f } );
     spawner.update( GameSeconds{ 1.0f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() ); // 감독은 1, 2 번이 살아 있다고 안다
@@ -970,15 +958,14 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
     const PartyRoundSeries empty;
     PartyRoundSeries       catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<PartySeries><Round id="a"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );
-    PartySeriesProgress series;
-    SW_EXPECT_NULL( series.getCurrentRound() );
-    SW_EXPECT_FALSE( series.start( empty, 3 ) ); // 라운드가 없다
-    SW_EXPECT_FALSE( series.start( catalog, 1 ) );
-    SW_EXPECT_FALSE( series.reportRound( { 1, 2, 3 } ) ); // 시작 전
-    SW_EXPECT_NULL( series.getCurrentRound() );
-    SW_REQUIRE_TRUE( series.start( catalog, 3 ) );
+    static_assert( std::is_default_constructible<PartySeriesProgress>::value == false, "카탈로그 없는 시리즈가 형식으로 없어야 한다" );
+    SW_EXPECT_FALSE( PartySeriesProgress::make( empty, 3 ).has_value() ); // 라운드가 없다
+    SW_EXPECT_FALSE( PartySeriesProgress::make( catalog, 1 ).has_value() );
+    optional<PartySeriesProgress> opened = PartySeriesProgress::make( catalog, 3 );
+    SW_REQUIRE_TRUE( opened.has_value() );
+    PartySeriesProgress& series = *opened;
     SW_EXPECT_EQUAL( 3, series.getPlayerCount() );
-    SW_EXPECT_TRUE( series.getCurrentRound()->_id == hashed_string( "a" ) );
+    SW_EXPECT_TRUE( series.getCurrentRound()._id == hashed_string( "a" ) );
 
     SW_EXPECT_FALSE( series.reportRound( { 1, 2 } ) ); // 사람 수가 다르다
     SW_REQUIRE_TRUE( series.reportRound( { 10, 5, 1 } ) );
@@ -986,7 +973,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
     SW_EXPECT_EQUAL( 2, series.getTotal( 1 ) );
     SW_EXPECT_EQUAL( 1, series.getTotal( 2 ) );
     SW_EXPECT_EQUAL( 1, series.getRoundNumber() );
-    SW_EXPECT_TRUE( series.getCurrentRound()->_id == hashed_string( "b" ) );
+    SW_EXPECT_TRUE( series.getCurrentRound()._id == hashed_string( "b" ) );
 
     vector<PartySeriesEvent> listEvent;
     series.pollEvents( listEvent );
@@ -1018,8 +1005,9 @@ SW_TEST_CASE( PartyArenaTest, SeriesTiesGoToSuddenDeath )
 {
     PartyRoundSeries catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<PartySeries><Round id="only"/></PartySeries>)", "PartyArenaTest" ) );
-    PartySeriesProgress series;
-    SW_REQUIRE_TRUE( series.start( catalog, 3 ) );
+    optional<PartySeriesProgress> opened = PartySeriesProgress::make( catalog, 3 );
+    SW_REQUIRE_TRUE( opened.has_value() );
+    PartySeriesProgress& series = *opened;
     SW_REQUIRE_TRUE( series.reportRound( { 5, 5, 1 } ) );
     SW_EXPECT_EQUAL( 3, series.getTotal( 0 ) );
     SW_EXPECT_EQUAL( 3, series.getTotal( 1 ) );
@@ -1027,7 +1015,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesTiesGoToSuddenDeath )
     SW_REQUIRE_TRUE( series.reportRound( { 5, 5, 1 } ) );
     SW_EXPECT_FALSE( series.isFinished() );
     SW_EXPECT_EQUAL( -1, series.getWinner() );
-    SW_EXPECT_TRUE( series.getCurrentRound()->_id == hashed_string( "only" ) );
+    SW_EXPECT_TRUE( series.getCurrentRound()._id == hashed_string( "only" ) );
     SW_REQUIRE_TRUE( series.reportRound( { 1, 9, 1 } ) );
     SW_EXPECT_TRUE( series.isFinished() );
     SW_EXPECT_EQUAL( 1, series.getWinner() );
@@ -1035,8 +1023,9 @@ SW_TEST_CASE( PartyArenaTest, SeriesTiesGoToSuddenDeath )
     // 순위 점수 · 우승 점수는 카탈로그가 정한다(0 인 우승 점수는 카탈로그 읽기가 거절한다 — SeriesLoadsXMLAllOrNothing)
     PartyRoundSeries customCatalog;
     SW_REQUIRE_TRUE( customCatalog.loadFromDetachedText( R"(<PartySeries winScore="2" placementPoints="1"><Round id="only"/></PartySeries>)", "PartyArenaTest" ) );
-    PartySeriesProgress custom;
-    SW_REQUIRE_TRUE( custom.start( customCatalog, 2 ) );
+    optional<PartySeriesProgress> customOpened = PartySeriesProgress::make( customCatalog, 2 );
+    SW_REQUIRE_TRUE( customOpened.has_value() );
+    PartySeriesProgress& custom = *customOpened;
     SW_EXPECT_EQUAL( 2, custom.getWinScore() );
     SW_REQUIRE_TRUE( custom.reportRound( { 9, 1 } ) );
     SW_EXPECT_EQUAL( 1, custom.getTotal( 0 ) );
