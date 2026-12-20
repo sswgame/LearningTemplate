@@ -53,6 +53,8 @@ namespace sw
         [[nodiscard]] bool submitOrder( ConquestOrder order );
         /** @brief 시작 건물에서 병사 하나를 훈련합니다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
         [[nodiscard]] ConquestResult submitTrain();
+        /** @brief 시작 건물에 일꾼 @p delta 명을 더하거나 뺍니다(음수). 건물의 칸 수 안으로 자르고, 남는 일꾼이 모자라면 거절합니다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
+        [[nodiscard]] ConquestResult submitAssignWorkers( int32 delta );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않았으며 사람이 지휘하면 true 입니다(자동 플레이면 false). */
@@ -75,6 +77,10 @@ namespace sw
         optional<int32> findSquadSize() const { return _world.has_value() ? optional<int32>( _world->getSquadSize() ) : nullopt; }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
         optional<float32> findCommanderX() const { return _world.has_value() ? optional<float32>( _world->getCommander()._x ) : nullopt; }
+        FUNCTION( Watch = "Conquest.StartWorkers", Tooltip = "Workers assigned to the start building" )
+        optional<int32> findStartWorkers() const;
+        FUNCTION( Watch = "Conquest.FreeWorkers", Tooltip = "Workers of the owned sites not assigned to any building" )
+        optional<int32> findFreeWorkers() const { return _world.has_value() ? optional<int32>( _world->computeFreeWorkers() ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;

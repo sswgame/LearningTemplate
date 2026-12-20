@@ -120,6 +120,28 @@ namespace sw
         return result;
     }
 
+    optional<int32> ConquestGameModeComponent::findStartWorkers() const
+    {
+        const ConquestBuilding* const pStart = _world.has_value() ? VectorUtil::findAt( _world->getBuildings(), ConquestGameModeComponentInternal::kStartBuilding ) : nullptr;
+        return pStart != nullptr ? optional<int32>( pStart->_workers ) : nullopt;
+    }
+
+    ConquestResult ConquestGameModeComponent::submitAssignWorkers( int32 delta )
+    {
+        const optional<int32> workers = findStartWorkers();
+        if ( isAwaitingCommand() == false || workers.has_value() == false )
+            return ConquestResult::InvalidBuilding;
+        const ConquestResult result = requireWorld().assignWorkers( ConquestGameModeComponentInternal::kStartBuilding, *workers + delta );
+        if ( result == ConquestResult::Ok )
+        {
+            SW_LOG_INFO_ID( "Conquest.WorkersAssigned", "[Conquest] %# workers on the start building (%# free)", requireWorld().getBuildings().front()._workers, requireWorld().computeFreeWorkers() );
+            return result;
+        }
+        getSoundQueue().queueEvent( _refusedSound );
+        SW_LOG_INFO_ID( "Conquest.WorkersRefused", "[Conquest] workers are not changed by %# (result %#)", delta, static_cast<int32>( result ) );
+        return result;
+    }
+
     bool ConquestGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return getPortOwner<const ConquestGameModeComponent>( *this, offsetof( ConquestGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
