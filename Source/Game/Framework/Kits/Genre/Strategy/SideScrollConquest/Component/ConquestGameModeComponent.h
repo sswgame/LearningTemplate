@@ -1,6 +1,6 @@
 /**
  * @file ConquestGameModeComponent.h
- * @brief 횡스크롤 정복 키트(`Game_SideScrollConquest`)의 디렉터 — 정복 한 판을 진행합니다. 키트의 판(`ConquestSimulation`)을 카탈로그로 열고 시작 건물을 지은 뒤, 지휘관 이동 · 부대 명령 · 훈련을 명령으로 받아 돌립니다.
+ * @brief 횡스크롤 정복 키트(`Game_SideScrollConquest`)의 디렉터 — 정복 한 판을 진행합니다. 키트의 판(`ConquestSimulation`)을 카탈로그로 열고 시작 건물을 지은 뒤, 지휘관 이동 · 부대 명령 · 건설 · 훈련을 명령으로 받아 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_SideScrollConquest` 의 `ConquestViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 훈련하고 돌격하며 지휘관이 전선을 따라 나아간다.
  *          판의 x 는 절대 자리의 X 다(높이 0, 깊이 0). 거점을 모두 얻으면 `win`(상금), 첫 마을을 잃으면 `lose` 로 미니게임을 끝낸다.
@@ -51,8 +51,12 @@ namespace sw
         [[nodiscard]] bool submitCommanderMove( float32 axis );
         /** @brief 부대에 명령합니다(따르기 · 대기 · 돌격). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool submitOrder( ConquestOrder order );
-        /** @brief 시작 건물에서 병사 하나를 훈련합니다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
+        /** @brief 지휘관에게 가장 가까운 플레이어 거점에 짓는 건물(`_buildBuilding`)을 세웁니다. 비용은 지금 낸다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
+        [[nodiscard]] ConquestResult submitBuild();
+        /** @brief 병사 하나를 훈련합니다. 그 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳이 맡는다(없으면 `CannotTrainHere`). 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
         [[nodiscard]] ConquestResult submitTrain();
+        /** @brief 시작 건물에 일꾼 @p delta 명을 더하거나 뺍니다(음수). 건물의 칸 수 안으로 자르고, 남는 일꾼이 모자라면 거절합니다. 명령을 받지 않는 때면 규칙에 묻지 않고 `InvalidBuilding` 입니다. */
+        [[nodiscard]] ConquestResult submitAssignWorkers( int32 delta );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않았으며 사람이 지휘하면 true 입니다(자동 플레이면 false). */
@@ -75,6 +79,12 @@ namespace sw
         optional<int32> findSquadSize() const { return _world.transform( &ConquestSimulation::getSquadSize ); }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
         optional<float32> findCommanderX() const { return _world.has_value() ? optional<float32>( _world->getCommander()._x ) : nullopt; }
+        FUNCTION( Watch = "Conquest.Buildings", Tooltip = "Buildings the player has built (the start building counts)" )
+        optional<int32> findBuildingCount() const { return _world.has_value() ? optional<int32>( static_cast<int32>( _world->getBuildings().size() ) ) : nullopt; }
+        FUNCTION( Watch = "Conquest.StartWorkers", Tooltip = "Workers assigned to the start building" )
+        optional<int32> findStartWorkers() const;
+        FUNCTION( Watch = "Conquest.FreeWorkers", Tooltip = "Workers of the owned sites not assigned to any building" )
+        optional<int32> findFreeWorkers() const { return _world.has_value() ? optional<int32>( _world->computeFreeWorkers() ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -86,8 +96,10 @@ namespace sw
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const ConquestSimulation& requireWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
         ConquestSimulation&       requireWorld() { return _world.value( SW_FUNCTION_SIGNATURE ); }
-        /** @brief 씬 데이터의 시작 건물을 지을 수 있는지 봅니다(건물이 병사를 훈련하고 거점 · 병종이 카탈로그에 있다). 틀렸으면 오류를 남기고 false 입니다. */
+        /** @brief 씬 데이터의 시작 건물을 지을 수 있는지 봅니다(건물이 병사를 훈련하고 거점 · 병종 · 건설 건물이 카탈로그에 있다). 틀렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateLayout() const;
+        /** @brief 훈련 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳에 병사 하나를 맡깁니다(수동 · 자동 플레이가 같다). 훈련할 건물이 없으면 `CannotTrainHere`. */
+        ConquestResult trainAtBestBuilding();
         /** @brief 자동 플레이의 한 걸음 — 훈련하고, 돌격을 명령하고, 지휘관을 오른쪽으로 보냅니다. */
         void stepAutoPlay();
         /** @brief 이벤트를 로그로 냅니다. */
@@ -100,6 +112,8 @@ namespace sw
         CatalogKey<ConquestSiteDef> _startSite{};
         PROPERTY( Category = "Start", DisplayName = "Trained Unit", Required, Tooltip = "Unit the training command trains" )
         CatalogKey<ConquestUnitDef> _trainUnit{};
+        PROPERTY( Category = "Start", DisplayName = "Build Building", Required, Tooltip = "Building the build command puts up on the player site nearest the commander" )
+        CatalogKey<ConquestBuildingDef> _buildBuilding{};
         PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventKind Sounds", Tooltip = "Sound event per ConquestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ConquestEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )

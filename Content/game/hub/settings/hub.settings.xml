@@ -27,7 +27,8 @@
 	<Setting id="controls.skirmishAttackMove" category="controls" type="KeyBinding" action="Skirmish.AttackMove" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishStop" category="controls" type="KeyBinding" action="Skirmish.Stop" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishHold" category="controls" type="KeyBinding" action="Skirmish.Hold" bindIndex="0" default=""/>
-	<Setting id="controls.skirmishCommand1" category="controls" type="KeyBinding" action="Skirmish.Command1" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishCancelTrain" category="controls" type="KeyBinding" action="Skirmish.CancelTrain" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishCommand1"category="controls" type="KeyBinding" action="Skirmish.Command1" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishCommand2" category="controls" type="KeyBinding" action="Skirmish.Command2" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishCommand3" category="controls" type="KeyBinding" action="Skirmish.Command3" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildSupplyDepot" category="controls" type="KeyBinding" action="Skirmish.Build.SupplyDepot" bindIndex="0" default=""/>

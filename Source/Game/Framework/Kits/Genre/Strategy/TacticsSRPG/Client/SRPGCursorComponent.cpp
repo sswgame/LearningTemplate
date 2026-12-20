@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -27,6 +29,7 @@ namespace sw
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}
+        , _listThreat{}
         , _cursorEdgeX{}
         , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
@@ -87,6 +90,8 @@ namespace sw
             (void)director.confirmCell( _cursor );
         if ( input.wasActionTriggered( _endTurnAction ) )
             (void)director.endPlayerPhase();
+        if ( input.wasActionTriggered( _developAction ) )
+            (void)director.developSelected();
     }
 
     void SRPGCursorComponent::showField( const SRPGGameModeComponent& director, GameObjectManager& manager )
@@ -94,12 +99,19 @@ namespace sw
         const SRPGBattlefield& field = director.getField();
         // 칸 (x, y) 를 절대 자리 (x, 0, y) 에 둔다 — 위에서 내려다본다.
         const float3 tileScale = _tileHalfExtent * 2.0f;
+        // 커서 밑 유닛의 위협 범위(빨간 칸)다. 살아 있는 유닛이 아니면 비어 있다.
+        const optional<int32> cursorUnit = field.findUnitAt( _cursor );
+        _listThreat.clear();
+        if ( cursorUnit.has_value() )
+            field.collectThreatCells( *cursorUnit, _listThreat );
         _cubeViews.begin();
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
             for ( int32 x = 0; x < field.getWidth(); ++x )
             {
-                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), -_tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f, _tileColor );
+                const bool bThreat = VectorUtil::contains( _listThreat, int2{ x, y } );
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), -_tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f,
+                                       bThreat ? _threatColor : _tileColor );
             }
         }
         (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( _cursor._x ), _cursorHeight, static_cast<float32>( _cursor._y ) ) }, _cursorHalfExtent * 2.0f, 0.0f,

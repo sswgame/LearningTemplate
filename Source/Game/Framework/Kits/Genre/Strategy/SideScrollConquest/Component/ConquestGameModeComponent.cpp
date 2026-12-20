@@ -49,11 +49,13 @@ namespace sw
         const ConquestBuildingDef* const pBuilding   = _pCatalog->findBuilding( _startBuilding.key() );
         const bool                       bTrainable  = pBuilding != nullptr && VectorUtil::contains( pBuilding->_listTrainable, _trainUnit.key() );
         const bool                       bStartKnown = _pCatalog->findSite( _startSite.key() ) != nullptr && _pCatalog->findUnit( _trainUnit.key() ) != nullptr;
-        if ( bTrainable && bStartKnown )
+        const bool                       bBuildKnown = _pCatalog->findBuilding( _buildBuilding.key() ) != nullptr;
+        const bool                       bUsable     = bTrainable && bStartKnown && bBuildKnown;
+        if ( bUsable )
             return true;
         SW_LOG_ERROR_ID( "Conquest.LayoutUnusable",
-                         "Conquest game mode: building '%#', site '%#' and unit '%#' must be in the catalog and the building must train the unit - the match does not open", _startBuilding.c_str(),
-                         _startSite.c_str(), _trainUnit.c_str() );
+                         "Conquest game mode: building '%#', site '%#', unit '%#' and build building '%#' must be in the catalog and the building must train the unit - the match does not open",
+                         _startBuilding.c_str(), _startSite.c_str(), _trainUnit.c_str(), _buildBuilding.c_str() );
         return false;
     }
 
@@ -107,16 +109,61 @@ namespace sw
         return true;
     }
 
+    ConquestResult ConquestGameModeComponent::trainAtBestBuilding()
+    {
+        const optional<int32> trainer = requireWorld().findTrainerIndex( _trainUnit.key() );
+        return trainer.has_value() ? requireWorld().trainUnit( *trainer, _trainUnit.key() ) : ConquestResult::CannotTrainHere;
+    }
+
+    ConquestResult ConquestGameModeComponent::submitBuild()
+    {
+        if ( isAwaitingCommand() == false )
+            return ConquestResult::InvalidBuilding;
+        ConquestSimulation&       world  = requireWorld();
+        const ConquestSite* const pSite  = world.findNearestOwnedSite( getCommanderX() );
+        const ConquestResult      result = pSite != nullptr ? world.placeBuilding( _buildBuilding.key(), pSite->_pDef->_id ) : ConquestResult::SiteNotOwned;
+        if ( result == ConquestResult::Ok )
+        {
+            SW_LOG_INFO_ID( "Conquest.Built", "[Conquest] '%#' built at '%#' (%# buildings)", _buildBuilding.c_str(), pSite->_pDef->_id.c_str(), world.getBuildings().size() );
+            return result;
+        }
+        getSoundQueue().queueEvent( _refusedSound );
+        SW_LOG_INFO_ID( "Conquest.BuildRefused", "[Conquest] '%#' is not built now (result %#)", _buildBuilding.c_str(), static_cast<int32>( result ) );
+        return result;
+    }
+
     ConquestResult ConquestGameModeComponent::submitTrain()
     {
         if ( isAwaitingCommand() == false )
             return ConquestResult::InvalidBuilding;
-        const ConquestResult result = requireWorld().trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() );
+        const ConquestResult result = trainAtBestBuilding();
         if ( result != ConquestResult::Ok )
         {
             getSoundQueue().queueEvent( _refusedSound );
             SW_LOG_INFO_ID( "Conquest.TrainingRefused", "[Conquest] '%#' is not trained now (result %#)", _trainUnit.c_str(), static_cast<int32>( result ) );
         }
+        return result;
+    }
+
+    optional<int32> ConquestGameModeComponent::findStartWorkers() const
+    {
+        const ConquestBuilding* const pStart = _world.has_value() ? VectorUtil::findAt( _world->getBuildings(), ConquestGameModeComponentInternal::kStartBuilding ) : nullptr;
+        return pStart != nullptr ? optional<int32>( pStart->_workers ) : nullopt;
+    }
+
+    ConquestResult ConquestGameModeComponent::submitAssignWorkers( int32 delta )
+    {
+        const optional<int32> workers = findStartWorkers();
+        if ( isAwaitingCommand() == false || workers.has_value() == false )
+            return ConquestResult::InvalidBuilding;
+        const ConquestResult result = requireWorld().assignWorkers( ConquestGameModeComponentInternal::kStartBuilding, *workers + delta );
+        if ( result == ConquestResult::Ok )
+        {
+            SW_LOG_INFO_ID( "Conquest.WorkersAssigned", "[Conquest] %# workers on the start building (%# free)", requireWorld().getBuildings().front()._workers, requireWorld().computeFreeWorkers() );
+            return result;
+        }
+        getSoundQueue().queueEvent( _refusedSound );
+        SW_LOG_INFO_ID( "Conquest.WorkersRefused", "[Conquest] workers are not changed by %# (result %#)", delta, static_cast<int32>( result ) );
         return result;
     }
 
@@ -134,7 +181,7 @@ namespace sw
 
     void ConquestGameModeComponent::stepAutoPlay()
     {
-        (void)requireWorld().trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() ); // 자원 · 인구가 모자라면 다음 걸음에 다시 해 본다
+        (void)trainAtBestBuilding(); // 자원 · 인구가 모자라면 다음 걸음에 다시 해 본다
         requireWorld().issueOrder( ConquestOrder::Charge );
         requireWorld().setCommanderMove( ConquestGameModeComponentInternal::kAutoPlayAxis );
     }

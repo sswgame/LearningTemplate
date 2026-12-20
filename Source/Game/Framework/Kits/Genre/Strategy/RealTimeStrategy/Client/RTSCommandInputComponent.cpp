@@ -83,6 +83,15 @@ namespace sw
         return count;
     }
 
+    optional<int32> RTSCommandInputComponent::countPrimaryQueue() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        const RTSUnit* const                   pPrimary  = pDirector != nullptr ? pDirector->getWorld().findUnit( _selection.getPrimary() ) : nullptr;
+        if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
+            return nullopt;
+        return static_cast<int32>( pPrimary->_listProduction.size() );
+    }
+
     void RTSCommandInputComponent::serializeState( StateIO& io )
     {
         if ( io.isReading() )
@@ -171,7 +180,7 @@ namespace sw
             pRig->setFocusPoint( manager.getWorldOrigin().toLocal( float3{ pLocalPlayer->_startPosition._x, 0.0f, pLocalPlayer->_startPosition._z } ) );
         if ( bHuman )
         {
-            SW_LOG_INFO_ID( "RTSCommandInput.YouBlueDragSelect", "[Skirmish] you are %# - drag to select, right click to move/attack/gather, A attack-move, S stop, H hold, Q/W/E train, "
+            SW_LOG_INFO_ID( "RTSCommandInput.YouBlueDragSelect", "[Skirmish] you are %# - drag to select, right click to move/attack/gather, A attack-move, S stop, H hold, Q/W/E train, Delete cancel the last train, Ctrl+click same type, "
                                                                  "B depot · N barracks · G refinery · Y academy · F factory · T starport · U bunker at the cursor, Ctrl+1..9 groups, arrows pan, "
                                                                  "wheel zoom, - = speed, P pause, F1 status",
                             director.getLocalPlayer() == 0 ? "blue" : "red" );
@@ -211,7 +220,7 @@ namespace sw
             return bValid;
         const InputMap& inputMap = pInput->getInputMap();
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
-                                                             &_stopAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
+                                                             &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
                                                              &_playerPanAction, &_spectatorPanAction },
                                                            kOwner ) &&
                  bValid;
@@ -260,6 +269,8 @@ namespace sw
                 if ( inputMap.wasActionTriggered( _listTrainAction[productIndex] ) )
                     trainFromPrimary( director, static_cast<int32>( productIndex ) );
             }
+            if ( inputMap.wasActionTriggered( _cancelTrainAction ) )
+                cancelTrainFromPrimary( director );
             // 건설 단축키 표는 씬 데이터다(액션 · 지을 유닛 id 가 같은 자리). 길이가 같은지는 판이 열릴 때 봤다.
             for ( size_t buildIndex = 0; bPointValid && buildIndex < _listBuildAction.size(); ++buildIndex )
             {
@@ -327,11 +338,22 @@ namespace sw
         const float32 dragged = MathUtil::max( MathUtil::abs( end._x - _dragStart._x ), MathUtil::abs( end._z - _dragStart._z ) );
         if ( dragged < _clickDragThreshold )
         {
-            const RTSUnitID pickedID = world.pickUnit( end );
-            if ( pickedID.isValid() )
+            const RTSUnitID pickedID  = world.pickUnit( end );
+            const bool      bSameType = pickedID.isValid() && inputMap.isActionDown( _groupModifierAction ); // Ctrl + 클릭: 근처의 같은 종류를 모두 고른다
+            if ( bSameType )
+            {
+                const float3 cornerA{ end._x - _sameTypeRange, 0.0f, end._z - _sameTypeRange };
+                const float3 cornerB{ end._x + _sameTypeRange, 0.0f, end._z + _sameTypeRange };
+                _selection.selectSameType( world, pickedID, cornerA, cornerB );
+            }
+            else if ( pickedID.isValid() )
+            {
                 _selection.selectUnit( world, pickedID, bShift ? SelectionMode::Toggle : SelectionMode::Replace );
+            }
             else if ( bShift == false )
+            {
                 _selection.clear();
+            }
         }
         else
         {
@@ -434,6 +456,18 @@ namespace sw
         command._defID    = product._id;
         const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.Train", "[Skirmish] train %# at %#: %#", product._name.c_str(), pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
+    }
+
+    void RTSCommandInputComponent::cancelTrainFromPrimary( SkirmishGameModeComponent& director )
+    {
+        const RTSUnit* const pPrimary = director.getWorld().findUnit( _selection.getPrimary() );
+        if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
+            return;
+        RTSCommand command;
+        command._kind     = RTSCommandKind::CancelTrain;
+        command._listUnit = { pPrimary->_id };
+        const int32 count = director.submitCommand( std::move( command ) );
+        SW_LOG_INFO_ID( "RTSCommandInput.CancelTrain", "[Skirmish] cancel the last training at %#: %#", pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
     bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const

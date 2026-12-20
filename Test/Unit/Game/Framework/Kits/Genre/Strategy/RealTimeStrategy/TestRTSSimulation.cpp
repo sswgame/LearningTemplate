@@ -6,6 +6,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
@@ -700,19 +701,27 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
     SW_REQUIRE_TRUE( match._world->train( depot, kMarine ) == sw::RTSCommandResult::Ok ); // 50
     SW_EXPECT_EQUAL( before - 100, match._arrWallet[0].getBalance( minerals ) );
 
-    SW_REQUIRE_TRUE( match._world->cancelTrain( depot ) );
+    // 게임 길과 같다: 입력은 명령 값(`CancelTrain`)으로 `applyCommand` 에 들어간다. 남의 건물은 주인 검사가 거른다.
+    sw::RTSCommand cancel;
+    cancel._kind     = sw::RTSCommandKind::CancelTrain;
+    cancel._listUnit = { depot };
+    SW_REQUIRE_EQUAL( 1, match._world->applyCommand( 0, cancel ) );
     const sw::RTSUnit* pDepot = match._world->findUnit( depot );
     SW_REQUIRE_NOT_NULL( pDepot );
     SW_REQUIRE_EQUAL( size_t( 1 ), pDepot->_listProduction.size() );
     SW_EXPECT_TRUE( pDepot->_listProduction.front() == kWorker ); // 마지막에 넣은 해병이 빠졌다
     SW_EXPECT_EQUAL( before - 50, match._arrWallet[0].getBalance( minerals ) );
 
-    SW_REQUIRE_TRUE( match._world->cancelTrain( depot ) );
+    SW_EXPECT_EQUAL( 0, match._world->applyCommand( 1, cancel ) ); // 남의 건물
+    SW_EXPECT_EQUAL( size_t( 1 ), pDepot->_listProduction.size() );
+
+    SW_REQUIRE_EQUAL( 1, match._world->applyCommand( 0, cancel ) );
     SW_EXPECT_TRUE( pDepot->_listProduction.empty() );
     SW_EXPECT_EQUAL( before, match._arrWallet[0].getBalance( minerals ) );
 
-    SW_EXPECT_FALSE( match._world->cancelTrain( depot ) ); // 빈 대기열
-    SW_EXPECT_FALSE( match._world->cancelTrain( sw::RTSUnitID{} ) );
+    SW_EXPECT_EQUAL( 0, match._world->applyCommand( 0, cancel ) ); // 빈 대기열
+    cancel._listUnit = { sw::RTSUnitID{} };
+    SW_EXPECT_EQUAL( 0, match._world->applyCommand( 0, cancel ) );
     SW_EXPECT_EQUAL( before, match._arrWallet[0].getBalance( minerals ) ); // 거절은 돈을 건드리지 않는다
 }
 

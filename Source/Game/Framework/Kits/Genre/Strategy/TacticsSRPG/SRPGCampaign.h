@@ -25,6 +25,7 @@ namespace sw
     class SRPGCatalog;
 
     /** @brief 승리 조건입니다. */
+    ENUM()
     enum class SRPGObjective : uint8
     {
         DefeatAll = 0,   ///< 적 팀 전멸이다(제3세력은 세지 않는다)
@@ -33,13 +34,20 @@ namespace sw
         SurviveTurns     ///< 턴 제한까지 버틴다
     };
 
-    /** @brief 작전 규칙입니다. */
+    /** @brief 작전 규칙입니다. 씬 데이터(디렉터의 단판 규칙 · 캠페인 작전)로 적는다. */
+    REFLECT()
     struct SW_KIT_API SRPGMissionRule
     {
-        vector<int2>  _listGoalCell{};
-        int32         _turnLimit{ 0 }; ///< 0 이면 제한이 없다. 버티기이면 이 턴을 넘기면 승리하고, 그 밖의 조건이면 이 턴을 넘기면 패배한다
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Cells the player must reach (objective ReachCell)" )
+        vector<int2> _listGoalCell{};
+        PROPERTY( Min = 0, Tooltip = "0 = no limit. Survive: winning past this turn; any other objective: losing past it" )
+        int32 _turnLimit{ 0 }; ///< 0 이면 제한이 없다. 버티기이면 이 턴을 넘기면 승리하고, 그 밖의 조건이면 이 턴을 넘기면 패배한다
+        PROPERTY()
         SRPGObjective _objective{ SRPGObjective::DefeatAll };
-        uint8         _bLoseOnCommander{ SW_TRUE }; ///< 아군 지휘관이 격파되면 패배한다
+        PROPERTY( Min = 0, Max = 1, Tooltip = "The battle is lost when a player commander falls" )
+        uint8 _bLoseOnCommander{ SW_TRUE }; ///< 아군 지휘관이 격파되면 패배한다
 
         // 승패를 판정합니다. 패배를 먼저 봅니다. 아군 전멸, 아군 지휘관 격파, 턴 제한 초과는 같은 순간의 승리보다 앞섭니다.
         static MatchResult evaluate( const SRPGBattlefield& field, const SRPGMissionRule& rule );
@@ -64,6 +72,8 @@ namespace sw
         hashed_string _pilotID{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLost{ SW_FALSE }; ///< 격파되어 이번 판에서 빠졌다(로그라이트)
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bCommander{ SW_FALSE }; ///< 지휘관이다(작전 규칙의 지휘관 격파 · 지휘관 상실이 본다). 전장에 설 때마다 표시한다
     };
 } // namespace sw
 
@@ -85,7 +95,7 @@ namespace sw
         /** @brief 캠페인을 새로 엽니다. 지도 설정이 범위 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
         [[nodiscard]] bool initialize( const RunMapRules& settings, uint32 seed );
         /** @brief 명단에 추가합니다. 모르는 기체나 파일럿이면 이유를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel = 1 );
+        [[nodiscard]] expected<int32> addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel = 1, bool bCommander = false );
 
         void collectChoices( vector<int32>& outListNode ) const { _runMap.collectChoices( outListNode ); }
         /** @brief 지도의 노드로 가서 작전을 엽니다. 갈 수 없거나 판이 끝났으면 false 를 반환합니다. */

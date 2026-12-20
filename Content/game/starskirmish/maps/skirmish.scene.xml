@@ -172,6 +172,7 @@
 					                          _attackMoveAction="Skirmish.AttackMove"
 					                          _holdAction="Skirmish.Hold"
 					                          _stopAction="Skirmish.Stop"
+						                          _cancelTrainAction="Skirmish.CancelTrain"
 					                          _jumpToSelectionAction="Skirmish.JumpToSelection"
 					                          _fasterAction="Faster"
 					                          _slowerAction="Slower"

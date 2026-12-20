@@ -128,8 +128,10 @@
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
 	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
 	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>
-	<Field owner="SRPGGameModeComponent" field="_defaultTerrain" tag="SRPGTerrainDef"/>
+	<Field owner="SRPGMissionLayout" field="_defaultTerrain" tag="SRPGTerrainDef"/>
 	<Field owner="SRPGUnitPlacement" field="_unitID" tag="SRPGUnitDef"/>
+	<Field owner="SRPGRosterStart" field="_unitID" tag="SRPGUnitDef"/>
+	<Field owner="SRPGTerrainPatch" field="_terrainID" tag="SRPGTerrainDef"/>
 	<Field owner="SRPGGameModeComponent" field="_pilot" tag="SRPGPilotDef"/>
 	<CatalogKey tag="ScavengerMoonDef" catalog="ScavengerCatalog" entry="Moon"/>
 	<Field owner="ScavengerGameModeComponent" field="_companyMoon" tag="ScavengerMoonDef"/>
@@ -150,6 +152,7 @@
 	<Field owner="ConquestGameModeComponent" field="_startBuilding" tag="ConquestBuildingDef"/>
 	<Field owner="ConquestGameModeComponent" field="_startSite" tag="ConquestSiteDef"/>
 	<Field owner="ConquestGameModeComponent" field="_trainUnit" tag="ConquestUnitDef"/>
+	<Field owner="ConquestGameModeComponent" field="_buildBuilding" tag="ConquestBuildingDef"/>
 	<CatalogKey tag="FighterDef" catalog="FighterCatalog" entry="Fighter"/>
 	<Field owner="FightingGameModeComponent" field="_playerFighter" tag="FighterDef"/>
 	<Field owner="FightingGameModeComponent" field="_opponentFighter" tag="FighterDef"/>
