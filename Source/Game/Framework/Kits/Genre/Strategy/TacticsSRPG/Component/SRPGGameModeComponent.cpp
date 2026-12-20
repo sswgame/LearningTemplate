@@ -235,7 +235,11 @@ namespace sw
         if ( isMatchEnded() )
             return;
         // 승패는 씬의 작전 규칙이 정한다(기본 규칙은 적 전멸 승리 · 아군 전멸 패배). 패배를 먼저 본다.
-        const MatchResult result = SRPGMissionRule::evaluate( requireField(), _missionRule );
+        MatchResult result = SRPGMissionRule::evaluate( requireField(), _missionRule );
+        // 승부가 난 전장은 페이즈 · 턴이 넘어가지 않아 규칙의 답이 더 변하지 않는다(턴 버티기 · 지점 도달이 영영 안 끝난다).
+        // 패배는 위에서 이미 가려졌으니 여기서 남은 팀은 아군뿐이고, 규칙이 답을 못 낸 판은 적을 모두 이긴 것으로 끝낸다.
+        if ( result == MatchResult::Ongoing && requireField().isBattleDecided() )
+            result = MatchResult::Win;
         if ( result == MatchResult::Win )
         {
             finishMatch( MatchResult::Win );
