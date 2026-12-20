@@ -216,6 +216,11 @@ namespace sw
         return computeMipDrop( toRHIFormatFromDXGI( layout._dxgiFormat ), top._width, top._height, static_cast<uint32>( layout._listMip.size() ), qualityMipDrop )._mipCount;
     }
 
+    uint32 Texture2D::getFirstResidentMip( const TextureMipLayout& layout ) const
+    {
+        return static_cast<uint32>( layout._listMip.size() ) - _mipCount;
+    }
+
     uint32 Texture2D::computeResidentFirstMip( const TextureMipLayout& layout )
     {
         return computeUpgradeFirstMip( layout, static_cast<int32>( layout._listMip.size() ) ); // 밉 수만큼 버리라고 하면 버릴 수 있는 만큼 버린다
@@ -417,8 +422,7 @@ namespace sw
         const bool bMipRangeInvalid = firstMip >= layout._listMip.size() || _mipCount > layout._listMip.size();
         if ( bReplaceable == false || bMipRangeInvalid )
             return Texture2DUploadStep::Failed;
-        const uint32 residentFirstMip = static_cast<uint32>( layout._listMip.size() ) - _mipCount;
-        if ( firstMip == residentFirstMip )
+        if ( firstMip == getFirstResidentMip( layout ) )
             return Texture2DUploadStep::Failed; // 이미 그 밉부터 있다 — 바꿀 것이 없다
         PendingUpgrade upgrade{};
         RHITextureDesc desc{};

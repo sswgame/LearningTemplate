@@ -1024,7 +1024,7 @@ namespace sw
                 if ( bReplaceable == false )
                     continue;
                 // 지금 가장 큰 밉과 같으면 바꿀 것이 없다(그사이 다른 요청이 이미 그만큼 올렸거나 내렸다).
-                const uint32 residentFirstMip = static_cast<uint32>( it->second._mipLayout._listMip.size() ) - it->second._texture->getMipCount();
+                const uint32 residentFirstMip = it->second._texture->getFirstResidentMip( it->second._mipLayout );
                 if ( request._firstMip == residentFirstMip )
                     continue;
                 // 내리기는 작아지므로 예산을 보지 않는다 — 옛 크기의 예약과 함께 예산을 넘어 내리기가 막히지 않게(바꾸는 동안 두 크기를 함께 센다).
@@ -1133,7 +1133,7 @@ namespace sw
                 const uint32              qualityFirstMip = Texture2D::computeUpgradeFirstMip( entry._mipLayout, qualityMipDrop );
                 TextureStreamingCandidate candidate;
                 candidate._mipCount          = mipCount;
-                candidate._residentFirstMip  = mipCount - entry._texture->getMipCount();
+                candidate._residentFirstMip  = entry._texture->getFirstResidentMip( entry._mipLayout );
                 candidate._wantedFirstMip    = MathUtil::max( entry._wantedFirstMip, qualityFirstMip );
                 candidate._idleFrames        = entry._idleFrames;
                 candidate._framesSinceChange = entry._framesSinceChange;
