@@ -28,4 +28,19 @@
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<action name="MonsterCollector.Deposit" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+	</action>
+	<action name="MonsterCollector.Withdraw" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+	<action name="MonsterCollector.SwapLead" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="C"/>
+	</action>
+	<action name="MonsterCollector.Challenge" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+	<action name="MonsterCollector.Stone" layer="MonsterCollector" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
 </InputMap>

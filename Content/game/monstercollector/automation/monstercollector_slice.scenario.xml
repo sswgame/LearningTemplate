@@ -46,6 +46,29 @@
 	<Action name="MonsterCollector.Rest"/>
 	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="30"/>
 	<ExpectLog id="MonsterCollector.Rested" count="1"/>
+	<!-- 쉼터 관리: 앞 둘의 순서를 바꾸고(Z 맡기기 · X 데려오기 · C 순서 바꾸기), 다시 바꿔 원래 순서로 돌린다 -->
+	<Action name="MonsterCollector.SwapLead"/>
+	<WaitUntil watch="MonsterCollector.LeaderXP" atMost="1023" timeoutFrames="20"/>
+	<Action name="MonsterCollector.Deposit"/>
+	<WaitUntil watch="MonsterCollector.BoxSize" equals="1" timeoutFrames="20"/>
+	<Expect watch="MonsterCollector.PartySize" equals="1"/>
+	<ExpectLog id="MonsterCollector.Deposited" count="1"/>
+	<Action name="MonsterCollector.Withdraw"/>
+	<WaitUntil watch="MonsterCollector.BoxSize" equals="0" timeoutFrames="20"/>
+	<Expect watch="MonsterCollector.PartySize" equals="2"/>
+	<Action name="MonsterCollector.SwapLead"/>
+	<WaitUntil watch="MonsterCollector.LeaderXP" atLeast="1024" timeoutFrames="20"/>
+	<!-- 진화석(U)으로 앞선 개체가 진화하고, 쉼터 곁 트레이너(T)와 싸워 이긴다(볼 · 도망 없는 전투) -->
+	<Action name="MonsterCollector.Stone"/>
+	<WaitUntil watch="MonsterCollector.StoneCount" equals="0" timeoutFrames="20"/>
+	<ExpectLog id="MonsterCollector.StoneEvolved" count="1"/>
+	<Action name="MonsterCollector.Challenge"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="20"/>
+	<ExpectLog id="MonsterCollector.TrainerBattleStarted" count="1"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.TrainerWins" equals="1" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.Phase" is="Explore"/>
+	<ExpectLog id="MonsterCollector.TrainerBeaten" count="1"/>
 	<!-- 셋째 조우(x 4) — 둘째를 잡아 목표를 채운다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>

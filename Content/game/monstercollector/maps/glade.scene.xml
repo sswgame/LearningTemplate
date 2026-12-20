@@ -80,6 +80,11 @@
 					                                   _ballMultiplier="3"
 					                                   _captureGoal="2"
 					                                   _captureReward="12"
+						                                   _stoneItem="leaf_stone"
+						                                   _stoneCount="1"
+						                                   _trainerPosition="0,0"
+						                                   _trainerLevel="3"
+						                                   _trainerReward="20"
 					                                   _startPosition="0,0"
 					                                   _restPosition="0,0"
 					                                   _useRadius="1"
@@ -120,6 +125,9 @@
 						<_listStarter>
 							<item>fernling</item>
 						</_listStarter>
+						<_listTrainerFoe>
+							<item>ripplet</item>
+						</_listTrainerFoe>
 					</MonsterCollectorGameModeComponent>
 					<MonsterCollectorAvatarComponent _localID="3541121106675105712"
 					                                 _moveAction="Move"
@@ -128,6 +136,11 @@
 					                                 _switchAction="MonsterCollector.Switch"
 					                                 _runAction="MonsterCollector.Run"
 					                                 _restAction="MonsterCollector.Rest"
+						                                 _depositAction="MonsterCollector.Deposit"
+						                                 _withdrawAction="MonsterCollector.Withdraw"
+						                                 _swapLeadAction="MonsterCollector.SwapLead"
+						                                 _challengeAction="MonsterCollector.Challenge"
+						                                 _stoneAction="MonsterCollector.Stone"
 					                                 _bodyPrefab="guid:56ef54f8e64fa9dfc3af2e669052ff87"
 					                                 _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                                 _playerColor="0.2,0.6,1,1"

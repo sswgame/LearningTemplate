@@ -95,6 +95,16 @@ namespace sw
         [[nodiscard]] bool submitRun();
         /** @brief 쉼터에서 파티를 모두 회복하고 볼을 처음 수로 채웁니다. 쉼터 밖이면 false 입니다. */
         [[nodiscard]] bool submitRest();
+        /** @brief 쉼터에서 파티 맨 뒤 개체를 보관함에 맡깁니다. 쉼터 밖이거나 싸울 수 있는 개체가 파티에 남지 않거나 보관함이 차면 false 입니다. */
+        [[nodiscard]] bool submitDeposit();
+        /** @brief 쉼터에서 보관함 맨 앞 개체를 파티로 데려옵니다. 쉼터 밖이거나 보관함이 비었거나 파티가 차면 false 입니다. */
+        [[nodiscard]] bool submitWithdraw();
+        /** @brief 쉼터에서 파티 맨 앞 둘의 순서를 바꿉니다. 쉼터 밖이거나 파티가 하나뿐이면 false 입니다. */
+        [[nodiscard]] bool submitSwapLead();
+        /** @brief 트레이너 곁에서 트레이너 전투(볼 · 도망 없음)를 엽니다. 이기면 한 번만 `Trainer Reward` 를 받습니다. 거리 밖이거나 이미 이겼거나 싸울 수 있는 개체가 없으면 false 입니다. */
+        [[nodiscard]] bool submitChallenge();
+        /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
+        [[nodiscard]] bool submitUseStone();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -113,6 +123,7 @@ namespace sw
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }
         int32 getCaptureCount() const { return _captureCount; }
+        int32 getTrainerWinCount() const { return _trainerWinCount; }
         int32 getCaptureGoal() const { return _captureGoal; }
         /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
         int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
@@ -122,7 +133,9 @@ namespace sw
         FUNCTION( Watch = "MonsterCollector.PartySize", Tooltip = "Monsters in the party" )
         optional<int32> findPartySize() const { return _run.has_value() ? optional<int32>( getPartySize() ) : nullopt; }
         FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
-        optional<int32>  findLeaderXP() const { return _run.has_value() ? optional<int32>( getLeaderXP() ) : nullopt; }
+        optional<int32> findLeaderXP() const { return _run.has_value() ? optional<int32>( getLeaderXP() ) : nullopt; }
+        FUNCTION( Watch = "MonsterCollector.BoxSize", Tooltip = "Monsters in the box" )
+        optional<int32>  findBoxSize() const { return _run.has_value() ? optional<int32>( static_cast<int32>( getStorage().getBox().size() ) ) : nullopt; }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
         FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )
@@ -158,7 +171,11 @@ namespace sw
         [[nodiscard]] optional<MonsterStorage> makeStorage();
         void                                   updateExplore( float32 deltaTime );
         /** @brief 조우 표에서 야생 개체를 뽑아 전투를 엽니다. 맞는 조우가 없으면 걷기를 잇습니다. */
-        void startBattle();
+        void startWildBattle();
+        /** @brief 파티와 @p listFoe 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓴다). */
+        void startBattle( const vector<MonsterInstance>& listFoe, bool bWild );
+        /** @brief 걷는 단계에서 쉼터를 쓸 수 있으면 true 입니다(회복 · 맡기기 · 데려오기 · 순서 바꾸기). */
+        [[nodiscard]] bool isCampUsable() const;
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */
         [[nodiscard]] bool playRound( const MonsterAction& action );
         /** @brief 야생의 기술 슬롯입니다 — 기대 피해가 가장 큰 것, 쓸 것이 없으면 비어 있습니다. */
@@ -197,6 +214,18 @@ namespace sw
         int32 _captureGoal{ 2 };
         PROPERTY( Category = "Capture", DisplayName = "Reward", Tooltip = "Money per capture reported to the hub", Min = 0 )
         int32 _captureReward{ 10 };
+        PROPERTY( Category = "Capture", DisplayName = "Stone Item", Tooltip = "Item (item catalog) of the evolution stones; the species evolve into the <Evolve item> target (required when Stones is above 0)" )
+        CatalogKey<ItemDef> _stoneItem{};
+        PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
+        int32 _stoneCount{ 0 };
+        PROPERTY( Category = "Trainer", DisplayName = "Trainer Position", Tooltip = "Absolute ground-plane position (X, Z) of the trainer; challenged within Use Radius" )
+        float2 _trainerPosition{ 0.0f, 0.0f };
+        PROPERTY( Category = "Trainer", DisplayName = "Trainer Team", Tooltip = "Species ids (catalog) of the trainer team; empty: no trainer in this outing" )
+        vector<CatalogKey<MonsterSpeciesDef>> _listTrainerFoe{};
+        PROPERTY( Category = "Trainer", DisplayName = "Trainer Level", Min = 1, Max = 100 )
+        int32 _trainerLevel{ 10 };
+        PROPERTY( Category = "Trainer", DisplayName = "Trainer Reward", Tooltip = "Money reported to the hub for beating the trainer", Min = 0 )
+        int32 _trainerReward{ 0 };
         PROPERTY( Category = "Field", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the player starts at" )
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the camp" )
@@ -237,6 +266,10 @@ namespace sw
         RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BallCount", Tooltip = "Balls left" )
         int32 _remainingBallCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.StoneCount", Tooltip = "Evolution stones left" )
+        int32 _remainingStoneCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.TrainerWins", Tooltip = "Trainer battles won in this outing" )
+        int32 _trainerWinCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )

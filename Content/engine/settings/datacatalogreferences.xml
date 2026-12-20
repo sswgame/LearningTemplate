@@ -319,6 +319,8 @@
 	<Field owner="ItemStackParams" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_listTrainerFoe" tag="MonsterSpeciesDef"/>
+	<Field owner="MonsterCollectorGameModeComponent" field="_stoneItem" tag="ItemDef"/>
 	<CatalogKey tag="MonsterHuntContractDef" catalog="MonsterHuntCatalog" entry="Contract"/>
 	<CatalogKey tag="MonsterHuntMonsterDef" catalog="MonsterHuntCatalog" entry="Monster"/>
 	<CatalogKey tag="MonsterHuntSignDef" catalog="MonsterHuntCatalog" entry="Sign"/>

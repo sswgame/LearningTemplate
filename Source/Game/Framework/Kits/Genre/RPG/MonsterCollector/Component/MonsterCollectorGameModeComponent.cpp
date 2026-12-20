@@ -65,15 +65,30 @@ namespace sw
                              _listStarter.size(), _area.c_str(), _timeOfDay.c_str() );
             return false;
         }
+        const bool bStoneItemSet = _stoneCount == 0 || _stoneItem.empty() == false;
+        if ( bStoneItemSet == false )
+        {
+            SW_LOG_ERROR_ID( "MonsterCollector.StoneItemMissing", "Monster collector game mode: Stones is %# but Stone Item is empty - the outing does not open", _stoneCount );
+            return false;
+        }
+        for ( const CatalogKey<MonsterSpeciesDef>& foe : _listTrainerFoe )
+        {
+            if ( _pCatalog->findSpecies( foe.key() ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "MonsterCollector.TrainerSpeciesUnknown", "Monster collector game mode: trainer species '%#' is not in the catalog - the outing does not open", foe.c_str() );
+            return false;
+        }
         optional<MonsterStorage> storage = makeStorage();
         if ( storage.has_value() == false )
             return false;
         _run.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
         _encounterCounter.reset();
         _encounterCounter.markEncounter(); // 유예를 걸어 첫 걸음에 조우하지 않는다
-        _playerPosition     = _startPosition;
-        _commandMove        = float2{ 0.0f, 0.0f };
-        _remainingBallCount = _ballCount;
+        _playerPosition      = _startPosition;
+        _commandMove         = float2{ 0.0f, 0.0f };
+        _remainingBallCount  = _ballCount;
+        _remainingStoneCount = _stoneCount;
+        _trainerWinCount     = 0;
         return true;
     }
 
@@ -151,14 +166,84 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitRest()
     {
-        const bool bCannotRest = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore || isNearRest() == false;
-        if ( bCannotRest )
+        if ( isCampUsable() == false )
             return false;
         requireRun()._storage.restoreParty();
-        _remainingBallCount = MathUtil::max( _remainingBallCount, _ballCount );
+        _remainingBallCount  = MathUtil::max( _remainingBallCount, _ballCount );
+        _remainingStoneCount = MathUtil::max( _remainingStoneCount, _stoneCount );
         _encounterCounter.markEncounter();
         getSoundQueue().queueEvent( _restSound );
         SW_LOG_INFO_ID( "MonsterCollector.Rested", "[MonsterCollector] the party rested, %# balls", _remainingBallCount );
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::isCampUsable() const
+    {
+        return isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && isNearRest();
+    }
+
+    bool MonsterCollectorGameModeComponent::submitDeposit()
+    {
+        if ( isCampUsable() == false )
+            return false;
+        MonsterStorage& storage    = requireRun()._storage;
+        const bool      bDeposited = storage.depositToBox( static_cast<int32>( storage.getParty().size() ) - 1 );
+        SW_LOG_INFO_ID( "MonsterCollector.Deposited", "[MonsterCollector] deposit %#: %# in the party, %# in the box", bDeposited ? "done" : "refused", storage.getParty().size(), storage.getBox().size() );
+        return bDeposited;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitWithdraw()
+    {
+        if ( isCampUsable() == false )
+            return false;
+        MonsterStorage& storage    = requireRun()._storage;
+        const bool      bWithdrawn = storage.withdrawFromBox( 0 );
+        SW_LOG_INFO_ID( "MonsterCollector.Withdrawn", "[MonsterCollector] withdraw %#: %# in the party, %# in the box", bWithdrawn ? "done" : "refused", storage.getParty().size(), storage.getBox().size() );
+        return bWithdrawn;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitSwapLead()
+    {
+        if ( isCampUsable() == false )
+            return false;
+        MonsterStorage& storage  = requireRun()._storage;
+        const bool      bSwapped = storage.swapPartyOrder( 0, 1 );
+        SW_LOG_INFO_ID( "MonsterCollector.SwappedLead", "[MonsterCollector] swap lead %#: '%#' leads", bSwapped ? "done" : "refused", storage.getParty().front()._speciesID.c_str() );
+        return bSwapped;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitChallenge()
+    {
+        const bool bTrainerNear  = float2::getDistanceSquared( _playerPosition, _trainerPosition ) <= _useRadius * _useRadius;
+        const bool bCanChallenge = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _listTrainerFoe.empty() == false && _trainerWinCount == 0 && bTrainerNear;
+        if ( bCanChallenge == false || requireRun()._storage.hasUsableMonster() == false )
+            return false;
+        vector<MonsterInstance> listFoe;
+        for ( const CatalogKey<MonsterSpeciesDef>& foe : _listTrainerFoe )
+        {
+            listFoe.push_back( MonsterInstance::createMonster( *_pCatalog, foe.key(), _trainerLevel, _random ) );
+        }
+        startBattle( listFoe, false );
+        SW_LOG_INFO_ID( "MonsterCollector.TrainerBattleStarted", "[MonsterCollector] battle %# - the trainer sends %# monsters of level %#", _battleCount, listFoe.size(), _trainerLevel );
+        settleBattle();
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitUseStone()
+    {
+        const bool bInExplore = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
+        if ( bInExplore == false || _remainingStoneCount <= 0 )
+            return false;
+        MonsterInstance&    lead     = requireRun()._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        const hashed_string targetID = MonsterInstance::findEvolution( *_pCatalog, lead, _stoneItem.key() );
+        if ( targetID.empty() || MonsterInstance::evolve( *_pCatalog, lead, targetID ) == false )
+        {
+            SW_LOG_INFO_ID( "MonsterCollector.StoneRefused", "[MonsterCollector] the stone '%#' does nothing to '%#'", _stoneItem.c_str(), lead._speciesID.c_str() );
+            return false;
+        }
+        --_remainingStoneCount;
+        getSoundQueue().queueEvent( _evolvedSound );
+        SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", targetID.c_str(), _stoneItem.c_str(), _remainingStoneCount );
         return true;
     }
 
@@ -176,12 +261,12 @@ namespace sw
             if ( _encounterCounter.roll( rule, &_random ) == false )
                 continue;
             _encounterCounter.markEncounter();
-            startBattle();
+            startWildBattle();
             return;
         }
     }
 
-    void MonsterCollectorGameModeComponent::startBattle()
+    void MonsterCollectorGameModeComponent::startWildBattle()
     {
         hashed_string speciesID;
         int32         level = 0;
@@ -189,16 +274,21 @@ namespace sw
             return; // 다시 읽은 카탈로그가 조우 표를 지웠다
         vector<MonsterInstance> listFoe;
         listFoe.push_back( MonsterInstance::createMonster( *_pCatalog, speciesID, level, _random ) );
+        startBattle( listFoe, true );
+        SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", _battleCount, speciesID.c_str(), level );
+        settleBattle(); // 모두 쓰러진 파티로 열린 전투는 바로 끝난다
+    }
+
+    void MonsterCollectorGameModeComponent::startBattle( const vector<MonsterInstance>& listFoe, bool bWild )
+    {
         _commandMove = float2{ 0.0f, 0.0f };
         _stride.reset();
         ++_battleCount;
         MonsterCollectorRun& run = requireRun();
         run._battle              = MonsterBattle{ *_pCatalog, *_pChart, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
-        run._battle.start( run._storage.getParty(), listFoe, true );
+        run._battle.start( run._storage.getParty(), listFoe, bWild );
         _phase = MonsterCollectorPhase::Battle;
         getSoundQueue().queueEvent( _encounterSound );
-        SW_LOG_INFO_ID( "MonsterCollector.BattleStarted", "[MonsterCollector] battle %# - a wild '%#' of level %#", _battleCount, speciesID.c_str(), level );
-        settleBattle(); // 모두 쓰러진 파티로 열린 전투는 바로 끝난다
     }
 
     optional<int32> MonsterCollectorGameModeComponent::findFoeMoveSlot() const
@@ -272,6 +362,12 @@ namespace sw
             return;
         }
         _phase = MonsterCollectorPhase::Explore;
+        if ( run._battle.isWild() == false )
+        {
+            ++_trainerWinCount; // 트레이너전은 포획이 없다
+            SW_LOG_INFO_ID( "MonsterCollector.TrainerBeaten", "[MonsterCollector] the trainer is beaten (%# wins)", _trainerWinCount );
+            return;
+        }
         if ( run._battle.isCaptured() == false )
             return;
         ++_captureCount;
@@ -313,7 +409,7 @@ namespace sw
     void MonsterCollectorGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( getMatchResult() != MatchResult::Lose )
-            MinigameResultValue::addMoney( outListValue, static_cast<int64>( _captureCount ) * _captureReward );
+            MinigameResultValue::addMoney( outListValue, static_cast<int64>( _captureCount ) * _captureReward + static_cast<int64>( _trainerWinCount ) * _trainerReward );
     }
 
     void MonsterCollectorGameModeComponent::serializeGameState( StateIO& io )

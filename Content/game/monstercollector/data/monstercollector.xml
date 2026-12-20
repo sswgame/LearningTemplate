@@ -18,6 +18,7 @@
 		<Learn level="1" move="leafslap"/>
 		<Learn level="5" move="rootgrip"/>
 		<Evolve to="fernwarden" level="16"/>
+		<Evolve to="fernwarden" item="leaf_stone"/>
 	</Species>
 	<Species id="fernwarden" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
 		<Learn level="1" move="leafslap"/>

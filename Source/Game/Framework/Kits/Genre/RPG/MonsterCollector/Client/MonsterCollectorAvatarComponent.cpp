@@ -91,6 +91,16 @@ namespace sw
         hashed_string _runAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Rest Action", Tooltip = "InputMap action that rests at the camp (required)" )
         hashed_string _restAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Deposit Action", Tooltip = "InputMap action that deposits the last party monster in the box at the camp (required)" )
+        hashed_string _depositAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Withdraw Action", Tooltip = "InputMap action that brings the first boxed monster to the party at the camp (required)" )
+        hashed_string _withdrawAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Swap Lead Action", Tooltip = "InputMap action that swaps the first two party monsters at the camp (required)" )
+        hashed_string _swapLeadAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Challenge Action", Tooltip = "InputMap action that challenges the trainer (required)" )
+        hashed_string _challengeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Stone Action", Tooltip = "InputMap action that uses an evolution stone on the lead (required)" )
+        hashed_string _stoneAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -165,6 +175,16 @@ namespace sw
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
+        if ( input.wasActionTriggered( _depositAction ) )
+            (void)director.submitDeposit();
+        if ( input.wasActionTriggered( _withdrawAction ) )
+            (void)director.submitWithdraw();
+        if ( input.wasActionTriggered( _swapLeadAction ) )
+            (void)director.submitSwapLead();
+        if ( input.wasActionTriggered( _challengeAction ) )
+            (void)director.submitChallenge();
+        if ( input.wasActionTriggered( _stoneAction ) )
+            (void)director.submitUseStone();
     }
 
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )

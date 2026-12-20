@@ -32,7 +32,8 @@ namespace
     constexpr const utf8* kCollectorGameModeXML = R"(<MonsterCollectorCatalog>
   <Move id="leafslap" name="Leaf Slap" type="Moss" power="40" accuracy="0" pp="30"/>
   <Move id="nudge" name="Nudge" type="Spark" power="10" accuracy="0" pp="30"/>
-  <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="leafslap"/></Species>
+  <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="leafslap"/><Evolve to="fernwarden" item="leaf_stone"/></Species>
+  <Species id="fernwarden" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100"><Learn level="1" move="leafslap"/></Species>
   <Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56"><Learn level="1" move="nudge"/></Species>
   <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
 </MonsterCollectorCatalog>)";
@@ -50,7 +51,8 @@ namespace
         GameObjectManager                  _manager;
         MonsterCollectorGameModeComponent* _pGameMode{ nullptr };
 
-        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain )
+        /** @param pExtraAttributes 디렉터 원소에 더할 속성(앞 공백 없이, 끝 공백 포함). @param pExtraChildren 디렉터 원소에 더할 자식 원소 */
+        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, const utf8* pExtraAttributes = "", const utf8* pExtraChildren = "" )
         {
             (void)domain.makeDiskFolder( "glade" ); // 폴더만 만든다
             if ( FileUtil::writeFile( domain.makeDiskPath( "glade/types.elementchart.xml" ), kCollectorChartXML ).has_value() == false )
@@ -59,12 +61,12 @@ namespace
             if ( bCatalogBound == false )
                 return false;
             StringBuilder<constant::buffer::kMax4096> sceneText;
-            sceneText.appendFormat( "<MonsterCollectorGameModeComponent _elementChart=\"%#\" _starterLevel=\"10\" _area=\"glade\" _encounterRate=\"1\" _graceSteps=\"3\" _ballCount=\"3\" _ballMultiplier=\"3\" "
+            sceneText.appendFormat( "<MonsterCollectorGameModeComponent %#_elementChart=\"%#\" _starterLevel=\"10\" _area=\"glade\" _encounterRate=\"1\" _graceSteps=\"3\" _ballCount=\"3\" _ballMultiplier=\"3\" "
                                     "_captureGoal=\"2\" _captureReward=\"10\" _startPosition=\"0,0\" _stepLength=\"1\" _encounterSound=\"MonsterCollectorEncounter\" _evolvedSound=\"MonsterCollectorEvolved\" _restSound=\"MonsterCollectorRest\" _wonSound=\"MonsterCollectorWon\" _lostSound=\"MonsterCollectorLost\">"
                                     "<_walkSettings _moveSpeed=\"4\" _min=\"0,-1\" _max=\"40,1\" />"
                                     "<_arrEventSound><entry key=\"MoveUsed\"></entry><entry key=\"NoPp\">MonsterCollectorRefused</entry><entry key=\"Missed\">MonsterCollectorMissed</entry><entry key=\"Immune\">MonsterCollectorMissed</entry><entry key=\"Damage\">MonsterCollectorHit</entry><entry key=\"Critical\">MonsterCollectorCritical</entry><entry key=\"StatusApplied\">MonsterCollectorStatus</entry><entry key=\"StatusDamage\">MonsterCollectorHit</entry><entry key=\"StatChanged\">MonsterCollectorStat</entry><entry key=\"FullyParalyzed\">MonsterCollectorStatus</entry><entry key=\"Asleep\">MonsterCollectorStatus</entry><entry key=\"Woke\">MonsterCollectorRecovered</entry><entry key=\"Frozen\">MonsterCollectorStatus</entry><entry key=\"Thawed\">MonsterCollectorRecovered</entry><entry key=\"WeatherStarted\">MonsterCollectorWeather</entry><entry key=\"WeatherDamage\">MonsterCollectorHit</entry><entry key=\"WeatherEnded\">MonsterCollectorWeather</entry><entry key=\"Switched\">MonsterCollectorSwitched</entry><entry key=\"Fainted\">MonsterCollectorFainted</entry><entry key=\"ExpGained\"></entry><entry key=\"LevelUp\">MonsterCollectorLevelUp</entry><entry key=\"LearnedMove\">MonsterCollectorLearned</entry><entry key=\"MoveLearnBlocked\">MonsterCollectorRefused</entry><entry key=\"CaptureShake\">MonsterCollectorShake</entry><entry key=\"Captured\">MonsterCollectorCaptured</entry><entry key=\"BrokeFree\">MonsterCollectorBrokeFree</entry><entry key=\"Escaped\">MonsterCollectorEscaped</entry><entry key=\"EscapeFailed\">MonsterCollectorRefused</entry></_arrEventSound>"
-                                    "<_listStarter><item>fernling</item></_listStarter></MonsterCollectorGameModeComponent>",
-                                    test::ScopedScratchDomain::makeID( "glade/types.elementchart.xml" ).str() );
+                                    "<_listStarter><item>fernling</item></_listStarter>%#</MonsterCollectorGameModeComponent>",
+                                    pExtraAttributes, test::ScopedScratchDomain::makeID( "glade/types.elementchart.xml" ).str(), pExtraChildren );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterCollectorGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterCollectorGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
@@ -100,6 +102,11 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CommandsBeforeTheOutingOpensAreRefus
     SW_EXPECT_FALSE( pGameMode->submitSwitch( 0 ) );
     SW_EXPECT_FALSE( pGameMode->submitRun() );
     SW_EXPECT_FALSE( pGameMode->submitRest() );
+    SW_EXPECT_FALSE( pGameMode->submitDeposit() );
+    SW_EXPECT_FALSE( pGameMode->submitWithdraw() );
+    SW_EXPECT_FALSE( pGameMode->submitSwapLead() );
+    SW_EXPECT_FALSE( pGameMode->submitChallenge() );
+    SW_EXPECT_FALSE( pGameMode->submitUseStone() );
     SW_EXPECT_NULL( pGameMode->findLead() );
     SW_EXPECT_EQUAL( 0, pGameMode->getFoeHP() );
 }
@@ -160,6 +167,37 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, WinsAndCapturesLeadToVictory )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitBall() );
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitMove( float2{ 1.0f, 0.0f } ) );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 쉼터 명령은 맡길 수 없을 때 거절하고, 진화석은 한 번만 앞선 개체를 진화시키며, 트레이너전은 볼 없이 이기면 한 번만 센다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowTheirRules )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _stoneItem=\"leaf_stone\" _stoneCount=\"1\" _trainerPosition=\"0,0\" _trainerLevel=\"3\" _trainerReward=\"20\" ",
+                                         "<_listTrainerFoe><item>glintbug</item></_listTrainerFoe>" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitDeposit() );    // 싸울 수 있는 개체가 하나뿐이다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitWithdraw() );    // 보관함이 비었다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitSwapLead() ); // 파티가 하나뿐이다
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->findBoxSize().value() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitUseStone() );
+    SW_REQUIRE_NOT_NULL( fixture._pGameMode->findLead() );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "fernwarden" ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitUseStone() ); // 돌이 없다
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitChallenge() );
+    SW_EXPECT_EQUAL( MonsterCollectorPhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_FALSE( fixture._pGameMode->getBattle().isWild() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitBall() ); // 트레이너전은 볼을 받지 않는다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
+    SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getTrainerWinCount() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitChallenge() ); // 이미 이겼다
     fixture._manager.endPlay();
 }
 

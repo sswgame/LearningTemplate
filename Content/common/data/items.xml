@@ -49,6 +49,8 @@
   <Item id="harbor_fish" name="Harbor Fish" category="Food" maxStack="20"><RestaurantIngredient shelfLife="1"/></Item>
   <Item id="broth_bowl" name="Broth Bowl" category="Food"/>
   <Item id="char_fish" name="Charred Fish" category="Food"/>
+  <!-- 풀밭 수집 미니게임(game/hub monstercollector)의 진화석 — fernling 의 <Evolve item> 이 가리킨다. 외형이 없다. -->
+  <Item id="leaf_stone" name="Leaf Stone" category="Material" maxStack="5"/>
   <!-- 늪지 사냥 미니게임(game/hub monsterhuntrpg)의 오일 재료와 오일 · 물약. 오일 · 물약의 쓰임은 <MonsterHuntAlchemy> 조각이다(data/monsterhunt.xml 의 약점이 가리킨다). 외형이 없다. -->
   <Item id="mire_fat" name="Mire Fat" category="Material" maxStack="10"/>
   <Item id="howler_oil" name="Howler Oil" category="Consumable"><MonsterHuntAlchemy kind="Oil" element="HowlerOil" hits="6" charges="1"/></Item>
