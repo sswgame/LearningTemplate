@@ -52,13 +52,12 @@ namespace sw
 
     bool AttributeSet::hasAttribute( const hashed_string& name ) const
     {
-        return _mapAttribute.find( name ) != _mapAttribute.end();
+        return findAttribute( name ) != nullptr;
     }
 
     const AttributeData* AttributeSet::findAttribute( const hashed_string& name ) const
     {
-        const auto mapIter = _mapAttribute.find( name );
-        return mapIter != _mapAttribute.end() ? &mapIter->second : nullptr;
+        return const_cast<AttributeSet*>( this )->findAttributeMutable( name );
     }
 
     void AttributeSet::preAttributeChange( const hashed_string& name, float32& inoutNewValue )
