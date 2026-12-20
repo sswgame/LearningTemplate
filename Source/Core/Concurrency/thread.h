@@ -74,7 +74,7 @@ namespace sw
         friend class StandardInputReader;
         friend class ScopedProgressReport;
         friend class KeyIssuer<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
-        ThreadCreationKey() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        explicit ThreadCreationKey() = default;
     };
 
     /**

@@ -34,7 +34,7 @@ namespace
     class ResponseLogKey : public PassKey
     {
         friend struct RequestFixture;
-        ResponseLogKey() {}
+        explicit ResponseLogKey() = default;
     };
 
     struct ResponseLog

@@ -48,7 +48,7 @@ namespace sw::editor
         friend struct EditorUICommand;
         friend struct EditorPlayConsoleCommands;
         friend struct EditorAutomationPlayReset;
-        EditorPlaySessionWriteKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        explicit EditorPlaySessionWriteKey() = default;
     };
 
     ENUM()

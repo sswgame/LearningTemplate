@@ -121,7 +121,7 @@ namespace sw
         class OverlapListenKey : public PassKey
         {
             friend class KeyIssuer<OverlapListenKey>;
-            OverlapListenKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+            explicit OverlapListenKey() = default;
         };
         using OverlapEvent = MulticastDelegate<void( const OverlapInfo& )> GameObjectEvents::*;
         /** @brief 겹침 진입(@p bBegin 참) 또는 이탈 칸입니다. `listen` 에 넘긴다. */

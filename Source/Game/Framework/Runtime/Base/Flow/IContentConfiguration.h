@@ -24,7 +24,7 @@ namespace sw
     {
         friend class GameInstance;
         friend class KeyIssuer<ContentPreparationToken>; // 테스트의 접근 형식
-        ContentPreparationToken() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        explicit ContentPreparationToken() = default;
     };
 
     /** @class IContentConfiguration @brief 콘텐츠 구성 하나입니다. 게임 스레드에서 읽습니다. */

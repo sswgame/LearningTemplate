@@ -31,7 +31,7 @@ namespace sw
         template <typename...>
         friend class BakeStageList;
 
-        BakeStageKey() {} // `= default` 면 C++17 집합체라 밖에서 `{}` 로 만들 수 있다(PassKey.h)
+        explicit BakeStageKey() = default;
     };
 
     /**

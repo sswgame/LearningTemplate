@@ -268,7 +268,7 @@ namespace sw
         {
             friend struct EngineDefaultAssets;
             friend class EngineDefaultAssetsSubsystem;
-            ConstructKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 집합체라 `{}` 가 private 를 비켜 간다
+            explicit ConstructKey() = default;
         };
 
         /** @brief 읽지 않은 표입니다. 값은 `loadFromAsset` 만 넣는다. */
