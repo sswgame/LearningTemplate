@@ -94,24 +94,22 @@ namespace sw
      *          밝은 곳에서는 지연 뒤 천천히 찬다. 비율이 임계값 아래면 환각이고(게임은 가짜 괴물과 소리를 낸다), 조준 흔들림 배율은 1 + (1 - 비율) x 최대값이다.
      *          손전등은 켜 있는 동안 배터리를 쓰고, 다 되면 꺼진다. 그 뒤의 어둠은 다시 정신력을 깎는다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API SurvivalHorrorSession
     {
     public:
         REFLECT_BODY();
 
-        SurvivalHorrorSession();
-
         /**
-         * @brief 새 판을 시작하고 @p startArea 에 들어갑니다(비면 아직 어느 방에도 있지 않다).
+         * @brief 새 판을 만들고 @p startArea 에 들어갑니다(비면 아직 어느 방에도 있지 않다).
          * @details 카탈로그와 방 그래프, 플래그(풀린 퍼즐과 문, 길 조건이 읽는다)를 빌린다. 격자 가방(@p inventory, 장르 고유 그릇이라 게임이 가진다)과 아이템 상자(@p itemBox, 세계 보관함)도 빌리므로 세션보다 오래 살아야 한다.
          *          아이템 정의(쓰임 조각 · 격자 모양 · 겹침 수)는 상자가 쥔 아이템 카탈로그(`Inventory::getCatalog`)에서 읽고, 격자 가방은 여기서 그 모양과 규칙의 크기로 다시 연다.
-         *          이 함수를 호출하기 전에는 다른 함수를 호출하지 않는다.
          *          그래프에 없는 시작 방, 카탈로그 없는 상자, 아이템 카탈로그에 없는 열쇠 · 조합 아이템(`SurvivalHorrorCatalog::validateItems`), 범위 밖 정신력 · 배터리 게이지 · 격자 크기 설정이면
-         *          오류를 남기고 false 를 반환하며 세션은 그대로이다.
+         *          오류를 남기고 빈 값을 반환한다.
+         *          `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다). 기본 생성자가 없고 만들기가 실패할 수 있어서 `make` 로만 만든다: 카탈로그 없는 세션이 형식으로 없으므로 메서드가 널을 검사하지 않는다.
          */
-        [[nodiscard]] bool initialize( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, const hashed_string& startArea, GameFlags& flags, GridInventory& inventory,
-                                       Inventory& itemBox );
+        [[nodiscard]] static optional<SurvivalHorrorSession> make( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, const hashed_string& startArea, GameFlags& flags,
+                                                                   GridInventory& inventory, Inventory& itemBox );
 
         /** @brief 시간을 진행합니다. 손전등 배터리, 어둠에서의 정신력 감소, 밝은 곳에서의 회복을 처리합니다. */
         void update( GameSeconds frameTime, bool bInDarkness );
@@ -195,6 +193,8 @@ namespace sw
         int32                                 getWrongDeductionCount() const { return _wrongDeductionCount; }
 
     private:
+        SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox );
+
         void pushEvent( SurvivalHorrorEvent::Kind kind, const hashed_string& id, float32 value = 0.0f );
         void refreshHallucination();
         bool markSolved( const hashed_string& puzzleID, const FlagName& flag );

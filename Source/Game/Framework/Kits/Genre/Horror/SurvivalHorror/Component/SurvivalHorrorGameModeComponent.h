@@ -92,7 +92,8 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const SurvivalHorrorCommand& command );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const SurvivalHorrorSession& getSession() const { return _session; }
+        /** @brief 이 판의 세션입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
+        const SurvivalHorrorSession& getSession() const { return requireSession(); }
         const SurvivalHorrorStage&   getStage() const { return _stage; }
         const AreaGraph&             getGraph() const { return _graph; }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -108,17 +109,22 @@ namespace sw
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
         bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
-        FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )
+        // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireSession` 이 멈춘다). 감시 값은 열기 전에 값이 없다.
         bool isInDarkness() const;
+        FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )
+        optional<bool> findInDarkness() const { return _session.has_value() ? optional<bool>( isInDarkness() ) : nullopt; }
+        float32        getHealth() const { return requireSession().getHealth(); }
         FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
-        float32 getHealth() const { return _session.getHealth(); }
-        float32 getHealthRatio() const;
+        optional<float32> findHealth() const { return _session.has_value() ? optional<float32>( _session->getHealth() ) : nullopt; }
+        float32           getHealthRatio() const;
+        float32           getSanity() const { return requireSession().getSanity().getValue(); }
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
-        float32 getSanity() const { return _session.getSanity().getValue(); }
-        float32 getSanityRatio() const { return _session.getSanity().getRatio(); }
-        float32 getBatteryRatio() const { return _session.getBattery().getRatio(); }
+        optional<float32> findSanity() const { return _session.has_value() ? optional<float32>( _session->getSanity().getValue() ) : nullopt; }
+        float32           getSanityRatio() const { return requireSession().getSanity().getRatio(); }
+        float32           getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
+        bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
-        bool isFlashlightOn() const { return _session.isFlashlightOn(); }
+        optional<bool> findFlashlightOn() const { return _session.has_value() ? optional<bool>( _session->isFlashlightOn() ) : nullopt; }
         FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
         int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
@@ -135,7 +141,19 @@ namespace sw
 
     private:
         /** @brief 깃발 · 가방 · 상자 · 방 그래프를 비우고 세션을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 세션이 거절하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeSession();
+        [[nodiscard]] bool           initializeSession();
+        const SurvivalHorrorSession& requireSession() const
+        {
+            if ( _session.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_session;
+        }
+        SurvivalHorrorSession& requireSession()
+        {
+            if ( _session.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_session;
+        }
         /** @brief 걷고, 이어진 방으로 넘어가고, 잠긴 길이면 열쇠로 열어 봅니다. */
         void movePlayer( const float2& delta );
         /** @brief 지금 방의 괴물들을 목격합니다(정신력이 깎인다). */
@@ -210,7 +228,7 @@ namespace sw
         PROPERTY( CustomState )
         Inventory _itemBox; ///< 한 판의 아이템 상자(세션이 빌린다)
         PROPERTY( CustomState )
-        SurvivalHorrorSession _session;
+        optional<SurvivalHorrorSession> _session; ///< 판이 열렸을 때만 있다(위 다섯을 빌린다)
         PROPERTY( CustomState )
         SurvivalHorrorEncounter _encounter; ///< `_encounterSpot` 이 있을 때만 뜻이 있다
         PROPERTY( RuntimeState )
