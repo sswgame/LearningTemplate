@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Placement/PlacementRule.h"
 
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -183,13 +184,7 @@ namespace sw
     uint32 PlacementScatter::hashCandidate( uint32 seed, uint32 candidateIndex, uint32 stream )
     {
         // murmur3 의 마무리 섞기를 세 값에 차례로 적용한다. 이웃한 번호와 셀이 이웃한 값을 받지 않는다.
-        uint32 hash = seed * 0x9E3779B1u ^ candidateIndex * 0x85EBCA77u ^ stream * 0xC2B2AE3Du;
-        hash ^= hash >> 16;
-        hash *= 0x85EBCA6Bu;
-        hash ^= hash >> 13;
-        hash *= 0xC2B2AE35u;
-        hash ^= hash >> 16;
-        return hash;
+        return RandomMix::finalMix32( seed * RandomMix::kCoordMultiplierX ^ candidateIndex * RandomMix::kCoordMultiplierZ ^ stream * RandomMix::kStreamMultiplier );
     }
 
     float32 PlacementScatter::toUnit( uint32 hash )

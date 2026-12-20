@@ -273,7 +273,6 @@ namespace sw
         void                   pollEvents( vector<TrampolineEvent>& outListEvent );
 
     private:
-        bool   isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listPlayer.size() ); }
         float3 makeSpawnPosition( int32 player ) const;
         void   updatePlayer( int32 player, StepSeconds step );
         /** @brief 트램펄린에 눌린 동안 점프 입력을 모으고, 눌림이 끝나면 닿은 순간을 목표로 판정해 띄웁니다. */

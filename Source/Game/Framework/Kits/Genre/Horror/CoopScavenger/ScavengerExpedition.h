@@ -224,7 +224,6 @@ namespace sw
 
     private:
         ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount );
-        bool isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listCrew.size() ); }
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isMatchEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
         float32 computeWeatherValue( const hashed_string& name ) const;

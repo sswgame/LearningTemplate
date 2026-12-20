@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -76,7 +78,7 @@ namespace sw
 
     RoundSeriesResult RoundSeries::reportRoundWinner( int32 winner )
     {
-        const bool bKnownWinner = winner == kNoWinner || isValidParticipant( winner );
+        const bool bKnownWinner = winner == kNoWinner || VectorUtil::isValidIndex( _listTotal, winner );
         if ( _phase != RoundSeriesPhase::RoundActive || bKnownWinner == false )
             return RoundSeriesResult::Rejected;
         // 무승부 라운드는 모두 1 위이고, 아니면 이긴 쪽이 1 위, 나머지가 2 위이다.
@@ -137,7 +139,7 @@ namespace sw
 
     int32 RoundSeries::computeRank( const vector<int32>& listRoundScore, int32 participant )
     {
-        if ( participant < 0 || participant >= static_cast<int32>( listRoundScore.size() ) )
+        if ( VectorUtil::isValidIndex( listRoundScore, participant ) == false )
             return 0;
         const int32 score = listRoundScore[static_cast<size_t>( participant )];
         int32       rank  = 1;
@@ -161,6 +163,6 @@ namespace sw
 
     int32 RoundSeries::getTotal( int32 participant ) const
     {
-        return isValidParticipant( participant ) ? _listTotal[static_cast<size_t>( participant )] : 0;
+        return VectorUtil::isValidIndex( _listTotal, participant ) ? _listTotal[static_cast<size_t>( participant )] : 0;
     }
 } // namespace sw

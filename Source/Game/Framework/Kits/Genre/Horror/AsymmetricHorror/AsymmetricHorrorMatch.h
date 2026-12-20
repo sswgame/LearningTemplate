@@ -363,7 +363,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
         void pollEvents( vector<AsymmetricHorrorEvent>& outListEvent );
 
-        const AsymmetricHorrorSurvivor*  findSurvivor( int32 survivor ) const { return isValidSurvivor( survivor ) ? &_listSurvivor[static_cast<size_t>( survivor )] : nullptr; }
+        const AsymmetricHorrorSurvivor*  findSurvivor( int32 survivor ) const;
         int32                            getSurvivorCount() const { return static_cast<int32>( _listSurvivor.size() ); }
         const AsymmetricHorrorKiller&    getKiller() const { return _killer; }
         const AsymmetricHorrorGenerator* findGenerator( int32 generator ) const;
@@ -391,7 +391,6 @@ namespace sw
     private:
         AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer );
 
-        bool isValidSurvivor( int32 survivor ) const { return 0 <= survivor && survivor < static_cast<int32>( _listSurvivor.size() ); }
         bool isNear( const float3& from, const float3& to, float32 range ) const;
         void step( StepSeconds step );
         void stepKiller( StepSeconds step );

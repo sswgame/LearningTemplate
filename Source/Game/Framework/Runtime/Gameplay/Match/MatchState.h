@@ -199,8 +199,6 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        bool isValidParticipant( int32 participant ) const { return 0 <= participant && participant < static_cast<int32>( _listParticipant.size() ); }
-        bool isValidTeam( int32 team ) const { return 0 <= team && team < static_cast<int32>( _listTeam.size() ); }
         void setPhase( MatchPhase phase );
         void eliminateTeam( int32 team );
         void resolveEndConditions();

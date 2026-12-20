@@ -60,7 +60,7 @@ namespace sw::editor
 
     bool AnimationGraphLayerEditModel::removeLayer( AnimationGraphAsset& inoutGraph, int32 index )
     {
-        const bool bInRange = 0 <= index && index < static_cast<int32>( inoutGraph._listLayer.size() );
+        const bool bInRange = VectorUtil::isValidIndex( inoutGraph._listLayer, index );
         if ( bInRange == false )
             return false;
         VectorUtil::removeAt( inoutGraph._listLayer, index );
@@ -116,7 +116,7 @@ namespace sw::editor
 
     bool AnimationGraphLayerEditModel::removeMask( AnimationGraphAsset& inoutGraph, int32 index )
     {
-        const bool bInRange = 0 <= index && index < static_cast<int32>( inoutGraph._listBoneMask.size() );
+        const bool bInRange = VectorUtil::isValidIndex( inoutGraph._listBoneMask, index );
         if ( bInRange == false || findLayerUsingMask( inoutGraph, inoutGraph._listBoneMask[static_cast<size_t>( index )]._name ) != nullptr )
             return false;
         VectorUtil::removeAt( inoutGraph._listBoneMask, index );

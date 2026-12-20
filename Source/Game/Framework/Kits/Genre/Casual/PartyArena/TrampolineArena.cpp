@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -215,7 +216,7 @@ namespace sw
 
     void TrampolineArena::setInput( int32 player, const TrampolineInput& input )
     {
-        if ( isValidPlayer( player ) == false )
+        if ( VectorUtil::isValidIndex( _listPlayer, player ) == false )
             return;
         // 눌림은 다음 걸음까지 모은다(프레임이 걸음보다 잦아도 잃지 않게 하려는 것이다).
         TrampolineInput& stored = _listPlayer[static_cast<size_t>( player )]._input;
@@ -258,7 +259,7 @@ namespace sw
         for ( const MatchEvent& event : _match.takeEvents() )
         {
             const bool bRespawnEvent = event._kind == MatchEvent::Kind::Respawned && event._participant.has_value();
-            if ( bRespawnEvent && isValidPlayer( *event._participant ) )
+            if ( bRespawnEvent && VectorUtil::isValidIndex( _listPlayer, *event._participant ) )
                 respawn( *event._participant );
         }
         for ( TrampolinePlayer& body : _listPlayer )
@@ -309,7 +310,7 @@ namespace sw
 
     const TrampolinePlayer* TrampolineArena::findPlayer( int32 player ) const
     {
-        return isValidPlayer( player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::isValidIndex( _listPlayer, player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
     }
 
     void TrampolineArena::pollEvents( vector<TrampolineEvent>& outListEvent )

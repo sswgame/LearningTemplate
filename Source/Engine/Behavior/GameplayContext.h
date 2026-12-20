@@ -49,7 +49,7 @@ namespace sw
         void mixCallSeed( uint32 callIndex )
         {
             if ( callIndex != 0 )
-                _seed = RandomMix::mix32( _seed ^ RandomMix::mix32( callIndex * 0x9e3779b1u ) );
+                _seed = RandomMix::mix32( _seed ^ RandomMix::mix32( callIndex * RandomMix::kCoordMultiplierX ) );
         }
 
     private:

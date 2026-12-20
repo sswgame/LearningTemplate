@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
@@ -50,7 +51,7 @@ namespace sw::editor
         if ( _listActiveSystem.empty() )
             return;
 
-        if ( _systemIndex < 0 || _systemIndex >= static_cast<int32>( _listActiveSystem.size() ) )
+        if ( VectorUtil::isValidIndex( _listActiveSystem, _systemIndex ) == false )
             _systemIndex = 0;
         const ScheduleSimulation& system = *_listActiveSystem[static_cast<size_t>( _systemIndex )];
         outState._systemIndex            = _systemIndex;

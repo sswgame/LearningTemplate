@@ -52,7 +52,7 @@ namespace sw
 
     expected<int32> MatchState::addParticipant( int32 team, const hashed_string& role, int32 respawnCost )
     {
-        if ( isValidTeam( team ) == false )
+        if ( VectorUtil::isValidIndex( _listTeam, team ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the team does not exist" } );
         MatchParticipant participant;
         participant._team        = team;
@@ -116,7 +116,7 @@ namespace sw
 
     void MatchState::reportDamage( optional<int32> attacker, int32 victim, float32 amount )
     {
-        const bool bIgnoreDamage = isValidParticipant( victim ) == false || amount <= 0.0f || attacker.has_value() == false || isValidParticipant( *attacker ) == false;
+        const bool bIgnoreDamage = VectorUtil::isValidIndex( _listParticipant, victim ) == false || amount <= 0.0f || attacker.has_value() == false || VectorUtil::isValidIndex( _listParticipant, *attacker ) == false;
         if ( bIgnoreDamage )
             return;
         const int32 source = *attacker;
@@ -131,7 +131,7 @@ namespace sw
 
     void MatchState::reportKill( int32 victim, optional<int32> killer )
     {
-        if ( _phase != MatchPhase::InProgress || isValidParticipant( victim ) == false )
+        if ( _phase != MatchPhase::InProgress || VectorUtil::isValidIndex( _listParticipant, victim ) == false )
             return;
         MatchParticipant& dead = _listParticipant[static_cast<size_t>( victim )];
         if ( dead._bAlive == SW_FALSE )
@@ -140,7 +140,7 @@ namespace sw
         ++dead._deaths;
         pushEvent( MatchEvent::Kind::Killed, victim, killer, dead._team, 0 );
 
-        const bool bEnemyKill = killer.has_value() && isValidParticipant( *killer ) && isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
+        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
         if ( bEnemyKill )
         {
             MatchParticipant& slayer = _listParticipant[static_cast<size_t>( *killer )];
@@ -178,7 +178,7 @@ namespace sw
 
     void MatchState::eliminate( int32 participant )
     {
-        if ( isValidParticipant( participant ) == false )
+        if ( VectorUtil::isValidIndex( _listParticipant, participant ) == false )
             return;
         MatchParticipant& target = _listParticipant[static_cast<size_t>( participant )];
         if ( target._bEliminated )
@@ -217,7 +217,7 @@ namespace sw
 
     void MatchState::addScore( int32 team, int32 amount )
     {
-        const bool bIgnoreScore = isValidTeam( team ) == false || amount == 0 || _phase == MatchPhase::Ended;
+        const bool bIgnoreScore = VectorUtil::isValidIndex( _listTeam, team ) == false || amount == 0 || _phase == MatchPhase::Ended;
         if ( bIgnoreScore )
             return;
         MatchTeam& target = _listTeam[static_cast<size_t>( team )];
@@ -284,7 +284,7 @@ namespace sw
     {
         if ( _phase == MatchPhase::Ended )
             return;
-        const bool bHasWinner = winningTeam.has_value() && isValidTeam( *winningTeam );
+        const bool bHasWinner = winningTeam.has_value() && VectorUtil::isValidIndex( _listTeam, *winningTeam );
         _winningTeam          = bHasWinner ? *winningTeam : kNoTeam;
         if ( bHasWinner )
             _listTeam[static_cast<size_t>( _winningTeam )]._placement = 1;
@@ -299,12 +299,12 @@ namespace sw
 
     const MatchTeam* MatchState::findTeam( int32 team ) const
     {
-        return isValidTeam( team ) ? &_listTeam[static_cast<size_t>( team )] : nullptr;
+        return VectorUtil::isValidIndex( _listTeam, team ) ? &_listTeam[static_cast<size_t>( team )] : nullptr;
     }
 
     const MatchParticipant* MatchState::findParticipant( int32 participant ) const
     {
-        return isValidParticipant( participant ) ? &_listParticipant[static_cast<size_t>( participant )] : nullptr;
+        return VectorUtil::isValidIndex( _listParticipant, participant ) ? &_listParticipant[static_cast<size_t>( participant )] : nullptr;
     }
 
     int32 MatchState::countStanding( int32 team ) const

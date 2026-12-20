@@ -414,7 +414,6 @@ namespace sw
         NPCSchedulePhase        computePhase( const NPCState& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const;
         ScheduleLocation        computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction ) const;
         bool                    isAttendeePresent( int32 npcIndex, int32 appointmentIndex ) const;
-        bool                    isValidNPC( int32 npcIndex ) const { return 0 <= npcIndex && npcIndex < getNPCCount(); }
         const ScheduleLocation& getStartLocation( const NPCState& npc, int32 segmentIndex ) const;
 
         // 시간 · 사건

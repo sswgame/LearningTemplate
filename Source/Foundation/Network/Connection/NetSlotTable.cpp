@@ -137,14 +137,21 @@ namespace sw
         return static_cast<size_t>( iter - _listLiveSlot.begin() );
     }
 
+    bool NetSlotTable::isValid( int32 slotIndex ) const
+    {
+        return VectorUtil::isValidIndex( _listSlot, slotIndex );
+    }
+
     NetEndpointSlot* NetSlotTable::findConnected( int32 slotIndex )
     {
-        return isValid( slotIndex ) && _listSlot[static_cast<size_t>( slotIndex )]._state == NetConnectionState::Connected ? &_listSlot[static_cast<size_t>( slotIndex )] : nullptr;
+        NetEndpointSlot* const pSlot = VectorUtil::findAt( _listSlot, slotIndex );
+        return pSlot != nullptr && pSlot->_state == NetConnectionState::Connected ? pSlot : nullptr;
     }
 
     const NetEndpointSlot* NetSlotTable::findConnected( int32 slotIndex ) const
     {
-        return isValid( slotIndex ) && _listSlot[static_cast<size_t>( slotIndex )]._state == NetConnectionState::Connected ? &_listSlot[static_cast<size_t>( slotIndex )] : nullptr;
+        const NetEndpointSlot* const pSlot = VectorUtil::findAt( _listSlot, slotIndex );
+        return pSlot != nullptr && pSlot->_state == NetConnectionState::Connected ? pSlot : nullptr;
     }
 
     optional<int32> NetSlotTable::findByAddress( const NetAddress& address ) const

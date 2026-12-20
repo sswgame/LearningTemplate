@@ -72,7 +72,7 @@ namespace sw
 
     InventorySlot Inventory::takeOverflow( const int32 index )
     {
-        if ( index < 0 || index >= static_cast<int32>( _listOverflow.size() ) )
+        if ( VectorUtil::isValidIndex( _listOverflow, index ) == false )
             return InventorySlot{};
         InventorySlot taken = std::move( _listOverflow[static_cast<size_t>( index )] );
         _listOverflow.erase( _listOverflow.begin() + index );
@@ -249,7 +249,7 @@ namespace sw
 
     bool Inventory::moveSlot( int32 fromSlot, int32 toSlot )
     {
-        const bool bInvalidMoveRequest = isValidSlot( fromSlot ) == false || isValidSlot( toSlot ) == false || fromSlot == toSlot;
+        const bool bInvalidMoveRequest = VectorUtil::isValidIndex( _listSlot, fromSlot ) == false || VectorUtil::isValidIndex( _listSlot, toSlot ) == false || fromSlot == toSlot;
         if ( bInvalidMoveRequest )
             return false;
         InventorySlot& source = _listSlot[static_cast<size_t>( fromSlot )];
@@ -278,7 +278,7 @@ namespace sw
 
     optional<int32> Inventory::splitSlot( int32 slot, int32 count )
     {
-        const bool bInvalidSplitRequest = isValidSlot( slot ) == false || count <= 0 || _listSlot[static_cast<size_t>( slot )]._count <= count;
+        const bool bInvalidSplitRequest = VectorUtil::isValidIndex( _listSlot, slot ) == false || count <= 0 || _listSlot[static_cast<size_t>( slot )]._count <= count;
         if ( bInvalidSplitRequest )
             return nullopt;
         for ( size_t index = 0; index < _listSlot.size(); ++index )
@@ -347,7 +347,7 @@ namespace sw
 
     bool Inventory::reduceSlotDurability( int32 slot, float32 amount )
     {
-        if ( isValidSlot( slot ) == false || amount <= 0.0f )
+        if ( VectorUtil::isValidIndex( _listSlot, slot ) == false || amount <= 0.0f )
             return false;
         InventorySlot& stack = _listSlot[static_cast<size_t>( slot )];
         if ( stack.isEmpty() || stack._durability <= 0.0f )
@@ -368,6 +368,12 @@ namespace sw
         }
         _listOverflow.clear();
         ++_revision;
+    }
+
+    const InventorySlot* Inventory::findFilledSlot( int32 slot ) const
+    {
+        const InventorySlot* const pSlot = VectorUtil::findAt( _listSlot, slot );
+        return pSlot != nullptr && pSlot->isEmpty() == false ? pSlot : nullptr;
     }
 
     int32 Inventory::getItemCount( const hashed_string& itemID ) const

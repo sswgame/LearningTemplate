@@ -122,7 +122,7 @@ namespace sw
 
     JRPGClassChangeResult JRPGParty::changeClass( int32 memberIndex, const hashed_string& classID, int32 minLevel )
     {
-        if ( isValidIndex( memberIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return JRPGClassChangeResult::UnknownMember;
         const JRPGClassDef* pClass = _pCatalog->findClass( classID );
         if ( pClass == nullptr )
@@ -155,7 +155,7 @@ namespace sw
 
     int32 JRPGParty::addXP( int32 memberIndex, int64 amount )
     {
-        const bool bCannotAddExp = isValidIndex( memberIndex ) == false || amount <= 0;
+        const bool bCannotAddExp = VectorUtil::isValidIndex( _listMember, memberIndex ) == false || amount <= 0;
         if ( bCannotAddExp )
             return 0;
         const JRPGClassDef* pClass = _pCatalog->findClass( _listMember[static_cast<size_t>( memberIndex )]._classID );
@@ -208,7 +208,7 @@ namespace sw
 
     bool JRPGParty::reviveAtChurch( int32 memberIndex, int64 pricePerLevel )
     {
-        if ( isValidIndex( memberIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return false;
         JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         if ( member.isAlive() )
@@ -223,7 +223,7 @@ namespace sw
 
     void JRPGParty::learnManual( int32 memberIndex, const hashed_string& manualID )
     {
-        const bool bCannotLearnManual = isValidIndex( memberIndex ) == false || _pCatalog->findManual( manualID ) == nullptr;
+        const bool bCannotLearnManual = VectorUtil::isValidIndex( _listMember, memberIndex ) == false || _pCatalog->findManual( manualID ) == nullptr;
         if ( bCannotLearnManual )
             return;
         JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
@@ -235,7 +235,7 @@ namespace sw
 
     void JRPGParty::addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount )
     {
-        if ( isValidIndex( memberIndex ) == false || amount <= 0 )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false || amount <= 0 )
             return;
         const JRPGManualDef* pManual = _pCatalog->findManual( manualID );
         if ( pManual == nullptr )
@@ -307,14 +307,14 @@ namespace sw
 
     bool JRPGParty::canUseSpell( int32 memberIndex, const hashed_string& spellID ) const
     {
-        if ( isValidIndex( memberIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return false;
         return _listMember[static_cast<size_t>( memberIndex )].hasLearnedSpell( spellID ) || isTechniqueUnlocked( memberIndex, spellID );
     }
 
     bool JRPGParty::isTechniqueUnlocked( int32 memberIndex, const hashed_string& techniqueID ) const
     {
-        if ( isValidIndex( memberIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return false;
         const JRPGSpellDef* pSpell = _pCatalog->findSpell( techniqueID );
         if ( pSpell == nullptr || pSpell->_manualID.empty() )
@@ -333,7 +333,7 @@ namespace sw
 
     int32 JRPGParty::computeAttack( int32 memberIndex ) const
     {
-        if ( isValidIndex( memberIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         StatBlock         stats;
@@ -343,7 +343,7 @@ namespace sw
 
     int32 JRPGParty::computeDefense( int32 memberIndex ) const
     {
-        if ( isValidIndex( memberIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         StatBlock         stats;

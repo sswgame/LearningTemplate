@@ -120,21 +120,21 @@ namespace sw
 
     void BattleRoyaleMatch::setPlayerPosition( int32 player, const float2& position )
     {
-        if ( isValidPlayer( player ) )
+        if ( VectorUtil::isValidIndex( _listPlayer, player ) )
             _listPlayer[static_cast<size_t>( player )]._position = position;
     }
 
     float32 BattleRoyaleMatch::applyDamage( int32 victim, int32 attacker, float32 damage, BattleRoyaleHitZone hitZone )
     {
-        const bool bDamageRejected = isValidPlayer( victim ) == false || ( damage > 0.0f ) == false || _matchState.getPhase() != MatchPhase::InProgress;
+        const bool bDamageRejected = VectorUtil::isValidIndex( _listPlayer, victim ) == false || ( damage > 0.0f ) == false || _matchState.getPhase() != MatchPhase::InProgress;
         if ( bDamageRejected )
             return 0.0f;
         // 없는 사람은 환경이다. 그 번호가 `_downedBy` 에 남으면 세이브를 읽을 수 없다.
-        const optional<int32> instigator = isValidPlayer( attacker ) ? optional<int32>( attacker ) : nullopt;
+        const optional<int32> instigator = VectorUtil::isValidIndex( _listPlayer, attacker ) ? optional<int32>( attacker ) : nullopt;
         BattleRoyalePlayer&   target     = _listPlayer[static_cast<size_t>( victim )];
         if ( target.isDead() )
             return 0.0f;
-        const bool bFriendlyFire = isValidPlayer( attacker ) && attacker != victim && isFriendlyTeam( _listPlayer[static_cast<size_t>( attacker )]._team, target._team );
+        const bool bFriendlyFire = VectorUtil::isValidIndex( _listPlayer, attacker ) && attacker != victim && isFriendlyTeam( _listPlayer[static_cast<size_t>( attacker )]._team, target._team );
         if ( bFriendlyFire )
             return 0.0f;
 
@@ -146,13 +146,13 @@ namespace sw
             if ( armor._bBroken == SW_TRUE )
                 pushEvent( BattleRoyaleEvent::Kind::ArmorBroken, victim, instigator, target._team, static_cast<int32>( hitZone ) );
         }
-        else if ( target._revive.getParticipantCount() > 0 && isValidPlayer( attacker ) )
+        else if ( target._revive.getParticipantCount() > 0 && VectorUtil::isValidIndex( _listPlayer, attacker ) )
         {
             interruptRevive( victim, true ); // 기절한 사람이 적에게 맞으면 부활이 처음부터 다시 시작된다
         }
         const HealthDamageResult result = target._healthMachine.applyDamage( bodyDamage, 0.0f, instigator );
         const float32            dealt  = result._shieldAbsorbed + result._healthDamage;
-        if ( isValidPlayer( attacker ) && dealt > 0.0f )
+        if ( VectorUtil::isValidIndex( _listPlayer, attacker ) && dealt > 0.0f )
             _matchState.reportDamage( attacker, victim, dealt );
         processHealthMachine( victim );
         return dealt;
@@ -160,7 +160,7 @@ namespace sw
 
     bool BattleRoyaleMatch::beginRevive( int32 reviver, int32 target )
     {
-        const bool bReviveRejected = isValidPlayer( reviver ) == false || isValidPlayer( target ) == false || reviver == target;
+        const bool bReviveRejected = VectorUtil::isValidIndex( _listPlayer, reviver ) == false || VectorUtil::isValidIndex( _listPlayer, target ) == false || reviver == target;
         if ( bReviveRejected )
             return false;
         BattleRoyalePlayer& helper = _listPlayer[static_cast<size_t>( reviver )];
@@ -180,12 +180,12 @@ namespace sw
 
     void BattleRoyaleMatch::endRevive( int32 reviver )
     {
-        if ( isValidPlayer( reviver ) == false )
+        if ( VectorUtil::isValidIndex( _listPlayer, reviver ) == false )
             return;
         BattleRoyalePlayer& helper = _listPlayer[static_cast<size_t>( reviver )];
         const int32         target = helper._revivingTarget;
         helper._revivingTarget     = constant::invalid_index::kInt32;
-        if ( isValidPlayer( target ) == false )
+        if ( VectorUtil::isValidIndex( _listPlayer, target ) == false )
             return;
         BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
         (void)downed._revive.leave( static_cast<uint32>( reviver ) );
@@ -200,12 +200,12 @@ namespace sw
 
     const BattleRoyalePlayer* BattleRoyaleMatch::findPlayer( int32 player ) const
     {
-        return isValidPlayer( player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::isValidIndex( _listPlayer, player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
     }
 
     BattleRoyalePlayer* BattleRoyaleMatch::findPlayerMutable( int32 player )
     {
-        return isValidPlayer( player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::isValidIndex( _listPlayer, player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
     }
 
     int32 BattleRoyaleMatch::countRemainingPlayers() const
@@ -300,7 +300,7 @@ namespace sw
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
-        const bool bValidInstigator = instigator.has_value() && isValidPlayer( *instigator );
+        const bool bValidInstigator = instigator.has_value() && VectorUtil::isValidIndex( _listPlayer, *instigator );
         if ( bValidInstigator && isHostileTeam( _listPlayer[static_cast<size_t>( *instigator )]._team, target._team ) )
             ++_listPlayer[static_cast<size_t>( *instigator )]._knocks;
         pushEvent( BattleRoyaleEvent::Kind::PlayerDowned, player, instigator, target._team, 0 );
@@ -311,11 +311,11 @@ namespace sw
     {
         BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
         // 기절한 뒤의 죽음(출혈, 자기장, 전멸)은 기절시킨 사람의 처치로 센다.
-        const optional<int32> killer = instigator.has_value() && isValidPlayer( *instigator ) ? instigator : target.findDownedBy();
+        const optional<int32> killer = instigator.has_value() && VectorUtil::isValidIndex( _listPlayer, *instigator ) ? instigator : target.findDownedBy();
         endRevive( player );
         (void)releaseRevivers( player );
         target._revive.reset();
-        const bool bValidKiller = killer.has_value() && isValidPlayer( *killer );
+        const bool bValidKiller = killer.has_value() && VectorUtil::isValidIndex( _listPlayer, *killer );
         if ( bValidKiller && isHostileTeam( _listPlayer[static_cast<size_t>( *killer )]._team, target._team ) )
             ++_listPlayer[static_cast<size_t>( *killer )]._kills;
         _matchState.reportKill( player, killer );
@@ -411,7 +411,7 @@ namespace sw
         event._other  = std::move( other );
         event._team   = std::move( team );
         event._value  = value;
-        if ( player.has_value() && isValidPlayer( *player ) )
+        if ( player.has_value() && VectorUtil::isValidIndex( _listPlayer, *player ) )
             event._position = _listPlayer[static_cast<size_t>( *player )]._position;
         _eventBuffer.push( event );
     }

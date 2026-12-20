@@ -119,7 +119,7 @@ namespace sw
         const vector<NetLiveSlot>& getLiveSlots() const { return _listLiveSlot; }
 
         int32                  getCount() const { return static_cast<int32>( _listSlot.size() ); }
-        bool                   isValid( int32 slotIndex ) const { return 0 <= slotIndex && slotIndex < getCount(); }
+        bool                   isValid( int32 slotIndex ) const;
         NetEndpointSlot&       get( int32 slotIndex ) { return _listSlot[static_cast<size_t>( slotIndex )]; }
         const NetEndpointSlot& get( int32 slotIndex ) const { return _listSlot[static_cast<size_t>( slotIndex )]; }
         /** @brief 연결된(Connected) 슬롯이면 그 슬롯, 아니면 nullptr 입니다. 범위 밖 번호도 nullptr 입니다. */

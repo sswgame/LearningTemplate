@@ -34,7 +34,7 @@ namespace sw
                 size_t computeHash() const noexcept
                 {
                     return std::hash<const void*>{}( _pParent ) ^ ( static_cast<size_t>( _texture.getHash() ) * RandomMix::kGoldenRatio64 ) ^
-                           ( static_cast<size_t>( _normalMap.getHash() ) * 0xC2B2AE3D27D4EB4Full );
+                           ( static_cast<size_t>( _normalMap.getHash() ) * RandomMix::kFieldMultiplier64 );
                 }
             };
 

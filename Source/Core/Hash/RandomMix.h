@@ -28,6 +28,10 @@ namespace sw
         static constexpr uint32 kCoordMultiplierX = 0x9e3779b1u;
         static constexpr uint32 kCoordMultiplierY = 0xc2b2ae35u;
         static constexpr uint32 kCoordMultiplierZ = 0x85ebca77u;
+        /** @brief 좌표 곱수 셋과 함께 후보 번호 · 흐름 번호를 섞는 넷째 곱수입니다(xxHash32 의 셋째 소수). */
+        static constexpr uint32 kStreamMultiplier = 0xc2b2ae3du;
+        /** @brief 해시 값 여럿을 한 해시로 접을 때 값마다 곱하는 64 비트 곱수입니다(xxHash64 의 둘째 소수). */
+        static constexpr uint64 kFieldMultiplier64 = 0xC2B2AE3D27D4EB4Full;
         /** @brief lowbias32(`mix32`)의 두 곱수입니다(Wellons 의 hash-prospector 결과). */
         static constexpr uint32 kLowBiasMultiplier0 = 0x7feb352du;
         static constexpr uint32 kLowBiasMultiplier1 = 0x846ca68bu;

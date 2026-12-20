@@ -109,16 +109,22 @@ namespace sw
             list.erase( list.begin() + static_cast<ptrdiff_t>( index ) );
         }
 
+        /** @brief 부호 있는 번호 @p index 가 @p list 의 범위 안인지입니다(언리얼 `TArray::IsValidIndex`). 음수는 범위 밖입니다. 원소를 쓸 때는 `findAt` 이 검사와 색인을 한 번에 한다. */
+        template <typename TVector>
+        [[nodiscard]] static bool isValidIndex( const TVector& list, int32 index )
+        {
+            return 0 <= index && static_cast<size_t>( index ) < std::size( list );
+        }
+
         /**
          * @brief 부호 있는 번호 @p index 의 원소 주소입니다. 범위 밖(음수 포함)이면 nullptr 입니다(언리얼 `TArray::IsValidIndex` 뒤 색인을 한 번에).
-         * @details 명령 · 저장 바이트 · 데이터에서 온 `int32` 번호를 색인하기 전에 쓴다. `0 <= i && i < static_cast<int32>( size )` 뒤 `static_cast<size_t>` 를 손으로 적지 않는다.
+         * @details 명령 · 저장 바이트 · 데이터에서 온 `int32` 번호를 색인하기 전에 쓴다. `0 <= i && i < static_cast<int32>( size )` 뒤 `static_cast<size_t>` 를 손으로 적지 않는다(검사만 필요하면 `isValidIndex`).
          *          const 배열이면 const 포인터로 나옵니다. 배열은 lvalue 로만 받습니다.
          */
         template <typename TVector>
         [[nodiscard]] static auto findAt( TVector& list, int32 index ) -> decltype( std::addressof( list[0] ) )
         {
-            const bool bInRange = 0 <= index && static_cast<size_t>( index ) < std::size( list );
-            return bInRange ? std::addressof( list[static_cast<size_t>( index )] ) : nullptr;
+            return isValidIndex( list, index ) ? std::addressof( list[static_cast<size_t>( index )] ) : nullptr;
         }
 
         /**

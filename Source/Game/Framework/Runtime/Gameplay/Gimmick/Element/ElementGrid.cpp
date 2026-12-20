@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -19,7 +20,7 @@ namespace sw
             static constexpr int32 kMaxStatusValue = 255;
 
             /** @brief @p table 에 있는 재질 번호면 true 입니다. */
-            static bool isMaterial( const ElementRuleCatalog& table, int32 material ) { return 0 <= material && material < static_cast<int32>( table.getMaterials().size() ); }
+            static bool isMaterial( const ElementRuleCatalog& table, int32 material ) { return VectorUtil::isValidIndex( table.getMaterials(), material ); }
         };
     } // namespace
 } // namespace sw
@@ -171,7 +172,7 @@ namespace sw
     int32 ElementGrid::applyStimulus( const int2& cell, int32 stimulus )
     {
         const optional<int32> cellIndex = _topology.findIndex( cell );
-        const bool            bValid    = cellIndex.has_value() && 0 <= stimulus && stimulus < static_cast<int32>( _pTable->getStimuli().size() );
+        const bool            bValid    = cellIndex.has_value() && VectorUtil::isValidIndex( _pTable->getStimuli(), stimulus );
         if ( bValid == false )
             return 0;
         Cell& target = _listCell[static_cast<size_t>( *cellIndex )];

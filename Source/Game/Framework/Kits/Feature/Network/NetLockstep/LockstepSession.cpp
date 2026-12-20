@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -76,7 +77,7 @@ namespace sw
 
     uint32 LockstepSession::getLeaveTick( int32 player ) const
     {
-        if ( player < 0 || player >= static_cast<int32>( _listLeaveTick.size() ) )
+        if ( VectorUtil::isValidIndex( _listLeaveTick, player ) == false )
             return kNoLeaveTick;
         return _listLeaveTick[static_cast<size_t>( player )];
     }

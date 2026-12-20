@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/FlatRideComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
@@ -36,7 +38,7 @@ namespace sw
         if ( pGameMode == nullptr )
             return;
         const vector<ParkRide>& listRide = pGameMode->getSimulation().getRides();
-        const bool              bInRange = 0 <= _rideIndex && _rideIndex < static_cast<int32>( listRide.size() );
+        const bool              bInRange = VectorUtil::isValidIndex( listRide, _rideIndex );
         const ParkRide*         pRide    = bInRange ? listRide.data() + _rideIndex : nullptr;
         if ( pRide == nullptr || pRide->_listRider.empty() )
             return;

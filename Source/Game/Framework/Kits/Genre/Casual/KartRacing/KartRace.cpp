@@ -102,7 +102,7 @@ namespace sw
 
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
-            if ( _race.isValidRacer( projectile._target.toIndex() ) == false )
+            if ( VectorUtil::isValidIndex( _race._listRacer, projectile._target.toIndex() ) == false )
                 return false;
             outPoint = _race._listRacer[static_cast<size_t>( projectile._target._value )]._motor.getPosition();
             return true;
@@ -241,7 +241,7 @@ namespace sw
 
     void KartRace::setRacerAI( int32 racer, const KartAIRules& settings )
     {
-        if ( isValidRacer( racer ) )
+        if ( VectorUtil::isValidIndex( _listRacer, racer ) )
             _listRacer[static_cast<size_t>( racer )]._ai.setSettings( settings );
     }
 
@@ -284,7 +284,7 @@ namespace sw
 
     void KartRace::setInput( int32 racer, const KartRacerInput& input )
     {
-        if ( isValidRacer( racer ) == false )
+        if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
         // 눌림은 다음 걸음까지 남긴다(프레임 안에 걸음이 없어도 사라지지 않게 하려는 것이다).
         KartRacerInput& stored         = _listRacer[static_cast<size_t>( racer )]._input;
@@ -625,7 +625,7 @@ namespace sw
 
     void KartRace::giveItem( int32 racer, const hashed_string& itemID )
     {
-        if ( isValidRacer( racer ) == false )
+        if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         kart._itemID    = itemID;
@@ -636,7 +636,7 @@ namespace sw
 
     bool KartRace::useItem( int32 racer )
     {
-        const bool bItemUser = isValidRacer( racer ) && _items.has_value();
+        const bool bItemUser = VectorUtil::isValidIndex( _listRacer, racer ) && _items.has_value();
         if ( bItemUser == false || _phase != MatchPhase::InProgress )
             return false;
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
@@ -795,7 +795,7 @@ namespace sw
 
     bool KartRace::applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def )
     {
-        if ( isValidRacer( victim ) == false )
+        if ( VectorUtil::isValidIndex( _listRacer, victim ) == false )
             return false;
         KartRacer& kart = _listRacer[static_cast<size_t>( victim )];
         if ( kart._bFinished == SW_TRUE )
@@ -854,7 +854,7 @@ namespace sw
 
     float32 KartRace::computeRubberBandScale( int32 racer ) const
     {
-        const bool bRubberBandDisabled = isValidRacer( racer ) == false || _settings._bRubberBand == false || _settings._rubberBandDistance <= 0.0f;
+        const bool bRubberBandDisabled = VectorUtil::isValidIndex( _listRacer, racer ) == false || _settings._bRubberBand == false || _settings._rubberBandDistance <= 0.0f;
         if ( bRubberBandDisabled )
             return 1.0f;
         const KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
@@ -913,7 +913,7 @@ namespace sw
 
     const KartRacer* KartRace::findRacer( int32 racer ) const
     {
-        return isValidRacer( racer ) ? &_listRacer[static_cast<size_t>( racer )] : nullptr;
+        return VectorUtil::isValidIndex( _listRacer, racer ) ? &_listRacer[static_cast<size_t>( racer )] : nullptr;
     }
 
     optional<int32> KartRace::findRacerAtPlace( int32 place ) const
@@ -931,7 +931,7 @@ namespace sw
 
     void KartRace::placeRacer( int32 racer, const float3& position, float32 yaw )
     {
-        if ( isValidRacer( racer ) == false )
+        if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         // 남은 속도를 충격으로 지워 드리프트를 보상 없이 끊는다.
@@ -946,7 +946,7 @@ namespace sw
 
     void KartRace::startGhostRecording( int32 racer, KartGhost& ghost )
     {
-        if ( isValidRacer( racer ) == false )
+        if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
         const KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         _pGhost               = &ghost;
