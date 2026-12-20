@@ -46,7 +46,7 @@ namespace sw
         RenderPipelineAsset staged;
         if ( ReflectedXMLFile::loadDesc( assetID, staged._desc ) == false || staged.finishLoad( assetID.view() ) == false )
             return false;
-        _desc = std::move( staged._desc );
+        applyStaged( staged );
         return true;
     }
 
@@ -55,8 +55,46 @@ namespace sw
         RenderPipelineAsset staged;
         if ( ReflectedXMLFile::loadDescFromDiskFile( diskPath, staged._desc ) == false || staged.finishLoad( diskPath.str() ) == false )
             return false;
-        _desc = std::move( staged._desc );
+        applyStaged( staged );
         return true;
+    }
+
+    void RenderPipelineAsset::applyStaged( RenderPipelineAsset& staged )
+    {
+        _desc               = std::move( staged._desc );
+        _tonemapSlot        = staged._tonemapSlot;
+        _temporalJitterSlot = staged._temporalJitterSlot;
+        for ( uint32 kindIndex = 0; kindIndex < kRenderPassKindCount; ++kindIndex )
+        {
+            _arrKindSlot[kindIndex] = staged._arrKindSlot[kindIndex];
+        }
+    }
+
+    void RenderPipelineAsset::replaceDesc( RenderPipelineDesc desc )
+    {
+        _desc = std::move( desc );
+        rebuildPassSlots();
+    }
+
+    void RenderPipelineAsset::rebuildPassSlots()
+    {
+        for ( PassSlot& slot : _arrKindSlot )
+        {
+            slot = PassSlot{};
+        }
+        _tonemapSlot        = PassSlot{};
+        _temporalJitterSlot = PassSlot{};
+        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
+        {
+            const RenderGraphPassDesc& pass      = _desc._listPass[passIndex];
+            const uint32               kindIndex = static_cast<uint32>( pass._type );
+            if ( kindIndex < kRenderPassKindCount )
+                _arrKindSlot[kindIndex].add( passIndex );
+            if ( pass.usesTonemap() )
+                _tonemapSlot.add( passIndex );
+            if ( pass._bTemporalJitter != SW_FALSE )
+                _temporalJitterSlot.add( passIndex );
+        }
     }
 
     bool RenderPipelineAsset::finishLoad( string_view sourcePath )
@@ -82,7 +120,8 @@ namespace sw
 
     bool RenderPipelineAsset::hasPass( RenderPassKind type ) const
     {
-        return VectorUtil::containsBy<&RenderGraphPassDesc::_type>( _desc._listPass, type );
+        const uint32 kindIndex = static_cast<uint32>( type );
+        return kindIndex < kRenderPassKindCount && _arrKindSlot[kindIndex]._count > 0;
     }
 
     namespace
@@ -216,15 +255,25 @@ namespace sw
         }
     } // namespace
 
+    const RenderGraphPassDesc* RenderPipelineAsset::findSlotPass( const PassSlot& slot, const utf8* pWhat ) const
+    {
+        if ( slot._count > 1 )
+        {
+            SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassSlotDeclaredTwice", "%# passes are the %# (the first is '%#') - a single-pass lookup gets none", slot._count, pWhat, _desc._listPass[slot._firstIndex]._name );
+            return nullptr;
+        }
+        return slot._count == 1 ? &_desc._listPass[slot._firstIndex] : nullptr;
+    }
+
     const RenderGraphPassDesc* RenderPipelineAsset::findUniquePass( RenderPassKind type ) const
     {
+        const uint32 kindIndex = static_cast<uint32>( type );
         if ( RenderPassKindInfo::find( type ).isRepeatableViewPass() )
         {
             SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassRepeatableType", "Pass type %# repeats in a pipeline - there is no single pass of it (pick the pass by its description)", getEnumName( type ) );
             return nullptr;
         }
-        return findSinglePass( _desc._listPass, [type]( const RenderGraphPassDesc& pass )
-        { return pass._type == type; }, "pass of one type" );
+        return kindIndex < kRenderPassKindCount ? findSlotPass( _arrKindSlot[kindIndex], "pass of one type" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const
@@ -235,14 +284,12 @@ namespace sw
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
     {
-        return findSinglePass( _desc._listPass, []( const RenderGraphPassDesc& pass )
-        { return pass.usesTonemap(); }, "tonemapping pass" );
+        return findSlotPass( _tonemapSlot, "tonemapping pass" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTemporalJitterPass() const
     {
-        return findSinglePass( _desc._listPass, []( const RenderGraphPassDesc& pass )
-        { return pass._bTemporalJitter != SW_FALSE; }, "temporal jitter pass" );
+        return findSlotPass( _temporalJitterSlot, "temporal jitter pass" );
     }
 
     vector<RenderGraphResourceAccess> RenderPipelineAsset::makeFramePassAccesses( const RenderGraphPassDesc& pass ) const
@@ -2187,6 +2234,8 @@ namespace sw
     uint32 RenderPipelineAsset::validate( string_view sourcePath )
     {
         using Internal = RenderPipelineValidationInternal;
+        // 종류 조회 표를 먼저 짓는다 — 검증 규칙(`validateUnsupportedFeatures`)이 `supportsFeature` 로 묻는다. 패스 목록 · 종류 · 퍼뮤테이션은 아래 해석이 바꾸지 않는다.
+        rebuildPassSlots();
         // 순서가 있다 — 패스 해석(2)이 채운 `_resolved*` 를 뒤 규칙들이 읽는다.
         uint32 issueCount = Internal::validateAttachments( _desc, sourcePath );
         issueCount += Internal::validateShadingModel( _desc, sourcePath );

@@ -113,9 +113,9 @@ namespace sw
         return &_listEntry[( *pSlots )[slot]];
     }
 
-    uint64 RenderGraphImportedResourceTable::findHandle( hashed_string name, uint32 slot, RenderGraphViewableKind viewable ) const
+    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( hashed_string name, uint32 slot, RenderGraphViewableKind viewable ) const
     {
         const Entry* pEntry = findEntry( name, slot );
-        return pEntry != nullptr && pEntry->_viewable == viewable ? pEntry->_handle : 0;
+        return pEntry != nullptr && pEntry->_viewable == viewable ? pEntry : nullptr;
     }
 } // namespace sw

@@ -100,8 +100,9 @@ namespace sw
         };
 
     private:
-        RHIStructuredBuffer                       _placeholder{}; ///< 가림 판정을 보지 않는 컬링의 t2(float2 하나 — 최소 · 최대 깊이 1)
-        AsyncBufferReadbackWithMeta<ReadbackMeta> _readback{};    ///< 주 시점 가림 타일 되읽기 고리(요청마다의 뷰-투영 · 격자)
-        OcclusionTileMailbox                      _mailbox{};     ///< 게임 스레드가 가져가는 가장 최근 사본
+        RHIStructuredBuffer                       _placeholder{};             ///< 가림 판정을 보지 않는 컬링의 t2(float2 하나 — 최소 · 최대 깊이 1)
+        AsyncBufferReadbackWithMeta<ReadbackMeta> _readback{};                ///< 주 시점 가림 타일 되읽기 고리(요청마다의 뷰-투영 · 격자)
+        OcclusionTileMailbox                      _mailbox{};                 ///< 게임 스레드가 가져가는 가장 최근 사본
+        vector<uint8>                             _listScratchReadbackByte{}; ///< `requestReadback` 이 프레임마다 받는 사본 바이트(용량이 남는다)
     };
 } // namespace sw

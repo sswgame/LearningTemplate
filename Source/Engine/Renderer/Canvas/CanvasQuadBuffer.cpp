@@ -95,9 +95,11 @@ namespace sw
     {
         const bool bSameAnchors = bForce == false && listAnchor.size() == _listUploadedAnchor.size() &&
                                   ( listAnchor.empty() || Memory::compare( listAnchor.data(), _listUploadedAnchor.data(), listAnchor.size() * sizeof( CanvasAnchor ) ) == 0 );
-        if ( bSameAnchors || listAnchor.empty() )
+        if ( bSameAnchors )
+            return; // 같은 내용이라 사본을 다시 만들지 않는다(프레임마다 오던 대입)
+        if ( listAnchor.empty() )
         {
-            _listUploadedAnchor = listAnchor;
+            _listUploadedAnchor.clear();
             return;
         }
         // 앵커 하나가 사각형 원소 하나다(셰이더는 그 rect 만 읽는다). 구조 버퍼 하나에 두어 캔버스 패스의 바인딩을 늘리지 않는다.

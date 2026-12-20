@@ -182,7 +182,7 @@ namespace sw
         static FrameDebuggerSettings stepStop( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& current, int32 delta );
         /** @brief 기록에서 멈춤 지점의 번호입니다. 없으면 nullopt 입니다. */
         static optional<uint32> findStopEvent( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& settings );
-        /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_listBinding`). */
+        /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_pListBinding`). */
         static void describeBindings( const ShaderBindingLayout& layout, vector<string>& outList );
 
         // ------------------------------------------------------------------------------
@@ -241,15 +241,20 @@ namespace sw
         uint32 _lastBufferRequestSerial            SW_GUARDED_BY( _mutex ){ 0 };
 
         // 렌더 스레드의 이 프레임 상태 — 병렬 기록 워커도 `recordDraw` 로 오므로 `_frameMutex` 로 지킨다.
-        mutable mutex                                        _frameMutex;
-        FrameDebuggerSettings _frameSettings                 SW_GUARDED_BY( _frameMutex );
-        unordered_map<hashed_string, uint32> _mapPassOrder   SW_GUARDED_BY( _frameMutex ); ///< 주 시점 뷰 그래프 실행 순서
-        unordered_map<hashed_string, uint32> _mapPassDraw    SW_GUARDED_BY( _frameMutex ); ///< 패스마다 이 프레임에 본 드로우 수
-        unordered_map<uint64, vector<string>> _mapPSOBinding SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용)
-        vector<FrameDebugDrawEvent> _listFrameEvent          SW_GUARDED_BY( _frameMutex );
-        optional<uint32> _stopOrder                          SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
-        uint64 _frameDrawCount                               SW_GUARDED_BY( _frameMutex ){ 0 };
-        uint64 _frameTriangleCount                           SW_GUARDED_BY( _frameMutex ){ 0 };
+        mutable mutex                        _frameMutex;
+        FrameDebuggerSettings _frameSettings SW_GUARDED_BY( _frameMutex );
+        /// @brief 패스 하나의 이 프레임 상태입니다. 순서가 없는 패스는 주 시점 뷰 그래프에 없다.
+        struct PassFrame
+        {
+            optional<uint32> _order;          ///< 주 시점 뷰 그래프 실행 순서(멈춤 지점을 켠 프레임만 채운다)
+            uint32           _drawCount{ 0 }; ///< 이 프레임에 본 드로우 수
+        };
+        unordered_map<hashed_string, PassFrame> _mapPass                       SW_GUARDED_BY( _frameMutex );
+        unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
+        vector<FrameDebugDrawEvent> _listFrameEvent                            SW_GUARDED_BY( _frameMutex );
+        optional<uint32> _stopOrder                                            SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
+        uint64 _frameDrawCount                                                 SW_GUARDED_BY( _frameMutex ){ 0 };
+        uint64 _frameTriangleCount                                             SW_GUARDED_BY( _frameMutex ){ 0 };
 
         ToolState<uint32> _computeBindingLogFrames{ *this, 0u };
 

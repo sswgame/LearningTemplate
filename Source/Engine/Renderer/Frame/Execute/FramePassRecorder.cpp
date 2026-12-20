@@ -1158,7 +1158,7 @@ namespace sw
         const bool                                  bNoSort   = listBatch.empty() || pipeline.isValid() == false;
         if ( bNoSort || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( cmd, pipeline ) == false )
             return;
-        vector<GPUSortStage> listStage;
+        vector<GPUSortStage>& listStage = _state._listScratchSortStage;
         for ( const GPUScene::MultiPassSortBatch& batch : listBatch )
         {
             GPUScene::collectSortStages( batch._instanceCount, listStage );
