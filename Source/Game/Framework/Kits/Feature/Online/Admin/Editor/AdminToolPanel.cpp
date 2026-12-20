@@ -198,7 +198,7 @@ namespace sw::editor
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Amount" ), ImGuiDataType_S64, &_amount, nullptr, nullptr, nullptr, 0, "admin.amount" );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MemoTicket" ), "Memo (ticket)" ), _memoText, EditorWidth::columns( AdminToolPanelInternal::kMemoFieldColumns ) );
         EditorAutomationMarks::record( "admin.memo" );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ), &_bRefund } );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "RefundRevokeMayLeaveADebt" ) }, _bRefund );
 
         AccountID  accountID     = kInvalidAccountID;
         const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );
@@ -209,7 +209,7 @@ namespace sw::editor
                 session.requestAdjust( accountID, _assetText, _amount, false, _memoText );
             EditorAutomationMarks::record( "admin.grant" );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Revoke" ) } ) )
-                session.requestAdjust( accountID, _assetText, -_amount, _bRefund, _memoText );
+                session.requestAdjust( accountID, _assetText, -_amount, _bRefund == SW_TRUE, _memoText );
             EditorAutomationMarks::record( "admin.revoke" );
         }
     }

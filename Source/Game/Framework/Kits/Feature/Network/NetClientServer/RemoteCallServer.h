@@ -184,7 +184,7 @@ namespace sw
      * @class RemoteCallServer
      * @brief 서버 쪽입니다. 클라이언트가 부른 `Server` 함수를 주인 · 역할 · 채널 · 검증을 거쳐 부르고, 주인 클라이언트의 `Client` 함수를 부릅니다.
      * @code
-     *     if ( server.initialize( &peers, &router, config ) == false ) ...; // 호출률 상한이 없으면 오류
+     *     if ( server.initialize( &peers, router, config ) == false ) ...; // 호출률 상한이 없으면 오류
      *     _subscription = router.registerHandler( &server );
      *     if ( ( creatureSubscription = server.registerTarget( creatureID, *Creature::StaticType(), &creature, connectionID ) ).isActive() == false ) ...; // 계약을 어긴 타입은 등록되지 않는다
      *     agentSubscription = server.registerSessionTarget( connectionID, *HubAvatarAgent::StaticType(), &agent );      // 그 연결의 id 0
@@ -205,8 +205,8 @@ namespace sw
          */
         void setClock( ClockFunction pClock );
 
-        /** @brief 보낼 창구 · 월드 세대를 묻는 라우터(직접 전달하는 테스트는 nullptr — 세대 0) · 호출률 상한을 받습니다. 상한이 0 이하면 오류를 남기고 false 입니다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] bool initialize( INetPeers* pPeers, const NetMessageRouter* pRouter, const RemoteCallServerDesc& config );
+        /** @brief 보낼 창구 · 월드 세대를 묻는 라우터(필수, 직접 전달하는 테스트도 빈 라우터를 준다) · 호출률 상한을 받습니다. 상한이 0 이하면 오류를 남기고 false 입니다(기본값으로 대신하지 않는다). */
+        [[nodiscard]] bool initialize( INetPeers* pPeers, const NetMessageRouter& router, const RemoteCallServerDesc& config );
         /**
          * @brief 대상을 등록합니다. 연결 @p ownerConnectionID 만 이 대상의 `Server` 함수를 부를 수 있습니다.
          * @return 등록을 소유하는 구독입니다 — 풀리면 내린다. 타입이 원격 호출 계약을 어기거나(`RemoteCallTargets::validateRemoteCallContract`), 인스턴스가 없거나, id 가 0(세션)이거나 이미 있으면 오류를 남기고 빈 구독입니다

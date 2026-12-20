@@ -261,8 +261,8 @@ namespace sw
             return messageWriter.getByteCount() <= maxBytes ? WriteResult::Ok : WriteResult::TooLarge;
         }
 
-        /** @brief 지금 월드의 세대입니다. 라우터가 없으면 0 입니다. */
-        static uint8 getWorldGeneration( const NetMessageRouter* pRouter ) { return pRouter != nullptr ? pRouter->getWorldGeneration() : uint8{ 0 }; }
+        /** @brief 지금 월드의 세대입니다. */
+        static uint8 getWorldGeneration( const NetMessageRouter& router ) { return router.getWorldGeneration(); }
 
         /** @brief 받은 호출 하나의 머리입니다. 인자는 함수를 찾은 뒤에 읽습니다(`readArguments`). */
         struct CallHead

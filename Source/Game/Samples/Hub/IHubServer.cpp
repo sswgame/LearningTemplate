@@ -100,7 +100,7 @@ namespace sw
 
     bool HubClientLink::initialize( INetPeers& peers, NetMessageRouter& router )
     {
-        _remoteCalls.initialize( &peers, &router );
+        _remoteCalls.initialize( &peers, router );
         _targetSubscription = _remoteCalls.registerTarget( RemoteCallTargets::kSessionTargetID, *HubAvatarAgent::StaticType(), &_agent );
         if ( _targetSubscription.isActive() == false )
             return false;

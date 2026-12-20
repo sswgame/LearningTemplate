@@ -82,7 +82,7 @@ namespace sw::editor
     { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다(읽기 함수는 그리기 때만 부른다 — 기즈모 멤버는 그때 섰다)
         , _newName{}
         , _renameBuffer{}
-        , _bClipLoop{ true }
+        , _bClipLoop{ SW_TRUE }
         , _previewBody{}
         , _previewBodyRevision{ 0 }
         , _previewDatabaseRevision{ 0 }
@@ -97,7 +97,7 @@ namespace sw::editor
         , _gizmo{}
         , _gizmoProxy{}
         , _placedGizmoWorld{}
-        , _bRigPreview{ false }
+        , _bRigPreview{ SW_FALSE }
         , _published{}
         , _previewState{}
         , _bodyState{}
@@ -267,7 +267,7 @@ namespace sw::editor
     void CharacterEditorPanel::syncRigPreview( GameObject& body )
     {
         PoseModifierComponent* pRig = body.getComponent<PoseModifierComponent>();
-        if ( _bRigPreview == false )
+        if ( _bRigPreview == SW_FALSE )
         {
             if ( pRig != nullptr && pRig->isRigEnabled() )
                 pRig->setRigEnabled( false );
@@ -279,7 +279,7 @@ namespace sw::editor
             if ( pRig == nullptr )
             {
                 _document.setStatus( SW_LOCKEY( "EdPlugin", "CharEdPreviewBodyRigFailed" ) );
-                _bRigPreview = false;
+                _bRigPreview = SW_FALSE;
                 return;
             }
         }

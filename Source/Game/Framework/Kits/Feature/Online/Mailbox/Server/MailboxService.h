@@ -48,8 +48,8 @@ namespace sw
         int32                    _maxClaimAllCount{ 0 };           ///< 필수. 모두 받기 한 번에 받는 우편 수(`MailboxKitConfig::_maxClaimAllCount`). 0 이하면 `initialize` 가 거절한다
         int32                    _maxClaimAllScanCount{ 0 };       ///< 필수. 모두 받기 한 번에 훑는 우편 레코드 수(`MailboxKitConfig::_maxClaimAllScanCount`)
         Duration                 _claimedRetention{};              ///< 필수. 받은 우편을 남기는 기간이다(`MailboxKitConfig::_claimedRetentionDays`). 0 이하면 서지 않는다
-        Duration                 _sweepInterval{};                 ///< 만료 정리 주기이다. 예약 테이블이 있으면 그 주기의 예약 작업(`mail.sweep`)으로 서버 하나만 돌린다
-        ServiceScheduler*        _pScheduler{ nullptr };           ///< 서버 조립의 예약 테이블이다. 없으면(테스트, 서버 한 대 도구) 틱 주기로 정리한다
+        Duration                 _sweepInterval{};                 ///< 만료 정리 주기이다. 그 주기의 예약 작업(`mail.sweep`)으로 서버 하나만 돌린다(1 분 이상)
+        ServiceScheduler*        _pScheduler{ nullptr };           ///< 필수. 서버 조립의 예약 테이블이다. 없으면 기동 실패다
         AccountPresence*         _pPresence{ nullptr };            ///< 다른 서버에 붙은 계정을 찾고 알림을 넘긴다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 수령 · 만료 반환으로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이다
         IOfflinePushSender*      _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
@@ -118,7 +118,7 @@ namespace sw
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
         UnixMilliseconds            _now;
-        ServicePeriodicJob          _sweepJob;        ///< 만료 정리이다. 예약 테이블이 있으면 주기 없이 회차로만 돈다
+        ServicePeriodicJob          _sweepJob;        ///< 만료 정리이다. 주기 없이 예약 회차로만 돈다
         ServicePeriodicJob          _campaignJob;     ///< 캠페인 다시 읽기이다
         ServicePeriodicJob          _notificationJob; ///< 새 우편 알림 가져가기이다
     };

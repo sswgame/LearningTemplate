@@ -256,7 +256,7 @@ namespace sw::editor
         CharacterEditorViewModel   _document;                 ///< 상태와 명령. 이 패널은 그리기와 미리보기 동기화만 한다
         string                     _newName;                  ///< 새 소켓 · 칸 이름 입력칸
         string                     _renameBuffer;             ///< 고른 소켓의 새 이름 입력칸
-        bool                       _bClipLoop;                ///< 고른 클립을 반복 재생하는지 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                      _bClipLoop;                ///< 고른 클립을 반복 재생하는지
         GameObjectHandle           _previewBody;              ///< 미리보기 씬의 몸 오브젝트
         uint32                     _previewBodyRevision;      ///< 몸에 마지막으로 입힌 외형 선택의 세대(`AppearanceEditModel::getRevision`)
         uint32                     _previewDatabaseRevision;  ///< 몸에 마지막으로 입힌 외형 데이터의 세대(`AppearanceDatabase::getRevision`)
@@ -271,7 +271,7 @@ namespace sw::editor
         EditorPreviewGizmo         _gizmo;                    ///< 고른 소켓의 기즈모(`syncPreviewGizmo`)
         GameObjectHandle           _gizmoProxy;               ///< 기즈모가 잡는 미리보기 씬의 표시 오브젝트 — 소켓의 월드 자리에 놓는다
         float4x4                   _placedGizmoWorld;         ///< 지난 그리기에 표시 오브젝트를 놓은 월드 변환 — 달라졌으면 기즈모가 옮긴 것이다
-        bool                       _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`) NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                      _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`)
         Published                  _published;                ///< 감시 값이 읽는 게시 값
         PreviewViewState           _previewState;             ///< 미리보기 탭의 이번 프레임 값(`gatherPreview` — 벡터 저장소를 다시 쓴다)
         BodyCustomizationViewState _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` — 벡터 저장소를 다시 쓴다)
