@@ -50,16 +50,14 @@ namespace sw
 
     SubsystemHostMask RenderThreadSubsystem::getSubsystemHost() const
     {
-        return EngineSubsystemHost::kClient;
+        return kSubsystemHost;
     }
 } // namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( RenderThreadSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( RenderThreadSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        if ( build._pStartupSetup->_bDedicatedServer )
-            return;
         (void)scope.emplaceSubsystem<RenderThreadSubsystem>( scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>() );
     } );
 } // namespace sw

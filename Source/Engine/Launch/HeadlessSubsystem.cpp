@@ -10,6 +10,7 @@
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettingsSubsystem.h"
@@ -51,9 +52,9 @@ namespace sw
 
 namespace sw
 {
-    HeadlessSubsystem::HeadlessSubsystem( bool bDedicatedServer, CommandletState& outState )
+    HeadlessSubsystem::HeadlessSubsystem( CommandletHost host, CommandletState& outState )
         : _state{ outState }
-        , _bDedicatedServer{ bDedicatedServer }
+        , _host{ host }
     {
     }
 
@@ -62,7 +63,7 @@ namespace sw
         // 작업(테스트 · 쿠킹 · 도구)의 조회는 이 서브시스템의 의존이 아니다 — 초기화 조회 검사에서 뺀다(`SubsystemCollection::HostedCommandletScope`).
         const SubsystemCollection::HostedCommandletScope hostedTask;
         // 작업 하나가 돌았거나 거절됐으면 이 단계에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다. 고르는 규칙은 `CommandletRegistration::selectAndRun`.
-        CommandletContext      context{ engine::getSubsystem<CommandLine>(), _state, _bDedicatedServer == SW_TRUE };
+        CommandletContext      context{ engine::getSubsystem<CommandLine>(), _state, _host };
         const CommandletResult result = CommandletRegistration::runRequested( context );
         return result == CommandletResult::NotRequested ? SubsystemInitResult::Succeeded : SubsystemInitResult::SkipDependents;
     }
@@ -88,7 +89,7 @@ namespace sw
     // 헤드리스 작업(셰이더 · 씬 쿠킹, 임포트)이면 그에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다 — 결과는 호스트가 준 상태에 적는다.
     SW_ENGINE_SUBSYSTEM( HeadlessSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
-        const engine::StartupSetup& setup = *build._pStartupSetup;
-        (void)scope.emplaceSubsystem<HeadlessSubsystem>( setup._bDedicatedServer, setup._headlessState );
+        const CommandletHost host = overlapsHostMask( build._host, EngineSubsystemHost::kServer ) ? CommandletHost::DedicatedServer : CommandletHost::Client;
+        (void)scope.emplaceSubsystem<HeadlessSubsystem>( host, build._pStartupSetup->_headlessState );
     } );
 } // namespace sw

@@ -59,7 +59,7 @@ namespace sw
 
     SubsystemHostMask MainWindowSubsystem::getSubsystemHost() const
     {
-        return EngineSubsystemHost::kClient;
+        return kSubsystemHost;
     }
 
     const utf8* MainWindowSubsystem::getCurrentTitle() const
@@ -85,12 +85,7 @@ namespace sw
 namespace sw
 {
     // 주 창의 소유자: RHI 가 기본 창을 만들면 여기에 넘기고, App 이 직접 만든 창도 여기로 간다. RHI 보다 먼저 서고 나중에 내려간다(RHI 가 의존한다). 렌더러를 두는 호스트만.
-    // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(`StartupSetup::_bDedicatedServer`). 칸은 늘 있어 서버의 자동화 · 입력 코드가 `findSubsystem` 으로 묻고 nullptr 을 받는다.
+    // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(`kSubsystemHost`). 칸은 늘 있어 서버의 자동화 · 입력 코드가 `findSubsystem` 으로 묻고 nullptr 을 받는다.
     SW_ENGINE_SUBSYSTEM_SLOT( MainWindowSubsystem );
-    SW_ENGINE_SUBSYSTEM( MainWindowSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
-    {
-        if ( build._pStartupSetup->_bDedicatedServer )
-            return;
-        (void)scope.emplaceSubsystem<MainWindowSubsystem>();
-    } );
+    SW_ENGINE_SUBSYSTEM( MainWindowSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

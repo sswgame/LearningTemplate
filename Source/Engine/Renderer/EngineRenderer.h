@@ -13,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/View/DisplayOutputDesc.h"
@@ -147,7 +148,8 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "EngineRenderer" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
         EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );

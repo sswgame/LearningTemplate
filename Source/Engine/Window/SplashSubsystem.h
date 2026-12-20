@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Window/SplashWindow.h"
 
 namespace sw
@@ -22,6 +23,7 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "Splash" );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 창을 두지 않는다(등록 줄이 읽는다)
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { _pSplash->dismiss(); }

@@ -24,8 +24,8 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Headless" );
 
-        /** @brief @p outState 에 결과를 적습니다(호스트 소유 — 이것보다 오래 산다). @p bDedicatedServer 면 클라이언트 작업을 거절합니다. */
-        HeadlessSubsystem( bool bDedicatedServer, CommandletState& outState );
+        /** @brief @p outState 에 결과를 적습니다(호스트 소유 — 이것보다 오래 산다). @p host 가 `DedicatedServer` 면 클라이언트 작업을 거절합니다. */
+        HeadlessSubsystem( CommandletHost host, CommandletState& outState );
 
         SubsystemInitResult     initializeSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
@@ -33,6 +33,6 @@ namespace sw
 
     private:
         CommandletState& _state;
-        uint8            _bDedicatedServer : 1;
+        CommandletHost   _host;
     };
 } // namespace sw

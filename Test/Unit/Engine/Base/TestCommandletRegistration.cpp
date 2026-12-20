@@ -57,7 +57,7 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 
     Util::reset( true, true );
     CommandletState   bothState;
-    CommandletContext bothContext{ commandLine, bothState, false };
+    CommandletContext bothContext{ commandLine, bothState, CommandletHost::Client };
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, bothContext, CommandletLeakBaseline::Keep ) == CommandletResult::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
     SW_EXPECT_EQUAL( 0u, Util::s_secondRunCount );
@@ -66,14 +66,14 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 
     Util::reset( false, true );
     CommandletState   secondState;
-    CommandletContext secondContext{ commandLine, secondState, false };
+    CommandletContext secondContext{ commandLine, secondState, CommandletHost::Client };
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, secondContext, CommandletLeakBaseline::Keep ) == CommandletResult::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( secondState._bFailed );
 
     Util::reset( false, false );
     CommandletState   noneState;
-    CommandletContext noneContext{ commandLine, noneState, false };
+    CommandletContext noneContext{ commandLine, noneState, CommandletHost::Client };
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, noneContext, CommandletLeakBaseline::Keep ) == CommandletResult::NotRequested );
     SW_EXPECT_FALSE( noneState.isHeadless() );
 }
@@ -92,7 +92,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
 
     Util::reset( true, true );
     CommandletState   serverState;
-    CommandletContext serverContext{ commandLine, serverState, true };
+    CommandletContext serverContext{ commandLine, serverState, CommandletHost::DedicatedServer };
     SW_EXPECT_LOG( "Headless.CommandletWrongHost" );
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, serverContext, CommandletLeakBaseline::Keep ) == CommandletResult::Rejected );
     SW_EXPECT_EQUAL( 0u, Util::s_firstRunCount );
@@ -102,7 +102,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
 
     Util::reset( true, true );
     CommandletState   clientState;
-    CommandletContext clientContext{ commandLine, clientState, false };
+    CommandletContext clientContext{ commandLine, clientState, CommandletHost::Client };
     SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletResult::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
 }

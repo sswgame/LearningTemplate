@@ -82,7 +82,7 @@ namespace sw
 
     SubsystemHostMask EngineRendererSubsystem::getSubsystemHost() const
     {
-        return EngineSubsystemHost::kClient;
+        return kSubsystemHost;
     }
 
     void EngineRenderer::onStartupFinished()
@@ -508,11 +508,9 @@ namespace sw
 
 namespace sw
 {
-    // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(헤드리스 작업이 아니라 하네스)는 만들지 않는다.
-    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(전용 서버 · 하네스)는 만들지 않는다(`kSubsystemHost`).
+    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        if ( build._pStartupSetup->_bDedicatedServer )
-            return;
         EngineRendererSubsystem& subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
         EngineRenderer&          renderer  = subsystem.getEngineRenderer();
         const bool               bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, renderer );
@@ -524,7 +522,7 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
         EngineRenderer* const        pRenderer        = &renderer;
         (void)scope.getScope().add( make_unique<DelegateGameInstanceSubsystem>(
-            "EngineRendererGameInstance", kArrDependency, EngineSubsystemHost::kClient,
+            "EngineRendererGameInstance", kArrDependency, EngineRendererSubsystem::kSubsystemHost,
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pRenderer]( GameInstanceBoundary boundary )
         { pRenderer->resetGameInstanceState( boundary ); } ),
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [pRenderer]()

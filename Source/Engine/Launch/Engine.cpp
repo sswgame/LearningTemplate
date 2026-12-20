@@ -219,7 +219,7 @@ namespace sw
             // 초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템다 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다(누가 소멸자에서 부르든 살아 있다).
             _sharedScope.setParentScope( &_coreScope );
             // 무엇을 만드는지와 만드는 법은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 만드는 순서는 공장이 받는 타입(`get<T>`)이 정한다. 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
-            engine::EngineSubsystemBuild serviceBuild;
+            engine::EngineSubsystemBuild serviceBuild{ hostMask };
             engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemStage::Shared, _sharedScope, serviceBuild );
             _pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
             _pDebugKeyActions = _sharedScope.find<DebugKeyActionsSubsystem>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
@@ -239,10 +239,9 @@ namespace sw
         {
             _startup.setParentScope( &_sharedScope );
             // 외부 라이브러리 코덱은 목록이 있는 자리에서 붙인다(CompressionCodecInfo). 레지스트리는 만들 때 내장 코덱을 갖추므로 기동 전에 붙여도 된다.
-            // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(그 구성은 렌더러를 짓지도 않는다) — 그 공장들이 `_bDedicatedServer` 를 보고 만들지 않는다.
-            engine::StartupSetup         startupSetup{ _headlessState, bDedicatedServer, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ),
-                                               commandLine.getCommandLine().isArgumentProvided( CommandLineArgument::SCENARIO ) };
-            engine::EngineSubsystemBuild startupBuild;
+            // 전용 서버 역할은 창 · RHI · 렌더러를 두지 않는다(그 구성은 렌더러를 짓지도 않는다) — 호스트 마스크(`hostMask`)와 겹치지 않는 등록은 목록이 공장을 부르지 않는다.
+            engine::StartupSetup         startupSetup{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( CommandLineArgument::SCENARIO ) };
+            engine::EngineSubsystemBuild startupBuild{ hostMask };
             startupBuild._pStartupSetup = &startupSetup;
             engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemStage::Startup, _startup, startupBuild );
             // 호스트가 건 확장(개발 도구 `DevTools` 의 셰이더 · 설정 리로드 · 디버그 HUD)이 같은 범위에 더한다 — 엔진은 무엇인지 모른다.
@@ -310,7 +309,7 @@ namespace sw
             for ( const uint32 index : subsystems.getInitializeOrder() )
             {
                 const Subsystem& subsystem = subsystems.getSubsystem( index );
-                if ( ( static_cast<uint8>( subsystem.getSubsystemHost() ) & static_cast<uint8>( EngineSubsystemHost::kServer ) ) != 0 )
+                if ( overlapsHostMask( subsystem.getSubsystemHost(), EngineSubsystemHost::kServer ) )
                     continue;
                 if ( skipped.empty() == false )
                     skipped += " ";

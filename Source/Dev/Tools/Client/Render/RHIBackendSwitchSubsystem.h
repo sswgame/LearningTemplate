@@ -13,6 +13,8 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -33,7 +35,8 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "RHIBackendSwitchSubsystem" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 렌더러가 있는 클라이언트만(등록 줄이 읽는다)
 
         /** @param rhiSubsystem · renderThreadSubsystem 같은 기동 범위의 단계입니다(이것보다 먼저 만들어지고 나중에 사라진다). */
         RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem );

@@ -238,7 +238,7 @@ namespace sw
 
     SubsystemHostMask RHIBackendSwitchSubsystem::getSubsystemHost() const
     {
-        return EngineSubsystemHost::kClient;
+        return kSubsystemHost;
     }
 
     RHI* RHIBackendSwitchSubsystem::findRHI() const
@@ -363,11 +363,9 @@ namespace sw
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.RemoveDeviceMsBackend", "rhi.removeDevice <ms>: this backend cannot remove its device; only the wait ran" );
     }
 
-    // 렌더러가 있는 클라이언트만 — 창 · RHI 를 두지 않는 기동(헤드리스 작업 · 단위 테스트)은 교체할 장치가 없다.
-    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    // 렌더러가 있는 클라이언트만(`kSubsystemHost`) — 창 · RHI 를 두지 않는 기동(전용 서버 · 단위 테스트)은 교체할 장치가 없다.
+    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        if ( build._pStartupSetup->_bDedicatedServer )
-            return;
         (void)scope.emplaceSubsystem<RHIBackendSwitchSubsystem>( scope.get<RHISubsystem>(), scope.get<RenderThreadSubsystem>() );
     } );
 } // namespace sw
