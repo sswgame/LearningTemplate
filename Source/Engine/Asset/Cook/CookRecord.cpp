@@ -15,6 +15,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -390,7 +391,7 @@ namespace sw
     {
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
-        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::DDC_DIR, overrideRoot ) )
+        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } } };
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )

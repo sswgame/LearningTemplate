@@ -7,12 +7,13 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/expected.h"
-#include "Core/CommandLine/CommandLine.h"
 
 #include "Engine/Config/EngineConfig.h"
 
 namespace sw
 {
+    class CommandLine;
+
     /** @brief `RHIDiagnosticSwitch` 의 구성별 값(`DebugBuildOnly` · `NonShippingOnly`)이 보는 지금 구성입니다. */
     enum class RHIDiagnosticBuild : uint8
     {
@@ -37,13 +38,13 @@ namespace sw
     /**
      * @brief 진단 하나를 켤지 정합니다. 명령줄에 @p argument(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 있으면 그것이 이기고, 없으면 @p configValue 를 따른다.
      * @param configValue EngineConfig `_rhi` 의 그 진단 칸
-     * @param argument 그 진단의 시작 인자(flag 인자)
+     * @param argumentSpelling 그 진단의 시작 인자 철자(flag 인자 — 엔진 Dev 선언이거나 Core 표의 것)
      * @param pCommandLine 명령줄 표 — 엔진 서비스가 없는 실행(nullptr)은 설정값만 본다
      * @param build 지금 구성
      * @return 켤지. @p configValue 가 `None`(파일에 값이 없다)이거나 모르는 값이면 오류다(대상은 인자 철자) — 기본값을 짐작하지 않는다.
      */
-    [[nodiscard]] SW_API expected<bool> resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch configValue, CommandLineArgument argument, const CommandLine* pCommandLine,
-                                                                    RHIDiagnosticBuild build );
+    [[nodiscard]] SW_API expected<bool> resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling,
+                                                                    const CommandLine* pCommandLine, RHIDiagnosticBuild build );
 
     /**
      * @brief EngineConfig `_rhi` 의 진단 칸 셋(`_validationLayer` · `_dred` · `_gpuBreadcrumbs`)을 한 번에 풉니다. 칸마다 `resolveRHIDiagnosticSwitch` 의 규칙이다.

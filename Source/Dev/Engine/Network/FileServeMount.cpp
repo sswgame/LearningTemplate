@@ -22,6 +22,25 @@ namespace sw
 {
     namespace
     {
+        /** @brief `-fileserve=<주소>` 인자입니다. 읽는 곳이 이 파일 하나라 여기서 선언한다. */
+        constexpr CommandLineOption kFileServeOption{ "fileserve" };
+
+        /** @brief 장치(Android) 구성에서만 인자를 등록합니다 — 데스크톱은 이 철자를 모르는 인자로 거절한다(이전 표의 AndroidDev 와 같다). */
+        class FileServeOptionRegistration
+        {
+        public:
+            FileServeOptionRegistration()
+            {
+                if constexpr ( build::kAndroid )
+                    _registrar.emplace( kFileServeOption, "" );
+            }
+
+        private:
+            optional<CommandLineOptionRegistrar> _registrar;
+        };
+
+        const FileServeOptionRegistration s_fileServeOptionRegistration{};
+
         /** @brief 전송과 소스를 함께 쥐는 팩 소스입니다 — 소스가 전송을 참조로 받으므로 둘의 수명을 한 객체로 묶는다. */
         class FileServeDeviceSource final : public IContentFileSource
         {
@@ -86,9 +105,10 @@ namespace sw
         public:
             unique_ptr<IContentFileSource> mount( const int32 argc, utf8* argv[], const AbsolutePath& appDataRoot ) const override
             {
-                string baseURL;
-                if ( CommandLine::findValueBeforeParse( argc, argv, CommandLineArgument::FILESERVE, baseURL ) == false )
+                const optional<string> given = CommandLine::findValueBeforeParse( argc, argv, kFileServeOption );
+                if ( given.has_value() == false )
                     return nullptr;
+                const string& baseURL = *given;
                 if ( PlainHTTPClient::isServerRootURL( baseURL ) == false )
                     reportFatalError( "FileServe: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
                 // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.

@@ -32,6 +32,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Input/InputSubsystem.h"
@@ -119,18 +120,6 @@ namespace sw
                 return true; // 이 작업만 하고 끝낸다
             // 에디터 모듈 작업은 개발 계층의 표가 든다 — 배포에는 개발 계층도 그 인자도 없다.
             return pDevLayer == nullptr || pDevLayer->runEditorModuleCommandlets( *pCommandLine );
-        }
-
-        /**
-         * @brief 개발 계층에만 있는 일(에디터 · 자동화 시나리오 · 초상화 굽기)을 청하는 인자가 있으면 true 입니다. 배포는 그 일을 조용히 건너뛰지 않고 기동 오류로 멈춘다.
-         */
-        static bool hasDevOnlyArgument( const CommandLine& commandLine )
-        {
-            bool   bEnableEditor = false;
-            string value;
-            commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
-            return bEnableEditor || commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value ) ||
-                   commandLine.getArgument( CommandLineArgument::RENDER_PORTRAITS, value );
         }
 
         /** @brief 이 기계 · 빌드가 그 백엔드를 못 돌린다는(환경) 결과면 true 입니다. 결함일 수 있는 `Failed` 는 false 입니다. */
@@ -450,15 +439,8 @@ namespace sw
         const CommandLine* const pCommandLine = _launch.getEngine().getCommandLine();
         if ( pCommandLine == nullptr )
             return false;
-        IHostDevLayer* const pDevLayer = _launch.findDevLayer();
-        if ( pDevLayer == nullptr && hasDevOnlyArgument( *pCommandLine ) )
-        {
-            SW_LOG_ERROR_ID( "App.DevOnlyArgumentInShipping", "-EnableEditor / -scenario / -scenario-record / --render-portraits need a development build (Debug or Release) - Shipping has no dev layer" );
-            return false;
-        }
-        bool bEnableEditor = false;
-        pCommandLine->getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
-        _hostKind = bEnableEditor ? HostKind::Editor : HostKind::Runtime; // 명령줄 경계에서 한 번 바꾼다
+        // 개발 인자(-EnableEditor · -scenario …)는 배포 구성에 등록되지 않아 파싱에서 모르는 인자로 거절된다 — 여기서 따로 막지 않는다.
+        _hostKind = pCommandLine->isFlagGiven( EngineDevArguments::kEnableEditor ) ? HostKind::Editor : HostKind::Runtime; // 명령줄 경계에서 한 번 바꾼다
 
         // App 은 빌드가 담은 모든 대상을 로드한다(Game 은 클라이언트와 리슨 서버용 서버 모듈, Client 는 클라이언트). 전용 서버는 Server 실행 파일이 Server 대상으로 같은 해석을 한다.
         // 에디터를 켰으면 개발 계층이 에디터 관리자를 만든다 — 백엔드가 에디터를 지원하는지는 에디터가 안다(못 하면 에디터 초기화가 실패한다).

@@ -9,6 +9,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowPlatform.h"
@@ -218,10 +219,10 @@ namespace sw
 
     bool WindowTileSlot::isValid() const
     {
-        constexpr CommandLineArgumentRange kIndexRange  = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE );
-        constexpr CommandLineArgumentRange kColumnRange = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS );
-        const bool                         bIndexValid  = kIndexRange._minValue <= _index && _index <= kIndexRange._maxValue;
-        return bIndexValid && kColumnRange._minValue <= _columnCount && _columnCount <= kColumnRange._maxValue;
+        constexpr CommandLineOption kIndexOption  = EngineDevArguments::kWindowTile;
+        constexpr CommandLineOption kColumnOption = EngineDevArguments::kWindowTileColumns;
+        const bool                  bIndexValid   = kIndexOption._minValue <= _index && _index <= kIndexOption._maxValue;
+        return bIndexValid && kColumnOption._minValue <= _columnCount && _columnCount <= kColumnOption._maxValue;
     }
 
     unique_ptr<GenericWindow> GenericWindow::createMainWindow( const utf8* pTitle, uint32 width, uint32 height, const CommandLine& commandLine )
@@ -229,8 +230,8 @@ namespace sw
         // 위치 인자는 둘 중 하나다 — 좌표(`-WinX` · `-WinY`, 둘 다)나 바둑판 칸(`-WinTile` · `-WinTileColumns`, 둘 다). 반쪽이나 둘을 함께 주면 플랫폼 값으로 채우지 않고 멈춘다.
         const bool bHasX           = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_X );
         const bool bHasY           = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_Y );
-        const bool bHasTile        = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_TILE );
-        const bool bHasTileColumns = commandLine.isArgumentProvided( CommandLineArgument::WINDOW_TILE_COLUMNS );
+        const bool bHasTile        = commandLine.isArgumentProvided( EngineDevArguments::kWindowTile );
+        const bool bHasTileColumns = commandLine.isArgumentProvided( EngineDevArguments::kWindowTileColumns );
         int32      x{ 0 };
         int32      y{ 0 };
         const bool bPosition     = bHasX || bHasY;
@@ -242,12 +243,12 @@ namespace sw
         }
         WindowTileSlot slot;
         const bool     bTile     = bHasTile || bHasTileColumns;
-        const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.getArgument( CommandLineArgument::WINDOW_TILE, slot._index ) &&
-                               commandLine.getArgument( CommandLineArgument::WINDOW_TILE_COLUMNS, slot._columnCount ) && slot.isValid();
+        const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.getArgument( EngineDevArguments::kWindowTile, slot._index ) &&
+                               commandLine.getArgument( EngineDevArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
         if ( bTile && bTileRead == false )
         {
             SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created",
-                             CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._maxValue, CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._maxValue );
+                             EngineDevArguments::kWindowTile._maxValue, EngineDevArguments::kWindowTileColumns._maxValue );
             return nullptr;
         }
         if ( bPosition && bTile )

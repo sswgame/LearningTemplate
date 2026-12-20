@@ -68,6 +68,7 @@
 
 #include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/Server/ServerArguments.h"
 #include "Host/Server/ServerEntry.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -216,6 +217,14 @@ namespace sw
             }
         };
         const ServerImageMarker s_serverImageMarker{};
+
+        /** @brief 서버 인자(`ServerArgumentList.xxx`)를 명령줄 표에 올립니다. 읽는 코드와 같은 이미지에 있어 링커가 버리지 않는다. */
+        const CommandLineOptionRegistrar s_arrArgumentRegistrar[] = {
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionRegistrar{ ServerArguments::k##name, valueSample },
+#include "Host/Server/ServerArgumentList.xxx"
+
+#undef SW_REGISTER_ARGUMENT
+        };
     } // namespace
 
     /**
@@ -409,10 +418,10 @@ namespace sw
         if ( pCommandLine != nullptr )
         {
             string overridePath;
-            if ( pCommandLine->readText( CommandLineArgument::SERVER_CONFIG, overridePath ) )
+            if ( pCommandLine->readText( ServerArguments::kServerConfig, overridePath ) )
                 path = overridePath;
             bool bCheckOnly = false;
-            (void)pCommandLine->getArgument( CommandLineArgument::CHECK_CONFIG, bCheckOnly ); // 없으면 기본값(false) 그대로다
+            (void)pCommandLine->getArgument( ServerArguments::kCheckConfig, bCheckOnly ); // 없으면 기본값(false) 그대로다
             _configMode = bCheckOnly ? WriteMode::CheckOnly : WriteMode::Apply;
         }
         if ( pConfigManager == nullptr )

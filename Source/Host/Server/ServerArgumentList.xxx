@@ -1,0 +1,20 @@
+/**
+ * @file ServerArgumentList.xxx
+ * @brief 전용 서버 호스트가 읽는 커맨드라인 인자 목록입니다(`ServerArguments` 의 상수와 그 등록자가 함께 씁니다).
+ * @details include 하기 전에 SW_REGISTER_ARGUMENT( Name, valueSample, spelling [, Min, Max | , CommandLineRunKind::X] ) 를 정의하십시오.
+ *          Name        : 상수 이름의 몸통(`k` + Name). 코드가 쓰는 이름이고 명령줄 키가 아닙니다.
+ *          valueSample : 저장 타입을 정하는 견본 값입니다 — 핵심 표(`Core/Predefined/ArgumentList.xxx`)와 같다. 타입이 곧 "값을 반드시 적어야 하는가" 이다.
+ *          spelling    : 명령줄 철자. 줄마다 하나입니다. 정수 인자는 뒤에 받는 범위(Min · Max, 양 끝 포함)를 적는다.
+ *          서버 타깃(`Server`)만 읽는다. 등록은 `ServerApp.cpp` 가 한다 — 클라이언트 · 게임 타깃은 이 인자를 모른다.
+ *          줄 바로 위 `//` 는 사용자 설명이고 빈 줄까지의 줄 모두에 붙습니다(생성 문서). 짝인 줄은 빈 줄 없이 붙여 씁니다.
+ */
+
+// 전용 서버(Server)의 운영 설정 파일(`ServerConfig`) — 비우면 `Config/Server/<게임>.json`(빌드의 게임 — `GameSelection`). Shipping 도 디스크에서 읽는다.
+SW_REGISTER_ARGUMENT( ServerConfig, CommandLineDiskPath{}, "server-config" )
+
+// 전용 서버가 설정(`-server-config`)을 읽고 칸 사이 규칙(운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 동의)을 본 뒤 포트를 열지 않고 끝낸다.
+// 맞으면 종료 0, 틀리면 종료 11(`LoadError`) — 배포 이미지 빌드(`Scripts/packaging/server_image.py`)와 CI 가 돌린다
+SW_REGISTER_ARGUMENT( CheckConfig, false, "check-config" )
+
+// 전용 서버를 Windows 서비스(SCM)로 돈다(`Server --service`). SCM 이 띄운 프로세스만 된다.
+SW_REGISTER_ARGUMENT( Service, false, "service" )
