@@ -46,7 +46,7 @@ namespace sw
 {
     /**
      * @class SpriteAnimatorLODClient
-     * @brief 스프라이트 애니메이터가 애니메이션 LOD 판정과 되감기 기록에 노출하는 인터페이스 구현입니다(`SkeletalMeshLODClient` 와 같은 방식).
+     * @brief 스프라이트 애니메이터가 애니메이션 LOD 판정에 노출하는 인터페이스 구현입니다(`SkeletalMeshLODClient` 와 같은 방식).
      */
     class SW_API SpriteAnimatorLODClient final : public IAnimationLODClient
     {
@@ -56,9 +56,23 @@ namespace sw
         [[nodiscard]] bool findAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
         bool               isRendered() const override;
         void               applyAnimationLOD( const AnimationLODState& state ) override;
-        const Component*   findRewindTarget() const override;
-        void               collectDebugState( AnimationDebugState& inoutState ) const override;
-        void               applyRewindState( const AnimationDebugState& state ) override;
+
+    private:
+        SpriteAnimatorComponent& _owner;
+    };
+
+    /**
+     * @class SpriteAnimatorRewindClient
+     * @brief 스프라이트 애니메이터가 되감기 기록(개발 도구)에 노출하는 인터페이스 구현입니다. 상속이 하나라 LOD 쪽과 별도 객체다.
+     */
+    class SW_API SpriteAnimatorRewindClient final : public IAnimationRewindClient
+    {
+    public:
+        explicit SpriteAnimatorRewindClient( SpriteAnimatorComponent& owner );
+
+        const Component* findRewindTarget() const override;
+        void             collectDebugState( AnimationDebugState& inoutState ) const override;
+        void             applyRewindState( const AnimationDebugState& state ) override;
 
     private:
         SpriteAnimatorComponent& _owner;
@@ -86,6 +100,7 @@ namespace sw
     {
         friend class SpriteAnimatorClipSource;
         friend class SpriteAnimatorLODClient;
+        friend class SpriteAnimatorRewindClient;
 
     public:
         REFLECT_BODY();
@@ -205,6 +220,9 @@ namespace sw
         PROPERTY( Transient )
         SpriteAnimatorLODClient _lodClient;
         Subscription            _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        PROPERTY( Transient )
+        SpriteAnimatorRewindClient _rewindClient;
+        Subscription               _rewindRegistration; ///< 되감기 대상 등록 구독(`_lodRegistration` 과 같다)
         PROPERTY( Category = "Playback", DisplayName = "Current Frame", Tooltip = "Current playback frame index within the animation", Min = 0.0 )
         int32 _currentFrame{ 0 };
         PROPERTY( Category = "Playback", DisplayName = "Total Frames", Tooltip = "Frame count of the active animation, taken from the sprite clip", ReadOnly )

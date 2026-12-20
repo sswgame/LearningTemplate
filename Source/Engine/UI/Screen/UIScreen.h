@@ -83,7 +83,7 @@ namespace sw
          *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UICanvasPaintState::paintScreens`).
          * @details 언리얼은 디버그 캔버스(`stat` · `showdebug`)를 게임 뷰포트 위 별도 단계에서 그리고, 하이레스 스크린샷은 UI 를 뺀 장면을 찍는다 — 같은 나눔을 형식으로 둔다.
          */
-        virtual bool isDevOverlay() const { return false; }
+        bool isDevOverlay() const { return _desc._bDevOverlay; }
         /** @brief 아래 화면과 게임의 입력을 막는 화면이면 true 입니다. 모달이거나 로딩 레이어입니다. */
         bool shouldBlockLowerInput() const { return _desc._bModal || _desc._layer == UILayer::Loading; }
         /** @brief 닫기를 요청했는지 나타냅니다(이번 입력 처리가 끝나면 지워집니다). */

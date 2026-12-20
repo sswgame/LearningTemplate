@@ -45,5 +45,7 @@ namespace sw
         bool _bPausesGame{ false };
         PROPERTY( DisplayName = "Default Focus", Tooltip = "Widget to focus when the screen opens in navigation mode" )
         hashed_string _defaultFocus{};
+        PROPERTY( DisplayName = "Dev Overlay", Tooltip = "Development overlay (debug HUD): painted apart and left out of screenshots, golden images and the game screen count" )
+        bool _bDevOverlay{ false };
     };
 } // namespace sw

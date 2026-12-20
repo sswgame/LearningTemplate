@@ -225,7 +225,7 @@ namespace sw
             AnimationRewindRecorder& getRecorder() { return _recorder; }
 
         private:
-            /** @brief 이번 프레임을 기록합니다. 일한 유닛(포즈와 상태)과, 상태만 남기는 LOD 클라이언트를 기록합니다. */
+            /** @brief 이번 프레임을 기록합니다. 일한 유닛(포즈와 상태)과, 상태만 남기는 되감기 대상을 기록합니다. */
             void record( AnimationSubsystem& system )
             {
                 if ( _recorder.isEnabled() == false )
@@ -238,7 +238,7 @@ namespace sw
                 }
                 // 진단 훅(`collectDebugState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
                 AnimationDebugState state;
-                system.forEachLODClient( [this, &state, frameIndex]( IAnimationLODClient& client )
+                system.forEachRewindClient( [this, &state, frameIndex]( IAnimationRewindClient& client )
                 {
                     const Component* pTarget = client.findRewindTarget();
                     if ( pTarget == nullptr )
@@ -264,7 +264,7 @@ namespace sw
                         _bApplied = SW_TRUE;
                 }
                 // 적용 훅(`applyRewindState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
-                system.forEachLODClient( [this, scrubTime]( IAnimationLODClient& client )
+                system.forEachRewindClient( [this, scrubTime]( IAnimationRewindClient& client )
                 {
                     const Component*            pTarget = client.findRewindTarget();
                     const AnimationRewindTrack* pTrack  = ( pTarget != nullptr ) ? _recorder.findTrack( pTarget->getHandle() ) : nullptr;

@@ -52,19 +52,24 @@ namespace sw
         _owner._lodState = state;
     }
 
-    const Component* SpriteAnimatorLODClient::findRewindTarget() const
+    SpriteAnimatorRewindClient::SpriteAnimatorRewindClient( SpriteAnimatorComponent& owner )
+        : _owner{ owner }
+    {
+    }
+
+    const Component* SpriteAnimatorRewindClient::findRewindTarget() const
     {
         return _owner._bPlaying == SW_TRUE ? &_owner : nullptr;
     }
 
-    void SpriteAnimatorLODClient::collectDebugState( AnimationDebugState& inoutState ) const
+    void SpriteAnimatorRewindClient::collectDebugState( AnimationDebugState& inoutState ) const
     {
         inoutState._stateName   = _owner._graphPlayer.getCurrentStateName().empty() ? hashed_string( _owner._currentAnimation ) : _owner._graphPlayer.getCurrentStateName();
         inoutState._stateTime   = _owner._graphPlayer.getPlayer().getCurrentTime();
         inoutState._spriteFrame = _owner._currentFrame >= 0 ? optional<int32>{ _owner._currentFrame } : nullopt;
     }
 
-    void SpriteAnimatorLODClient::applyRewindState( const AnimationDebugState& state )
+    void SpriteAnimatorRewindClient::applyRewindState( const AnimationDebugState& state )
     {
         if ( state._spriteFrame.has_value() == false )
             return;
@@ -80,6 +85,7 @@ namespace sw
         , _graphPlayer{}
         , _notifyDispatch{}
         , _lodClient{ *this }
+        , _rewindClient{ *this }
         , _pRangeClip{ nullptr }
         , _pAnimationSystem{ nullptr }
         , _firstClipFrame{ 0 }
@@ -139,14 +145,16 @@ namespace sw
     void SpriteAnimatorComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
-        _lodRegistration  = _pAnimationSystem->registerLODClient( &_lodClient );
-        _updatePhase      = _pAnimationSystem->takeUpdatePhase();
+        _pAnimationSystem   = &manager.getSubsystem<AnimationSubsystem>();
+        _lodRegistration    = _pAnimationSystem->registerLODClient( &_lodClient );
+        _rewindRegistration = _pAnimationSystem->registerRewindClient( &_rewindClient );
+        _updatePhase        = _pAnimationSystem->takeUpdatePhase();
     }
 
     void SpriteAnimatorComponent::onUnregister( GameObjectManager& manager )
     {
         _lodRegistration.reset();
+        _rewindRegistration.reset();
         _pAnimationSystem = nullptr;
         Component::onUnregister( manager );
     }
