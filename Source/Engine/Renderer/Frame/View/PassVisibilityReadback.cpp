@@ -44,7 +44,7 @@ namespace sw
             _cullReasonFramesLeft = kCullReasonHoldFrames;
         else if ( _cullReasonFramesLeft > 0 )
             --_cullReasonFramesLeft;
-        vector<uint8>             bytes;
+        vector<uint8>&            bytes  = _listScratchReadbackByte;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
         if ( pMeta != nullptr )
