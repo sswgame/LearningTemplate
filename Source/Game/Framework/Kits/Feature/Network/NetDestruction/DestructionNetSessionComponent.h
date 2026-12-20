@@ -100,8 +100,6 @@ namespace sw
         [[nodiscard]] bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override;
         /** @brief 번호의 오브젝트 이름입니다. 등록하지 않은 번호면 빈 문자열입니다. */
         string_view findObjectName( NetObjectID netID ) const;
-        /** @brief 클라이언트 복제기입니다(테스트의 결함 주입 `skipNextEvent`). 서버면 쓰지 않습니다. */
-        DestructionReplicationClient& getClientReplication() { return _client; }
 
         /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
         static string formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName );

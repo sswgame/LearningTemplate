@@ -114,9 +114,6 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `OfferCatalog.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDef kAssetType{ "OfferCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief 상품을 추가합니다. 테스트에서 씁니다. 규칙을 어기면 false 를 반환합니다. 규칙은 가격과 스토어 상품 중 하나만 있을 것, 지급이 하나 이상일 것, id 에 쓸 수 있는 글자만 쓸 것, 같은 id 가 없을 것입니다. */
-        [[nodiscard]] bool addOffer( const OfferDef& def );
-
         const OfferDef*         findOffer( string_view id ) const;
         const OfferDef*         findOfferByProduct( string_view storeName, string_view productID ) const;
         const vector<OfferDef>& getOffers() const { return _listOffer; }
@@ -135,6 +132,8 @@ namespace sw
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Offer>` 와 그 자식을 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadOffer( const XMLNode& node, ValidationContext& context );
+        /** @brief 상품을 추가합니다. 규칙을 어기면 false 를 반환합니다. 규칙은 가격과 스토어 상품 중 하나만 있을 것, 지급이 하나 이상일 것, id 에 쓸 수 있는 글자만 쓸 것, 같은 id 가 없을 것입니다. */
+        [[nodiscard]] bool addOffer( const OfferDef& def );
 
     private:
         vector<OfferDef> _listOffer{};

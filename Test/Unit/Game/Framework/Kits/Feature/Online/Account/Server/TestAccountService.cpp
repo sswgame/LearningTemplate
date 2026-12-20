@@ -20,6 +20,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
@@ -130,7 +131,7 @@ namespace
             for ( int32 round = 0; round < 7; ++round ) // 비밀번호 로그인의 시도 창 다섯과 낯익은 곳 표지 읽기가 캐시를 한 번씩 오간다
             {
                 test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
-                (void)_loginLogic.waitForPasswordHashes( kHashWait );
+                (void)LoginLogicTestAccess::waitForPasswordHashes( _loginLogic, kHashWait );
             }
             test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
         }

@@ -587,13 +587,6 @@ namespace sw
         _renderClock.setSampleInterval( MathUtil::max( _renderClock.getSampleInterval(), DestructionReplicationInternal::computePosePeriod( component ) ) );
     }
 
-    void DestructionReplicationClient::skipNextEvent( NetObjectID netID )
-    {
-        Entry* pEntry = findEntry( netID );
-        if ( pEntry != nullptr )
-            ++pEntry->_skipCount;
-    }
-
     DestructionReplicationClient::Entry* DestructionReplicationClient::findEntry( NetObjectID netID )
     {
         return VectorUtil::findBy<&Entry::_netID>( _listEntry, netID );
@@ -700,15 +693,8 @@ namespace sw
             return;
         }
         FractureBaseComponent* pComponent = resolve( entry );
-        if ( entry._skipCount > 0 )
-        {
-            --entry._skipCount;
-            ++_stats._skippedEventCount;
-        }
-        else if ( pComponent != nullptr )
-        {
+        if ( pComponent != nullptr )
             applyToComponent( *pComponent, received );
-        }
         ++entry._nextEventIndex;
         // 기다리던 다음 번호의 이벤트를 이어서 적용한다.
         bool bProgress = true;
@@ -772,7 +758,6 @@ namespace sw
         entry._bAwaitingSnapshot = SW_FALSE;
         entry._bRequestPending   = SW_FALSE;
         entry._nextEventIndex    = eventCount;
-        entry._skipCount         = 0;
         entry._listHashCheck.clear();
         // 스냅숏보다 앞 번호는 버리고, 이어지는 번호는 적용한다.
         vector<BufferedEvent> listFuture;

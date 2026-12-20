@@ -87,9 +87,6 @@ namespace sw
 
         /** @brief 주기가 되면 만료 정리와 캠페인 다시 읽기 작업을 맡깁니다. 앞의 작업이 끝나지 않았으면 건너뜁니다. */
         void update( UnixMilliseconds now );
-        /** @brief 만료 정리 한 번을 다음 `update` 에 맡깁니다. 주기와 별개이며 이미 돌고 있으면 무시합니다. 테스트가 주기를 기다리지 않고 정리를 돌릴 때 쓴다(예약 작업은 `onScheduledRun` 으로 온다). */
-        void requestSweep();
-
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         // 예약 작업 — 만료 정리 회차를 차지했다
@@ -98,6 +95,10 @@ namespace sw
         const vector<ServiceMailCampaign>& getCampaigns() const { return _listCampaign; }
 
     private:
+        friend struct MailboxServiceTestAccess; ///< 테스트만 주기를 기다리지 않고 정리를 돌린다 — 배포 공개 API 에 두지 않는다
+
+        /** @brief 만료 정리 한 번을 다음 `update` 에 맡깁니다. 주기와 별개이며 이미 돌고 있으면 무시합니다(예약 작업은 `onScheduledRun` 으로 온다). */
+        void requestSweep();
         /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 `_bMore` 이면 다음 틱에 바로 다시 정리합니다. */
         void completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion );
         /** @brief 새 우편 알림의 완료입니다. 이 서버의 계정에는 알림을, 다른 서버의 계정에는 중계를, 접속하지 않은 계정에는 기기 푸시를 보냅니다. */
