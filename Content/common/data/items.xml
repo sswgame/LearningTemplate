@@ -7,6 +7,8 @@
      배틀로얄 미니게임(game/hub data/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
 
 <ItemCatalog>
+  <!-- 벨모라 골짜기의 시작 무기. 휘두를 때마다 닳아(durability 12 번) 부서진다(AdventureWeaponWear). -->
+  <Item id="sword_iron" name="Iron Sword" category="Weapon" durability="12"/>
   <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>
   <Item id="cape_rogue" name="Travel Cape" category="Armor" slot="Back" visual="cape_rogue" tags="Cloth,Set.Knight"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>
   <Item id="shield_round" name="Round Shield" category="Armor" slot="Shield" visual="shield_round" tags="Armor.Light,Set.Knight"><Stats armor="2"/><BattleRoyaleArmor slot="Vest" tier="1" reduction="0.3" durability="80"/></Item>

@@ -99,6 +99,7 @@ namespace sw
         uint8                  _bAttackPressed : 1;
         uint8                  _bDashPressed   : 1;
         [[maybe_unused]] uint8 _reserved       : 6;
+        optional<float32>      _attackDamage{}; ///< 이번 공격의 피해(방어 전). 비어 있으면 룸 규칙의 `_playerAttackDamage` 다. 무기가 피해를 정하는 게임이 채운다
 
         /** @brief 공격과 대시 비트를 0으로 초기화합니다. */
         ActionCombatRoomFrameInput()
@@ -260,6 +261,8 @@ namespace sw
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }
         /** @brief 공격 쿨다운이 끝나 다음 공격 입력이 먹으면 true 를 반환합니다. */
         bool isAttackReady() const { return _attackCooldown.isActive() == false; }
+        /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다. `update` 가 쿨다운을 먼저 흘리므로, 무기를 닳게 하는 쪽이 `update` 앞에서 이 걸음의 공격 여부를 미리 안다. */
+        bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
         /** @brief 대시 쿨다운 게이지(0~1)를 반환합니다. */
         float32 getDashFill() const;
         /** @brief 보스 룸의 HP 게이지(0~1)입니다. 적 HP 합을 최대 HP 합으로 나눈 값이고, 보스가 하나면 그 보스의 비율입니다. 보스 룸이 아니면 0 입니다. */

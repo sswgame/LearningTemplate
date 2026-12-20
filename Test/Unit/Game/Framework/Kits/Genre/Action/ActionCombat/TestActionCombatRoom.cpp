@@ -373,6 +373,26 @@ SW_TEST_CASE( ActionCombatRoomTest, HitMonsterIsInvincibleForItsInvincibilityTim
 }
 
 /**
+ * @brief [ActionCombatRoomTest] 입력이 이번 공격의 피해를 정하면(`_attackDamage`) 룸 규칙의 피해 대신 그 값이 들어가고, 공격이 나간 뒤 쿨다운이 흐르는 걸음만 `isAttackReadyAfter` 가 참이다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, AttackDamageFromInputReplacesRuleDamage )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
+
+    sw::ActionCombatRoomFrameInput attack = ActionCombatRoomTestUtil::makeAttack();
+    attack._attackDamage                  = 10.0f;
+    (void)room.update( sw::GameSeconds{ kRoomStep }, attack );
+    SW_EXPECT_NEAR( 0.9f, room.getBossHPFill(), kRoomTolerance ); // 규칙 피해 34 면 0.66
+    SW_EXPECT_FALSE( room.isAttackReadyAfter( sw::GameSeconds{ 0.0f } ) );
+    SW_EXPECT_TRUE( room.isAttackReadyAfter( sw::GameSeconds{ 100.0f } ) );
+}
+
+/**
  * @brief [ActionCombatRoomTest] 행동 유형이 사격수(`RangedShooter`)인 적은 속도가 있어도 제자리에서 쏘고, 그 밖의 유형은 플레이어 쪽으로 다가온다
  */
 SW_TEST_CASE( ActionCombatRoomTest, RangedShooterHoldsItsGround )

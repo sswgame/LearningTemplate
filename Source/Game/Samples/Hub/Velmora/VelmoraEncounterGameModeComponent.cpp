@@ -11,6 +11,8 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
 namespace sw
 {
@@ -92,8 +94,44 @@ namespace sw
         const AdventureRegionCatalog* const pRegions = pDirector->findRegions();
         if ( pRegions == nullptr || validateRegionMonsters( *pRegions ) == false )
             return false; // 지역 표는 디렉터가 열린 것으로 이미 있다, 빠진 종은 위에서 알렸다
+        const GameObject* const pPlayerState = requirePlayerState();
+        if ( pPlayerState == nullptr )
+            return false; // 까닭은 베이스가 남겼다
+        InventoryComponent* const pBag = PlayerComponentUtil::requireOn<InventoryComponent>( *pPlayerState );
+        if ( pBag == nullptr )
+            return false;
+        // 시작 무기는 새 판에만 준다. 복원한 판에 부서진 무기가 다시 생기지 않게 하기 위해서다.
+        if ( pBag->isFreshGame() && pBag->getInventory().addItem( _weaponItem, 1 ) != 1 )
+        {
+            SW_LOG_ERROR_ID( "Velmora.WeaponNotGranted", "Velmora: the weapon '%#' did not fit into the player bag - the region fights do not open", _weaponItem.c_str() );
+            return false;
+        }
         stopEncounter();
         return true;
+    }
+
+    void VelmoraEncounterGameModeComponent::applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input )
+    {
+        if ( input._bAttackPressed == SW_FALSE || _room.isAttackReadyAfter( frameTime ) == false )
+            return;
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        if ( pBag == nullptr )
+            return; // 시작이 가방을 요구했다 — 없으면 룸 규칙의 피해로 친다
+        Inventory&            bag  = pBag->getInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem );
+        if ( slot.has_value() == false )
+        {
+            input._attackDamage = 0.0f; // 부서져 가방에 없다 — 맨손
+            return;
+        }
+        AdventureWeaponWear weaponWear;
+        weaponWear.setSettings( _weaponWearRules );
+        const AdventureStrikeResult strike = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
+        input._attackDamage                = strike._damage;
+        if ( strike._bBroke == SW_TRUE )
+            SW_LOG_INFO_ID( "Velmora.WeaponBroke", "[Velmora] the weapon '%#' broke on this swing", _weaponItem.c_str() );
+        else if ( strike._bWarning == SW_TRUE )
+            SW_LOG_INFO_ID( "Velmora.WeaponWarning", "[Velmora] the weapon '%#' is about to break (durability %#)", _weaponItem.c_str(), strike._durabilityLeft );
     }
 
     void VelmoraEncounterGameModeComponent::onGameStarted()
@@ -205,8 +243,9 @@ namespace sw
             }
             return;
         }
-        input._playerPosition                    = pDirector->getPlayerPosition();
-        input._facing                            = pDirector->getFacing();
+        input._playerPosition = pDirector->getPlayerPosition();
+        input._facing         = pDirector->getFacing();
+        applyWeaponStrike( frameTime, input );
         const ActionCombatRoomFrameResult result = _room.update( frameTime, input );
         payDrops( result, *pDirector );
         // 적의 닿은 피해(`MonsterStatsDef::_atk`)는 4분의 1 하트 단위다.

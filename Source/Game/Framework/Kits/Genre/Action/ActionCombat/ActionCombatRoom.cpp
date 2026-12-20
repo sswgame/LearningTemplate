@@ -304,7 +304,7 @@ namespace sw
                 continue;
             const MonsterStatsDef& stats   = _listMonsterDef[combatant._defIndex]._stats;
             const float32          defense = static_cast<float32>( stats._def );
-            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( input._attackDamage.value_or( _settings._playerAttackDamage ), defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
             {
                 combatant._invulnerableTimer.start( Duration::fromSeconds( stats._invincibility ) );
                 continue;
