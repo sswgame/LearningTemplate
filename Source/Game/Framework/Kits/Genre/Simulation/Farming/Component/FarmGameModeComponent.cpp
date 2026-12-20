@@ -316,7 +316,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     void FarmGameModeComponent::applyFarmerIntent( float32 deltaTime, const PawnComponent& pawn )
     {
-        using Internal              = FarmGameModeComponentInternal;
         const ControlIntent& intent = pawn.getIntent();
         const float3         move   = intent.computeWorldMove();
         _bFarmerWalking             = float3{ move._x, 0.0f, move._z }.getLength() >= FarmGameModeComponentInternal::kMinMoveLength ? SW_TRUE : SW_FALSE;
@@ -326,7 +325,7 @@ namespace sw
         EnumArray<FarmButton, optional<int32>> arrButtonIndex;
         for ( const FarmButton button : EnumRange<FarmButton>{} )
         {
-            arrButtonIndex[button] = pawn.findButton( hashed_string( Internal::kArrButtonName[button] ) );
+            arrButtonIndex[button] = pawn.findButton( hashed_string( getButtonName( button ) ) );
         }
         const auto wasTriggered = [&intent, &arrButtonIndex]( FarmButton button )
         { return intent.wasTriggered( arrButtonIndex[button] ); };
@@ -473,6 +472,7 @@ namespace sw
         if ( shipped > 0 )
         {
             SW_LOG_INFO_ID( "FarmGameMode.ShippedItemsPaidTonight", "[Farm] shipped %# items - paid tonight", shipped );
+            SW_LOG_INFO_ID( "FarmGameMode.ShippingBinHolds", "[Farm] the shipping bin holds %# items until tonight", _shipment.getShippedItemCount() );
             getSoundQueue().queueEvent( _shipSound );
         }
         return shipped;
