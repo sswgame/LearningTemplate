@@ -140,7 +140,7 @@ namespace sw
         PROPERTY( Category = "First Person", DisplayName = "Hidden Appearance Slots", Tooltip = "Appearance slots whose parts are hidden in first person (head gear, the body's weapon)" )
         vector<hashed_string> _listFirstPersonHiddenSlot{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Stride Node", Tooltip = "StrideWarping node of this body's pose modifier rig that takes the rest of the speed matching" )
-        string _strideNode{};
+        hashed_string _strideNode{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Look Source Object", Tooltip = "Object name of the rig target the player object is bound to (its camera drives the look-at)" )
         hashed_string _lookSourceObject{};
 

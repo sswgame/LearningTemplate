@@ -832,11 +832,15 @@ namespace sw
         protected:
             bool applyControl( const hashed_string& control, float32 value ) override
             {
-                if ( control == hashed_string( "stride_scale" ) )
+                // 게임이 프레임마다 넣으므로 이름은 한 번만 intern 한다.
+                static const hashed_string kStrideScale( "stride_scale" );
+                static const hashed_string kDirectionX( "direction_x" );
+                static const hashed_string kDirectionZ( "direction_z" );
+                if ( control == kStrideScale )
                     _strideScale = value;
-                else if ( control == hashed_string( "direction_x" ) )
+                else if ( control == kDirectionX )
                     _directionX = value;
-                else if ( control == hashed_string( "direction_z" ) )
+                else if ( control == kDirectionZ )
                     _directionZ = value;
                 else
                     return false;

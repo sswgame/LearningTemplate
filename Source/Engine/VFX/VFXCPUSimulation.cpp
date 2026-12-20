@@ -42,6 +42,7 @@ namespace sw
         , _seed{ seed }
         , _listParticle{}
         , _listFreeSlot{}
+        , _listOrderScratch{}
         , _userValues{}
         , _emitterToSimulation{}
         , _bWarnedPoolFull{ SW_FALSE }
@@ -181,8 +182,8 @@ namespace sw
         outListParticle.clear();
         outListParticle.reserve( _listParticle.size() );
         // 띠는 태어난 순서로 잇는다. 풀 안의 자리는 지우기(마지막과 바꾸기)마다 섞이므로 번호로 다시 줄 세운다. 순서 배열은 띠에만 필요하다.
-        const bool     bRibbon = def._renderMode == VFXRenderMode::Ribbon;
-        vector<uint32> listOrder;
+        const bool      bRibbon   = def._renderMode == VFXRenderMode::Ribbon;
+        vector<uint32>& listOrder = _listOrderScratch;
         if ( bRibbon )
         {
             listOrder.resize( _listParticle.size() );
