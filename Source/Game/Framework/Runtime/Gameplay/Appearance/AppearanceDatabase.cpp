@@ -288,8 +288,8 @@ namespace sw
 
     const ItemCatalog& AppearanceDatabase::requireItemCatalog() const
     {
-        if ( _content._pItemCatalog == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 한 번도 읽지 않은 데이터베이스다
+        if ( _content._pItemCatalog == nullptr ) // 계약 검사다(선택 값이 아니다): 한 번도 읽지 않은 데이터베이스를 읽으면 멈춘다
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return *_content._pItemCatalog;
     }
 
