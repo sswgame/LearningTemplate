@@ -22,15 +22,6 @@ namespace sw
     {
         struct MonsterCatalogInternal
         {
-            [[nodiscard]] static bool readPrefab( MonsterDef& def, const XMLNode& node, ValidationContext& context )
-            {
-                optional<string> path;
-                if ( node.readAttribute( "path", Requirement::Required, path, context ) == false )
-                    return false;
-                def._prefabPath = *path;
-                return true;
-            }
-
             /** @brief 속성 이름이 곧 보상 이름이다. 코드가 보상 종류를 알 필요가 없다. 수량은 0 이상의 정수여야 한다. */
             [[nodiscard]] static bool readDrop( MonsterDef& def, const XMLNode& child, ValidationContext& context )
             {
@@ -82,14 +73,13 @@ namespace sw
         // 하위 원소의 결과에 어느 몬스터인지 단다(하위 원소에는 id 가 없다). 문맥의 출처 이름(파일)은 그대로 두고 글 머리에 `<Monster id>` 를 붙여 옮긴다.
         StringBuilder<constant::buffer::kMax512> whereBuilder;
         whereBuilder.appendFormat( "<Monster id=\"%#\">", monsterDef._id.c_str() );
-        // 능력치 · AI · 프리팹은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게). 사격은 줄마다 한 발이라 패턴(겨냥, 옆, 부채)을 코드 없이 적는다.
+        // 능력치 · AI 는 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게). 사격은 줄마다 한 발이라 패턴(겨냥, 옆, 부채)을 코드 없이 적는다.
         using Internal                         = MonsterCatalogInternal;
         using Element                          = XMLCatalogElement<MonsterDef>;
         static constexpr Element kArrElement[] = {
             Element::of<&MonsterDef::_stats>( "Stats" ).once(),
             Element::of<&MonsterDef::_ai>( "AI" ).once(),
             Element::of<&MonsterDef::_listShot>( "Shot" ),
-            Element::of<&Internal::readPrefab>( "Prefab" ).once(),
             Element::of<&Internal::readDrop>( "Drop" ),
         };
         bValid = GameDataXML::relayIssues( XMLSourceText{ whereBuilder.view(), {} }, node, context, [&]( ValidationContext& issues )

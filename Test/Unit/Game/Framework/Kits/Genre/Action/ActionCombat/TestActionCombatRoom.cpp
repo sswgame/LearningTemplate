@@ -814,12 +814,11 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
 {
     sw::MonsterCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="boss" name="Boss" archetype="RangedShooter">
+  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml">
     <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
     <AI coolTime="1.5" firstDelay="1.25"/>
     <Shot angle="0" projectile="orb"/>
     <Shot angle="85.94367" projectile="orb_slow"/>
-    <Prefab path="prefabs/boss"/>
     <Drop exp="10" souls="3"/>
   </Monster>
 </MonsterCatalog>)",
@@ -840,7 +839,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
     SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kRoomTolerance );
     SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
-    SW_EXPECT_EQUAL( sw::string( "prefabs/boss" ), pBoss->_prefabPath );
+    SW_EXPECT_TRUE( pBoss->_prefab.path() == sw::string( "prefabs/boss.prefab.xml" ) );
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "ghost" ) ) == nullptr );

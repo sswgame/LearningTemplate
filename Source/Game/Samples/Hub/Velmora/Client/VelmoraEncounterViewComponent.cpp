@@ -11,7 +11,7 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewBatchSet.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomLook.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -73,7 +73,7 @@ namespace sw
         SRGBColor _targetMarkerColor{ 1.0f, 0.95f, 0.3f, 1.0f };
 
         PROPERTY( Transient )
-        PrefabViewBatch _sphereViews;
+        PrefabViewBatchSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
     };
 
     VelmoraEncounterViewComponent::VelmoraEncounterViewComponent()
@@ -105,8 +105,8 @@ namespace sw
         _sphereViews.begin();
         if ( encounter.isFighting() )
         {
-            _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color )
-            { (void)_sphereViews.show( manager, _spherePrefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
+            _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab )
+            { (void)_sphereViews.show( manager, prefab.empty() ? _spherePrefab : prefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
             const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? findSiblingComponent<AdventureGameModeComponent>() : nullptr;
             if ( pDirector != nullptr )
             {

@@ -1,0 +1,38 @@
+/**
+ * @file PrefabViewBatchSet.h
+ * @brief 프리팹마다 `PrefabViewBatch` 하나를 두는 묶음입니다 — 종마다 모습이 다른 목록(몬스터 종의 프리팹)을 한 번의 `begin` → `show` … → `end` 로 보입니다.
+ * @details `PrefabViewBatch` 는 N 번째로 적은 것이 N 번째 인스턴스라 프리팹이 섞이면 앞 프레임의 다른 프리팹 인스턴스를 재쓴다. 그래서 프리팹(경로)마다 묶음을 따로 둔다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Asset/AssetRef.h"
+
+#include "Game/Framework/Client/View/PrefabViewBatch.h"
+
+namespace sw
+{
+    class GameObjectManager;
+    class PrefabAsset;
+    struct AbsolutePosition;
+
+    /** @class PrefabViewBatchSet @brief 프리팹마다의 `PrefabViewBatch` 입니다. 게임 스레드(틱 뒤)에서만 씁니다. */
+    class SW_GAME_API PrefabViewBatchSet
+    {
+    public:
+        /** @brief 이번 프레임에 보일 것을 처음부터 적습니다(모든 묶음). */
+        void begin();
+        /** @brief 하나를 @p prefab 의 묶음에 적습니다(`PrefabViewBatch::show`). 그 프리팹의 묶음이 아직 없으면 만듭니다. */
+        [[nodiscard]] bool show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint );
+        /** @brief 적지 않은 나머지 인스턴스를 끕니다(모든 묶음). */
+        void end( GameObjectManager& manager );
+        /** @brief 세운 인스턴스를 모두 지웁니다(플레이 끝). */
+        void destroyAll( GameObjectManager& manager );
+
+    private:
+        unordered_map<hashed_string, PrefabViewBatch> _mapBatch;
+    };
+} // namespace sw

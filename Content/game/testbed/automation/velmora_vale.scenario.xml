@@ -77,6 +77,7 @@
 	<!-- 보상: 도깨비(2) · 파수꾼(10)의 처치 보상과 퀘스트가 끝나 금 50 · 하트 그릇 하나(가득 찬다) -->
 	<WaitUntil watch="Quest.Status" target="ember_oath" is="Completed" timeoutFrames="30"/>
 	<ExpectLog id="Velmora.MonsterDefeated" count="2"/>
+	<Expect watch="Velmora.Bounty" equals="12"/> <!-- 몬스터 표의 현상금(도깨비 2 + 파수꾼 10) -->
 	<Expect watch="Session.Money" equals="62"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<Expect watch="Adventure.Health" equals="16"/>
@@ -111,6 +112,7 @@
 	<Expect watch="Adventure.MapAreas" equals="5"/> <!-- 지도 · 증표 · 상자 진행이 저장에 남았다 -->
 	<Expect watch="Adventure.Orbs" equals="1"/>
 	<Expect watch="Adventure.Treasures" equals="2"/>
+	<Expect watch="Velmora.Bounty" equals="12"/>
 	<!-- 도깨비가 떨어뜨린 단단이풀 둘(가방 · 저장에 남았다)을 고사리숲 야영지(20,-4)의 냄비에 넣어 요리한다 — 이름 있는 요리 단단이 스튜, Sturdy 2 단계 -->
 	<Expect watch="Adventure.DishTier" equals="0"/>
 	<ActionAxis name="Move" x="-1" holdTime="1.75"/>

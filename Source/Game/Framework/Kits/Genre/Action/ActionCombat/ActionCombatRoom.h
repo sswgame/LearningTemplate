@@ -286,14 +286,14 @@ namespace sw
          *          언리얼에서 폰의 죽음을 GameMode 에 알리고 GameMode 가 브로드캐스트하는 것과 같다.
          */
         void onPlayerDefeated();
-        /** @brief 살아 있는 적마다 @p visit( 자리, 반경 ) 을 부릅니다 — 그리기는 클라이언트(`Game_Client_ActionCombat`)가 한다. */
+        /** @brief 살아 있는 적마다 @p visit( 자리, 그 종의 정의 ) 를 부릅니다 — 그리기는 클라이언트(`Game_Client_ActionCombat`)가 한다. 반경(`_stats._radius`)과 모습(`_prefab`)은 정의에 있다. */
         template <typename TVisit>
         void forEachLiveCombatant( TVisit&& visit ) const
         {
             for ( const Combatant& combatant : _listCombatant )
             {
                 if ( combatant._bAlive != SW_FALSE )
-                    visit( combatant._position, _listMonsterDef[combatant._defIndex]._stats._radius );
+                    visit( combatant._position, _listMonsterDef[combatant._defIndex] );
             }
         }
         /** @brief 날고 있는 적 투사체입니다(그리기 · 감시용 읽기). */
