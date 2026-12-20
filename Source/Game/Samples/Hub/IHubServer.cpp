@@ -42,7 +42,7 @@ namespace sw
 
     bool HubAvatarAgent::validateInviteToParty( uint32 avatarID ) const
     {
-        return HubSimulation::isValidAvatarID( avatarID ) && avatarID != _avatarID;
+        return HubNetIDs::kHubAvatarIDs.contains( avatarID ) && avatarID != _avatarID;
     }
 
     void HubAvatarAgent::acceptPartyInvite( uint32 leaderAvatarID )
@@ -53,7 +53,7 @@ namespace sw
 
     bool HubAvatarAgent::validateAcceptPartyInvite( uint32 leaderAvatarID ) const
     {
-        return HubSimulation::isValidAvatarID( leaderAvatarID ) && leaderAvatarID != _avatarID;
+        return HubNetIDs::kHubAvatarIDs.contains( leaderAvatarID ) && leaderAvatarID != _avatarID;
     }
 
     void HubAvatarAgent::leaveParty()

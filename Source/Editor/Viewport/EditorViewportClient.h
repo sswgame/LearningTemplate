@@ -15,6 +15,8 @@
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -24,9 +26,11 @@ namespace sw::editor
      *          `EditorViewportGuides`, 애셋 배치(고스트 · 표면 · 스냅)는 `EditorViewportAssetPlacement` 입니다. 모두 비가상으로 직접 부릅니다.
      *          그리는 순서(격자 → 시각화 → 자 → 피킹 · 호버 → 기즈모 → HUD · 방향 큐브 → 드롭)는 ImGui 의 "마지막 항목" 과 ImGuizmo 상태에 기대므로 `draw` 한곳에 둡니다.
      */
+    REFLECT( DevOnly )
     class EditorViewportClient
     {
     public:
+        REFLECT_DEV_BODY();
         EditorViewportClient();
         ~EditorViewportClient() = default;
 
@@ -63,11 +67,6 @@ namespace sw::editor
         void resetCameraToDefault();
         /** @brief 씬 뷰 카메라를 위치 @p position, 회전 @p rotation(도, 피치 · 요 · 롤)에 놓습니다(개발 명령 `camera.set`). */
         void setCameraPose( const float3& position, const float3& rotation ) { _camera.setPose( position, rotation ); }
-        /** @brief 기즈모를 마지막으로 그린 ImGui 프레임 번호입니다. -1 이면 아직 그린 적이 없습니다. 에디터 자체 테스트(`sceneView.gridAndGizmoDraw`)가 읽습니다. */
-        int32 getLastGizmoFrame() const { return _gizmo.getLastDrawFrame(); }
-        /** @brief 그 프레임에 기즈모를 단 오브젝트 수입니다. */
-        uint32 getLastGizmoObjectCount() const { return _gizmo.getLastObjectCount(); }
-
         /** @brief 툴바 설정을 반환합니다. 스냅, 시각화 켬과 끔 등이 있습니다. */
         const EditorViewportOverlayBars& getOverlayBars() const { return _overlayBars; }
         /** @brief 직교 보기이면 true 입니다. 키패드 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환합니다. */
@@ -94,13 +93,14 @@ namespace sw::editor
         void processContextMenu( const EditorViewportPickInput& pickInput, bool bCanvasHovered );
 
     private:
-        EditorViewportOverlayBars               _overlayBars;
-        EditorViewportOverlayViewState          _toolbarState;             ///< 오버레이 바가 이번 프레임에 보일 편집 상태 값(`drawOverlays` 가 모은다)
-        float32                                 _canvasHeight;             ///< 지난 `draw` 의 캔버스 높이(픽셀). 아직 그리지 않았으면 0 이고 팬은 쉰다
-        float32                                 _orientationCubeTopInset;  ///< 지난 `draw` 에서 방향 큐브를 놓은 위 여백(HUD 높이) — 클릭 선택 전에 손잡이를 맞출 때 쓴다
-        EditorViewportCamera                    _camera;                   ///< 씬 뷰 카메라 값과 비행 · 궤도 · 북마크 입력
-        EditorViewportPicker                    _picker;                   ///< 클릭 선택과 호버
-        EditorViewportGizmo                     _gizmo;                    ///< 트랜스폼 기즈모(View — 스냅샷을 그리고 명령을 낸다)
+        EditorViewportOverlayBars      _overlayBars;
+        EditorViewportOverlayViewState _toolbarState;            ///< 오버레이 바가 이번 프레임에 보일 편집 상태 값(`drawOverlays` 가 모은다)
+        float32                        _canvasHeight;            ///< 지난 `draw` 의 캔버스 높이(픽셀). 아직 그리지 않았으면 0 이고 팬은 쉰다
+        float32                        _orientationCubeTopInset; ///< 지난 `draw` 에서 방향 큐브를 놓은 위 여백(HUD 높이) — 클릭 선택 전에 손잡이를 맞출 때 쓴다
+        EditorViewportCamera           _camera;                  ///< 씬 뷰 카메라 값과 비행 · 궤도 · 북마크 입력
+        EditorViewportPicker           _picker;                  ///< 클릭 선택과 호버
+        PROPERTY( Transient )
+        EditorViewportGizmo                     _gizmo;                    ///< 트랜스폼 기즈모(View — 스냅샷을 그리고 명령을 낸다. 자체 테스트가 개발 구성 칸으로 읽는다)
         EditorGizmoViewModel                    _gizmoViewModel;           ///< 기즈모 명령의 적용과 그 되돌리기(Model)
         EditorGizmoViewState                    _gizmoState;               ///< 기즈모가 이번 프레임에 그릴 대상 스냅샷
         EditorViewportGuides                    _canvasOverlay;            ///< 격자, 자, 방향 큐브

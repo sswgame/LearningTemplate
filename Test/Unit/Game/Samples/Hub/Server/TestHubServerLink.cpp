@@ -8,12 +8,22 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHubServerLink )
 
 // 허브 서버 · 클라이언트를 루프백으로 잇는다 — 계정으로 들이기 → 반사 함수 호출로 전투 · 파티 → 서버가 알린 진행 → 검증 실패 끊기 → 저장 후 재접속 · 서버 재시작.
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 서버가 받은 원격 호출 통계를 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    const RemoteCallStats& readRemoteCallStats( const HubServerLink& server )
+    {
+        return test::ReflectedFieldRead::readReference<RemoteCallServer>( server, "_remoteCalls" ).getStats();
+    }
+} // namespace
 
 namespace
 {
@@ -185,7 +195,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     SW_EXPECT_EQUAL( 60, agent._shownExperience );
     SW_EXPECT_EQUAL( 5, agent._shownCoins );
     SW_EXPECT_EQUAL( 1, agent._shownDefeatCount );
-    SW_EXPECT_EQUAL( uint64{ 3 }, rig._server.getRemoteCallStats()._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 3 }, readRemoteCallStats( rig._server )._invokedCount );
     SW_EXPECT_TRUE( rig._arrClient[0].getView().findNetObject( kNearCreatureID ) == nullptr ); // 쓰러진 짐승은 복제에서 빠진다
 
     // 재사용 대기 중의 공격은 서버가 결과로 거절한다(끊지 않는다).
@@ -450,7 +460,7 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
         rig._cluster.step();
         (void)rig._serverRouter.poll( *rig._pServerPeers ); // 서버만 — 끊긴 클라이언트 쪽 사건은 이 테스트가 보지 않는다
     }
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server.getRemoteCallStats()._validationFailedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( rig._server )._validationFailedCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._actionCount );
     SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( connectionID ) != NetConnectionState::Connected );
 }

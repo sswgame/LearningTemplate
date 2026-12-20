@@ -169,7 +169,9 @@ SW_TEST_CASE( RetargetProfileInspectionTest, MissingBonesAreNamedWithoutErrorLog
 {
     const Skeleton  skeleton = Util::makeSkeleton();
     RetargetProfile profile  = Util::makeProfile();
-    profile.addBonePair( RetargetBonePair{ hashed_string( "nope_source" ), hashed_string( "nope_target" ) } );
+    vector<RetargetBonePair> listPair = profile.getBonePairs();
+    listPair.push_back( RetargetBonePair{ hashed_string( "nope_source" ), hashed_string( "nope_target" ) } );
+    profile.setBonePairs( std::move( listPair ) );
     profile.setTargetPose( {
         RetargetPoseBone{ hashed_string( "nope_pose" ), EulerAngles{} }
     } );

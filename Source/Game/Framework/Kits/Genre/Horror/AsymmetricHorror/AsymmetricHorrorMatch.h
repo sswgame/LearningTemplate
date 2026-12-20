@@ -382,7 +382,6 @@ namespace sw
         bool              isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
         bool              isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
         bool              isCollapseStarted() const { return _bCollapseStarted == SW_TRUE; }
-        float32           getCollapseRemaining() const { return _collapseRemaining.getRemaining(); }
         const MatchState& getMatch() const { return _match; }
         bool              isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         int32             countStandingSurvivors() const;

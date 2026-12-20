@@ -4,12 +4,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRHICheckedBufferWrite )
 
 // 버퍼 쓰기의 범위 검사는 공용 입구 한 곳이다(`RHICheckedBufferWrite` · `RHICheckedBufferRegions`). 백엔드 없이 입구에서 거절되는지 본다.
 
 using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kUploadBytesField = "_uploadBytesThisFrame"; // `IRHIDevice` 의 `PROPERTY( Transient )` 개발 구성 칸
+}
 
 /**
  * @brief [RHICheckedBufferWriteTest] 쓰기 칸 끝에 딱 맞는 쓰기는 만들어지고, 1 바이트라도 넘으면 빈 쓰기다
@@ -142,7 +148,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
     SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
     device._bufferUpdateResult = RHISubmitResult::Busy;
     SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
-    SW_EXPECT_EQUAL( uint64{ 64 }, device.getUploadBytesThisFrame() );
+    SW_EXPECT_EQUAL( uint64{ 64 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
     SW_EXPECT_FALSE( device.isUploadBudgetSpent() ); // `initialize` 를 부르지 않은 가짜 장치는 상한이 없다
 }
 

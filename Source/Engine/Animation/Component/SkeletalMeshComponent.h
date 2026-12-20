@@ -216,8 +216,6 @@ namespace sw
          * @param userName 오류에 쓸 사용처 이름(컴포넌트 · 처리기)입니다.
          */
         bool validateBonesWhenNotRendered( string_view userName ) const;
-        /** @brief 미러 표를 런타임에 정합니다(테스트용이며, 보통은 스켈레톤 옆 `<이름>.mirrortable.xml` 을 본 LOD 와 같은 규칙으로 읽습니다). nullptr 이면 표 없음입니다. */
-        void setMirrorTable( shared_ptr<const SkeletonMirrorTable> table ) { _mirrorBoneMap.setTable( std::move( table ) ); }
         /**
          * @brief 이 스켈레톤의 본마다 짝 본 번호입니다(포즈 노드 `Mirror` 가 받는다 — `AnimationPoseParams::_pMirroredBone`). 표가 없거나 스켈레톤과 맞지 않으면 nullptr 입니다.
          * @details 표가 다시 읽히거나 스켈레톤이 바뀌면 그 자리에서 다시 만든다(애니메이터가 샘플할 때 부른다 — 워커, 이 유닛만의 칸이다).

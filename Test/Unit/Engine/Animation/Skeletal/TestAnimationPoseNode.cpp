@@ -32,6 +32,17 @@ namespace
         static float32 getClipTime( const MontagePoseNode& node ) { return test::ReflectedFieldRead::read<float32>( node, kClipTimeField ); }
     };
 
+    /** @brief 유닛의 미러 짝 번호 표 칸(`PROPERTY( Transient )`)에 미러 표를 겁니다. */
+    struct SkeletalMeshMirrorTestAccess
+    {
+        static constexpr const utf8* kMirrorBoneMapField = "_mirrorBoneMap";
+
+        static void setMirrorTable( SkeletalMeshComponent& mesh, shared_ptr<const SkeletonMirrorTable> table )
+        {
+            test::ReflectedFieldRead::edit<SkeletonMirrorBoneMap>( mesh, kMirrorBoneMapField ).setTable( std::move( table ) );
+        }
+    };
+
     struct AnimationPoseNodeTestUtil
     {
         /** @brief 길이만 있는 입력 클립입니다. */
@@ -606,7 +617,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
 
     shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
     SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
-    pMesh->setMirrorTable( table );
+    SkeletalMeshMirrorTestAccess::setMirrorTable( *pMesh, table );
     const vector<uint32>* pMirrored = pMesh->findMirroredBones();
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 2u, ( *pMirrored )[1] );

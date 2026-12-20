@@ -23,6 +23,7 @@
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -51,9 +52,11 @@ namespace sw
      * @class HubServerLink
      * @brief 서버 쪽입니다. 허브 규칙 · 원격 호출 · MMO 복제 · 진행 저장을 묶습니다. 라우터에는 사건만 받는 처리기로 달린다(게임 영역, 마스크 0).
      */
+    REFLECT( DevOnly )
     class HubServerLink final : public IHubServer
     {
     public:
+        REFLECT_DEV_BODY();
         HubServerLink();
         ~HubServerLink() override;
 
@@ -99,7 +102,6 @@ namespace sw
         HubSimulation&         getWorld() { return _world; }
         const HubSimulation&   getWorld() const { return _world; }
         const HubServerStats&  getStats() const { return _stats; }
-        const RemoteCallStats& getRemoteCallStats() const { return _remoteCalls.getStats(); }
         const HubProfileStore& getProfiles() const { return _profiles; }
         int32                  getOnlineCount() const { return static_cast<int32>( _mapAgent.size() ); }
 
@@ -153,11 +155,12 @@ namespace sw
         void removePublishedNetObject( uint32 netObjectID );
 
     private:
-        HubSimulation                                _world;
-        HubProfileStore                              _profiles;
-        NetEvents                                    _netEvents;
-        RemoteCallServer                             _remoteCalls;
-        StreamingCellGrid                            _grid; ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
+        HubSimulation   _world;
+        HubProfileStore _profiles;
+        NetEvents       _netEvents;
+        PROPERTY( Transient )
+        RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
+        StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
         MMOReplicator                                _replicator;
         unordered_map<int32, AdmittedAgent>          _mapAgent;          ///< 연결 → 들인 접속
         unordered_map<int32, uint64>                 _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정

@@ -170,7 +170,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     const Util::OverriddenProject project     = Util::makeProject( "settings_override_typed" );
     const EngineConfig            baseBefore  = Util::readEngineConfig( project._basePath );
     const uint32                  baseStep    = baseBefore._maxFixedStepPerFrame;
-    const uint32                  editedDepth = baseBefore._dataInheritanceMaxDepth + 1;
+    const uint32                  editedDepth = EngineConfig{}._dataInheritanceMaxDepth + 1; // 기본값과 달라야 차이 글에 남는다
     SW_REQUIRE_TRUE( baseStep != 2u ); // 덮어쓰기와 같으면 샜는지 가릴 수 없다
 
     CommandStack            stack{ kTestLimit };
@@ -180,16 +180,12 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     SW_REQUIRE_TRUE( pConfig != nullptr );
     SW_EXPECT_EQUAL( baseStep, pConfig->_maxFixedStepPerFrame ); // 합친 값이 아니라 바탕 파일 값
 
-    const EngineConfig* const pDefault = static_cast<const EngineConfig*>( document.getDefaultInstance() );
-    SW_REQUIRE_TRUE( pDefault != nullptr );
-    SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 기본값은 파일 값이 아니라 타입의 초기값
-
     SW_EXPECT_TRUE( document.applyEdit( "Edit _dataInheritanceMaxDepth", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pConfig, editedDepth]()
     {
         pConfig->_dataInheritanceMaxDepth = editedDepth;
         return true;
     } ) ) );
-    SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 편집이 기본값에 닿지 않는다
+    SW_EXPECT_TRUE( document.makeDifferenceText().find( "_dataInheritanceMaxDepth" ) != string::npos ); // 편집이 기본값에 닿지 않아 기본값과 다른 키로 남는다
     SW_EXPECT_TRUE( document.isUnsaved() );
     AssetWriter writer;
     SW_REQUIRE_TRUE( document.saveDocument( writer ) );

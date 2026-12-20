@@ -45,6 +45,7 @@
 #include "Framework/TestTags.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>
@@ -60,6 +61,27 @@ namespace sw::editor
         {
             static constexpr const utf8* kSceneViewPanelID = SceneViewPanel::kPanelID;
             static constexpr const utf8* kGameViewPanelID  = GameViewPanel::kPanelID;
+
+            // 개발 구성 칸 이름(이름이 바뀌면 컴파일 오류가 아니라 치명 오류가 된다 — 이 상수 한 곳만 고친다)
+            static constexpr const utf8* kGizmoField             = "_gizmo";
+            static constexpr const utf8* kGizmoLastDrawFrame     = "_lastDrawFrame";
+            static constexpr const utf8* kGizmoLastObjectCount   = "_lastObjectCount";
+            static constexpr const utf8* kGameViewModelField     = "_model";
+            static constexpr const utf8* kNoCameraHintShownField = "_bNoCameraHintShown";
+
+            /** @brief 기즈모를 이 프레임 @p frame 에 오브젝트 하나 이상에 그렸으면 true 입니다. */
+            static bool wasGizmoDrawn( const EditorViewportClient& client, int32 frame )
+            {
+                const EditorViewportGizmo& gizmo = test::ReflectedFieldRead::readReference<EditorViewportGizmo>( client, kGizmoField );
+                return test::ReflectedFieldRead::read<int32>( gizmo, kGizmoLastDrawFrame ) == frame && test::ReflectedFieldRead::read<uint32>( gizmo, kGizmoLastObjectCount ) >= 1;
+            }
+
+            /** @brief 게임 뷰가 마지막 프레임에 "No camera rendering" 안내를 띄웠으면 true 입니다. */
+            static bool wasNoCameraHintShown( const GameViewPanel& panel )
+            {
+                const GameViewModel& model = test::ReflectedFieldRead::readReference<GameViewModel>( panel, kGameViewModelField );
+                return test::ReflectedFieldRead::read<bool>( model, kNoCameraHintShownField );
+            }
 
             /**
              * @brief 패널을 열고 그 탭을 앞으로 가져온 뒤 그 패널을 반환합니다. 없으면 실패로 기록하고 nullptr 을 반환합니다.
@@ -359,7 +381,7 @@ namespace sw::editor
                     const EditorViewportClient& client    = pPanel->getViewportClient();
                     const EditorGridStats&      grid      = client.getGridStats();
                     const bool                  bGrid     = grid._frame == frame;
-                    const bool                  bGizmo    = client.getLastGizmoFrame() == frame && client.getLastGizmoObjectCount() >= 1;
+                    const bool                  bGizmo    = wasGizmoDrawn( client, frame );
                     const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene );
                     const bool                  bAllDrawn = bGrid && bGizmo && bSceneRan;
                     if ( bAllDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
@@ -400,7 +422,7 @@ namespace sw::editor
                     const bool            bGridDrawnNow = pSceneView != nullptr && pSceneView->getViewportClient().getGridStats()._frame == ImGui::GetFrameCount();
                     (void)context.expect( bGridDrawnNow == false, "the grid was drawn while only the game view was visible" );
                     // 카메라 없음 안내가 없으면 이미지 뒤에 그린 것이 하나도 없어야 한다. 격자, 기즈모, 시각화, 통계, 방향 큐브는 씬 뷰가 그린다.
-                    if ( pPanel->wasNoCameraHintShown() == false )
+                    if ( wasNoCameraHintShown( *pPanel ) == false )
                     {
                         string what{ "the game view drew editor overlays over the game image (" };
                         what += to_string( vertexCount );

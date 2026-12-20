@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEngineConstantRing )
 
@@ -154,13 +155,15 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
     }
     SW_EXPECT_TRUE( bAllDistinct );
     SW_EXPECT_TRUE( ring.getSlotCount() >= requestCount );
-    SW_EXPECT_EQUAL( requestCount, ring.getHighWater() );
+    const auto readHighWater = [&ring]() // `PROPERTY( Transient )` 개발 구성 칸
+    { return test::ReflectedFieldRead::readReference<atomic<uint32>>( ring, "_highWater" ).load(); };
+    SW_EXPECT_EQUAL( requestCount, readHighWater() );
 
     // 다음 프레임: 잰 수가 있다 — 예약은 그 두 배를 붙여 병렬 기록이 늘리지 않게 한다
     ring.beginFrame();
     SW_EXPECT_TRUE( ring.hasMeasuredFrame() );
     ring.reserveForRecording();
-    SW_EXPECT_TRUE( ring.getSlotCount() >= ring.getHighWater() * 2u );
+    SW_EXPECT_TRUE( ring.getSlotCount() >= readHighWater() * 2u );
     ring.release( &device );
 }
 

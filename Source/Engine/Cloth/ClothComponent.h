@@ -66,8 +66,6 @@ namespace sw
 
         /** @brief 마지막 물리 프레임의 정점 월드 위치입니다(격자 순서 — 행 우선, 윗줄부터). 천이 없으면 비어 있습니다. */
         const vector<float3>& getVertices() const { return _listVertex; }
-        /** @brief 천이 만들어졌는지입니다. */
-        bool isClothCreated() const { return _softBody.isValid(); }
         /** @brief 가로 정점 수입니다. */
         uint32 getColumnCount() const { return _columnCount; }
         /** @brief 세로 정점 수입니다. */

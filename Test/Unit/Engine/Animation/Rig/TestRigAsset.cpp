@@ -252,7 +252,9 @@ SW_TEST_CASE( RigAssetTest, RetargetChildSavesOnlyItsDifference )
     xml.appendFormat( "<RetargetProfile _base=\"%#\"><pelvis target=\"pelvis_b\" /></RetargetProfile>", baseID );
     SW_REQUIRE_TRUE( profile.loadFromDetachedText( xml.view(), "child.retarget.xml" ) );
     SW_EXPECT_EQUAL( baseID, profile.getBaseID() );
-    profile.addBonePair( RetargetBonePair{ hashed_string( "head" ), hashed_string( "head_b" ) } );
+    vector<RetargetBonePair> listPair = profile.getBonePairs();
+    listPair.push_back( RetargetBonePair{ hashed_string( "head" ), hashed_string( "head_b" ) } );
+    profile.setBonePairs( std::move( listPair ) );
 
     const optional<AbsolutePath> childPath = AbsolutePath::tryMake( domain.makeDiskPath( "child.retarget.xml" ).str() );
     SW_REQUIRE_TRUE( childPath.has_value() );

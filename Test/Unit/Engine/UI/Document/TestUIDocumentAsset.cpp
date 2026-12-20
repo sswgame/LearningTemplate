@@ -27,6 +27,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestUIDocumentAsset )
 
@@ -339,7 +340,7 @@ SW_TEST_CASE( UIDocumentTest, ImageTakesARenderTexture )
     SW_REQUIRE_TRUE( root != nullptr );
     const ImageWidget* pImage = castTo<const ImageWidget>( root.get() );
     SW_REQUIRE_TRUE( pImage != nullptr );
-    SW_EXPECT_EQUAL( string( "rendertarget/minimap" ), pImage->getImagePath() );
+    SW_EXPECT_EQUAL( string( "rendertarget/minimap" ), test::ReflectedFieldRead::readReference<AssetRef<Texture2D>>( *pImage, "_imagePath" ).path() ); // `PROPERTY` 칸
 }
 
 /** @brief [UIDocumentTest] 값을 읽지 못하면 위젯을 만들지 않고 줄을 알린다. 그때 앞서 모은 바인딩은 되돌린다 */
@@ -369,14 +370,16 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     engineTags.removeAxis( "screen" );
     const test::ScopedAssetTags scope{ engineTags }; // 엔진 판은 screen 축이 없다 — compact 가 아니다
 
-    const uint64                                      parseCount = cache.getDocumentParseCount().get();
+    const auto                                        readParseCount = [&cache]() // `PROPERTY( Transient )` 개발 구성 칸
+    { return test::ReflectedFieldRead::readReference<UITextAssetCache>( cache, "_documents" ).getParseCount().get(); };
+    const uint64                                      parseCount = readParseCount();
     const expected<shared_ptr<const UIDocumentAsset>> engineDoc  = cache.acquireDocument( kPath );
     const expected<shared_ptr<const UIDocumentAsset>> variantDoc = cache.acquireDocument( kPath, tagOverride );
     SW_REQUIRE_TRUE( engineDoc.has_value() );
     SW_REQUIRE_TRUE( variantDoc.has_value() );
     SW_EXPECT_FALSE( engineDoc->get() == variantDoc->get() );
     SW_EXPECT_TRUE( cache.acquireDocument( kPath, tagOverride )->get() == variantDoc->get() );
-    SW_EXPECT_EQUAL( parseCount + 2u, cache.getDocumentParseCount().get() );
+    SW_EXPECT_EQUAL( parseCount + 2u, readParseCount() );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture() == engineTags );
 
     vector<UIBindingDef>     listBinding;

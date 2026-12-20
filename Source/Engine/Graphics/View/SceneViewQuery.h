@@ -42,13 +42,7 @@ namespace sw
         /** @brief 뷰-투영과 눈 위치로 만듭니다. */
         static SceneViewQuery make( const float4x4& viewProj, const float3& eyePosition );
 
-        /** @brief 점이 절두체 안(경계 포함)이면 true 입니다. 가림은 보지 않습니다. */
-        bool isPointInFrustum( const float3& point ) const { return _view._frustum.overlapsSphere( point, 0.0f ); }
-        /** @brief 구가 절두체에 걸치면 true 입니다(GPU 컬링 `isVisible` 과 같은 식). 가림은 보지 않습니다. */
-        bool isSphereInFrustum( const float3& center, float32 radius ) const { return _view._frustum.overlapsSphere( center, radius ); }
-        /** @brief 월드 상자가 절두체에 걸치면 true 입니다(GPU 컬링 `isBoxVisible` 과 같은 식). 가림은 보지 않습니다. */
-        bool isBoxInFrustum( const AABB& box ) const { return _view._frustum.overlapsBox( box._min, box._max ); }
-        // 화면 크기는 `LODView::computeScreenSize( _view, … )`, 월드 → 화면은 `projectWorldToScreen( _view._viewProj, … )` 를 바로 부른다.
+        // 절두체 판정(점은 반지름 0 인 구)은 `_view._frustum.overlapsSphere( … )` · `overlapsBox( … )`(GPU 컬링 `isVisible` · `isBoxVisible` 과 같은 식), 화면 크기는 `LODView::computeScreenSize( _view, … )`, 월드 → 화면은 `projectWorldToScreen( _view._viewProj, … )` 를 바로 부른다.
 
         /** @brief 화면 점을 지나는 광선입니다(시작점은 가까운 면 위, 방향은 단위). 화면 크기가 비었거나 역투영이 퇴화하면 false 입니다. */
         [[nodiscard]] bool screenToWorldRay( const float2& screenPoint, const float2& screenSize, Ray& outRay ) const

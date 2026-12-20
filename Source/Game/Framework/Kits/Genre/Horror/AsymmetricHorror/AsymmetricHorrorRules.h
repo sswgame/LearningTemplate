@@ -334,11 +334,10 @@ namespace sw
 
         AsymmetricHorrorRulesCatalog();
 
-        const AsymmetricHorrorRules&             getRules() const { return _rules; }
-        const TimingJudge&                       getJudge() const { return _judge; }
-        const AsymmetricHorrorKillerDef*         findKiller( const hashed_string& id ) const { return _catalogKiller.find( id ); }
-        const vector<AsymmetricHorrorKillerDef>& getKillers() const { return _catalogKiller.getAll(); }
-        const AsymmetricHorrorScoreRule*         findScoreRule( AsymmetricHorrorScoreAction action ) const;
+        const AsymmetricHorrorRules&     getRules() const { return _rules; }
+        const TimingJudge&               getJudge() const { return _judge; }
+        const AsymmetricHorrorKillerDef* findKiller( const hashed_string& id ) const { return _catalogKiller.find( id ); }
+        const AsymmetricHorrorScoreRule* findScoreRule( AsymmetricHorrorScoreAction action ) const;
         /** @brief 범주의 상한을 반환합니다(없으면 0 이며 상한이 없다는 뜻입니다). */
         float32 getCategoryCap( const hashed_string& category ) const { return _categoryCap.getValue( category ); }
 

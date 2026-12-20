@@ -243,8 +243,6 @@ namespace sw
          * @details 언리얼 `AGameModeBase::ChoosePlayerStart` 의 자리(빈 `APlayerStart` 먼저)다. 물리로 막힌 자리는 폰을 세울 때 곁의 빈 자리로 비킨다(`CharacterControllerComponent::findFreeSpot`).
          */
         float3 chooseAvatarStart() const;
-        /** @brief 아바타 id 꼴인지 봅니다(1 이상, 놓인 것 id 아래). */
-        static bool isValidAvatarID( uint32 avatarID ) { return HubNetIDs::kHubAvatarIDs.contains( avatarID ); }
 
         const HubAvatar*         findAvatar( uint32 avatarID ) const;
         const HubAvatar*         findAvatarByAccount( uint64 accountID ) const;

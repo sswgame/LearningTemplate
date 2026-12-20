@@ -119,15 +119,11 @@ namespace sw
         /** @brief 쓰러진 뒤(또는 쉬는 자리에서) 체력을 가득 채워 다시 섭니다. 하트 수 · 조각 · 마법 · 스태미나는 그대로입니다. 죽은 체력은 `heal` 이 채우지 않는다. */
         [[nodiscard]] bool revive();
 
-        [[nodiscard]] bool trySpendMagic( float32 amount ) { return _magic.trySpend( amount ); }
-        void               restoreMagic( float32 amount ) { _magic.restore( amount ); }
         /** @brief 두 배 마법을 받습니다. 이미 받았으면 false 를 반환합니다. */
         bool upgradeMagic();
 
         /** @brief 이번 틱의 스태미나 행동을 처리합니다. 스태미나가 바닥나면 행동마다 정해진 결과를 반환하며, 수영이면 피해까지 줍니다. */
         AdventureStaminaResult updateStamina( AdventureStaminaAction action, GameSeconds frameTime );
-        /** @brief 스태미나를 한 번에 씁니다(오르기 점프, 회전 베기 모으기). 탈진했거나 모자라면 false 를 반환합니다. */
-        [[nodiscard]] bool trySpendStamina( float32 amount ) { return _stamina.trySpend( amount ); }
         /** @brief 스태미나 그릇 하나를 얻습니다. 이미 최대면 false 를 반환합니다. */
         bool addStaminaVessel();
 

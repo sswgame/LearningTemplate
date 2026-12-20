@@ -31,6 +31,8 @@
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -101,9 +103,11 @@ namespace sw
      * @class EngineConstantRing
      * @brief 패스와 드로우 상수 버퍼 슬롯의 소유자입니다. 만들고(initialize, ensureCapacity), 나눠 주고(acquire), 놓습니다(release).
      */
+    REFLECT( DevOnly )
     class SW_API EngineConstantRing
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 슬롯 하나입니다. 덩어리 버퍼의 구간(쓰기 · `IRHIPassCommandList::updateConstantBufferSlice`)과 그 구간 디스크립터(바인딩 · 칸 가르기)다. */
         struct Slot
         {
@@ -172,8 +176,6 @@ namespace sw
 
         /** @brief 지금 묶음에 만들어 둔 슬롯 수입니다. */
         uint32 getSlotCount() const { return static_cast<uint32>( _arrFrameSlots[_currentFrameSlots]._listSlot.size() ); }
-        /** @brief 지금까지 한 프레임에서 쓴 슬롯 수의 최댓값입니다. 다음 프레임 용량 산정의 바닥값입니다(단조 증가). */
-        uint32 getHighWater() const { return _highWater.load( std::memory_order_relaxed ); }
 
     private:
         /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
@@ -189,13 +191,14 @@ namespace sw
         void growForTicket( uint32 ticket );
 
     private:
-        FrameSlots                _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
-        IRHIDevice*               _pDevice;            ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
-        uint32                    _frameSlotsCount;    ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
-        uint32                    _currentFrameSlots;  ///< 이번 프레임의 묶음
-        uint8                     _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
-        atomic<uint32>            _cursor;
-        atomic<uint32>            _highWater;
+        FrameSlots     _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
+        IRHIDevice*    _pDevice;            ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
+        uint32         _frameSlotsCount;    ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        uint32         _currentFrameSlots;  ///< 이번 프레임의 묶음
+        uint8          _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
+        atomic<uint32> _cursor;
+        PROPERTY( Transient )
+        atomic<uint32>            _highWater; ///< 지금까지 한 프레임에서 쓴 슬롯 수의 최댓값. 다음 프레임 용량 산정의 바닥값이다(단조 증가. 테스트가 개발 구성 칸으로 읽는다)
         SharedConstantBufferTable _viewTable;
         SharedConstantBufferTable _frameTable;
     };

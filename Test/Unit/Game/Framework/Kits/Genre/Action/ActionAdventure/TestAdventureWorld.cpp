@@ -183,7 +183,7 @@ SW_TEST_CASE( AdventureWorldMapTest, LandmarkDuplicatesAndTowersWithoutRegionAre
   <Shrine id="fine"/>
 </AdventureWorld>)",
                                                  "duplicates" ) );
-    SW_EXPECT_TRUE( world.getLandmarks().empty() );
+    SW_EXPECT_FALSE( world.completeShrine( sw::hashed_string( "fine" ) ) ); // 멀쩡한 사당도 카탈로그에 없다(전부 아니면 없음)
 }
 
 /**
@@ -199,7 +199,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ReloadReplacesEverything )
 
     SW_REQUIRE_TRUE( world.loadFromDetachedText( R"(<AdventureWorld><Shrine id="other"/></AdventureWorld>)", "other" ) );
     SW_EXPECT_EQUAL( 0, world.getOrbCount() );
-    SW_EXPECT_TRUE( world.findLandmark( kShrineA ) == nullptr );
+    SW_EXPECT_FALSE( world.completeShrine( kShrineA ) ); // 앞 파일의 사당이 카탈로그에 남지 않았다
     SW_EXPECT_EQUAL( 4, world.getOrbsPerExchange() ); // 적지 않으면 기본값이고 앞의 값을 이어받지 않는다
     SW_EXPECT_TRUE( world.completeShrine( sw::hashed_string( "other" ) ) );
 }
