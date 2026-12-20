@@ -780,9 +780,13 @@ namespace sw
             return str.find( sub ) != string_view::npos;
 
         // 대소문자를 무시할 때는 시작 위치마다 `equals` 로 확인한다. 사본을 만들지 않는다.
-        const size_t lastStart = str.size() - sub.size();
+        // 첫 글자가 맞는 자리에서만 조각을 견주어 자리마다 조각을 견주는 비용(줄 길이 × 검색어 길이)을 피한다.
+        const size_t lastStart  = str.size() - sub.size();
+        const utf8   firstLower = CharUtil::toLower( sub.front() );
         for ( size_t start = 0; start <= lastStart; ++start )
         {
+            if ( CharUtil::toLower( str[start] ) != firstLower )
+                continue;
             if ( equals( str.substr( start, sub.size() ), sub, TextCase::IgnoreCase ) )
                 return true;
         }
@@ -936,36 +940,6 @@ namespace sw
         if ( isNullOrEmpty( pStr ) || isNullOrEmpty( pSubstr ) )
             return nullptr;
         return wcsstr( pStr, pSubstr );
-    }
-
-    const utf8* StringUtil::stristr( const utf8* pStr, const utf8* pSubstr )
-    {
-        if ( isNullOrEmpty( pStr ) || isNullOrEmpty( pSubstr ) )
-            return nullptr;
-
-        const size_t subLength = strlen( pSubstr );
-        while ( *pStr != '\0' )
-        {
-            if ( equals( string_view( pStr, subLength ), string_view( pSubstr, subLength ), TextCase::IgnoreCase ) )
-                return pStr;
-            ++pStr;
-        }
-        return nullptr;
-    }
-
-    const utf16* StringUtil::stristr( const utf16* pStr, const utf16* pSubstr )
-    {
-        if ( isNullOrEmpty( pStr ) || isNullOrEmpty( pSubstr ) )
-            return nullptr;
-
-        const size_t subLength = strlen( pSubstr );
-        while ( *pStr != L'\0' )
-        {
-            if ( equals( wstring_view( pStr, subLength ), wstring_view( pSubstr, subLength ), TextCase::IgnoreCase ) )
-                return pStr;
-            ++pStr;
-        }
-        return nullptr;
     }
 
     const utf8* StringUtil::strchr( const utf8* pStr, const utf8 ch )

@@ -129,7 +129,7 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
                 offenders.appendFormat( "%#Max is above 2*pi — the range looks like degrees\n", where.c_str() );
             for ( const ConflictingUnitWord& conflict : kArrConflictingUnitWord )
             {
-                if ( units == conflict._pUnits && sw::StringUtil::stristr( prop._metadata->getEditor()._tooltip.c_str(), conflict._pWord ) != nullptr )
+                if ( units == conflict._pUnits && sw::StringUtil::contains( prop._metadata->getEditor()._tooltip, conflict._pWord, sw::TextCase::IgnoreCase ) )
                     offenders.appendFormat( "%#the tooltip says '%#' — tooltip and Units must name the same unit\n", where.c_str(), conflict._pWord );
             }
         }

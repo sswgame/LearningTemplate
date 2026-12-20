@@ -442,11 +442,6 @@ namespace sw
         /** @brief 부분 문자열이 처음 나오는 위치를 반환합니다. */
         static const utf16* strstr( const utf16* pStr, const utf16* pSubstr );
 
-        /** @brief 대소문자를 무시하고 부분 문자열이 처음 나오는 위치를 반환합니다. */
-        static const utf8* stristr( const utf8* pStr, const utf8* pSubstr );
-        /** @brief 대소문자를 무시하고 부분 문자열이 처음 나오는 위치를 반환합니다. */
-        static const utf16* stristr( const utf16* pStr, const utf16* pSubstr );
-
         /** @brief 문자가 처음 나오는 위치를 반환합니다. */
         static const utf8* strchr( const utf8* pStr, utf8 ch );
         /** @brief 문자가 처음 나오는 위치를 반환합니다. */

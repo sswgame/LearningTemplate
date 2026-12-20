@@ -173,7 +173,7 @@ namespace sw::editor
     {
         if ( prop._metadata->getEditor()._bColorHDR != SW_FALSE )
             return true;
-        return StringUtil::stristr( prop._name.c_str(), "color" ) != nullptr;
+        return StringUtil::contains( prop._name, "color", TextCase::IgnoreCase );
     }
 
     bool PropertyGridLayout::matchesFileFilter( string_view filter, string_view path )
