@@ -38,14 +38,16 @@ namespace sw
     /**
      * @class ActionEnemyBrain
      * @brief 적 하나의 패턴 진행 상태입니다. 정의는 빌려 씁니다.
+     * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API ActionEnemyBrain
     {
     public:
         REFLECT_BODY();
 
-        ActionEnemyBrain();
+        /** @brief 패턴을 찾을 카탈로그를 빌려 만듭니다(패턴은 `initialize` 로 정한다). 기본 생성자가 없다: 카탈로그 없는 두뇌를 형식으로 만들 수 없으므로 읽기가 널을 검사하지 않는다. 카탈로그는 이 객체보다 오래 산다. */
+        explicit ActionEnemyBrain( const ActionPlatformerCatalog& catalog );
 
         /** @brief 패턴을 설정하고 시작 상태로 갑니다. 패턴이 없거나 시작 상태(`_start`)가 상태 목록에 없으면 false 를 반환하고 패턴 없는 상태가 됩니다. */
         [[nodiscard]] bool initialize( const ActionPatternDef& pattern, int32 facing = 1 );
@@ -64,11 +66,9 @@ namespace sw
 
         /**
          * @brief 패턴 id, 상태 id, 상태 안의 프레임, 바라보는 쪽, 들어선 프레임 표시를 씁니다. 패턴 정의는 카탈로그의 것이라 id 만 싣습니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 패턴은 연결한 카탈로그에서 id 로 찾습니다. 패턴이 있는데 카탈로그가 없거나, 없는 패턴이나 상태이거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 패턴은 생성 때 받은 카탈로그에서 id 로 찾습니다. 없는 패턴이나 상태이거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 패턴을 찾을 카탈로그를 빌립니다. `readState` 하기 전에 연결해야 합니다(카탈로그는 이 객체보다 오래 삽니다). */
-        void linkCatalog( const ActionPlatformerCatalog& catalog ) { _pCatalog = &catalog; }
 
     private:
         void                         enterState( int32 stateIndex );

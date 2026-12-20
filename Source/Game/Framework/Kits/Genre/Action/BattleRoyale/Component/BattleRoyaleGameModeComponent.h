@@ -92,8 +92,9 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool                                  isAcceptingInput() const override { return isStarted() && _phase != BattleRoyalePhase::Ended; }
-        const BattleRoyaleMatch&              getMatch() const { return _match; }
+        bool isAcceptingInput() const override { return isStarted() && _phase != BattleRoyalePhase::Ended; }
+        /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireMatch`). */
+        const BattleRoyaleMatch&              getMatch() const { return requireMatch(); }
         const vector<BattleRoyaleGroundItem>& getGroundItems() const { return _listGroundItem; }
         /** @brief 바닥 무더기 목록이 바뀔 때마다 늘어나는 번호입니다 — 뷰가 다시 세울지 정한다. */
         uint32 getGroundItemRevision() const { return _groundItemRevision; }
@@ -114,9 +115,9 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.Phase", Tooltip = "BattleRoyalePhase name of the battle royale match" )
         BattleRoyalePhase getPhase() const { return _phase; }
         FUNCTION( Watch = "BattleRoyale.Remaining", Tooltip = "People not dead (downed included)" )
-        int32 getRemaining() const { return _match.countRemainingPlayers(); }
+        optional<int32> findRemaining() const { return _match.has_value() ? optional<int32>( _match->countRemainingPlayers() ) : nullopt; }
         FUNCTION( Watch = "BattleRoyale.ZoneRadius", Tooltip = "Radius of the safe zone (m)" )
-        float32 getZoneRadius() const { return _match.getZone().getRadius(); }
+        optional<float32> findZoneRadius() const { return _match.has_value() ? optional<float32>( _match->getZone().getRadius() ) : nullopt; }
         FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropStage name of the player" )
         BattleRoyaleDropStage getPlayerDropStage() const;
 
@@ -139,8 +140,21 @@ namespace sw
             uint8                _bJumped{ SW_FALSE }; ///< 비행기에서 내렸다
         };
 
-        /** @brief 씬 데이터의 분대로 판을 엽니다. 카탈로그 · 분대 구성이 틀리면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeMatch( BattleRoyaleMatch& outMatch ) const;
+        /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const BattleRoyaleMatch& requireMatch() const
+        {
+            if ( _match.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_match;
+        }
+        BattleRoyaleMatch& requireMatch()
+        {
+            if ( _match.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_match;
+        }
+        /** @brief 씬 데이터의 분대로 판을 엽니다. 카탈로그 · 분대 구성이 틀리면 오류를 남기고 없음입니다. */
+        [[nodiscard]] optional<BattleRoyaleMatch> makeMatch() const;
         /** @brief `_listWeaponID` 의 총마다 기본 탄 · 장비 아이템 · 탄 아이템이 표에 있는지 봅니다. 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateWeapons() const;
         /** @brief 이 판의 씨앗(`_matchSeed`)과 카탈로그로 비행 경로를 정합니다. 비행 설정이 범위 밖이면 false 입니다. */
@@ -265,7 +279,7 @@ namespace sw
         PROPERTY( Transient )
         BattleRoyaleSceneTerrain _terrain; ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
         PROPERTY( CustomState )
-        BattleRoyaleMatch _match; ///< 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        optional<BattleRoyaleMatch> _match; ///< 열린 판만 있다. 읽을 때는 카탈로그로 다시 연 판에 읽는다(`valueMade`)
         PROPERTY( Transient )
         BattleRoyaleFlightPath _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
         PROPERTY( RuntimeState )

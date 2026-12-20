@@ -51,7 +51,7 @@ namespace sw
 
     /**
      * @brief 판 규칙의 수치입니다. 시간은 초, 거리는 m 입니다.
-     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `MechArenaSimulation::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
+     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `MechArenaSimulation::make` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      *          판 크기와 천장의 범위는 스냅샷(`MechArenaSnapshot`)의 위치 양자화 범위와 같다.
      */
     REFLECT()
@@ -242,19 +242,18 @@ namespace sw
      * @class MechArenaSimulation
      * @brief 서버가 돌리는 한 판입니다. 카탈로그는 빌려 쓰며, 판보다 오래 살아야 합니다.
      * @code
-     *     MechArenaSimulation world;
-     *     world.initialize( settings, mechCatalog, weaponCatalog, projectileCatalog, moveCatalog );
-     *     const int32 amuro = world.addPilot( config ).value();
-     *     world.start();
-     *     world.setInput( amuro, input );
-     *     world.update( deltaTime );
+     *     optional<MechArenaSimulation> world = MechArenaSimulation::make( settings, mechCatalog, weaponCatalog, projectileCatalog, moveCatalog );
+     *     const int32 amuro = world->addPilot( config ).value();
+     *     world->start();
+     *     world->setInput( amuro, input );
+     *     world->update( deltaTime );
      *     // 기동: MechArenaSimulation::registerSnapshotMessage( channel, kSnapshotKind ) → channel.seal( base, hostSettings ) → 그 설정으로 호스트를 연다
-     *     if ( world.writeSnapshotMessage( channel, kSnapshotKind, writer ) == false ) // 범위 밖 값이면 잘라 쓰지 않고 실패한다
+     *     if ( world->writeSnapshotMessage( channel, kSnapshotKind, writer ) == false ) // 범위 밖 값이면 잘라 쓰지 않고 실패한다
      *         return false;
      *     (void)writer.sendRaw( peers, NetSendTarget::all(), NetChannelKind::UnreliableSequenced );
      * @endcode
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MechArenaSimulation
     {
         friend class MechArenaProjectileQuery;
@@ -265,14 +264,12 @@ namespace sw
         static constexpr uint32 kSlotStride     = 256; ///< 탄의 반응 번호에서 기체 번호와 슬롯을 가르는 폭(한 기체의 슬롯 수 상한)
         static constexpr int32  kUnlimitedGauge = -1;  ///< 비용을 무시하는 팀의 `getTeamGauge`(게이지 상한 없음)
 
-        MechArenaSimulation();
-
         /**
-         * @brief 설정과 카탈로그를 받아 판을 비웁니다. 설정이 범위 밖(`MechArenaRules` 의 `PROPERTY( Min · Max )`)이면 오류를 남기고 false 를 반환하며 판은 그대로입니다.
+         * @brief 설정과 카탈로그를 받아 빈 판을 만듭니다. 설정이 범위 밖(`MechArenaRules` 의 `PROPERTY( Min · Max )`)이면 오류를 남기고 없음입니다.
          * @details 주무기 슬롯은 무기(`WeaponCatalog`)의 기본 탄(`ProjectileCatalog`)을 장전한다.
          */
-        [[nodiscard]] bool initialize( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
-                                       const MoveCatalog& moveCatalog );
+        [[nodiscard]] static optional<MechArenaSimulation> make( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog,
+                                                                 const ProjectileCatalog& projectileCatalog, const MoveCatalog& moveCatalog );
         /** @brief 팀을 추가하고 번호를 반환합니다. */
         int32 addTeam( const hashed_string& name );
         /** @brief 조종사를 추가합니다. 덱이 비었거나, 모르는 기체 · 스킬 · 팀이거나, 덱 코스트가 상한을 넘거나, 덱 기체의 체력 설정이 범위 밖이거나, 슬롯의 무기 · 기술이 카탈로그에 없으면 이유를 돌려줍니다. */
@@ -301,9 +298,9 @@ namespace sw
         /**
          * @brief 세이브와 핫 리로드용 전체 상태를 씁니다. 팀 이름, 판(`MatchState`), 걸음, 조종사(덱과 스킬 id, 위치, 속도, 입력, 타이머, 체력, 부스트,
          *        록온, 근접 타임라인, 무기, 쿨다운, 전적), 탄을 씁니다. 넷 스냅샷(`writeSnapshotMessage`)은 화면용으로 양자화되어 복원할 수 없으므로 따로 둡니다.
-         *        설정과 카탈로그는 `initialize` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
-         *        `writeState( Archive& )` 가 쓴 바이트로 상태를 바꿉니다. 팀과 조종사는 바이트가 정하고, 기체, 스킬, 기술은 `initialize` 의 카탈로그에서 id 로 찾습니다.
-         *        `initialize` 하지 않았거나, 없는 id 이거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
+         *        설정과 카탈로그는 `make` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
+         *        `writeState( Archive& )` 가 쓴 바이트로 상태를 바꿉니다. 팀과 조종사는 바이트가 정하고, 기체, 스킬, 기술은 `make` 의 카탈로그에서 id 로 찾습니다.
+         *        없는 id 이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
         void pollEvents( vector<MechArenaEvent>& outListEvent );
@@ -326,6 +323,8 @@ namespace sw
         bool isEnemyTarget( int32 team, int32 other ) const;
 
     private:
+        MechArenaSimulation( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog, const MoveCatalog& moveCatalog );
+
         bool isValidPilot( int32 pilot ) const { return 0 <= pilot && pilot < static_cast<int32>( _listPilot.size() ); }
         void step( StepSeconds step );
         void spawnPilot( int32 pilot, bool bRespawn );
@@ -381,7 +380,7 @@ namespace sw
         vector<LockOnCandidate> _listCandidateScratch;
         PROPERTY( CustomState )
         MatchState               _match;        ///< 반사 칸으로 읽은 시작 깃발로 설정을 골라 다시 연(`initialize` 가 상태를 비운다) 뒤에 읽어야 해서 손 본문이 싣는다
-        const MechCatalog*       _pMechCatalog; ///< 빌린 카탈로그 — 넷은 `initialize` 가 함께 정한다(조종사는 그 뒤에만 들어와 조종사가 있으면 늘 있다)
+        const MechCatalog*       _pMechCatalog; ///< 빌린 카탈로그 — 넷은 생성자가 함께 정한다(늘 있다)
         const WeaponCatalog*     _pWeaponCatalog;
         const ProjectileCatalog* _pProjectileCatalog;
         const MoveCatalog*       _pMoveCatalog;

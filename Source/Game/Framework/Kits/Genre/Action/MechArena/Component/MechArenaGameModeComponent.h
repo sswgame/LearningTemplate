@@ -91,24 +91,25 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool                       isAcceptingInput() const override { return isStarted() && _world.isMatchEnded() == false; }
-        const MechArenaSimulation& getWorld() const { return _world; }
-        /** @brief 조종사의 절대 자리(발밑)입니다. 없는 번호면 원점입니다. */
+        bool isAcceptingInput() const override { return isStarted() && requireWorld().isMatchEnded() == false; }
+        /** @brief 열린 판입니다. 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireWorld`). */
+        const MechArenaSimulation& getWorld() const { return requireWorld(); }
+        /** @brief 조종사의 절대 자리(발밑)입니다. 없는 번호이거나 판이 열리기 전이면 원점입니다(카메라가 열리기 전에도 묻는다). */
         AbsolutePosition getPilotPosition( int32 pilot ) const;
-        /** @brief 조종사의 체력 비율(0..1)입니다. 격추됐으면 0 입니다. */
+        /** @brief 조종사의 체력 비율(0..1)입니다. 격추됐으면 0 입니다. 열린 판에서만 부른다. */
         float32 computeHealthRatio( int32 pilot ) const;
-        /** @brief 플레이어가 지금 든 주무기의 탄창입니다. 주무기가 없으면 0 입니다. */
+        /** @brief 플레이어가 지금 든 주무기의 탄창입니다. 주무기가 없으면 0, 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.PlayerAmmo", Tooltip = "Magazine of the player's main weapon" )
-        int32 getPlayerAmmo() const;
-        /** @brief 플레이어 조종사의 상태입니다(`MechPilotState` — 0 출격 전, 1 움직임, 2 다운, 3 격추, 4 판 끝). */
+        optional<int32> findPlayerAmmo() const;
+        /** @brief 플레이어 조종사의 상태입니다(`MechPilotState` — 0 출격 전, 1 움직임, 2 다운, 3 격추, 4 판 끝). 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.PlayerState", Tooltip = "MechPilotState name of the player pilot" )
-        MechPilotState getPlayerState() const;
-        int32          getPlayerGauge() const { return _world.getTeamGauge( kPlayerTeam ); }
+        optional<MechPilotState> findPlayerState() const;
+        int32                    getPlayerGauge() const { return requireWorld().getTeamGauge( kPlayerTeam ); }
         FUNCTION( Watch = "MechArena.EnemyGauge", Tooltip = "Cost gauge left for the enemy team" )
-        int32 getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
-        /** @brief 판이 끝났으면 1 입니다. */
+        optional<int32> findEnemyGauge() const { return _world.has_value() ? optional<int32>( _world->getTeamGauge( kEnemyTeam ) ) : nullopt; }
+        /** @brief 판이 끝났으면 1 입니다. 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
-        int32 getEnded() const { return _world.isMatchEnded() ? 1 : 0; }
+        optional<int32> findEnded() const { return _world.has_value() ? optional<int32>( _world->isMatchEnded() ? 1 : 0 ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -117,8 +118,21 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeWorld( MechArenaSimulation& outWorld ) const;
+        /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const MechArenaSimulation& requireWorld() const
+        {
+            if ( _world.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_world;
+        }
+        MechArenaSimulation& requireWorld()
+        {
+            if ( _world.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_world;
+        }
+        /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 없음입니다. */
+        [[nodiscard]] optional<MechArenaSimulation> makeWorld() const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool addPilot( MechArenaSimulation& inoutWorld, const MechPilotDesc& config );
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
@@ -165,7 +179,7 @@ namespace sw
         BoundAssetRef<ProjectileCatalog> _pProjectiles;
         BoundAssetRef<MoveCatalog>       _pMoves;
         PROPERTY( CustomState )
-        MechArenaSimulation _world; ///< 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        optional<MechArenaSimulation> _world; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueMade`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
         PROPERTY( RuntimeState )

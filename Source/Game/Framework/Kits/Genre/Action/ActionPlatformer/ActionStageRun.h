@@ -83,17 +83,19 @@ namespace sw
     /**
      * @class ActionStageRun
      * @brief 스테이지 하나의 진행 상태입니다. 정의는 카탈로그에서 빌려 씁니다.
+     * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API ActionStageRun
     {
     public:
         REFLECT_BODY();
 
-        ActionStageRun();
+        /** @brief 카탈로그를 빌려 시작 전(NotStarted) 판을 만듭니다. 기본 생성자가 없다: 카탈로그 없는 판을 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 판보다 오래 산다. */
+        explicit ActionStageRun( const ActionPlatformerCatalog& catalog );
 
         /** @brief 스테이지를 시작합니다. 모르는 스테이지면 false 를 반환합니다. */
-        [[nodiscard]] bool start( const ActionPlatformerCatalog& catalog, const hashed_string& stageID );
+        [[nodiscard]] bool start( const hashed_string& stageID );
         /** @brief 처음부터 다시 시작합니다. 목숨, 시간, 수집, 피격을 모두 되돌립니다(게임 오버 뒤 이어하기). */
         void restartStage();
         /** @brief 시간을 흘립니다(진행 중일 때만). */
@@ -135,11 +137,9 @@ namespace sw
 
         /**
          * @brief 스테이지 id, 판 상태와 결과, 경과 시간, 목숨, 체크포인트 기록(`CheckpointState`), 피격, 죽은 수, 확정한 것, 지닌 비밀을 씁니다. 스테이지 정의는 카탈로그의 것이라 id 만 싣습니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 스테이지는 연결한 카탈로그에서 id 로 찾습니다. 카탈로그가 없거나, 없는 스테이지, 비밀, 체크포인트이거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 스테이지는 생성 때 받은 카탈로그에서 id 로 찾습니다. 없는 스테이지, 비밀, 체크포인트이거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 스테이지를 찾을 카탈로그를 빌립니다. 새 객체에 `readState` 하기 전에 연결해야 합니다(`start` 도 연결합니다). */
-        void linkCatalog( const ActionPlatformerCatalog& catalog ) { _pCatalog = &catalog; }
 
     private:
         void commitSecrets();

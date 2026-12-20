@@ -197,7 +197,7 @@ namespace sw
         (void)ensureHUDViewModel( _hudViewModel );
         const bool bEnded = director.getPhase() == BattleRoyalePhase::Ended;
         _hudViewModel->setHealth( director.computePlayerHealthRatio() );
-        _hudViewModel->setRemaining( director.getRemaining() );
+        _hudViewModel->setRemaining( director.getMatch().countRemainingPlayers() );
         const ItemDef* const pWeaponItem = director.findPlayerWeaponItem();
         _hudViewModel->setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
         _hudViewModel->setZoneSeconds( director.getMatch().getZone().getStageRemaining() );

@@ -84,8 +84,11 @@ namespace sw
 
     bool FightingGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || initializeMatch( _match ) == false )
+        _match.reset();
+        FightingMatch opened;
+        if ( acquireBoundCatalog( _pCatalog ) == false || initializeMatch( opened ) == false )
             return false;
+        _match.emplace( std::move( opened ) );
         _timer.reset();
         _random = GameRandom( _seed );
         for ( FightingCPUHand& hand : _arrCPUHand )
@@ -103,9 +106,23 @@ namespace sw
                         _opponentFighter.c_str(), _rules._roundsToWin );
     }
 
+    const FightingMatch& FightingGameModeComponent::requireMatch() const
+    {
+        if ( _match.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return *_match;
+    }
+
+    FightingMatch& FightingGameModeComponent::requireMatch()
+    {
+        if ( _match.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return *_match;
+    }
+
     bool FightingGameModeComponent::isAcceptingInput() const
     {
-        return isStarted() && _match.getSeries().isRunning();
+        return isStarted() && requireMatch().getSeries().isRunning();
     }
 
     bool FightingGameModeComponent::submitPlayerInput( uint8 direction, uint16 pressedButtons )
@@ -120,19 +137,19 @@ namespace sw
 
     AbsolutePosition FightingGameModeComponent::getFighterPosition( int32 player ) const
     {
-        const FighterInstance& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = requireMatch().getFighter( player );
         return AbsolutePosition{ float3( fighter._x, fighter._y, fighter._z ) };
     }
 
     float32 FightingGameModeComponent::computeHealthRatio( int32 player ) const
     {
-        const FighterInstance& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = requireMatch().getFighter( player );
         return fighter._pDef != nullptr ? DepletingValue::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
     }
 
     float32 FightingGameModeComponent::computeSecondsRemaining() const
     {
-        return static_cast<float32>( _match.getRoundFramesRemaining() ) * _timer.getStep().count();
+        return static_cast<float32>( requireMatch().getRoundFramesRemaining() ) * _timer.getStep().count();
     }
 
     InputFrame FightingGameModeComponent::consumePlayerInput()
@@ -148,7 +165,7 @@ namespace sw
     {
         using Internal                 = FightingGameModeComponentInternal;
         FightingCPUHand&       hand    = _arrCPUHand[player];
-        const FighterInstance& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = requireMatch().getFighter( player );
         InputFrame             frame;
         frame._direction = hand._direction == 0 ? Internal::kNeutral : hand._direction;
         if ( hand._thinkFramesLeft > 0 )
@@ -157,7 +174,7 @@ namespace sw
             return frame;
         }
         hand._thinkFramesLeft = _cpuThinkFrames - 1;
-        if ( _match.computeDistance() > _cpuAttackRange )
+        if ( requireMatch().computeDistance() > _cpuAttackRange )
         {
             hand._direction = Internal::findForward( fighter._side );
         }
@@ -183,7 +200,7 @@ namespace sw
         getSoundQueue().queueEvent( _arrEventSound[event._kind] );
         // 기술 id 는 알림의 사람(공격한 쪽)이 쓴 것이라 그 캐릭터의 기술이다.
         const bool              bFromFighter = event._moveID.empty() == false && event._player.has_value() && 0 <= *event._player && *event._player < FightingMatch::kPlayerCount;
-        const FighterDef* const pDef         = bFromFighter ? _match.getFighter( *event._player )._pDef : nullptr;
+        const FighterDef* const pDef         = bFromFighter ? requireMatch().getFighter( *event._player )._pDef : nullptr;
         const optional<int32>   moveIndex    = pDef != nullptr ? pDef->findMoveIndex( event._moveID ) : nullopt;
         if ( moveIndex.has_value() == false )
             return;
@@ -194,12 +211,12 @@ namespace sw
     void FightingGameModeComponent::settle()
     {
         _listEvent.clear();
-        _match.pollEvents( _listEvent );
+        requireMatch().pollEvents( _listEvent );
         for ( const FightingEvent& event : _listEvent )
         {
             queueEventSound( event );
             if ( event._kind == FightingEvent::Kind::RoundEnd )
-                SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", _match.getRound(), event._value );
+                SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", requireMatch().getRound(), event._value );
             if ( event._kind != FightingEvent::Kind::MatchEnd )
                 continue;
             MatchResult result = MatchResult::Draw;
@@ -219,7 +236,7 @@ namespace sw
         for ( int32 step = 0; step < stepCount; ++step )
         {
             const InputFrame playerInput = bAutoPlay ? makeCPUInput( kPlayer ) : consumePlayerInput();
-            _match.advanceFrame( playerInput, makeCPUInput( kOpponent ) );
+            requireMatch().advanceFrame( playerInput, makeCPUInput( kOpponent ) );
         }
         settle();
     }
@@ -229,9 +246,17 @@ namespace sw
         io.header( FightingGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
+        // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 대전도 없어 어느 쪽이든 거절이다.
+        if ( io.check( _match.has_value() ) == false )
+            return;
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingCPUHand` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
-        if ( io.valueInitialized( _match, [this]( FightingMatch& match )
-        { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
+        if ( io.valueMade( _match, [this]() -> optional<FightingMatch>
+        {
+            FightingMatch match;
+            if ( initializeMatch( match ) == false )
+                return nullopt;
+            return optional<FightingMatch>( std::move( match ) );
+        } ) == false )
             return;
         io.end();
     }
