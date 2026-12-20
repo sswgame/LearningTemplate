@@ -50,7 +50,7 @@ namespace sw
         optional<MonotonicNanoseconds>  _exitDeadline;          ///< `ExpectExitWithin` 이 정한 벽시계 시한(단조 시각)입니다. 비어 있으면 기다리지 않습니다.
         int32                           _expectedExitCode;      ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequestSubsystem`, 창 닫기는 0)
         MonotonicNanoseconds            _wallStart;             ///< 시나리오를 읽기 시작한 단조 시각(벽시계 감시의 기준)
-        const BusyTimeAccumulator*      _pCompileBusy;          ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 셰이더 캐시가 없는 호스트는 nullptr
+        const BusyTimeAccumulator*      _pCompileBusy;          ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 시작(`markWallStart`) 전에는 nullptr
         Duration                        _compileBusyAtStart;    ///< 시작 때 `_pCompileBusy` 의 값
         optional<MonotonicNanoseconds>  _wallEnd;               ///< 끝맺은 단조 시각(끝나기 전에는 비어 있다)
         MonotonicNanoseconds            _lastFrameEnd;          ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시각(프레임 시간을 더하는 기준, 처음엔 `_wallStart`)

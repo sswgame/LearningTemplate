@@ -76,13 +76,11 @@ namespace sw
 
     expected<test::BaselineWriteMode> AutomationGoldenUtil::readWriteMode()
     {
-        const CommandLine* const pCommandLine = engine::findSubsystem<CommandLine>();
-        if ( pCommandLine == nullptr )
-            return test::BaselineWriteMode::Off;
-        bool bUpdate        = false;
-        bool bRecordMissing = false;
-        pCommandLine->overrideIfGiven( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdate );
-        pCommandLine->overrideIfGiven( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissing );
+        const CommandLine& commandLine    = engine::getSubsystem<CommandLine>();
+        bool               bUpdate        = false;
+        bool               bRecordMissing = false;
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdate );
+        commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissing );
         if ( bUpdate && bRecordMissing )
             return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-update-golden rewrites every golden and -scenario-record-missing-golden only the missing ones - pick one" } );
         return bUpdate ? test::BaselineWriteMode::All : bRecordMissing ? test::BaselineWriteMode::Missing
