@@ -70,7 +70,7 @@ namespace sw
                 settings._secret                    = SecretText( secret ); // 재접속에 쓰는 사본은 풀이 지니고, 이 사본은 사라질 때 지운다
                 settings._workerCount               = workerCount;
                 unique_ptr<SQLServiceStore> store   = make_unique<SQLServiceStore>();
-                const expected<void>        started = store->initialize( driverName, settings, now );
+                const expected<void>        started = store->initialize( driverName, settings, SQLServiceStore::kMigrationFolder, now );
                 if ( started.has_value() == false )
                     return unexpected( started.error() );
                 return unique_ptr<ServiceStore>( std::move( store ) );
