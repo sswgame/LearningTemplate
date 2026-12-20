@@ -67,18 +67,23 @@ namespace sw
             }
 
             /** @brief 키보드 이동 액션의 이름입니다(`NetSimSampleGame::readKeyboardMove` 가 입력 맵에 묶는다). */
-            static const hashed_string& getMoveAction()
-            {
-                static const hashed_string kAction{ "NetSimSample.Move" };
-                return kAction;
-            }
+            static const hashed_string& getMoveAction() { return Names::get()._moveAction; }
 
             /** @brief 키보드 이동 바인딩이 드는 레이어입니다. 게임 맵 파일의 게임플레이 레이어와 같이 켜지고 꺼진다. */
-            static const hashed_string& getMoveLayer()
+            static const hashed_string& getMoveLayer() { return Names::get()._moveLayer; }
+
+            /** @brief 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
             {
-                static const hashed_string kLayer{ "Gameplay" };
-                return kLayer;
-            }
+                hashed_string _moveAction{ "NetSimSample.Move" };
+                hashed_string _moveLayer{ "Gameplay" };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
 
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
             static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), NetSimSampleLimit::kAxisMin, NetSimSampleLimit::kAxisMax ); }

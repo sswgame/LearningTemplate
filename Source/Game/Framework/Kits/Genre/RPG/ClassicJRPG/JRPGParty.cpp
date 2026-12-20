@@ -23,16 +23,20 @@ namespace sw
         /** @brief 틱마다 쓰는 이름입니다. 리터럴을 매번 intern 하지 않도록 한 번만 만듭니다. */
         struct JRPGPartyInternal
         {
-            static const hashed_string& getAttackName()
+            struct Names
             {
-                static const hashed_string name( "attack" );
-                return name;
-            }
-            static const hashed_string& getDefenseName()
-            {
-                static const hashed_string name( "defense" );
-                return name;
-            }
+                hashed_string _attack{ "attack" };
+                hashed_string _defense{ "defense" };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
+
+            static const hashed_string& getAttackName() { return Names::get()._attack; }
+            static const hashed_string& getDefenseName() { return Names::get()._defense; }
         };
     } // namespace
 } // namespace sw

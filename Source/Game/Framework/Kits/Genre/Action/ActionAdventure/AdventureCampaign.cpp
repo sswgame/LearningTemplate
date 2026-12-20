@@ -22,6 +22,23 @@ namespace sw
             static constexpr const utf8* kEventLight  = "Light";
             static constexpr const utf8* kEventClear  = "Clear";
             static constexpr const utf8* kEventDefeat = "DefeatSpecies"; ///< 대상은 몬스터 종 id 다 — 태그로 세는 `Defeat` 와 가른다
+
+            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
+            {
+                hashed_string _enter{ kEventEnter };
+                hashed_string _light{ kEventLight };
+                hashed_string _clear{ kEventClear };
+                hashed_string _defeat{ kEventDefeat };
+                hashed_string _gold{ AdventureCampaign::kRewardGold };
+                hashed_string _heart{ AdventureCampaign::kRewardHeart };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
         };
     } // namespace
 
@@ -44,8 +61,7 @@ namespace sw
             if ( quests.getStatus( questID ) == QuestStatus::NotStarted )
                 (void)quests.start( questID, 0 ); // 조건(선행 퀘스트)이 안 맞으면 다음 진입에 다시 본다
         }
-        static const hashed_string s_enter( Internal::kEventEnter );
-        (void)quests.notify( s_enter, region._id );
+        (void)quests.notify( Internal::Names::get()._enter, region._id );
         if ( region.isVisited( flags ) )
             return false;
         flags.setFlag( region._visitedFlag );
@@ -58,8 +74,7 @@ namespace sw
         if ( region._beacon.isSet() == false || region.isBeaconLit( flags ) )
             return false;
         flags.setFlag( region._beaconFlag );
-        static const hashed_string s_light( Internal::kEventLight );
-        (void)quests.notify( s_light, region._beacon._id );
+        (void)quests.notify( Internal::Names::get()._light, region._beacon._id );
         return true;
     }
 
@@ -77,24 +92,21 @@ namespace sw
     {
         using Internal = AdventureCampaignInternal;
         flags.setFlag( region._clearedFlag );
-        static const hashed_string s_clear( Internal::kEventClear );
-        static const hashed_string s_defeat( Internal::kEventDefeat );
-        (void)quests.notify( s_clear, region._id );
+        (void)quests.notify( Internal::Names::get()._clear, region._id );
         for ( const AdventureSpawnDef& boss : region._listBossSpawn )
         {
-            (void)quests.notify( s_defeat, boss._monsterID );
+            (void)quests.notify( Internal::Names::get()._defeat, boss._monsterID );
         }
     }
 
     void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const utf8* pSourceID )
     {
-        static const hashed_string s_gold( kRewardGold );
-        static const hashed_string s_heart( kRewardHeart );
-        if ( rewardID == s_gold )
+        using Internal = AdventureCampaignInternal;
+        if ( rewardID == Internal::Names::get()._gold )
         {
             wallet.add( Wallet::getDefaultCurrency(), amount );
         }
-        else if ( rewardID == s_heart )
+        else if ( rewardID == Internal::Names::get()._heart )
         {
             for ( int32 index = 0; index < amount; ++index )
             {

@@ -48,41 +48,33 @@ namespace sw
 
             static const hashed_string& getTeamName( int32 player )
             {
-                static const hashed_string kArrName[kMaxPlayers] = { hashed_string( "Player1" ), hashed_string( "Player2" ), hashed_string( "Player3" ),
-                                                                     hashed_string( "Player4" ) };
-                return kArrName[static_cast<size_t>( MathUtil::clamp( player, 0, kMaxPlayers - 1 ) )];
+                return Names::get()._arrTeam[static_cast<size_t>( MathUtil::clamp( player, 0, kMaxPlayers - 1 ) )];
             }
 
-            static const hashed_string& getSuperBounceName()
+            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
             {
-                static const hashed_string name( "SuperBounce" );
-                return name;
-            }
-            static const hashed_string& getHeavyName()
-            {
-                static const hashed_string name( "Heavy" );
-                return name;
-            }
-            static const hashed_string& getDurationName()
-            {
-                static const hashed_string name( "duration" );
-                return name;
-            }
-            static const hashed_string& getKnockbackTakenName()
-            {
-                static const hashed_string name( "knockbackTaken" );
-                return name;
-            }
-            static const hashed_string& getKnockbackDealtName()
-            {
-                static const hashed_string name( "knockbackDealt" );
-                return name;
-            }
-            static const hashed_string& getShieldName()
-            {
-                static const hashed_string name( "Shield" );
-                return name;
-            }
+                hashed_string _superBounce{ "SuperBounce" };
+                hashed_string _heavy{ "Heavy" };
+                hashed_string _duration{ "duration" };
+                hashed_string _knockbackTaken{ "knockbackTaken" };
+                hashed_string _knockbackDealt{ "knockbackDealt" };
+                hashed_string _shield{ "Shield" };
+                hashed_string _arrTeam[kMaxPlayers]{ hashed_string{ "Player1" }, hashed_string{ "Player2" }, hashed_string{ "Player3" }, hashed_string{ "Player4" } };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
+
+            static const hashed_string& getSuperBounceName() { return Names::get()._superBounce; }
+            static const hashed_string& getHeavyName() { return Names::get()._heavy; }
+            static const hashed_string& getDurationName() { return Names::get()._duration; }
+            static const hashed_string& getKnockbackTakenName() { return Names::get()._knockbackTaken; }
+            static const hashed_string& getKnockbackDealtName() { return Names::get()._knockbackDealt; }
+            static const hashed_string& getShieldName() { return Names::get()._shield; }
 
             /** @brief 사람 한 명입니다. 있을 수도 없을 수도 있는 걸음(누름 · 맞음)은 길이가 달라 맨 끝에 둔다. 판 걸음 @p now 보다 뒤인 걸음은 거절한다(`getElapsedSince` 가 멈추는 값이다). */
             static void serializePlayer( StateIO& io, int32 playerCount, int32 maxCombo, TrampolineStep now, TrampolinePlayer& body )

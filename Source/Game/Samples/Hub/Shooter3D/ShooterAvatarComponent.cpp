@@ -25,6 +25,21 @@ namespace sw
     {
         struct ShooterAvatarComponentInternal
         {
+            /** @brief 프레임마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 만들기는 전역 표 조회이고 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
+            {
+                hashed_string _strideScale{ "stride_scale" };
+                hashed_string _directionX{ "direction_x" };
+                hashed_string _directionZ{ "direction_z" };
+                hashed_string _mainHandSlot{ "MainHand" };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
+
             /** @brief 이동 방향 · 앞 속도를 그래프의 `Move` 코드로 바꿉니다(앞은 빠르면 달리기). */
             static float32 computeMoveCode( LocomotionDirection direction, float32 forwardSpeed, float32 runThreshold )
             {
@@ -166,13 +181,11 @@ namespace sw
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return;
         // 프레임마다 부르므로 이름은 한 번만 intern 한다(`hashed_string` 만들기는 전역 표 조회다).
-        static const hashed_string kStrideScale( "stride_scale" );
-        static const hashed_string kDirectionX( "direction_x" );
-        static const hashed_string kDirectionZ( "direction_z" );
-        const bool                 bScale     = pModifier->setNodeControl( _strideNode, kStrideScale, strideScale );
-        const bool                 bDirection = pModifier->setNodeControl( _strideNode, kDirectionX, localVelocity._y ) && pModifier->setNodeControl( _strideNode, kDirectionZ, localVelocity._x );
-        const bool                 bMissing   = bScale == false || bDirection == false;
-        _lastStrideScale                      = strideScale;
+        const ShooterAvatarComponentInternal::Names& names      = ShooterAvatarComponentInternal::Names::get();
+        const bool                                   bScale     = pModifier->setNodeControl( _strideNode, names._strideScale, strideScale );
+        const bool                                   bDirection = pModifier->setNodeControl( _strideNode, names._directionX, localVelocity._y ) && pModifier->setNodeControl( _strideNode, names._directionZ, localVelocity._x );
+        const bool                                   bMissing   = bScale == false || bDirection == false;
+        _lastStrideScale                                        = strideScale;
         ++_strideAppliedCount;
         if ( bMissing && _bStrideErrorShown == SW_FALSE )
         {
@@ -183,11 +196,10 @@ namespace sw
 
     void ShooterAvatarComponent::sampleGunJerk( bool bMoving )
     {
-        static const hashed_string          kMainHandSlot( "MainHand" ); // 프레임마다 부른다 — 이름은 한 번만 intern 한다
         const GameObjectManager*            pManager    = findManager();
         const SceneComponent*               pScene      = findOwnerScene();
         const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
-        const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( kMainHandSlot ) ) : nullptr;
+        const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( ShooterAvatarComponentInternal::Names::get()._mainHandSlot ) ) : nullptr;
         const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
         const bool                          bGunPlaced  = pScene != nullptr && pGunScene != nullptr;
         if ( bMoving == false || bGunPlaced == false )

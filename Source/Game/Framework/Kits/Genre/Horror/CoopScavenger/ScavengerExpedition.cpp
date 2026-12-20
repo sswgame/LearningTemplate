@@ -28,6 +28,21 @@ namespace sw
         {
             return RandomMix::hashCoord( dayIndex, static_cast<int32>( salt ), seed );
         }
+
+        /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct ScavengerExpeditionNames
+        {
+            hashed_string _shipArea{ "ship" };
+            hashed_string _outsideArea{ "outside" };
+            hashed_string _scrapValue{ "scrapValue" };
+            hashed_string _threat{ "threat" };
+
+            static const ScavengerExpeditionNames& get()
+            {
+                static const ScavengerExpeditionNames s_names{};
+                return s_names;
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -61,26 +76,22 @@ namespace sw
 
     const hashed_string& ScavengerExpedition::getShipAreaID()
     {
-        static const hashed_string name( "ship" );
-        return name;
+        return ScavengerExpeditionNames::get()._shipArea;
     }
 
     const hashed_string& ScavengerExpedition::getOutsideAreaID()
     {
-        static const hashed_string name( "outside" );
-        return name;
+        return ScavengerExpeditionNames::get()._outsideArea;
     }
 
     const hashed_string& ScavengerExpedition::getScrapValueWeatherName()
     {
-        static const hashed_string name( "scrapValue" );
-        return name;
+        return ScavengerExpeditionNames::get()._scrapValue;
     }
 
     const hashed_string& ScavengerExpedition::getThreatWeatherName()
     {
-        static const hashed_string name( "threat" );
-        return name;
+        return ScavengerExpeditionNames::get()._threat;
     }
 
     optional<ScavengerExpedition> ScavengerExpedition::make( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
