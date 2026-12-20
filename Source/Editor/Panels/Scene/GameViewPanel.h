@@ -36,15 +36,18 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
-        /** @brief 화면 비율 · HUD 툴바와 게임 화면을 그립니다. */
-        void drawContent() override;
-        /** @brief 창이 숨겨지면 게임 뷰 포커스를 해제합니다(게임 입력이 끊긴다). */
-        void onPanelCollapsed() override;
         /** @brief 개발 겹치기 텍스처의 ImGui 등록과 캡처 제외를 놓습니다. */
         void shutdown() override;
 
         /** @brief 마지막 프레임에 "No camera rendering" 안내를 띄웠으면 true 입니다. */
         bool wasNoCameraHintShown() const { return _model.isNoCameraHintShown(); }
+
+    protected:
+        /** @brief 화면 비율 · HUD 툴바와 게임 화면을 그립니다. */
+        void drawContent() override;
+
+        /** @brief 창이 숨겨지면 게임 뷰 포커스를 해제합니다(게임 입력이 끊긴다). */
+        void onPanelCollapsed() override;
 
     private:
         /** @brief 화면 비율 고르기와 HUD 토글을 그립니다. */

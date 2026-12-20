@@ -39,8 +39,6 @@ namespace sw
         /** @brief 핸들은 wl_surface*, 디스플레이는 wl_display* 입니다. */
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::Wayland; }
 
-        /** @brief 보이기는 첫 그림이 붙을 때 컴포지터가 한다 — 할 일이 없다. 숨기기는 Wayland 에 없어 오류를 남긴다. */
-        void applyWindowVisibility( bool bShow ) override;
         /** @brief 컴포지터가 창을 한 번 배치(configure)했으면 true 입니다. */
         bool isVisible() const override;
         /**
@@ -131,6 +129,9 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief `zwp_text_input_v3.set_cursor_rectangle` 입니다. */
         void applyTextInputArea( const WindowTextInputArea& area ) override;
+
+        /** @brief 보이기는 첫 그림이 붙을 때 컴포지터가 한다 — 할 일이 없다. 숨기기는 Wayland 에 없어 오류를 남긴다. */
+        void applyWindowVisibility( bool bShow ) override;
 
     public:
         /** @brief 라이브러리 객체 · 리스너가 쌓은 입력입니다(.cpp 에만 정의가 있다). 리스너 묶음(.cpp 의 익명 구조체)이 이름을 쓰도록 공개 선언만 둔다. */

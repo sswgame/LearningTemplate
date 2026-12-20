@@ -74,7 +74,7 @@ namespace sw
         string makeAcknowledgeURL( string_view productID, string_view purchaseToken ) const;
         string makeVoidedURL( UnixMilliseconds since, string_view pageToken ) const;
 
-    private:
+    protected:
         [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
         [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
         void                                      parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;

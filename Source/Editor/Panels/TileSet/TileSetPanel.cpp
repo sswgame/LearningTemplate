@@ -46,10 +46,8 @@ namespace sw::editor
 
         TileSetPanel();
 
-        const utf8*        getPanelTitle() const override { return "Tile Set Editor"; }
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        void               shutdown() override;
+        const utf8* getPanelTitle() const override { return "Tile Set Editor"; }
+        void        shutdown() override;
 
         // 감시 값 읽기: 문서를 읽지 않았거나 대상(고른 브러시 · 모습 · 첫 프레임)이 없으면 false 입니다.
         /** @brief 브러시 수입니다(감시 값 `Editor.TileSetBrushCount`). */
@@ -63,10 +61,14 @@ namespace sw::editor
         /** @brief 지난 그리기의 규칙 위반 수입니다(감시 값 `Editor.TileSetIssueCount`). */
         [[nodiscard]] bool tryGetIssueCount( uint32& outCount ) const;
 
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        string             captureDocumentText() const override { return _model.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
         /** @brief 저장 · 다시 읽기 단추와 아틀라스 경로 · 격자 · 타일 크기 칸입니다. */
         void drawAtlasRows();

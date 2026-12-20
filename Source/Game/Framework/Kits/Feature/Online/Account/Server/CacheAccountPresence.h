@@ -109,9 +109,11 @@ namespace sw
         uint64 submitFindByAccount( AccountID accountID, const AccountPresenceDelegate& onFound, const Subscription& owner ) override;
         bool   relayRemotePush( const OnlinePushRelay& relay ) override;
 
-    private:
+    protected:
         /** @brief 찾기 주인 몫 @p ownerID 가 풀렸습니다. 그 몫으로 맡긴 찾기를 버립니다(캐시 답은 그대로 받아서 버린다). */
         void releaseSubscription( uint64 ownerID ) override;
+
+    private:
         /** @brief @p owner 몫의 찾기 하나를 열고 그 번호를 돌려줍니다. 결과는 `_lookupTable` 가 부른 쪽에 넘긴다. 이 객체가 낸 살아 있는 몫이 아니면 오류 로그를 남기고 0 이다. */
         uint64 openLookup( const AccountPresenceDelegate& onFound, const Subscription& owner );
         /** @brief 캐시에 맡기고 답을 @p complete 로 받습니다. */

@@ -116,9 +116,11 @@ namespace sw
             uint16                  getMessageKindMask() const override { return 0; }
             NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
             uint32                  getWireVersion() const override { return kNoMessageTable; } // 연결 사건만 받는다 — 게임 메시지는 키트 표(RemoteCall · MMO)가 싣는다
-            NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
             void                    onConnectionOpened( int32 connectionID ) override { _owner.onConnectionOpened( connectionID ); }
             void                    onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override { _owner.onConnectionClosed( connectionID, reason ); }
+
+        protected:
+            NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
         private:
             HubServerLink& _owner;

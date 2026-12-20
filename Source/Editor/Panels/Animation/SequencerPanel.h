@@ -48,9 +48,6 @@ namespace sw::editor
         SequencerPanel();
         ~SequencerPanel() override;
 
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-
         /** @brief 고른 키 트랙의 키 프레임 수입니다(채널마다 같은 프레임의 키는 하나로 센다). 고른 트랙이 없으면 false 입니다. */
         [[nodiscard]] bool findSelectedTrackKeyFrameCount( uint32& outCount ) const;
         /** @brief 편집 중인 문서입니다(감시 값 · 테스트가 읽는다). */
@@ -80,9 +77,13 @@ namespace sw::editor
         /** @brief 지난 그리기에서 시간 눈금자가 패널 안에 보였으면 true 입니다(감시 값 `Editor.SequencerRulerVisible`). */
         bool isRulerVisible() const { return _bRulerVisible != 0; }
 
-    private:
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         string             captureDocumentText() const override;
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+    private:
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
         void                applyAsset( const SequenceAsset& asset );

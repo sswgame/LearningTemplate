@@ -45,9 +45,11 @@ namespace sw
         PartyArenaViewComponent();
         ~PartyArenaViewComponent() override;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, PartyGameModeComponent& director );
         /** @brief 이번 프레임의 조작 입력을 디렉터에 냅니다. */

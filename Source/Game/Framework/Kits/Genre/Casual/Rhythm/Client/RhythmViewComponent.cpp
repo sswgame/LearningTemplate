@@ -56,9 +56,11 @@ namespace sw
         /** @brief 레인 액션이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰와 같은 `PostUpdate` 입니다. */
         void onBeginPlay() override;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 음악을 멈추고, 세운 모습을 지우고, HUD 에서 뷰모델을 뗍니다. */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 음악의 단계입니다. */
         enum class MusicPhase : uint8
         {

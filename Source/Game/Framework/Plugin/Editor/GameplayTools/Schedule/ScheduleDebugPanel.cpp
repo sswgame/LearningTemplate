@@ -45,10 +45,12 @@ namespace sw::editor
         ScheduleDebugPanel();
 
         const utf8* getPanelTitle() const override { return "NPC Schedule"; }
-        void        drawContent() override;
 
         /** @brief 자동화 감시 값이 읽는 값입니다(모델이 그리기마다 게시한다). */
         const ScheduleDebugPublished& getPublished() const { return _model.getPublished(); }
+
+    protected:
+        void drawContent() override;
 
     private:
         void drawNPCList();

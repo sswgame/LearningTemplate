@@ -181,6 +181,7 @@ namespace
 
     protected:
         void releaseSubscription( uint64 id ) override { (void)id; }
+
     };
 
     /** @brief 닫기를 빠뜨린 출처의 자식 시한(초) — Debug 의 자식 App 기동(몇 초)을 덮는다. */

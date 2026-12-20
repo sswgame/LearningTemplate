@@ -49,8 +49,6 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return "Output Log"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::BottomFront; }
-        /** @brief 필터, 레벨 토글, 로그 목록을 그립니다. */
-        void drawContent() override;
         /** @brief 지우기, 필터, 레벨 토글 툴바를 그립니다. */
         void drawConsoleToolbar( bool& bNewLogs );
         /** @brief 필터를 통과한 로그 목록을 그립니다. */
@@ -112,6 +110,10 @@ namespace sw::editor
         static void showLogFileInExplorer();
         /** @brief Play 시작(Clear on Play)과 새 오류(Error Pause)를 보고 반응합니다. */
         void updatePlayReactions();
+
+    protected:
+        /** @brief 필터, 레벨 토글, 로그 목록을 그립니다. */
+        void drawContent() override;
 
     private:
         deque<OutputLogEntry> _listEntry           SW_GUARDED_BY( _entriesMutex );

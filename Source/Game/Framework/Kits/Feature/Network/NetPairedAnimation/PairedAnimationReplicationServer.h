@@ -173,7 +173,6 @@ namespace sw
         /** @brief 받는 종류가 없습니다(월드에 들고 남만 받습니다). */
         uint16                  getMessageKindMask() const override { return 0; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
-        NetHandleResult         handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
         /** @brief 다음 `update` 에서 재생 중인 세션마다 상태를 그 연결에 보냅니다. */
         void onPeerEnteredWorld( int32 connectionID ) override;
         void onPeerLeftWorld( int32 connectionID ) override;
@@ -187,6 +186,9 @@ namespace sw
         /** @brief 클라이언트가 참가자를 기다리다 세션을 잇지 못했습니다 — 세고 알린다. */
         void                                   onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason ) override;
         const PairedAnimationReplicationStats& getStats() const { return _stats; }
+
+    protected:
+        NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
     private:
         /** @brief 상태 메시지를 씁니다. 쓰지 못하면(경로 · 역할 수 상한) 오류를 남기고 false 입니다. */

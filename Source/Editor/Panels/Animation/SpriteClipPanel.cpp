@@ -45,14 +45,6 @@ namespace sw::editor
         /** @brief 스프라이트 클립 도구를 생성합니다. */
         SpriteClipPanel();
 
-        // ------------------------------------------------------------------------------
-        // 1) EditorPanel — 제목/그리기
-        // ------------------------------------------------------------------------------
-        /** @brief 스프라이트 클립 편집 UI를 그립니다. */
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. 이미지로 연 클립의 저장은 다른 이름 저장이다. */
-        string getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
         /** @brief 아틀라스 이미지를 해제합니다. */
         void shutdown() override;
         // 감시 값 읽기: 문서를 읽지 않았거나 고른 프레임이 없으면 false 입니다.
@@ -64,6 +56,19 @@ namespace sw::editor
         [[nodiscard]] bool tryGetSelectedFrameWidthPixels( float32& outWidth ) const;
         /** @brief 고른 프레임의 네 가장자리가 모두 아틀라스 픽셀 경계 위인지입니다(불규칙 프레임 끌기가 픽셀에 맞췄는지, 감시 값 `Editor.SpriteClipSelectedFrameOnPixels`). */
         [[nodiscard]] bool tryGetSelectedFrameOnPixels( bool& outOnPixels ) const;
+
+    protected:
+        // ------------------------------------------------------------------------------
+        // 1) EditorPanel — 제목/그리기
+        // ------------------------------------------------------------------------------
+        /** @brief 스프라이트 클립 편집 UI를 그립니다. */
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. 이미지로 연 클립의 저장은 다른 이름 저장이다. */
+        string             getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
+        string             captureDocumentText() const override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
         /** @brief 아틀라스 경로 입력, 불러오기 · 저장 단추입니다. */
@@ -77,9 +82,7 @@ namespace sw::editor
         /** @brief 고른 프레임의 9-슬라이스 픽셀 테두리 칸입니다(유니티 Sprite Border). */
         void drawFrameBorderProperties( SpriteClipFrame& frame );
         /** @brief 고른 구간(없으면 프레임 전체)을 돌려 보는 미리보기입니다(Godot SpriteFrames 의 재생). */
-        void               drawPreviewSection();
-        string             captureDocumentText() const override;
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        void drawPreviewSection();
         /** @brief 이름 붙은 애니메이션 구간 목록을 그립니다. */
         void drawAnimationSection();
         /**

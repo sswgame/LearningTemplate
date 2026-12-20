@@ -444,11 +444,6 @@ namespace sw
         void detachUpdateThread() { _updateThread.detach(); }
 
         /**
-         * @brief 한 엔드포인트 잠금 안에서 대상의 연결마다 넣고, 깨우기는 잠금을 놓은 뒤 한 번 합니다. 키트는 `send` 를 부른다.
-         * @details 공개인 까닭: 감싸는 쪽(`ShardedNetPeers`)이 자기 `send` 에서 이미 확인한 인자를 `final` 형식으로 바로 넘겨 가상 호출을 한 번 더 하지 않게 한다.
-         */
-        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
-        /**
          * @brief 지금까지 보내기 큐에 넣은 메시지의 종류별 셈을 @p outTable 에 더합니다(`send` 가 연결마다 센다 — 받은 쪽 셈은 `NetMessageRouter::getKindStats`).
          * @details 큐에 넣은 것을 센다. 대역폭에 막혀 늦게 나가거나 다시 보낸 바이트는 연결 통계(`NetConnectionStats`)의 몫이다. 잠금을 잡고 표 하나(4 KiB)를 더한다 — `net.stats` 처럼 느리게 묻는 쪽이 쓴다.
          */
@@ -517,6 +512,13 @@ namespace sw
         static PacketKind peekPacketKind( const uint8* pData, int32 size );
         /** @brief 패킷 체크섬입니다(헤더 값을 먼저 섞은 FNV-1a). 테스트와 진단 도구가 고친 패킷의 체크섬을 다시 맞출 때 씁니다. */
         static uint32 computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size );
+
+    protected:
+        /**
+         * @brief 한 엔드포인트 잠금 안에서 대상의 연결마다 넣고, 깨우기는 잠금을 놓은 뒤 한 번 합니다. 키트는 `send` 를 부른다.
+         * @details 공개인 까닭: 감싸는 쪽(`ShardedNetPeers`)이 자기 `send` 에서 이미 확인한 인자를 `final` 형식으로 바로 넘겨 가상 호출을 한 번 더 하지 않게 한다.
+         */
+        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
         /** @brief 보낼 데이터그램 하나입니다. 바이트는 `OutgoingBatch::_bytes` 의 [_offset, _offset + _size) 범위입니다. */

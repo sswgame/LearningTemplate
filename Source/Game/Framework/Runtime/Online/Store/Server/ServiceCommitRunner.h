@@ -54,6 +54,9 @@ namespace sw
             return okAnswer;
         }
 
+    protected:
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
+
     private:
         friend struct ServiceCommitRunner;
 
@@ -61,8 +64,6 @@ namespace sw
             : _readSet{ connection }
         {
         }
-
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
     private:
         ServiceReadSetConnection _readSet;

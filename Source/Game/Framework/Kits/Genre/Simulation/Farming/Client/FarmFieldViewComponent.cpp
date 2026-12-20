@@ -86,9 +86,11 @@ namespace sw
         FarmFieldViewComponent();
         ~FarmFieldViewComponent() override;
 
-    private:
+    protected:
         /** @brief 플레이가 끝날 때 세운 칸 오브젝트를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void destroyViews( GameObjectManager& manager ) override;
+
+    private:
         /** @brief 작물 하나의 다 자란 색 모습입니다. */
         struct CropLook
         {

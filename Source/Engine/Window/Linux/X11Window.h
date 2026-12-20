@@ -93,8 +93,6 @@ namespace sw
 
         /** @brief 창이 보이면 입력 초점을 요청합니다(`GenericWindow::requestInputFocus` · 창이 뜰 때). 창이 없거나 보이지 않으면 청하지 않고 false 입니다(BadMatch 로 프로세스가 끝난다). */
         [[nodiscard]] bool requestInputFocus() override;
-        /** @brief X11 창을 화면에 띄우거나 숨깁니다. */
-        void applyWindowVisibility( bool bShow ) override;
         /** @brief X11 창이 지금 화면에 보이는지(창 관리자가 매핑했는지) 반환합니다. */
         bool isVisible() const override;
         /**
@@ -180,6 +178,9 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief `XNSpotLocation` 을 적습니다. */
         void applyTextInputArea( const WindowTextInputArea& area ) override;
+
+        /** @brief X11 창을 화면에 띄우거나 숨깁니다. */
+        void applyWindowVisibility( bool bShow ) override;
 
     private:
 #if defined( SW_PLATFORM_LINUX )

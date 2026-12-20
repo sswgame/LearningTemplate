@@ -65,16 +65,16 @@ namespace sw::editor
         AudioGraphPanel();
 
         const utf8* getPanelTitle() const override { return "Audio Graph"; }
-        /** @brief 검사를 통과하면 연 문서에 씁니다. 실패하면 쓰지 않고 false 입니다(사본은 남는다). */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
     protected:
         void drawDocumentContent() override;
         /** @brief 소리 종류 중 `*.audiograph.xml` 만 문서로 받습니다(클립은 이 창의 문서가 아니다). */
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+        string             captureDocumentText() const override { return _model.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+        /** @brief 검사를 통과하면 연 문서에 씁니다. 실패하면 쓰지 않고 false 입니다(사본은 남는다). */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
     private:
         /** @brief 저장 · 미리 듣기 · 멈춤 단추입니다. */
@@ -93,6 +93,9 @@ namespace sw::editor
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다. */
         void onGraphEdited( const PropertyInfo& prop );
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         AudioGraphViewModel _model;

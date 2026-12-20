@@ -76,7 +76,7 @@ namespace sw
         string makeQueryURL( string_view orderID ) const;
         string makeReportURL( UnixMilliseconds since ) const;
 
-    private:
+    protected:
         [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
         [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
         void                                      parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;

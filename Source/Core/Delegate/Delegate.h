@@ -586,6 +586,7 @@ namespace sw
             ++_removedCount;
         }
 
+    protected:
         /** @brief 구독 @p id 가 풀렸습니다. broadcast 중이면 푼 표시만 하고 삭제는 끝난 뒤로 미룹니다. */
         void releaseSubscription( uint64 id ) override
         {

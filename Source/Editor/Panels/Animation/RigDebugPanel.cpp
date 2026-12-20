@@ -48,7 +48,9 @@ namespace sw::editor
         ~RigDebugPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Rig Debug"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         /** @brief 노드 표를 그립니다(이름 · 종류 · 본 · 가중치 · 이번 프레임 값 · 켜짐). @p tableFlags 는 ImGuiTableFlags 입니다. */

@@ -86,6 +86,8 @@ namespace sw
         ~JRPGAvatarComponent() override;
 
         void onBeginPlay() override;
+
+    protected:
         /** @brief 세운 모습을 지웁니다. */
         void destroyViews( GameObjectManager& manager ) override;
 

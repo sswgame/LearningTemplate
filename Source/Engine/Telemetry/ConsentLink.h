@@ -68,7 +68,7 @@ namespace sw
         {
         }
 
-    private:
+    protected:
         void onAppliedValue( string_view text ) override
         {
             TConsent consent = _defaultConsent;

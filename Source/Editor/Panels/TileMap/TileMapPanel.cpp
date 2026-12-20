@@ -56,19 +56,10 @@ namespace sw::editor
         /** @brief 타일맵 도구를 생성합니다. */
         TileMapPanel();
 
-        // ------------------------------------------------------------------------------
-        // 1) EditorPanel: 제목과 그리기
-        // ------------------------------------------------------------------------------
-        /** @brief 타일맵 페인트 UI 를 그립니다. */
-        void drawDocumentContent() override;
-
         /** @brief 경로, 이름, 크기와 읽기와 쓰기 컨트롤을 그립니다. */
         void drawTileMapFileControls();
         /** @brief 레이어 선택과 엣지 워프 프리셋을 그립니다. */
-        void               drawLayerControls();
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 맵 모델이 쓸 자리(`TileMapViewModel::getPath` — 경로 칸을 바꾸면 다른 이름 저장이다)입니다. */
-        string getSaveAssetPath() const override { return string{ _document.getPath() }; }
+        void drawLayerControls();
         /** @brief 썸네일(아틀라스 이미지)을 해제합니다. */
         void shutdown() override;
         /** @brief 현재 선택한 플래그 레이어에서 켜진 셀 수를 반환합니다. 플래그 레이어가 아니면 0 입니다. 감시 값 `Editor.TileMapFlagCells` 가 읽습니다. */
@@ -83,16 +74,27 @@ namespace sw::editor
     protected:
         /** @brief 왼쪽 도구 영역과 오른쪽 캔버스가 나란히 들어갈 크기로 엽니다. */
 
+        // ------------------------------------------------------------------------------
+        // 1) EditorPanel: 제목과 그리기
+        // ------------------------------------------------------------------------------
+        /** @brief 타일맵 페인트 UI 를 그립니다. */
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 맵 모델이 쓸 자리(`TileMapViewModel::getPath` — 경로 칸을 바꾸면 다른 이름 저장이다)입니다. */
+        string             getSaveAssetPath() const override { return string{ _document.getPath() }; }
+        string             captureDocumentText() const override { return _document.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _document.applyText( text ); }
+
+        /** @brief 저장 자리는 모델의 경로 칸이다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
+        void onAssetMoved( string_view oldPath, string_view newPath ) override;
+
     private:
         using PaintLayer = TileMapViewModel::PaintLayer;
         using PaintTool  = TileMapViewModel::PaintTool;
 
-        string             captureDocumentText() const override { return _document.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _document.applyText( text ); }
         /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
         ToolAssetLoadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
-        /** @brief 저장 자리는 모델의 경로 칸이다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
-        void onAssetMoved( string_view oldPath, string_view newPath ) override;
         /** @brief 데이터 레이어 값 · 새 데이터 레이어 만들기 컨트롤을 그립니다. */
         void drawDataLayerControls();
         /** @brief Tile 레이어 셀을 그립니다. 아틀라스 이미지의 해당 셀을 그리고, 이미지가 없으면 브러시 색과 규칙이 고른 셀 번호를 그립니다. */

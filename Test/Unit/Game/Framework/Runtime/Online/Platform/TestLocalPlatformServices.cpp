@@ -55,7 +55,7 @@ namespace
         void  waitForCompletion( Duration /*timeout*/ ) override {} // 맡는 자리에서 답을 쌓는다 — 기다릴 것이 없다
         void  shutdown() override {}
 
-    private:
+    protected:
         /** @brief 읽기는 없음(또는 답 없음), 쓰기는 IOError 로 답하고, 지우기 · 나열은 답하지 않는다. */
         uint64 submit( LocalStoreRequest&& request ) override
         {
@@ -71,6 +71,8 @@ namespace
             }
             return requestID;
         }
+
+    private:
 
         void push( string_view slot, uint64 requestID, LocalStoreOperation operation, LocalStoreResult result )
         {

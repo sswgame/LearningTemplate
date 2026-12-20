@@ -40,8 +40,10 @@ namespace sw
         /** @brief 읽은 메시입니다. `Ready` 일 때만 값이 있습니다(`AssetHandle::get` 이 상태를 본다). */
         const shared_ptr<Mesh>& getAsset() const { return _pAsset; }
 
-    private:
+    protected:
         [[nodiscard]] expected<void> runLoad() override;
+
+    private:
         /** @brief 읽은 내용으로 메시를 만듭니다(표에는 넣지 않는다). 구간 · LOD 가 정점과 맞지 않는 깨진 파일이면 nullptr 입니다. */
         [[nodiscard]] shared_ptr<Mesh> createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const;
 

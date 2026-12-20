@@ -36,9 +36,11 @@ namespace sw
         void  waitForCompletion( Duration timeout ) override;
         void  shutdown() override;
 
-    private:
+    protected:
         /** @brief 요청을 전용 스레드의 줄에 넣습니다. 종료한 뒤면 실행하지 않고 IOError 완료로 끝낸다. */
         uint64 submit( LocalStoreRequest&& request ) override;
+
+    private:
         /** @brief 작업 스레드에서 요청 하나를 실행해 완료를 쌓습니다. 종료 중에도 쓰기 · 지우기는 끝까지 하고, 읽기 · 나열은 받을 사람이 없어 실패로 끝냅니다. */
         void processRequest( LocalStoreRequest& request, bool bStopping );
 

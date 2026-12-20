@@ -38,11 +38,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool openWindow( string_view prefabPath );
 
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 저장하지 않고 닫을 때 쓴다 — 디스크의 프리팹으로 문서 루트를 다시 만들어 편집을 버린다. */
-        void revertDocument() override;
-
         /** @brief 지금 격리 단계의 프리팹 경로입니다. 격리 중이 아니면 빈 글입니다. */
         string_view getIsolatedPrefabPath() const { return _viewModel.getPrefabPath(); }
         /** @brief 이 창이 프리팹을 격리 중이면(문서가 열려 루트가 있으면) true 입니다. */
@@ -59,11 +54,19 @@ namespace sw::editor
         /** @brief 문서 루트를 (다시) 스폰합니다 — 미리보기 씬이 있어야 하고 문서가 열려 있어야 합니다. 창 테스트가 직접 부릅니다. */
         bool rebuildDocumentRoot();
 
-    private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
-        void                populatePreviewScene( Scene& scene ) override;
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 저장하지 않고 닫을 때 쓴다 — 디스크의 프리팹으로 문서 루트를 다시 만들어 편집을 버린다. */
+        void revertDocument() override;
+        void populatePreviewScene( Scene& scene ) override;
+
         /** @brief 중첩 단계의 저장 자리는 격리 스택에 있다 — 옮긴 프리팹의 단계를 새 자리로 고친다. */
         void onAssetMoved( string_view oldPath, string_view newPath ) override { _viewModel.remapPath( oldPath, newPath ); }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
         /** @brief 문서가 바뀌었으면 문서 루트를 다시 세웁니다. */
         void syncDocumentRoot();

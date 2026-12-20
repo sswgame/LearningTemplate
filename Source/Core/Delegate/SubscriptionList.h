@@ -68,6 +68,12 @@ namespace sw
         /** @brief 닫기는 래퍼가 먼저 한다 — 다른 스레드에서 진행 중인 해제 델리게이트가 끝날 때까지 기다린다(주인이 이 목록을 맨 끝 멤버로 두면 주인의 다른 멤버보다 먼저 닫힌다). */
         ~SubscriptionListImpl() override = default;
 
+        void releaseSubscription( const uint64 id ) override
+        {
+            if ( _onRelease.isBound() )
+                _onRelease( fromID( id ) );
+        }
+
     private:
         static uint64 toID( const TKey key ) noexcept
         {
@@ -82,12 +88,6 @@ namespace sw
                 return reinterpret_cast<TKey>( static_cast<uintptr_t>( id ) );
             else
                 return id;
-        }
-
-        void releaseSubscription( const uint64 id ) override
-        {
-            if ( _onRelease.isBound() )
-                _onRelease( fromID( id ) );
         }
 
     private:
@@ -125,12 +125,11 @@ namespace sw
     protected:
         ~SubscriptionCounterImpl() override = default;
 
-    private:
-        static constexpr uint64 kHeldID = 1; ///< 모든 구독의 id — 0 은 빈 구독의 id 라 피한다
-
         void releaseSubscription( const uint64 /*id*/ ) override { _liveCount.fetch_sub( 1, std::memory_order_relaxed ); }
 
     private:
+        static constexpr uint64 kHeldID = 1; ///< 모든 구독의 id — 0 은 빈 구독의 id 라 피한다
+
         atomic<uint32> _liveCount{ 0 };
     };
 

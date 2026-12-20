@@ -33,7 +33,9 @@ namespace sw::editor
         AdminToolPanel();
 
         const utf8* getPanelTitle() const override { return kPanelTitle; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         // 세션은 `drawContent` 가 한 번 찾아 넘긴다

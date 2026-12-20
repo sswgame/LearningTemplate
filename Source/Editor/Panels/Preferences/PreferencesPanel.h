@@ -31,16 +31,18 @@ namespace sw::editor
         PreferencesPanel();
 
         const utf8*   getPanelTitle() const override { return "Preferences"; }
-        void          drawContent() override;
         void          shutdown() override;
         CommandStack* findPanelCommandStack() override { return &_model.getCommandStack(); }
 
         /** @brief 지난 프레임 목록에 보인 섹션 수입니다(감시 값 `Editor.PreferencesVisibleSections`). */
         uint32 getVisibleSectionCount() const { return _model.getVisibleSectionCount(); }
 
-    private:
+    protected:
+        void drawContent() override;
         void onPanelCollapsed() override;
         void onPanelClosed() override;
+
+    private:
         void onPropertyEdited( const PropertyInfo& prop );
 
     private:

@@ -270,6 +270,14 @@ namespace sw
         /** @brief 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다(감시 값 — 개발 전용 칸, 배포는 0). 0 이 아니면 큐 크기(`kRetireQueueCapacity`)를 키운다. */
         const DevCounter& getRetireOverflowCount() const { return _retireOverflowCount; }
 
+        // AudioEngine.cpp: 음악 플레이어에게 내주는 보이스 풀의 창(`IAudioMusicVoices`)
+        uint64             getMusicClock() const override { return _musicFrameCount; }
+        float32            getMusicParameter( const hashed_string& name ) const override { return getParameterValue( name ); }
+        [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request ) override;
+        void               fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames ) override;
+        void               freeMusicVoices( AudioPlayingID playingID, int32 segment ) override;
+        void               stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player ) override;
+
     private:
         friend struct AudioEngineTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 명령 종류입니다. */
@@ -486,13 +494,6 @@ namespace sw
         /** @brief 빈 인스턴스 슬롯을 잡습니다. 모두 쓰는 중이면 비어 있습니다. */
         optional<uint32> allocateInstance();
 
-        // AudioEngine.cpp: 음악 플레이어에게 내주는 보이스 풀의 창(`IAudioMusicVoices`)
-        uint64             getMusicClock() const override { return _musicFrameCount; }
-        float32            getMusicParameter( const hashed_string& name ) const override { return getParameterValue( name ); }
-        [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request ) override;
-        void               fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames ) override;
-        void               freeMusicVoices( AudioPlayingID playingID, int32 segment ) override;
-        void               stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player ) override;
         /** @brief 슬롯이 재생 @p playingID 의 구간 @p segment(`AudioMusicPlayer::kAnySegment` 면 모두) 음악 보이스인지 봅니다. */
         static bool isMusicVoice( const AudioVoiceSlot& slot, AudioPlayingID playingID, int32 segment );
 

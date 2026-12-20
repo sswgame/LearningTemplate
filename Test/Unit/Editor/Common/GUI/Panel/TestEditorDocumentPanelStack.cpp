@@ -62,11 +62,6 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
-        {
-            _text = _diskText;
-            return ToolAssetLoadResult::Loaded;
-        }
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
         string             captureDocumentText() const override { return _text; }
         bool               applyDocumentText( string_view text ) override
@@ -75,6 +70,13 @@ namespace
                 return false;
             _text = string{ _bLossyApply == SW_TRUE && text.empty() == false ? text.substr( 0, text.size() - 1 ) : text };
             return true;
+        }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
+        {
+            _text = _diskText;
+            return ToolAssetLoadResult::Loaded;
         }
 
     private:
@@ -179,19 +181,21 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument( string_view path ) override
-        {
-            if ( StringUtil::endsWith( path, "broken.png" ) )
-                return ToolAssetLoadResult::Malformed;
-            _text = string{ path };
-            return ToolAssetLoadResult::Loaded;
-        }
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
         string             captureDocumentText() const override { return _text; }
         bool               applyDocumentText( string_view text ) override
         {
             _text = string{ text };
             return true;
+        }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override
+        {
+            if ( StringUtil::endsWith( path, "broken.png" ) )
+                return ToolAssetLoadResult::Malformed;
+            _text = string{ path };
+            return ToolAssetLoadResult::Loaded;
         }
 
     private:
@@ -346,8 +350,6 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return ToolAssetLoadResult::Missing; }
-        string              getDefaultDocumentPath() const override { return _openPath; }
         string              getSaveAssetPath() const override { return _saveAsPath.empty() ? EditorDocumentPanel::getSaveAssetPath() : _saveAsPath; }
         [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
         {
@@ -361,6 +363,12 @@ namespace
             _text = string{ text };
             return true;
         }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return ToolAssetLoadResult::Missing; }
+
+    private:
+        string              getDefaultDocumentPath() const override { return _openPath; }
 
     private:
         string _openPath;

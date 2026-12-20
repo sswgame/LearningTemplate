@@ -33,7 +33,7 @@ namespace sw
         void  waitForCompletion( Duration timeout ) override;
         void  shutdown() override;
 
-    private:
+    protected:
         /** @brief 요청을 그 자리에서 실행해 완료를 쌓습니다. */
         uint64 submit( LocalStoreRequest&& request ) override;
 

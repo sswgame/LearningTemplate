@@ -43,7 +43,9 @@ namespace sw::editor
         VolumetricFogPanel();
 
         const utf8* getPanelTitle() const override { return "Volumetric Fog"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         /** @brief 진단 보기 단추 줄과 단면 조각 슬라이더입니다. 볼륨이 꺼졌으면 단면 단추는 끈다(읽을 볼륨이 없다). */

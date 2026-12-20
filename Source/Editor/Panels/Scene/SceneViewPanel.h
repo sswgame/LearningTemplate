@@ -35,13 +35,15 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::CenterFront; }
-        /** @brief 뷰포트 툴바 · 씬 뷰 캔버스 · 기즈모를 그립니다. */
-        void drawContent() override;
 
         /** @brief 뷰포트 클라이언트입니다(에디터 자체 테스트가 기즈모 · 카메라 상태를 읽습니다). */
         const EditorViewportClient& getViewportClient() const { return _viewportClient; }
         /** @brief 뷰포트 클라이언트입니다(카메라를 옮기는 쪽 — 요청은 `SceneViewModel::requestFocus`). */
         EditorViewportClient& getViewportClient() { return _viewportClient; }
+
+    protected:
+        /** @brief 뷰포트 툴바 · 씬 뷰 캔버스 · 기즈모를 그립니다. */
+        void drawContent() override;
 
     private:
         /** @brief 디버그 드로우 카테고리를 켜고 끄는 팝업을 그립니다. */

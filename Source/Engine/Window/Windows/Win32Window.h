@@ -51,8 +51,6 @@ namespace sw
         /** @brief 핸들은 HWND 입니다. */
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::Win32; }
 
-        /** @brief 창을 화면에 띄우거나 숨깁니다. */
-        void applyWindowVisibility( bool bShow ) override;
         /** @brief 창이 지금 보이는지 반환합니다. */
         bool isVisible() const override;
 
@@ -122,6 +120,9 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief `ImmSetCompositionWindow` · `ImmSetCandidateWindow` 로 조합 · 후보 창을 글 커서에 놓습니다. */
         void applyTextInputArea( const WindowTextInputArea& area ) override;
+
+        /** @brief 창을 화면에 띄우거나 숨깁니다. */
+        void applyWindowVisibility( bool bShow ) override;
 
     private:
         static LRESULT CALLBACK wndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam );

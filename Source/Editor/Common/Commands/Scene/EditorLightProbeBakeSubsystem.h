@@ -36,11 +36,12 @@ namespace sw::editor
         /** @brief 지금 베이크하는 볼륨의 진행(0 ~ 1)입니다. */
         float32 getVolumeProgress() const;
 
-    private:
+    protected:
         void collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const override;
         void bakeSlice( Scene& scene ) override;
         void onFinish() override;
 
+    private:
         /** @brief 다음 볼륨을 찾아 작업을 시작합니다. 볼륨이 사라졌거나 입력이 모자라면 오류를 남기고 false 입니다. 남은 볼륨이 없으면 끝냅니다. */
         bool beginNextVolume( const Scene& scene );
         /** @brief 다 베이크한 볼륨을 파일로 쓰고 볼륨에 넘깁니다. */

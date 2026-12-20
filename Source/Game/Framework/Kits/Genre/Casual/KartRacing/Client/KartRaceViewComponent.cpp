@@ -51,6 +51,10 @@ namespace sw
         KartRaceViewComponent();
         ~KartRaceViewComponent() override;
 
+    protected:
+        /** @brief 플레이가 끝날 때 세운 모습을 모두 지우고 HUD 에서 뷰모델을 뗍니다. */
+        void destroyViews( GameObjectManager& manager ) override;
+
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, KartGameModeComponent& director );
@@ -62,8 +66,6 @@ namespace sw
         void showRace( GameObjectManager& manager, const KartGameModeComponent& director );
         /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
         void updateHUD( const KartGameModeComponent& director );
-        /** @brief 플레이가 끝날 때 세운 모습을 모두 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: up/down pedal, left/right steering (required)" )

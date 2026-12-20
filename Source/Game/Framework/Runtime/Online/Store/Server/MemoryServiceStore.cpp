@@ -35,6 +35,7 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 }
 
+            protected:
                 ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
                 {
                     (void)table;
@@ -42,7 +43,6 @@ namespace sw
                     (void)outListRecord;
                     return ServiceStoreResult::Unavailable;
                 }
-
                 ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
                 {
                     (void)transaction;

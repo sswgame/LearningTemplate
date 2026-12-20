@@ -80,11 +80,6 @@ namespace sw::editor
         RagdollPreviewPanel();
 
         const utf8* getPanelTitle() const override { return "Ragdoll Preview"; }
-        void        drawDocumentContent() override;
-        /** @brief 고친 물리 에셋 원문을 씁니다. 저장한 파일을 공유 캐시가 다시 읽고(`onDocumentSaved`) 몸을 다시 놓는다. */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다(`VFXPreviewPanel` 과 같다. 쓰기 거절은 `ReflectedXMLDocument::saveToFile` 이 한다). */
-        bool canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
         /** @brief 지난 그리기에 세운 셰이프 크기 손잡이 수입니다(감시 값 `Editor.RagdollShapeHandleCount`). */
         uint32 getShapeHandleCount() const { return static_cast<uint32>( _listShapeHandle.size() ); }
 
@@ -100,21 +95,30 @@ namespace sw::editor
         ScenePreviewPolicy getPreviewPolicy() const override;
         /** @brief 바닥 면이 y = 0 이다(몸의 발이 닿는 높이). */
         EditorPreviewEnvironment getPreviewEnvironment() const override;
+        void                     drawDocumentContent() override;
+
+        /** @brief 고친 물리 에셋 원문을 씁니다. 저장한 파일을 공유 캐시가 다시 읽고(`onDocumentSaved`) 몸을 다시 놓는다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+
+        /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다(`VFXPreviewPanel` 과 같다. 쓰기 거절은 `ReflectedXMLDocument::saveToFile` 이 한다). */
+        bool               canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+        string             captureDocumentText() const override { return _model.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+
+        /** @brief 정적 바닥 바디를 세운다. 몸은 "Spawn" 을 누르면 놓는다. */
+        void populatePreviewScene( Scene& scene ) override;
+
+        /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
+        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
-        string              captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool  applyDocumentText( string_view text ) override { return _model.applyText( text ); }
         /** @brief 바디 편집 칸(고른 바디의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 에셋이면 까닭을 보인다. */
         void drawBodyEditor();
         void onBodyPropertyEdited( const PropertyInfo& property );
         /** @brief 고른 바디의 셰이프 크기 손잡이를 뷰포트 이미지 위에 그리고 끌기를 명령으로 냅니다. 손잡이가 마우스를 가져가면 다음 그리기의 궤도 카메라가 물러난다. */
         void drawShapeHandles( const float4x4& viewProjection, const float2& imagePosition, const float2& imageSize );
-        /** @brief 정적 바닥 바디를 세운다. 몸은 "Spawn" 을 누르면 놓는다. */
-        void populatePreviewScene( Scene& scene ) override;
-        /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
         void drawBodyTable();
         /** @brief 뷰포트 이미지 위에 스켈레톤 · 바디 셰이프 · 관절을 선으로 겹쳐 그립니다. */
         void drawOverlay();

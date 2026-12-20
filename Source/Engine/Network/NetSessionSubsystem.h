@@ -525,12 +525,14 @@ namespace sw
             uint16                  getMessageKindMask() const override;
             NetMessageDirectionMask getMessageDirectionMask() const override;
             uint32                  getMaxPerPoll( uint8 kind ) const override { return NetSessionMessage::Table::getMaxPerPollOf( kind ); }
-            /** @brief 표(`NetSessionMessage::Table`)가 종류를 세션의 `receive` 오버로드로 나눈다. */
-            NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
             /** @brief 클라이언트가 서버에 붙었다 — 합성 해시를 보낸다(`sendAssetDigest`). */
             void onConnectionOpened( int32 connectionID ) override;
             /** @brief 연결이 닫혔다 — 합성 대조의 그 연결 상태를 버린다. */
             void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
+
+        protected:
+            /** @brief 표(`NetSessionMessage::Table`)가 종류를 세션의 `receive` 오버로드로 나눈다. */
+            NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
         private:
             /** @brief 표의 방문자 — 종류 하나를 세션의 `receive` 오버로드로 넘긴다(지역 클래스는 템플릿 멤버를 가질 수 없어 여기 둔다). */

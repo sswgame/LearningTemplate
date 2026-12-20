@@ -24,7 +24,9 @@ namespace sw::editor
         ~AnimationRewindPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Animation Rewind"; }
-        void        drawContent() override;
+
+    protected:
+        void drawContent() override;
 
     private:
         /** @brief 켜기 · 창 길이 · 상태 줄입니다. */

@@ -37,9 +37,7 @@ namespace sw::editor
     {
     public:
         /** @brief 도구 창이라 문서 기반의 기본(가운데 탭) 대신 떠 있는 창으로 연다. */
-        EditorDockSlot     getDefaultDockSlot() const final { return EditorDockSlot::Floating; }
-        void               drawDocumentContent() final;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) final;
+        EditorDockSlot getDefaultDockSlot() const final { return EditorDockSlot::Floating; }
 
         /** @brief 마지막 검증의 결과입니다(감시 값). */
         virtual CatalogValidationState getValidationState() const = 0;
@@ -84,7 +82,9 @@ namespace sw::editor
         virtual void drawValidationDetail() {}
 
         /** @brief 툴바 Revert. 마지막으로 저장한 글로 되돌린다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
-        void revertToSavedText();
+        void               revertToSavedText();
+        void               drawDocumentContent() final;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) final;
 
     private:
         void drawToolbar();

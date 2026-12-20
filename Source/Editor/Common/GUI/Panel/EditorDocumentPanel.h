@@ -110,6 +110,13 @@ namespace sw::editor
          */
         [[nodiscard]] static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
+        // 기반(`EditorDocumentPanelBase`)이 공개로 선언한 순수 가상이라 같은 공개로 겹쳐 쓴다.
+        [[nodiscard]] string_view getDocumentAssetPath() const final { return _loadedAssetPath; }
+        /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
+        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        /** @brief 문서 글(`captureDocumentText`)입니다 — 저장하지 않은 편집까지 담는다. */
+        string captureUnsavedText() const override { return captureDocumentText(); }
+
     private:
         static constexpr uint32 kMaxRecentDocumentCount = 8;
 
@@ -166,8 +173,7 @@ namespace sw::editor
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
         const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 
-        const string&             getLoadedAssetPath() const { return _loadedAssetPath; }
-        [[nodiscard]] string_view getDocumentAssetPath() const final { return _loadedAssetPath; }
+        const string& getLoadedAssetPath() const { return _loadedAssetPath; }
         /**
          * @brief 열린 문서(에셋 id)의 디스크 자리입니다 - 읽기와 쓰기가 같은 해석이다(R7, `AssetPaths::toDiskPath`: 전역 id 는 아직 없어도 그 도메인 아래, 상대 키는 이긴 있는 파일).
          * @details 읽기와 쓰기가 같은 `AssetPaths::toDiskPath` 해석을 사용한다. 문서가 없거나 경로를 풀 수 없으면 로그를 남기고 빈 값이다.
@@ -211,10 +217,6 @@ namespace sw::editor
          *          (`validateSaveAsTarget`), 쓰기가 성공해야 열린 경로 · 최근 목록 · 포커스 · 자동 저장 사본 · 디스크 기준을 이 자리로 옮긴다(`onDocumentSaved`). 실패하면 아무것도 바꾸지 않는다.
          */
         virtual string getSaveAssetPath() const { return _loadedAssetPath; }
-        /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 문서 글(`captureDocumentText`)입니다 — 저장하지 않은 편집까지 담는다. */
-        string captureUnsavedText() const override { return captureDocumentText(); }
         /**
          * @brief 저장할 문서가 새 자리에서 아직 다시 읽히지 않았으면 먼저 읽습니다(옮긴 뒤 그려지지 않은 창) — 모델이 옛 경로를 든 채 쓰지 않는다.
          *        다른 이름 저장(`getSaveAssetPath` 가 열린 문서가 아니다)이 있는 파일을 덮게 되면 false 입니다.
@@ -284,6 +286,7 @@ namespace sw::editor
             }
             return maxID + 1;
         }
+        void drawContent() final { drawDocumentContent(); }
 
     private:
         /**
@@ -298,7 +301,6 @@ namespace sw::editor
          * @details 기본 문서를 여는 패널(`EditorDocumentLoadPolicy::OnOpen`)이 데이터의 기본 경로를 돌려준다. 열린 경로는 기반 하나가 들어야 해서 파생이 그 경로를 따로 들지 않게 여기로 받는다.
          */
         virtual string getDefaultDocumentPath() const { return {}; }
-        void           drawContent() final { drawDocumentContent(); }
         /** @brief 파일 막대 단추가 눌린 뒤의 일입니다. 저장은 `saveDocumentAndClearDirty`, 다시 읽기는 `reloadDocument` 한 길이다. */
         void applyDocumentFileAction( EditorDocumentFileAction action );
 

@@ -58,21 +58,25 @@ namespace sw::editor
         CameraPresetPanel();
 
         const utf8* getPanelTitle() const override { return "Camera Presets"; }
-        void        drawDocumentContent() override;
-        /** @brief 보기 전용이라 저장하지 않습니다(프리셋은 카탈로그 편집기가 고친다). */
-        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
-        bool               canSaveDocument() const override { return false; }
 
         /** @brief 지금 고른 프리셋 번호입니다(감시 값 `Editor.CameraPresetSelected`). 없으면 -1 입니다. */
         int32 getSelectedIndex() const { return _model.getSelectedIndex(); }
         /** @brief 문서의 프리셋 수입니다. */
         uint32 getPresetCount() const { return static_cast<uint32>( _model.getCatalog().getCount() ); }
 
-    private:
-        bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+    protected:
+        void drawDocumentContent() override;
+
+        /** @brief 보기 전용이라 저장하지 않습니다(프리셋은 카탈로그 편집기가 고친다). */
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return false; }
+        bool               canSaveDocument() const override { return false; }
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+
         /** @brief 미리보기 씬에 대상(캡슐) 하나를 스폰합니다. */
         void populatePreviewScene( Scene& scene ) override;
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 모델이 카메라 자리를 내면 뷰포트 카메라를 그 자리에 놓습니다. */
         void applySelectedPresetToViewport();
 

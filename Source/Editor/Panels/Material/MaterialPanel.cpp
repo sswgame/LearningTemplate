@@ -200,8 +200,6 @@ namespace sw::editor
 
         MaterialPanel();
 
-        void               drawDocumentContent() override;
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 지난 그리기의 미리보기 평균 (R - B)(0..255)입니다. 지난 프레임에 그리지 않았으면 false 입니다(감시 값 `Editor.MaterialPreviewRedMinusBlue`). */
         [[nodiscard]] bool findPreviewRedMinusBlue( float32& outValue ) const { return _model.findPreviewRedMinusBlue( outValue ); }
         /** @brief 미저장 편집 때문에 "그래도 바꿀까요?" 대답을 기다리는 중이면 true 입니다(감시 값 `Editor.MaterialSwitchPending`). */
@@ -210,19 +208,25 @@ namespace sw::editor
         /** @brief 기본값과 다른 프로퍼티 수입니다(감시 값 `Editor.MaterialModifiedPropertyCount`). */
         uint32 countModifiedProperties() const;
 
-    private:
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         string             captureDocumentText() const override;
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
+
+        /** @brief 창이 접히거나 탭이 가려져 내용을 그리지 않은 프레임입니다 — 지난 미리보기 값은 더 이상 지금 문서의 것이 아니다. */
+        void onPanelCollapsed() override { _model.beginFrame(); }
+
+        /** @brief 미리보기 씬에 구 하나(`PreviewSubject`)를 스폰하고 카메라를 맞춥니다. */
+        void populatePreviewScene( Scene& scene ) override;
+
+    private:
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 편집 사본을 선택 오브젝트와 캐시 사본에 바로 보입니다. */
         void applyLivePreview();
         /** @brief 머티리얼 값으로 셰이딩한 구 미리보기를 그립니다(`MaterialPreviewInputs`). */
         void drawPreview();
-        /** @brief 창이 접히거나 탭이 가려져 내용을 그리지 않은 프레임입니다 — 지난 미리보기 값은 더 이상 지금 문서의 것이 아니다. */
-        void onPanelCollapsed() override { _model.beginFrame(); }
-        /** @brief 미리보기 씬에 구 하나(`PreviewSubject`)를 스폰하고 카메라를 맞춥니다. */
-        void populatePreviewScene( Scene& scene ) override;
         /** @brief 미리보기 구가 지금 문서의 머티리얼을 쓰게 합니다(경로가 바뀌었을 때만). */
         void syncPreviewSubjectMaterial();
         /** @brief 프로퍼티 목록(검색 · 행마다 기본값 되돌리기)을 그립니다. 언리얼 머티리얼 인스턴스 에디터의 파라미터 목록과 같은 자리다. */

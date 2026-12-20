@@ -42,10 +42,6 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return "Profiler"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
-        /** @brief 프로파일러 UI를 그립니다. */
-        void drawContent() override;
-        /** @brief 닫힌 창은 담지 않으므로 엔진 프로파일러에 건 켜 둘 요청을 놓습니다. */
-        void onPanelClosed() override;
 
     private:
         /** @brief 메모리 프로파일 탭을 그립니다. */
@@ -109,6 +105,13 @@ namespace sw::editor
          */
         [[nodiscard]] static bool openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path );
 #endif
+
+    protected:
+        /** @brief 프로파일러 UI를 그립니다. */
+        void drawContent() override;
+
+        /** @brief 닫힌 창은 담지 않으므로 엔진 프로파일러에 건 켜 둘 요청을 놓습니다. */
+        void onPanelClosed() override;
 
     private:
         /** @brief 활성 씬의 컴포넌트 분포 섹션을 그립니다. */
