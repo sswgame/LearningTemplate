@@ -1361,7 +1361,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RoundTripAfterEnd )
 }
 
 /**
- * @brief [AsymmetricHorrorRulesTest] 시작하지 않았거나 살인마가 다른 판, 잘린 바이트는 읽지 않고 상태는 그대로이다
+ * @brief [AsymmetricHorrorRulesTest] 살인마가 다른 판, 잘린 바이트는 읽지 않고 상태는 그대로이다
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesWrongHost )
 {
