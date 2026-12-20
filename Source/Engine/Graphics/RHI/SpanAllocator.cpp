@@ -46,9 +46,9 @@ namespace sw
     void SpanAllocator::reset( uint32 capacity )
     {
         _listFreeSpan.clear();
-        _listDeferredSpan.clear();
-        _capacity       = capacity;
-        _allocatedCount = 0;
+        _listDeferredSpan = RHIRetireList<Span>{};
+        _capacity         = capacity;
+        _allocatedCount   = 0;
         if ( capacity > 0 )
             _listFreeSpan.push_back( Span{ 0, capacity } );
     }
@@ -121,28 +121,20 @@ namespace sw
             SW_ASSERT( false && "SpanAllocator::freeDeferred: the span is outside the capacity; ignoring it" );
             return;
         }
-        _listDeferredSpan.push_back( DeferredSpan{
-            Span{ offset, count },
-            fenceValue
-        } );
+        _listDeferredSpan.push( Span{ offset, count }, fenceValue );
     }
 
     void SpanAllocator::retireDeferred( uint64 fenceValue )
     {
-        // 순서를 지키며 앞으로 당긴다 — 남는 것은 그대로 대기열에 둔다.
-        size_t keepCount = 0;
-        for ( size_t index = 0; index < _listDeferredSpan.size(); ++index )
+        // 꺼낼 것이 없는 프레임이 대부분이라 먼저 센다(`extractReady` 는 안정 분할이라 임시 버퍼를 잡는다).
+        if ( _listDeferredSpan.countReady( fenceValue ) == 0 )
+            return;
+        _listReadySpan.clear();
+        _listDeferredSpan.extractReady( fenceValue, _listReadySpan ); // 넣은 순서 그대로, 남는 것도 순서를 지킨다
+        for ( const Span& span : _listReadySpan )
         {
-            const DeferredSpan deferred = _listDeferredSpan[index];
-            if ( deferred._fenceValue <= fenceValue )
-            {
-                free( deferred._span._offset, deferred._span._count );
-                continue;
-            }
-            _listDeferredSpan[keepCount] = deferred;
-            ++keepCount;
+            free( span._offset, span._count );
         }
-        _listDeferredSpan.resize( keepCount );
     }
 
     uint32 SpanAllocator::getLargestFreeCount() const

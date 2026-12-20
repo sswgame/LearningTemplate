@@ -29,6 +29,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -86,23 +88,18 @@ namespace sw
         uint32 getUsedEnd() const;
 
     private:
-        /** @brief 대기 중인 반납 구간입니다. */
-        struct DeferredSpan
-        {
-            Span   _span{};
-            uint64 _fenceValue{ 0 };
-        };
-
         /** @brief 빈 목록에 구간을 끼워 넣고 이웃과 합칩니다. 겹치면 단언하고 거절합니다. */
         [[nodiscard]] bool insertFreeSpan( uint32 offset, uint32 count );
 
     private:
         /// @brief 빈 구간들입니다. 시작 오름차순이고 서로 겹치거나 맞닿지 않습니다.
         vector<Span> _listFreeSpan;
-        /// @brief 대기 중인 반납입니다. 넣은 순서(번호가 늘어나는 순서라고 가정하지 않습니다).
-        vector<DeferredSpan> _listDeferredSpan;
-        uint32               _capacity;
-        uint32               _allocatedCount;
+        /// @brief 대기 중인 반납입니다. 키는 펜스 값이고, 넣은 순서대로 돌려받습니다(번호가 늘어나는 순서라고 가정하지 않습니다).
+        RHIRetireList<Span> _listDeferredSpan;
+        /// @brief `retireDeferred` 가 꺼낸 구간을 담는 임시 목록입니다. 프레임마다 부르므로 용량을 남겨 할당을 되풀이하지 않습니다.
+        vector<Span> _listReadySpan;
+        uint32       _capacity;
+        uint32       _allocatedCount;
     };
 
     /**
