@@ -561,7 +561,7 @@ namespace sw
         const string          key     = AssetIndex::toCacheKey( relativePath );
         if ( key.empty() || pDevice == nullptr )
         {
-            shared_ptr<TextureLoadOperation> pFailed = sw::make_shared<TextureLoadOperation>( key, pDevice, TextureLoadOperation::Source::File, nullptr, _impl );
+            shared_ptr<TextureLoadOperation> pFailed = TextureLoadOperation::create( key, pDevice, TextureLoadOperation::Source::File, nullptr, _impl );
             pFailed->markFailedWithoutLoad( key.empty() ? "the texture path is empty" : "there is no device to upload to" );
             return TextureHandle{ std::move( pFailed ) };
         }
@@ -609,7 +609,7 @@ namespace sw
                 if ( isCPUTexturePath( key ) )
                 {
                     lock.unlock();
-                    shared_ptr<TextureLoadOperation> pFailed = sw::make_shared<TextureLoadOperation>( key, pDevice, TextureLoadOperation::Source::CPUBytes, nullptr, _impl );
+                    shared_ptr<TextureLoadOperation> pFailed = TextureLoadOperation::create( key, pDevice, TextureLoadOperation::Source::CPUBytes, nullptr, _impl );
                     pFailed->markFailedWithoutLoad( "the CPU texture was already released by its owner" );
                     return TextureHandle{ std::move( pFailed ) };
                 }
@@ -646,7 +646,7 @@ namespace sw
             {
                 // 캐시 적중 — 단계를 거치지 않고 참조를 쥔 `Ready` 로드 작업을 준다.
                 _impl->_entryTable.addReference( entry );
-                shared_ptr<TextureLoadOperation> pReady = sw::make_shared<TextureLoadOperation>( key, pDevice, TextureLoadOperation::Source::File, entry._texture.get(), _impl );
+                shared_ptr<TextureLoadOperation> pReady = TextureLoadOperation::create( key, pDevice, TextureLoadOperation::Source::File, entry._texture.get(), _impl );
                 pReady->_bHoldsReference                = SW_TRUE;
                 pReady->markReadyWithoutLoad();
                 getCacheStats().recordHit();
@@ -665,7 +665,7 @@ namespace sw
             source = TextureLoadOperation::Source::RenderTarget;
         else if ( pTexture->hasCPUBytes() )
             source = TextureLoadOperation::Source::CPUBytes;
-        shared_ptr<TextureLoadOperation> pOperation = sw::make_shared<TextureLoadOperation>( key, pDevice, source, pTexture, _impl );
+        shared_ptr<TextureLoadOperation> pOperation = TextureLoadOperation::create( key, pDevice, source, pTexture, _impl );
         // 비동기 로드(씬의 머티리얼)는 아래쪽 밉부터 — 위쪽 밉은 렌더 스레드가 뒤에 업로드한다. 동기 로드(도구 · 미리보기)는 받는 자리에서 밉 전부를 쓴다.
         const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_entryTable.getOrCreate( key )._streamingGroup == TextureStreamingGroup::Streamable;
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
@@ -1679,7 +1679,15 @@ namespace sw
 
 namespace sw
 {
-    TextureLoadOperation::TextureLoadOperation( string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache )
+    shared_ptr<TextureLoadOperation> TextureLoadOperation::create( string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache )
+    {
+        const CreateKey                  createKey;
+        shared_ptr<TextureLoadOperation> pOperation = sw::make_shared<TextureLoadOperation>( createKey, key, pDevice, source, pTexture, std::move( pCache ) );
+        pOperation->_pSelf                          = pOperation;
+        return pOperation;
+    }
+
+    TextureLoadOperation::TextureLoadOperation( const CreateKey&, string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache )
         : AssetLoadOperation{ TextureCache::kAssetKindName, key, MemoryTag::Texture }
         , _pImage{}
         , _readPath{}
@@ -1688,6 +1696,7 @@ namespace sw
         , _tailFirstMip{ 0 }
         , _loadError{}
         , _pCache{ std::move( pCache ) }
+        , _pSelf{}
         , _pDevice{ pDevice }
         , _pTexture{ pTexture }
         , _renderTargetWidth{ TextureCache::kDefaultRenderTargetSize }
@@ -1729,7 +1738,7 @@ namespace sw
     shared_ptr<Texture2D> TextureLoadOperation::getAsset() const
     {
         // 별칭 shared_ptr — 로드 작업(곧 참조)을 쥔 채 텍스처를 가리킨다. 텍스처 객체는 항목이 소유한다.
-        return shared_ptr<Texture2D>( shared_from_this(), _pTexture );
+        return shared_ptr<Texture2D>( _pSelf.lock(), _pTexture );
     }
 
     uint64 TextureLoadOperation::getResidentIdentity() const
@@ -1811,7 +1820,7 @@ namespace sw
         if ( isAwaitingCompletion() == false )
             return;
         // 같은 로드 작업이 두 번 들어가지 않게 한다(`Busy` 로 돌아온 로드 작업이 펌프의 되돌림과 겹칠 수 있다).
-        VectorUtil::addUnique( pCache->_listAwaitingUpload, shared_from_this() );
+        VectorUtil::addUnique( pCache->_listAwaitingUpload, _pSelf.lock() );
     }
 
     void TextureLoadOperation::onUploadSubmitted()
@@ -1823,7 +1832,7 @@ namespace sw
         // 제출을 알린 뒤라 기다리던 스레드가 이미 끝냈을 수 있다 — 그러면 넣지 않는다(`onAwaitingCompletion` 과 같은 이유).
         if ( isUploading() == false )
             return;
-        VectorUtil::addUnique( pCache->_listUploading, shared_from_this() );
+        VectorUtil::addUnique( pCache->_listUploading, _pSelf.lock() );
     }
 
     void TextureLoadOperation::removeFromPollLists( TextureCache::Impl& cache )
