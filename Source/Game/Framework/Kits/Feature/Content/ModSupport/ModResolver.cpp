@@ -105,6 +105,17 @@ namespace sw
         }
 
         // Kahn 위상 정렬 — 남은 의존이 없는 모드 가운데 가장 낮은 것(`isLower`)을 차례로 세운다. 못 세운 모드가 남으면 순환이다.
+        // 의존 id 는 색인으로 한 번만 바꾼다(차례마다 모드 수만큼 훑지 않는다). 켜지 않은 선택 의존은 뺀다 — 필수 의존은 위 검사가 켜져 있음을 보장했다.
+        vector<vector<size_t>> listDependencyIndex( listManifest.size() );
+        for ( size_t index = 0; index < listManifest.size(); ++index )
+        {
+            for ( const ModDependency& dependency : listManifest[index]._listDependency )
+            {
+                const optional<size_t> dependencyIndex = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
+                if ( dependencyIndex.has_value() )
+                    listDependencyIndex[index].push_back( *dependencyIndex );
+            }
+        }
         vector<uint8> listPlaced( listManifest.size(), 0 );
         while ( outListOrder.size() < listManifest.size() )
         {
@@ -114,10 +125,9 @@ namespace sw
                 if ( listPlaced[index] != 0 )
                     continue;
                 bool bReady = true;
-                for ( const ModDependency& dependency : listManifest[index]._listDependency )
+                for ( const size_t dependencyIndex : listDependencyIndex[index] )
                 {
-                    const optional<size_t> dependencyIndex = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
-                    if ( dependencyIndex.has_value() && listPlaced[*dependencyIndex] == 0 )
+                    if ( listPlaced[dependencyIndex] == 0 )
                         bReady = false;
                 }
                 if ( bReady == false )
