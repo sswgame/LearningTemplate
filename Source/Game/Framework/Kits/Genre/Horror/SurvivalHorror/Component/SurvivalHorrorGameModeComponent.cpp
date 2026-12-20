@@ -422,6 +422,8 @@ namespace sw
         {
             io.check( bUsed <= SW_TRUE );
         }
+        if ( io.check( _bArmed == SW_TRUE || _aimStrength == 0 ) == false ) // 탄약을 쓰지 않은 전투에는 탄약의 힘이 없다(씬 데이터가 바뀌어도 읽히도록 상한은 보지 않는다)
+            return;
         if ( isFighting() )
         {
             // 전투는 같은 괴물 · 조사자로 연 뒤에 읽는다(키트 계약).

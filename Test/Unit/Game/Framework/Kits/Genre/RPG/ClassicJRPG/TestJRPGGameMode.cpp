@@ -445,27 +445,31 @@ SW_TEST_CASE( JRPGGameModeTest, ComboNeedsPointsAndReplacesTheParticipantsRound 
     fixture._manager.endPlay();
 }
 
-/** @brief [JRPGGameModeTest] 합동기를 정하지 않은 판은 합동기 명령을 받지 않고, 카탈로그에 없는 합동기를 적은 판은 열리지 않는다 */
-SW_TEST_CASE( JRPGGameModeTest, ComboWithoutAKnownDefinitionIsRefused )
+/** @brief [JRPGGameModeTest] 합동기를 정하지 않은 판은 합동기 명령을 받지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, ComboIsRefusedWhenTheTrailNamesNone )
 {
-    JRPGGameModeFixture none;
-    SW_REQUIRE_TRUE( none.initialize() );
-    game::ScopedGameScope noneScope( none._scope );
-    none.beginPlay();
-    none.walkEast( 8 );
-    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, none._pGameMode->getPhase() );
-    SW_EXPECT_FALSE( none._pGameMode->submitCombo( 0 ) );
-    SW_EXPECT_EQUAL( 0, none._pGameMode->getCommandMember() );
-    none._manager.endPlay();
+    JRPGGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize() );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    fixture.walkEast( 8 );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitCombo( 0 ) );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getCommandMember() );
+    fixture._manager.endPlay();
+}
 
+/** @brief [JRPGGameModeTest] 카탈로그에 없는 합동기를 적은 판은 오류를 남기고 열리지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, TrailWithAnUnknownComboDoesNotOpen )
+{
     SW_EXPECT_LOG( "JRPG.UnknownCombo" );
-    JRPGGameModeFixture unknown;
-    SW_REQUIRE_TRUE( unknown.initialize() );
-    unknown.setCombo( "nope" );
-    game::ScopedGameScope unknownScope( unknown._scope );
-    unknown.beginPlay();
-    SW_EXPECT_FALSE( unknown._pGameMode->isStarted() );
-    unknown._manager.endPlay();
+    JRPGGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize() );
+    fixture.setCombo( "nope" );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
 }
 
 /** @brief [JRPGGameModeTest] 직업이 적은 비급은 멤버가 처음 들어올 때와 전직할 때 익히고, 비급의 첫 초식은 숙련 0 에서 연다 */
