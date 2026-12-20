@@ -282,13 +282,8 @@ namespace sw
                 if ( bOpeningByID && verifyTarget( connection ) == false )
                     return;
                 // 두 링크 · 두 개수를 읽어 정한다 — 쓰지 않는 쪽(바뀌지 않은 상대 링크)도 판단의 근거라 시도의 읽기 집합이 모두 커밋 조건으로 건다.
-                const ServiceStoreResult result = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Social.Link", [this]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
-                {
-                    const ServiceStoreResult once = runOnce( attempt );
-                    if ( once == ServiceStoreResult::Conflict )
-                        return nullopt;
-                    return once;
-                } );
+                const ServiceStoreResult result = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Social.Link", [this]( ServiceCommitAttempt& attempt )
+                { return runOnce( attempt ); } );
                 if ( result == ServiceStoreResult::Ok )
                     return;
                 _decision         = SocialLinkDecision{};

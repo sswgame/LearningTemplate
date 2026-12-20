@@ -306,13 +306,10 @@ namespace sw
                 do
                 {
                     _bGrantErasePending = SW_FALSE;
-                    result              = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
+                    result              = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt )
                                  {
-                        _serviceResult                = GuildResult{};
-                        const ServiceStoreResult once = runOnce( attempt );
-                        if ( once == ServiceStoreResult::Conflict )
-                            return nullopt;
-                        return once;
+                        _serviceResult = GuildResult{};
+                        return runOnce( attempt );
                     } );
                 } while ( result == ServiceStoreResult::Ok && _bGrantErasePending == SW_TRUE );
                 if ( result == ServiceStoreResult::Ok )
@@ -1288,7 +1285,7 @@ namespace sw
             static ServiceStoreResult burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, const string& journalPrefix, UnixMilliseconds now )
             {
                 bool       bDone    = false;
-                const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
+                const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> ServiceStoreResult
                 {
                     vector<LedgerBalance> listBalance;
                     if ( Ledger::listBalances( attempt, holder, listBalance ) != ServiceStoreResult::Ok )
@@ -1317,12 +1314,12 @@ namespace sw
                     if ( moved == LedgerResult::Unavailable )
                         return ServiceStoreResult::Unavailable;
                     if ( moved != LedgerResult::Ok || result._bReplayed == SW_TRUE )
-                        return nullopt; // 그사이 바뀌었거나 같은 키가 이미 쓰였다 — 다시 읽는다
+                        return ServiceStoreResult::Conflict; // 그사이 바뀌었거나 같은 키가 이미 쓰였다 — 다시 읽는다
                     return ServiceStoreResult::Ok;
                 };
                 while ( true )
                 {
-                    const ServiceStoreResult burned = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Guild.BurnEscrow", burnStep );
+                    const ServiceStoreResult burned = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.BurnEscrow", burnStep );
                     if ( burned != ServiceStoreResult::Ok || bDone )
                         return burned;
                 }

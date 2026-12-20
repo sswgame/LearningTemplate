@@ -108,6 +108,23 @@ namespace sw
         }
 
         /**
+         * @brief `run` 의 상태 열거 판입니다. @p attemptFunction( `ServiceCommitAttempt&` ) 이 `T` 를 돌려주고 `T::Conflict` 면 다시, 그 밖의 값은 끝난 답입니다.
+         * @details `T` 는 `Conflict` 열거자가 있고 `ServiceConflictAnswer<T>` 가 있는 상태 열거(`ServiceStoreResult` · `LedgerResult`)다. 시도마다 "Conflict 면 nullopt" 람다를 따로 쓰지 않는다.
+         */
+        template <typename T, typename TAttemptFunction>
+        [[nodiscard]] static T runStatus( IServiceStoreConnection& connection, const utf8* pName, TAttemptFunction&& attemptFunction )
+        {
+            return run<T>( connection, pName,
+                           [&attemptFunction]( ServiceCommitAttempt& attempt ) -> optional<T>
+            {
+                const T answer = attemptFunction( attempt );
+                if ( answer == T::Conflict )
+                    return nullopt;
+                return answer;
+            } );
+        }
+
+        /**
          * @brief 다시 하지 않는 커밋 하나입니다 — 충돌이 곧 답인 쓰기(차지 · 기대 버전을 받은 바꾸기)와 다음 회차가 다시 보는 정리에 씁니다.
          * @details 요청에 답하는 "읽고 판단하고 쓰기" 는 `run` 을 쓴다 — 여기서 충돌을 받으면 다시 읽을 길이 없다.
          *          `run` 의 시도 연결(`ServiceCommitAttempt`)을 넘기면 읽기 집합 조건을 붙인 시도 커밋이고, @p pOutInfo 로 어긋난 쓰기 번호 · 커밋 버전을 받는다.

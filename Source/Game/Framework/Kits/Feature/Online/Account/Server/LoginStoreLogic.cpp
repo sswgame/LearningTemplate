@@ -799,7 +799,7 @@ namespace sw
         using Internal          = LoginStoreLogicInternal;
         const string sessionKey = LoginSessionKey{ sessionID }.str();
         bool         bReported  = false;
-        const auto   start      = [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
+        const auto   start      = [&]( ServiceCommitAttempt& attempt ) -> ServiceStoreResult
         {
             ServiceRecord            sessionRaw;
             const ServiceStoreResult readResult = attempt.readRecord( Internal::getSessionTable(), sessionKey, sessionRaw );
@@ -816,12 +816,9 @@ namespace sw
             session._resumeDeadline = now + _settings._reconnectGrace;
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt;
-            return commitResult;
+            return attempt.commit( transaction );
         };
-        const ServiceStoreResult started = ServiceCommitRunner::run<ServiceStoreResult>( _connection, "Account.MarkDisconnected", start );
+        const ServiceStoreResult started = ServiceCommitRunner::runStatus<ServiceStoreResult>( _connection, "Account.MarkDisconnected", start );
         if ( ServiceStoreResultInfo::isReadAnswered( started ) == false ) // 없는 세션은 이미 로그아웃한 것이다
             SW_LOG_WARNING_ID( "LoginStoreLogic.SessionCouldNotStart", "session %# could not start its reconnect grace (store %#)", sessionKey.c_str(), static_cast<int32>( started ) );
     }
