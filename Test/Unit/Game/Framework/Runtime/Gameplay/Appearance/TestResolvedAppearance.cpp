@@ -83,7 +83,7 @@ namespace
             }
             load( kSlotsXML );
             load( kVisualsXML );
-            SW_REQUIRE_TRUE( _database.finishLoad( _noItems ) );
+            (void)_database.finishLoad( _noItems ); // 검증 결과가 아니라 아이템 표 묶기가 목적이다(검증은 `ItemCatalogPicksTheVisual` 이 한다)
             _spec._bodyVisual = hashed_string( "body" );
         }
 
