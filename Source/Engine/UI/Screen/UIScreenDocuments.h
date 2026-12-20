@@ -71,6 +71,7 @@ namespace sw
         /**
          * @brief 스택 밖 화면 @p screen 을 바뀜 알림(문서 · 스타일 시트 · 위젯 겉모습 · 테마)이 도는 목록에 겁니다. 화면을 지우기 전에 `unregisterExternalScreen` 을 부릅니다.
          * @details 오프스크린 화면(`UIOffscreenScreensSubsystem`)이 스택 화면과 같은 다시 맞추기를 받는다. 화면이 제 테마를 들므로 알림마다 되돌릴 일이 없다.
+         *          핸들이 없는 화면(코드로 지은 개발 화면 `DevOverlayScreensSubsystem`)에는 스택과 같은 발급기에서 핸들을 내, 스택 밖 화면의 열쇠가 하나로 모인다.
          */
         void registerExternalScreen( UIScreen& screen );
         void unregisterExternalScreen( const UIScreen& screen );

@@ -52,8 +52,8 @@ namespace sw
      *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 화면 스택에 묻고(`UIScreenDocuments::createScreen`), 화면을 문서 묶음의 스택 밖 화면으로 건다
      *          (`registerExternalScreen`). 문서 · 스타일 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜은 문서 묶음이 스택 화면과 함께 다시 맞추고, 화면이 제 테마를 든다.
      *          프레임 처리는 UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`)에서 돈다 — 화면 그리기를 막은 동안에도 미리보기는 계속 그린다.
-     *          `DevOverlayScreensSubsystem` 과 문서 묶음 등록 · 갱신 칸은 같지만 합치지 않는다: 저쪽은 코드로 지은 화면(핸들 없음, 소유 값 + `onTick`)을 사진 뒤 겹치기 층에 칠하고,
-     *          이쪽은 문서 화면을 뷰포트 · 문화권 · 렌더 텍스처 대상별로 돌린다(갱신 · 그리기 본문이 겹치지 않는다).
+     *          `DevOverlayScreensSubsystem` 과 문서 묶음 등록 · 갱신 칸 · 화면 핸들은 같은 길이지만 합치지 않는다: 저쪽은 코드로 지은 화면에 `onTick` 을 돌려 소유 값으로 맡고 사진 뒤 겹치기 층에 칠하고,
+     *          이쪽은 문서 화면을 뷰포트 · 문화권 · 렌더 텍스처 대상별로 돌린다(틱 · 소유 · 그리기 본문이 겹치지 않는다).
      */
     class SW_API UIOffscreenScreensSubsystem final : public Subsystem
     {

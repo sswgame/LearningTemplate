@@ -53,9 +53,8 @@ namespace sw
 
     DevOverlayScreensSubsystem::DevOverlayScreensSubsystem( UISubsystem& ui )
         : _pUI{ &ui }
-        , _listEntry{}
+        , _listScreen{}
         , _updateSubscription{}
-        , _keyAllocator{}
         , _listTickScratch{}
         , _screenReleases{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &DevOverlayScreensSubsystem::releaseScreen, this ) }
     {
@@ -72,12 +71,12 @@ namespace sw
     void DevOverlayScreensSubsystem::shutdownSubsystem()
     {
         _updateSubscription.reset();
-        for ( const Entry& entry : _listEntry )
+        for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            _pUI->getScreenDocuments().unregisterExternalScreen( *entry._screen );
+            _pUI->getScreenDocuments().unregisterExternalScreen( *screen );
         }
         _screenReleases.detachAll(); // 소유 값이 서브시스템보다 오래 살 수 있다 — 구독을 무효로 만들어 이후 `find` 가 nullptr 이고 소멸이 아무것도 하지 않게 한다
-        _listEntry.clear();          // 종료 누수 보고는 이 서브시스템의 소멸보다 먼저다 — 화면 트리를 지금 놓는다
+        _listScreen.clear();         // 종료 누수 보고는 이 서브시스템의 소멸보다 먼저다 — 화면 트리를 지금 놓는다
         _pUI = nullptr;
     }
 
@@ -94,24 +93,22 @@ namespace sw
             return DevOverlayOwnedScreen{};
         UIScreenDocuments& documents = _pUI->getScreenDocuments();
         documents.getThemes().rebuildStyleResolver( *screen ); // `UISubsystem::pushScreen` 과 같은 길이다
-        documents.registerExternalScreen( *screen );           // 테마 · 시트 바뀜을 스택 화면과 같은 길로 받는다
-        const uint64 key   = _keyAllocator.allocate();
-        Entry&       entry = _listEntry.emplace_back();
-        entry._key         = key;
-        entry._screen      = std::move( screen );
+        documents.registerExternalScreen( *screen );           // 테마 · 시트 바뀜을 스택 화면과 같은 길로 받는다. 핸들이 없는 화면에는 핸들도 낸다
+        const uint64 key = screen->getHandle().getValue();
+        _listScreen.push_back( std::move( screen ) );
         return DevOverlayOwnedScreen{ *this, _screenReleases.issue( key ), key };
     }
 
     void DevOverlayScreensSubsystem::paint( CanvasOverlayTarget& target ) const
     {
-        if ( _listEntry.empty() || _pUI->isOnScreenSuppressed() )
+        if ( _listScreen.empty() || _pUI->isOnScreenSuppressed() )
             return;
         const UIPaintContext paintContext = _pUI->makePaintContext();
         CanvasDrawList&      canvas       = target.acquire();
         CanvasPainter        painter( canvas, paintContext._uiScale );
-        for ( const Entry& entry : _listEntry )
+        for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            (void)UIPaintContext::paint( entry._screen->getTree(), paintContext, painter, canvas );
+            (void)UIPaintContext::paint( screen->getTree(), paintContext, painter, canvas );
         }
         // shortcut: 내용 번호를 "모른다"(0)로 올려 화면이 떠 있는 동안 사각형 버퍼 전체(게임 UI 사각형 포함)를 프레임마다 다시 올린다(`CanvasQuadBuffer::upload` 가 개발 겹치기 번호 0 이면
         // 서명을 알 수 없다). 개발 도구가 떠 있을 때만 드는 비용이다. 측정에서 거슬리면 `CanvasOverlayTarget` 에 내용 번호 칸을 더해 `UICanvasOutput` 처럼 지난 목록과 견준다.
@@ -120,15 +117,15 @@ namespace sw
 
     void DevOverlayScreensSubsystem::update( RealSeconds unscaledDeltaTime )
     {
-        if ( _listEntry.empty() )
+        if ( _listScreen.empty() )
             return;
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const UILayoutContext layout       = _pUI->makeLayoutContext();
         // 틱이 개발 화면을 열고 지울 수 있다(자기 자신 · 앞선 화면 포함) — 열쇠를 먼저 모으고 화면마다 틱 뒤에 다시 찾는다(스택의 `UISubsystem::updateScreens` 와 같다).
         _listTickScratch.clear();
-        for ( const Entry& entry : _listEntry )
+        for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            _listTickScratch.push_back( entry._key );
+            _listTickScratch.push_back( screen->getHandle().getValue() );
         }
         for ( const uint64 key : _listTickScratch )
         {
@@ -150,19 +147,18 @@ namespace sw
 
     void DevOverlayScreensSubsystem::releaseScreen( uint64 key )
     {
-        const Entry* pEntry = VectorUtil::findIf( _listEntry, [key]( const Entry& entry )
-        { return entry._key == key; } );
-        if ( pEntry == nullptr )
+        UIScreen* const pScreen = findScreen( key );
+        if ( pScreen == nullptr )
             return; // 서브시스템이 이미 화면을 지웠다
-        _pUI->getScreenDocuments().unregisterExternalScreen( *pEntry->_screen );
-        (void)VectorUtil::removeIf( _listEntry, [key]( const Entry& entry )
-        { return entry._key == key; } );
+        _pUI->getScreenDocuments().unregisterExternalScreen( *pScreen );
+        (void)VectorUtil::removeIf( _listScreen, [pScreen]( const unique_ptr<UIScreen>& screen )
+        { return screen.get() == pScreen; } );
     }
 
     UIScreen* DevOverlayScreensSubsystem::findScreen( uint64 key ) const
     {
-        const Entry* pEntry = VectorUtil::findIf( _listEntry, [key]( const Entry& entry )
-        { return entry._key == key; } );
-        return pEntry != nullptr ? pEntry->_screen.get() : nullptr;
+        const unique_ptr<UIScreen>* pScreen = VectorUtil::findIf( _listScreen, [key]( const unique_ptr<UIScreen>& screen )
+        { return screen->getHandle().getValue() == key; } );
+        return pScreen != nullptr ? pScreen->get() : nullptr;
     }
 } // namespace sw
