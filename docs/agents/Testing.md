@@ -11,6 +11,7 @@
 - 벤치는 문턱 없이 값만 로그로 남긴다. 문턱은 통합이 정한다(`--test-run-disabled`, Release 5 번 중앙값).
 - 에디터 ViewModel 명령은 헤드리스 테스트로 확인한다([EditorUI](EditorUI.md) MVVM).
 - 테스트 .cpp 는 유니티 빌드로 묶인다(최상위 폴더마다 `SW_UNITY_BATCH_SIZE` 개). `#include` 뒤 본문을 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싸고(케이스 등록 매크로는 밖에서 컴파일되지 않는다), `::sw` 에 있어야 하는 선언(리플렉션 형식 · friend 창구 · 특수화)만 감싸개 밖에 둔다. 도움 이름은 `namespace sw { namespace { … } }` 가 아니라 감싸개 안에 둔다.
+- 테스트가 private 값을 읽고 쓸 때, 리플렉션 칸이 있는 `PROPERTY`(키가 `Transient` · `CustomState` 하나뿐이면 칸이 없다)는 friend 대신 `TypeInfo::requireProperty` 로 접근한다. 칸 이름은 테스트 도우미 한 곳에 상수로 둔다(이름이 바뀌면 컴파일 오류가 아니라 치명 오류가 된다). 칸이 없는 멤버 · 잠금 · 원자 · `DevCounter` · 비공개 함수 · 생성자 · 중첩 형식은 `friend struct XxxTestAccess` 를 두고, 테스트 하나가 읽자고 `PROPERTY` · `REFLECT` 를 더하지 않는다(Shipping 메타데이터 비용). Core 는 반사를 못 쓰므로 늘 friend 다([CppStyle](CppStyle.md) "Reflection").
 - 신뢰 경계 파서의 퍼저 크래시 입력은 테스트 옆 `Snapshots/` + 단위 케이스로 남긴다(경로는 [FolderLayout](FolderLayout.md) 3 절).
 
 ## 시나리오
