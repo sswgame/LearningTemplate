@@ -301,7 +301,7 @@ namespace sw
         {
             if ( filter == HotReloadReportFilter::StaleOnly && entry.isStale() == false )
                 continue;
-            text.appendFormat( "\n  %#%#%# attempts=%# failures=%#", getSourceName( entry._source ), entry.isStale() ? " STALE " : " OK    ", entry._path, entry._attemptCount, entry._failureCount );
+            text.appendFormat( "\n  %#%#%# attempts=%# failures=%#", getEnumName( entry._source ), entry.isStale() ? " STALE " : " OK    ", entry._path, entry._attemptCount, entry._failureCount );
             if ( entry._appliedSequence == 0 )
                 text.append( " applied=never" );
             else
@@ -310,11 +310,6 @@ namespace sw
                 text.appendFormat( " - %#", entry._reason );
         }
         return text.toString();
-    }
-
-    const utf8* HotReloadTrackerSubsystem::getSourceName( HotReloadKind source )
-    {
-        return getEnumName( source );
     }
 
     void HotReloadTrackerSubsystem::clear()

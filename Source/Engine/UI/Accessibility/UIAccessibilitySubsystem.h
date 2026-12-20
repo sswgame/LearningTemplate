@@ -51,8 +51,7 @@ namespace sw
          * @brief 플랫폼 접근성 브리지를 끼웁니다(호스트가 창을 만든 뒤. nullptr 로 빼며, 빼기 전에 브리지는 창에서 자기 훅을 풀어야 한다). 브리지는 이 서비스가 소유합니다.
          * @details 바꾸면 지금 포커스를 다음 갱신에 새로 알린다.
          */
-        void                    setBridge( unique_ptr<IUIAccessibilityBridge> bridge );
-        IUIAccessibilityBridge* findBridge() const { return _bridge.get(); }
+        void setBridge( unique_ptr<IUIAccessibilityBridge> bridge );
         /**
          * @brief 스크린 리더에 글 @p text 를 읽어 달라고 알립니다(저장했습니다, 경고 같은 화면에 잠깐 뜨는 알림). 스크린 리더가 붙어 있지 않으면 아무것도 하지 않습니다.
          * @details 알림 서비스(`UINotificationSubsystem`)가 보이는 알림마다 부른다. 게임이 화면에 띄우지 않는 소식을 읽히고 싶으면 직접 부른다.

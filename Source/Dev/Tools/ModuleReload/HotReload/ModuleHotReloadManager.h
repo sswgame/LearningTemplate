@@ -191,8 +191,6 @@ namespace sw
          *        진 연쇄는 이 수만 오르고 `getCompletedReloadCount` 는 그대로다. 까닭은 매니저의 오류 로그와 `HotReloadTrackerSubsystem` 의 `Failed` 항목이 남긴다.
          */
         uint32 getFinishedReloadCount() const { return _finishedReloadCount; }
-        /** @brief 교체된 뒤 언로드를 미루고 아직 로드해 둔 옛 라이브러리 수입니다(`kMaxDeferredUnloadBatchCount` 배치까지). */
-        uint32 getDeferredUnloadLibraryCount() const { return _deferredUnloadQueue.getLibraryCount(); }
 
     private:
         struct ModuleRecord;

@@ -97,8 +97,6 @@ namespace sw
          * @details 엄지 길이는 트랙 × 보이는 크기 / 내용 크기(최소 `_minThumbLength`)이고, 위치는 (트랙 − 엄지) × 오프셋 / 최대 오프셋이다.
          */
         [[nodiscard]] bool computeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const;
-        /** @brief 막대를 드래그하는 중이면 true 입니다(막대 엄지를 눌러 포인터를 잡았다 — `hasPointerCapture`). */
-        bool isDraggingScrollBar() const { return hasPointerCapture(); }
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;

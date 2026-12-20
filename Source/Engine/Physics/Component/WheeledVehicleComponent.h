@@ -62,8 +62,6 @@ namespace sw
          *          언리얼 Chaos Vehicle 의 `GetWheelState` · 유니티 `WheelCollider.GetWorldPose` 가 같은 자리다.
          */
         [[nodiscard]] bool getVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const;
-        /** @brief 차가 만들어졌는지입니다. */
-        bool isVehicleCreated() const { return _vehicle.isValid(); }
         /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
         PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 

@@ -85,9 +85,6 @@ namespace sw
         void onTick( GameSeconds frameTime ) override;
         void serializeState( StateIO& io ) override;
 
-        /** @brief 콜백까지 남은 시간입니다. */
-        float32 getRemainingTime() const { return _delay.getRemaining(); }
-
     private:
         Delegate<void()> _onFinished;
         Countdown        _delay;

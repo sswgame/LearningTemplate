@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
+#include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioMusicDef.h"
@@ -20,7 +21,7 @@ namespace sw
     {
     }
 
-    void AudioMusicPlayer::start( IAudioMusicVoices& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, Duration fadeSeconds )
+    void AudioMusicPlayer::start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, Duration fadeSeconds )
     {
         if ( _playback._pDesc != nullptr )
             stop( voices, fadeSeconds );
@@ -43,7 +44,7 @@ namespace sw
         scheduleSegment( voices, startSegment, voices.getMusicClock(), fadeSeconds );
     }
 
-    void AudioMusicPlayer::stop( IAudioMusicVoices& voices, Duration fadeSeconds )
+    void AudioMusicPlayer::stop( AudioEngine& voices, Duration fadeSeconds )
     {
         const uint32 fadeFrames = AudioBlockView::secondsToFrames( fadeSeconds );
         if ( _playback._playingID.isValid() )
@@ -91,7 +92,7 @@ namespace sw
         return boundary;
     }
 
-    void AudioMusicPlayer::scheduleTransition( IAudioMusicVoices& voices, const hashed_string& segment, bool bAtSegmentEnd )
+    void AudioMusicPlayer::scheduleTransition( AudioEngine& voices, const hashed_string& segment, bool bAtSegmentEnd )
     {
         if ( _playback._pDesc == nullptr )
             return;
@@ -145,7 +146,7 @@ namespace sw
         _playback._pendingFrame   = boundary;
     }
 
-    void AudioMusicPlayer::scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, Duration fadeInSeconds ) const
+    void AudioMusicPlayer::scheduleSegment( AudioEngine& voices, int32 segmentIndex, uint64 startFrame, Duration fadeInSeconds ) const
     {
         const AudioMusicSegmentDef& segment = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )];
         const hashed_string         bus     = getBus();
@@ -172,7 +173,7 @@ namespace sw
         return _playback._pDesc == nullptr || _playback._pDesc->_bus.empty() ? hashed_string( AudioMixerDef::kBusMusic ) : _playback._pDesc->_bus;
     }
 
-    float32 AudioMusicPlayer::computeLayerGain( const IAudioMusicVoices& voices, int32 segmentIndex, int32 layerIndex ) const
+    float32 AudioMusicPlayer::computeLayerGain( const AudioEngine& voices, int32 segmentIndex, int32 layerIndex ) const
     {
         const AudioMusicLayerDef& layer    = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )]._listLayer[static_cast<size_t>( layerIndex )];
         float32                   volumeDb = layer._volumeDb;
@@ -181,7 +182,7 @@ namespace sw
         return AudioMath::dbToLinear( volumeDb );
     }
 
-    void AudioMusicPlayer::update( IAudioMusicVoices& voices )
+    void AudioMusicPlayer::update( AudioEngine& voices )
     {
         if ( _playback._pDesc == nullptr || isPaused() )
             return;

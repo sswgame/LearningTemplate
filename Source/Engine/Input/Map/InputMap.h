@@ -797,7 +797,6 @@ namespace sw
          * @details 두 질의(`wasChordTriggered`, `isChordDown`)는 방아쇠 키를 묻는 한 줄만 다르다.
          */
         bool         hasActiveChord( const hashed_string& action, bool bTriggerJustPressed ) const;
-        bool         isLayerActiveInternal( const hashed_string& layer ) const;
         void         ensureActionListed( const hashed_string& action );
         LayerDef&    ensureLayer( const hashed_string& name, int32 priority = 0, bool enabled = true, bool blockLower = false, bool alwaysOn = false );
         ActionEntry& getOrCreateAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );

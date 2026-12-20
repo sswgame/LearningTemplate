@@ -298,8 +298,6 @@ namespace sw
         InputSubsystem*   getInputManager() const;
         FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }
         const UIViewport& getViewport() const { return _viewport; }
-        /** @brief 텍스트 측정 엔진입니다(글꼴이 없으면 nullptr). 레이아웃 컨텍스트가 넘깁니다. */
-        TextLayoutEngine* getTextLayout() const { return _textLayout.get(); }
 
         /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 팩 설정 `_uiScaleSettings`(필수)로 정합니다. */
         const UIScaleSettings& getScaleSettings() const { return _scaleSettings; }

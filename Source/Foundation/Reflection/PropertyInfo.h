@@ -14,8 +14,6 @@ namespace sw
     // 래퍼는 포인터로만 든다 — 연산을 부르는 TU 가 IContainerWrapper.h 를 읽는다
     struct IContainerWrapper;
     struct ISequenceContainerWrapper;
-    // 관찰자는 기반 판정(is_base_of 는 기반이 불완전해도 된다)과 파생 형식을 통한 호출에만 쓴다 — 정의(ReflectionMacros.h)는 그 형식의 헤더가 읽는다.
-    class IPropertyObserver;
 
     /**
      * @brief 컨테이너가 중첩된 프로퍼티의 스키마입니다(`vector&lt;vector&lt;T&gt;&gt;`, `map&lt;K,vector&lt;V&gt;&gt;` 등).
@@ -259,7 +257,7 @@ namespace sw
             return *pPointer;
         }
 
-        /** @brief 인스턴스의 프로퍼티 값을 쓰고 옵저버와 바인딩에 알립니다(비트필드 지원). */
+        /** @brief 인스턴스의 프로퍼티 값을 씁니다(비트필드 지원). 같은 값이면 쓰지 않습니다. */
         template <typename T, typename ObjectType>
         void setValue( ObjectType* pInstance, const T& newValue ) const
         {
@@ -284,9 +282,6 @@ namespace sw
                     *pByte |= _bitMask;
                 else
                     *pByte &= static_cast<uint8>( ~_bitMask );
-
-                if constexpr ( std::is_base_of_v<IPropertyObserver, ObjectType> )
-                    pInstance->onPropertyChanged( _name );
                 return;
             }
 
@@ -302,8 +297,6 @@ namespace sw
             }
 
             *pPointer = newValue;
-            if constexpr ( std::is_base_of_v<IPropertyObserver, ObjectType> )
-                pInstance->onPropertyChanged( _name );
         }
 
         /**
@@ -429,7 +422,7 @@ namespace sw
         [[nodiscard]] uint8 getBitMask() const noexcept { return _bitMask; }
 
         /**
-         * @brief 비트필드의 그 비트만 씁니다. 옵저버와 바인딩에 알리지 않습니다(직렬화 · 값 복사용, 알리려면 `setValue`).
+         * @brief 비트필드의 그 비트만 씁니다(직렬화 · 값 복사용).
          * @return 비트필드가 아니면 아무것도 쓰지 않고 false 입니다.
          */
         [[nodiscard]] bool writeBitFieldSilently( void* pInstance, const bool bValue ) const noexcept

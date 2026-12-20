@@ -135,8 +135,6 @@ namespace sw
          */
         [[nodiscard]] string formatReport( HotReloadReportFilter filter ) const;
 
-        /** @brief 리로드 길 이름(`Config` · `Asset` · `Shader` · `Module`)입니다. */
-        static const utf8* getSourceName( HotReloadKind source );
         /** @brief 이 집계를 비웁니다(테스트 · `reload.status clear`). */
         void clear();
 
