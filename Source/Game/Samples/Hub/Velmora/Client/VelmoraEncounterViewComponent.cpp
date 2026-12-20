@@ -53,6 +53,8 @@ namespace sw
         hashed_string _attackAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Dash Action", Tooltip = "InputMap action that dashes (required)" )
         hashed_string _dashAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Target Action", Tooltip = "InputMap action held to lock on to the nearest enemy (required)" )
+        hashed_string _targetAction{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to the actors, projectiles and the invulnerable player" )
         AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Room Look" )
@@ -63,6 +65,12 @@ namespace sw
         float32 _invulnerableHeight{ 0.5f };
         PROPERTY( Category = "View", DisplayName = "Invulnerable Color" )
         SRGBColor _invulnerableColor{ 0.6f, 0.9f, 1.0f, 1.0f };
+        PROPERTY( Category = "View", DisplayName = "Target Marker Radius", Tooltip = "Sphere above the locked-on enemy", Min = 0.01, Units = m )
+        float32 _targetMarkerRadius{ 0.15f };
+        PROPERTY( Category = "View", DisplayName = "Target Marker Height", Tooltip = "Height of that sphere's center above the floor", Units = m )
+        float32 _targetMarkerHeight{ 1.4f };
+        PROPERTY( Category = "View", DisplayName = "Target Marker Color" )
+        SRGBColor _targetMarkerColor{ 1.0f, 0.95f, 0.3f, 1.0f };
 
         PROPERTY( Transient )
         PrefabViewBatch _sphereViews;
@@ -89,7 +97,7 @@ namespace sw
 
     void VelmoraEncounterViewComponent::submitInput( const GameModeInput& input, VelmoraEncounterGameModeComponent& director )
     {
-        (void)director.submitCombatInput( input.wasActionTriggered( _attackAction ), input.wasActionTriggered( _dashAction ) ); // 열린 판인지는 위에서 보았다
+        (void)director.submitCombatInput( input.wasActionTriggered( _attackAction ), input.wasActionTriggered( _dashAction ), input.isActionDown( _targetAction ) ); // 열린 판인지는 위에서 보았다
     }
 
     void VelmoraEncounterViewComponent::showRoom( const VelmoraEncounterGameModeComponent& encounter, GameObjectManager& manager )
@@ -104,6 +112,13 @@ namespace sw
             {
                 (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( pDirector->getPlayerPosition(), _invulnerableHeight ), float3{ _invulnerableRadius * 2.0f }, 0.0f,
                                          _invulnerableColor );
+            }
+            const AdventureTargeting& targeting = encounter.getTargeting();
+            if ( targeting.hasTarget() )
+            {
+                const float3& target = targeting.getTargetPosition(); // 룸 평면 (x, y) 를 (x, 0, y) 로 둔 자리다
+                (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( float2{ target._x, target._z }, _targetMarkerHeight ), float3{ _targetMarkerRadius * 2.0f }, 0.0f,
+                                         _targetMarkerColor );
             }
         }
         _sphereViews.end( manager );

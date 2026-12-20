@@ -152,6 +152,7 @@
 					                                   _bossDelayDuration="1">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_weaponWearRules _wearPerHit="1" _wearPerThrow="2" _breakMultiplier="1.5" _warningRatio="0.25" />
+						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" />
 					</VelmoraEncounterGameModeComponent>
 					<AdventureAvatarComponent _localID="2290617745103849062" _componentName="AdventureAvatarComponent"
 					                          _bActive="true"
@@ -168,6 +169,7 @@
 					                               _bActive="true"
 					                               _attackAction="Velmora.Attack"
 					                               _dashAction="Velmora.Dash"
+					                               _targetAction="Velmora.Target"
 					                               _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
 				</_listComponent>
 			</GameObject>

@@ -924,4 +924,76 @@ SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
     SW_EXPECT_TRUE( catalog.isEmpty() );
 }
 
+/** @brief [ActionCombatRoomTest] 록온 후보는 살아 있는 적만이고, 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이며, id 는 순번 + 1 이라 죽은 적이 있어도 남은 적의 번호가 바뀌지 않는다 */
+SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    sw::ActionCombatRoom         room;
+    sw::ActionCombatRoomLayout   layout;
+    sw::ActionCombatRoomSpawnDef nearSpawn;
+    nearSpawn._monsterID = kGrunt;
+    nearSpawn._position  = sw::float2{ 1.0f, 0.0f };
+    sw::ActionCombatRoomSpawnDef farSpawn;
+    farSpawn._monsterID = kGrunt;
+    farSpawn._position  = sw::float2{ 3.0f, 2.0f };
+    layout._listHallSpawn.push_back( nearSpawn );
+    layout._listHallSpawn.push_back( farSpawn );
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    room.setLayout( layout );
+    room.startHall();
+
+    sw::vector<sw::LockOnCandidate> listCandidate;
+    room.collectLockCandidates( listCandidate );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( listCandidate.size() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( listCandidate[0]._id ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( listCandidate[1]._id ) );
+    SW_EXPECT_NEAR( 3.0f, listCandidate[1]._position._x, kRoomTolerance );
+    SW_EXPECT_NEAR( 0.0f, listCandidate[1]._position._y, kRoomTolerance );
+    SW_EXPECT_NEAR( 2.0f, listCandidate[1]._position._z, kRoomTolerance );
+
+    // 가까운 적(순번 0)을 쓰러뜨린다: 방어 4 를 뺀 30 씩 두 번이면 hp 50 이 0 이다.
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
+    room.collectLockCandidates( listCandidate );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( listCandidate.size() ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( listCandidate[0]._id ) ); // 남은 적의 번호는 그대로다
+}
+
+/** @brief [ActionCombatRoomTest] 게임이 더한 무적(주목 회피)은 늘기만 하고 줄지 않으며, 그 동안 닿은 피해가 들지 않는다 */
+SW_TEST_CASE( ActionCombatRoomTest, ExtendedInvulnerabilityBlocksTouchDamage )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    sw::ActionCombatRoom room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } ); // 플레이어와 겹쳐 서 있는 적이다
+    SW_EXPECT_FALSE( room.isPlayerInvulnerable() );
+
+    room.extendPlayerInvulnerable( sw::Duration::fromMilliseconds( 500 ) );
+    room.extendPlayerInvulnerable( sw::Duration::fromMilliseconds( 100 ) ); // 더 짧은 것은 줄이지 않는다
+    SW_EXPECT_TRUE( room.isPlayerInvulnerable() );
+    const sw::ActionCombatRoomFrameResult covered = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 0.25 초 — 아직 무적이다
+    SW_EXPECT_EQUAL( 0, covered._damageToPlayer );
+
+    const sw::ActionCombatRoomFrameResult released = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 0.5 초가 지나 무적이 풀리고 닿은 피해가 든다
+    SW_EXPECT_TRUE( released._damageToPlayer > 0 );
+}
+
+/** @brief [ActionCombatRoomTest] 주목이 공격을 대상 쪽으로 돌리는 방향 고르기: 가로가 세로 이상이면 좌우, 아니면 위아래(화면 위가 -y)이고 변위가 0 이면 오른쪽이다 */
+SW_TEST_CASE( ActionCombatRoomTest, FacingFromOffsetPicksTheDominantAxis )
+{
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 3.0f, 1.0f ) == sw::FacingDirection::Right );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( -3.0f, 1.0f ) == sw::FacingDirection::Left );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 1.0f, -3.0f ) == sw::FacingDirection::Up );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 1.0f, 3.0f ) == sw::FacingDirection::Down );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 2.0f, 2.0f ) == sw::FacingDirection::Right ); // 같으면 좌우
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 0.0f, 0.0f ) == sw::FacingDirection::Right );
+}
+
 SW_TEST_FILE_END()

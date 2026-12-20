@@ -17,6 +17,11 @@
 		<bind source="Key" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<!-- 주목: 누르고 있는 동안 가까운 적을 쥐고(대상을 보고 서고 옆걸음은 대상을 돈다), 주목 중 대시 + 옆 · 뒤 입력은 회피다 -->
+	<action name="Velmora.Target" layer="Velmora" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
 	<!-- 곁의 봉화를 켜거나 야영지에서 쉰다 -->
 	<action name="Velmora.Use" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="E"/>

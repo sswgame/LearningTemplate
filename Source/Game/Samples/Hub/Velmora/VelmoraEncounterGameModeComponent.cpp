@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Velmora/VelmoraEncounterGameModeComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -51,6 +52,7 @@ namespace sw
         : _room{}
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }
+        , _bTargetHeld{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -110,6 +112,44 @@ namespace sw
         return true;
     }
 
+    void VelmoraEncounterGameModeComponent::applyTargeting( GameSeconds frameTime, const AdventureGameModeComponent& director, ActionCombatRoomFrameInput& input )
+    {
+        const float2 position = director.getPlayerPosition();
+        const float2 move     = director.getCommandMove();
+        const float3 eye{ position._x, 0.0f, position._y };
+        _room.collectLockCandidates( _listLockCandidate );
+        const bool   bMoving = move.getLength() > FacingDirectionInfo::kAxisDeadZone;
+        const float2 aim     = bMoving ? move : float2{ static_cast<float32>( FacingDirectionInfo::getStepX( input._facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( input._facing ) ) };
+        const bool   bHeld   = _bTargetHeld == SW_TRUE;
+        if ( bHeld && _targeting.isHeld() == false )
+            (void)_targeting.press( eye, float3{ aim._x, 0.0f, aim._y }, _listLockCandidate ); // 못 잡으면 평행 주목이다
+        else if ( bHeld == false && _targeting.isHeld() )
+            _targeting.release();
+
+        // 이동 입력을 대상 쪽이 앞인 틀로 옮긴다: x 는 대상을 도는 쪽(오른쪽 +), y 는 대상 쪽(앞 +). 대상이 없으면 월드 축 그대로다.
+        float2 relativeMove = move;
+        if ( _targeting.hasTarget() )
+        {
+            const float3  toTarget = _targeting.getTargetPosition() - eye;
+            const float2  offset{ toTarget._x, toTarget._z };
+            const float32 distance = offset.getLength();
+            if ( distance > MathUtil::kEpsilon )
+            {
+                const float2 front = offset * ( 1.0f / distance );
+                relativeMove       = float2{ move._x * front._y - move._y * front._x, move._x * front._x + move._y * front._y };
+            }
+        }
+        const bool bWasInvulnerable = _targeting.isInvulnerable();
+        (void)_targeting.update( eye, _listLockCandidate, relativeMove, input._bDashPressed == SW_TRUE, frameTime );
+        if ( bWasInvulnerable == false && _targeting.isInvulnerable() )
+            _room.extendPlayerInvulnerable( _targetingRules._evadeInvulnerable ); // 회피가 막 시작됐다 — 룸이 이 무적으로 피해를 막는다
+        if ( _targeting.hasTarget() )
+        {
+            const float3 toTarget = _targeting.getTargetPosition() - eye;
+            input._facing         = FacingDirectionInfo::fromOffset( toTarget._x, toTarget._z );
+        }
+    }
+
     void VelmoraEncounterGameModeComponent::applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input )
     {
         if ( input._bAttackPressed == SW_FALSE || _room.isAttackReadyAfter( frameTime ) == false )
@@ -147,7 +187,7 @@ namespace sw
             pDirector->cancelEncounter();
     }
 
-    bool VelmoraEncounterGameModeComponent::submitCombatInput( bool bAttackPressed, bool bDashPressed )
+    bool VelmoraEncounterGameModeComponent::submitCombatInput( bool bAttackPressed, bool bDashPressed, bool bTargetHeld )
     {
         if ( isStarted() == false )
             return false;
@@ -155,6 +195,7 @@ namespace sw
             _bAttackQueued = SW_TRUE;
         if ( bDashPressed )
             _bDashQueued = SW_TRUE;
+        _bTargetHeld = bTargetHeld ? SW_TRUE : SW_FALSE;
         return true;
     }
 
@@ -162,10 +203,12 @@ namespace sw
     {
         _room.clear();
         _bossDelay.clear();
+        _targeting.initialize( _targetingRules ); // 규칙은 상태가 아니라 여기서 다시 받는다(상태 읽기 앞에 `startGame` 이 부른다)
         _region        = hashed_string{};
         _phase         = VelmoraPhase::Explore;
         _bAttackQueued = SW_FALSE;
         _bDashQueued   = SW_FALSE;
+        _bTargetHeld   = SW_FALSE;
     }
 
     void VelmoraEncounterGameModeComponent::payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director )
@@ -189,6 +232,7 @@ namespace sw
     void VelmoraEncounterGameModeComponent::beginBossWait( AdventureGameModeComponent& director )
     {
         _phase = VelmoraPhase::BossWait;
+        _targeting.release(); // 보스 룸은 적 번호를 다시 매긴다 — 홀의 대상 번호가 보스를 가리키지 않게 놓는다
         _bossDelay.start( _bossDelayDuration );
         director.announceBoss();
     }
@@ -253,6 +297,7 @@ namespace sw
         }
         input._playerPosition = pDirector->getPlayerPosition();
         input._facing         = pDirector->getFacing();
+        applyTargeting( frameTime, *pDirector, input );
         applyWeaponStrike( frameTime, input );
         const ActionCombatRoomFrameResult result = _room.update( frameTime, input );
         payDrops( result, *pDirector );

@@ -196,6 +196,21 @@ namespace sw
         { return combatant._bAlive == SW_TRUE; } );
     }
 
+    void ActionCombatRoom::collectLockCandidates( vector<LockOnCandidate>& outListCandidate ) const
+    {
+        outListCandidate.clear();
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
+        {
+            const Combatant& combatant = _listCombatant[index];
+            if ( combatant._bAlive == SW_FALSE )
+                continue;
+            LockOnCandidate candidate;
+            candidate._position = float3{ combatant._position._x, 0.0f, combatant._position._y };
+            candidate._id       = static_cast<uint64>( index ) + 1;
+            outListCandidate.push_back( candidate );
+        }
+    }
+
     ActionCombatRoomFrameResult ActionCombatRoom::update( GameSeconds frameTime, const ActionCombatRoomFrameInput& input )
     {
         const float32               deltaTime = frameTime.count();

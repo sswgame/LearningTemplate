@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
+#include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 
@@ -261,6 +262,13 @@ namespace sw
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }
         /** @brief 공격 쿨다운이 끝나 다음 공격 입력이 먹으면 true 를 반환합니다. */
         bool isAttackReady() const { return _attackCooldown.isActive() == false; }
+        /** @brief 플레이어 무적을 @p duration 까지 늘립니다(이미 더 길면 그대로). 대시 말고 다른 몸놀림(주목 회피)이 무적을 줄 때 게임이 부릅니다. */
+        void extendPlayerInvulnerable( Duration duration ) { _invulnerable.extendTo( duration ); }
+        /**
+         * @brief 살아 있는 적을 록온 후보로 @p outListCandidate 에 채웁니다(앞의 내용은 지운다). 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이고, id 는 적의 순번 + 1 입니다(0 은 록온의 빈 값).
+         * @details 순번은 싸움이 끝날 때까지 바뀌지 않는다(죽은 적도 목록에 남는다). 싸움을 다시 시작하면 번호가 다시 매겨진다.
+         */
+        void collectLockCandidates( vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다. `update` 가 쿨다운을 먼저 흘리므로, 무기를 닳게 하는 쪽이 `update` 앞에서 이 걸음의 공격 여부를 미리 안다. */
         bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
         /** @brief 대시 쿨다운 게이지(0~1)를 반환합니다. */

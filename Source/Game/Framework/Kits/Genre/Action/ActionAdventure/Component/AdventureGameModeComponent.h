@@ -102,7 +102,9 @@ namespace sw
         const AdventureRegionCatalog* findRegions() const { return _pRegions.get(); }
         const AdventureCampaign&      getCampaign() const { return _campaign; }
         const float2&                 getPlayerPosition() const { return _playerPosition; }
-        FacingDirection               getFacing() const { return _facing; }
+        /** @brief 마지막 이동 명령의 축입니다(걸음이 이 값으로 걷는다). 전투를 도는 쪽이 주목 입력(옆걸음 · 회피 방향)으로 읽는다. */
+        const float2&   getCommandMove() const { return _commandMove; }
+        FacingDirection getFacing() const { return _facing; }
         FUNCTION( Watch = "Adventure.PlayerX", Tooltip = "Adventure player plane X (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "Adventure.PlayerZ", Tooltip = "Adventure player plane Z (m)" )
