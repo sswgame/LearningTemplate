@@ -209,13 +209,13 @@ namespace sw
     {
         // 옛 풀 정점 버퍼는 새 풀로 GPU 복사하는 원본이다(R-15 — CPU 정점을 다시 읽지 않는다). 그 복사를 프레임 업로드 단계가 기록한 뒤에 지연 해제한다.
         // 옛 자리(구간 시작)를 먼저 적어 둔다 — 아래에서 새 자리로 덮는다. 내용이 바뀌어 다시 들어온 메시는 옛 자리가 없다(쓸기가 돌려줬다).
-        const RHIBufferHandle              oldVertexBuffer   = _vertexBuffer._buffer;
-        const uint32                       oldAttributeStart = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() );
-        unordered_map<const Mesh*, uint32> mapOldBase; // 이 호출 안에서만 — 맵의 메시는 모두 이번 update 에서 본 것이라 살아 있다
+        const RHIBufferHandle oldVertexBuffer   = _vertexBuffer._buffer;
+        const uint32          oldAttributeStart = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() );
+        _mapScratchOldBase.clear();
         for ( const auto& [contentID, entry] : _spans.getEntries() )
         {
             if ( oldVertexBuffer != nullptr && entry.isPlaced() )
-                mapOldBase[entry._payload._pMesh] = entry._arrBase[kVertexSpan];
+                _mapScratchOldBase[entry._payload._pMesh] = entry._arrBase[kVertexSpan];
         }
 
         // 새 버퍼는 아무 프레임도 읽지 않는다 — 구간 풀이 대기 중인 반납까지 버리고 살아 있는 메시를 앞에서부터 잇는다. 할당기 번호는 구간 번호와 같다.
@@ -253,8 +253,8 @@ namespace sw
             const Mesh* const pMesh = entry._payload._pMesh;
             const uint32      base  = entry._arrBase[kVertexSpan];
             const uint32      count = entry._arrCount[kVertexSpan];
-            const auto        oldIt = mapOldBase.find( pMesh );
-            if ( oldIt != mapOldBase.end() )
+            const auto        oldIt = _mapScratchOldBase.find( pMesh );
+            if ( oldIt != _mapScratchOldBase.end() )
             {
                 // 옛 풀 → 새 풀 — 위치 구간과 속성 구간을 한 번씩(두 풀의 속성 구간 시작은 용량이 정한다).
                 _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, static_cast<uint64>( base ) * constant::render::kMeshPositionStride, oldVertexBuffer,

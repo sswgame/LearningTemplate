@@ -151,10 +151,11 @@ namespace sw
         return MathUtil::min( _framesSinceReset, _framesSinceChange <= _longestInnerGap ? _framesSinceStart : _framesSinceChange );
     }
 
-    RealtimeProbeLayout RealtimeProbeUpdater::planLayout( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeHistoryAllocator& history )
+    void RealtimeProbeUpdater::planLayout( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeHistoryAllocator& history, RealtimeProbeLayout& outLayout )
     {
         using Internal = RealtimeProbeUpdaterInternal;
-        RealtimeProbeLayout layout;
+        outLayout.clear();
+        RealtimeProbeLayout& layout  = outLayout;
         layout._totalHistoryElements = history.getCapacity();
         uint32 paletteRow            = kHeaderRowCount + static_cast<uint32>( listRequest.size() ) * kVolumeRowCount; // 발광 목록은 볼륨 행들 뒤에 이어진다
         for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listRequest.size() ); ++requestIndex )
@@ -188,7 +189,6 @@ namespace sw
             layout._listStaticEmissionOffset[requestIndex] = layout._totalVoxelWords;
             layout._totalVoxelWords += scene._grid.getCellCount();
         }
-        return layout;
     }
 
     SH9Color RealtimeProbeUpdater::projectSky( const SkyGradient& sky, bool bHasSky )
@@ -221,13 +221,13 @@ namespace sw
         return error;
     }
 
-    vector<float4> RealtimeProbeUpdater::makeParamRows( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, const vector<uint32>& listWarmup,
-                                                        const SH9Color& sky, uint32 frameIndex, uint32 lightCount )
+    void RealtimeProbeUpdater::makeParamRows( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, const vector<uint32>& listWarmup, const SH9Color& sky,
+                                              uint32 frameIndex, uint32 lightCount, vector<float4>& outRows )
     {
         using Internal = RealtimeProbeUpdaterInternal;
-        vector<float4> rows;
-        rows.reserve( kHeaderRowCount + listRequest.size() * kVolumeRowCount );
-        rows.push_back( SceneVoxelizer::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, SceneVoxelizer::kThreadsPerRow ) );
+        outRows.clear();
+        outRows.reserve( kHeaderRowCount + listRequest.size() * kVolumeRowCount );
+        outRows.push_back( SceneVoxelizer::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, SceneVoxelizer::kThreadsPerRow ) );
         // 하늘 SH 의 원시 계수 27 개를 float4 일곱에(마지막 한 칸은 0).
         for ( uint32 row = 0; row < kSkyRowCount; ++row )
         {
@@ -237,7 +237,7 @@ namespace sw
                 const uint32 coefficientIndex = row * 4u + component;
                 arrValue[component]           = coefficientIndex < SH9Color::kCoefficientCount ? sky._arrCoefficient[coefficientIndex] : 0.0f;
             }
-            rows.push_back( float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
+            outRows.push_back( float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
         }
         for ( uint32 index = 0; index < static_cast<uint32>( listRequest.size() ); ++index )
         {
@@ -245,17 +245,17 @@ namespace sw
             const GPULight&             element = request._volumeElement;
             const SceneVoxelGrid&       grid    = request._pVoxelScene->_grid;
             const uint32                warmup  = index < listWarmup.size() ? listWarmup[index] : 0u;
-            rows.push_back( float4{ element._colorIntensity._x, element._colorIntensity._y, element._colorIntensity._z, request._bounceAlbedo } );
-            rows.push_back( float4{ element._directionType._x, element._directionType._y, element._directionType._z, request._blend } );
+            outRows.push_back( float4{ element._colorIntensity._x, element._colorIntensity._y, element._colorIntensity._z, request._bounceAlbedo } );
+            outRows.push_back( float4{ element._directionType._x, element._directionType._y, element._directionType._z, request._blend } );
             // 프로브 버퍼 안의 첫 float4 번호 = 첫 프로브 번호(원소의 params.w) × 프로브당 float4 수.
-            rows.push_back( SceneVoxelizer::packBits( Internal::toCount( element._params._x ), Internal::toCount( element._params._y ), Internal::toCount( element._params._z ),
-                                                      Internal::toCount( element._params._w ) * SH9Color::kGPUFloat4Count ) );
-            rows.push_back( float4{ grid._origin._x, grid._origin._y, grid._origin._z, grid._cellSize } );
-            rows.push_back( SceneVoxelizer::packBits( grid._dimX, grid._dimY, grid._dimZ, layout._listVoxelWordOffset[index] ) );
-            rows.push_back( SceneVoxelizer::packBits( layout._listHistoryOffset[index], layout._listFirstThread[index], request._probeCount, request._rayCount ) );
-            rows.push_back( SceneVoxelizer::packBits( MathUtil::max( request._updatePeriod, 1u ), warmup, layout._listEmissionWordOffset[index], BitUtil::floatToBits( request._emissiveIntensity ) ) );
+            outRows.push_back( SceneVoxelizer::packBits( Internal::toCount( element._params._x ), Internal::toCount( element._params._y ), Internal::toCount( element._params._z ),
+                                                         Internal::toCount( element._params._w ) * SH9Color::kGPUFloat4Count ) );
+            outRows.push_back( float4{ grid._origin._x, grid._origin._y, grid._origin._z, grid._cellSize } );
+            outRows.push_back( SceneVoxelizer::packBits( grid._dimX, grid._dimY, grid._dimZ, layout._listVoxelWordOffset[index] ) );
+            outRows.push_back( SceneVoxelizer::packBits( layout._listHistoryOffset[index], layout._listFirstThread[index], request._probeCount, request._rayCount ) );
+            outRows.push_back( SceneVoxelizer::packBits( MathUtil::max( request._updatePeriod, 1u ), warmup, layout._listEmissionWordOffset[index], BitUtil::floatToBits( request._emissiveIntensity ) ) );
             // 프로브 버퍼 안의 가시성 모먼트 첫 float4(원소의 extra.x — `LightProbeElementBuilder::appendRealtimeVolume`)와 발광 목록의 첫 행.
-            rows.push_back( SceneVoxelizer::packBits( Internal::toCount( element._extra._x ), layout._listPaletteRow[index], 0u, 0u ) );
+            outRows.push_back( SceneVoxelizer::packBits( Internal::toCount( element._extra._x ), layout._listPaletteRow[index], 0u, 0u ) );
         }
         // 발광 목록 — 볼륨마다 순위 1 부터 행마다 RGB9E5 넷(`planLayout` 과 같은 차례).
         for ( const RealtimeProbeRequest& request : listRequest )
@@ -268,25 +268,24 @@ namespace sw
                 {
                     arrEntry[entry] = palette[first + entry];
                 }
-                rows.push_back( SceneVoxelizer::packBits( arrEntry[0], arrEntry[1], arrEntry[2], arrEntry[3] ) );
+                outRows.push_back( SceneVoxelizer::packBits( arrEntry[0], arrEntry[1], arrEntry[2], arrEntry[3] ) );
             }
         }
-        return rows;
     }
 
-    vector<float4> RealtimeProbeUpdater::makeInputRows( const vector<RealtimeProbeRequest>& listRequest, const SH9Color& sky, vector_reference<const GPULight> lights )
+    void RealtimeProbeUpdater::makeInputRows( const vector<RealtimeProbeRequest>& listRequest, const SH9Color& sky, vector_reference<const GPULight> lights, vector<float4>& outRows )
     {
-        vector<float4> rows;
+        outRows.clear();
         for ( uint32 coefficientIndex = 0; coefficientIndex < SH9Color::kCoefficientCount; coefficientIndex += 3u ) // 계수 아홉 × RGB
         {
-            rows.push_back( float4{ sky._arrCoefficient[coefficientIndex], sky._arrCoefficient[coefficientIndex + 1u], sky._arrCoefficient[coefficientIndex + 2u], 0.0f } );
+            outRows.push_back( float4{ sky._arrCoefficient[coefficientIndex], sky._arrCoefficient[coefficientIndex + 1u], sky._arrCoefficient[coefficientIndex + 2u], 0.0f } );
         }
         for ( const RealtimeProbeRequest& request : listRequest )
         {
             const GPULight& element = request._volumeElement;
-            rows.push_back( float4{ element._colorIntensity._x, element._colorIntensity._y, element._colorIntensity._z, request._bounceAlbedo } );
-            rows.push_back( float4{ element._directionType._x, element._directionType._y, element._directionType._z, request._emissiveIntensity } );
-            rows.push_back( float4{ element._params._x, element._params._y, element._params._z, 0.0f } );
+            outRows.push_back( float4{ element._colorIntensity._x, element._colorIntensity._y, element._colorIntensity._z, request._bounceAlbedo } );
+            outRows.push_back( float4{ element._directionType._x, element._directionType._y, element._directionType._z, request._emissiveIntensity } );
+            outRows.push_back( float4{ element._params._x, element._params._y, element._params._z, 0.0f } );
         }
         const size_t lightCount = MathUtil::min( static_cast<size_t>( lights.size() ), static_cast<size_t>( shaderslot::kProbeMaxDirectLights ) );
         for ( size_t lightIndex = 0; lightIndex < lightCount; ++lightIndex )
@@ -295,12 +294,11 @@ namespace sw
             const uint32    lightType = light.getLightType();
             if ( LightKindTable::hasAbility( lightType, LightAbility::RealtimeProbe ) == false )
                 continue; // 광선이 닿은 면을 비추지 않는다(처리 표 — probe_update.hlsl computeIncidence 가 같은 마스크를 본다)
-            rows.push_back( light._positionRadius );
-            rows.push_back( light._colorIntensity );
-            rows.push_back( light._directionType );
-            rows.push_back( float4{ light._params._y, light._params._z, 0.0f, 0.0f } );
+            outRows.push_back( light._positionRadius );
+            outRows.push_back( light._colorIntensity );
+            outRows.push_back( light._directionType );
+            outRows.push_back( float4{ light._params._y, light._params._z, 0.0f, 0.0f } );
         }
-        return rows;
     }
 
     void RealtimeProbeUpdater::prepare( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky,
@@ -319,9 +317,10 @@ namespace sw
             return;
         }
 
-        const bool                bHistoryGrew = _historyAllocator.assign( listRequest );
-        const RealtimeProbeLayout layout       = planLayout( listRequest, _historyAllocator );
-        const uint32              float4Stride = static_cast<uint32>( sizeof( float4 ) );
+        const bool bHistoryGrew = _historyAllocator.assign( listRequest );
+        planLayout( listRequest, _historyAllocator, _layout );
+        const RealtimeProbeLayout& layout       = _layout;
+        const uint32               float4Stride = static_cast<uint32>( sizeof( float4 ) );
 
         // 복셀 - 장면 포인터가 달라진 볼륨의 바뀐 구간만 다시 칠한다(컴포넌트가 같은 장면을 캐시로 돌려준다).
         bool bReset   = false; // 기록을 0 에서 시작한다 — 정착을 처음부터 센다
@@ -362,14 +361,14 @@ namespace sw
         }
 
         // 입력 행 - 프레임마다. 섞는 비율의 초기 가속은 볼륨마다 기록이 시작한 뒤의 프레임 수다.
-        vector<uint32> listWarmup;
+        _listWarmupScratch.clear();
         for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listRequest.size() ); ++requestIndex )
         {
-            listWarmup.push_back( _historyAllocator.getFramesSinceReset( requestIndex ) / MathUtil::max( listRequest[requestIndex]._updatePeriod, 1u ) );
+            _listWarmupScratch.push_back( _historyAllocator.getFramesSinceReset( requestIndex ) / MathUtil::max( listRequest[requestIndex]._updatePeriod, 1u ) );
         }
         const SH9Color skyColor = projectSky( sky, bHasSky );
-        _listRowScratch         = makeParamRows( listRequest, layout, listWarmup, skyColor, _frameCounter, lightBuffer.getGPULightBase() );
-        const uint32 rowCount   = static_cast<uint32>( _listRowScratch.size() );
+        makeParamRows( listRequest, layout, _listWarmupScratch, skyColor, _frameCounter, lightBuffer.getGPULightBase(), _listRowScratch );
+        const uint32 rowCount = static_cast<uint32>( _listRowScratch.size() );
         if ( _paramBuffer.ensureCapacity( pDevice, float4Stride, rowCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateProbeUpdate", "Failed to create the probe update parameter buffer - realtime light probes do not update" );
@@ -381,10 +380,10 @@ namespace sw
         _totalProbes = layout._totalProbes;
         ++_frameCounter;
         _historyAllocator.advanceFrame();
-        vector<float4> listInputRow = makeInputRows( listRequest, skyColor, lightBuffer.getUploadedLights() );
-        bChanged                    = bChanged || listInputRow.size() != _listInputRow.size() ||
-                   Memory::compare( listInputRow.data(), _listInputRow.data(), listInputRow.size() * sizeof( float4 ) ) != 0;
-        _listInputRow = std::move( listInputRow );
+        makeInputRows( listRequest, skyColor, lightBuffer.getUploadedLights(), _listInputRowNext );
+        bChanged = bChanged || _listInputRowNext.size() != _listInputRow.size() ||
+                   Memory::compare( _listInputRowNext.data(), _listInputRow.data(), _listInputRowNext.size() * sizeof( float4 ) ) != 0;
+        _listInputRow.swap( _listInputRowNext );
         _accumulation.advance( bReset, bChanged, computeError( listRequest, _accumulation._framesSinceChange ) <= stableError );
         _error   = computeError( listRequest, _accumulation.getAccumulatedFrames() );
         _bActive = SW_TRUE;
@@ -413,8 +412,8 @@ namespace sw
             _listPainted.clear(); // 새 버퍼다 — 칠한 것이 없다
 
         // 볼륨마다 같은 자리에 칠한 지난 장면이 있으면 바뀐 구간만, 없으면 격자 전체를 칠한다.
-        vector<PaintedVolume>         listPainted;
-        vector<SceneVoxelPaintTarget> listTarget;
+        _listPaintedNext.clear();
+        _listTargetScratch.clear();
         for ( size_t index = 0; index < listRequest.size(); ++index )
         {
             PaintedVolume current{ listRequest[index]._volumeID, layout._listVoxelWordOffset[index], layout._listEmissionWordOffset[index], layout._listStaticWordOffset[index],
@@ -424,25 +423,29 @@ namespace sw
                                     _listPainted[index]._staticEmissionOffset == current._staticEmissionOffset;
             const SceneVoxelizeInput* const pPainted = bSamePlace ? _listPainted[index]._pScene.get() : nullptr;
             if ( pPainted != current._pScene.get() )
-                listTarget.push_back( SceneVoxelPaintTarget{ current._pScene.get(), pPainted, current._wordOffset, current._emissionOffset, current._staticWordOffset, current._staticEmissionOffset } );
-            listPainted.push_back( std::move( current ) );
+                _listTargetScratch.push_back( SceneVoxelPaintTarget{ current._pScene.get(), pPainted, current._wordOffset, current._emissionOffset, current._staticWordOffset, current._staticEmissionOffset } );
+            _listPaintedNext.push_back( std::move( current ) );
         }
-        const SceneVoxelPaintPlan plan = SceneVoxelizer::planPaint( listTarget ); // 지난 장면(`_listPainted`)을 읽는다 — 아래에서 바꾼다
+        SceneVoxelPaintPlan& plan = _paintPlan;
+        SceneVoxelizer::planPaint( _listTargetScratch, plan ); // 지난 장면(`_listPainted`)을 읽는다 — 아래에서 바꾼다
         if ( plan.isEmpty() == false && uploadPaint( phase, plan, bCreateMissingMeshes ) == false )
         {
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreatePaintBuffers", "Failed to create the voxel paint buffers (%# vertices, %# indices) - realtime light probes do not update", plan._vertexCount,
                              plan._indexCount );
+            plan.clear();
             _listPainted.clear();
             _listPendingCopy.clear();
             return false;
         }
-        _listPainted            = std::move( listPainted );
+        _listPainted.swap( _listPaintedNext );
+        _listPaintedNext.clear(); // 옛 장면을 쥐고 있지 않는다
         _arrVoxelThreadCount[0] = plan._clearThreadCount;
         _arrVoxelThreadCount[1] = plan._paintThreadCount;
         _arrVoxelThreadCount[2] = plan._restoreThreadCount;
         _arrVoxelThreadCount[3] = plan._movingThreadCount;
         outChanged              = plan.isEmpty() == false;
         _bPaintPending          = plan.isEmpty() ? SW_FALSE : SW_TRUE;
+        plan.clear(); // 메시 참조를 놓는다(저장소는 남는다)
         return true;
     }
 
@@ -518,22 +521,22 @@ namespace sw
     {
         if ( _listPendingCopy.empty() )
             return;
-        vector<RHIBufferTransition> listBefore;
-        vector<RHIBufferTransition> listAfter;
-        listBefore.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::CopyDestination } );
-        listAfter.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::ShaderResource } );
+        _listBefore.clear();
+        _listAfter.clear();
+        _listBefore.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::CopyDestination } );
+        _listAfter.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::ShaderResource } );
         for ( const PendingPositionCopy& copy : _listPendingCopy )
         {
             const RHIBufferHandle source = copy._mesh->getRenderData().getVertexBuffer();
-            listBefore.push_back( RHIBufferTransition{ source, RHIBufferState::CopySource } );
-            listAfter.push_back( RHIBufferTransition{ source, RHIBufferState::VertexOrConstant } );
+            _listBefore.push_back( RHIBufferTransition{ source, RHIBufferState::CopySource } );
+            _listAfter.push_back( RHIBufferTransition{ source, RHIBufferState::VertexOrConstant } );
         }
-        cmd.transitionBuffers( listBefore.data(), static_cast<uint32>( listBefore.size() ) );
+        cmd.transitionBuffers( _listBefore.data(), static_cast<uint32>( _listBefore.size() ) );
         for ( const PendingPositionCopy& copy : _listPendingCopy )
         {
             cmd.copyBufferRegion( _voxelPositionBuffer._buffer, copy._destinationOffset, copy._mesh->getRenderData().getVertexBuffer(), 0, copy._sizeBytes );
         }
-        cmd.transitionBuffers( listAfter.data(), static_cast<uint32>( listAfter.size() ) );
+        cmd.transitionBuffers( _listAfter.data(), static_cast<uint32>( _listAfter.size() ) );
         _listPendingCopy.clear();
     }
 

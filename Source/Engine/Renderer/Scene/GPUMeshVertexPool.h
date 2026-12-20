@@ -32,6 +32,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
@@ -173,6 +174,8 @@ namespace sw
         RHIGeometryBuffer     _vertexBuffer;
         RHIGeometryBuffer     _indexBuffer;
         vector<IdentityToken> _listScratchBusy; ///< 다시 꾸리는 중 갱신이 `Busy` 였던 메시(루프가 끝난 뒤 자리를 놓는다)
+        /// @brief `repack` 안에서만 사는 옛 풀의 메시 → 정점 구간 시작입니다. 호출마다 비우고 칸은 다시 쓴다(맵의 메시는 모두 그 update 에서 본 것이라 살아 있다).
+        unordered_map<const Mesh*, uint32> _mapScratchOldBase;
         /// @brief 올릴 정점 · 인덱스와 조각입니다. 프레임마다 할당하지 않습니다.
         vector<uint8>               _listScratchByte; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
         vector<uint32>              _listScratchIndex;

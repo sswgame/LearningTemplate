@@ -15,6 +15,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/VectorMath.h"
@@ -65,9 +66,29 @@ namespace sw
         vector<MeshSpan> _listMesh{};
         uint32           _vertexCount{ 0 }; ///< 위치 버퍼에 든 정점 수
         uint32           _indexCount{ 0 };  ///< 인덱스 버퍼에 든 인덱스 수
+        /// @brief `planPaint` 의 작업 배열입니다. 계획과 함께 프레임을 넘어 쥐어 칸을 다시 쓴다(`clear` 가 비운다).
+        unordered_map<const Mesh*, uint32> _mapSpanScratch{};
+        vector<SceneVoxelGrid::CellRange>  _listRangeScratch{};
 
         /** @brief 다시 칠할 구간이 없으면 true 입니다. */
         bool isEmpty() const { return _clearThreadCount == 0 && _restoreThreadCount == 0; }
+        /** @brief 내용을 비웁니다. 저장소는 남기고 메시 참조는 놓는다. */
+        void clear()
+        {
+            _listClearRow.clear();
+            _listPaintRow.clear();
+            _listRestoreRow.clear();
+            _listMovingRow.clear();
+            _clearThreadCount   = 0;
+            _paintThreadCount   = 0;
+            _restoreThreadCount = 0;
+            _movingThreadCount  = 0;
+            _listMesh.clear();
+            _vertexCount = 0;
+            _indexCount  = 0;
+            _mapSpanScratch.clear();
+            _listRangeScratch.clear();
+        }
     };
 
     /** @brief 씬의 메시를 복셀 장면으로 모으고 GPU 칠하기를 짜는 도구입니다(전부 static). */
@@ -126,7 +147,10 @@ namespace sw
          *          shortcut: 촘촘한 메시에 섞인 큰 삼각형 하나는 나누지 않는다, 그런 메시가 프레임을 막으면 GPU 가 토막 목록을 내고 간접 디스패치한다.
          */
         [[nodiscard]] static uint32 computeSliceCount( const SceneVoxelGrid& grid, const SceneVoxelGrid::CellRange& range, const AABB& box, uint32 triangleCount );
-        /** @brief 격자들을 칠할 일을 짭니다 — 다시 칠할 구간마다 칸을 지우고, 구간에 닿는 메시를 구간 안만 칠한다. 행 배치는 `scene_voxelize.hlsl` 머리 주석이다. */
-        [[nodiscard]] static SceneVoxelPaintPlan planPaint( const vector<SceneVoxelPaintTarget>& listTarget );
+        /**
+         * @brief 격자들을 칠할 일을 @p outPlan 에 짭니다 — 다시 칠할 구간마다 칸을 지우고, 구간에 닿는 메시를 구간 안만 칠한다. 행 배치는 `scene_voxelize.hlsl` 머리 주석이다.
+         * @param outPlan 앞 내용을 지우고 채운다(저장소는 다시 쓴다). 장면이 그대로인 프레임(@p listTarget 이 빔)은 비운 채로 둔다 — `isEmpty` 가 참이다.
+         */
+        static void planPaint( const vector<SceneVoxelPaintTarget>& listTarget, SceneVoxelPaintPlan& outPlan );
     };
 } // namespace sw

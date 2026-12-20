@@ -68,12 +68,20 @@ namespace
         return scene;
     }
 
+    /** @brief 대상들의 칠하기 계획을 새 계획 하나에 짜서 돌려줍니다. */
+    sw::SceneVoxelPaintPlan planOnce( const sw::vector<sw::SceneVoxelPaintTarget>& listTarget )
+    {
+        sw::SceneVoxelPaintPlan plan;
+        sw::SceneVoxelizer::planPaint( listTarget, plan );
+        return plan;
+    }
+
     /** @brief 장면 하나를 처음부터 칠한 결과입니다(칠할 일을 CPU 기준 구현으로 돌린다). */
     sw::test::SceneVoxelReference paintWhole( const sw::SceneVoxelizeInput& scene )
     {
         sw::vector<uint32> words( scene._grid.getWordCount(), 0xFFFFFFFFu ); // 지우기가 먼저 돈다 — 앞 내용에 기대지 않는다
         words.back() = 0u;                                                   // 마지막 단어의 남는 비트는 칸이 아니다
-        sw::test::SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
+        sw::test::SceneVoxelReference::executePlan( planOnce( {
                                                         sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
         } ),
                                                     words );
@@ -300,7 +308,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Inside", sw::float3{ 1.0f, 0.5f, 0.0f }, nullptr, true ) );
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
-    const sw::SceneVoxelPaintPlan addPlan = sw::SceneVoxelizer::planPaint( {
+    const sw::SceneVoxelPaintPlan addPlan = planOnce( {
         sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
     } );
     SW_EXPECT_TRUE( addPlan._clearThreadCount < current._grid.getCellCount() ); // 격자 전체가 아니다
@@ -317,7 +325,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     pObjects->processDeferredDestruction();
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
-    SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
+    SceneVoxelReference::executePlan( planOnce( {
                                           sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
     } ),
                                       words );
@@ -326,7 +334,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_EXPECT_TRUE( afterRemove.countOccupied() < afterAdd.countOccupied() );
 
     // 같은 장면이면 할 일이 없다.
-    SW_EXPECT_TRUE( sw::SceneVoxelizer::planPaint( {
+    SW_EXPECT_TRUE( planOnce( {
                                                        sw::SceneVoxelPaintTarget{ &current, &current, 0u, sw::SceneVoxelizer::kNoEmission }
     } )
                         .isEmpty() );
@@ -375,7 +383,7 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
         painted = current;
         SW_REQUIRE_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
         SW_REQUIRE_EQUAL( size_t( 1 ), current._listMovingSource.size() );
-        const sw::SceneVoxelPaintPlan plan = sw::SceneVoxelizer::planPaint( {
+        const sw::SceneVoxelPaintPlan plan = planOnce( {
             sw::SceneVoxelPaintTarget{ &current, pPainted, 0u, sw::SceneVoxelizer::kNoEmission, wordCount, sw::SceneVoxelizer::kNoEmission }
         } );
         SW_EXPECT_EQUAL( pPainted == nullptr, plan._clearThreadCount != 0 );
@@ -518,7 +526,7 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
 
     const uint32       emissionOffset = scene._grid.getWordCount();
     sw::vector<uint32> words( emissionOffset + scene._grid.getCellCount(), 0xFFFFFFFFu );
-    sw::test::SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
+    sw::test::SceneVoxelReference::executePlan( planOnce( {
                                                     sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, emissionOffset }
     } ),
                                                 words );
@@ -568,7 +576,7 @@ SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange 
         listSource.push_back( source );
     }
     scene.setStaticSources( std::move( listSource ) );
-    const sw::SceneVoxelPaintPlan plan = sw::SceneVoxelizer::planPaint( {
+    const sw::SceneVoxelPaintPlan plan = planOnce( {
         sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), plan._listMesh.size() );
@@ -611,7 +619,8 @@ SW_TEST_CASE( RealtimeProbeTest, PlanLayoutAccumulatesOffsets )
 
     sw::RealtimeProbeHistoryAllocator history;
     SW_EXPECT_TRUE( history.assign( listRequest ) ); // 처음 — 용량이 생긴다
-    const sw::RealtimeProbeLayout layout = sw::RealtimeProbeUpdater::planLayout( listRequest, history );
+    sw::RealtimeProbeLayout layout;
+    sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
     SW_REQUIRE_EQUAL( size_t( 2 ), layout._listFirstThread.size() );
     SW_EXPECT_EQUAL( 0u, layout._listFirstThread[0] );
     SW_EXPECT_EQUAL( 18u, layout._listFirstThread[1] );
@@ -805,10 +814,12 @@ SW_TEST_CASE( RealtimeProbeTest, BuildParamRowsFollowShaderLayout )
 
     sw::RealtimeProbeHistoryAllocator history;
     (void)history.assign( listRequest );
-    const sw::RealtimeProbeLayout layout = sw::RealtimeProbeUpdater::planLayout( listRequest, history );
-    const sw::SH9Color            sky    = sw::SH9Color::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
+    sw::RealtimeProbeLayout layout;
+    sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
+    const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
     const sw::vector<uint32>      warmup{ 3u };
-    const sw::vector<sw::float4>  rows = sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, warmup, sky, 9u, 4u );
+    sw::vector<sw::float4>        rows;
+    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, warmup, sky, 9u, 4u, rows );
 
     SW_REQUIRE_EQUAL( size_t( sw::RealtimeProbeUpdater::kHeaderRowCount + sw::RealtimeProbeUpdater::kVolumeRowCount ), rows.size() );
     SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( rows[0]._x ) );                                 // 볼륨 수
@@ -889,15 +900,17 @@ SW_TEST_CASE( RealtimeProbeTest, EmissionWordsFollowOccupancy )
 
     sw::RealtimeProbeHistoryAllocator history;
     (void)history.assign( listRequest );
-    const sw::RealtimeProbeLayout layout = sw::RealtimeProbeUpdater::planLayout( listRequest, history );
+    sw::RealtimeProbeLayout layout;
+    sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
     SW_REQUIRE_EQUAL( size_t( 2 ), layout._listEmissionWordOffset.size() );
     SW_EXPECT_EQUAL( 2u, layout._listEmissionWordOffset[0] );
     SW_EXPECT_EQUAL( 66u, layout._listVoxelWordOffset[1] );
     SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, layout._listEmissionWordOffset[1] );
     SW_EXPECT_EQUAL( 68u, layout._totalVoxelWords );
 
-    const sw::vector<sw::float4> rows     = sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, {}, sw::SH9Color{}, 0u, 0u );
-    const uint32                 schedule = sw::RealtimeProbeUpdater::kHeaderRowCount + 6u;
+    sw::vector<sw::float4> rows;
+    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, {}, sw::SH9Color{}, 0u, 0u, rows );
+    const uint32 schedule = sw::RealtimeProbeUpdater::kHeaderRowCount + 6u;
     SW_EXPECT_EQUAL( 2u, sw::BitUtil::floatToBits( rows[schedule]._z ) );
     SW_EXPECT_NEAR( 2.5f, rows[schedule]._w, 0.0f );
     SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, sw::BitUtil::floatToBits( rows[schedule + sw::RealtimeProbeUpdater::kVolumeRowCount]._z ) );
@@ -1046,7 +1059,11 @@ SW_TEST_CASE( RealtimeProbeTest, InputRowsFollowLightsAndSky )
     listLight[1]._directionType._w = static_cast<float32>( sw::shaderslot::kLightTypePoint2D );
     sw::float3 skyColor{ 0.1f, 0.2f, 0.3f };
     const auto makeRows = [&listRequest, &skyColor]( const sw::vector<sw::GPULight>& lights )
-    { return sw::RealtimeProbeUpdater::makeInputRows( listRequest, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ) ); };
+    {
+        sw::vector<sw::float4> result;
+        sw::RealtimeProbeUpdater::makeInputRows( listRequest, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ), result );
+        return result;
+    };
     const sw::vector<sw::float4> rows   = makeRows( listLight );
     const auto                   isSame = [&rows]( const sw::vector<sw::float4>& other )
     { return rows.size() == other.size() && sw::Memory::compare( rows.data(), other.data(), rows.size() * sizeof( sw::float4 ) ) == 0; };

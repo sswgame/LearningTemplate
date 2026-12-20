@@ -916,6 +916,8 @@ namespace sw
         OpaqueBatchKeyIndex _opaqueBatchKey;
         /** @brief 구성원 고치기가 이번에 끝에 붙일 새 불투명 배치의 머리 후보입니다(키를 처음 본 후보). */
         vector<uint32> _listScratchFreshBatchHead;
+        /** @brief `_listScratchFreshBatchHead` 와 나란한 새 배치의 나누기 키입니다(머리 후보에서 한 번 구한다 — 들어오는 후보마다 · 배치를 붙일 때 다시 구하지 않는다). */
+        vector<SortKey> _listScratchFreshBatchKey;
         /** @brief 구성원 고치기의 이번 변경(빠지는 칸 · 들어가는 칸)입니다. */
         GPUBatchMembershipPatch _membershipPatch;
         /** @brief 구성원 고치기의 작업 배열입니다(새 차례 · 배치마다 새 수 · 바뀐 칸). */
@@ -970,6 +972,8 @@ namespace sw
         vector<GPUParticleBatch> _listScratchParticleBatch;
         /** @brief GPU 메시 방출기의 인스턴스 칸 배열입니다. 패킷이 다 놓은 배열을 다시 씁니다. */
         SharedVectorPool<uint32> _vfxInstanceSlotPool;
+        /** @brief 발행하는 차례 → 칸 목록(`GPUSceneSnapshot::_pListInstanceSlot`)입니다. 패킷이 다 놓은 배열을 다시 씁니다. */
+        SharedVectorPool<uint32> _instanceOrderPool;
         /// @brief 주 투명 배치마다 첫 인스턴스의 키입니다(`fillMainBatchHeadKeys` — 입자 자리 정하기).
         vector<GPUTransparentSortKey> _listScratchBatchHeadKey;
         /// @brief 추가 뷰 하나의 입자 정렬 키입니다(`computeViewTransparentOrders` 가 뷰마다 다시 쓴다).

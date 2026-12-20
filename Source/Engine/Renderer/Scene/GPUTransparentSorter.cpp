@@ -99,7 +99,8 @@ namespace sw
         GPUViewTransparentOrder order;
         order._viewID                       = viewID;
         order._tailBase                     = tailBase;
-        shared_ptr<vector<uint32>> listRank = make_shared<vector<uint32>>( tailCount );
+        shared_ptr<vector<uint32>> listRank = _rankPool.allocate(); // 렌더 스레드가 놓은 배열을 다시 쓴다(뷰마다 · 프레임마다 새로 잡지 않는다)
+        listRank->resize( tailCount );
         for ( uint32 rank = 0; rank < tailCount; ++rank )
         {
             ( *listRank )[_listViewKey[rank]._candidateIndex] = rank;
