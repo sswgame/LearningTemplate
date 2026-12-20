@@ -514,8 +514,6 @@ namespace sw
 
     bool Scene::instantiate( const SceneDocument& doc, const StopToken& stopToken )
     {
-        if ( _objectManager == nullptr )
-            return false;
         if ( ValidationContext::validateAndReport( doc._sceneSettings, _name ) == false )
             return false;
         _sceneSettings = doc._sceneSettings;
@@ -578,8 +576,6 @@ namespace sw
 
     shared_ptr<Scene::CellBuild> Scene::beginCellBuild( const vector<SceneDocument::SceneObjectNode>& listNode )
     {
-        if ( _objectManager == nullptr )
-            return nullptr;
         shared_ptr<CellBuild> pBuild = sw::make_shared<CellBuild>();
         pBuild->_pListNode           = &listNode;
         return pBuild;
@@ -642,8 +638,6 @@ namespace sw
 
     bool Scene::instantiateLayerNodes( const vector<SceneDocument::SceneObjectNode>& listNode, vector<uint64>& outListObjectID )
     {
-        if ( _objectManager == nullptr )
-            return false;
         return instantiateNodes( listNode, NodeBuild::DataLayer, &outListObjectID, StopToken{} );
     }
 
@@ -710,8 +704,6 @@ namespace sw
 
     void Scene::unloadCell( const vector<uint64>& listObjectID )
     {
-        if ( _objectManager == nullptr )
-            return;
         vector<uint64> listGroup;
         collectCellGroup( listObjectID, listGroup );
         for ( const uint64 objectID : listGroup )
@@ -730,8 +722,6 @@ namespace sw
     void Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
     {
         outListNode.clear();
-        if ( _objectManager == nullptr )
-            return;
         // 함께 내려가는 것을 모두 씬 오브젝트로 뜬다(중첩 프리팹 부품 · 플레이 중 붙인 것) — 파일 id 가 없으면 준다. 다시 지을 때 부착 · 핸들이 그 id 로 이어진다.
         vector<uint64> listGroup;
         collectCellGroup( listObjectID, listGroup );
@@ -790,8 +780,6 @@ namespace sw
     void Scene::captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
     {
         outListNode.clear();
-        if ( _objectManager == nullptr )
-            return;
         vector<uint64> listGroup;
         collectCellGroup( listObjectID, listGroup );
         const GameObjectUnloadInfo info{
@@ -809,7 +797,7 @@ namespace sw
 
     void Scene::holdRegistration()
     {
-        if ( _objectManager == nullptr || _bRegistrationHeld )
+        if ( _bRegistrationHeld )
             return;
         _objectManager->beginDeferredRegistration();
         _bRegistrationHeld = SW_TRUE;
@@ -1010,8 +998,6 @@ namespace sw
 
     bool Scene::serializeToDocument( SceneDocument& outDoc )
     {
-        if ( _objectManager == nullptr )
-            return false;
         // 셀을 스트리밍하는 씬(쿠킹본)은 내려가 있는 셀의 씬 오브젝트를 들고 있지 않다 — 쓰면 그 씬 오브젝트가 파일에서 사라진다.
         if ( _objectManager->getSubsystem<SceneStreamingSubsystem>().isStreaming() )
         {
@@ -1113,8 +1099,6 @@ namespace sw
     void Scene::collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const
     {
         outListNode.clear();
-        if ( _objectManager == nullptr )
-            return; // 올린 오브젝트가 없으면 살아 있는 원문도 없다
         const GameObjectManager& objects = *_objectManager;
         // 지운 오브젝트의 원문은 쓰지 않는다. 에디터에서 지운 것이 저장 뒤 되살아나면 안 된다. 내린 레이어의 씬 오브젝트는 묶음이 문서 그대로 쓴다.
         for ( const auto& [fileID, node] : _mapStateHeldNode )
@@ -1287,8 +1271,6 @@ namespace sw
     void Scene::collectObjectsByFileID( unordered_map<uint64, GameObject*>& outMap )
     {
         outMap.clear();
-        if ( _objectManager == nullptr )
-            return;
         ObjectSavedIDMap mapSavedID;
         collectSavedIDMap( mapSavedID );
         for ( const auto& [objectID, fileID] : mapSavedID )
@@ -1302,15 +1284,12 @@ namespace sw
     void Scene::collectPreloadAssetPaths( vector<string>& outListPath ) const
     {
         outListPath.clear();
-        if ( _objectManager != nullptr )
-            ScenePreloadList::collect( SceneIterationKey{}, *_objectManager, outListPath );
+        ScenePreloadList::collect( SceneIterationKey{}, *_objectManager, outListPath );
     }
 
     void Scene::collectSavedIDMap( ObjectSavedIDMap& outMap )
     {
         outMap.clear();
-        if ( _objectManager == nullptr )
-            return;
 
         uint64              nextFileID = computeNextFileID();
         vector<GameObject*> listObject;
@@ -1338,7 +1317,7 @@ namespace sw
 
     uint64 Scene::getOrAssignFileID( uint64 objectID )
     {
-        const GameObject* pObject = _objectManager != nullptr ? _objectManager->findGameObjectByID( objectID ) : nullptr;
+        const GameObject* pObject = _objectManager->findGameObjectByID( objectID );
         if ( pObject == nullptr )
             return 0;
         // 다시 스폰되는 부품은 파일 id 를 줘도 다음 로드에 대상이 없다. 연결을 끊은 인스턴스의 부품은 씬 오브젝트로 적히므로 id 를 받는다.
@@ -1368,8 +1347,6 @@ namespace sw
 
     void Scene::rebindRestoredFileIDs( const vector<SavedFileID>& listFileID )
     {
-        if ( _objectManager == nullptr )
-            return;
         // 매니저를 비우고 다시 만든 오브젝트다 — 사라진 id 의 기록은 버린다(남기면 `findObjectIDByFileID` 가 같은 파일 id 의 옛 오브젝트를 먼저 찾는다).
         const auto dropGoneFrom = [this]( const auto& mapByObjectID, auto& inoutTable )
         {
@@ -1486,7 +1463,7 @@ namespace sw
 
     uint64 Scene::findObjectIDByFileID( uint64 fileID ) const
     {
-        if ( fileID == 0 || _objectManager == nullptr )
+        if ( fileID == 0 )
             return 0;
         const uint64 objectID = _fileIDTable.findObjectID( fileID );
         return objectID != 0 && _objectManager->findGameObjectByID( objectID ) != nullptr ? objectID : 0;
@@ -1511,12 +1488,9 @@ namespace sw
     {
         releaseDefaultMaterial();
         // 셀을 버린다 — 내린 씬에 다음 갱신이 셀을 다시 짓지 않게.
-        if ( _objectManager != nullptr )
-        {
-            _objectManager->getSubsystem<SceneStreamingSubsystem>().endWorld();
-            _objectManager->getSubsystem<SceneDataLayerSubsystem>().endScene(); // 매니저 비우기(`onSceneCleared`)는 복원이라 묶음을 지킨다 — 내리는 길은 여기서 버린다
-            _objectManager->getSubsystem<SceneSubLevelSubsystem>().endScene();
-        }
+        _objectManager->getSubsystem<SceneStreamingSubsystem>().endWorld();
+        _objectManager->getSubsystem<SceneDataLayerSubsystem>().endScene(); // 매니저 비우기(`onSceneCleared`)는 복원이라 묶음을 지킨다 — 내리는 길은 여기서 버린다
+        _objectManager->getSubsystem<SceneSubLevelSubsystem>().endScene();
         _mapPrefabSource.clear();
         _mapSceneInstancePath.clear();
         _mapInstanceMember.clear();
@@ -1524,15 +1498,12 @@ namespace sw
         _fileIDTable.clear();
         _listUnresolvedSceneObject.clear();
         _mapStateHeldNode.clear();
-        if ( _objectManager != nullptr )
+        vector<GameObject*> listSceneObject;
+        _objectManager->getAllGameObjects( SceneIterationKey{}, listSceneObject );
+        for ( GameObject* pSceneObject : listSceneObject )
         {
-            vector<GameObject*> listSceneObject;
-            _objectManager->getAllGameObjects( SceneIterationKey{}, listSceneObject );
-            for ( GameObject* pSceneObject : listSceneObject )
-            {
-                if ( pSceneObject != nullptr )
-                    _objectManager->destroyGameObject( pSceneObject );
-            }
+            if ( pSceneObject != nullptr )
+                _objectManager->destroyGameObject( pSceneObject );
         }
     }
 
@@ -1541,8 +1512,6 @@ namespace sw
      */
     void Scene::update( GameSeconds deltaTime )
     {
-        if ( _objectManager == nullptr )
-            return;
         updateOriginRebase();
         // 스트리밍 원점은 지난 프레임 끝의 카메라 자리다 — 셀은 프레임 끝(`DestroyPost`)에 오르내린다. 바깥 원점(서버의 접속자)을 쓰면 넣지 않는다.
         SceneStreamingSubsystem& streaming = _objectManager->getSubsystem<SceneStreamingSubsystem>();
@@ -1569,8 +1538,6 @@ namespace sw
 
     bool Scene::shiftWorldOrigin( const double3& newOrigin )
     {
-        if ( _objectManager == nullptr )
-            return false;
         // Y 는 옮기지 않는다 — 높이는 좁고, 옮기면 물 · 하늘 · 고도 설정이 절대 높이를 다시 재야 한다(언리얼도 높이 범위가 좁은 월드는 XZ 만 옮기는 설정이 흔하다).
         const double3 previous = getWorldOrigin();
         const double3 target{ newOrigin._x, previous._y, newOrigin._z };
@@ -1633,9 +1600,6 @@ namespace sw
      */
     bool Scene::pickActiveGameCamera()
     {
-        if ( _objectManager == nullptr )
-            return false;
-
         // 시퀀서 카메라 컷이 먼저다(언리얼의 Camera Cut 트랙이 뷰 타깃을 덮는 것과 같다). 다음은 직접 고른 카메라, 그다음은 레지스트리의 규칙이다. 모두 없으면
         // 지난번 카메라를 그대로 둔다. 하나뿐인 게임 카메라를 끈 경우다. 그때 새로 만들거나 기본값으로 되돌리면 꺼 둔 카메라를 프레임마다
         // 옮기게 된다. 아무것도 없을 때만 만든다.
@@ -1690,8 +1654,6 @@ namespace sw
 
     CameraComponent* Scene::resolveCamera( TComponentHandle<CameraComponent> handle ) const
     {
-        if ( _objectManager == nullptr )
-            return nullptr;
         return _objectManager->resolveComponent( handle );
     }
 
@@ -1764,12 +1726,9 @@ namespace sw
         snapshot._fileIDTable               = _fileIDTable;
         snapshot._listUnresolvedSceneObject = _listUnresolvedSceneObject;
         snapshot._mapStateHeldNode          = _mapStateHeldNode;
-        if ( _objectManager != nullptr )
-        {
-            snapshot._dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>().captureState();
-            snapshot._subLevels  = _objectManager->getSubsystem<SceneSubLevelSubsystem>().captureState();
-        }
-        snapshot._worldOrigin = getWorldOrigin();
+        snapshot._dataLayers                = _objectManager->getSubsystem<SceneDataLayerSubsystem>().captureState();
+        snapshot._subLevels                 = _objectManager->getSubsystem<SceneSubLevelSubsystem>().captureState();
+        snapshot._worldOrigin               = getWorldOrigin();
         return snapshot;
     }
 
@@ -1784,11 +1743,8 @@ namespace sw
         _listUnresolvedSceneObject = std::move( snapshot._listUnresolvedSceneObject );
         _mapStateHeldNode          = std::move( snapshot._mapStateHeldNode );
         restoreWorldOrigin( snapshot._worldOrigin ); // 오브젝트는 찍은 때의 자리(그 원점 기준)로 돌아온다
-        if ( _objectManager != nullptr )
-        {
-            _objectManager->getSubsystem<SceneDataLayerSubsystem>().restoreState( *this, _sceneSettings, std::move( snapshot._dataLayers ) );
-            _objectManager->getSubsystem<SceneSubLevelSubsystem>().restoreState( *this, std::move( snapshot._subLevels ) );
-        }
+        _objectManager->getSubsystem<SceneDataLayerSubsystem>().restoreState( *this, _sceneSettings, std::move( snapshot._dataLayers ) );
+        _objectManager->getSubsystem<SceneSubLevelSubsystem>().restoreState( *this, std::move( snapshot._subLevels ) );
     }
 
     uint32 Scene::remapAssetPaths( const unordered_map<string, string>& mapOldToNew )
@@ -1828,8 +1784,7 @@ namespace sw
         {
             remapNode( node );
         }
-        if ( _objectManager != nullptr )
-            _objectManager->getSubsystem<SceneDataLayerSubsystem>().forEachHeldNode( remapNode );
+        _objectManager->getSubsystem<SceneDataLayerSubsystem>().forEachHeldNode( remapNode );
         return changedCount;
     }
 
