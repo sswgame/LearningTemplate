@@ -46,8 +46,6 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
-        friend struct JointComponentTestAccess; ///< 테스트만 축을 직접 넣는다 — 배포 공개 API 에 축 세터를 두지 않는다
-
         PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
         PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel" )
