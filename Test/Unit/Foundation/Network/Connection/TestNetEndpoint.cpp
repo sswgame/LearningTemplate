@@ -18,6 +18,15 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+namespace sw
+{
+    /** @struct NetEndpointTestAccess @brief `NetEndpoint` 이 슬롯을 들여다본 횟수를 테스트에 엽니다(`NetEndpoint` 의 friend). */
+    struct NetEndpointTestAccess
+    {
+        static uint64 getSlotVisitCount( const NetEndpoint& endpoint ) { return endpoint.getSlotVisitCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetEndpoint )
 
 // 엔드포인트 — 핸드셰이크(도전 · 가득 참 · 다른 프로토콜 · 다른 와이어 판), 나쁜 망(지연 · 흔들림 · 손실 · 중복 · 깨짐)에서의 신뢰 순서, 끊기 · 타임아웃,
@@ -662,9 +671,9 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     runSteady( 300 );
     SW_REQUIRE_EQUAL( kClientCount, server.getConnectedCount() );
 
-    const uint64 visitBefore = server.getSlotVisitCount();
+    const uint64 visitBefore = NetEndpointTestAccess::getSlotVisitCount( server );
     runSteady( kUpdateCount );
-    const uint64 visited = server.getSlotVisitCount() - visitBefore;
+    const uint64 visited = NetEndpointTestAccess::getSlotVisitCount( server ) - visitBefore;
     // 전 슬롯 훑기는 256 × 600, 살아 있는 연결만 매번 훑어도 8 × 600 = 4800 이다. 한가한 연결은 유지 간격(0.25 초)과 받은 유지 패킷 때만 본다.
     SW_EXPECT_TRUE_MSG( 0 < visited && visited < static_cast<uint64>( kClientCount * kUpdateCount / 4 ), "idle connections are visited only when due" );
     SW_EXPECT_EQUAL( kClientCount, server.getConnectedCount() ); // 기한 큐가 유지 패킷 · 타임아웃을 놓치지 않는다

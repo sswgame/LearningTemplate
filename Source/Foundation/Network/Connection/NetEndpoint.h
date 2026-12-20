@@ -482,8 +482,6 @@ namespace sw
         uint64 getConnectionPrincipal( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 운영 셈 한 벌(버린 패킷 · 인증 실패 · 재전송 거절 · 연결 수)을 잠금 한 번에 읽습니다(서버 지표가 틱마다 샤드마다 읽는다 — `NetSessionSubsystem`). */
         NetEndpointCounters getCounters() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief `update` 가 지금까지 들여다본 슬롯 수의 합입니다(기한이 된 연결만 보는지 확인하는 진단과 테스트용, 감사 N-8). */
-        uint64 getSlotVisitCount() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 이 엔드포인트의 프로토콜 ID(`NetProtocol::makeProtocolID( 게임 ID, 와이어 버전 )`)입니다. */
         uint32 getProtocolID() const SW_EXCLUDES_LOCK( _mutex );
         /**
@@ -521,6 +519,11 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
+        friend struct NetEndpointTestAccess; ///< 테스트만 `getSlotVisitCount` 를 읽는다(운영 호출처 0 곳 — 공개 API 에 진단 조회를 두지 않는다)
+
+        /** @brief `update` 가 지금까지 들여다본 슬롯 수의 합입니다(기한이 된 연결만 보는지 확인하는 테스트용, 감사 N-8). */
+        uint64 getSlotVisitCount() const SW_EXCLUDES_LOCK( _mutex );
+
         /** @brief 보낼 데이터그램 하나입니다. 바이트는 `OutgoingBatch::_bytes` 의 [_offset, _offset + _size) 범위입니다. */
         struct OutgoingDatagram
         {
