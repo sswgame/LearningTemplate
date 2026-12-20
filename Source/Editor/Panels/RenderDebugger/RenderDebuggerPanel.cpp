@@ -198,12 +198,12 @@ namespace sw::editor
                                        .c_str() );
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "TargetsHint" ) );
         ImGui::Separator();
-        if ( event._listBinding.empty() )
+        if ( event._pListBinding == nullptr || event._pListBinding->empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "NoBindings" ) );
             return;
         }
-        for ( const string& binding : event._listBinding )
+        for ( const string& binding : *event._pListBinding )
         {
             // 멤버 줄(들여 쓴 줄)은 흐리게 — 슬롯 줄이 눈에 먼저 들어오게.
             if ( binding.empty() == false && binding[0] == ' ' )
