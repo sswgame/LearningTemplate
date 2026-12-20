@@ -45,7 +45,7 @@ namespace sw::editor
     TileMapViewModel::TileMapViewModel()
         : _pathBuffer{}
         , _nameBuffer{ "Untitled" }
-        , _warpTarget{}
+        , _warpBrush{}
         , _arrEdgePreset{}
         , _map{}
         , _tileSetBuffer{}
@@ -62,8 +62,6 @@ namespace sw::editor
         , _inputSpawnY{ 1 }
         , _paintHeight{ 1 }
         , _atlasID{ 0 }
-        , _warpTx{ 1 }
-        , _warpTy{ 1 }
         , _lastPaintCell{}
         , _dragStartCell{}
         , _dataLayerIndex{ 0 }
@@ -81,7 +79,7 @@ namespace sw::editor
         if ( editorToolDefaults._defaultMap.isSet() )
             _pathBuffer = editorToolDefaults._defaultMap.c_str();
         if ( editorToolDefaults._warpMap.isSet() )
-            _warpTarget = editorToolDefaults._warpMap.c_str();
+            _warpBrush._target = editorToolDefaults._warpMap.c_str();
         (void)resize( kNewMapSide, kNewMapSide ); // 상한 안이다
     }
 
@@ -231,7 +229,7 @@ namespace sw::editor
     bool TileMapViewModel::paintStrokeCells()
     {
         if ( _layer == PaintLayer::Warp )
-            return paintWarpCells( _listStrokeCell, _warpTarget.c_str(), _warpTx, _warpTy, _bErase != SW_FALSE );
+            return paintWarpCells( _listStrokeCell, _warpBrush, _bErase != SW_FALSE );
         bool bEdited = false;
         for ( const int2& strokeCell : _listStrokeCell )
         {
@@ -286,7 +284,7 @@ namespace sw::editor
             }
             case PaintLayer::Data:
             {
-                if ( _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() )
+                if ( isDataLayerSelected() == false )
                     break;
                 const vector<int32>& listValue = _map._listDataLayer[static_cast<size_t>( _dataLayerIndex )]._listValue;
                 for ( size_t cellIndex = 0; cellIndex < cellCount && cellIndex < listValue.size(); ++cellIndex )
@@ -321,10 +319,10 @@ namespace sw::editor
                 {
                     if ( warp._tileX != x || warp._tileY != y )
                         continue;
-                    _warpTarget = warp._targetMap.c_str();
-                    _warpTx     = warp._targetTileX;
-                    _warpTy     = warp._targetTileY;
-                    _bErase     = SW_FALSE;
+                    _warpBrush._target = warp._targetMap.c_str();
+                    _warpBrush._tileX  = warp._targetTileX;
+                    _warpBrush._tileY  = warp._targetTileY;
+                    _bErase            = SW_FALSE;
                     break;
                 }
                 break;
@@ -376,16 +374,12 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Remove Tile Map Data Layer", [&]
         {
-            const bool bLayerSelected = _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._listDataLayer.size();
-            if ( bLayerSelected == false )
+            if ( isDataLayerSelected() == false )
                 return false;
             VectorUtil::removeAt( _map._listDataLayer, _dataLayerIndex );
             _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._listDataLayer.size() ) - 1 );
             if ( _dataLayerIndex < 0 )
-            {
-                _layer          = PaintLayer::Flag;
-                _dataLayerIndex = 0;
-            }
+                fallBackToFlagLayer();
             return true;
         } );
     }
@@ -511,13 +505,20 @@ namespace sw::editor
         _inputSpawnX = data._spawnX;
         _inputSpawnY = data._spawnY;
         // 새 맵에 고른 데이터 레이어가 없으면 플래그 레이어로 돌아간다(옛 번호로 다른 레이어를 칠하지 않는다).
-        const bool bDataLayerGone = _layer == PaintLayer::Data && ( _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() );
-        if ( bDataLayerGone )
-        {
-            _layer          = PaintLayer::Flag;
-            _dataLayerIndex = 0;
-        }
+        if ( _layer == PaintLayer::Data && isDataLayerSelected() == false )
+            fallBackToFlagLayer();
         refreshTileSet();
+    }
+
+    bool TileMapViewModel::isDataLayerSelected() const
+    {
+        return _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._listDataLayer.size();
+    }
+
+    void TileMapViewModel::fallBackToFlagLayer()
+    {
+        _layer          = PaintLayer::Flag;
+        _dataLayerIndex = 0;
     }
 
     void TileMapViewModel::refreshTileSet()
@@ -580,7 +581,7 @@ namespace sw::editor
             }
             case PaintLayer::Data:
             {
-                if ( _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() )
+                if ( isDataLayerSelected() == false )
                     return false;
                 // 지우기는 그 레이어의 기본값으로 되돌린다(0 이 아니다 — 기본값은 맵 데이터가 정한다).
                 const int32 value = _bErase == SW_TRUE ? _map._listDataLayer[static_cast<size_t>( _dataLayerIndex )]._defaultValue : _paintDataValue;
@@ -604,11 +605,7 @@ namespace sw::editor
             }
             case PaintLayer::Warp:
             {
-                // 빈 대상은 같은 맵 워프다(`TileWarpParams::_targetMap`). 대상이 비었다고 지우면 집어 온 같은 맵 워프를 칠할 때 도리어 지워졌다.
-                const vector<int2> listCell{
-                    int2{ x, y }
-                };
-                return paintWarpCells( listCell, _warpTarget.c_str(), _warpTx, _warpTy, _bErase != SW_FALSE );
+                return false; // 워프는 셀 목록으로 한 번에 칠한다(`paintStrokeCells` → `paintWarpCells`). 여기로 오지 않는다
             }
         }
         return true;
@@ -622,7 +619,7 @@ namespace sw::editor
             if ( bInvalidEdgeTarget )
                 return false;
 
-            const EdgeWarpPreset& preset                   = _arrEdgePreset[edge];
+            const TileWarpTarget& preset                   = _arrEdgePreset[edge];
             const int32           lastX                    = _map._width - 1;
             const int32           lastY                    = _map._height - 1;
             const int2            arrCorner[kEdgeCount][2] = {
@@ -632,12 +629,13 @@ namespace sw::editor
                 {    int2{ 0, 0 },     int2{ 0, lastY }},
             };
             TileMapViewModel::collectRectCells( arrCorner[edge][0], arrCorner[edge][1], _map._width, _map._height, _listStrokeCell );
-            return paintWarpCells( _listStrokeCell, preset._target.c_str(), preset._tileX, preset._tileY, false );
+            return paintWarpCells( _listStrokeCell, preset, false );
         } );
     }
 
-    bool TileMapViewModel::paintWarpCells( const vector<int2>& listCell, const utf8* pTargetMap, int32 targetX, int32 targetY, bool bErase )
+    bool TileMapViewModel::paintWarpCells( const vector<int2>& listCell, const TileWarpTarget& target, bool bErase )
     {
+        // 빈 대상은 같은 맵 워프다(`TileWarpParams::_targetMap`). 대상이 비었다고 지우면 집어 온 같은 맵 워프를 칠할 때 도리어 지워졌다.
         if ( bErase )
         {
             unordered_set<size_t> uniqueErasedCell;
@@ -671,21 +669,21 @@ namespace sw::editor
                 TileMapXMLData::Warp warpItem{};
                 warpItem._tileX       = cell._x;
                 warpItem._tileY       = cell._y;
-                warpItem._targetMap   = pTargetMap;
-                warpItem._targetTileX = targetX;
-                warpItem._targetTileY = targetY;
+                warpItem._targetMap   = target._target.c_str();
+                warpItem._targetTileX = target._tileX;
+                warpItem._targetTileY = target._tileY;
                 mapCellWarp.emplace( tileIndex, _map._listWarp.size() );
                 _map._listWarp.push_back( std::move( warpItem ) );
                 bEdited = true;
                 continue;
             }
             TileMapXMLData::Warp& warp        = _map._listWarp[found->second];
-            const bool            bSameTarget = string_view( warp._targetMap ) == string_view( pTargetMap ) && warp._targetTileX == targetX && warp._targetTileY == targetY;
+            const bool            bSameTarget = string_view( warp._targetMap ) == string_view( target._target ) && warp._targetTileX == target._tileX && warp._targetTileY == target._tileY;
             if ( bSameTarget )
                 continue;
-            warp._targetMap   = pTargetMap;
-            warp._targetTileX = targetX;
-            warp._targetTileY = targetY;
+            warp._targetMap   = target._target.c_str();
+            warp._targetTileX = target._tileX;
+            warp._targetTileY = target._tileY;
             bEdited           = true;
         }
         return bEdited;
