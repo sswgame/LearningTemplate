@@ -86,8 +86,6 @@ namespace sw
 
         /** @brief 이름의 목표를 넣거나 바꿉니다(아무 때나 — 같은 오브젝트의 틱에서도). */
         void setWarpTarget( const hashed_string& name, const float3& position, float32 yaw );
-        /** @brief 월드 변환(+Z 가 앞)에서 목표를 넣습니다. */
-        void setWarpTargetFromTransform( const hashed_string& name, const float4x4& worldTransform );
         /** @brief 목표를 뺍니다. */
         void clearWarpTarget( const hashed_string& name );
         /** @brief 이름의 목표입니다. 없으면 nullptr 입니다. */

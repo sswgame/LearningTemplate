@@ -158,8 +158,6 @@ namespace sw
         void addLayer( const FitLayerDef& layer );
         /** @brief 몸 영역을 더합니다(같은 이름은 바꿈). */
         void addRegion( const BodyRegionDef& region );
-        /** @brief 상호작용 줄을 더합니다(끝에). */
-        void addInteraction( const FitInteractionDef& interaction );
 
         /** @brief 이름의 겹입니다. 없으면 nullptr 입니다. */
         const FitLayerDef* findLayer( const hashed_string& name ) const;

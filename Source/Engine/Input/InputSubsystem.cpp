@@ -838,7 +838,7 @@ namespace sw
 
             case RawInputEventKind::FocusGained:
             {
-                onWindowFocusGained();
+                syncMouseLock(); // 잠금은 다시 잡지 않으며, 클라이언트 영역을 눌러야 잡는다(`isMouseLockActive`)
                 break;
             }
 
@@ -890,11 +890,6 @@ namespace sw
             if ( pDev != nullptr )
                 pDev->onFrameEnd();
         }
-    }
-
-    void InputSubsystem::onWindowFocusGained()
-    {
-        syncMouseLock();
     }
 
     void InputSubsystem::onWindowFocusLost()

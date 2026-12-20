@@ -178,7 +178,7 @@ namespace sw
         const AudioMusicLayerDef& layer    = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )]._listLayer[static_cast<size_t>( layerIndex )];
         float32                   volumeDb = layer._volumeDb;
         if ( layer._parameter.empty() == false )
-            volumeDb += layer._curve.evaluate( voices.getMusicParameter( layer._parameter ) ).value_or( 0.0f );
+            volumeDb += layer._curve.evaluate( voices.getParameterValue( layer._parameter ) ).value_or( 0.0f );
         return AudioMath::dbToLinear( volumeDb );
     }
 

@@ -55,9 +55,6 @@ namespace sw
                 return PathText::joinPath( scratchDomain, contentRest );
             }
 
-            /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
-            static string_view toSourceID( string_view sidecarID ) { return sidecarID.substr( 0, sidecarID.size() - AssetMeta::kExtension.size() ); }
-
             /** @brief 원본 `.meta` 산출물 표의 한 줄입니다. `build` 가 머리 · 서술을 모두 올린 뒤에 올린다. */
             struct OutputRow
             {
@@ -893,7 +890,7 @@ namespace sw
                 }
                 case AssetIdentityKind::Sidecar:
                 {
-                    const string_view sourceID = Internal::toSourceID( assetID );
+                    const string_view sourceID = assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
                     if ( rules.classify( sourceID ) != AssetIdentityKind::Source )
                     {
                         // 곁의 파일이 정체성을 스스로 드는 종류다(머리 글 · 건너뛰는 파일의 .meta 는 짝이 아니다)

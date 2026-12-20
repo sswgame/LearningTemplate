@@ -164,11 +164,6 @@ namespace sw
             return *_pRegistry;
         }
 
-        /** @brief @p prop 의 값이 반사 구조체면 그 타입입니다(내장 타입 · 열거형 · 등록되지 않은 이름은 nullptr). 프로퍼티의 묶음에서 읽어 값마다 이름을 찾지 않는다. */
-        const TypeInfo* findValueStructType( const PropertyInfo& prop ) const { return prop.resolveValueFacts( getRegistry() ).findStructType(); }
-        /** @brief @p prop 의 시퀀스 원소가 반사 구조체면 그 타입입니다. */
-        const TypeInfo* findElementStructType( const PropertyInfo& prop ) const { return prop.resolveElementFacts( getRegistry() ).findStructType(); }
-
     private:
         template <typename TObject, typename TVisitor>
         ReflectVisitFlow visitObject( const TypeInfo& type, TObject* pInstance, TVisitor& visitor, const uint32 depth ) const
@@ -212,13 +207,13 @@ namespace sw
         {
             if ( prop._bIsContainer == SW_FALSE )
             {
-                const TypeInfo* pStruct = findValueStructType( prop );
+                const TypeInfo* pStruct = prop.resolveValueFacts( getRegistry() ).findStructType(); // 반사 구조체가 아니면(내장 타입 · 열거형 · 등록되지 않은 이름) nullptr. 프로퍼티의 묶음에서 읽어 값마다 이름을 찾지 않는다
                 return pStruct != nullptr ? visitObject<TObject>( *pStruct, pValue, visitor, depth + 1 ) : ReflectVisitFlow::Continue;
             }
             if ( _params._bIntoContainers == SW_TRUE )
                 return prop._container._wrapper != nullptr ? visitContainer<TObject>( pValue, prop._container, visitor, depth ) : ReflectVisitFlow::Continue;
             const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
-            const TypeInfo*                  pElement  = pSequence != nullptr ? findElementStructType( prop ) : nullptr;
+            const TypeInfo*                  pElement  = pSequence != nullptr ? prop.resolveElementFacts( getRegistry() ).findStructType() : nullptr;
             if ( pElement == nullptr )
                 return ReflectVisitFlow::Continue;
             return visitSequenceElements( *pSequence, pValue, [this, pElement, &visitor, depth]( TObject* pElementValue )

@@ -289,7 +289,6 @@ namespace sw
         friend class AudioMusicPlayer;
 
         uint64             getMusicClock() const { return _musicFrameCount; }
-        float32            getMusicParameter( const hashed_string& name ) const { return getParameterValue( name ); }
         [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request );
 
         /** @brief 재생 @p playingID 의 보이스 중 구간 @p segment(`AudioMusicPlayer::kAnySegment` 면 모두)를 @p delayFrames 뒤부터 @p fadeFrames 동안 줄여 멈춥니다. 클립을 아직 기다리는 보이스는 바로 놓는다. */

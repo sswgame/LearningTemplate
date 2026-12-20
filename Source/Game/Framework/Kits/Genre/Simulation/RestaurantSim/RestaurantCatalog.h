@@ -178,9 +178,6 @@ namespace sw
 
         RestaurantCatalog();
 
-        [[nodiscard]] expected<int32> addDish( const DishDef& dish ) { return _dishCatalog.tryAdd( dish ); }
-        [[nodiscard]] expected<int32> addCustomerType( const CustomerTypeDef& customerType ) { return _customerCatalog.tryAdd( customerType ); }
-
         const DishDef*                 findDish( const hashed_string& id ) const { return _dishCatalog.find( id ); }
         const CustomerTypeDef*         findCustomerType( const hashed_string& id ) const { return _customerCatalog.find( id ); }
         const vector<DishDef>&         getDishes() const { return _dishCatalog.getAll(); }

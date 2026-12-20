@@ -84,7 +84,7 @@ LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
 NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
 MOD_FOLDER_NAME = "Mods"
-#: 개발 명령 `mod.pack` 이 묶는 자리(Bin 기준) — 엔진 `ModSession::getExportFolder` 의 `<Bin>/Saved/ModPacks` 와 같다.
+#: 개발 명령 `mod.pack` 이 묶는 자리(Bin 기준) — 엔진 `ModSession` 의 내보내기 폴더(`kExportFolderName`)인 `<Bin>/Saved/ModPacks` 와 같다.
 MOD_EXPORT_FOLDER = Path("Saved") / "ModPacks"
 LIST_MOD_FILE_NAME: tuple[str, ...] = ("mod.xml", "content.pack")
 #: 모드 id 의 형식(`ModManifest::isValidID` — 소문자 · 숫자 · `_`, 64 자까지). 경로를 id 로만 만들므로 형식부터 본다.

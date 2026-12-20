@@ -242,7 +242,6 @@
     "Source/Engine/Physics/Wind/WindComponent.h": {"try-out": 1},
     "Source/Engine/Renderer/Extension/FrameExtensionHost.h": {"mutable-query": 1, "try-out": 1},
     "Source/Engine/Renderer/Frame/Execute/FrameRecorder.h": {"mutable-query": 1},
-    "Source/Engine/Renderer/Frame/FrameRenderer.h": {"try-out": 1},
     "Source/Engine/Renderer/Frame/Packet/RenderPacketViewSetup.h": {"mutable-query": 1},
     "Source/Engine/Renderer/Frame/Resource/FramePSOManager.cpp": {"try-out": 1},
     "Source/Engine/Renderer/Frame/Resource/FramePSOManager.h": {"try-out": 2},

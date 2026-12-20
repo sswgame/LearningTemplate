@@ -81,8 +81,6 @@ namespace sw
         static size_t normalizeAlignment( size_t alignment ) { return alignment < kMinAlignment ? kMinAlignment : alignment; }
         /** @brief @p size 를 @p alignment(2 의 거듭제곱)의 배수로 올립니다. */
         static size_t roundUp( size_t size, size_t alignment ) { return ( size + alignment - 1 ) & ~( alignment - 1 ); }
-        /** @brief 청크 머리(다음 청크 포인터)가 차지하는 크기입니다. 블록이 정렬을 지키게 정렬 배수로 올린다. */
-        size_t getChunkHeaderSize() const { return roundUp( sizeof( Chunk ), _alignment ); }
         /** @brief 청크를 하나 더 잡아 자유 목록에 붙입니다. 잠금을 잡은 채로 부릅니다. */
         void allocateChunk() SW_REQUIRES_LOCK( _spinLock );
 #if defined( SW_DO_CHECKS )

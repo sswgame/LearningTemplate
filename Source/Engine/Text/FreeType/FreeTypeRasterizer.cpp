@@ -35,8 +35,6 @@ namespace sw
 
             static float2 toPoint( const FT_Vector* pVector ) { return float2{ fromFixed26Dot6( pVector->x ), fromFixed26Dot6( pVector->y ) }; }
 
-            MSDFContour& getContour() const { return _pShape->_listContour.back(); }
-
             static int32 moveTo( const FT_Vector* pTo, void* pUser )
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
@@ -79,7 +77,7 @@ namespace sw
             }
             void appendEdge( const MSDFEdge& edge, const float2& end )
             {
-                getContour()._listEdge.push_back( edge );
+                _pShape->_listContour.back()._listEdge.push_back( edge );
                 _current = end;
             }
         };

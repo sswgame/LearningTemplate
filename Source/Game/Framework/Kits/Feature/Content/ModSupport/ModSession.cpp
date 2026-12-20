@@ -257,11 +257,6 @@ namespace sw
         return roots._bSourceTree ? roots._project.join( ModSessionInternal::kSourceTreeInstallFolder ) : roots._binary.join( ModSessionInternal::kInstallFolderName );
     }
 
-    AbsolutePath ModSession::getExportFolder()
-    {
-        return ProcessRoots::get()._saved.join( ModSessionInternal::kExportFolderName );
-    }
-
     bool ModSession::exportPackedMod( string_view id, string_view packRoot, AbsolutePath& outFolder )
     {
         outFolder = {};
@@ -287,7 +282,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.ExportNoSource", "mod.pack: '%#' has no %#/ source folder to pack", string( id ), ModPackBuilder::kSourceFolderName );
             return false;
         }
-        const AbsolutePath exportFolder = getExportFolder().join( id );
+        const AbsolutePath exportFolder = ProcessRoots::get()._saved.join( ModSessionInternal::kExportFolderName ).join( id ); // `<Saved>/ModPacks/<id>` — 배포 패키지 스크립트(`Scripts/packaging/build_package.py --mods`)가 여기서 베낀다
         const AbsolutePath packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath manifestPath = exportFolder.join( ModManifest::kFileName );
         const bool         bExported    = FileUtil::ensureFolderExists( exportFolder ).has_value() && ModSessionInternal::buildPack( sourceFolder, packPath, settings ) &&

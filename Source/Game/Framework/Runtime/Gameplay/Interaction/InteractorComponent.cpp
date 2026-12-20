@@ -215,11 +215,6 @@ namespace sw
         _bWasHeld = _bHeld;
     }
 
-    void InteractorComponent::cancelInteraction()
-    {
-        _session.cancel();
-    }
-
     string InteractorComponent::describeFocus() const
     {
         const GameObjectManager* pManager = findManager();

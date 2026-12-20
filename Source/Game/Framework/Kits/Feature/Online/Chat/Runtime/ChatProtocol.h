@@ -227,6 +227,5 @@ namespace sw
         static constexpr int32           kMaxCursorSize = 128; ///< 기록 키의 상한이다. 채널 id 뒤에 `/` 와 16진 문자열 셋이 붙는다
 
         static string makeChannelTopic( string_view channelID );
-        static string makeServerTopic( uint64 serverID );
     };
 } // namespace sw
