@@ -26,22 +26,25 @@
 #include "Framework/TestTags.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
 
 namespace sw::editor
 {
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). 화면 밖 행 건너뛰기를 껐다 켜며 위치가 같은지 본다. */
-    struct HierarchyPanelTestAccess
-    {
-        static void setOffscreenRowSkip( HierarchyPanel& panel, bool bEnabled ) { panel._bSkipOffscreenRows = bEnabled; }
-    };
-
     SW_TEST_FILE_BEGIN( SceneSelfTests )
 
     namespace
     {
+        /** @brief 화면 밖 행 건너뛰기를 칸으로 껐다 켭니다(`PROPERTY( Transient )` 개발 구성 칸). 위치가 같은지 본다. */
+        struct HierarchyPanelTestAccess
+        {
+            static constexpr const utf8* kSkipOffscreenRowsField = "_bSkipOffscreenRows";
+
+            static void setOffscreenRowSkip( HierarchyPanel& panel, bool bEnabled ) { test::ReflectedFieldRead::write<bool>( panel, kSkipOffscreenRowsField, bEnabled ); }
+        };
+
         struct SceneSelfTestsInternal
         {
             // ------------------------------------------------------------------------------

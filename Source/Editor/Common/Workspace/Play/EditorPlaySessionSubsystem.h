@@ -78,8 +78,10 @@ namespace sw::editor
      * @details 에디터 범위가 보관하므로 컨텍스트와 함께 생기고 사라진다. 파일 정적 변수로 두면 수명을 소유한 객체가 없어,
      *          컨텍스트를 다시 만들어도 이전 세션의 스냅샷과 재생 상태가 그대로 남는다.
      */
+    REFLECT( DevOnly )
     struct PlaySessionData
     {
+        REFLECT_DEV_BODY();
         /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::save` 와 같은 꼴). */
         using SnapshotSaveFunc = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
 
@@ -129,9 +131,9 @@ namespace sw::editor
 
     private:
         friend class EditorPlaySessionSubsystem;
-        friend struct PlaySessionDataTestAccess; ///< 테스트만 스냅샷 저장 함수를 갈아 끼운다 — 저장 실패를 일으키는 실제 형식은 테스트에서 만들 수 없다
 
-        /** @brief 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다(Play 거절 경로 `captureSnapshot` 를 보는 테스트의 주입점). */
+        /** @brief 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다(Play 거절 경로 `captureSnapshot` 를 보는 테스트의 주입점이고, 테스트가 개발 구성 칸으로 갈아 끼운다). */
+        PROPERTY( Transient )
         SnapshotSaveFunc _pfnSnapshotSaveForTest;
     };
 } // namespace sw::editor

@@ -14,25 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/MatrixTestCompare.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct SocketPartPoolTestAccess
-    {
-        static uint32 getRestingCount( const SocketPartPoolSubsystem& pool, const hashed_string& assetPath )
-        {
-            const auto found = pool._mapResting.find( assetPath );
-            uint32     count = 0;
-            for ( size_t index = 0; found != pool._mapResting.end() && index < found->second.size(); ++index )
-            {
-                const GameObject* pObject = pool._pManager->resolveGameObject( found->second[index] );
-                count += pObject != nullptr && pObject->isPendingDestroy() == false ? 1u : 0u;
-            }
-            return count;
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSocketBinding )
 
@@ -42,6 +24,27 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 부품 풀의 쉬는 목록을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct SocketPartPoolTestAccess
+    {
+        static constexpr const utf8* kRestingField = "_mapResting";
+        static constexpr const utf8* kManagerField = "_pManager";
+
+        static uint32 getRestingCount( const SocketPartPoolSubsystem& pool, const hashed_string& assetPath )
+        {
+            const auto& mapResting = test::ReflectedFieldRead::readReference<unordered_map<hashed_string, vector<GameObjectHandle>>>( pool, kRestingField );
+            GameObjectManager* const pManager = test::ReflectedFieldRead::readReference<GameObjectManager*>( pool, kManagerField );
+            const auto found = mapResting.find( assetPath );
+            uint32     count = 0;
+            for ( size_t index = 0; found != mapResting.end() && index < found->second.size(); ++index )
+            {
+                const GameObject* pObject = pManager->resolveGameObject( found->second[index] );
+                count += pObject != nullptr && pObject->isPendingDestroy() == false ? 1u : 0u;
+            }
+            return count;
+        }
+    };
+
     struct SocketBindingTestInternal
     {
         /** @brief 물리 바디 흉내 — 시작 변환에서 속도로 움직인다(시간은 테스트가 넘김). */

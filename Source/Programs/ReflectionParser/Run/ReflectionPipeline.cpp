@@ -883,6 +883,9 @@ namespace sw
         manifest._listDependency = listDependency;
         for ( size_t typeIndex = 0; typeIndex < parsed._listType.size(); ++typeIndex )
         {
+            // 개발 전용 형식은 배포 구성에 없다 — 형식 목록 · 레이아웃 스키마 목록(배포 산출물을 읽는 곳)에 싣지 않는다.
+            if ( parsed._listType[typeIndex]._bDevOnly == SW_TRUE )
+                continue;
             manifest._listTypeFqn.push_back( parsed._listType[typeIndex]._fullyQualifiedName );
             manifest._listLayoutSchema.push_back( layoutSchema.makeSchemaLine( typeIndex ) );
             for ( const ParsedPropertyInfo& prop : parsed._listType[typeIndex]._listProperty )

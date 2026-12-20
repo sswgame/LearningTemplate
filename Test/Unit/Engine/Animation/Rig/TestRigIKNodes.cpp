@@ -11,14 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @brief 테스트만 읽는 리그 인스턴스의 평가 횟수입니다. */
-    struct RigInstanceTestAccess
-    {
-        static uint64 getEvaluationCount( const RigInstance& instance ) { return instance._evaluationCount.get(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRigIKNodes )
 
@@ -26,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 리그 인스턴스의 평가 횟수를 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct RigInstanceTestAccess
+    {
+        static constexpr const utf8* kEvaluationCountField = "_evaluationCount";
+
+        static uint64 getEvaluationCount( const RigInstance& instance ) { return test::ReflectedFieldRead::readReference<DevCounter>( instance, kEvaluationCountField ).get(); }
+    };
+
     /** @brief 시험 몸의 본 번호입니다. 목표 본(`goal` · `pole` · `anchor`)은 루트 아래에 있어 몸을 움직여도 따라가지 않습니다. */
     enum RigIKTestBone : uint32
     {

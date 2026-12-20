@@ -18,6 +18,7 @@
  *     PROPERTY( Transient )(싣지 않는다) · PROPERTY( CustomState )(주인의 손 직렬화가 싣는다)이고, 새 표지 매크로를 더하지 않습니다(새 뜻은 PROPERTY 의 키로).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/ReflectionSchema/ReflectAnnotationMacros.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -112,6 +113,9 @@ namespace sw::generated
         void        __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY ) ) ); \
         const void* swReflectSelf() const
 
+    /** @brief 파서 모드에서는 `REFLECT_BODY()` 와 같다(`REFLECT( DevOnly )` 형식의 몸통). */
+    #define REFLECT_DEV_BODY() REFLECT_BODY()
+
     /** @brief 파서 모드에는 `StaticType()` 이 없어 선언만 둡니다. */
     #define REFLECT_TYPE_INFO_OVERRIDE() const ::sw::TypeInfo* getTypeInfo() const override
 #else
@@ -151,6 +155,12 @@ namespace sw::generated
         }                                                                                            \
         static inline const ::sw::TypeLookupCache swStaticTypeCache{};                               \
         auto                                      swReflectSelf() const -> decltype( this )
+
+    /**
+     * @brief `REFLECT( DevOnly )` 형식의 몸통입니다. 개발 구성에서는 `REFLECT_BODY()` 와 같고, 배포 구성에서는 아무것도 내지 않는다(`StaticType()` · 캐시 칸 · friend 가 없다).
+     * @details 배포에서 `StaticType()` 이 없으니 그 형식의 `StaticType()` 을 부르는 코드는 개발 구성 코드(테스트 · 개발 도구)뿐이어야 한다. 언리얼 `WITH_EDITOR` 감싼 `UPROPERTY` 가 있는 자리다.
+     */
+    #define REFLECT_DEV_BODY() SW_DEV_ONLY_DECL( REFLECT_BODY() )
 
     /**
      * @brief 기반이 `virtual getTypeInfo()` 를 둔 리플렉트 형식(위젯 · 화면 · 뷰모델 · 어빌리티)이 자기 `StaticType()` 을 답하게 합니다.

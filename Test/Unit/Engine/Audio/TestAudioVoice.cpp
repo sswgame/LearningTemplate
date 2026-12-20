@@ -11,14 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct AudioVoiceTestAccess
-    {
-        static const AudioStreamWindow& getStreamWindow( const AudioVoice& voice ) { return voice._stream; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioVoice )
 
@@ -26,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 보이스의 스트림 창을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct AudioVoiceTestAccess
+    {
+        static constexpr const utf8* kStreamField = "_stream";
+
+        static const AudioStreamWindow& getStreamWindow( const AudioVoice& voice ) { return test::ReflectedFieldRead::readReference<AudioStreamWindow>( voice, kStreamField ); }
+    };
+
     struct AudioVoiceTestUtil
     {
         static constexpr float32 kTolerance = 0.0001f;

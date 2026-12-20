@@ -14,16 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct MontagePoseNodeTestAccess
-    {
-        static uint32  getCurrentSection( const MontagePoseNode& node ) { return node._currentSection; }
-        static float32 getClipTime( const MontagePoseNode& node ) { return node._clipTime; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationPoseNode )
 
@@ -31,6 +22,16 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 몽타주 노드가 지금 선 섹션 · 클립 시각을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct MontagePoseNodeTestAccess
+    {
+        static constexpr const utf8* kCurrentSectionField = "_currentSection";
+        static constexpr const utf8* kClipTimeField       = "_clipTime";
+
+        static uint32  getCurrentSection( const MontagePoseNode& node ) { return test::ReflectedFieldRead::read<uint32>( node, kCurrentSectionField ); }
+        static float32 getClipTime( const MontagePoseNode& node ) { return test::ReflectedFieldRead::read<float32>( node, kClipTimeField ); }
+    };
+
     struct AnimationPoseNodeTestUtil
     {
         /** @brief 길이만 있는 입력 클립입니다. */

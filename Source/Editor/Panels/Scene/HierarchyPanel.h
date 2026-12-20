@@ -9,14 +9,18 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class EditorTreeNodeScope;
 
     /** @brief 활성 씬의 오브젝트 아웃라이너 */
+    REFLECT( DevOnly )
     class HierarchyPanel : public EditorPanel
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "hierarchy";
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
@@ -66,14 +70,13 @@ namespace sw::editor
         void handleHierarchyShortcuts();
 
     private:
-        friend struct HierarchyPanelTestAccess; ///< 테스트만 화면 밖 행 건너뛰기를 끈다(`_bSkipOffscreenRows`)
-
         HierarchyViewState                      _state;           ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
         uint64                                  _lastDrawnRootID; ///< 마지막 프레임에 그린 마지막 루트(`getLastDrawnRootID`)
         fixed_string<constant::buffer::kMax128> _filterBuffer;
-        string                                  _renameBuffer;           ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
-        uint32                                  _drawnRootCount;         ///< 마지막 프레임에 실제로 그린 루트 수(`getDrawnRootCount`)
-        uint8                                   _bFocusRenameInput  : 1; ///< 이름 바꾸기 칸에 다음 그리기에서 초점을 둔다(한 번)
-        uint8                                   _bSkipOffscreenRows : 1; ///< 화면 밖의 행을 빈 공간으로 둔다(기본 켬, 테스트 창구만 끈다)
+        string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
+        uint32                                  _drawnRootCount;        ///< 마지막 프레임에 실제로 그린 루트 수(`getDrawnRootCount`)
+        uint8                                   _bFocusRenameInput : 1; ///< 이름 바꾸기 칸에 다음 그리기에서 초점을 둔다(한 번)
+        PROPERTY( Transient )
+        uint8 _bSkipOffscreenRows : 1; ///< 화면 밖의 행을 빈 공간으로 둔다(기본 켬, 테스트가 개발 구성 칸으로 끈다)
     };
 } // namespace sw::editor

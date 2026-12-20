@@ -103,8 +103,11 @@ namespace sw::internal
 // ------------------------------------------------------------------------------
 #if defined( SW_SHIPPING )
     #define SW_DEV_ONLY_FUNCTION( pFunction ) nullptr
+    /** @brief 클래스 안에서 개발 빌드에만 있는 선언을 넘긴다(배포는 `;` 로 끝낼 수 있는 빈 선언). `REFLECT_DEV_BODY` 가 쓴다. */
+    #define SW_DEV_ONLY_DECL( ... ) static_assert( true )
 #else
     #define SW_DEV_ONLY_FUNCTION( pFunction ) pFunction
+    #define SW_DEV_ONLY_DECL( ... )           __VA_ARGS__
 #endif
 
 // ------------------------------------------------------------------------------

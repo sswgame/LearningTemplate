@@ -11,16 +11,9 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <limits>
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct DestructionStateTestAccess
-    {
-        static float32 getLinkLoad( const DestructionState& state, uint32 link ) { return state._listLinkLoad[link]; }
-    };
-} // namespace sw
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestDestructionState )
 
@@ -28,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    struct DestructionStateTestAccess
+    {
+        static constexpr const utf8* kLinkLoadField = "_listLinkLoad";
+
+        static float32 getLinkLoad( const DestructionState& state, uint32 link ) { return test::ReflectedFieldRead::readReference<vector<float32>>( state, kLinkLoadField )[link]; }
+    };
+
     /** @brief 손으로 만든 그래프 · 테이블 · 사건입니다. 위치는 잎 번호를 x 로 씁니다. */
     struct DestructionStateTestUtil
     {
