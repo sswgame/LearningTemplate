@@ -7,6 +7,8 @@
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Object/Component/Component.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/SceneSubsystem.h"
 
 namespace sw
@@ -33,6 +35,21 @@ namespace sw
     {
         const GameObjectHandle target = getTarget();
         return target.isValid() ? manager.resolveGameObject( target ) : nullptr;
+    }
+
+    const GameObject* GameplayDebugTarget::findLowestIDOwner( const SceneIterationKey& key, const GameObjectManager& manager, const TypeInfo& type )
+    {
+        const GameObject* pLowest = nullptr;
+        // 버킷 순회는 차례를 약속하지 않는다 — 실행마다 같은 것을 고르게 오브젝트 번호로 정한다.
+        manager.forEachComponentOfType( key, &type, [&pLowest]( const Component* pComponent )
+        {
+            const GameObject* const pOwner = pComponent->getOwner();
+            if ( pComponent->isPendingDestroy() || pOwner == nullptr )
+                return;
+            if ( pLowest == nullptr || pOwner->getObjectID() < pLowest->getObjectID() )
+                pLowest = pOwner;
+        } );
+        return pLowest;
     }
 
     string GameplayDebugTarget::getTargetName()
