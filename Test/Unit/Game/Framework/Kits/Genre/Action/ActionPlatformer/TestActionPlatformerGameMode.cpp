@@ -19,9 +19,26 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, CommandsBeforeTheStageOpensAreRefuse
     ActionPlatformerGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<ActionPlatformerGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
-    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( 1.0f, true ) );
+    ActionPlatformerPlayerCommand command;
+    command._moveX      = 1.0f;
+    command._bJumpHeld  = SW_TRUE;
+    command._bAttackPressed = SW_TRUE;
+    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( command ) );
     SW_EXPECT_FALSE( pGameMode->killPlayer() );
     SW_EXPECT_EQUAL( 0, pGameMode->getRespawnCount() );
+}
+
+/** @brief [ActionPlatformerGameModeTest] 열리기 전에는 싸움 감시 값(맞은 수 · 남은 적)이 비어 있고 싸움 시뮬레이션도 없다 — 시나리오가 판이 열린 뒤의 값만 읽게 한다 */
+SW_TEST_CASE( ActionPlatformerGameModeTest, CombatWatchesAreEmptyBeforeTheStageOpens )
+{
+    GameObjectManager                  manager;
+    ActionPlatformerGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<ActionPlatformerGameModeComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_FALSE( pGameMode->findHitCount().has_value() );
+    SW_EXPECT_FALSE( pGameMode->findEnemiesAlive().has_value() );
+    SW_EXPECT_TRUE( pGameMode->findCombat() == nullptr );
+    SW_EXPECT_TRUE( pGameMode->getEnemies().empty() );
+    SW_EXPECT_TRUE( pGameMode->getMoveMode() == ActionMoveMode::Normal );
 }
 
 SW_TEST_FILE_END()

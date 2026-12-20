@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
@@ -27,20 +28,31 @@ namespace sw
 
             /** @brief 칸 한 변(m)과 원점입니다. 씬의 자리(체크포인트 X · 비밀 · 골)가 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
+
+            /** @brief 바라보는 쪽(−1 왼쪽 · 1 오른쪽)입니다. 플레이어와 적이 같이 씁니다. */
+            static constexpr int32 kFacingLeft  = -1;
+            static constexpr int32 kFacingRight = 1;
         };
     } // namespace
 
     ActionPlatformerGameModeComponent::ActionPlatformerGameModeComponent()
         : _pCatalog{}
+        , _pMoves{}
+        , _pWeapons{}
+        , _pProjectiles{}
         , _map{}
         , _terrain{}
         , _body{}
         , _run{}
         , _respawn{}
         , _listSpawnPoint{}
-        , _commandMoveX{ 0.0f }
+        , _combat{}
+        , _listEnemy{}
+        , _listCombatEvent{}
+        , _command{}
         , _bJumpHeldLastFrame{ SW_FALSE }
-        , _bCommandJumpHeld{ SW_FALSE }
+        , _bGrappleHeldLastFrame{ SW_FALSE }
+        , _bFireHeldLastStep{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -111,10 +123,96 @@ namespace sw
         _listSpawnPoint.clear();
         _listSpawnPoint.push_back( startPoint );
         placeBody( _startPosition );
-        _commandMoveX     = 0.0f;
-        _bCommandJumpHeld = SW_FALSE;
+        _command      = ActionPlatformerPlayerCommand{};
+        _playerFacing = 1;
+        _combatTimer  = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
+        _combat.reset(); // 싸움을 쓰지 않는 판이나 못 연 판은 앞 판을 남기지 않는다
+        _listEnemy.clear();
+        if ( acquireCombatData() == false )
+            return false;
+        if ( _comboID.empty() == false )
+        {
+            optional<ActionPlatformerCombatSimulation> combat = makeCombat();
+            if ( combat.has_value() == false || populateEnemies() == false )
+                return false;
+            _combat.emplace( std::move( *combat ) );
+        }
         _run.emplace( std::move( run ) );
         return true;
+    }
+
+    bool ActionPlatformerGameModeComponent::acquireCombatData()
+    {
+        _pMoves.reset();
+        _pWeapons.reset();
+        _pProjectiles.reset();
+        if ( _comboID.empty() )
+        {
+            if ( _listEnemyPlacement.empty() && _weaponID.empty() )
+                return true;
+            SW_LOG_ERROR_ID( "ActionPlatformer.CombatWithoutCombo", "Action platformer game mode: the scene places %# enemies and weapon '%#' but no Combo - the stage does not open", _listEnemyPlacement.size(),
+                             _weaponID.c_str() );
+            return false;
+        }
+        if ( acquireRequired( _moveDataPath, _pMoves ) == false )
+            return false;
+        return _weaponID.empty() || ( acquireBoundCatalog( _pWeapons ) && acquireBoundCatalog( _pProjectiles ) );
+    }
+
+    optional<ActionPlatformerCombatSimulation> ActionPlatformerGameModeComponent::makeCombat() const
+    {
+        optional<ActionPlatformerCombatSimulation> combat;
+        combat.emplace( *_pCatalog, *_pMoves );
+        if ( combat->initialize( _comboID ) == false )
+        {
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownCombo", "Action platformer game mode: combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open", _comboID.c_str() );
+            return nullopt;
+        }
+        if ( _weaponID.empty() )
+            return combat;
+        const WeaponDef*     pWeapon     = _pWeapons->find( _weaponID );
+        const ProjectileDef* pProjectile = pWeapon != nullptr ? _pProjectiles->find( pWeapon->_projectileID.key() ) : nullptr;
+        if ( pProjectile == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownWeapon", "Action platformer game mode: weapon '%#' or its projectile is not in the catalogs - the stage does not open", _weaponID.c_str() );
+            return nullopt;
+        }
+        if ( combat->equipGun( *pWeapon, *pProjectile, _gunReserveAmmo, WorldSeed::makeFixed( _gunSeed ) ) == false )
+            return nullopt; // 까닭은 시뮬레이션이 남겼다
+        return combat;
+    }
+
+    bool ActionPlatformerGameModeComponent::populateEnemies()
+    {
+        _listEnemy.clear();
+        for ( const ActionPlatformerEnemyPlacement& placement : _listEnemyPlacement )
+        {
+            const ActionPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
+            ActionEnemyBrain        brain{ *_pCatalog };
+            if ( pPattern == nullptr || brain.initialize( *pPattern, ActionPlatformerGameModeComponentInternal::kFacingLeft ) == false )
+            {
+                SW_LOG_ERROR_ID( "ActionPlatformer.UnknownPattern", "Action platformer game mode: enemy pattern '%#' is not in the catalog or has no start state - the stage does not open", placement._patternID.c_str() );
+                return false;
+            }
+            ActionPlatformerEnemy enemy{ std::move( brain ) };
+            enemy._position = placement._position;
+            enemy._health   = placement._health;
+            _listEnemy.push_back( std::move( enemy ) );
+        }
+        return true;
+    }
+
+    optional<int32> ActionPlatformerGameModeComponent::findEnemiesAlive() const
+    {
+        if ( _run.has_value() == false )
+            return nullopt;
+        int32 count = 0;
+        for ( const ActionPlatformerEnemy& enemy : _listEnemy )
+        {
+            if ( enemy._bAlive == SW_TRUE )
+                ++count;
+        }
+        return count;
     }
 
     void ActionPlatformerGameModeComponent::onGameStarted()
@@ -159,12 +257,14 @@ namespace sw
         return isStarted() && requireRun().getState() == ActionStageState::Playing;
     }
 
-    bool ActionPlatformerGameModeComponent::submitPlayerInput( float32 moveX, bool bJumpHeld )
+    bool ActionPlatformerGameModeComponent::submitPlayerInput( const ActionPlatformerPlayerCommand& command )
     {
         if ( isAcceptingInput() == false )
             return false;
-        _commandMoveX     = moveX;
-        _bCommandJumpHeld = bJumpHeld ? SW_TRUE : SW_FALSE;
+        const ActionPlatformerPlayerCommand queued = _command;
+        _command                                   = command;
+        _command._bAttackPressed                   = static_cast<uint8>( command._bAttackPressed | queued._bAttackPressed );
+        _command._bParryPressed                    = static_cast<uint8>( command._bParryPressed | queued._bParryPressed );
         return true;
     }
 
@@ -221,17 +321,189 @@ namespace sw
             updateRespawn( frameTime );
             return;
         }
-        const bool bJumpHeld = _bCommandJumpHeld == SW_TRUE;
+        const bool bJumpHeld = _command._bJumpHeld == SW_TRUE;
 
         ActionBodyInput input;
-        input._motor._move         = float2{ _commandMoveX, 0.0f };
+        input._motor._move         = float2{ _command._moveX, 0.0f };
         input._motor._bJumpHeld    = bJumpHeld ? SW_TRUE : SW_FALSE;
         input._motor._bJumpPressed = bJumpHeld && _bJumpHeldLastFrame == SW_FALSE ? SW_TRUE : SW_FALSE;
+        input._bGlideHeld          = _command._bGlideHeld;
+        input._bGrappleHeld        = _command._bGrappleHeld;
+        input._bGrapplePressed     = _command._bGrappleHeld == SW_TRUE && _bGrappleHeldLastFrame == SW_FALSE ? SW_TRUE : SW_FALSE;
+        input._bDrillHeld          = _command._bDrillHeld;
         _bJumpHeldLastFrame        = bJumpHeld ? SW_TRUE : SW_FALSE;
+        _bGrappleHeldLastFrame     = _command._bGrappleHeld == SW_TRUE ? SW_TRUE : SW_FALSE;
 
         _body.update( _map, _terrain, input, frameTime );
+        if ( _command._moveX != 0.0f )
+            _playerFacing = _command._moveX < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
+        if ( _combat.has_value() )
+        {
+            const int32 stepCount = _combatTimer.consume( frameTime );
+            for ( int32 step = 0; step < stepCount; ++step )
+            {
+                stepCombat();
+            }
+            settleCombatEvents();
+        }
+        else
+        {
+            _command._bAttackPressed = SW_FALSE; // 싸움이 없는 판은 공격 · 패리를 받지 않는다
+            _command._bParryPressed  = SW_FALSE;
+        }
         run.update( deltaTime );
         applyMarkers();
+    }
+
+    void ActionPlatformerGameModeComponent::hurtPlayer()
+    {
+        requireRun().registerHit();
+        SW_LOG_INFO_ID( "ActionPlatformer.PlayerHit", "[ActionPlatformer] the player was hit - %# hits", requireRun().computeResult()._hitCount );
+    }
+
+    void ActionPlatformerGameModeComponent::hurtEnemy( ActionPlatformerEnemy& enemy )
+    {
+        --enemy._health;
+        if ( enemy._health > 0 )
+        {
+            (void)enemy._brain.notifyHit(); // 맞은 상태가 없는 패턴은 그대로 걷는다
+            return;
+        }
+        enemy._bAlive = SW_FALSE;
+        SW_LOG_INFO_ID( "ActionPlatformer.EnemyDefeated", "[ActionPlatformer] enemy at (%#, %#) defeated - %# left", enemy._position._x, enemy._position._y, findEnemiesAlive().value() );
+    }
+
+    void ActionPlatformerGameModeComponent::stepMelee()
+    {
+        ActionPlatformerCombatSimulation& combat   = *_combat;
+        const MoveTimeline&               timeline = combat.getTimeline();
+        // 기술 하나는 적 하나만 맞힌다(맞힌 뒤에는 접촉이 켜져 있다).
+        const bool bCanHit = timeline.isPlaying() && timeline.getPhase() == MovePhase::Active && timeline.hasContact() == false;
+        if ( bCanHit == false )
+            return;
+        const float2  playerPosition = _body.getPosition();
+        const float32 facing         = static_cast<float32>( _playerFacing );
+        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        {
+            const float32 ahead       = ( enemy._position._x - playerPosition._x ) * facing;
+            const float32 offsetY     = MathUtil::abs( enemy._position._y - playerPosition._y );
+            const bool    bInReach    = 0.0f <= ahead && ahead <= _meleeReach;
+            const bool    bSameHeight = offsetY <= _enemyRadius + _playerRadius;
+            const bool    bTarget     = enemy._bAlive == SW_TRUE && bInReach && bSameHeight;
+            if ( bTarget == false )
+                continue;
+            combat.registerMeleeContact( false );
+            hurtEnemy( enemy );
+            return;
+        }
+    }
+
+    void ActionPlatformerGameModeComponent::stepEnemies()
+    {
+        ActionPlatformerCombatSimulation& combat         = *_combat;
+        const float2                      playerPosition = _body.getPosition();
+        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        {
+            if ( enemy._bAlive == SW_FALSE )
+                continue;
+            // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다). shortcut: 적은 중력 · 벽 충돌 없이 제 높이로 걷는다 — 평지 졸개용, 보스가 필요하면 몸을 붙인다.
+            enemy._brain.setFacing( playerPosition._x < enemy._position._x ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight );
+            const float32           distance = float2::getDistance( enemy._position, playerPosition );
+            const ActionEnemyAction action   = enemy._brain.advanceFrame( distance );
+            enemy._position._x += action._moveX * _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime;
+            if ( action._bFire == SW_TRUE )
+            {
+                const float2 velocity{ static_cast<float32>( enemy._brain.getFacing() ) * action._fireSpeed, 0.0f };
+                (void)combat.spawnProjectile( ActionPlatformerCombatSimulation::makeProjectile( enemy._position, velocity, ActionPlatformerCombatSimulation::kEnemyTeam, _enemyShotDamage, _enemyShotLifetime ) );
+            }
+            const bool bStrike = action._bAttack == SW_TRUE && action._bStateChanged == SW_TRUE && distance <= _enemyReach; // 근접은 공격 상태에 들어선 프레임에 한 번
+            if ( bStrike )
+                hurtPlayer();
+        }
+    }
+
+    void ActionPlatformerGameModeComponent::stepCombat()
+    {
+        ActionPlatformerCombatSimulation& combat         = *_combat;
+        const float2                      playerPosition = _body.getPosition();
+        if ( _command._bAttackPressed == SW_TRUE )
+            combat.pressAttack();
+        if ( _command._bParryPressed == SW_TRUE )
+            combat.pressParry();
+        _command._bAttackPressed = SW_FALSE;
+        _command._bParryPressed  = SW_FALSE;
+        if ( _weaponID.empty() == false )
+        {
+            const bool bFireHeld = _command._bFireHeld == SW_TRUE;
+            if ( bFireHeld )
+            {
+                const float32 facing = static_cast<float32>( _playerFacing );
+                (void)combat.fireGun( playerPosition + float2{ facing * _muzzleOffset, 0.0f }, float2{ facing, 0.0f }, _bFireHeldLastStep == SW_FALSE ); // 막힌 발사(쿨다운 · 재장전)는 총이 알린다
+            }
+            _bFireHeldLastStep = bFireHeld ? SW_TRUE : SW_FALSE;
+        }
+        combat.advanceFrame( _map, playerPosition );
+        if ( combat.isFrozen() ) // 히트스톱은 세상을 멈춘다
+            return;
+        stepMelee();
+        vector<ProjectileState> listHit;
+        for ( ActionPlatformerEnemy& enemy : _listEnemy )
+        {
+            if ( enemy._bAlive == SW_FALSE )
+                continue;
+            const int32 hitCount = combat.takeProjectileHits( ActionPlatformerCombatSimulation::kPlayerTeam, enemy._position, _enemyRadius, listHit );
+            for ( int32 hit = 0; hit < hitCount && enemy._bAlive == SW_TRUE; ++hit )
+            {
+                hurtEnemy( enemy );
+            }
+        }
+        stepEnemies();
+        const int32 playerHitCount = combat.takeProjectileHits( ActionPlatformerCombatSimulation::kEnemyTeam, _body.getPosition(), _playerRadius, listHit );
+        for ( int32 hit = 0; hit < playerHitCount; ++hit )
+        {
+            hurtPlayer();
+        }
+    }
+
+    void ActionPlatformerGameModeComponent::settleCombatEvents()
+    {
+        _listCombatEvent.clear();
+        _combat->pollEvents( _listCombatEvent );
+        for ( const ActionPlatformerCombatEvent& event : _listCombatEvent )
+        {
+            switch ( event._type )
+            {
+                case ActionPlatformerCombatEventKind::MoveStarted:
+                {
+                    SW_LOG_INFO_ID( "ActionPlatformer.MoveStarted", "[ActionPlatformer] move '%#' (combo index %#)", event._id.c_str(), event._value );
+                    break;
+                }
+                case ActionPlatformerCombatEventKind::ComboEnded:
+                {
+                    SW_LOG_INFO_ID( "ActionPlatformer.ComboEnded", "[ActionPlatformer] combo ended after %# moves", event._value );
+                    break;
+                }
+                case ActionPlatformerCombatEventKind::GunFired:
+                {
+                    SW_LOG_INFO_ID( "ActionPlatformer.GunFired", "[ActionPlatformer] gun '%#' fired %# shots", event._id.c_str(), event._value );
+                    break;
+                }
+                case ActionPlatformerCombatEventKind::ParryStarted:
+                {
+                    SW_LOG_INFO_ID( "ActionPlatformer.ParryStarted", "[ActionPlatformer] parry window %# frames", event._value );
+                    break;
+                }
+                case ActionPlatformerCombatEventKind::ProjectileReflected:
+                {
+                    SW_LOG_INFO_ID( "ActionPlatformer.ProjectileReflected", "[ActionPlatformer] shot %# reflected", event._value );
+                    break;
+                }
+                case ActionPlatformerCombatEventKind::HitstopStarted:
+                {
+                    break; // 멈춤은 화면의 몫이라 로그를 남기지 않는다
+                }
+            }
+        }
     }
 
     void ActionPlatformerGameModeComponent::serializeGameState( StateIO& io )
@@ -251,7 +523,28 @@ namespace sw
         { return optional<ActionStageRun>{ ActionStageRun{ *_pCatalog } }; } ) &&
                            io.valueInitialized( _respawn, [this]( RespawnFlow& respawn )
         { return requireRun().getStage() != nullptr && respawn.initialize( requireRun().getStage()->_respawn ); } ); // 점프 키 깃발 · 부활 셈은 상태 칸이다(`GameModeComponent::serializeState`)
-        if ( bRead )
-            io.end();
+        if ( bRead == false )
+            return;
+        if ( _comboID.empty() == false )
+        {
+            // 싸움은 같은 콤보 · 총으로 새로 세워 읽고, 적은 씬 배치로 다시 세운 뒤 두뇌 · 자리 · 체력을 덮는다(수는 배치가 정한다).
+            if ( io.valueMade( _combat, [this]()
+            { return makeCombat(); } ) == false )
+                return;
+            if ( io.isReading() && io.check( populateEnemies() ) == false )
+                return;
+            io.expect( static_cast<uint32>( _listEnemy.size() ) );
+            for ( ActionPlatformerEnemy& enemy : _listEnemy )
+            {
+                io.value( enemy._brain );
+                io.value( enemy._position );
+                io.value( enemy._health );
+                io.flag( enemy._bAlive );
+                io.check( enemy._health >= 0 );
+                if ( io.isOk() == false )
+                    return;
+            }
+        }
+        io.end();
     }
 } // namespace sw

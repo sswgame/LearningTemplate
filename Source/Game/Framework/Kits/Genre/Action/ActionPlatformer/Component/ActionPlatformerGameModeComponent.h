@@ -9,6 +9,7 @@
  *          장르 완결 루프 시나리오: `game/testbed/automation/kitdemo_actionplatformer.scenario.xml`, 부활: `game/testbed/automation/kitdemo_respawn.scenario.xml`.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -17,15 +18,22 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Asset/AssetRef.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionEnemyBrain.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerBody.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
@@ -33,6 +41,59 @@
 
 namespace sw
 {
+    /** @brief 판을 열 때 놓는 적 하나입니다(패턴과 자리, 맞아야 쓰러지는 횟수를 한 줄에 둔다). */
+    REFLECT()
+    struct SW_KIT_API ActionPlatformerEnemyPlacement
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Pattern id in the catalog" )
+        hashed_string _patternID{};
+        PROPERTY( Required, Units = m )
+        float2 _position{ 0.0f, 0.0f };
+        PROPERTY( Min = 1, Tooltip = "Hits that fell the enemy" )
+        int32 _health{ 2 };
+    };
+
+    /**
+     * @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다(눌린 순간은 디렉터가 가린다).
+     * @details 글라이드 · 갈고리 · 드릴은 몸의 이동 모드(`ActionBodyInput`)로, 공격 · 패리 · 사격은 싸움 시뮬레이션으로 간다.
+     */
+    REFLECT()
+    struct SW_KIT_API ActionPlatformerPlayerCommand
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        float32 _moveX{ 0.0f };
+        PROPERTY()
+        uint8 _bJumpHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bGlideHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bGrappleHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bDrillHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bFireHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bAttackPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bParryPressed{ SW_FALSE };
+    };
+
+    /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
+    struct ActionPlatformerEnemy
+    {
+        ActionEnemyBrain _brain;
+        float2           _position{ 0.0f, 0.0f };
+        int32            _health{ 1 };
+        uint8            _bAlive{ SW_TRUE };
+
+        explicit ActionPlatformerEnemy( ActionEnemyBrain&& brain )
+            : _brain{ std::move( brain ) }
+        {
+        }
+    };
+
     /**
      * @class ActionPlatformerGameModeComponent
      * @brief 시작 → 체크포인트 · 비밀 → 골(또는 게임 오버)을 플레이어 입력 명령으로 진행합니다.
@@ -50,10 +111,10 @@ namespace sw
 
         // ---- 명령(게임 스레드) ----
         /**
-         * @brief 이번 프레임의 플레이어 입력(가로 이동 축, 점프 키를 누른 채인가)을 넘깁니다. 다음 규칙 걸음(`updateMatch`)이 몸에 넣는다 — 점프 누름(눌린 순간)은 디렉터가 누른 채 깃발로 가린다.
+         * @brief 이번 프레임의 플레이어 입력 명령을 넘깁니다. 누른 채는 마지막 값으로 덮고 누름은 다음 걸음이 쓸 때까지 모읍니다. 점프 누름(눌린 순간)은 디렉터가 누른 채 깃발로 가린다.
          * @return 판이 열렸고 진행 중이라 입력을 받으면 true 입니다(죽어 있는 동안도 받는다 — 되살아난 뒤 첫 걸음이 쓴다). 아니면 받지 않고 false 입니다.
          */
-        [[nodiscard]] bool submitPlayerInput( float32 moveX, bool bJumpHeld );
+        [[nodiscard]] bool submitPlayerInput( const ActionPlatformerPlayerCommand& command );
         /** @brief 플레이어를 그 자리에서 죽입니다(목숨 하나, 부활 흐름 시작). 진행 중이 아니거나 이미 죽어 있으면 false 입니다. 낙사와 개발 명령이 부릅니다. */
         [[nodiscard]] bool killPlayer();
 
@@ -90,6 +151,18 @@ namespace sw
         optional<RespawnPolicyKind> findLastRespawnPolicy() const { return _lastRespawnPolicy; }
         FUNCTION( Watch = "ActionPlatformer.InPlaceUses", Tooltip = "Respawns used by the in-place policy" )
         int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyKind::InPlace ); }
+        FUNCTION( Watch = "ActionPlatformer.MoveMode", Tooltip = "ActionMoveMode name of the body (Normal, Glide, Grapple, Drill)" )
+        ActionMoveMode getMoveMode() const { return _body.getMode(); }
+        /** @brief 아래 감시 값 둘은 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "ActionPlatformer.Hits", Tooltip = "Hits the player took (they cost grade points)" )
+        optional<int32> findHitCount() const { return _run.has_value() ? optional<int32>( _run->computeResult()._hitCount ) : nullopt; }
+        FUNCTION( Watch = "ActionPlatformer.EnemiesAlive", Tooltip = "Enemies still standing" )
+        optional<int32> findEnemiesAlive() const;
+        /** @brief 플레이어가 눈앞을 향한 방향입니다(−1 · 1). */
+        int32 getPlayerFacing() const { return _playerFacing; }
+        /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
+        const ActionPlatformerCombatSimulation* findCombat() const { return _combat.has_value() ? &*_combat : nullptr; }
+        const vector<ActionPlatformerEnemy>&    getEnemies() const { return _listEnemy; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -121,6 +194,22 @@ namespace sw
         void applyMarkers();
         /** @brief 죽어 있는 동안 부활 흐름을 돌리고, 스폰하면 몸을 그 자리에 세웁니다. */
         void updateRespawn( GameSeconds frameTime );
+        /** @brief 싸움을 쓰는 판(`_comboID` 를 적은 판)의 카탈로그 · 기술 표를 받습니다. 적지 않은 판은 아무것도 하지 않고 true 입니다. */
+        [[nodiscard]] bool acquireCombatData();
+        /** @brief 콤보를 정하고 총을 장비한 싸움 시뮬레이션을 만듭니다(판을 열 때와 읽을 때가 같은 순서로 부른다). 모르는 콤보 · 총이면 오류를 남기고 비어 있습니다. */
+        [[nodiscard]] optional<ActionPlatformerCombatSimulation> makeCombat() const;
+        /** @brief 씬 배치로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool populateEnemies();
+        /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
+        void stepCombat();
+        void stepMelee();
+        void stepEnemies();
+        /** @brief 적 하나가 한 대 맞습니다. 쓰러지면 로그를 남깁니다. */
+        void hurtEnemy( ActionPlatformerEnemy& enemy );
+        /** @brief 플레이어가 한 대 맞습니다(점수의 피격 감점, 목숨은 그대로). */
+        void hurtPlayer();
+        /** @brief 싸움 알림을 로그로 남깁니다(시나리오가 로그 id 로 확인한다). */
+        void settleCombatEvents();
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Stage", Tooltip = "Stage id in the catalog" )
@@ -139,8 +228,39 @@ namespace sw
         float32 _fallY{ -3.0f };
         PROPERTY( Category = "Stage", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
         float32 _pickupRadius{ 0.6f };
+        PROPERTY( Category = "Combat", DisplayName = "Combo", Tooltip = "Combo id in the catalog; empty = the stage has no fighting (no enemies, melee, gun or parry)" )
+        hashed_string _comboID{};
+        PROPERTY( Category = "Combat", DisplayName = "Move Data", Tooltip = "Move table of the combo (required when a combo is written)" )
+        AssetRef<MoveCatalog> _moveDataPath;
+        PROPERTY( Category = "Combat", DisplayName = "Weapon", Tooltip = "Weapon id of the gun the player carries; empty = no gun" )
+        hashed_string _weaponID{};
+        PROPERTY( Category = "Combat", DisplayName = "Gun Reserve Ammo", Min = 0 )
+        int32 _gunReserveAmmo{ 40 };
+        PROPERTY( Category = "Combat", DisplayName = "Gun Seed", Tooltip = "Seed of the gun spread (not 0)", Min = 1 )
+        uint32 _gunSeed{ 1 };
+        PROPERTY( Category = "Combat", DisplayName = "Enemies", Tooltip = "Pattern, position and health of each enemy" )
+        vector<ActionPlatformerEnemyPlacement> _listEnemyPlacement{};
+        PROPERTY( Category = "Combat", DisplayName = "Melee Reach", Tooltip = "Distance in front of the player that the active frames of a move reach", Min = 0.1, Units = m )
+        float32 _meleeReach{ 1.6f };
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Reach", Tooltip = "Distance inside which an attacking enemy hits the player", Min = 0.1, Units = m )
+        float32 _enemyReach{ 1.2f };
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Radius", Tooltip = "Hit radius of an enemy body for shots", Min = 0.1, Units = m )
+        float32 _enemyRadius{ 0.5f };
+        PROPERTY( Category = "Combat", DisplayName = "Player Radius", Tooltip = "Hit radius of the player body for enemy shots", Min = 0.1, Units = m )
+        float32 _playerRadius{ 0.5f };
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Speed", Tooltip = "Walk speed at moveX 1 of a pattern state", Min = 0.0, Units = m )
+        float32 _enemySpeed{ 2.0f };
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Shot Damage", Min = 0.0 )
+        float32 _enemyShotDamage{ 1.0f };
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Shot Lifetime", Min = 0.1, Units = s )
+        Duration _enemyShotLifetime{ Duration::fromSeconds( 3 ) };
+        PROPERTY( Category = "Combat", DisplayName = "Muzzle Offset", Tooltip = "Distance in front of the player where its shots start", Min = 0.0, Units = m )
+        float32 _muzzleOffset{ 0.6f };
 
         BoundAssetRef<ActionPlatformerCatalog> _pCatalog;
+        BoundAssetRef<MoveCatalog>             _pMoves;
+        BoundAssetRef<WeaponCatalog>           _pWeapons;
+        BoundAssetRef<ProjectileCatalog>       _pProjectiles;
         PROPERTY( Transient )
         PlatformTileMap _map;
         PROPERTY( Transient )
@@ -159,12 +279,24 @@ namespace sw
         optional<RespawnPolicyKind> _lastRespawnPolicy{}; ///< 마지막 부활의 정책. 아직 부활하지 않았으면 비어 있다
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.LastRespawnShift", Tooltip = "Distance between where the player died and where it stood up last time (m)" )
         float32 _lastRespawnShift{ 0.0f }; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
+        PROPERTY( CustomState )
+        optional<ActionPlatformerCombatSimulation> _combat; ///< 싸움을 쓰는 판(`_comboID`)에서만 있다
+        PROPERTY( CustomState )
+        vector<ActionPlatformerEnemy> _listEnemy; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
+        PROPERTY( RuntimeState )
+        FixedStepTimer _combatTimer{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
         PROPERTY( Transient )
-        float32 _commandMoveX; ///< 마지막 입력 명령의 가로 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
+        vector<ActionPlatformerCombatEvent> _listCombatEvent;
+        PROPERTY( RuntimeState )
+        int32 _playerFacing{ 1 };
+        PROPERTY( Transient )
+        ActionPlatformerPlayerCommand _command{}; ///< 마지막 입력 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         uint8 _bJumpHeldLastFrame : 1;
-        PROPERTY( Transient )
-        uint8                  _bCommandJumpHeld : 1; ///< 마지막 입력 명령의 점프 키 누른 채(싣지 않는다 — `_commandMoveX` 와 같은 까닭)
-        [[maybe_unused]] uint8 _reserved         : 6;
+        PROPERTY( RuntimeState )
+        uint8 _bGrappleHeldLastFrame : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bFireHeldLastStep : 1;
+        [[maybe_unused]] uint8 _reserved          : 5;
     };
 } // namespace sw
