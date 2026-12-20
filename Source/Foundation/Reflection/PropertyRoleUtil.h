@@ -37,15 +37,13 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 시퀀서 — Interp
         // ------------------------------------------------------------------------------
-        /** @brief 값 트랙이 섞을 수 있는 타입(실수 · 정수 · float2/3/4 · quaternion)인지 봅니다. 비트필드 · 컨테이너는 아닙니다. */
-        static bool isInterpolatable( const PropertyInfo& prop );
         /**
          * @brief @p from · @p to(프로퍼티 타입의 값 자체의 주소) 사이를 @p alpha 로 섞어 @p instance(객체의 주소)의 프로퍼티에 씁니다. 정수는 반올림, quaternion 은 slerp 입니다.
-         * @return 섞을 수 없는 타입이면 false(아무것도 쓰지 않는다)
+         * @return 섞을 수 있는 타입(실수 · 정수 · float2/3/4 · quaternion · 각)이 아니면(비트필드 · 컨테이너 · 글 · 핸들 포함) false(아무것도 쓰지 않는다)
          */
         [[nodiscard]] static bool applyInterpolated( const PropertyInfo& prop, MutableObjectAddress instance, ValueAddress from, ValueAddress to, float32 alpha );
         /**
-         * @brief @p type 의 섞을 수 있는 프로퍼티(상속분까지, `isInterpolatable`)를 모두 @p from · @p to(객체의 주소) 사이에서 @p alpha 로 섞어 @p out 에 씁니다.
+         * @brief @p type 의 섞을 수 있는 프로퍼티(상속분까지, `applyInterpolated` 가 섞는 것)를 모두 @p from · @p to(객체의 주소) 사이에서 @p alpha 로 섞어 @p out 에 씁니다.
          * @details 섞을 수 없는 칸은 건드리지 않는다 — 부르는 쪽이 @p out 을 먼저 채운다(`blendValues` 는 절반에서 바꾼다). 칸을 손으로 나열해 섞으면 새 칸이 블렌드에서 빠진다.
          *          언리얼 PostProcessSettings 블렌드가 칸마다 손으로 쓴 것(생성 코드)과 달리 리플렉션 한 길이다.
          */

@@ -71,6 +71,8 @@ SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
     const PropertyListView listValue    = PostProcessValues::StaticType()->getPropertiesWithBase();
     const PropertyListView listOverride = PostProcessOverrides::StaticType()->getPropertiesWithBase();
     SW_REQUIRE_EQUAL( listValue.size(), listOverride.size() );
+    PostProcessValues       scratch;
+    const PostProcessValues other;
     for ( size_t index = 0; index < listValue.size(); ++index )
     {
         const string_view valueName = listValue[index]._name.view();
@@ -82,7 +84,12 @@ SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
         SW_EXPECT_TRUE( listOverride[index]._bIsBitField == SW_TRUE );
         // 섞을 수 없는 칸은 경로(DataPath) · 톤 곡선(종류) · 후처리 머티리얼 목록뿐이다. 섞기가 주소로 골라 따로 다룬다. 다른 형식을 더하면 blendOverrides 에 줄을 더하고 여기를 넓힌다.
         const bool bHandledByAddress = listValue[index]._typeName.view() == "DataPath" || valueName == "_toneCurve" || valueName == "_listBlendable";
-        SW_EXPECT_TRUE( PropertyRoleUtil::isInterpolatable( listValue[index] ) || bHandledByAddress );
+        if ( bHandledByAddress == false )
+        {
+            const PropertyInfo& prop = listValue[index];
+            SW_EXPECT_TRUE( PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &scratch ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &scratch ) ) ),
+                                                                 ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f ) );
+        }
     }
 }
 

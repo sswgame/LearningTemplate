@@ -110,11 +110,6 @@ namespace sw
         return true;
     }
 
-    bool PropertyRoleUtil::isInterpolatable( const PropertyInfo& prop )
-    {
-        return PropertyRoleUtilInternal::findBlend( prop ) != nullptr;
-    }
-
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )
     {
         const PropertyRoleUtilInternal::BlendFn pBlend            = PropertyRoleUtilInternal::findBlend( prop );

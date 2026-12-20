@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
@@ -34,6 +35,39 @@ namespace sw
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return pSchema;
+    }
+
+    bool ReplicatedLayout::hasRepNotify( const TypeInfo& type )
+    {
+        return VectorUtil::containsIf( type._listProperty, []( const PropertyInfo& prop )
+        { return prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) && prop._pRepNotify != nullptr; } );
+    }
+
+    void ReplicatedLayout::notifyChanged( const TypeInfo& type, const DynamicBitset& changed, const void* pBefore, void* pAfter )
+    {
+        // 복제 스키마의 최상위 칸 하나가 `Replicated` 프로퍼티 하나이고 순서가 선언 순서다(`findSchema` 가 기반의 복제 칸을 거절한다).
+        vector<const PropertyInfo*> listReplicated;
+        PropertyRoleUtil::collectReplicatedProperties( type, listReplicated );
+        if ( listReplicated.size() != changed.size() )
+            reportFatalError( "ReplicatedLayout::notifyChanged: the replicated schema fields of '%#' do not match its Replicated properties", type._fullyQualifiedName.c_str() );
+        for ( uint32 fieldIndex = 0; fieldIndex < changed.size(); ++fieldIndex )
+        {
+            const PropertyInfo& prop = *listReplicated[fieldIndex];
+            if ( changed.test( fieldIndex ) == false || prop._pRepNotify == nullptr )
+                continue;
+            uint8       bitValue  = 0; // 비트필드는 주소가 없어 `uint8` 0 / 1 한 칸으로 준다(`callRepNotify`)
+            const void* pOldValue = nullptr;
+            if ( prop._bIsBitField == SW_TRUE )
+            {
+                bitValue  = prop.getValue<uint8>( pBefore );
+                pOldValue = &bitValue;
+            }
+            else
+            {
+                pOldValue = prop.getRawPointer( pBefore );
+            }
+            (void)PropertyRoleUtil::callRepNotify( prop, MutableObjectAddress{ pAfter }, ValueAddress{ pOldValue } );
+        }
     }
 
     void ReplicatedLayout::collectChangedProperties( const LayoutSchema& schema, const void* pBefore, const void* pAfter, DynamicBitset& outChanged )
