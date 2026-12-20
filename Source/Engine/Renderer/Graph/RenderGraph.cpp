@@ -268,6 +268,8 @@ namespace sw
         unique_ptr<IRHICommandList> _pReturnCommandList;
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
         IRHIDevice* _pCommandListDevice{ nullptr };
+        /// @brief `executeOnQueues` 가 묶음마다 받는 비동기 컴퓨트 신호입니다. 실행마다 다시 채우고 용량이 남는다.
+        vector<RHIQueueSyncPoint> _listBatchPoint;
     };
 
     struct RenderGraph::BufferPool
@@ -944,7 +946,8 @@ namespace sw
             return false;
         }
 
-        vector<RHIQueueSyncPoint> listBatchPoint( _asyncBatchCount );
+        vector<RHIQueueSyncPoint>& listBatchPoint = _pParallelScratch->_listBatchPoint;
+        listBatchPoint.assign( _asyncBatchCount, RHIQueueSyncPoint{} );
         // 그래픽스 리스트를 닫아 넘기고 다시 연다 — 포크의 신호와 조인의 대기는 큐에 넘긴 일에만 걸리므로 그 자리까지의 기록을 먼저 넘긴다.
         const auto handOffGraphics = [&device, &graphicsList]()
         {

@@ -26,6 +26,10 @@ namespace sw
         : _listEntry{}
         , _listScratchListOverdue{}
         , _listScratchListOrder{}
+        , _listScratchCandidate{}
+        , _listScratchCameraOutput{}
+        , _listScratchListed{}
+        , _listScratchRender{}
     {
     }
 

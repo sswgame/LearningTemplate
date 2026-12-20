@@ -29,6 +29,9 @@ namespace sw
 
 namespace sw
 {
+    struct CameraRenderOutput;
+    struct RenderViewCollector;
+
     /**
      * @class RenderViewScheduler
      * @brief 뷰마다 마지막으로 그린 시각을 보관하고, 후보 목록에서 이번 프레임에 그릴 것을 표시합니다. 렌더러를 모르는 순수 계산이라 씬 없이 테스트합니다.
@@ -78,13 +81,19 @@ namespace sw
         };
 
     private:
+        friend struct RenderViewCollector; ///< `collectExtraViews` 가 프레임마다 쓰는 후보 칸(`_listScratch*`)의 용량을 이어 쓴다
+
         /** @brief 뷰의 기록입니다. 없으면 새로 만들어 "한 번도 안 그림"으로 둡니다. */
         Entry& getOrCreateEntry( uint64 viewID );
 
     private:
         PROPERTY( Transient )
-        vector<Entry>   _listEntry;
-        vector<float64> _listScratchListOverdue; ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
-        vector<uint32>  _listScratchListOrder;   ///< 자리를 주고 예산을 채우는 순서
+        vector<Entry>                     _listEntry;
+        vector<float64>                   _listScratchListOverdue;  ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
+        vector<uint32>                    _listScratchListOrder;    ///< 자리를 주고 예산을 채우는 순서
+        vector<Candidate>                 _listScratchCandidate;    ///< `RenderViewCollector::collectExtraViews` 의 후보(프레임마다 다시 채운다)
+        vector<const CameraRenderOutput*> _listScratchCameraOutput; ///< 후보마다의 카메라 출력 설정
+        vector<uint8>                     _listScratchListed;       ///< 후보마다 자리를 얻었는지
+        vector<uint8>                     _listScratchRender;       ///< 후보마다 이번 프레임에 그리는지
     };
 } // namespace sw
