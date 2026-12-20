@@ -23,6 +23,22 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct HitEffectNames
+        {
+            hashed_string _damage{ "Damage" };
+            hashed_string _hitDamageID{ "HitDamage" };
+
+            static const HitEffectNames& get()
+            {
+                static const HitEffectNames s_names{};
+                return s_names;
+            }
+        };
+    } // namespace
+
     // ------------------------------------------------------------------------------
     // 4) 게임플레이 이펙트
     // ------------------------------------------------------------------------------
@@ -47,12 +63,11 @@ namespace sw
         if ( damage <= 0.0f )
             return;
         // 맞음마다 즉시 이펙트 정의를 만든다 — 상태 없는 값이라 카탈로그 없이 어느 주인에게나 같고, 맞음은 프레임마다 몇 번뿐이다. 이름은 한 번만 만든다.
-        static const hashed_string  s_damageName( "Damage" );
-        static const hashed_string  s_hitDamageID( "HitDamage" );
+        const HitEffectNames&       names      = HitEffectNames::get();
         shared_ptr<DamageExecution> pExecution = make_shared<DamageExecution>();
-        pExecution->setParameters( s_damageName, 0.0f, 0.0f );
+        pExecution->setParameters( names._damage, 0.0f, 0.0f );
         shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
-        pDef->_id                         = s_hitDamageID;
+        pDef->_id                         = names._hitDamageID;
         pDef->_listExecution.push_back( std::move( pExecution ) );
 
         AbilityEffectSpec spec;
@@ -60,7 +75,7 @@ namespace sw
         spec._context._instigator   = hit._pInstigator != nullptr ? hit._pInstigator->getHandle() : GameObjectHandle{};
         spec._context._effectCauser = spec._context._instigator;
         spec._context._sourceName   = hit._kind;
-        spec.setSetByCallerMagnitude( s_damageName, damage );
+        spec.setSetByCallerMagnitude( names._damage, damage );
         spec.setHit( hit ); // 이 맞음으로 쓰러지면 치명 신호가 맞은 바디 · 방향을 쓴다(`notifyAttributeChanged`)
         (void)applyGameplayEffectSpecToTarget( spec, this );
     }

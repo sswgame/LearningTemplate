@@ -39,6 +39,19 @@ namespace sw
             static constexpr const utf8* kLoad           = "Replay.Load";
             static constexpr const utf8* kClose          = "Replay.Close";
 
+            /** @brief 매 프레임 찾는 위젯 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
+            {
+                hashed_string _scrub{ kScrub };
+                hashed_string _timeText{ kTimeText };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
+
             /** @brief 실패한 막대 조작의 까닭을 경고로 남깁니다. 조작은 사용자 입력이라 재생을 멈추지 않는다. */
             static void warnRefused( const utf8* pAction, const Error& error )
             {
@@ -148,11 +161,10 @@ namespace sw
             markClosed(); // 사용자가 뒤로 가기로 화면을 닫았다. 막대도 닫힌 것으로 친다
             return;
         }
-        static const hashed_string s_scrubName( ReplayBarInternal::kScrub );
-        static const hashed_string s_timeName( ReplayBarInternal::kTimeText );
-        SliderWidget*              pScrub  = pScreen->getTree().findWidget<SliderWidget>( s_scrubName );
-        TextWidget*                pTime   = pScreen->getTree().findWidget<TextWidget>( s_timeName );
-        const ReplayPlayer*        pPlayer = _pReplay->findPlayer();
+        const ReplayBarInternal::Names& names   = ReplayBarInternal::Names::get();
+        SliderWidget*                   pScrub  = pScreen->getTree().findWidget<SliderWidget>( names._scrub );
+        TextWidget*                     pTime   = pScreen->getTree().findWidget<TextWidget>( names._timeText );
+        const ReplayPlayer*             pPlayer = _pReplay->findPlayer();
         if ( pPlayer == nullptr )
         {
             if ( pTime != nullptr )

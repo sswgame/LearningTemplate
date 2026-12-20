@@ -25,26 +25,25 @@ namespace sw
     {
         struct AdventureDungeonInternal
         {
-            static const hashed_string& getSmallKeyName()
+            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
             {
-                static const hashed_string name( "SmallKey" );
-                return name;
-            }
-            static const hashed_string& getBossKeyName()
-            {
-                static const hashed_string name( "BossKey" );
-                return name;
-            }
-            static const hashed_string& getMapName()
-            {
-                static const hashed_string name( "Map" );
-                return name;
-            }
-            static const hashed_string& getCompassName()
-            {
-                static const hashed_string name( "Compass" );
-                return name;
-            }
+                hashed_string _smallKey{ "SmallKey" };
+                hashed_string _bossKey{ "BossKey" };
+                hashed_string _map{ "Map" };
+                hashed_string _compass{ "Compass" };
+
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
+
+            static const hashed_string& getSmallKeyName() { return Names::get()._smallKey; }
+            static const hashed_string& getBossKeyName() { return Names::get()._bossKey; }
+            static const hashed_string& getMapName() { return Names::get()._map; }
+            static const hashed_string& getCompassName() { return Names::get()._compass; }
         };
     } // namespace
 } // namespace sw

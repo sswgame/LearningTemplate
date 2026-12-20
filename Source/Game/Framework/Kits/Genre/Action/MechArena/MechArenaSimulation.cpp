@@ -69,38 +69,31 @@ namespace sw
             /** @brief 록온 대상 id 의 조종사 첨자입니다. 대상 없음(0)은 -1 이다(스냅샷 칸의 없음). 읽은 id 의 범위는 `serializeState` 가 본다. */
             static int32 toPilotIndex( uint64 lockOnID ) { return static_cast<int32>( lockOnID ) - 1; }
 
-            static const hashed_string& getMeleeName()
+            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+            struct Names
             {
-                static const hashed_string name( "melee" );
-                return name;
-            }
+                hashed_string _melee{ "melee" };
+                hashed_string _shot{ "shot" };
+                hashed_string _down{ "down" };
+                hashed_string _attack{ "attack" };
+                hashed_string _defense{ "defense" };
+                hashed_string _downResist{ "downResist" };
+                hashed_string _boostRegen{ "boostRegen" };
+                hashed_string _speed{ "speed" };
 
-            static const hashed_string& getShotName()
-            {
-                static const hashed_string name( "shot" );
-                return name;
-            }
+                static const Names& get()
+                {
+                    static const Names s_names{};
+                    return s_names;
+                }
+            };
 
-            static const hashed_string& getDownName()
-            {
-                static const hashed_string name( "down" );
-                return name;
-            }
-            static const hashed_string& getAttackName()
-            {
-                static const hashed_string name( "attack" );
-                return name;
-            }
-            static const hashed_string& getDefenseName()
-            {
-                static const hashed_string name( "defense" );
-                return name;
-            }
-            static const hashed_string& getDownResistName()
-            {
-                static const hashed_string name( "downResist" );
-                return name;
-            }
+            static const hashed_string& getMeleeName() { return Names::get()._melee; }
+            static const hashed_string& getShotName() { return Names::get()._shot; }
+            static const hashed_string& getDownName() { return Names::get()._down; }
+            static const hashed_string& getAttackName() { return Names::get()._attack; }
+            static const hashed_string& getDefenseName() { return Names::get()._defense; }
+            static const hashed_string& getDownResistName() { return Names::get()._downResist; }
 
             static void serializeInput( StateIO& io, MechInput& input )
             {
@@ -185,16 +178,8 @@ namespace sw
 
             static bool isPressed( uint8 current, uint8 previous ) { return current == SW_TRUE && previous == SW_FALSE; }
 
-            static const hashed_string& getBoostRegenName()
-            {
-                static const hashed_string name( "boostRegen" );
-                return name;
-            }
-            static const hashed_string& getSpeedName()
-            {
-                static const hashed_string name( "speed" );
-                return name;
-            }
+            static const hashed_string& getBoostRegenName() { return Names::get()._boostRegen; }
+            static const hashed_string& getSpeedName() { return Names::get()._speed; }
         };
     } // namespace
 
