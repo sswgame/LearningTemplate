@@ -18,7 +18,7 @@ from typing import Any, Mapping
 
 from assets.asset_guid import (
     CONTENT_RAW_FOLDER, FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
-    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_outputs, parse_meta, read_header,
+    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta, read_header,
     read_output_ids, read_worktree_texts, write_header,
 )
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG
@@ -304,15 +304,88 @@ class PlacementPart(RulePart):
         assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
 
 
+GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
+DEPENDS_TAG = re.compile(r"<Depends\s+pack=\"([^\"]+)\"")
+PACK_MANIFEST_SUFFIX = ".pack.xml"
+
+
+def find_layer(asset_id: str, table: Mapping[str, Any]) -> str:
+    """에셋 id 의 층 — `engine` · `common` · `editor` 이거나 팩 하나(`game/<게임>`)."""
+    segments = asset_id.split("/")
+    return "/".join(segments[:2]) if segments[0] in table["_packDomains"] and len(segments) > 2 else segments[0]
+
+
+def find_layer_problem(source: str, target: str, depends: Mapping[str, set[str]], table: Mapping[str, Any]) -> str | None:
+    """층 @p source 의 파일이 층 @p target 의 에셋을 가리켜도 되는지(안 되면 까닭). 방향은 `_layerReferences` 의 `_comment` 가 말한다."""
+    if source == target or target == "engine":
+        return None
+    if target == "common":
+        return "engine 은 common 을 가리키지 않는다 — 가리키는 것을 engine 으로 옮긴다" if source == "engine" else None
+    if target == "editor":
+        return f"{source} 는 editor 를 가리키지 않는다"
+    if source in ("engine", "common", "editor"):
+        return f"{source} 는 게임 팩 {target} 을 가리키지 않는다 — 둘 이상이 쓰면 common, 하나만 쓰면 그 팩으로 옮긴다"
+    if source in table["_layerReferences"]["_testPacks"] or target in depends.get(source, ()):
+        return None
+    return f"게임 팩 {source} 는 다른 팩 {target} 을 가리키지 않는다 — 둘 이상이 쓰면 common 으로 옮기거나 {source} 팩 매니페스트에 <Depends pack=\"{target}\"/> 를 적는다"
+
+
+class LayerPart(RulePart):
+    """층 사이 참조 방향 — 경로 참조와 GUID 참조를 모두 본다(`ContentFolders.json` 의 `_layerReferences`). 위반은 기준선 없이 바로 막는다."""
+
+    key = "layers"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        if not scope.whole_repo:
+            return []   # shortcut: 참조를 GUID 로 풀려면 저장소 전체 지도가 필요해 커밋 훅(스테이지 범위)에서는 건너뛴다. 묶음 검증의 `lint --all` 이 본다.
+        table = read_table(self.root, CONTENT_FOLDERS_FILE)
+        test_folders = table["_layerReferences"]["_testFolders"]
+        config = load_config(self.root)
+        rules = load_rules(self.root)
+        list_index = list(get_index_keys(self.root))
+        list_referrer = [path for path in list_referrers(list_index, config, open_index_outputs(self.root, rules).summary, rules) if path.startswith(CONTENT_FOLDER + "/")]
+        map_text = read_staged_texts(self.root, list_referrer)
+        map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, rules).map_fact.values() for guid, asset_id in list_row}
+        depends: dict[str, set[str]] = {}
+        for path, text in map_text.items():
+            if path.endswith(PACK_MANIFEST_SUFFIX):
+                depends.setdefault(find_layer(path[len(CONTENT_FOLDER) + 1:], table), set()).update(DEPENDS_TAG.findall(text))
+        list_problem: list[str] = []
+        for path, text in map_text.items():
+            asset_id = path[len(CONTENT_FOLDER) + 1:]
+            source = find_layer(asset_id, table)
+            if asset_id.split("/")[source.count("/") + 1:][:1] and asset_id.split("/")[source.count("/") + 1] in test_folders:
+                continue   # 시험 묶음은 어느 층이든 연다
+            set_target = {reference.path for reference in extract_references(path, text, config) if is_checked_path(reference.path, config)}
+            set_target |= {map_guid[token].lower() for token in set(GUID_TOKEN.findall(text)) if token in map_guid}
+            set_target.discard(asset_id.lower())
+            for target_id in sorted(set_target):
+                if target_id.split("/")[0] not in {"engine", "common", "editor", *table["_packDomains"]}:
+                    continue   # 원본 · 작업 사본 같은 역할 도메인은 층이 아니다
+                problem = find_layer_problem(source, find_layer(target_id, table), depends, table)
+                if problem:
+                    list_problem.append(f"{path}: {target_id} — {problem}")
+        return list_problem
+
+    def self_check(self) -> None:
+        table = {"_packDomains": ["game", "dlc"], "_layerReferences": {"_testPacks": {"game/t": ""}}}
+        depends = {"game/hub": {"game/a"}}
+        assert find_layer("game/a/maps/x.scene.xml", table) == "game/a" and find_layer("common/a.xml", table) == "common" and find_layer("game/a/p.pack.xml", table) == "game/a"
+        assert [find_layer_problem(source, target, depends, table) for source, target in (("game/a", "engine"), ("game/a", "common"), ("game/a", "game/a"), ("common", "common"), ("editor", "common"),
+                                                                                        ("game/hub", "game/a"), ("game/t", "game/a"))] == [None] * 7
+        assert all(find_layer_problem(source, target, depends, table) for source, target in (("engine", "common"), ("common", "game/a"), ("engine", "game/a"), ("game/a", "game/b"),
+                                                                                           ("game/a", "game/hub"), ("common", "editor"), ("game/a", "editor")))
+
+
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리"
+    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
     why_not_type = ("정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
     inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_FILE)
-    parts = (IdentityPart, ReferencePart, PlacementPart)
+    parts = (IdentityPart, ReferencePart, PlacementPart, LayerPart)
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")
 
