@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -483,7 +484,7 @@ namespace sw
                 ++_montageStep;
             }
             const bool bStepStarts       = event == InteractionSessionEvent::Started || event == InteractionSessionEvent::StepCompleted;
-            const bool bStartMontageStep = bStepStarts && pEventDef != nullptr && 0 <= _montageStep && _montageStep < static_cast<int32>( pEventDef->_listStep.size() );
+            const bool bStartMontageStep = bStepStarts && pEventDef != nullptr && VectorUtil::isValidIndex( pEventDef->_listStep, _montageStep );
             if ( bStartMontageStep )
             {
                 const InteractionStepDef& step = pEventDef->_listStep[static_cast<size_t>( _montageStep )];

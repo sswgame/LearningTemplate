@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityViewComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -89,7 +90,7 @@ namespace sw
     {
         static const shared_ptr<MaterialInstance> kNoLook{};
         const int32                               key = CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._kind, walker._service );
-        if ( key < 0 || key >= static_cast<int32>( _listWalkerLook.size() ) )
+        if ( VectorUtil::isValidIndex( _listWalkerLook, key ) == false )
             return kNoLook;
         // 일꾼 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
         return _listWalkerLook.data()[key];

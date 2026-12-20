@@ -83,7 +83,7 @@ namespace sw
 
     const CoasterTrain* ParkGameModeComponent::findCoasterTrain( int32 coasterIndex ) const
     {
-        if ( coasterIndex < 0 || coasterIndex >= static_cast<int32>( _listCoaster.size() ) )
+        if ( VectorUtil::isValidIndex( _listCoaster, coasterIndex ) == false )
             return nullptr;
         // 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
         const CoasterState* pCoaster = _listCoaster.data()[coasterIndex].get();
@@ -139,7 +139,7 @@ namespace sw
 
     bool ParkGameModeComponent::hasRide( int32 rideIndex ) const
     {
-        return isStarted() && 0 <= rideIndex && rideIndex < static_cast<int32>( _simulation.getRides().size() );
+        return isStarted() && VectorUtil::isValidIndex( _simulation.getRides(), rideIndex );
     }
 
     // ------------------------------------------------------------------------------

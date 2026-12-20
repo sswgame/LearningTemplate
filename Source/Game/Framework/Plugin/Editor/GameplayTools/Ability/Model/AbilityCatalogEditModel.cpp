@@ -296,7 +296,7 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::setReference( int32 reference, string_view targetID )
     {
-        if ( reference < 0 || reference >= static_cast<int32>( _listReference.size() ) )
+        if ( VectorUtil::isValidIndex( _listReference, reference ) == false )
             return false;
         const AbilityCatalogReference& target = _listReference[static_cast<size_t>( reference )];
         if ( string_view( target._targetID ) == targetID )
@@ -308,7 +308,7 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::setAbilityEffectSlot( int32 entry, string_view attribute, string_view effectID )
     {
-        const bool bAbility    = 0 <= entry && entry < static_cast<int32>( _listEntry.size() ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::Ability;
+        const bool bAbility    = VectorUtil::isValidIndex( _listEntry, entry ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::Ability;
         const bool bEffectSlot = attribute == "cost" || attribute == "cooldown";
         if ( bAbility == false || bEffectSlot == false )
             return false;
@@ -319,7 +319,7 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::addSetMember( int32 entry, AbilityEntryKind memberKind, string_view id )
     {
-        const bool bSet         = 0 <= entry && entry < static_cast<int32>( _listEntry.size() ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::AbilitySet;
+        const bool bSet         = VectorUtil::isValidIndex( _listEntry, entry ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::AbilitySet;
         const bool bMember      = memberKind == AbilityEntryKind::Ability || memberKind == AbilityEntryKind::Effect;
         const bool bValidMember = bSet && bMember && id.empty() == false;
         if ( bValidMember == false )
@@ -348,7 +348,7 @@ namespace sw::editor
 
     optional<int32> AbilityCatalogEditModel::duplicateEntry( int32 entry )
     {
-        if ( entry < 0 || entry >= static_cast<int32>( _listEntry.size() ) )
+        if ( VectorUtil::isValidIndex( _listEntry, entry ) == false )
             return nullopt;
         const AbilityCatalogEntry source = _listEntry[static_cast<size_t>( entry )];
         if ( _document.duplicateRow( source._element ) == false )
@@ -365,7 +365,7 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::removeEntry( int32 entry )
     {
-        if ( entry < 0 || entry >= static_cast<int32>( _listEntry.size() ) )
+        if ( VectorUtil::isValidIndex( _listEntry, entry ) == false )
             return false;
         for ( const AbilityCatalogReference& reference : _listReference )
         {

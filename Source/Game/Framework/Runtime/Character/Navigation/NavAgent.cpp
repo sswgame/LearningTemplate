@@ -10,30 +10,19 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct NavAgentInternal
-        {
-            static float3 flatten( const float3& value ) { return float3{ value._x, 0.0f, value._z }; }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // Steering
     // ------------------------------------------------------------------------------
     float3 Steering::seek( const float3& position, const float3& target, float32 maxSpeed )
     {
-        const float3  toTarget = NavAgentInternal::flatten( target - position );
+        const float3  toTarget = ( target - position ).getHorizontal();
         const float32 distance = toTarget.getLength();
         return distance > MathUtil::kEpsilon ? toTarget * ( maxSpeed / distance ) : float3{ 0.0f, 0.0f, 0.0f };
     }
 
     float3 Steering::arrive( const float3& position, const float3& target, float32 maxSpeed, float32 slowDistance )
     {
-        const float3  toTarget = NavAgentInternal::flatten( target - position );
+        const float3  toTarget = ( target - position ).getHorizontal();
         const float32 distance = toTarget.getLength();
         if ( distance < MathUtil::kEpsilon )
             return float3{ 0.0f, 0.0f, 0.0f };
@@ -47,7 +36,7 @@ namespace sw
         const float32 reach = radius + neighborRadius;
         for ( const float3& neighbor : listNeighbor )
         {
-            const float3  away     = NavAgentInternal::flatten( position - neighbor );
+            const float3  away     = ( position - neighbor ).getHorizontal();
             const float32 distance = away.getLength();
             if ( distance < MathUtil::kLooseEpsilon || distance >= reach )
                 continue;
@@ -216,7 +205,7 @@ namespace sw
         float3 desired = computeDesiredVelocity( grid );
         if ( _settings._separationWeight > 0.0f && listNeighbor.empty() == false )
             desired = desired + Steering::separate( _position, _settings._radius, listNeighbor, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );
-        desired   = NavAgentInternal::flatten( desired ).clampedToLength( _settings._maxSpeed );
+        desired   = desired.getHorizontal().clampedToLength( _settings._maxSpeed );
         _velocity = Steering::accelerate( _velocity, desired, _settings._maxAcceleration, deltaTime );
 
         const float3 before = _position;

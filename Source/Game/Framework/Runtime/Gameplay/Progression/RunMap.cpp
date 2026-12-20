@@ -270,7 +270,7 @@ namespace sw
 
     const RunNode* RunMap::findNode( int32 nodeIndex ) const
     {
-        return 0 <= nodeIndex && nodeIndex < static_cast<int32>( _listNode.size() ) ? &_listNode[static_cast<size_t>( nodeIndex )] : nullptr;
+        return VectorUtil::isValidIndex( _listNode, nodeIndex ) ? &_listNode[static_cast<size_t>( nodeIndex )] : nullptr;
     }
 
     bool RunMap::isFinished() const
