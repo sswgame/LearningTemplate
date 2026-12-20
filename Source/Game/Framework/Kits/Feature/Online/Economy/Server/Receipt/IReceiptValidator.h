@@ -124,9 +124,9 @@ namespace sw
         UnixMilliseconds    _refunded{};
         ReceiptRefundExtent _extent{ ReceiptRefundExtent::WholeOrder };
 
-        [[nodiscard]] static ReceiptRefundNotification makeWholeOrder( string_view storeName, string_view transactionID, UnixMilliseconds refunded );
-        [[nodiscard]] static ReceiptRefundNotification makeUnits( string_view storeName, string_view transactionID, string_view refundID, string_view productID, int64 quantity,
-                                                                  UnixMilliseconds refunded );
+        [[nodiscard]] static SW_KIT_SERVER_API ReceiptRefundNotification makeWholeOrder( string_view storeName, string_view transactionID, UnixMilliseconds refunded );
+        [[nodiscard]] static SW_KIT_SERVER_API ReceiptRefundNotification makeUnits( string_view storeName, string_view transactionID, string_view refundID, string_view productID,
+                                                                                    int64 quantity, UnixMilliseconds refunded );
         /** @brief 거래 id 가 있고, Units 면 id(`kMaxRefundIDSize` 이하)와 1 이상의 수가 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const;
     };
