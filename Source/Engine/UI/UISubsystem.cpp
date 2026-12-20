@@ -635,6 +635,7 @@ namespace sw
         {
             const UILayer layer      = screen->getDesc()._layer;
             const bool    bGameOwned = screen->isDevOverlay() == false && layer != UILayer::Overlay && layer != UILayer::Loading;
+            // 개발 겹치기는 개발 도구가 닫는다(게임 인스턴스 경계와 무관).
             if ( bGameOwned == false && screen->_bClosing == SW_FALSE )
                 continue;
             screen->_bClosing = SW_TRUE;

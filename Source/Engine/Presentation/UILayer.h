@@ -17,13 +17,14 @@ namespace sw
     ENUM()
     enum class UILayer : uint8
     {
-        HUD,      ///< 게임 HUD 입니다. 포커스를 받지 않습니다(마커, 체력, 조준선).
-        GameMenu, ///< 게임 안 메뉴(가방, 지도)입니다. 게임은 멈추지 않습니다.
-        Menu,     ///< 일시정지와 옵션 메뉴입니다.
-        Modal,    ///< 확인 창("유지할까요? N 초")입니다. 아래를 모두 막습니다.
-        Overlay,  ///< 알림과 토스트입니다. 입력을 받지 않습니다.
-        Loading,  ///< 로딩 화면입니다. 맨 위에서 입력을 막습니다.
-        Count     ///< 끝 표식(레이어의 수)이라 레이어가 아닙니다.
+        HUD,        ///< 게임 HUD 입니다. 포커스를 받지 않습니다(마커, 체력, 조준선).
+        GameMenu,   ///< 게임 안 메뉴(가방, 지도)입니다. 게임은 멈추지 않습니다.
+        Menu,       ///< 일시정지와 옵션 메뉴입니다.
+        Modal,      ///< 확인 창("유지할까요? N 초")입니다. 아래를 모두 막습니다.
+        Overlay,    ///< 알림과 토스트입니다. 입력을 받지 않습니다.
+        Loading,    ///< 로딩 화면입니다. 입력을 막습니다.
+        DevOverlay, ///< 개발 겹치기(디버그 HUD · 개발 콘솔)입니다. 맨 위, 입력과 포커스를 받지 않는다. 게임 화면 목록과 따로 칠해 사진 캡처 뒤에 화면에만 합친다(`UICanvasPaintState::getDevOverlay`).
+        Count       ///< 끝 표식(레이어의 수)이라 레이어가 아닙니다.
     };
 
     /**
@@ -34,13 +35,14 @@ namespace sw
     ENUM( Flags )
     enum class UILayerMask : uint8
     {
-        None     = 0,
-        HUD      = BitUtil::bit( static_cast<uint8>( UILayer::HUD ) ),
-        GameMenu = BitUtil::bit( static_cast<uint8>( UILayer::GameMenu ) ),
-        Menu     = BitUtil::bit( static_cast<uint8>( UILayer::Menu ) ),
-        Modal    = BitUtil::bit( static_cast<uint8>( UILayer::Modal ) ),
-        Overlay  = BitUtil::bit( static_cast<uint8>( UILayer::Overlay ) ),
-        Loading  = BitUtil::bit( static_cast<uint8>( UILayer::Loading ) )
+        None       = 0,
+        HUD        = BitUtil::bit( static_cast<uint8>( UILayer::HUD ) ),
+        GameMenu   = BitUtil::bit( static_cast<uint8>( UILayer::GameMenu ) ),
+        Menu       = BitUtil::bit( static_cast<uint8>( UILayer::Menu ) ),
+        Modal      = BitUtil::bit( static_cast<uint8>( UILayer::Modal ) ),
+        Overlay    = BitUtil::bit( static_cast<uint8>( UILayer::Overlay ) ),
+        Loading    = BitUtil::bit( static_cast<uint8>( UILayer::Loading ) ),
+        DevOverlay = BitUtil::bit( static_cast<uint8>( UILayer::DevOverlay ) )
     };
 
     /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */
@@ -57,5 +59,5 @@ namespace sw
         return EnumUtil::hasFlag( mask, toUILayerMask( layer ) );
     }
 
-    static_assert( kUILayerCount == 6, "UILayer 를 더하면 UILayerMask 열거자와 이 개수 확인을 함께 고칩니다" );
+    static_assert( kUILayerCount == 7, "UILayer 를 더하면 UILayerMask 열거자와 이 개수 확인을 함께 고칩니다" );
 } // namespace sw

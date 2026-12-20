@@ -73,17 +73,18 @@ namespace sw
         /** @brief 포커스와 UI 액션을 받는 화면이면 true 입니다. 성질이 그렇고 HUD 나 오버레이 레이어가 아니어야 합니다. */
         bool canTakeFocus() const;
         /** @brief 포인터 이벤트를 받는 화면이면 true 입니다. 오버레이 레이어(알림)와 레이어 가시성 요청으로 숨긴 화면은 받지 않습니다. */
-        bool receivesPointer() const { return _desc._layer != UILayer::Overlay && _bHiddenByLayer == SW_FALSE; }
+        bool receivesPointer() const { return _desc._layer != UILayer::Overlay && isDevOverlay() == false && _bHiddenByLayer == SW_FALSE; }
         /** @brief 이번 입력 처리에서 포인터 · 접근성 입력을 받을 후보면 true 입니다(닫는 중이 아니고 포인터를 받는 화면). */
         bool receivesInput() const { return isClosing() == false && receivesPointer(); }
         /** @brief 레이어 가시성 요청(`UISubsystem::addLayerHideRequest`)이 이 화면의 레이어를 숨기고 있으면 true 입니다. 숨긴 화면은 그리지 않고 포인터를 받지 않습니다(상태·포커스는 그대로). */
         bool isHiddenByLayer() const { return _bHiddenByLayer == SW_TRUE; }
         /**
-         * @brief 개발 겹치기 화면(디버그 HUD)이면 true 입니다. 게임 UI 가 아니다 — 따로 칠해(`UICanvasPaintState::getDevOverlay`) 렌더러가 사진 캡처를 읽은 뒤에 화면에 합치므로
+         * @brief 개발 겹치기 층(`UILayer::DevOverlay` — 디버그 HUD · 개발 콘솔)의 화면이면 true 입니다. 게임 UI 가 아니다 — 따로 칠해(`UICanvasPaintState::getDevOverlay`) 렌더러가 사진 캡처를 읽은 뒤에 화면에 합치므로
          *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UICanvasPaintState::paintScreens`).
-         * @details 언리얼은 디버그 캔버스(`stat` · `showdebug`)를 게임 뷰포트 위 별도 단계에서 그리고, 하이레스 스크린샷은 UI 를 뺀 장면을 찍는다 — 같은 나눔을 형식으로 둔다.
+         * @details 개발 도구가 이 층으로 연다(칸이 아니라 층이다. `CanvasOverlayLayer::DevOverlay` 와 같은 모양). 언리얼은 디버그 캔버스(`stat` · `showdebug`)를 게임 뷰포트 위 별도 단계에서 그리고,
+         *          하이레스 스크린샷은 UI 를 뺀 장면을 찍는다 — 같은 나눔이다.
          */
-        bool isDevOverlay() const { return _desc._bDevOverlay; }
+        bool isDevOverlay() const { return _desc._layer == UILayer::DevOverlay; }
         /** @brief 아래 화면과 게임의 입력을 막는 화면이면 true 입니다. 모달이거나 로딩 레이어입니다. */
         bool shouldBlockLowerInput() const { return _desc._bModal || _desc._layer == UILayer::Loading; }
         /** @brief 닫기를 요청했는지 나타냅니다(이번 입력 처리가 끝나면 지워집니다). */
