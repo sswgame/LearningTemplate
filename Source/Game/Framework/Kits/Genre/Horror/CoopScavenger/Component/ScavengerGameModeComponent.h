@@ -166,7 +166,7 @@ namespace sw
         float32 computeDayRatio() const;
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
         FUNCTION( Watch = "Scavenger.CanUnlock", Tooltip = "1 while the ship holds a lockpick" )
-        bool canUnlockDoor() const { return _storage.hasItem( _unlockItem.key() ); }
+        bool canUnlockDoor() const { return _storage.has_value() && _storage->hasItem( _unlockItem.key() ); }
         /** @brief 이 판의 터미널 가게입니다. 가게 표에 없으면 nullptr 이고, 열기 전에 부르면 오류로 멈춥니다. */
         const ShopDef* findTerminal() const;
         /** @brief 아이템 카탈로그의 정의입니다(HUD 가 이름을 읽는다). 없으면 nullptr 이고, 열기 전에 부르면 오류로 멈춥니다. */
@@ -189,18 +189,8 @@ namespace sw
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool         initializeExpedition();
-        const ScavengerExpedition& requireExpedition() const
-        {
-            if ( _expedition.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_expedition;
-        }
-        ScavengerExpedition& requireExpedition()
-        {
-            if ( _expedition.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_expedition;
-        }
+        const ScavengerExpedition& requireExpedition() const { return _expedition.value( SW_FUNCTION_SIGNATURE ); }
+        ScavengerExpedition&       requireExpedition() { return _expedition.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief `startGame` 이 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
         template <typename TCatalog>
         static const TCatalog& requireBound( const BoundAssetRef<TCatalog>& bound )
@@ -283,7 +273,7 @@ namespace sw
         PROPERTY( CustomState )
         GameFlags _flags; ///< 한 판의 문 잠금(원정이 빌린다)
         PROPERTY( CustomState )
-        Inventory _storage; ///< 우주선 창고(원정이 빌린다)
+        optional<Inventory> _storage; ///< 우주선 창고(원정이 빌린다). 판을 열 때 만든다 — 원정이 있으면 창고도 있다
         PROPERTY( CustomState )
         optional<ScavengerExpedition> _expedition; ///< 판이 열렸을 때만 있다(위 셋을 빌린다)
         PROPERTY( RuntimeState )

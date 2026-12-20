@@ -132,7 +132,7 @@ namespace sw
         const vector<WorldClockEvent>& getClockEvents() const { return _listClockEvent; }
 
         /** @brief 날씨 카탈로그로 열었으면 날씨이고, 아니면 nullptr 입니다 — 날씨를 선택으로 빌리는 키트(`T*`)에 넘긴다. */
-        [[nodiscard]] WeatherState* findWeather() { return _bWeather == SW_TRUE ? &_weather : nullptr; }
+        [[nodiscard]] WeatherState* findWeather() { return _weatherCatalog.findBound() != nullptr ? &_weather : nullptr; }
 
         /** @brief @p component 와 같은 오브젝트에 있는 판 상태입니다. 없으면 nullptr 입니다. */
         static GameStateComponent* findOnOwner( const Component& component );
@@ -204,13 +204,11 @@ namespace sw
         DeferredStateRestore _restore; ///< 열리기 전에 받은 복원 바이트 · 열림 · 새 판
         PROPERTY( Category = "Open", DisplayName = "Open Settings", Tooltip = "Clock, weather seed and shared land used when Open At Begin Play opens the state; the land origin is relative to this object's position" )
         GameStateDesc _openSettings{};
-        PROPERTY( Transient )
-        uint8 _bWeather : 1; ///< 날씨 카탈로그로 열었는지 여부
         PROPERTY( Tooltip = "Open with Open Settings at begin play - for scenes whose director does not open the state itself (showcases, tests, kits that only claim the shared land); a director that opens it uses its own settings" )
         uint8 _bOpenAtBeginPlay : 1;
         PROPERTY( Transient )
         uint8                  _bRefusedInScene : 1; ///< 같은 씬에 이미 월드 상태가 있어 등록에서 거절됐다(`onRegister`) — 열리지 않는다
-        [[maybe_unused]] uint8 _reserved        : 5;
+        [[maybe_unused]] uint8 _reserved        : 6;
 
     private:
         /** @brief 플래그 주인 계약을 주인의 `findOpenFlags` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

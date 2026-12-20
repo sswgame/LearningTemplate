@@ -42,13 +42,11 @@ namespace sw
     class SW_GAME_API ElementGrid
     {
     public:
-        ElementGrid();
-
         /**
-         * @brief 크기와 규칙 테이블을 정하고 모든 셀을 첫 재질(테이블의 0 번)로 비웁니다. 스텝 시간은 테이블의 값을 씁니다.
-         * @return 크기가 1 보다 작거나, 테이블이 없거나, 테이블의 재질이 하나도 없거나, 테이블의 스텝 시간이 0 이하이면 오류를 남기고 false 입니다(크기를 올리거나 기본 스텝 시간으로 대신하지 않는다). 그러면 격자는 그대로입니다.
+         * @brief 크기와 규칙 테이블을 정하고 모든 셀을 첫 재질(테이블의 0 번)로 비운 격자를 만듭니다. 스텝 시간은 테이블의 값을 씁니다. 테이블은 격자보다 오래 살아야 합니다.
+         * @return 크기가 1 보다 작거나, 테이블의 재질이 하나도 없거나, 테이블의 스텝 시간이 0 이하이면 오류를 남기고 비어 있습니다(크기를 올리거나 기본 스텝 시간으로 대신하지 않는다).
          */
-        [[nodiscard]] bool initialize( int32 width, int32 height, const ElementRuleCatalog& table );
+        [[nodiscard]] static optional<ElementGrid> make( int32 width, int32 height, const ElementRuleCatalog& table );
         /** @brief 셀은 그대로 두고 규칙 테이블만 바꿔서 가리킵니다. 같은 구조의 테이블로 바꿀 때 쓰며, 테이블을 보관한 쪽을 복사했을 때가 해당합니다. */
         void setTable( const ElementRuleCatalog& table ) { _pTable = &table; }
 
@@ -81,15 +79,18 @@ namespace sw
         int32                     getWidth() const { return _topology._width; }
         int32                     getHeight() const { return _topology._height; }
         uint32                    getStepCount() const { return _stepCount; }
-        const ElementRuleCatalog* getTable() const { return _pTable; }
+        const ElementRuleCatalog& getTable() const { return *_pTable; }
 
         /**
-         * @brief 크기, 셀(재질, 상태 비트, 상태 값), 바람, 고정 스텝의 남은 시간, 스텝 수를 씁니다. 규칙 테이블은 `initialize` 가 받은 것이므로 저장하지 않습니다. 스텝 안의 대기 변화와 번짐 스크래치는 스텝 사이에 비어 있으므로 저장하지 않고, 알림은 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 크기가 `initialize` 의 크기와 다르거나 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다. 격자 크기는 맵이 정하므로 바이트로 바꾸지 않습니다.
+         * @brief 크기, 셀(재질, 상태 비트, 상태 값), 바람, 고정 스텝의 남은 시간, 스텝 수를 씁니다. 규칙 테이블은 `make` 가 받은 것이므로 저장하지 않습니다. 스텝 안의 대기 변화와 번짐 스크래치는 스텝 사이에 비어 있으므로 저장하지 않고, 알림은 읽을 때 비웁니다.
+         *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 크기가 `make` 의 크기와 다르거나 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다. 격자 크기는 맵이 정하므로 바이트로 바꾸지 않습니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
+        /** @brief `make` 가 크기와 테이블을 검사한 뒤 부릅니다. */
+        ElementGrid( int32 width, int32 height, const ElementRuleCatalog& table );
+
         /** @brief 셀 하나입니다. 재질과 상태(비트와 값)를 담습니다. */
         struct Cell
         {
@@ -133,7 +134,7 @@ namespace sw
         NotificationBuffer<ElementEvent> _eventBuffer;
         vector<PendingChange>            _listPending; ///< 스텝 안에서 다시 쓰는 버퍼
         GridSearchScratch                _floodSearch; ///< 번짐(`Flood` 규칙)에 쓰는 버퍼. 셀 표시와 큐를 규칙마다 다시 쓴다
-        const ElementRuleCatalog*        _pTable;
+        const ElementRuleCatalog*        _pTable;      ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         FixedStepTimer                   _timer;
         int2                             _wind;
         GridTopology                     _topology; ///< 셀 격자의 너비, 높이, 셀 번호 계산

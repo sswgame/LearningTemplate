@@ -273,6 +273,6 @@ namespace sw
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState )
-        ShopManager _shop{}; ///< 값 코덱(`ShopManager::serializeState`)으로 실려 제 읽기 검사를 그대로 지닌다. 맨 끝이라 앞 칸의 바이트 자리는 그대로다
+        ShopManager _shop; ///< 값 코덱(`ShopManager::serializeState`)으로 실려 제 읽기 검사를 그대로 지닌다. 맨 끝이라 앞 칸의 바이트 자리는 그대로다
     };
 } // namespace sw

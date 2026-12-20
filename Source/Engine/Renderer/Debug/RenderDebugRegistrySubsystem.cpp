@@ -19,7 +19,7 @@ namespace sw
         struct RenderDebugRegistryInternal
         {
             /** @brief 걸린 개발 검사 만들기 함수입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getDebugChecksSlot, const IRenderDebugChecks::Factory, "RenderDebugChecks" )
+            static SW_DEFINE_REGISTRATION_SLOT( getDebugChecksSlot, unique_ptr<IRenderDebugChecks>(), "RenderDebugChecks" )
 
                 /** @brief 바인딩 종류의 HLSL 레지스터 글자입니다(b 상수 · t 읽기 · u 읽고 쓰기 · s 샘플러). */
                 static const utf8* getRegisterLetter( ShaderBindingKind kind )
@@ -318,13 +318,13 @@ namespace sw
     unique_ptr<IRenderDebugChecks> IRenderDebugChecks::create()
     {
         // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓고, 서버 단위 테스트(FailedRendererKeepsRequestedPipeline)도 FrameRenderer 를 만든다.
-        const Factory* const pFactory = RenderDebugRegistryInternal::getDebugChecksSlot().get();
-        return pFactory != nullptr ? pFactory->_pCreate() : nullptr;
+        const Factory factory = RenderDebugRegistryInternal::getDebugChecksSlot().get();
+        return factory != nullptr ? factory() : nullptr;
     }
 
-    Subscription IRenderDebugChecks::subscribe( const Factory* pFactory )
+    Subscription IRenderDebugChecks::subscribe( Factory factory )
     {
-        return RenderDebugRegistryInternal::getDebugChecksSlot().bind( pFactory, "Render debug checks" );
+        return RenderDebugRegistryInternal::getDebugChecksSlot().bind( factory, "Render debug checks" );
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem );

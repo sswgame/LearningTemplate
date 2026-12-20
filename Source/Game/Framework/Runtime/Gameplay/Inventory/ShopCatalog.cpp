@@ -135,21 +135,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // ShopManager
     // ------------------------------------------------------------------------------
-    ShopManager::ShopManager()
+    ShopManager::ShopManager( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog )
         : _listRuntime{}
         , _eventBuffer{}
-        , _pShopCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
+        , _pShopCatalog{ &shopCatalog }
+        , _pItemCatalog{ &itemCatalog }
         , _pConditionContext{ nullptr }
     {
-    }
-
-    void ShopManager::initialize( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog )
-    {
-        _pShopCatalog = &shopCatalog;
-        _pItemCatalog = &itemCatalog;
-        _listRuntime.clear();
-        _eventBuffer.clear();
         for ( const ShopDef& shop : shopCatalog.getAll() )
         {
             const ShopStockDef* pLeak = findArbitrageStock( shop, 1.0f, 1.0f );
@@ -179,7 +171,7 @@ namespace sw
             return false;
         }
         ShopState*     pRuntime = findRuntimeMutable( shopID );
-        const ShopDef* pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef* pShop    = _pShopCatalog->find( shopID );
         if ( pRuntime == nullptr || pShop == nullptr )
             return false;
         const ShopStockDef* pLeak = findArbitrageStock( *pShop, buyModifier, sellModifier );
@@ -197,12 +189,12 @@ namespace sw
     ShopResult ShopManager::evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet,
                                          const Inventory& inventory ) const
     {
-        const ShopDef*   pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
         const optional<int32> foundStock       = findStockIndex( *pShop, itemID );
-        const bool            bUnknownShopItem = foundStock.has_value() == false || _pItemCatalog == nullptr || _pItemCatalog->find( itemID ) == nullptr;
+        const bool            bUnknownShopItem = foundStock.has_value() == false || _pItemCatalog->find( itemID ) == nullptr;
         if ( bUnknownShopItem )
             return ShopResult::UnknownItem;
         const int32 stockIndex = *foundStock;
@@ -254,11 +246,11 @@ namespace sw
 
     ShopResult ShopManager::evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const
     {
-        const ShopDef*   pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
-        if ( _pItemCatalog == nullptr || _pItemCatalog->find( itemID ) == nullptr )
+        if ( _pItemCatalog->find( itemID ) == nullptr )
             return ShopResult::UnknownItem;
         if ( count <= 0 )
             return ShopResult::InvalidCount;
@@ -334,7 +326,7 @@ namespace sw
 
     ShopResult ShopManager::buyBack( const hashed_string& shopID, int32 buybackIndex, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
-        const ShopDef* pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef* pShop    = _pShopCatalog->find( shopID );
         ShopState*     pRuntime = findRuntimeMutable( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
@@ -361,8 +353,6 @@ namespace sw
 
     void ShopManager::advanceDay()
     {
-        if ( _pShopCatalog == nullptr )
-            return;
         for ( ShopState& runtime : _listRuntime )
         {
             const ShopDef* pShop = _pShopCatalog->find( runtime._shopID );
@@ -399,7 +389,7 @@ namespace sw
 
     optional<int32> ShopManager::computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const
     {
-        const ShopDef*   pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return nullopt;
@@ -411,9 +401,9 @@ namespace sw
 
     int64 ShopManager::computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const
     {
-        const ShopDef*   pShop               = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef*   pShop               = _pShopCatalog->find( shopID );
         const ShopState* pRuntime            = findRuntime( shopID );
-        const ItemDef*   pItem               = _pItemCatalog != nullptr ? _pItemCatalog->find( itemID ) : nullptr;
+        const ItemDef*   pItem               = _pItemCatalog->find( itemID );
         const bool       bInvalidSellRequest = pShop == nullptr || pRuntime == nullptr || pItem == nullptr || count <= 0;
         if ( bInvalidSellRequest )
             return 0;
@@ -434,7 +424,7 @@ namespace sw
 
     int32 ShopManager::getStockCount( const hashed_string& shopID, const hashed_string& itemID ) const
     {
-        const ShopDef*   pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef*   pShop    = _pShopCatalog->find( shopID );
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return 0;
@@ -460,7 +450,7 @@ namespace sw
 
     hashed_string ShopManager::getCurrency( const hashed_string& shopID ) const
     {
-        const ShopDef* pShop = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        const ShopDef* pShop = _pShopCatalog->find( shopID );
         return pShop != nullptr ? pShop->_currency : Wallet::getDefaultCurrency();
     }
 
@@ -483,13 +473,13 @@ namespace sw
     {
         if ( stock.hasFixedPrice() )
             return stock._price;
-        const ItemDef* pItem = _pItemCatalog != nullptr ? _pItemCatalog->find( stock._itemID.key() ) : nullptr;
+        const ItemDef* pItem = _pItemCatalog->find( stock._itemID.key() );
         return pItem != nullptr ? pItem->_value : 0;
     }
 
     bool ShopManager::isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const
     {
-        const ItemDef* pItem = _pItemCatalog != nullptr ? _pItemCatalog->find( itemID ) : nullptr;
+        const ItemDef* pItem = _pItemCatalog->find( itemID );
         if ( pItem == nullptr || pItem->_category.empty() )
             return false;
         return shop.isRefusedCategory( pItem->_category ) || VectorUtil::contains( runtime._listExtraRefused, pItem->_category );
@@ -499,7 +489,7 @@ namespace sw
     {
         for ( const ShopStockDef& stock : shop._listStock )
         {
-            const ItemDef* pItem = _pItemCatalog != nullptr ? _pItemCatalog->find( stock._itemID.key() ) : nullptr;
+            const ItemDef* pItem = _pItemCatalog->find( stock._itemID.key() );
             if ( pItem == nullptr || shop.isRefusedCategory( pItem->_category ) )
                 continue; // 되사지 않는 것은 되팔 수 없다
             const int32 buyPrice  = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier );

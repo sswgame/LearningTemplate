@@ -50,22 +50,18 @@ namespace sw
     // 열리지 않은 판에서 규칙 상태를 부른 것은 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다)
     const MonsterHuntRun& MonsterHuntGameModeComponent::requireRun() const
     {
-        if ( _run.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_run;
+        return _run.value( SW_FUNCTION_SIGNATURE );
     }
 
     MonsterHuntRun& MonsterHuntGameModeComponent::requireRun()
     {
-        if ( _run.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_run;
+        return _run.value( SW_FUNCTION_SIGNATURE );
     }
 
     optional<MonsterHuntRun> MonsterHuntGameModeComponent::makeRun()
     {
         optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
-        optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), _questLog );
+        optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), *_questLog );
         optional<MonsterHuntCombat>        combat        = MonsterHuntCombat::make( *_pCatalog, _seed );
         const bool                         bRulesBuilt   = haggle.has_value() && investigation.has_value();
         if ( bRulesBuilt == false || combat.has_value() == false )
@@ -97,13 +93,12 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::initializeBag()
     {
-        if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
-            return false;
+        _bag.emplace( *_pItemCatalog, _bagSlotCount ); // 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
         const vector<hashed_string>& listAlcohol = _pCatalog->getAlchemy()._listAlcohol;
-        const bool                   bPacked     = _bag.addItem( _oil.key(), 1 ) == 1 && _bag.addItem( _potion.key(), 1 ) == 1 && listAlcohol.empty() == false && _bag.addItem( listAlcohol.front(), 1 ) == 1;
+        const bool                   bPacked     = _bag->addItem( _oil.key(), 1 ) == 1 && _bag->addItem( _potion.key(), 1 ) == 1 && listAlcohol.empty() == false && _bag->addItem( listAlcohol.front(), 1 ) == 1;
         for ( const CatalogKey<ItemDef>& item : _listBrewItem )
         {
-            if ( _bag.addItem( item.key(), 1 ) == 1 )
+            if ( _bag->addItem( item.key(), 1 ) == 1 )
                 continue;
             SW_LOG_ERROR_ID( "MonsterHunt.BrewItemNotPacked", "Monster hunt game mode: brew item '%#' does not fit %# slots - the contract does not open", item.c_str(), _bagSlotCount );
             return false;
@@ -124,13 +119,16 @@ namespace sw
     bool MonsterHuntGameModeComponent::startQuest()
     {
         const hashed_string& questID = _pCatalog->findContract( _contract.key() )->_questID; // 계약은 validateSetup 이 보았다
-        _questLog                    = QuestLog{};
+        _questLog.reset();
         if ( questID.empty() )
+        {
+            _questLog.emplace( QuestCatalog::getEmpty() ); // 퀘스트를 적지 않은 계약도 조사가 빌릴 일지는 있다
             return true;
+        }
         if ( acquireRequired( _quests.path(), _pQuests ) == false )
             return false;
-        _questLog.initialize( *_pQuests );
-        const QuestStartResult result = _questLog.start( questID, _hunterLevel );
+        _questLog.emplace( *_pQuests );
+        const QuestStartResult result = _questLog->start( questID, _hunterLevel );
         if ( result == QuestStartResult::Ok )
             return true;
         SW_LOG_ERROR_ID( "MonsterHunt.QuestNotStarted", "Monster hunt game mode: quest '%#' of contract '%#' does not start from '%#' (result %#) - the contract does not open", questID.c_str(), _contract.c_str(),
@@ -143,7 +141,7 @@ namespace sw
         if ( _run.has_value() == false )
             return nullopt;
         const MonsterHuntContractDef* const pContract = _pCatalog->findContract( _contract.key() ); // 열린 판의 계약은 validateSetup 이 보았다
-        return pContract->_questID.empty() == false && _questLog.getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
+        return pContract->_questID.empty() == false && _questLog->getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
     }
 
     bool MonsterHuntGameModeComponent::initializeSkills()
@@ -321,7 +319,7 @@ namespace sw
             return;
         _phase = MonsterHuntPhase::Investigate;
         getSoundQueue().queueEvent( _contractSound );
-        if ( run._alchemy.meditate( _bag ) == false )
+        if ( run._alchemy.meditate( *_bag ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.NoAlcohol", "[MonsterHunt] no alcohol in the bag - oil and potion stay empty" );
         SW_LOG_INFO_ID( "MonsterHunt.ContractTaken", "[MonsterHunt] contract taken for %#", run._haggle.getFinalReward() );
         if ( run._investigation.isSolved() )
@@ -420,13 +418,13 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitOil()
     {
-        return isStarted() && isAlive() && requireRun()._alchemy.applyOil( _oil.key(), _bag ) == MonsterHuntUseResult::Ok;
+        return isStarted() && isAlive() && requireRun()._alchemy.applyOil( _oil.key(), *_bag ) == MonsterHuntUseResult::Ok;
     }
 
     bool MonsterHuntGameModeComponent::submitBrew()
     {
         const bool bCanBrew = isStarted() && isAlive() && _brewRecipe.empty() == false;
-        if ( bCanBrew == false || requireRun()._alchemy.brew( _brewRecipe.key(), _bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
+        if ( bCanBrew == false || requireRun()._alchemy.brew( _brewRecipe.key(), *_bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
             return false;
         getSoundQueue().queueEvent( _brewSound );
         SW_LOG_INFO_ID( "MonsterHunt.Brewed", "[MonsterHunt] brewed '%#'", _brewRecipe.c_str() );
@@ -436,7 +434,7 @@ namespace sw
     bool MonsterHuntGameModeComponent::submitPotion()
     {
         const bool bHunterActive = isStarted() && isAlive();
-        if ( bHunterActive == false || requireRun()._alchemy.drink( _potion.key(), _bag ) != MonsterHuntUseResult::Ok )
+        if ( bHunterActive == false || requireRun()._alchemy.drink( _potion.key(), *_bag ) != MonsterHuntUseResult::Ok )
             return false;
         getSoundQueue().queueEvent( _potionSound );
         return true;
@@ -485,7 +483,7 @@ namespace sw
             }
         }
         _listQuestEvent.clear();
-        _questLog.pollEvents( _listQuestEvent );
+        _questLog->pollEvents( _listQuestEvent );
         for ( const QuestEvent& event : _listQuestEvent )
         {
             if ( event._kind != QuestEvent::Kind::Completed )
@@ -577,17 +575,15 @@ namespace sw
         {
             io.value( run._haggle );
             io.value( run._investigation );
-            const bool bQuestLogRead = io.valueInitialized( _questLog, [this]( QuestLog& questLog )
-            {
-                if ( _pQuests != nullptr )
-                    questLog.initialize( *_pQuests );
-                return true;
-            } );
+            const bool bQuestLogRead = io.valueMade( _questLog, [this]()
+            { return optional<QuestLog>{ QuestLog{ _pQuests != nullptr ? *_pQuests : QuestCatalog::getEmpty() } }; } );
             io.value( run._bestiary );
             io.value( run._combat );
             io.value( run._alchemy );
-            const bool bBagRead = io.valueInitialized( _bag, [this]( Inventory& bag )
-            { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } );
+            const bool bBagRead = io.valueMade( _bag, [this]()
+            { return optional<Inventory>{
+                  Inventory{ *_pItemCatalog, _bagSlotCount }
+ }; } );
             io.value( run._mutagens );
             return bQuestLogRead && bBagRead;
         };

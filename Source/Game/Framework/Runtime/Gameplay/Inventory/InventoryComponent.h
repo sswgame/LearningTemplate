@@ -74,21 +74,34 @@ namespace sw
 
         bool isOpen() const { return _restore.isOpen(); }
         /** @brief 새 판으로 열렸으면 true 입니다. 디렉터가 첫 아이템을 넣을지 볼 때 묻습니다. */
-        bool             isFreshGame() const { return _restore.isFreshGame(); }
-        Inventory&       getInventory() { return _inventory; }
-        const Inventory& getInventory() const { return _inventory; }
-        /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). */
+        bool isFreshGame() const { return _restore.isFreshGame(); }
+        /** @brief 열린 가방입니다. 열리기 전에 부르면 오류를 남기고 멈춥니다(`isOpen` 으로 먼저 본다). */
+        Inventory& requireInventory()
+        {
+            if ( _inventory.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_inventory;
+        }
+        const Inventory& requireInventory() const
+        {
+            if ( _inventory.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_inventory;
+        }
+        /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Inventory.ItemCount", Tooltip = "Count of the item (key) in the bag of the InventoryComponent on target" )
-        int32 countItem( const hashed_string& itemID ) const { return _inventory.getItemCount( itemID ); }
+        int32 countItem( const hashed_string& itemID ) const { return _inventory.has_value() ? _inventory->getItemCount( itemID ) : 0; }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
+        /** @brief 묶은 카탈로그와 연 슬롯 수로 빈 가방을 만듭니다(`StateIO::valueMade` 의 읽기). 카탈로그를 묶기 전이면 비어 있습니다. */
+        [[nodiscard]] optional<Inventory> makeInventory() const;
 
     private:
         SharedAssetBinding<ItemCatalog> _catalog; ///< 연 카탈로그와 가방이 가리키는 판
-        PROPERTY( RuntimeState )
-        Inventory _inventory{};
+        PROPERTY( CustomState )
+        optional<Inventory> _inventory; ///< 비어 있으면 열리지 않은 것이다
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
 

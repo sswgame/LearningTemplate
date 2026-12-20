@@ -65,13 +65,11 @@ namespace sw
 
     optional<CreatureTown> CreatureTownGameModeComponent::makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
     {
-        optional<CreatureTown> town = CreatureTown::make( *_pCatalog, reputation.getReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
-        if ( town.has_value() == false || state.getLand().isInitialized() == false )
-            return town; // 땅이 없는 씬은 마을이 단독으로 돈다(선택 연동이다)
-        // 땅은 놓기 전에 빌린다 — 읽은 마을의 셀은 땅 쪽 상태가 이미 칠해 두었다.
-        if ( town->claimLand( state.getLand(), _landOrigin ) == false )
+        optional<CreatureTown> town = CreatureTown::make( *_pCatalog, reputation.requireReputation(), questLog.requireQuestLog(), state.getClock(), _townSize, _townSize );
+        // 땅은 오브젝트를 놓기 전에 빌린다(`CreatureTown::claimLand`). 열기와 읽기가 같은 길이라 복원한 마을도 빌린다.
+        if ( town.has_value() && town->claimLand( state.getLand(), _landOrigin ) == false )
         {
-            SW_LOG_ERROR_ID( "CreatureTown.LandTaken", "[CreatureTown] the shared land at (%#, %#) is taken by another kit - the town does not open", _landOrigin._x, _landOrigin._y );
+            SW_LOG_ERROR_ID( "CreatureTown.LandTaken", "[CreatureTown] the %#x%# town is outside the shared land or used by another kit - the town cannot start", _townSize, _townSize );
             return nullopt;
         }
         return town;
@@ -159,7 +157,7 @@ namespace sw
                 town.advanceDay();
             }
         }
-        startOfferedRequests( pQuestLog->getQuestLog() );
+        startOfferedRequests( pQuestLog->requireQuestLog() );
         // 앞 디렉터가 이번 틱에 번 돈도 여기서 보인다 — 같은 오브젝트에서 먼저 돈다.
         buyUpgrade( pWallet->getWallet(), clock.getDay() );
         reportTownEvents( clock.getDay() );

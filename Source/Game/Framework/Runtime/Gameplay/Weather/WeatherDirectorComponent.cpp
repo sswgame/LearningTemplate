@@ -66,7 +66,7 @@ namespace sw
         Component::onBeginPlay();
         const utf8* pOwnerName = getOwnerName().c_str();
         _pCatalog              = _weatherDataPath.acquire();
-        if ( _pCatalog == nullptr )
+        if ( _pCatalog == nullptr ) // 읽기 실패 검사다(카탈로그가 선택 값인 것이 아니다 — 못 읽으면 판 상태를 열지 않고 멈춘다)
         {
             SW_LOG_ERROR_ID( "WeatherDirector.CatalogMissing", "'%#': weather catalog '%#' could not be read - the scene has no weather", pOwnerName, _weatherDataPath.path().c_str() );
             return;

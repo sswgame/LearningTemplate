@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Component/PartyGameModeComponent.h"
 
+#include "Core/Serialization/BitWriter.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -86,9 +88,25 @@ namespace sw
 
     bool PartyGameModeComponent::submitPlayerInput( const TrampolineInput& input )
     {
+        // 사람의 입력도 락스텝 와이어(`TrampolineArena::writeInput`)를 거쳐 들인다 — 다른 자리가 받는 바이트와 이 자리가 쓰는 값이 같아야 두 판이 같다.
+        BitWriter writer;
+        TrampolineArena::writeInput( writer, input );
+        writer.alignToByte();
+        return submitEncodedInput( kLocalPlayer, writer.getBytes() );
+    }
+
+    bool PartyGameModeComponent::submitEncodedInput( int32 player, const vector<uint8>& bytes )
+    {
         if ( isAcceptingInput() == false )
             return false;
-        _arena.setInput( kLocalPlayer, input );
+        BitReader             reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+        const TrampolineInput input = TrampolineArena::readInput( reader );
+        if ( reader.readEnd() == false )
+        {
+            SW_LOG_WARNING_ID( "PartyArena.InputUnreadable", "Party game mode: the %# bytes of input for player %# are broken or too long - the input is dropped", bytes.size(), player );
+            return false;
+        }
+        _arena.setInput( player, input );
         return true;
     }
 
@@ -249,7 +267,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_series`)만 쓰고 읽는다. 열리지 않은 판은 시리즈도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _series.has_value() ) == false )
+        if ( io.validateFilled( _series ) == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
         // `StateIO::valueInitialized` 는 기본 생성을 요구해 시리즈에는 못 쓴다 — 기본 생성자가 없어 만들기를 직접 쓴다.

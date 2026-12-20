@@ -46,9 +46,8 @@ namespace sw
         _graph = *_pGraphAsset;
         _graph.resetState();
         _flags.clear();
-        if ( _itemBox.initialize( *_pItemCatalog, _boxSlotCount ) == false )
-            return false;
-        optional<SurvivalHorrorSession> made = SurvivalHorrorSession::make( *_pCatalog, _graph, _stage._startArea, _flags, _bag, _itemBox );
+        _itemBox.emplace( *_pItemCatalog, _boxSlotCount ); // 세션은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
+        optional<SurvivalHorrorSession> made = SurvivalHorrorSession::make( *_pCatalog, _graph, _stage._startArea, _flags, _bag, *_itemBox );
         if ( made.has_value() == false )
             return false;
         _session.emplace( std::move( *made ) );
@@ -217,13 +216,14 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::useItemBox()
     {
-        for ( int32 slot = 0; slot < _itemBox.getSlotCount(); ++slot )
+        SurvivalHorrorSession& session = requireSession(); // 세션이 있으면 상자도 있다(`initializeSession`)
+        for ( int32 slot = 0; slot < _itemBox->getSlotCount(); ++slot )
         {
-            const InventorySlot& stored = _itemBox.getSlot( slot );
+            const InventorySlot& stored = _itemBox->getSlot( slot );
             if ( stored.isEmpty() )
                 continue;
             const hashed_string itemID = stored._itemID;
-            (void)requireSession().takeFromBox( itemID, stored._count ); // 가방이 차면 남은 것은 상자에 있다
+            (void)session.takeFromBox( itemID, stored._count ); // 가방이 차면 남은 것은 상자에 있다
             return;
         }
         for ( const GridItem& item : _bag.getItems() )
@@ -401,11 +401,11 @@ namespace sw
             io.fail();
             return;
         }
-        if ( io.check( _session.has_value() ) == false )
+        if ( io.validateFilled( _session ) == false )
             return;
         io.value( _flags );
         io.value( _bag );
-        io.value( _itemBox );
+        io.value( *_itemBox ); // 세션이 있으면 상자도 있다(`initializeSession`)
         vector<hashed_string> listVisited;
         vector<hashed_string> listDiscovered;
         _graph.fillVisitedAreas( listVisited );

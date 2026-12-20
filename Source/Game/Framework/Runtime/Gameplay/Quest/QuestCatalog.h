@@ -199,6 +199,9 @@ namespace sw
         /** @brief 이 데이터 종류입니다(등록은 `QuestCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<QuestCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
 
+        /** @brief 퀘스트 정의가 없는 카탈로그입니다. 정의 없이 일지를 여는 판(허브)이 `QuestLog` 에 건넵니다. */
+        [[nodiscard]] static const QuestCatalog& getEmpty();
+
     private:
         static constexpr const utf8* kXMLRootName = "QuestCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );

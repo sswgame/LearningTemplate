@@ -7,6 +7,6 @@ namespace sw
     struct NetMessageWriterTestAccess
     {
         /** @brief 쓴 평문 바이트입니다. */
-        static const vector<uint8>& getBytes( const NetMessageWriter& writer ) { return writer.getBytes(); }
+        static const vector<uint8>& getBytes( const NetMessageWriter& writer ) { return writer._writer.getBytes(); }
     };
 } // namespace sw

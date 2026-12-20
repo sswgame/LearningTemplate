@@ -183,18 +183,8 @@ namespace sw
         void selectSeed( int32 offset );
         void logFarmStatus( bool bForce );
 
-        [[nodiscard]] FarmField& requireField()
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
-        [[nodiscard]] const FarmField& requireField() const
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
+        [[nodiscard]] FarmField&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
+        [[nodiscard]] const FarmField& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
 
         const hashed_string& getSelectedSeed() const;
         /** @brief 핸들의 오브젝트 위치를 @p outPosition 에 담습니다. 대상을 찾지 못하면 false 이고 @p outPosition 은 그대로입니다. */

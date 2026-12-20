@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @class ActionPlatformerAvatarComponent
-     * @brief `Move` 축의 가로 값과 점프 액션을 누른 채인지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지를 그립니다.
+     * @brief `Move` 축의 가로 값과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 공격 · 패리를 눌렀는지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.
      */
     REFLECT( Category = "ActionPlatformer", DisplayName = "Action Platformer Avatar",
              Tooltip = "Client side of an ActionPlatformer stage: sends input commands to the Action Platformer Game Mode on the same object and draws the stage" )
@@ -47,6 +47,10 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 스테이지를 그립니다. */
         void updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director );
         void submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director );
+        /** @brief 액션이 지정됐고 누른 채이면 SW_TRUE 입니다. */
+        static uint8 getHeld( const GameModeInput& input, const hashed_string& action );
+        /** @brief 액션이 지정됐고 이번 프레임에 눌렀으면 SW_TRUE 입니다. */
+        static uint8 getTriggered( const GameModeInput& input, const hashed_string& action );
         /** @brief 스테이지를 보입니다. 타일 · 플레이어 자리는 절대 자리다. */
         void showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
 
@@ -55,6 +59,18 @@ namespace sw
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action held to jump (required, trigger Down - the game mode finds the press edge)" )
         hashed_string _jumpAction{};
+        PROPERTY( Category = "Input", DisplayName = "Glide Action", Tooltip = "InputMap action held to glide; empty = the stage has no glide input" )
+        hashed_string _glideAction{};
+        PROPERTY( Category = "Input", DisplayName = "Grapple Action", Tooltip = "InputMap action held to grapple (trigger Down - the game mode finds the press edge that hooks the nearest grapple point); empty = no grapple input" )
+        hashed_string _grappleAction{};
+        PROPERTY( Category = "Input", DisplayName = "Drill Action", Tooltip = "InputMap action held to dig into dirt; empty = no drill input" )
+        hashed_string _drillAction{};
+        PROPERTY( Category = "Input", DisplayName = "Attack Action", Tooltip = "InputMap action that swings the combo; empty = no melee input" )
+        hashed_string _attackAction{};
+        PROPERTY( Category = "Input", DisplayName = "Parry Action", Tooltip = "InputMap action that opens the parry window; empty = no parry input" )
+        hashed_string _parryAction{};
+        PROPERTY( Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the gun; empty = no gun input" )
+        hashed_string _fireAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the tiles, the player and the goal post" )
         AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a secret" )
@@ -75,6 +91,16 @@ namespace sw
         float32 _goalWidth{ 0.1f };
         PROPERTY( Required, Category = "View", DisplayName = "Goal Color" )
         SRGBColor _goalColor{};
+        PROPERTY( Category = "View", DisplayName = "Enemy Half Extent", Units = m )
+        float3 _enemyHalfExtent{ 0.4f, 0.45f, 0.4f };
+        PROPERTY( Category = "View", DisplayName = "Enemy Color", Tooltip = "Color of the enemies of a fighting stage" )
+        SRGBColor _enemyColor{};
+        PROPERTY( Category = "View", DisplayName = "Projectile Radius", Min = 0.01, Units = m )
+        float32 _projectileRadius{ 0.12f };
+        PROPERTY( Category = "View", DisplayName = "Projectile Color", Tooltip = "Color of the shots on screen" )
+        SRGBColor _projectileColor{};
+        PROPERTY( Category = "View", DisplayName = "Strike Color", Tooltip = "Player color while a move's active frames run" )
+        SRGBColor _strikeColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _cubeViews;
@@ -105,8 +131,27 @@ namespace sw
 
     void ActionPlatformerAvatarComponent::submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director )
     {
+        ActionPlatformerPlayerCommand command;
+        command._moveX          = input.getVector2D( _moveAction )._x;
+        command._bJumpHeld      = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bGlideHeld     = getHeld( input, _glideAction );
+        command._bGrappleHeld   = getHeld( input, _grappleAction );
+        command._bDrillHeld     = getHeld( input, _drillAction );
+        command._bFireHeld      = getHeld( input, _fireAction );
+        command._bAttackPressed = getTriggered( input, _attackAction );
+        command._bParryPressed  = getTriggered( input, _parryAction );
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
-        (void)director.submitPlayerInput( input.getVector2D( _moveAction )._x, input.isActionDown( _jumpAction ) );
+        (void)director.submitPlayerInput( command );
+    }
+
+    uint8 ActionPlatformerAvatarComponent::getHeld( const GameModeInput& input, const hashed_string& action )
+    {
+        return action.empty() == false && input.isActionDown( action ) ? SW_TRUE : SW_FALSE; // 비운 액션은 이 판에 없는 입력이다
+    }
+
+    uint8 ActionPlatformerAvatarComponent::getTriggered( const GameModeInput& input, const hashed_string& action )
+    {
+        return action.empty() == false && input.wasActionTriggered( action ) ? SW_TRUE : SW_FALSE;
     }
 
     void ActionPlatformerAvatarComponent::showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager )
@@ -133,10 +178,20 @@ namespace sw
                 x = endX;
             }
         }
-        const float2  position = director.getPlayerPosition();
-        const float32 goalX    = director.getGoalX();
-        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( position._x, position._y, 0.0f ) }, _playerHalfExtent * 2.0f, 0.0f, _playerColor );
+        const float2                                  position    = director.getPlayerPosition();
+        const float32                                 goalX       = director.getGoalX();
+        const ActionPlatformerCombatSimulation* const pCombat     = director.findCombat();
+        bool                                          bMoveActive = false;
+        if ( pCombat != nullptr )
+            bMoveActive = pCombat->getTimeline().isPlaying() && pCombat->getTimeline().getPhase() == MovePhase::Active;
+        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( position._x, position._y, 0.0f ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
         (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( goalX, _goalHeight * 0.5f, 0.0f ) }, float3( _goalWidth, _goalHeight, _goalWidth ), 0.0f, _goalColor );
+        for ( const ActionPlatformerEnemy& enemy : director.getEnemies() )
+        {
+            if ( enemy._bAlive == SW_FALSE )
+                continue;
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( enemy._position._x, enemy._position._y, 0.0f ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
+        }
         _cubeViews.end( manager );
 
         const ActionStageRun& run            = director.getRun();
@@ -149,6 +204,14 @@ namespace sw
             if ( run.isSecretFound( pStage->_listSecret[secretIndex] ) )
                 continue;
             (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3( listSecretSpot[secretIndex]._x, listSecretSpot[secretIndex]._y, 0.0f ) }, secretScale, 0.0f, _secretColor );
+        }
+        if ( pCombat != nullptr )
+        {
+            for ( const ProjectileState& projectile : pCombat->getProjectiles() )
+            {
+                (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3( projectile._position._x, projectile._position._y, 0.0f ) }, float3{ _projectileRadius * 2.0f }, 0.0f,
+                                         _projectileColor );
+            }
         }
         _secretViews.end( manager );
     }

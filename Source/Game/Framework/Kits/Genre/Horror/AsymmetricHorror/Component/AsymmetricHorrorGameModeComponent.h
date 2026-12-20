@@ -104,18 +104,8 @@ namespace sw
         AsymmetricHorrorMatchRules makeSettings() const;
         /** @brief 같은 카탈로그 · 설정으로 판을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 판이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool           initializeMatch();
-        const AsymmetricHorrorMatch& requireMatch() const
-        {
-            if ( _match.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_match;
-        }
-        AsymmetricHorrorMatch& requireMatch()
-        {
-            if ( _match.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_match;
-        }
+        const AsymmetricHorrorMatch& requireMatch() const { return _match.value( SW_FUNCTION_SIGNATURE ); }
+        AsymmetricHorrorMatch&       requireMatch() { return _match.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 생존자 하나의 명령을 판에 적용합니다. */
         void applyCommand( int32 survivor, const AsymmetricHorrorCommand& command, float32 deltaTime );
         /** @brief 쓰기 누름 — 곁에서 할 수 있는 첫 일을 합니다. 할 일이 없으면 아무것도 하지 않습니다. */

@@ -633,6 +633,32 @@ SW_TEST_CASE_F( ConquestRulesTest, WaveSizeGrowsWithTerritory )
     SW_EXPECT_EQUAL( 3, _world->computeWaveSize() ); // 1 초는 분당 몫이 아직 0
 }
 
+/** @brief [ConquestRulesTest] 건설 명령의 자리는 가장 가까운 플레이어 거점이고, 훈련은 그 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳이 맡는다 */
+SW_TEST_CASE_F( ConquestRulesTest, NearestOwnedSiteAndShortestQueueTrainer )
+{
+    openOther( kTwoFrontXML );
+    SW_EXPECT_TRUE( _world->findNearestOwnedSite( 10.0f )->_pDef->_id == sw::hashed_string( "home" ) );
+    SW_EXPECT_TRUE( _world->findNearestOwnedSite( 20.0f )->_pDef->_id == sw::hashed_string( "farm" ) ); // 적 요새(x 100)는 가깝더라도 뽑지 않는다
+    SW_EXPECT_TRUE( _world->findNearestOwnedSite( 99.0f )->_pDef->_id == sw::hashed_string( "farm" ) );
+
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_FALSE( _world->findTrainerIndex( "spear" ).has_value() ); // 방앗간은 병사를 훈련하지 않는다
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "farm" ) );
+    SW_EXPECT_EQUAL( 1, _world->findTrainerIndex( "spear" ).value_or( -1 ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
+    SW_EXPECT_EQUAL( 1, _world->findTrainerIndex( "spear" ).value_or( -1 ) ); // 훈련 건물이 하나뿐이면 대기열이 길어도 그곳이다
+}
+
+/** @brief [ConquestRulesTest] 병영이 둘이면 훈련은 대기열이 더 짧은 병영으로 간다(같으면 먼저 지은 병영) */
+SW_TEST_CASE_F( ConquestRulesTest, TrainingGoesToTheShorterQueue )
+{
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_EXPECT_EQUAL( 0, _world->findTrainerIndex( "spear" ).value_or( -1 ) ); // 대기열이 같으면 먼저 지은 곳
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 0, "spear" ) );
+    SW_EXPECT_EQUAL( 1, _world->findTrainerIndex( "spear" ).value_or( -1 ) ); // 첫 병영의 대기열이 길어 둘째 병영이 맡는다
+}
+
 /**
  * @brief [ConquestRulesTest] 거점을 잃으면: 건물이 멈추고 대기열이 사라지며 내 명령을 받지 않는다.
  *        결함: 다른 거점의 건물이 잃은 거점의 일꾼을 쓰고 있으면 남는 일꾼이 음수가 되어, 없는 일꾼이 계속 생산했다 - 모자란 만큼 뺀다.

@@ -79,9 +79,11 @@ namespace sw
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
-        void               updateGame( GameSeconds frameTime ) override;
-        void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
-        void               onViewsDespawned() override;
+        /** @brief 빌린 공유 땅의 칸을 놓습니다(판 상태가 같은 오브젝트에서 먼저 닫혀도 땅 칸만 비운다). */
+        void onEndPlay() override;
+        void updateGame( GameSeconds frameTime ) override;
+        void onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
+        void onViewsDespawned() override;
         /** @brief 자동 플레이 스위치와 플레이어 폰의 조종자가 맞지 않으면 true 입니다. 이 값을 보고 베이스가 틱 끝에 플러시를 예약합니다. */
         bool hasPendingSpawn() const override;
         /** @brief 블록(부수거나 놓은 것 포함)을 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
@@ -90,8 +92,6 @@ namespace sw
     private:
         /** @brief 몸(놓기 전이면 월드 가운데) 둘레의 청크만 월드에 올립니다. */
         void updateResidency();
-        /** @brief 월드 발자국 전체를 공유 땅의 `_landOrigin` 에 얹어 차지합니다(`VoxelWorld::claimLand`). 땅이 없는 씬이면 단독이라 true 이고, 그 자리를 다른 키트가 쥐었으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool claimSharedLand();
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
@@ -108,8 +108,6 @@ namespace sw
         int32 _residentChunkRadius{ 0 };
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Loads Per Frame", Tooltip = "Missing chunks loaded (generated or read back) each frame, nearest to the body first", Min = 1 )
         int32 _chunkLoadsPerFrame{ 0 };
-        PROPERTY( Category = "World", DisplayName = "Land Origin", Tooltip = "Shared land cell that block (0, 0) sits on; the whole world footprint is claimed there (ignored when the scene has no shared land)" )
-        int2 _landOrigin{};
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 

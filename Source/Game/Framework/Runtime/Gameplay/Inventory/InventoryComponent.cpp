@@ -38,10 +38,9 @@ namespace sw
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 가방을 다시 비우지 않는다
         if ( ConfigRangeUtil::acceptRanges( settings, "InventoryComponent" ) == false )
             return GameStateInitResult::Refused;
-        if ( _inventory.initialize( itemCatalog, settings._slotCount ) == false )
-            return GameStateInitResult::Refused;
         _catalog.bindLive( itemCatalog );
         _slotCount = settings._slotCount;
+        _inventory.emplace( itemCatalog, _slotCount );
         return _restore.open( *this );
     }
 
@@ -58,10 +57,15 @@ namespace sw
     void InventoryComponent::relinkCatalog()
     {
         _restore.relinkCatalog( *this, _catalog, [this]( const ItemCatalog& catalog )
-        {
-            const bool bOpened = _inventory.initialize( catalog, _slotCount );
-            SW_ASSERT( bOpened ); // 처음 열 때 받아들인 슬롯 수다
-        } );
+        { _inventory.emplace( catalog, _slotCount ); } );
+    }
+
+    optional<Inventory> InventoryComponent::makeInventory() const
+    {
+        const ItemCatalog* const pBound = _catalog.findBound();
+        if ( pBound == nullptr )
+            return nullopt;
+        return Inventory{ *pBound, _slotCount };
     }
 
     void InventoryComponent::onBeginPlay()
@@ -85,17 +89,22 @@ namespace sw
         if ( _restore.writeBeforeOpen( io ) )
             return;
         io.reflected( *this );
+        if ( io.valueMade( _inventory, [this]()
+        { return makeInventory(); } ) == false )
+            return;
         io.end();
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
-        // 열리기 전 가방은 슬롯이 없어 자리가 없다.
-        return addItemToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, item, count );
+        // 열리기 전 가방은 없어서 자리가 없다.
+        optional<Inventory>& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
+        return addItemToBag( bag.has_value() ? &*bag : nullptr, item, count );
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
-        return addStackToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, stack );
+        optional<Inventory>& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
+        return addStackToBag( bag.has_value() ? &*bag : nullptr, stack );
     }
 } // namespace sw

@@ -742,7 +742,7 @@ namespace sw
         // 씨앗 · 고정 걸음 타이머 · 난수 · 바닥 무더기는 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 판 · 비행 경로는 그 씨앗으로 연다.
         // 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판의 비행 경로 · 구역이 바뀐다. 읽다 어긋나면 씨앗도 되돌린다(`GameModeComponent::readState`). 입력 명령은 싣지 않는다.
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 판도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _match.has_value() ) == false )
+        if ( io.validateFilled( _match ) == false )
             return;
         if ( io.isReading() && io.check( makeFlightPath() ) == false )
             return;

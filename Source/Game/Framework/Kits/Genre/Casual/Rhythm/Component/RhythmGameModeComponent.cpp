@@ -108,6 +108,26 @@ namespace sw
         }
     }
 
+    void RhythmGameModeComponent::verifyReplay() const
+    {
+        RhythmPlaySession replay;
+        if ( initializeSession( replay ) == false )
+            return; // 까닭은 판이 남겼다
+        for ( const RhythmInputRecord& record : _session.getInputRecords() )
+        {
+            if ( record._bPress == SW_TRUE )
+                replay.press( record._lane, record._time );
+            else
+                replay.release( record._lane, record._time );
+        }
+        replay.update( _musicTime );
+        const bool bSameResult = replay.getState() == _session.getState() && replay.getScore() == _session.getScore() && replay.getMaxCombo() == _session.getMaxCombo() && replay.getMissCount() == _session.getMissCount();
+        if ( bSameResult )
+            return;
+        SW_LOG_ERROR_ID( "Rhythm.ReplayDiverged", "[Rhythm] the input records replay to score %# / max combo %# / %# misses, the played song had %# / %# / %# - the records cannot serve as a replay", replay.getScore(), replay.getMaxCombo(), replay.getMissCount(),
+                         _session.getScore(), _session.getMaxCombo(), _session.getMissCount() );
+    }
+
     void RhythmGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
@@ -115,8 +135,10 @@ namespace sw
             _musicTime += deltaTime;
         _session.update( _musicTime );
         reportEvents();
-        if ( _session.isFinished() )
-            finishMatch( _session.getState() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
+        if ( _session.isFinished() == false )
+            return;
+        verifyReplay();
+        finishMatch( _session.getState() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
     }
 
     void RhythmGameModeComponent::serializeGameState( StateIO& io )

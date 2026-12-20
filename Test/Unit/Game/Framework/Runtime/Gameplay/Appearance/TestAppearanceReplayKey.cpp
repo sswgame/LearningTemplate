@@ -75,7 +75,7 @@ namespace
                 </CharacterAppearance>
             </CharacterAppearanceCatalog>)",
                                                                    "test" ) );
-            SW_REQUIRE_TRUE( database.finishLoad( &catalog ) );
+            SW_REQUIRE_TRUE( database.finishLoad( catalog ) );
         }
     };
 

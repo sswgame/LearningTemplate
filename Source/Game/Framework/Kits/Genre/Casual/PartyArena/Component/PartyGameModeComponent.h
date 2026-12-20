@@ -64,6 +64,8 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 사람의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `TrampolineArena::setInput`). 입력을 받지 않는 때(`isAcceptingInput`)면 false 입니다. */
         [[nodiscard]] bool submitPlayerInput( const TrampolineInput& input );
+        /** @brief 락스텝 와이어(`TrampolineArena::writeInput`)로 쓴 @p player 의 입력을 받습니다. 사람의 입력(`submitPlayerInput`)도 이 길로 들어온다. 입력을 받지 않는 때이거나 바이트가 깨졌거나 남으면 false 입니다(버리고 경고를 남긴다). */
+        [[nodiscard]] bool submitEncodedInput( int32 player, const vector<uint8>& bytes );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 라운드를 겨루는 중이고 사람이 움직이면 true 입니다(자동 플레이면 false). */
@@ -78,7 +80,7 @@ namespace sw
         int32          getRound() const { return requireSeries().getRoundNumber(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
-        optional<int32> findRound() const { return _series.has_value() ? optional<int32>( _series->getRoundNumber() ) : nullopt; }
+        optional<int32> findRound() const { return _series.transform( &PartySeriesProgress::getRoundNumber ); }
         int32           getWinner() const { return _winner; }
         int32           getPlayerRoundScore() const;
         int32           getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
@@ -95,18 +97,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 시리즈입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const PartySeriesProgress& requireSeries() const
-        {
-            if ( _series.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_series;
-        }
-        PartySeriesProgress& requireSeries()
-        {
-            if ( _series.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_series;
-        }
+        const PartySeriesProgress& requireSeries() const { return _series.value( SW_FUNCTION_SIGNATURE ); }
+        PartySeriesProgress&       requireSeries() { return _series.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그를 빌려 시리즈를 만듭니다. 열지 못하면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */
         [[nodiscard]] optional<PartySeriesProgress> makeSeries() const;
         /** @brief 시리즈 @p series 의 지금 라운드로 무대를 준비합니다(출발은 하지 않는다). 설정이 틀렸으면 오류를 남기고 false 입니다. */

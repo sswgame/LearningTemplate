@@ -131,13 +131,8 @@ namespace sw
             return nullopt;
         }
         // 아이템 정의는 상자가 쥔 게임의 아이템 카탈로그 하나다(가방 모양 · 쓰임 · 겹침 수).
-        const ItemCatalog* pItems = itemBox.getCatalog();
-        if ( pItems == nullptr )
-        {
-            SW_LOG_ERROR_ID( "SurvivalHorrorSession.ItemBoxNotInitialized", "SurvivalHorrorSession: refused - the item box has no item catalog" );
-            return nullopt;
-        }
-        if ( catalog.validateItems( *pItems ) == false )
+        const ItemCatalog& items = itemBox.getCatalog();
+        if ( catalog.validateItems( items ) == false )
             return nullopt;
         const SurvivalHorrorRules& rules = catalog.getRules();
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 아무것도 돌려주지 않는다.
@@ -145,7 +140,7 @@ namespace sw
         RegenGauge battery;
         if ( sanity.initialize( SurvivalHorrorSessionInternal::makeSanitySettings( rules ) ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
             return nullopt;
-        if ( inventory.initialize( pItems->makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
+        if ( inventory.initialize( items.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return nullopt;
         // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
@@ -283,7 +278,7 @@ namespace sw
         // 죽은 뒤에 약을 먹어 되살아나지 않는다.
         if ( pItem == nullptr || isDead() )
             return false;
-        const SurvivalHorrorItemFragment* pDef      = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( pItem->_itemID );
+        const SurvivalHorrorItemFragment* pDef      = _pItemBox->getCatalog().findFragment<SurvivalHorrorItemFragment>( pItem->_itemID );
         const bool                        bNoEffect = pDef != nullptr && pDef->_healAmount <= 0.0f && pDef->_sanityAmount <= 0.0f && pDef->_batteryAmount <= 0.0f;
         if ( pDef == nullptr || bNoEffect )
             return false;
@@ -314,7 +309,7 @@ namespace sw
             uint32 ribbonInstance = GridInventory::kNoInstance;
             for ( const GridItem& item : _pInventory->getItems() )
             {
-                const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( item._itemID );
+                const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog().findFragment<SurvivalHorrorItemFragment>( item._itemID );
                 if ( pDef != nullptr && pDef->_kind == SurvivalHorrorItemKind::SaveItem )
                 {
                     ribbonInstance = item._instanceID;

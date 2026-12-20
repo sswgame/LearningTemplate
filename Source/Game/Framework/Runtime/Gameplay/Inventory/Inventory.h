@@ -89,10 +89,11 @@ namespace sw
     public:
         static constexpr FormatDesc kStateFormat{ "INVT" };
 
-        Inventory();
-
-        /** @brief 슬롯 수나 최대 무게가 음수이면 오류를 남기고 false 입니다(조용히 0 으로 맞추지 않습니다). 카탈로그는 빌린다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1). */
-        [[nodiscard]] bool initialize( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight = 0.0f );
+        /**
+         * @brief 빈 슬롯 @p slotCount 개의 가방을 만듭니다. 카탈로그는 빌리므로 가방보다 오래 살아야 한다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1).
+         * @details 슬롯 수나 최대 무게가 음수이면 오류를 남기고 멈춥니다(조용히 0 으로 맞추지 않습니다). 데이터 칸의 범위(`PROPERTY( Min )`)가 음수를 거르므로 만들 수 없는 경우가 아니라 부르는 쪽의 결함이다.
+         */
+        Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight = 0.0f );
         /** @brief 최대 무게가 음수이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool setMaxWeight( float32 maxWeight );
         /** @brief 칸 @p slot 의 꾸미기 값을 바꿉니다(읽은 세이브의 값을 지금 스키마 판으로 올린 것). 칸이 없거나 비었거나 판을 찍지 않은 값이면 false 입니다. */
@@ -154,10 +155,12 @@ namespace sw
         /** @brief 범위 안이고 비지 않은 칸입니다. 아니면 nullptr 입니다(명령 · 거래가 받은 칸 번호를 거르는 한 곳). */
         const InventorySlot* findFilledSlot( int32 slot ) const { return isValidSlot( slot ) && _listSlot[static_cast<size_t>( slot )].isEmpty() == false ? &_listSlot[static_cast<size_t>( slot )] : nullptr; }
         uint32               getRevision() const { return _revision; }
-        const ItemCatalog*   getCatalog() const { return _pCatalog; }
+        /** @brief 개정 번호를 @p previous 보다 크게 잇습니다. 같은 주인이 가방을 새로 만들면 번호가 1 로 돌아가, 번호로 "바뀌었나" 를 보는 화면이 앞에 본 값과 같은 번호를 만날 수 있다. */
+        void               continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
+        const ItemCatalog& getCatalog() const { return *_pCatalog; }
 
         /**
-         * @brief 최대 무게와 슬롯별 아이템, 개수, 내구도, 외형 피해, 꾸미기 값, 떨어진 부품을 씁니다. 카탈로그는 `initialize` 가 받은 것이므로 저장하지 않습니다.
+         * @brief 최대 무게와 슬롯별 아이템, 개수, 내구도, 외형 피해, 꾸미기 값, 떨어진 부품을 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.
          *        넘침 목록과 저장한 슬롯 수도 싣습니다. 읽을 때는 저장된 슬롯 수로 읽어 지금 슬롯 수에 맞춥니다 — 늘었으면 새 슬롯은 비고, 줄었으면 밖의 아이템을
          *        빈 슬롯에 옮기고 남는 것은 넘침 목록으로 받습니다(잃지 않는다, 감사 A-6). 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
@@ -181,7 +184,7 @@ namespace sw
     private:
         vector<InventorySlot> _listSlot;
         vector<InventorySlot> _listOverflow; ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
-        const ItemCatalog*    _pCatalog;
+        const ItemCatalog*    _pCatalog;     ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         float32               _maxWeight;
         uint32                _revision;
     };

@@ -17,7 +17,12 @@ namespace sw
     /** @brief 해시를 직접 정한 키를 만듭니다 — 부딪힘을 일부러 만드는 케이스의 자리입니다(`TextMeasureKey` 의 friend). */
     struct TextMeasureKeyTestAccess
     {
-        static TextMeasureKey makeWithHash( uint64 hash, string_view text, uint64 contextHash ) { return TextMeasureKey{ hash, text, contextHash }; }
+        static TextMeasureKey makeWithHash( uint64 hash, string_view text, uint64 contextHash )
+        {
+            TextMeasureKey key{ text, contextHash };
+            key._hash = hash;
+            return key;
+        }
     };
 } // namespace sw
 

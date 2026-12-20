@@ -44,8 +44,8 @@ namespace sw
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );
         /** @brief 대기열 @p index 를 빼고 재료를 돌려받습니다. 돌려줄 자리가 없거나 없는 자리면 false 입니다. */
         [[nodiscard]] bool cancel( int32 index );
-        /** @brief 레시피를 배웁니다. */
-        void learn( const hashed_string& recipeID ) { _crafter.learnRecipe( recipeID ); }
+        /** @brief 레시피를 배웁니다. 시작한 뒤에만 부른다(시작 전이면 멈춘다 — `requireCrafter`). */
+        void learn( const hashed_string& recipeID ) { requireCrafter().learnRecipe( recipeID ); }
         /** @brief 제작 레벨을 정합니다. */
         void setLevel( int32 level ) { _level = level; }
 
@@ -57,6 +57,13 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
 
     private:
+        /** @brief 시작한 판의 제작기입니다. 시작 전이면 호출 순서의 결함이라 모든 구성에서 멈춘다(빈 값으로 답하지 않는다). */
+        Crafter& requireCrafter()
+        {
+            if ( _crafter.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_crafter;
+        }
         /** @brief 같은 씬 캐릭터의 장비 컴포넌트입니다(시작했을 때만). */
         [[nodiscard]] CharacterEquipmentComponent* findCharacter() const;
         /** @brief 입구를 지난 대기열 명령(`Craft` · `CancelCraft`)을 적용합니다(라이브와 재생이 함께 쓴다). 캐릭터가 없거나 빼기가 지면 비어 있습니다. */
@@ -85,7 +92,7 @@ namespace sw
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
         PROPERTY( CustomState )
-        Crafter _crafter;
+        optional<Crafter> _crafter; ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
         /** @brief 재생이 기록된 대기열 명령을 다시 내는 포트입니다(`REFLECT_INTERFACE`). */
         struct CommandReceiverPort final : IGameCommandReceiver
         {

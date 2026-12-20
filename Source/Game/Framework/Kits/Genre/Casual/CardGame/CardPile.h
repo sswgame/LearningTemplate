@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -89,6 +90,11 @@ namespace sw
         static void makePileInDrawOrder( const vector<Card>& listCardInDrawOrder, CardPile& outPile );
         /** @brief 조커를 뺀 트럼프 덱(`makeStandardDeck`)의 카드인지 반환합니다. 번호, 무늬, 숫자가 덱의 정의와 모두 같아야 합니다. */
         static bool isStandardCard( const Card& card );
+        /**
+         * @brief 트럼프 카드의 화면 글입니다. 숫자(A · 2..10 · J · Q · K)에 무늬 c d h s 를 붙이고, 조커는 JK 입니다.
+         * @details shortcut: 기호 글이라 언어와 무관하지만 카드 이름을 말로 보이는 화면은 아니다. 말로 보이게 할 때 문자열 표 키로 올린다.
+         */
+        [[nodiscard]] static string makeStandardCardText( const Card& card );
         /** @brief 더미 여럿을 통틀어 같은 번호의 카드가 두 번 나오면 true 입니다. 판 하나의 더미들은 한 덱을 나눠 가지므로 겹치면 카드가 복제된 것입니다. */
         [[nodiscard]] static bool hasDuplicateID( const vector<const CardPile*>& listPile );
         /**

@@ -75,8 +75,14 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const RestaurantCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 열린 판의 식당입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
-        const RestaurantSimulation&        getSimulation() const { return requireSimulation(); }
-        const Inventory&                   getPantry() const { return _pantry; }
+        const RestaurantSimulation& getSimulation() const { return requireSimulation(); }
+        /** @brief 열린 판의 창고입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
+        const Inventory& requirePantry() const
+        {
+            if ( _pantry.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_pantry;
+        }
         const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
         FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )
@@ -95,10 +101,10 @@ namespace sw
         int32 getTargetProfit() const { return _targetProfit; }
         /** @brief 손님 평판(공유 평판의 세력 `_settings._reputationFaction`)입니다. */
         FUNCTION( Watch = "Restaurant.Reputation", Tooltip = "Reputation among the guests" )
-        optional<int32> findReputation() const { return _simulation.has_value() ? optional<int32>( _simulation->getReputation() ) : nullopt; }
+        optional<int32> findReputation() const { return _simulation.transform( &RestaurantSimulation::getReputation ); }
         /** @brief 요리사 가운데 가장 높은 레벨입니다. */
         FUNCTION( Watch = "Restaurant.BestCookLevel", Tooltip = "Highest level among the cooks" )
-        optional<int32> findBestCookLevel() const { return _simulation.has_value() ? optional<int32>( _simulation->findBestCookLevel() ) : nullopt; }
+        optional<int32> findBestCookLevel() const { return _simulation.transform( &RestaurantSimulation::findBestCookLevel ); }
         /** @brief 첫 요리의 조리 스테이션 수입니다(감시 값). 판이 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Restaurant.Stations", Tooltip = "Cooking stations for the first dish" )
         int32 getFirstStationCount() const;
@@ -116,19 +122,9 @@ namespace sw
 
     private:
         /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌린 새 식당을 짓습니다(직원은 고용하지 않는다). */
-        [[nodiscard]] RestaurantSimulation  makeSimulation();
-        [[nodiscard]] RestaurantSimulation& requireSimulation()
-        {
-            if ( _simulation.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_simulation;
-        }
-        [[nodiscard]] const RestaurantSimulation& requireSimulation() const
-        {
-            if ( _simulation.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_simulation;
-        }
+        [[nodiscard]] RestaurantSimulation        makeSimulation();
+        [[nodiscard]] RestaurantSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        [[nodiscard]] const RestaurantSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 @p dishIndex 번째 요리를 만드는 스테이션입니다. 없는 요리이거나 아무 데서나 만드는 요리면 비어 있습니다. */
         hashed_string findDishStation( int32 dishIndex ) const;
         /** @brief 영업 시간이 지났고 남은 손님이 없으면 true 입니다. */
@@ -194,11 +190,11 @@ namespace sw
         WorldClock                       _clock{};            ///< 이 판의 날(식당이 빌린다 — 시세의 시드). 하루를 덮을 때 다음 날로 넘긴다
         BoundAssetRef<ReputationCatalog> _pReputationCatalog; ///< 단계를 적지 않은 판이면 비었다
         PROPERTY( CustomState )
-        ReputationState _reputation; ///< 손님 평판(식당이 빌린다)
+        optional<ReputationState> _reputation; ///< 손님 평판(식당이 빌린다). `startGame` 이 채운다 — 식당(`_simulation`)이 있으면 차 있다
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
         PROPERTY( CustomState )
-        Inventory _pantry; ///< 이 판의 창고(식당이 빌린다)
+        optional<Inventory> _pantry; ///< 이 판의 창고(식당이 빌린다). 판을 열 때 만든다
         PROPERTY( CustomState )
         optional<RestaurantSimulation> _simulation; ///< 판을 열 때 짓는다
         PROPERTY( Transient )

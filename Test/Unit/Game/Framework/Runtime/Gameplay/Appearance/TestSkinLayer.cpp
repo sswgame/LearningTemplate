@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -25,10 +26,12 @@ namespace
 {
     struct SkinLayerSelectionTest
     {
+        ItemCatalog        _noItems; ///< 데이터베이스가 빌려 든다 — 먼저 선언해 나중에 사라진다
         AppearanceDatabase _database;
 
         SkinLayerSelectionTest()
-            : _database{}
+            : _noItems{}
+            , _database{}
         {
             load( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" );
             load( R"(<ItemVisualCatalog><ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
@@ -40,7 +43,7 @@ namespace
                 <SkinLayer id="rose_tattoo" category="Tattoo" mask="rose.dds" placeable="true" regionMin="0.5 0" regionMax="1 0.5" smearResistance="1"/>
             </SkinLayerCatalog>)" );
             load( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Base" body="body"/></CharacterAppearanceCatalog>)" );
-            SW_REQUIRE_TRUE( _database.finishLoad( nullptr ) );
+            SW_REQUIRE_TRUE( _database.finishLoad( _noItems ) );
         }
 
         void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }

@@ -52,56 +52,36 @@ namespace sw
 
 namespace sw
 {
-    AdventureElementGrid::AdventureElementGrid()
-        : _settings{}
-        , _table{}
-        , _grid{}
+    AdventureElementGrid::AdventureElementGrid( RuleSet&& rules, ElementGrid&& grid )
+        : _rules{ std::move( rules ) }
+        , _grid{ std::move( grid ) }
         , _listGridEvent{}
         , _eventBuffer{}
-        , _burningStatus{ constant::invalid_index::kInt32 }
-        , _chargedStatus{ constant::invalid_index::kInt32 }
-        , _updraftFlag{ constant::invalid_index::kInt32 }
-        , _fireStimulus{ constant::invalid_index::kInt32 }
-        , _iceStimulus{ constant::invalid_index::kInt32 }
-        , _electricStimulus{ constant::invalid_index::kInt32 }
     {
+        _grid.setTable( _rules._table ); // 격자는 옮기기 전의 표를 가리켰다
     }
 
     AdventureElementGrid::AdventureElementGrid( const AdventureElementGrid& other )
-        : _settings{ other._settings }
-        , _table{ other._table }
+        : _rules{ other._rules }
         , _grid{ other._grid }
         , _listGridEvent{}
         , _eventBuffer{ other._eventBuffer }
-        , _burningStatus{ other._burningStatus }
-        , _chargedStatus{ other._chargedStatus }
-        , _updraftFlag{ other._updraftFlag }
-        , _fireStimulus{ other._fireStimulus }
-        , _iceStimulus{ other._iceStimulus }
-        , _electricStimulus{ other._electricStimulus }
     {
-        _grid.setTable( _table );
+        _grid.setTable( _rules._table );
     }
 
     AdventureElementGrid& AdventureElementGrid::operator=( const AdventureElementGrid& other )
     {
         if ( this == &other )
             return *this;
-        _settings         = other._settings;
-        _table            = other._table;
-        _grid             = other._grid;
-        _eventBuffer      = other._eventBuffer;
-        _burningStatus    = other._burningStatus;
-        _chargedStatus    = other._chargedStatus;
-        _updraftFlag      = other._updraftFlag;
-        _fireStimulus     = other._fireStimulus;
-        _iceStimulus      = other._iceStimulus;
-        _electricStimulus = other._electricStimulus;
-        _grid.setTable( _table );
+        _rules       = other._rules;
+        _grid        = other._grid;
+        _eventBuffer = other._eventBuffer;
+        _grid.setTable( _rules._table );
         return *this;
     }
 
-    void AdventureElementGrid::populateRuleTable()
+    void AdventureElementGrid::RuleSet::populate()
     {
         using Internal = AdventureElementGridInternal;
         _table.clear();
@@ -180,21 +160,22 @@ namespace sw
         _table.addStepRule( spread );
     }
 
-    bool AdventureElementGrid::initialize( int32 width, int32 height, const AdventureElementRules& settings )
+    optional<AdventureElementGrid> AdventureElementGrid::make( int32 width, int32 height, const AdventureElementRules& settings )
     {
         if ( ConfigRangeUtil::acceptRanges( settings, "AdventureElementGrid" ) == false )
-            return false;
+            return nullopt;
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "AdventureElementGrid.AdventureElementGridRefusedSizeX", "AdventureElementGrid: refused size %#x%# (both need 1 or more)", width, height );
-            return false;
+            return nullopt;
         }
-        _settings = settings;
-        populateRuleTable();
-        if ( _grid.initialize( width, height, _table ) == false )
-            return false;
-        _eventBuffer.clear();
-        return true;
+        RuleSet rules;
+        rules._settings = settings;
+        rules.populate();
+        optional<ElementGrid> grid = ElementGrid::make( width, height, rules._table );
+        if ( grid.has_value() == false )
+            return nullopt;
+        return AdventureElementGrid{ std::move( rules ), std::move( *grid ) };
     }
 
     void AdventureElementGrid::setMaterial( const int2& cell, AdventureMaterial material )
@@ -214,17 +195,17 @@ namespace sw
 
     bool AdventureElementGrid::applyFire( const int2& cell )
     {
-        return _grid.applyStimulus( cell, _fireStimulus ) > 0;
+        return _grid.applyStimulus( cell, _rules._fireStimulus ) > 0;
     }
 
     bool AdventureElementGrid::applyIce( const int2& cell )
     {
-        return _grid.applyStimulus( cell, _iceStimulus ) > 0;
+        return _grid.applyStimulus( cell, _rules._iceStimulus ) > 0;
     }
 
     int32 AdventureElementGrid::applyElectric( const int2& cell )
     {
-        return _grid.applyStimulus( cell, _electricStimulus );
+        return _grid.applyStimulus( cell, _rules._electricStimulus );
     }
 
     void AdventureElementGrid::step()
@@ -253,17 +234,17 @@ namespace sw
 
     bool AdventureElementGrid::isBurning( const int2& cell ) const
     {
-        return _grid.hasStatus( cell, _burningStatus );
+        return _grid.hasStatus( cell, _rules._burningStatus );
     }
 
     bool AdventureElementGrid::isCharged( const int2& cell ) const
     {
-        return _grid.hasStatus( cell, _chargedStatus );
+        return _grid.hasStatus( cell, _rules._chargedStatus );
     }
 
     bool AdventureElementGrid::hasUpdraft( const int2& cell ) const
     {
-        return isBurning( cell ) && _grid.hasFlag( cell, _updraftFlag );
+        return isBurning( cell ) && _grid.hasFlag( cell, _rules._updraftFlag );
     }
 
     void AdventureElementGrid::collectUpdraft( vector<int2>& outListCell ) const
@@ -281,7 +262,7 @@ namespace sw
 
     int32 AdventureElementGrid::countBurning() const
     {
-        return _grid.countStatus( _burningStatus );
+        return _grid.countStatus( _rules._burningStatus );
     }
 
     uint64 AdventureElementGrid::computeStateHash() const

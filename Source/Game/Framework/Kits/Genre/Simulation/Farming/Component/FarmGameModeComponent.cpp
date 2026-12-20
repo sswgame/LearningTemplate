@@ -250,12 +250,18 @@ namespace sw
         if ( pBag == nullptr || pWallet == nullptr )
             return false;
         _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
+        if ( _field->claimLand( pState->getLand(), int2{ 0, 0 } ) == false )
+        {
+            SW_LOG_ERROR_ID( "FarmGameMode.LandTaken", "[Farm] the %#x%# field is outside the shared land or used by another kit - the farm cannot start", _fieldWidth, _fieldHeight );
+            _field.reset();
+            return false;
+        }
         _shipment = FarmShippingBin{};
         // 시작 돈과 씨앗은 새 판에만 준다. 복원한 판에 덧쌓이지 않게 하기 위해서다.
         if ( pWallet->isFreshGame() )
             pWallet->getWallet().add( _shipment.getCurrency(), _startingGold );
         if ( pBag->isFreshGame() )
-            (void)pBag->getInventory().addItem( _pCropCatalog->getCrops().front()._seedItem, _startingSeedCount );
+            (void)pBag->requireInventory().addItem( _pCropCatalog->getCrops().front()._seedItem, _startingSeedCount );
         _dayStarted     = pState->getClock().getDay();
         _hourOfDay      = pState->getClock().getHour();
         _playerPosition = _playerStart;
@@ -413,13 +419,13 @@ namespace sw
             {
                 const hashed_string& seed      = getSelectedSeed();
                 const bool           bBagFound = pState != nullptr && pBag != nullptr;
-                if ( bBagFound == false || pBag->getInventory().getItemCount( seed ) <= 0 )
+                if ( bBagFound == false || pBag->requireInventory().getItemCount( seed ) <= 0 )
                 {
                     SW_LOG_INFO_ID( "FarmGameMode.NoLeftBuyMore", "[Farm] no %# left - buy more at the shop (B)", seed.c_str() );
                     return;
                 }
                 result = requireField().plant( x, y, seed, pState->getClock().getSeasonName() );
-                if ( result == FarmActionResult::Done && pBag->getInventory().consumeItem( seed, 1 ) == false )
+                if ( result == FarmActionResult::Done && pBag->requireInventory().consumeItem( seed, 1 ) == false )
                     SW_LOG_WARNING_ID( "FarmGameMode.PlantedWithoutSeedBag", "[Farm] planted without a seed in the bag" );
                 if ( result == FarmActionResult::Done )
                     getSoundQueue().queueEvent( _plantSound );
@@ -433,7 +439,7 @@ namespace sw
                 if ( result == FarmActionResult::Done && count > 0 )
                 {
                     // 가방이 차면 덜 들어간다(남은 것은 밭에서 사라진다). 실제로 넣은 수를 적는다.
-                    const int32 added = pBag != nullptr ? pBag->getInventory().addItem( produce, count ) : 0;
+                    const int32 added = pBag != nullptr ? pBag->requireInventory().addItem( produce, count ) : 0;
                     SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
                     getSoundQueue().queueEvent( _harvestSound );
                 }
@@ -462,7 +468,7 @@ namespace sw
         InventoryComponent* pBag = findOnPlayerState<InventoryComponent>();
         if ( pBag == nullptr )
             return 0;
-        Inventory& bag     = pBag->getInventory();
+        Inventory& bag     = pBag->requireInventory();
         int32      shipped = 0;
         for ( const CropDef& crop : _pCropCatalog->getCrops() )
         {
@@ -492,7 +498,7 @@ namespace sw
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
         if ( pBag == nullptr || pWallet == nullptr )
             return false;
-        Inventory& bag    = pBag->getInventory();
+        Inventory& bag    = pBag->requireInventory();
         Wallet&    wallet = pWallet->getWallet();
         if ( bag.hasRoomFor( pCrop->_seedItem, 1 ) == false )
         {
@@ -549,7 +555,7 @@ namespace sw
         const CropDef*            pCrop  = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
         const InventoryComponent* pBag   = findOnPlayerState<InventoryComponent>();
-        SW_LOG_INFO_ID( "FarmGameMode.SeedG", "[Farm] seed: %# (have %#, %#G)%#", getSelectedSeed().c_str(), pBag != nullptr ? pBag->getInventory().getItemCount( getSelectedSeed() ) : 0,
+        SW_LOG_INFO_ID( "FarmGameMode.SeedG", "[Farm] seed: %# (have %#, %#G)%#", getSelectedSeed().c_str(), pBag != nullptr ? pBag->requireInventory().getItemCount( getSelectedSeed() ) : 0,
                         pCrop != nullptr ? pCrop->_seedPrice : 0, pCrop != nullptr && pState != nullptr && pCrop->canGrowIn( pState->getClock().getSeasonName() ) ? "" : " - not this season" );
     }
 
@@ -570,7 +576,7 @@ namespace sw
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
                         clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _shipment.getCurrency() ), _stamina, _maxStamina,
-                        getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->getInventory().getItemCount( getSelectedSeed() ),
+                        getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
                         requireField().getCropCount(), requireField().getReadyCount() );
     }
 

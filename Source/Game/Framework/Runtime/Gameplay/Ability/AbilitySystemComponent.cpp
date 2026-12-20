@@ -224,7 +224,7 @@ namespace sw
 
     const AbilityCatalog* AbilitySystemComponent::findCatalog() const
     {
-        if ( _pCatalog != nullptr )
+        if ( _pCatalog != nullptr ) // 재정의 칸이다(필수 값이 아니다): 게임 서비스 없이 도는 단위 테스트 5 파일이 지역 카탈로그를 건다(세이브 테스트는 중간에 바꾼다). 둘 다 없으면 nullptr 를 돌려 호출자가 거절한다
             return _pCatalog;
         return game::findSubsystem<const AbilityCatalog>();
     }

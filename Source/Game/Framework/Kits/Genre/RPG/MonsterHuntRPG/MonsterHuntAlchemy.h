@@ -125,7 +125,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 바깥이 읽기 전에 `initialize` 로 레시피 카탈로그를 묶어 둔다
+        Crafter _crafter; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )
         vector<ChargeEntry> _listCharge{};
         PROPERTY( RuntimeState )

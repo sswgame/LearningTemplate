@@ -57,7 +57,11 @@ namespace sw
             FarmField read{ width, height, catalog };
             bodyIO.value( read );
             if ( bodyIO.isOk() )
-                inoutField = std::move( read ); // 읽다 어긋나면 열린 밭을 그대로 둔다
+            {
+                if ( inoutField.has_value() )
+                    read._land = inoutField->_land; // 빌린 땅은 저장 상태가 아니라 열린 밭의 몫이라 읽은 밭이 이어 받는다
+                inoutField = std::move( read );     // 읽다 어긋나면 열린 밭을 그대로 둔다
+            }
         } );
     }
 

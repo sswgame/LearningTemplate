@@ -176,18 +176,8 @@ namespace sw
         class TimingInput;
 
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const JRPGRun& requireRun() const
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
-        JRPGRun& requireRun()
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
+        const JRPGRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        JRPGRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
 
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
@@ -286,7 +276,7 @@ namespace sw
         BoundAssetRef<JRPGCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog> _pItemCatalog;
         PROPERTY( CustomState )
-        Inventory _bag; ///< 이 판의 가방(파티가 빌린다)
+        optional<Inventory> _bag; ///< 이 판의 가방(파티가 빌린다). 판을 열 때 만든다 — 판이 있으면 가방도 있다
         PROPERTY( Transient )
         TimingJudge _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
         PROPERTY( RuntimeState )

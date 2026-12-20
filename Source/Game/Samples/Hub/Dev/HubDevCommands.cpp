@@ -25,6 +25,8 @@
 #include "Game/Samples/Hub/HubCardTableComponent.h"
 #include "Game/Samples/Hub/HubSimulationComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     // 자동 플레이 스위치다. 디렉터는 이 줄을 모르고 `GameModeComponent::isAutoPlayOn` 이 런타임 칸 `IGameAutoplayQuery` 로 읽는다(배포본은 씬 데이터 `_bAutoPlay` 뿐이다).
@@ -148,12 +150,17 @@ namespace sw
                 const bool bKnownVerb = listArgument[0] == "join" || listArgument[0] == "leave" || listArgument[0] == "play" || listArgument[0] == "draw";
                 if ( bKnownVerb == false )
                     return DevCommandFailure::invalidArguments();
+                // 게임 종류는 join 만 받는다(없으면 셰딩 카드 게임) — 열거자 이름 그대로.
+                const optional<HubCardGameKind> kind             = listArgument.size() > 1 ? tryParseEnum<HubCardGameKind>( listArgument[1] ) : optional<HubCardGameKind>( HubCardGameKind::Shedding );
+                const bool                      bKindWithoutJoin = listArgument.size() > 1 && listArgument[0] != "join";
+                if ( kind.has_value() == false || bKindWithoutJoin )
+                    return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();
                 if ( pTable == nullptr )
                     return DevCommandFailure::make( "hub.cards: no connected card table in the active scene" );
                 bool bSent = false;
                 if ( listArgument[0] == "join" )
-                    bSent = pTable->requestSeat();
+                    bSent = pTable->requestSeat( *kind );
                 else if ( listArgument[0] == "leave" )
                     bSent = pTable->requestLeave();
                 else
@@ -179,5 +186,6 @@ namespace sw
     SW_AUTOMATION_COMPONENT_WATCH( hubAttackReady, "Hub.AttackReady", "1 once the world's server clock is past the attack cooldown the server last sent", HubSimulationComponent,
                                    &HubSimulationComponentDevInternal::readAttackReady, Simulation );
 
-    SW_DEV_COMMAND( HubCards, "hub.cards", "hub.cards join | leave | play | draw", "Sit at or leave a card table of the connected hub, play the first legal card (draw without one), or draw", &HubCardTableDevInternal::runCards );
+    SW_DEV_COMMAND( HubCards, "hub.cards", "hub.cards join [Shedding|Matgo|Poker] | leave | play | draw",
+                    "Sit at (shedding game by default) or leave a card table of the connected hub, play the server-offered default action (first legal card, Go, check or call), or take the alternate (draw, Stop, fold)", &HubCardTableDevInternal::runCards );
 } // namespace sw

@@ -36,28 +36,32 @@ namespace
         LocalShopFixture()
             : _items{}
             , _shops{}
-            , _shop{}
+            , _shop{ loadCatalogs( _shops, _items ), _items } // 가게 관리자는 만들 때 진열을 읽으므로 카탈로그를 먼저 채운다
             , _wallet{}
-            , _inventory{}
+            , _inventory{ _items, 4 }
             , _character{}
             , _shopObject{ sw::hashed_string( "Shop" ) }
             , _provider{ _shops, _items, _shop, _wallet, _character, sw::hashed_string( "general" ), _shopObject }
         {
-            SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog>
+        }
+
+        /** @brief 아이템 · 가게 카탈로그를 읽고 가게 카탈로그를 돌려줍니다(`_shop` 의 생성자 인자). */
+        static const sw::ShopCatalog& loadCatalogs( sw::ShopCatalog& shops, sw::ItemCatalog& items )
+        {
+            SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="potion" name="Potion" category="Food" maxStack="10" weight="0.1" value="20"/>
   <Item id="sword" name="Sword" category="Weapon" slot="MainHand" maxStack="1" weight="3" value="40"/>
   <Item id="key" name="Key" category="Key" maxStack="1" weight="0.1" value="5"/>
 </ItemCatalog>)",
                                                           "ShopPurchaseTest" ) );
             sw::test::declareTestFlags( { "hasMasterKey" } );
-            SW_REQUIRE_TRUE( _shops.loadFromDetachedText( R"xml(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
+            SW_EXPECT_TRUE( shops.loadFromDetachedText( R"xml(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
   <Stock item="potion" price="20"/>
   <Stock item="sword" count="1"/>
   <Stock item="key" requires="flag(hasMasterKey)"/>
 </Shop></ShopCatalog>)xml",
-                                                          "ShopPurchaseTest" ) );
-            _shop.initialize( _shops, _items );
-            SW_REQUIRE_TRUE( _inventory.initialize( _items, 4 ) );
+                                                         "ShopPurchaseTest" ) );
+            return shops;
         }
 
         /** @brief 목록에서 @p offerID 를 찾습니다. */

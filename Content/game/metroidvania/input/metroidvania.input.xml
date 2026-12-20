@@ -32,4 +32,8 @@
 		<bind source="Key" code="Q"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
+	<action name="Metroidvania.Charm" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
 </InputMap>

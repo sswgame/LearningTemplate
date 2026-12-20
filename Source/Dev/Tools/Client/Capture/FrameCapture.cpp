@@ -238,7 +238,6 @@ namespace sw
             atomic<uint8> _bMismatchLogged;
         };
 
-        const IFrameCapture::Factory   s_frameCaptureFactory{ &FrameCapture::create };
-        const IFrameCapture::Registrar s_frameCaptureRegistrar{ &s_frameCaptureFactory };
+        const IFrameCapture::Registrar s_frameCaptureRegistrar{ &FrameCapture::create };
     } // namespace
 } // namespace sw

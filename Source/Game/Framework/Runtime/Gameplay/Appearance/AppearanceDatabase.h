@@ -57,10 +57,10 @@ namespace sw
         AppearanceDatabase& operator=( const AppearanceDatabase& ) = delete;
 
         /**
-         * @brief 폴더의 데이터를 모두 읽고 검사합니다. 오류가 없으면 true 입니다. @p pItemCatalog 는 소유하지 않고 참조만 하므로 데이터보다 오래 살아 있어야 합니다.
-         * @details 지면 읽던 데이터는 부르기 전 그대로이고(앞 아이템 카탈로그를 계속 가리킨다) `getLoadIssues` 만 이번 읽기의 보고입니다. 구독자에게는 알리지 않는다(`reloadFromFolder` 가 알린다).
+         * @brief 폴더의 데이터를 모두 읽고 검사합니다. 오류가 없으면 true 입니다. @p itemCatalog 는 소유하지 않고 참조만 하므로 데이터보다 오래 살아 있어야 합니다. 아이템 없는 외형 데이터는 없다(빈 카탈로그를 넘긴다).
+         * @details 지면 읽던 데이터는 부르기 전 그대로이고 `getLoadIssues` 만 이번 읽기의 보고입니다. 구독자에게는 알리지 않는다(`reloadFromFolder` 가 알린다).
          */
-        [[nodiscard]] bool loadFromFolder( string_view folder, const ItemCatalog* pItemCatalog );
+        [[nodiscard]] bool loadFromFolder( string_view folder, const ItemCatalog& itemCatalog );
         /** @brief @p fileName 이 `loadFromFolder` 가 읽는 파일 표에 있으면 true 입니다(쿠킹 표 `_listEntryCatalog` 와 대조하는 테스트가 본다). */
         [[nodiscard]] static bool isDataFile( string_view fileName );
         /** @brief 데이터 한 덩어리를 읽습니다. 루트 원소로 종류를 정하며, 테스트와 미리보기에 씁니다. 검사는 `finishLoad` 에서 합니다. */
@@ -74,14 +74,14 @@ namespace sw
          * @brief 읽은 데이터끼리 이름을 대조합니다. 오류가 없으면 true 입니다.
          * @param pListKnownBodyRegion 몸 영역 테이블(피팅 데이터)의 이름 목록입니다. 주면 숨김 영역 이름도 대조합니다.
          */
-        [[nodiscard]] bool finishLoad( const ItemCatalog* pItemCatalog, const vector<hashed_string>* pListKnownBodyRegion = nullptr );
+        [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pListKnownBodyRegion = nullptr );
         void               clear();
         /**
          * @brief 실행 중인 데이터를 폴더에서 다시 읽고 구독자(`registerReloaded`)에게 알립니다(핫 리로드).
          * @details 임시 데이터로 읽어 검사를 통과할 때만 그것을 통째로 옮겨 받는다 — 고치는 중의 깨진 파일이 돌고 있는 외형을 지우지 않는다.
          *          통과하지 못하면 그 보고가 오류이며 지금 데이터는 그대로다.
          */
-        [[nodiscard]] expected<void, ValidationContext> reloadFromFolder( string_view folder, const ItemCatalog* pItemCatalog );
+        [[nodiscard]] expected<void, ValidationContext> reloadFromFolder( string_view folder, const ItemCatalog& itemCatalog );
         /**
          * @brief `loadFromFolder` 의 읽기 몫 — 폴더의 데이터 · 프리셋 파일을 읽어 담습니다(검사 없음). 이 객체만 만지므로 새로 만든 객체라면 워커에서 부른다(합성 읽기는 로드 워커가 부르는 길이다).
          * @return 프리셋을 모두 읽었으면 true 입니다. 데이터 파일의 오류는 보고에 모인다.
@@ -91,7 +91,7 @@ namespace sw
          * @brief `readFolder` 로 채운 @p fresh 를 검사하고(게임 스레드 — 피팅 표 캐시 · 아이템 카탈로그를 본다) 통과하면 통째로 옮겨 받고 구독자에게 알립니다. `reloadFromFolder` 의 뒤 절반이다.
          * @param bRead @p fresh 의 `readFolder` 결과입니다.
          */
-        [[nodiscard]] expected<void, ValidationContext> applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog* pItemCatalog );
+        [[nodiscard]] expected<void, ValidationContext> applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog& itemCatalog );
         /** @brief 다시 읽은 뒤(`reloadFromFolder` 성공) 부를 델리게이트를 겁니다. 외형 컴포넌트가 다시 조립합니다. 돌려준 구독이 사라지면 뗍니다. */
         [[nodiscard]] Subscription registerReloaded( const Delegate<void()>& delegate );
 
@@ -103,7 +103,8 @@ namespace sw
         const CharacterAppearanceCatalog&  getPresets() const { return _content._presets; }
         const CharacterBodyProfileCatalog& getBodyProfiles() const { return _content._bodyProfiles; }
         const SkinLayerCatalog&            getSkinLayers() const { return _content._skinLayers; }
-        const ItemCatalog*                 getItemCatalog() const { return _content._pItemCatalog; }
+        /** @brief 읽을 때 받은 아이템 카탈로그입니다. 한 번도 읽지 않은(`loadFromFolder` · `finishLoad` 를 부르지 않은) 데이터베이스에서 부르면 계약 위반으로 멈춘다. */
+        const ItemCatalog& requireItemCatalog() const;
         /** @brief 읽기 · 검사 결과입니다. 쌓기만 하고 로그는 내지 않는다. 읽는 끝(게임 시작 · 핫 리로드 · 에셋 로더)이 `report` 하고, 캐릭터 편집기는 상태 줄에 보인다. */
         const ValidationContext& getLoadIssues() const { return _content._loadIssues; }
         uint32                   getRevision() const { return _revision; }
@@ -133,7 +134,7 @@ namespace sw
          */
         [[nodiscard]] bool collectBodyRegions( vector<hashed_string>& outListRegion );
         /** @brief `readFolder` 뒤의 검사입니다(피팅 표의 몸 영역 · `finishLoad`). 오류가 없으면 true 입니다. */
-        [[nodiscard]] bool finishFolderLoad( const ItemCatalog* pItemCatalog );
+        [[nodiscard]] bool finishFolderLoad( const ItemCatalog& itemCatalog );
         /** @brief 공유 코드와 네트워크가 32 비트 해시로 싣는 이름들(@p pKind — 로그에 적는다)에 해시가 겹치는 두 이름이 있으면 오류로 남깁니다. */
         void reportHashClashes( const utf8* pKind, const vector<hashed_string>& listName );
         /** @brief 공유 코드 · 네트워크가 해시로 싣는 이름 목록마다 겹침을 봅니다. */
@@ -164,7 +165,7 @@ namespace sw
             CharacterBodyProfileCatalog _bodyProfiles{};
             SkinLayerCatalog            _skinLayers{};
             ValidationContext           _loadIssues{};
-            const ItemCatalog*          _pItemCatalog{ nullptr };
+            const ItemCatalog*          _pItemCatalog{ nullptr }; ///< 읽을 때 빌린 카탈로그다. 첫 읽기 전에만 nullptr 이고 `requireItemCatalog` 가 그때 멈춘다
         };
 
         Content                   _content;

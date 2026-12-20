@@ -95,11 +95,6 @@ namespace sw
         publishStats( stats );
     }
 
-    PassVisibilityReadback::PassVisibilityReadback()
-    {
-        publishStats( CullStats{} ); // 되읽기 전에 읽어도 빈 통계가 온다
-    }
-
     void PassVisibilityReadback::publishStats( const CullStats& stats )
     {
         // 만든 스레드와 쓰는 스레드(렌더 스레드)가 달라 여러 쓰기 칸으로 둔다. 마지막 통계가 남아야 해서 겹치면 기다려 쓴다.
@@ -185,10 +180,9 @@ namespace sw
 
     PassVisibilityReadback::CullStats PassVisibilityReadback::getCullStats() const
     {
-        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받고, 끝내 겹치면 빈 통계(`_bValid` 거짓)다.
+        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받고, 쓰기와 겹치면 끝나기를 기다린다(첫 값은 빈 통계다).
         CullStats stats{};
-        if ( _stats.readRetrying( stats ) == false )
-            return CullStats{};
+        _stats.readWaiting( stats );
         return stats;
     }
 } // namespace sw

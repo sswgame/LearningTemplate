@@ -222,8 +222,12 @@ namespace sw
         /** @brief 플레이어 거점 수를 반환합니다. */
         int32 computeTerritory() const;
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
-        int32                           computeWaveSize() const;
-        const ConquestSite*             findSite( const hashed_string& siteID ) const;
+        int32               computeWaveSize() const;
+        const ConquestSite* findSite( const hashed_string& siteID ) const;
+        /** @brief @p x 에서 가장 가까운 플레이어 거점입니다(없으면 nullptr, 같으면 먼저 나온 거점). 건설 명령이 서는 자리를 정한다. */
+        const ConquestSite* findNearestOwnedSite( float32 x ) const;
+        /** @brief @p unitID 를 훈련하는 플레이어 거점의 건물 중 대기열이 가장 짧은 것의 번호입니다(같으면 먼저 지은 것). 훈련할 곳이 없으면 비어 있다. */
+        optional<int32>                 findTrainerIndex( const hashed_string& unitID ) const;
         const ConquestUnit*             findUnit( uint32 unitID ) const;
         int32                           getSquadSize() const;
         const vector<ConquestSite>&     getSites() const { return _listSite; }

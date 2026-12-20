@@ -20,8 +20,20 @@
 		<bind source="Key" code="Digit3"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<action name="Conquest.Build" layer="SideScrollConquest" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 	<action name="Conquest.Train" layer="SideScrollConquest" trigger="Pressed">
 		<bind source="Key" code="T"/>
 		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Conquest.WorkerAdd" layer="SideScrollConquest" trigger="Pressed">
+		<bind source="Key" code="Digit4"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="Conquest.WorkerRemove" layer="SideScrollConquest" trigger="Pressed">
+		<bind source="Key" code="Digit5"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 </InputMap>

@@ -63,19 +63,19 @@ namespace sw
 
         // 감시 값입니다. 판을 열기 전에는 값이 없다.
         FUNCTION( Watch = "Western.Honor", Tooltip = "Honor of the western game mode on target" )
-        optional<int32> findHonor() const { return _outlaw.has_value() ? optional<int32>( _outlaw->getHonorValue() ) : nullopt; }
+        optional<int32> findHonor() const { return _outlaw.transform( &WesternOutlaw::getHonorValue ); }
         FUNCTION( Watch = "Western.Bounty", Tooltip = "Bounty in the region of the western game mode on target" )
-        optional<int32> findBounty() const { return _outlaw.has_value() ? optional<int32>( _outlaw->getBounty() ) : nullopt; }
+        optional<int32> findBounty() const { return _outlaw.transform( &WesternOutlaw::getBounty ); }
         FUNCTION( Watch = "Western.Wanted", Tooltip = "Wanted level in the region of the western game mode on target" )
-        optional<int32> findWantedLevel() const { return _outlaw.has_value() ? optional<int32>( _outlaw->getWantedLevel() ) : nullopt; }
+        optional<int32> findWantedLevel() const { return _outlaw.transform( &WesternOutlaw::getWantedLevel ); }
         FUNCTION( Watch = "Western.PendingReports", Tooltip = "Witnesses waiting to report on the western game mode on target" )
-        optional<int32> countPendingReports() const { return _outlaw.has_value() ? optional<int32>( _outlaw->countPendingReports() ) : nullopt; }
+        optional<int32> countPendingReports() const { return _outlaw.transform( &WesternOutlaw::countPendingReports ); }
         FUNCTION( Watch = "Western.Money", Tooltip = "Money in the catalog currency of the western game mode on target" )
-        optional<int64> findMoney() const { return _outlaw.has_value() ? optional<int64>( _outlaw->getMoney() ) : nullopt; }
+        optional<int64> findMoney() const { return _outlaw.transform( &WesternOutlaw::getMoney ); }
         FUNCTION( Watch = "Western.Carcasses", Tooltip = "Carcasses held by the western game mode on target" )
-        optional<int32> countCarcasses() const { return _outlaw.has_value() ? optional<int32>( _outlaw->getCarcassCount() ) : nullopt; }
+        optional<int32> countCarcasses() const { return _outlaw.transform( &WesternOutlaw::getCarcassCount ); }
         FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )
-        optional<int32> countPelts() const { return _outlaw.has_value() ? optional<int32>( _outlaw->getPeltCount() ) : nullopt; }
+        optional<int32> countPelts() const { return _outlaw.transform( &WesternOutlaw::getPeltCount ); }
         FUNCTION( Watch = "Western.StaminaCore", Tooltip = "Stamina core (0..100) of the western game mode on target" )
         optional<float32> findStaminaCore() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().getCore( WesternCore::Stamina ) ) : nullopt; }
         FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
@@ -92,18 +92,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 무법자입니다. 열리지 않았으면 멈춥니다(틱 · 상태 읽기 · 쓰기는 열린 판에서만 돈다). */
-        const WesternOutlaw& requireOutlaw() const
-        {
-            if ( _outlaw.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_outlaw;
-        }
-        WesternOutlaw& requireOutlaw()
-        {
-            if ( _outlaw.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_outlaw;
-        }
+        const WesternOutlaw& requireOutlaw() const { return _outlaw.value( SW_FUNCTION_SIGNATURE ); }
+        WesternOutlaw&       requireOutlaw() { return _outlaw.value( SW_FUNCTION_SIGNATURE ); }
 
         /** @brief 이 기수를 주인으로 둔 말 AI 를 모두 부릅니다. 틱 뒤에 돕니다. */
         void whistleHorses();

@@ -7,6 +7,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -118,6 +119,34 @@ namespace sw
             return false;
         // `makeStandardDeck` 의 번호 규칙 — 번호만 보면 같은 에이스를 번호만 달리해 여러 장 만들 수 있다.
         return card._suit == card._id / kRankCount && card._rank == card._id % kRankCount + StandardRank::kAce;
+    }
+
+    string CardPile::makeStandardCardText( const Card& card )
+    {
+        constexpr utf8 kArrSuitMark[] = { 'c', 'd', 'h', 's' };
+        if ( card._suit >= StandardSuit::kCount )
+            return string( "JK" );
+        StringBuilder text;
+        switch ( card._rank )
+        {
+            case StandardRank::kAce:
+                text.append( 'A' );
+                break;
+            case StandardRank::kJack:
+                text.append( 'J' );
+                break;
+            case StandardRank::kQueen:
+                text.append( 'Q' );
+                break;
+            case StandardRank::kKing:
+                text.append( 'K' );
+                break;
+            default:
+                text.append( static_cast<int32>( card._rank ) );
+                break;
+        }
+        text.append( kArrSuitMark[card._suit] );
+        return text.toString();
     }
 
     bool CardPile::hasDuplicateID( const vector<const CardPile*>& listPile )

@@ -77,7 +77,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRestoresHeldBytesWhenOpened )
     SW_REQUIRE_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::Fresh );
     SW_EXPECT_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::AlreadyInitialized );
     const hashed_string seedItem( "seed" );
-    SW_REQUIRE_EQUAL( 2, pBag->getInventory().addItem( seedItem, 2 ) );
+    SW_REQUIRE_EQUAL( 2, pBag->requireInventory().addItem( seedItem, 2 ) );
     const vector<uint8> saved = captureState( *pBag );
 
     InventoryComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<InventoryComponent>();
@@ -86,7 +86,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRestoresHeldBytesWhenOpened )
     SW_EXPECT_TRUE( captureState( *pRestored ) == saved );                       // 두 번째 캡처가 빈 판으로 세이브를 덮지 않는다
     SW_EXPECT_TRUE( pRestored->initialize( itemCatalog, settings ) == GameStateInitResult::Restored );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
-    SW_EXPECT_EQUAL( 2, pRestored->getInventory().getItemCount( seedItem ) );
+    SW_EXPECT_EQUAL( 2, pRestored->requireInventory().getItemCount( seedItem ) );
 }
 
 /** @brief [PlayerStateComponentsTest] 결함: 열기 전 가방을 뜨면 빈 판을 실어, 그것을 받은 가방이 새 판(`Fresh`) 대신 복원(`Restored`)으로 열려 디렉터가 시작 아이템을 건너뛰었다 — 열기 전에는 실을 것이 없다 */
@@ -132,14 +132,14 @@ SW_TEST_CASE( PlayerStateComponentsTest, QuestLogRoundTripsWithItsCatalog )
     QuestLogComponent*  pQuestLog = manager.createGameObject( hashed_string( "Player" ) )->addComponent<QuestLogComponent>();
     SW_REQUIRE_NOT_NULL( pQuestLog );
     SW_REQUIRE_TRUE( pQuestLog->initialize( catalog ) == GameStateInitResult::Fresh );
-    (void)pQuestLog->getQuestLog().start( intro, 1 );
-    SW_REQUIRE_TRUE( pQuestLog->getQuestLog().getStatus( intro ) == QuestStatus::Active );
+    (void)pQuestLog->requireQuestLog().start( intro, 1 );
+    SW_REQUIRE_TRUE( pQuestLog->requireQuestLog().getStatus( intro ) == QuestStatus::Active );
 
     QuestLogComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<QuestLogComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
     ComponentStateCodec::restoreComponent( *pRestored, captureState( *pQuestLog ) );
     SW_EXPECT_TRUE( pRestored->initialize( catalog ) == GameStateInitResult::Restored );
-    SW_EXPECT_TRUE( pRestored->getQuestLog().getStatus( intro ) == QuestStatus::Active );
+    SW_EXPECT_TRUE( pRestored->requireQuestLog().getStatus( intro ) == QuestStatus::Active );
 }
 
 /** @brief [PlayerStateComponentsTest] 평판은 열린 뒤에 받은 복원 바이트를 바로 적용한다(핫 리로드 · 같은 씬 불러오기) */
@@ -151,14 +151,14 @@ SW_TEST_CASE( PlayerStateComponentsTest, ReputationRestoresAfterOpen )
     ReputationComponent*    pReputation = manager.createGameObject( hashed_string( "Player" ) )->addComponent<ReputationComponent>();
     SW_REQUIRE_NOT_NULL( pReputation );
     SW_REQUIRE_TRUE( pReputation->initialize( reputationCatalog ) == GameStateInitResult::Fresh );
-    pReputation->getReputation().setValue( town, 40 );
+    pReputation->requireReputation().setValue( town, 40 );
 
     ReputationComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<ReputationComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
     SW_REQUIRE_TRUE( pRestored->initialize( reputationCatalog ) == GameStateInitResult::Fresh );
     ComponentStateCodec::restoreComponent( *pRestored, captureState( *pReputation ) );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
-    SW_EXPECT_EQUAL( 40, pRestored->getReputation().getValue( town ) );
+    SW_EXPECT_EQUAL( 40, pRestored->requireReputation().getValue( town ) );
 }
 
 /** @brief [PlayerStateComponentsTest] 가방이 없는 조종자는 가방 컴포넌트가 없는 것이다 — 아이템 받는 쪽도 없고, 가방 컴포넌트를 붙이면 그것이 계약을 내보낸다 */
@@ -181,7 +181,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, NoBagMeansNoInventoryComponent )
     SW_REQUIRE_NOT_NULL( pReceiver );
     const hashed_string gem( "Gem" );
     SW_EXPECT_TRUE( pReceiver->receiveItem( gem, 1 ) == ItemGrantResult::Granted );
-    SW_EXPECT_EQUAL( 1, pBag->getInventory().getItemCount( gem ) );
+    SW_EXPECT_EQUAL( 1, pBag->requireInventory().getItemCount( gem ) );
     SW_EXPECT_TRUE( pReceiver->receiveItem( hashed_string( "Ore" ), 1 ) == ItemGrantResult::NoRoom ); // 슬롯 하나가 찼다 — 아무것도 넣지 않는다
 }
 
@@ -284,7 +284,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
     streaming.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );
@@ -383,7 +383,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
     streaming.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );

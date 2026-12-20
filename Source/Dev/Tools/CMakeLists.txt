@@ -48,7 +48,7 @@ target_link_libraries(DevTools
 		renderdoc # RenderDoc in-app API 헤더 하나(`RenderDoc/RenderDocCapture.cpp`)
 		sw_global_options
 )
-# 자식 프로세스 덤프(`Automation/Runner/AutomationChildDump.cpp` 의 MiniDumpWriteDump)
+# 자식 프로세스 덤프(`Automation/Runner/AutomationPerBackend.cpp` 의 MiniDumpWriteDump)
 if(WIN32)
 	target_link_libraries(DevTools PRIVATE dbghelp.lib)
 endif()

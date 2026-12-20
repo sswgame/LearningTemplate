@@ -49,7 +49,7 @@ namespace sw
             static void writeQuest( DebugHUDSectionWriter& writer )
             {
                 if ( const QuestLogComponent* pQuestLog = findDebugTarget<QuestLogComponent>( writer ) )
-                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), GameplayDebugTarget::kMaxLines );
+                    QuestLogDebugLines::write( writer, pQuestLog->requireQuestLog(), GameplayDebugTarget::kMaxLines );
             }
 
             /**
@@ -85,9 +85,9 @@ namespace sw
                     value.assignFormat( "%#", balance._amount );
                     writer.addLine( label.view(), value.view() );
                 }
-                if ( pBag != nullptr )
+                if ( pBag != nullptr && pBag->isOpen() )
                 {
-                    const Inventory& bag = pBag->getInventory();
+                    const Inventory& bag = pBag->requireInventory();
                     for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
                     {
                         const InventorySlot& content = bag.getSlot( slot );

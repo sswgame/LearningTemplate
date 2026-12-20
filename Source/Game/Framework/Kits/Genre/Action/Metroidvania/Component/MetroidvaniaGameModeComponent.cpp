@@ -37,6 +37,7 @@ namespace sw
         : _pCatalog{}
         , _pItemCatalog{}
         , _pAreas{}
+        , _pLootCatalog{}
         , _graph{}
         , _terrain{}
         , _run{}
@@ -58,13 +59,13 @@ namespace sw
     {
     }
 
-    optional<MetroidvaniaRun> MetroidvaniaRun::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet )
+    optional<MetroidvaniaRun> MetroidvaniaRun::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
     {
         // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
         optional<MetroidvaniaDuelist> player = MetroidvaniaDuelist::make( catalog );
         if ( player.has_value() == false )
             return nullopt;
-        optional<MetroidvaniaDeathRestState> deathRest = MetroidvaniaDeathRestState::make( catalog, wallet, nullptr ); // 이 미니게임의 적은 전리품 표를 적지 않는다 — 적으면 여기서 멈춘다
+        optional<MetroidvaniaDeathRestState> deathRest = MetroidvaniaDeathRestState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
         if ( deathRest.has_value() == false )
             return nullopt;
         optional<MetroidvaniaTrinketLoadout> loadout = MetroidvaniaTrinketLoadout::make( catalog, items );
@@ -77,9 +78,7 @@ namespace sw
 
     void MetroidvaniaRun::serializeState( StateIO& io )
     {
-        io.value( _abilities );
-        if ( io.isOk() == false )
-            return;
+        // 능력은 싣지 않는다 — 플래그가 정본이고 읽은 뒤 `restoreFromFlags` 로 되살린다(디렉터 `serializeGameState`).
         io.value( _mapState );
         if ( io.isOk() == false )
             return;
@@ -162,11 +161,24 @@ namespace sw
         return true;
     }
 
+    bool MetroidvaniaGameModeComponent::needsLootCatalog() const
+    {
+        for ( const MetroidvaniaEnemyDef& enemy : _pCatalog->getEnemies() )
+        {
+            if ( enemy._lootTable.empty() == false )
+                return true;
+        }
+        return false;
+    }
+
     bool MetroidvaniaGameModeComponent::startGame()
     {
         _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
+        _pLootCatalog.reset();
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _areaDataPath, _pAreas ) == false )
+            return false;
+        if ( needsLootCatalog() && acquireRequired( _lootDataPath, _pLootCatalog ) == false )
             return false;
         const bool bWorldBuilt = validatePlacement() && populateTerrain() && populateEnemies( _listEnemy );
         if ( bWorldBuilt == false )
@@ -175,7 +187,7 @@ namespace sw
         _graph.resetState();
         _wallet.clear();
         _flags.clear();
-        optional<MetroidvaniaRun> run = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet );
+        optional<MetroidvaniaRun> run = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -208,6 +220,7 @@ namespace sw
         _command._bParryPressed                = static_cast<uint8>( command._bParryPressed | queued._bParryPressed );
         _command._bUsePressed                  = static_cast<uint8>( command._bUsePressed | queued._bUsePressed );
         _command._bFlaskPressed                = static_cast<uint8>( command._bFlaskPressed | queued._bFlaskPressed );
+        _command._bCharmPressed                = static_cast<uint8>( command._bCharmPressed | queued._bCharmPressed );
         return true;
     }
 
@@ -265,8 +278,31 @@ namespace sw
         getSoundQueue().queueEvent( _enemyHitSound );
         if ( enemy._duelist.getHealthMachine().isAlive() )
             return;
-        ItemStackList drops; // 전리품 표를 쓰지 않는 적이라 비어 있다
+        ItemStackList drops;
         (void)run._deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
+        for ( const ItemStack& stack : drops.getItems() )
+        {
+            (void)grantCharm( stack._itemID ); // 부적이 아닌 전리품은 이 키트가 쓰지 않는다
+        }
+    }
+
+    bool MetroidvaniaGameModeComponent::grantCharm( const hashed_string& itemID )
+    {
+        MetroidvaniaRun& run = requireRun();
+        if ( run._loadout.grantCharm( itemID ) == false )
+            return false;
+        (void)run._loadout.equip( itemID ); // 슬롯이 모자라면 가방에 남는다
+        return true;
+    }
+
+    void MetroidvaniaGameModeComponent::toggleCharms()
+    {
+        const optional<int32> found = findSiteInReach();
+        if ( found.has_value() == false )
+            return;
+        const MetroidvaniaSiteDef* const pSite = _pCatalog->findSite( _listSitePlacement[static_cast<size_t>( *found )]._siteID.key() );
+        if ( pSite != nullptr && pSite->_bRest )
+            requireRun()._loadout.toggleAll(); // shortcut: 부적 고르기 UI 가 없어 한 키로 전부 끼고 벗는다
     }
 
     void MetroidvaniaGameModeComponent::swing()
@@ -346,8 +382,18 @@ namespace sw
             return;
         if ( pPickup->_ability.empty() == false && run._abilities.grantAbility( pPickup->_ability, _flags ) )
             run._abilities.applyToMotor( _motor );
-        if ( pPickup->_charm.empty() == false && run._loadout.grantCharm( pPickup->_charm.key() ) )
-            (void)run._loadout.equip( pPickup->_charm.key() ); // 슬롯이 모자라면 가방에 남는다
+        if ( pPickup->_charm.empty() == false )
+            (void)grantCharm( pPickup->_charm.key() );
+        run._loadout.addNotches( pPickup->_notches );
+        for ( int32 count = 0; count < pPickup->_flaskChargeUpgrades; ++count )
+        {
+            if ( run._deathRest.upgradeFlaskCharges() == false )
+                break; // 상한이다
+        }
+        for ( int32 count = 0; count < pPickup->_flaskPotencyUpgrades; ++count )
+        {
+            run._deathRest.upgradeFlaskPotency();
+        }
         getSoundQueue().queueEvent( _pickupSound );
         SW_LOG_INFO_ID( "Metroidvania.Pickup", "[Metroidvania] picked up '%#' - %# abilities, completion %# percent", pPickup->_id.c_str(), getAbilityCount(), run._mapState.computeCompletionPercent() );
     }
@@ -451,6 +497,8 @@ namespace sw
         stepMarkers();
         if ( _command._bUsePressed == SW_TRUE )
             interactWithSite();
+        if ( _command._bCharmPressed == SW_TRUE )
+            toggleCharms();
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;
         finishMatch( MatchResult::Win );
@@ -510,7 +558,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_run`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _run.has_value() ) == false )
+        if ( io.validateFilled( _run ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         vector<hashed_string> listVisited;
@@ -524,7 +572,7 @@ namespace sw
         else
         {
             // `StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다 — 기본 생성자가 없는 묶음이라 만들기 도우미를 직접 쓴다.
-            optional<MetroidvaniaRun> made = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet );
+            optional<MetroidvaniaRun> made = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
             if ( io.check( made.has_value() ) == false )
                 return;
             io.value( *made );
@@ -549,8 +597,9 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _run->_abilities.applyToMotor( _motor ); // 몸 설정은 얻은 능력에서 나온다(상태 바이트에 없다)
-        _graph = *_pAreas;                       // 다시 읽힌 방 정의가 이긴다
+        (void)_run->_abilities.restoreFromFlags( _flags ); // 능력은 플래그에서 되살린다(상태 바이트에 없다)
+        _run->_abilities.applyToMotor( _motor );           // 몸 설정은 얻은 능력에서 나온다
+        _graph = *_pAreas;                                 // 다시 읽힌 방 정의가 이긴다
         _graph.restoreState( listVisited, listDiscovered );
     }
 } // namespace sw

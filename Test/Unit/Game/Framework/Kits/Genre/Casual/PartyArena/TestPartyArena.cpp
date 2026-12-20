@@ -603,6 +603,14 @@ SW_TEST_CASE_F( PartyArenaRulesTest, InputPressesAccumulateAndBitsRoundTrip )
     SW_EXPECT_EQUAL( SW_FALSE, decoded._bJumpPressed );
     SW_EXPECT_EQUAL( SW_TRUE, decoded._bAttackPressed );
     SW_EXPECT_EQUAL( SW_FALSE, decoded._bPoundPressed );
+
+    BitWriter centerWriter;
+    TrampolineArena::writeInput( centerWriter, TrampolineInput{} );
+    centerWriter.alignToByte();
+    BitReader             centerReader( centerWriter.getBytes().data(), centerWriter.getByteCount() );
+    const TrampolineInput center = TrampolineArena::readInput( centerReader );
+    SW_EXPECT_EQUAL( 0.0f, center._moveX ); // 가만히 둔 스틱이 와이어를 건너도 0 이다(움직임이 새지 않는다)
+    SW_EXPECT_EQUAL( 0.0f, center._moveZ );
 }
 
 /**

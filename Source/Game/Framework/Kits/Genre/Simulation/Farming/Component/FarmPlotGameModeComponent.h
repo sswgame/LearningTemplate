@@ -72,21 +72,9 @@ namespace sw
         /** @brief 하루 넘김 — 밭이 자라고, 다 자란 칸을 거둬 팔고 다시 심고, 나머지는 물 준다. */
         void startNextDay( GameStateComponent& state, WalletComponent& wallet );
         void replant( int32 x, int32 y, const hashed_string& season );
-        /** @brief 열린 밭을 공유 땅의 `_landOrigin` 에 얹어 밭 전체를 차지합니다(`FarmField::claimLand`). 땅이 없는 씬이면 단독이라 true 이고, 그 자리를 다른 키트가 쥐었으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool claimSharedLand( GameStateComponent& state );
 
-        [[nodiscard]] FarmField& requireField()
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
-        [[nodiscard]] const FarmField& requireField() const
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
+        [[nodiscard]] FarmField&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
+        [[nodiscard]] const FarmField& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
@@ -97,7 +85,7 @@ namespace sw
         FlagName _harvestedFlag{};
         PROPERTY( Category = "World", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons, land); the land cell size must match the cell size of the housing part catalog" )
         GameStateDesc _stateSettings{};
-        PROPERTY( Category = "World", DisplayName = "Land Origin", Tooltip = "Shared land cell that field tile (0, 0) sits on; the field claims its whole rectangle there (ignored when the scene has no shared land)" )
+        PROPERTY( Category = "World", DisplayName = "Land Origin", Tooltip = "Shared land cell that field tile (0, 0) sits on; kits on one shared land need different origins" )
         int2 _landOrigin{};
         PROPERTY( Category = "Field", DisplayName = "Field Width", Min = 1, Tooltip = "Tiles along X" )
         int32 _fieldWidth{ 4 };

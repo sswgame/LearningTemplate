@@ -68,7 +68,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_REQUIRE_TRUE( pQuests->initialize( catalog ) == GameStateInitResult::Fresh );
     manager.beginPlay();
     pPlayer->possess( *pPawn );
-    QuestLog& log = pQuests->getQuestLog();
+    QuestLog& log = pQuests->requireQuestLog();
     SW_REQUIRE_TRUE( log.start( hashed_string( "hunt" ), 1 ) == QuestStartResult::Ok );
     SW_REQUIRE_TRUE( log.start( hashed_string( "shrine" ), 1 ) == QuestStartResult::Ok );
     SW_REQUIRE_TRUE( log.start( hashed_string( "scare" ), 1 ) == QuestStartResult::Ok );
@@ -140,8 +140,7 @@ SW_TEST_CASE( QuestLogComponentTest, TagObjectiveIsOpenForTheMarker )
     const TagID  otherTag = "Animal.Deer"_tag;
     QuestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
-    QuestLog log;
-    log.initialize( catalog );
+    QuestLog            log{ catalog };
     const hashed_string hunt( "hunt" );
     const hashed_string defeat =QuestObjective::getCountedKindName( QuestCountedKind::Defeat );
     SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) ); // 받기 전
@@ -174,8 +173,8 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     SW_REQUIRE_NOT_NULL( pQuests );
     SW_REQUIRE_TRUE( pQuests->initialize( *catalog ) == GameStateInitResult::Fresh );
     manager.beginPlay();
-    SW_REQUIRE_TRUE( pQuests->getQuestLog().start( hashed_string( "hunt" ), 1 ) == QuestStartResult::Ok );
-    SW_EXPECT_FALSE( pQuests->getQuestLog().start( hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( pQuests->requireQuestLog().start( hashed_string( "hunt" ), 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_FALSE( pQuests->requireQuestLog().start(hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
 
     SW_REQUIRE_TRUE( writeCatalog( R"(<QuestCatalog>
   <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
@@ -183,8 +182,8 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
 </QuestCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<QuestCatalog>::reloadShared( id ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( pQuests->getQuestLog().getStatus( hashed_string( "hunt" ) ) == QuestStatus::Active );
-    SW_EXPECT_TRUE( pQuests->getQuestLog().start( hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_TRUE( pQuests->requireQuestLog().getStatus( hashed_string( "hunt" ) ) == QuestStatus::Active );
+    SW_EXPECT_TRUE( pQuests->requireQuestLog().start(hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
     manager.endPlay();
 }
 

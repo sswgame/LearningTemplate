@@ -62,7 +62,9 @@ namespace sw
 
     private:
         void rebuild();
-        void publishSignal();
+        /** @brief 받아 둔 테이블로 1 × 1 격자를 새로 만듭니다. 테이블이 없으면 비어 있습니다. 상태를 읽을 때 쓴다. */
+        [[nodiscard]] optional<ElementGrid> makeGrid() const;
+        void                                publishSignal();
 
     private:
         PROPERTY( Category = "Element", DisplayName = "Rule Table", Tooltip = "Element rule table (required)" )
@@ -74,8 +76,8 @@ namespace sw
         PROPERTY( Category = "Element", DisplayName = "Start Status", Tooltip = "Stimulus applied at play start (Fire for a lit torch)" )
         hashed_string _startStimulus{};
 
-        PROPERTY( RuntimeState )
-        ElementGrid _grid{};
+        PROPERTY( CustomState )
+        optional<ElementGrid> _grid; ///< 테이블을 받은 뒤에만 있다(`rebuild`). 상태는 `serializeState` 가 `valueMade` 로 싣는다
         PROPERTY( CustomState )
         DeferredStateRestore                 _restore; ///< 테이블을 읽기 전에 받은 복원 바이트
         shared_ptr<const ElementRuleCatalog> _pTable;  ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)

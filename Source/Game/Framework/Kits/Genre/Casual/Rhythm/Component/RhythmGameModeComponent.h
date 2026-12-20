@@ -92,6 +92,11 @@ namespace sw
         [[nodiscard]] bool initializeSession( RhythmPlaySession& outSession ) const;
         /** @brief 판정 이벤트를 로그로 냅니다. */
         void reportEvents();
+        /**
+         * @brief 끝난 판의 입력 기록(`RhythmPlaySession::getInputRecords`)을 새 판에 처음부터 다시 넣어 같은 결과가 나오는지 봅니다. 어긋나면 오류를 남깁니다.
+         * @details 기록 · 점수 · 콤보가 리플레이와 서버 판정이 믿는 결정성이다 — 프레임으로 쪼개 돈 판과 기록만으로 돈 판이 갈리면 그 기록은 리플레이로 쓸 수 없다.
+         */
+        void verifyReplay() const;
 
     private:
         PROPERTY( Category = "Song", DisplayName = "Chart", Required, Tooltip = "Rhythm chart (lanes, bpm, notes)" )

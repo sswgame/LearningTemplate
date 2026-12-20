@@ -59,7 +59,7 @@ namespace
             loadSection( R"(<CharacterAppearanceCatalog>
                 <CharacterAppearance id="Base" schema="Human" bodyType="Male" bodyShape="Average" body="body_visual"><Equip slot="Head" item="helm"/></CharacterAppearance>
             </CharacterAppearanceCatalog>)" );
-            SW_REQUIRE_TRUE( _database.finishLoad( &_catalog ) );
+            SW_REQUIRE_TRUE( _database.finishLoad( _catalog ) );
         }
 
         void loadSection( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }

@@ -39,8 +39,8 @@ namespace sw
          */
         [[nodiscard]] bool initialize( string_view folder );
         void               shutdown();
-        /** @brief 쌓인 변경을 꺼내 @p database 를 다시 읽습니다(@p pItemCatalog 는 아이템 외형 확인용). 게임 스레드에서 부릅니다. */
-        void update( AppearanceDatabase& database, const ItemCatalog* pItemCatalog );
+        /** @brief 쌓인 변경을 꺼내 @p database 를 다시 읽습니다(@p itemCatalog 는 아이템 외형 확인용). 게임 스레드에서 부릅니다. */
+        void update( AppearanceDatabase& database, const ItemCatalog& itemCatalog );
         bool isWatching() const { return _watch.isActive(); }
 
     private:

@@ -268,6 +268,8 @@ namespace sw
          * @return 설정이 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다.
          */
         [[nodiscard]] bool initialize( const MatgoRules& settings, uint32 seed );
+        /** @brief `initialize` 와 같되 키를 모르면 순서를 알 수 없게(`CardPile::shuffleSecret`) 섞습니다. 패를 숨기는 온라인 판의 서버가 씁니다. 같은 키와 판 번호(@p dealID)면 같은 판입니다. */
+        [[nodiscard]] bool initializeSecret( const MatgoRules& settings, const SipHashKey& shuffleKey, uint64 dealID );
         /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수 · 먹은 패 더미 수(비우면 없음)가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
         [[nodiscard]] bool initializeFromLayout( const MatgoRules& settings, const MatgoLayout& layout );
 

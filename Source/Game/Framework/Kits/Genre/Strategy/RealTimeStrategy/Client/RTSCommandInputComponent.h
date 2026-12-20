@@ -52,7 +52,7 @@ namespace sw
         void selectInRect( const RTSSimulation& world, const float3& cornerA, const float3& cornerB, SelectionMode mode );
         /** @brief 유닛 하나를 고릅니다. `Toggle` 은 이미 골랐으면 빼고 아니면 더한다. 넣고 빼기는 내 움직이는 유닛끼리만이고, 그 밖이면 `Replace` 처럼 그 유닛만 고른다. */
         void selectUnit( const RTSSimulation& world, RTSUnitID unitID, SelectionMode mode );
-        /** @brief 사각형 안에서 @p unitID 와 같은 종류인 내 유닛을 고릅니다(더블 클릭). */
+        /** @brief 사각형 안에서 @p unitID 와 같은 종류인 내 유닛을 고릅니다(Ctrl + 클릭, 스타크래프트 2 의 같은 종류 고르기). */
         void selectSameType( const RTSSimulation& world, RTSUnitID unitID, const float3& cornerA, const float3& cornerB );
         void clear() { _listSelected.clear(); }
 
@@ -138,6 +138,9 @@ namespace sw
         /** @brief 고른 유닛 가운데 앞 명령이 이동인 수입니다. 같은 오브젝트에 디렉터가 없으면 값이 없다. */
         FUNCTION( Watch = "Skirmish.SelectedMovingCount", Tooltip = "Selected units whose current order is a move" )
         optional<int32> countSelectedMoving() const;
+        /** @brief 고른 건물(첫 유닛)의 생산 대기열 수입니다. 건물을 고르지 않았거나 같은 오브젝트에 디렉터가 없으면 값이 없다. */
+        FUNCTION( Watch = "Skirmish.PrimaryQueue", Tooltip = "Units queued at the primary selected building (empty when no building is selected)" )
+        optional<int32> countPrimaryQueue() const;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 새 판이면 맞추고, 알림을 내고, 시간이 흐르는 동안 입력을 명령으로 바꿉니다. */
@@ -155,6 +158,8 @@ namespace sw
         void issueOrder( SkirmishGameModeComponent& director, const float3& point, bool bQueue );
         void orderBuild( SkirmishGameModeComponent& director, const hashed_string& buildingID, const float3& point );
         void trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex );
+        /** @brief 고른 건물(첫 유닛)의 생산 대기열 마지막 한 줄을 취소합니다(비용은 돌려받는다). 명령 값(`RTSCommandKind::CancelTrain`)으로 낸다 — 락스텝도 같은 길이다. */
+        void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
         /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::findCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
         [[nodiscard]] bool       findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
@@ -168,6 +173,8 @@ namespace sw
         CatalogKey<CameraPresetDef> _watchCameraPreset{};
         PROPERTY( Category = "Input", DisplayName = "Click Slop", Tooltip = "A drag shorter than this counts as a click", Min = 0.0, Units = m )
         float32 _clickDragThreshold{ 0.6f };
+        PROPERTY( Category = "Input", DisplayName = "Same Type Range", Tooltip = "Group Modifier + click on an own unit selects the same kind within this distance of it (about one screen)", Min = 1.0, Units = m )
+        float32 _sameTypeRange{ 16.0f };
         PROPERTY( Category = "Input", DisplayName = "Max Selection", Tooltip = "Most units one selection holds", Min = 1 )
         int32 _maxSelectionCount{ 12 };
         // ---- 입력 액션 — 이름은 입력 맵(팩의 묶음)의 액션이다. 판이 열리면 모두 있는지 본다(hasValidNames) ----
@@ -201,6 +208,8 @@ namespace sw
         hashed_string _spectatorPanAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Train Actions", Tooltip = "One action per product of the primary selected building, in catalog order" )
         vector<hashed_string> _listTrainAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Cancel Train", Tooltip = "Cancels the last queued unit of the primary selected building and refunds it" )
+        hashed_string _cancelTrainAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Group Actions", Tooltip = "One action per control group (0..9)" )
         vector<hashed_string> _listGroupAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Build Actions", Tooltip = "Build hotkey actions; Build Units holds the building each one places" )

@@ -40,6 +40,7 @@
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
@@ -111,6 +112,8 @@ namespace sw
         uint8 _bUsePressed{ SW_FALSE }; ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
         PROPERTY()
         uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
+        PROPERTY()
+        uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 부적을 모두 끼거나 벗는다
     };
 
     /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaDuelist::make`)을 받아 세운다. */
@@ -146,12 +149,12 @@ namespace sw
         MetroidvaniaRun( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaDeathRestState&& deathRest, MetroidvaniaTrinketLoadout&& loadout, MetroidvaniaDuelist&& player );
 
         /**
-         * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑으로 다섯 상태를 만듭니다. 이 미니게임의 적은 전리품 표를 적지 않는다(적으면 만들지 않는다).
+         * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
          * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
          */
-        [[nodiscard]] static optional<MetroidvaniaRun> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet );
+        [[nodiscard]] static optional<MetroidvaniaRun> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot );
 
-        /** @brief 다섯 상태를 이 차례로 싣습니다. */
+        /** @brief 능력을 뺀 네 상태를 이 차례로 싣습니다(능력은 플래그에서 되살린다). */
         void serializeState( StateIO& io );
     };
 } // namespace sw
@@ -215,6 +218,18 @@ namespace sw
         optional<int32> findCurrency() const { return _run.has_value() ? optional<int32>( getCurrency() ) : nullopt; }
         FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
         int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
+        FUNCTION( Watch = "Metroidvania.Exploration", Tooltip = "Visited rooms over all rooms (0..1); empty before the game opens" )
+        optional<float32> findExplorationRatio() const { return _run.has_value() ? optional<float32>( _run->_mapState.computeExplorationRatio() ) : nullopt; }
+        FUNCTION( Watch = "Metroidvania.Collection", Tooltip = "Collected pickups over all pickups (0..1); empty before the game opens" )
+        optional<float32> findCollectionRatio() const { return _run.has_value() ? optional<float32>( _run->_mapState.computeCollectionRatio() ) : nullopt; }
+        FUNCTION( Watch = "Metroidvania.FlaskMax", Tooltip = "Flask charge cap after upgrades" )
+        optional<int32> findFlaskMaxCharges() const { return _run.has_value() ? optional<int32>( _run->_deathRest.getFlaskMaxCharges() ) : nullopt; }
+        FUNCTION( Watch = "Metroidvania.FlaskHeal", Tooltip = "Health one flask drink restores after potency upgrades" )
+        optional<float32> findFlaskHeal() const { return _run.has_value() ? optional<float32>( _run->_deathRest.computeFlaskHeal() ) : nullopt; }
+        FUNCTION( Watch = "Metroidvania.Notches", Tooltip = "Charm notches after upgrades" )
+        optional<int32> findNotchCount() const { return _run.has_value() ? optional<int32>( _run->_loadout.getNotchCount() ) : nullopt; }
+        FUNCTION( Watch = "Metroidvania.CharmsEquipped", Tooltip = "Charms worn" )
+        optional<int32> findEquippedCharmCount() const { return _run.has_value() ? optional<int32>( static_cast<int32>( _run->_loadout.getEquipped().size() ) ) : nullopt; }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -226,18 +241,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MetroidvaniaRun& requireRun() const
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
-        MetroidvaniaRun& requireRun()
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
+        const MetroidvaniaRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MetroidvaniaRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 배치(적 · 줍는 것 · 지점)의 길이와 카탈로그 id 를 봅니다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validatePlacement() const;
         [[nodiscard]] bool populateTerrain();
@@ -256,6 +261,12 @@ namespace sw
         void interactWithSite();
         void restAt( const MetroidvaniaSiteDef& site );
         void collectPickup( const hashed_string& pickupID );
+        /** @brief 부적 아이템 하나를 얻고 슬롯이 허락하면 낍니다(줍는 것과 전리품이 함께 쓴다). 부적이 아니면 false 입니다. */
+        bool grantCharm( const hashed_string& itemID );
+        /** @brief 적이 전리품 표를 하나라도 적었는지 반환합니다(그러면 `_lootDataPath` 가 필수다). */
+        bool needsLootCatalog() const;
+        /** @brief 쉬는 곳 곁에서만 부적을 모두 끼거나 벗습니다(쉬지 않는다 — 쉬면 적이 다시 나온다). */
+        void toggleCharms();
         void killPlayer();
         /** @brief 되살아날 지점(없으면 시작 자리)에 몸을 세웁니다. */
         void            respawnPlayer();
@@ -266,6 +277,8 @@ namespace sw
     private:
         PROPERTY( Category = "Data", DisplayName = "Area Data", Tooltip = "Area graph of the rooms, rectangles in tile units (required)" )
         AssetRef<AreaGraph> _areaDataPath;
+        PROPERTY( Category = "Data", DisplayName = "Loot Data", Tooltip = "Loot tables of the enemies (required when an enemy of the catalog names a loot table)" )
+        AssetRef<LootCatalog> _lootDataPath;
         PROPERTY( Category = "Map", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'H' ladder, '^' hazard, anything else empty)" )
         vector<string> _listTerrainRow{};
         PROPERTY( Category = "Map", DisplayName = "Start", Units = m )
@@ -322,6 +335,7 @@ namespace sw
         BoundAssetRef<MetroidvaniaCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)
         BoundAssetRef<AreaGraph>           _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
+        BoundAssetRef<LootCatalog>         _pLootCatalog; ///< 적의 전리품 표(적이 표를 적을 때만 받는다)
         PROPERTY( CustomState )
         AreaGraph _graph; ///< 방문 · 발견
         PROPERTY( Transient )

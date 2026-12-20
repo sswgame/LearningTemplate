@@ -154,7 +154,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, ItemCatalogPicksTheVisual )
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helmet"/></ItemCatalog>)", "test" ) );
     load( R"(<CustomizationSchemaCatalog><Schema id="Gun"><Slider name="Wear" min="0" max="1" default="0"/></Schema></CustomizationSchemaCatalog>)" );
-    SW_REQUIRE_TRUE( _database.finishLoad( &catalog ) );
+    SW_REQUIRE_TRUE( _database.finishLoad( catalog ) );
 
     AppearanceSlotRequest& helm = equip( "Head", "helmet" );
     helm._itemID                = hashed_string( "iron_helm" );
@@ -564,8 +564,7 @@ SW_TEST_CASE( CharacterAppearanceSpecTest, ApplyEquipmentCopiesTheInstanceState 
 {
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" durability="100"/></ItemCatalog>)", "test" ) );
-    Equipment equipment;
-    equipment.initialize( catalog, "Head", nullptr, nullptr );
+    Equipment equipment{ catalog, "Head", nullptr, nullptr };
 
     InventorySlot item;
     item._itemID     = hashed_string( "helm" );

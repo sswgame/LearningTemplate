@@ -236,7 +236,12 @@ namespace sw
                     continue; // 같은 형식의 코덱이 둘이면 먼저 것
                 listTakenType.push_back( typeName );
                 stateBytes.clear();
-                pCodec->_pWrite( *pComponent, stateBytes );
+                if ( pCodec->_pWrite( *pComponent, stateBytes ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ComponentStateCodec.WriteFailed", "%# on '%#': the state could not be written (over the length limit) - it is not carried, the restored side starts from the data's first state",
+                                     pComponent->getTypeName().c_str(), pComponent->getOwnerName().c_str() );
+                    continue;
+                }
                 if ( stateBytes.empty() )
                     continue; // 지금 실을 상태가 없다고 답한 컴포넌트 — 되돌린 쪽은 데이터의 처음 상태로 시작한다
                 if ( componentKey.empty() )

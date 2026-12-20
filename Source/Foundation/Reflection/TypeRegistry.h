@@ -207,15 +207,6 @@ namespace sw
         friend struct TypeRegistryTestAccess; ///< 테스트만 별칭을 서술자 없이 걸고 파생 캐시를 전부 다시 짓는다(별칭 충돌 · 재등록 경합 · 캐시 지어짐 검사)
 
         /**
-         * @brief 살아 있는 모든 타입의 파생 캐시(이름 맵 · 상속 병합 목록 · 부모 포인터 · 조상 표 · 판정)를 다시 짓습니다.
-         * @details 등록 · 별칭 · 해제는 바뀐 타입과 그 자손만 스스로 다시 짓는다(배치 안이면 배치 끝이 한 번에) — 운영 코드는 이 함수를 부르지 않고 테스트만 전체를
-         *          다시 짓는다(`TypeRegistryTestAccess`). 조회는 지어 둔 것을 읽기만 한다.
-         * @note 부모 링크 · 조상 표 · 상속 목록은 독점 잠금 안에서(`relinkAffectedLocked`), 판정은 잠금을 푼 뒤 짓는다 — 판정이 레지스트리를 다시 잠그는데
-         *       `shared_mutex` 는 재귀 잠금이 안 된다. 레지스트리 잠금을 쥔 채 부르면 그 자리에서 멈춘다.
-         */
-        void populateLookupCaches() const;
-
-        /**
          * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
          * @details `registerType` 이 서술자의 별칭(`REFLECT( Alias = … )`)마다 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
          */
@@ -330,7 +321,7 @@ namespace sw
         /** @brief 모든 타입 공급자가 등록을 끝냈는지 나타냅니다(`markAllModuleTypesRegistered`). 기동 스레드가 쓰고 씬을 읽는 쪽이 읽습니다. */
         atomic<bool> _bAllModuleTypesRegistered;
         /** @brief 상속 캐시를 비운 타입 수의 누계입니다(`getInheritedCacheInvalidations`). 잠금 안에서 더하고 아무 데서나 읽는다. */
-        mutable atomic<uint64> _inheritedCacheInvalidations{ 0 }; ///< 계측이다 — 전체 다시 짓기(`populateLookupCaches`, const)도 센다
+        mutable atomic<uint64> _inheritedCacheInvalidations{ 0 }; ///< 계측이다 — 전체 다시 짓기(`TypeRegistryTestAccess::populateLookupCaches`, const)도 센다
         /** @brief `registerPendingTypes` 의 깊이입니다. 0 이 아니면 `registerClass` · 별칭은 바뀐 타입만 모으고(`_pBatchRoot`), 배치 끝이 자손을 한 번에 찾아 다시 짓는다. */
         uint32 _batchDepth SW_GUARDED_BY( _mutex ){ 0 };
         /** @brief 이 배치에서 다시 등록됐거나 별칭이 붙은 타입입니다. 생성자가 만들고 비지 않는다. */

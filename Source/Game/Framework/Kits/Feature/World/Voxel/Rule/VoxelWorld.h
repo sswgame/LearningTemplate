@@ -89,6 +89,8 @@ namespace sw
          * @return 그 위치에 다른 키트의 땅이 있으면 false 를 반환하고 아무것도 얻지 않습니다. `initialize` 뒤에 호출합니다.
          */
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
+        /** @brief 빌린 땅의 칸을 놓습니다. 빌리지 않았으면 할 일이 없습니다. 놓지 않으면 땅 칸이 다음 판까지 막혀 남는다(바인딩은 소멸로 놓이지 않는다). */
+        void releaseLand();
 
         /**
          * @brief 청크 하나를 올립니다. 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 이웃 여덟 청크의 판 번호도 올립니다(경계 면 · 꼭짓점 그늘).

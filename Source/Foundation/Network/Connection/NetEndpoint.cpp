@@ -766,12 +766,6 @@ namespace sw
         return MathUtil::max( _settings._timeout, _settings._debugHoldTimeout );
     }
 
-    bool NetEndpoint::isDebugHoldAnnounced() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _bDebugHold == SW_TRUE;
-    }
-
     Duration NetEndpoint::computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait )
     {
         // 기한이 max()(연결 없음) · min()(막 앞당김)이어도 시각의 뺄셈이 끝에서 포화하므로 그대로 자른다.
@@ -1861,12 +1855,6 @@ namespace sw
         counters._replayRejectedCount        = _replayRejectedCount;
         counters._connectedCount             = _slotTable.countConnected();
         return counters;
-    }
-
-    uint64 NetEndpoint::getSlotVisitCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _slotVisitCount;
     }
 
     uint32 NetEndpoint::getProtocolID() const
