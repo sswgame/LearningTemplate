@@ -66,8 +66,7 @@ namespace sw
             _listOverflow.erase( _listOverflow.begin(), _listOverflow.begin() + static_cast<ptrdiff_t>( movedCount ) ); // 옮긴 앞쪽을 한 번에 지운다
             ++_revision;
         }
-        const int32 reclaimed = static_cast<int32>( movedCount );
-        return reclaimed;
+        return static_cast<int32>( movedCount );
     }
 
     InventorySlot Inventory::takeOverflow( const int32 index )

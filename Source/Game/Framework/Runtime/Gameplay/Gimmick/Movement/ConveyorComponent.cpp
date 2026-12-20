@@ -56,7 +56,6 @@ namespace sw
         context.deferPostTickOnComponent( *this, []( ConveyorComponent& conveyor, GameObjectManager& manager )
         {
             const float3 offset                         = conveyor._velocity * conveyor._pendingSeconds;
-            const float3 velocity                       = conveyor._velocity;
             conveyor._pendingSeconds                    = 0.0f;
             const GimmickTriggerComponent* pBeltTrigger = conveyor.findSiblingComponent<GimmickTriggerComponent>();
             if ( pBeltTrigger == nullptr )
@@ -68,7 +67,7 @@ namespace sw
                 SceneComponent*               pScene      = pOccupant != nullptr ? pOccupant->getPrimarySceneComponent() : nullptr;
                 // 컨트롤러에는 면 속도로 넘긴다. 트랜스폼을 직접 옮기면 순간이동이 되어 벽을 통과하기 때문이다.
                 if ( pController != nullptr )
-                    pController->addSurfaceVelocity( velocity );
+                    pController->addSurfaceVelocity( conveyor._velocity );
                 else if ( pScene != nullptr )
                     pScene->setWorldPosition( pScene->getWorldPosition() + offset );
             }

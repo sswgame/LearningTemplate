@@ -113,19 +113,15 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength )
     {
-        for ( ManualTrigger& manual : _listManualTrigger )
+        ManualTrigger* pManual = VectorUtil::findBy<&ManualTrigger::_trigger>( _listManualTrigger, trigger );
+        if ( pManual == nullptr )
         {
-            if ( manual._trigger != trigger )
-                continue;
-            manual._remaining.start( Duration::fromSeconds( seconds ) );
-            manual._strength = strength;
-            return;
+            _listManualTrigger.push_back( ManualTrigger{} );
+            pManual           = &_listManualTrigger.back();
+            pManual->_trigger = trigger;
         }
-        ManualTrigger manual{};
-        manual._trigger = trigger;
-        manual._remaining.start( Duration::fromSeconds( seconds ) );
-        manual._strength = strength;
-        _listManualTrigger.push_back( manual );
+        pManual->_remaining.start( Duration::fromSeconds( seconds ) );
+        pManual->_strength = strength;
     }
 
     void CharacterBodyDynamicsComponent::clearSmears()
