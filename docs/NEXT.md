@@ -7,6 +7,7 @@
 - 이 물결은 작업자를 병합 · 검증 담당 포함 8 명까지 띄운다(사용자 결정 2026-12-18, 이번 세션만).
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
+  - friend TestAccess 는 Core 6 파일만 남긴다(사용자 결정 2026-12-20). 나머지 52 파일은 공개 창구 없이 리플렉션이 비공개 멤버 · 함수도 읽게 넓혀 테스트가 `TypeInfo` 로 읽게 한다(갈래 w-rj).
   - 과분할 조사 후보를 모두 고친다(사용자 결정 2026-12-18): 함수 사본 R1-1..21, 겹친 형식 R2-1..25, 매크로 R3-1..3, `Test` R4-T1..16, `Scripts` R4-P1..7, `cmake` R4-K1..6, HLSL R4-H1..9, 일부만 합쳐진 c11 · c13 · c16 · c17 · c18 · c20 · c21 · c25 와 안 합쳐진 c24. 후보 표는 세션 스크래치패드 `reports/overseg-rest.md`.
   - Kits/Feature(498 파일) · Engine/Graphics(175 파일) · Editor/Panels 중 앞 점검이 읽지 못한 파일의 과설계 · 사본을 모두 읽고 고친다.
   - 서식 글을 `string` 으로 돌려주는 도우미(`SequenceNetSimGame.cpp:34` · `NetSimSampleGame.cpp:60`)와 NetSim 샘플의 `readValue` 키 사슬(`AutomationWatchValue` 정수 오버로드)을 고친다. `PrimitiveMeshBuilder` 이름 표와 생성 함수 표 이원화도 하나로 모은다.- 전수 감사(구조 · 성능 · 결함, 청크 목록은 감사 작업 폴더 `audit/index.txt` 104 개, 청크마다 파일을 모두 읽고 "읽은 파일 N / 전체 M" 을 보고):
