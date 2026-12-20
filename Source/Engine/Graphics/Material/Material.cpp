@@ -12,6 +12,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
@@ -344,7 +345,7 @@ namespace sw
             const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
             if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
                 _bAwaitingColorSpace = SW_TRUE;
-            slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
+            slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ), AssetIndex::toCacheKey( prop._assetPath ) };
             setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
         MaterialCache* const pCache = MaterialCache::findBound();
@@ -401,12 +402,12 @@ namespace sw
         }
     }
 
-    void Material::collectTexturePaths( vector<string>& outListPath ) const
+    void Material::collectTextureCacheKeys( vector<string_view>& outListKey ) const
     {
-        for ( const MaterialProperty& prop : _data._listProperty )
+        for ( const TextureSlot& slot : _listTextureSlot )
         {
-            if ( MaterialPacking::isTextureType( prop._type ) && prop._assetPath.empty() == false )
-                outListPath.push_back( prop._assetPath );
+            if ( slot._cacheKey.empty() == false )
+                outListKey.push_back( slot._cacheKey );
         }
     }
 

@@ -446,6 +446,8 @@ namespace sw
          *          모든 비트(두 끝이 이음매면 이음매 변)로 둔다.
          */
         static void refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
+        /** @brief `computeTangents` 뒤 `refineSeamEdges` 를 정점 정렬 한 번으로 합니다(`.mesh` 쓰기). */
+        static void computeTangentsAndRefineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
         /** @brief 삼각형 목록 정점(인덱스 0..n-1)의 탄젠트를 구합니다. */
         static void computeTangents( vector<MeshVertex>& inoutListVertex );
         /** @brief 삼각형 목록(정점 셋이 삼각형 하나)의 인덱스 0..@p vertexCount-1 입니다. */

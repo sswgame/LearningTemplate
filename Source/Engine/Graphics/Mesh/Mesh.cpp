@@ -355,9 +355,9 @@ namespace sw
             return false;
         }
         vector<MeshVertex> listLODVertex;
-        for ( const MeshLODLevel& level : data._listLOD )
+        for ( MeshLODLevel& level : data._listLOD )
         {
-            listLODVertex.insert( listLODVertex.end(), level._listVertex.begin(), level._listVertex.end() );
+            listLODVertex.insert( listLODVertex.end(), std::make_move_iterator( level._listVertex.begin() ), std::make_move_iterator( level._listVertex.end() ) );
         }
         if ( data._listVertex.size() != _vertexCount || listLODVertex.size() != _lodVertexCount )
         {
@@ -600,10 +600,10 @@ namespace sw
         uint32     firstIndex    = getIndexCount();
         for ( size_t levelIndex = 0; levelIndex < listLevel.size(); ++levelIndex )
         {
-            const MeshLODLevel& level       = listLevel[levelIndex];
-            const uint32        vertexCount = static_cast<uint32>( level._listVertex.size() );
-            const uint32        indexCount  = static_cast<uint32>( level._listIndex.size() );
-            const bool          bTriangles  = vertexCount > 0 && indexCount > 0 && MeshInternal::isTriangleList( level._listIndex, vertexCount );
+            MeshLODLevel& level       = listLevel[levelIndex];
+            const uint32  vertexCount = static_cast<uint32>( level._listVertex.size() );
+            const uint32  indexCount  = static_cast<uint32>( level._listIndex.size() );
+            const bool    bTriangles  = vertexCount > 0 && indexCount > 0 && MeshInternal::isTriangleList( level._listIndex, vertexCount );
             // 거친 단계일수록 오차가 작아지지 않아야 `selectLOD` 가 첫 초과에서 멈출 수 있다(임포트가 앞 단계 오차와의 최대를 적는다).
             const bool bThreshold = MathUtil::isFinite( level._error ) && previousError <= level._error;
             // 스킨드 메시의 단계는 정점마다 스킨이 있고 뼈 번호가 스켈레톤 안이어야 하며, 스킨 없는 메시의 단계는 스킨이 없어야 한다.
@@ -638,13 +638,13 @@ namespace sw
                 lod._listSectionRange.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );
             }
             _listLOD.push_back( std::move( lod ) );
-            _listLODVertex.insert( _listLODVertex.end(), level._listVertex.begin(), level._listVertex.end() );
+            _listLODVertex.insert( _listLODVertex.end(), std::make_move_iterator( level._listVertex.begin() ), std::make_move_iterator( level._listVertex.end() ) ); // 매개변수는 값 인자라 옮겨도 된다
             // 단계의 번호는 그 단계 정점 안이다 — 정점 흐름 번호로 옮겨 싣는다(드로우의 baseVertex 가 0 이다).
             for ( const uint32 index : level._listIndex )
             {
                 _listLODIndex.push_back( firstVertex + index );
             }
-            _listLODSkinVertex.insert( _listLODSkinVertex.end(), level._listSkinVertex.begin(), level._listSkinVertex.end() );
+            _listLODSkinVertex.insert( _listLODSkinVertex.end(), std::make_move_iterator( level._listSkinVertex.begin() ), std::make_move_iterator( level._listSkinVertex.end() ) );
             firstVertex += vertexCount;
             firstIndex += indexCount;
             previousError = level._error;
@@ -684,225 +684,245 @@ namespace sw
         computeTangents( inoutListVertex, makeTriangleListIndices( static_cast<uint32>( inoutListVertex.size() ) ) );
     }
 
+    namespace
+    {
+        /** @brief `Mesh::computeTangents` 의 몸통입니다. @p listOrder 는 `MeshInternal::makeWeldOrder` 가 같은 정점들로 세운 순서입니다(탄젠트는 키 밖이라 이 계산 뒤에도 유효해 `refineSeamEdges` 와 나눠 쓴다). */
+        void computeTangentsOrdered( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, const vector<MeshInternal::WeldItem>& listOrder )
+        {
+            // 1) 의 면 계산은 키를 바꾸지 않으므로 2) · 3) 이 같은 정렬 순서를 쓴다.
+            const uint32   vertexCount = static_cast<uint32>( inoutListVertex.size() );
+            const uint32   indexCount  = static_cast<uint32>( listIndex.size() );
+            vector<float3> listTangent( vertexCount, float3{} );
+            vector<float3> listBitangent( vertexCount, float3{} );
+
+            // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
+            for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
+            {
+                const uint32 arrCorner[3]      = { listIndex[triangleStart], listIndex[triangleStart + 1], listIndex[triangleStart + 2] };
+                const bool   bCornerOutOfRange = arrCorner[0] >= vertexCount || arrCorner[1] >= vertexCount || arrCorner[2] >= vertexCount;
+                if ( bCornerOutOfRange )
+                    continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
+                float3 arrPosition[3];
+                float2 arrUV[3];
+                for ( uint32 corner = 0; corner < 3; ++corner )
+                {
+                    const MeshVertex& vertex = inoutListVertex[arrCorner[corner]];
+                    arrPosition[corner]      = vertex.getPosition();
+                    arrUV[corner]            = float2{ vertex._arrUV[0], vertex._arrUV[1] };
+                }
+                const float3  edge1       = arrPosition[1] - arrPosition[0];
+                const float3  edge2       = arrPosition[2] - arrPosition[0];
+                const float32 du1         = arrUV[1]._x - arrUV[0]._x;
+                const float32 dv1         = arrUV[1]._y - arrUV[0]._y;
+                const float32 du2         = arrUV[2]._x - arrUV[0]._x;
+                const float32 dv2         = arrUV[2]._y - arrUV[0]._y;
+                const float32 determinant = du1 * dv2 - du2 * dv1;
+                if ( determinant == 0.0f )
+                    continue; // UV 가 퇴화한 면은 방향을 주지 않는다
+                // 탄젠트 = dP/du. 바이탄젠트는 -dP/dv 다 — UV 의 v 가 아래로 늘어(위가 0, glTF 와 같다) 노멀 맵의 초록(+Y, 그림의 위쪽)이 v 가 줄어드는 쪽이다.
+                const float3 faceTangent   = ( edge1 * dv2 - edge2 * dv1 ) / determinant;
+                const float3 faceBitangent = ( edge1 * du2 - edge2 * du1 ) / determinant;
+                const bool   bUsable       = MathUtil::isFinite( faceTangent.getLengthSquared() ) && faceTangent.getLengthSquared() > 0.0f &&
+                                     MathUtil::isFinite( faceBitangent.getLengthSquared() ) && faceBitangent.getLengthSquared() > 0.0f;
+                if ( bUsable == false )
+                    continue;
+                const float3 unitTangent   = faceTangent / faceTangent.getLength();
+                const float3 unitBitangent = faceBitangent / faceBitangent.getLength();
+                for ( uint32 corner = 0; corner < 3; ++corner )
+                {
+                    const float3  toNext     = arrPosition[( corner + 1 ) % 3] - arrPosition[corner];
+                    const float3  toPrevious = arrPosition[( corner + 2 ) % 3] - arrPosition[corner];
+                    const float32 angle      = MeshInternal::computeCornerAngle( toNext, toPrevious );
+                    listTangent[arrCorner[corner]] += unitTangent * angle;
+                    listBitangent[arrCorner[corner]] += unitBitangent * angle;
+                }
+            }
+
+            // 2) 위치 · 노멀 · UV 가 비트까지 같은 정점끼리 묶어 합친다(삼각형 목록 정점이나 색 · 스킨만 다른 정점은 이웃 면의 같은 정점이 따로 있다).
+            // 손잡이는 묶음 합 · 적기가 함께 읽으므로 정점마다 한 번 구해 둔다(정렬 순서 칸).
+            vector<uint8> listSide( vertexCount );
+            uint32        groupStart = 0;
+            while ( groupStart < vertexCount )
+            {
+                uint32 groupEnd = groupStart + 1;
+                while ( groupEnd < vertexCount && MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd] ) )
+                {
+                    ++groupEnd;
+                }
+                // 거울 UV 이음매에서는 같은 키에 손잡이(바이탄젠트 부호)가 다른 면이 만난다 — 부호마다 따로 더한다(MikkTSpace 도 손잡이가 다르면 묶지 않는다).
+                float3 arrGroupTangent[2]{};
+                float3 arrGroupBitangent[2]{};
+                for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
+                {
+                    const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
+                    const uint32 side        = MeshInternal::computeHandednessSide( inoutListVertex[vertexIndex], listTangent[vertexIndex], listBitangent[vertexIndex] );
+                    listSide[orderIndex]     = static_cast<uint8>( side );
+                    arrGroupTangent[side] += listTangent[vertexIndex];
+                    arrGroupBitangent[side] += listBitangent[vertexIndex];
+                }
+                for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
+                {
+                    const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
+                    const uint32 side        = listSide[orderIndex];
+                    MeshInternal::storeTangent( inoutListVertex[vertexIndex], arrGroupTangent[side], arrGroupBitangent[side] );
+                }
+                groupStart = groupEnd;
+            }
+
+            // 3) 이음매 — 같은 위치에 키(노멀 · UV)가 다른 정점이 있으면 그 위치의 정점 모두에 표시한다. 키가 위치로 시작하므로 위치가 같은 정점은 정렬 순서에서 이웃한다.
+            groupStart = 0;
+            while ( groupStart < vertexCount )
+            {
+                uint32 groupEnd = groupStart + 1;
+                while ( groupEnd < vertexCount && MeshInternal::isSamePosition( listOrder[groupStart], listOrder[groupEnd] ) )
+                {
+                    ++groupEnd;
+                }
+                const bool bSeam = MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd - 1] ) == false;
+                for ( uint32 orderIndex = groupStart; bSeam && orderIndex < groupEnd; ++orderIndex )
+                {
+                    float32& tangentW = inoutListVertex[listOrder[orderIndex]._vertexIndex]._arrTangent[3];
+                    tangentW          = MeshVertex::makeSeamTangentW( tangentW, MeshVertex::kSeamEdgeMaskAll ); // 변은 가르지 않았다 — 임포트 · 내장 도형은 `refineSeamEdges` 가 가른다
+                }
+                groupStart = groupEnd;
+            }
+        }
+
+        /** @brief `Mesh::refineSeamEdges` 의 몸통입니다. @p listOrder 는 `computeTangentsOrdered` 와 같은 순서입니다. */
+        void refineSeamEdgesOrdered( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, const vector<MeshInternal::WeldItem>& listOrder )
+        {
+            // 1) 묶음(위치 · 노멀 · UV 가 같은 정점들)과 위치에 정렬 순서로 번호를 매긴다.
+            const uint32   vertexCount = static_cast<uint32>( inoutListVertex.size() );
+            vector<uint32> listWeld( vertexCount );
+            vector<uint32> listWeldPosition;
+            vector<uint8>  listSeamPosition;
+            for ( uint32 orderIndex = 0; orderIndex < vertexCount; ++orderIndex )
+            {
+                const uint32 vertexIndex  = listOrder[orderIndex]._vertexIndex;
+                const bool   bNewPosition = orderIndex == 0 || MeshInternal::isSamePosition( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
+                const bool   bNewWeld     = bNewPosition || MeshInternal::isSameWeldKey( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
+                if ( bNewPosition )
+                    listSeamPosition.push_back( uint8{ 0 } );
+                else if ( bNewWeld )
+                    listSeamPosition.back() = 1; // 한 위치에 묶음이 둘 이상
+                if ( bNewWeld )
+                    listWeldPosition.push_back( static_cast<uint32>( listSeamPosition.size() - 1 ) );
+                listWeld[vertexIndex] = static_cast<uint32>( listWeldPosition.size() - 1 );
+            }
+
+            // 2) 변을 위치 쌍으로 모은다 — 한 위치 쌍에 묶음 쌍이 둘 이상이면 양쪽 UV · 노멀이 다른 이음매 변이다(끝점 하나만 갈린 다트의 끝 포함).
+            vector<MeshInternal::WeldEdge> listEdge;
+            listEdge.reserve( listIndex.size() );
+            for ( size_t triangleStart = 0; triangleStart + 2 < listIndex.size(); triangleStart += 3 )
+            {
+                for ( size_t corner = 0; corner < 3; ++corner )
+                {
+                    const uint32 from = listIndex[triangleStart + corner];
+                    const uint32 to   = listIndex[triangleStart + ( corner + 1 ) % 3];
+                    if ( from >= vertexCount || to >= vertexCount )
+                        continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
+                    const uint32 fromPosition = listWeldPosition[listWeld[from]];
+                    const uint32 toPosition   = listWeldPosition[listWeld[to]];
+                    if ( fromPosition < toPosition )
+                        listEdge.push_back( MeshInternal::WeldEdge{ fromPosition, toPosition, listWeld[from], listWeld[to] } );
+                    else if ( toPosition < fromPosition )
+                        listEdge.push_back( MeshInternal::WeldEdge{ toPosition, fromPosition, listWeld[to], listWeld[from] } );
+                }
+            }
+            VectorUtil::sort( listEdge, &MeshInternal::isWeldEdgeLess );
+            vector<MeshInternal::WeldEdge> listSeamEdge;
+            vector<MeshInternal::WeldLink> listLink; // 이음매가 아닌 변이 잇는 묶음 쌍(양쪽 방향)
+            size_t                         groupStart = 0;
+            while ( groupStart < listEdge.size() )
+            {
+                const size_t firstSeam = listSeamEdge.size();
+                size_t       groupEnd  = groupStart;
+                for ( ; groupEnd < listEdge.size() && listEdge[groupEnd]._positionLow == listEdge[groupStart]._positionLow && listEdge[groupEnd]._positionHigh == listEdge[groupStart]._positionHigh; ++groupEnd )
+                {
+                    const bool bRepeated = groupEnd > groupStart && MeshInternal::isWeldEdgeLess( listEdge[groupEnd - 1], listEdge[groupEnd] ) == false;
+                    if ( bRepeated == false )
+                        listSeamEdge.push_back( listEdge[groupEnd] );
+                }
+                if ( listSeamEdge.size() - firstSeam == 1 )
+                {
+                    const MeshInternal::WeldEdge edge = listSeamEdge.back(); // 묶음 쌍이 하나 — 이음매가 아니다
+                    listSeamEdge.pop_back();
+                    listLink.push_back( MeshInternal::WeldLink{ edge._weldLow, edge._weldHigh } );
+                    listLink.push_back( MeshInternal::WeldLink{ edge._weldHigh, edge._weldLow } );
+                }
+                else
+                {
+                    listSeamPosition[listEdge[groupStart]._positionLow]  = 1;
+                    listSeamPosition[listEdge[groupStart]._positionHigh] = 1;
+                }
+                groupStart = groupEnd;
+            }
+            VectorUtil::sort( listLink, &MeshInternal::isWeldLinkLess );
+            vector<uint32> listLinkStart( listWeldPosition.size() + 1, 0u );
+            for ( const MeshInternal::WeldLink& link : listLink )
+            {
+                ++listLinkStart[link._from + 1];
+            }
+            for ( size_t weld = 1; weld < listLinkStart.size(); ++weld )
+            {
+                listLinkStart[weld] += listLinkStart[weld - 1];
+            }
+
+            // 3) 이음매 변마다 두 끝이 나눠 갖는 비트를 고른다 — 이음매가 아닌 변으로 이어진 묶음이 가진 비트는 피한다(그 변이 이음매로 읽히지 않게). 비트가 모자라면 겹친다: 그 안쪽 변도
+            //    한 칸 눌릴 뿐 틈은 없다.
+            vector<uint32> listMask( listWeldPosition.size(), 0u );
+            const auto     collectLinkedMask = [&]( uint32 weld )
+            {
+                uint32 linkedMask = 0;
+                for ( uint32 linkIndex = listLinkStart[weld]; linkIndex < listLinkStart[weld + 1]; ++linkIndex )
+                {
+                    linkedMask |= listMask[listLink[linkIndex]._to];
+                }
+                return linkedMask;
+            };
+            for ( const MeshInternal::WeldEdge& edge : listSeamEdge )
+            {
+                uint32& lowMask  = listMask[edge._weldLow];
+                uint32& highMask = listMask[edge._weldHigh];
+                if ( ( lowMask & highMask ) != 0u )
+                    continue;
+                const uint32 allowedMask = MeshVertex::kSeamEdgeMaskAll & ~( collectLinkedMask( edge._weldLow ) | collectLinkedMask( edge._weldHigh ) );
+                const uint32 reusedMask  = allowedMask & ( lowMask | highMask );
+                const uint32 chosenMask  = reusedMask != 0u ? reusedMask : allowedMask != 0u ? allowedMask
+                                                                                             : MeshVertex::kSeamEdgeMaskAll;
+                const uint32 bit         = chosenMask & ( 0u - chosenMask ); // 가장 낮은 비트
+                lowMask |= bit;
+                highMask |= bit;
+            }
+
+            // 4) 이음매 위치의 정점 모두에 자기 묶음의 비트를 적는다.
+            for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+            {
+                float32&     tangentW = inoutListVertex[vertexIndex]._arrTangent[3];
+                const uint32 weld     = listWeld[vertexIndex];
+                if ( listSeamPosition[listWeldPosition[weld]] != 0 )
+                    tangentW = MeshVertex::makeSeamTangentW( tangentW, listMask[weld] );
+                else
+                    tangentW = tangentW < 0.0f ? -1.0f : 1.0f;
+            }
+        }
+    } // namespace
+
     void Mesh::computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        // 1) 의 면 계산은 키를 바꾸지 않으므로 정렬 순서를 먼저 세워 2) · 3) 이 쓴다.
-        const vector<MeshInternal::WeldItem> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
-        const uint32                         vertexCount = static_cast<uint32>( inoutListVertex.size() );
-        const uint32                         indexCount  = static_cast<uint32>( listIndex.size() );
-        vector<float3>                       listTangent( vertexCount, float3{} );
-        vector<float3>                       listBitangent( vertexCount, float3{} );
-
-        // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
-        for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
-        {
-            const uint32 arrCorner[3]      = { listIndex[triangleStart], listIndex[triangleStart + 1], listIndex[triangleStart + 2] };
-            const bool   bCornerOutOfRange = arrCorner[0] >= vertexCount || arrCorner[1] >= vertexCount || arrCorner[2] >= vertexCount;
-            if ( bCornerOutOfRange )
-                continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
-            float3 arrPosition[3];
-            float2 arrUV[3];
-            for ( uint32 corner = 0; corner < 3; ++corner )
-            {
-                const MeshVertex& vertex = inoutListVertex[arrCorner[corner]];
-                arrPosition[corner]      = vertex.getPosition();
-                arrUV[corner]            = float2{ vertex._arrUV[0], vertex._arrUV[1] };
-            }
-            const float3  edge1       = arrPosition[1] - arrPosition[0];
-            const float3  edge2       = arrPosition[2] - arrPosition[0];
-            const float32 du1         = arrUV[1]._x - arrUV[0]._x;
-            const float32 dv1         = arrUV[1]._y - arrUV[0]._y;
-            const float32 du2         = arrUV[2]._x - arrUV[0]._x;
-            const float32 dv2         = arrUV[2]._y - arrUV[0]._y;
-            const float32 determinant = du1 * dv2 - du2 * dv1;
-            if ( determinant == 0.0f )
-                continue; // UV 가 퇴화한 면은 방향을 주지 않는다
-            // 탄젠트 = dP/du. 바이탄젠트는 -dP/dv 다 — UV 의 v 가 아래로 늘어(위가 0, glTF 와 같다) 노멀 맵의 초록(+Y, 그림의 위쪽)이 v 가 줄어드는 쪽이다.
-            const float3 faceTangent   = ( edge1 * dv2 - edge2 * dv1 ) / determinant;
-            const float3 faceBitangent = ( edge1 * du2 - edge2 * du1 ) / determinant;
-            const bool   bUsable       = MathUtil::isFinite( faceTangent.getLengthSquared() ) && faceTangent.getLengthSquared() > 0.0f &&
-                                 MathUtil::isFinite( faceBitangent.getLengthSquared() ) && faceBitangent.getLengthSquared() > 0.0f;
-            if ( bUsable == false )
-                continue;
-            const float3 unitTangent   = faceTangent / faceTangent.getLength();
-            const float3 unitBitangent = faceBitangent / faceBitangent.getLength();
-            for ( uint32 corner = 0; corner < 3; ++corner )
-            {
-                const float3  toNext     = arrPosition[( corner + 1 ) % 3] - arrPosition[corner];
-                const float3  toPrevious = arrPosition[( corner + 2 ) % 3] - arrPosition[corner];
-                const float32 angle      = MeshInternal::computeCornerAngle( toNext, toPrevious );
-                listTangent[arrCorner[corner]] += unitTangent * angle;
-                listBitangent[arrCorner[corner]] += unitBitangent * angle;
-            }
-        }
-
-        // 2) 위치 · 노멀 · UV 가 비트까지 같은 정점끼리 묶어 합친다(삼각형 목록 정점이나 색 · 스킨만 다른 정점은 이웃 면의 같은 정점이 따로 있다).
-        // 손잡이는 묶음 합 · 적기가 함께 읽으므로 정점마다 한 번 구해 둔다(정렬 순서 칸).
-        vector<uint8> listSide( vertexCount );
-        uint32        groupStart = 0;
-        while ( groupStart < vertexCount )
-        {
-            uint32 groupEnd = groupStart + 1;
-            while ( groupEnd < vertexCount && MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd] ) )
-            {
-                ++groupEnd;
-            }
-            // 거울 UV 이음매에서는 같은 키에 손잡이(바이탄젠트 부호)가 다른 면이 만난다 — 부호마다 따로 더한다(MikkTSpace 도 손잡이가 다르면 묶지 않는다).
-            float3 arrGroupTangent[2]{};
-            float3 arrGroupBitangent[2]{};
-            for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
-            {
-                const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
-                const uint32 side        = MeshInternal::computeHandednessSide( inoutListVertex[vertexIndex], listTangent[vertexIndex], listBitangent[vertexIndex] );
-                listSide[orderIndex]     = static_cast<uint8>( side );
-                arrGroupTangent[side] += listTangent[vertexIndex];
-                arrGroupBitangent[side] += listBitangent[vertexIndex];
-            }
-            for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
-            {
-                const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
-                const uint32 side        = listSide[orderIndex];
-                MeshInternal::storeTangent( inoutListVertex[vertexIndex], arrGroupTangent[side], arrGroupBitangent[side] );
-            }
-            groupStart = groupEnd;
-        }
-
-        // 3) 이음매 — 같은 위치에 키(노멀 · UV)가 다른 정점이 있으면 그 위치의 정점 모두에 표시한다. 키가 위치로 시작하므로 위치가 같은 정점은 정렬 순서에서 이웃한다.
-        groupStart = 0;
-        while ( groupStart < vertexCount )
-        {
-            uint32 groupEnd = groupStart + 1;
-            while ( groupEnd < vertexCount && MeshInternal::isSamePosition( listOrder[groupStart], listOrder[groupEnd] ) )
-            {
-                ++groupEnd;
-            }
-            const bool bSeam = MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd - 1] ) == false;
-            for ( uint32 orderIndex = groupStart; bSeam && orderIndex < groupEnd; ++orderIndex )
-            {
-                float32& tangentW = inoutListVertex[listOrder[orderIndex]._vertexIndex]._arrTangent[3];
-                tangentW          = MeshVertex::makeSeamTangentW( tangentW, MeshVertex::kSeamEdgeMaskAll ); // 변은 가르지 않았다 — 임포트 · 내장 도형은 `refineSeamEdges` 가 가른다
-            }
-            groupStart = groupEnd;
-        }
+        computeTangentsOrdered( inoutListVertex, listIndex, MeshInternal::makeWeldOrder( inoutListVertex ) );
     }
 
     void Mesh::refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        // 1) 묶음(위치 · 노멀 · UV 가 같은 정점들)과 위치에 정렬 순서로 번호를 매긴다.
-        const vector<MeshInternal::WeldItem> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
-        const uint32                         vertexCount = static_cast<uint32>( inoutListVertex.size() );
-        vector<uint32>                       listWeld( vertexCount );
-        vector<uint32>                       listWeldPosition;
-        vector<uint8>                        listSeamPosition;
-        for ( uint32 orderIndex = 0; orderIndex < vertexCount; ++orderIndex )
-        {
-            const uint32 vertexIndex  = listOrder[orderIndex]._vertexIndex;
-            const bool   bNewPosition = orderIndex == 0 || MeshInternal::isSamePosition( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
-            const bool   bNewWeld     = bNewPosition || MeshInternal::isSameWeldKey( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
-            if ( bNewPosition )
-                listSeamPosition.push_back( uint8{ 0 } );
-            else if ( bNewWeld )
-                listSeamPosition.back() = 1; // 한 위치에 묶음이 둘 이상
-            if ( bNewWeld )
-                listWeldPosition.push_back( static_cast<uint32>( listSeamPosition.size() - 1 ) );
-            listWeld[vertexIndex] = static_cast<uint32>( listWeldPosition.size() - 1 );
-        }
+        refineSeamEdgesOrdered( inoutListVertex, listIndex, MeshInternal::makeWeldOrder( inoutListVertex ) );
+    }
 
-        // 2) 변을 위치 쌍으로 모은다 — 한 위치 쌍에 묶음 쌍이 둘 이상이면 양쪽 UV · 노멀이 다른 이음매 변이다(끝점 하나만 갈린 다트의 끝 포함).
-        vector<MeshInternal::WeldEdge> listEdge;
-        listEdge.reserve( listIndex.size() );
-        for ( size_t triangleStart = 0; triangleStart + 2 < listIndex.size(); triangleStart += 3 )
-        {
-            for ( size_t corner = 0; corner < 3; ++corner )
-            {
-                const uint32 from = listIndex[triangleStart + corner];
-                const uint32 to   = listIndex[triangleStart + ( corner + 1 ) % 3];
-                if ( from >= vertexCount || to >= vertexCount )
-                    continue; // 범위 밖 번호는 `setGeometry` 가 거절한다 — 여기서는 읽지 않기만 한다
-                const uint32 fromPosition = listWeldPosition[listWeld[from]];
-                const uint32 toPosition   = listWeldPosition[listWeld[to]];
-                if ( fromPosition < toPosition )
-                    listEdge.push_back( MeshInternal::WeldEdge{ fromPosition, toPosition, listWeld[from], listWeld[to] } );
-                else if ( toPosition < fromPosition )
-                    listEdge.push_back( MeshInternal::WeldEdge{ toPosition, fromPosition, listWeld[to], listWeld[from] } );
-            }
-        }
-        VectorUtil::sort( listEdge, &MeshInternal::isWeldEdgeLess );
-        vector<MeshInternal::WeldEdge> listSeamEdge;
-        vector<MeshInternal::WeldLink> listLink; // 이음매가 아닌 변이 잇는 묶음 쌍(양쪽 방향)
-        size_t                         groupStart = 0;
-        while ( groupStart < listEdge.size() )
-        {
-            const size_t firstSeam = listSeamEdge.size();
-            size_t       groupEnd  = groupStart;
-            for ( ; groupEnd < listEdge.size() && listEdge[groupEnd]._positionLow == listEdge[groupStart]._positionLow && listEdge[groupEnd]._positionHigh == listEdge[groupStart]._positionHigh; ++groupEnd )
-            {
-                const bool bRepeated = groupEnd > groupStart && MeshInternal::isWeldEdgeLess( listEdge[groupEnd - 1], listEdge[groupEnd] ) == false;
-                if ( bRepeated == false )
-                    listSeamEdge.push_back( listEdge[groupEnd] );
-            }
-            if ( listSeamEdge.size() - firstSeam == 1 )
-            {
-                const MeshInternal::WeldEdge edge = listSeamEdge.back(); // 묶음 쌍이 하나 — 이음매가 아니다
-                listSeamEdge.pop_back();
-                listLink.push_back( MeshInternal::WeldLink{ edge._weldLow, edge._weldHigh } );
-                listLink.push_back( MeshInternal::WeldLink{ edge._weldHigh, edge._weldLow } );
-            }
-            else
-            {
-                listSeamPosition[listEdge[groupStart]._positionLow]  = 1;
-                listSeamPosition[listEdge[groupStart]._positionHigh] = 1;
-            }
-            groupStart = groupEnd;
-        }
-        VectorUtil::sort( listLink, &MeshInternal::isWeldLinkLess );
-        vector<uint32> listLinkStart( listWeldPosition.size() + 1, 0u );
-        for ( const MeshInternal::WeldLink& link : listLink )
-        {
-            ++listLinkStart[link._from + 1];
-        }
-        for ( size_t weld = 1; weld < listLinkStart.size(); ++weld )
-        {
-            listLinkStart[weld] += listLinkStart[weld - 1];
-        }
-
-        // 3) 이음매 변마다 두 끝이 나눠 갖는 비트를 고른다 — 이음매가 아닌 변으로 이어진 묶음이 가진 비트는 피한다(그 변이 이음매로 읽히지 않게). 비트가 모자라면 겹친다: 그 안쪽 변도
-        //    한 칸 눌릴 뿐 틈은 없다.
-        vector<uint32> listMask( listWeldPosition.size(), 0u );
-        const auto     collectLinkedMask = [&]( uint32 weld )
-        {
-            uint32 linkedMask = 0;
-            for ( uint32 linkIndex = listLinkStart[weld]; linkIndex < listLinkStart[weld + 1]; ++linkIndex )
-            {
-                linkedMask |= listMask[listLink[linkIndex]._to];
-            }
-            return linkedMask;
-        };
-        for ( const MeshInternal::WeldEdge& edge : listSeamEdge )
-        {
-            uint32& lowMask  = listMask[edge._weldLow];
-            uint32& highMask = listMask[edge._weldHigh];
-            if ( ( lowMask & highMask ) != 0u )
-                continue;
-            const uint32 allowedMask = MeshVertex::kSeamEdgeMaskAll & ~( collectLinkedMask( edge._weldLow ) | collectLinkedMask( edge._weldHigh ) );
-            const uint32 reusedMask  = allowedMask & ( lowMask | highMask );
-            const uint32 chosenMask  = reusedMask != 0u ? reusedMask : allowedMask != 0u ? allowedMask
-                                                                                         : MeshVertex::kSeamEdgeMaskAll;
-            const uint32 bit         = chosenMask & ( 0u - chosenMask ); // 가장 낮은 비트
-            lowMask |= bit;
-            highMask |= bit;
-        }
-
-        // 4) 이음매 위치의 정점 모두에 자기 묶음의 비트를 적는다.
-        for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-        {
-            float32&     tangentW = inoutListVertex[vertexIndex]._arrTangent[3];
-            const uint32 weld     = listWeld[vertexIndex];
-            if ( listSeamPosition[listWeldPosition[weld]] != 0 )
-                tangentW = MeshVertex::makeSeamTangentW( tangentW, listMask[weld] );
-            else
-                tangentW = tangentW < 0.0f ? -1.0f : 1.0f;
-        }
+    void Mesh::computeTangentsAndRefineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
+    {
+        const vector<MeshInternal::WeldItem> listOrder = MeshInternal::makeWeldOrder( inoutListVertex ); // 정렬 한 번을 둘이 나눠 쓴다
+        computeTangentsOrdered( inoutListVertex, listIndex, listOrder );
+        refineSeamEdgesOrdered( inoutListVertex, listIndex, listOrder );
     }
 
     bool MeshSkinBinding::hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const

@@ -251,8 +251,7 @@ namespace sw
             static void appendVertices( vector<uint8>& outBytes, const vector<MeshVertex>& listSource, const vector<uint32>& listIndex, const UVBounds& uvBounds )
             {
                 vector<MeshVertex> listVertex = listSource;
-                Mesh::computeTangents( listVertex, listIndex );
-                Mesh::refineSeamEdges( listVertex, listIndex );
+                Mesh::computeTangentsAndRefineSeamEdges( listVertex, listIndex );
                 // 정점 하나(32 바이트): 위치 float32 3 · 노멀 옥타헤드럴 4 · 탄젠트 옥타헤드럴 4 · UV unorm16x2 4 · 색 unorm8x4 4 · 플래그 uint32 4.
                 for ( const MeshVertex& vertex : listVertex )
                 {
