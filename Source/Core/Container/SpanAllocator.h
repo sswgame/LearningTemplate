@@ -72,12 +72,6 @@ namespace sw
         uint32 getAllocatedCount() const { return _allocatedCount; }
         /** @brief 대기 중인 반납 구간 수를 반환합니다. */
         uint32 getDeferredSpanCount() const { return static_cast<uint32>( _listDeferredSpan.size() ); }
-        /** @brief 빈 구간 수를 반환합니다. 조각난 정도를 봅니다. */
-        uint32 getFreeSpanCount() const { return static_cast<uint32>( _listFreeSpan.size() ); }
-        /** @brief 가장 큰 빈 구간의 크기를 반환합니다. 이보다 큰 할당은 실패합니다. */
-        uint32 getLargestFreeCount() const;
-        /** @brief 내준 구간(대기 중 포함)이 닿는 끝, 곧 마지막 내준 단위 다음 위치를 반환합니다. 비어 있으면 0 입니다. */
-        uint32 getUsedEnd() const;
 
     private:
         /** @brief 빈 목록에 구간을 끼워 넣고 이웃과 합칩니다. 겹치면 단언하고 거절합니다. */

@@ -43,8 +43,6 @@ SW_TEST_CASE( MarkupTokenTest, ComparesTagSequences )
     SW_EXPECT_TRUE( MarkupToken::hasSameTags( "[color=red]a[/color]", "[color=blue]b[/color]" ) );
     SW_EXPECT_FALSE( MarkupToken::hasSameTags( "[b]Start[/b]", "시작" ) );
     SW_EXPECT_FALSE( MarkupToken::hasSameTags( "[b][i]a[/i][/b]", "[i][b]a[/b][/i]" ) );
-    SW_EXPECT_TRUE( MarkupToken::hasMarkup( "a [[ b" ) );
-    SW_EXPECT_FALSE( MarkupToken::hasMarkup( "a [1] b" ) );
 }
 
 SW_TEST_FILE_END()

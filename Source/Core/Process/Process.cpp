@@ -339,12 +339,6 @@ namespace sw
 // ------------------------------------------------------------------------------
 namespace sw
 {
-    bool Process::hasEnvironment( string_view name )
-    {
-        string ignoredValue;
-        return tryReadEnvironment( name, ignoredValue );
-    }
-
     bool Process::tryReadEnvironmentNonEmpty( string_view name, string& outValue )
     {
         return tryReadEnvironment( name, outValue ) && outValue.empty() == false;

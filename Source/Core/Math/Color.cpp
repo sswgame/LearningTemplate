@@ -139,11 +139,6 @@ namespace sw
         return Color{ ColorInternal::fromByte( BitUtil::getByte( packed, 2 ) ), ColorInternal::fromByte( BitUtil::getByte( packed, 1 ) ), ColorInternal::fromByte( BitUtil::getByte( packed, 0 ) ), ColorInternal::fromByte( BitUtil::getByte( packed, 3 ) ) };
     }
 
-    Color Color::fromAbgr( const uint32 packed ) noexcept
-    {
-        return Color{ ColorInternal::fromByte( BitUtil::getByte( packed, 0 ) ), ColorInternal::fromByte( BitUtil::getByte( packed, 1 ) ), ColorInternal::fromByte( BitUtil::getByte( packed, 2 ) ), ColorInternal::fromByte( BitUtil::getByte( packed, 3 ) ) };
-    }
-
     bool Color::fromHex( string_view text, Color& outColor ) noexcept
     {
         if ( text.empty() == false && text.front() == '#' )

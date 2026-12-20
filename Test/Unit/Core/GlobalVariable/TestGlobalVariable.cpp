@@ -130,7 +130,9 @@ SW_TEST_CASE( GlobalVariableTest, Registration )
     SW_REQUIRE_NOT_NULL( pStrInfo );
     SW_EXPECT_EQUAL( sw::string( "InitialValue" ), pStrInfo->getValueAsString() );
 
-    SW_EXPECT_EQUAL( 4u, fixture._manager.getVariableCount() );
+    sw::vector<sw::GlobalVariableInfo*> listVariable;
+    fixture._manager.collectVariables( listVariable );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listVariable.size() );
     SW_EXPECT_LOG( "Registration.DuplicateName" ); // 이미 등록된 이름은 공용 겹침 줄을 남기고 거절한다(`DuplicateNamePolicy::Reject`)
     SW_EXPECT_FALSE( fixture._manager.registerVariable( "gv_testInt", fixture._intValue, int32{ 0 }, "duplicate" ) );
 }
@@ -522,7 +524,9 @@ SW_TEST_CASE( GlobalVariableTest, FoundPointerSurvivesOtherRegistrations )
 
     // 위 등록들은 모듈 이름이 비어 있어 전부 걷힌다. 걷힌 뒤에는 없어야 한다.
     SW_EXPECT_TRUE( gvm.findVariable( "gv_watched" ) == nullptr );
-    SW_EXPECT_EQUAL( 0u, gvm.getVariableCount() );
+    sw::vector<sw::GlobalVariableInfo*> listRemaining;
+    gvm.collectVariables( listRemaining );
+    SW_EXPECT_TRUE( listRemaining.empty() );
 }
 
 /**
@@ -617,7 +621,9 @@ SW_TEST_CASE( GlobalVariableTest, UnregisterDuringBroadcastAsserts )
 
     // 방송이 끝난 뒤의 해제는 단언하지 않는다.
     manager.unregisterVariablesByModule( "Game" );
-    SW_EXPECT_EQUAL( 0u, manager.getVariableCount() );
+    sw::vector<sw::GlobalVariableInfo*> listRemaining;
+    manager.collectVariables( listRemaining );
+    SW_EXPECT_TRUE( listRemaining.empty() );
 }
 #endif
 

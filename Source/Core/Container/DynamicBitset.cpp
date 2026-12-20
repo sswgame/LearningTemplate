@@ -187,22 +187,6 @@ namespace sw
         return result;
     }
 
-    uint64 DynamicBitset::to_ullong() const
-    {
-        SW_LOW_LEVEL_ASSERT( _bitCount <= 64, "Bitset too large for uint64" );
-
-        if ( _listBlock.empty() )
-            return 0;
-
-        return _listBlock[0];
-    }
-
-    uint32 DynamicBitset::to_ulong() const
-    {
-        SW_LOW_LEVEL_ASSERT( _bitCount <= sizeof( uint32 ) * 8, "Bitset too large for uint32" );
-        return static_cast<uint32>( to_ullong() );
-    }
-
     DynamicBitset DynamicBitset::operator~() const
     {
         DynamicBitset result( *this );

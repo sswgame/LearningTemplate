@@ -638,7 +638,8 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
     }
     SW_EXPECT_TRUE( process.waitForExit() == 0 ); // 기다리지 못하면 값이 없어 진다
     SW_EXPECT_TRUE( bFound );
-    SW_EXPECT_FALSE( sw::Process::hasEnvironment( kName ) );
+    sw::string ignoredValue;
+    SW_EXPECT_FALSE( sw::Process::tryReadEnvironment( kName, ignoredValue ) );
 
     SW_EXPECT_LOG( "Process.InvalidEnvironmentName" );
     SW_EXPECT_LOG( "Process.DetachedEnvironment" );

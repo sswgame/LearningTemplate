@@ -24,10 +24,12 @@ SW_TEST_CASE( ReadLimitsTest, CraftedCountsAreRefused )
     SW_EXPECT_FALSE( ReadLimits::canHoldCount( 17, 0, 16 ) );
 
     constexpr ReadLimits kLimits{ 100, 4096, 8 };
-    SW_EXPECT_TRUE( kLimits.allowsCount( 100, 1, 1000 ) );
-    SW_EXPECT_FALSE( kLimits.allowsCount( 101, 1, 1000 ) );           // 남은 크기는 되지만 상한을 넘는다
-    SW_EXPECT_FALSE( kLimits.allowsCount( 50, 4, 100 ) );             // 상한 안이지만 남은 바이트에 담기지 않는다
-    SW_EXPECT_FALSE( kLimits.allowsCount( 0xFFFFFFFFu, 1, ~uint64{ 0 } ) ); // 위조 개수
+    SW_EXPECT_TRUE( kLimits.allowsCounted( 100 ) && ReadLimits::canHoldCount( 100, 1, 1000 ) );
+    SW_EXPECT_TRUE( ReadLimits::canHoldCount( 101, 1, 1000 ) ); // 남은 크기는 되지만
+    SW_EXPECT_FALSE( kLimits.allowsCounted( 101 ) );            // 상한을 넘는다
+    SW_EXPECT_TRUE( kLimits.allowsCounted( 50 ) );
+    SW_EXPECT_FALSE( ReadLimits::canHoldCount( 50, 4, 100 ) ); // 상한 안이지만 남은 바이트에 담기지 않는다
+    SW_EXPECT_FALSE( kLimits.allowsCounted( 0xFFFFFFFFu ) );   // 위조 개수
     SW_EXPECT_TRUE( kLimits.allowsCounted( 100 ) );
     SW_EXPECT_FALSE( kLimits.allowsCounted( 101 ) );
     SW_EXPECT_TRUE( kLimits.allowsByteCount( 4096 ) );

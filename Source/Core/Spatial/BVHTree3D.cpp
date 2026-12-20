@@ -4,7 +4,6 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/IDAllocator.h"
-#include "Core/Math/Frustum.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Ray.h"
 
@@ -448,16 +447,6 @@ namespace sw
             return float3::getDistanceSquared( center, closestPoint ) <= radiusSquared;
         };
         BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, sphereIntersects, outListHandle );
-    }
-
-    void BVHTree3D::queryFrustum( const float4x4& viewProj, vector<SlotHandle>& outListHandle ) const
-    {
-        outListHandle.clear();
-        // 평면 추출은 렌더러의 GPU 컬링과 같은 `Frustum` 하나다.
-        const Frustum frustum = Frustum::fromViewProjection( viewProj );
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, [&frustum]( const AABB& box )
-        { return frustum.overlapsBox( box._min, box._max ); },
-                                               outListHandle );
     }
 
     size_t BVHTree3D::getHandleCount() const

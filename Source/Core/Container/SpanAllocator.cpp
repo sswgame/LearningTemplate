@@ -117,26 +117,6 @@ namespace sw
         }
     }
 
-    uint32 SpanAllocator::getLargestFreeCount() const
-    {
-        uint32 largest = 0;
-        for ( const Span& span : _listFreeSpan )
-        {
-            if ( span._count > largest )
-                largest = span._count;
-        }
-        return largest;
-    }
-
-    uint32 SpanAllocator::getUsedEnd() const
-    {
-        if ( _allocatedCount == 0 )
-            return 0;
-        // 마지막 빈 구간이 용량 끝에 닿아 있으면 그 시작이 끝이고, 아니면 용량 끝까지 쓰고 있다.
-        const bool bTailFree = _listFreeSpan.empty() == false && _listFreeSpan.back()._offset + _listFreeSpan.back()._count == _capacity;
-        return bTailFree ? _listFreeSpan.back()._offset : _capacity;
-    }
-
     bool SpanAllocator::insertFreeSpan( uint32 offset, uint32 count )
     {
         const bool bInRange = offset < _capacity && count <= _capacity - offset;
