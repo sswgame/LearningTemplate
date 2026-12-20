@@ -520,7 +520,7 @@ namespace sw
 
     void AudioSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
-        if ( boundary != GameInstanceBoundary::Ended || _pEngine == nullptr )
+        if ( boundary != GameInstanceBoundary::Ended )
             return;
         stopMusic();
         _pEngine->stopAllPlayback();
