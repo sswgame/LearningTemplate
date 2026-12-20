@@ -72,8 +72,6 @@ namespace sw::editor
         TileMapPaintTool getPaintTool() const { return _document.getTool(); }
 
     protected:
-        /** @brief 왼쪽 도구 영역과 오른쪽 캔버스가 나란히 들어갈 크기로 엽니다. */
-
         // ------------------------------------------------------------------------------
         // 1) EditorPanel: 제목과 그리기
         // ------------------------------------------------------------------------------
@@ -200,7 +198,9 @@ namespace sw::editor
             EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ) }, _document.editErase() );
+        bool bErase = _document.isErase();
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &bErase } ) )
+            _document.setErase( bErase );
         EditorAutomationMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
@@ -283,8 +283,7 @@ namespace sw::editor
         {
             (void)_document.refreshBrushIndices();
             const TileSetAsset& tileSet = _document.getTileSet();
-            if ( tileSet.getAtlasPath().empty() == false )
-                pAtlasTexture = _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
+            pAtlasTexture               = _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
         }
 
         unordered_set<uint64> uniqueWarpCells;
@@ -590,7 +589,7 @@ namespace sw::editor
             return;
         }
         // 브러시마다 아틀라스 이미지의 그 셀을 보인다(유니티 Tile Palette). 이미지를 아직 못 읽었으면 이름만.
-        void*              pAtlasTexture = tileSet.getAtlasPath().empty() ? nullptr : _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
+        void*              pAtlasTexture = _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
         constexpr EditorPx kSwatchSide{ 32.0f };
         const float32      swatchSide      = kSwatchSide.toScreen();
         int32&             selectedBrushID = _document.editBrushIndex();

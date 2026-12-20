@@ -415,7 +415,7 @@ namespace sw::editor
     void TileSetPanel::drawCellImage( int32 cell, float32 side )
     {
         const TileSetContent& content  = _model.getContent();
-        void*                 pTexture = content._atlasPath.empty() ? nullptr : _atlasThumbnail.findTexture( content._atlasPath.c_str() );
+        void*                 pTexture = _atlasThumbnail.findTexture( content._atlasPath.c_str() );
         const bool            bInside  = 0 <= cell && cell < content.getCellCount();
         if ( pTexture == nullptr || bInside == false )
         {
@@ -434,7 +434,7 @@ namespace sw::editor
     {
         const TileSetContent& content = _model.getContent();
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "AtlasCells" ) );
-        void* pTexture = content._atlasPath.empty() ? nullptr : _atlasThumbnail.findTexture( content._atlasPath.c_str() );
+        void* pTexture = _atlasThumbnail.findTexture( content._atlasPath.c_str() );
         if ( pTexture == nullptr )
         {
             EditorWidgets::drawEmptyHint( content._atlasPath.empty() ? SW_LOCKEY( "EditorTileSet", "NoAtlasHint" ) : SW_LOCKEY( "EditorTileSet", "LoadingAtlasHint" ) );

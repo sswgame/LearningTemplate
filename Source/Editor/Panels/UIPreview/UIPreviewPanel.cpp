@@ -152,8 +152,8 @@ namespace sw::editor
         // --- 디자이너: 팔레트 · 끌어 놓기 · 슬롯 손잡이 ---------------------------------------------------------------
         /** @brief 팔레트(위젯 타입 목록)를 그립니다. 항목을 끌어 트리 줄이나 이미지에 놓거나, 고른 뒤 Add 로 고른 위젯에 붙입니다. */
         void drawPalette( UIScreen& screen );
-        /** @brief 트리 줄 @p pTarget 에 팔레트 항목을 놓을 수 있게 합니다(바로 앞에 그린 항목이 놓는 위치). */
-        void acceptPaletteDrop( UIScreen& screen, Widget* pTarget );
+        /** @brief @p pTarget(트리 줄 · 이미지 위 점 아래 위젯)에 팔레트 항목을 놓을 수 있게 합니다(바로 앞에 그린 항목이 놓는 위치). @p draggedType 은 `peekPaletteType` 이 담은 끄는 중인 타입입니다. */
+        void acceptPaletteDrop( UIScreen& screen, const string& draggedType, Widget* pTarget );
         /** @brief 선택한 위젯의 슬롯 손잡이를 이미지 위에 그리고 끄는 대로 슬롯을 고칩니다(부모가 캔버스 패널일 때). */
         void drawSlotHandles( UIScreen& screen, const float2& drawSize, const float2& origin );
         /**
@@ -516,11 +516,10 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", UIPreviewLogic::makeTimeLabel( bActive ? time : scrubSeconds, Duration::fromSeconds( duration ) ).c_str() );
     }
 
-    void UIPreviewPanel::acceptPaletteDrop( UIScreen& screen, Widget* pTarget )
+    void UIPreviewPanel::acceptPaletteDrop( UIScreen& screen, const string& draggedType, Widget* pTarget )
     {
         // 붙지 않을 자리는 놓을 자리를 열지 않는다(R11) — 놓은 뒤 경고로 버리지 않는다.
-        string typeName;
-        if ( peekPaletteType( typeName ) == false || _model.canAddWidget( screen.getTree(), hashed_string( typeName.c_str() ), pTarget ) == false )
+        if ( _model.canAddWidget( screen.getTree(), hashed_string( draggedType.c_str() ), pTarget ) == false )
             return;
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::WidgetType } }, drop ) )
@@ -882,7 +881,7 @@ namespace sw::editor
                     EditorAutomationMarks::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
             }
             if ( bPaletteDragging )
-                acceptPaletteDrop( screen, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
+                acceptPaletteDrop( screen, draggedType, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
         }
     }
 
@@ -963,14 +962,10 @@ namespace sw::editor
         if ( bInteract == false && peekPaletteType( draggedType ) )
         {
             // 팔레트 항목을 이미지 위에 놓는다 — 놓은 점 아래 위젯이 받는 쪽을 정한다(패널이면 그 안, 아니면 그 뒤). 붙지 않을 자리면 놓을 자리를 열지 않는다(R11).
-            const float2        mouse    = EditorInputGUI::getPointerState()._position;
-            const float2        point    = UIPreviewLogic::mapImageToUI( float2{ mouse._x - origin._x, mouse._y - origin._y }, drawSize, viewport );
-            Widget* const       pTarget  = screen.getTree().findWidgetByID( UIPreviewLogic::findWidgetAt( screen.getTree(), point ) );
-            const hashed_string typeName = hashed_string( draggedType.c_str() );
-            EditorDropResult    drop{};
-            if ( _model.canAddWidget( screen.getTree(), typeName, pTarget ) &&
-                 EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::WidgetType } }, drop ) )
-                (void)_model.addWidget( screen, typeName, pTarget ); // 위에서 거른 자리다
+            const float2  mouse   = EditorInputGUI::getPointerState()._position;
+            const float2  point   = UIPreviewLogic::mapImageToUI( float2{ mouse._x - origin._x, mouse._y - origin._y }, drawSize, viewport );
+            Widget* const pTarget = screen.getTree().findWidgetByID( UIPreviewLogic::findWidgetAt( screen.getTree(), point ) );
+            acceptPaletteDrop( screen, draggedType, pTarget );
         }
         // 이미지 클릭으로 고르기는 손잡이를 그린 뒤에 정한다 — 손잡이는 이미지 위에 겹쳐 있어, 여기서 바로 고르면 손잡이를 누른 클릭이 그 아래 위젯(자식)을
         // 골라 손잡이가 사라지고 끌기가 시작되지 않는다.

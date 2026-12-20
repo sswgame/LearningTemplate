@@ -36,10 +36,8 @@ namespace sw::editor
         outState._bLastSplitFailed = _bLastFailed;
         outState._bHasGameCamera   = SW_FALSE;
 
-        Scene*          pScene        = editor::getActiveScene();
-        SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        const bool      bSceneReady   = pScene != nullptr && pSceneManager != nullptr && pScene->getObjectManager() != nullptr;
-        if ( bSceneReady == false )
+        Scene* pScene = editor::getActiveScene();
+        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         const SceneSettings& sceneSettings = pScene->getSceneSettings();
         outState._cellSize                 = sceneSettings._cellGrid._cellSize;
@@ -61,7 +59,7 @@ namespace sw::editor
             return;
         }
         // 다른 씬의 결과는 그 씬의 오브젝트 id 라 버린다.
-        if ( _bHasPreview != SW_FALSE && _previewSceneGeneration != pSceneManager->getSceneGeneration() )
+        if ( _bHasPreview != SW_FALSE && _previewSceneGeneration != editor::getSubsystem<SceneSubsystem>().getSceneGeneration() )
         {
             *_pPreview   = StreamingCellPreview{};
             _bHasPreview = SW_FALSE;
