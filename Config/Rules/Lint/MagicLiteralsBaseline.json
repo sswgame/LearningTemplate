@@ -419,7 +419,7 @@
     "Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp": {"minus-one": 4, "integer": 1},
     "Source/Engine/Window/Linux/X11InputMethod.cpp": {"minus-one": 2, "hex": 4},
     "Source/Engine/Window/Linux/X11Monitors.cpp": {"integer": 1},
-    "Source/Engine/Window/Linux/X11SplashBackend.cpp": {"integer": 9},
+    "Source/Engine/Window/Linux/X11SplashBackend.cpp": {"integer": 2},
     "Source/Engine/Window/Linux/X11Window.cpp": {"integer": 4},
     "Source/Engine/Window/PlatformInputEvent.h": {"integer": 1},
     "Source/Engine/Window/SplashSubsystem.cpp": {"float": 1},

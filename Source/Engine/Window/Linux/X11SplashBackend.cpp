@@ -13,14 +13,8 @@
 namespace sw
 {
     X11SplashBackend::X11SplashBackend()
-        : ISplashBackend{}
-        , _splashThread{}
+        : LinuxSplashBackend{ &X11SplashBackend::runEventLoop }
     {
-    }
-
-    X11SplashBackend::~X11SplashBackend()
-    {
-        X11SplashBackend::close();
     }
 
     bool X11SplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
@@ -28,10 +22,7 @@ namespace sw
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
         if ( X11Window::initializeXlibThreads() == false )
             return false;
-        // 프레임(글 · 픽셀)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 본문이 창보다 오래 살 수 있어 공유 사본으로 넘긴다.
-        const shared_ptr<const LinuxSplashFrame> pFrame = make_shared<const LinuxSplashFrame>( LinuxSplashFrame::capture( splash, pTitle ) );
-        return _splashThread.start( [pFrame]( LinuxSplashChannel& channel )
-        { runEventLoop( channel, *pFrame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
+        return LinuxSplashBackend::open( splash, pTitle );
     }
 
     void X11SplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
@@ -184,17 +175,18 @@ namespace sw
         }
 
         XSetForeground( pDisplay, gc, kTextColor );
-        XDrawString( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 50, state._status.c_str(), static_cast<int32>( state._status.length() ) );
+        XDrawString( pDisplay, pixmap, gc, LinuxSplashFrame::kMargin, static_cast<int32>( height ) - LinuxSplashFrame::kTextBaselineUp, state._status.c_str(), static_cast<int32>( state._status.length() ) );
 
-        const int32 totalBarWidth = static_cast<int32>( width ) - 64;
+        const int32 totalBarWidth = static_cast<int32>( width ) - LinuxSplashFrame::kMargin * 2;
         const int32 fillWidth     = static_cast<int32>( static_cast<float32>( totalBarWidth ) * state._progress ); // 0..1 은 `SplashWindow::updateStatus` 가 지킨다
+        const int32 barTop        = static_cast<int32>( height ) - LinuxSplashFrame::kBarBottomUp;
 
         XSetForeground( pDisplay, gc, kBarTrackColor );
-        XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 30, static_cast<uint32>( totalBarWidth ), 4 );
+        XFillRectangle( pDisplay, pixmap, gc, LinuxSplashFrame::kMargin, barTop, static_cast<uint32>( totalBarWidth ), LinuxSplashFrame::kBarHeight );
         if ( fillWidth > 0 )
         {
             XSetForeground( pDisplay, gc, kBarFillColor );
-            XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 30, static_cast<uint32>( fillWidth ), 4 );
+            XFillRectangle( pDisplay, pixmap, gc, LinuxSplashFrame::kMargin, barTop, static_cast<uint32>( fillWidth ), LinuxSplashFrame::kBarHeight );
         }
 
         // 배경으로 설정하고 창을 지우면 서버가 그 픽스맵으로 칠한다. 이후의 노출도 서버가 알아서 처리한다.
@@ -203,14 +195,5 @@ namespace sw
         XFlush( pDisplay );
     }
 
-    void X11SplashBackend::redraw( const SplashWindow& splash )
-    {
-        _splashThread.requestRedraw( LinuxSplashThread::PaintState::capture( splash ) ); // 그리기는 스플래시 스레드가 한다
-    }
-
-    void X11SplashBackend::close()
-    {
-        _splashThread.stop(); // 스레드가 픽스맵 · 창 · 연결을 놓고 끝난다
-    }
 } // namespace sw
 #endif

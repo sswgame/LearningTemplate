@@ -1260,18 +1260,11 @@ namespace sw
     WaylandWindow::WaylandWindow()
         : _pState{ make_unique<State>() }
     {
-        clearRestorePosition();
     }
 
     WaylandWindow::~WaylandWindow()
     {
         WaylandWindow::destroy();
-    }
-
-    void WaylandWindow::clearRestorePosition()
-    {
-        _restoreX = 0;
-        _restoreY = 0;
     }
 
     bool WaylandWindow::initializeWindow( const utf8* pTitle, uint32 width, uint32 height )

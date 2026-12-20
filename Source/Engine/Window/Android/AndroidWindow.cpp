@@ -91,13 +91,6 @@ namespace sw
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 
-            /** @brief 창이 서기 전의 명령 처리입니다 — 표면이 생겼는지만 본다(`waitForInitialSurface`). */
-            static void onEarlyCommand( android_app* pApp, int32 command )
-            {
-                (void)pApp;
-                (void)command; // 표면은 `pApp->window` 가 알려 준다 — 글루가 명령 전에 채운다
-            }
-
             /** @brief ALooper 를 한 번 비웁니다. @p timeoutMs 가 0 이면 기다리지 않는다. 끝내라고 하면 false 입니다. */
             static bool pollLooper( int32 timeoutMs )
             {
@@ -179,7 +172,7 @@ namespace sw
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp == nullptr )
             return false;
-        pApp->onAppCmd                 = &AndroidWindowInternal::onEarlyCommand;
+        pApp->onAppCmd                 = nullptr; // 표면은 `pApp->window` 가 알려 준다 — 글루가 명령 처리 전에 채우고, 처리기가 없으면 명령을 건너뛴다
         constexpr int32 kPollTimeoutMs = 100;
         while ( pApp->window == nullptr )
         {
@@ -223,7 +216,7 @@ namespace sw
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp != nullptr && AndroidWindowInternal::s_pWindow == this )
         {
-            pApp->onAppCmd     = &AndroidWindowInternal::onEarlyCommand;
+            pApp->onAppCmd     = nullptr;
             pApp->onInputEvent = nullptr;
             pApp->userData     = nullptr;
         }

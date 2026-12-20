@@ -41,8 +41,7 @@ namespace sw
         , _textInputClientMask{ 0 }
         , _arrReserved{}
         , _textInputArea{}
-        , _restoreX{ 0 }
-        , _restoreY{ 0 }
+        , _restorePosition{ nullopt }
         , _minClientWidth{ 0 }
         , _minClientHeight{ 0 }
         , _monitorGeneration{ 0 }
@@ -368,7 +367,7 @@ namespace sw
         // 창이 사라진다(윈도우에서는 `IsWindowVisible` 이 WS_VISIBLE 스타일이라 둘이 같아 리눅스에서만 드러난다.
         // `WindowTest.RecreateKeepsVisibilityAndSize` 참고).
         const bool bWasVisible = isVisibleRequested();
-        captureRestorePosition();
+        _restorePosition       = tryReadFramePosition();
 
         const uint32 width  = _width;
         const uint32 height = _height;
@@ -388,8 +387,8 @@ namespace sw
         if ( bOk && bWasVisible )
             showWindow( true );
 
-        _bRecreating = SW_FALSE;
-        clearRestorePosition();
+        _bRecreating     = SW_FALSE;
+        _restorePosition = nullopt;
         return bOk;
     }
 
