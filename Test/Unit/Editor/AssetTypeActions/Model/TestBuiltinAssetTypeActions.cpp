@@ -87,7 +87,6 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
     }
     const IEditorAssetTypeActions* pTexture = EditorAssetTypeRegistry::findActionsForPath( "raw/common/textures/rock.png" );
     SW_REQUIRE_NOT_NULL( pTexture );
-    SW_EXPECT_TRUE( pTexture->hasImagePreview() );
     SW_EXPECT_EQUAL( string( "common/textures/rock.dds" ), pTexture->findImagePreviewPath( "common/textures/rock.dds" ) );
     SW_EXPECT_TRUE( StringUtil::endsWith( pTexture->findImagePreviewPath( "raw/common/textures/rock.png" ), ".dds" ) );
 }

@@ -171,13 +171,13 @@ namespace sw::editor
         {
             // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 이미지 미리보기가 있는 종류(텍스처)는 썸네일 캐시의 이미지가 우선한다.
             // 둘 다 없으면 종류 아이콘을 종류 색으로 가운데에 그린다.
-            const IEditorAssetTypeActions* pActions = EditorAssetTypeRegistry::findActionsForPath( pPath );
-            bool                           bDrawn   = false;
-            if ( pActions != nullptr && pActions->hasImagePreview() )
+            const IEditorAssetTypeActions* pActions    = EditorAssetTypeRegistry::findActionsForPath( pPath );
+            bool                           bDrawn      = false;
+            const string                   previewPath = pActions != nullptr ? pActions->findImagePreviewPath( entry._relativePath ) : string{};
+            if ( previewPath.empty() == false )
             {
-                const string previewPath = pActions->findImagePreviewPath( entry._relativePath );
-                float32      aspect      = 1.0f;
-                void*        pTextureID  = previewPath.empty() ? nullptr : _thumbnailCache.findTexture( previewPath, &aspect );
+                float32 aspect     = 1.0f;
+                void*   pTextureID = _thumbnailCache.findTexture( previewPath, &aspect );
                 if ( pTextureID != nullptr )
                 {
                     // 텍스처 비율을 지켜 영역 안에 가장 크게 가운데에 그린다(레터박스 — 언리얼 · 유니티 썸네일과 같다). 남는 칸은 배경색이다.

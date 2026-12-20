@@ -40,10 +40,7 @@ namespace sw::editor
         void close()
         {
             if ( _bOpen == SW_TRUE )
-            {
                 _bOpen = SW_FALSE;
-                onClose();
-            }
         }
 
         /** @brief 팝업 열림/닫힘 상태를 토글합니다. */
@@ -66,8 +63,7 @@ namespace sw::editor
 
         /**
          * @brief 팝업을 그리는 진입점입니다(열려 있으면 drawContent 를 부릅니다).
-         * @details ImGui 의 `p_open` 에는 이 프레임의 복사본을 넘기고, 창이 그것을 false 로 쓰면 `close()` 로 닫는다. 열림 칸의 주소를 넘기면
-         *          X 버튼 · Esc 가 `close()` 를 지나지 않아 `onClose()` 가 빠진다.
+         * @details ImGui 의 `p_open` 에는 이 프레임의 복사본을 넘기고, 창이 그것을 false 로 쓰면 `close()` 로 닫는다.
          */
         void draw()
         {
@@ -91,10 +87,7 @@ namespace sw::editor
         /** @brief 팝업이 열릴 때 불립니다. */
         virtual void onOpen() {}
 
-        /** @brief 팝업이 닫힐 때 불립니다. */
-        virtual void onClose() {}
-
     private:
-        uint8 _bOpen : 1; ///< `open()` · `close()` 로만 바꾼다(훅이 짝으로 돈다)
+        uint8 _bOpen : 1; ///< `open()` · `close()` 로만 바꾼다(`onOpen` 이 열 때 돈다)
     };
 } // namespace sw::editor
