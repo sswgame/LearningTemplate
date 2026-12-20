@@ -139,8 +139,8 @@ namespace sw::editor
         }
 
     private:
-        int32 getCountX() const { return MathUtil::clamp( getInt( _resolutionXParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution ); }
-        int32 getCountY() const { return MathUtil::clamp( getInt( _resolutionYParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution ); }
+        int32 getCountX() const { return LatticeModifier::clampResolution( getInt( _resolutionXParam ) ); }
+        int32 getCountY() const { return LatticeModifier::clampResolution( getInt( _resolutionYParam ) ); }
 
     private:
         uint32 _resolutionXParam;
