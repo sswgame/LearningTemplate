@@ -15,7 +15,7 @@ namespace sw
     NetSlotTable::NetSlotTable()
         : _listSlot{}
         , _listLiveSlot{}
-        , _listFreeSlot{}
+        , _uniqueFreeSlot{}
         , _mapSlotByToken{}
         , _mapSlotByAddress{}
     {
@@ -32,18 +32,17 @@ namespace sw
         _mapSlotByAddress.reserve( _listSlot.size() * 2 );
         _listLiveSlot.clear();
         _listLiveSlot.reserve( _listSlot.size() );
-        _listFreeSlot.clear();
-        _listFreeSlot.reserve( _listSlot.size() );
-        for ( int32 index = getCount() - 1; index >= 0; --index )
+        _uniqueFreeSlot.clear();
+        for ( int32 index = 0; index < getCount(); ++index )
         {
-            _listFreeSlot.push_back( index );
+            _uniqueFreeSlot.insert( index );
         }
     }
 
     void NetSlotTable::open( int32 slotIndex, NetConnectionState state )
     {
         SW_ASSERT( ( state == NetConnectionState::Connecting || state == NetConnectionState::Connected ) && "NetSlotTable::open takes a live state" );
-        const size_t removedFreeCount = VectorUtil::removeSingle( _listFreeSlot, slotIndex );
+        const size_t removedFreeCount = _uniqueFreeSlot.erase( slotIndex );
         SW_ASSERT( removedFreeCount == 1 && "NetSlotTable::open needs a free slot" );
         _listSlot[static_cast<size_t>( slotIndex )]._state      = state;
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
@@ -67,14 +66,7 @@ namespace sw
         slot._linger         = Duration::zero();
         slot._lingerDeadline = MonotonicNanoseconds::min();
         if ( bHoldUntilReleased == false )
-            insertFreeSlot( slotIndex );
-    }
-
-    void NetSlotTable::insertFreeSlot( int32 slotIndex )
-    {
-        const auto freeIter = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
-        { return free > index; } );
-        _listFreeSlot.insert( freeIter, slotIndex );
+            _uniqueFreeSlot.insert( slotIndex );
     }
 
     void NetSlotTable::release( int32 slotIndex )
@@ -83,7 +75,7 @@ namespace sw
         if ( slot._bReleasePending == SW_FALSE || slot._state != NetConnectionState::Disconnected )
             return;
         slot._bReleasePending = SW_FALSE;
-        insertFreeSlot( slotIndex );
+        _uniqueFreeSlot.insert( slotIndex );
     }
 
     void NetSlotTable::markDue( int32 slotIndex )
@@ -184,9 +176,9 @@ namespace sw
 
     optional<int32> NetSlotTable::findFreeSlot() const
     {
-        if ( _listFreeSlot.empty() )
+        if ( _uniqueFreeSlot.empty() )
             return nullopt;
-        return _listFreeSlot.back();
+        return *_uniqueFreeSlot.begin();
     }
 
     int32 NetSlotTable::countConnected() const

@@ -52,6 +52,7 @@ namespace sw::editor
         , _bPlotPaused{ SW_FALSE }
         , _reserved{ 0 }
     {
+        _plot.initialize( kPlotSampleCount );
     }
 
     InputMapViewModel::~InputMapViewModel() = default; // 재생 붙임(`_replayPlayback`)이 트랙보다 먼저 풀린다 — 선언 차례
@@ -122,17 +123,16 @@ namespace sw::editor
             rt                            = pGamepad->getRightTrigger();
         }
 
-        const int2   vectorMouseDelta1 = input.getMouseDelta();
-        const uint32 offset            = _plot._offset;
+        const int2 vectorMouseDelta1 = input.getMouseDelta();
 
-        _plot._arrLeftStickX[offset]  = lx;
-        _plot._arrLeftStickY[offset]  = ly;
-        _plot._arrMouseDeltaX[offset] = static_cast<float32>( vectorMouseDelta1._x );
-        _plot._arrMouseDeltaY[offset] = static_cast<float32>( vectorMouseDelta1._y );
-        _plot._arrTriggerL[offset]    = lt;
-        _plot._arrTriggerR[offset]    = rt;
-
-        _plot._offset = ( offset + 1 ) % InputMapPlotSamples::kSampleCount;
+        InputMapPlotSample sample;
+        sample._leftStickX  = lx;
+        sample._leftStickY  = ly;
+        sample._mouseDeltaX = static_cast<float32>( vectorMouseDelta1._x );
+        sample._mouseDeltaY = static_cast<float32>( vectorMouseDelta1._y );
+        sample._triggerL    = lt;
+        sample._triggerR    = rt;
+        _plot.push( sample );
     }
 
     bool InputMapViewModel::isDocumentPath( string_view assetPath )

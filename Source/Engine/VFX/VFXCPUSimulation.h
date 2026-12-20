@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/VectorMath.h"
@@ -116,7 +117,7 @@ namespace sw
             float32 _angle{ 0.0f };           ///< 태어날 때의 빌보드 각(`VFXRotationDef`)
             float32 _angularVelocity{ 0.0f }; ///< 각속도 — 그릴 때의 각은 `_angle` + 각속도 × 나이다
             uint64  _particleIndex{ 0 };      ///< 만든 순서의 번호(난수 수열의 번호와 같다) — 띠가 이 순서로 잇는다
-            uint32  _instanceSlot{ 0 };       ///< 수명 내내 쥐는 인스턴스 칸(`_listFreeSlot` 에서 꺼냈다)
+            uint32  _instanceSlot{ 0 };       ///< 수명 내내 쥐는 인스턴스 칸(`_freeSlot` 에서 꺼냈다)
         };
 
         /** @brief 빈 칸 목록을 모든 칸으로 채웁니다. 끝에서 꺼내므로 작은 칸부터 나간다(같은 씨앗이면 같은 칸). */
@@ -130,12 +131,12 @@ namespace sw
         [[nodiscard]] bool resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const;
 
     private:
-        VFXEmitterClock      _clock;
-        uint64               _seed;
-        vector<Particle>     _listParticle;
-        vector<uint32>       _listFreeSlot; ///< 빈 인스턴스 칸(스택) — 살아 있는 입자의 칸과 합쳐 `0 ~ _maxParticles - 1` 이다
-        VFXEmitterUserValues _userValues;
-        float4x4             _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
-        uint8                _bWarnedPoolFull : 1;
+        VFXEmitterClock                      _clock;
+        uint64                               _seed;
+        vector<Particle>                     _listParticle;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot; ///< 빈 인스턴스 칸(스택) — 살아 있는 입자의 칸과 합쳐 `0 ~ _maxParticles - 1` 이다
+        VFXEmitterUserValues                 _userValues;
+        float4x4                             _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
+        uint8                                _bWarnedPoolFull : 1;
     };
 } // namespace sw

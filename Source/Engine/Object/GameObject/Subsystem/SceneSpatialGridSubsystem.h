@@ -22,6 +22,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -253,7 +254,7 @@ namespace sw
         vector<SceneComponent*>                      _listMovedSource;    ///< 이번에 꺼낸 움직인 소스(재사용)
         vector<uint32>                               _arrPendingEntry[2]; ///< 버퍼마다 고쳐 넣을지 볼 항목 번호(겹쳐 설 수 있다 — 본 번호가 거른다)
         vector<Entry>                                _listEntry;
-        vector<uint32>                               _listFreeEntry;
+        IDAllocator<uint32, IDPolicy::Reuse>         _freeEntry;        ///< 뒤 버퍼에서도 뺀 칸(`_listEntry` 의 빈 칸)
         vector<uint32>                               _listRemovedEntry; ///< 앞 버퍼에서 뺐고 뒤 버퍼에서 빼기를 기다리는 칸(넘긴 일이 끝나면 비운다)
         vector<Layer>                                _listLayer;
         vector<Change>                               _listChange;    ///< 이번에 넘긴 일의 몫

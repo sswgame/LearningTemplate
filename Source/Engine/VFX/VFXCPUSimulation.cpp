@@ -41,7 +41,7 @@ namespace sw
         : _clock{ std::move( pDef ), spawnScale }
         , _seed{ seed }
         , _listParticle{}
-        , _listFreeSlot{}
+        , _freeSlot{}
         , _userValues{}
         , _emitterToSimulation{}
         , _bWarnedPoolFull{ SW_FALSE }
@@ -55,10 +55,10 @@ namespace sw
     void VFXCPUSimulation::resetFreeSlots()
     {
         const uint32 slotCount = getDef()._maxParticles;
-        _listFreeSlot.resize( slotCount );
-        for ( uint32 index = 0; index < slotCount; ++index )
+        _freeSlot.clear();
+        for ( uint32 slot = slotCount; slot > 0; --slot )
         {
-            _listFreeSlot[index] = slotCount - 1u - index;
+            _freeSlot.push( slot - 1u ); // 작은 번호가 먼저 나가게 큰 번호부터 쌓는다
         }
     }
 
@@ -127,8 +127,7 @@ namespace sw
             const float3    sky      = particle._position + float3{ 0.0f, def._collision._openSkyDistance, 0.0f };
             if ( bLooksUp && pCollision->castSegment( particle._position, sky, def._collision._layerMask, roof ) )
                 continue;
-            particle._instanceSlot = _listFreeSlot.back(); // spawnCount 가 빈 칸 수 이하라 늘 있다
-            _listFreeSlot.pop_back();
+            (void)_freeSlot.tryPop( particle._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
             _listParticle.push_back( particle );
         }
     }
@@ -152,7 +151,7 @@ namespace sw
             if ( particle._age >= particle._lifetime || bSurvivesCollision == false )
             {
                 // 칸을 빈 칸 목록에 돌려주고 마지막 입자와 바꿔 지운다. 바뀐 입자는 아직 적분 전이라 같은 자리를 다시 본다.
-                _listFreeSlot.push_back( particle._instanceSlot );
+                _freeSlot.push( particle._instanceSlot );
                 particle = _listParticle.back();
                 _listParticle.pop_back();
                 continue;

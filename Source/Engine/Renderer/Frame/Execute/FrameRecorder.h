@@ -18,7 +18,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIBufferTransitionBatch.h"
-#include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Renderer/Frame/FramePassContext.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
@@ -35,6 +34,7 @@
 namespace sw
 {
     struct CanvasDrawList;
+    class ExtensionConstant;
     class FrameExtensionHost;
     struct ExtensionFramePass;
     struct FrameRenderState;

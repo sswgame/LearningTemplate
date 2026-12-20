@@ -24,6 +24,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/string.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Log/Logger.h"
@@ -277,17 +278,18 @@ namespace sw
         Scope& requireScope( uint32 slot );
 
     private:
-        /** @brief 구간 쪽의 공개 표입니다. 쪽은 한 번 올라오면 프로세스 끝까지 그대로라 읽는 쪽은 잠금 없이 acquire 로 읽는다. */
-        atomic<Scope*> _arrScopePage[kMaxScopePage];
-        /** @brief 쪽의 소유입니다. 올리는 데 이긴 스레드가 칸마다 한 번 쓴다(내리는 것은 소멸자뿐이다). 쪽을 힙에 두는 까닭은 스택(테스트의 지역 프로파일러)에 못 놓아서다. */
-        unique_ptr<Scope[]>     _arrScopePageOwner[kMaxScopePage];
-        ProfilerTimeline        _timeline;
-        ProfilerTraceSession    _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
-        ProfilerCommandRequests _commandRequests{ *this };
-        atomic<uint32>          _scopeCount{ 0 };
-        atomic<uint64>          _frameCount{ 0 };
-        ToolState<bool>         _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
-        atomic<uint32>          _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
+        /**
+         * @brief 구간 표입니다(쪽 하나가 청크 하나). 쪽은 한 번 올라오면 프로세스 끝까지 그대로라 읽는 쪽은 잠금 없이 읽고, 같은 쪽의 슬롯을 여러 스레드가 동시에 올려도 하나만 선다.
+         *        쪽을 힙에 두는 까닭은 스택(테스트의 지역 프로파일러)에 못 놓아서다. `findScope` 가 const 이면서 구간을 비const 로 내주므로 mutable 이다.
+         */
+        mutable PagedArray<Scope, PagedArrayIndexed<kScopePageSize, kMaxScopePage>> _scopeTable;
+        ProfilerTimeline                                                            _timeline;
+        ProfilerTraceSession                                                        _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
+        ProfilerCommandRequests                                                     _commandRequests{ *this };
+        atomic<uint32>                                                              _scopeCount{ 0 };
+        atomic<uint64>                                                              _frameCount{ 0 };
+        ToolState<bool>                                                             _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
+        atomic<uint32>                                                              _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required, GameVisible );
     };

@@ -37,10 +37,7 @@ namespace sw
         const ScopedMemoryTag poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
 
         // 0번 청크를 미리 할당해 미리 정의된 이름을 적재한다.
-        constexpr size_t chunkSize   = sizeof( Entry ) * hashed_string::kChunkSize;
-        Entry*           pFirstChunk = static_cast<Entry*>( Memory::allocate( chunkSize ) );
-        Memory::set( pFirstChunk, 0, chunkSize );
-        _arrChunk[0].store( pFirstChunk, std::memory_order_release );
+        _entryTable.getOrCreate( 0 );
 
         createPredefinedNameTypes();
 
@@ -62,12 +59,7 @@ namespace sw
         {
             ScopedLock<mutex> globalLock{ _globalAppendMutex };
 
-            for ( uint32 chunkIndex = 0; chunkIndex < hashed_string::kMaxChunks; ++chunkIndex )
-            {
-                Entry* pChunk = _arrChunk[chunkIndex].exchange( nullptr, std::memory_order_acq_rel );
-                if ( pChunk != nullptr )
-                    Memory::free( pChunk );
-            }
+            _entryTable.releaseChunks();
 
             // 블록은 목록이 소유한다. 빈 목록을 대입하면 블록과 목록 저장소가 함께 풀린다.
             _listArenaBlock     = vector<MemoryBlock>{};
@@ -124,12 +116,7 @@ namespace sw
 
     const HashedStringPoolStorage::Entry* HashedStringPoolStorage::findEntry( const uint32 entryIndex ) const noexcept
     {
-        const uint32 chunkIndex = entryIndex >> hashed_string::kChunkShift;
-        const uint32 offset     = entryIndex & hashed_string::kChunkMask;
-        if ( chunkIndex >= hashed_string::kMaxChunks )
-            return nullptr;
-        const Entry* pChunk = _arrChunk[chunkIndex].load( std::memory_order_acquire );
-        return ( pChunk != nullptr ) ? &pChunk[offset] : nullptr;
+        return _entryTable.find( entryIndex );
     }
 
     void HashedStringPoolStorage::createPredefinedNameTypes()
@@ -141,7 +128,7 @@ namespace sw
         // 빈 이름(0번)의 글은 빈 글이다. 맵 키는 "None" 철자로 남아 읽기가 "None" 을 빈 이름으로 되돌리고, `c_str()` · `view()` 는
         // 분기 없이 빈 글을 낸다("None" 표시는 `toString` 이 맡는다).
         static constexpr utf8 kEmptyText[1] = {};
-        Entry&                noneEntry     = _arrChunk[0].load( std::memory_order_relaxed )[static_cast<uint32>( PredefinedNameType::NameType_None )];
+        Entry&                noneEntry     = *_entryTable.find( static_cast<uint32>( PredefinedNameType::NameType_None ) );
         noneEntry._pStr                     = kEmptyText;
         noneEntry._stringLength             = 0;
     }
@@ -272,24 +259,14 @@ namespace sw
             reportFatalError( "hashed_string pool capacity (%# entries) exceeded - every new name would collapse to None", kMaxChunks * kChunkSize );
         }
 
-        const uint32 chunkIndex = newIndex >> kChunkShift;
-        const uint32 offset     = newIndex & kChunkMask;
-
-        HashedStringPoolStorage::Entry* pChunk = storage._arrChunk[chunkIndex].load( std::memory_order_relaxed );
-        if ( pChunk == nullptr )
-        {
-            constexpr size_t chunkSize = sizeof( HashedStringPoolStorage::Entry ) * kChunkSize;
-            pChunk                     = static_cast<HashedStringPoolStorage::Entry*>( Memory::allocate( chunkSize ) );
-            Memory::set( pChunk, 0, chunkSize );
-            storage._arrChunk[chunkIndex].store( pChunk, std::memory_order_release );
-        }
+        HashedStringPoolStorage::Entry* const pEntry = storage._entryTable.getOrCreate( newIndex ); // 청크가 없으면 풀 메모리 태그로 만든다
 
         const value_type* internedString = storage.allocateString( str, length );
         const uint32      nameIndex      = bKnownName ? knownNameIndex : newIndex;
-        pChunk[offset]._pStr             = internedString;
-        pChunk[offset]._stringLength     = length;
-        pChunk[offset]._hash             = hash;
-        pChunk[offset]._comparisonIndex  = nameIndex;
+        pEntry->_pStr                    = internedString;
+        pEntry->_stringLength            = length;
+        pEntry->_hash                    = hash;
+        pEntry->_comparisonIndex         = nameIndex;
 
         storage._entryCount.store( newIndex + 1, std::memory_order_release );
 
@@ -346,7 +323,7 @@ namespace sw
         // initialize 에서는 생성자가 돌지 않아 빈 테이블을 가리키게 된다. 그러면 `hashed_string( NameType_float3 )` 의
         // `c_str()` 이 nullptr 이 되고, 새로 intern 되는 첫 문자열이 0번(`NameType_None`)을 받아 기본 생성자와 같아진다. 둘 다
         // 조용히 틀린 답이다. 위의 단언은 검사 구성 전용이라 Shipping 에서는 막아 주지도 못한다. 그래서 저장소를 다시 생성한다.
-        if ( s_instance._arrChunk[0].load( std::memory_order_acquire ) == nullptr )
+        if ( s_instance._entryTable.find( 0 ) == nullptr )
             s_instance.initializeStorage();
 
         s_pInstance = &s_instance;

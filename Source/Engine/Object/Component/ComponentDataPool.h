@@ -7,9 +7,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -45,22 +45,14 @@ namespace sw
         /** @brief 페이지 표의 칸 수입니다. 칸 상한은 이 수 × `TPage::kSlotCount` 입니다. */
         static constexpr uint32 kMaxPageCount = TMaxPageCount;
 
+        /** @brief 페이지는 `_pageTable` 이 소멸 때 모두 해제합니다. 남은 칸 경고는 쓰는 쪽(서비스)이 자기 이름으로 낸다(`getLiveSlotCount`). */
         ComponentDataPool()
-            : _arrPage{}
+            : _pageTable{}
             , _freeSlot{}
             , _nextSlot{ 0 }
             , _liveSlotCount{ 0 }
             , _mutex{}
         {
-        }
-        /** @brief 페이지를 모두 해제합니다. 남은 칸 경고는 쓰는 쪽(서비스)이 자기 이름으로 낸다(`getLiveSlotCount`). */
-        ~ComponentDataPool()
-        {
-            for ( atomic<TPage*>& page : _arrPage )
-            {
-                sw_delete( page.load( std::memory_order_relaxed ) );
-                page.store( nullptr, std::memory_order_relaxed );
-            }
         }
 
         ComponentDataPool( const ComponentDataPool& )            = delete;
@@ -87,13 +79,7 @@ namespace sw
                 }
 
                 // 페이지는 처음 닿을 때 만들어 release 로 발행한다. 칸 번호는 이 락을 나간 뒤에야 바깥에 알려지므로, 번호를 받은 쪽은 페이지를 본다.
-                atomic<TPage*>& pageEntry = _arrPage[slot >> TPage::kSlotShift];
-                pPage                     = pageEntry.load( std::memory_order_relaxed );
-                if ( pPage == nullptr )
-                {
-                    pPage = make_unique<TPage>().release(); // 락 없이 읽는 표에 올리는 자리에서만 소유를 놓는다
-                    pageEntry.store( pPage, std::memory_order_release );
-                }
+                pPage = _pageTable.getOrCreate( slot >> TPage::kSlotShift );
                 ++_liveSlotCount;
             }
 
@@ -129,8 +115,7 @@ namespace sw
         /** @brief 칸이 들어 있는 페이지를 반환합니다. 잠금이 없습니다. 받은 적 없는 번호면 nullptr 일 수 있습니다. */
         TPage* findPage( uint32 slot ) const
         {
-            const uint32 pageNumber = slot >> TPage::kSlotShift;
-            return pageNumber < kMaxPageCount ? _arrPage[pageNumber].load( std::memory_order_acquire ) : nullptr;
+            return _pageTable.find( slot >> TPage::kSlotShift );
         }
 
         /** @brief 지금 쓰이는 칸 수입니다(테스트와 진단, 소멸 때 샌 칸 경고). */
@@ -141,8 +126,8 @@ namespace sw
         }
 
     private:
-        /** @brief 페이지 표입니다. 한 번 발행한 페이지는 저장소가 소멸할 때까지 그 위치에 있습니다. */
-        atomic<TPage*> _arrPage[kMaxPageCount];
+        /** @brief 페이지 표입니다(청크 하나가 페이지 하나). 한 번 발행한 페이지는 저장소가 소멸할 때까지 그 위치에 있고, 읽기는 락이 없습니다. `findPage` 가 const 이면서 페이지를 비const 로 내주므로 mutable 입니다(페이지는 이 저장소가 아니라 칸 주인이 쓴다). */
+        mutable PagedArray<TPage, PagedArrayIndexed<1, kMaxPageCount>> _pageTable;
         /** @brief 반환된 칸입니다. 나중에 반환된 것부터 다시 씁니다. */
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _mutex );
         /** @brief 한 번도 쓰지 않은 칸의 첫 번호입니다. */

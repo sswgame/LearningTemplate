@@ -705,7 +705,14 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "AverageAvgMinMax", TextArgumentList().addDecimal( "averageFPS", static_cast<float64>( stats._averageFPS ), 1 ).addDecimal( "averageMs", static_cast<float64>( stats._averageMs ), 2 ).addDecimal( "minMs", static_cast<float64>( stats._minMs ), 2 ).addDecimal( "maxMs", static_cast<float64>( stats._maxMs ), 2 ) ).c_str() );
 
         EditorWidth::fill().applyToNextItem();
-        EditorWidgets::plotLines( "##frameTime", _performance.getHistory(), static_cast<int32>( ProfilerPerformanceViewModel::kHistoryCount ), static_cast<int32>( _performance.getHistoryOffset() ),
+        // ImGui 는 이어진 배열을 받으므로 링을 오래된 것부터 한 줄로 펴서 그린다(위 `_listScratchSeries` 와 같다).
+        float32 arrFrameTime[ProfilerPerformanceViewModel::kHistoryCount];
+        uint32  frameTimeCount{ 0 };
+        for ( const float32 value : _performance.getHistory() )
+        {
+            arrFrameTime[frameTimeCount++] = value;
+        }
+        EditorWidgets::plotLines( "##frameTime", arrFrameTime, static_cast<int32>( frameTimeCount ), 0,
                                   "Frame Time (ms)", 0.0f, 33.3f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) ) );
 
         ImGui::Separator();

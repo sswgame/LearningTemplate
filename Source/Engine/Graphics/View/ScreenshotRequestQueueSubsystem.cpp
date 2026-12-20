@@ -66,13 +66,13 @@ namespace sw
 
     uint32 ScreenshotRequestQueueSubsystem::enqueue( ScreenshotRequest request )
     {
-        _lastTicket          = _lastTicket == MathUtil::kMaxUInt32 ? 1u : _lastTicket + 1; // 0 은 "표 없음" 이다
+        _lastTicket          = _lastTicket >= MathUtil::kMaxUInt32 - 1 ? 1u : _lastTicket + 1; // 0 은 "표 없음", 끝 값은 링의 빈 키(`KeyedRingBuffer::kEmpty`)다
         const uint32  ticket = _lastTicket;
-        TicketResult& slot   = _arrResult[ticket % kResultHistoryCount];
+        TicketResult& slot   = _ringResult.claim( ticket );
         if ( _listPending.size() >= kMaxPendingCount )
         {
             SW_LOG_ERROR_ID( "Screenshot.QueueFull", "Screenshot '%#' was not requested - %# requests are already waiting", request._name, kMaxPendingCount );
-            slot = TicketResult{ ticket, false, {} };
+            slot = TicketResult{ true, false, {} };
             return ticket;
         }
         slot = TicketResult{}; // 받았지만 아직 처리하지 않았다 — 칸을 비워 옛 표의 결과로 읽히지 않게
@@ -96,7 +96,9 @@ namespace sw
     {
         {
             const ScopedLock<mutex> lock{ _mutex };
-            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bWritten, bWritten ? std::move( pngBytes ) : vector<uint8>{} };
+            TicketResult* const     pResult = _ringResult.find( ticket ); // 한 바퀴 뒤의 표가 덮은 칸은 비어 있어, 늦은 알림이 남의 결과를 덮지 않는다
+            if ( pResult != nullptr )
+                *pResult = TicketResult{ true, bWritten, bWritten ? std::move( pngBytes ) : vector<uint8>{} };
         }
         _completedSerial.fetch_add( 1, std::memory_order_acq_rel );
     }
@@ -104,25 +106,24 @@ namespace sw
     ScreenshotTicketState ScreenshotRequestQueueSubsystem::findResult( uint32 ticket ) const
     {
         const ScopedLock<mutex> lock{ _mutex };
-        // 기록 창 밖(받은 적이 없거나 너무 오래됐다)이면 모른다. 창 안이면 칸에 그 표가 있으면 결과, 비었으면 줄에 있거나 쓰는 중이다.
-        const bool bInWindow = ticket != 0 && ticket <= _lastTicket && _lastTicket - ticket < kResultHistoryCount;
-        if ( bInWindow == false )
+        // 링에 없으면(받은 적이 없거나 너무 오래됐다) 모른다. 있으면 처리했는지에 따라 결과이거나 줄에 있거나 쓰는 중이다.
+        const TicketResult* const pResult = _ringResult.find( ticket );
+        if ( pResult == nullptr )
             return ScreenshotTicketState::Unknown;
-        const TicketResult& result = _arrResult[ticket % kResultHistoryCount];
-        if ( result._ticket == ticket )
-            return result._bWritten ? ScreenshotTicketState::Written : ScreenshotTicketState::Failed;
-        return result._ticket == 0 ? ScreenshotTicketState::Pending : ScreenshotTicketState::Unknown;
+        if ( pResult->_bDone == false )
+            return ScreenshotTicketState::Pending;
+        return pResult->_bWritten ? ScreenshotTicketState::Written : ScreenshotTicketState::Failed;
     }
 
     bool ScreenshotRequestQueueSubsystem::takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
     {
         const ScopedLock<mutex> lock{ _mutex };
-        TicketResult&           result = _arrResult[ticket % kResultHistoryCount];
-        const bool              bMine  = ticket != 0 && result._ticket == ticket && result._bWritten && result._pngBytes.empty() == false;
+        TicketResult* const     pResult = _ringResult.find( ticket );
+        const bool              bMine   = pResult != nullptr && pResult->_bDone && pResult->_bWritten && pResult->_pngBytes.empty() == false;
         if ( bMine == false )
             return false;
-        outPNGBytes = std::move( result._pngBytes );
-        result._pngBytes.clear();
+        outPNGBytes = std::move( pResult->_pngBytes );
+        pResult->_pngBytes.clear();
         return true;
     }
 

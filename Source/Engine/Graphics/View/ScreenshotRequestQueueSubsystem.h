@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/array.h"
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -204,19 +204,19 @@ namespace sw
         /** @brief 처리한 표 하나의 결과입니다. */
         struct TicketResult
         {
-            uint32        _ticket{ 0 }; ///< 0 이면 빈 칸(아직 처리하지 않았다)
+            bool          _bDone{ false }; ///< false 면 받았지만 아직 처리하지 않았다
             bool          _bWritten{ false };
             vector<uint8> _pngBytes; ///< 바이트 요청의 PNG(`takePNGBytes` 가 옮겨 간다)
         };
 
-        mutable mutex                                       _mutex;
-        deque<ScreenshotRequest> _listPending               SW_GUARDED_BY( _mutex );      ///< 받은 차례의 요청 줄
-        array<TicketResult, kResultHistoryCount> _arrResult SW_GUARDED_BY( _mutex );      ///< 표마다의 결과(고리 — 표 번호가 자리다)
-        PacketScreenshotRequest _pendingPacket              SW_GUARDED_BY( _mutex );      ///< 경로가 비었으면 맡긴 것이 없다
-        uint32 _lastTicket                                  SW_GUARDED_BY( _mutex ){ 0 }; ///< 마지막으로 내준 표
-        atomic<uint32>                                      _requestedSerial{ 0 };        ///< 받은 요청 수(처리 수와 견준다)
-        atomic<uint32>                                      _completedSerial{ 0 };
-        atomic<uint32>                                      _completedPacketSerial{ 0 };
+        mutable mutex                                                                    _mutex;
+        deque<ScreenshotRequest> _listPending                                            SW_GUARDED_BY( _mutex );      ///< 받은 차례의 요청 줄
+        KeyedRingBuffer<TicketResult, MonotonicRingKey, kResultHistoryCount> _ringResult SW_GUARDED_BY( _mutex );      ///< 표마다의 결과(표가 키다. 한 바퀴 뒤의 표가 덮으면 `find` 가 비어 있다)
+        PacketScreenshotRequest _pendingPacket                                           SW_GUARDED_BY( _mutex );      ///< 경로가 비었으면 맡긴 것이 없다
+        uint32 _lastTicket                                                               SW_GUARDED_BY( _mutex ){ 0 }; ///< 마지막으로 내준 표
+        atomic<uint32>                                                                   _requestedSerial{ 0 };        ///< 받은 요청 수(처리 수와 견준다)
+        atomic<uint32>                                                                   _completedSerial{ 0 };
+        atomic<uint32>                                                                   _completedPacketSerial{ 0 };
 
         SW_SUBSYSTEM_SLOT( ScreenshotRequestQueueSubsystem, Optional, HostOnly );
     };
