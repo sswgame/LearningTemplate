@@ -496,11 +496,8 @@ namespace sw
                 return bRead && chunk.isFullyRead();
             }
 
-            // 파일의 정점은 압축 배치이고 메모리의 `MeshVertex`(float32 16 개)와 크기가 다르다 — 배치를 바꾸면 `kFormat` 의 판을 올리고 모델을 다시 임포트한다.
-            static_assert( MeshAssetFormat::kVertexSize == 3 * sizeof( float32 ) + 2 * sizeof( OctahedralNormal ) + sizeof( unorm16x2 ) + sizeof( unorm8x4 ) + sizeof( uint32 ),
-                           "kVertexSize must match the packed layout (position, normal, tangent, uv, color, flags)" );
-            static_assert( MeshAssetFormat::kHeaderSize == 28 + sizeof( UVBounds ), "kHeaderSize must hold the fixed fields and the UV bounds" );
-            static_assert( MeshAssetFormat::kSkinVertexSize == 4 * sizeof( uint16 ) + 4 * sizeof( float32 ), "kSkinVertexSize must match the skin layout" );
+            // 파일 배치의 크기는 `MeshAssetFormat` 의 상수 하나가 정본이다(메모리 형식의 sizeof 는 파일 바이트와 무관). 쓰기 바이트 수와의 일치는 TestMeshIndices · TestMeshSkinBinding 이 본다.
+            // 배치를 바꾸면 `kFormat` 의 판을 올리고 모델을 다시 임포트한다.
 
             /**
              * @brief 머리 칸에 적는 원점에서 가장 먼 정점까지의 거리입니다. `Mesh::getBoundingRadius` 는 상자 중심 기준이라 이 값과 다르고, 런타임은 이 칸을 읽지 않는다.

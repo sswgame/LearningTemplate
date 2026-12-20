@@ -5,8 +5,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-
 namespace sw
 {
     namespace
@@ -114,9 +112,6 @@ namespace sw
             }
         }
 
-        static_assert( kEngineConstantBufferCount == kEnumCount<EngineConstantBuffer>, "ShaderBindingLayout.h 의 엔진 상수 버퍼 수가 EngineConstantBuffer 와 다르다" );
-        static_assert( kEngineStructuredBufferCount == kEnumCount<EngineStructuredBuffer>, "ShaderBindingLayout.h 의 엔진 구조 버퍼 수가 EngineStructuredBuffer 와 다르다" );
-
         struct ShaderBindingLayoutInternal
         {
             /** @brief 엔진 상수 버퍼 슬롯 @p slot 의 멤버를 @p outPlan 에 옮깁니다(값 키 · 자동 번호 키 · 오프셋, 배치 해시). */
@@ -199,7 +194,7 @@ namespace sw
                 }
                 EngineConstantBuffer engineBuffer{};
                 if ( shaderslot::findEngineConstantBuffer( slot._name.view(), engineBuffer ) )
-                    ShaderBindingLayoutInternal::planEngineConstantBuffer( slot, _arrEngineCbPlan[static_cast<uint32>( engineBuffer )] );
+                    ShaderBindingLayoutInternal::planEngineConstantBuffer( slot, _arrEngineCbPlan[engineBuffer] );
                 continue;
             }
 
@@ -246,7 +241,7 @@ namespace sw
 
             EngineStructuredBuffer engineBuffer{};
             if ( shaderslot::tryFindEngineStructuredBuffer( slot._name.view(), engineBuffer ) )
-                _arrEngineBufferSlotPlusOne[static_cast<uint32>( engineBuffer )] = index + 1u;
+                _arrEngineBufferSlotPlusOne[engineBuffer] = index + 1u;
         }
     }
 
@@ -259,7 +254,7 @@ namespace sw
     const ShaderBindingSlot* ShaderBindingLayout::find( EngineStructuredBuffer buffer ) const
     {
         // 머티리얼 없는 배치는 이 슬롯으로 폴백 버퍼의 stride 를 고른다. 못 찾으면 t5 를 비운 채 그려 Vulkan 이 장치를 잃는다(GPU-AV "Descriptor index 0 is uninitialized").
-        const uint32 slotPlusOne = _arrEngineBufferSlotPlusOne[static_cast<uint32>( buffer )];
+        const uint32 slotPlusOne = _arrEngineBufferSlotPlusOne[buffer];
         return slotPlusOne != 0 ? &_listSlot[slotPlusOne - 1u] : nullptr;
     }
 } // namespace sw

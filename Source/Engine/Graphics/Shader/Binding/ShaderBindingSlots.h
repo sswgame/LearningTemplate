@@ -117,24 +117,19 @@ namespace sw
 
     /**
      * @brief 정적 샘플러 배열의 칸입니다(SW_SAMPLER_*, 비교 샘플러는 빠진다). 열거자 값이 셰이더가 고르는 샘플러 번호입니다(binding_slots.hlsli 4).
-     * @details DX12 정적 샘플러의 선언 이름(`g_SwSampler<n>`)은 `shaderslot::kStaticSamplerNames` 가 든다. 값이 셰이더 번호와 같은지는 아래 static_assert 가 본다.
+     * @details DX12 정적 샘플러의 선언 이름(`g_SwSampler<n>`)은 `shaderslot::kStaticSamplerNames` 가 든다. 값은 셰이더 번호 매크로가 정본이라 열거자에 그대로 적는다(`kEnumCount` 가 0 부터 이어짐을 전제로 하므로 아래 `kEnumCount<StaticSampler>` 단언이 본다).
      */
     enum class StaticSampler : uint8
     {
-        LinearWrap,
-        LinearClamp,
-        PointWrap,
-        PointClamp,
-        LinearMirror,
-        AnisoWrap,
-        PointBorder,
+        LinearWrap   = SW_SAMPLER_LINEAR_WRAP,
+        LinearClamp  = SW_SAMPLER_LINEAR_CLAMP,
+        PointWrap    = SW_SAMPLER_POINT_WRAP,
+        PointClamp   = SW_SAMPLER_POINT_CLAMP,
+        LinearMirror = SW_SAMPLER_LINEAR_MIRROR,
+        AnisoWrap    = SW_SAMPLER_ANISO_WRAP,
+        PointBorder  = SW_SAMPLER_POINT_BORDER,
         Count,
     };
-    static_assert( static_cast<uint32>( StaticSampler::LinearWrap ) == SW_SAMPLER_LINEAR_WRAP && static_cast<uint32>( StaticSampler::LinearClamp ) == SW_SAMPLER_LINEAR_CLAMP &&
-                       static_cast<uint32>( StaticSampler::PointWrap ) == SW_SAMPLER_POINT_WRAP && static_cast<uint32>( StaticSampler::PointClamp ) == SW_SAMPLER_POINT_CLAMP &&
-                       static_cast<uint32>( StaticSampler::LinearMirror ) == SW_SAMPLER_LINEAR_MIRROR && static_cast<uint32>( StaticSampler::AnisoWrap ) == SW_SAMPLER_ANISO_WRAP &&
-                       static_cast<uint32>( StaticSampler::PointBorder ) == SW_SAMPLER_POINT_BORDER,
-                   "정적 샘플러 열거자 값이 셰이더 번호(binding_slots.hlsli SW_SAMPLER_*)와 다르다" );
 
     /**
      * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<이름>` 선언)입니다. 선언 이름은 `shaderslot::kEngineStructuredBufferNames` 가 든다.
