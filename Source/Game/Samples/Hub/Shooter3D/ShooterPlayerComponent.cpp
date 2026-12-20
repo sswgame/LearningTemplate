@@ -132,8 +132,7 @@ namespace sw
             /** @brief 아이템의 외형에서 소켓 에셋을 가진 첫 부품의 소켓 에셋을 반환합니다(무기의 총구). 없으면 빈 이름입니다. */
             static hashed_string findItemSocketSet( const AppearanceDatabase& database, const hashed_string& itemID )
             {
-                const ItemCatalog*   pItems  = database.getItemCatalog();
-                const ItemDef*       pItem   = pItems != nullptr ? pItems->find( itemID ) : nullptr;
+                const ItemDef*       pItem   = database.requireItemCatalog().find( itemID );
                 const ItemVisualDef* pVisual = pItem != nullptr ? database.getVisuals().findVisual( pItem->_visualID ) : nullptr;
                 if ( pVisual == nullptr )
                     return hashed_string{};
@@ -1057,10 +1056,9 @@ namespace sw
         const WeaponState& weapon = getCurrentWeapon();
         pViewModel->setAmmo( weapon.getMagazineAmmo(), weapon.getReserveAmmo() );
         // 무기의 이름은 무기의 장비 아이템(무기 표의 item)의 이름 하나가 원본이고, 아이템 표의 원문이 현지화 키다. 두 줄(WeaponName · ItemName)이 같은 값을 읽는다.
-        // 아이템 표가 없거나 아이템이 표에 없으면 이름 줄을 비운다.
+        // 외형 데이터가 없거나 아이템이 표에 없으면 이름 줄을 비운다.
         const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
-        const ItemCatalog*        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;
-        const ItemDef*            pItem     = pItems != nullptr ? pItems->find( getWeaponItem( _weaponIndex ) ) : nullptr;
+        const ItemDef*            pItem     = pDatabase != nullptr ? pDatabase->requireItemCatalog().find( getWeaponItem( _weaponIndex ) ) : nullptr;
         const string_view         itemName  = pItem != nullptr ? string_view( pItem->_name ) : string_view{};
         pViewModel->setWeaponName( itemName );
         pViewModel->setItemName( itemName );

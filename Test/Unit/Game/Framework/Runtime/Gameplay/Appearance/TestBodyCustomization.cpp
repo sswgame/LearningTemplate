@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -187,7 +188,8 @@ SW_TEST_CASE( BodyCustomizationLoadTest, UnknownSectionAliasIsError )
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Cape">
         <Color name="Primary"><Drive kind="DyeChannel" target="_dye" include="lining"/></Color></Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
-    SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
+    const ItemCatalog noItems;
+    SW_EXPECT_FALSE( database.finishLoad( noItems ) );
     (void)database.getLoadIssues().report();
 }
 
@@ -321,7 +323,8 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
         <Color name="HairRoot" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
     </Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
-    SW_REQUIRE_TRUE( database.finishLoad( nullptr ) );
+    const ItemCatalog noItems;
+    SW_REQUIRE_TRUE( database.finishLoad( noItems ) );
 
     ExpandedAppearance spec;
     spec._bodyVisual = hashed_string( "body" );
@@ -377,7 +380,8 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
         <Slider name="HairLength" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length" owner="Hair"/></Slider>
     </Schema></CustomizationSchemaCatalog>)",
                                                 "test" );
-    SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
+    const ItemCatalog noItems;
+    SW_EXPECT_FALSE( database.finishLoad( noItems ) );
     (void)database.getLoadIssues().report();
 }
 
