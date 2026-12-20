@@ -26,6 +26,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestGuildLogic )
 
@@ -953,7 +954,7 @@ namespace
     int32 countAccountField( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID, int32 fieldIndex )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string     accountHex = ServiceKeyUtil::makeHex64( accountID );
         constexpr size_t kWidth     = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         int32            count      = 0;
@@ -1087,7 +1088,7 @@ namespace
     protected:
         ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return _otherServer._database.listRecords( table, query, outListRecord );
+            return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
@@ -1096,7 +1097,7 @@ namespace
                 ++_cutCount;
                 _cut();
             }
-            return _otherServer._database.commit( transaction, pOutInfo );
+            return ServiceCommitRunner::commitOnce( _otherServer._database, transaction, pOutInfo );
         }
 
     private:

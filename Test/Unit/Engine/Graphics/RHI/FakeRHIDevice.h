@@ -50,6 +50,14 @@ namespace sw
         }
     };
 
+    /** @brief 컴퓨트 레지스터 번호 걸기를 직접 부르는 테스트 창구입니다(`IRHIPassCommandList` 의 friend — 운영 코드는 `ComputeShaderBindings` 만 부른다). */
+    struct RHICommandListTestAccess
+    {
+        static void bindComputeUAV( IRHIPassCommandList& commands, RHIUnorderedAccessIndex index, uint32 slot ) { commands.bindComputeUAV( index, slot ); }
+        static void bindComputeConstantBuffer( IRHIPassCommandList& commands, RHIBufferSRVIndex constantBufferIndex, uint32 slot ) { commands.bindComputeConstantBuffer( constantBufferIndex, slot ); }
+        static void bindComputeShaderResource( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { commands.bindComputeShaderResource( index, slot ); }
+    };
+
     /** @brief 테스트가 렌더러의 준비 단계 대신 업로드 구간을 여는 창구입니다(`RHIUploadPhase` 의 friend). */
     struct RHIUploadPhaseTestAccess
     {

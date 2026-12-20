@@ -35,9 +35,10 @@ namespace sw
     {
     public:
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _readSet.readRecord( table, key, outRecord ); }
-        /** @brief 읽은 레코드를 조건으로 붙여 커밋합니다. `Conflict` 면 시도 함수는 빈 값을 돌려주어 다시 불리거나, 어긋난 쓰기 번호로 업무 답을 정합니다. */
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
-        /** @brief 결과 정보를 받지 않는 커밋입니다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 오버로드로 둔다. */
+        /**
+         * @brief 읽은 레코드를 조건으로 붙여 커밋합니다. `Conflict` 면 시도 함수는 빈 값을 돌려주어 다시 불리거나, 어긋난 쓰기 번호로 업무 답을 정합니다.
+         * @details 결과 정보(어긋난 쓰기 번호)가 필요하면 `ServiceCommitRunner::commitOnce( attempt, transaction, &info )` 를 쓴다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 두 번째 인자 있는 꼴은 보호 오버로드로 둔다.
+         */
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction ) { return commit( transaction, nullptr ); }
         /**
          * @brief 커밋해 시도 함수의 답으로 바꿉니다. 충돌이면 빈 값(다시), Ok 면 @p okAnswer, 그 밖은 적용됐는지 모르므로 `kUnavailable` 입니다.
@@ -55,6 +56,7 @@ namespace sw
         }
 
     protected:
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
     private:
@@ -108,6 +110,7 @@ namespace sw
         /**
          * @brief 다시 하지 않는 커밋 하나입니다 — 충돌이 곧 답인 쓰기(차지 · 기대 버전을 받은 바꾸기)와 다음 회차가 다시 보는 정리에 씁니다.
          * @details 요청에 답하는 "읽고 판단하고 쓰기" 는 `run` 을 쓴다 — 여기서 충돌을 받으면 다시 읽을 길이 없다.
+         *          `run` 의 시도 연결(`ServiceCommitAttempt`)을 넘기면 읽기 집합 조건을 붙인 시도 커밋이고, @p pOutInfo 로 어긋난 쓰기 번호 · 커밋 버전을 받는다.
          */
         [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo = nullptr );
 

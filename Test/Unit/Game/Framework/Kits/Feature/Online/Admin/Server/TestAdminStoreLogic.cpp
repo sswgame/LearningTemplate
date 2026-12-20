@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAdminStoreLogic )
 
@@ -121,7 +122,7 @@ namespace
     protected:
         ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return _database.listRecords( table, query, outListRecord );
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
@@ -130,7 +131,7 @@ namespace
                 ++_cutCount;
                 setRole( _database, _adminID, _demotedRole );
             }
-            return _database.commit( transaction, pOutInfo );
+            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
         }
 
     private:

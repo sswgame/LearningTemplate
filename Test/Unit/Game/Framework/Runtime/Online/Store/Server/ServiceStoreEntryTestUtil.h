@@ -16,6 +16,25 @@
 
 namespace sw
 {
+    /** @brief 테스트가 표 형식을 거치지 않고 바이트를 쓰고 읽는 길입니다(깨진 레코드를 만들어 손상 처리를 본다). 배포 코드에는 이 형식이 없다. */
+    struct SW_GAME_API ServiceStoreTestAccess
+    {
+        static void putBytes( ServiceTransaction& inoutTransaction, const hashed_string& table, string_view key, vector<uint8> bytes,
+                              uint64 expectedVersion = ServiceRecord::kAnyVersion )
+        {
+            inoutTransaction.putBytes( table, key, SecretBytes( bytes.data(), bytes.size() ), expectedVersion );
+        }
+        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return record._bytes.reveal(); }
+        static const vector<uint8>& getBytes( const ServiceWrite& write ) { return write._bytes.reveal(); }
+
+        /** @brief 목록 한 쪽을 읽습니다. 보호 멤버 `listRecords` 대신 기반 참조로 `ServiceRecordReader` 를 거친다. */
+        [[nodiscard]] static ServiceStoreResult listRecords( IServiceStoreConnection& connection, const hashed_string& table, const ServiceListQuery& query,
+                                                             vector<ServiceRecord>& outListRecord )
+        {
+            return ServiceRecordReader::readPage( connection, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
+        }
+    };
+
     /** @brief 앞 @p _conflictCount 번의 커밋은 쓰지 않고 `Conflict`, 그 뒤 @p _lostReplyCount 번은 쓰고도 `Unavailable`(응답을 잃었다)을 돌려주는 연결입니다. */
     class UnreliableStoreConnection final : public IServiceStoreConnection
     {
@@ -48,23 +67,11 @@ namespace sw
         }
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
+            return ServiceStoreTestAccess::listRecords( _inner, table, query, outListRecord );
         }
 
     private:
         IServiceStoreConnection& _inner;
-    };
-
-    /** @brief 테스트가 표 형식을 거치지 않고 바이트를 쓰고 읽는 길입니다(깨진 레코드를 만들어 손상 처리를 본다). 배포 코드에는 이 형식이 없다. */
-    struct SW_GAME_API ServiceStoreTestAccess
-    {
-        static void putBytes( ServiceTransaction& inoutTransaction, const hashed_string& table, string_view key, vector<uint8> bytes,
-                              uint64 expectedVersion = ServiceRecord::kAnyVersion )
-        {
-            inoutTransaction.putBytes( table, key, SecretBytes( bytes.data(), bytes.size() ), expectedVersion );
-        }
-        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return record._bytes.reveal(); }
-        static const vector<uint8>& getBytes( const ServiceWrite& write ) { return write._bytes.reveal(); }
     };
 
     /** @brief 함수 하나를 저장 일로 감쌉니다. 완료는 쓰지 않습니다. */

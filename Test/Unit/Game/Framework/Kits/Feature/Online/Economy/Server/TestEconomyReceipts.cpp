@@ -251,7 +251,7 @@ namespace
     protected:
         ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return _rig._database.listRecords( table, query, outListRecord );
+            return ServiceStoreTestAccess::listRecords( _rig._database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
@@ -268,7 +268,7 @@ namespace
                     _cutResult = _rig.refund();
                 }
             }
-            return _rig._database.commit( transaction, pOutInfo );
+            return ServiceCommitRunner::commitOnce( _rig._database, transaction, pOutInfo );
         }
 
     private:
@@ -638,7 +638,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
     vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( rig._database.listRecords( Ledger::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, Ledger::getJournalTable(),{ "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( listJournal.empty() );
 
     SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
@@ -675,7 +675,7 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
 
     // 영수증은 남지만(다시 내면 AlreadyRedeemed) 계정과 이어지는 값은 없다. 상태와 줄(상품 · 수 · 한 개마다 준 것)만 든 레코드를 인코딩한 바이트와 같다
     vector<ServiceRecord> listMark;
-    SW_REQUIRE_TRUE( rig._database.listRecords( EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, EconomyStoreLogic::getReceiptTable(),{ "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     EconomyReceiptRecord mark;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().decode( listMark[0], mark ) );
@@ -906,7 +906,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableReceiptRecordHoldsTheTransaction )
     ReceiptFixture rig;
     SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     vector<ServiceRecord> listMark;
-    SW_REQUIRE_TRUE( rig._database.listRecords( EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, EconomyStoreLogic::getReceiptTable(),{ "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getReceiptTable(), listMark[0]._key, vector<uint8>{ 9 } );
@@ -1062,7 +1062,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptWithoutLinesIsRejected )
     ReceiptFixture rig;
     SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     vector<ServiceRecord> listMark;
-    SW_REQUIRE_TRUE( rig._database.listRecords( EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, EconomyStoreLogic::getReceiptTable(),{ "", "", 10 }, listMark ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMark.size() );
     EconomyReceiptRecord legacy;
     legacy._state = EconomyReceiptState::Redeemed;

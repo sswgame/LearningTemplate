@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMailboxStoreLogic )
 
@@ -245,7 +246,7 @@ namespace
     size_t countRecords( MemoryServiceDatabase& database, const hashed_string& table )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         return listRecord.size();
     }
 } // namespace
@@ -389,7 +390,7 @@ namespace
     protected:
         ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return _database.listRecords( table, query, outListRecord );
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
@@ -400,7 +401,7 @@ namespace
                 ending.put( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( kCampaignID ), makeCampaign( kNow + Duration::fromMilliseconds( 500 ) ) );
                 SW_EXPECT_TRUE( _database.commit( ending ) == ServiceStoreResult::Ok );
             }
-            return _database.commit( transaction, pOutInfo );
+            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
         }
 
     private:

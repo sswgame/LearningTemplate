@@ -149,7 +149,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
 
     // 원장 밖에서 분개를 지운다 — 발행 합에서 100 이 빠지고 계정 잔액 100 은 남는다(재화가 생긴 것과 같다)
     vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( database.listRecords( Ledger::getJournalTable(), { "", "", 10 }, listJournal ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( database, Ledger::getJournalTable(),{ "", "", 10 }, listJournal ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listJournal.size() );
     ServiceTransaction lostJournal;
     lostJournal.erase( Ledger::getJournalTable(), listJournal[0]._key, listJournal[0]._version );

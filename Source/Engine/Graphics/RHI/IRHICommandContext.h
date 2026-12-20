@@ -89,9 +89,6 @@ namespace sw
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
         RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav ) final;
         void                bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
-        void                bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
-        void                bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
-        void                bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         // ------------------------------------------------------------------------------
         // 렌더 패스
@@ -266,6 +263,11 @@ namespace sw
         void markBindingsDirty();
 
     private:
+        // 컴퓨트 레지스터 번호 걸기 — 기반(`IRHIPassCommandList`)에서도 private 이다(`ComputeShaderBindings` 만 부른다)
+        void bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
+        void bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
+        void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
+
         /** @brief 종류의 칸([@p firstSlot, @p endSlot) 안)에 겁니다. 칸이 범위 밖이면 @p pOperation 이름으로 알리고 버립니다. */
         void bindSlot( RHIBindPoint point, RHIShaderSlotKind kind, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation );
         /** @brief 루트 상수를 씁니다. 블록을 넘으면 @p pOperation 이름으로 알리고 버립니다. */

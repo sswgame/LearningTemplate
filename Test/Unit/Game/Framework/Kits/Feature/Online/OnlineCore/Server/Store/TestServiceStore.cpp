@@ -67,7 +67,7 @@ SW_TEST_CASE( ServiceStoreTest, VersionConditions )
     sw::ServiceTransaction stale;
     sw::ServiceStoreTestAccess::putBytes( stale, kTable, "a", makeBytesOf( "3" ), read._version );
     sw::ServiceCommitResponse info;
-    SW_EXPECT_TRUE( database.commit( stale, &info ) == sw::ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( sw::ServiceCommitRunner::commitOnce( database, stale, &info ) == sw::ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 0, info._conflictIndex );
     SW_REQUIRE_TRUE( database.readRecord( kTable, "a", read ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::ServiceStoreTestAccess::getBytes( read ) == makeBytesOf( "2" ) );
@@ -89,7 +89,7 @@ SW_TEST_CASE( ServiceStoreTest, CommitsAreAtomic )
     sw::ServiceStoreTestAccess::putBytes( mixed, kTable, "fresh", makeBytesOf( "y" ), sw::ServiceRecord::kAbsentVersion );
     sw::ServiceStoreTestAccess::putBytes( mixed, kTable, "taken", makeBytesOf( "z" ), sw::ServiceRecord::kAbsentVersion ); // 어긋난다
     sw::ServiceCommitResponse info;
-    SW_EXPECT_TRUE( database.commit( mixed, &info ) == sw::ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( sw::ServiceCommitRunner::commitOnce( database, mixed, &info ) == sw::ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 1, info._conflictIndex );
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
     sw::ServiceRecord read;

@@ -9,6 +9,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLedger )
 
@@ -174,7 +175,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time + kRetention, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
     sw::vector<sw::ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getJournalTable(), { "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::Ledger::getJournalTable(),{ "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listJournal.empty() );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::Ledger::getHistoryTable() ) ); // 내역은 분개의 색인이라 같은 트랜잭션에서 지웠다
 
@@ -310,7 +311,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     SW_REQUIRE_TRUE( sw::Ledger::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), listBalance ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     sw::vector<sw::ServiceRecord> listQueued;
-    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getDeletionQueueTable(), { "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::Ledger::getDeletionQueueTable(),{ "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listQueued.empty() );
     SW_EXPECT_EQUAL( int64( 5 ), readGold( database, kBob ) );
     expectAuditBalanced( database );
@@ -360,7 +361,7 @@ SW_TEST_CASE( LedgerTest, BurnQueueSkipsStuckHeadEntries )
     SW_REQUIRE_TRUE( sw::Ledger::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), listBalance ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     sw::vector<sw::ServiceRecord> listQueued;
-    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getDeletionQueueTable(), { "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::Ledger::getDeletionQueueTable(),{ "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listQueued.size() ); // 깨진 키는 남아 로그로 알린다
     SW_EXPECT_EQUAL( sw::string( "aaa.malformed" ), listQueued[0]._key );
     expectAuditBalanced( database );
