@@ -37,36 +37,29 @@ namespace sw
         }
     }
 
-    ElementGrid::ElementGrid()
+    ElementGrid::ElementGrid( int32 width, int32 height, const ElementRuleCatalog& table )
         : _listCell{}
         , _eventBuffer{}
         , _listPending{}
         , _floodSearch{}
-        , _pTable{ nullptr }
-        , _timer{}
+        , _pTable{ &table }
+        , _timer{ table.getStepTime(), 1.0f }
         , _wind{}
-        , _topology{}
+        , _topology{ width, height }
         , _stepCount{ 0 }
     {
+        _listCell.resize( static_cast<size_t>( _topology.getCellCount() ) );
     }
 
-    bool ElementGrid::initialize( int32 width, int32 height, const ElementRuleCatalog& table )
+    optional<ElementGrid> ElementGrid::make( int32 width, int32 height, const ElementRuleCatalog& table )
     {
         const bool bValid = 1 <= width && 1 <= height && table.getMaterials().empty() == false && 0.0f < table.getStepTime();
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "ElementGrid.ElementGridRefusedSizeX", "ElementGrid: refused - size %#x%# (both need 1 or more), table (needs a material and a step time above 0)", width, height );
-            return false;
+            return nullopt;
         }
-        _pTable   = &table;
-        _topology = GridTopology( width, height );
-        _timer    = FixedStepTimer( table.getStepTime(), 1.0f );
-        _listCell.clear();
-        _listCell.resize( static_cast<size_t>( _topology.getCellCount() ) );
-        _eventBuffer.clear();
-        _wind      = int2{};
-        _stepCount = 0;
-        return true;
+        return ElementGrid{ width, height, table };
     }
 
     void ElementGrid::setMaterial( const int2& cell, int32 material )
@@ -117,7 +110,7 @@ namespace sw
     bool ElementGrid::hasFlag( const int2& cell, int32 flag ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return _pTable != nullptr && cellIndex.has_value() && _pTable->hasFlag( _listCell[*cellIndex]._material, flag );
+        return cellIndex.has_value() && _pTable->hasFlag( _listCell[*cellIndex]._material, flag );
     }
 
     int32 ElementGrid::countStatus( int32 status ) const
@@ -178,7 +171,7 @@ namespace sw
     int32 ElementGrid::applyStimulus( const int2& cell, int32 stimulus )
     {
         const optional<int32> cellIndex = _topology.findIndex( cell );
-        const bool            bValid    = _pTable != nullptr && cellIndex.has_value() && 0 <= stimulus && stimulus < static_cast<int32>( _pTable->getStimuli().size() );
+        const bool            bValid    = cellIndex.has_value() && 0 <= stimulus && stimulus < static_cast<int32>( _pTable->getStimuli().size() );
         if ( bValid == false )
             return 0;
         Cell& target = _listCell[static_cast<size_t>( *cellIndex )];
@@ -368,8 +361,6 @@ namespace sw
 
     void ElementGrid::step()
     {
-        if ( _pTable == nullptr )
-            return;
         advanceStatusTimers();
         collectStepChanges();
         applyStepChanges();
@@ -407,7 +398,7 @@ namespace sw
         io.expect( _topology._height );
         if ( io.isOk() == false )
             return;
-        // 크기는 initialize 의 것이어야 한다. 셀마다 `Cell::serializeState` 의 바이트(`Cell::kStateBytes`)가 있어야 한다
+        // 크기는 make 의 것이어야 한다. 셀마다 `Cell::serializeState` 의 바이트(`Cell::kStateBytes`)가 있어야 한다
         if ( io.isReading() && io.check( io.getArchive().hasBytesAvailable( static_cast<uint64>( _listCell.size() ) * Cell::kStateBytes ) ) == false )
             return;
         for ( Cell& cell : _listCell )
