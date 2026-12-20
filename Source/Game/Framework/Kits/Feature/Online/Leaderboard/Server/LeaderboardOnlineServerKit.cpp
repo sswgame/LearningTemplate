@@ -35,7 +35,6 @@ namespace sw
         public:
             LeaderboardOnlineServerKit()
                 : _pCatalog{}
-                , _listInlineBoardID{}
                 , _service{}
                 , _server{}
                 , _scoreSender{ _service }
@@ -49,13 +48,12 @@ namespace sw
                 expected<void>       result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                _listInlineBoardID = std::move( kitConfig._listBoardID );
-                _pCatalog          = kitConfig._catalog.acquire();
+                _pCatalog = kitConfig._catalog.acquire();
                 if ( kitConfig._catalog.empty() == false && _pCatalog == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the leaderboard catalog could not be read", kitConfig._catalog.path() } );
-                if ( kitConfig._catalog.empty() && _listInlineBoardID.empty() )
-                    SW_LOG_WARNING_ID( "LeaderboardOnlineServerKit.LeaderboardKitNeitherCatalog", "Leaderboard kit: neither _catalog nor _listBoardID - no boards are registered" );
-                // 옛 점수 · 시즌 결과의 백필은 카탈로그 보드의 사본으로 줄 시각을 잰다. 인라인 보드(_listBoardID)는 초기화가 없어 지울 것이 없다
+                if ( kitConfig._catalog.empty() )
+                    SW_LOG_WARNING_ID( "LeaderboardOnlineServerKit.LeaderboardKitNeitherCatalog", "Leaderboard kit: no _catalog - no boards are registered" );
+                // 옛 점수 · 시즌 결과의 백필은 카탈로그 보드의 사본으로 줄 시각을 잰다
                 const vector<LeaderboardDef> listCatalogBoard = _pCatalog != nullptr ? _pCatalog->getBoards() : vector<LeaderboardDef>{};
                 ServiceTTLRule               scoreRule        = LeaderboardLogic::makeScoreTTLRule( kitConfig._pastScoreTTL.getExpireAfter() );
                 scoreRule._pBackfillSource                    = LeaderboardLogic::makeScoreBackfillSource( listCatalogBoard );
@@ -86,9 +84,9 @@ namespace sw
                 LeaderboardLogicDependencies dependencies;
                 dependencies._pStore     = context._pStore;
                 dependencies._pRouter    = context._pRouter;
+                dependencies._pScheduler = context._pScheduler; // 보드 등록 전 — 시즌 보드의 정산 작업이 예약 테이블에 걸린다
                 dependencies._pNameIndex = interfaces.find<const IAccountNameIndex>();
                 _service.initialize( dependencies );
-                _service.setScheduler( context._pScheduler ); // 보드 등록 전 — 시즌 보드의 정산 작업이 예약 테이블에 걸린다
                 expected<void> definitions = registerDefinitions();
                 if ( definitions.has_value() == false )
                 {
@@ -131,13 +129,6 @@ namespace sw
                     if ( _service.registerBoard( board ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard breaks a board rule (see the warning above)", board._boardID } );
                 }
-                for ( const string& boardID : _listInlineBoardID )
-                {
-                    LeaderboardDef board;
-                    board._boardID = boardID;
-                    if ( _service.registerBoard( board ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard breaks a board rule (see the warning above)", boardID } );
-                }
                 for ( const OnlineAchievementDef& achievement : listAchievement )
                 {
                     if ( _service.registerAchievement( achievement ) == false )
@@ -147,8 +138,7 @@ namespace sw
             }
 
         private:
-            SharedAssetRef<LeaderboardCatalog>                                                                               _pCatalog;          ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
-            vector<string>                                                                                                   _listInlineBoardID; ///< 설정 `_listBoardID`
+            SharedAssetRef<LeaderboardCatalog>                                                                               _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
             LeaderboardLogic                                                                                                 _service;
             LeaderboardService                                                                                               _server;
             LeaderboardScoreSender                                                                                           _scoreSender;        ///< `_service` 를 빌린다(뒤에 선언)

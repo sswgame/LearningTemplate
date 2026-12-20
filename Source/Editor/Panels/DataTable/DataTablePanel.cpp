@@ -59,8 +59,8 @@ namespace sw::editor
         , _gameDataTable{}
         , _gameDataEditError{}
         , _seenGameDataLoadCount{ 0 }
-        , _bGameDataRaw{ false }
-        , _bNeedsWorkOnly{ false }
+        , _bGameDataRaw{ SW_FALSE }
+        , _bNeedsWorkOnly{ SW_FALSE }
         , _bLocalizationTab{ true }
     {
     }
@@ -268,7 +268,7 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kSearchColumns ) );
             EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), EditorWidth::columns( kSearchColumns ), false, "dataTable.search" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) ) );
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), &_bNeedsWorkOnly } );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) }, _bNeedsWorkOnly );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
 
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveLocalization" ), SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) ) ) )
@@ -350,11 +350,11 @@ namespace sw::editor
         const EditorListFilter filter{ _localizationFilter.c_str() };
 
         vector<size_t>& listVisibleIndex = _listVisibleLocalizationIndex;
-        _model.collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
+        _model.collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
 
         if ( listVisibleIndex.empty() )
         {
-            if ( _bNeedsWorkOnly && filter.isActive() == false )
+            if ( _bNeedsWorkOnly == SW_TRUE && filter.isActive() == false )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDataTable", "NoWorkLeftHint" ) );
             else if ( filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
@@ -513,12 +513,12 @@ namespace sw::editor
                     EditorDocumentPanel::reloadDocument(); // 이 표만 디스크에서 다시 읽는다 — 현지화 표는 그대로다
 
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawXML" ) ) );
-                (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawXML" ), &_bGameDataRaw } );
+                (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawXML" ) }, _bGameDataRaw );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TableEditsKeepCommentsAndIndentationNested" ) );
 
                 ImGui::Separator();
 
-                if ( _bGameDataRaw || _model.getGameDataDocument().isParsed() == false )
+                if ( _bGameDataRaw == SW_TRUE || _model.getGameDataDocument().isParsed() == false )
                 {
                     // XML 원문 텍스트 상자 - 테이블로 못 읽는 문서도 여기서 고친다. 고정 버퍼면 그 크기를 넘게 붙여 넣은 글이 말없이 잘린다.
                     const float32 boxHeight = ImGui::GetContentRegionAvail().y - ImGui::GetStyle().FramePadding.y * 2.0f;

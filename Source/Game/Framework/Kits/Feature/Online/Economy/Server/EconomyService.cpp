@@ -125,6 +125,11 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsRefundRecovery", "EconomyService needs a refund recovery policy (_refundRecovery: Debt or Unspent)" );
             return false;
         }
+        if ( settings._pScheduler == nullptr )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsScheduler", "EconomyService needs the server's schedule table (ledger audit job)" );
+            return false;
+        }
         _store.linkStore( &store );
         _settings       = settings;
         _pCheckedOffers = nullptr;
@@ -137,17 +142,14 @@ namespace sw
         _refundCursorJob.setPeriod( settings._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanInterval );  // 기동 직후 한 번 읽는다
         _presenceFinds.link( settings._pPresence );
-        if ( settings._pScheduler != nullptr )
+        ScheduleDef schedule;
+        schedule._jobID       = kAuditJobID;
+        schedule._kind        = ScheduleKind::Daily;
+        schedule._minuteOfDay = settings._auditMinuteOfDay;
+        if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &EconomyService::onScheduledRun, this ) ) == false )
         {
-            ScheduleDef schedule;
-            schedule._jobID       = kAuditJobID;
-            schedule._kind        = ScheduleKind::Daily;
-            schedule._minuteOfDay = settings._auditMinuteOfDay;
-            if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &EconomyService::onScheduledRun, this ) ) == false )
-            {
-                SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditJob", "EconomyService: the ledger audit job could not be scheduled (minute of day %#)", settings._auditMinuteOfDay );
-                return false;
-            }
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditJob", "EconomyService: the ledger audit job could not be scheduled (minute of day %#)", settings._auditMinuteOfDay );
+            return false;
         }
         initializeCalls( _metricRegistry, "economy" );
         setReady( true );
@@ -614,7 +616,7 @@ namespace sw
             }
         }
         ScheduledRun run;
-        if ( _auditJob.takeHeldRun( run ) && _settings._pScheduler != nullptr )
+        if ( _auditJob.takeHeldRun( run ) )
             _settings._pScheduler->completeRun( run, bRead );
     }
 

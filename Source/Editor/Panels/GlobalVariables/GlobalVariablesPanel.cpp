@@ -176,7 +176,7 @@ namespace sw::editor
         , _model{ getStateHistory() }
         , _searchFilter{}
         , _presetNameBuffer{}
-        , _bGroupByModule{ true }
+        , _bGroupByModule{ SW_TRUE }
     {
     }
 
@@ -237,7 +237,7 @@ namespace sw::editor
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "GroupByModule" ) ) );
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule } );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ) }, _bGroupByModule );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
@@ -323,7 +323,7 @@ namespace sw::editor
     void GlobalVariablesPanel::drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered )
     {
         // 4) 메인 변수 테이블. 모듈별 그룹이거나 평면이다
-        if ( _bGroupByModule )
+        if ( _bGroupByModule == SW_TRUE )
         {
             string currentModule;
 

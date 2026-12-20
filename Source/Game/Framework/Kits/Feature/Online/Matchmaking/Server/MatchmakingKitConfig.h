@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    /** @brief 매칭 키트의 서버 설정입니다. 모드는 `_catalog` 와 `_listMode` 를 합쳐 하나는 있어야 합니다. */
+    /** @brief 매칭 키트의 서버 설정입니다. 모드는 `_catalog` 에 하나는 있어야 합니다. */
     REFLECT()
     struct MatchmakingKitConfig
     {
@@ -27,9 +27,6 @@ namespace sw
         /** @brief 모드 정의(`<MatchModeCatalog>`)입니다 — 글 칸이었을 때는 같은 이름의 참조 칸과 GUID 이전 도구가 가르지 못했다. */
         PROPERTY()
         AssetRef<MatchModeCatalog> _catalog;
-        /** @brief 설정에 바로 적는 모드입니다. 데이터 파일 없이 도는 도구 · 테스트용이며 카탈로그와 같은 형식입니다. */
-        PROPERTY()
-        vector<MatchModeDef> _listMode{};
         /** @brief 파티 최대 인원입니다. */
         PROPERTY( Required, Min = PartyLobbyLimit::kMinPartySize, Max = PartyLobbyLimit::kMaxPartySize )
         int32 _maxPartySize{ 0 };

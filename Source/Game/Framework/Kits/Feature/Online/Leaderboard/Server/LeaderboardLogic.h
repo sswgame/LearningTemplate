@@ -61,6 +61,7 @@ namespace sw
     {
         ServiceStore*            _pStore{ nullptr };     ///< 필수
         CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 순위에 쓴다
+        ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 시즌 정산 작업을 등록할 예약 테이블이다
         const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름 없이 낸 점수(게임 서버의 제출 — 이 프로세스에 로그인하지 않은 계정)의 표시 이름을 저장소에서 찾는다. null 이면 빈 이름으로 남는다
     };
 } // namespace sw
@@ -220,8 +221,6 @@ namespace sw
         void              retainStats( AccountID accountID ) override;
         void              releaseStats( AccountID accountID ) override;
 
-        /** @brief 시즌 정산 작업을 등록할 예약 테이블을 지정합니다. 빌려 쓰며 `registerBoard` 전에 지정합니다. 없으면 `settleSeason` 을 부르는 쪽이 정산합니다. */
-        void setScheduler( ServiceScheduler* pScheduler ) { _pScheduler = pScheduler; }
         /** @brief 업적을 등록합니다. 기동할 때 게임 데이터로 부르며, 규칙에 맞지 않으면 false 를 반환합니다. */
         [[nodiscard]] bool registerAchievement( const OnlineAchievementDef& definition );
         /** @brief 달성한 업적을 id 순으로 @p cursor 다음부터 한 쪽 읽습니다. 규칙은 `readStats` 와 같고 상한은 `kMaxAchievementCount` 입니다. */
@@ -367,7 +366,6 @@ namespace sw
         EventBuffer<LeaderboardCompletion>                 _completionBuffer;
         LeaderboardLogicDependencies                       _dependencies;
         Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
-        ServiceScheduler*                                  _pScheduler;
         IDAllocator<uint64>                                _queryIDAllocator;
         IDAllocator<uint64>                                _settlementIDAllocator;
         ServiceStoreTracker                                _store; ///< 저장소에 맡긴 일의 앞이다(`initialize` 가 잇는다)

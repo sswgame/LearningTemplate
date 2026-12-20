@@ -1052,10 +1052,10 @@ namespace sw
         const ShooterPlayerComponent* pPlayer = findOn<ShooterPlayerComponent>( _player );
         if ( pPlayer == nullptr )
             return;
-        [[maybe_unused]] const WeaponState& weapon  = pPlayer->getCurrentWeapon();
-        [[maybe_unused]] const int32        percent = MathUtil::roundToInt<int32>( pPlayer->computeShotAccuracy() * constant::ratio::kPercent<float64> );
+        // 로그 인자는 배포 빌드에서 평가되지 않는다(`SW_LOG_DISCARDED`) — 값은 인자 자리에서 계산하고 `[[maybe_unused]]` 지역 변수를 두지 않는다
+        const WeaponState& weapon = pPlayer->getCurrentWeapon();
         SW_LOG_INFO_ID( "ShooterGameMode.WaveIntensityKillsHP", "[Shooter] wave %# (%#, intensity %.2f) · kills %# · HP %# · %# %#/%# · skeletons %# · accuracy %#%%", getWave(), _director.getPhase().c_str(),
                         _director.getIntensity(), _killCount, static_cast<int32>( pPlayer->getHealth() ), weapon.getDef()._name.c_str(), weapon.getMagazineAmmo(),
-                        weapon.getReserveAmmo(), static_cast<uint32>( _listEnemyView.size() ), percent );
+                        weapon.getReserveAmmo(), static_cast<uint32>( _listEnemyView.size() ), MathUtil::roundToInt<int32>( pPlayer->computeShotAccuracy() * constant::ratio::kPercent<float64> ) );
     }
 } // namespace sw

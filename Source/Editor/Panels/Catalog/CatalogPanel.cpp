@@ -51,7 +51,7 @@ namespace sw::editor
     { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
         , _bIndexLoaded{ SW_FALSE }
-        , _bRawMode{ false }
+        , _bRawMode{ SW_FALSE }
     {
         _session.editDocument().registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { _tableEditor.reset(); } ) ); // 되돌린 원문에서 표 편집기의 열린 칸 · 고른 곡선이 낡는다. Ctrl+Z · History 창 · 단추 어느 입구든 돈다
@@ -105,7 +105,7 @@ namespace sw::editor
             validateSavedFile();
         EditorAutomationMarks::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode } );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ) }, _bRawMode );
     }
 
     void CatalogPanel::drawCatalogList()
@@ -190,7 +190,7 @@ namespace sw::editor
         ImGui::TextDisabled( "[%s]%s", _session.getKindLabel().c_str(), document.isUnsaved() ? " *" : "" );
         ImGui::Separator();
 
-        if ( _bRawMode || document.isParsed() == false )
+        if ( _bRawMode == SW_TRUE || document.isParsed() == false )
         {
             if ( document.isParsed() == false )
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "TheFileIsNot", TextArgumentList().addText( "error", document.getError().c_str() ) ).c_str() );
