@@ -311,13 +311,19 @@ namespace sw
         vector<Request>                           _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
         vector<SentSnapshot>                      _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
         unordered_map<NetObjectID, vector<uint8>> _mapTickSnapshot;  ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
-        DestructionReplicationDesc                _settings;
-        DestructionReplicationStats               _stats;
-        NetMessageWriter                          _writer;
-        INetPeers*                                _pHost;
-        GameObjectManager*                        _pManager;
-        float32                                   _hashTime;
-        uint32                                    _lastTick; ///< 지난 `update` 의 서버 틱
+        // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_listKeepScratch` 는 끝에서 `Entry::_listChunk` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
+        vector<FractureGroupPose>        _listPoseScratch;
+        vector<const FractureGroupPose*> _listMovingScratch;
+        vector<const FractureGroupPose*> _listRestScratch;
+        vector<const FractureGroupPose*> _listRestRepeatScratch;
+        vector<ChunkSendState>           _listKeepScratch;
+        DestructionReplicationDesc       _settings;
+        DestructionReplicationStats      _stats;
+        NetMessageWriter                 _writer;
+        INetPeers*                       _pHost;
+        GameObjectManager*               _pManager;
+        float32                          _hashTime;
+        uint32                           _lastTick; ///< 지난 `update` 의 서버 틱
     };
 } // namespace sw
 
