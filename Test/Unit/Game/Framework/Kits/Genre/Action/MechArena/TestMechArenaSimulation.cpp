@@ -895,7 +895,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateCarriesTheSeed )
 }
 
 /**
- * @brief [MechArenaRulesTest] 카탈로그가 없거나, 잘렸거나, 머리가 범위 밖인 바이트는 거절하고 상태를 바꾸지 않는다
+ * @brief [MechArenaRulesTest] 잘렸거나, 머리가 범위 밖인 바이트는 거절하고 상태를 바꾸지 않는다
  */
 SW_TEST_CASE_F( MechArenaRulesTest, CraftedHeadIsRefused )
 {

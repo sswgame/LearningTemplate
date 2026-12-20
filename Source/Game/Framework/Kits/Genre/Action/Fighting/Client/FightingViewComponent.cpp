@@ -118,10 +118,10 @@ namespace sw
     {
         GameObject* const      pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
         SceneComponent* const  pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-        const FighterInstance& fighter = director.getMatch().getFighter( player );
+        const FighterInstance& fighter = director.requireMatch().getFighter( player );
         if ( pRoot == nullptr || fighter._pDef == nullptr )
             return;
-        const float32 height = findBodyHeight( fighter, director.getMatch().getSettings() );
+        const float32 height = findBodyHeight( fighter, director.requireMatch().getSettings() );
         const float32 width  = fighter._pDef->_hurtRadius * 2.0f;
         pRoot->setLocalScale( float3( width, height, width ) );
         pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( director.getFighterPosition( player ) + float3( 0.0f, height * 0.5f, 0.0f ) ) );

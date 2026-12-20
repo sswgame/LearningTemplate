@@ -71,24 +71,26 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 대전이 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool                 isAcceptingInput() const override;
-        const FightingMatch& getMatch() const { return _match; }
+        bool isAcceptingInput() const override;
+        /** @brief 열린 대전입니다. 판이 열리지 않았으면 계약 위반으로 멈춥니다. */
+        const FightingMatch& requireMatch() const;
         /** @brief 캐릭터의 절대 자리입니다(무대 중심이 원점, y 는 점프 · 저글 높이). */
         AbsolutePosition getFighterPosition( int32 player ) const;
         /** @brief 캐릭터의 체력 비율(0..1)입니다. 판이 열리지 않았으면 0 입니다. */
         float32 computeHealthRatio( int32 player ) const;
         /** @brief 라운드의 남은 시간(초)입니다. */
         float32 computeSecondsRemaining() const;
+        /** @brief 대전이 열리지 않았으면 비어 있는 감시 값입니다. */
         FUNCTION( Watch = "Fighting.OpponentHealth", Tooltip = "Health of the opponent fighter" )
-        int32 getOpponentHealth() const { return _match.getFighter( kOpponent )._health; }
-        int32 getPlayerRounds() const { return _match.getRoundWins( kPlayer ); }
-        int32 getOpponentRounds() const { return _match.getRoundWins( kOpponent ); }
+        optional<int32> findOpponentHealth() const { return _match.has_value() ? optional<int32>( _match->getFighter( kOpponent )._health ) : nullopt; }
+        int32           getPlayerRounds() const { return requireMatch().getRoundWins( kPlayer ); }
+        int32           getOpponentRounds() const { return requireMatch().getRoundWins( kOpponent ); }
         FUNCTION( Watch = "Fighting.Round", Tooltip = "Fighting round number (1 = first)" )
-        int32 getRound() const { return _match.getRound(); }
+        optional<int32> findRound() const { return _match.has_value() ? optional<int32>( _match->getRound() ) : nullopt; }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
-        int32 getMatchWinner() const { return _match.getMatchWinner(); }
+        int32 getMatchWinner() const { return requireMatch().getMatchWinner(); }
         FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
-        FighterState getPlayerState() const { return _match.getFighter( kPlayer )._state; }
+        optional<FighterState> findPlayerState() const { return _match.has_value() ? optional<FighterState>( _match->getFighter( kPlayer )._state ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -99,6 +101,7 @@ namespace sw
     private:
         /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
+        FightingMatch&     requireMatch();
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         InputFrame consumePlayerInput();
         /** @brief 컴퓨터가 쥔 @p player 의 한 걸음 입력입니다 — 멀면 다가가고, 닿으면 때리거나 물러선다. */
@@ -128,7 +131,7 @@ namespace sw
 
         BoundAssetRef<FighterCatalog> _pCatalog;
         PROPERTY( CustomState )
-        FightingMatch _match; ///< 같은 캐릭터로 다시 연 대전에 읽는다(`valueInitialized`)
+        optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`valueMade`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
         PROPERTY( RuntimeState )

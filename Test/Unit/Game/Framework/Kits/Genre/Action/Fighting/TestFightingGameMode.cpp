@@ -90,7 +90,7 @@ SW_TEST_CASE( FightingGameModeTest, InputBeforeTheMatchOpensIsRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( kFightingGameModeNeutral, kFightingGameModeLowButton ) );
-    SW_EXPECT_EQUAL( -1, pGameMode->getMatchWinner() );
+    SW_EXPECT_FALSE( pGameMode->findRound().has_value() );
 }
 
 /** @brief [FightingGameModeTest] 캐릭터 카탈로그가 범위에 없으면 오류를 남기고 대전을 열지 않는다 */
@@ -158,7 +158,7 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "LowStart" ) );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "LowHit" ) );
     SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "LowBlocked" ) );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getOpponentHealth() );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->findOpponentHealth().value() );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
 
     vector<MinigameResultValue> listValue;
