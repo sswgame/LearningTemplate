@@ -184,13 +184,13 @@ namespace sw
         bool                                          bMoveActive = false;
         if ( pCombat != nullptr )
             bMoveActive = pCombat->getTimeline().isPlaying() && pCombat->getTimeline().getPhase() == MovePhase::Active;
-        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( position._x, position._y, 0.0f ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
+        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( position ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
         (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( goalX, _goalHeight * 0.5f, 0.0f ) }, float3( _goalWidth, _goalHeight, _goalWidth ), 0.0f, _goalColor );
         for ( const ActionPlatformerEnemy& enemy : director.getEnemies() )
         {
             if ( enemy._bAlive == SW_FALSE )
                 continue;
-            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( enemy._position._x, enemy._position._y, 0.0f ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
         }
         _cubeViews.end( manager );
 
@@ -203,7 +203,7 @@ namespace sw
         {
             if ( run.isSecretFound( pStage->_listSecret[secretIndex] ) )
                 continue;
-            (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3( listSecretSpot[secretIndex]._x, listSecretSpot[secretIndex]._y, 0.0f ) }, secretScale, 0.0f, _secretColor );
+            (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( listSecretSpot[secretIndex] ) }, secretScale, 0.0f, _secretColor );
         }
         if ( pCombat != nullptr )
         {

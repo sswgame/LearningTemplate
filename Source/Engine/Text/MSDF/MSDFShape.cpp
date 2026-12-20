@@ -536,8 +536,6 @@ namespace sw
                     }
                 }
             }
-
-            static uint8 quantize( float32 value ) { return unorm8::fromFloat( value ).getRaw(); }
         };
     } // namespace
 } // namespace sw
@@ -619,7 +617,7 @@ namespace sw
         Internal::correctArtifacts( field, params._width, params._height );
         for ( size_t index = 0; index < field.size(); ++index )
         {
-            outBytes[index] = Internal::quantize( field[index] );
+            outBytes[index] = unorm8::fromFloat( field[index] ).getRaw();
         }
     }
 } // namespace sw

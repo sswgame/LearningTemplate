@@ -51,6 +51,8 @@ namespace sw
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext
             {
+                static constexpr const utf8* kLogID = "UIDocument.Invalid";
+
                 XMLSourceText    _source; ///< 조건 · 층을 펼친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
                 UIDocumentAsset* _pAsset;
 
@@ -59,17 +61,15 @@ namespace sw
                 /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
                 bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
                 {
-                    _source.addError( context, "UIDocument.Invalid", node, message );
+                    _source.addError( context, kLogID, node, message );
                     return false;
                 }
 
-                /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(256 바이트에서 자른다). */
+                /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(`XMLSourceText::addErrorFormat`, 256 바이트에서 자른다). */
                 template <typename... Args>
                 bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
                 {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( format, std::forward<Args>( args )... );
-                    return fail( context, node, message );
+                    return _source.addErrorFormat( context, kLogID, node, format, std::forward<Args>( args )... );
                 }
 
                 /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */

@@ -231,7 +231,7 @@ namespace sw
                 writeParamValues( writer, pSchema, migrateForWrite( pSchema, selection._customization ), listParam );
             }
 
-            static void    writeColorChannel( BitWriter& writer, float32 value ) { writer.writeBits( CustomizationParamDef::quantizeColorChannel( value ), kColorBits ); }
+            static void    writeColorChannel( BitWriter& writer, float32 value ) { writer.writeBits( unorm8::fromFloat( value ).getRaw(), kColorBits ); }
             static float32 readColorChannel( BitReader& reader ) { return CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) ); }
 
             /**

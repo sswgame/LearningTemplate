@@ -273,8 +273,7 @@ namespace sw
         uint32 quantizeSlider( float32 value ) const;
         /** @brief 격자 번호를 값으로 바꿉니다. */
         float32 dequantizeSlider( uint32 step ) const;
-        /** @brief 색 채널 하나를 8 비트 격자 번호(`unorm8`)로 바꿉니다. */
-        static uint32  quantizeColorChannel( float32 value );
+        /** @brief 8 비트 격자 번호(`unorm8::fromFloat( 채널 ).getRaw()` 로 쓴 값)를 색 채널로 바꿉니다. 바깥 값이라 격자 끝으로 자른다. */
         static float32 dequantizeColorChannel( uint32 step );
         /** @brief 색 @p color 를 견본 묶음에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. */
         float4 snapToSwatch( const float4& color ) const;
