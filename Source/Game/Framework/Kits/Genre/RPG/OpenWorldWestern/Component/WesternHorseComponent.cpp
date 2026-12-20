@@ -16,6 +16,8 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -93,7 +95,7 @@ namespace sw
         }
         WesternHorse& horse = *_horse;
         ride( horse, context.getDeltaTime().count() );
-        horse.update( context.getDeltaTime(), context.getDeltaTime().count() * _gameHoursPerSecond );
+        horse.update( context.getDeltaTime(), std::exchange( _pendingGameHours, 0.0f ) );
         vector<WesternHorseEvent> listEvent;
         horse.pollEvents( listEvent );
         for ( const WesternHorseEvent& horseEvent : listEvent )
@@ -147,8 +149,19 @@ namespace sw
     {
         if ( _horse.has_value() == false )
             return WesternHorseReaction::Calm;
-        const WesternHorseReaction reaction = _horse->frighten( amount );
-        const GameObjectManager*   pManager = findManager();
+        return throwRidersOnBucked( _horse->frighten( amount ) );
+    }
+
+    WesternHorseReaction WesternHorseComponent::applyDamage( float32 amount )
+    {
+        if ( _horse.has_value() == false )
+            return WesternHorseReaction::Calm;
+        return throwRidersOnBucked( _horse->takeDamage( amount ) );
+    }
+
+    WesternHorseReaction WesternHorseComponent::throwRidersOnBucked( WesternHorseReaction reaction )
+    {
+        const GameObjectManager* pManager = findManager();
         if ( reaction == WesternHorseReaction::Bucked && pManager != nullptr )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternHorseComponent& component )

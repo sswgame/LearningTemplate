@@ -81,7 +81,9 @@ namespace sw
         }
         /** @brief 데드아이로 대상을 표시합니다. 꺼졌거나 단계의 표시 개수를 채웠으면 false 를 반환합니다. */
         [[nodiscard]] bool markTarget( uint64 targetID );
-        void               setDeadEyeLevel( int32 level ) { _deadEyeLevel = level; }
+        /** @brief 데드아이 단계를 정합니다. 올리는 쪽(디렉터가 사냥 수로 `WesternCatalog::findDeadEyeLevelForHuntCount` 를 물어 올린다)만 부르며, 켜 둔 동안 표시가 새 단계의 개수를 넘지 않도록 내리지 않는다. */
+        void  setDeadEyeLevel( int32 level ) { _deadEyeLevel = level; }
+        int32 getDeadEyeLevel() const { return _deadEyeLevel; }
         /** @brief 지금 시간 배율을 반환합니다(데드아이를 켰으면 단계의 배율이고, 아니면 1입니다). */
         float32 getTimeScale() const;
         int32   getMarkLimit() const;

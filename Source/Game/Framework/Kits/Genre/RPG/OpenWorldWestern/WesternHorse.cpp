@@ -135,6 +135,19 @@ namespace sw
         return bBuck ? WesternHorseReaction::Bucked : WesternHorseReaction::Rearing;
     }
 
+    WesternHorseReaction WesternHorse::takeDamage( float32 amount )
+    {
+        (void)_health.reduce( amount );
+        const bool bCollapsed = _health.getValue() <= 0.0f && _bRidden != SW_FALSE; // 탈진 잠금은 품종의 문턱이 정하므로 값으로 본다
+        if ( bCollapsed == false )
+            return WesternHorseReaction::Calm;
+        WesternHorseEvent event;
+        event._kind = WesternHorseEvent::Kind::ThrewRider;
+        _eventBuffer.push( event );
+        _bRidden = SW_FALSE;
+        return WesternHorseReaction::Bucked;
+    }
+
     bool WesternHorse::calm()
     {
         if ( _fear <= 0.0f )
@@ -160,7 +173,7 @@ namespace sw
     {
         if ( calm() )
             return WesternHorseCare::Calm;
-        if ( brush() )
+        if ( _bRidden == SW_FALSE && brush() ) // 탄 채로는 솔질할 수 없다(달래기 · 먹이만)
             return WesternHorseCare::Brush;
         return canUseFood( foodID ) && feed( foodID ) ? WesternHorseCare::Feed : WesternHorseCare::None;
     }

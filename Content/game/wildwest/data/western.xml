@@ -2,7 +2,7 @@
 <?asset guid="7339dc8b0e2e455adadbf6caa677bfb2"?>
 <!--
   서부 평원의 서부극 카탈로그(Game_OpenWorldWestern `WesternCatalog`) — 디렉터 `_westernDataPath` 가 가리킨다.
-  말: 품종 둘, 말 먹이(시나리오 `<FeedHorse>`), 유대. 말 오브젝트의 `WesternHorseComponent::_breed` 가 `<Horse id healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25">` 다.
+  말: 품종 둘, 말 먹이(H 돌봄 입력으로 먹인다), 유대. 말 오브젝트의 `WesternHorseComponent::_breed` 가 `<Horse id healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25">` 다.
   플레이어(`WesternOutlaw`): 범죄 · 지역 · 추적 · 명예 · 생존 · 사냥. 평원 동쪽 마을(prairie 씬의 `WesternDeedComponent`)이 id 로 쓴다. 빠른 반응을 보이려 신고 · 식는 시간을 짧게 잡았다.
   음식(oats · jerky) · 옷(duster) · 사냥 무기(rifle)는 common/data/items.xml 의 아이템 조각(WesternFood · WesternClothing · WesternHuntWeapon)이다.
 -->
@@ -19,6 +19,7 @@
 		<Tier name="Neutral" min="-200"/>
 		<Tier name="Upstanding" min="200" discount="0.1" flag="honor_high"/>
 		<Action id="help_stranger" delta="25"/>
+		<Action id="silence_witness" delta="-30"/>
 	</Honor>
 	<Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48"/>
 	<HitZone id="head" penalty="0"/>
@@ -30,4 +31,5 @@
 	<Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" deadEyeMinimum="10"
 	          healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
 	<DeadEye level="1" timeScale="0.5" marks="2"/>
+	<DeadEye level="2" timeScale="0.35" marks="3" hunts="2"/>
 </WesternCatalog>

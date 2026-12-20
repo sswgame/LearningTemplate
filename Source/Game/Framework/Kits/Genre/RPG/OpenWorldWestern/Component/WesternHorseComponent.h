@@ -31,7 +31,7 @@ namespace sw
      * @brief 말 오브젝트(폰, `MountMovementComponent`, 좌석)에 붙습니다. 품종(`_breed`)은 디렉터(`WesternGameModeComponent`)가 연 서부극 카탈로그의 `<Horse id>` 입니다.
      * @details 첫 틱에 디렉터(`_gameMode`)의 카탈로그로 말을 연다. 디렉터가 판을 열지 못했거나 품종이 카탈로그에 없으면 오류를 한 번 남기고 서지 않는다(기본 품종으로 바꾸지 않는다).
      *          PostUpdate 틱 하나가 탈것을 몬 뒤(`ride`) 시간을 흘린다. 걸음새는 PrePhysics 의 탈것 이동이 이번 프레임에 이미 골랐으므로 그 질주로 스태미나를 쓰고,
-     *          바닥나면 질주를 막았다가 `_resumeGallopRatio` 만큼 돌아오면 푼다(막기 · 풀기는 다음 프레임의 걸음새 고르기가 읽는다). 게임 시간은 실제 초 × `_gameHoursPerSecond` 이다.
+     *          바닥나면 질주를 막았다가 `_resumeGallopRatio` 만큼 돌아오면 푼다(막기 · 풀기는 다음 프레임의 걸음새 고르기가 읽는다). 게임 시간은 디렉터가 월드 시계에서 읽어 넘긴다(`addGameHours`).
      *          겁은 `frighten` 으로 주며, 반응이 `Bucked` 면 앉은 이를 모두 강제로 내린다(결정 9: 탑승 중 쓰러지거나 말이 떨어뜨리면 강제 하차).
      *          상태는 스냅숏에 싣는다(`writeState` · `readState`, 이 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
      */
@@ -65,12 +65,17 @@ namespace sw
         optional<float32> findFear() const { return _horse.has_value() ? optional<float32>( _horse->getFear() ) : nullopt; }
         FUNCTION( Watch = "Western.HorseBond", Tooltip = "Bond experience of the western horse on target" )
         optional<float32> findBondExperience() const { return _horse.has_value() ? optional<float32>( _horse->getBondExperience() ) : nullopt; }
-        /** @brief 먹이를 줍니다(`WesternHorse::feed` — 코어 · 게이지 회복, 유대 경험치). 말을 열지 않았거나 카탈로그에 없는 먹이면 false 입니다. */
-        [[nodiscard]] bool feed( const hashed_string& foodID ) { return _horse.has_value() && _horse->feed( foodID ); }
         /** @brief 곁에서 돌봅니다(`WesternHorse::care` — 달래기 · 솔질 · 먹이). 말을 열지 않았으면 None 입니다. 디렉터의 돌봄 버튼이 부른다. */
         WesternHorseCare care( const hashed_string& foodID ) { return _horse.has_value() ? _horse->care( foodID ) : WesternHorseCare::None; }
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
         WesternHorseReaction frighten( float32 amount );
+        /** @brief 총상을 입힙니다(`WesternHorse::takeDamage`). 쓰러져 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
+        WesternHorseReaction applyDamage( float32 amount );
+        /**
+         * @brief 월드 시계가 흐른 게임 시간(시)을 넘깁니다. 다음 틱이 먹이 코어 · 솔질 대기에 쓴다(여러 번이면 더한다).
+         * @details 말이 제 시계를 따로 두면 `AdvanceGameTime` · 데드아이 느려짐 · 잠 같은 시계의 모든 흐름이 말에 닿지 않아 말만 다른 시간을 산다.
+         */
+        void addGameHours( float32 gameHours ) { _pendingGameHours += gameHours; }
 
     private:
         /** @brief 디렉터의 카탈로그로 말을 엽니다. 열지 못하면 까닭을 오류로 남기고 false 입니다. */
@@ -79,6 +84,8 @@ namespace sw
         void ride( WesternHorse& horse, float32 deltaTime );
         /** @brief 이 말의 좌석에 앉은 이를 모두 강제로 내립니다. */
         void throwRiders();
+        /** @brief @p reaction 이 `Bucked` 면 앉은 이를 틱 뒤에 내리고, 반응을 그대로 돌려줍니다(`frighten` · `applyDamage` 가 같은 길을 쓴다). */
+        WesternHorseReaction throwRidersOnBucked( WesternHorseReaction reaction );
         /** @brief 운전석에 누가 앉아 있는지 반환합니다. */
         bool isRidden() const;
 
@@ -89,8 +96,6 @@ namespace sw
         CatalogKey<WesternHorseDef> _breed{};
         PROPERTY( Category = "Horse", DisplayName = "Seed", Min = 0, Tooltip = "Random seed for fear reactions" )
         int32 _seed{ 1 };
-        PROPERTY( Category = "Horse", DisplayName = "Game Hours Per Second", Min = 0.0, Tooltip = "Game time that passes per real second (core drain, brush cooldown)" )
-        float32 _gameHoursPerSecond{ 0.0f };
         PROPERTY( Category = "Horse", DisplayName = "Gallop Ability", Tooltip = "Bond ability the horse needs before it can gallop (empty: any horse gallops)" )
         hashed_string _gallopAbility{};
         PROPERTY( Category = "Horse", DisplayName = "Resume Gallop Ratio", Min = 0.0, Max = 1.0, Tooltip = "Stamina ratio at which a horse that ran out may gallop again" )
@@ -100,6 +105,8 @@ namespace sw
         optional<WesternHorse> _horse; ///< 말을 열었으면 값이 있다
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 말을 열기 전에 받은 상태
+        PROPERTY( Transient )
+        float32 _pendingGameHours{ 0.0f }; ///< 디렉터가 넘긴 게임 시간(`addGameHours`)으로 다음 틱이 쓴다
         PROPERTY( Transient )
         uint8                  _bFailed  : 1; ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)
         [[maybe_unused]] uint8 _reserved : 7;

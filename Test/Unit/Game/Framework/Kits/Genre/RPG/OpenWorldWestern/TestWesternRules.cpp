@@ -54,7 +54,7 @@ namespace
   <Bond level="3" xp="30" unlocks="drift,piaffe" stamina="20" health="5" fearResist="0.3"/>
   <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
   <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
-  <DeadEye level="2" timeScale="0.4" marks="3"/>
+  <DeadEye level="2" timeScale="0.4" marks="3" hunts="2"/>
   <DeadEye level="1" timeScale="0.5" marks="0"/>
   <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
   <Animal id="rabbit" size="Small" quality="1" pelt="1" carcass="1"/>
@@ -1155,6 +1155,39 @@ SW_TEST_CASE( WesternCatalogTest, BondExperienceNotRisingFailsTheLoad )
     SW_EXPECT_TRUE( catalog.findCrime( "theft" ) == nullptr );
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Bond level="1" xp="50"/><Bond level="2" xp="80"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.getBondLevels().size() );
+}
+
+/**
+ * @brief [WesternCatalogTest] 데드아이 단계는 사냥 수가 찰 때 열린다(`hunts`) — 그 수 이하에서 가장 높은 단계 번호이고, 앞 단계보다 적은 사냥 수는 파일째 거절한다
+ */
+SW_TEST_CASE( WesternCatalogTest, DeadEyeLevelsOpenByHunts )
+{
+    sw::WesternCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) );
+    SW_EXPECT_EQUAL( 1, catalog.findDeadEyeLevelForHuntCount( 0 ) );
+    SW_EXPECT_EQUAL( 1, catalog.findDeadEyeLevelForHuntCount( 1 ) );
+    SW_EXPECT_EQUAL( 2, catalog.findDeadEyeLevelForHuntCount( 2 ) );
+    SW_EXPECT_EQUAL( 2, catalog.findDeadEyeLevelForHuntCount( 99 ) );
+
+    SW_EXPECT_LOG( "WesternCatalog.DeadEyeHuntsFalling" );
+    sw::WesternCatalog falling;
+    SW_EXPECT_FALSE( falling.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><DeadEye level="1" timeScale="0.5" hunts="3"/><DeadEye level="2" timeScale="0.4" hunts="1"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
+}
+
+/**
+ * @brief [WesternHorseTest] 총상은 탄 말의 체력이 바닥나 쓰러질 때만 기수를 떨어뜨린다(`Bucked`, 이벤트 `ThrewRider`) — 서 있는 동안 · 타지 않았을 때는 `Calm` 이고, 이미 내렸으면 다시 떨어뜨리지 않는다
+ */
+SW_TEST_CASE_F( WesternHorseTest, GunshotsDropTheRiderOnlyWhenTheHorseCollapses )
+{
+    SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, _horse.takeDamage( 1000.0f ) ); // 타지 않았다 — 쓰러져도 떨어뜨릴 사람이 없다
+
+    sw::WesternHorse ridden = requireHorse( _catalog, _items, "steady", 7 );
+    ridden.setRidden( true );
+    SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, ridden.takeDamage( 10.0f ) ); // 체력 100 에서 90 — 서 있다
+    SW_EXPECT_EQUAL( 0, popCount( ridden, sw::WesternHorseEvent::Kind::ThrewRider ) );
+    SW_EXPECT_EQUAL( sw::WesternHorseReaction::Bucked, ridden.takeDamage( 1000.0f ) );
+    SW_EXPECT_EQUAL( 1, popCount( ridden, sw::WesternHorseEvent::Kind::ThrewRider ) );
+    SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, ridden.takeDamage( 1000.0f ) ); // 이미 내렸다
 }
 
 /** @brief [WesternSurvivalTest] 사냥 무기 조각의 모르는 크기는 오류이고 그 아이템을 넣지 않는다. 조각 없는 아이템은 먹지도 입지도 못한다 */

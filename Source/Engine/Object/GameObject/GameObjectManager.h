@@ -290,6 +290,13 @@ namespace sw
          * @details 순서와 각 단계가 하는 일은 그 표 하나에 있습니다. 단계마다 `GT.Scene.tick.*` 프로파일 스코프가 있습니다.
          */
         void update( GameSeconds deltaTime );
+        /**
+         * @brief 이 월드(씬)만의 시간 배율입니다 — `update` 가 받은 프레임 시간에 곱해, 틱 · 고정 스텝 물리 · 애니메이션 · 씬 서비스가 함께 느려집니다(언리얼 `AWorldSettings::TimeDilation`).
+         * @details 엔진 전체 배율(`GameTimeScaleSubsystem`)은 호스트가 프레임 시간에 이미 곱해 넘긴다 — 둘은 곱해진다. 미리보기 씬은 정책의 배율(`ScenePreviewPolicy::_timeScale`)을 따로 쓴다.
+         *          범위는 `GameTimeScaleSubsystem::kMinScale`..`kMaxScale` 이고 밖이면(NaN 포함) 거절해 false 입니다(값은 그대로). 상태가 아니라 서 있는 동안의 값이라 저장하지 않는다 —
+         *          거는 쪽(게임 모드)이 매 프레임 자기 상태에서 다시 정하고, 씬을 나갈 때 1 로 되돌린다.
+         */
+        [[nodiscard]] bool setTimeDilation( float32 dilation );
 
         /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
         ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
@@ -821,8 +828,9 @@ namespace sw
         /** @brief 작업 풀의 워커에서 세웠습니다 — 워커에서 훅을 부르면 단언합니다(`registerComponent`). */
         uint8 _bBuiltOnWorker : 1;
         /** @brief `update` 를 시작한 횟수입니다(`getUpdateCount`). */
-        uint64 _updateCount;
-        uint64 _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)
+        uint64  _updateCount;
+        uint64  _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)
+        float32 _timeDilation;       ///< 이 월드의 시간 배율(`setTimeDilation`)
         /** @brief `beginDeferredRegistration` 의 중첩 깊이입니다. 0 이 아니면 등록 · 로드 뒤 처리를 줄에 세웁니다. */
         uint32 _deferredRegistrationDepth;
         /** @brief 미룬 등록 · 로드 뒤 처리입니다(붙은 순서). 핸들로 들어 그 사이 해체돼도 안전합니다. */

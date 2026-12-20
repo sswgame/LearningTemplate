@@ -95,12 +95,16 @@ namespace sw
         /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. 겁이 없으면 달랠 것이 없어 경험치 없이 false 를 반환합니다. */
         bool calm();
         /**
-         * @brief 곁에서 돌봅니다. 겁먹었으면 달래고, 아니면 손질 대기가 지났을 때 솔질하고, 아니면 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가 비었을 때 먹입니다.
+         * @brief 곁에서 돌봅니다. 겁먹었으면 달래고, 아니면 (타지 않았고) 손질 대기가 지났을 때 솔질하고, 아니면 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가 비었을 때 먹입니다.
          *        셋 다 아니면 None 입니다(계속 눌러 유대 경험치를 모을 수 없다). 먹이 id 가 모르는 먹이면 먹이지 않습니다.
          */
         WesternHorseCare care( const hashed_string& foodID );
         void             addBondXP( float32 amount );
-        void             takeDamage( float32 amount ) { (void)_health.reduce( amount ); }
+        /**
+         * @brief 총상을 입습니다(쏘는 추적의 총알). 탄 사람이 있는데 체력 게이지가 바닥나면 말이 쓰러지며 그 사람을 떨어뜨리고(`Bucked`, 이벤트 `ThrewRider`) 아니면 `Calm` 입니다.
+         * @details 겁(`frighten`)과 달리 난수를 쓰지 않는다 — 총에 맞은 말은 확률이 아니라 체력으로 쓰러진다.
+         */
+        WesternHorseReaction takeDamage( float32 amount );
 
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;

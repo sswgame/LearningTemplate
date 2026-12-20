@@ -95,7 +95,7 @@ namespace sw
         return _pWallet->getBalance( _pCatalog->getCurrency() );
     }
 
-    void WesternOutlaw::update( GameSeconds frameTime )
+    void WesternOutlaw::update( GameSeconds frameTime, bool bMounted )
     {
         using Internal           = WesternOutlawInternal;
         const float64 clockHours = Internal::readClockHours( *_pClock );
@@ -104,21 +104,21 @@ namespace sw
         const int32   dayCount   = static_cast<int32>( clockHours / Internal::kHoursPerDay ) - static_cast<int32>( lastHours / Internal::kHoursPerDay );
         _lastClockHours          = clockHours;
         _bClockSeen              = SW_TRUE;
+        _frameGameHours          = gameHours;
+        _frameMountDamage        = 0.0f;
 
         _survival.update( frameTime, gameHours, computeAirTemperature() );
-        // 쏘는 추적 단계의 보안관이 보는 동안 체력 코어가 준다(보는지는 디렉터가 프레임마다 `updateSeenByLaw` 로 알린다).
+        // 쏘는 추적 단계의 보안관이 보는 동안 총알은 탄 말이 있으면 말이, 없으면 기수의 체력 코어가 맞는다(보는지는 디렉터가 프레임마다 `updateSeenByLaw` 로 알린다).
         const WesternPursuitDef* const pPursuit      = _law.findPursuit( _regionID );
         const bool                     bShootOnSight = pPursuit != nullptr && pPursuit->_bShootOnSight;
         if ( bShootOnSight && _law.isSeenByLaw( _regionID ) )
         {
             const float32 shot = _pCatalog->getSurvival()._shotDamagePerSecond * frameTime.count();
-            _survival.setCore( WesternCore::Health, _survival.getCore( WesternCore::Health ) - shot );
+            if ( bMounted )
+                _frameMountDamage = shot;
+            else
+                _survival.setCore( WesternCore::Health, _survival.getCore( WesternCore::Health ) - shot );
         }
-        // 데드아이를 켠 동안 게임 시계를 늦춘다(꺼지면 1 배로 돌아온다). 서부 시계의 배율은 여기서만 바뀐다.
-        // shortcut: 늦추는 것은 게임 시계(낮밤 · 허기 · 체온)뿐이고 물리 · 애니메이션 슬로모션은 아니다. 엔진의 시간 배율(`GameTimeScaleSubsystem`)은 프로세스 전체 값 `gv_timeScale` 하나라
-        //           에디터 툴바 · 콘솔 · 네트워크 세션의 시간 공유(`shareWorldTime`)와 같은 값을 덮어 쓴다. 월드마다 따로 가진 시간 팽창이 생기면 그쪽으로 올린다(농장 · 도시 배속도 같은 시계 배율이다).
-        if ( _pClock->setTimeScale( _survival.getTimeScale() ) == false )
-            SW_LOG_ERROR_ID( "WesternOutlaw.DeadEyeTimeScale", "[Western] 데드아이 시간 배율 %# 을 시계가 거절했다", _survival.getTimeScale() );
         for ( WesternCarcass& carcass : _listCarcass )
         {
             WesternCarcass::ageCarcass( carcass, gameHours );
@@ -179,6 +179,14 @@ namespace sw
                 if ( _survival.setClothing( vector<hashed_string>{ deed._id } ) == false )
                     return false;
                 _law.setDisguised( true );
+                return true;
+            }
+            case WesternDeedKind::SilenceWitness:
+            {
+                // 입막음은 지울 신고가 있을 때만 값을 치른다(신고 전의 목격자를 위협하는 것이다).
+                if ( _pCatalog->findHonorAction( deed._id ) == nullptr || _law.silenceWitness( deed._targetID ) == false )
+                    return false;
+                (void)_honor.applyAction( deed._id );
                 return true;
             }
         }

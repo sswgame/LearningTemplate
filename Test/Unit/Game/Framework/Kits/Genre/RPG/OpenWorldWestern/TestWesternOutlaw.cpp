@@ -43,6 +43,7 @@ namespace
     <Tier name="Hero" min="200" discount="0.5" flag="honor_high"/>
     <Action id="help" delta="25"/>
     <Action id="saint" delta="300"/>
+    <Action id="threaten" delta="-30"/>
   </Honor>
   <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
   <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48" loot="venison"/>
@@ -450,21 +451,70 @@ SW_TEST_CASE( WesternOutlawTest, ButcherBuysWholeCarcasses )
     SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
 }
 
-/** @brief [WesternOutlawTest] 데드아이를 켠 동안은 게임 시계가 단계의 배율로 늦어지고 끄면 1 배로 돌아오며, 표시는 단계의 개수까지만 찍는다 */
-SW_TEST_CASE( WesternOutlawTest, DeadEyeSlowsTheClockAndMarksUpToTheLevel )
+/** @brief [WesternOutlawTest] 데드아이를 켜면 단계의 시간 배율을 요청하고(월드 배율은 디렉터가 건다) 끄면 1 배이며, 시계 배율은 건드리지 않고, 표시는 단계의 개수까지만 찍는다 */
+SW_TEST_CASE( WesternOutlawTest, DeadEyeAsksTheLevelScaleAndMarksUpToTheLevel )
 {
     OutlawRig rig;
     rig._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 1.0f, rig._clock.getTimeScale() );
+    SW_EXPECT_EQUAL( 1.0f, rig._outlaw->getSurvival().getTimeScale() );
     SW_REQUIRE_TRUE( rig._outlaw->getMutableSurvival().activateDeadEye() );
     rig._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 0.5f, rig._clock.getTimeScale() );
+    SW_EXPECT_EQUAL( 0.5f, rig._outlaw->getSurvival().getTimeScale() );
+    SW_EXPECT_EQUAL( 1.0f, rig._clock.getTimeScale() ); // 늦추는 것은 월드 전체다 — 시계만 한 번 더 늦추면 0.25 배가 된다
     SW_EXPECT_TRUE( rig._outlaw->getMutableSurvival().markTarget( 7 ) );
     SW_EXPECT_TRUE( rig._outlaw->getMutableSurvival().markTarget( 8 ) );
     SW_EXPECT_FALSE( rig._outlaw->getMutableSurvival().markTarget( 9 ) ); // 1 단계는 둘까지
     rig._outlaw->getMutableSurvival().deactivateDeadEye();
+    SW_EXPECT_EQUAL( 1.0f, rig._outlaw->getSurvival().getTimeScale() );
+}
+
+/** @brief [WesternOutlawTest] 탄 기수가 쏘는 추적에 보이면 총알은 체력 코어 대신 말의 총상이 되고, 시계가 흐른 게임 시간은 말들에 넘길 수 있다 */
+SW_TEST_CASE( WesternOutlawTest, MountedRiderLetsTheHorseTakeTheShots )
+{
+    const vector<WesternWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
+    constexpr float32            kTolerance = 1.0e-3f;
+
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 1.0f, rig._clock.getTimeScale() );
+    const float32 before = rig._outlaw->getSurvival().getCore( WesternCore::Health );
+    rig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    rig._outlaw->update( GameSeconds{ 1.0f }, true );
+    SW_EXPECT_NEAR( before, rig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance );
+    SW_EXPECT_NEAR( 10.0f, rig._outlaw->getFrameMountDamage(), kTolerance );
+    rig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    rig._outlaw->update( GameSeconds{ 1.0f } ); // 내리면 기수가 맞는다
+    SW_EXPECT_NEAR( 0.0f, rig._outlaw->getFrameMountDamage(), kTolerance );
+    SW_EXPECT_NEAR( before - 10.0f, rig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance );
+
+    SW_EXPECT_EQUAL( 0.0f, rig._outlaw->getFrameGameHours() );
+    rig._clock.advanceMinutes( 90.0f );
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_NEAR( 1.5f, rig._outlaw->getFrameGameHours(), kTolerance );
+}
+
+/** @brief [WesternOutlawTest] 입막음은 아직 신고 전인 그 목격자의 신고를 지우며 값(명예)을 치르고, 지울 신고가 없으면 거절하고 값도 치르지 않는다 */
+SW_TEST_CASE( WesternOutlawTest, SilencingAWitnessErasesItsPendingReport )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_REQUIRE_EQUAL( 1, rig._outlaw->countPendingReports() );
+    SW_REQUIRE_EQUAL( -20, rig._outlaw->getHonorValue() );
+
+    WesternDeed silence;
+    silence._kind     = WesternDeedKind::SilenceWitness;
+    silence._id       = hashed_string( "threaten" );
+    silence._targetID = 2; // 본 사람이 아니다
+    SW_EXPECT_FALSE( rig._outlaw->commitDeed( silence, {} ) );
+    SW_EXPECT_EQUAL( -20, rig._outlaw->getHonorValue() );
+    silence._targetID = 1;
+    SW_REQUIRE_TRUE( rig._outlaw->commitDeed( silence, {} ) );
+    SW_EXPECT_EQUAL( -50, rig._outlaw->getHonorValue() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->countPendingReports() );
+    rig._outlaw->update( GameSeconds{ 5.0f } );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() ); // 신고는 닿지 않는다
+    SW_EXPECT_FALSE( rig._outlaw->commitDeed( silence, {} ) ); // 지울 신고가 없다
 }
 
 /** @brief [WesternOutlawTest] 추적 단계가 보낸 보안관 수(`lawmen`)만 수배를 쫓는다 — 개체 번호 앞선 둘이 못 보면 셋째가 보아도 수배가 식고, 앞선 하나가 보면 식지 않는다 */

@@ -78,15 +78,16 @@ namespace sw
     ENUM()
     enum class WesternDeedKind : uint8
     {
-        Crime = 0,     ///< 범죄를 저지른다(`_id` 는 `<Crime>`). 근처 사람이 보면 신고된다
-        HonorAction,   ///< 이름 붙은 행동(`_id` 는 `<Honor><Action>`)
-        Hunt,          ///< 사냥감을 잡는다(`_id` 는 `<Animal>`, 무기 · 부위 · 맞힌 수)
-        Skin,          ///< 가진 사체의 가죽을 모두 벗긴다
-        SellPelts,     ///< 가죽을 모두 판다
-        PayBounty,     ///< 이 지역 현상금을 낸다
-        Eat,           ///< 먹는다(`_id` 는 `<Food>`)
-        ChangeClothes, ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
-        SellCarcasses, ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
+        Crime = 0,      ///< 범죄를 저지른다(`_id` 는 `<Crime>`). 근처 사람이 보면 신고된다
+        HonorAction,    ///< 이름 붙은 행동(`_id` 는 `<Honor><Action>`)
+        Hunt,           ///< 사냥감을 잡는다(`_id` 는 `<Animal>`, 무기 · 부위 · 맞힌 수)
+        Skin,           ///< 가진 사체의 가죽을 모두 벗긴다
+        SellPelts,      ///< 가죽을 모두 판다
+        PayBounty,      ///< 이 지역 현상금을 낸다
+        Eat,            ///< 먹는다(`_id` 는 `<Food>`)
+        ChangeClothes,  ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
+        SellCarcasses,  ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
+        SilenceWitness, ///< 이 자리의 목격자를 위협해 입을 막는다(`_id` 는 그 값을 치르는 `<Honor><Action>`). 아직 신고 전인 그 목격자의 신고가 지워진다
     };
 } // namespace sw
 
@@ -98,7 +99,8 @@ namespace sw
         hashed_string   _id{};
         hashed_string   _weapon{};
         hashed_string   _zone{};
-        float3          _position{}; ///< 일어난 자리(범죄 목격 판정)
+        float3          _position{};    ///< 일어난 자리(범죄 목격 판정)
+        uint64          _targetID{ 0 }; ///< 행동이 겨누는 목격자의 오브젝트 id(`SilenceWitness`)
         int32           _hitCount{ 1 };
         WesternDeedKind _kind{ WesternDeedKind::HonorAction };
     };
@@ -133,8 +135,12 @@ namespace sw
                                                            float32 regionBaseTemperature, const AIPerceptionSettings& sight );
         /** @brief 빌린 카탈로그만 @p catalog · @p items 로 바꿉니다(지갑 · 평판 · 시계는 그대로). 법 · 생존 · 동물은 이어 읽는 `readState` 가 새 판으로 다시 연다 — 읽기 앞에서만 부른다. */
         void relinkCatalog( const WesternCatalog& catalog, const ItemCatalog& items );
-        /** @brief 실제 @p deltaTime 초와 빌린 시계가 지난번 뒤로 흐른 만큼 흘립니다. 대사 플래그를 맞춥니다. */
-        void update( GameSeconds frameTime );
+        /**
+         * @brief 월드의 @p frameTime 초와 빌린 시계가 지난번 뒤로 흐른 만큼 흘립니다. 대사 플래그를 맞춥니다.
+         * @param bMounted 기수가 말을 탔으면 쏘는 추적의 총알을 기수 대신 말이 맞습니다(`getFrameMountDamage` — 말에 적용하는 것은 디렉터).
+         * @details 프레임 시간은 월드의 시간 배율(`GameObjectManager::setTimeDilation`)이 이미 곱해진 값이다. 데드아이의 느려짐도 그 배율로 닿으므로 시계 배율을 따로 바꾸지 않는다.
+         */
+        void update( GameSeconds frameTime, bool bMounted = false );
         /** @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false). */
         [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<WesternWitness>& listCandidate );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
@@ -150,7 +156,11 @@ namespace sw
         int32                  getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         float32                computeAirTemperature() const;
         const WesternSurvival& getSurvival() const { return _survival; }
-        /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. 시간 배율은 `update` 가 데드아이 상태에서 맞춘다. */
+        /** @brief 지난 `update` 에서 시계가 흐른 게임 시간(시)입니다. 디렉터가 말들에 넘겨 말도 같은 시계로 먹고 솔질이 식는다. */
+        float32 getFrameGameHours() const { return _frameGameHours; }
+        /** @brief 지난 `update`(`bMounted` 로 불렀을 때)에서 탄 말이 맞아야 할 총상입니다. 디렉터가 말에 적용합니다. */
+        float32 getFrameMountDamage() const { return _frameMountDamage; }
+        /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
         WesternSurvival& getMutableSurvival() { return _survival; }
         bool             isDisguised() const { return _law.isDisguised(); }
         /** @brief 법 쪽에서 생긴 일을 꺼냅니다(로그는 `update` 가 남겼다). 디렉터가 소리로 알린다. */
@@ -209,6 +219,10 @@ namespace sw
         float64 _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
         PROPERTY( Transient )
         float32 _regionBaseTemperature;
+        PROPERTY( Transient )
+        float32 _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
+        PROPERTY( Transient )
+        float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )
         int32 _centsCarry{ 0 }; ///< 팔고 남은 센트(1 달러 아래)
         PROPERTY( RuntimeState )

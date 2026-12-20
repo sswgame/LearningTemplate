@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="694a13b5879f3291e988e7bd00ddfd00"?>
 <!--
-  서부극 탑승 시나리오 — 기수가 곁의 말(Bessie)에 올라타고(Mount), W + Shift 로 2 초 질주하고, 멈춘 뒤 먹이를 주고(FeedHorse — 키트 단계) 내린다(Dismount).
+  서부극 탑승 시나리오 — 기수가 곁의 말(Bessie)에 올라타고(Mount), W + Shift 로 2 초 질주하고, 멈춘 뒤 탄 채로 H 로 먹이를 주고 내린다(Dismount).
   탑승 단계와 감시 값 Pawn.Seat · Pawn.Controller 를 실제 게임에서 돌리고, 말 AI 가 탈 때 빙의를 넘기고 내리면 되찾는지 본다.
   사진 둘(안장에 앉은 기수 · 질주하는 말과 기수)은 백엔드별 골든과 견준다. 질주 사진의 렌더 정착은 게임 시간을 멈추므로 질주한 자리에서 찍힌다.
   실행: ctest -R Scenario.hub · App -scenario=game/wildwest/automation/wildwest_mount.scenario.xml -unattended
@@ -37,10 +37,12 @@
 	<Release slot="Key.LeftShift"/>
 	<!-- 감속(8 m/s²)으로 선다. -->
 	<WaitUntil watch="Mount.Gait" target="Bessie" is="Idle" timeoutFrames="180"/>
-	<!-- 키트 단계(Game_OpenWorldWestern 이 등록): 귀리(oats)는 스태미나 게이지를 가득 채운다 — 질주로 쓴 만큼이 바로 돌아온다. -->
+	<!-- 탄 채로 H 로 먹인다(탄 동안 조종자는 말 폰이라 돌봄 버튼은 말 폰이 읽는다). 5 시간이 흘러 코어가 줄어야 귀리 한 몫이 들어가고, 귀리는 스태미나 게이지를 가득 채운다 — 질주로 쓴 만큼이 돌아온다. -->
 	<Expect watch="Western.Stamina" target="Bessie" atMost="0.9"/>
-	<FeedHorse horse="Bessie" food="oats"/>
-	<Expect watch="Western.Stamina" target="Bessie" near="1" tolerance="0.001"/>
+	<AdvanceGameTime hours="5"/>
+	<AdvanceSimulation frames="5"/> <!-- 디렉터가 월드 시계를 말에 넘기고 말 틱이 코어를 줄이는 시간(시간이 내용) -->
+	<Tap slot="Key.H" hold="1"/>
+	<WaitUntil watch="Western.Stamina" target="Bessie" near="1" tolerance="0.001" timeoutFrames="30"/>
 	<!-- 내린다 — 플레이어 조종자는 기수를, 말 AI 는 말을 되찾는다. 기수는 말 왼쪽(하차 위치)에 서서 바닥에 닿는다. -->
 	<Dismount rider="Player"/>
 	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
