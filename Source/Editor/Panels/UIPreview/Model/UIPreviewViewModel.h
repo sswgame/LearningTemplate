@@ -154,7 +154,7 @@ namespace sw::editor
         float32& editTextScale() { return _textScale; }
         float32& editSafeZone() { return _safeZone; }
         /** @brief 견본을 가로로 돌려 볼지입니다(`UIPreviewLogic::rotatePreset`). */
-        bool&             editRotated() { return _bRotated; }
+        uint8&            editRotated() { return _bRotated; }
         const UIViewport& getViewport() const { return _viewport; }
 
         // --- 고른 위젯 · 위젯 목록 ---------------------------------------------------------------
@@ -232,9 +232,9 @@ namespace sw::editor
         /** @brief 고른 애니메이션이 재생기에 떠 있으면 true 입니다(멈춤 단추는 이때만 뜻이 있다). */
         bool isAnimationActive( const UIAnimationPlayer& player ) const;
         /** @brief 떠 있는 애니메이션을 멈추거나 잇습니다. 떠 있지 않으면 아무것도 하지 않습니다. */
-        void  togglePauseAnimation( UIAnimationPlayer& player );
-        void  stopAnimation( UIAnimationPlayer& player );
-        bool& editAnimationLoop() { return _bAnimationLoop; }
+        void   togglePauseAnimation( UIAnimationPlayer& player );
+        void   stopAnimation( UIAnimationPlayer& player );
+        uint8& editAnimationLoop() { return _bAnimationLoop; }
         /** @brief 시간 막대에 보일 시각과 길이입니다. 재생 중이면 지금 시각을 따라가고 true 입니다. */
         bool readAnimationTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration );
         /** @brief 시간 막대를 끌었습니다 — 그 시각에서 멈춘 채 값을 보입니다(이벤트는 보내지 않는다). */
@@ -341,9 +341,9 @@ namespace sw::editor
         float32                           _uiScale;
         float32                           _textScale;
         float32                           _safeZone;
-        bool                              _bRotated;           ///< NOLINT(sw-bool-flag): ImGui 체크 상자가 `bool&` 로 고친다
-        float32                           _animationScrub;     ///< 시간 막대 값(초)
-        bool                              _bAnimationLoop;     ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        uint8                             _bRotated;
+        float32                           _animationScrub; ///< 시간 막대 값(초)
+        uint8                             _bAnimationLoop;
         bool                              _bReloadedAfterSave; ///< 그 뒤 트리가 새로 지어졌는지(감시 값) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
 } // namespace sw::editor

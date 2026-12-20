@@ -204,7 +204,7 @@ namespace sw
         float32 computeEffectiveSpeed( int32 team ) const;
 
         MatchResult                    getResult() const { return _result; }
-        bool                           isWild() const { return _bWild; }
+        bool                           isWild() const { return _bWild == SW_TRUE; }
         int32                          getRound() const { return _turnOrder.getRound(); }
         int32                          getActiveIndex( int32 team ) const { return _arrTeam[team]._activeIndex; }
         const MonsterInstance&         getActive( int32 team ) const;
@@ -289,6 +289,6 @@ namespace sw
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )
-        bool _bWild{ SW_FALSE }; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        uint8 _bWild : 1;
     };
 } // namespace sw
