@@ -67,9 +67,9 @@ namespace sw
     ProjectileState ActionPlatformerCombatSimulation::makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, Duration lifetimeSeconds )
     {
         ProjectileState projectile;
-        projectile._position         = float3{ position, 0.0f };
+        projectile._position         = float3::fromPlanar( position );
         projectile._previousPosition = projectile._position;
-        projectile._velocity         = float3{ velocity, 0.0f };
+        projectile._velocity         = float3::fromPlanar( velocity );
         projectile._damage           = damage;
         projectile._lifetime         = lifetimeSeconds;
         projectile._team             = team;
@@ -133,8 +133,8 @@ namespace sw
         const float32 aimLength = aim.getLength();
         const float2  direction = aimLength > MathUtil::kLooseEpsilon ? aim * ( 1.0f / aimLength ) : float2{ 1.0f, 0.0f };
         Ray           ray;
-        ray._origin    = float3{ origin, 0.0f };
-        ray._direction = float3{ direction, 0.0f };
+        ray._origin    = float3::fromPlanar( origin );
+        ray._direction = float3::fromPlanar( direction );
         WeaponShot             shot;
         const WeaponFireResult result = _gun.pullTrigger( ray, bTriggerJustPressed, shot );
         if ( result != WeaponFireResult::Fired )
@@ -146,7 +146,7 @@ namespace sw
             const float32 length = pelletDirection.getLength();
             pelletDirection      = length > MathUtil::kLooseEpsilon ? pelletDirection * ( 1.0f / length ) : direction;
             ProjectileState projectile =
-                ProjectileState::launch( _gun.getShot(), float3{ origin, 0.0f }, float3{ pelletDirection, 0.0f }, 0.0f );
+                ProjectileState::launch( _gun.getShot(), float3::fromPlanar( origin ), float3::fromPlanar( pelletDirection ), 0.0f );
             projectile._team = kPlayerTeam;
             (void)spawnProjectile( projectile ); // 투사체 id 는 쓰지 않는다
         }
@@ -210,7 +210,7 @@ namespace sw
         if ( _parryFrames > 0 )
         {
             const ActionParryRules& rules      = _pCatalog->getParryRules();
-            const float3            player     = float3{ playerPosition, 0.0f };
+            const float3            player     = float3::fromPlanar( playerPosition );
             bool                    bReflected = false;
             for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
             {
@@ -236,7 +236,7 @@ namespace sw
         outListHit.clear();
         if ( radius < 0.0f )
             return 0; // 제곱하면 음수 반경이 양수 반경처럼 맞는다
-        const float3 point = float3{ center, 0.0f };
+        const float3 point = float3::fromPlanar( center );
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
         {
             if ( projectile._team == team && float3::getDistanceSquared( projectile._position, point ) <= radius * radius )

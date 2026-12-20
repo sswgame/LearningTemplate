@@ -615,7 +615,7 @@ namespace sw
             , _z{ z } {}
 
         /**
-         * @brief 2D 벡터를 Z 0 인 3D 로 넓힙니다. 2D 물리 · 질의 결과를 3D 이벤트 · 결과로 합칠 때 쓴다(`float3{ xy, 0.0f }`).
+         * @brief 2D 벡터를 Z 0 인 3D 로 넓힙니다. Z 를 0 으로 두는 넓히기의 유일한 철자다(`float3{ xy, 0.0f }` 를 쓰지 않는다. Z 가 0 이 아니면 `float3( xy, z )`).
          * @details 3D 판은 그대로 돌려줍니다. 차원이 템플릿 인자라 2D · 3D 값을 같은 이름으로 넘기는 코드가 이 한 쌍을 부른다.
          */
         static constexpr float3 fromPlanar( const float2& xy ) noexcept { return float3{ xy, 0.0f }; }

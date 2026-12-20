@@ -220,7 +220,7 @@ namespace sw::editor
                 if ( isPlanarType( prop ) )
                 {
                     const float2* pPlanar = prop.getValuePointer<float2>( pInstance );
-                    return pPlanar != nullptr ? float3{ *pPlanar, 0.0f } : float3{};
+                    return pPlanar != nullptr ? float3::fromPlanar( *pPlanar ) : float3{};
                 }
                 const float3* pVector = isSpatialType( prop ) ? prop.getValuePointer<float3>( pInstance ) : nullptr;
                 return pVector != nullptr ? *pVector : float3{};

@@ -193,7 +193,7 @@ namespace sw
         // 행렬 행의 XY 가 로컬 X · Y 의 월드 방향 × 배율이다 — 방향은 축, 길이는 반 크기에 곱한다.
         using Internal            = BoxCollider2DComponentInternal;
         const float4x4     world  = getWorldMatrix();
-        const float3       center = float3::transform( float3{ _offsetPosition, 0.0f }, world );
+        const float3       center = float3::transform( float3::fromPlanar( _offsetPosition ), world );
         float32            scaleX = 0.0f;
         float32            scaleY = 0.0f;
         BoxCollider2DShape shape;

@@ -913,7 +913,7 @@ namespace sw
             if ( pBody != nullptr )
             {
                 const float2 linear    = pBody->getLinearVelocity();
-                _intactLinearVelocity  = float3{ linear, 0.0f };
+                _intactLinearVelocity  = float3::fromPlanar( linear );
                 _intactAngularVelocity = float3{ 0.0f, 0.0f, pBody->getAngularVelocity() };
                 _intactBody            = pBody->getHandle();
                 if ( pBody->getBodyHandle().isValid() )

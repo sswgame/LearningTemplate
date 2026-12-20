@@ -119,7 +119,7 @@ namespace sw
         }
         RespawnSpawnPoint startPoint;
         startPoint._id       = hashed_string( ActionPlatformerGameModeComponentInternal::kStartPointID );
-        startPoint._position = float3{ _startPosition, 0.0f };
+        startPoint._position = float3::fromPlanar( _startPosition );
         _listSpawnPoint.clear();
         _listSpawnPoint.push_back( startPoint );
         placeBody( _startPosition );

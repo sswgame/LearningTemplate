@@ -26,6 +26,7 @@
 | 번호로 칸을 고르는 컨테이너의 반복자(고리 버퍼 · 쪽 배열 · 슬롯 표) | `internal::IndexIterator<Owner, Value>`(임의 접근, 주인은 private `getIteratorSlot( index )` 에서 범위를 본다, 지우기 · 끼우기 자리는 `getIndex()`). 해시 표 반복자는 `DenseHashTable::Iterator<kConst>` 한 틀 | Core/Container/IndexIterator.h · DenseHashTable.h | 컨테이너마다 손으로 쓴 번호 반복자 클래스와 const · 비 const 두 벌 |
 | 선분 위 최근접 비율 · 최근접 점 | `VectorBase::getClosestRatioOnSegment( 점, 시작, 끝 )`(0..1, 길이 0 선분은 0) · `getClosestPointOnSegment` | Core/Math/VectorMath.h | 옛 `float3::computeClosestSegmentRatio`, 쓰는 곳마다 둔 `dot / lengthSquared` 손 셈 |
 | 마디가 제 링크를 품는 이중 연결 목록(살아 있는 등록 목록 · 구독 · 따라가기 사슬, 할당 없음 · 상수 초기화) | `IntrusiveList<T>` + 주인 멤버 `IntrusiveListLink<T> _link{ this }`(넣기 · 빼기 · 자리 옮기기 `replace` · `contains` · `forEach` · `findIf`), 잠금은 목록 주인이 잡는다 | Core/Container/IntrusiveList.h | 형식마다 손으로 짠 앞 · 뒤 포인터 고치기, "올라 있나" 를 따로 든 비트(옛 `RegistrationListBase::_bLinked`) |
+| 2D 값을 Z 0 인 3D 로 넓히기(2D 물리 · 질의 결과를 3D 로 합침, 차원이 템플릿 인자인 코드 포함) | `float3::fromPlanar( xy )`(3D 값은 그대로 돌려줘 2D · 3D 를 같은 이름으로 넘긴다). Z 가 0 이 아니면 생성자 `float3( xy, z )` | Core/Math/VectorMath.h | `float3{ xy, 0.0f }` · `float3( xy, 0.0f )` 손 철자 |
 
 ## 시간
 
