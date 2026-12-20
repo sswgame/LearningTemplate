@@ -137,7 +137,7 @@ namespace sw
         const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
         _selectedPlacement                                                = ( _selectedPlacement + 1 ) % static_cast<int32>( listPlacement.size() );
         (void)GameSound::postEvent( _selectSound ); // 소리 번호는 쓰지 않는다
-        [[maybe_unused]] const ParkGameModeComponent::RidePlacement& placement = listPlacement[static_cast<size_t>( _selectedPlacement )];
+        const ParkGameModeComponent::RidePlacement& placement = listPlacement[static_cast<size_t>( _selectedPlacement )];
         SW_LOG_INFO_ID( "ParkView.Selected", "[Park] selected %# (%#)", placement._ride._name.c_str(), placement._rideIndex >= 0 ? "built" : "not built - build it first" );
     }
 

@@ -219,9 +219,9 @@ namespace sw
         {
             if ( _bReportedOver == SW_FALSE )
             {
-                _bReportedOver                                      = SW_TRUE;
-                [[maybe_unused]] const optional<int32> winningTeam  = _world.getWinningTeam();
-                [[maybe_unused]] const bool            bHumanResult = _humanMask == kHumanPlayer0; // 혼자 하는 판만 "승리 · 패배" 다(2 인 대전은 두 사람이다)
+                _bReportedOver                     = SW_TRUE;
+                const optional<int32> winningTeam  = _world.getWinningTeam();
+                const bool            bHumanResult = _humanMask == kHumanPlayer0; // 혼자 하는 판만 "승리 · 패배" 다(2 인 대전은 두 사람이다)
                 logStatus();
                 if ( winningTeam.has_value() == false )
                 {
@@ -331,11 +331,13 @@ namespace sw
 
     void SkirmishMatch::logStatus() const
     {
+#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO ) // 요약은 유닛을 훑으므로 로그가 빠진 구성에서는 만들지 않는다
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
-            [[maybe_unused]] const SkirmishPlayerSummary summary = makeSummary( player );
+            const SkirmishPlayerSummary summary = makeSummary( player );
             SW_LOG_INFO_ID( "SkirmishMatch.PlayerStatus", "[Skirmish] t=%#s p%# workers %# army %# buildings %# minerals %# supply %#/%#", static_cast<int32>( _world.getElapsed().count() ), player, summary._workers,
                             summary._army, summary._buildings, summary._minerals, summary._supplyUsed, summary._supplyCap );
         }
+#endif
     }
 } // namespace sw

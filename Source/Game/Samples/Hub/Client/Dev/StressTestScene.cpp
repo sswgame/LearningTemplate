@@ -511,7 +511,7 @@ namespace sw
         GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
         // `[[maybe_unused]]` 인 이유: 이 수는 아래 `SW_LOG_INFO` 에만 쓰이는데 그 매크로는
         // Shipping 빌드에서 통째로 사라지므로, 붙이지 않으면 "set but not used" 경고가 납니다.
-        [[maybe_unused]] uint32 removedCount = 0;
+        uint32 removedCount = 0;
         if ( pObjects != nullptr )
         {
             // 핸들이 해석되면 그 소유 오브젝트를 지운다. 이미 없으면(씬이 바뀌었으면) 할 일이 없다.
@@ -1033,7 +1033,7 @@ namespace sw
         if ( frame % kRagdollLogInterval == kRagdollLogInterval - 1u )
         {
             // 상태가 실제로 오가는지 본다(기상이 계속 실패하면 모두 래그돌에 머문다).
-            [[maybe_unused]] uint32 ragdollCount = 0;
+            uint32 ragdollCount = 0;
             for ( const TComponentHandle<RagdollComponent>& handle : _listRagdoll )
             {
                 const RagdollComponent* pRagdoll = pObjects->resolveComponent( handle );
@@ -2146,8 +2146,8 @@ namespace sw
 
         if ( gv_stressTestSceneLoadPath.get().empty() == false )
         {
-            SceneSubsystem*             pSceneManager = game::findSubsystem<SceneSubsystem>();
-            [[maybe_unused]] const bool bRequested    = pSceneManager != nullptr && pSceneManager->requestLoadFuture( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel ).isValid();
+            SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+            const bool      bRequested    = pSceneManager != nullptr && pSceneManager->requestLoadFuture( gv_stressTestSceneLoadPath.get(), SceneLoadKind::Travel ).isValid();
             SW_LOG_INFO_ID( "StressTestScene.ProbeFrameAsyncScene", "[Bench] probe frame %#: async scene load '%#' %#", _probeFrame, gv_stressTestSceneLoadPath.get().c_str(), bRequested ? "requested" : "failed" );
         }
     }

@@ -99,8 +99,8 @@ namespace sw
             AbsolutePath reporterFolder;
             if ( commandLine.getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
                 return false;
-            NullCrashReportUploader       uploader;
-            [[maybe_unused]] const uint32 sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
+            NullCrashReportUploader uploader;
+            const uint32            sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
             SW_LOG_INFO_ID( "App.ReportSent", "[CrashReporter] %# report(s) sent from '%#'", sentCount, reporterFolder.c_str() );
             return true;
         }

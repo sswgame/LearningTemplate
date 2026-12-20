@@ -147,6 +147,8 @@ namespace sw
 
         /** @brief 번호로 찾습니다. 공기이거나 모르는 번호이면 nullptr 입니다. */
         const VoxelBlockDef* findBlock( VoxelBlockIndex index ) const;
+        /** @brief 로그에 쓸 블록 이름입니다. 공기이거나 모르는 번호이면 "empty" 입니다. */
+        const utf8* getBlockLogName( VoxelBlockIndex index ) const;
         /** @brief id 로 번호를 찾습니다. 모르는 id 이면 비어 있습니다 — 공기(0)로 대신하지 않는다(공기가 맞는 자리는 부르는 쪽이 `value_or( kVoxelAirBlock )` 로 적는다). */
         [[nodiscard]] optional<VoxelBlockIndex> findBlockIndex( const hashed_string& blockID ) const;
         /** @brief 몸이 통과하지 못하는 블록이면 true 입니다. 공기이거나 모르는 번호이면 false 입니다. */

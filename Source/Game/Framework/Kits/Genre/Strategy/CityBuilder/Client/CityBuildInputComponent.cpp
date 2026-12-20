@@ -150,8 +150,11 @@ namespace sw
         const bool bToolChanged = bNextTool || bPreviousTool || bRoadTool;
         if ( bToolChanged == false )
             return;
-        [[maybe_unused]] const CityBuildingDef* const pDef = findSelectedBuilding( director );
-        SW_LOG_INFO_ID( "City.ToolSelected", "[City] tool: %# ($%#)", pDef != nullptr ? pDef->_name.c_str() : "Road", pDef != nullptr ? pDef->_cost : director.findCatalog()->getRoadCost() );
+        const CityBuildingDef* const pDef = findSelectedBuilding( director );
+        if ( pDef != nullptr )
+            SW_LOG_INFO_ID( "City.ToolSelected", "[City] tool: %# ($%#)", pDef->_name.c_str(), pDef->_cost );
+        else
+            SW_LOG_INFO_ID( "City.RoadToolSelected", "[City] tool: Road ($%#)", director.findCatalog()->getRoadCost() );
         (void)GameSound::postEvent( _selectSound );
     }
 
@@ -184,9 +187,7 @@ namespace sw
         const CityPlaceResult result = director.submitPlaceBuilding( pDef->_id, _cursorTile );
         if ( result == CityPlaceResult::Ok )
         {
-            [[maybe_unused]] const Wallet* const pCityWallet = director.findCityWallet();
-            SW_LOG_INFO_ID( "City.Built", "[City] built %# at (%#, %#) - $%# left", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y,
-                            pCityWallet != nullptr ? pCityWallet->getBalance( director.getCity().getCurrency() ) : 0 );
+            SW_LOG_INFO_ID( "City.Built", "[City] built %# at (%#, %#) - $%# left", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y, director.findMoney().value_or( 0 ) );
             (void)GameSound::postEvent( _builtSound );
             return;
         }
