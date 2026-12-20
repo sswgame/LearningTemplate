@@ -113,7 +113,6 @@ namespace sw
         int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
         FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
         optional<int32> findRemainingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getRemainingGhosts ); }
-        int32           getCaughtBoos() const { return requireMansion().countCaughtBoos(); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
         int32 countLitRooms() const;
         FUNCTION( Watch = "GhostHunt.LitRooms", Tooltip = "Rooms whose light is on" )

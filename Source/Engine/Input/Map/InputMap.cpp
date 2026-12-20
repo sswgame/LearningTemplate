@@ -703,14 +703,9 @@ namespace sw
         return _def._mapLayer.find( layer ) != _def._mapLayer.end();
     }
 
-    bool InputMap::isLayerEnabled( const hashed_string& layer ) const
-    {
-        return isLayerActiveInternal( layer );
-    }
-
     bool InputMap::canLayersFireTogether( const hashed_string& layerA, const hashed_string& layerB ) const
     {
-        return layerA == layerB || ( isLayerActiveInternal( layerA ) && isLayerActiveInternal( layerB ) );
+        return layerA == layerB || ( isLayerEnabled( layerA ) && isLayerEnabled( layerB ) );
     }
 
     InputMapVirtualCursor InputMap::getVirtualCursorStick() const
@@ -719,7 +714,7 @@ namespace sw
             return _def._virtualCursorStick;
         for ( const LayerDef& def : _def._listLayerEntry )
         {
-            if ( def._virtualCursor != InputMapVirtualCursor::Off && isLayerActiveInternal( def._name ) )
+            if ( def._virtualCursor != InputMapVirtualCursor::Off && isLayerEnabled( def._name ) )
                 return def._virtualCursor;
         }
         return InputMapVirtualCursor::Off;

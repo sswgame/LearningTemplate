@@ -236,7 +236,6 @@ namespace sw
         CreatureLifeCatalog();
 
         [[nodiscard]] expected<int32> addHabitat( const HabitatDef& habitat );
-        [[nodiscard]] expected<int32> addSpecies( const CreatureSpeciesDef& species ) { return _speciesCatalog.tryAdd( species ); }
         [[nodiscard]] expected<int32> addAbility( const CreatureAbilityDef& ability ) { return _abilityCatalog.tryAdd( ability ); }
         void                          setAppeal( const TownAppealDef& appeal ) { _appeal = appeal; }
 

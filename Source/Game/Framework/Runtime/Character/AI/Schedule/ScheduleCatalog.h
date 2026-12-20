@@ -299,12 +299,10 @@ namespace sw
         const ScheduleAppointmentDef*         findAppointment( const hashed_string& id ) const { return _appointmentCatalog.find( id ); }
         [[nodiscard]] optional<int32>         findAppointmentIndex( const hashed_string& id ) const { return _appointmentCatalog.findIndex( id ); }
         const ScheduleInterruptDef*           findInterrupt( const hashed_string& id ) const { return _interruptCatalog.find( id ); }
-        const vector<SchedulePlaceDef>&       getPlaces() const { return _placeCatalog.getAll(); }
         const vector<ScheduleSpotDef>&        getSpots() const { return _spotCatalog.getAll(); }
         const vector<NPCScheduleDef>&         getNPCs() const { return _npcCatalog.getAll(); }
         const vector<ScheduleEventDef>&       getEvents() const { return _eventCatalog.getAll(); }
         const vector<ScheduleAppointmentDef>& getAppointments() const { return _appointmentCatalog.getAll(); }
-        const vector<ScheduleInterruptDef>&   getInterrupts() const { return _interruptCatalog.getAll(); }
         /** @brief 아키타입 체인(자기부터 부모 쪽으로)에 @p archetypeID 가 있으면 true 입니다. */
         bool isNPCOfArchetype( const NPCScheduleDef& npc, const hashed_string& archetypeID ) const;
 

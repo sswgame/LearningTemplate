@@ -54,8 +54,6 @@ namespace sw
 
         /** @brief 텔레메트리 업로더를 엔진 서비스에 꽂았으면 true 입니다. */
         bool isTelemetryLinked() const { return _pTelemetry != nullptr; }
-        /** @brief 크래시 보고를 보낼 전용 스레드가 돌고 있으면 true 입니다. */
-        bool isCrashLinked() const { return _crashWorker.isRunning(); }
 
     private:
         /** @brief 크래시 보고 일 하나 — 묶음 폴더입니다. */

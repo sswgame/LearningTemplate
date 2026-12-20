@@ -54,21 +54,6 @@ namespace sw
         shutdown();
     }
 
-    string MatchQueueLogic::makeQueueTopic( string_view modeID )
-    {
-        return MatchQueueBus::kQueueTopic.makeTopic( modeID );
-    }
-
-    string MatchQueueLogic::makeCancelTopic( string_view modeID )
-    {
-        return MatchQueueBus::kCancelTopic.makeTopic( modeID );
-    }
-
-    string MatchQueueLogic::makeBackfillTopic( string_view modeID )
-    {
-        return MatchQueueBus::kBackfillTopic.makeTopic( modeID );
-    }
-
     string MatchQueueLogic::makeResultTopic( uint64 serverID )
     {
         return MatchQueueBus::kResultTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
@@ -373,9 +358,9 @@ namespace sw
         if ( bHold == ( pState->_bAuthority != SW_FALSE ) )
             return;
         pState->_bAuthority = bHold ? SW_TRUE : SW_FALSE;
-        _topicBuffer.push( ServerBusTopicChange{ makeQueueTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
-        _topicBuffer.push( ServerBusTopicChange{ makeCancelTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
-        _topicBuffer.push( ServerBusTopicChange{ makeBackfillTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ MatchQueueBus::kQueueTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ MatchQueueBus::kCancelTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ MatchQueueBus::kBackfillTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
         if ( bHold == false )
         {
             // 권한을 잃었으므로 매처를 비운다. 티켓은 새 권한 서버가 모르는 채 사라지며, 티켓을 낸 서버의 시한이 이를 알린다.

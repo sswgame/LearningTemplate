@@ -242,13 +242,12 @@ namespace sw
         const MetroidvaniaPickupDef*    findPickup( const hashed_string& id ) const { return _pickupCatalog.find( id ); }
         const MetroidvaniaEnemyDef*     findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
 
-        const vector<MetroidvaniaEnemyDef>&     getEnemies() const { return _enemyCatalog.getAll(); }
-        const vector<MetroidvaniaAbilityDef>&   getAbilities() const { return _abilityCatalog.getAll(); }
-        const vector<MetroidvaniaRegionMapDef>& getRegionMaps() const { return _mapCatalog.getAll(); }
-        const vector<MetroidvaniaSiteDef>&      getSites() const { return _siteCatalog.getAll(); }
-        const vector<MetroidvaniaPickupDef>&    getPickups() const { return _pickupCatalog.getAll(); }
-        const MetroidvaniaRules&                getRules() const { return _rules; }
-        MetroidvaniaRules&                      getRules() { return _rules; }
+        const vector<MetroidvaniaEnemyDef>&   getEnemies() const { return _enemyCatalog.getAll(); }
+        const vector<MetroidvaniaAbilityDef>& getAbilities() const { return _abilityCatalog.getAll(); }
+        const vector<MetroidvaniaSiteDef>&    getSites() const { return _siteCatalog.getAll(); }
+        const vector<MetroidvaniaPickupDef>&  getPickups() const { return _pickupCatalog.getAll(); }
+        const MetroidvaniaRules&              getRules() const { return _rules; }
+        MetroidvaniaRules&                    getRules() { return _rules; }
         /** @brief 능력을 얻기 전 몸의 움직임 규칙(`<BaseMotor>`)입니다. 로드에 성공한 카탈로그는 반드시 가진다(감사 K-4 — 기본 생성한 설정으로 몸을 열지 않는다). */
         const PlatformerSettings& getBaseMotor() const { return _baseMotor; }
 

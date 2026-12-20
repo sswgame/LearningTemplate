@@ -250,8 +250,7 @@ namespace sw
         Radians             getCurrentSpread() const { return Radians::fromRadians( _currentSpread ); }
         bool                isReloading() const { return _reload.isActive(); }
         /** @brief 연사 쿨다운이 남았으면 true 입니다(다음 발까지 기다린다). */
-        bool    isCoolingDown() const { return _cooldown.isActive(); }
-        float32 getReloadRemaining() const { return _reload.getRemaining(); }
+        bool isCoolingDown() const { return _cooldown.isActive(); }
 
         /** @brief 읽기 전에 쌓인 소리를 버립니다. `queueSound` 와 상태를 읽은 뒤 처리기가 부른다. */
         void discardQueuedSound();

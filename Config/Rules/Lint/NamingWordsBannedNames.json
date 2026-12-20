@@ -5734,7 +5734,7 @@
     "endGame": "finishGame — 게임 흐름 정상 끝은 finish — end 는 짝 범위(NamingCpp 흐름 동사)",
     "endDay": "finishDay — 게임 흐름 정상 끝은 finish — end 는 짝 범위(NamingCpp 흐름 동사)",
     "closeEncounter": "stopEncounter — 게임 흐름 중도 끝은 stop — close 는 자원(NamingCpp 흐름 동사)",
-    "fetchReply": "requestReply — 찾기 동사는 get · find, 요청은 request — fetch 금지(NamingCpp Look up)",
+    "fetchReply": "request — 찾기 동사는 get · find, 요청은 request — fetch 금지(NamingCpp Look up)",
     "locateBinary": "findBinarySlot — 없을 수 있는 찾기는 find — locate 금지(NamingCpp Look up)",
     "locateSourceSpans": "recordSourceSpans — 노드에 원문 구간을 적는다 — locate 금지(NamingCpp Look up)",
     "locateOwner": "findOwner — 없을 수 있는 찾기는 find — locate 금지(NamingCpp Look up)",

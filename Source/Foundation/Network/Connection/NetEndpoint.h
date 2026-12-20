@@ -342,8 +342,6 @@ namespace sw
         int32 getInWorldCount() const { return static_cast<int32>( _setInWorld.size() ); }
         /** @brief 연결 @p connectionID 가 월드에 들어왔습니다 · 나갔습니다. 라우터만 부릅니다. */
         void setInWorld( int32 connectionID, bool bInWorld );
-        /** @brief 아무도 월드에 없습니다(새 월드를 열었다). 라우터만 부릅니다. */
-        void clearInWorld() { _setInWorld.clear(); }
 
         /** @brief 큐에 넣은 메시지의 종류별 셈입니다. @p outTable 에 더합니다(샤드 묶음은 샤드마다 더한다) — 새로 셀 때는 빈 표를 넘긴다. */
         virtual void addSentKindStats( NetMessageKindStatsTable& outTable ) const = 0;
