@@ -20,43 +20,31 @@ namespace sw
 {
     namespace
     {
-        struct ShaderBytecodeProviderInternal
+        /** @brief 실패 결과 하나를 만듭니다. */
+        ShaderCompileResult makeFailure( string errorMessage )
         {
-            /** @brief 쿠커가 쓰는 파일 이름 그대로입니다(스템, 스테이지, 진입점, 퍼뮤테이션 해시). 규칙은 한 곳(ShaderCooker)뿐입니다. */
-            static string makeBinaryFileName( const ShaderCompileDesc& desc )
-            {
-                return ShaderCooker::computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint,
-                                                            ShaderCooker::computePermutationHash( desc._listDefine ),
-                                                            ShaderCooker::getExtensionForFormat( desc._targetFormat ) );
-            }
-
-            /** @brief 실패 결과 하나를 만듭니다. */
-            static ShaderCompileResult makeFailure( string errorMessage )
-            {
-                ShaderCompileResult failedResult{};
-                failedResult._bSuccess     = false;
-                failedResult._errorMessage = std::move( errorMessage );
-                return failedResult;
-            }
-        };
+            ShaderCompileResult failedResult{};
+            failedResult._bSuccess     = false;
+            failedResult._errorMessage = std::move( errorMessage );
+            return failedResult;
+        }
     } // namespace
 
     ShaderCompileResult CookedShaderBytecodeProvider::load( const ShaderCompileDesc& desc ) const
     {
-        using Internal                                = ShaderBytecodeProviderInternal;
         const optional<ShaderBinaryLocation> location = ShaderBinaryLocation::make( desc._source, desc._targetFormat );
         if ( location.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ShaderSourceNotInside", "Shader source is not inside a domain 'shaders' folder: '%#'", desc._source.c_str() );
-            return Internal::makeFailure( "Shader source is not inside a domain 'shaders' folder" );
+            return makeFailure( "Shader source is not inside a domain 'shaders' folder" );
         }
-        const AssetID precookedID = location->makeFileID( Internal::makeBinaryFileName( desc ) );
+        const AssetID precookedID = location->makeFileID( ShaderCooker::computeBinaryFileName( desc ) );
         vector<uint8> precookedBytes;
         if ( AssetIO::readBinaryAsset( precookedID, ByteRange::whole(), precookedBytes ) == false || precookedBytes.empty() )
         {
             // 빠진 것은 파일이 아니라 (경로, 스테이지, 진입점, 퍼뮤테이션) 조합이다. 찾던 이름(RHI 폴더 포함) 그대로 적는다.
             SW_LOG_ERROR_ID( "ShaderCacheSubsystem.PrecompiledShaderBinaryNot", "Precompiled shader binary not found in the cooked content: '%#' [%#] — %#", desc._source.c_str(), desc._entryPoint.c_str(), precookedID.c_str() );
-            return Internal::makeFailure( "Shader binary missing in the cooked content" );
+            return makeFailure( "Shader binary missing in the cooked content" );
         }
         SW_LOG_TRACE_ID( "ShaderCacheSubsystem.LoadedCookedShaderBinary", "Loaded cooked shader binary: %# (%# bytes)", precookedID.c_str(), precookedBytes.size() );
         ShaderCompileResult result{};
@@ -81,7 +69,7 @@ namespace sw
             return pReflection;
         // 빠진 것은 파일이 아니라 (경로 · 스테이지 · 진입점 · 퍼뮤테이션) 조합이다. 쿠커가 쓰는 파일 이름 그대로
         // 적어야 "그 셰이더는 쿠킹했는데?" 로 끝나지 않는다. define 목록까지 붙여 어느 조합인지 바로 보이게 한다.
-        const string missingKey = ShaderBytecodeProviderInternal::makeBinaryFileName( desc );
+        const string missingKey = ShaderCooker::computeBinaryFileName( desc );
         string       defineList;
         for ( const ShaderMacroDefine& define : desc._listDefine )
         {

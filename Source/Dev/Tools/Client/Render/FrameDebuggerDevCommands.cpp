@@ -40,7 +40,7 @@ namespace sw
                     reply.appendFormat( " (event %# of %#, PSO %#, %# indices, %# batches)", *index + 1, static_cast<uint32>( listEvent.size() ), event._pso, event._indexCount,
                                         event._groupCount );
                 }
-                return string( reply.view() );
+                return reply.toString();
             }
 
             static DevCommandResult runFrameDebug( const vector<string>& listArgument )

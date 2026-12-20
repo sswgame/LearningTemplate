@@ -29,8 +29,7 @@ namespace sw
         _pTradeLogic = pTradeLogic;
         _pDirectory  = pDirectory;
         _presenceFinds.link( pPresence );
-        initializeCalls( metricRegistry, OnlineServerKitName::kTrade );
-        setReady( pTradeLogic != nullptr );
+        initializeCalls( metricRegistry, OnlineServerKitName::kTrade, pTradeLogic != nullptr );
     }
 
     void TradeService::shutdown()

@@ -125,7 +125,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax1024> id;
         id.appendFormat( "%#/%#/%#", AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), kAutomationGoldenFolder, PathText::getFolderPart( scenarioSourceID ) );
-        return string( id.view() );
+        return id.toString();
     }
 
     bool AutomationGoldenUtil::mountFixtureDomain()
@@ -146,7 +146,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax1024> id;
         id.appendFormat( "%#/%#.%#.%#%#%#", folderID, scenarioName, goldenName, backendTag, platformTag, AutomationGoldenUtilInternal::kImageExtension );
-        return string( id.view() );
+        return id.toString();
     }
 
     string AutomationGoldenUtil::makeMetaID( string_view goldenID )

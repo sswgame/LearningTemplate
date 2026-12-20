@@ -41,19 +41,19 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder3;
                 resultBuilder3.appendFormat( "mod '%#' %# is missing here", theirs._id, theirs._version.toString() );
-                return string( resultBuilder3.view() );
+                return resultBuilder3.toString();
             }
             if ( pMine->_version != theirs._version )
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder2;
                 resultBuilder2.appendFormat( "mod '%#' is %# here but %# there", theirs._id, pMine->_version.toString(), theirs._version.toString() );
-                return string( resultBuilder2.view() );
+                return resultBuilder2.toString();
             }
             if ( pMine->_contentHash != theirs._contentHash )
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "mod '%#' %# has different content here", theirs._id, theirs._version.toString() );
-                return string( resultBuilder.view() );
+                return resultBuilder.toString();
             }
         }
         for ( const ModDigestEntry& mine : _listEntry )
@@ -62,7 +62,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "mod '%#' %# is only here", mine._id, mine._version.toString() );
-                return string( resultBuilder.view() );
+                return resultBuilder.toString();
             }
         }
         if ( _configHash != other._configHash )
@@ -101,7 +101,7 @@ namespace sw
             // 해시는 16 진수 64 자리(소문자)다.
             text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) ) );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     bool ModSetDigest::parseText( string_view text, ModSetDigest& outDigest )

@@ -35,7 +35,7 @@ namespace sw
                 ScreenshotRequestQueueSubsystem::requestScreenshot( path );
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "screenshot requested: %#", path.str() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

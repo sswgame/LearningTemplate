@@ -439,7 +439,7 @@ namespace sw
             text.append( text.view().empty() ? "" : "; " );
             text.append( leak );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     void AutomationSessionSubsystem::removeStartValue( string_view name, string_view value )

@@ -52,7 +52,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> key;
                 key.appendFormat( "shader:%#", path );
-                return string( key.view() );
+                return key.toString();
             }
         };
     } // namespace

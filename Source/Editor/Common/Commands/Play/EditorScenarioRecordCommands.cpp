@@ -46,7 +46,7 @@ namespace sw::editor
                     return sw::unexpected( started.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "recording input to %#", path );
-                return string( replyBuilder.view() );
+                return replyBuilder.toString();
             }
 
             static DevCommandResult toCommandResult( const expected<string>& result )
@@ -137,7 +137,7 @@ namespace sw::editor
             return sw::unexpected( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
         StringBuilder<constant::buffer::kMax256> replyBuilder;
         replyBuilder.appendFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );
-        return string( replyBuilder.view() );
+        return replyBuilder.toString();
     }
 
     void EditorScenarioRecordSubsystem::update( const InputSubsystem& input, RealSeconds deltaTime )
@@ -163,7 +163,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> pathBuilder;
             pathBuilder.appendFormat( "%#/Recorded/recorded-%#%#", kAutomationOutputFolder, number, AutomationScenario::kExtension );
             if ( FileUtil::exists( ScenarioRecorder::makeOutputDiskPath( pathBuilder.view() ) ) == false )
-                return string( pathBuilder.view() );
+                return pathBuilder.toString();
         }
         return {};
     }

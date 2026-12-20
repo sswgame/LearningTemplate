@@ -56,7 +56,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no live schedule NPC matches '%#'", request );
-                    reply = string( replyBuilder.view() );
+                    reply = replyBuilder.toString();
                 }
                 return DevCommandReply::ok( reply );
             }

@@ -24,8 +24,7 @@ namespace sw
     {
         _pService    = pService;
         _pDispatcher = pDispatcher;
-        initializeCalls( metricRegistry, OnlineServerKitName::kLiveOps );
-        setReady( pService != nullptr && pDispatcher != nullptr );
+        initializeCalls( metricRegistry, OnlineServerKitName::kLiveOps, pService != nullptr && pDispatcher != nullptr );
     }
 
     void LiveOpsService::shutdown()

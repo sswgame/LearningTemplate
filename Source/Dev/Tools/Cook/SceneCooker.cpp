@@ -827,7 +827,7 @@ namespace sw
                 nodeName.appendFormat( "%#/", anchorIt->second );
             nodeName.appendFormat( "Packed%#", static_cast<uint64>( groupIndex ) );
             SceneDocument::SceneObjectNode node{};
-            node._name                 = string( nodeName.view() );
+            node._name                 = nodeName.toString();
             node._fileID               = group._ownerFileID != 0 ? ( SceneDocument::computeInstanceIDScope( group._ownerFileID ) ^ ( kPackedInnerIDBase + groupIndex ) ) : nextTopFileID++;
             node._instanceAnchorFileID = group._ownerFileID;
             node._listDataLayer        = group._listDataLayer;

@@ -11,7 +11,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
 #include "Core/Event/EventBuffer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"

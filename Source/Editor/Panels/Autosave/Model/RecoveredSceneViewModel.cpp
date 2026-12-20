@@ -66,16 +66,16 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder3;
             resultBuilder3.appendFormat( "%# s ago", seconds < 0 ? 0 : seconds );
-            return string( resultBuilder3.view() );
+            return resultBuilder3.toString();
         }
         if ( seconds < constant::time::kSecondsPerHour )
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder2;
             resultBuilder2.appendFormat( "%# min ago", seconds / constant::time::kSecondsPerMinute );
-            return string( resultBuilder2.view() );
+            return resultBuilder2.toString();
         }
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%# h ago", seconds / constant::time::kSecondsPerHour );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 } // namespace sw::editor

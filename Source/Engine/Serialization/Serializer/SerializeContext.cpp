@@ -228,7 +228,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "%#ns", static_cast<const Duration*>( pPointer )->toNanoseconds() );
-                return string( text.view() );
+                return text.toString();
             }
 
             [[nodiscard]] static bool readDurationText( void* pPointer, string_view stringView )
@@ -281,7 +281,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> quoted;
                     quoted.appendFormat( "\"%#\"", text );
-                    return string( quoted.view() );
+                    return quoted.toString();
                 }
                 return string( text.c_str() );
             }

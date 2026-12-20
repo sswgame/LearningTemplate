@@ -28,16 +28,16 @@
 #endif
 
 #if defined( SW_PASS_HIGHLIGHT_SENSE )
-static const uint kHighlightPassStyle = kHighlightStyleSense;
+static const uint kHighlightPassStyle = SW_HIGHLIGHT_STYLE_SENSE;
 #else
-static const uint kHighlightPassStyle = kHighlightStyleOutline;
+static const uint kHighlightPassStyle = SW_HIGHLIGHT_STYLE_OUTLINE;
 #endif
 
 /** @brief 이 패스가 그리는 방식이면 true 입니다. 실루엣 패스는 두 방식을 함께 그린다. */
 bool isPassStyle( uint style )
 {
 #if defined( SW_HIGHLIGHT_OCCLUDED_PASS )
-    return style == kHighlightStyleOccludedFill || style == kHighlightStyleOccludedOutline;
+    return style == SW_HIGHLIGHT_STYLE_OCCLUDED_FILL || style == SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE;
 #else
     return style == kHighlightPassStyle;
 #endif
@@ -49,7 +49,7 @@ bool isExtruded( uint style )
 #if defined( SW_PASS_HIGHLIGHT_OCCLUDED_MASK )
     return false;
 #elif defined( SW_PASS_HIGHLIGHT_OCCLUDED )
-    return style == kHighlightStyleOccludedOutline;
+    return style == SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE;
 #else
     return true;
 #endif
@@ -111,7 +111,7 @@ PSOutput PSMain( PSInput input )
     PSOutput output;
     output._color = input._color;
     // 외곽선 실루엣은 몸 전체를 막아야 테두리만 남는다 — 가장 가까운 깊이(0)를 내 장면 깊이 판정을 늘 통과한다. 창 좌표 깊이라 클립 깊이 범위(GL -1..1)와 무관하다.
-    output._depth = input._style == kHighlightStyleOccludedOutline ? 0.0f : input._position.z;
+    output._depth = input._style == SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE ? 0.0f : input._position.z;
     SW_APPEARANCE_CLIP( input ) // 출력을 만든 뒤에 오린다(binding.hlsli 8-1 절)
     return output;
 }

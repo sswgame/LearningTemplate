@@ -506,6 +506,6 @@ namespace sw::editor
                 out.append( text[index] );
             }
         }
-        return string{ out.view() };
+        return out.toString();
     }
 } // namespace sw::editor

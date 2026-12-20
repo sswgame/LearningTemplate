@@ -98,7 +98,7 @@ namespace sw::editor
                 pState->_bDryRun = bDryRun;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "explorer dry run %#", listArgument[0] );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /**
@@ -193,7 +193,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
                         failureBuilder.appendFormat( "could not read the referencing file '%#'", referrerID );
-                        inoutPlan._failure = string( failureBuilder.view() );
+                        inoutPlan._failure = failureBuilder.toString();
                         return false;
                     }
                     rewrite._rewrittenText = rewrite._originalText;
@@ -248,7 +248,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
                         failureBuilder.appendFormat( "could not read the config file '%#'", projectFile );
-                        inoutPlan._failure = string( failureBuilder.view() );
+                        inoutPlan._failure = failureBuilder.toString();
                         return false;
                     }
                     rewrite._rewrittenText = rewrite._originalText;
@@ -360,7 +360,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> failureBuilder;
                         failureBuilder.appendFormat( "could not read the asset identity '%#' - nothing was moved", move._oldID );
-                        inoutPlan._failure = string( failureBuilder.view() );
+                        inoutPlan._failure = failureBuilder.toString();
                         return false;
                     }
                     const string_view newSourceAbs = string_view{ move._destinationAbs.str() }.substr( 0, move._destinationAbs.str().size() - AssetMeta::kExtension.size() );
@@ -416,7 +416,7 @@ namespace sw::editor
                     return false;
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "'%#' is read-only (not checked out) - lock it first, nothing was moved", *readOnlyPath );
-                inoutPlan._failure = string( failureBuilder.view() );
+                inoutPlan._failure = failureBuilder.toString();
                 return true;
             }
 
@@ -649,28 +649,28 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
-                outPlan._failure = string( failureBuilder.view() );
+                outPlan._failure = failureBuilder.toString();
                 return false;
             }
             if ( isValidAssetName( PathText::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathText::getFileNamePart( normalized._destinationAbs.str() ) );
-                outPlan._failure = string( failureBuilder.view() );
+                outPlan._failure = failureBuilder.toString();
                 return false;
             }
             if ( FileUtil::exists( normalized._destinationAbs ) || uniqueOldID.insert( oldID ).second == false )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "'%#' already exists or is moved twice - nothing was moved", newID );
-                outPlan._failure = string( failureBuilder.view() );
+                outPlan._failure = failureBuilder.toString();
                 return false;
             }
             if ( uniqueNewID.insert( newID ).second == false )
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "two assets would move to '%#' - nothing was moved", newID );
-                outPlan._failure = string( failureBuilder.view() );
+                outPlan._failure = failureBuilder.toString();
                 return false;
             }
             normalized._oldID = oldID;
@@ -683,7 +683,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> failureBuilder;
             failureBuilder.appendFormat( "could not read %#", AssetReferenceFields::kConfigFile );
-            outPlan._failure = string( failureBuilder.view() );
+            outPlan._failure = failureBuilder.toString();
             return false;
         }
         vector<EditorAssetFileCommandsInternal::PreparedRewrite> listRewrite;
@@ -694,7 +694,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> failureBuilder;
             failureBuilder.appendFormat( "%# file(s) name a moved asset outside a path field of %# (first: '%#') - fix them or declare the field as an AssetPath PROPERTY, nothing was moved",
                                          outPlan._listUnfixedReferrer.size(), AssetReferenceFields::kGeneratedFile, outPlan._listUnfixedReferrer.front() );
-            outPlan._failure = string( failureBuilder.view() );
+            outPlan._failure = failureBuilder.toString();
             return false;
         }
         // 옮기는 파일과 고칠 참조 파일이 읽기 전용(잠그지 않음)이면 옮기지 않는다 — 저장 · 삭제와 같은 확인이다. 옮기는 참조자의 새 자리는 아직 없고 그 원본을 옮기는 쪽에서 본다.
@@ -716,7 +716,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> failureBuilder;
             failureBuilder.appendFormat( "'%#' has unsaved edits and names a moved asset - save it first, nothing was moved", *dirtyReferrer );
-            outPlan._failure = string( failureBuilder.view() );
+            outPlan._failure = failureBuilder.toString();
             return false;
         }
         return true;
@@ -807,7 +807,7 @@ namespace sw::editor
             bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder2;
             failureBuilder2.appendFormat( "could not move '%#' (locked or read-only?)", move._oldID );
-            outPlan._failure = string( failureBuilder2.view() );
+            outPlan._failure = failureBuilder2.toString();
         }
 
         // ② 참조 파일을 쓴다.
@@ -820,7 +820,7 @@ namespace sw::editor
             bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder;
             failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
-            outPlan._failure = string( failureBuilder.view() );
+            outPlan._failure = failureBuilder.toString();
         }
         // 저널을 열지 못했으면 디스크는 그대로다. 되돌리지 못한 경로는 `finish` 가 오류로 남긴다(저널이 남아 다음 기동이 다시 되돌린다).
         using Finish          = EditorFileTransaction::Finish;
@@ -1045,12 +1045,12 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax512> commandBuilder;
         commandBuilder.appendFormat( "explorer.exe /select,\"%#\"", windowsPath );
-        command = string( commandBuilder.view() );
+        command = commandBuilder.toString();
 #else
         // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다. 그래서 폴더까지만 연다.
         StringBuilder<constant::buffer::kMax512> commandBuilder;
         commandBuilder.appendFormat( "xdg-open \"%#\"", PathText::getFolderPart( path ) );
-        command = string( commandBuilder.view() );
+        command = commandBuilder.toString();
 #endif
         return command;
     }

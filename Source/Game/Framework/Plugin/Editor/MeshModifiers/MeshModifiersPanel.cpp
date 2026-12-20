@@ -70,7 +70,7 @@ namespace sw::editor
                 format.append( pBaseFormat );
                 if ( pUnit != nullptr && pUnit[0] != '\0' )
                     format.appendFormat( " %#", pUnit );
-                return string( format.view() );
+                return format.toString();
             }
 
             /** @brief 자동화가 켜졌을 때만 `<접두>.<꼬리>` 키를 만들어 직전 위젯을 기록합니다(키 글 만드는 비용을 평소에는 내지 않는다). */

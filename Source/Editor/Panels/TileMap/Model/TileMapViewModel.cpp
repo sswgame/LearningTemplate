@@ -759,7 +759,7 @@ namespace sw::editor
                 const TileMapXMLData::Visual&            visual = _map._listVisual[tileIndex];
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "%#, %#: %# / %#", x, y, static_cast<int32>( visual._height ), static_cast<int32>( visual._atlasID ) );
-                return string( resultBuilder.view() );
+                return resultBuilder.toString();
             }
             case PaintLayer::Warp:
             {
@@ -769,7 +769,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> resultBuilder;
                         resultBuilder.appendFormat( "%#, %#: %# (%#, %#)", x, y, warp._targetMap, warp._targetTileX, warp._targetTileY );
-                        return string( resultBuilder.view() );
+                        return resultBuilder.toString();
                     }
                 }
                 break;
@@ -781,7 +781,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> resultBuilder;
                     resultBuilder.appendFormat( "%#, %#: %#", x, y, brushName );
-                    return string( resultBuilder.view() );
+                    return resultBuilder.toString();
                 }
                 break;
             }
@@ -789,7 +789,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "%#, %#: %#", x, y, static_cast<int32>( _map.getFlagLayer( _flagLayer )[tileIndex] ) );
-                return string( resultBuilder.view() );
+                return resultBuilder.toString();
             }
             case PaintLayer::Data:
             {
@@ -798,14 +798,14 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> resultBuilder;
                     resultBuilder.appendFormat( "%#, %#: %#", x, y, value );
-                    return string( resultBuilder.view() );
+                    return resultBuilder.toString();
                 }
                 break;
             }
         }
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%#, %#", x, y );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     bool TileMapViewModel::isInBounds( int32 x, int32 y ) const

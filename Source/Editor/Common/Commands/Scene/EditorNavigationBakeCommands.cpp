@@ -81,7 +81,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "Baked %# agent type(s) - show them with the Nav toggle", bakedCount );
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", string( textBuilder.view() ), NotificationKind::Success } );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", textBuilder.toString(), NotificationKind::Success } );
                 }
             }
 

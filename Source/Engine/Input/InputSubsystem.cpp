@@ -21,6 +21,7 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 #include "Engine/Window/NativeWindowEvent.h"
+#include "Engine/Window/PlatformInputEvent.h"
 #include "Engine/Window/WindowTextInputEvent.h"
 
 // 이 파일은 플랫폼에 독립적이다. 플랫폼별 구현(게임패드 백엔드, 커서 잠금과 표시,
@@ -113,7 +114,6 @@ namespace sw
         , _listQueuedEvent{}
         , _listFramePress{}
         , _frameLookDelta{}
-        , _lastPlatformPointer{ 0, 0 }
         , _lastRawMouseAbsolute{ nullopt }
         , _pfnNow{ &MonotonicClock::now }
         , _frameEndMicroseconds{ 0 }
@@ -1317,6 +1317,84 @@ namespace sw
             return;
         _bAltHeld = bNewHeld;
         syncMouseLock();
+    }
+
+    void InputSubsystem::postPlatformKey( Key key, bool bDown )
+    {
+        if ( key == Key::Unknown )
+            return;
+        if ( key == Key::LeftAlt || key == Key::RightAlt )
+            onPlatformAltChanged( bDown );
+        postRawEvent( bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key ) );
+    }
+
+    void InputSubsystem::postPlatformPointerInput( const PlatformInputEvent& input )
+    {
+        switch ( input._kind )
+        {
+            case PlatformInputKind::FocusGained:
+            case PlatformInputKind::FocusLost:
+            {
+                // 장치 상태 리셋은 큐 순서 안에서 한다(Win32 · X11 과 같은 규칙 — `InputSubsystem::beginFrame`)
+                const bool bFocused   = input._kind == PlatformInputKind::FocusGained;
+                _bNativeWindowFocused = bFocused ? SW_TRUE : SW_FALSE;
+                onPlatformFocusChanged( bFocused );
+                postWindowStateEvent( RawInputEvent::makeFocusChange( bFocused ) );
+                break;
+            }
+            case PlatformInputKind::PointerMove:
+            {
+                postRawEvent( RawInputEvent::makeMouseMove( input._x, input._y ) );
+                break;
+            }
+            case PlatformInputKind::PointerDown:
+            case PlatformInputKind::PointerUp:
+            {
+                // 버튼 번호는 DOM 순서다(`PlatformInputEvent`): 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로.
+                static constexpr MouseButton kArrDomButton[]{ MouseButton::Left, MouseButton::Middle, MouseButton::Right, MouseButton::X1, MouseButton::X2 };
+                if ( input._button >= SW_COUNT_OF( kArrDomButton ) )
+                    break;
+                const MouseButton button = kArrDomButton[input._button];
+                const bool        bDown  = input._kind == PlatformInputKind::PointerDown;
+                if ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) )
+                    break;
+                postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, input._x, input._y ) : RawInputEvent::makeMouseButtonUp( button, input._x, input._y ) );
+                break;
+            }
+            case PlatformInputKind::Wheel:
+            {
+                if ( input._wheel != 0.0f )
+                    postRawEvent( RawInputEvent::makeMouseWheel( input._wheel ) );
+                if ( input._horizontalWheel != 0.0f )
+                    postRawEvent( RawInputEvent::makeMouseHorizontalWheel( input._horizontalWheel ) );
+                break;
+            }
+            case PlatformInputKind::PointerRelative:
+            {
+                // 포인터가 잠긴 동안의 이동이다(위치는 서 있다) — Win32 WM_INPUT 과 같이 위치 없이 이동량만 넘긴다.
+                postRawEvent( RawInputEvent::makeMouseRawDelta( input._relativeX, input._relativeY ) );
+                break;
+            }
+            case PlatformInputKind::PointerEnter:
+            case PlatformInputKind::PointerLeave:
+            {
+                postWindowStateEvent( RawInputEvent::makePointerCrossing( input._kind == PlatformInputKind::PointerEnter ) );
+                break;
+            }
+            case PlatformInputKind::KeyDown:
+            case PlatformInputKind::KeyUp:
+            case PlatformInputKind::TouchDown:
+            case PlatformInputKind::TouchMove:
+            case PlatformInputKind::TouchUp:
+            case PlatformInputKind::GamepadKeyDown:
+            case PlatformInputKind::GamepadKeyUp:
+            case PlatformInputKind::GamepadAxis:
+            case PlatformInputKind::GamepadConnected:
+            case PlatformInputKind::GamepadDisconnected:
+            {
+                break; // 부르는 쪽이 맡는다
+            }
+        }
     }
 
     Subscription InputSubsystem::claimMouseLock( MouseLockMode mode )

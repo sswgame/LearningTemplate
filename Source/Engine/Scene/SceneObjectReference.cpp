@@ -79,7 +79,7 @@ namespace sw
                             return ReflectVisitFlow::SkipChildren;
                         StringBuilder<constant::buffer::kMax512> holder;
                         holder.appendFormat( "%#/%#.%#.%#", scene->getName(), pObject->getName().c_str(), pType->_name.c_str(), pTopProperty->_name.c_str() );
-                        outHolder = string( holder.view() );
+                        outHolder = holder.toString();
                         return ReflectVisitFlow::Stop;
                     } );
                 }

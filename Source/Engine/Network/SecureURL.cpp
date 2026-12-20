@@ -111,7 +111,7 @@ namespace sw
         authority.appendFormat( "%#%#%#", bIpv6 ? "[" : "", _host, bIpv6 ? "]" : "" );
         if ( _port != ( _bSecure == SW_TRUE ? kDefaultHTTPSPort : kDefaultHTTPPort ) )
             authority.appendFormat( ":%#", static_cast<int32>( _port ) );
-        return string( authority.view() );
+        return authority.toString();
     }
 
     expected<SecureURL> SecureURL::parse( string_view url )

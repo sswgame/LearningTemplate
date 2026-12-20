@@ -530,7 +530,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax128> labelBuilder;
                     labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
-                    const string portLabel( labelBuilder.view() );
+                    const string portLabel = labelBuilder.toString();
                     if ( EditorWidgets::drawSelectable( { portLabel.c_str(), portLabel == inoutChoice._label } ) )
                         inoutChoice = PortChoice{ portLabel, port.c_str(), node._graphID };
                     EditorAutomationMarks::recordFormat( "%#.%#", pMark, portLabel );
@@ -596,7 +596,7 @@ namespace sw::editor
                 {
                     text.appendFormat( text.size() == 0 ? "%#" : ",%#", graphID );
                 }
-                return string( text.view() );
+                return text.toString();
             }
             bool readFragment( string_view text, Fragment& outFragment ) const
             {

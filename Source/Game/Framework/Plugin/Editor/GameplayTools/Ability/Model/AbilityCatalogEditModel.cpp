@@ -209,7 +209,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "param %#", pName != nullptr ? *pName : string{} );
-                        addReference( entryIndex, child, "text", string( textBuilder.view() ), AbilityEntryKind::Effect, false );
+                        addReference( entryIndex, child, "text", textBuilder.toString(), AbilityEntryKind::Effect, false );
                     }
                 }
                 else if ( entry._kind == AbilityEntryKind::Effect && childElement._name == "Cue" )
@@ -375,7 +375,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "'%#' is used by %# '%#' (%#) - change that first", _listEntry[static_cast<size_t>( entry )]._id, getElementName( user._kind ), user._id,
                                           reference._label );
-                _document.setError( string( textBuilder.view() ) );
+                _document.setError( textBuilder.toString() );
                 return false;
             }
         }

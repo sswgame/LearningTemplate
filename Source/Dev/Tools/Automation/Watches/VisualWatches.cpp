@@ -100,7 +100,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "%#: %#", listArgument[0], text );
-                replyText = string( reply.view() );
+                replyText = reply.toString();
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
                 return DevCommandReply::ok( replyText );
             }

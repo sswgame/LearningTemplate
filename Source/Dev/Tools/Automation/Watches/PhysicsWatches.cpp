@@ -219,7 +219,7 @@ namespace sw
                 ( *body )->setLinearVelocity( velocity );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "pushed %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

@@ -303,7 +303,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax64> pathBuilder;
         pathBuilder.appendFormat( "rendertarget/editor_ui_preview_%#x%#", static_cast<uint32>( viewport._physicalSize._x ), static_cast<uint32>( viewport._physicalSize._y ) );
-        return string( pathBuilder.view() );
+        return pathBuilder.toString();
     }
 
     bool UIPreviewLogic::isPseudoLanguage( string_view code )

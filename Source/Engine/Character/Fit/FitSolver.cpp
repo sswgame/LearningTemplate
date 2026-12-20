@@ -299,7 +299,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "part '%#' has no valid geometry or fit data", partInput._name.c_str() );
-                outReport.addMessage( "Character.FitPartInvalid", string( builder.view() ) );
+                outReport.addMessage( "Character.FitPartInvalid", builder.toString() );
                 bValid = false;
                 continue;
             }
@@ -309,7 +309,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "part '%#' names a layer or profile the fit tables do not have", partInput._name.c_str() );
-                outReport.addMessage( "Character.FitPartProfileUnknown", string( builder.view() ) );
+                outReport.addMessage( "Character.FitPartProfileUnknown", builder.toString() );
                 bValid = false;
                 continue;
             }
@@ -396,7 +396,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "fit tables name unknown operator '%#'", interaction._operator.c_str() );
-                outResult._report.addMessage( "Character.FitSolveOperatorUnknown", string( builder.view() ) );
+                outResult._report.addMessage( "Character.FitSolveOperatorUnknown", builder.toString() );
                 return false;
             }
         }

@@ -59,7 +59,7 @@ namespace sw::editor
                 {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
                 }
-                const string key{ keyBuilder.view() };
+                const string key = keyBuilder.toString();
                 EditorAutomationMarks::recordRect( key.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
 

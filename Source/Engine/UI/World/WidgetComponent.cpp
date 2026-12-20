@@ -206,7 +206,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "rendertarget/widget_%#", getComponentID() );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     void WidgetComponent::attachMarker()

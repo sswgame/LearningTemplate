@@ -213,7 +213,7 @@ namespace sw
                     // 받는 계정마다 배치 키를 둔다. 중간에 끊긴 뒤 다시 돌리면 이미 보낸 계정은 건너뛴다.
                     StringBuilder<constant::buffer::kMax64> keyBuilder;
                     keyBuilder.appendFormat( "bulk.%#.%#", ServiceKeyUtil::makeHex64( request._batchID ), ServiceKeyUtil::makeHex64( recipient ) );
-                    string             key( keyBuilder.view() );
+                    string             key = keyBuilder.toString();
                     string             mailKey;
                     bool               bReplayed = false;
                     const LedgerResult staged    = ServiceMail::stageSend( connection, makeGMMail( command, recipient, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
@@ -424,7 +424,7 @@ namespace sw
                         bool                                    bReplayed = false;
                         StringBuilder<constant::buffer::kMax64> keyBuilder;
                         keyBuilder.appendFormat( "gm.%#.%#", ServiceKeyUtil::makeHex64( command._adminID ), ServiceKeyUtil::makeHex64( command._keyLow ) );
-                        const string       key( keyBuilder.view() );
+                        const string       key  = keyBuilder.toString();
                         const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, key ), inoutTransaction, mailKey, bReplayed );
                         staged                  = Ledger::toRequestResult<AdminResult>( sent );
                         audit._action           = "admin.mail";

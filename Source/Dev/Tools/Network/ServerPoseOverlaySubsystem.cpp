@@ -205,7 +205,7 @@ namespace sw
             }
             text.append( '\n' );
         }
-        outText = string( text.view() );
+        outText = text.toString();
     }
 
     void ServerPoseOverlaySubsystem::collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outListPose )
@@ -276,7 +276,7 @@ namespace sw
             ServerPoseOverlaySubsystemInternal::appendFloat3( text, delta._server._value );
             text.append( " angle " ).append( delta._angleDegrees ).append( " box " ).append( delta._boxCenterDistance ).append( '\n' );
         }
-        outText = string( text.view() );
+        outText = text.toString();
     }
 
     void ServerPoseOverlaySubsystem::schedulePoll()
@@ -426,7 +426,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax4096> text;
         text.append( "authority ghost: " ).append( static_cast<float32>( _listDelta.size() ) ).append( " matched objects, max difference " );
         text.append( maxDistance ).append( " m, max rotation difference " ).append( maxAngle ).append( " deg\n" ).append( report );
-        outText = string( text.view() );
+        outText = text.toString();
         return true;
     }
 

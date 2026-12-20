@@ -62,11 +62,11 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> resultBuilder2;
                     resultBuilder2.appendFormat( "first divergent tick %# (%# common tick(s))", comparison._firstDivergentTick, comparison._commonTickCount );
-                    return string( resultBuilder2.view() );
+                    return resultBuilder2.toString();
                 }
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "no divergence over %# common tick(s)", comparison._commonTickCount );
-                return string( resultBuilder.view() );
+                return resultBuilder.toString();
             }
 
             /** @brief 감시 값 `Editor.NetPlaySyncCommonTicks` — 마지막 비교에서 두 이력에 모두 있던 틱 수입니다. */
@@ -138,7 +138,7 @@ namespace sw::editor
                             return DevCommandFailure::make( "netplay sync objects client could not ask the client (its process is gone)" );
                         StringBuilder<constant::buffer::kMax256> reply;
                         reply.appendFormat( "asked %# for its object hashes at tick %# - wait until Editor.NetPlayObjectHashReports changes, then run this again", status._label, serverTick );
-                        return DevCommandReply::ok( string( reply.view() ) );
+                        return DevCommandReply::ok( reply.toString() );
                     }
                     bDone = compare.compareObjects( serverTick, listServer, status._objectHashTick, status._listObjectHash );
                 }
@@ -146,7 +146,7 @@ namespace sw::editor
                     return DevCommandFailure::make( compare.getLastError() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netplay sync objects tick %#: %# differing object(s)", compare.getObjectTick(), compare.getDifferingObjects().size() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /**
@@ -164,7 +164,7 @@ namespace sw::editor
                         return DevCommandFailure::make( channelCompare.getLastError() );
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandReply::ok( replyBuilder.toString() );
                 }
                 const bool bSave    = listArgument[0] == "save";
                 const bool bCompare = listArgument[0] == "compare";
@@ -187,13 +187,13 @@ namespace sw::editor
                         return DevCommandFailure::make( replyBuilder.view() );
                     }
                     replyBuilder.appendFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._listSample.size(), filePath.str() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandReply::ok( replyBuilder.toString() );
                 }
                 if ( compare.loadFromFile( 1, filePath ) == false || compare.compare() == false )
                     return DevCommandFailure::make( compare.getLastError() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netplay sync %#", describeComparison( compare.getComparison() ) );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

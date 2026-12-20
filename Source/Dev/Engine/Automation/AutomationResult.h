@@ -144,7 +144,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> failureText;
                 failureText.appendFormat( "%# - %#", getEnumName( _kind ), _reason );
-                text = string( failureText.view() );
+                text = failureText.toString();
             }
             for ( utf8& character : text )
             {

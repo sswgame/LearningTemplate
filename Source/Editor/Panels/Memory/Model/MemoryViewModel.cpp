@@ -124,7 +124,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "%#", result.error() );
-                jobResult._error = string( errorBuilder.view() );
+                jobResult._error = errorBuilder.toString();
             }
         }
         else
@@ -138,7 +138,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "%#", file.error() );
-                jobResult._error = string( errorBuilder.view() );
+                jobResult._error = errorBuilder.toString();
             }
         }
         return jobResult;
@@ -168,7 +168,7 @@ namespace sw::editor
         const uint64                            magnitude = bytes < 0 ? static_cast<uint64>( -bytes ) : static_cast<uint64>( bytes );
         StringBuilder<constant::buffer::kMax32> deltaBuilder;
         deltaBuilder.appendFormat( "%#%#", bytes < 0 ? '-' : '+', StringUtil::formatByteSize( magnitude ) );
-        return string( deltaBuilder.view() );
+        return deltaBuilder.toString();
     }
 
     void MemoryViewModel::buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
@@ -319,7 +319,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%# · %#", pSnapshot->_label, pSnapshot->_source );
-            outState._listSnapshotLabel.push_back( string( labelBuilder.view() ) );
+            outState._listSnapshotLabel.push_back( labelBuilder.toString() );
         }
         outState._currentIndex     = _currentIndex.get();
         outState._compareIndex     = isCompareMode() ? _compareIndex.get() : ListSelection::kNone;
@@ -420,7 +420,7 @@ namespace sw::editor
             MemoryHeapRow&                          row = outListRow.emplace_back();
             StringBuilder<constant::buffer::kMax64> nameBuilder;
             nameBuilder.appendFormat( "Heap %# (%#)", heap._heapIndex, heap._bDeviceLocal != SW_FALSE ? "device local" : "system" );
-            row._name            = string( nameBuilder.view() );
+            row._name            = nameBuilder.toString();
             row._allocatedText   = StringUtil::formatByteSize( heap._allocationBytes );
             row._reservedText    = StringUtil::formatByteSize( heap._blockBytes );
             row._budgetText      = heap._bBudgetKnown != SW_FALSE ? StringUtil::formatByteSize( heap._budgetBytes ) : string{ "-" };
@@ -535,14 +535,14 @@ namespace sw::editor
             request._table = MemorySnapshotExport::makeDiffTable( MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex.get() )], snapshot, _sheet ) );
             StringBuilder<constant::buffer::kMax256> fileNameBuilder;
             fileNameBuilder.appendFormat( "%#-Compare.csv", name );
-            request._fileName = string( fileNameBuilder.view() );
+            request._fileName = fileNameBuilder.toString();
         }
         else
         {
             request._table = MemorySnapshotExport::makeSheetTable( snapshot, _sheet );
             StringBuilder<constant::buffer::kMax256> fileNameBuilder;
             fileNameBuilder.appendFormat( "%#.csv", name );
-            request._fileName = string( fileNameBuilder.view() );
+            request._fileName = fileNameBuilder.toString();
         }
         _exportJob.start<&MemoryViewModelInternal::writeExport>( "MemoryExportWrite", std::move( request ) );
     }

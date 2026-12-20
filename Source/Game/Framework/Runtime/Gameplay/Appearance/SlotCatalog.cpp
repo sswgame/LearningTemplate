@@ -87,6 +87,6 @@ namespace sw
             if ( slot._accept != slot._name )
                 layout.appendFormat( ":%#", slot._accept.c_str() );
         }
-        return string( layout.view() );
+        return layout.toString();
     }
 } // namespace sw

@@ -248,6 +248,20 @@ namespace sw
             _pBuffer[0] = '\0';
         }
 
+        /**
+         * @brief 비밀 값을 담았던 버퍼를 통째로 지운 뒤 비웁니다(스택 버퍼와 힙 버퍼의 용량 전체).
+         * @details 비밀이 든 글을 `toString` 으로 꺼낸 뒤 부릅니다.
+         *          shortcut: 힙으로 두 번 이상 늘며 놓인 옛 힙 블록은 지우지 않는다(스택 버퍼 용량 안에 드는 글은 늘지 않아 해당 없음), 비밀을 스택 용량을 넘겨 쓰게 되면 늘리기에서 옛 블록을 지우게 올린다.
+         */
+        void secureZero() noexcept
+        {
+            Memory::secureZero( _arrStaticBuffer, Capacity );
+            if ( _dynamicBuffer.isValid() )
+                Memory::secureZero( _pBuffer, _capacity );
+            _length     = 0;
+            _pBuffer[0] = '\0';
+        }
+
     private:
         /**
          * @brief 용량을 @p requiredCapacity 이상으로 두 배씩 늘립니다(`ensureCapacity` 의 느린 길 — 인라인하지 않는다).

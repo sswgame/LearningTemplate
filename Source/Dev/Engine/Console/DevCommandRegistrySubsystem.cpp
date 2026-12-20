@@ -42,7 +42,7 @@ namespace sw
         const bool* const pbReturned = returned.findValue<bool>(); // bool 을 돌려주는 메서드의 false 는 하지 못했다는 답이다
         if ( pbReturned != nullptr && *pbReturned == false )
             return DevCommandFailure::make( reply.view() );
-        return ok( string( reply.view() ) );
+        return ok( reply.toString() );
     }
 
     namespace
@@ -162,7 +162,7 @@ namespace sw
                 const bool bSecret = tokenIndex >= firstSecret && ( bShifted || bMarked );
                 maskedLine.appendFormat( "%#%#", tokenIndex == 0 ? "" : " ", bSecret ? string_view{ "***" } : string_view{ listToken[tokenIndex] } );
             }
-            masked = string( maskedLine.view() );
+            masked = maskedLine.toString();
         }
         StringUtil::wipeSecret( listToken ); // 나눈 낱말 사본에 비밀 인자가 들었다. 가린 줄만 남긴다
         return masked;

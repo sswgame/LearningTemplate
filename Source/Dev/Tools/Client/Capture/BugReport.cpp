@@ -117,7 +117,7 @@ namespace sw
                 fixed_string<constant::buffer::kMax128> text;
                 text.assignFormat( "%# %# %#", Fmt( value._x, Format().precision( 5 ) ), Fmt( value._y, Format().precision( 5 ) ),
                                    Fmt( value._z, Format().precision( 5 ) ) );
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief 공백으로 나뉜 값 셋을 읽습니다. */
@@ -171,7 +171,7 @@ namespace sw
                 SW_LOG_INFO_ID( "BugReport.GotoMoved", "bugreport.goto moved the view camera to %# from %#", formatFloat3( report._cameraPosition ), folder.str() );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport.goto -> %# (camera %#)", folder.str(), formatFloat3( report._cameraPosition ) );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `bugreport [메모…]` — 낱말을 공백으로 다시 이은 것이 메모다. */
@@ -183,7 +183,7 @@ namespace sw
                     return DevCommandFailure::make( "bugreport failed (see the log)" );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport -> %# (screenshot next frame)", directory.str() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `bugreport.input.start <프레임 수>` — 세션 입력 기록을 시작한다. 프레임 수는 1 ~ `kMaxInputFrameCount`(필수, 기본값을 두지 않는다). */
@@ -203,7 +203,7 @@ namespace sw
                 pHost->startSessionInput( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
@@ -215,7 +215,7 @@ namespace sw
                 pHost->stopSessionInput();
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.stop -> %# frames", pHost->getSessionInput().getFrameCount() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /**
@@ -248,7 +248,7 @@ namespace sw
                 SW_LOG_INFO_ID( "BugReport.ReplayStarted", "bugreport.replay: playing %# input frames from %#", pHost->getSessionInput().getFrameCount(), folder.str() );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport.replay -> %#", folder.str() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */

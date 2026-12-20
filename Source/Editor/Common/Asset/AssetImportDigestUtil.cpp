@@ -212,7 +212,7 @@ namespace sw::editor
                         text.appendFormat( "%#%#\n", kInputLinePrefix, input );
                     }
                 }
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief 원본 하나가 스탬프와 어긋난 이유입니다. 맞으면 빈 문자열입니다. */
@@ -224,7 +224,7 @@ namespace sw::editor
                 if ( current._importedHash == 0 )
                 {
                     reasonBuilder.appendFormat( "%# 가 없습니다", importedLabel );
-                    return string( reasonBuilder.view() );
+                    return reasonBuilder.toString();
                 }
                 if ( pRecorded == nullptr )
                     return "스탬프에 없습니다 (임포트된 적이 없습니다)";
@@ -233,7 +233,7 @@ namespace sw::editor
                 if ( pRecorded->_importedHash != current._importedHash )
                 {
                     reasonBuilder.appendFormat( "%# 가 임포트된 결과와 다릅니다 (손으로 바꿨습니다)", importedLabel );
-                    return string( reasonBuilder.view() );
+                    return reasonBuilder.toString();
                 }
                 return {};
             }
@@ -257,7 +257,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "스탬프를 쓰지 못했습니다: %#", digestPath.str() );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
             }
 
@@ -540,7 +540,7 @@ namespace sw::editor
                         // 해시를 못 만든 원본(읽기 · 규칙 · 입력 실패)은 임포트하지 않는다 — 임포트하면 해시 0 이 스탬프에 남아 실행마다 다시 임포트하고 입력도 기록되지 않는다. 까닭은 임포터가 로그로 남겼다.
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: %#", file._assetPath, findDriftReason( nullptr, current, _pImporter->getImportedLabel() ) );
-                        outResult._problem = string( problemBuilder.view() );
+                        outResult._problem = problemBuilder.toString();
                         return;
                     }
                     current._importedHash = _pImporter->computeImportedHash( file._importedPath );
@@ -560,7 +560,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: %#", file._assetPath, reason );
-                        outResult._problem = string( problemBuilder.view() );
+                        outResult._problem = problemBuilder.toString();
                         return;
                     }
 
@@ -571,7 +571,7 @@ namespace sw::editor
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: 제 산출물이 아닌 파일 %# 개를 덮게 되어 임포트하지 않았습니다(%# 등) - 명령줄은 py -3 -m Scripts import-assets 가, 에디터는 확인 창이 덮을지 묻습니다", file._assetPath,
                                                      outResult._listOverwriteTarget.size(), AssetPaths::toContentAssetID( file._contentRoot, outResult._listOverwriteTarget.front().str() ) );
-                        outResult._problem = string( problemBuilder.view() );
+                        outResult._problem = problemBuilder.toString();
                         return;
                     }
 
@@ -584,7 +584,7 @@ namespace sw::editor
                         {
                             StringBuilder<constant::buffer::kMax512> problemBuilder;
                             problemBuilder.appendFormat( "%#: 임포터 코드 지문이 없습니다 - Config/Dev/CookCodeInputs.json 에 임포터를 적습니다", file._assetPath );
-                            outResult._problem = string( problemBuilder.view() );
+                            outResult._problem = problemBuilder.toString();
                             return;
                         }
                         cacheKeyDescription = makeCacheKeyDescription( *_pImporter, file, current._sourceHash, codeDigest );
@@ -597,7 +597,7 @@ namespace sw::editor
                         {
                             StringBuilder<constant::buffer::kMax512> problemBuilder;
                             problemBuilder.appendFormat( "%#: 임포트하지 못했습니다", file._assetPath );
-                            outResult._problem = string( problemBuilder.view() );
+                            outResult._problem = problemBuilder.toString();
                             return;
                         }
                         // 임포트하는 동안 원본이 바뀌었으면 이 결과는 앞 원본 해시의 것이 아니다 — 적으면 스탬프 · DDC 가 앞 내용의 자리에 새 내용의 결과를 남겨,
@@ -607,7 +607,7 @@ namespace sw::editor
                         {
                             StringBuilder<constant::buffer::kMax512> problemBuilder;
                             problemBuilder.appendFormat( "%#: 임포트하는 동안 원본이 바뀌었습니다 - 다음 임포트가 다시 만듭니다", file._assetPath );
-                            outResult._problem = string( problemBuilder.view() );
+                            outResult._problem = problemBuilder.toString();
                             return;
                         }
                         if ( cacheKeyDescription.empty() == false )
@@ -775,7 +775,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본 폴더의 장부 자리를 풀지 못했습니다", rawFolder.str() );
-                    folder._listProblem.push_back( string( problemBuilder.view() ) );
+                    folder._listProblem.push_back( problemBuilder.toString() );
                 }
                 readDigest( folder._digestPath, importer.getDigestHeader(), folder._mapRecorded );
 
@@ -813,7 +813,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: '%#' 와 같은 결과에 씁니다 - 이름을 바꾸거나 하나를 지웁니다", file._assetPath, owner.first->second );
-                        folder._listProblem.push_back( string( problemBuilder.view() ) );
+                        folder._listProblem.push_back( problemBuilder.toString() );
                         folder._uniqueRejected.insert( file._relativePath );
                         continue;
                     }
@@ -841,7 +841,7 @@ namespace sw::editor
                 if ( sourceGUID.has_value() == false )
                 {
                     problemBuilder.appendFormat( "%#: 원본 .meta 를 읽지 못해 산출물 표를 맞추지 못했습니다", file._assetPath );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     return;
                 }
                 const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules();
@@ -879,7 +879,7 @@ namespace sw::editor
                 {
                     problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - App --import-* 를 돌려 표를 쓰고 커밋합니다", file._assetPath,
                                                  meta._listOutput.size(), listOutput.size() );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     return;
                 }
                 meta._listOutput = std::move( listOutput );
@@ -953,7 +953,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: 원본이 없는데 스탬프에 남아 있습니다", toImportAssetID( contentRoot, sourcePath.str() ) );
-                        inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                        inoutSummary._listProblem.push_back( problemBuilder.toString() );
                         continue;
                     }
                     const AbsolutePath importedPath = importer.makeImportedPath( contentRoot, sourcePath );
@@ -1017,7 +1017,7 @@ namespace sw::editor
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", listStaleResult[index].str() );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
 
                 vector<AbsolutePath> listRemaining;
@@ -1027,7 +1027,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과의 옆 폴더를 지우지 못했습니다", sideFolder.str() );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
                 SW_LOG_INFO_ID( "AssetImportDigest.RemovedOrphanedResult", "Removed '%#' - its source is gone", importedPath.str() );
             }
@@ -1147,7 +1147,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "원본 뿌리를 훑지 못했습니다: %#", findSourceRoot( rootDir, importer.getSourceFolderName() ).str() );
-                        summary._listProblem.push_back( string( problemBuilder.view() ) );
+                        summary._listProblem.push_back( problemBuilder.toString() );
                         return summary;
                     }
                     // 원본 트리를 받지 않은 체크아웃에서 장부 폴더를 되찾으면 모든 줄이 원본이 사라진 줄로 읽혀 커밋한 산출물과 장부를 통째로 지운다.
@@ -1260,7 +1260,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
+            return AssetImportSummary::makeFailed( problemBuilder.toString() );
         }
         return importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
     }
@@ -1342,7 +1342,7 @@ namespace sw::editor
                 problemBuilder.appendFormat( "%#: 원본 .meta 가 임포트하는 동안 바뀌어 산출물 표를 쓰지 않았습니다 - 다음 임포트가 맞춥니다", pending._assetPath );
             else
                 problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", pending._assetPath );
-            _listProblem.push_back( string( problemBuilder.view() ) );
+            _listProblem.push_back( problemBuilder.toString() );
         }
         _listPendingMeta.clear();
     }

@@ -573,7 +573,7 @@ namespace sw
             return false;
         StringBuilder<constant::buffer::kMax512> reporterArgument;
         reporterArgument.appendFormat( "%#=%#", kReporterArgument, _reportsFolder.str() );
-        const ProcessCommand command   = ProcessCommand::at( _reporterExecutable, { string( reporterArgument.view() ) } );
+        const ProcessCommand command   = ProcessCommand::at( _reporterExecutable, { reporterArgument.toString() } );
         const bool           bLaunched = Process::launchDetached( command ).has_value();
         SW_LOG_INFO_ID( "CrashReport.CrashReportReporterProcess", "Crash report: %# the reporter process for '%#'", bLaunched ? "launched" : "could not launch", _reportsFolder.c_str() );
         return bLaunched;

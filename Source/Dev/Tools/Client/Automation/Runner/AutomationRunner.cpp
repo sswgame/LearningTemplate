@@ -983,7 +983,7 @@ namespace sw
                     reason.appendFormat( "'%#')", pInfo->getValueAsString() );
                 else
                     reason.append( "no such variable)" );
-                return unexpected( string( reason.view() ) );
+                return unexpected( reason.toString() );
             }
         }
         const expected<void> scenarioChecked = AutomationStepValidation::validateDesktopSteps( _scenario )
@@ -1002,7 +1002,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> reason;
                 reason.appendFormat( "%#: unknown step (nothing registered under that name)", step.describe() );
-                return unexpected( string( reason.view() ) );
+                return unexpected( reason.toString() );
             }
             const expected<void> validated = pRegistration->_pValidate != nullptr ? pRegistration->_pValidate( step ) : expected<void>{};
             const expected<void> prepared  = validated.has_value() && pRegistration->_pPrepare != nullptr ? pRegistration->_pPrepare( *this, step ) : validated;

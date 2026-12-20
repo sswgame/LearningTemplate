@@ -91,7 +91,7 @@ namespace sw::editor
                             break;
                     }
                 }
-                return string( text.view() );
+                return text.toString();
             }
         };
     } // namespace

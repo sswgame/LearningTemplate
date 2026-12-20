@@ -85,13 +85,13 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax64> builder;
                 builder.appendFormat( "%#.%#", InputSlotInternal::kKeyPrefix, getEnumName( static_cast<Key>( slot._controlIndex ) ) );
-                return string( builder.view() );
+                return builder.toString();
             }
             case InputDeviceKind::Mouse:
             {
                 StringBuilder<constant::buffer::kMax64> builder;
                 builder.appendFormat( "%#.%#", InputSlotInternal::kMousePrefix, getEnumName( static_cast<MouseButton>( slot._controlIndex ) ) );
-                return string( builder.view() );
+                return builder.toString();
             }
             case InputDeviceKind::Gamepad:
             {
@@ -100,13 +100,13 @@ namespace sw
                 if ( slot._deviceIndex != 0 )
                     builder.appendFormat( "%#", static_cast<uint32>( slot._deviceIndex ) );
                 builder.appendFormat( ".%#", getEnumName( static_cast<GamepadButton>( slot._controlIndex ) ) );
-                return string( builder.view() );
+                return builder.toString();
             }
             case InputDeviceKind::Touch:
             {
                 StringBuilder<constant::buffer::kMax64> builder;
                 builder.appendFormat( "%#.%#", InputSlotInternal::kTouchPrefix, static_cast<uint32>( slot._controlIndex ) );
-                return string( builder.view() );
+                return builder.toString();
             }
             case InputDeviceKind::Custom:
             case InputDeviceKind::Count:

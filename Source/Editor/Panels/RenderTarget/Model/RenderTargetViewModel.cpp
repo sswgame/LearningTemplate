@@ -378,7 +378,7 @@ namespace sw::editor
         TextureCache&                            textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         StringBuilder<constant::buffer::kMax256> snapshotPathBuilder;
         snapshotPathBuilder.appendFormat( "%#editor/rendertargetpreview%#", TextureCache::kCPUTexturePrefix, ++_snapshotSerial );
-        _snapshotPath = string( snapshotPathBuilder.view() );
+        _snapshotPath = snapshotPathBuilder.toString();
         if ( textures.createCPUTexture( _snapshotPath, image._width, image._height, std::move( image._byte ) ) == false )
         {
             SW_LOG_WARNING_ID( "RenderTargetPanel.RenderTargetPreviewX", "Render target preview %#x%# could not be made ('%#')", image._width, image._height, _snapshotPath.c_str() );

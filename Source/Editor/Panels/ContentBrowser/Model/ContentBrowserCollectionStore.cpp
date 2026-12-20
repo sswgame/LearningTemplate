@@ -204,7 +204,7 @@ namespace sw::editor
             if ( collection.isShared() == bShared )
                 Internal::appendCollection( text, collection );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     string ContentBrowserCollectionStore::makeItemText( string_view key, bool bShared ) const
@@ -224,7 +224,7 @@ namespace sw::editor
         {
             Internal::appendCollection( text, *pCollection );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     void ContentBrowserCollectionStore::copyItemFrom( const ContentBrowserCollectionStore& source, string_view key, bool bShared )

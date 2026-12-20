@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Window/NativeWindowEvent.h"
+#include "Engine/Window/PlatformInputEvent.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowPlatform.h"
 
@@ -168,6 +169,17 @@ namespace sw
         event._message = NativeWindowEvent::kMessageTextInput;
         event._lParam  = reinterpret_cast<intptr_t>( &input );
         (void)_customHandler.get()( event ); // 글은 소비되어도 창이 달리 할 일이 없다
+    }
+
+    void GenericWindow::dispatchPlatformInput( const PlatformInputEvent& input )
+    {
+        if ( _customHandler.isBound() == false )
+            return;
+        NativeWindowEvent event{};
+        event.setNativeWindow( getSurfaceKind(), getNativeHandle() );
+        event._message = NativeWindowEvent::kMessagePlatformInput;
+        event._lParam  = reinterpret_cast<intptr_t>( &input );
+        (void)_customHandler.get()( event ); // 받은 쪽이 먹었는지는 창이 할 일을 바꾸지 않는다
     }
 
     void GenericWindow::dispatchFileDrop( const WindowFileDropEvent& event )

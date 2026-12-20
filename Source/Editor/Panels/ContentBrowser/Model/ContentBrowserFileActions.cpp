@@ -86,7 +86,7 @@ namespace sw::editor
             outPlan = EditorAssetMovePlan{};
             StringBuilder<constant::buffer::kMax256> failureBuilder;
             failureBuilder.appendFormat( "%#", listMove.error() );
-            outPlan._failure = string( failureBuilder.view() );
+            outPlan._failure = failureBuilder.toString();
             return false;
         }
         return EditorAssetFileCommands::planAssetMoves( *listMove, index, outPlan );

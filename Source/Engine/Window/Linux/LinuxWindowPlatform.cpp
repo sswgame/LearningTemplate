@@ -36,40 +36,31 @@ namespace sw
 
             static unique_ptr<ISplashBackend> createSplash()
             {
-                // 메인 창과 같은 계층을 고른다(`SW_WINDOW_BACKEND`). 모르는 값이면 읽는 쪽이 오류를 남겼고 `isSplashSupported` 가 false 라 여기 오지 않는다.
+                // 메인 창과 같은 계층을 고른다(`SW_WINDOW_BACKEND`). 모르는 값이면 읽는 쪽이 오류를 남기고 nullptr 이다.
+                // 그 계층의 서버가 없으면 스플래시 없이 기동한다(nullptr — `SplashWindow::open` 이 한 번 알린다).
                 LinuxWindowBackend backend = LinuxWindowBackend::X11;
                 if ( tryReadLinuxWindowBackend( backend ) == false )
                     return nullptr;
-                if ( backend == LinuxWindowBackend::X11 )
-                    return make_unique<X11SplashBackend>();
-#if defined( SW_WITH_WAYLAND )
-                return make_unique<WaylandSplashBackend>();
-#else
-                return nullptr;
-#endif
-            }
-
-            static bool isSplashSupported()
-            {
-                LinuxWindowBackend backend = LinuxWindowBackend::X11;
-                if ( tryReadLinuxWindowBackend( backend ) == false )
-                    return false;
                 string display;
                 if ( backend == LinuxWindowBackend::Wayland )
                 {
 #if defined( SW_WITH_WAYLAND )
                     // Wayland 스플래시는 `wl_display_connect( nullptr )` 로 연결한다 — `WAYLAND_DISPLAY` 가 없으면 기본 소켓 이름을 찾지만, 메인 창과 같은 조건(변수 있음)으로 맞춘다.
-                    return Process::tryReadEnvironmentNonEmpty( "WAYLAND_DISPLAY", display );
+                    if ( Process::tryReadEnvironmentNonEmpty( "WAYLAND_DISPLAY", display ) == false )
+                        return nullptr;
+                    return make_unique<WaylandSplashBackend>();
 #else
-                    return false; // 이 빌드에 Wayland 창 계층이 없다(메인 창 생성이 오류로 알린다)
+                    return nullptr; // 이 빌드에 Wayland 창 계층이 없다(메인 창 생성이 오류로 알린다)
 #endif
                 }
                 // X11 스플래시는 `XOpenDisplay( nullptr )` 로 연결한다 — `DISPLAY` 가 없으면 열 수 없다(순수 Wayland 세션에서 X11 을 골랐을 때).
-                return Process::tryReadEnvironmentNonEmpty( "DISPLAY", display );
+                if ( Process::tryReadEnvironmentNonEmpty( "DISPLAY", display ) == false )
+                    return nullptr;
+                return make_unique<X11SplashBackend>();
             }
         };
 
-        const WindowPlatformFactory     s_linuxWindowFactory{ &LinuxWindowPlatformInternal::createWindow, &LinuxWindowPlatformInternal::createSplash, &LinuxWindowPlatformInternal::isSplashSupported };
+        const WindowPlatformFactory     s_linuxWindowFactory{ &LinuxWindowPlatformInternal::createWindow, &LinuxWindowPlatformInternal::createSplash };
         const WindowPlatform::Registrar s_linuxWindowRegistrar{ &s_linuxWindowFactory };
     } // namespace
 } // namespace sw
