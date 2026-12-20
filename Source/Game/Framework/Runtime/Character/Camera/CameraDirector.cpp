@@ -162,7 +162,7 @@ namespace sw
             // 아직 한 번도 풀지 않은 층(같은 프레임에 켰다 다시 바꾼 것)은 가중치 0 이라 섞인 화면에 없다 — 그냥 뺀다.
             if ( above._bFresh == SW_TRUE )
             {
-                _listLayer.erase( _listLayer.begin() + 1 );
+                VectorUtil::removeAt( _listLayer, 1 );
                 continue;
             }
             const Layer merged = makeFrozenLayer( CameraPose::blend( bottom._pose, above._pose, above._weight ) );

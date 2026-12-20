@@ -41,7 +41,7 @@ namespace sw
                     if ( ( _listHeld[index]._key == key ) == false )
                         continue;
                     outRequest = std::move( _listHeld[index] );
-                    _listHeld.erase( _listHeld.begin() + static_cast<std::ptrdiff_t>( index ) );
+                    VectorUtil::removeAt( _listHeld, static_cast<size_t>( index ) );
                     return true;
                 }
                 return false;

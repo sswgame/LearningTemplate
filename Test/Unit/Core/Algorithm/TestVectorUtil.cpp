@@ -447,4 +447,39 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
     } ) == nullptr );
 }
 
+namespace
+{
+    struct SlotItem
+    {
+        uint32 _slot{ 0 };
+    };
+} // namespace
+
+/**
+ * @brief [VectorUtilTest] removeAtSwapTracked 는 끝 원소를 빈 자리로 옮기고 그 번호를 고치며, 지운 원소의 번호는 notRegistered 가 된다(nullptr 칸은 건너뛴다)
+ */
+SW_TEST_CASE( VectorUtilTest, RemoveAtSwapTrackedFixesMovedSlot )
+{
+    constexpr uint32      kNone = 99;
+    SlotItem              first{ 0 };
+    SlotItem              second{ 1 };
+    SlotItem              third{ 2 };
+    sw::vector<SlotItem*> list{ &first, &second, &third };
+    sw::VectorUtil::removeAtSwapTracked( list, first, &SlotItem::_slot, kNone );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list.size() );
+    SW_EXPECT_TRUE( list[0] == &third );
+    SW_EXPECT_EQUAL( uint32{ 0 }, third._slot );
+    SW_EXPECT_EQUAL( kNone, first._slot );
+
+    sw::VectorUtil::removeAtSwapTracked( list, second, &SlotItem::_slot, kNone ); // 끝 원소를 지우면 옮길 것이 없다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list.size() );
+    SW_EXPECT_EQUAL( kNone, second._slot );
+
+    first._slot = 0;
+    sw::vector<SlotItem*> listWithHole{ &first, nullptr };
+    sw::VectorUtil::removeAtSwapTracked( listWithHole, first, &SlotItem::_slot, kNone );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listWithHole.size() );
+    SW_EXPECT_TRUE( listWithHole[0] == nullptr );
+}
+
 SW_TEST_FILE_END()

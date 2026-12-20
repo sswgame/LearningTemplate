@@ -1368,7 +1368,7 @@ namespace sw
             return;
         _grid.remove( pEntry->_gridHandle );
         _mapHandle.erase( pCharacter );
-        _listEntry.erase( _listEntry.begin() + ( pEntry - _listEntry.data() ) );
+        VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
     }
 
     void JoltCharacterSnapshotCollision::clear()

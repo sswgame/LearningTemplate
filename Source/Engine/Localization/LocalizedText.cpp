@@ -114,12 +114,8 @@ namespace sw
                 if ( kind == kKindList )
                 {
                     string joined;
-                    for ( size_t index = 1; index < listField.size(); ++index )
-                    {
-                        if ( index > 1 )
-                            joined.append( listField[0].data(), listField[0].size() );
-                        joined.append( LocalizedText::resolve( pLocalization, listField[index] ) );
-                    }
+                    StringUtil::appendJoined( joined, span<const string_view>( listField ).subspan( 1 ), listField[0], [pLocalization]( string_view field )
+                    { return LocalizedText::resolve( pLocalization, field ); } );
                     return joined;
                 }
                 TextArgumentList arguments;

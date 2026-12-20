@@ -408,7 +408,7 @@ namespace sw
         const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         if ( index.has_value() == false )
             return false;
-        _listSubTick.erase( _listSubTick.begin() + static_cast<ptrdiff_t>( *index ) );
+        VectorUtil::removeAt( _listSubTick, static_cast<size_t>( *index ) );
         if ( _pOwner != nullptr )
             _pOwner->markTickOrderDirty();
         return true;
@@ -475,7 +475,7 @@ namespace sw
             {
                 if ( info._listPrerequisite[index]._handle != prerequisiteHandle )
                     continue;
-                info._listPrerequisite.erase( info._listPrerequisite.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( info._listPrerequisite, static_cast<size_t>( index ) );
                 if ( _pOwner != nullptr )
                     _pOwner->markTickOrderDirty();
                 return true;

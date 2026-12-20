@@ -951,7 +951,7 @@ namespace sw
                 continue;
             outListRemoved.push_back( *pRuntime );
             releaseGroupRuntime( *pRuntime, outListDestroy );
-            _listRuntime.erase( _listRuntime.begin() + ( pRuntime - _listRuntime.data() ) );
+            VectorUtil::removeAt( _listRuntime, static_cast<size_t>( pRuntime - _listRuntime.data() ) );
         }
     }
 

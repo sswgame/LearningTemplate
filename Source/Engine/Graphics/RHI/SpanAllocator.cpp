@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/SpanAllocator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Delegate/Delegate.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -92,7 +93,7 @@ namespace sw
         const uint32 offset = span._offset;
         if ( span._count == count )
         {
-            _listFreeSpan.erase( _listFreeSpan.begin() + static_cast<ptrdiff_t>( bestIndex ) );
+            VectorUtil::removeAt( _listFreeSpan, static_cast<size_t>( bestIndex ) );
         }
         else
         {
@@ -195,7 +196,7 @@ namespace sw
         if ( bTouchesPrevious && bTouchesNext )
         {
             _listFreeSpan[insertIndex - 1]._count += count + _listFreeSpan[insertIndex]._count;
-            _listFreeSpan.erase( _listFreeSpan.begin() + static_cast<ptrdiff_t>( insertIndex ) );
+            VectorUtil::removeAt( _listFreeSpan, static_cast<size_t>( insertIndex ) );
         }
         else if ( bTouchesPrevious )
         {

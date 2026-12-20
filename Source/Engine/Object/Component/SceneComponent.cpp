@@ -2,6 +2,7 @@
 
 #include "Engine/Object/Component/SceneComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -572,11 +573,7 @@ namespace sw
 
         vector<SceneComponent*>& listSibling = _pParent->_listChild;
         SW_ASSERT( _childIndex < listSibling.size() && listSibling[_childIndex] == this && "자식 자리가 부모 목록과 어긋났다" );
-        SceneComponent* const pMoved = listSibling.back();
-        listSibling[_childIndex]     = pMoved;
-        pMoved->_childIndex          = _childIndex;
-        listSibling.pop_back();
-        _childIndex = kNotInList;
+        VectorUtil::removeAtSwapTracked( listSibling, *this, &SceneComponent::_childIndex, kNotInList );
         if ( listSibling.empty() )
             _pParent->setTransformFlag( SceneTransformPage::kHasChildren, false );
         setTransformFlag( SceneTransformPage::kHasParent, false );

@@ -222,7 +222,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         commitEdit( "Remove Notify", [this, notifyIndex]()
-        { _content._listNotify.erase( _content._listNotify.begin() + static_cast<ptrdiff_t>( notifyIndex ) ); } );
+        { VectorUtil::removeAt( _content._listNotify, notifyIndex ); } );
         _selectedNotify = kNoNotify; // 뒤 알림의 번호가 당겨진다
         return {};
     }

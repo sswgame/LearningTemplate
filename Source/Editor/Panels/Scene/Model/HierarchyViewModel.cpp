@@ -38,8 +38,6 @@ namespace sw::editor
     {
         struct HierarchyViewModelInternal
         {
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
-
             /** @brief 씬 편집 하나를 게임 스레드에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`). @p edit 는 id · 문자열 사본만 붙잡는다. */
             template <typename TEdit>
             static void requestSceneEdit( const TEdit& edit )
@@ -191,7 +189,7 @@ namespace sw::editor
             endRename();
 
         editor::getMainSceneSelection().getSelectedObjectIDs( outState._listSelectedObjectID );
-        outState._selectedComponentID = HierarchyViewModelInternal::getWorkspace().getSelectedComponentID();
+        outState._selectedComponentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
         outState._visibleRootCount    = _rowModel.getVisibleRootCount();
         outState._bFilterActive       = _rowModel.isFilterActive();
         if ( outState._bFilterActive == false && outState._visibleRootCount <= 1 )
@@ -291,7 +289,7 @@ namespace sw::editor
     {
         const HierarchyTreeRow&   treeRow = _rowModel.getRows()[row];
         GameObject&               object  = *treeRow._pObject; // refresh 직후라 유효하다(HierarchyTreeRow 설명)
-        EditorWorkspaceSubsystem& ws      = HierarchyViewModelInternal::getWorkspace();
+        EditorWorkspaceSubsystem& ws      = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outEntry._id                      = treeRow._id;
         outEntry._objectID                = treeRow._objectID;
         outEntry._depth                   = treeRow._depth;
@@ -343,7 +341,7 @@ namespace sw::editor
 
     void HierarchyViewModel::setObjectLocked( uint64 objectID, bool bLocked )
     {
-        HierarchyViewModelInternal::getWorkspace().setObjectLocked( objectID, bLocked );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setObjectLocked( objectID, bLocked );
     }
 
     void HierarchyViewModel::clickRow( uint64 objectID, SelectionMode mode )
@@ -352,7 +350,7 @@ namespace sw::editor
         GameObject*        pFound   = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
-        EditorWorkspaceSubsystem& workspace = HierarchyViewModelInternal::getWorkspace();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         _bClickedThisFrame                  = SW_TRUE;
         if ( SelectionModeInfo::isRange( mode ) == false || _anchorObjectID == 0 )
         {
@@ -391,7 +389,7 @@ namespace sw::editor
         if ( pComp == nullptr )
             return;
         _bClickedThisFrame = SW_TRUE; // 이 창에서 고른 것이라 따라가기 대상이 아니다
-        HierarchyViewModelInternal::getWorkspace().selectComponent( pFound, pComp );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().selectComponent( pFound, pComp );
     }
 
     void HierarchyViewModel::selectAllRows()
@@ -420,7 +418,7 @@ namespace sw::editor
         GameObject*  pNext     = pManager->findGameObjectByID( listRow[next] );
         if ( pNext == nullptr )
             return;
-        HierarchyViewModelInternal::getWorkspace().selectGameObject( pNext, SelectionMode::Replace );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pNext, SelectionMode::Replace );
         _anchorObjectID    = pNext->getObjectID();
         _bClickedThisFrame = SW_TRUE; // 키로 선택한 것이므로 따라가기 대상이 아니다
     }
@@ -568,7 +566,7 @@ namespace sw::editor
     {
         GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound != nullptr )
-            HierarchyViewModelInternal::getWorkspace().selectGameObject( pFound, SelectionMode::Replace );
+            editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pFound, SelectionMode::Replace );
     }
 
     uint64 HierarchyCommands::findTargetObjectID( const EditorCommandTarget& target )

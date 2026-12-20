@@ -558,7 +558,7 @@ namespace sw
         if ( index.has_value() == false )
             return;
         const string topic = _listBusSubscription[*index]._topic;
-        _listBusSubscription.erase( _listBusSubscription.begin() + static_cast<ptrdiff_t>( *index ) );
+        VectorUtil::removeAt( _listBusSubscription, static_cast<size_t>( *index ) );
         const bool bTopicStillOpen = VectorUtil::containsIf( _listBusSubscription, [&topic]( const BusSubscription& subscription )
         { return subscription._topic == topic; } );
         if ( bTopicStillOpen == false )

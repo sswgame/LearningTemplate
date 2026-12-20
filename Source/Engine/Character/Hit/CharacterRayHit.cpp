@@ -40,7 +40,6 @@ namespace sw
 
                 static const Scene* findScene( const GameObjectManager& manager ) { return manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D(); }
                 static Point        toScene( const float3& value ) { return value; }
-                static float3       fromScene( const Point& value ) { return value; }
                 static quaternion   getNoRotation() { return quaternion::Identity; }
 
                 static Shape makeRound( float32 radius )
@@ -62,7 +61,6 @@ namespace sw
 
                 static const Scene* findScene( const GameObjectManager& manager ) { return manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D(); }
                 static Point        toScene( const float3& value ) { return float2{ value._x, value._y }; }
-                static float3       fromScene( const Point& value ) { return float3{ value._x, value._y, 0.0f }; }
                 static float32      getNoRotation() { return 0.0f; }
 
                 static Shape makeRound( float32 radius )
@@ -79,8 +77,8 @@ namespace sw
             {
                 outHit._pObject  = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
                 outHit._body     = hit._body;
-                outHit._point    = TDim::fromScene( hit._point );
-                outHit._normal   = TDim::fromScene( hit._normal );
+                outHit._point    = float3::fromPlanar( hit._point ); // 2D 는 Z 0
+                outHit._normal   = float3::fromPlanar( hit._normal );
                 outHit._material = hit._material;
                 outHit._distance = hit._distance;
                 outHit._bIs2D    = std::is_same<TDim, Planar>::value;

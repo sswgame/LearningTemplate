@@ -124,6 +124,20 @@ namespace sw
             list.erase( list.begin() + static_cast<ptrdiff_t>( index ) );
         }
 
+        /**
+         * @brief 원소가 제 자리 번호를 멤버 @p indexMember 에 기억하는 포인터 목록에서 @p item 을 `removeAtSwap` 으로 지우고 번호를 맞춥니다.
+         * @details 끝에서 옮겨 온 원소의 번호를 새 자리로 고치고(nullptr 칸은 건너뜁니다), @p item 의 번호는 @p notRegistered 로 되돌립니다. 부르는 쪽이 @p item 이 그 자리에 있음을 먼저 확인합니다.
+         */
+        template <typename TVector, typename TElement>
+        static void removeAtSwapTracked( TVector& list, TElement& item, uint32 TElement::* indexMember, uint32 notRegistered )
+        {
+            const uint32 index = item.*indexMember;
+            removeAtSwap( list, index );
+            if ( index < list.size() && list[index] != nullptr )
+                list[index]->*indexMember = index;
+            item.*indexMember = notRegistered;
+        }
+
         /** @brief 부호 있는 번호 @p index 가 @p list 의 범위 안인지입니다(언리얼 `TArray::IsValidIndex`). 음수는 범위 밖입니다. 원소를 쓸 때는 `findAt` 이 검사와 색인을 한 번에 한다. */
         template <typename TVector>
         [[nodiscard]] static bool isValidIndex( const TVector& list, int32 index )

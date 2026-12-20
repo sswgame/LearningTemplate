@@ -34,7 +34,7 @@ namespace sw
                 const optional<size_t> index = VectorUtil::findIndexBy<&TEntry::_subscriptionID>( inoutListEntry, id );
                 if ( index.has_value() == false )
                     return false;
-                inoutListEntry.erase( inoutListEntry.begin() + static_cast<ptrdiff_t>( *index ) );
+                VectorUtil::removeAt( inoutListEntry, static_cast<size_t>( *index ) );
                 return true;
             }
         };

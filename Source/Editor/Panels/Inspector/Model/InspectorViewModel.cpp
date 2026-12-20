@@ -88,11 +88,6 @@ namespace sw::editor
                 getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
             }
 
-            static EditorWorkspaceSubsystem& getWorkspace()
-            {
-                return editor::getSubsystem<EditorWorkspaceSubsystem>();
-            }
-
             static Component* findTargetComponent( const EditorCommandTarget& target )
             {
                 GameObject* pOwner = nullptr;
@@ -273,7 +268,7 @@ namespace sw::editor
             return;
         }
 
-        EditorWorkspaceSubsystem& workspace = Internal::getWorkspace();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         _pMultiEdit->refresh( editor::getMainSceneSelection() );
         if ( _pMultiEdit->_listObject.size() > 1 && _lockedObjectID == 0 )
         {
@@ -381,13 +376,13 @@ namespace sw::editor
     void InspectorViewModel::toggleLock()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        _lockedObjectID = _lockedObjectID != 0 ? 0 : InspectorViewModelInternal::getWorkspace().getSelectedObjectID();
+        _lockedObjectID = _lockedObjectID != 0 ? 0 : editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
     }
 
     void InspectorViewModel::clearScrollTo()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        InspectorViewModelInternal::getWorkspace().setScrollToComponentID( 0 );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setScrollToComponentID( 0 );
     }
 
     // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 값 사본만 붙잡는다.
@@ -466,7 +461,7 @@ namespace sw::editor
     {
         GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
         if ( pObject != nullptr )
-            (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ InspectorViewModelInternal::getWorkspace().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
+            (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
     }
 
     void InspectorViewModel::revertToPrefab( uint64 objectID )
@@ -474,7 +469,7 @@ namespace sw::editor
         GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
         if ( pObject == nullptr )
             return;
-        const string_view prefabPath = InspectorViewModelInternal::getWorkspace().findPrefabPath( pObject );
+        const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject );
         if ( EditorInspectorCommands::revertToPrefab( pObject, prefabPath ) == false )
             SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", pObject->getName().c_str(), prefabPath );
     }

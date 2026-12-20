@@ -158,7 +158,7 @@ namespace sw
                     best = index;
             }
             Entry entry = _listQueued[best];
-            _listQueued.erase( _listQueued.begin() + static_cast<ptrdiff_t>( best ) );
+            VectorUtil::removeAt( _listQueued, static_cast<size_t>( best ) );
             entry._remaining.start( entry._desc._duration );
             _listVisible.push_back( entry );
             showEntry( _listVisible.back() );

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -152,7 +153,7 @@ namespace sw
                 if ( _listRunning[index].get() != pFinished )
                     continue;
                 outListCompletion.push_back( pFinished->_completion );
-                _listRunning.erase( _listRunning.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( _listRunning, static_cast<size_t>( index ) );
                 break;
             }
             --_runningCount;
