@@ -6,7 +6,6 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 
@@ -52,12 +51,6 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_psoAsync, kDefaultFrameSettings._bPSOAsync != SW_FALSE, "머티리얼 변형 PSO 를 빌더 스레드가 만든다 (false=렌더 스레드가 동기로 만듦, A/B 측정용)" );
     /**
-     * @brief `-gv_psoVariantDelayFrames=<N>` 이면 기본 변형이 아닌 머티리얼 변형 PSO 를 N 프레임 늦게 만들기 시작합니다(대신 그리기 시나리오 · 진단용).
-     * @details 결정적 실행은 PSO 를 그 프레임에 다 만들어 `Building` 이 보이지 않는다. 늦추면 그동안 기본 변형으로 대신 그리고(`Render.PSOBaseFallbackBatches`), 준비된 뒤 그림이 같아야 한다.
-     */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_psoVariantDelayFrames, static_cast<int32>( kDefaultFrameSettings._psoVariantDelayFrames ), "기본 변형이 아닌 머티리얼 변형 PSO 생성을 늦추는 프레임 수 (0=늦추지 않음, 대신 그리기 시나리오용)",
-                                   0, MathUtil::kMaxInt32 );
-    /**
      * @brief `-gv_rhiImmediateSubmit=1`: 커맨드 리스트를 프레임 끝에 모아 제출하지 않고 잘릴 때마다 바로 제출합니다.
      * @details 두 모드 모두 기록 순서가 곧 실행 순서다 — 즉시 모드는 제출 '시점'만 다르다. 제출 횟수가 늘어 오버헤드가 크지만 GPU 오류(DEVICE_HUNG, 검증 레이어)가 어느 제출에서 났는지 좁히기 쉽다.
      */
@@ -68,24 +61,11 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_serializePasses, kDefaultFrameSettings._bSerializePasses != SW_FALSE, "렌더 그래프 패스마다 전역 장벽 (true=패스를 하나씩 GPU 에서 끝냄, 장벽 누락 찾기용)" );
     /**
-     * @brief `-gv_forceScreenRotation=Rotate90`: 데스크톱에서 주 스왑체인 이미지를 미리 돌린 크기로 만들어 Android 회전 화면과 같은 길(화면 쓰기의 정점 회전)로 그린다.
-     * @details 받는 백엔드는 DX11 · DX12 · OpenGL 이다(`IRHIDevice::supportsForcedSurfaceTransform`). 사진(캡처)은 논리 방향이라 돌리지 않은 그림과 같아야 한다.
-     *          언리얼은 모바일 미리보기(PIE 의 기기 방향)로, 유니티는 Device Simulator 로 같은 시험을 한다(기억에 의존한 비교).
-     */
-    SW_TEST_GLOBAL_VARIABLE( RHISurfaceTransform, gv_forceScreenRotation, kDefaultFrameSettings._forcedSurfaceTransform,
-                             "주 스왑체인을 미리 돌려 그린다 (Identity 끔 / Rotate90 / Rotate180 / Rotate270, 데스크톱 회전 시험용)" );
-    /**
      * @brief `-gv_screenshotBackBuffer=1`: 패킷 사진(`<Screenshot>`)을 캡처 텍스처(논리 방향) 대신 화면 출력이 끝난 스왑체인 이미지(실제 방향)에서 뜬다.
      * @details 화면 쓰기가 실제로 돌린 그림을 보려고 둔다. 사진 크기는 이미지 크기라 90 · 270 이면 창과 너비 · 높이가 맞바뀐다(`ExpectImagesDiffer secondRotation` 으로 되돌려 견준다).
      *          받는 백엔드는 백버퍼를 복사 원본으로 쓰는 DX11 · DX12 다. 다른 백엔드는 알리고 그 사진을 쓰지 못함으로 끝낸다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_screenshotBackBuffer, kDefaultFrameSettings._bScreenshotFromBackBuffer != SW_FALSE, "패킷 사진을 스왑체인 이미지에서 뜬다 (true=화면 출력 뒤 실제 방향, 화면 회전 시험용)" );
-    /**
-     * @brief `-gv_forceHDROutput=1`: 모니터가 HDR10 을 받지 않아도 주 스왑체인을 HDR 로 만들어 HDR 인코딩(`FrameDisplayEncode`)을 그대로 그린다. `-gv_displayOutput=HDR10ST2084` 와 함께 쓴다.
-     * @details 받는 백엔드는 DX11 · DX12 다(`IRHIDevice::supportsForcedHDROutput`). SDR 모니터에서는 화면이 틀리게 보이므로 판정은 `-gv_screenshotBackBuffer` 사진으로 한다.
-     *          언리얼(`r.HDR.EnableHDROutput`) · 유니티(`HDROutputSettings`)는 모니터가 받지 않으면 켜지 않고, 강제 스위치가 없다.
-     */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_forceHDROutput, kDefaultFrameSettings._bForcedHDROutput != SW_FALSE, "모니터 HDR 능력을 묻지 않고 HDR 출력을 켠다 (true=SDR 모니터에서도 HDR 인코딩, 무인 시험용)" );
 
     namespace
     {
@@ -100,12 +80,9 @@ namespace sw
                 inoutSettings._bAliasTransients          = gv_transientAliasing ? SW_TRUE : SW_FALSE;
                 inoutSettings._bVertexPool               = gv_vertexPool ? SW_TRUE : SW_FALSE;
                 inoutSettings._bPSOAsync                 = gv_psoAsync ? SW_TRUE : SW_FALSE;
-                inoutSettings._psoVariantDelayFrames     = static_cast<uint32>( gv_psoVariantDelayFrames );
                 inoutSettings._bRHIImmediateSubmit       = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
                 inoutSettings._bSerializePasses          = gv_serializePasses ? SW_TRUE : SW_FALSE;
-                inoutSettings._forcedSurfaceTransform    = gv_forceScreenRotation;
                 inoutSettings._bScreenshotFromBackBuffer = gv_screenshotBackBuffer ? SW_TRUE : SW_FALSE;
-                inoutSettings._bForcedHDROutput          = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
             }
         };
     } // namespace

@@ -16,6 +16,7 @@
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
@@ -178,7 +179,10 @@ namespace sw
         flushSubmittedPackets(); // 받은 패킷(앞 인스턴스의 프레임)을 먼저 끝낸다 — 그 프레임이 비운 카운터에 더하지 않게
         _pFrameRenderer->resetGameInstanceCounters();
         // 시나리오 단계의 실행 인자는 재시작 전에 이미 걸렸다(`AutomationSessionSubsystem::startStage`) — 지금 뜬 값이 새 인스턴스의 값이다.
-        if ( _pRenderThread == nullptr || RenderFrameSettings::capture()._psoVariantDelayFrames == 0 )
+        if ( _pRenderThread == nullptr )
+            return;
+        RenderDiagnostics::publish(); // 사본이 앞 프레임의 값이라 지금 뜬 변수를 다시 내보낸다(`RenderFrameSettings::capture` 와 같다)
+        if ( RenderDiagnostics::get()._psoVariantDelayFrames == 0 )
             return;
         RenderThread* const pRenderThread = _pRenderThread;
         _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
@@ -283,7 +287,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
     }
 
-    DisplayOutputDesc EngineRenderer::applyDisplayOutput( const DisplayOutputDesc& gameRequest, const bool bForcedHDROutput )
+    DisplayOutputDesc EngineRenderer::applyDisplayOutput( const DisplayOutputDesc& gameRequest )
     {
         if ( _pRHI == nullptr || _pRHI->hasDevice() == false )
             return gameRequest;
@@ -295,6 +299,7 @@ namespace sw
         const GenericWindow* const pMainWindow       = MainWindowSubsystem::findMainWindow();
         const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
         const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
+        const bool                 bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
         const bool                 bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
         const bool                 bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
         if ( bSameInputs && requested.isSameOutput( _displayRequest ) )
@@ -305,11 +310,10 @@ namespace sw
         // 렌더 스레드를 먼저 세운다 — 능력(모니터 · 표면 포맷)은 렌더 스레드의 스왑체인 재생성이 고쳐 쓰므로 그 뒤에 읽는다(창 크기 바뀜과 같은 길).
         if ( bTouchesSwapChain && _pRenderThread != nullptr )
             _pRenderThread->waitIdle( RHIWaitIdleReason::DisplayOutput );
-#if !defined( SW_SHIPPING )
-        // 강제는 능력을 묻기 전에 넘긴다. 다시 만든 장치는 강제가 꺼진 채 서므로 바뀌지 않았어도 스왑체인을 건드릴 때마다 넘긴다.
-        if ( bTouchesSwapChain )
-            device.setForcedHDROutput( bForcedHDROutput );
-#endif
+        // 받지 않는 백엔드는 알리고 모니터 능력을 따른다(받는 백엔드의 스왑체인은 정책을 직접 읽어 따로 넘길 값이 없다).
+        const bool bForcedHDRRequested = bTouchesSwapChain && bForcedHDROutput;
+        if ( bForcedHDRRequested && device.supportsForcedHDROutput() == false )
+            SW_LOG_INFO_ID( "RHI.ForcedHDROutputUnsupported", "%# does not take the forced HDR output (DX11 / DX12 only) - the display output follows the monitor", device.getBackendName() );
         if ( bTouchesSwapChain )
             device.refreshDisplayOutputSupport(); // 요청이나 모니터가 바뀐 때만 여기 온다 — SDR 인 동안 옮긴 창의 새 모니터도 이때 묻는다
         const uint8       supportedMask = bTouchesSwapChain ? device.getCapabilities()._displayOutputSupport : makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
@@ -394,7 +398,7 @@ namespace sw
             const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 패킷은 렌더러의 CPU 측 몫이다(주인 서브시스템의 용도)
             RenderFramePacket&    packet = _pPacketBuilder->beginPacket();
             // 화면 출력은 패킷이 뜬 요청을 능력에 맞춰 적용한 값으로 싣는다 — 렌더러는 장치의 색 공간과 이 값(종이 흰색 · 최대 휘도)만 본다.
-            packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput, packet._settings._bForcedHDROutput != SW_FALSE );
+            packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput );
             // 그리지 않는 프레임도 패킷은 똑같이 짓는다 — 짓기가 게임 상태를 건드리는 몫(LOD 뷰 · 그려진 화면비 · 컷 소비)과 GPU 장면의 고친 구간이 그리는 실행과 같아야 한다.
             packet._drawMode = drawMode;
             if ( const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() )

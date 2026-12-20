@@ -79,7 +79,7 @@ namespace sw
 
         /**
          * @brief 게임 인스턴스가 끝나면(`Ended`) 렌더러 쪽 프로세스 수명 상태 가운데 앞 인스턴스의 것을 비웁니다(게임 인스턴스 수명의 짝 서브시스템이 넘긴다 — 언리얼 PIE 종료의 월드 정리 자리).
-         * @details 감시 값이 읽는 누적 카운터(장치 다시 만들기 · 백엔드 교체 실패 · 렌더러의 누적 수)를 0 으로 돌린다. 새 인스턴스가 개발 지연 장치(`-gv_psoVariantDelayFrames`)를 켰으면
+         * @details 감시 값이 읽는 누적 카운터(장치 다시 만들기 · 백엔드 교체 실패 · 렌더러의 누적 수)를 0 으로 돌린다. 새 인스턴스가 개발 지연 장치(`RenderDiagnosticsPolicy::_psoVariantDelayFrames`)를 켰으면
          *          머티리얼 변형 PSO 도 놓는다. 장치는 변형이 아직 없는 첫 실행을 흉내 내는데, 앞 인스턴스가 만든 변형이 남으면 대신 그리기가 일어나지 않는다.
          *          장치를 끈 실행(배포는 늘 끔)은 PSO 를 남긴다. 언리얼 PIE 도 PSO 캐시를 비우지 않는다.
          */
@@ -109,9 +109,9 @@ namespace sw
          * @details 주 렌더러가 서지 않은 동안(`FrameRenderer::isReady` 가 거짓)은 SDR 로 적용한다. HDR 백버퍼에 내는 합성 · 인코딩이 렌더러에 있다.
          *          바뀐 요청만 스왑체인을 다시 만든다 — 렌더 스레드를 세운 뒤 `IRHIDevice::setBackBufferColorSpace`(창 크기 바뀜과 같은 길). 장치를 다시 만들면(백엔드 교체 · 분실) 새 장치는 SDR 이라 다시 적용한다.
          *          요청이 그대로여도 주 창의 모니터 세대(`GenericWindow::getMonitorGeneration` — 다른 모니터로 옮김 · OS 의 HDR 켜고 끔)가 바뀌면 능력을 다시 묻고 맞춘다.
-         *          @p bForcedHDROutput(`-gv_forceHDROutput`, 배포는 늘 거짓)은 능력을 묻기 전에 장치에 넘긴다(`IRHIDevice::setForcedHDROutput`). 바뀌면 요청이 그대로여도 다시 맞춘다.
+         *          개발 강제 HDR 출력(`RenderDiagnosticsPolicy::_bForcedHDROutput`, 배포는 늘 거짓)이 바뀌면 요청이 그대로여도 다시 맞춘다(스왑체인이 같은 정책 값을 직접 읽는다).
          */
-        DisplayOutputDesc applyDisplayOutput( const DisplayOutputDesc& gameRequest, bool bForcedHDROutput );
+        DisplayOutputDesc applyDisplayOutput( const DisplayOutputDesc& gameRequest );
 
     private:
         SubsystemCollection&    _startupScope;
