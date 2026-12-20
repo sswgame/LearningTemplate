@@ -229,10 +229,10 @@ namespace sw
         , _listMeshDispatch{}
         , _listBatchDrawSource{}
         , _listParamWord{}
-        , _listScratchStaleRunID{}
         , _listSortDispatch{}
         , _listBatchState{}
         , _listBatchSorted{}
+        , _listBatchMissing{}
         , _listLightRange{}
         , _frameInput{}
         , _paramBuffer{}
@@ -408,14 +408,14 @@ namespace sw
             return;
         }
         // 배치마다 일이 하나라도 빠지면(상태를 만들지 못했다) 그 배치는 순서 없이 그린다 — 일부 뷰만 옛 칸을 읽지 않게.
-        vector<uint8> listBatchMissing( _listBatchState.size(), SW_FALSE );
+        _listBatchMissing.assign( _listBatchState.size(), SW_FALSE );
         for ( const VFXGPUParticleSortJob& job : listSortJob )
         {
             EmitterState* pState = job._batchIndex < _listBatchState.size() ? _listBatchState[job._batchIndex] : nullptr;
             if ( pState == nullptr )
             {
-                if ( job._batchIndex < listBatchMissing.size() )
-                    listBatchMissing[job._batchIndex] = SW_TRUE;
+                if ( job._batchIndex < _listBatchMissing.size() )
+                    _listBatchMissing[job._batchIndex] = SW_TRUE;
                 continue;
             }
             const uint32 paramRow = static_cast<uint32>( _listParamWord.size() / Internal::kWordsPerRow );
@@ -432,9 +432,9 @@ namespace sw
             dispatch._paramRow                = paramRow;
             _listBatchSorted[job._batchIndex] = SW_TRUE;
         }
-        for ( size_t batchIndex = 0; batchIndex < listBatchMissing.size(); ++batchIndex )
+        for ( size_t batchIndex = 0; batchIndex < _listBatchMissing.size(); ++batchIndex )
         {
-            if ( listBatchMissing[batchIndex] != SW_FALSE )
+            if ( _listBatchMissing[batchIndex] != SW_FALSE )
                 _listBatchSorted[batchIndex] = SW_FALSE;
         }
     }
@@ -465,17 +465,17 @@ namespace sw
     void VFXGPUSimulation::releaseStaleEmitters( IRHIDevice& device )
     {
         // 재생 토큰을 이 상태만 들고 있으면(다시 재생 · 컴포넌트 제거) 놓는다. 한 프레임 숨은 재생(비활성 컴포넌트)은 토큰이 살아 있어 상태를 이어 쓴다.
-        _listScratchStaleRunID.clear();
-        for ( auto& [runID, pState] : _mapState )
+        for ( auto it = _mapState.begin(); it != _mapState.end(); )
         {
-            const bool bRunEnded = pState->_pRunToken.use_count() <= 1;
-            if ( pState->_bSeen == false && bRunEnded )
-                _listScratchStaleRunID.push_back( runID );
-        }
-        for ( const uint64 runID : _listScratchStaleRunID )
-        {
-            _mapState.find( runID )->second->releaseBuffers( &device );
-            _mapState.erase( runID );
+            EmitterState& state     = *it->second;
+            const bool    bRunEnded = state._pRunToken.use_count() <= 1;
+            if ( state._bSeen != 0 || bRunEnded == false )
+            {
+                ++it;
+                continue;
+            }
+            state.releaseBuffers( &device );
+            it = _mapState.erase( it ); // 마지막 원소가 이 자리로 온다 — 같은 자리를 다시 본다
         }
     }
 
@@ -607,8 +607,12 @@ namespace sw
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_EYE, depth._eye._x, depth._eye._y, depth._eye._z, 0.0f );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_WORLD, world );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_INVERSE_WORLD, world.inverse() );
-        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_VIEW_PROJ, depth._viewProj );
-        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INVERSE_VIEW_PROJ, depth._viewProj.inverse() );
+        // 깊이 행렬은 충돌이 깊이를 읽을 때만 셰이더가 읽는다(SW_VFX_FLAG_DEPTH_READY — vfx_simulate.hlsl bCollideDepth). 그 밖에는 0 으로 두어 방출기마다의 4x4 역행렬을 프레임마다 풀지 않는다.
+        if ( bDepthReady )
+        {
+            Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_VIEW_PROJ, depth._viewProj );
+            Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INVERSE_VIEW_PROJ, depth._viewProj.inverse() );
+        }
         // 파티클 라이트 — 구간의 첫 라이트 번호(절대) · 슬롯 수 · 반경(방출기 배율을 곱한 월드 반경) · 세기. 슬롯 수 0 이면 셰이더가 쓰지 않는다(행은 0 으로 남는다).
         if ( lightRange._count > 0 )
         {
