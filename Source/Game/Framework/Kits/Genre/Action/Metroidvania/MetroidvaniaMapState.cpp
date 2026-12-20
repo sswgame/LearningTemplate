@@ -15,30 +15,19 @@
 
 namespace sw
 {
-    MetroidvaniaMapState::MetroidvaniaMapState()
-        : _pCatalog{ nullptr }
-        , _pGraph{ nullptr }
+    MetroidvaniaMapState::MetroidvaniaMapState( const MetroidvaniaCatalog& catalog, AreaGraph& graph )
+        : _pCatalog{ &catalog }
+        , _pGraph{ &graph }
     {
-    }
-
-    void MetroidvaniaMapState::initialize( const MetroidvaniaCatalog& catalog, AreaGraph& graph )
-    {
-        _pCatalog = &catalog;
-        _pGraph   = &graph;
-        _listRegionMap.clear();
-        _listSite.clear();
-        _listPickup.clear();
     }
 
     bool MetroidvaniaMapState::enterArea( const hashed_string& areaID )
     {
-        return _pCatalog != nullptr && _pGraph->enterArea( areaID );
+        return _pGraph->enterArea( areaID );
     }
 
     MetroidvaniaMapPurchase MetroidvaniaMapState::buyRegionMap( const hashed_string& region, Wallet& inoutWallet, const hashed_string& currency )
     {
-        if ( _pCatalog == nullptr )
-            return MetroidvaniaMapPurchase::UnknownRegion;
         const MetroidvaniaRegionMapDef* pMap = _pCatalog->findRegionMap( region );
         if ( pMap == nullptr )
             return MetroidvaniaMapPurchase::UnknownRegion;
@@ -58,15 +47,13 @@ namespace sw
 
     bool MetroidvaniaMapState::isShownOnMap( const hashed_string& areaID ) const
     {
-        if ( _pCatalog == nullptr )
-            return false;
         const AreaDef* pArea = _pGraph->findArea( areaID );
         return pArea != nullptr && hasRegionMap( pArea->_region ) && _pGraph->isDiscovered( areaID );
     }
 
     const MetroidvaniaPickupDef* MetroidvaniaMapState::collectPickup( const hashed_string& pickupID )
     {
-        if ( _pCatalog == nullptr || isCollected( pickupID ) )
+        if ( isCollected( pickupID ) )
             return nullptr;
         const MetroidvaniaPickupDef* pPickup = _pCatalog->findPickup( pickupID );
         if ( pPickup == nullptr )
@@ -83,8 +70,6 @@ namespace sw
     void MetroidvaniaMapState::collectItemMarkers( vector<const MetroidvaniaPickupDef*>& outListPickup ) const
     {
         outListPickup.clear();
-        if ( _pCatalog == nullptr )
-            return;
         for ( const MetroidvaniaPickupDef& pickup : _pCatalog->getPickups() )
         {
             const bool bPickupHidden = isCollected( pickup._id ) || _pGraph->isVisited( pickup._area ) || isShownOnMap( pickup._area ) == false;
@@ -96,8 +81,7 @@ namespace sw
 
     bool MetroidvaniaMapState::activateSite( const hashed_string& siteID )
     {
-        const bool bCannotActivateSite = _pCatalog == nullptr || isSiteActive( siteID );
-        if ( bCannotActivateSite )
+        if ( isSiteActive( siteID ) )
             return false;
         const MetroidvaniaSiteDef* pSite = _pCatalog->findSite( siteID );
         if ( pSite == nullptr || _pGraph->isVisited( pSite->_area ) == false )
@@ -113,7 +97,7 @@ namespace sw
 
     bool MetroidvaniaMapState::canFastTravel( const hashed_string& fromSiteID, const hashed_string& toSiteID ) const
     {
-        if ( _pCatalog == nullptr || fromSiteID == toSiteID )
+        if ( fromSiteID == toSiteID )
             return false;
         const MetroidvaniaSiteDef* pFrom                  = _pCatalog->findSite( fromSiteID );
         const MetroidvaniaSiteDef* pTo                    = _pCatalog->findSite( toSiteID );
@@ -125,20 +109,18 @@ namespace sw
 
     float32 MetroidvaniaMapState::computeExplorationRatio() const
     {
-        return _pCatalog != nullptr ? _pGraph->computeExplorationRatio() : 0.0f;
+        return _pGraph->computeExplorationRatio();
     }
 
     float32 MetroidvaniaMapState::computeCollectionRatio() const
     {
-        if ( _pCatalog == nullptr || _pCatalog->getPickups().empty() )
+        if ( _pCatalog->getPickups().empty() )
             return 1.0f;
         return static_cast<float32>( _listPickup.size() ) / static_cast<float32>( _pCatalog->getPickups().size() );
     }
 
     float32 MetroidvaniaMapState::computeCompletionPercent() const
     {
-        if ( _pCatalog == nullptr )
-            return 0.0f;
         const size_t total = _pGraph->getAreas().size() + _pCatalog->getPickups().size();
         if ( total == 0 )
             return constant::ratio::kPercent<float32>;
@@ -148,8 +130,6 @@ namespace sw
 
     void MetroidvaniaMapState::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         // 산 지도, 연 지점, 주운 것 순서로 놓는다. 모두 카탈로그에 있고 겹치지 않아야 한다. 읽은 뒤 산 지역을 그래프에 다시 드러낸다.
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )

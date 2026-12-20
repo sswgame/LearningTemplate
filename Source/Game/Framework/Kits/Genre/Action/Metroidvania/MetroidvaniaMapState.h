@@ -43,10 +43,11 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MetroidvaniaMapState();
-
-        /** @brief 카탈로그와 방 그래프를 빌립니다(상태는 비웁니다). 둘 다 이 상태보다 오래 살아야 합니다. */
-        void initialize( const MetroidvaniaCatalog& catalog, AreaGraph& graph );
+        /**
+         * @brief 카탈로그와 방 그래프를 빌려 상태를 만듭니다. 둘 다 이 상태보다 오래 살아야 합니다.
+         * @details 기본 생성자가 없다: 카탈로그 없는 상태를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
+         */
+        MetroidvaniaMapState( const MetroidvaniaCatalog& catalog, AreaGraph& graph );
 
         /** @brief 방에 들어갑니다(그래프의 방문과 이웃 발견). 처음 방문이면 true 를 반환합니다. */
         bool enterArea( const hashed_string& areaID );
@@ -79,7 +80,7 @@ namespace sw
         float32 computeCompletionPercent() const;
 
         /**
-         * @brief 산 지도, 연 지점, 주운 것을 씁니다. 방문과 발견은 빌려 온 `AreaGraph` 의 것이고 카탈로그는 `initialize` 에서 받은 것이라 싣지 않습니다.
+         * @brief 산 지도, 연 지점, 주운 것을 씁니다. 방문과 발견은 빌려 온 `AreaGraph` 의 것이고 카탈로그는 생성 때 받은 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다(지도를 산 지역은 그래프에 다시 드러냅니다). 카탈로그에 없는 id 이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();

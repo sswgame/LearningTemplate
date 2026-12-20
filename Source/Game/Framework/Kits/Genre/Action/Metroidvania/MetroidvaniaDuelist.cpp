@@ -25,26 +25,22 @@ namespace sw
 
 namespace sw
 {
-    MetroidvaniaDuelist::MetroidvaniaDuelist()
-        : _pCatalog{ nullptr }
+    MetroidvaniaDuelist::MetroidvaniaDuelist( const MetroidvaniaCatalog& catalog, const HealthStateMachine& healthMachine, const RegenGauge& stamina )
+        : _pCatalog{ &catalog }
+        , _healthMachine{ healthMachine }
+        , _stamina{ stamina }
     {
     }
 
-    bool MetroidvaniaDuelist::initialize( const MetroidvaniaCatalog& catalog )
+    optional<MetroidvaniaDuelist> MetroidvaniaDuelist::make( const MetroidvaniaCatalog& catalog )
     {
-        // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         HealthStateMachine healthMachine;
         RegenGauge         stamina;
         if ( healthMachine.initialize( catalog.getRules()._health ) == false || stamina.initialize( catalog.getRules()._stamina ) == false )
-            return false;
-        _pCatalog      = &catalog;
-        _healthMachine = healthMachine;
-        _stamina       = stamina;
-        _sinceParryPress.reset();
-        _damageTakenScale = 1.0f;
-        _bGuarding        = SW_FALSE;
-        _riposteWindow.clear();
-        return true;
+            return nullopt;
+        return optional<MetroidvaniaDuelist>{
+            MetroidvaniaDuelist{ catalog, healthMachine, stamina }
+        };
     }
 
     void MetroidvaniaDuelist::update( GameSeconds frameTime )
@@ -52,7 +48,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
             return;
-        if ( _sinceParryPress.has_value() && _pCatalog != nullptr )
+        if ( _sinceParryPress.has_value() )
         {
             *_sinceParryPress += deltaTime;
             if ( *_sinceParryPress > _pCatalog->getRules()._parryJudge.getEarliestWidth() )
@@ -65,7 +61,7 @@ namespace sw
 
     bool MetroidvaniaDuelist::tryAttack()
     {
-        return _pCatalog != nullptr && _healthMachine.isAlive() && _stamina.trySpend( _pCatalog->getRules()._attackStaminaCost );
+        return _healthMachine.isAlive() && _stamina.trySpend( _pCatalog->getRules()._attackStaminaCost );
     }
 
     bool MetroidvaniaDuelist::tryDodge()
@@ -75,7 +71,7 @@ namespace sw
 
     bool MetroidvaniaDuelist::canDodge() const
     {
-        return _pCatalog != nullptr && _healthMachine.isAlive() && _stamina.canSpend( _pCatalog->getRules()._dodgeStaminaCost );
+        return _healthMachine.isAlive() && _stamina.canSpend( _pCatalog->getRules()._dodgeStaminaCost );
     }
 
     void MetroidvaniaDuelist::pressParry()
@@ -87,7 +83,7 @@ namespace sw
     {
         MetroidvaniaDefenseResult result;
         // 죽었거나 무적(시간 · 면역)이면 맞은 것이 아니다 — 가드 스태미나를 쓰거나 패리 창을 열거나 맞음 연출을 낼 결과를 주지 않는다.
-        const bool bNothingHappens = _pCatalog == nullptr || _healthMachine.isAlive() == false || _healthMachine.shouldIgnoreDamage();
+        const bool bNothingHappens = _healthMachine.isAlive() == false || _healthMachine.shouldIgnoreDamage();
         if ( bNothingHappens )
         {
             result._result = MetroidvaniaDefenseKind::Ignored;
@@ -135,8 +131,6 @@ namespace sw
 
     float32 MetroidvaniaDuelist::applyRiposteMultiplier( float32 baseDamage, const MetroidvaniaDuelist& target )
     {
-        if ( _pCatalog == nullptr )
-            return baseDamage;
         const float32 multiplier = _pCatalog->getRules()._riposteMultiplier;
         if ( _riposteWindow.isActive() )
         {

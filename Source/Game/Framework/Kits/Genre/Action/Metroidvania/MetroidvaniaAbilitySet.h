@@ -32,10 +32,11 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        MetroidvaniaAbilitySet();
-
-        /** @brief 카탈로그와 그 기본 몸 규칙(`getBaseMotor` — 데이터, 감사 K-4)으로 엽니다. 기본 규칙의 벽 점프, 공중 점프, 공중 대시, 대시는 잠겨 있고(능력이 연다), 얻은 능력은 비웁니다. */
-        void initialize( const MetroidvaniaCatalog& catalog );
+        /**
+         * @brief 카탈로그와 그 기본 몸 규칙(`getBaseMotor` — 데이터, 감사 K-4)으로 만듭니다. 기본 규칙의 벽 점프, 공중 점프, 공중 대시, 대시는 잠겨 있고(능력이 연다), 얻은 능력은 비어 있습니다.
+         * @details 기본 생성자가 없다: 카탈로그 없는 능력 집합을 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다). 카탈로그는 이 집합보다 오래 살아야 한다.
+         */
+        explicit MetroidvaniaAbilitySet( const MetroidvaniaCatalog& catalog );
 
         /** @brief 능력을 얻고 플래그를 켭니다. 새로 얻었으면 true 를 반환하고, 이미 있거나 모르는 능력이면 false 를 반환합니다. */
         bool grantAbility( const hashed_string& abilityID, GameFlags& flags );
@@ -55,7 +56,7 @@ namespace sw
         const vector<hashed_string>& getAbilities() const { return _listAbility; }
 
         /**
-         * @brief 얻은 능력 id(얻은 순서)를 씁니다. 카탈로그와 기본 몸 설정은 `initialize` 에서 받은 것이고 능력 플래그는 빌려 온 `GameFlags` 의 것이라 싣지 않습니다.
+         * @brief 얻은 능력 id(얻은 순서)를 씁니다. 카탈로그와 기본 몸 설정은 생성 때 받은 것이고 능력 플래그는 빌려 온 `GameFlags` 의 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다(몸에 적용하는 것은 호출하는 쪽이 `applyToMotor` 로 합니다). 카탈로그에 없는 능력이거나 겹친 능력이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();

@@ -74,25 +74,18 @@ namespace sw
 
 namespace sw
 {
-    MetroidvaniaAbilitySet::MetroidvaniaAbilitySet()
-        : _pCatalog{ nullptr }
-        , _baseSettings{}
+    MetroidvaniaAbilitySet::MetroidvaniaAbilitySet( const MetroidvaniaCatalog& catalog )
+        : _pCatalog{ &catalog }
+        , _baseSettings{ catalog.getBaseMotor() }
     {
-    }
-
-    void MetroidvaniaAbilitySet::initialize( const MetroidvaniaCatalog& catalog )
-    {
-        _pCatalog                     = &catalog;
-        _baseSettings                 = catalog.getBaseMotor();
         _baseSettings._bWallJump      = SW_FALSE;
         _baseSettings._extraJumpCount = 0;
         _baseSettings._airDashCount   = 0;
-        _listAbility.clear();
     }
 
     bool MetroidvaniaAbilitySet::grantAbility( const hashed_string& abilityID, GameFlags& flags )
     {
-        if ( _pCatalog == nullptr || hasAbility( abilityID ) )
+        if ( hasAbility( abilityID ) )
             return false;
         const MetroidvaniaAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
         if ( pAbility == nullptr )
@@ -105,8 +98,6 @@ namespace sw
     int32 MetroidvaniaAbilitySet::restoreFromFlags( const GameFlags& flags )
     {
         _listAbility.clear();
-        if ( _pCatalog == nullptr )
-            return 0;
         for ( const MetroidvaniaAbilityDef& ability : _pCatalog->getAbilities() )
         {
             if ( flags.hasFlag( ability._flag ) )
@@ -123,8 +114,6 @@ namespace sw
     void MetroidvaniaAbilitySet::applyToSettings( PlatformerSettings& outSettings ) const
     {
         outSettings = _baseSettings;
-        if ( _pCatalog == nullptr )
-            return;
         const hashed_string wallJumpName( MetroidvaniaAbilitySetInternal::kWallJumpName );
         for ( const hashed_string& abilityID : _listAbility )
         {
@@ -173,8 +162,6 @@ namespace sw
 
     bool MetroidvaniaAbilitySet::canDash() const
     {
-        if ( _pCatalog == nullptr )
-            return false;
         const hashed_string dashName( MetroidvaniaAbilitySetInternal::kDashName );
         for ( const hashed_string& abilityID : _listAbility )
         {
@@ -194,8 +181,6 @@ namespace sw
 
     void MetroidvaniaAbilitySet::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;

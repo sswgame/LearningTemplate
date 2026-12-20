@@ -39,11 +39,7 @@ namespace sw
         , _pAreas{}
         , _graph{}
         , _terrain{}
-        , _abilities{}
-        , _mapState{}
-        , _deathRest{}
-        , _loadout{}
-        , _player{}
+        , _run{}
         , _flags{}
         , _listEnemy{}
         , _listEvent{}
@@ -52,6 +48,49 @@ namespace sw
     }
 
     MetroidvaniaGameModeComponent::~MetroidvaniaGameModeComponent() = default;
+
+    MetroidvaniaRun::MetroidvaniaRun( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaDeathRestState&& deathRest, MetroidvaniaTrinketLoadout&& loadout, MetroidvaniaDuelist&& player )
+        : _abilities{ std::move( abilities ) }
+        , _mapState{ std::move( mapState ) }
+        , _deathRest{ std::move( deathRest ) }
+        , _loadout{ std::move( loadout ) }
+        , _player{ std::move( player ) }
+    {
+    }
+
+    optional<MetroidvaniaRun> MetroidvaniaRun::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet )
+    {
+        // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
+        optional<MetroidvaniaDuelist> player = MetroidvaniaDuelist::make( catalog );
+        if ( player.has_value() == false )
+            return nullopt;
+        optional<MetroidvaniaDeathRestState> deathRest = MetroidvaniaDeathRestState::make( catalog, wallet, nullptr ); // 이 미니게임의 적은 전리품 표를 적지 않는다 — 적으면 여기서 멈춘다
+        if ( deathRest.has_value() == false )
+            return nullopt;
+        optional<MetroidvaniaTrinketLoadout> loadout = MetroidvaniaTrinketLoadout::make( catalog, items );
+        if ( loadout.has_value() == false )
+            return nullopt;
+        return optional<MetroidvaniaRun>{
+            MetroidvaniaRun{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
+        };
+    }
+
+    void MetroidvaniaRun::serializeState( StateIO& io )
+    {
+        io.value( _abilities );
+        if ( io.isOk() == false )
+            return;
+        io.value( _mapState );
+        if ( io.isOk() == false )
+            return;
+        io.value( _deathRest );
+        if ( io.isOk() == false )
+            return;
+        io.value( _loadout );
+        if ( io.isOk() == false )
+            return;
+        io.value( _player );
+    }
 
     bool MetroidvaniaGameModeComponent::validatePlacement() const
     {
@@ -108,40 +147,40 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax32> spawnID;
             spawnID.assignFormat( "enemy%#", index );
-            MetroidvaniaEnemy enemy;
+            optional<MetroidvaniaDuelist> duelist = MetroidvaniaDuelist::make( *_pCatalog );
+            if ( duelist.has_value() == false )
+                return false;
+            MetroidvaniaEnemy enemy{ std::move( *duelist ) };
             enemy._spawnID  = hashed_string( spawnID.view() );
             enemy._enemyID  = _listEnemyPlacement[index]._enemyID.key();
             enemy._position = _listEnemyPlacement[index]._position;
             enemy._bBoss    = _pCatalog->findEnemy( enemy._enemyID )->_bBoss ? SW_TRUE : SW_FALSE; // 있는지는 `validatePlacement` 가 보았다
-            if ( enemy._duelist.initialize( *_pCatalog ) == false )
-                return false;
             if ( enemy._bBoss == SW_TRUE )
                 enemy._duelist.setDamageTakenScale( _bossDamageTakenScale );
-            outListEnemy.push_back( enemy );
+            outListEnemy.push_back( std::move( enemy ) );
         }
         return true;
     }
 
     bool MetroidvaniaGameModeComponent::startGame()
     {
+        _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _areaDataPath, _pAreas ) == false )
             return false;
         const bool bWorldBuilt = validatePlacement() && populateTerrain() && populateEnemies( _listEnemy );
-        if ( bWorldBuilt == false || _player.initialize( *_pCatalog ) == false )
+        if ( bWorldBuilt == false )
             return false;
         _graph = *_pAreas;
         _graph.resetState();
         _wallet.clear();
         _flags.clear();
-        _abilities.initialize( *_pCatalog );
-        _mapState.initialize( *_pCatalog, _graph );
-        if ( _deathRest.initialize( *_pCatalog, _wallet, nullptr ) == false ) // 이 미니게임의 적은 전리품 표를 적지 않는다 — 적으면 여기서 멈춘다
+        optional<MetroidvaniaRun> run = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet );
+        if ( run.has_value() == false )
             return false;
-        if ( _loadout.initialize( *_pCatalog, *_pItemCatalog ) == false ) // 까닭은 부적 장착이 남겼다
-            return false;
+        _run.emplace( std::move( *run ) );
         _motor = PlatformerMotor2D{};
-        _abilities.applyToMotor( _motor );
+        _run->_abilities.applyToMotor( _motor );
         _motor.setPosition( _startPosition );
         _random = GameRandom( _seed );
         _timer.reset();
@@ -170,11 +209,6 @@ namespace sw
         _command._bUsePressed                  = static_cast<uint8>( command._bUsePressed | queued._bUsePressed );
         _command._bFlaskPressed                = static_cast<uint8>( command._bFlaskPressed | queued._bFlaskPressed );
         return true;
-    }
-
-    int32 MetroidvaniaGameModeComponent::getCurrency() const
-    {
-        return _pCatalog != nullptr ? static_cast<int32>( _wallet.getBalance( _pCatalog->getRules()._currency ) ) : 0;
     }
 
     bool MetroidvaniaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -207,41 +241,44 @@ namespace sw
     void MetroidvaniaGameModeComponent::stepMovement( StepSeconds step )
     {
         PlatformerInput input;
-        input._move         = _command._move;
-        input._bJumpHeld    = _command._bJumpHeld;
-        input._bJumpPressed = _command._bJumpPressed;
-        input._bDashPressed = _command._bDashPressed;
-        input               = _abilities.filterInput( input );
-        if ( _player.canDodge() == false )
+        input._move          = _command._move;
+        input._bJumpHeld     = _command._bJumpHeld;
+        input._bJumpPressed  = _command._bJumpPressed;
+        input._bDashPressed  = _command._bDashPressed;
+        MetroidvaniaRun& run = requireRun();
+        input                = run._abilities.filterInput( input );
+        if ( run._player.canDodge() == false )
             input._bDashPressed = SW_FALSE; // 스태미나가 모자라면 대시하지 못한다
         _motor.update( _terrain, input, step );
         // 몸이 대시를 거절하면(쿨다운 · 대시 중 · 공중 대시 0) 스태미나를 쓰지 않는다.
         if ( _motor.hasEvent( PlatformerEvent::kDashed ) )
-            (void)_player.tryDodge();
+            (void)run._player.tryDodge();
     }
 
     void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy )
     {
-        StatBlock stats;
-        _loadout.mergeStats( stats );
-        const float32 damage = _player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
+        MetroidvaniaRun& run = requireRun();
+        StatBlock        stats;
+        run._loadout.mergeStats( stats );
+        const float32 damage = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
         (void)enemy._duelist.receiveAttack( damage, _playerPoiseDamage ); // 막지 않는 적이라 결과는 체력으로 본다
         getSoundQueue().queueEvent( _enemyHitSound );
         if ( enemy._duelist.getHealthMachine().isAlive() )
             return;
         ItemStackList drops; // 전리품 표를 쓰지 않는 적이라 비어 있다
-        (void)_deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
+        (void)run._deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
     }
 
     void MetroidvaniaGameModeComponent::swing()
     {
-        const float2  position = _motor.getPosition();
-        const float32 facing   = static_cast<float32>( _motor.getFacing() );
+        const MetroidvaniaRun& run      = requireRun();
+        const float2           position = _motor.getPosition();
+        const float32          facing   = static_cast<float32>( _motor.getFacing() );
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
             const float2 offset        = enemy._position - position;
             const bool   bInFront      = offset._x * facing >= 0.0f;
-            const bool   bAliveInFront = _deathRest.isSpawnAlive( enemy._spawnID ) && bInFront;
+            const bool   bAliveInFront = run._deathRest.isSpawnAlive( enemy._spawnID ) && bInFront;
             if ( bAliveInFront && offset.getLengthSquared() <= _playerReach * _playerReach )
                 hitEnemy( enemy );
         }
@@ -249,13 +286,14 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::stepPlayerCombat( StepSeconds step )
     {
-        _player.setDamageTakenScale( _loadout.computeDamageTakenScale() ); // 넘겨 낀 부적의 대가(아니면 1)
-        _player.setGuarding( _command._bGuardHeld == SW_TRUE );
+        MetroidvaniaRun& run = requireRun();
+        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() ); // 넘겨 낀 부적의 대가(아니면 1)
+        run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
         if ( _command._bParryPressed == SW_TRUE )
-            _player.pressParry();
-        _player.update( step );
+            run._player.pressParry();
+        run._player.update( step );
         (void)_attackCooldown.update( step ); // 끝났는지는 아래 isActive 로 본다
-        const bool bCanSwing = _command._bAttackPressed == SW_TRUE && _attackCooldown.isActive() == false && _player.tryAttack();
+        const bool bCanSwing = _command._bAttackPressed == SW_TRUE && _attackCooldown.isActive() == false && run._player.tryAttack();
         if ( bCanSwing )
         {
             _attackCooldown.start( _playerAttackInterval );
@@ -263,14 +301,15 @@ namespace sw
             swing();
         }
         if ( _command._bFlaskPressed == SW_TRUE )
-            (void)_deathRest.drinkFlask( _player.getHealthMachine() ); // 충전이 없으면 할 일이 없다
+            (void)run._deathRest.drinkFlask( run._player.getHealthMachine() ); // 충전이 없으면 할 일이 없다
     }
 
     void MetroidvaniaGameModeComponent::stepEnemies( StepSeconds step )
     {
+        MetroidvaniaRun& run = requireRun();
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
-            if ( _deathRest.isSpawnAlive( enemy._spawnID ) == false )
+            if ( run._deathRest.isSpawnAlive( enemy._spawnID ) == false )
                 continue;
             enemy._duelist.update( step );
             enemy._duelist.getHealthMachine().discardEvents();
@@ -289,7 +328,7 @@ namespace sw
                 if ( bInReach == false )
                     continue;
                 // 패리 · 막기는 전투원이 정한다.
-                const MetroidvaniaDefenseResult defense = _player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
+                const MetroidvaniaDefenseResult defense = run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
                 getSoundQueue().queueEvent( _arrDefenseSound[defense._result] );
             }
             else if ( bReadyInReach && enemy._startup.isActive() == false )
@@ -301,25 +340,27 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::collectPickup( const hashed_string& pickupID )
     {
-        const MetroidvaniaPickupDef* const pPickup = _mapState.collectPickup( pickupID );
+        MetroidvaniaRun&                   run     = requireRun();
+        const MetroidvaniaPickupDef* const pPickup = run._mapState.collectPickup( pickupID );
         if ( pPickup == nullptr )
             return;
-        if ( pPickup->_ability.empty() == false && _abilities.grantAbility( pPickup->_ability, _flags ) )
-            _abilities.applyToMotor( _motor );
-        if ( pPickup->_charm.empty() == false && _loadout.grantCharm( pPickup->_charm.key() ) )
-            (void)_loadout.equip( pPickup->_charm.key() ); // 슬롯이 모자라면 가방에 남는다
+        if ( pPickup->_ability.empty() == false && run._abilities.grantAbility( pPickup->_ability, _flags ) )
+            run._abilities.applyToMotor( _motor );
+        if ( pPickup->_charm.empty() == false && run._loadout.grantCharm( pPickup->_charm.key() ) )
+            (void)run._loadout.equip( pPickup->_charm.key() ); // 슬롯이 모자라면 가방에 남는다
         getSoundQueue().queueEvent( _pickupSound );
-        SW_LOG_INFO_ID( "Metroidvania.Pickup", "[Metroidvania] picked up '%#' - %# abilities, completion %# percent", pPickup->_id.c_str(), getAbilityCount(), _mapState.computeCompletionPercent() );
+        SW_LOG_INFO_ID( "Metroidvania.Pickup", "[Metroidvania] picked up '%#' - %# abilities, completion %# percent", pPickup->_id.c_str(), getAbilityCount(), run._mapState.computeCompletionPercent() );
     }
 
     void MetroidvaniaGameModeComponent::stepMarkers()
     {
+        MetroidvaniaRun&     run      = requireRun();
         const float2         position = _motor.getPosition();
         const AreaDef* const pArea    = _graph.findAreaAt( position );
         if ( pArea != nullptr && pArea->_id != _area )
         {
             _area = pArea->_id;
-            if ( _mapState.enterArea( _area ) )
+            if ( run._mapState.enterArea( _area ) )
                 SW_LOG_INFO_ID( "Metroidvania.AreaEntered", "[Metroidvania] room '%#' explored for the first time", _area.c_str() );
         }
         for ( const MetroidvaniaPickupPlacement& pickup : _listPickupPlacement )
@@ -327,19 +368,20 @@ namespace sw
             if ( float2::getDistanceSquared( pickup._position, position ) <= _markerReach * _markerReach )
                 collectPickup( pickup._pickupID.key() );
         }
-        (void)_deathRest.tryRecoverCorpse( _area, position ); // 시체 곁이 아니면 할 일이 없다(되찾음은 알림으로 읽는다)
+        (void)run._deathRest.tryRecoverCorpse( _area, position ); // 시체 곁이 아니면 할 일이 없다(되찾음은 알림으로 읽는다)
     }
 
     void MetroidvaniaGameModeComponent::restAt( const MetroidvaniaSiteDef& site )
     {
-        if ( _deathRest.rest( site._id, _player.getHealthMachine() ) == false )
+        MetroidvaniaRun& run = requireRun();
+        if ( run._deathRest.rest( site._id, run._player.getHealthMachine() ) == false )
             return;
         // 쉬면 보스가 아닌 적이 다시 나온다 — 전투원도 처음 상태로 세운다(보스의 처치 기록은 남는다).
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         const AreaDef* const pArea = _graph.findArea( site._area );
         if ( pArea == nullptr )
             return;
-        if ( _mapState.buyRegionMap( pArea->_region, _wallet, _pCatalog->getRules()._currency ) == MetroidvaniaMapPurchase::Bought )
+        if ( run._mapState.buyRegionMap( pArea->_region, _wallet, _pCatalog->getRules()._currency ) == MetroidvaniaMapPurchase::Bought )
             SW_LOG_INFO_ID( "Metroidvania.MapBought", "[Metroidvania] bought the map of '%#'", pArea->_region.c_str() );
     }
 
@@ -352,7 +394,8 @@ namespace sw
         const MetroidvaniaSiteDef* const pSite  = _pCatalog->findSite( siteID );
         if ( pSite == nullptr )
             return;
-        const bool bOpened = _mapState.activateSite( siteID );
+        MetroidvaniaRun& run     = requireRun();
+        const bool       bOpened = run._mapState.activateSite( siteID );
         if ( pSite->_bRest )
         {
             restAt( *pSite );
@@ -363,7 +406,7 @@ namespace sw
         for ( size_t step = 1; step < _listSitePlacement.size(); ++step )
         {
             const MetroidvaniaSitePlacement& next = _listSitePlacement[( static_cast<size_t>( *found ) + step ) % _listSitePlacement.size()];
-            if ( _mapState.canFastTravel( siteID, next._siteID.key() ) == false )
+            if ( run._mapState.canFastTravel( siteID, next._siteID.key() ) == false )
                 continue;
             _motor.setPosition( next._position );
             _motor.setVelocity( float2{ 0.0f, 0.0f } );
@@ -376,7 +419,8 @@ namespace sw
     void MetroidvaniaGameModeComponent::killPlayer()
     {
         // 죽음은 시체 · 되살아날 곳 · 물약 · 적 부활을 한 번에 정하고 체력을 되살린다(키트 계약) — 몸은 기다린 뒤 세운다.
-        (void)_deathRest.die( _area, _motor.getPosition(), _player.getHealthMachine() );
+        MetroidvaniaRun& run = requireRun();
+        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthMachine() );
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         _phase = MetroidvaniaPhase::Dead;
         _respawnDelay.start( _respawnDelayDuration );
@@ -385,7 +429,7 @@ namespace sw
     void MetroidvaniaGameModeComponent::respawnPlayer()
     {
         _phase = MetroidvaniaPhase::Explore;
-        _motor.setPosition( findSitePosition( _deathRest.getRespawnSite() ) );
+        _motor.setPosition( findSitePosition( requireRun()._deathRest.getRespawnSite() ) );
         _motor.setVelocity( float2{ 0.0f, 0.0f } );
     }
 
@@ -394,28 +438,29 @@ namespace sw
         stepMovement( step );
         stepPlayerCombat( step );
         stepEnemies( step );
-        const bool bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::kTouchedHazard );
+        MetroidvaniaRun& run              = requireRun();
+        const bool       bKilledByTerrain = _motor.getPosition()._y < _fallY || _motor.hasEvent( PlatformerEvent::kTouchedHazard );
         if ( bKilledByTerrain )
-            _player.getHealthMachine().kill();
-        if ( _player.getHealthMachine().isAlive() == false )
+            run._player.getHealthMachine().kill();
+        if ( run._player.getHealthMachine().isAlive() == false )
         {
             killPlayer();
             return;
         }
-        _player.getHealthMachine().discardEvents();
+        run._player.getHealthMachine().discardEvents();
         stepMarkers();
         if ( _command._bUsePressed == SW_TRUE )
             interactWithSite();
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;
         finishMatch( MatchResult::Win );
-        SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.getString(), getCurrency(), _mapState.computeCompletionPercent() );
+        SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.getString(), getCurrency(), run._mapState.computeCompletionPercent() );
     }
 
     void MetroidvaniaGameModeComponent::settle()
     {
         _listEvent.clear();
-        _deathRest.pollEvents( _listEvent );
+        requireRun()._deathRest.pollEvents( _listEvent );
         for ( const MetroidvaniaDeathRestEvent& event : _listEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._type] );
@@ -454,7 +499,9 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MinigameResultValue::addMoney( outListValue, getCurrency() );
+        const optional<int32> currency = findCurrency();
+        if ( currency.has_value() ) // 열리지 않은 판은 번 돈이 없다(0 을 내보내지 않는다)
+            MinigameResultValue::addMoney( outListValue, *currency );
     }
 
     void MetroidvaniaGameModeComponent::serializeGameState( StateIO& io )
@@ -462,33 +509,29 @@ namespace sw
         io.header( MetroidvaniaGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        const bool bCatalogsBound = _pCatalog != nullptr && _pItemCatalog != nullptr && _pAreas != nullptr;
-        if ( io.check( io.isWriting() || bCatalogsBound ) == false )
+        // 열린 판(`_run`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( io.check( _run.has_value() ) == false )
             return;
-        // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
+        // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         vector<hashed_string> listVisited;
         vector<hashed_string> listDiscovered;
         if ( io.isWriting() )
         {
             _graph.fillVisitedAreas( listVisited );
             _graph.fillDiscoveredAreas( listDiscovered );
+            io.value( *_run );
         }
-        const bool bRead = io.valueInitialized( _abilities, [this]( MetroidvaniaAbilitySet& abilities )
+        else
         {
-            abilities.initialize( *_pCatalog );
-            return true;
-        } ) && io.valueInitialized( _mapState, [this]( MetroidvaniaMapState& mapState )
-        {
-            mapState.initialize( *_pCatalog, _graph );
-            return true;
-        } ) && io.valueInitialized( _deathRest, [this]( MetroidvaniaDeathRestState& deathRest )
-        { return deathRest.initialize( *_pCatalog, _wallet, nullptr ); } ) &&
-                           io.valueInitialized( _loadout, [this]( MetroidvaniaTrinketLoadout& loadout )
-        { return loadout.initialize( *_pCatalog, *_pItemCatalog ); } ) &&
-                           io.valueInitialized( _player, [this]( MetroidvaniaDuelist& player )
-        { return player.initialize( *_pCatalog ); } );
-        if ( bRead == false )
-            return;
+            // `StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다 — 기본 생성자가 없는 묶음이라 만들기 도우미를 직접 쓴다.
+            optional<MetroidvaniaRun> made = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet );
+            if ( io.check( made.has_value() ) == false )
+                return;
+            io.value( *made );
+            if ( io.isOk() == false )
+                return;
+            _run.emplace( std::move( *made ) );
+        }
         if ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false )
             return;
         io.value( _flags );
@@ -506,8 +549,8 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _abilities.applyToMotor( _motor ); // 몸 설정은 얻은 능력에서 나온다(상태 바이트에 없다)
-        _graph = *_pAreas;                 // 다시 읽힌 방 정의가 이긴다
+        _run->_abilities.applyToMotor( _motor ); // 몸 설정은 얻은 능력에서 나온다(상태 바이트에 없다)
+        _graph = *_pAreas;                       // 다시 읽힌 방 정의가 이긴다
         _graph.restoreState( listVisited, listDiscovered );
     }
 } // namespace sw
