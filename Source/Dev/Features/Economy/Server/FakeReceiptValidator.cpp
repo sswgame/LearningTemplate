@@ -38,7 +38,9 @@ namespace sw
                 return make_unique<FakeReceiptValidator>();
             }
 
-            static constexpr EconomyDevExtension kDevExtension{ FakeReceiptValidator::kStoreName, &createFakeReceiptValidator };
+            static constexpr EconomyDevExtension kDevExtension{
+                { FakeReceiptValidator::kStoreName, &createFakeReceiptValidator }
+            };
         };
     } // namespace
 } // namespace sw

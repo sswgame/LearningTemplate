@@ -113,8 +113,8 @@ namespace sw
         UISubsystem*        _pUI;
         vector<Entry>       _listEntry;          ///< 칠하는 순서(뒤가 위)
         Subscription        _updateSubscription; ///< UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
-        IDAllocator<uint64> _keyAllocator;
-        vector<uint64>      _listTickScratch; ///< `update` 가 틱 앞에 모으는 열쇠입니다(프레임마다 할당하지 않는다)
-        SubscriptionList<>  _screenReleases;  ///< 소유 값의 구독입니다. 맨 끝 멤버라 다른 멤버보다 먼저 닫힌다
+        IDAllocator<uint64> _keyAllocator;       ///< 코드로 지은 화면은 `UIScreen::getHandle()` 이 무효(`createScreen` 만 발급)라 열쇠를 따로 낸다. `UIOffscreenScreensSubsystem` 은 문서 화면이라 그 핸들을 쓴다
+        vector<uint64>      _listTickScratch;    ///< `update` 가 틱 앞에 모으는 열쇠입니다(프레임마다 할당하지 않는다)
+        SubscriptionList<>  _screenReleases;     ///< 소유 값의 구독입니다. 맨 끝 멤버라 다른 멤버보다 먼저 닫힌다
     };
 } // namespace sw

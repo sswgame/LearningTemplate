@@ -15,7 +15,7 @@ namespace sw
     class FakeReceiptValidator final : public IReceiptValidator
     {
     public:
-        static constexpr const utf8* kStoreName = "fake"; ///< 스토어 이름이자 제공자 파일의 `kind`(`EconomyDevExtension::_pKind`)
+        static constexpr const utf8* kStoreName = "fake"; ///< 스토어 이름이자 제공자 파일의 `kind`(`EconomyDevExtension::_fake`)
 
         FakeReceiptValidator();
 

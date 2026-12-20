@@ -17,7 +17,9 @@ namespace sw
                 return make_unique<FakePushProvider>();
             }
 
-            static constexpr LiveOpsDevExtension kDevExtension{ FakePushProvider::kProviderID, &createFakePushProvider };
+            static constexpr LiveOpsDevExtension kDevExtension{
+                { FakePushProvider::kProviderID, &createFakePushProvider }
+            };
         };
     } // namespace
 } // namespace sw

@@ -15,6 +15,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationSlot.h"
 
 namespace sw
@@ -44,6 +45,32 @@ namespace sw
         /** @brief 값을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 값이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription subscribe( const TValue* pValue ) { return TValue::getDevOnline().bind( pValue, "Dev online option" ); }
     };
+
+    /**
+     * @struct DevFakeProviderKind
+     * @brief 제공자 파일(`kind`)에서 고르는 가짜 제공자 하나의 종류 이름과 공장입니다(경제 영수증 검증기 · 라이브 운영 푸시 제공자). 개발 기능 DLL 이 확장점 값의 `_fake` 로 올립니다.
+     * @tparam TProduct 공장이 만드는 제공자 인터페이스입니다.
+     */
+    template <typename TProduct>
+    struct DevFakeProviderKind
+    {
+        using CreateFunction = unique_ptr<TProduct> ( * )();
+
+        const utf8*    _pKind{ nullptr };   ///< 제공자 파일 항목의 `kind` 로 쓰는 가짜 제공자 이름("fake")
+        CreateFunction _pCreate{ nullptr }; ///< 그 종류 항목마다 올리는 가짜 제공자를 만든다
+    };
+
+    /**
+     * @brief @p kind 가 개발 기능 DLL 이 올린 가짜 종류(`TExtension::_fake`)이면 그 종류이고, 아니면 nullptr 입니다.
+     * @details 배포는 DLL 이 없어 늘 nullptr 이라 그 종류는 호출자의 "모르는 종류" 오류가 된다.
+     */
+    template <typename TExtension>
+    [[nodiscard]] const decltype( TExtension::_fake )* findDevFakeKind( string_view kind )
+    {
+        const TExtension* const pExtension = DevOnlineExtension<TExtension>::find();
+        const bool              bFakeKind  = pExtension != nullptr && pExtension->_fake._pKind != nullptr && kind == pExtension->_fake._pKind;
+        return bFakeKind ? &pExtension->_fake : nullptr;
+    }
 } // namespace sw
 
 /**
