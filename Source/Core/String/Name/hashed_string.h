@@ -232,11 +232,6 @@ namespace sw
         }
 
     private:
-        friend struct HashedStringTestAccess;
-
-        /** @brief 전역 테이블에 intern 된 문자열 수입니다(테스트만 부른다). 줄지 않습니다. */
-        static uint32 getInternedCount() noexcept;
-
         static constexpr value_type kNoneText[] = "None"; ///< 빈 이름의 표시 글(`toString`)이자 빈 이름으로 읽히는 철자입니다
 
         /** @brief intern 한 이름의 두 인덱스입니다. */
@@ -358,10 +353,13 @@ namespace sw
         static constexpr MemoryTag kPoolMemoryTag = MemoryTag::EngineMisc;
 
     private:
-        friend struct HashedStringTestAccess;
+        friend class hashed_string;
+        friend struct HashedStringTestAccess; ///< 테스트만 `s_pInstance` 의 번호 이름 몫(`_numberedNameCount`)을 직접 읽는다
 
-        /** @brief 번호 이름 몫에서 센 수입니다(테스트만 부른다). */
-        static uint32 getNumberedNameCount() noexcept;
+        /** @brief 전역 intern 표입니다. 풀이 서기 전이면 멈춥니다. */
+        static HashedStringPoolStorage& getPoolStorage() noexcept;
+
+        static HashedStringPoolStorage* s_pInstance; ///< 서 있는 풀(`initialize` ~ `shutdown`). 없으면 nullptr
     };
 
     using NameHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다). 미리 구한 해시로 찾는 표의 키다

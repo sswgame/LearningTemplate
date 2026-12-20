@@ -70,6 +70,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
@@ -517,7 +518,7 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
-        friend struct NetEndpointTestAccess; ///< 테스트만 `_bDebugHold` · `_slotVisitCount` 를 잠그고 읽는다
+        friend struct NetEndpointTestAccess; ///< 테스트만 `_bDebugHold`(잠그고) · `_slotVisitCount` 를 읽는다
 
         /** @brief 보낼 데이터그램 하나입니다. 바이트는 `OutgoingBatch::_bytes` 의 [_offset, _offset + _size) 범위입니다. */
         struct OutgoingDatagram
@@ -827,7 +828,7 @@ namespace sw
         uint64 _authenticationFailureCount                       SW_GUARDED_BY( _mutex );
         uint64 _replayRejectedCount                              SW_GUARDED_BY( _mutex );
         uint64 _mismatchLogCount                                 SW_GUARDED_BY( _mutex );
-        uint64 _slotVisitCount                                   SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 들여다본 슬롯 수의 합(`NetEndpointTestAccess` 가 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8).
+        DevCounter                                               _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(`NetEndpointTestAccess` 가 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
         MonotonicNanoseconds _lastUpdateTime                     SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime               SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
         MonotonicNanoseconds _nextUpdateTime                     SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각(`getNextUpdateTime`). 보내기 · 연결이 앞당긴다.

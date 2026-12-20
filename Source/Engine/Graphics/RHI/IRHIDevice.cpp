@@ -685,12 +685,6 @@ namespace sw
         }
     }
 
-    size_t IRHIDevice::getDeferredHandleCount() const
-    {
-        ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-        return _pDeferredHandleQueue->_listHandle.size();
-    }
-
     IRHIDevice::~IRHIDevice()
     {
         // shutdown 을 거치지 않고 사라지는 디바이스(초기화 실패 경로 등)를 위한 안전망이다. 이 시점에는 백엔드 자원이

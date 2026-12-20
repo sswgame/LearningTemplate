@@ -161,12 +161,6 @@ namespace sw
             shared_ptr<StreamingReadResult> _pResult;
             AsyncReadHandle                 _handle; ///< 결정적 실행이 끝남을 기다린다(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)
         };
-        struct RenderTargetDeclaration
-        {
-            uint32                 _width{ TextureCache::kDefaultRenderTargetSize };
-            uint32                 _height{ TextureCache::kDefaultRenderTargetSize };
-            RenderTargetColorSpace _colorSpace{ RenderTargetColorSpace::Undeclared };
-        };
         /** @brief `requestRegionUpdate` 가 맡긴 구간 하나입니다(RGBA8 바이트를 소유합니다). */
         struct RegionUpdate
         {
@@ -186,11 +180,10 @@ namespace sw
         vector<TextureLayerBakeRequest> _listReadyBake;   ///< 이번 프레임에 그릴 굽기(`selectReadyLayerBakes`, `_bakeMutex`)
         vector<TextureLayerBakeRequest> _listPendingBake; ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다(`_bakeMutex`) — 결과 타깃마다 하나
         /// @brief 최근에 그린 굽기(결과 타깃, 그린 번호) — 앞이 오래된 것이고 `kBakeHistoryCount` 를 넘으면 앞을 버린다(`_bakeMutex`).
-        vector<pair<string, uint32>>                   _listBakedTarget;
-        uint32                                         _bakeSerial{ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
-        mutex                                          _bakeMutex;
-        unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration; ///< `declareRenderTarget` 이 알린 크기 · 색 공간
-        shared_mutex                                   _mutex;
+        vector<pair<string, uint32>> _listBakedTarget;
+        uint32                       _bakeSerial{ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
+        mutex                        _bakeMutex;
+        shared_mutex                 _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
         std::condition_variable_any                             _cvLoaded;
         mutex                                                   _standInMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensureStandInTextures`)
@@ -449,6 +442,7 @@ namespace sw
         , _impl{ sw::make_shared<Impl>() }
         , _renderTargetDeclarationSink{ *this }
         , _cpuTextureSerial{ 0 }
+        , _mapRenderTargetDeclaration{}
     {
         refreshQualitySettings(); // 캐시는 엔진 기동(게임 스레드, 명령줄을 적용한 뒤)에 선다 — 사용자 설정은 그 뒤 프레임마다 다시 뜬다
     }
@@ -671,8 +665,8 @@ namespace sw
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
         if ( source == TextureLoadOperation::Source::RenderTarget )
         {
-            const auto declarationIter = _impl->_mapRenderTargetDeclaration.find( key );
-            if ( declarationIter != _impl->_mapRenderTargetDeclaration.end() )
+            const auto declarationIter = _mapRenderTargetDeclaration.find( key );
+            if ( declarationIter != _mapRenderTargetDeclaration.end() )
             {
                 pOperation->_renderTargetWidth  = declarationIter->second._width;
                 pOperation->_renderTargetHeight = declarationIter->second._height;
@@ -1339,11 +1333,11 @@ namespace sw
         }
         const string key = AssetIndex::toCacheKey( relativePath );
         // 충돌 로그는 잠금을 푼 뒤에 쓴다(잠금은 잎 잠금이다). 잠금보다 먼저 만들어야 나중에 풀린다.
-        const ScopedDeferredLog        deferredLog;
-        UniqueLock<shared_mutex>       lock{ _impl->_mutex };
-        Impl::RenderTargetDeclaration& declaration = _impl->_mapRenderTargetDeclaration[key];
-        declaration._width                         = width;
-        declaration._height                        = height;
+        const ScopedDeferredLog  deferredLog;
+        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        RenderTargetDeclaration& declaration = _mapRenderTargetDeclaration[key];
+        declaration._width                   = width;
+        declaration._height                  = height;
         if ( declaration._colorSpace != RenderTargetColorSpace::Undeclared && declaration._colorSpace != colorSpace )
         {
             SW_LOG_ERROR_ID( "TextureCache.RenderTargetColorSpaceConflict", "Render target '%#' was declared with colour space %# and then %# - keeping the first",
@@ -1363,13 +1357,7 @@ namespace sw
             return;
         const string                   key = AssetIndex::toCacheKey( relativePath );
         const UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        _impl->_mapRenderTargetDeclaration.erase( key );
-    }
-
-    size_t TextureCache::getRenderTargetDeclarationCount() const
-    {
-        const ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_mapRenderTargetDeclaration.size();
+        _mapRenderTargetDeclaration.erase( key );
     }
 
     bool TextureCache::resizeRenderTarget( string_view relativePath, uint32 width, uint32 height, IRHIDevice* pDevice )
@@ -1381,11 +1369,11 @@ namespace sw
         const string key = AssetIndex::toCacheKey( relativePath );
 
         // 크기를 먼저 알린다 — 아직 만들지 않았으면 다음 acquire 가 이 크기로 만든다. 다시 만드는 일은 reload 와 같이 잠금 밖에서 한다.
-        UniqueLock<shared_mutex>       lock{ _impl->_mutex };
-        Impl::RenderTargetDeclaration& declaration = _impl->_mapRenderTargetDeclaration[key];
-        declaration._width                         = width;
-        declaration._height                        = height;
-        Texture2D* pTexture                        = nullptr;
+        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        RenderTargetDeclaration& declaration = _mapRenderTargetDeclaration[key];
+        declaration._width                   = width;
+        declaration._height                  = height;
+        Texture2D* pTexture                  = nullptr;
         for ( ;; )
         {
             const auto it = _impl->_entryTable.find( key );

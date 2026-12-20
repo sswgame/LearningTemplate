@@ -643,11 +643,6 @@ namespace sw
         { return slot._buffer.isValid() == false; } );
     }
 
-    uint32 RenderGraph::getBufferSlotCount() const
-    {
-        return static_cast<uint32>( _pBufferPool->_listSlot.size() );
-    }
-
     void RenderGraph::beginExecution( RenderGraphExecutionContext& context ) const
     {
         context.reset();

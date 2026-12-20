@@ -622,11 +622,6 @@ namespace sw
         void clear();
 
     private:
-        friend struct RenderGraphTestAccess;
-
-        /** @brief 그래프가 가진 실제 버퍼 수입니다(테스트만 부른다). */
-        uint32 getBufferSlotCount() const;
-
         /** @brief 병렬 기록이 프레임마다 다시 쓰는 데이터입니다(패스 엔트리 목록과 노드별 커맨드 리스트). 완전한 타입은 cpp 에만 있습니다. */
         struct ParallelScratch;
         /** @brief 일시 버퍼의 선언과 실제 버퍼 칸입니다. 완전한 타입은 cpp 에만 있습니다. */

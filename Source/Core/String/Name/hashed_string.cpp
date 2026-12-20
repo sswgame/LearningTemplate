@@ -12,21 +12,17 @@
 
 namespace sw
 {
-    namespace
-    {
-        HashedStringPoolStorage* s_pInstance = nullptr;
+    HashedStringPoolStorage* HashedStringPool::s_pInstance = nullptr;
 
-        /** @brief 전역 intern 표입니다. 풀이 서기 전이면 멈춥니다. */
-        HashedStringPoolStorage& getPoolStorage() noexcept
-        {
-            // 이름 풀은 이름 풀 서브시스템이 세운다(`initialize` → `shutdown` 이 표를 비운다) — 그 앞에 만든 이름은 풀이 없다. 정적 초기화 중의 이름
-            // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
-            // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
-            if ( s_pInstance == nullptr )
-                reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
-            return *s_pInstance;
-        }
-    } // namespace
+    HashedStringPoolStorage& HashedStringPool::getPoolStorage() noexcept
+    {
+        // 이름 풀은 이름 풀 서브시스템이 세운다(`initialize` → `shutdown` 이 표를 비운다) — 그 앞에 만든 이름은 풀이 없다. 정적 초기화 중의 이름
+        // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
+        // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
+        if ( s_pInstance == nullptr )
+            reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
+        return *s_pInstance;
+    }
 
     // ------------------------------------------------------------------------------
     // HashedStringPoolStorage
@@ -155,32 +151,27 @@ namespace sw
     // ------------------------------------------------------------------------------
     hashed_string::size_type hashed_string::size() const noexcept
     {
-        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        const HashedStringPoolStorage::Entry* pEntry = HashedStringPool::getPoolStorage().findEntry( _displayIndex );
         return ( pEntry != nullptr ) ? pEntry->_stringLength : 0;
     }
 
     const hashed_string::value_type* hashed_string::c_str() const noexcept
     {
-        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        const HashedStringPoolStorage::Entry* pEntry = HashedStringPool::getPoolStorage().findEntry( _displayIndex );
         return ( pEntry != nullptr ) ? pEntry->_pStr : nullptr;
     }
 
     std::basic_string_view<hashed_string::value_type> hashed_string::view() const noexcept
     {
         // `c_str()` · `size()` 를 따로 부르면 엔트리를 두 번 찾는다.
-        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        const HashedStringPoolStorage::Entry* pEntry = HashedStringPool::getPoolStorage().findEntry( _displayIndex );
         return ( pEntry != nullptr ) ? std::basic_string_view<value_type>{ pEntry->_pStr, pEntry->_stringLength } : std::basic_string_view<value_type>{};
     }
 
     hashed_string::hash_type hashed_string::getHash() const noexcept
     {
-        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        const HashedStringPoolStorage::Entry* pEntry = HashedStringPool::getPoolStorage().findEntry( _displayIndex );
         return ( pEntry != nullptr ) ? pEntry->_hash : 0;
-    }
-
-    uint32 hashed_string::getInternedCount() noexcept
-    {
-        return getPoolStorage()._entryCount.load( std::memory_order_acquire );
     }
 
     hashed_string hashed_string::findInterned( std::basic_string_view<value_type> text ) noexcept
@@ -189,7 +180,7 @@ namespace sw
         if ( text.empty() )
             return result;
 
-        HashedStringPoolStorage&                 storage    = getPoolStorage();
+        HashedStringPoolStorage&                 storage    = HashedStringPool::getPoolStorage();
         const hash_type                          hash       = computeHash( text );
         const uint32                             shardIndex = ( hash ^ ( hash >> 16 ) ) % kNumShards;
         HashedStringPoolStorage::Shard&          shard      = storage._arrShard[shardIndex];
@@ -223,7 +214,7 @@ namespace sw
 
     hashed_string::InternedIndex hashed_string::intern( const value_type* str, const size_type length, const hash_type hash ) noexcept
     {
-        return internInStorage( getPoolStorage(), str, length, hash );
+        return internInStorage( HashedStringPool::getPoolStorage(), str, length, hash );
     }
 
     /**
@@ -399,10 +390,5 @@ namespace sw
                 return true;
         }
         return false;
-    }
-
-    uint32 HashedStringPool::getNumberedNameCount() noexcept
-    {
-        return s_pInstance != nullptr ? s_pInstance->_numberedNameCount.load( std::memory_order_relaxed ) : 0u;
     }
 } // namespace sw

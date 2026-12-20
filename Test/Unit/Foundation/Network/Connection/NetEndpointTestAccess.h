@@ -15,8 +15,7 @@ namespace sw
         /** @brief `update` 가 지금까지 들여다본 슬롯 수의 합입니다(기한이 된 연결만 보는지 확인한다). */
         static uint64 getSlotVisitCount( const NetEndpoint& endpoint )
         {
-            ScopedLock<mutex> lock{ endpoint._mutex };
-            return endpoint._slotVisitCount;
+            return endpoint._slotVisitCount.get();
         }
     };
 } // namespace sw

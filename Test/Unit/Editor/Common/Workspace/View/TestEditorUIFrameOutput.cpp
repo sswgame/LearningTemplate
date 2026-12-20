@@ -21,7 +21,8 @@ namespace sw
     /** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`TextureCache` 의 friend). */
     struct TextureCacheTestAccess
     {
-        static size_t getRenderTargetDeclarationCount( const TextureCache& cache ) { return cache.getRenderTargetDeclarationCount(); }
+        /** @brief 남은 렌더 타깃 선언 수입니다. 이 테스트 스레드만 선언을 고쳐 잠금 없이 읽는다(로드 스레드는 읽기만 한다). */
+        static size_t getRenderTargetDeclarationCount( const TextureCache& cache ) { return cache._mapRenderTargetDeclaration.size(); }
     };
 } // namespace sw
 
@@ -186,7 +187,7 @@ SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
     TextureCache&             textures       = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
     IRHIDevice* const         pPreviousDevice = textures.getBoundDevice();
     textures.linkDevice( &device );
-    const size_t declaredBefore = TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
+    const size_t declaredBefore =TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
     {
         EditorRenderViewSubsystem views;
         views.setRHIDevice( &device );
@@ -197,7 +198,7 @@ SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
         SW_EXPECT_EQUAL( declaredBefore + 1u, TextureCacheTestAccess::getRenderTargetDeclarationCount( textures ) );
         views.freePreviewTarget( id );
     }
-    const size_t declaredAfter = TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
+    const size_t declaredAfter =TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
     textures.linkDevice( pPreviousDevice );
     SW_EXPECT_EQUAL( declaredBefore, declaredAfter );
 }
