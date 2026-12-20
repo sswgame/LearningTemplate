@@ -66,6 +66,7 @@
 	<!-- 생존 공포의 자물쇠 key · 조합 아이템은 공통 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 SurvivalHorrorCatalog::validateItems 가 본다. -->
 	<Catalog root="JRPGCatalog">
 		<Reference owner="Class/Learn" attribute="spell" target="Spell"/>
+		<Reference owner="Class" attribute="manual" target="Manual"/>
 		<Reference owner="Spell" attribute="manual" target="Manual"/>
 		<Reference owner="Enemy" attribute="cast" target="Spell"/>
 		<Reference owner="Manual/Stage" attribute="technique" target="Spell"/>
@@ -200,6 +201,7 @@
 	<CatalogKey tag="WesternHorseDef" catalog="WesternCatalog" entry="Horse"/>
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
 	<Field owner="WesternGameModeComponent" field="_regionID" tag="WesternRegionDef"/>
+	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>
@@ -297,10 +299,12 @@
 	<CatalogKey tag="JRPGClassDef" catalog="JRPGCatalog" entry="Class"/>
 	<CatalogKey tag="JRPGAreaDef" catalog="JRPGCatalog" entry="Area"/>
 	<CatalogKey tag="JRPGEnemyDef" catalog="JRPGCatalog" entry="Enemy"/>
+	<CatalogKey tag="JRPGComboDef" catalog="JRPGCatalog" entry="Combo"/>
 	<Field owner="JRPGGameModeComponent" field="_listHero" tag="JRPGClassDef"/>
 	<Field owner="JRPGGameModeComponent" field="_area" tag="JRPGAreaDef"/>
 	<Field owner="JRPGGameModeComponent" field="_listBoss" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGGameModeComponent" field="_restClass" tag="JRPGClassDef"/>
+	<Field owner="JRPGGameModeComponent" field="_combo" tag="JRPGComboDef"/>
 	<Field owner="JRPGGameModeComponent" field="_listStartItem" tag="ItemDef"/>
 	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>

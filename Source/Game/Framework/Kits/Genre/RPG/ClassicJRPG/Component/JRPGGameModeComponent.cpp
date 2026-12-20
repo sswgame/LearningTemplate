@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/AABB2D.h"
 #include "Core/Math/MathUtil.h"
 
@@ -71,6 +72,11 @@ namespace sw
         if ( _restClass.empty() == false && _pCatalog->findClass( _restClass.key() ) == nullptr )
         {
             SW_LOG_ERROR_ID( "JRPG.UnknownRestClass", "JRPG game mode: the catalog has no class '%#' to teach at the inn - the trail does not open", _restClass.c_str() );
+            return false;
+        }
+        if ( _combo.empty() == false && _pCatalog->findCombo( _combo.key() ) == nullptr )
+        {
+            SW_LOG_ERROR_ID( "JRPG.UnknownCombo", "JRPG game mode: the catalog has no combo '%#' - the trail does not open", _combo.c_str() );
             return false;
         }
         for ( const CatalogKey<JRPGEnemyDef>& boss : _listBoss )
@@ -338,6 +344,25 @@ namespace sw
             return false;
         ++_classChangeCount;
         reportPartyEvents();
+        return true;
+    }
+
+    bool JRPGGameModeComponent::submitCombo( int32 target )
+    {
+        const JRPGComboDef* const pCombo = _combo.empty() ? nullptr : _pCatalog->findCombo( _combo.key() ); // 판을 열 때 `validateSetup` 이 있는 합동기인지 보았다
+        if ( pCombo == nullptr || submitCommand( JRPGCommand::makeCombo( _combo.key(), target ) ) == false )
+            return false;
+        // 참여 멤버의 행동은 합동기가 대신한다. 이어서 명령을 기다리는 참여 멤버는 빈 명령으로 넘긴다(전투가 그 명령을 비운다).
+        while ( true )
+        {
+            const optional<int32> next = findCommandMember();
+            if ( next.has_value() == false )
+                break;
+            const JRPGMember& member       = getParty().getMember( *next );
+            const bool        bParticipant = VectorUtil::contains( pCombo->_listMemberID, member._id );
+            if ( bParticipant == false || submitCommand( JRPGCommand{} ) == false )
+                break;
+        }
         return true;
     }
 

@@ -143,6 +143,17 @@ namespace sw
         return warmth;
     }
 
+    bool WesternSurvival::isMasked() const
+    {
+        for ( const hashed_string& clothingID : _listClothing )
+        {
+            const WesternClothingFragment* pClothing = _pItemCatalog->findFragment<WesternClothingFragment>( clothingID );
+            if ( pClothing != nullptr && pClothing->_bMask )
+                return true;
+        }
+        return false;
+    }
+
     bool WesternSurvival::activateDeadEye()
     {
         if ( _bDeadEyeActive != SW_FALSE )

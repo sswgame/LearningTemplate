@@ -156,11 +156,13 @@ namespace sw
         void update( GameSeconds frameTime );
         /** @brief 하루가 지났음을 알립니다. 현상금이 지역마다 줄어듭니다. */
         void advanceDay();
-        /** @brief 현상금을 내고 그 지역의 기록을 지웁니다. */
+        /** @brief 현상금을 내고 그 지역의 기록을 지웁니다. 쫓기는 중에는 거절하지만 현상금 사냥꾼 단계(`WesternPursuitDef::_bBountyHunter`)는 돈을 내면 수배도 풀립니다(숨어서는 식지 않는다). */
         WesternPayResult payBounty( const hashed_string& regionID, Wallet& inoutWallet );
 
         int32 getBounty( const hashed_string& regionID ) const;
         int32 getWantedLevel( const hashed_string& regionID ) const;
+        /** @brief 보낸 보안관이 지금 플레이어를 보고 있으면 true 입니다(`setSeenByLaw`). 기록이 없으면 false 입니다. */
+        bool isSeenByLaw( const hashed_string& regionID ) const;
         /** @brief 지금 그 지역의 보안관 추적을 반환합니다(수배가 없으면 nullptr). */
         const WesternPursuitDef* findPursuit( const hashed_string& regionID ) const;
         /** @brief 신고를 기다리는 목격자 수를 반환합니다. */

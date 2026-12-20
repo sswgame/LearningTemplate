@@ -77,11 +77,29 @@ namespace sw
 
         /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리를 @p outlaw 에게 행하게 합니다. 게임 스레드에서 부릅니다. 행했으면 그 자리이고, 없거나 거절되면 nullptr 입니다. */
         static WesternDeedComponent* useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw );
+        /**
+         * @brief @p position 곁에서 쓸 수 있는 가장 가까운 사냥 자리를 데드아이로 표시합니다(표시 개수는 데드아이 단계가 정한다). 이미 표시한 자리는 건너뜁니다.
+         *        표시한 자리이면 그 자리이고, 곁에 사냥 자리가 없거나 데드아이가 꺼졌거나 표시가 가득 찼으면 nullptr 입니다. 게임 스레드에서 부릅니다.
+         */
+        static WesternDeedComponent* markNearest( GameObjectManager& manager, const float3& position, WesternSurvival& inoutSurvival );
+        /** @brief @p listMark(오브젝트 id)의 자리를 표시한 차례로 행합니다. 행한 자리를 @p outListUsed 에 모읍니다(사냥감이 이미 쓰였거나 거절된 자리는 건너뛴다). 게임 스레드에서 부릅니다. */
+        static void fireMarked( GameObjectManager& manager, const vector<uint64>& listMark, WesternOutlaw& outlaw, vector<const WesternDeedComponent*>& outListUsed );
 
         bool  canUse() const { return _bOnce == false || _useCount == 0; }
         int32 getUseCount() const { return _useCount; }
+        /** @brief 이 자리를 쓰면 놀라는 말의 놀람 세기(0..1)입니다. 0 이면 말이 놀라지 않습니다. */
+        float32 getFright() const { return _fright; }
+        /** @brief 놀람이 닿는 거리(m)입니다. */
+        float32 getFrightRange() const { return _frightRange; }
 
     private:
+        /** @brief @p position 곁에서 쓸 수 있는 가장 가까운 자리입니다(`_reach` 안). @p bHuntOnly 면 사냥 자리만 보고 @p listSkipID(오브젝트 id)는 건너뜁니다. 없으면 nullptr 입니다. */
+        static WesternDeedComponent* findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID );
+        /** @brief 이 자리의 행동을 @p outlaw 가 행하게 하고 썼음을 적습니다. 거절되면 false 이고 아무것도 쓰지 않습니다. */
+        [[nodiscard]] bool perform( GameObjectManager& manager, WesternOutlaw& outlaw );
+        /** @brief 오브젝트의 월드 자리입니다(`findNearest` 가 놓인 자리만 고르므로 장면 컴포넌트가 있다). */
+        float3 findDeedPosition() const;
+
         /** @brief 오브젝트 자리에서 일어난 행동으로 만듭니다. */
         WesternDeed makeDeed( const float3& position ) const;
         /** @brief 종류가 가리키는 항목 id 입니다(그 종류의 칸). 항목이 없는 종류(가죽 벗기기 · 팔기 · 현상금)는 빈 이름입니다. */
@@ -110,6 +128,10 @@ namespace sw
         int32 _hitCount{ 1 };
         PROPERTY( Category = "Deed", DisplayName = "Reach", Min = 0.1, Units = m )
         float32 _reach{ 2.5f };
+        PROPERTY( Category = "Fright", DisplayName = "Fright", Min = 0, Max = 1, Tooltip = "How hard doing this deed frightens horses within the fright range (gunshots, crimes); 0 frightens none" )
+        float32 _fright{ 0.0f };
+        PROPERTY( Category = "Fright", DisplayName = "Fright Range", Min = 0, Units = m )
+        float32 _frightRange{ 0.0f };
         PROPERTY( RuntimeState, Category = "Deed", DisplayName = "Use Count", Tooltip = "Runtime" )
         int32 _useCount{ 0 };
         PROPERTY( Category = "Deed", DisplayName = "Once", Tooltip = "Usable only the first time" )

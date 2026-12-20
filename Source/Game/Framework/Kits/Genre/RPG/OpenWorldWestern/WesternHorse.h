@@ -34,6 +34,15 @@ namespace sw
         Bucked    ///< 탄 사람을 떨어뜨렸다
     };
 
+    /** @brief 곁에서 돌본 결과입니다(`WesternHorse::care`). */
+    enum class WesternHorseCare : uint8
+    {
+        None = 0, ///< 해 줄 것이 없었다(겁이 없고, 손질 대기 중이고, 먹이가 필요 없다)
+        Calm,     ///< 겁을 달랬다
+        Brush,    ///< 솔질했다
+        Feed      ///< 먹였다
+    };
+
     /** @brief 말에 생긴 일입니다. */
     struct WesternHorseEvent
     {
@@ -83,10 +92,15 @@ namespace sw
         bool feed( const hashed_string& foodID );
         /** @brief 겁을 줍니다(총소리, 뱀, 곰). @p amount 가 1이면 용기 없는 말이 바로 한계를 넘습니다. */
         WesternHorseReaction frighten( float32 amount );
-        /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. */
-        void calm();
-        void addBondXP( float32 amount );
-        void takeDamage( float32 amount ) { (void)_health.reduce( amount ); }
+        /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. 겁이 없으면 달랠 것이 없어 경험치 없이 false 를 반환합니다. */
+        bool calm();
+        /**
+         * @brief 곁에서 돌봅니다. 겁먹었으면 달래고, 아니면 손질 대기가 지났을 때 솔질하고, 아니면 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가 비었을 때 먹입니다.
+         *        셋 다 아니면 None 입니다(계속 눌러 유대 경험치를 모을 수 없다). 먹이 id 가 모르는 먹이면 먹이지 않습니다.
+         */
+        WesternHorseCare care( const hashed_string& foodID );
+        void             addBondXP( float32 amount );
+        void             takeDamage( float32 amount ) { (void)_health.reduce( amount ); }
 
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;
@@ -112,6 +126,8 @@ namespace sw
 
         void    applyBondLevel( int32 level );
         float32 computeFearResist() const;
+        /** @brief @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어나 게이지가 비었으면 true 입니다(먹이의 코어 · 게이지 값이 0 인 칸은 보지 않는다). 모르는 먹이면 false 입니다. */
+        [[nodiscard]] bool canUseFood( const hashed_string& foodID ) const;
         /** @brief 읽은 능력이 겹치지 않고 모두 지금 유대 단계까지 열린 것인지 반환합니다. 능력 목록은 `applyBondLevel` 만 채웁니다. */
         [[nodiscard]] bool hasUnlockedAbilities() const;
 

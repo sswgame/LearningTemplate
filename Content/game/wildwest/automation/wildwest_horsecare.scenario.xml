@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="5b2f7c1e94d84a3e8c60a1d27f93b4e6"?>
+<!--
+  서부극 말 돌보기 시나리오 — 걷는 기수가 곁의 말(Bessie)에게 돌봄 버튼(H)을 눌러 솔질하고, 사슴 사냥 총소리에 겁먹은 말을 달랜다. 입력 → 디렉터 → WesternHorse → 유대 경험치까지 본다.
+  솔질(+15) → 손질 대기 중에 다시 누르면 아무 일이 없다(경험치를 모을 수 없다) → 사냥으로 겁(용기 0.6 의 말이라 0.24) → 달래기(+5).
+  먹이 주기는 여기서 보지 않는다 — 먹이 한 몫이 낭비 없이 들어가려면 코어가 게임 시간 5 시간치 줄어야 하는데 말의 코어는 시나리오의 게임 시간 건너뛰기를 따르지 않는다(단위 테스트 CareDoesOneThingAndCannotBeFarmed 가 본다).
+  그림 판정은 없다. 실행: ctest -R Scenario.hub · App -scenario=game/wildwest/automation/wildwest_horsecare.scenario.xml -unattended
+-->
+<Scenario name="game.wildwest.wildwest_horsecare" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Expect watch="Western.HorseBond" target="Bessie" near="0" tolerance="0.01"/>
+	<Expect watch="Western.HorseFear" target="Bessie" near="0" tolerance="0.001"/>
+	<!-- 겁이 없고 코어가 가득하니 첫 손질이 바로 된다 -->
+	<Tap slot="Key.H" hold="1"/>
+	<WaitUntil watch="Western.HorseBond" target="Bessie" near="15" tolerance="0.01" timeoutFrames="30"/>
+	<!-- 손질 대기(게임 시간 6 시간) 중이라 다시 눌러도 경험치가 늘지 않는다 -->
+	<Tap slot="Key.H" hold="1"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Western.HorseBond" target="Bessie" near="15" tolerance="0.01"/>
+	<!-- 사냥터로 가 사슴을 쏜다. 총소리(겁 0.6, 범위 30 m)가 곁에 세운 말을 놀라게 한다. 겁은 초당 0.25 로 식으니 곧바로 달랜다 -->
+	<DevCommand line="teleport Player 60 0.05 11"/>
+	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
+	<DevCommand line="teleport Bessie 60 0 12"/>
+	<WaitUntil watch="Object.Z" target="Bessie" near="12" tolerance="1.5" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.HorseFear" target="Bessie" atLeast="0.1" timeoutFrames="30"/>
+	<Tap slot="Key.H" hold="1"/>
+	<WaitUntil watch="Western.HorseBond" target="Bessie" near="20" tolerance="0.01" timeoutFrames="30"/>
+	<Expect watch="Western.HorseFear" target="Bessie" atMost="0.001"/>
+	<Pass/>
+</Scenario>

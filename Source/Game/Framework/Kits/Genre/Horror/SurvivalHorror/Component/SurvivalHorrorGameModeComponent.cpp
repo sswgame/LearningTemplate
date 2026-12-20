@@ -279,8 +279,7 @@ namespace sw
     vector<SurvivalHorrorInvestigator> SurvivalHorrorGameModeComponent::makeInvestigators() const
     {
         SurvivalHorrorInvestigator investigator = _investigator;
-        if ( _bArmed == SW_TRUE )
-            investigator._strength += _ammoStrength;
+        investigator._strength += _aimStrength;
         return vector<SurvivalHorrorInvestigator>{ investigator };
     }
 
@@ -291,10 +290,13 @@ namespace sw
             return;
         // 탄약은 전투가 열린 뒤에 쓴다. 먼저 쓰면 전투가 거절될 때마다 한 발씩 사라진다.
         _bArmed = _ammoItem.empty() == false && requireSession().getInventory().hasItem( _ammoItem.key() ) ? SW_TRUE : SW_FALSE;
+        // 겁먹은 손은 조준이 흔들려 탄약이 더하는 힘이 준다(배율은 1 이상이라 0 으로 나누지 않는다).
+        _aimStrength = _bArmed == SW_TRUE ? MathUtil::roundToInt<int32>( static_cast<float32>( _ammoStrength ) / requireSession().computeAimSwayScale() ) : 0;
         // 자리마다 씨앗을 갈라 쓴다. 판 씨앗을 그대로 주면 모든 전투가 같은 주사위 차례를 되풀이한다.
         if ( _encounter.initialize( *pMonster, makeInvestigators(), GameRandom::deriveSeed( _seed, static_cast<uint32>( spotIndex ) ) ) == false )
         {
-            _bArmed = SW_FALSE;
+            _bArmed      = SW_FALSE;
+            _aimStrength = 0;
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
         }
         if ( _bArmed == SW_TRUE )
@@ -420,6 +422,8 @@ namespace sw
         {
             io.check( bUsed <= SW_TRUE );
         }
+        if ( io.check( _bArmed == SW_TRUE || _aimStrength == 0 ) == false ) // 탄약을 쓰지 않은 전투에는 탄약의 힘이 없다(씬 데이터가 바뀌어도 읽히도록 상한은 보지 않는다)
+            return;
         if ( isFighting() )
         {
             // 전투는 같은 괴물 · 조사자로 연 뒤에 읽는다(키트 계약).
