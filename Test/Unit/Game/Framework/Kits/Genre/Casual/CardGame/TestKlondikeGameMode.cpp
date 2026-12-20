@@ -127,20 +127,26 @@ SW_TEST_CASE_F( KlondikeGameModeTest, EveryCommandKeepsTheDeckAndUndoReturnsToTh
         {
             const int32 movesBefore = *_pGameMode->findMoveCount();
             const bool  bMoved      = _pGameMode->moveFrom( source );
-            SW_EXPECT_EQUAL( movesBefore + ( bMoved ? 1 : 0 ), *_pGameMode->findMoveCount() ); // 거절은 판을 건드리지 않는다
+            // 옮기면 한 수 이상 늘고(남은 것이 올리기뿐이면 자동 완료가 한 수를 더한다) 거절은 판을 건드리지 않는다.
+            const int32 movesAfter = *_pGameMode->findMoveCount();
+            SW_EXPECT_TRUE( bMoved ? movesAfter > movesBefore : movesAfter == movesBefore );
             SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
         }
         (void)_pGameMode->drawStock(); // 스톡도 웨이스트도 비면 거절이다
         SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
     }
     SW_EXPECT_EQUAL( *_pGameMode->findMoveCount(), *_pGameMode->findUndoCount() );
-    while ( _pGameMode->undo() )
+    // 이겨서 끝난 판은 되돌리지 않는다(명령을 받지 않는다) — 이긴 판이면 새 판으로 돌아오는 검사는 건너뛴다.
+    if ( _pGameMode->isMatchEnded() == false )
     {
+        while ( _pGameMode->undo() )
+        {
+        }
+        SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
+        SW_EXPECT_EQUAL( 0, *_pGameMode->findWasteCount() );
+        SW_EXPECT_EQUAL( 0, *_pGameMode->findFoundationCount() );
+        SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
     }
-    SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findWasteCount() );
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findFoundationCount() );
-    SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
     _manager.endPlay();
 }
 
