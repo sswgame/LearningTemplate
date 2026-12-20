@@ -12,6 +12,9 @@
         },
         {
             "_name": "Game_Server_Economy"
+        },
+        {
+            "_name": "Game_Server_OnlineCore"
         }
     ],
     "_listConfiguration": [
