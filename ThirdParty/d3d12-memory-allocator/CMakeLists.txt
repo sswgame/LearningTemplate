@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file ThirdParty/d3d12-memory-allocator/CMakeLists.txt
 # @brief D3D12 Memory Allocator(GPUOpen, MIT) — DX12 백엔드의 장치 메모리 할당기. x64-windows 트리플릿(동적)은 D3D12MA.dll 이다 —
-#        Dev 는 RHI_DX12 의 스테이지 applocal, 배포는 App 의 applocal, ASan 은 설치 트리 bin 복사가 Bin 에 두고 패키지는 Bin 의 공유 라이브러리를 담는다(Jolt.dll 과 같은 길).
+#        Dev 는 RHI_DX12 의 스테이지 applocal, 배포는 AppMain 의 스테이지 applocal, ASan 은 설치 트리 bin 복사가 `Bin/ThirdParty` 에 두고 패키지는 그 폴더의 공유 라이브러리를 담는다(Jolt.dll 과 같은 길).
 #        헤더는 Source/Engine/Graphics/RHI/DX/DX12 에서만 include 한다. DX12 백엔드의 그래픽 라이브러리(`sw_graphics_dx12_libs`)에 잇는다.
 #        전용 서버는 RHI 를 짓지 않으므로 찾지 않는다.
 # ==============================================================================

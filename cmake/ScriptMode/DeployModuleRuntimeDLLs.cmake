@@ -1,12 +1,12 @@
 # ==============================================================================
 # @file cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake
-# @brief `cmake -P` 스크립트 — `Bin/Modules` 의 모듈 DLL 이 쓰는 서드파티 DLL 을 `Bin` 에 한 벌 둔다(`sw_deploy_module_runtime_dlls` 가 POST_BUILD 로 부른다)
+# @brief `cmake -P` 스크립트 — `Bin/Modules` 의 DLL 이 쓰는 서드파티 DLL 을 `Bin/ThirdParty` 에 한 벌 둔다(`sw_deploy_module_runtime_dlls` 가 POST_BUILD 로 부른다)
 #
-# vcpkg 의 applocal(`z-applocal`)은 의존 DLL 을 대상 바이너리 **옆에** 복사한다. 모듈 옆(`Bin/Modules`)에 두면 실행 파일 옆(`Bin`)과 두 벌이 되고,
-# 의존성 기준선을 올릴 때 두 벌의 버전이 어긋날 수 있다. 그래서 모듈마다 따로 둔 스테이지 폴더에 모듈을 하드 링크로 두고 applocal 을 돌린 뒤,
-# 복사된 DLL 만 `Bin` 으로 옮긴다. 스테이지가 모듈마다라 병렬 링크끼리 같은 폴더를 다투지 않는다.
+# vcpkg 의 applocal(`z-applocal`)은 의존 DLL 을 대상 바이너리 **옆에** 복사한다. 이미지마다 옆에 두면 폴더마다 한 벌씩 생기고,
+# 의존성 기준선을 올릴 때 사본끼리 버전이 어긋날 수 있다. 그래서 이미지마다 따로 둔 스테이지 폴더에 이미지를 하드 링크로 두고 applocal 을 돌린 뒤,
+# 복사된 DLL 만 서드파티 폴더로 옮긴다. 스테이지가 이미지마다라 병렬 링크끼리 같은 폴더를 다투지 않는다.
 #
-# 인자: MODULE_FILE(모듈 DLL) · STAGE_DIR(이 모듈의 스테이지 폴더) · BIN_DIR(`Bin`) · VCPKG_EXECUTABLE · INSTALLED_BIN_DIR(vcpkg 설치 트리의 bin)
+# 인자: MODULE_FILE(이미지) · STAGE_DIR(이 이미지의 스테이지 폴더) · BIN_DIR(옮길 폴더 `Bin/ThirdParty`) · VCPKG_EXECUTABLE · INSTALLED_BIN_DIR(vcpkg 설치 트리의 bin)
 # ==============================================================================
 cmake_minimum_required(VERSION 3.21)
 
@@ -49,6 +49,7 @@ if(NOT result EQUAL 0)
 	message(FATAL_ERROR "[DeployModuleRuntimeDLLs] vcpkg z-applocal failed for ${module_name} (${result}):\n${output}")
 endif()
 
+file(MAKE_DIRECTORY "${BIN_DIR}")
 file(GLOB staged_files LIST_DIRECTORIES false "${STAGE_DIR}/*")
 foreach(path IN LISTS staged_files)
 	get_filename_component(file_name "${path}" NAME)

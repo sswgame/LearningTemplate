@@ -5,9 +5,10 @@
 
 # 모듈 타깃의 런타임 출력 폴더는 `sw_get_module_output_dir`(ModuleOutputs.cmake)가 매니페스트 종류로 정한다. SHARED/MODULE 은 플랫폼에 따라
 # LIBRARY 출력(Lib/)으로 갈 수 있어 둘 다 정한다. `$<0:>` 는 OutputLayout 과 같다.
-# vcpkg 의 applocal 이 `Bin/Modules` 의 모듈 옆에 서드파티 DLL 을 복사하지 않게 하고, 같은 일을 모듈마다 스테이지 폴더에서 해 `Bin` 으로 옮긴다
-# (`DeployModuleRuntimeDLLs.cmake`). 서드파티 DLL 은 `Bin` 에 한 벌이다 — 모듈 로드(`LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | DEFAULT_DIRS`)는 모듈 폴더 다음에
-# 실행 파일 폴더를 본다. vcpkg 의 `add_library` 래퍼는 타깃을 만드는 순간 `VCPKG_APPLOCAL_DEPS` 를 읽으므로 부르는 쪽(`sw_add_module_library`)이 그 순간만 끈다.
+# vcpkg 의 applocal 이 `Bin/Modules` 의 이미지 옆에 서드파티 DLL 을 복사하지 않게 하고, 같은 일을 이미지마다 스테이지 폴더에서 해 `Bin/ThirdParty` 로 옮긴다
+# (`DeployModuleRuntimeDLLs.cmake`). 서드파티 DLL 은 `Bin/ThirdParty` 에 한 벌이다 — 부트스트랩 · 로더가 그 폴더를 사용자 폴더로 등록하고
+# (`AddDllDirectory`) 이미지를 `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | DEFAULT_DIRS` 로 올린다. vcpkg 의 `add_library` 래퍼는 타깃을 만드는 순간
+# `VCPKG_APPLOCAL_DEPS` 를 읽으므로 타깃을 만드는 쪽(`sw_add_bin_library`)이 그 순간만 끈다.
 function(sw_deploy_module_runtime_dlls TARGET_NAME)
 	if(NOT WIN32 OR NOT DEFINED Z_VCPKG_EXECUTABLE OR NOT DEFINED VCPKG_INSTALLED_DIR)
 		return()
@@ -16,7 +17,7 @@ function(sw_deploy_module_runtime_dlls TARGET_NAME)
 		COMMAND "${CMAKE_COMMAND}"
 			"-DMODULE_FILE=$<TARGET_FILE:${TARGET_NAME}>"
 			"-DSTAGE_DIR=${CMAKE_BINARY_DIR}/ModuleRuntimeStage/${TARGET_NAME}"
-			"-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin"
+			"-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}"
 			"-DVCPKG_EXECUTABLE=${Z_VCPKG_EXECUTABLE}"
 			"-DINSTALLED_BIN_DIR=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}$<$<CONFIG:Debug>:/debug>/bin"
 			-P "${CMAKE_SOURCE_DIR}/cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake"
@@ -30,6 +31,24 @@ function(sw_set_module_bin_output TARGET_NAME MODULE_NAME)
 		RUNTIME_OUTPUT_DIRECTORY "${output_dir}$<0:>"
 		LIBRARY_OUTPUT_DIRECTORY "${output_dir}$<0:>"
 	)
+endfunction()
+
+# ------------------------------------------------------------------------------
+# sw_add_bin_library — 이 트리의 라이브러리 하나를 만든다(`add_library` 를 직접 부르지 않는 자리: 모듈 팩토리 · Engine 계열 · 프로그램 모듈 · 호스트 코드 이미지).
+#   STATIC 이 아니면 vcpkg applocal 을 그 순간만 끄고 서드파티 DLL 을 `Bin/ThirdParty` 로 모은다(`sw_deploy_module_runtime_dlls`). ASan 구성처럼 applocal 이
+#   처음부터 꺼진 구성은 서드파티 DLL 을 구성 때 복사하므로 모으지 않는다(Sanitizer.cmake).
+#   출력 폴더는 부르는 쪽이 정한다(`sw_set_module_bin_output` — 모듈 이름이 타깃 이름과 다를 수 있다).
+# ------------------------------------------------------------------------------
+function(sw_add_bin_library TARGET_NAME LIB_TYPE)
+	set(stage_runtime_dlls OFF)
+	if(VCPKG_APPLOCAL_DEPS AND NOT LIB_TYPE STREQUAL "STATIC")
+		set(VCPKG_APPLOCAL_DEPS OFF)
+		set(stage_runtime_dlls ON)
+	endif()
+	add_library(${TARGET_NAME} ${LIB_TYPE} ${ARGN})
+	if(stage_runtime_dlls)
+		sw_deploy_module_runtime_dlls(${TARGET_NAME})
+	endif()
 endfunction()
 
 # 키트 라이브러리의 컴파일 설정. 키트는 명령줄 정의가 서로 같아야 PCH 하나(`sw_kit_pch`)를 나눠 쓴다 — 타깃 고유 정의는 강제 포함 헤더로 준다.
@@ -120,20 +139,11 @@ function(sw_add_module_library TARGET_NAME)
 		set(share_game_pch ON)
 	endif()
 
-	# 모든 동적 모듈(GameFramework 포함)은 `Bin/Modules` 에 가므로 vcpkg applocal 을 끄고(이 함수 범위만) 서드파티 DLL 을 `Bin` 으로 모은다(`sw_deploy_module_runtime_dlls`).
-	set(stage_runtime_dlls OFF)
-	if(VCPKG_APPLOCAL_DEPS AND NOT lib_type STREQUAL "STATIC")
-		set(VCPKG_APPLOCAL_DEPS OFF)
-		set(stage_runtime_dlls ON)
-	endif()
 	# 이 구성이 짓지 않는 소스(배포의 개발 전용, 반대쪽 대상 전용, 다른 플랫폼 폴더)는 모든 모듈이 구성의 표로 거른다(GameFramework · 키트 · 게임 · 에디터 확장 · RHI).
 	sw_filter_configuration_sources(ARG_SOURCES)
-	add_library(${TARGET_NAME} ${lib_type} ${ARG_SOURCES})
+	sw_add_bin_library(${TARGET_NAME} ${lib_type} ${ARG_SOURCES}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
 	sw_collect_rollback_contract(${TARGET_NAME} ${ARG_SOURCES})
 	sw_keep_import_library_if_unchanged(${TARGET_NAME})
-	if(stage_runtime_dlls)
-		sw_deploy_module_runtime_dlls(${TARGET_NAME})
-	endif()
 	set_target_properties(${TARGET_NAME} PROPERTIES FOLDER "${ARG_FOLDER}")
 	if(NOT ARG_MODULE_NAME STREQUAL TARGET_NAME)
 		set_target_properties(${TARGET_NAME} PROPERTIES OUTPUT_NAME "${ARG_MODULE_NAME}")

@@ -27,13 +27,14 @@ namespace sw
         bool isValid() const { return _id.empty() == false; }
 
         /**
-         * @brief @p pAddressInside 를 담은 모듈의 빌드 id 입니다. nullptr 이면 실행 파일입니다. 찾지 못하면(서명 없는 링크) 빈 값입니다.
+         * @brief @p pAddressInside 를 담은 모듈의 빌드 id 입니다. nullptr 이면 호스트 코드 이미지입니다 — 실행 파일이고, Windows 부트스트랩 실행 파일이면 그것이 올린
+         *        `Bin/Modules/<이름>Main.dll` 이다(`HostEntry::kCodeImageSymbolName`). 찾지 못하면(서명 없는 링크) 빈 값입니다.
          * @details 디스크를 읽지 않습니다 — 올라온 라이브러리의 머리에서 읽습니다.
          */
         static ModuleBuildID find( const void* pAddressInside );
 
         /**
-         * @brief 이 실행의 빌드 id 입니다. 실행 파일, 이 코드가 든 이미지(엔진), @p listImageAddress 의 주소가 든 이미지의 열쇠를 겹치지 않게 열쇠 순으로 FNV-1a 64 에 접습니다.
+         * @brief 이 실행의 빌드 id 입니다. 호스트 코드 이미지(`find( nullptr )`), 이 코드가 든 이미지(엔진), @p listImageAddress 의 주소가 든 이미지의 열쇠를 겹치지 않게 열쇠 순으로 FNV-1a 64 에 접습니다.
          * @details 크래시 문맥 · 텔레메트리 · 리플레이가 모두 이 값을 쓴다(`ModuleRegistrationHostSubsystem::findThisBuildID` 가 올린 모듈의 주소를 넘긴다). 같은 열쇠는 한 번만 세므로
          *          모듈을 실행 파일에 정적으로 링크한 배포는 모듈이 오르기 전(크래시 처리기 기동)과 뒤(리플레이 기록)의 값이 같다. 언리얼은 모든 모듈이 같은 BuildId
          *          (`.modules` 매니페스트)여야 올리고, 여기는 이미지마다 있는 링크 서명을 접는다.

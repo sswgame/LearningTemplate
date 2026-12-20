@@ -75,16 +75,18 @@ if(MSVC OR SW_IS_CLANG_CL)
 	# Debug 면 `debug/bin` 에서만 복사한다(경로가 툴체인에 박혀 있어 우리가 바꿀 수 없다). 그래서
 	# 이름이 다른 DLL(z.dll ↔ zd.dll)은 아예 안 오고, 이름이 같은 DLL(pugixml.dll)은 /MDd 로
 	# 빌드된 것이 와서 CRT 가 엇갈린다. 실제로 이 때문에 CoreTest.exe 가 z.dll 을 못 찾아 떴다.
-	# applocal 을 끄고 릴리스 DLL 을 직접 넣는다.
+	# applocal 을 끄고 릴리스 DLL 을 직접 넣는다. 자리는 다른 구성과 같은 `Bin/ThirdParty` 다(부트스트랩이 사용자 폴더로 등록한다 — `sw_add_host_executable`).
 	set(VCPKG_APPLOCAL_DEPS OFF)
 
 	if(DEFINED _VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
 		file(GLOB SW_ASAN_DEP_DLL "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/*.dll")
 		if(SW_ASAN_DEP_DLL)
-			file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin")
-			file(COPY ${SW_ASAN_DEP_DLL} DESTINATION "${CMAKE_BINARY_DIR}/Bin")
+			include("${CMAKE_SOURCE_DIR}/cmake/Modules/Build/ModuleOutputs.cmake") # 폴더 이름(SW_THIRD_PARTY_FOLDER_NAME) — OutputLayout 보다 먼저 읽힌다
+			set(SW_ASAN_DEP_DIR "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")
+			file(MAKE_DIRECTORY "${SW_ASAN_DEP_DIR}")
+			file(COPY ${SW_ASAN_DEP_DLL} DESTINATION "${SW_ASAN_DEP_DIR}")
 			list(LENGTH SW_ASAN_DEP_DLL SW_ASAN_DEP_DLL_COUNT)
-			message(STATUS "[Sanitizer] vcpkg 릴리스 DLL ${SW_ASAN_DEP_DLL_COUNT}개를 Bin 으로 복사했다")
+			message(STATUS "[Sanitizer] vcpkg 릴리스 DLL ${SW_ASAN_DEP_DLL_COUNT}개를 ${SW_ASAN_DEP_DIR} 로 복사했다")
 		endif()
 	endif()
 
@@ -126,8 +128,9 @@ if(MSVC OR SW_IS_CLANG_CL)
 			"${SW_CLANG_ASAN_RUNTIME}.lib"
 			"${SW_CLANG_ASAN_DIR}/clang_rt.asan_dynamic_runtime_thunk-${SW_CLANG_ASAN_ARCH}.lib"
 		)
-		# ASan 런타임은 **실행 파일 옆**에 있어야 한다. 실행 파일이 나가는 곳이 두 군데다:
-		#   Bin/        — App/테스트
+		# ASan 런타임은 **실행 파일 옆**에 있어야 한다 — 계측한 실행 파일(부트스트랩 포함)이 import 하고, OS 는 실행 파일의 import 를 그 폴더 · 시스템 폴더에서만 찾는다.
+		# `Bin` 최상위에 남는 유일한 DLL 이다(ModuleOutputs.cmake `SW_BIN_TOP_LEVEL_DLL_REGEX`). 실행 파일이 나가는 곳이 두 군데다:
+		#   Bin/        — App · Server · OnlineLoadBot
 		#   BuildTools/ — ReflectionParser (libclang.dll 때문에 따로 나간다)
 		# BuildTools 를 빼먹으면 ASan 빌드가 **빌드 도중에** 죽는다. 코드젠이 빌드 단계에서
 		# ReflectionParser 를 실행하는데, 그게 DLL 을 못 찾아 0xc0000135 로 뜨지 못한다.

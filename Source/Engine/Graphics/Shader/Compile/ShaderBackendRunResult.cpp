@@ -323,10 +323,10 @@ namespace sw
                 atomic<uint32>               _refCount;
             };
 
-            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 실행 파일 옆에 둔다(배포 구성의 테스트는 TestBin) - 다른 곳을 찾아다니지 않는다. */
+            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 `Bin/ThirdParty` 에 둔다(`sw_copy_dxc_dlls`) - 다른 곳을 찾아다니지 않는다. */
             static void* loadDXCCreateInstance()
             {
-                const AbsolutePath libraryPath = FileUtil::getExecutablePath().getParent().join( DynamicLibrary::formatSharedLibraryName( "dxcompiler" ) );
+                const AbsolutePath libraryPath = DynamicLibrary::findThirdPartyLibraryPath( "dxcompiler" );
                 DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
                 if ( library.isValid() == false )
                     return nullptr;
@@ -441,8 +441,8 @@ namespace sw
             }
 
             /**
-             * @brief SPIR-V 를 Tint 로 WGSL 로 옮기고 둘을 한 꾸러미로 묶습니다(`WebGPUShaderContainer`). Tint 는 DXC 처럼 실행 파일 옆에 둔다(`tint` — Dawn 빌드가 낸다).
-             * @details Tint 를 라이브러리로 링크하지 않는다 — 쿠커는 `dawn[tint-tools]` 가 낸 실행 파일만 쓴다(빌드가 App 옆에 두는 `sw_copy_tint_tool`, docs/agents/Platform.md 규칙). 실행 파일이 없으면 오류로 멈춘다(WGSL 없이 구울 수 없다).
+             * @brief SPIR-V 를 Tint 로 WGSL 로 옮기고 둘을 한 꾸러미로 묶습니다(`WebGPUShaderContainer`). Tint 는 DXC 처럼 `Bin/ThirdParty` 에 둔다(`tint` — Dawn 빌드가 낸다).
+             * @details Tint 를 라이브러리로 링크하지 않는다 — 쿠커는 `dawn[tint-tools]` 가 낸 실행 파일만 쓴다(빌드가 `Bin/ThirdParty` 에 두는 `sw_copy_tint_tool`, docs/agents/Platform.md 규칙). 실행 파일이 없으면 오류로 멈춘다(WGSL 없이 구울 수 없다).
              *          임시 파일은 시스템 임시 폴더에 두고 부를 때마다 새 이름을 잡는다(`reserveUniquePath`) — 병렬 쿠킹이 같은 파일을 쓰거나 지우지 않는다.
              *          `--allow-non-uniform-derivatives`: WGSL 만 미분(textureSample)을 균일 제어 흐름으로 묶는다 — HLSL · SPIR-V 에는 그 규칙이 없어 같은 셰이더가
              *          다른 백엔드에서 이미 돈다. 모듈 머리에 `diagnostic(off, derivative_uniformity)` 를 넣는다(Dawn 이 받는 표준 지시문).
@@ -457,9 +457,9 @@ namespace sw
     #else
         #error "Unsupported platform"
     #endif
-                const AbsolutePath tintText = FileUtil::getExecutablePath().getParent().join( kTintName );
+                const AbsolutePath tintText = DynamicLibrary::getThirdPartyFolder().join( kTintName );
                 if ( FileUtil::isRegularFile( tintText ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "Tint (SPIR-V -> WGSL) is not next to the executable - the WebGPU shader target needs it (docs/agents/Platform.md)", tintText.str() } );
+                    return unexpected( Error{ ErrorKind::NotFound, "Tint (SPIR-V -> WGSL) is not in Bin/ThirdParty - the WebGPU shader target needs it (docs/agents/Platform.md)", tintText.str() } );
                 // 이름은 부를 때마다 새로 잡는다 — 같은 바이트(같은 해시)를 병렬 작업 둘이 같은 이름으로 쓰면 먼저 끝난 쪽이 지운 파일을 다른 쪽이 못 열었다
                 // ("Failed to open sw_tint_<해시>.spv"). 만들기가 곧 자리 잡기(`reserveUniquePath`)라 두 작업이 같은 이름을 갖지 않는다.
                 const uint64                           hash = Hash::compute( inoutBytecode.data(), inoutBytecode.size() );

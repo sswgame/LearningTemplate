@@ -81,7 +81,7 @@ namespace sw
 
         /**
          * @brief 절대 경로 @p libraryPath 의 라이브러리를 엽니다. 검색하지 않고 한 번만 시도한다(경로인지 이름인지 추측하지 않는다).
-         * @details 의존 라이브러리는 그 라이브러리 폴더 · 응용 프로그램 폴더 · `Bin` · `Bin/Modules` · 시스템 폴더에서 찾는다(Windows `AddDllDirectory`, Linux 는 RPATH).
+         * @details 의존 라이브러리는 그 라이브러리 폴더 · 응용 프로그램 폴더 · `Bin/ThirdParty` · `Bin/Modules` · 시스템 폴더에서 찾는다(Windows 는 부트스트랩의 `AddDllDirectory`, Linux 는 RPATH).
          * @return 실패하면 이유(OS 오류)를 경고로 남기고 빈 값입니다.
          */
         [[nodiscard]] static DynamicLibrary loadAt( const AbsolutePath& libraryPath );
@@ -103,8 +103,10 @@ namespace sw
         /** @brief baseName 에 접두어와 확장자를 붙여 공유 라이브러리 이름을 만듭니다. */
         static string formatSharedLibraryName( string_view baseName );
 
-        /** @brief 모듈 DLL 과 매니페스트 폴더의 이름입니다(`Bin/Modules`). GameFramework 를 포함한 모든 모듈이 여기 있고, 실행 파일이 import 하는 엔진 · 서드파티 DLL 만 `Bin` 에 둔다. */
+        /** @brief 우리 공유 라이브러리와 매니페스트 폴더의 이름입니다(`Bin/Modules`). 엔진 계열(Engine · ModuleManager · DevTools · 호스트 코드 이미지)과 모든 모듈이 여기 있다. `Bin` 최상위에는 실행 파일만 둔다. */
         static constexpr const utf8* kModuleFolder = constant::path::kModulesFolder;
+        /** @brief 서드파티 공유 라이브러리 · 도구 폴더의 이름입니다(`Bin/ThirdParty`, CMake `SW_THIRD_PARTY_FOLDER_NAME` 과 같다). */
+        static constexpr const utf8* kThirdPartyFolder = "ThirdParty";
         /** @brief 디버그 심볼 폴더 이름입니다(`Bin/Symbols`). */
         static constexpr const utf8* kSymbolFolder = "Symbols";
         /** @brief 모듈 폴더(`<Bin>/Modules`)입니다. */
@@ -113,6 +115,10 @@ namespace sw
          * @brief 모듈 이름 @p baseName 의 라이브러리 경로(`Bin/Modules/<이름>`)입니다. 파일이 없어도 그 경로를 돌려주고, 부르는 쪽이 이 경로로 "없다"를 알린다.
          */
         static AbsolutePath findModuleLibraryPath( string_view baseName );
+        /** @brief 서드파티 폴더(`<Bin>/ThirdParty`)입니다. */
+        static AbsolutePath getThirdPartyFolder();
+        /** @brief 서드파티 라이브러리 이름 @p baseName(`dxcompiler` · `TracyClient`)의 경로(`Bin/ThirdParty/<접두어><이름><확장자>`)입니다. 파일이 없어도 그 경로를 돌려준다. */
+        static AbsolutePath findThirdPartyLibraryPath( string_view baseName );
 
         /**
          * @brief 주소 @p pAddress 를 담은 라이브러리를 프로세스 끝까지 내려가지 않게 고정합니다. 고정했으면 true 입니다.
@@ -126,6 +132,11 @@ namespace sw
          * @details 주소로 모듈을 찾는 Windows 호출(`GetModuleHandleExW( FROM_ADDRESS )`)은 이 함수와 `pinLibraryContaining` 에만 둔다. 할당하지 않아 크래시 보고에서도 부른다.
          */
         [[nodiscard]] static void* findLibraryBaseContaining( const void* pAddress );
+        /**
+         * @brief (Windows) 호스트 코드 이미지의 기준 주소입니다. 부트스트랩 실행 파일이면 그것이 올린 `Bin/Modules/<이름>Main.dll`(`HostEntry::kCodeImageSymbolName`), 아니면 실행 파일입니다.
+         * @details 부트스트랩이 이미지를 올리기 전(그 이미지의 정적 초기화 중)이면 nullptr 이다. 리눅스는 실행 파일 자신이 코드라 쓰지 않고 nullptr 이다(`ModuleBuildID` 는 `dl_iterate_phdr` 로 읽는다).
+         */
+        [[nodiscard]] static void* findHostCodeImageBase();
         /**
          * @brief 로드된 이미지의 기준 주소 @p pBase 가 가리키는 PE NT 머리(`IMAGE_NT_HEADERS`)를 반환합니다. DOS · NT 서명이 맞지 않거나 Windows 가 아니면 nullptr 입니다.
          * @details PE 머리를 읽는 식은 이 함수 한 곳에만 둔다. 부르는 쪽이 `IMAGE_NT_HEADERS` 로 형변환해 import · 디버그 디렉터리를 읽는다.

@@ -61,15 +61,17 @@ function(sw_configure_app_dependencies TARGET_NAME)
 	# 1) 동적 모듈은 App 보다 먼저 빌드되어야 한다 — App 이 런타임에 로드하기 때문이다. 이름을 적지 않는다: 레지스트리가 답한다.
 	sw_add_dynamic_module_dependencies(${TARGET_NAME})
 	sw_get_dynamic_modules(list_dynamic_module)
+	# 링크는 코드를 든 타깃에 건다(Windows 는 `<이름>Main` 공유 라이브러리, 그 밖은 실행 파일 자신 — `sw_add_host_executable`).
+	sw_get_host_code_target(${TARGET_NAME} code_target)
 
 	# 2) 정적 모듈 구성(SW_STATIC_MODULES — Shipping · 웹 · Android 개발)은 게임을 정적으로 링크하고, App 이 서면 에셋을 쿠킹한다.
-	#    (Dev 는 delay-load 라 링크하지 않는다 — 빌드 순서는 위 1) 이 이미 걸어 두었다.)
+	#    (Dev 는 모듈을 런타임에 `Bin/Modules` 에서 올려 링크하지 않는다 — 빌드 순서는 위 1) 이 이미 걸어 두었다.)
 	#    개발 정적 구성의 쿠킹이 App 뒤인 이유: 씬 쿠킹이 App --cook-scenes 라서다. 반대로 걸면 깨끗한 트리에서 App 이
 	#    없는 채로 쿠커가 돌아 죽는다(리눅스 CI). 기본 빌드(all)에 넣어 `cmake --build` 한 번이면 팩까지 선다(배포 · 교차는 호스트 개발 빌드가 굽는다).
 	if(SW_STATIC_MODULES)
 		get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET) # SWGame_<활성 게임>(`sw_add_game_module`)
 		if(active_game_target AND TARGET ${active_game_target})
-			target_link_libraries(${TARGET_NAME} PRIVATE ${active_game_target})
+			target_link_libraries(${code_target} PRIVATE ${active_game_target})
 		endif()
 
 		# 3) 리플렉션을 담은 정적 라이브러리(Engine · GameFramework · 킷 · 게임)는 통째로 링크한다. 생성된 *.gen.cpp 의 등록기는 파일 범위
@@ -86,7 +88,7 @@ function(sw_configure_app_dependencies TARGET_NAME)
 			list(APPEND list_reflection_static_lib DevTools ModuleManager EngineDev)
 		endif()
 		list(REMOVE_DUPLICATES list_reflection_static_lib)
-		sw_link_whole_archive(${TARGET_NAME} ${list_reflection_static_lib})
+		sw_link_whole_archive(${code_target} ${list_reflection_static_lib})
 
 		# 쿠킹은 기본 빌드(all)에 든다. 이 빌드의 실행 파일이 구우면(SW_COOK_HOST_TARGET) 그 뒤에만 걸고, 교차 · 배포 빌드는 호스트 빌드가 구우므로 이 빌드의 실행 파일을 기다리지 않는다.
 		if(TARGET CookAssets)
@@ -116,6 +118,58 @@ function(sw_add_executable TARGET_NAME)
 	if(WIN32)
 		target_sources(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsProcess.manifest")
 	endif()
+endfunction()
+
+# ------------------------------------------------------------------------------
+# sw_add_host_executable — 엔진을 띄우는 실행 파일(App · Server · OnlineLoadBot) 하나. 코드를 드는 타깃 이름을 OUT_CODE_TARGET 에 돌려준다
+#   (링크 · 정의 · PCH · 층 가드는 그 타깃에, 아이콘 · 서브시스템 · 실행 파일 옆 런타임 복사는 실행 파일 타깃에 건다).
+#   Windows: OS 는 실행 파일의 정적 import 를 실행 파일 폴더 · 시스템 폴더에서만 찾는다 — Engine · 서드파티를 import 하는 실행 파일은 그 DLL 을 `Bin` 최상위에 둬야 한다.
+#     그래서 실행 파일 `<이름>.exe` 는 부트스트랩(cmake/Templates/WindowsHostBootstrap.cpp.in) 하나만 짓고 시스템 DLL 과 VC++ 런타임(System32)만 import 한다. 코드는 공유 라이브러리
+#     `<이름>Main`(`Bin/Modules`)이 들고, 부트스트랩이 사용자 폴더(`Bin/ThirdParty` · `Bin/Modules`)를 등록한 뒤 그것을 전체 경로로 올려 진입 함수를 부른다(`HostEntry.h`).
+#     배포 구성도 같다 — 엔진 · 게임을 정적으로 묶은 이미지 하나가 실행 파일 대신 `Modules/<이름>Main.dll` 이 된다(서드파티는 vcpkg 의 동적 triplet 이라 DLL 이다).
+#     유니티 플레이어(Game.exe → UnityPlayer.dll 의 UnityMain) · 크롬(chrome.exe → chrome.dll)과 같은 배치다.
+#     고르지 않은 길: 지연 로드(`/DELAYLOAD`)는 lld 썽크가 float 인자를 망가뜨렸고(LLVM #51941) 데이터 import 가 있는 DLL 은 지연 로드할 수 없다.
+#     정적 서드파티(static triplet)는 핫 리로드 모듈마다 서드파티 상태가 따로 생기고 DXC · Vulkan 로더 · Dawn 은 원래 DLL 이다.
+#   다른 플랫폼은 RPATH(리눅스) · 정적 링크(웹 · Android)라 실행 파일 자신이 코드 타깃이다.
+#   PREFER_DISCRETE_GPU: 하이브리드 그래픽 드라이버가 보는 내보내기(NvOptimusEnablement · AmdPowerXpressRequestHighPerformance)를 Windows 실행 파일에 둔다(App).
+# ------------------------------------------------------------------------------
+function(sw_add_host_executable TARGET_NAME OUT_CODE_TARGET)
+	cmake_parse_arguments(PARSE_ARGV 2 ARG "PREFER_DISCRETE_GPU" "" "")
+	if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android|Emscripten)$")
+		sw_add_executable(${TARGET_NAME} ${ARG_UNPARSED_ARGUMENTS})
+		set(${OUT_CODE_TARGET} ${TARGET_NAME} PARENT_SCOPE)
+		return()
+	elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
+		message(FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): no host executable layout for platform '${CMAKE_SYSTEM_NAME}' - name it here")
+	endif()
+	set(code_target ${TARGET_NAME}Main)
+	if(NOT code_target IN_LIST SW_ENGINE_LIBRARY_NAMES)
+		message(FATAL_ERROR "sw_add_host_executable(${TARGET_NAME}): list ${code_target} in SW_ENGINE_LIBRARY_NAMES (cmake/Modules/Build/ModuleOutputs.cmake) - its output folder and stale-output cleanup come from that list")
+	endif()
+	sw_add_bin_library(${code_target} SHARED ${ARG_UNPARSED_ARGUMENTS})
+	sw_set_module_bin_output(${code_target} ${code_target})
+	set_property(GLOBAL APPEND PROPERTY SW_EXECUTABLE_TARGETS ${code_target}) # 배포 링크 검사의 뿌리는 코드를 든 이미지다
+
+	set(SW_HOST_PREFERS_DISCRETE_GPU ${ARG_PREFER_DISCRETE_GPU})
+	set(SW_HOST_CODE_IMAGE_NAME "${code_target}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+	set(bootstrap_source "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}Bootstrap.cpp")
+	configure_file("${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsHostBootstrap.cpp.in" "${bootstrap_source}" @ONLY)
+	set(VCPKG_APPLOCAL_DEPS OFF) # 부트스트랩은 시스템 DLL 과 VC++ 런타임만 import 한다 — 옆에 복사할 서드파티가 없다
+	add_executable(${TARGET_NAME} "${bootstrap_source}" "${CMAKE_SOURCE_DIR}/cmake/Templates/WindowsProcess.manifest")
+	# sw_global_options: 계측 구성(ASan)에서 부트스트랩도 같은 런타임으로 계측한다. 헤더(Core/Module/HostEntry.h · 생성된 ProcessExitCodes.gen.h)는 `Source/` · `generated/` 기준 경로다.
+	target_link_libraries(${TARGET_NAME} PRIVATE sw_public_source_includes sw_global_options)
+	add_dependencies(${TARGET_NAME} ${code_target}) # 실행 파일을 지으면 올릴 이미지도 선다
+	set_target_properties(${TARGET_NAME} PROPERTIES SW_HOST_CODE_TARGET ${code_target})
+	set(${OUT_CODE_TARGET} ${code_target} PARENT_SCOPE)
+endfunction()
+
+# sw_get_host_code_target — `sw_add_host_executable` 로 만든 실행 파일 TARGET_NAME 의 코드 타깃(Windows `<이름>Main`, 그 밖은 실행 파일 자신)을 OUT_VAR 에.
+function(sw_get_host_code_target TARGET_NAME OUT_VAR)
+	get_target_property(code_target ${TARGET_NAME} SW_HOST_CODE_TARGET)
+	if(NOT code_target)
+		set(code_target ${TARGET_NAME})
+	endif()
+	set(${OUT_VAR} ${code_target} PARENT_SCOPE)
 endfunction()
 
 # sw_split_shipping_debug_info — 리눅스 · Android Shipping(웹은 -gseparate-dwarf): 디버그 정보를 `Symbols/<이름>.debug` 로 떼고 실행 파일에는 `.gnu_debuglink` 만 남긴다

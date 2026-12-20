@@ -105,7 +105,7 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # Dev에서 App/Editor가 Engine.dll로부터 FileUtil/Logger를 dllimport
 # ReflectionParser는 Core STATIC만 링크해 Engine.dll 순환을 피함
 # ------------------------------------------------------------------------------
-add_library(Engine ${core_lib_type} ${ENGINE_SOURCES})
+sw_add_bin_library(Engine ${core_lib_type} ${ENGINE_SOURCES}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
 sw_apply_target_layer_guard(Engine engine) # 타깃 경계 — Engine 은 GameFramework · Editor · 호스트를 보지 못한다. 층 부분 · Jolt 오브젝트는 이 include 자리를 복사한다
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
@@ -248,6 +248,7 @@ endif()
 
 sw_configure_dll_exports(Engine ${core_lib_type} ENGINE)
 sw_keep_import_library_if_unchanged(Engine)
+sw_set_module_bin_output(Engine Engine) # `Bin/Modules` — 실행 파일(부트스트랩)이 import 하지 않고 코드 이미지가 import 한다(ModuleOutputs.cmake)
 set_target_properties(Engine PROPERTIES FOLDER "Source/Engine")
 
 # ------------------------------------------------------------------------------
@@ -270,7 +271,7 @@ endif()
 # Jolt 임포트 타깃은 사용 요건으로 AVX2 같은 대상 기능(-mavx2 ...)과 JPH_* 정의를 싣는다. 그대로 링크하면 **Engine 의 모든 TU**
 # 가 AVX2 로 컴파일된다. 링크만 받고($<LINK_ONLY:>), 정의 · 옵션은 Jolt 백엔드 소스에만 붙인다 — 그 소스는 Engine 이 아니라
 # 자기 PCH 를 가진 OBJECT 라이브러리 `EngineJolt_objects` 가 짓는다(아래 9)).
-# Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 둘 다 DLL 이고(x64-windows) Bin 에는 vcpkg applocal 이 옮긴다.
+# Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 둘 다 DLL 이고(x64-windows) `Bin/ThirdParty` 로 모인다(`sw_add_bin_library`).
 target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
 # Tracy 는 개발 도구(DevTools.dll)가 링크한다 — 엔진은 출력 인터페이스(`IProfilerBackend`)만 안다(Source/Dev/Tools/CMakeLists.txt).

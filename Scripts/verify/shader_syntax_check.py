@@ -18,7 +18,7 @@ Scripts/verify/shader_syntax_check.py
 
 무엇을 컴파일하는가는 손으로 적지 않는다. 본 트리가 지은 App 의 `--cook-shaders -shader-plan=<파일>`(ShaderBatchCooker::writeCompilePlan)이
 쿠킹 요청 · 엔진 define(엔진 텍스처 칸 · 빛 종류 마스크 · 렌더 정책) · 스테이지 매크로 · 형식마다의 명령줄 인자와 define(단계 바인딩 한도) · Tint 인자를 JSON 으로 쓰고, 이 명령은 그 계획을
-이 트리의 `Content/` 소스로 돌린다. 컴파일러는 본 트리의 것이다(dxc 는 엔진이 싣는 vcpkg 판, tint 는 App 옆, fxc 는 Windows SDK).
+이 트리의 `Content/` 소스로 돌린다. 컴파일러는 본 트리의 것이다(dxc 는 엔진이 싣는 vcpkg 판, tint 는 `Bin/ThirdParty`, fxc 는 Windows SDK).
 
 보지 못하는 것: 계획은 본 트리 바이너리 · 콘텐츠의 것이라 이 트리가 C++ 표(엔진 텍스처 칸 · 인자)나 요청(패스 표 · 머티리얼)을 바꿨으면 그 몫은 통합 쿠킹이 본다.
 머티리얼 그래프가 만드는 소스(디스크에 없는 셰이더)와 GL SPIR-V 패치(바이트 고치기라 실패하지 않는다)는 건너뛴다. 리플렉션 · 바인딩 계약 검사는 쿠킹이 한다.
@@ -49,7 +49,7 @@ from common.git import list_changed_files, list_tracked_files
 from common.parallel import map_in_threads
 from common.verify_config import VERIFY_CONFIG_PATH, get_machine_slots
 from common.host_platform import executable_name, is_windows_host
-from common.project_paths import get_bin_dir, get_build_dir
+from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir, get_build_dir
 from common.include_closure import IncludeClosure
 from common.result_cache import ResultCache, normalize_path
 from common.run_process import run_process
@@ -289,7 +289,7 @@ class ShaderSyntaxCommand(Command):
                  args: argparse.Namespace, work_folder: Path) -> int:
         triplet = "x64-windows" if is_windows_host() else "x64-linux"
         map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": find_fxc()}
-        tint = get_bin_dir(args.preset, main_root) / executable_name("tint")
+        tint = get_bin_dir(args.preset, main_root) / BIN_THIRD_PARTY_FOLDER / executable_name("tint")
         # 계획에 칸이 없는 스테이지는 그 형식이 굽지 않는다(ShaderTargetFormatInfo::hasStage — WebGPU 의 헐 · 도메인 · 지오메트리). 쿠커와 같이 뺀다.
         list_job = [(format_name, variant) for format_name in list_format for variant in selected if format_name in variant.formats]
         for tool in {plan["formats"][format_name][variant.stage][0] for format_name, variant in list_job}:

@@ -50,7 +50,8 @@ sw_write_source_tree_file("${CMAKE_BINARY_DIR}/Bin")
 # 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
 # Dev(Release 포함)는 `Bin/Symbols/` 다 — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.
-# 모든 모듈 · 프로그램 모듈의 DLL 은 `Bin/Modules/`(`sw_get_module_output_dir`)이고, 실행 파일이 import 하는 Engine · ModuleManager · DevTools · EngineDev 와 서드파티 DLL 은 `Bin/` 이다.
+# `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/`(`sw_get_module_output_dir`),
+# 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
 # 검증 레이어(DLL + JSON)는 `Bin/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
 if(SW_SHIPPING_BUILD)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")
@@ -300,3 +301,5 @@ function(sw_keep_import_library_if_unchanged TARGET_NAME)
 endfunction()
 
 include("${CMAKE_CURRENT_LIST_DIR}/ModuleOutputs.cmake") # 모듈 산출물의 자리 · 낡은 산출물 지우기
+# 서드파티 폴더는 그 DLL 이 없는 구성(정적 서드파티 리눅스 배포)에도 둔다 — Windows 부트스트랩이 사용자 폴더로 등록하고(cmake/Templates/WindowsHostBootstrap.cpp.in) 쿠킹 지문(`--binaries`)이 늘 같은 폴더를 본다.
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}" "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")

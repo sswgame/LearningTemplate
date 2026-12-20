@@ -8,6 +8,7 @@
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/Module/HostEntry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -21,23 +22,6 @@ namespace sw
     {
         struct DynamicLibraryInternal
         {
-#if defined( SW_PLATFORM_WINDOWS )
-            /** @brief `Bin` 과 `Bin/Modules` 를 DLL 사용자 검색 폴더에 한 번 더 추가합니다(`LOAD_LIBRARY_SEARCH_USER_DIRS`, 프로세스 전체에 남습니다). */
-            static void addBinarySearchFolders()
-            {
-                static const bool s_bAdded = []()
-                {
-                    for ( const AbsolutePath& folder : { ProcessRoots::get()._binary, DynamicLibrary::getModuleFolder() } )
-                    {
-                        if ( FileUtil::isFolder( folder ) )
-                            (void)AddDllDirectory( StringUtil::utf8ToUTF16( PathText::toNativeSeparators( folder.str() ).c_str() ).c_str() ); // 실패하면 그 폴더의 의존 DLL 로드가 실패로 알린다
-                    }
-                    return true;
-                }();
-                (void)s_bAdded;
-            }
-#endif
-
 #if SW_WITH_DYNAMIC_MODULES
     #if defined( SW_PLATFORM_WINDOWS )
             /** @brief 이름이 @p pDLLName 인 DLL 이 로드돼 있으면 프로세스 끝까지 언로드되지 않게 고정합니다. 고정했으면 true 를 반환합니다. */
@@ -142,7 +126,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
         // `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` 은 경로의 폴더를 `\` 로 자른다 - `/` 경로면 그 폴더를 못 찾아 의존 DLL 이 ERROR_MOD_NOT_FOUND(126) 가 된다.
         // 경로는 UTF-8 이라 W 판에 넘긴다(A 판은 ANSI 코드 페이지로 읽어 한글 경로가 깨진다).
-        DynamicLibraryInternal::addBinarySearchFolders();
+        // 기본 폴더(`LOAD_LIBRARY_SEARCH_DEFAULT_DIRS`)의 사용자 폴더 `Bin/ThirdParty` · `Bin/Modules` 는 실행 파일(부트스트랩)이 엔진을 올리기 전에 등록했다(cmake/Templates/WindowsHostBootstrap.cpp.in).
         const wstring widePath = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( libraryPath.str() ).c_str() );
         const HMODULE hModule  = LoadLibraryExW( widePath.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
         if ( hModule == nullptr )
@@ -228,6 +212,16 @@ namespace sw
         return getModuleFolder().join( formatSharedLibraryName( baseName ) );
     }
 
+    AbsolutePath DynamicLibrary::getThirdPartyFolder()
+    {
+        return ProcessRoots::get()._binary.join( kThirdPartyFolder );
+    }
+
+    AbsolutePath DynamicLibrary::findThirdPartyLibraryPath( string_view baseName )
+    {
+        return getThirdPartyFolder().join( formatSharedLibraryName( baseName ) );
+    }
+
     bool DynamicLibrary::pinLibraryContaining( const void* pAddress )
     {
         if ( pAddress == nullptr )
@@ -291,7 +285,22 @@ namespace sw
 #endif
     }
 
-    // 배포 실행 파일도 제 빌드 ID 를 읽는다(`ModuleBuildID`) — 동적 모듈 블록 밖에 둔다.
+    // 배포 실행 파일도 제 빌드 ID 를 읽는다(`ModuleBuildID`) — 아래 둘은 동적 모듈 블록 밖에 둔다.
+    void* DynamicLibrary::findHostCodeImageBase()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        const HMODULE hExecutable = GetModuleHandleW( nullptr );
+        void* const   pExport     = DynamicLibraryView{ hExecutable }.findSymbol( HostEntry::kCodeImageSymbolName );
+        if ( pExport == nullptr )
+            return hExecutable;                   // 부트스트랩이 아닌 실행 파일은 자신이 코드다
+        return *static_cast<HMODULE*>( pExport ); // 데이터 내보내기는 변수의 주소다. 부트스트랩이 이미지를 올리기 전이면 nullptr
+#elif defined( SW_PLATFORM_POSIX )
+        return nullptr;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
     const void* DynamicLibrary::findImageNtHeaders( const void* pBase )
     {
 #if defined( SW_PLATFORM_WINDOWS )

@@ -156,13 +156,15 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 4) sw_copy_dxc_dlls — 런타임 복사 큐 등록 (실제 복사는 sw_apply_runtime_copies)
+#    `Bin/ThirdParty` 에 둔다. 엔진은 전체 경로로 연다(`DynamicLibrary::findThirdPartyLibraryPath`). dxcompiler 가 dxil 을 이름으로 찾을 때 Windows 는
+#    부트스트랩이 등록한 사용자 폴더(`WindowsHostBootstrap.cpp.in`)로, 리눅스는 두 파일이 같은 폴더라 찾는다.
 # ------------------------------------------------------------------------------
 function(sw_copy_dxc_dlls TARGET_NAME)
 	sw_find_dxc_runtime_dlls(dxc_dll dxil_dll)
 	if(dxc_dll)
-		sw_queue_runtime_copy(${TARGET_NAME} "${dxc_dll}")
+		sw_queue_runtime_copy(${TARGET_NAME} "${dxc_dll}" "${SW_THIRD_PARTY_FOLDER_NAME}")
 	endif()
 	if(dxil_dll)
-		sw_queue_runtime_copy(${TARGET_NAME} "${dxil_dll}")
+		sw_queue_runtime_copy(${TARGET_NAME} "${dxil_dll}" "${SW_THIRD_PARTY_FOLDER_NAME}")
 	endif()
 endfunction()

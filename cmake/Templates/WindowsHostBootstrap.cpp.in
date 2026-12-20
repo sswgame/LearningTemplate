@@ -1,0 +1,139 @@
+// 생성 파일 — cmake/Templates/WindowsHostBootstrap.cpp.in 을 `sw_add_host_executable`(cmake/Modules/Build/ExecutableTargets.cmake)이 실행 파일마다 채운다. 손으로 고치지 않는다.
+// Windows 호스트 실행 파일의 진입점이다. 실행 파일은 이 파일 하나만 짓고 시스템 DLL 과 VC++ 런타임(System32 의 재배포 패키지)만 import 하므로 `Bin` 최상위에 DLL 이 없어도 뜬다.
+// 엔진 · 서드파티는 아래 차례로 `Bin/@SW_MODULE_FOLDER_NAME@` · `Bin/@SW_THIRD_PARTY_FOLDER_NAME@` 에서 올린다.
+//   1) 실행 파일 폴더(`Bin`)를 얻는다.
+//   2) SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS): 이 뒤로 프로세스의 모든 DLL 로드(플래그 0 인 LoadLibrary 포함 — dxcompiler 가 dxil 을 이름으로 찾는 것도)는
+//      응용 프로그램 폴더 · AddDllDirectory 로 더한 폴더 · System32 만 본다. 현재 폴더와 PATH 는 빠진다(DLL 바꿔치기 차단).
+//   3) AddDllDirectory(`Bin/@SW_THIRD_PARTY_FOLDER_NAME@`) · AddDllDirectory(`Bin/@SW_MODULE_FOLDER_NAME@`). 이후 모듈 로더(`DynamicLibrary::loadAt`)와 핫 리로드 섀도 사본도 이 등록으로 서드파티를 찾는다.
+//   4) LoadLibraryExW(`Bin/@SW_MODULE_FOLDER_NAME@/@SW_HOST_CODE_IMAGE_NAME@`, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS):
+//      이미지가 import 하는 Engine · ModuleManager · DevTools 는 같은 폴더(DLL 로드 폴더)에서, 서드파티는 사용자 폴더에서 풀린다.
+//   5) 이미지 핸들을 내보내는 변수 `swHostCodeImage` 에 적고, 진입 함수(`sw::HostEntry::kSymbolName`)를 부르고 그 반환값으로 끝낸다. 이미지는 내리지 않는다(프로세스 끝까지 쓴다).
+// 출처: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories
+//       https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order#search-order-using-load_library_search-flags
+#ifndef WIN32_LEAN_AND_MEAN
+    #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+    #define NOMINMAX
+#endif
+#include <windows.h>
+
+#include <cstdio>
+#include <string>
+
+#include "Core/Module/HostEntry.h"
+#include "sw/config/ProcessExitCodes.gen.h"
+
+// 올린 코드 이미지다. 빌드 id(`ModuleBuildID::find( nullptr )` — 크래시 보고의 심볼 열쇠 · 이 실행의 빌드 id)가 `sw::HostEntry::kCodeImageSymbolName` 으로 찾아
+// 이 부트스트랩 대신 코드 이미지를 읽는다. 이름이 어긋나면 그 찾기가 이 실행 파일을 읽어 테스트 `ModuleBuildIDTest.ExecutableIsTheHostCodeImage` 가 진다.
+extern "C" __declspec( dllexport ) HMODULE swHostCodeImage = nullptr;
+
+#cmakedefine01 SW_HOST_PREFERS_DISCRETE_GPU
+#if SW_HOST_PREFERS_DISCRETE_GPU
+// 하이브리드 노트북의 드라이버가 이 실행 파일을 고성능(외장) GPU 로 돌린다 — NVIDIA Optimus · AMD 전환 그래픽 둘 다. 드라이버는 실행 파일(.exe)의 내보내기만 보므로 코드 이미지가 아니라 여기 둔다.
+// GL 은 어댑터를 고르는 API 가 없어 이 값만 따른다. DX · Vulkan 은 따로 OS 선호 순서로 고른다(RHIDxgiAdapter.h, _rhi._bPreferMinimumPower). 언리얼 · 유니티 실행 파일도 내보낸다.
+extern "C"
+{
+    __declspec( dllexport ) unsigned long NvOptimusEnablement                  = 1;
+    __declspec( dllexport ) int           AmdPowerXpressRequestHighPerformance = 1;
+}
+#endif
+
+namespace
+{
+    constexpr wchar_t kModuleFolderName[]     = L"@SW_MODULE_FOLDER_NAME@";
+    constexpr wchar_t kThirdPartyFolderName[] = L"@SW_THIRD_PARTY_FOLDER_NAME@";
+    constexpr wchar_t kCodeImageName[]        = L"@SW_HOST_CODE_IMAGE_NAME@";
+
+    struct WindowsHostBootstrapInternal
+    {
+        /** @brief 실행 파일 폴더(끝 구분자 없음)입니다. 얻지 못하면 빈 글입니다. */
+        static std::wstring getExecutableFolder()
+        {
+            std::wstring path( MAX_PATH, L'\0' );
+            for ( ;; )
+            {
+                const DWORD length = GetModuleFileNameW( nullptr, path.data(), static_cast<DWORD>( path.size() ) );
+                if ( length == 0 )
+                    return {};
+                if ( length < path.size() )
+                {
+                    path.resize( length );
+                    break;
+                }
+                path.resize( path.size() * 2 ); // 잘렸다 — 긴 경로(매니페스트 longPathAware)
+            }
+            const size_t separator = path.find_last_of( L"\\/" );
+            if ( separator == std::wstring::npos )
+                return {};
+            path.resize( separator );
+            return path;
+        }
+
+        /** @brief @p folder 를 DLL 사용자 검색 폴더에 더합니다. 폴더가 없으면 더할 것이 없어 true 입니다(서드파티 DLL 이 없는 구성). */
+        static bool addSearchFolder( const std::wstring& folder )
+        {
+            const bool bFolderMissing = GetFileAttributesW( folder.c_str() ) == INVALID_FILE_ATTRIBUTES;
+            if ( bFolderMissing )
+                return true;
+            return AddDllDirectory( folder.c_str() ) != nullptr;
+        }
+
+        /** @brief @p text 를 UTF-8 로 바꿉니다(보고 글 전용). */
+        static std::string toUTF8( const std::wstring& text )
+        {
+            const int wideLength = static_cast<int>( text.size() );
+            const int size       = WideCharToMultiByte( CP_UTF8, 0, text.c_str(), wideLength, nullptr, 0, nullptr, nullptr );
+            if ( size <= 0 )
+                return {};
+            std::string result( static_cast<size_t>( size ), '\0' );
+            WideCharToMultiByte( CP_UTF8, 0, text.c_str(), wideLength, result.data(), size, nullptr, nullptr );
+            return result;
+        }
+
+        /**
+         * @brief 실패한 단계 @p pStep 과 대상 @p subject, Win32 오류 번호를 stderr 와 디버거 출력에 한 줄 남기고 초기화 실패 종료 코드를 돌려줍니다.
+         * @details 로그 서브시스템은 코드 이미지 안에 있어 아직 없다. 창을 띄우지 않는다(자동 실행 · 시나리오가 멈추지 않게).
+         */
+        static int reportFailure( const char* pStep, const std::wstring& subject )
+        {
+            const unsigned long error = GetLastError(); // 아래 변환이 덮기 전에 읽는다
+            char                line[2048];
+            std::snprintf( line, sizeof( line ), "[Bootstrap] %s 실패(Win32 오류 %lu): %s\n", pStep, error, toUTF8( subject ).c_str() );
+            std::fputs( line, stderr );
+            OutputDebugStringA( line ); // 프로세스 코드 페이지가 UTF-8 이다(WindowsProcess.manifest)
+            return static_cast<int>( sw::ProcessExitCode::InitializationFailed );
+        }
+    };
+} // namespace
+
+int main( int argc, char* pArgv[] )
+{
+    using Internal = WindowsHostBootstrapInternal;
+
+    const std::wstring binFolder = Internal::getExecutableFolder();
+    if ( binFolder.empty() )
+        return Internal::reportFailure( "GetModuleFileNameW", L"" );
+    if ( SetDefaultDllDirectories( LOAD_LIBRARY_SEARCH_DEFAULT_DIRS ) == FALSE )
+        return Internal::reportFailure( "SetDefaultDllDirectories", binFolder );
+
+    const std::wstring thirdPartyFolder = binFolder + L'\\' + kThirdPartyFolderName;
+    const std::wstring moduleFolder     = binFolder + L'\\' + kModuleFolderName;
+    if ( Internal::addSearchFolder( thirdPartyFolder ) == false )
+        return Internal::reportFailure( "AddDllDirectory", thirdPartyFolder );
+    if ( Internal::addSearchFolder( moduleFolder ) == false )
+        return Internal::reportFailure( "AddDllDirectory", moduleFolder );
+
+    const std::wstring imagePath = moduleFolder + L'\\' + kCodeImageName;
+    const HMODULE      hImage    = LoadLibraryExW( imagePath.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
+    if ( hImage == nullptr )
+        return Internal::reportFailure( "LoadLibraryExW", imagePath ); // 126: 이미지나 그 의존 DLL 이 없다, 1114: DllMain(정적 초기화) 실패
+    swHostCodeImage       = hImage;
+    const FARPROC address = GetProcAddress( hImage, sw::HostEntry::kSymbolName );
+    if ( address == nullptr )
+        return Internal::reportFailure( "GetProcAddress(swHostMain)", imagePath );
+
+    // FARPROC 은 인자 없는 함수 형식이라 진입 함수 형식으로 바로 바꾸면 clang 이 -Wcast-function-type 으로 알린다. 주소 하나를 옮기는 것이라 void* 를 거친다.
+    sw::HostEntry::Function* const pEntry = reinterpret_cast<sw::HostEntry::Function*>( reinterpret_cast<void*>( address ) );
+    return pEntry( argc, pArgv );
+}

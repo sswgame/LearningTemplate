@@ -111,7 +111,7 @@ namespace sw
         using Internal = ModuleBuildIDInternal;
         ModuleBuildID result;
 #if defined( SW_PLATFORM_WINDOWS )
-        const HMODULE hModule = ( pAddressInside == nullptr ) ? GetModuleHandleW( nullptr ) : static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( pAddressInside ) );
+        const HMODULE hModule = ( pAddressInside == nullptr ) ? static_cast<HMODULE>( DynamicLibrary::findHostCodeImageBase() ) : static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( pAddressInside ) );
         if ( hModule == nullptr )
             return result;
         wstring modulePath;
