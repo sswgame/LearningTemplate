@@ -104,7 +104,7 @@ namespace sw
         };
 
         AudioEngine();
-        ~AudioEngine() override;
+        ~AudioEngine();
 
         AudioEngine( const AudioEngine& )            = delete;
         AudioEngine& operator=( const AudioEngine& ) = delete;
