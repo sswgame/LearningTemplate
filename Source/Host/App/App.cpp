@@ -372,7 +372,9 @@ namespace sw
         _launch.addDelegateHostSubsystem(
             "RuntimeUIHooks", {}, [this]()
         {
-            _uiPlatformBinding.install( _pWindow, _hostKind );
+            _uiPlatformBinding.installClipboard();
+            if ( _hostKind == HostKind::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
+                _uiPlatformBinding.installGameWindow( _pWindow );
             return true;
         }, [this]()
         { _uiPlatformBinding.remove(); } );

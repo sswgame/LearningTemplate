@@ -96,7 +96,7 @@ namespace sw
         [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 `ReplayFile` 판을 올려야 한다(그 파일의 static_assert 가 크기 · 칸 자리를 묶는다). */
         uint8                  _bRepeat        : 1; /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
         uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
-        uint8                  _bEditorUI      : 1; /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActionSubsystem`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
+        [[maybe_unused]] uint8 _reservedFlag   : 1; /**< 빈 비트(옛 에디터 출처 표지 자리). 출처는 큐 칸이 든다(`InputSubsystem::postEditorRawEvent`). 리플레이 덩이가 배치를 바이트로 쓰므로 비트를 빼지 않는다. */
         uint8                  _bTextContinued : 1; /**< 조합 글(`TextComposition`)이 칸보다 길어 다음 이벤트로 이어진다 — 받는 쪽은 이어 붙여 마지막 조각에서 한 번 넘긴다. */
         [[maybe_unused]] uint8 _reserved       : 4;
         /**
@@ -153,7 +153,7 @@ namespace sw
             , _reservedLayout{ 0 }
             , _bRepeat{ SW_FALSE }
             , _bSynthetic{ SW_FALSE }
-            , _bEditorUI{ SW_FALSE }
+            , _reservedFlag{ 0 }
             , _bTextContinued{ SW_FALSE }
             , _reserved{ 0 }
             , _frameFraction{ 0.0f }

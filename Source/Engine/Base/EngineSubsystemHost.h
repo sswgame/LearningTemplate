@@ -47,8 +47,8 @@ namespace sw
     };
 
     /**
-     * @brief 호스트가 에디터를 띄우는지입니다(`-EnableEditor`). 명령줄을 읽는 호스트(App)가 한 번 정하고 개발 계층 · 게임 호스트 루프 · 개발 콘솔 · 런타임 UI 연결(`UIPlatformBinding`)이 그대로 받는다.
-     * @details 전용 서버는 늘 Runtime 이다. 유니티의 Runtime · Editor 구분, 언리얼 `GIsEditor` 자리다. 엔진의 낮은 층에 두어 엔진 쪽 연결도 bool 없이 이 값을 받는다.
+     * @brief 호스트가 에디터를 띄우는지입니다(`-EnableEditor`). 명령줄을 읽는 호스트(App)가 한 번 정하고 개발 계층 · 게임 호스트 루프 · 개발 콘솔이 그대로 받는다.
+     * @details 전용 서버는 늘 Runtime 이다. 유니티의 Runtime · Editor 구분, 언리얼 `GIsEditor` 자리다. 엔진 서비스는 이 값을 인자로 받지 않는다 — 호스트가 값을 보고 어느 연결을 부를지 정한다(`UIPlatformBinding::installGameWindow`).
      */
     enum class HostKind : uint8
     {

@@ -263,19 +263,26 @@ namespace sw
     {
         if ( _bInputMuted == SW_TRUE )
             return false;
-        return enqueueRawEvent( rawEvent, inputFrame );
+        return enqueueRawEvent( rawEvent, inputFrame, false );
+    }
+
+    bool InputSubsystem::postEditorRawEvent( const RawInputEvent& rawEvent )
+    {
+        if ( _bInputMuted == SW_TRUE )
+            return false;
+        return enqueueRawEvent( rawEvent, getCollectingInputFrame(), true );
     }
 
     bool InputSubsystem::postWindowStateEvent( const RawInputEvent& rawEvent )
     {
         // 음소거는 "입력을 무시한다" 는 뜻이지 "창이 포커스를 잃은 것도 모른다" 는 뜻이 아니다. 음소거 중에 포커스를 잃고
         // 음소거가 풀린 뒤에도 그 전의 눌림이 남아 있으면 안 된다.
-        return enqueueRawEvent( rawEvent, getCollectingInputFrame() );
+        return enqueueRawEvent( rawEvent, getCollectingInputFrame(), false );
     }
 
-    bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame )
+    bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, bool bEditorUI )
     {
-        QueuedRawEvent queued{ rawEvent, inputFrame };
+        QueuedRawEvent queued{ rawEvent, inputFrame, bEditorUI };
         queued._event._timeMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
         const bool bPushed              = _queueRawEvent.enqueue( queued );
         if ( bPushed == false )
@@ -440,19 +447,19 @@ namespace sw
         size_t keptCount = 0;
         for ( const QueuedRawEvent& queued : _listQueuedEvent )
         {
+            // 배타 가상 입력: OS 가 낸 장치 이벤트와 창 포커스 이벤트를 버린다(글자 입력도 버리며, 가상 원천이 `makeTextInput` 으로 따로 낸다).
+            // 에디터 UI 가 ImGui 키를 넘긴 이벤트(`postEditorRawEvent`)는 OS 입력이 아니라 에디터의 것이라 남긴다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다.
             if ( queued._inputFrame <= inputFrame )
-                _listPolledEvent.push_back( queued._event );
+            {
+                if ( bOSSuppressed == false || queued._bEditorUI )
+                    _listPolledEvent.push_back( queued._event );
+            }
             else
+            {
                 _listQueuedEvent[keptCount++] = queued;
+            }
         }
         _listQueuedEvent.resize( keptCount );
-        // 배타 가상 입력: OS 가 낸 장치 이벤트와 창 포커스 이벤트를 버린다(글자 입력도 버리며, 가상 원천이 `makeTextInput` 으로 따로 낸다).
-        // 에디터 UI 가 ImGui 키를 넘긴 이벤트(`_bEditorUI`)는 OS 입력이 아니라 에디터의 것이라 남긴다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다.
-        if ( bOSSuppressed )
-        {
-            (void)VectorUtil::removeIf( _listPolledEvent, []( const RawInputEvent& event )
-            { return event._bEditorUI == SW_FALSE; } ); // 지운 수는 쓰지 않는다
-        }
         // OS 이벤트에 프레임 안 자리를 채운다(서브틱 입력). 가상 이벤트는 녹화된 자리를 그대로 쓴다 — 재생이 녹화와 같은 순간을 본다.
         _frameEndMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
         assignFrameFractions( _listPolledEvent.size(), unscaledDeltaSeconds );
