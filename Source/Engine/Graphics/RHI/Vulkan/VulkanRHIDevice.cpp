@@ -244,11 +244,15 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             if ( _bEnableValidationLayers == SW_TRUE )
             {
-                AbsolutePath execDir       = ProcessRoots::get()._binary;
-                bool         bLayerPathSet = true;
-                if ( FileUtil::exists( execDir.join( "VkLayer_khronos_validation.json" ) ) )
+                // 레이어 매니페스트와 DLL 은 `Bin/VulkanLayers/` 에 있다(CMake `sw_copy_vulkan_validation_runtime` 와 같은 이름) — 실행 파일 폴더 최상위에 JSON 을 두지 않는다.
+                // 로더는 VK_LAYER_PATH 폴더의 매니페스트를 읽고 `library_path` 를 매니페스트 위치 기준 상대 경로로 푼다.
+                // 출처: https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md
+                constexpr const utf8* kValidationLayerFolder = "VulkanLayers";
+                const AbsolutePath    layerDir               = ProcessRoots::get()._binary.join( kValidationLayerFolder );
+                bool                  bLayerPathSet          = true;
+                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) )
                 {
-                    bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", execDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", execDir.str() );
+                    bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
                 }
                 else
                 {

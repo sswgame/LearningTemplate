@@ -22,10 +22,7 @@ target_link_libraries(FuzzSaveHeaderCore PRIVATE sw_public_source_includes Engin
 sw_set_target_identity(FuzzSaveHeaderCore)
 sw_configure_dll_exports(FuzzSaveHeaderCore SHARED MODULE_SHARED)
 sw_configure_pch(FuzzSaveHeaderCore "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
-set_target_properties(FuzzSaveHeaderCore PROPERTIES
-	FOLDER "Test/Integration/Fuzz"
-	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>"
-	LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>"
-)
+set_target_properties(FuzzSaveHeaderCore PROPERTIES FOLDER "Test/Integration/Fuzz")
+sw_set_module_bin_output(FuzzSaveHeaderCore FuzzSaveHeaderCore) # `Bin/Modules` — 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)
 sw_add_fuzz_target(SaveHeader SOURCES FuzzSaveHeader.cpp ${fuzz_engine_scope} LINK Engine DevTools MODULES GameFramework)
 add_dependencies(Fuzz_SaveHeader FuzzSaveHeaderCore)

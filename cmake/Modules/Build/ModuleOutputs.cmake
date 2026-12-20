@@ -5,18 +5,25 @@
 # 함수만 정의한다. 스크립트 모드(`cmake -P`) 테스트도 include 한다(Test/Integration/Build/RunStaleModuleOutputs.cmake).
 include_guard(GLOBAL)
 
-# 모듈 MODULE_NAME 의 산출물 폴더를 OUT_VAR 에. 모두가 링크하는 GameFramework 종류는 `Bin/`, 나머지 모듈은 `Bin/Modules/` 다
-# (런타임 `DynamicLibrary::findModuleLibraryPath` 가 Modules → Bin 순서로 찾는다). 종류는 매니페스트 `_kind` 다.
+# 매니페스트가 없는 프로그램 모듈(`ProgramModule` — 도구 실행 파일이 이름으로 올리는 DLL). 이 목록에 없고 매니페스트도 없는 타깃은 `sw_get_module_output_dir` 이 멈춘다.
+# `Bin/Modules` 에 두므로 낡은 산출물 지우기(`sw_find_stale_module_outputs`)도 이 이름을 안다(모르는 파일 경고 · 옛 `Bin` 자리 지우기).
+set(SW_PROGRAM_MODULE_NAMES OnlineLoadBotCore FuzzSaveHeaderCore)
+
+# 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.
+#   ClientOnlyTypes.json : 표를 Engine 이미지에 굽는 방식(`ClientOnlyTypeNames.gen.h`)으로 바뀐 뒤 아무도 쓰지 않는다.
+#   NodeEditor.json      : imgui-node-editor `Config` 의 기본 설정 파일 이름(작업 폴더에 쓴다). 지금은 `EditorNodeGraph::ensureContext` 가 늘 끈다.
+#   VkLayer_khronos_validation.(json|dll) : `Bin/VulkanLayers/` 로 옮겼다(`sw_copy_vulkan_validation_runtime`).
+set(SW_RETIRED_BIN_FILES ClientOnlyTypes.json NodeEditor.json VkLayer_khronos_validation.json VkLayer_khronos_validation.dll)
+
+# 모듈 MODULE_NAME 의 산출물 폴더를 OUT_VAR 에. 모든 모듈(GameFramework · GameFrameworkDev 포함)과 프로그램 모듈은 `Bin/Modules/` 다.
+# 모듈 DLL 의 import 는 로더(`DynamicLibrary::loadAt` — 그 폴더 · `Bin` · `Bin/Modules`)가 찾으므로 실행 파일 옆일 까닭이 없다.
+# Engine · ModuleManager · DevTools · EngineDev 는 실행 파일의 import 라 `Bin` 에 남는다(OS 로더는 실행 파일 폴더만 본다, 지연 로드는 쓰지 않는다 — Source/Engine/CMakeLists.txt).
 function(sw_get_module_output_dir MODULE_NAME OUT_VAR)
 	get_property(kind GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_KIND)
-	if(NOT kind)
-		message(FATAL_ERROR "sw_get_module_output_dir: module '${MODULE_NAME}' has no manifest kind - add ${MODULE_NAME}.module.json with \"_kind\"")
+	if(NOT kind AND NOT MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES)
+		message(FATAL_ERROR "sw_get_module_output_dir: module '${MODULE_NAME}' has no manifest kind - add ${MODULE_NAME}.module.json with \"_kind\" (or list a manifest-less program module in SW_PROGRAM_MODULE_NAMES)")
 	endif()
-	if(kind STREQUAL "GameFramework")
-		set(${OUT_VAR} "${CMAKE_BINARY_DIR}/Bin" PARENT_SCOPE)
-	else()
-		set(${OUT_VAR} "${CMAKE_BINARY_DIR}/Bin/Modules" PARENT_SCOPE)
-	endif()
+	set(${OUT_VAR} "${CMAKE_BINARY_DIR}/Bin/Modules" PARENT_SCOPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -24,6 +31,7 @@ endfunction()
 #   지우는 것은 빌드가 만든 것으로 기록된 것뿐이다(ninja `-t cleandead`, UBT `.target` 영수증과 같은 기준). 기록은 이 트리의 매니페스트 명단 `SW_MODULE_NAMES` 다.
 #     - 명단의 모듈 산출물 가운데 꺼졌거나(ACTIVE_MODULES 밖) 제 폴더(`sw_get_module_output_dir`) 밖에 있는 것
 #     - `Bin` 의 명단 모듈 매니페스트(`<모듈>.module.json`, 제 자리는 `Bin/Modules`)
+#     - `Bin` 의 옛 자리 파일(`SW_RETIRED_BIN_FILES`)
 #     - `Bin/Symbols` 에 같은 이름이 있는 `Bin` 의 PDB(링크 PDB 의 옛 자리)
 #   명단 밖 이미지는 무엇이 만들었는지 모르므로 지우지 않는다. `Bin/Modules` 의 것만 OUT_UNKNOWN 으로 알린다(`Bin` 에는 서드파티 DLL · 실행 파일이 산다).
 #   리눅스 이미지 이름의 `lib` 는 플랫폼 접두(CMAKE_SHARED_LIBRARY_PREFIX · CMAKE_SHARED_MODULE_PREFIX)를 붙인 이름으로 맞춘다.
@@ -33,7 +41,7 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 	set(image_suffixes ".dll;.pdb;.so;.exp;.lib;.ilk;.debug")
 	get_property(list_module GLOBAL PROPERTY SW_MODULE_NAMES)
 	# 접두를 목록으로 돌지 않는다. Windows 는 두 접두가 빈 글이라 목록이 비고 foreach 가 한 번도 돌지 않는다(모든 모듈 이미지가 "모르는 파일" 이 됐다).
-	foreach(module IN LISTS list_module)
+	foreach(module IN LISTS list_module SW_PROGRAM_MODULE_NAMES)
 		set("module_of_${module}" "${module}")
 		set("module_of_${CMAKE_SHARED_LIBRARY_PREFIX}${module}" "${module}")
 		set("module_of_${CMAKE_SHARED_MODULE_PREFIX}${module}" "${module}")
@@ -49,7 +57,7 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 		get_filename_component(file_name "${path}" NAME)
 		get_filename_component(stem "${path}" NAME_WE)
 		get_filename_component(suffix "${path}" LAST_EXT)
-		if(directory STREQUAL bin_dir AND DEFINED "manifest_of_${file_name}")
+		if(directory STREQUAL bin_dir AND (DEFINED "manifest_of_${file_name}" OR file_name IN_LIST SW_RETIRED_BIN_FILES))
 			list(APPEND list_stale "${path}")
 		elseif(NOT suffix IN_LIST image_suffixes)
 			continue()
@@ -58,7 +66,7 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 		elseif(DEFINED "module_of_${stem}")
 			set(module "${module_of_${stem}}")
 			set(module_home "")
-			if(module IN_LIST ACTIVE_MODULES)
+			if(module IN_LIST ACTIVE_MODULES OR module IN_LIST SW_PROGRAM_MODULE_NAMES)
 				sw_get_module_output_dir(${module} module_home)
 			endif()
 			if(NOT directory STREQUAL module_home)
