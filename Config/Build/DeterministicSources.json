@@ -26,6 +26,7 @@
         "Source/Game/Framework/Runtime/Character/Navigation/NavGrid.cpp": "락스텝 RTS 판 걸음이 부른다(FlowField 와 같은 까닭)",
         "Source/Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.cpp": "파괴 네트워킹의 사건 · 스냅숏 · 해시 대조(엔진 Destruction/ 과 같은 까닭)",
         "Source/Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.cpp": "대전은 롤백 넷코드로 입력만 주고받고 양쪽이 같은 프레임을 다시 돈다(FightingTest.RollbackHashMatchesTheRecordedValueOnEveryBuild). 카탈로그 읽기는 계산이 아니라 넣지 않는다. 격투가 부르는 Runtime(FrameData · InputCommandBuffer · RoundSeries)은 실수 계산이 없어 넣지 않는다",
+        "Source/Game/Samples/Hub/Fighting/FightingRollbackSession.cpp": "허브 대전의 롤백 어댑터(IRollbackGame) — 저장 · 되감기 · 재시뮬레이션이 같은 입력이면 양쪽에서 같은 비트여야 한다(FightingMatch 와 같은 까닭). 롤백 계약 모듈은 자기 디렉터리에 표시한 소스가 있어야 configure 가 통과한다",
         "Source/Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.cpp": "판 걸음(step)과 상태 직렬화는 서버와 리플레이가 같은 입력으로 다시 도는 시뮬레이션이다. 카탈로그 읽기는 넣지 않는다",
         "Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.cpp": "락스텝 판 걸음(Hub 의 2 인 대전이 도는 1 대 1 한 판)은 입력만 보내고 받는 쪽이 같은 계산을 한다. Release 의 FMA 축약이 인라인 · 유니티 묶음에 따라 달라질 수 있다",
         "Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.cpp": "락스텝 판 걸음(RTSSimulation 과 같은 까닭)",
