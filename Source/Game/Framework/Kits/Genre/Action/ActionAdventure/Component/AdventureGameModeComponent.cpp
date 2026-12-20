@@ -165,7 +165,7 @@ namespace sw
         const bool bFirstVisit = _campaign.enterRegion( *pRegion, questLog, state.getFlags() );
         _pendingArea           = pRegion->_id;
         SW_LOG_INFO_ID( "Adventure.RegionEntered", "[Adventure] entered '%#'%#", pRegion->_name, bFirstVisit ? " for the first time" : "" );
-        visitArea( *pRegion );
+        discoverRegionShrine( *pRegion );
         const bool bEncounterFree = _encounterRegion.empty() && pRegion->hasEncounter();
         if ( bEncounterFree && pRegion->isEncounterCleared( state.getFlags() ) == false )
             _pendingEncounter = pRegion->_id;
@@ -312,11 +312,15 @@ namespace sw
         return discoveredCount;
     }
 
-    void AdventureGameModeComponent::visitArea( const AdventureRegionDef& region )
+    void AdventureGameModeComponent::visitArea()
     {
         const AreaDef* const pArea = _graph.findAreaAt( _playerPosition );
-        if ( pArea != nullptr )
+        if ( pArea != nullptr && _graph.isVisited( pArea->_id ) == false )
             (void)_graph.enterArea( pArea->_id );
+    }
+
+    void AdventureGameModeComponent::discoverRegionShrine( const AdventureRegionDef& region )
+    {
         if ( _worldMap.has_value() && _worldMap->discoverShrine( region._id ) )
             SW_LOG_INFO_ID( "Adventure.ShrineFound", "[Adventure] found the shrine of '%#'", region._name );
     }
@@ -517,6 +521,7 @@ namespace sw
         _bCookQueued      = SW_FALSE;
         _bTorchQueued     = SW_FALSE;
         movePlayer( _commandMove, deltaTime, *pRegions );
+        visitArea();
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
         updateDish( deltaTime );
         if ( bTorch && _encounterRegion.empty() )

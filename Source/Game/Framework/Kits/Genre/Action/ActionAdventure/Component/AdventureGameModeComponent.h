@@ -190,8 +190,10 @@ namespace sw
         /** @brief 탑 · 사당 진행과 던전 진행을 공유 에셋에서 새로 짓습니다(처음 판과 저장을 읽을 때). 에셋 자체는 바꾸지 않는다. */
         [[nodiscard]] optional<AdventureWorldMap>     makeWorldMap() const;
         [[nodiscard]] optional<AdventureDungeonState> makeDungeonState() const;
-        /** @brief 들어선 지역의 방을 방문하고, 그 지역이 사당이면 찾습니다. */
-        void visitArea( const AdventureRegionDef& region );
+        /** @brief 서 있는 자리의 방을 처음 들어서면 방문합니다(방문 · 이웃 방 발견). 방은 지역 안에서도 나뉘므로 걸음마다 본다. */
+        void visitArea();
+        /** @brief 들어선 지역이 사당이면 찾습니다. */
+        void discoverRegionShrine( const AdventureRegionDef& region );
         /** @brief 야영지에서 쉴 때 증표를 하트 그릇으로 바꿉니다. */
         void exchangeOrbsAtCamp();
         /** @brief 전투를 깬 지역이 사당이면 마치고 증표를 받습니다. */

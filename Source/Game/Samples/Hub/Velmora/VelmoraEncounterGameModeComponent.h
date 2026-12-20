@@ -74,8 +74,6 @@ namespace sw
         VelmoraPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "Velmora.Alive", Tooltip = "Living enemies in the Velmora region fight" )
         int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
-        FUNCTION( Watch = "Velmora.Bounty", Tooltip = "Gold the defeated monsters dropped this game (their catalog bounty)" )
-        int32 getBountyGold() const { return _bountyGold; }
         /** @brief 다음 공격 입력이 먹으면 true 입니다 — 쿨다운이 끝났고 걸음을 기다리는 공격도 없다. */
         FUNCTION( Watch = "Velmora.AttackReady", Tooltip = "1 once the Velmora player's attack cooldown has run out (the next attack press lands)" )
         bool isAttackReady() const { return _room.isAttackReady() && _bAttackQueued == SW_FALSE; }
@@ -93,8 +91,8 @@ namespace sw
         /** @brief @p region 의 전투를 엽니다(홀이 있으면 홀, 없으면 보스 대기). */
         void startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director );
         void beginBossWait( AdventureGameModeComponent& director );
-        /** @brief 이번 걸음에 쓰러진 적의 처치 보상(`MonsterDef::_mapDrop`)을 디렉터를 거쳐 지갑 · 몸에 줍니다. 금(`getDrop`)은 현상금으로 센다. 종은 `startGame` 이 몬스터 표에 있음을 보았다. */
-        void payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director );
+        /** @brief 이번 걸음에 쓰러진 적의 처치 보상(`MonsterDef::_mapDrop`)을 디렉터를 거쳐 지갑 · 몸에 줍니다. 금(`getDrop`)은 처치 로그에 현상금으로 싣는다. 종은 `startGame` 이 몬스터 표에 있음을 보았다. */
+        static void payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director );
         /** @brief 룸을 비우고 탐험으로 되돌립니다(클리어가 아닌 끝). */
         void stopEncounter();
         /**
@@ -132,8 +130,6 @@ namespace sw
         PROPERTY( RuntimeState )
         AdventureTargeting      _targeting{};         ///< 싸움 중 주목 상태(대상 · 회피 · 무적 남은 시간). 싸움이 닫히면 놓는다
         vector<LockOnCandidate> _listLockCandidate{}; ///< 걸음마다 다시 채우는 그릇(상태 아님)
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _bountyGold{ 0 }; ///< 쓰러뜨린 적이 떨어뜨린 금의 합(몬스터 표의 `getDrop`)
         PROPERTY( RuntimeState )
         uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
         PROPERTY( RuntimeState )

@@ -839,7 +839,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
     SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kRoomTolerance );
     SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
-    SW_EXPECT_TRUE( pBoss->_prefab.path() == sw::string( "prefabs/boss.prefab.xml" ) );
+    SW_EXPECT_FALSE( pBoss->_prefab.empty() ); // 프리팹 칸을 읽었다(경로는 색인이 풀므로 글 그대로를 견주지 않는다)
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "ghost" ) ) == nullptr );

@@ -108,7 +108,6 @@ namespace sw
             SW_LOG_ERROR_ID( "Velmora.WeaponNotGranted", "Velmora: the weapon '%#' did not fit into the player bag - the region fights do not open", _weaponItem.c_str() );
             return false;
         }
-        _bountyGold = 0;
         stopEncounter();
         return true;
     }
@@ -222,9 +221,7 @@ namespace sw
             const MonsterDef* const pMonster = pMonsters->find( monsterID );
             if ( pMonster == nullptr )
                 continue;
-            const int32 bountyGold = pMonster->getDrop( hashed_string( AdventureCampaign::kRewardGold ) );
-            _bountyGold += bountyGold;
-            SW_LOG_INFO_ID( "Velmora.MonsterDefeated", "[Velmora] '%#' fell (bounty %# gold)", pMonster->_name, bountyGold );
+            SW_LOG_INFO_ID( "Velmora.MonsterDefeated", "[Velmora] '%#' fell (bounty %# gold)", pMonster->_name, pMonster->getDrop( hashed_string( AdventureCampaign::kRewardGold ) ) );
             for ( const auto& [rewardID, amount] : pMonster->_mapDrop )
             {
                 director.grantReward( rewardID, amount, monsterID );
