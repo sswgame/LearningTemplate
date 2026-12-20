@@ -82,18 +82,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 전투입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const CardBattle& requireBattle() const
-        {
-            if ( _battle.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_battle;
-        }
-        CardBattle& requireBattle()
-        {
-            if ( _battle.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_battle;
-        }
+        const CardBattle& requireBattle() const { return _battle.value( SW_FUNCTION_SIGNATURE ); }
+        CardBattle&       requireBattle() { return _battle.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 덱 · 상대로 전투를 엽니다. 없는 덱 · 상대이거나 덱이 비면 오류를 남기고 빈 값입니다. 카탈로그를 받은 뒤에만 부른다. */
         [[nodiscard]] optional<CardBattle> makeBattle() const;
         /** @brief 자동 플레이의 한 수 — 낼 수 있는 앞 패를 내거나, 없으면 턴을 마칩니다. */

@@ -84,18 +84,8 @@ namespace sw
 
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const ConquestSimulation& requireWorld() const
-        {
-            if ( _world.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_world;
-        }
-        ConquestSimulation& requireWorld()
-        {
-            if ( _world.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_world;
-        }
+        const ConquestSimulation& requireWorld() const { return _world.value( SW_FUNCTION_SIGNATURE ); }
+        ConquestSimulation&       requireWorld() { return _world.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 시작 건물을 지을 수 있는지 봅니다(건물이 병사를 훈련하고 거점 · 병종이 카탈로그에 있다). 틀렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateLayout() const;
         /** @brief 자동 플레이의 한 걸음 — 훈련하고, 돌격을 명령하고, 지휘관을 오른쪽으로 보냅니다. */

@@ -108,16 +108,12 @@ namespace sw
 
     const FightingMatch& FightingGameModeComponent::requireMatch() const
     {
-        if ( _match.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_match;
+        return _match.value( SW_FUNCTION_SIGNATURE );
     }
 
     FightingMatch& FightingGameModeComponent::requireMatch()
     {
-        if ( _match.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_match;
+        return _match.value( SW_FUNCTION_SIGNATURE );
     }
 
     bool FightingGameModeComponent::isAcceptingInput() const

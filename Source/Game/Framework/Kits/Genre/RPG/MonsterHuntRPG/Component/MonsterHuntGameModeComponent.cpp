@@ -50,16 +50,12 @@ namespace sw
     // 열리지 않은 판에서 규칙 상태를 부른 것은 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다)
     const MonsterHuntRun& MonsterHuntGameModeComponent::requireRun() const
     {
-        if ( _run.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_run;
+        return _run.value( SW_FUNCTION_SIGNATURE );
     }
 
     MonsterHuntRun& MonsterHuntGameModeComponent::requireRun()
     {
-        if ( _run.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_run;
+        return _run.value( SW_FUNCTION_SIGNATURE );
     }
 
     optional<MonsterHuntRun> MonsterHuntGameModeComponent::makeRun()

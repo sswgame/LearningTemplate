@@ -92,18 +92,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 무법자입니다. 열리지 않았으면 멈춥니다(틱 · 상태 읽기 · 쓰기는 열린 판에서만 돈다). */
-        const WesternOutlaw& requireOutlaw() const
-        {
-            if ( _outlaw.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_outlaw;
-        }
-        WesternOutlaw& requireOutlaw()
-        {
-            if ( _outlaw.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_outlaw;
-        }
+        const WesternOutlaw& requireOutlaw() const { return _outlaw.value( SW_FUNCTION_SIGNATURE ); }
+        WesternOutlaw&       requireOutlaw() { return _outlaw.value( SW_FUNCTION_SIGNATURE ); }
 
         /** @brief 이 기수를 주인으로 둔 말 AI 를 모두 부릅니다. 틱 뒤에 돕니다. */
         void whistleHorses();

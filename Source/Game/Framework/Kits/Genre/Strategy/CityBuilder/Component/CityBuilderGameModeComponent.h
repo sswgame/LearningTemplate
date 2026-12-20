@@ -101,18 +101,8 @@ namespace sw
 
     private:
         /** @brief 열린 도시입니다. 열기 전이면 계약 위반으로 멈춥니다. */
-        const CitySimulation& requireCity() const
-        {
-            if ( _city.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_city;
-        }
-        CitySimulation& requireCity()
-        {
-            if ( _city.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_city;
-        }
+        const CitySimulation& requireCity() const { return _city.value( SW_FUNCTION_SIGNATURE ); }
+        CitySimulation&       requireCity() { return _city.value( SW_FUNCTION_SIGNATURE ); }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )

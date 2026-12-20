@@ -142,18 +142,8 @@ namespace sw
     private:
         /** @brief 깃발 · 가방 · 상자 · 방 그래프를 비우고 세션을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 세션이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool           initializeSession();
-        const SurvivalHorrorSession& requireSession() const
-        {
-            if ( _session.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_session;
-        }
-        SurvivalHorrorSession& requireSession()
-        {
-            if ( _session.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_session;
-        }
+        const SurvivalHorrorSession& requireSession() const { return _session.value( SW_FUNCTION_SIGNATURE ); }
+        SurvivalHorrorSession&       requireSession() { return _session.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 걷고, 이어진 방으로 넘어가고, 잠긴 길이면 열쇠로 열어 봅니다. */
         void movePlayer( const float2& delta );
         /** @brief 지금 방의 괴물들을 목격합니다(정신력이 깎인다). */

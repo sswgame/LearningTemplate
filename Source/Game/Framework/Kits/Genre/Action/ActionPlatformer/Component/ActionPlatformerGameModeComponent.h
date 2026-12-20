@@ -99,18 +99,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 진행입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const ActionStageRun& requireRun() const
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
-        ActionStageRun& requireRun()
-        {
-            if ( _run.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_run;
-        }
+        const ActionStageRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        ActionStageRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬의 지형 줄로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool populateTerrain();
         /** @brief 씬의 체크포인트 · 비밀 자리 수가 스테이지 정의의 id 수와 같은지 봅니다. 다르면 오류를 남기고 false 입니다. */

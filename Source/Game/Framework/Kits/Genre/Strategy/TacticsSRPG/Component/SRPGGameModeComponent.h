@@ -95,18 +95,8 @@ namespace sw
 
     private:
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const SRPGBattlefield& requireField() const
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
-        SRPGBattlefield& requireField()
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
+        const SRPGBattlefield& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
+        SRPGBattlefield&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 빈 값입니다. 카탈로그는 이미 받은 뒤여야 한다. */
         [[nodiscard]] optional<SRPGBattlefield> makeField() const;
         /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */

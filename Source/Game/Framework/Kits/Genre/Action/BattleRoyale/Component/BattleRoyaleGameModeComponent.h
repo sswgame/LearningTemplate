@@ -141,18 +141,8 @@ namespace sw
         };
 
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const BattleRoyaleMatch& requireMatch() const
-        {
-            if ( _match.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_match;
-        }
-        BattleRoyaleMatch& requireMatch()
-        {
-            if ( _match.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_match;
-        }
+        const BattleRoyaleMatch& requireMatch() const { return _match.value( SW_FUNCTION_SIGNATURE ); }
+        BattleRoyaleMatch&       requireMatch() { return _match.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 분대로 판을 엽니다. 카탈로그 · 분대 구성이 틀리면 오류를 남기고 없음입니다. */
         [[nodiscard]] optional<BattleRoyaleMatch> makeMatch() const;
         /** @brief `_listWeaponID` 의 총마다 기본 탄 · 장비 아이템 · 탄 아이템이 표에 있는지 봅니다. 아니면 오류를 남기고 false 입니다. */

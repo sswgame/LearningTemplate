@@ -87,18 +87,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        const CreatureTown& requireTown() const
-        {
-            if ( _town.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_town;
-        }
-        CreatureTown& requireTown()
-        {
-            if ( _town.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_town;
-        }
+        const CreatureTown& requireTown() const { return _town.value( SW_FUNCTION_SIGNATURE ); }
+        CreatureTown&       requireTown() { return _town.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 마을을 만들고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 만든다). 크기가 범위 밖이면 마을이 오류를 남기고 nullopt 입니다. */
         [[nodiscard]] optional<CreatureTown> makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const;
         /** @brief 배치 목록을 셀에 놓습니다. 놓지 못한 줄마다 오류를 남기고 false 입니다(데이터 오류). */

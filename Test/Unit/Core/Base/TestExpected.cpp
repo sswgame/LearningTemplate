@@ -2,6 +2,7 @@
 
 #include "Core/Base/expected.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestExpected )
@@ -107,6 +108,24 @@ SW_TEST_CASE( ExpectedTest, OptionalAlias )
     SW_EXPECT_TRUE( findEven( 3 ) == sw::nullopt );
     SW_EXPECT_TRUE( findEven( 8 ) == 8 );
     SW_EXPECT_EQUAL( findEven( 5 ).value_or( 0 ), 0 );
+}
+
+/** @brief [ExpectedTest] `value( pSubject )` 는 값이 있으면 그 값이고, 없으면 모든 구성에서 계약 위반으로 멈춘다(호출자 글이 보고에 든다) */
+SW_TEST_CASE( ExpectedTest, ValueWithSubjectStopsWhenEmpty )
+{
+    sw::optional<int32> present = 5;
+    SW_EXPECT_EQUAL( present.value( SW_FUNCTION_SIGNATURE ), 5 );
+    present.value( SW_FUNCTION_SIGNATURE ) = 6;
+    SW_EXPECT_EQUAL( *present, 6 );
+    SW_EXPECT_EQUAL( findEven( 8 ).value( SW_FUNCTION_SIGNATURE ), 8 );
+
+    if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive == false )
+        return; // 가로채기가 없는 구성에서는 reportFatal 이 프로세스를 끝낸다
+    const sw::optional<int32>          empty;
+    const sw::test::ScopedAssertCapture capture;
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    (void)empty.value( SW_FUNCTION_SIGNATURE ); // 반환 뒤의 값은 읽지 않는다
+    SW_EXPECT_EQUAL( 1u, capture.getCount() );
 }
 
 SW_TEST_CASE( ExpectedTest, VoidSpecialization )

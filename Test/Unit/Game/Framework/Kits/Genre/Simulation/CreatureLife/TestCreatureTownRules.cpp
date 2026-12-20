@@ -46,10 +46,7 @@ namespace
     /** @brief 마을을 만듭니다. 만들지 못하면 멈춥니다(크기 거절은 별도 테스트가 본다). */
     sw::CreatureTown requireTown( const sw::CreatureLifeCatalog& catalog, sw::ReputationState& reputation, sw::QuestLog& questLog, const sw::WorldClock& clock )
     {
-        sw::optional<sw::CreatureTown> made = sw::CreatureTown::make( catalog, reputation, questLog, clock, kRulesTownSize, kRulesTownSize );
-        if ( made.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return std::move( *made );
+        return sw::CreatureTown::make( catalog, reputation, questLog, clock, kRulesTownSize, kRulesTownSize ).value( SW_FUNCTION_SIGNATURE );
     }
 
     /** @brief 마을에 빌려 줄 카탈로그와 공유 상태입니다. */

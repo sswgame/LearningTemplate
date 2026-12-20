@@ -73,18 +73,8 @@ namespace sw
         void startNextDay( GameStateComponent& state, WalletComponent& wallet );
         void replant( int32 x, int32 y, const hashed_string& season );
 
-        [[nodiscard]] FarmField& requireField()
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
-        [[nodiscard]] const FarmField& requireField() const
-        {
-            if ( _field.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_field;
-        }
+        [[nodiscard]] FarmField&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
+        [[nodiscard]] const FarmField& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )

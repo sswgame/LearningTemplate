@@ -118,16 +118,12 @@ namespace sw
 
     const RTSSimulation& FrontierSkirmishGameModeComponent::requireWorld() const
     {
-        if ( _world.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_world;
+        return _world.value( SW_FUNCTION_SIGNATURE );
     }
 
     RTSSimulation& FrontierSkirmishGameModeComponent::requireWorld()
     {
-        if ( _world.has_value() == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *_world;
+        return _world.value( SW_FUNCTION_SIGNATURE );
     }
 
     bool FrontierSkirmishGameModeComponent::openWorld( GameStateComponent& state, WalletComponent& wallet )
