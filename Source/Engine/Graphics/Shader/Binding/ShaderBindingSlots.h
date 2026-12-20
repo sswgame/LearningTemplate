@@ -1102,7 +1102,6 @@ namespace sw
                        "엔진 텍스처 칸(에뮬)은 t 띠 · 머티리얼 칸 위다 — DX11 SRV 128 칸 안이고, GL 은 유닛을 칸 번호로 옮긴다" );
         static_assert( SW_SLOT_ENGINE_TEX31 == SW_SLOT_ENGINE_TEX0 + 31 && kEngineTextureCount == 32 && kEngineTexture0 + kEngineTextureCount <= gl::kTextureUnitLimit,
                        "엔진 텍스처 칸은 연속 32 칸이다. GL 텍스처 유닛은 머티리얼 칸처럼 레지스터 번호 그대로(t32..)라 GL 백엔드가 유닛 64 개 안에서 묶는다 (binding.hlsli 의 선언과 같다)" );
-        static_assert( kMaterialBuffer == kInstanceBuffer + 1, "머티리얼 데이터 버퍼는 인스턴스 버퍼 바로 다음이어야 한다" );
         static_assert( kMaterialTexture0 == vk::kRangeSize && kSRVSlotCount <= kMaterialTexture0,
                        "머티리얼 텍스처 슬롯(에뮬)은 Vulkan t 밴드 바로 뒤에 둔다 — DX12 테이블 · Vulkan t 밴드 밖이고 SRV 띠가 자라도 겹치지 않는다" );
         static_assert( SW_SLOT_MATERIAL_TEX1 == SW_SLOT_MATERIAL_TEX0 + 1 && SW_SLOT_MATERIAL_TEX2 == SW_SLOT_MATERIAL_TEX0 + 2 &&
@@ -1115,16 +1114,20 @@ namespace sw
                            SW_SLOT_MATERIAL_TEX15 == SW_SLOT_MATERIAL_TEX0 + 15 && kMaterialTextureCount == 16,
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
-        static_assert( kVisibleInstanceBuffer == kMaterialBuffer + 1, "가시 인스턴스 ID 버퍼는 머티리얼 데이터 다음이어야 한다" );
-        static_assert( kMorphVertexBuffer == kVisibleInstanceBuffer + 1, "모프 정점 버퍼는 가시 목록 다음이어야 한다" );
-        static_assert( kLightBuffer == kMorphVertexBuffer + 1, "라이트 버퍼는 모프 정점 다음이다" );
-        static_assert( kBatchBuffer == kLightBuffer + 1, "배치 표는 라이트 다음이다" );
-        static_assert( kVertexAnimationBuffer == kBatchBuffer + 1, "VAT 표는 배치 표 다음이다" );
-        static_assert( kPassBuffer == kVertexAnimationBuffer + 1, "패스 전용 버퍼는 VAT 표 다음이다" );
-        static_assert( kLightGridBuffer == kPassBuffer + 1, "라이트 그리드는 패스 전용 버퍼 다음이다" );
-        static_assert( kLightProbeBuffer == kLightGridBuffer + 1, "라이트 프로브는 라이트 그리드 다음이다" );
-        static_assert( kSkinResultOffsetBuffer == kLightProbeBuffer + 1, "스킨 칸 표는 라이트 프로브 다음이다" );
-        static_assert( kPreviousInstanceWorldBuffer == kSkinResultOffsetBuffer + 1 && kPreviousInstanceWorldBuffer + 1 == kSRVSlotCount, "지난 월드 행렬은 스킨 칸 표 다음이고 SRV 슬롯의 마지막이다" );
+        /** @brief SRV 띠의 버퍼 칸을 이어진 차례로 나열한 표입니다. 차례가 곧 띠의 번호이고, 띠 끝이 `kSRVSlotCount` 다(셰이더 `binding_slots.hlsli` 의 선언 차례). */
+        inline constexpr uint32      kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
+                                                           kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
+                                                           kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
+        [[nodiscard]] constexpr bool isSRVBandContiguous()
+        {
+            for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+            {
+                if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
+                    return false;
+            }
+            return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
+        }
+        static_assert( isSRVBandContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
