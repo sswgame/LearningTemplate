@@ -144,7 +144,7 @@ namespace sw::editor
         /** @brief 지금 획의 번호입니다. 캔버스를 누를 때마다 늘어납니다 — 패널이 되돌리기 묶음 키로 써서 획 하나가 기록 하나가 됩니다. */
         uint32 getStrokeSerial() const { return _strokeSerial; }
 
-        uint8&          editErase() { return _bErase; }
+        void            setErase( bool bErase ) { _bErase = bErase ? SW_TRUE : SW_FALSE; }
         bool            isErase() const { return _bErase == SW_TRUE; }
         int32&          editPaintHeight() { return _paintHeight; }
         int32&          editAtlasID() { return _atlasID; }

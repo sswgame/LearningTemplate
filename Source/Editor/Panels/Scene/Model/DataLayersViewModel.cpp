@@ -28,15 +28,14 @@ namespace sw::editor
     void DataLayersViewModel::gather( DataLayersViewState& outState )
     {
         outState._listRow.clear();
-        outState._content                 = DataLayersContent::NoActiveScene;
-        Scene* const          pScene      = editor::getActiveScene();
-        SceneSubsystem* const pScenes     = editor::findSubsystem<SceneSubsystem>();
-        const bool            bSceneReady = pScene != nullptr && pScenes != nullptr && pScene->getObjectManager() != nullptr;
-        if ( bSceneReady == false )
+        outState._content   = DataLayersContent::NoActiveScene;
+        Scene* const pScene = editor::getActiveScene();
+        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        if ( _sceneGeneration != pScenes->getSceneGeneration() )
+        const uint64 sceneGeneration = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        if ( _sceneGeneration != sceneGeneration )
         {
-            _sceneGeneration = pScenes->getSceneGeneration();
+            _sceneGeneration = sceneGeneration;
             _mapLayerCovered.clear();
             _listLayerHiddenID.clear();
         }

@@ -38,13 +38,14 @@ namespace sw::editor
         const utf8*    getPanelTitle() const override { return "Prefab Overrides"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
 
+    protected:
+        void drawContent() override;
+
+    private:
         /** @brief 중첩 프리팹·서브 애셋 섹션을 그립니다. */
         void drawNestedPrefabSection();
         /** @brief 프리팹 오버라이드 테이블을 그립니다. */
         void drawOverrideTable();
-
-    protected:
-        void drawContent() override;
 
     private:
         PrefabOverridesViewModel _model;

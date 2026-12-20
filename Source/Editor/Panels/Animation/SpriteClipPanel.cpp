@@ -295,7 +295,7 @@ namespace sw::editor
         }
 
         const int32 frameIndex = _model.getPreviewFrame();
-        void*       pTexture   = _model.hasAtlasPath() ? _atlasThumbnail.findTexture( _model.getAtlasPath() ) : nullptr;
+        void*       pTexture   = _atlasThumbnail.findTexture( _model.getAtlasPath() );
         if ( frameIndex < 0 || pTexture == nullptr )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSpriteClip", "PreviewEmpty" ) );
@@ -369,7 +369,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "spriteClip.addAllCells" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AddAllCellsTip" ) );
 
-        void* pTexture = _model.hasAtlasPath() ? _atlasThumbnail.findTexture( _model.getAtlasPath() ) : nullptr;
+        void* pTexture = _atlasThumbnail.findTexture( _model.getAtlasPath() );
         if ( pTexture == nullptr )
         {
             EditorWidgets::drawEmptyHint( _model.hasAtlasPath() ? SW_LOCKEY( "EditorSpriteClip", "LoadingAtlas" ) : SW_LOCKEY( "EditorSpriteClip", "NoAtlas" ) );
