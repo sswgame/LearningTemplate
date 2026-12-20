@@ -254,11 +254,6 @@ namespace sw
         _sweepJob.holdRun( run );
     }
 
-    void MailboxService::requestSweep()
-    {
-        _sweepJob.request();
-    }
-
     void MailboxService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         (void)attachHostOnce( host );

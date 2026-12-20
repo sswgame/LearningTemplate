@@ -517,12 +517,7 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
-        friend struct NetEndpointTestAccess; ///< 테스트만 부르는 읽기(`isDebugHoldAnnounced` · `getSlotVisitCount`)를 연다. 운영 호출처가 없다
-
-        /** @brief 이 엔드포인트가 지금 디버거 대기를 알리는지 반환합니다. 마지막 `update` 기준이며(`NetEndpointDesc::_debugHold`), Shipping 은 항상 false 입니다. */
-        bool isDebugHoldAnnounced() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief `update` 가 지금까지 들여다본 슬롯 수의 합입니다(기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). */
-        uint64 getSlotVisitCount() const SW_EXCLUDES_LOCK( _mutex );
+        friend struct NetEndpointTestAccess; ///< 테스트만 `_bDebugHold` · `_slotVisitCount` 를 잠그고 읽는다
 
         /** @brief 보낼 데이터그램 하나입니다. 바이트는 `OutgoingBatch::_bytes` 의 [_offset, _offset + _size) 범위입니다. */
         struct OutgoingDatagram
@@ -832,7 +827,7 @@ namespace sw
         uint64 _authenticationFailureCount                       SW_GUARDED_BY( _mutex );
         uint64 _replayRejectedCount                              SW_GUARDED_BY( _mutex );
         uint64 _mismatchLogCount                                 SW_GUARDED_BY( _mutex );
-        uint64 _slotVisitCount                                   SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 들여다본 슬롯 수의 합(`getSlotVisitCount`).
+        uint64 _slotVisitCount                                   SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 들여다본 슬롯 수의 합(`NetEndpointTestAccess` 가 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8).
         MonotonicNanoseconds _lastUpdateTime                     SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime               SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
         MonotonicNanoseconds _nextUpdateTime                     SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각(`getNextUpdateTime`). 보내기 · 연결이 앞당긴다.

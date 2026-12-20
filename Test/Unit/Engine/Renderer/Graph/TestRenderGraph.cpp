@@ -20,7 +20,7 @@ namespace sw
     /** @brief 테스트만 보는 그래프 안쪽 값(실제 버퍼 칸 수)입니다. */
     struct RenderGraphTestAccess
     {
-        static uint32 getBufferSlotCount( const RenderGraph& graph ) { return RenderGraphTestAccess::getBufferSlotCount( graph ); }
+        static uint32 getBufferSlotCount( const RenderGraph& graph ) { return graph.getBufferSlotCount(); }
     };
 } // namespace sw
 

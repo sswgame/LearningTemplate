@@ -101,9 +101,6 @@ namespace sw
     private:
         friend struct NetMessageWriterTestAccess; ///< 테스트만 쓴 바이트를 읽는다. 평문(자리 토큰 같은 비밀)이라 공개 API 로 꺼내지 않고, 보내는 길은 위의 send 계열이다(Source 호출 0 곳)
 
-        /** @brief 쓴 평문 바이트입니다(테스트 접근자 전용). */
-        const vector<uint8>& getBytes() const { return _writer.getBytes(); }
-
         /** @brief 지금 버퍼의 메시지가 어느 길로 쓰였는지입니다 — 보내는 함수가 채널을 고를 수 있는지를 정한다. */
         enum class State : uint8
         {
