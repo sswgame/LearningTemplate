@@ -128,7 +128,8 @@ namespace sw
         {
             if ( _bPendingInput == SW_FALSE )
             {
-                RTSCommand::writeList( _listLocalCommand, _listPendingInput );
+                if ( RTSCommand::writeList( _listLocalCommand, _listPendingInput ) == false )
+                    _listPendingInput.clear(); // 못 쓴 명령은 버리고 빈 입력(명령 없음)을 낸다 — 상대가 거절할 바이트는 보내지 않는다(까닭은 쓰기가 남겼다)
                 _listLocalCommand.clear();
                 _bPendingInput = SW_TRUE;
             }

@@ -869,11 +869,18 @@ namespace sw
         return true;
     }
 
-    void SceneDocument::writeStreamingCellContent( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes )
+    bool SceneDocument::writeStreamingCellContent( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes )
     {
+        outBytes.clear();
         Archive arch;
         SceneDocumentInternal::writeSceneObjects( arch, listNode );
+        if ( arch.isError() )
+        {
+            SW_LOG_ERROR_ID( "SceneDocument.CellContentOverLimit", "Streaming cell content of %# entities exceeds the archive limit - not written", listNode.size() );
+            return false;
+        }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        return true;
     }
 
     bool SceneDocument::writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes )

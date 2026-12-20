@@ -40,7 +40,7 @@ SW_TEST_CASE( RTSCommandTest, ListRoundTripKeepsEveryField )
 {
     const sw::vector<sw::RTSCommand> listWritten = { makeSample(), sw::RTSCommand{} };
     sw::vector<uint8>                bytes;
-    sw::RTSCommand::writeList( listWritten, bytes );
+    SW_REQUIRE_TRUE( sw::RTSCommand::writeList( listWritten, bytes ) );
     sw::vector<sw::RTSCommand> listRead;
     SW_REQUIRE_TRUE( sw::RTSCommand::readList( bytes, listRead ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listRead.size() );
@@ -64,7 +64,7 @@ SW_TEST_CASE( RTSCommandTest, ListRoundTripKeepsEveryField )
 SW_TEST_CASE( RTSCommandTest, ReadListRefusesDamagedBytes )
 {
     sw::vector<uint8> bytes;
-    sw::RTSCommand::writeList( { makeSample() }, bytes );
+    SW_REQUIRE_TRUE( sw::RTSCommand::writeList( { makeSample() }, bytes ) );
     sw::vector<uint8>          truncated( bytes.begin(), bytes.end() - 3 );
     sw::vector<sw::RTSCommand> listRead = { makeSample() };
     SW_EXPECT_FALSE( sw::RTSCommand::readList( truncated, listRead ) );
@@ -82,6 +82,22 @@ SW_TEST_CASE( RTSCommandTest, ReadListRefusesDamagedBytes )
     listRead                       = { makeSample() };
     SW_EXPECT_FALSE( sw::RTSCommand::readList( newerVersion, listRead ) );
     SW_EXPECT_TRUE( listRead.empty() );
+}
+
+/** @brief [RTSCommandTest] 유닛 상한을 넘는 명령은 쓰지 않는다 — 읽는 쪽이 거절할 바이트를 락스텝 입력으로 보내지 않는다 */
+SW_TEST_CASE( RTSCommandTest, WriteListRefusesACommandOverTheUnitLimit )
+{
+    sw::RTSCommand command = makeSample();
+    command._listUnit.clear();
+    for ( int32 count = 0; count <= sw::RTSCommand::kMaxUnitCount; ++count )
+    {
+        command._listUnit.push_back( sw::RTSUnitID::make( 3, 1 ) );
+    }
+    sw::vector<uint8> bytes;
+    bytes.push_back( uint8( 7 ) );
+    SW_EXPECT_LOG( "RTSCommand.WriteTooManyUnits" );
+    SW_EXPECT_FALSE( sw::RTSCommand::writeList( { command }, bytes ) );
+    SW_EXPECT_TRUE( bytes.empty() );
 }
 
 /** @brief [RTSCommandTest] 적용은 명령을 낸 플레이어의 유닛만 받는다 - 남의 유닛을 섞은 명령은 내 유닛에만 걸린다 */

@@ -648,6 +648,11 @@ namespace sw
         Archive arch;
         arch.writeFormatHead( Internal::kAgentStateFormat );
         state.writeState( arch );
+        if ( arch.isOk() == false )
+        {
+            SW_LOG_ERROR_ID( "DetourNavCrowd.AgentStateNotWritten", "Crowd agent %# state could not be written - the bytes are left empty", agentID.getValue() );
+            return false;
+        }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         return true;
     }
