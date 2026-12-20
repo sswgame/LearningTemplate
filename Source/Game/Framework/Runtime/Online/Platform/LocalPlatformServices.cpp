@@ -4,12 +4,32 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Time/IClock.h"
+
+#include "Engine/Base/FormatDesc.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct LocalPlatformServicesInternal
+        {
+            /** @brief 업적 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글) 반복. 옛 판을 읽지 않는다(배포 전이라 글 줄 형식의 호환 껍데기를 두지 않는다). */
+            static constexpr FormatDesc kAchievementsFormat{ "SWPA" };
+            /** @brief 통계 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글 + int64) 반복. */
+            static constexpr FormatDesc kStatsFormat{ "SWPS" };
+            static constexpr size_t     kMinAchievementBytes = sizeof( uint32 );                   ///< 빈 글의 길이 칸
+            static constexpr size_t     kMinStatBytes        = sizeof( uint32 ) + sizeof( int64 ); ///< 빈 이름의 길이 칸 + 값
+
+            struct StatEntry
+            {
+                string _id;
+                int64  _value{ 0 };
+            };
+        };
+    } // namespace
+
     LocalPlatformServices::LocalPlatformServices( unique_ptr<ILocalStore> store )
         : _store{ std::move( store ) }
         , _listUnlocked{}
@@ -22,22 +42,15 @@ namespace sw
         , _failedWriteStreak{ 0 }
     {
         SW_ASSERT( _store != nullptr );
-        string text;
-        if ( readTextSlot( kAchievementsSlot, text ) == false )
+        if ( loadAchievements() == false )
             _bAchievementsKept = SW_FALSE;
-        StringUtil::forEachLine( text, [this]( string_view line )
-        {
-            const string_view achievementID = StringUtil::trim( line );
-            if ( achievementID.empty() == false )
-                VectorUtil::addUnique( _listUnlocked, achievementID );
-        } );
-        if ( readKeyValueSlot( kStatsSlot, _mapStat ) == false )
+        if ( loadStats() == false )
             _bStatsKept = SW_FALSE;
     }
 
     bool LocalPlatformServices::unlockAchievement( string_view achievementID )
     {
-        if ( isPlainKey( achievementID ) == false )
+        if ( achievementID.empty() )
             return false;
         if ( VectorUtil::contains( _listUnlocked, string( achievementID ) ) )
             return true; // 이미 풀렸어도 true 다(계약)
@@ -48,9 +61,9 @@ namespace sw
 
     bool LocalPlatformServices::setStat( string_view statID, int64 value )
     {
-        if ( isPlainKey( statID ) == false )
+        if ( statID.empty() )
             return false;
-        _mapStat[string( statID )] = to_string( value );
+        _mapStat[string( statID )] = value;
         _bStatsDirty               = SW_TRUE;
         return true;
     }
@@ -88,17 +101,12 @@ namespace sw
         pollWriteCompletions();
         if ( _bAchievementsDirty == SW_TRUE && _bAchievementsKept == SW_TRUE )
         {
-            StringBuilder<constant::buffer::kMax1024> text;
-            for ( const string& achievementID : _listUnlocked )
-            {
-                text.appendFormat( "%#\n", achievementID );
-            }
-            writeTextSlot( kAchievementsSlot, text.view() );
+            saveAchievements();
             _bAchievementsDirty = SW_FALSE;
         }
         if ( _bStatsDirty == SW_TRUE && _bStatsKept == SW_TRUE )
         {
-            writeKeyValueSlot( kStatsSlot, _mapStat );
+            saveStats();
             _bStatsDirty = SW_FALSE;
         }
     }
@@ -106,15 +114,7 @@ namespace sw
     int64 LocalPlatformServices::getStat( string_view statID ) const
     {
         const auto mapIter = _mapStat.find( string( statID ) );
-        int64      value   = 0;
-        if ( mapIter == _mapStat.end() || StringUtil::parseInt64( mapIter->second, value ) == false )
-            return 0;
-        return value;
-    }
-
-    bool LocalPlatformServices::isPlainKey( string_view key )
-    {
-        return key.empty() == false && key.find_first_of( "=\r\n" ) == string_view::npos && StringUtil::trim( key ) == key;
+        return mapIter == _mapStat.end() ? 0 : mapIter->second;
     }
 
     LocalStoreCompletion LocalPlatformServices::readSlot( string_view slot )
@@ -150,9 +150,9 @@ namespace sw
         }
     }
 
-    bool LocalPlatformServices::readTextSlot( const utf8* pSlot, string& outText )
+    bool LocalPlatformServices::readSlotBytes( const utf8* pSlot, vector<uint8>& outBytes )
     {
-        outText.clear();
+        outBytes.clear();
         const LocalStoreCompletion completion = readSlot( pSlot );
         if ( completion._result == LocalStoreResult::NotFound )
             return true; // 처음 실행이다
@@ -162,39 +162,104 @@ namespace sw
                              pSlot, static_cast<uint32>( completion._result ) );
             return false;
         }
-        outText.assign( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() );
+        outBytes = completion._bytes;
         return true;
     }
 
-    void LocalPlatformServices::writeTextSlot( const utf8* pSlot, string_view text )
+    bool LocalPlatformServices::loadAchievements()
     {
-        const uint8* const pBegin = reinterpret_cast<const uint8*>( text.data() );
-        (void)_store->submitWrite( pSlot, vector<uint8>( pBegin, pBegin + text.size() ), LocalStoreWriteParams{} );
-    }
-
-    bool LocalPlatformServices::readKeyValueSlot( const utf8* pSlot, map<string, string>& outMapValue )
-    {
-        string text;
-        if ( readTextSlot( pSlot, text ) == false )
+        using Internal = LocalPlatformServicesInternal;
+        vector<uint8> bytes;
+        if ( readSlotBytes( kAchievementsSlot, bytes ) == false )
             return false;
-        StringUtil::forEachLine( text, [&outMapValue]( string_view line )
+        if ( bytes.empty() )
+            return true; // 처음 실행이다
+        ByteReader reader{ bytes.data(), bytes.size() };
+        if ( Internal::kAchievementsFormat.read( reader, kAchievementsSlot ) == false )
+            return false;
+        vector<string> listLoaded;
+        const bool     bRead = reader.readCountedList( listLoaded, Internal::kMinAchievementBytes, [&reader]( string& outID )
+            { outID = reader.readString(); } );
+        if ( bRead == false || reader.isFullyRead() == false )
         {
-            const size_t equals = line.find( '=' );
-            if ( equals == string_view::npos || equals == 0 )
-                return;
-            outMapValue[string( StringUtil::trim( line.substr( 0, equals ) ) )] = string( StringUtil::trim( line.substr( equals + 1 ) ) );
-        } );
+            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", kAchievementsSlot );
+            return false;
+        }
+        for ( const string& achievementID : listLoaded )
+        {
+            if ( achievementID.empty() == false )
+                VectorUtil::addUnique( _listUnlocked, achievementID );
+        }
         return true;
     }
 
-    void LocalPlatformServices::writeKeyValueSlot( const utf8* pSlot, const map<string, string>& mapValue )
+    bool LocalPlatformServices::loadStats()
     {
-        StringBuilder<constant::buffer::kMax1024> text;
-        for ( const auto& [key, value] : mapValue )
+        using Internal = LocalPlatformServicesInternal;
+        vector<uint8> bytes;
+        if ( readSlotBytes( kStatsSlot, bytes ) == false )
+            return false;
+        if ( bytes.empty() )
+            return true; // 처음 실행이다
+        ByteReader reader{ bytes.data(), bytes.size() };
+        if ( Internal::kStatsFormat.read( reader, kStatsSlot ) == false )
+            return false;
+        vector<Internal::StatEntry> listLoaded;
+        const bool                  bRead = reader.readCountedList( listLoaded, Internal::kMinStatBytes, [&reader]( Internal::StatEntry& outStat )
+                         {
+            outStat._id    = reader.readString();
+            outStat._value = reader.readInt64();
+        } );
+        if ( bRead == false || reader.isFullyRead() == false )
         {
-            text.appendFormat( "%#=%#\n", key, value );
+            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", kStatsSlot );
+            return false;
         }
-        writeTextSlot( pSlot, text.view() );
+        for ( Internal::StatEntry& stat : listLoaded )
+        {
+            if ( stat._id.empty() == false )
+                _mapStat[std::move( stat._id )] = stat._value;
+        }
+        return true;
+    }
+
+    void LocalPlatformServices::saveAchievements()
+    {
+        using Internal = LocalPlatformServicesInternal;
+        vector<uint8> bytes;
+        Internal::kAchievementsFormat.write( bytes );
+        ByteWriter writer{ bytes };
+        writer.writeUint32( static_cast<uint32>( _listUnlocked.size() ) );
+        for ( const string& achievementID : _listUnlocked )
+        {
+            writer.writeString( achievementID );
+        }
+        if ( writer.hasFailed() )
+        {
+            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotEncoded", "Local platform: slot '%#' has a name longer than 4 GiB - not written", kAchievementsSlot );
+            return;
+        }
+        (void)_store->submitWrite( kAchievementsSlot, std::move( bytes ), LocalStoreWriteParams{} );
+    }
+
+    void LocalPlatformServices::saveStats()
+    {
+        using Internal = LocalPlatformServicesInternal;
+        vector<uint8> bytes;
+        Internal::kStatsFormat.write( bytes );
+        ByteWriter writer{ bytes };
+        writer.writeUint32( static_cast<uint32>( _mapStat.size() ) );
+        for ( const auto& [statID, value] : _mapStat )
+        {
+            writer.writeString( statID );
+            writer.writeInt64( value );
+        }
+        if ( writer.hasFailed() )
+        {
+            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotEncoded", "Local platform: slot '%#' has a name longer than 4 GiB - not written", kStatsSlot );
+            return;
+        }
+        (void)_store->submitWrite( kStatsSlot, std::move( bytes ), LocalStoreWriteParams{} );
     }
 
     void LocalPlatformServices::pollWriteCompletions()

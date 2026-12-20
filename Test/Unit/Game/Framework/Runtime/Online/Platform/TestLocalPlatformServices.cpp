@@ -1,4 +1,4 @@
-// LocalPlatformServicesTest — SDK 없는 플랫폼: 업적 · 통계가 다음 실행에 이어지고(깨진 슬롯은 직전 세대로), 다른 이름으로 읽힐 글 · 규칙 밖 슬롯 이름을 거절하며, 읽지 못한 기록을 덮어쓰지 않는다(nogpu).
+// LocalPlatformServicesTest — SDK 없는 플랫폼: 업적 · 통계가 다음 실행에 이어지고(깨진 슬롯은 직전 세대로), 빈 이름 · 규칙 밖 슬롯 이름을 거절하며, 읽지 못한 기록을 덮어쓰지 않는다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -165,17 +165,24 @@ SW_TEST_CASE( LocalPlatformServicesTest, CorruptSlotLoadsThePreviousGeneration )
     SW_EXPECT_EQUAL( int64{ 3 }, restarted->getStat( "kills" ) );
 }
 
-/** @brief [LocalPlatformServicesTest] 다음 실행이 다른 이름 · 값으로 읽을 글(빈 이름 · 줄바꿈 · `=` · 앞뒤 공백)은 거절한다 */
-SW_TEST_CASE( LocalPlatformServicesTest, RefusesTextThatReadsBackDifferently )
+/** @brief [LocalPlatformServicesTest] 빈 이름은 거절하고, 줄바꿈 · `=` · 앞뒤 공백이 든 이름도 바이너리 슬롯이라 그대로 왕복한다(글 줄 형식은 다른 이름으로 읽었다) */
+SW_TEST_CASE( LocalPlatformServicesTest, RefusesEmptyNamesAndKeepsOtherNamesVerbatim )
 {
-    LocalPlatformFixture                    fixture;
-    const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
-    SW_EXPECT_FALSE( platform->unlockAchievement( "" ) );
-    SW_EXPECT_FALSE( platform->unlockAchievement( "a\nb" ) );
-    SW_EXPECT_FALSE( platform->unlockAchievement( " padded" ) );
-    SW_EXPECT_FALSE( platform->setStat( "kills=99", 1 ) );
-    SW_EXPECT_FALSE( platform->setStat( "kills\r", 1 ) );
-    SW_EXPECT_TRUE( platform->getUnlockedAchievements().empty() );
+    LocalPlatformFixture fixture;
+    {
+        const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+        SW_EXPECT_FALSE( platform->unlockAchievement( "" ) );
+        SW_EXPECT_FALSE( platform->setStat( "", 1 ) );
+        SW_EXPECT_TRUE( platform->unlockAchievement( "a\nb" ) );
+        SW_EXPECT_TRUE( platform->unlockAchievement( " padded" ) );
+        SW_EXPECT_TRUE( platform->setStat( "kills=99", 5 ) );
+        platform->update();
+    }
+    const unique_ptr<LocalPlatformServices> restarted = fixture.makePlatform();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restarted->getUnlockedAchievements().size() );
+    SW_EXPECT_EQUAL( string( "a\nb" ), restarted->getUnlockedAchievements()[0] );
+    SW_EXPECT_EQUAL( string( " padded" ), restarted->getUnlockedAchievements()[1] );
+    SW_EXPECT_EQUAL( int64{ 5 }, restarted->getStat( "kills=99" ) );
 }
 
 /** @brief [LocalPlatformServicesTest] 클라우드 파일은 왕복하고, 슬롯 이름 규칙 밖(폴더 밖 · 드라이브 · 대체 스트림 · 대문자)은 읽기 · 쓰기 모두 거절한다 */
@@ -198,22 +205,22 @@ SW_TEST_CASE( LocalPlatformServicesTest, CloudFilesStayInTheFolder )
     }
 }
 
-/** @brief [LocalPlatformServicesTest] 숫자가 아닌 통계는 0 이고, 이름 없는 줄 · 겹친 업적 줄은 건너뛴다 */
-SW_TEST_CASE( LocalPlatformServicesTest, ReadsDamagedLinesWithoutGuessing )
+/** @brief [LocalPlatformServicesTest] 봉투는 맞지만 틀이 다른 바이트(옛 글 줄 형식 · 잘린 머리)는 읽지 않고, 그 슬롯을 이 실행이 덮지 않는다 */
+SW_TEST_CASE( LocalPlatformServicesTest, RefusesSlotBytesOfAnotherFormat )
 {
     using Contract = test::LocalStoreContract;
     LocalPlatformFixture fixture;
     {
         const unique_ptr<ILocalStore> store    = fixture.makeStore();
-        const string_view             stats    = "kills=abc\n=5\nnoequals\nwins=7\r\n";
-        const string_view             unlocked = "one\n\n one \r\ntwo";
+        const string_view             stats    = "wins=7\n";
+        const string_view             unlocked = "one\ntwo\n";
         SW_REQUIRE_TRUE( Contract::write( *store, LocalPlatformServices::kStatsSlot, vector<uint8>( stats.begin(), stats.end() ) ) == LocalStoreResult::Ok );
         SW_REQUIRE_TRUE( Contract::write( *store, LocalPlatformServices::kAchievementsSlot, vector<uint8>( unlocked.begin(), unlocked.end() ) ) == LocalStoreResult::Ok );
     }
+    SW_EXPECT_LOG( "Format.HeadRefused" );
     const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
-    SW_EXPECT_EQUAL( int64{ 0 }, platform->getStat( "kills" ) );
-    SW_EXPECT_EQUAL( int64{ 7 }, platform->getStat( "wins" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, platform->getUnlockedAchievements().size() );
+    SW_EXPECT_EQUAL( int64{ 0 }, platform->getStat( "wins" ) );
+    SW_EXPECT_TRUE( platform->getUnlockedAchievements().empty() );
 }
 
 SW_TEST_FILE_END()
