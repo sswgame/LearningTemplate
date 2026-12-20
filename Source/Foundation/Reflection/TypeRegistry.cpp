@@ -836,18 +836,6 @@ namespace sw
         return out.toString();
     }
 
-    void TypeRegistry::populateLookupCaches() const
-    {
-        vector<TypeInfo*> listType;
-        {
-            UniqueLock<shared_mutex> lock{ _mutex };
-            TypeRegistryInternal::appendAliveTypes( _mapFqnToClassType, listType );
-            relinkAffectedLocked( listType );
-        }
-        // 로그는 잠금 밖에서 남긴다(링크 · 상속 목록 · 판정은 위 잠금 안에서 바꿨다) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
-        rebuildAffected( listType );
-    }
-
     void TypeRegistry::unregisterTypesByModule( string_view moduleName )
     {
         UniqueLock<shared_mutex> lock{ _mutex };

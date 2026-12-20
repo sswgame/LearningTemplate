@@ -24,7 +24,11 @@ namespace sw
     /** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`TickBatchRegistrySubsystem` 의 friend). */
     struct TickBatchRegistryTestAccess
     {
-        static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry ) { return registry.getRegisteredCount(); }
+        static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
+        {
+            ScopedLock<mutex> lock{ registry._mutex };
+            return registry._listEntry.getCount();
+        }
     };
 } // namespace sw
 
