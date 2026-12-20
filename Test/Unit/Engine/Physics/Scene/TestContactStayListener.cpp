@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Engine/Physics/Scene/ScenePhysicsTestAccess.h"
 
 namespace sw
 {
@@ -59,16 +60,6 @@ namespace sw
 
     private:
         Subscription _staySubscription;
-    };
-
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct ScenePhysicsTestAccess
-    {
-        static uint32 getContactStayListenerCount( const ScenePhysicsSubsystem& physics, uint64 objectID )
-        {
-            const auto found = physics._mapStayListener.find( objectID );
-            return found != physics._mapStayListener.end() ? static_cast<uint32>( found->second.size() ) : 0u;
-        }
     };
 } // namespace sw
 
