@@ -2,7 +2,8 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugViewModel.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -62,7 +63,7 @@ namespace sw::editor
         if ( pObjects == nullptr )
             return;
         const GameObject* pCurrent = _pickedHandle.isValid() ? pObjects->resolveGameObject( _pickedHandle ) : nullptr;
-        pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListCandidate, pCurrent]( GameObject* pObject )
+        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&outListCandidate, pCurrent]( GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->getComponent<AbilitySystemComponent>() == nullptr )
                 return;

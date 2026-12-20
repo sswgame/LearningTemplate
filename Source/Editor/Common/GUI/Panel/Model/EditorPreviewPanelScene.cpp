@@ -9,8 +9,8 @@
 #include "Core/Log/Logger.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -156,7 +156,7 @@ namespace sw::editor
         }
         const hashed_string hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
         vector<GameObject*> listObject;
-        pObjects->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+        pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
             const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;

@@ -16,10 +16,10 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -85,7 +85,7 @@ namespace sw::editor
             if ( pActive == nullptr )
                 return false;
             uint32 count = 0;
-            pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&count]( const GameObject* pVisited )
+            pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&count]( const GameObject* pVisited )
             {
                 if ( pVisited != nullptr && pVisited->isPendingDestroy() == false )
                     ++count;
@@ -353,7 +353,7 @@ namespace sw::editor
         vector<pair<string, uint64>> listEntry;
         ObjectSaveParams             params{ SerializePurpose::Authoring };
         params._bOmitExternalParent = SW_TRUE;
-        pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
+        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 return;

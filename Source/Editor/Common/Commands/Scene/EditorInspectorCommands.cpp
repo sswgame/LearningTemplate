@@ -6,8 +6,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -200,7 +201,7 @@ namespace sw::editor
         vector<GameObject*>       listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )
         {
-            pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pOther )
+            pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pOther )
             {
                 const bool bNotOtherLiveObject = pOther == nullptr || pOther == pObject || pOther->isPendingDestroy();
                 if ( bNotOtherLiveObject )

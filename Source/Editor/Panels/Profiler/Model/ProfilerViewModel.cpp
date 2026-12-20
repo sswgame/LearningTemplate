@@ -7,7 +7,8 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -132,7 +133,7 @@ namespace sw::editor
 
         // 타입 이름으로 묶으므로 게임 · 키트의 컴포넌트도 표에 나온다. 한 오브젝트에 같은 타입이 여럿이면 그 수만큼 센다("Active Instances").
         map<string, uint32> mapTypeToCount;
-        pScene->getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObject )
+        pScene->getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
             if ( pObject == nullptr )
                 return;

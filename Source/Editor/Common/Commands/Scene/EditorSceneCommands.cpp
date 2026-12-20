@@ -11,8 +11,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -277,7 +278,7 @@ namespace sw::editor
     void EditorSceneCommands::collectRootsInOrder( GameObjectManager& manager, vector<GameObject*>& outListRoot )
     {
         outListRoot.clear();
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListRoot]( GameObject* pObject )
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outListRoot]( GameObject* pObject )
         {
             const bool bRootObject = pObject != nullptr && pObject->getParent() == nullptr && pObject->isPendingDestroy() == false;
             if ( bRootObject )
@@ -411,7 +412,7 @@ namespace sw::editor
         outListObject.clear();
         if ( pComponentType == nullptr )
             return;
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [pComponentType, &outListObject]( GameObject* pObject )
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [pComponentType, &outListObject]( GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 return;
@@ -432,7 +433,7 @@ namespace sw::editor
         outListObject.clear();
         if ( tag.isValid() == false )
             return;
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [tag, &outListObject]( GameObject* pObject )
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [tag, &outListObject]( GameObject* pObject )
         {
             const bool bMatchingLiveObject = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->getTags().hasTag( tag );
             if ( bMatchingLiveObject )
@@ -516,7 +517,7 @@ namespace sw::editor
         // 반환값을 const& 로 받으면 복사가 없어 보이지만, 값으로 반환하는 함수라 그때마다 벡터를 하나 할당한다. 그래서
         // 채워 넣는 쪽 오버로드를 쓴다.
         vector<GameObject*> listAll;
-        pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAll );
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listAll );
         for ( const GameObject* pOther : listAll )
         {
             if ( pOther == nullptr || pOther == pObject )

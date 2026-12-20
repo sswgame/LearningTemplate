@@ -18,6 +18,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Editor/Automation/EditorScenarioStepValidation.h"
@@ -25,7 +26,6 @@
 #include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -579,7 +579,7 @@ namespace sw::editor
                 if ( params._component.empty() == false )
                     EditorSceneCommands::collectObjectsWithComponent( *pManager, editor::getSubsystem<TypeRegistry>().findType( hashed_string( params._component ) ), listObject );
                 else
-                    pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+                    pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
 
                 uint32 foundCount = 0;
                 uint32 pickCount  = 0;

@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
@@ -58,7 +58,7 @@ namespace sw::editor
     {
         outListChoice.clear();
         // 콜백은 공유 잠금 안이라 구조를 바꾸지 않는다. 핸들과 라벨만 모은다.
-        manager.forEachComponentOfType( editor::EditorSceneIterationAccess::getKey(), &targetType, [&outListChoice]( const Component* pComp )
+        manager.forEachComponentOfType( DevSceneIterationAccess::getKey(), &targetType, [&outListChoice]( const Component* pComp )
         { outListChoice.push_back( PropertyGridComponentChoice{ pComp->getHandle(), makeLabel( *pComp ) } ); } );
         // 방문 순서는 약속되지 않는다.
         VectorUtil::sort( outListChoice, []( const PropertyGridComponentChoice& lhs, const PropertyGridComponentChoice& rhs )

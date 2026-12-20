@@ -5,8 +5,9 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/Ray.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/EditorProfileScope.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -125,7 +126,7 @@ namespace sw::editor
         pManager->flushSceneTransforms();
         const EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
         vector<GameObject*>             listInside;
-        pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(),
+        pManager->forEachGameObject( DevSceneIterationAccess::getKey(),
                                      [&]( GameObject* pCandidate )
         {
             const SceneComponent* pRoot    = pCandidate->getPrimarySceneComponent();

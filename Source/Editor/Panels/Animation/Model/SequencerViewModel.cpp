@@ -4,9 +4,10 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -55,7 +56,7 @@ namespace sw::editor
             return pContext;
         // 고른 것이 없거나 사라졌으면 첫 것(오브젝트 id 가 가장 작은 것 — 타입 순회는 순서를 약속하지 않는다). 오브젝트 전체가 아니라 플레이어만 훑는다.
         SequencePlayerComponent* pFirst = nullptr;
-        pManager->forEachComponentOfType<SequencePlayerComponent>( editor::EditorSceneIterationAccess::getKey(), [&]( SequencePlayerComponent* pPlayer )
+        pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&]( SequencePlayerComponent* pPlayer )
         {
             const bool bFirst = isPlayerOfDocument( pPlayer ) && ( pFirst == nullptr || pPlayer->getOwner()->getObjectID() < pFirst->getOwner()->getObjectID() );
             if ( bFirst )

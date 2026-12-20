@@ -12,8 +12,8 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -255,7 +255,7 @@ namespace sw::editor
         GameObjectManager*  pManager = getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
-            pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
             if ( pObject != nullptr && MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) )

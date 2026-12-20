@@ -1948,7 +1948,7 @@
     "readEndMs": "readEndTimeMs — 짝 readSentTimeMs · readClosedTimeMs 와 맞춘다",
     "spreadBlendParameters": "randomizeBlendParameters — 인덱스 해시로 범위 안에 흩는다 — 벤치에서 흔히 randomize",
     "SceneWalkKey": "SceneIterationKey — 씬 전체를 도는 일은 언리얼 TActorIterator · TObjectIterator 처럼 iterate 다. walk 는 걷기 동작 · 스택 워크(OS 용어)만",
-    "EditorSceneWalk": "EditorSceneIterationAccess — SceneIterationKey 공급자",
+    "EditorSceneWalk": "DevSceneIterationAccess — SceneIterationKey 공급자",
     "DevSceneWalk": "DevSceneIterationAccess — SceneIterationKey 공급자",
     "getContentPreparationTokenForTest": "ContentPreparationTestAccess::getToken — 테스트 열쇠는 KeyIssuer 를 물려받은 접근 형식이 낸다",
     "WalkScope": "IterationScope — 순회 중 구조 변경 금지 구간",
@@ -8828,6 +8828,7 @@
     "isDevOverlay": "DevOverlayScreensSubsystem — 개발 화면은 층 값으로 가르지 않고 게임 UI 스택 밖의 개발 화면 목록이 든다",
     "paintDevOverlay": "DevOverlayScreensSubsystem::paint — 개발 화면은 스택 밖에서 캔버스 겹치기(SW_CANVAS_OVERLAY)로 칠한다",
     "countGameScreens": "listScreen.size() — 스택에는 게임 화면뿐이라 따로 세지 않는다",
+    "EditorSceneIterationAccess": "DevSceneIterationAccess — 에디터 별칭은 개발 층 공급자 DevSceneIterationAccess 와 같은 형식이라 지웠다. 에디터도 그것을 직접 쓴다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

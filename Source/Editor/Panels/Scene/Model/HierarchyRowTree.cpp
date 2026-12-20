@@ -8,9 +8,10 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -101,7 +102,7 @@ namespace sw::editor
     void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName )
     {
         outListName.clear();
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListName]( const GameObject* pObject )
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outListName]( const GameObject* pObject )
         {
             for ( Component* pComp : pObject->getComponents() )
             {
@@ -154,7 +155,7 @@ namespace sw::editor
         {
             const utf8*            pFilter     = _filterText.c_str();
             unordered_set<uint64>& uniqueMatch = _uniqueFilterMatchID;
-            manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [pFilter, &uniqueMatch]( GameObject* pObject )
+            manager.forEachGameObject( DevSceneIterationAccess::getKey(), [pFilter, &uniqueMatch]( GameObject* pObject )
             {
                 if ( HierarchyFilter::matches( pObject, pFilter ) == false )
                     return;

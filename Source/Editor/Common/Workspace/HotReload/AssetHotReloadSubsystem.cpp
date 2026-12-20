@@ -17,6 +17,7 @@
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/AssetReload/HotReloadKind.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
@@ -25,7 +26,6 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -951,7 +951,7 @@ namespace sw::editor
     uint32 AssetHotReloadSubsystem::notifyAssetUsers( GameObjectManager& objects, string_view relativePath )
     {
         uint32 notified = 0;
-        objects.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [relativePath, &notified]( GameObject* pObject )
+        objects.forEachGameObject( DevSceneIterationAccess::getKey(), [relativePath, &notified]( GameObject* pObject )
         {
             for ( Component* pComponent : pObject->getComponents() )
             {

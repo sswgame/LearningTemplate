@@ -5,11 +5,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -77,7 +78,7 @@ namespace sw::editor
         if ( pObjects == nullptr )
             return;
         // `getAllGameObjects` 는 씬 전체를 목록에 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
-        pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObject )
+        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObject )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::SceneObject;
