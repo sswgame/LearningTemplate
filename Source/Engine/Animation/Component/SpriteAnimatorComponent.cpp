@@ -52,30 +52,20 @@ namespace sw
         _owner._lodState = state;
     }
 
-    SpriteAnimatorRewindClient::SpriteAnimatorRewindClient( SpriteAnimatorComponent& owner )
-        : _owner{ owner }
+    void SpriteAnimatorComponent::collectDebugState( AnimationDebugState& inoutState ) const
     {
+        inoutState._stateName   = _graphPlayer.getCurrentStateName().empty() ? hashed_string( _currentAnimation ) : _graphPlayer.getCurrentStateName();
+        inoutState._stateTime   = _graphPlayer.getPlayer().getCurrentTime();
+        inoutState._spriteFrame = _currentFrame >= 0 ? optional<int32>{ _currentFrame } : nullopt;
     }
 
-    const Component* SpriteAnimatorRewindClient::findRewindTarget() const
-    {
-        return _owner._bPlaying == SW_TRUE ? &_owner : nullptr;
-    }
-
-    void SpriteAnimatorRewindClient::collectDebugState( AnimationDebugState& inoutState ) const
-    {
-        inoutState._stateName   = _owner._graphPlayer.getCurrentStateName().empty() ? hashed_string( _owner._currentAnimation ) : _owner._graphPlayer.getCurrentStateName();
-        inoutState._stateTime   = _owner._graphPlayer.getPlayer().getCurrentTime();
-        inoutState._spriteFrame = _owner._currentFrame >= 0 ? optional<int32>{ _owner._currentFrame } : nullopt;
-    }
-
-    void SpriteAnimatorRewindClient::applyRewindState( const AnimationDebugState& state )
+    void SpriteAnimatorComponent::applyDebugState( const AnimationDebugState& state )
     {
         if ( state._spriteFrame.has_value() == false )
             return;
-        _owner._currentFrame = MathUtil::clamp( *state._spriteFrame, 0, MathUtil::max( _owner._totalFrames - 1, 0 ) );
-        _owner.updateSpriteFrame();
-        _owner._bFrameStale = SW_TRUE; // 되감기가 끝나면 지금 프레임으로 다시 맞춘다
+        _currentFrame = MathUtil::clamp( *state._spriteFrame, 0, MathUtil::max( _totalFrames - 1, 0 ) );
+        updateSpriteFrame();
+        _bFrameStale = SW_TRUE; // 되감기가 끝나면 지금 프레임으로 다시 맞춘다
     }
 
     SpriteAnimatorComponent::SpriteAnimatorComponent()
@@ -85,7 +75,6 @@ namespace sw
         , _graphPlayer{}
         , _notifyDispatch{}
         , _lodClient{ *this }
-        , _rewindClient{ *this }
         , _pRangeClip{ nullptr }
         , _pAnimationSystem{ nullptr }
         , _firstClipFrame{ 0 }
@@ -145,16 +134,14 @@ namespace sw
     void SpriteAnimatorComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pAnimationSystem   = &manager.getSubsystem<AnimationSubsystem>();
-        _lodRegistration    = _pAnimationSystem->registerLODClient( &_lodClient );
-        _rewindRegistration = _pAnimationSystem->registerRewindClient( &_rewindClient );
-        _updatePhase        = _pAnimationSystem->takeUpdatePhase();
+        _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
+        _lodRegistration  = _pAnimationSystem->registerLODClient( &_lodClient );
+        _updatePhase      = _pAnimationSystem->takeUpdatePhase();
     }
 
     void SpriteAnimatorComponent::onUnregister( GameObjectManager& manager )
     {
         _lodRegistration.reset();
-        _rewindRegistration.reset();
         _pAnimationSystem = nullptr;
         Component::onUnregister( manager );
     }

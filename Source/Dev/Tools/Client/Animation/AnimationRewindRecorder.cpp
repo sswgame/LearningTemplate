@@ -14,6 +14,7 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Scene/IAnimationFrameObserver.h"
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -187,6 +188,7 @@ namespace sw
             AnimationRewindObserver()
                 : _recorder{}
                 , _scratchPose{}
+                , _listHandleScratch{}
                 , _bApplied{ SW_FALSE }
             {
             }
@@ -236,16 +238,14 @@ namespace sw
                 {
                     _recorder.recordMesh( *pSkeletalMesh, frameIndex );
                 }
-                // 진단 훅(`collectDebugState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
                 AnimationDebugState state;
-                system.forEachRewindClient( [this, &state, frameIndex]( IAnimationRewindClient& client )
+                system.getObjectManager().forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, &state, frameIndex]( SpriteAnimatorComponent& animator )
                 {
-                    const Component* pTarget = client.findRewindTarget();
-                    if ( pTarget == nullptr )
+                    if ( animator.isPlaying() == false )
                         return;
                     state.reset();
-                    client.collectDebugState( state );
-                    _recorder.recordState( *pTarget, AnimationRewindKind::Sprite, state, frameIndex );
+                    animator.collectDebugState( state );
+                    _recorder.recordState( animator, AnimationRewindKind::Sprite, state, frameIndex );
                 } );
             }
 
@@ -263,21 +263,22 @@ namespace sw
                     if ( pSkeletalMesh->applyRewindPose( _scratchPose ) )
                         _bApplied = SW_TRUE;
                 }
-                // 적용 훅(`applyRewindState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
-                system.forEachRewindClient( [this, scrubTime]( IAnimationRewindClient& client )
+                system.getObjectManager().forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, scrubTime]( SpriteAnimatorComponent& animator )
                 {
-                    const Component*            pTarget = client.findRewindTarget();
-                    const AnimationRewindTrack* pTrack  = ( pTarget != nullptr ) ? _recorder.findTrack( pTarget->getHandle() ) : nullptr;
-                    const AnimationRewindFrame* pFrame  = ( pTrack != nullptr ) ? pTrack->findFrame( scrubTime ) : nullptr;
+                    if ( animator.isPlaying() == false )
+                        return;
+                    const AnimationRewindTrack* pTrack = _recorder.findTrack( animator.getHandle() );
+                    const AnimationRewindFrame* pFrame = ( pTrack != nullptr ) ? pTrack->findFrame( scrubTime ) : nullptr;
                     if ( pFrame != nullptr )
-                        client.applyRewindState( pFrame->_state );
+                        animator.applyDebugState( pFrame->_state );
                 } );
             }
 
         private:
             AnimationRewindRecorder _recorder;
-            Pose                    _scratchPose;  ///< 되감기 포즈를 해석할 임시 포즈다(재사용)
-            uint8                   _bApplied : 1; ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
+            Pose                    _scratchPose;       ///< 되감기 포즈를 해석할 임시 포즈다(재사용)
+            vector<ComponentHandle> _listHandleScratch; ///< 스프라이트 애니메이터 순회의 핸들 사본이다(재사용)
+            uint8                   _bApplied : 1;      ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
         };
 
         unique_ptr<IAnimationFrameObserver> createRewindObserver()

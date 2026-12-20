@@ -76,6 +76,13 @@ namespace sw
             }
 #endif
 
+            /** @brief 단계표가 있을 때만 @p pPhaseName 단계를 찍습니다(`unloadModule` — 시간을 남기지 않는 호출은 표를 넘기지 않는다). */
+            static void markPhase( PhaseTimings* pTimings, const utf8* pPhaseName )
+            {
+                if ( pTimings != nullptr )
+                    pTimings->mark( pPhaseName );
+            }
+
             /**
              * @brief 두 모듈 이름이 같은 모듈 파일을 가리키는지 봅니다.
              * @details Windows 파일 시스템은 대소문자를 가리지 않아 'gameframework' 도 GameFramework.dll 을 엽니다. 그래서 거기서는 대소문자를
@@ -221,7 +228,7 @@ namespace sw
         {
             const string& name = bSorted ? listUnload[listUnload.size() - 1 - index] : listUnload[index];
             if ( ModuleRecord* const pRecord = findRecord( name ) )
-                unloadModule( *pRecord, timings );
+                unloadModule( *pRecord, &timings );
         }
         clearRecords();
         unloadSharedModules();
@@ -314,8 +321,7 @@ namespace sw
         // 섀도 파일이 프로세스 끝까지 남으므로, 등록을 거두기 전에 평소처럼 내린다.
         if ( moduleRecord._library.isValid() )
         {
-            PhaseTimings unusedTimings; // 등록 실패의 정리라 시간을 남기지 않는다
-            unloadModule( moduleRecord, unusedTimings );
+            unloadModule( moduleRecord, nullptr ); // 등록 실패의 정리라 시간을 남기지 않는다
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
         _mapModule.erase( string( moduleName ) );
@@ -799,7 +805,7 @@ namespace sw
         prepared._sourceStat = FileStat{};
     }
 
-    void ModuleHotReloadManager::unloadModule( ModuleRecord& context, PhaseTimings& inoutTimings )
+    void ModuleHotReloadManager::unloadModule( ModuleRecord& context, PhaseTimings* pTimings )
     {
         if ( context._client.isBound() && context._library.isValid() )
             context._client.get()->onBeforeReload();
@@ -808,15 +814,15 @@ namespace sw
             return;
         SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingModuleHandle", "Unloading module %# (handle=%#)", context._moduleName.c_str(), context._library.getView().getOSHandle() );
         flushTasksBeforeUnload();
-        inoutTimings.mark( "flush" ); // onBeforeReload 도 이 칸에 든다
+        ModuleHotReloadManagerInternal::markPhase( pTimings, "flush" ); // onBeforeReload 도 이 칸에 든다
         // 등록 걷기와 이미지 내리기를 따로 잰다. 서비스가 없으면 `ModuleLibrary::unload` 가 등록을 걷지 않고 라이브러리를 둔다 — 같은 조건에서만 먼저 걷는다.
         if ( engine::isEveryEngineSubsystemBound() )
         {
             context._library.unregisterTypes();
-            inoutTimings.mark( "unregisterTypes" );
+            ModuleHotReloadManagerInternal::markPhase( pTimings, "unregisterTypes" );
         }
         context._library.unload();
-        inoutTimings.mark( "freeLibrary" );
+        ModuleHotReloadManagerInternal::markPhase( pTimings, "freeLibrary" );
     }
 
     void ModuleHotReloadManager::unloadSharedModules()

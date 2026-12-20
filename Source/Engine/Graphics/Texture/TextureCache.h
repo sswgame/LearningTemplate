@@ -376,12 +376,7 @@ namespace sw
     {
     private:
         /** @brief 생성자를 `create` 만 부르게 하는 열쇠입니다(`make_shared` 가 부르려면 생성자가 공개여야 한다). */
-        class CreateKey final : public PassKey
-        {
-            friend class TextureLoadOperation;
-
-            CreateKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다. 집합체면 아무나 `{}` 로 만든다
-        };
+        using CreateKey = OwnerKey<TextureLoadOperation>;
 
     public:
         using AssetType = Texture2D;
