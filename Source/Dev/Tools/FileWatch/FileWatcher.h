@@ -183,6 +183,6 @@ namespace sw
         bool _bEventQueueOverflowed SW_GUARDED_BY( _eventMutex ){ false };
 
         /** @brief 워커가 감시를 잃었다는 표시입니다(`reportWatchLost`). 다음 폴링이 한 번 알리고 내립니다. */
-        bool _bWatchLost SW_GUARDED_BY( _eventMutex ){ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        bool _bWatchLost SW_GUARDED_BY( _eventMutex ){ false };
     };
 } // namespace sw

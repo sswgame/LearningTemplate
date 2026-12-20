@@ -37,10 +37,8 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
 
-    private:
-        friend struct SavedCleanupTestAccess;
-
-        // 규칙 파일(`Config/Dev/DevConfig.json:_savedCleanup`)의 스키마다 — 키는 칸 이름 그대로(`JSONSerializer`). 이 클래스만 쓰므로 private 중첩이다(등록기는 위 `REFLECT_BODY()` friend 로 닿는다).
+        // 규칙 파일(`Config/Dev/DevConfig.json:_savedCleanup`)의 스키마다 — 키는 칸 이름 그대로(`JSONSerializer`). 중첩 반사 형식은 public 으로만 반사한다(CppStyle "Reflection"),
+        // 그래서 테스트도 friend 없이 이름을 본다.
         // 짧은 이름은 레지스트리 전역에서 하나여야 해서 `Retention` 을 붙인다.
         /** @brief 폴더 하나의 보존 규칙입니다. `_bPerChild` 면 그 아래 폴더마다(시나리오마다) 따로 센다. */
         REFLECT()
@@ -75,6 +73,9 @@ namespace sw
             /** @brief 폴더가 모두 `Saved` 아래 한 층 이상 아래인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
             void validate( ValidationContext& context ) const;
         };
+
+    private:
+        friend struct SavedCleanupTestAccess; // private 정적 함수 · 상수(`removeEndedTrashPiles` · `kTrashRecordFileName`)를 테스트가 부른다
 
         /** @brief 파일 세션 폴더 안의 버릴 더미 기록입니다 — 더미 경로 한 줄. 남아 있으면 그 세션 폴더도 남아 다음 기동이 더미를 거둔다. */
         static constexpr const utf8* kTrashRecordFileName = "SavedTrash";

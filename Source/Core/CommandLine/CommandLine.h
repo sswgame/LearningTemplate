@@ -319,6 +319,16 @@ namespace sw
             return readText( argument, value );
         }
 
+        /**
+         * @brief 인자 @p key(표준 인자 또는 철자)가 적혔으면 @p inOutValue 를 그 값으로 덮고, 안 적었으면 호출자가 둔 값을 그대로 둡니다(호출자의 초기값이 기본값이다).
+         * @details 값 형식은 등록 때 검사돼 적힌 값이 읽히지 않는 경우는 없다. 읽기 결과를 `(void)` 로 버리던 "적었으면 덮기" 줄의 이름 붙은 판이다.
+         */
+        template <typename TKey, typename T>
+        void overrideIfGiven( const TKey& key, T& inOutValue ) const
+        {
+            (void)getArgument( key, inOutValue ); // 안 적었으면 false 이고 값은 그대로다
+        }
+
         /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자, 언리얼 `FParse::Param`). */
         [[nodiscard]] bool isFlagGiven( string_view key ) const
         {

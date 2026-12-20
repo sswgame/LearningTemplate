@@ -24,13 +24,13 @@ namespace sw
         if ( pCommandLine == nullptr )
             return true; // 명령줄 없이 선 범위(테스트 하네스)는 요청도 없다
         const CommandLine& commandLine = *pCommandLine;
-        (void)commandLine.getArgument( CommandLineArgument::REPLAY, _playPath ); // 경로 인자는 받을 때 절대화했고 빈 값은 명령줄이 거절했다
-        (void)commandLine.getArgument( CommandLineArgument::REPLAY_RECORD, _recordPath );
+        commandLine.overrideIfGiven( CommandLineArgument::REPLAY, _playPath ); // 경로 인자는 받을 때 절대화했고 빈 값은 명령줄이 거절했다
+        commandLine.overrideIfGiven( CommandLineArgument::REPLAY_RECORD, _recordPath );
         bool bExitAfterPlay = false;
-        (void)commandLine.getArgument( CommandLineArgument::REPLAY_EXIT, bExitAfterPlay );
+        commandLine.overrideIfGiven( CommandLineArgument::REPLAY_EXIT, bExitAfterPlay );
         _bExitAfterPlay    = bExitAfterPlay ? SW_TRUE : SW_FALSE;
         uint32 recordTicks = 0; // 음수는 명령줄 범위 표가 거절했다
-        (void)commandLine.getArgument( CommandLineArgument::REPLAY_RECORD_TICKS, recordTicks );
+        commandLine.overrideIfGiven( CommandLineArgument::REPLAY_RECORD_TICKS, recordTicks );
         if ( recordTicks > 0 && _recordPath.empty() )
         {
             SW_LOG_ERROR_ID( "ReplayLaunch.RecordTicksInvalid", "-replayRecordTicks=%# needs -replayRecord=<file>", recordTicks );

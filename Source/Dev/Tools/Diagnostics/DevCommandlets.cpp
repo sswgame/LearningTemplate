@@ -54,7 +54,7 @@ namespace sw
                     return false;
                 }
                 string backends;
-                (void)context._commandLine.getArgument( CommandLineArgument::SCENARIO_BACKENDS, backends );
+                context._commandLine.overrideIfGiven( CommandLineArgument::SCENARIO_BACKENDS, backends );
                 pAutomation->runPerBackend( backends, context._commandLine, context._state );
                 return context._state._bFailed == SW_FALSE;
             }
@@ -65,7 +65,7 @@ namespace sw
             static bool runReflectionDocsTask( CommandletContext& context )
             {
                 AbsolutePath reflectionDocsDir;
-                (void)context._commandLine.getArgument( CommandLineArgument::WRITE_REFLECTION_DOCS, reflectionDocsDir );
+                context._commandLine.overrideIfGiven( CommandLineArgument::WRITE_REFLECTION_DOCS, reflectionDocsDir );
                 return ReflectionDocWriter::writeMarkdown( engine::getSubsystem<TypeRegistry>(), reflectionDocsDir ) != 0;
             }
 
@@ -75,7 +75,7 @@ namespace sw
             static bool runBakeRetargetTask( CommandletContext& context )
             {
                 string bakeRetarget;
-                (void)context._commandLine.getArgument( CommandLineArgument::BAKE_RETARGET, bakeRetarget );
+                context._commandLine.overrideIfGiven( CommandLineArgument::BAKE_RETARGET, bakeRetarget );
                 const vector<string_view> listArgument = StringUtil::split( bakeRetarget, ",", { ._bDropEmpty = true } );
                 if ( listArgument.size() != 3 )
                 {
