@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
@@ -371,8 +372,17 @@ namespace sw
      * @details 준비되면 참조 하나를 쥐고 소멸할 때 놓는다. 로드 단계의 실패(파일 없음 · 포맷)도 완료 단계에서 드러낸다 — 항목 표의 "올리는 중" 표시를
      *          내리는 곳을 완료 단계 하나로 두어, 실패한 로드가 표시를 남기는 길이 없게 한다.
      */
-    class SW_API TextureLoadOperation final : public AssetLoadOperation, public std::enable_shared_from_this<TextureLoadOperation>
+    class SW_API TextureLoadOperation final : public AssetLoadOperation
     {
+    private:
+        /** @brief 생성자를 `create` 만 부르게 하는 열쇠입니다(`make_shared` 가 부르려면 생성자가 공개여야 한다). */
+        class CreateKey final : public PassKey
+        {
+            friend class TextureLoadOperation;
+
+            CreateKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다. 집합체면 아무나 `{}` 로 만든다
+        };
+
     public:
         using AssetType = Texture2D;
 
@@ -384,7 +394,9 @@ namespace sw
             CPUBytes,     ///< `cpu/` — 캐시가 보관한 CPU 원본
         };
 
-        TextureLoadOperation( string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache );
+        /** @brief 로드 작업을 만들고 자기 참조(`_pSelf`)를 채웁니다. 만드는 길은 이것 하나입니다(`getAsset` · 대기 목록이 자기를 공유 포인터로 되받는다). */
+        static shared_ptr<TextureLoadOperation> create( string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache );
+        TextureLoadOperation( const CreateKey&, string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache );
         /** @brief 쥔 참조를 놓습니다(`TextureCache::release` 와 같은 길). */
         ~TextureLoadOperation() override;
 
@@ -420,23 +432,24 @@ namespace sw
         [[nodiscard]] expected<AssetCompletionStep> concludeCompletion( TextureCache::Impl& cache, bool bReady );
 
     private:
-        friend class TextureCache;                  // 캐시 적중은 단계를 거치지 않고 참조를 쥔 `Ready` 로 만든다 · 렌더 타깃 크기를 적는다
-        unique_ptr<DDSImageData>     _pImage;       ///< 로드 단계가 읽은 그림(파일만). 완료 단계가 올리고 버린다
-        string                       _readPath;     ///< 로드 단계가 실제로 읽은 파일(형식 변형이면 변형 파일) — 위쪽 밉을 범위로 다시 읽는다(MR-2)
-        TextureMipLayout             _mipLayout;    ///< 머리로 구한 밉 구간(스트리밍 로드만 — MR-3)
-        vector<uint8>                _tailBytes;    ///< 머리 + 꼬리로 읽은 꼬리 밉 바이트(스트리밍 로드만 — `_pImage` 대신). 완료 단계가 올리고 버린다
-        uint32                       _tailFirstMip; ///< 꼬리의 가장 큰 밉
-        string                       _loadError;    ///< 로드 단계의 실패 이유 — 완료 단계가 드러낸다
-        weak_ptr<TextureCache::Impl> _pCache;
-        atomic<IRHIDevice*>          _pDevice;  ///< 올릴 디바이스 — 마지막으로 요청한 쪽 · 펌프가 자기 것으로 바꾼다(처음 요청한 디바이스는 이미 내려갔을 수 있다)
-        Texture2D*                   _pTexture; ///< 항목의 텍스처 객체(항목이 소유한다)
-        uint32                       _renderTargetWidth;
-        uint32                       _renderTargetHeight;
-        Source                       _source;
-        TextureResidency             _residency;           ///< 파일을 업로드할 밉 범위 — 비동기 로드는 아래쪽 밉부터(`TextureCache::request`)
-        atomic<RHITextureSRVIndex>   _failedSRV;           ///< 실패한 로드가 맡은 번호(누락 체커를 가리킨다) — 이 로드 작업이 사라질 때 놓는다
-        atomic<IRHIDevice*>          _pFailedSRVDevice;    ///< `_failedSRV` 를 받은 디바이스 — 놓을 때 아직 붙은 디바이스인지 본다
-        uint8                        _bHoldsReference : 1; ///< 항목의 참조 하나를 쥐었는가(완료에 성공했거나 캐시 적중)
+        friend class TextureCache;                    // 캐시 적중은 단계를 거치지 않고 참조를 쥔 `Ready` 로 만든다 · 렌더 타깃 크기를 적는다
+        unique_ptr<DDSImageData>       _pImage;       ///< 로드 단계가 읽은 그림(파일만). 완료 단계가 올리고 버린다
+        string                         _readPath;     ///< 로드 단계가 실제로 읽은 파일(형식 변형이면 변형 파일) — 위쪽 밉을 범위로 다시 읽는다(MR-2)
+        TextureMipLayout               _mipLayout;    ///< 머리로 구한 밉 구간(스트리밍 로드만 — MR-3)
+        vector<uint8>                  _tailBytes;    ///< 머리 + 꼬리로 읽은 꼬리 밉 바이트(스트리밍 로드만 — `_pImage` 대신). 완료 단계가 올리고 버린다
+        uint32                         _tailFirstMip; ///< 꼬리의 가장 큰 밉
+        string                         _loadError;    ///< 로드 단계의 실패 이유 — 완료 단계가 드러낸다
+        weak_ptr<TextureCache::Impl>   _pCache;
+        weak_ptr<TextureLoadOperation> _pSelf;    ///< 자기 자신(`create` 가 채운다) — 별칭 포인터 · 대기 목록이 쥘 공유 포인터를 얻는다
+        atomic<IRHIDevice*>            _pDevice;  ///< 올릴 디바이스 — 마지막으로 요청한 쪽 · 펌프가 자기 것으로 바꾼다(처음 요청한 디바이스는 이미 내려갔을 수 있다)
+        Texture2D*                     _pTexture; ///< 항목의 텍스처 객체(항목이 소유한다)
+        uint32                         _renderTargetWidth;
+        uint32                         _renderTargetHeight;
+        Source                         _source;
+        TextureResidency               _residency;           ///< 파일을 업로드할 밉 범위 — 비동기 로드는 아래쪽 밉부터(`TextureCache::request`)
+        atomic<RHITextureSRVIndex>     _failedSRV;           ///< 실패한 로드가 맡은 번호(누락 체커를 가리킨다) — 이 로드 작업이 사라질 때 놓는다
+        atomic<IRHIDevice*>            _pFailedSRVDevice;    ///< `_failedSRV` 를 받은 디바이스 — 놓을 때 아직 붙은 디바이스인지 본다
+        uint8                          _bHoldsReference : 1; ///< 항목의 참조 하나를 쥐었는가(완료에 성공했거나 캐시 적중)
     };
 } // namespace sw
 

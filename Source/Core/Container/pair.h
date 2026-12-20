@@ -9,6 +9,7 @@
  * - sw::make_pair: 인자 타입을 decay 해서 알맞은 sw::pair 를 만드는 팩토리 함수입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/BitwiseRelocatable.h"
@@ -19,60 +20,22 @@
 
 namespace sw
 {
-    namespace internal
-    {
-        template <typename Type, size_t Index, bool = std::is_empty_v<Type> && std::is_final_v<Type> == false>
-        struct EmptyElementTag;
-
-        template <typename Type, size_t Index>
-        struct EmptyElementTag<Type, Index, true> : private Type
-        {
-            constexpr EmptyElementTag() = default;
-            constexpr EmptyElementTag( const Type& ) {}
-            constexpr EmptyElementTag( Type&& ) noexcept {}
-
-            template <typename... Args>
-            constexpr EmptyElementTag( std::in_place_t, Args&&... ) {}
-
-            constexpr Type&       get() noexcept { return *this; }
-            constexpr const Type& get() const noexcept { return *this; }
-        };
-
-        template <typename Type, size_t Index>
-        struct EmptyElementTag<Type, Index, false>
-        {
-            Type _value;
-
-            constexpr EmptyElementTag()
-                : _value{} {}
-            constexpr EmptyElementTag( const Type& value )
-                : _value{ value } {}
-            constexpr EmptyElementTag( Type&& value ) noexcept( std::is_nothrow_move_constructible_v<Type> )
-                : _value{ std::move( value ) } {}
-
-            template <typename... Args>
-            constexpr EmptyElementTag( std::in_place_t, Args&&... args )
-                : _value{ std::forward<Args>( args )... } {}
-
-            constexpr Type&       get() noexcept { return _value; }
-            constexpr const Type& get() const noexcept { return _value; }
-        };
-    } // namespace internal
-
     /**
-     * @brief 빈 함수 객체(해시 · 비교자)를 0 바이트로 담는 쌍입니다. EBO 접근자(`first()` · `second()`)를 가집니다.
+     * @brief 빈 함수 객체(해시 · 비교자)를 0 바이트로 담는 쌍입니다. 접근자(`first()` · `second()`)로만 읽습니다.
      * @details 해시 · 비교자 같은 함수 객체는 대개 비어 있다. 늘 접근자 `first()` · `second()` 로 읽으므로 호출부가 원소가 비었는지에 흔들리지 않는다(`unordered_map` · `unordered_set`).
+     *          빈 원소는 `SW_NO_UNIQUE_ADDRESS` 멤버로 겹친다(상속으로 압축하면 기반이 둘이 된다). 서로 다른 두 빈 형식이면 크기가 1 이다.
      */
     template <typename T1, typename T2>
-    struct CompressedPair : private internal::EmptyElementTag<T1, 0>, private internal::EmptyElementTag<T2, 1>
+    struct CompressedPair
     {
-        using FirstBase  = internal::EmptyElementTag<T1, 0>;
-        using SecondBase = internal::EmptyElementTag<T2, 1>;
+        constexpr T1&       first() noexcept { return _first; }
+        constexpr const T1& first() const noexcept { return _first; }
+        constexpr T2&       second() noexcept { return _second; }
+        constexpr const T2& second() const noexcept { return _second; }
 
-        constexpr T1&       first() noexcept { return FirstBase::get(); }
-        constexpr const T1& first() const noexcept { return FirstBase::get(); }
-        constexpr T2&       second() noexcept { return SecondBase::get(); }
-        constexpr const T2& second() const noexcept { return SecondBase::get(); }
+    private:
+        SW_NO_UNIQUE_ADDRESS T1 _first{};
+        SW_NO_UNIQUE_ADDRESS T2 _second{};
     };
 } // namespace sw
 

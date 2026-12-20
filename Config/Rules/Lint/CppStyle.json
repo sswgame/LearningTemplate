@@ -53,7 +53,6 @@
         "Source/Engine/Navigation/Recast/RecastNavMesh.cpp|BuildScratch": "규칙 10 전 코드 — Recast 높이장 · 윤곽 단계가 작업 버퍼를 채운다. BuildScratch 의 멤버로 옮길 때 지운다"
     },
     "_multipleBase": {
-        "Source/Core/Container/pair.h|CompressedPair": "빈 기반 최적화(EBO) — 빈 타입 칸이 바이트를 먹지 않게 하는 표준 기법이다. 멤버로 들면 [[no_unique_address]] 가 MSVC 에서 듣지 않는다",
         "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp|Element": "UI Automation COM 요소 — 한 객체가 QueryInterface 로 여러 제공자 인터페이스를 내야 하는 플랫폼 형식이다"
     },
     "_passKey": {

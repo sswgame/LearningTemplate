@@ -529,13 +529,17 @@ namespace sw
     #define SW_NOINLINE __declspec( noinline )
     /** @brief 이 포인터가 다른 포인터와 겹치지 않는다(no alias)고 컴파일러에 알려 줍니다. */
     #define SW_RESTRICT __restrict
+    /** @brief 빈 멤버가 자리를 먹지 않게 합니다(빈 기반 최적화를 멤버로). MS ABI 는 표준 철자를 듣지 않아 `msvc::` 철자를 쓴다(cl 16.9+ · clang 18+). */
+    #define SW_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #elif defined( SW_PLATFORM_POSIX )
     /** @brief 강제 인라인 힌트입니다(Clang/GCC). */
-    #define SW_INLINE   inline __attribute__( ( always_inline ) )
+    #define SW_INLINE            inline __attribute__( ( always_inline ) )
     /** @brief 인라인 금지 힌트입니다. */
-    #define SW_NOINLINE __attribute__( ( noinline ) )
+    #define SW_NOINLINE          __attribute__( ( noinline ) )
     /** @brief 이 포인터가 다른 포인터와 겹치지 않는다(no alias)고 컴파일러에 알려 줍니다. */
-    #define SW_RESTRICT __restrict__
+    #define SW_RESTRICT          __restrict__
+    /** @brief 빈 멤버가 자리를 먹지 않게 합니다(Itanium ABI 는 표준 철자를 듣는다). */
+    #define SW_NO_UNIQUE_ADDRESS [[no_unique_address]]
 #else
     #error "Unsupported platform"
 #endif
