@@ -94,7 +94,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
 SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
 {
     FakeBindlessFactory      device;
-    const RHITextureHandle   placeholder = device.createTextureNative( RHITextureDesc{} ); // 로드 중 텍스처
+    const RHITextureHandle   placeholder = RHIDeviceTestAccess::createTextureNative( device, RHITextureDesc{} ); // 로드 중 텍스처
     const RHITextureSRVIndex reserved    = device.reserveBindlessTexture( placeholder );
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;
@@ -261,7 +261,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
 {
     SW_EXPECT_LOG( "Texture.UploadIncomplete" );
     FakeBindlessFactory      device;
-    const RHITextureHandle   placeholder = device.createTextureNative( RHITextureDesc{} );
+    const RHITextureHandle   placeholder = RHIDeviceTestAccess::createTextureNative( device, RHITextureDesc{} );
     const RHITextureSRVIndex reserved    = device.reserveBindlessTexture( placeholder );
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;

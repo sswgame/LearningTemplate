@@ -77,20 +77,6 @@ namespace
     public:
         unordered_map<RHIBufferHandle, vector<uint8>> _mapContent;
 
-        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
-        {
-            vector<uint8>& listByte = _mapContent[regions.getBuffer()];
-            for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
-            {
-                const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-                const size_t               endByte = static_cast<size_t>( region._destinationOffset ) + region._sizeBytes;
-                if ( listByte.size() < endByte )
-                    listByte.resize( endByte );
-                Memory::copy( listByte.data() + region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
-            }
-            return test::FakeRHIDevice::updateBufferRegionsNative( regions );
-        }
-
         /** @brief 버퍼 @p buffer 에 올린 바이트의 끝(가장 먼 목적 끝)입니다. 올린 적이 없으면 0 입니다. */
         size_t getContentBytes( RHIBufferHandle buffer ) const
         {
@@ -104,6 +90,21 @@ namespace
             T value{};
             Memory::copy( &value, _mapContent.find( buffer )->second.data() + byteOffset, sizeof( T ) );
             return value;
+        }
+
+    protected: // 기반처럼 보호 구역이다
+        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
+        {
+            vector<uint8>& listByte = _mapContent[regions.getBuffer()];
+            for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
+            {
+                const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+                const size_t               endByte = static_cast<size_t>( region._destinationOffset ) + region._sizeBytes;
+                if ( listByte.size() < endByte )
+                    listByte.resize( endByte );
+                Memory::copy( listByte.data() + region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
+            }
+            return test::FakeRHIDevice::updateBufferRegionsNative( regions );
         }
     };
 

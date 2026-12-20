@@ -80,7 +80,7 @@ SW_TEST_CASE( RHIBufferDescTest, ValidDescCreatesTheExactStructuredBuffer )
     desc._elementCount = 4;
     desc._sizeBytes    = 64;
     desc._usage        = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
-    SW_EXPECT_NOT_EQUAL( RHIBufferHandle{ 0 }, factory.createBufferNative( desc ) );
+    SW_EXPECT_NOT_EQUAL( RHIBufferHandle{ 0 }, RHIDeviceTestAccess::createBufferNative( factory, desc ) );
     SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
     SW_EXPECT_EQUAL( 4u, factory._lastStructuredElementCount );
 }

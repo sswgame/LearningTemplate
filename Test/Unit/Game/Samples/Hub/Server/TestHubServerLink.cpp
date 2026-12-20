@@ -34,7 +34,6 @@ namespace
 
         void setAccount( int32 connectionID, uint64 accountID ) { _mapAccount[connectionID] = accountID; }
 
-        int32              sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override { return _inner.sendTo( target, channel, pData, size, mode ); }
         void               disconnect( int32 connectionID, NetLinger linger ) override { _inner.disconnect( connectionID, linger ); }
         void               pollInbound( NetInbound& outInbound ) override { _inner.pollInbound( outInbound ); }
         bool               isServer() const override { return _inner.isServer(); }
@@ -51,6 +50,9 @@ namespace
         void            collectConnected( vector<int32>& outListConnection ) const override { _inner.collectConnected( outListConnection ); }
         bool            isConnectionSaturated( int32 connectionID ) const override { return _inner.isConnectionSaturated( connectionID ); }
         void            addSentKindStats( NetMessageKindStatsTable& outTable ) const override { _inner.addSentKindStats( outTable ); }
+
+    protected:
+        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override { return _inner.sendTo( target, channel, pData, size, mode ); }
 
     private:
         NetEndpoint&                 _inner;

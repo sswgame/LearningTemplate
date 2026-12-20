@@ -731,8 +731,10 @@ namespace
         {
         }
 
-        void run( ServiceReadSetConnection& connection ) override { _function( connection ); }
         void complete() override { ++_outCompleteCount; }
+
+    private:
+        void run( ServiceReadSetConnection& connection ) override { _function( connection ); }
 
     private:
         TFunction _function;

@@ -136,7 +136,7 @@ SW_TEST_CASE( RHITextureSlotTest, StructuredBufferInitialContentFailureFailsCrea
     desc._sizeBytes    = sizeof( arrValue );
     desc._usage        = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
     desc._pInitialData = arrValue;
-    SW_EXPECT_TRUE( device.createBufferNative( desc ) == nullptr ); // 백엔드 생성이 공용 `uploadInitialContent` 를 거친다
+    SW_EXPECT_TRUE( RHIDeviceTestAccess::createBufferNative( device, desc ) == nullptr ); // 백엔드 생성이 공용 `uploadInitialContent` 를 거친다
 }
 
 /** @brief [RHITextureSlotTest] 소유 형식은 옮기기만 되고, 옮긴 원본은 비어 두 번 놓지 않는다. 변이: 옮기기가 원본을 비우지 않으면 놓기가 두 번 불려 진다. */

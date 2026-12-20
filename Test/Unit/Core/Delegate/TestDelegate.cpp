@@ -110,7 +110,7 @@ namespace
     protected:
         ~CountingSubscriptionSourceImpl() override = default;
 
-    private:
+    protected:
         void releaseSubscription( uint64 id ) override
         {
             (void)id;
@@ -151,7 +151,7 @@ namespace
     protected:
         ~ProbeSubscriptionSourceImpl() override = default;
 
-    private:
+    protected:
         void releaseSubscription( uint64 id ) override
         {
             (void)id;
@@ -179,7 +179,7 @@ namespace
     public:
         sw::Subscription issue() { return issueSubscription( 1 ); }
 
-    private:
+    protected:
         void releaseSubscription( uint64 id ) override { (void)id; }
     };
 
