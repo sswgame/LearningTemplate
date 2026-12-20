@@ -15,15 +15,13 @@ namespace sw
         };
     } // namespace
 
-    DurableRecordType::DurableRecordType( const utf8* pName, StaticTypeFn pfnStaticType ) noexcept
+    DurableRecordType::DurableRecordType( [[maybe_unused]] const utf8* pName, StaticTypeFn pfnStaticType ) noexcept
         : _pfnStaticType{ pfnStaticType }
     {
 #if !defined( SW_SHIPPING )
         // 같은 형식을 두 TU 가 쓰면 정적 칸도 하나다(인라인 정적 칸). 겹친 이름은 다른 모듈이 같은 형식의 칸을 먼저 올린 것이라 먼저 것으로 덤프한다.
         const RegistrationResult result = DurableRecordTypeInternal::getTypes().add( this, pName != nullptr ? string_view{ pName } : string_view{} );
         SW_ASSERT( result == RegistrationResult::Added || result == RegistrationResult::DuplicateName );
-#else
-        (void)pName;
 #endif
     }
 

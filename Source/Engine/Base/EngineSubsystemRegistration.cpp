@@ -89,6 +89,9 @@ namespace sw::engine
                     return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
                 return {};
             }
+            // 이 호스트에서 만들지 않는 타입(목록에서 걸러졌다)을 받으면 "제가 넣은 것" 으로 넘어가지 않고 받는 자리에서 멈춘다.
+            if ( overlapsHostMask( pTarget->_host, _build._host ) == false )
+                return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
             if ( pTarget->_stage != _stage )
             {
                 if ( pTarget->_stage < _stage )
@@ -178,12 +181,14 @@ namespace sw::engine
     {
     }
 
-    EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag ) noexcept
+    EngineSubsystemRegistration::EngineSubsystemRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, EngineSubsystemStage stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
+                                                              SubsystemHostMask host ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _stage{ stage }
         , _pfnFactory{ pfnFactory }
         , _memoryTag{ memoryTag }
+        , _host{ host }
         , _pNext{ list._subsystemChain.pushFront( this ) }
     {
     }
@@ -312,6 +317,11 @@ namespace sw::engine
         const expected<void>                       collected = collectStageSubsystems( stage, listRecord );
         if ( collected.has_value() == false )
             reportFatalError( "엔진 서브시스템 등록: %#", collected.error() );
+        if ( build._host == SubsystemHostMask::None )
+            reportFatalError( "엔진 서브시스템 등록: 호스트가 비어 있다(EngineSubsystemBuild::_host)" );
+        // 이 호스트에서 서지 않는 형식은 공장을 부르지 않는다(공장이 역할을 보고 거르지 않는다). 받는 쪽은 `resolve` 가 막는다.
+        VectorUtil::removeIf( listRecord, [&build]( const EngineSubsystemRegistration* pRecord )
+        { return overlapsHostMask( pRecord->_host, build._host ) == false; } );
         EngineSubsystemStageState state{ *this, stage, std::move( listRecord ), scope, build };
         state.runAll();
     }

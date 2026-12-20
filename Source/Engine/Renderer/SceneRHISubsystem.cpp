@@ -96,16 +96,14 @@ namespace sw
 
     SubsystemHostMask SceneRHISubsystem::getSubsystemHost() const
     {
-        return EngineSubsystemHost::kClient;
+        return kSubsystemHost;
     }
 } // namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        if ( build._pStartupSetup->_bDedicatedServer )
-            return;
         (void)scope.emplaceSubsystem<SceneRHISubsystem>( scope.get<RHISubsystem>() );
     } );
 } // namespace sw

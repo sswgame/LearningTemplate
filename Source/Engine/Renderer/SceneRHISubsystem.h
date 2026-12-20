@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Scene/ISceneRenderBinding.h"
 
 namespace sw
@@ -27,11 +28,12 @@ namespace sw
         /** @brief @p rhiSubsystem 은 이것보다 오래 삽니다(이것이 그것에 의존합니다). */
         explicit SceneRHISubsystem( const RHISubsystem& rhiSubsystem );
 
-        SubsystemInitResult        initializeSubsystem() override;
-        void                       shutdownSubsystem() override;
-        span<const utf8* const>    getSubsystemDependencies() const override;
-        SubsystemHostMask          getSubsystemHost() const override;
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SubsystemInitResult                initializeSubsystem() override;
+        void                               shutdownSubsystem() override;
+        span<const utf8* const>            getSubsystemDependencies() const override;
+        SubsystemHostMask                  getSubsystemHost() const override;
+        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /**
          * @brief GPU 자원을 가진 에셋 캐시(텍스처 · 머티리얼 · 메시)에 올릴 디바이스를 붙이거나(nullptr 면) 뗍니다.

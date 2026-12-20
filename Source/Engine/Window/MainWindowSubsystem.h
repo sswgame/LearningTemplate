@@ -14,6 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Window/FramePacer.h"
 
 namespace sw
@@ -52,6 +53,8 @@ namespace sw
         /** @brief 창을 파괴합니다(네이티브 핸들을 놓고 객체를 지운다). 창을 쓰는 서브시스템은 이미 내려갔다. */
         void              shutdownSubsystem() override;
         SubsystemHostMask getSubsystemHost() const override;
+
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 창을 두지 않는다(등록 줄이 읽는다)
 
         /**
          * @brief 주 창을 넘겨받습니다. 이미 창이 있거나 @p window 가 비면 false 이고 아무것도 바꾸지 않습니다(두 번째 주 창을 조용히 바꿔 끼우지 않는다).

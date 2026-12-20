@@ -53,7 +53,7 @@ namespace sw
             else
                 context._state.markHeadless();
         };
-        const CommandletHost          thisHost = context._bDedicatedServer ? CommandletHost::DedicatedServer : CommandletHost::Client;
+        const CommandletHost          thisHost = context._host;
         const CommandletRegistration* pChosen  = nullptr;
         for ( const CommandletRegistration* pTask : listRegistration )
         {

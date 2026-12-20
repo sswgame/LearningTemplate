@@ -11,6 +11,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
@@ -67,6 +68,17 @@ namespace sw::engine_registration_test
     using Delta   = OrderedSubsystem<3>;
     using Echo    = OrderedSubsystem<4>;
     using Foxtrot = OrderedSubsystem<5>;
+
+    /** @brief 클라이언트 호스트에서만 서는 서브시스템입니다(등록이 `kSubsystemHost` 를 읽는다). */
+    class ClientOnlySubsystem final : public Subsystem
+    {
+    public:
+        static constexpr MemoryTag         kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient;
+        SW_SUBSYSTEM_NAME( "ClientOnly" );
+
+        SubsystemHostMask getSubsystemHost() const override { return kSubsystemHost; }
+    };
 
     /** @brief 칸을 가진 서브시스템입니다 — 칸 길(`engine::getSubsystem`) 조회가 초기화 의존 검사를 지나는지 본다. */
     class SlotProbeSubsystem final : public Subsystem
@@ -181,7 +193,7 @@ namespace
     struct TestSubsystemRegistration : engine::EngineSubsystemRegistration
     {
         TestSubsystemRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemStage stage )
-            : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue }
+            : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
 
@@ -198,7 +210,7 @@ namespace
     struct ResolveProbeRegistration : engine::EngineSubsystemRegistration
     {
         ResolveProbeRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemStage stage )
-            : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue }
+            : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
 
@@ -351,7 +363,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
 
     SubsystemCollection          sharedScope;
     SubsystemCollection          startupScope{ &sharedScope };
-    engine::EngineSubsystemBuild build{};
+    engine::EngineSubsystemBuild build{ SubsystemHostMask::All };
     list.createSubsystems( Util::kShared, sharedScope, build );
     list.createSubsystems( Util::kStartup, startupScope, build );
     SW_EXPECT_EQUAL( string( "Bravo" ), Util::joinAddedNames( sharedScope ) );
@@ -368,7 +380,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
 /** @brief [EngineRegistrationTest] 서로를 받는 공장 · 더 늦은 단계의 타입 · 등록 없이 같은 단계에 걸린 타입 · 어디에도 없는 타입은 받기가 이유와 함께 진다 */
 SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregistered )
 {
-    engine::EngineSubsystemBuild build{};
+    engine::EngineSubsystemBuild build{ SubsystemHostMask::All };
     {
         engine::EngineRegistrationList                list;
         const TestSubsystemRegistration<Alpha, Bravo> alphaRecord{ list, Util::kStartup };
@@ -474,13 +486,44 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
         }
     };
     engine::EngineRegistrationList            list;
-    const engine::EngineSubsystemRegistration echoRecord{ list, Echo::kSubsystemName, Hash::computeTypeKey<Echo>(), Util::kStartup, &HelperFactory::runFactory, MemoryTag::EngineMisc };
+    const engine::EngineSubsystemRegistration echoRecord{ list, Echo::kSubsystemName, Hash::computeTypeKey<Echo>(), Util::kStartup, &HelperFactory::runFactory, MemoryTag::EngineMisc, SubsystemHostMask::All };
     const TestSubsystemRegistration<Foxtrot>  foxtrotRecord{ list, Util::kStartup };
     SubsystemCollection                       scope;
-    engine::EngineSubsystemBuild              build{};
+    engine::EngineSubsystemBuild              build{ SubsystemHostMask::All };
     list.createSubsystems( Util::kStartup, scope, build );
     SW_REQUIRE_TRUE_MSG( scope.sort(), scope.getError() );
     SW_EXPECT_EQUAL( string( "Foxtrot Charlie Echo" ), Util::joinInitializeOrder( scope ) );
+}
+
+/**
+ * @brief [EngineRegistrationTest] 호스트가 겹치지 않는 등록은 공장이 돌지 않고, 그 타입을 받는 공장은 받는 자리에서 이유와 함께 진다
+ * @details 전용 서버 호스트에서 클라이언트 전용 `ClientOnly` 는 서지 않는다(공장이 역할을 보고 거르지 않는다). 변이: 목록이 거르지 않으면 `ClientOnly` 가 서서 첫 단언이 진다.
+ */
+SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItIsRejected )
+{
+    engine::EngineRegistrationList                      list;
+    const TestSubsystemRegistration<ClientOnlySubsystem> clientRecord{ list, Util::kStartup };
+    const TestSubsystemRegistration<Alpha>               alphaRecord{ list, Util::kStartup };
+    SubsystemCollection                                  serverScope;
+    engine::EngineSubsystemBuild                         serverBuild{ EngineSubsystemHost::kServer };
+    list.createSubsystems( Util::kStartup, serverScope, serverBuild );
+    SW_EXPECT_EQUAL( string( "Alpha" ), Util::joinAddedNames( serverScope ) );
+
+    SubsystemCollection          clientScope;
+    engine::EngineSubsystemBuild clientBuild{ EngineSubsystemHost::kClient };
+    list.createSubsystems( Util::kStartup, clientScope, clientBuild );
+    SW_EXPECT_EQUAL( string( "Alpha ClientOnly" ), Util::joinAddedNames( clientScope ) );
+
+    engine::EngineRegistrationList                              probeList;
+    const TestSubsystemRegistration<ClientOnlySubsystem>        probeClient{ probeList, Util::kStartup };
+    const ResolveProbeRegistration<Bravo, ClientOnlySubsystem>  bravoRecord{ probeList, Util::kStartup }; // 서버에서 ClientOnly 를 받는다
+    ResolveLog                                                  log;
+    SubsystemCollection                                         parentScope;
+    SubsystemCollection                                         probeScope{ &parentScope };
+    SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
+    probeList.createSubsystems( Util::kStartup, probeScope, serverBuild );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "이 호스트에서 만들지 않는" ) && StringUtil::contains( log._listError[0], "ClientOnly" ), log._listError[0] );
 }
 
 /**

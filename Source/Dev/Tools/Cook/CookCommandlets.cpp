@@ -395,7 +395,7 @@ namespace sw
                         return false;
                     if ( readPackConfig( packConfig ) == false )
                         return false;
-                    packParams          = makePackCookParams( commandLine, context._bDedicatedServer, cookedDir );
+                    packParams          = makePackCookParams( commandLine, context._host == CommandletHost::DedicatedServer, cookedDir );
                     packParams._pSigner = chunkSigner.has_value() ? &*chunkSigner : nullptr;
                 }
                 // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 씬 · 프리팹 · 데이터 파일의 렌더 기능 대조가 함께 쓴다.
