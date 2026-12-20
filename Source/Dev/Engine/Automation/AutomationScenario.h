@@ -118,13 +118,14 @@ namespace sw
         {
             return step.readProperties<TParams>().transform( []( const TParams& ) {} );
         }
-        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 단언합니다. */
+        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). */
         template <typename TParams>
         [[nodiscard]] TParams readValidatedProperties() const
         {
             expected<TParams> read = readProperties<TParams>();
-            SW_LOG_ASSERT( read.has_value(), "%#", read.has_value() ? string{} : describeError( read.error() ) );
-            return read.has_value() ? std::move( *read ) : TParams{};
+            if ( read.has_value() == false )
+                reportFatalError( "검사를 지난 단계 속성을 다시 읽지 못했다: %#", describeError( read.error() ) );
+            return std::move( *read );
         }
         /** @brief `readProperties` 의 몸통입니다. */
         [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const;
