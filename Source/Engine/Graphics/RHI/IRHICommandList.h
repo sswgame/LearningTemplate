@@ -275,6 +275,7 @@ namespace sw
         //    번호를 손으로 적던 모양(셰이더의 레지스터를 고치면 C++ 의 같은 숫자를 함께 고쳐야 했다)을 쓸 수 없게 한다. 백엔드 · 전달자는 오버라이드한다(`IRHICommandContext`).
         // ------------------------------------------------------------------------------
         friend class ComputeShaderBindings;
+        friend struct RHICommandListTestAccess; ///< 테스트가 번호 걸기 구현(`IRHICommandContext` 의 기록)을 직접 본다 — 배포 공개 API 에 꺼내는 길을 두지 않는다
 
         /** @brief 컴퓨트 스테이지의 u# 에 쓰기 버퍼 · RW 텍스처를 겁니다(UAV 레지스트리의 인덱스). 네이티브 bindless 의 RW 텍스처 칸(u5..u7)은 배열 번호로 읽어 무시된다. */
         virtual void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) = 0;

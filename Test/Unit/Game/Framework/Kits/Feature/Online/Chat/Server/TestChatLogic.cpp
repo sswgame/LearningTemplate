@@ -34,6 +34,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
 
@@ -614,7 +615,7 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
     const hashed_string&  historyTable = ChatLogic::getHistoryTable().getName();
     const hashed_string&  expiryTable  = ChatLogic::getHistoryIndexTable().getName();
     vector<ServiceRecord> listIndex; // 색인보다 먼저 쓴 기록으로 만든다
-    SW_REQUIRE_TRUE( database.listRecords( expiryTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( database, expiryTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
     ServiceTransaction dropIndex;
     for ( const ServiceRecord& entry : listIndex )
     {

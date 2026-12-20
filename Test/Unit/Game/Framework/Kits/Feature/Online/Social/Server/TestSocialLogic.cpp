@@ -202,7 +202,7 @@ namespace
         void corruptOwnedRecord( const hashed_string& table, AccountID ownerID )
         {
             vector<ServiceRecord> listRecord;
-            SW_EXPECT_TRUE( _database.listRecords( table, { ServiceKeyUtil::makeHex64( ownerID ), "", 100 }, listRecord ) == ServiceStoreResult::Ok );
+            SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( _database, table, { ServiceKeyUtil::makeHex64( ownerID ), "", 100 }, listRecord ) == ServiceStoreResult::Ok );
             SW_EXPECT_EQUAL( size_t( 1 ), listRecord.size() );
             if ( listRecord.size() != 1 )
                 return;
@@ -440,7 +440,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
     world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
     SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> listBlockedBy;
-    SW_REQUIRE_TRUE( world._database.listRecords( SocialLogic::getBlockedByTable().getName(), { "", "", 100 }, listBlockedBy ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, SocialLogic::getBlockedByTable().getName(),{ "", "", 100 }, listBlockedBy ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBlockedBy.empty() );
 
     SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kCarol, kBob ) == SocialResult::Ok );
@@ -613,7 +613,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     for ( const hashed_string* pTable : { &SocialLogic::getLinkTable().getName(), &SocialLogic::getCountTable().getName(), &SocialLogic::getBlockedByTable().getName() } )
     {
         vector<ServiceRecord> listRecord;
-        SW_REQUIRE_TRUE( world._database.listRecords( *pTable, { "", "", 100 }, listRecord ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, *pTable,{ "", "", 100 }, listRecord ) == ServiceStoreResult::Ok );
         for ( const ServiceRecord& record : listRecord )
         {
             SW_EXPECT_TRUE( record._key.find( aliceHex ) == string::npos );

@@ -127,7 +127,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, OpeningAPassResetsGraphicsOnly )
     test::FakeRHICommandContext context{ device };
 
     context.setComputePipelineState( RHIPipelineStateHandle{ 20 } );
-    context.bindComputeUAV( RHIUnorderedAccessIndex{ 2 }, 0 );
+    RHICommandListTestAccess::bindComputeUAV( context, RHIUnorderedAccessIndex{ 2 }, 0 );
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 7 }, 4 );
@@ -240,7 +240,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
     context.bindConstantBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kConstantBufferCount );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kBufferResourceCount );
     (void)context.bindTextureParameter( RHITextureParameter::materialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 칸 16 + 64 는 표 밖
-    context.bindComputeUAV( RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
+    RHICommandListTestAccess::bindComputeUAV( context, RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
     for ( const RHIShaderSlots& slots : context.getBindings()._arrSlots )
     {
         for ( const uint64 mask : slots._arrBoundMask )

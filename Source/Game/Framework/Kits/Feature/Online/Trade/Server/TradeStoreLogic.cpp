@@ -252,7 +252,7 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
             ServiceCommitResponse    info;
-            const ServiceStoreResult committed = attempt.commit( transaction, &info );
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( committed == ServiceStoreResult::Ok )
             {
                 outSnapshot = trade;

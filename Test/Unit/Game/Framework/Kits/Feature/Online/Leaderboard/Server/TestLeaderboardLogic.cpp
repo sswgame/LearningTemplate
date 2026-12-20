@@ -23,6 +23,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLeaderboardLogic )
 
@@ -293,7 +294,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     for ( const hashed_string* pTable : { &LeaderboardLogic::getScoreExpiryTable().getName(), &LeaderboardLogic::getSeasonResultExpiryTable().getName() } ) // 색인보다 먼저 쓴 레코드로 만든다
     {
         vector<ServiceRecord> listIndex;
-        SW_REQUIRE_TRUE( world._database.listRecords( *pTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, *pTable,{ "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
         ServiceTransaction dropIndex;
         for ( const ServiceRecord& entry : listIndex )
         {
@@ -1014,7 +1015,7 @@ namespace
     int32 countAccountKeys( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string accountHex = ServiceKeyUtil::makeHex64( accountID );
         int32        count      = 0;
         for ( const ServiceRecord& record : listRecord )
