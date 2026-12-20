@@ -145,7 +145,7 @@ namespace sw::editor
         //    미저장 편집이 있으면 닫지 않고 Save / Don't Save / Cancel 확인을 기다린다. 경로마다 확인을 직접 부르게 두면 새 경로가 확인을 빼먹는다.
         // ------------------------------------------------------------------------------
         /** @brief 패널이 열려 있으면 true 입니다. 닫기 확인을 기다리는 동안에도 true 입니다. */
-        bool isOpen() const { return _bOpen; }
+        bool isOpen() const { return _bOpen == SW_TRUE; }
         /**
          * @brief true 면 엽니다. false 면 `requestClose` 를 부릅니다. 미저장 편집이 있으면 바로 닫히지 않으므로 부른 뒤에도 `isOpen()` 이 true 일 수 있습니다.
          * @details 확인 없이 닫는 입구는 없다. 편집을 버리고 닫으려면 문서 쪽 `applyCloseChoice( EditorUnsavedChoice::Discard )` 로 명시한다.
@@ -153,7 +153,7 @@ namespace sw::editor
         void setOpen( bool open )
         {
             if ( open )
-                _bOpen = true;
+                _bOpen = SW_TRUE;
             else
                 requestClose();
         }
@@ -168,13 +168,11 @@ namespace sw::editor
          */
         void absorbCloseButton()
         {
-            if ( _bOpen )
+            if ( _bOpen == SW_TRUE )
                 return;
-            _bOpen = true;
+            _bOpen = SW_TRUE;
             requestClose();
         }
-        /** @brief ImGui 에 넘길 열림 상태 포인터를 반환합니다. X 가 내린 값은 `absorbCloseButton` 이 받습니다. */
-        bool* getOpenFlagAddress() { return &_bOpen; }
 
         /** @brief 다음 `draw()` 의 `gather` 시간을 잴지 정합니다(패널 매니저 — `-gv_editorPanelTimes` · 감시 값 `Editor.PanelGatherUs`). */
         void setGatherTimed( bool bTimed ) { _bGatherTimed = bTimed ? SW_TRUE : SW_FALSE; }
@@ -221,8 +219,8 @@ namespace sw::editor
 
         /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */
         explicit EditorPanel( EditorPanelOpenState openState = EditorPanelOpenState::Open, EditorPanelSize initialSize = EditorPanelSize{} )
-            : _bOpen{ openState == EditorPanelOpenState::Open }
-            , _initialSize{ initialSize }
+            : _initialSize{ initialSize }
+            , _bOpen{ openState == EditorPanelOpenState::Open ? SW_TRUE : SW_FALSE }
             , _bWindowFocused{ SW_FALSE }
             , _bContentDrawn{ SW_FALSE }
             , _bOpenedNotified{ SW_FALSE }
@@ -267,7 +265,7 @@ namespace sw::editor
         /** @brief 열림 표시를 끄고 `onPanelClosed` 를 부릅니다. 패널을 닫는 유일한 위치입니다(문서 쪽 닫기 확인도 이것으로 닫는다). */
         void closeNow()
         {
-            _bOpen           = false;
+            _bOpen           = SW_FALSE;
             _bOpenedNotified = SW_FALSE; // 다시 열면 첫 draw 가 `onPanelOpened` 를 다시 부른다
             if ( _bDrawing )
             {
@@ -278,8 +276,8 @@ namespace sw::editor
         }
 
     private:
-        bool            _bOpen;       ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
         EditorPanelSize _initialSize; ///< 떠 있는 창으로 처음 열 때의 크기(`draw` 가 `EditorChrome::setNextPanelSize` 로 넘긴다)
+        uint8           _bOpen                  : 1;
         uint8           _bWindowFocused         : 1;
         uint8           _bContentDrawn          : 1; ///< 마지막 draw 에서 내용을 그렸다(접히거나 가려지지 않았다)
         uint8           _bOpenedNotified        : 1; ///< 이번 열림에 `onPanelOpened` 를 불렀다(`closeNow` 가 내린다)

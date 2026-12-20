@@ -29,27 +29,27 @@ namespace sw
             {
             public:
                 explicit OpenScope( HWND owner )
-                    : _bOpen{ false }
+                    : _bOpen{ SW_FALSE }
                 {
-                    for ( int32 attempt = 0; attempt < kOpenAttemptCount && _bOpen == false; ++attempt )
+                    for ( int32 attempt = 0; attempt < kOpenAttemptCount && _bOpen == SW_FALSE; ++attempt )
                     {
                         if ( attempt > 0 )
                             SystemMonotonicClock::sleep( kOpenRetryDelay );
-                        _bOpen = OpenClipboard( owner ) != FALSE;
+                        _bOpen = OpenClipboard( owner ) != FALSE ? SW_TRUE : SW_FALSE;
                     }
                 }
                 ~OpenScope()
                 {
-                    if ( _bOpen )
+                    if ( _bOpen == SW_TRUE )
                         CloseClipboard();
                 }
                 OpenScope( const OpenScope& )            = delete;
                 OpenScope& operator=( const OpenScope& ) = delete;
 
-                bool isOpen() const { return _bOpen; }
+                bool isOpen() const { return _bOpen == SW_TRUE; }
 
             private:
-                bool _bOpen; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+                uint8 _bOpen : 1;
             };
 
             /** @brief 클립보드 주인으로 둘 창입니다(활성 창). 없으면 nullptr 입니다. */

@@ -98,8 +98,7 @@ namespace sw::editor
         string             _gameDataEditError; ///< 마지막으로 거절된 표 편집의 이유. 다음 편집이 되거나 문서를 다시 읽으면 지운다
         /** @brief 표 편집기가 본 모델의 게임 데이터 읽기 횟수입니다. 다르면 표 편집기 상태(고른 칸 · 되돌리기 위치)를 지운다. */
         uint32 _seenGameDataLoadCount;
-        bool   _bGameDataRaw;     ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        bool   _bNeedsWorkOnly;   ///< 할 일이 남은 행만 본다. NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        bool   _bLocalizationTab; ///< NOLINT(sw-bool-flag): 지난 그리기에 현지화 탭이 보였다(Ctrl+Z 의 스택)
+        uint8  _bGameDataRaw   : 1;
+        uint8  _bNeedsWorkOnly : 1; ///< 할 일이 남은 행만 본다
     };
 } // namespace sw::editor

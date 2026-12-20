@@ -285,7 +285,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsEachPassOnceInLevelOrder 
     {
         SW_EXPECT_EQUAL( 1u, pList->_beginCount );
         SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -325,7 +325,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionChainsSinglePassLevelsIntoOneLis
     {
         SW_EXPECT_EQUAL( 1u, pList->_beginCount );
         SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -384,7 +384,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsInlineWhenTasksCannotBeQu
     {
         SW_EXPECT_EQUAL( 1u, pList->_beginCount );
         SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -547,7 +547,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesPlacesForksAndJoins )
     pGraphics->beginCommandList();
     SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get() ) );
     SW_EXPECT_EQUAL( 6, callCount.load() );
-    SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen ); // 열린 채로 돌려준다
+    SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen == SW_TRUE ); // 열린 채로 돌려준다
 
     // G F1 G F2 G J1 G J2 — 포크마다 그 앞의 그래픽스를 넘기고, 조인마다 넘긴 뒤 기다린다.
     const char   arrKind[]  = { 'G', 'F', 'G', 'F', 'G', 'J', 'G', 'J' };
@@ -788,7 +788,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterAParallelLeve
     SW_EXPECT_EQUAL( size_t{ 1 }, findBarriersFor( listBarrier, depth ).size() ); // 첨부 — 첫 쓰기만
     for ( const test::FakeRHICommandList* pList : device._listExecuted )
     {
-        SW_EXPECT_FALSE( pList->_bOpen );
+        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
     }
 }
 
@@ -814,7 +814,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
     SW_EXPECT_EQUAL( 1, countC.load() );
     SW_REQUIRE_EQUAL( size_t( 1 ), device._listExecuted.size() );
     SW_EXPECT_TRUE( device._listExecuted[0]->_passName == hashed_string( "B" ) );
-    SW_EXPECT_FALSE( device._listExecuted[0]->_bOpen );
+    SW_EXPECT_TRUE( device._listExecuted[0]->_bOpen == SW_FALSE );
 }
 
 /**

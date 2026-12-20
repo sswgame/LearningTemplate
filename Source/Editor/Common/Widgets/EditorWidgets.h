@@ -885,6 +885,12 @@ namespace sw::editor
          */
         static bool drawToggle( const EditorToggleDesc& desc );
         /**
+         * @brief 체크 상자 하나를 값으로 그립니다. 비트 필드 칸(`uint8 _bX : 1`)은 주소를 못 넘기므로 현재 값을 받고, 눌렀으면 새 값을 돌려줍니다(누르지 않았으면 빈 값).
+         * @details 칸에 쓰는 것은 부르는 쪽이다: `if ( const optional<bool> value = drawCheckbox( label, _bX != 0 ) ) _bX = *value ? SW_TRUE : SW_FALSE;`.
+         *          지역 `bool` 은 `drawToggle` 의 `_pValue` 로 넘긴다.
+         */
+        [[nodiscard]] static optional<bool> drawCheckbox( const utf8* pLabel, bool bValue );
+        /**
          * @brief 목록 · 콤보 · 표의 선택 행 하나의 입구입니다. 눌렸으면 true 이고, 막힌 행(`_pDisabledReason`)은 늘 false 입니다. 선택 상태는 부르는 쪽이 바꿉니다.
          * @details 언리얼 SListView 의 행, Godot ItemList 항목 자리다. 막힘 까닭과 단축키 툴팁은 `drawButton` 과 같은 규칙이라 행마다 따로 맞추지 않는다.
          */

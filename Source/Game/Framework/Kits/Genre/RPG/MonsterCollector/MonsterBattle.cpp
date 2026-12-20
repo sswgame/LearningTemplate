@@ -48,6 +48,7 @@ namespace sw
         : _eventBuffer{}
         , _pCatalog{ nullptr }
         , _pChart{ nullptr }
+        , _bWild{ SW_FALSE }
     {
     }
 
@@ -65,7 +66,7 @@ namespace sw
         _arrTeam[kFoeTeam]                 = TeamState{};
         _arrTeam[kPlayerTeam]._listMonster = listPlayer;
         _arrTeam[kFoeTeam]._listMonster    = listFoe;
-        _bWild                             = bWild;
+        _bWild                             = bWild ? SW_TRUE : SW_FALSE;
         _result                            = MatchResult::Ongoing;
         _escapeAttempts                    = 0;
         _captured                          = MonsterInstance{};
@@ -164,7 +165,7 @@ namespace sw
             case MonsterActionKind::Ball:
             case MonsterActionKind::Run:
             {
-                if ( _bWild == false || team != kPlayerTeam )
+                if ( _bWild == SW_FALSE || team != kPlayerTeam )
                     return false;
                 if ( action._kind == MonsterActionKind::Ball && action._ballMultiplier <= 0.0f )
                     return false;
@@ -506,7 +507,7 @@ namespace sw
         if ( pDefeated == nullptr )
             return;
         MonsterInstance& winner = getActiveMutable( kPlayerTeam );
-        const int64      amount = MonsterInstance::computeXPYield( *pDefeated, defeated._level, _bWild == false );
+        const int64      amount = MonsterInstance::computeXPYield( *pDefeated, defeated._level, _bWild == SW_FALSE );
         pushEvent( MonsterBattleEvent::Kind::ExpGained, kPlayerTeam, static_cast<int32>( amount ), winner._speciesID );
         MonsterInstance::addEffortValues( *_pCatalog, winner, *pDefeated );
 

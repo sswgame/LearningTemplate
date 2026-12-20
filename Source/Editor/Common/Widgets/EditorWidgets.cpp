@@ -1173,6 +1173,14 @@ namespace sw::editor
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
         return bChanged && bDisabled == false;
     }
+
+    optional<bool> EditorWidgets::drawCheckbox( const utf8* pLabel, bool bValue )
+    {
+        bool bEdited = bValue;
+        if ( drawToggle( { EditorToggleShape::Checkbox, pLabel, &bEdited } ) == false )
+            return nullopt;
+        return bEdited;
+    }
 } // namespace sw::editor
 
 namespace sw::editor

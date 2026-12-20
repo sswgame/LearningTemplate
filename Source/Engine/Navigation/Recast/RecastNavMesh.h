@@ -78,11 +78,14 @@ namespace sw
         public:
             explicit ScopedQuery( const RecastNavMesh& navMesh )
                 : _navMesh{ navMesh }
-                , _bLocked{ false }
-                , _pQuery{ navMesh.acquireQuery( _bLocked ) }
+                , _bLocked{ SW_FALSE }
+                , _pQuery{ nullptr }
             {
+                bool bLocked = false; // 출력 인자는 주소가 필요해 비트 필드에 직접 못 받는다
+                _pQuery      = navMesh.acquireQuery( bLocked );
+                _bLocked     = bLocked ? SW_TRUE : SW_FALSE;
             }
-            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked ); }
+            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked == SW_TRUE ); }
 
             ScopedQuery( const ScopedQuery& )            = delete;
             ScopedQuery& operator=( const ScopedQuery& ) = delete;
@@ -91,7 +94,7 @@ namespace sw
 
         private:
             const RecastNavMesh& _navMesh;
-            bool                 _bLocked; ///< NOLINT(sw-bool-flag): 주소를 `acquireQuery` 의 출력 인자로 넘긴다
+            uint8                _bLocked : 1;
             dtNavMeshQuery*      _pQuery;
         };
 

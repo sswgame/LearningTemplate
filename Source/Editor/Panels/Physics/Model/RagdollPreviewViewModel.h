@@ -186,9 +186,12 @@ namespace sw::editor
                 _selectedBody.select( bodyIndex );
         }
 
-        bool& editDrawSkeleton() { return _bDrawSkeleton; }
-        bool& editDrawBodies() { return _bDrawBodies; }
-        bool& editDrawJoints() { return _bDrawJoints; }
+        bool isDrawSkeleton() const { return _bDrawSkeleton == SW_TRUE; }
+        void setDrawSkeleton( bool bDraw ) { _bDrawSkeleton = bDraw ? SW_TRUE : SW_FALSE; }
+        bool isDrawBodies() const { return _bDrawBodies == SW_TRUE; }
+        void setDrawBodies( bool bDraw ) { _bDrawBodies = bDraw ? SW_TRUE : SW_FALSE; }
+        bool isDrawJoints() const { return _bDrawJoints == SW_TRUE; }
+        void setDrawJoints( bool bDraw ) { _bDrawJoints = bDraw ? SW_TRUE : SW_FALSE; }
 
     private:
         /** @brief 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다). */
@@ -206,9 +209,9 @@ namespace sw::editor
         EditorPreviewPrefabSlot          _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
         string                           _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
         float32                          _impulse;
-        ListSelection                    _selectedBody;  ///< 표에서 고른 바디 번호(-1 이면 없음)
-        bool                             _bDrawSkeleton; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        bool                             _bDrawBodies;   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        bool                             _bDrawJoints;   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        ListSelection                    _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
+        uint8                            _bDrawSkeleton : 1;
+        uint8                            _bDrawBodies   : 1;
+        uint8                            _bDrawJoints   : 1;
     };
 } // namespace sw::editor

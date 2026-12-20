@@ -97,13 +97,13 @@ namespace sw::editor
         , _bAnimationPaused{ SW_FALSE }
         , _bApplyLocalization{ SW_FALSE }
         , _bAwaitReload{ SW_FALSE }
+        , _bRotated{ SW_FALSE }
+        , _bAnimationLoop{ SW_FALSE }
+        , _bReloadedAfterSave{ SW_FALSE }
         , _uiScale{ 1.0f }
         , _textScale{ 1.0f }
         , _safeZone{ 0.0f }
-        , _bRotated{ false }
         , _animationScrub{ 0.0f }
-        , _bAnimationLoop{ false }
-        , _bReloadedAfterSave{ false }
     {
     }
 
@@ -201,7 +201,7 @@ namespace sw::editor
             _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
             return;
         }
-        const UIResolutionPreset resolution = _bRotated ? UIPreviewLogic::rotatePreset( *pResolution ) : *pResolution;
+        const UIResolutionPreset resolution = _bRotated == SW_TRUE ? UIPreviewLogic::rotatePreset( *pResolution ) : *pResolution;
         _viewport                           = UIPreviewLogic::makeViewport( ui.getScaleSettings(), resolution, _uiScale, _safeZone );
         const string targetPath             = UIPreviewLogic::makeTargetPath( _viewport );
         const bool   bReopen                = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || documentPath != string_view{ _openedDocument };
@@ -261,7 +261,7 @@ namespace sw::editor
             if ( _bAwaitReload )
             {
                 _bAwaitReload       = SW_FALSE;
-                _bReloadedAfterSave = true;
+                _bReloadedAfterSave = SW_TRUE;
             }
         }
     }
@@ -357,7 +357,7 @@ namespace sw::editor
         }
         SW_LOG_INFO_ID( "UIPreviewViewModel.UIPreviewSaved", "UI Preview: saved '%#'", _openedDocument.c_str() );
         _bAwaitReload       = SW_TRUE;
-        _bReloadedAfterSave = false;
+        _bReloadedAfterSave = SW_FALSE;
         return true;
     }
 
@@ -835,7 +835,7 @@ namespace sw::editor
     void UIPreviewViewModel::playAnimation( UIAnimationPlayer& player )
     {
         _bAnimationPaused = SW_FALSE;
-        (void)player.play( _animation, 1.0f, _bAnimationLoop ? 0u : 1u );
+        (void)player.play( _animation, 1.0f, _bAnimationLoop == SW_TRUE ? 0u : 1u );
         markPreviewMutated();
     }
 
@@ -892,7 +892,7 @@ namespace sw::editor
         const WidgetTree& tree           = pScreen->getTree();
         _watchValues._bValid             = true;
         _watchValues._bDirty             = bDirty;
-        _watchValues._bReloadedAfterSave = _bReloadedAfterSave;
+        _watchValues._bReloadedAfterSave = _bReloadedAfterSave == SW_TRUE;
         _watchValues._bTextureReady      = bTextureReady;
         _watchValues._languageIndex      = _languageIndex;
         const Widget* pRoot              = tree.getRoot();

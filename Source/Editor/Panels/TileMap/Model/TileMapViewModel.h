@@ -144,8 +144,8 @@ namespace sw::editor
         /** @brief 지금 획의 번호입니다. 캔버스를 누를 때마다 늘어납니다 — 패널이 되돌리기 묶음 키로 써서 획 하나가 기록 하나가 됩니다. */
         uint32 getStrokeSerial() const { return _strokeSerial; }
 
-        bool&           editErase() { return _bErase; }
-        bool            isErase() const { return _bErase; }
+        void            setErase( bool bErase ) { _bErase = bErase ? SW_TRUE : SW_FALSE; }
+        bool            isErase() const { return _bErase == SW_TRUE; }
         int32&          editPaintHeight() { return _paintHeight; }
         int32&          editAtlasID() { return _atlasID; }
         float32*        editTint() { return _arrTint; }
@@ -268,7 +268,7 @@ namespace sw::editor
         PaintLayer     _layer;
         TileFlagLayer  _flagLayer;
         PaintTool      _tool;
-        bool           _bErase;            ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        uint8          _bErase        : 1;
         uint8          _bStrokeActive : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
         uint8          _bDragActive   : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
         uint8          _bAwaitRelease : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다

@@ -37,7 +37,7 @@ namespace sw::editor
         , _scannedEditSerial{ 0 }
         , _listOverride{}
         , _listNestedPrefab{}
-        , _bShowOnlyModified{ true }
+        , _bShowOnlyModified{ SW_TRUE }
     {
         rescan();
     }

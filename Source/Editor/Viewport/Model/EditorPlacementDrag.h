@@ -110,8 +110,8 @@ namespace sw::editor
         void prepare( GameObjectManager* pManager, ViewDimension dimension );
 
     private:
-        unique_ptr<IPhysicsScene3D> _pDragPhysics;  ///< 끄는 동안만 사는 정적 물리 사본(3D)
-        const GameObjectManager*    _pDragManager;  ///< 사본을 만든 매니저. 씬이 바뀌면 다시 만든다
-        bool                        _bDragPrepared; ///< NOLINT(sw-bool-flag): 이번 끌기에 사본을 이미 만들었다(물리 서비스가 없어 비었어도 다시 시도하지 않는다)
+        unique_ptr<IPhysicsScene3D> _pDragPhysics;      ///< 끄는 동안만 사는 정적 물리 사본(3D)
+        const GameObjectManager*    _pDragManager;      ///< 사본을 만든 매니저. 씬이 바뀌면 다시 만든다
+        uint8                       _bDragPrepared : 1; ///< 이번 끌기에 사본을 이미 만들었다(물리 서비스가 없어 비었어도 다시 시도하지 않는다)
     };
 } // namespace sw::editor

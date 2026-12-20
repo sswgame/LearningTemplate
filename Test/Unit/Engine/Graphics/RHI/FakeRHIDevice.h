@@ -77,7 +77,7 @@ namespace sw::test
         uint32                       _creationIndex;                                                                 /**< 디바이스가 몇 번째로 만든 리스트인지(0 부터) */
         uint32                       _beginCount{ 0 };                                                               /**< `beginCommandList` 횟수 */
         uint32                       _endCount{ 0 };                                                                 /**< `endCommandList` 횟수 */
-        bool                         _bOpen{ false }; /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */ ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                        _bOpen : 1;                                                                     /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */
         hashed_string                _passName;                                                                      /**< 이 리스트에 기록한 패스 — 테스트의 패스 콜백이 적는다 */
         uint32                       _transitionBatchCount{ 0 };                                                     /**< `transitionBuffers` 호출 수 */
         uint32                       _transitionCount{ 0 };                                                          /**< `transitionBuffers` 로 받은 전이 수의 합 */
@@ -99,13 +99,14 @@ namespace sw::test
         /** @brief 디바이스가 몇 번째로 만든 리스트인지와 함께 만듭니다. */
         explicit FakeRHICommandList( uint32 creationIndex )
             : _creationIndex{ creationIndex }
+            , _bOpen{ SW_FALSE }
         {
         }
 
         void beginCommandList() override
         {
             ++_beginCount;
-            _bOpen = true;
+            _bOpen = SW_TRUE;
         }
         void                setViewport( const RHIViewport& ) override {}
         void                setScissorRect( const RHIScissorRect& ) override {}
@@ -161,7 +162,7 @@ namespace sw::test
         void endCommandList() override
         {
             ++_endCount;
-            _bOpen = false;
+            _bOpen = SW_FALSE;
         }
 
     private: // 기반에서도 private 이다(`ComputeShaderBindings` 만 부른다)

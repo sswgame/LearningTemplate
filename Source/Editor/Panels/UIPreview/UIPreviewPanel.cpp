@@ -189,7 +189,7 @@ namespace sw::editor
         EditorViewImageSlot                    _image;               ///< 미리보기 화면의 ImGui 등록(이 패널 소유)
         optional<uint32>                       _slotDragOrdinal;     ///< 슬롯 손잡이를 끄는 위젯의 문서 순서 번호(고른 위젯이 없으면 비어 있다)
         EditorTimelineState                    _animationTimeline;   ///< 애니메이션 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
-        bool                                   _bShowLayout;         ///< 레이아웃 사각형을 겹쳐 그린다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                                  _bShowLayout     : 1; ///< 레이아웃 사각형을 겹쳐 그린다
         uint8                                  _bSlotDragging   : 1; ///< 슬롯 손잡이를 끄는 중인지
         uint8                                  _bLayoutDragging : 1; ///< 상자 · 격자 옮기기 손잡이를 끄는 중인지
     };
@@ -252,7 +252,7 @@ namespace sw::editor
         , _image{ EditorViewImageUse::Canvas }
         , _slotDragOrdinal{}
         , _animationTimeline{}
-        , _bShowLayout{ true }
+        , _bShowLayout{ SW_TRUE }
         , _bSlotDragging{ SW_FALSE }
         , _bLayoutDragging{ SW_FALSE }
     {
@@ -401,10 +401,12 @@ namespace sw::editor
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Safezone" ), &_model.editSafeZone(), 0.0f, 0.1f, "%.3f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "SafeZoneTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Rotate" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ), &_model.editRotated() } );
+        if ( const optional<bool> rotated = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "Rotate" ), _model.isRotated() ) )
+            _model.setRotated( *rotated );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "RotateTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "LayoutRects" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LayoutRects" ), &_bShowLayout } );
+        if ( const optional<bool> showLayout = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "LayoutRects" ), _bShowLayout == SW_TRUE ) )
+            _bShowLayout = *showLayout ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "LayoutRectsTip" ) );
     }
 
@@ -486,7 +488,8 @@ namespace sw::editor
             _model.stopAnimation( player );
         EditorAutomationMarks::record( "uipreview.animation.stop" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &_model.editAnimationLoop() } );
+        if ( const optional<bool> animationLoop = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdLabel", "Loop" ), _model.isAnimationLoop() ) )
+            _model.setAnimationLoop( *animationLoop );
         ImGui::SameLine();
 
         // 시간 막대 — 끌면 그 시각에서 멈춘 채 값을 보인다(이벤트는 보내지 않는다). 재생 중에는 지금 시각을 따라간다.
@@ -984,7 +987,7 @@ namespace sw::editor
         {
             pDraw->AddRect( ImVec2{ origin._x + rect._left, origin._y + rect._top }, ImVec2{ origin._x + rect._right, origin._y + rect._bottom }, color, 0.0f, 0, thickness );
         };
-        if ( _bShowLayout )
+        if ( _bShowLayout == SW_TRUE )
         {
             UIPreviewLogic::collectVisibleBounds( screen.getTree(), _listLayoutRect );
             for ( const UIRect& bounds : _listLayoutRect )

@@ -172,8 +172,8 @@ namespace sw::editor
         , _commandBuffer{}
         , _arrLevelEnabled{}
         , _arrCachedLevelEnabled{}
-        , _bAutoScroll{ true }
-        , _bHasNewLogs{ SW_TRUE }
+        , _bHasNewLogs{ true }
+        , _bAutoScroll{ SW_TRUE }
         , _bCollapse{ SW_FALSE }
         , _bClearOnPlay{ SW_FALSE }
         , _bErrorPause{ SW_FALSE }
@@ -234,7 +234,7 @@ namespace sw::editor
         bool bNewLogs{ false };
         {
             ScopedLock<mutex> lock{ _entriesMutex };
-            if ( _bHasNewLogs == SW_TRUE )
+            if ( _bHasNewLogs )
             {
                 // 새 줄만 덧붙이고 넘친 앞줄을 뺀다. 통째로 다시 담으면 새 로그가 올 때마다 최대 2048 줄(글자열마다 할당)을 복사한다.
                 const uint64 newCount = _entrySerial - _snapshotSerial;
@@ -253,7 +253,7 @@ namespace sw::editor
                 _snapshotSerial = _entrySerial;
                 ++_snapshotGeneration;
                 bNewLogs     = true;
-                _bHasNewLogs = SW_FALSE;
+                _bHasNewLogs = false;
             }
         }
         // 복사본을 바꾼 그 자리에서 보이는 목록과 행을 다시 짓는다. 둘은 복사본 원소를 가리키는데, deque 를 키우거나 앞줄을 빼면
@@ -362,8 +362,8 @@ namespace sw::editor
         const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ConsoleOptions" );
         if ( popupScope.isOpen() == false )
             return;
-        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AutoScroll" ), _bAutoScroll } ) )
-            _bAutoScroll = _bAutoScroll == false;
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AutoScroll" ), _bAutoScroll == SW_TRUE } ) )
+            _bAutoScroll = _bAutoScroll == SW_TRUE ? SW_FALSE : SW_TRUE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "AutoScroll" ) );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ClearOnPlay" ), _bClearOnPlay == SW_TRUE } ) )
             _bClearOnPlay = _bClearOnPlay == SW_TRUE ? SW_FALSE : SW_TRUE;
@@ -444,7 +444,7 @@ namespace sw::editor
 
             const bool bScrollRequested = _bScrollToEnd == SW_TRUE;
             const bool bScrollDue       = bScrollRequested || ( bNewLogs && bAtBottom );
-            if ( _bAutoScroll && bScrollDue )
+            if ( _bAutoScroll == SW_TRUE && bScrollDue )
                 ImGui::SetScrollHereY( 1.0f );
             _bScrollToEnd = SW_FALSE;
         }
@@ -562,7 +562,7 @@ namespace sw::editor
             (void)_devConsole.submit( _commandBuffer.c_str() );                     // 답 · 실패는 로그로 남아 이 패널에 보인다
             Memory::secureZero( _commandBuffer.data(), _commandBuffer.capacity() ); // 친 줄에 비밀 인자가 들 수 있다. ImGui 가 쓴 칸 전체를 지운다
             _commandBuffer.clear();
-            _bAutoScroll  = true;
+            _bAutoScroll  = SW_TRUE;
             _bScrollToEnd = SW_TRUE;           // 친 명령의 답을 보도록 맨 아래로 내린다
             ImGui::SetKeyboardFocusHere( -1 ); // 이어서 칠 수 있게 입력 줄에 머문다
         }
@@ -604,7 +604,7 @@ namespace sw::editor
         _snapshotSerial  = _entrySerial;
         ++_snapshotGeneration;
         _visibleGeneration = _snapshotGeneration; // 빈 목록은 빈 복사본과 맞다
-        _bHasNewLogs       = SW_FALSE;
+        _bHasNewLogs       = false;
     }
 
     void OutputLogPanel::copySelectedRows() const
@@ -721,7 +721,7 @@ namespace sw::editor
         {
             _listEntry.pop_front();
         }
-        _bHasNewLogs = SW_TRUE;
+        _bHasNewLogs = true;
     }
 
 } // namespace sw::editor

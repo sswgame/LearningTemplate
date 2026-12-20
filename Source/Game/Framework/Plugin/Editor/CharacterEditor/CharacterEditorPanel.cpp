@@ -135,7 +135,7 @@ namespace sw::editor
         _document.flushEdits(); // 지난 그리기에 놓은 끌기는 여기서 되돌리기 한 단계로 오른다
         _document.ensurePackData();
         if ( _document.getPaths()._rigPath.empty() )
-            _bRigPreview = false; // 리그가 없는 게임으로 바뀌면 켜 둔 단추도 내린다
+            _bRigPreview = SW_FALSE; // 리그가 없는 게임으로 바뀌면 켜 둔 단추도 내린다
         beginPreviewFrame();
         updateFocusedDocument();
         pollThumbnailCapture();
@@ -209,7 +209,8 @@ namespace sw::editor
             drawAnimationControls();
         if ( _document.getPaths()._rigPath.empty() == false )
         {
-            EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &_bRigPreview } );
+            if ( const optional<bool> rig = EditorWidgets::drawCheckbox( SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), _bRigPreview == SW_TRUE ) )
+                _bRigPreview = *rig ? SW_TRUE : SW_FALSE;
             EditorAutomationMarks::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
@@ -292,7 +293,8 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), &_bClipLoop } );
+        if ( const optional<bool> loop = EditorWidgets::drawCheckbox( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), _bClipLoop == SW_TRUE ) )
+            _bClipLoop = *loop ? SW_TRUE : SW_FALSE;
         const hashed_string& clip = _document.getSelectedClip();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( clip.empty() );

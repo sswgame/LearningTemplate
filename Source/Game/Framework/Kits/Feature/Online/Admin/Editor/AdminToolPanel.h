@@ -69,6 +69,6 @@ namespace sw::editor
         int64               _announcementID;
         int32               _announcementPriority;
         ServiceSanctionKind _sanctionKind;
-        bool                _bRefund; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8               _bRefund : 1;
     };
 } // namespace sw::editor

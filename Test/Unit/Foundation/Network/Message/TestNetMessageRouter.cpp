@@ -345,7 +345,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
         }
 
         string _log;
-        bool   _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        bool   _bOpen{ false }; ///< NOLINT(sw-bool-flag): 생성자 없는 테스트 처리기의 칸이다(비트필드는 기본값을 둘 수 없다)
 
     protected:
         NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override

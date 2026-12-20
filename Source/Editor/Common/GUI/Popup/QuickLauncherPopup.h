@@ -93,7 +93,7 @@ namespace sw::editor
         float32                                 _widestBadgeWidth;        ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
         float32                                 _badgeFontSize;           ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
         QuickLauncherMode                       _mode;                    ///< 연 입구
-        bool                                    _bJustOpened;             ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                                   _bJustOpened         : 1; ///< 연 직후다. 오버레이가 처음 보이는 프레임에 검색칸으로 포커스를 옮긴다
         uint8                                   _bExecuteWhenIndexed : 1; ///< 파일 목록이 오기 전에 Enter 를 눌렀다. 목록이 오면 첫 줄을 연다
         uint8                                   _bFilteredWithTail   : 1; ///< `_listFiltered` 에 `_listTailItem` 을 넣었다(색인이 온 뒤)
     };

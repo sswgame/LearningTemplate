@@ -50,7 +50,7 @@ namespace sw::editor
         , _sectionListGeneration{ 0 }
         , _sectionTypeGeneration{ 0 }
         , _bSectionListBuilt{ SW_FALSE }
-        , _bModifiedOnly{ false }
+        , _bModifiedOnly{ SW_FALSE }
         , _pSelected{ nullptr }
         , _pendingSaveTime{}
     {
@@ -95,7 +95,7 @@ namespace sw::editor
     void PreferencesViewModel::collectHiddenProperties( vector<hashed_string>& outListHidden ) const
     {
         outListHidden.clear();
-        const bool bShowsModifiedOnly = _bModifiedOnly && _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr;
+        const bool bShowsModifiedOnly = isModifiedOnly() && _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr;
         if ( bShowsModifiedOnly == false )
             return;
         for ( const PropertyInfo& prop : _pSelected->_pfnGetType()->getPropertiesWithBase() )

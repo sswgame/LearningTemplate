@@ -112,9 +112,9 @@ namespace sw::editor
         void applyWorlds( const EditorGizmoCommand& command ) const;
 
     private:
-        unique_ptr<EditorGizmoViewModelUndo> _pUndo;      ///< 시작 전 스냅샷과 열린 상호작용 — 되돌리기 형식은 .cpp 만 본다
-        vector<GameObjectHandle>             _listObject; ///< 스냅샷을 찍은 대상(`_pUndo->_listBefore` 와 같은 순서)
-        EditorSelectionSubsystem*            _pTarget;    ///< 지금 드래그의 선택(빌림)
-        bool                                 _bDragged;   ///< NOLINT(sw-bool-flag): 잡은 뒤 끌기 명령을 받았다 — 끌지 않은 잡기는 기록하지 않는다(예전처럼 기즈모가 잡은 드래그만 남긴다)
+        unique_ptr<EditorGizmoViewModelUndo> _pUndo;        ///< 시작 전 스냅샷과 열린 상호작용 — 되돌리기 형식은 .cpp 만 본다
+        vector<GameObjectHandle>             _listObject;   ///< 스냅샷을 찍은 대상(`_pUndo->_listBefore` 와 같은 순서)
+        EditorSelectionSubsystem*            _pTarget;      ///< 지금 드래그의 선택(빌림)
+        uint8                                _bDragged : 1; ///< 잡은 뒤 끌기 명령을 받았다 — 끌지 않은 잡기는 기록하지 않는다(예전처럼 기즈모가 잡은 드래그만 남긴다)
     };
 } // namespace sw::editor

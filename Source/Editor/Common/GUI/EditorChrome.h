@@ -303,9 +303,9 @@ namespace sw::editor
         float32          _viewportYFrac{ 0.28f };
         EditorPx         _rounding{ 8.0f };
         EditorPx         _borderSize{ 1.5f };
-        float32          _bgAlpha{ 0.96f };     ///< 바탕은 테마 오버레이 색(`getOverlayBgColor`)에 이 알파를 곱한다
-        float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
-        bool*            _pFocusOnOpen{ nullptr };
+        float32          _bgAlpha{ 0.96f };      ///< 바탕은 테마 오버레이 색(`getOverlayBgColor`)에 이 알파를 곱한다
+        float32          _borderAlpha{ 0.75f };  ///< 테두리는 테마 강조색에 이 알파를 곱한다
+        bool             _bFocusOnOpen{ false }; ///< 오버레이가 보이는 프레임에 입력칸으로 키보드 포커스를 옮긴다(쓴 뒤 내리는 것은 부른 쪽이다)
     };
 } // namespace sw::editor
 

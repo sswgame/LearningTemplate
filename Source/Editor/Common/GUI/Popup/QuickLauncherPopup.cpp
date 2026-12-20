@@ -210,7 +210,7 @@ namespace sw::editor
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }
         , _mode{ QuickLauncherMode::QuickOpen }
-        , _bJustOpened{ false }
+        , _bJustOpened{ SW_FALSE }
         , _bExecuteWhenIndexed{ SW_FALSE }
         , _bFilteredWithTail{ SW_FALSE }
     {
@@ -257,7 +257,7 @@ namespace sw::editor
 
     void QuickLauncherPopup::onOpen()
     {
-        _bJustOpened = true;
+        _bJustOpened = SW_TRUE;
         _selectedIndex.select( 0 );
         _scrollFollow.reset();
         _bExecuteWhenIndexed = SW_FALSE;
@@ -384,7 +384,7 @@ namespace sw::editor
         overlayDesc._pOpen        = &inoutKeepOpen;
         overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickLauncherPopupInternal::kQuickOpenColumns, QuickLauncherPopupInternal::kQuickOpenRows )
                                                : EditorTextExtent::ofText( QuickLauncherPopupInternal::kPaletteColumns, QuickLauncherPopupInternal::kPaletteRows );
-        overlayDesc._pFocusOnOpen = &_bJustOpened;
+        overlayDesc._bFocusOnOpen = _bJustOpened == SW_TRUE;
 
         bool                                   bVisible      = false;
         bool                                   bExecute      = false;
@@ -392,7 +392,8 @@ namespace sw::editor
         const vector<const EditorSearchItem*>& listFiltered  = _listFiltered;
         if ( const EditorChromeScope overlay = EditorChrome::beginSearchOverlay( overlayDesc ) )
         {
-            bVisible = true;
+            bVisible     = true;
+            _bJustOpened = SW_FALSE; // 포커스는 보이는 프레임에 한 번만 옮긴다
             if ( bQuickOpen )
                 EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), EditorWidth::fill(), true );
             else

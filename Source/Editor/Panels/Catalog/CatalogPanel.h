@@ -84,6 +84,6 @@ namespace sw::editor
         CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
         CatalogTableEditor                      _tableEditor;
         uint8                                   _bIndexLoaded : 1;
-        bool                                    _bRawMode; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                                   _bRawMode     : 1;
     };
 } // namespace sw::editor
