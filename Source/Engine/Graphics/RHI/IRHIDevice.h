@@ -1489,8 +1489,6 @@ namespace sw
         {
             return RHITextureParameter::materialSlot( ordinal ).getShaderIndex( supportsNativeBindlessSampling(), srv );
         }
-        /** @brief 아직 해제하지 않고 미뤄 둔 핸들 수입니다(테스트 — 줄의 형식이 cpp 안이라 본문도 cpp 에 있다). */
-        size_t getDeferredHandleCount() const;
         /** @brief 모든 해제 오버로드의 본문입니다 — 지금 놓을지 다음에 넘길 프레임 뒤로 미룰지 정한다. 0 은 무시한다. */
         void releaseHandleInternal( RHIHandleKind kind, uint64 packed );
         /** @brief 핸들 하나를 지금 그 종류의 백엔드 파괴 함수로 내립니다. 백엔드가 산 핸들이 아니었다고 하면 단언한다(같은 핸들 두 번 해제). */

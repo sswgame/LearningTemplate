@@ -36,7 +36,6 @@ namespace sw
     /** @brief 장치 안을 보는 테스트 창구입니다(`friend`). */
     struct RHIDeviceTestAccess
     {
-        static size_t getDeferredHandleCount( const IRHIDevice& device ) { return device.getDeferredHandleCount(); }
         /** @brief 장치의 버퍼 쓰임 기록입니다(`RHIContractValidator` 의 friend — 테스트가 판정을 직접 본다). */
         static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return device.getContractValidator()._bufferUploads; }
         /** @brief 장치의 텍스처 쓰임 기록입니다. */

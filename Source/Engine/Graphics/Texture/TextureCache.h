@@ -344,11 +344,16 @@ namespace sw
         };
 
         friend class TextureLoadOperation;    // 로드 작업이 항목 표(`Impl`)에 결과를 적고 참조를 놓는다
-        friend struct TextureCacheTestAccess; ///< 테스트만 남은 렌더 타깃 선언 수를 본다(선언을 놓지 않는 주인을 잡는다) — 배포 공개 API 에 진단 조회를 두지 않는다
+        friend struct TextureCacheTestAccess; ///< 테스트만 남은 렌더 타깃 선언 수(`_mapRenderTargetDeclaration`)를 본다(선언을 놓지 않는 주인을 잡는다)
         struct Impl;
 
-        /** @brief 남아 있는 렌더 타깃 선언 수입니다(항목 표 `Impl` 이 cpp 안이라 본문도 cpp 에 있다). */
-        [[nodiscard]] size_t getRenderTargetDeclarationCount() const;
+        /** @brief `declareRenderTarget` 이 알린 렌더 타깃의 크기 · 색 공간입니다. */
+        struct RenderTargetDeclaration
+        {
+            uint32                 _width{ kDefaultRenderTargetSize };
+            uint32                 _height{ kDefaultRenderTargetSize };
+            RenderTargetColorSpace _colorSpace{ RenderTargetColorSpace::Undeclared };
+        };
 
         /**
          * @brief 이번 프레임의 요구(@p mapFrameDemand — 화면 크기)를 항목의 필요한 밉 · 유휴 프레임에 적고, `TextureStreamingPolicy` 가 고른 내리기 · 다시 올리기를 줄 앞에 넣습니다(R6-6).
@@ -363,6 +368,8 @@ namespace sw
         /// @brief 엔진 범위에 `IRenderTargetDeclarationSink` 로 거는 객체입니다(`getRenderTargetDeclarationSink`).
         RenderTargetDeclarationSink _renderTargetDeclarationSink;
         atomic<uint32>              _cpuTextureSerial; ///< `makeUniqueCPUTexturePath` 의 다음 번호
+        /// @brief 키(`AssetIndex::toCacheKey`) → 알린 크기 · 색 공간. 잠금은 `Impl::_mutex` 이다(항목 표와 같은 잠금 구간에서 읽고 쓴다).
+        unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration;
     };
 } // namespace sw
 

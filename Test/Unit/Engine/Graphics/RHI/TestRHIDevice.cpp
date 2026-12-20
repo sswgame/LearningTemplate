@@ -54,6 +54,12 @@ namespace
     private:
         test::FakeRHIDevice* _pDevice;
     };
+
+    /** @brief 가짜 장치의 백엔드에 닿은 해제 수입니다(텍스처 뷰 · 텍스처 파괴 · 버퍼 파괴). 미룬 핸들은 내려가기 전까지 들지 않는다 — 장치 안의 줄을 읽지 않고 이 바깥 동작으로 본다. */
+    size_t countNativeReleases( const test::FakeRHIDevice& device )
+    {
+        return device._listReleaseStep.size() + device._listDestroyedBuffer.size();
+    }
 } // namespace
 
 /**
@@ -336,33 +342,33 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForTheRenderThreadFrame )
     test::FakeRHIDevice device;
 
     // 렌더 스레드가 든 프레임이 없으면 바로 내린다.
-    device.releaseBindlessIndex( RHIBufferSRVIndex{ 7 } );
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.releaseBindlessIndex( RHITextureSRVIndex{ 7 } );
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
 
-    // 프레임을 넘긴 뒤 다른 스레드(렌더 스레드가 아니다)가 내리면 미룬다.
+    // 프레임을 넘긴 뒤 다른 스레드(렌더 스레드가 아니다)가 내리면 미룬다 — 백엔드에 닿은 해제가 늘지 않는다.
     device.notifyRenderFrameQueued();
-    device.releaseBindlessIndex( RHIBufferSRVIndex{ 8 } );
+    device.releaseBindlessIndex( RHITextureSRVIndex{ 8 } );
     device.releaseHandle( device.makeBuffer() ); // 장치가 낸 산 핸들이어야 한다(아니면 두 번 해제로 단언한다)
     device.releaseHandle( RHIBufferHandle{} );   // 빈 핸들은 무시
-    SW_EXPECT_EQUAL( size_t( 2 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
 
-    // 프레임이 끝나도 렌더 스레드가 비우기 전까지는 남는다 — 비우면 내린다.
+    // 프레임이 끝나도 렌더 스레드가 비우기 전까지는 남는다 — 비우면 미룬 둘이 내려간다.
     device.notifyRenderFrameRetired();
-    SW_EXPECT_EQUAL( size_t( 2 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
     device.flushDeferredHandleReleases();
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), countNativeReleases( device ) );
 
-    // 남는 프레임 통보는 셈을 음수로 만들지 않는다.
+    // 남는 프레임 통보는 셈을 음수로 만들지 않는다 — 그 뒤 해제는 바로 내려간다.
     device.notifyRenderFrameRetired();
     device.releaseHandle( RHITextureHandle{ 10 } );
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 4 ), countNativeReleases( device ) );
 
     // waitIdle 은 렌더 스레드를 비운 뒤 미룬 것을 내린다.
     device.notifyRenderFrameQueued();
     device.releaseBindlessIndex( RHITextureSRVIndex{ 11 } );
-    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 4 ), countNativeReleases( device ) );
     device.waitIdle( RHIWaitIdleReason::Tool );
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 5 ), countNativeReleases( device ) );
     device.notifyRenderFrameRetired(); // 위에서 넘긴 프레임을 끝낸다
 }
 
@@ -377,13 +383,13 @@ SW_TEST_CASE( RHIDeferredHandleTest, DrainRenderThreadWaitsForGPUIdle )
     device.releaseBindlessIndex( RHITextureSRVIndex{ 13 } );
 
     device.flushRenderThread();
-    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), countNativeReleases( device ) ); // 미룬 채다
     SW_EXPECT_EQUAL( uint64( 0 ), device.getGPUIdleWaitCount().get() );
     SW_EXPECT_TRUE( device._listShutdownStep.empty() ); // `waitIdleInternal` 이 불리지 않았다
 
     device.waitIdle( RHIWaitIdleReason::Tool );
     SW_EXPECT_EQUAL( uint64( 1 ), device.getGPUIdleWaitCount().get() );
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
     device.notifyRenderFrameRetired();
 }
 
@@ -400,23 +406,23 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
     device.notifyRenderFrameQueued();
     device.releaseBindlessIndex( RHITextureSRVIndex{ 12 } );
     device.notifyRenderFrameRetired();
-    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), countNativeReleases( device ) );
     device.notifyRenderFrameQueued();
     device.notifyRenderFrameRetired();
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
 
     // 렌더 스레드가 떠 있으면 든 프레임이 없어도 미룬다(짓는 중인 패킷이 있다). 다음 프레임이 끝나면 내린다.
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::thread::id{} );
     device.releaseHandle( RHITextureHandle{ 13 } );
-    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
     device.notifyRenderFrameQueued();
     device.notifyRenderFrameRetired();
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), countNativeReleases( device ) );
 
     // 렌더 스레드를 풀면 남은 것을 모두 내린다.
     device.releaseHandle( RHITextureHandle{ 14 } );
     device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
-    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), countNativeReleases( device ) );
 }
 
 /**

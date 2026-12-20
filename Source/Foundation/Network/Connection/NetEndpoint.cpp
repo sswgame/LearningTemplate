@@ -202,7 +202,7 @@ namespace sw
         , _authenticationFailureCount{ 0 }
         , _replayRejectedCount{ 0 }
         , _mismatchLogCount{ 0 }
-        , _slotVisitCount{ 0 }
+        , _slotVisitCount{}
         , _lastUpdateTime{ MonotonicNanoseconds::min() }
         , _nextDebuggerPollTime{}
         , _nextUpdateTime{ MonotonicNanoseconds::min() }
@@ -978,7 +978,7 @@ namespace sw
         // 기한이 된 연결만 본다(감사 N-8). 기한은 다녀간 뒤 `computeNextDueTime` 이 정하고, 받은 패킷 · 넣은 메시지가 `markDue` 로 앞당긴다.
         // 언리얼은 틱마다 모든 연결을 `TickFlush` 하고, 여기서는 보낼 시각 · 타임아웃이 된 것만 돈다 — 깨어날 때마다 정원 N 을 훑지 않는다.
         _slotTable.collectDueSlots( now, _listDueSlot );
-        _slotVisitCount += static_cast<uint64>( _listDueSlot.size() );
+        _slotVisitCount.add( static_cast<uint64>( _listDueSlot.size() ) );
         for ( const int32 index : _listDueSlot )
         {
             NetEndpointSlot& slot = _slotTable.get( index );
