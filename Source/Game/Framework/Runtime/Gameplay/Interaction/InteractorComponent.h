@@ -80,8 +80,6 @@ namespace sw
         void setEyeOffset( const float3& eyeOffset ) { _eyeOffset = eyeOffset; }
         /** @brief 누를 의도 버튼 이름을 정합니다. 코드로 만든 오브젝트 · 테스트가 시작 전에 부릅니다. 씬에 놓은 것은 PROPERTY 가 채웁니다. */
         void setInteractButton( const hashed_string& button ) { _interactButton = button; }
-        /** @brief 진행 중인 상호작용을 취소합니다. 맞았을 때나 컷신에서 씁니다. */
-        void cancelInteraction();
 
         const InteractionPrompt& getPrompt() const { return _prompt; }
         GameObjectHandle         getFocus() const { return _focus; }

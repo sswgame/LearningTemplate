@@ -183,7 +183,6 @@ namespace sw
         TelemetryStats          getStats() const;
         const TelemetrySchema&  getSchema() const { return _schema; }
         const TelemetryContext& getContext() const { return _context.get(); }
-        const AbsolutePath&     getSpoolFolder() const { return _spoolFolder.get(); }
 
     private:
         TelemetryRecordResult recordLocked( const TelemetryEvent& event ) SW_REQUIRES_LOCK( _mutex );

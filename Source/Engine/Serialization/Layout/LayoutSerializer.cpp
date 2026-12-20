@@ -137,28 +137,18 @@ namespace sw
         return LayoutReadResult::Ok;
     }
 
-    void LayoutFieldCodec::writeFloat64( BitWriter& writer, const float64 value )
-    {
-        writer.writeBits64( BitUtil::doubleToBits( value ), 64 );
-    }
-
-    float64 LayoutFieldCodec::readFloat64( BitReader& reader )
-    {
-        return BitUtil::bitsToDouble( reader.readBits64( 64 ) );
-    }
-
     bool LayoutFieldCodec::writeBoundedFloat64( BitWriter& writer, const float64 value, const float64 minValue, const float64 maxValue )
     {
         const bool bInRange = minValue <= value && value <= maxValue;
         if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return false;
-        writeFloat64( writer, value );
+        writer.writeBits64( BitUtil::doubleToBits( value ), 64 );
         return true;
     }
 
     LayoutReadResult LayoutFieldCodec::readBoundedFloat64( BitReader& reader, const float64 minValue, const float64 maxValue, float64& outValue )
     {
-        const float64 value    = readFloat64( reader );
+        const float64 value    = BitUtil::bitsToDouble( reader.readBits64( 64 ) );
         const bool    bInRange = minValue <= value && value <= maxValue;
         if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return LayoutReadResult::OutOfRange;

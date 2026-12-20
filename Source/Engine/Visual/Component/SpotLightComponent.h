@@ -38,8 +38,6 @@ namespace sw
         /** @brief 반경을 설정합니다. */
         void setRadius( float32 radius );
 
-        /** @brief 안쪽 원뿔 반각(라디안)입니다. 이 안은 감쇠가 없습니다. */
-        float32 getInnerConeAngle() const { return _innerConeAngle.radians(); }
         /** @brief 안쪽 원뿔 반각을 설정합니다. 바깥 각을 넘으면 바깥 각으로 잘립니다. */
         void setInnerConeAngle( float32 radians );
 

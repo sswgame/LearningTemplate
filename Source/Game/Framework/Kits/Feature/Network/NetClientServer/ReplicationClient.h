@@ -137,8 +137,6 @@ namespace sw
         /** @brief 그리는 서버 틱을 보는 시각으로 냅니다 — 그린 뒤 `ControlSystem::publishViewTick` 에 넘긴다. */
         ControlViewTick getViewTick() const { return ControlViewTick::makeSeen( getRenderTick() ); }
         bool            hasSnapshot() const { return _listSnapshot.hasNewest(); }
-        /** @brief 서버가 아직 확인하지 않은 내 입력 수입니다. 다음 메시지가 다시 싣습니다. */
-        int32 getPendingInputCount() const { return _inputWindow.getPendingCount(); }
 
     private:
         /** @brief 화면 시각을 사이에 둔 두 스냅샷과 그 사이 비율입니다. 스냅샷 · 화면 시각이 바뀔 때까지 같다. */

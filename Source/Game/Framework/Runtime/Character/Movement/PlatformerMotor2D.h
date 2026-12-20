@@ -201,7 +201,6 @@ namespace sw
         const float2& getPosition() const { return _position; }
         const float2& getVelocity() const { return _velocity; }
         bool          isGrounded() const { return _bGrounded != SW_FALSE; }
-        bool          isDashing() const { return _dash.isActive(); }
         bool          isClimbing() const { return _bClimbing != SW_FALSE; }
         /** @brief 벽 미끄러짐 중에 붙은 벽 쪽입니다. -1 은 왼쪽, 1 은 오른쪽, 0 은 없음입니다. */
         int32                     getWallSide() const { return _wallSide; }

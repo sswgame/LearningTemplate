@@ -76,11 +76,6 @@ namespace sw
         _listTarget.push_back( MotionWarpTarget{ name, position, yaw } );
     }
 
-    void MotionWarpingComponent::setWarpTargetFromTransform( const hashed_string& name, const float4x4& worldTransform )
-    {
-        setWarpTarget( name, worldTransform.getTranslation(), OrientationUtil::computeYawFromWorld( worldTransform ) );
-    }
-
     void MotionWarpingComponent::onWorldOriginShifted( const float3& delta )
     {
         for ( MotionWarpTarget& target : _listTarget )

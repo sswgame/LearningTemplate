@@ -71,7 +71,6 @@ namespace sw::editor
     private:
         /** @brief 단일 전역 변수의 편집 컨트롤을 그립니다. */
         void drawVariableRow( GlobalVariableInfo& info, bool bShowPin );
-        void markSessionDirty();
 
     private:
         GlobalVariablesViewModel                _model;

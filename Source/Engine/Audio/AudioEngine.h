@@ -76,10 +76,10 @@ namespace sw
      * @class AudioEngine
      * @brief 오디오 엔진 하나입니다. `AudioSubsystem` 이 하나를 가지고 있고, 테스트는 장치 없이 직접 만들어 `render` 로 버퍼에 렌더합니다.
      * @details 적응형 음악은 `AudioMusicPlayer`, 스냅샷 · 버스 사용자 상태는 `AudioSnapshotMixer` 가 맡는다. 엔진은 명령 큐 · 이벤트 라이브러리 · 보이스 · 에미터를 들고,
-     *          음악 플레이어에게는 보이스 풀의 창(`IAudioMusicVoices`)만 비공개 상속으로 내준다 — 플레이어는 보이스 슬롯의 생김새를 모른다.
+     *          음악 플레이어에게는 보이스 풀의 창 다섯 일(시작 · 페이드 · 놓기 · 레이어 게인 · 시각)만 `friend` 로 내준다 — 플레이어는 보이스 슬롯의 생김새를 모른다.
      */
     REFLECT( DevOnly )
-    class SW_API AudioEngine : private IAudioMusicVoices
+    class SW_API AudioEngine
     {
     public:
         REFLECT_DEV_BODY();
@@ -284,15 +284,18 @@ namespace sw
         /** @brief 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다(감시 값 — 개발 전용 칸, 배포는 0). 0 이 아니면 큐 크기(`kRetireQueueCapacity`)를 키운다. */
         const DevCounter& getRetireOverflowCount() const { return _retireOverflowCount; }
 
-        // AudioEngine.cpp: 음악 플레이어에게 내주는 보이스 풀의 창(`IAudioMusicVoices`)
-        uint64             getMusicClock() const override { return _musicFrameCount; }
-        float32            getMusicParameter( const hashed_string& name ) const override { return getParameterValue( name ); }
-        [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request ) override;
-        void               fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames ) override;
-        void               freeMusicVoices( AudioPlayingID playingID, int32 segment ) override;
-        void               stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player ) override;
-
     private:
+        // AudioEngine.cpp: 음악 플레이어에게만 내주는 보이스 풀의 창 — 플레이어는 보이스 슬롯의 생김새를 모른다.
+        friend class AudioMusicPlayer;
+
+        uint64             getMusicClock() const { return _musicFrameCount; }
+        [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request );
+
+        /** @brief 재생 @p playingID 의 보이스 중 구간 @p segment(`AudioMusicPlayer::kAnySegment` 면 모두)를 @p delayFrames 뒤부터 @p fadeFrames 동안 줄여 멈춥니다. 클립을 아직 기다리는 보이스는 바로 놓는다. */
+        void fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames );
+        void freeMusicVoices( AudioPlayingID playingID, int32 segment );
+        void stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player );
+
         /** @brief 명령 종류입니다. */
         enum class CommandKind : uint8
         {

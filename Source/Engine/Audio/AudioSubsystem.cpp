@@ -591,34 +591,9 @@ namespace sw
         return true;
     }
 
-    void AudioSubsystem::setMasterVolume( float32 volume )
+    float32 AudioSubsystem::getEffectiveMasterVolume() const
     {
-        setBusVolume( hashed_string( AudioMixerDef::kBusMaster ), volume );
-    }
-
-    float32 AudioSubsystem::getMasterVolume() const
-    {
-        return getBusVolume( hashed_string( AudioMixerDef::kBusMaster ) );
-    }
-
-    void AudioSubsystem::setMusicVolume( float32 volume )
-    {
-        setBusVolume( hashed_string( AudioMixerDef::kBusMusic ), volume );
-    }
-
-    float32 AudioSubsystem::getMusicVolume() const
-    {
-        return getBusVolume( hashed_string( AudioMixerDef::kBusMusic ) );
-    }
-
-    void AudioSubsystem::setSFXVolume( float32 volume )
-    {
-        setBusVolume( hashed_string( AudioMixerDef::kBusSFX ), volume );
-    }
-
-    float32 AudioSubsystem::getSFXVolume() const
-    {
-        return getBusVolume( hashed_string( AudioMixerDef::kBusSFX ) );
+        return _bMuted ? 0.0f : getBusVolume( hashed_string( AudioMixerDef::kBusMaster ) );
     }
 
     void AudioSubsystem::setBusVolume( const hashed_string& bus, float32 volume )

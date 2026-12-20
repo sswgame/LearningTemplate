@@ -191,7 +191,6 @@ namespace sw
         const InteractionDef*         findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
         const SmartObjectDef*         findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }
         const vector<InteractionDef>& getInteractions() const { return _interactionCatalog.getAll(); }
-        const vector<SmartObjectDef>& getSmartObjects() const { return _smartObjectCatalog.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "Interactions"; ///< 루트 원소(`XMLCatalog`)

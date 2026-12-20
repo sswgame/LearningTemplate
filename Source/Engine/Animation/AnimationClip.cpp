@@ -131,7 +131,7 @@ namespace sw
             return true;
         const uint32        rootBone = *listTrackToBone[static_cast<size_t>( rootTrack )];
         BoneTransform       anchored = inoutPose.getBoneTransform( rootBone );
-        const BoneTransform anchor   = skeleton.applyClipRule( rootBone, getRootMotionAnchor() );
+        const BoneTransform anchor   = skeleton.applyClipRule( rootBone, sampleRootMotionTrack( 0.0f ) ); // 루트 모션 트랙의 시각 0 변환에 루트를 고정한다
         anchored._translation        = anchor._translation;
         anchored._rotation           = anchor._rotation;
         inoutPose.setBoneTransform( rootBone, anchored );
@@ -159,11 +159,6 @@ namespace sw
         if ( _rootMotionTrack < 0 || sampleTracks( time, trackPose ) == false )
             return BoneTransform{};
         return trackPose.getBoneTransform( static_cast<uint32>( _rootMotionTrack ) );
-    }
-
-    BoneTransform AnimationClip::getRootMotionAnchor() const
-    {
-        return sampleRootMotionTrack( 0.0f );
     }
 
     BoneTransform AnimationClip::computeRootMotionDelta( const AnimationTimeStep& step ) const

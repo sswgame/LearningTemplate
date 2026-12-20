@@ -618,12 +618,6 @@ namespace sw
                 }
             }
 
-            /** @brief 예산을 넘어 뒤가 잘렸다 — 뷰어에서도 보이게 전역 표식을 마지막 시각에 둡니다. */
-            static void writeTruncatedMarker( JSONWriter& writer, const vector<ProfilerTimelineThread>& listThread, int64 pid )
-            {
-                writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, computeEventRange( listThread )._endNanos );
-            }
-
             /**
              * @brief 흐름은 스레드 줄 뒤의 한 줄("Net messages")에 모읍니다. 흐름 이벤트는 감싸는 구간에 묶여야 뷰어가 그리므로(`bp:e`) 사건마다 1 us 구간을 함께 둡니다.
              * @details id 는 16 진 글입니다 — 53 비트 안이지만 글로 두면 뷰어 · 합치기가 수로 바꾸지 않는다.
@@ -760,8 +754,8 @@ namespace sw
         using Internal = ProfilerTraceExportInternal;
         Internal::writeHeader( writer, meta, pid );
         Internal::writeThreadEvents( writer, listThread, listSlotName, pid );
-        if ( meta._bTruncated )
-            Internal::writeTruncatedMarker( writer, listThread, pid );
+        if ( meta._bTruncated ) // 예산을 넘어 뒤가 잘렸다 — 뷰어에서도 보이게 전역 표식을 마지막 시각에 둔다
+            writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, computeEventRange( listThread )._endNanos );
 
         for ( const ProfilerTraceMarker& marker : meta._listMarker )
         {

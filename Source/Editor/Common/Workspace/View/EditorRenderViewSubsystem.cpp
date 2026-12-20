@@ -98,18 +98,13 @@ namespace sw::editor
     {
         for ( const EditorViewKind kind : EnumRange<EditorViewKind>{} )
         {
-            destroyViewTarget( kind );
+            destroyTarget( _arrViewTarget[kind] );
         }
         for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {
             destroyTarget( preview._target );
         }
         _listPreviewTarget.clear();
-    }
-
-    void EditorRenderViewSubsystem::destroyViewTarget( EditorViewKind kind )
-    {
-        destroyTarget( _arrViewTarget[kind] );
     }
 
     void EditorRenderViewSubsystem::ensureViewTargetSize( EditorViewKind kind, uint32 width, uint32 height )

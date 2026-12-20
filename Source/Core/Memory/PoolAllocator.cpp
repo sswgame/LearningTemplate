@@ -43,7 +43,7 @@ namespace sw
 
     void PoolAllocator::allocateChunk()
     {
-        const size_t chunkHeaderSize = getChunkHeaderSize();
+        const size_t chunkHeaderSize = roundUp( sizeof( Chunk ), _alignment ); // 청크 머리(다음 청크 포인터). 블록이 정렬을 지키게 정렬 배수로 올린다
         const size_t allocSize       = chunkHeaderSize + ( _blockSize * _blocksPerChunk );
         void*        pRaw            = sw::Memory::allocateAligned( allocSize, _alignment );
         if ( pRaw == nullptr )

@@ -76,7 +76,6 @@ namespace sw
         [[nodiscard]] bool accept( uint32 version, string_view sourceName ) const { return report( check( _tag, version ), sourceName ); }
 
         /** @brief 표가 종류를 말하는 저장 레코드의 머리(판만, 가변 정수)입니다. 읽기는 로그를 남기지 않는다 — 키를 아는 쪽이 레코드 이름과 함께 남긴다. */
-        void               writeVersion( BitWriter& outWriter ) const;
         [[nodiscard]] bool readVersion( BitReader& reader ) const;
 
         /** @brief 판 @p fromVersion 을 @p toVersion 으로 올릴 수 없다는 오류를 남깁니다(새 판이면 `NewerThanSupported`, 아니면 `StepMissing`). 사슬마다 이것을 쓴다. */

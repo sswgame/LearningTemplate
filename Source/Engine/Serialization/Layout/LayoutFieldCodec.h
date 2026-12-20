@@ -118,11 +118,9 @@ namespace sw
         /** @brief 32 비트 원본 비트를 씁니다. 경계가 있으면 그 안이어야 합니다(NaN 은 실패입니다). */
         [[nodiscard]] static bool writeBoundedFloat32( BitWriter& writer, float32 value, float64 minValue, float64 maxValue );
         static LayoutReadResult   readBoundedFloat32( BitReader& reader, float64 minValue, float64 maxValue, float32& outValue );
-        /** @brief 64 비트 원본 비트입니다. 경계 없는 칸의 유한 검사는 부르는 쪽(`LayoutSerializer` 의 칸 읽기 · 쓰기)이 합니다. */
-        static void                  writeFloat64( BitWriter& writer, float64 value );
-        [[nodiscard]] static float64 readFloat64( BitReader& reader );
-        [[nodiscard]] static bool    writeBoundedFloat64( BitWriter& writer, float64 value, float64 minValue, float64 maxValue );
-        static LayoutReadResult      readBoundedFloat64( BitReader& reader, float64 minValue, float64 maxValue, float64& outValue );
+        /** @brief 64 비트 원본 비트입니다. */
+        [[nodiscard]] static bool writeBoundedFloat64( BitWriter& writer, float64 value, float64 minValue, float64 maxValue );
+        static LayoutReadResult   readBoundedFloat64( BitReader& reader, float64 minValue, float64 maxValue, float64& outValue );
         /**
          * @brief `Step` 양자화입니다. 범위 밖 값은 경계로 자릅니다. `Step` 을 적은 필드만 이 손실이 있습니다.
          * @details 칸 번호 [0, 칸 수] 를 범위 비트 수로 씁니다. 칸 수와 칸 값은 `readQuantizedFloat32` 와 같은 함수로 구해 두 쪽이 어긋나지 않습니다.

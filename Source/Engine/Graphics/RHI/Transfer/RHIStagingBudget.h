@@ -52,8 +52,6 @@ namespace sw
         /** @brief `tryReserve` 가 준 바이트를 돌려줍니다. 잡은 것보다 많이 돌려주지 않습니다. */
         void release( uint64 reservedBytes );
 
-        /** @brief 복사 중인 스테이징 바이트의 합입니다. */
-        [[nodiscard]] uint64 getInFlightBytes() const { return _inFlightBytes.load( std::memory_order_acquire ); }
         /** @brief 예산(바이트)입니다. */
         [[nodiscard]] uint64 getBudgetBytes() const { return _budgetBytes; }
 

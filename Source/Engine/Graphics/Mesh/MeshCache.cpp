@@ -169,11 +169,6 @@ namespace sw
         return MeshAssetFormat::isMeshAssetPath( meshID ) ? acquire( meshID, cpuAccess ) : PrimitiveMeshBuilder::acquirePrimitive( meshID );
     }
 
-    shared_ptr<Mesh> MeshCache::findLiveMesh( string_view path )
-    {
-        return MeshCacheInternal::getCache().getState()._table.findLive( path );
-    }
-
     bool MeshCache::isCached( string_view relativePath ) const
     {
         return _pState->_table.findLive( relativePath ) != nullptr;
@@ -232,7 +227,7 @@ namespace sw
     {
         if ( path.empty() )
             return false;
-        shared_ptr<Mesh> live = findLiveMesh( path );
+        shared_ptr<Mesh> live = MeshCacheInternal::getCache().getState()._table.findLive( path ); // 지금 누가 쥔 메시(없으면 nullptr)
         if ( live == nullptr )
             return false;
 

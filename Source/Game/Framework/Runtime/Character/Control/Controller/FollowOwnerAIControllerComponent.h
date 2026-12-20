@@ -36,7 +36,6 @@ namespace sw
         const GameObjectHandle& getOwnerObject() const { return _ownerObject; }
         /** @brief 주인 곁으로 부릅니다(블랙보드 `Called`). 트리가 거리와 상관없이 주인 곁으로 오게 하고, 닿으면 지웁니다. */
         void recall();
-        bool isCalled() const;
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;

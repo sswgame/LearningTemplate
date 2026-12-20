@@ -114,7 +114,7 @@ namespace sw
         // 아이템 상자와 부스트 패드를 거리로 바꾼다.
         for ( const KartItemBoxDef& box : _def._listItemBox )
         {
-            _listItemBoxPosition.push_back( makeSurfacePoint( box._at, box._offset ) );
+            _listItemBoxPosition.push_back( sample( box._at * getLength() ).makePoint( box._offset ) );
         }
         for ( const KartBoostPadDef& pad : _def._listBoostPad )
         {
@@ -267,11 +267,6 @@ namespace sw
         gate._left     = frame.makePoint( -halfWidth );
         gate._right    = frame.makePoint( halfWidth );
         return gate;
-    }
-
-    float3 KartTrack::makeSurfacePoint( float32 fraction, float32 offset ) const
-    {
-        return sample( fraction * getLength() ).makePoint( offset );
     }
 
     bool KartTrack::isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const

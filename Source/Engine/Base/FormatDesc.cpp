@@ -57,11 +57,6 @@ namespace sw
         return unexpected( Error{ ErrorKind::Unsupported, version > _version ? "the bytes were written by a newer build" : "the bytes are an older version - write them again", detail.view() } );
     }
 
-    void FormatDesc::writeVersion( BitWriter& outWriter ) const
-    {
-        outWriter.writeVarUint( _version );
-    }
-
     bool FormatDesc::readVersion( BitReader& reader ) const
     {
         const uint32 version = reader.readVarUint<uint32>();

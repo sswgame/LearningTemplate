@@ -29,8 +29,6 @@ namespace sw
         /** @brief 실수부와 허수부를 그대로 받습니다. */
         DualQuaternion( const quaternion& real, const quaternion& dual );
 
-        /** @brief 이동과 회전으로 만듭니다. */
-        static DualQuaternion fromTransform( const float3& translation, const quaternion& rotation );
         /**
          * @brief 변환 행렬에서 만듭니다.
          * @details 스케일은 버립니다(강체 변환만 담는 표현이라 담을 자리가 없습니다). 회전은

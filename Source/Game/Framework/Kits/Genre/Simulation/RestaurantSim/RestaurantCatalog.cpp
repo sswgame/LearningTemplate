@@ -99,13 +99,13 @@ namespace sw
     {
         auto [dish, bValid] = XMLFields::readProperties<DishDef>( node, context );
         VectorUtil::sort( dish._listQualityLevel );
-        return bValid && GameDataXML::isAdded( addDish( dish ), context );
+        return bValid && GameDataXML::isAdded( _dishCatalog.tryAdd( dish ), context );
     }
 
     bool RestaurantCatalog::loadCustomer( const XMLNode& node, ValidationContext& context )
     {
         auto [customerType, bValid] = XMLFields::readProperties<CustomerTypeDef>( node, context );
-        return bValid && GameDataXML::isAdded( addCustomerType( customerType ), context );
+        return bValid && GameDataXML::isAdded( _customerCatalog.tryAdd( customerType ), context );
     }
 } // namespace sw
 

@@ -28,11 +28,6 @@ namespace sw
     {
     }
 
-    DualQuaternion DualQuaternion::fromTransform( const float3& translation, const quaternion& rotation )
-    {
-        return DualQuaternion( rotation, translation );
-    }
-
     DualQuaternion DualQuaternion::fromMatrix( const float4x4& mat )
     {
         // 스케일이 섞인 행렬에 makeFromRotationMatrix 를 바로 걸면 회전이 틀린다. 축 길이로

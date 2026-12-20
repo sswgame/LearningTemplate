@@ -173,7 +173,6 @@ namespace sw
          * @return 효과가 없거나 장치가 진동을 거절하면 false 입니다.
          */
         bool playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale = 1.0f );
-        bool isHapticPlaying() const { return _hapticPlayback.isPlaying(); }
         /** @brief 이 장치의 진동 출력입니다(`IInputFeedbackDevice` — 재생 · 다른 진동 장치와 같은 창구). */
         IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
 

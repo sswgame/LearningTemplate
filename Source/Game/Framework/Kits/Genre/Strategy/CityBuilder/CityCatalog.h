@@ -270,7 +270,6 @@ namespace sw
         CityCatalog();
 
         const CityBuildingDef* findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
-        const CityGoodDef*     findGood( const hashed_string& id ) const { return _goodCatalog.find( id ); }
         /** @brief 땅 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_terrain`)은 이 번호다. */
         optional<int32> findTerrainIndex( const hashed_string& id ) const { return _terrainCatalog.findIndex( id ); }
         /** @brief 서비스 @p id 의 행 번호입니다. 집의 서비스 시각 · 일꾼의 서비스는 이 번호다. */
@@ -280,7 +279,6 @@ namespace sw
         const CityHouseLevelDef* findHouseLevel( int32 level ) const;
 
         const vector<CityBuildingDef>&   getBuildings() const { return _buildingCatalog.getAll(); }
-        const vector<CityGoodDef>&       getGoods() const { return _goodCatalog.getAll(); }
         const vector<CityTerrainDef>&    getTerrainRows() const { return _terrainCatalog.getAll(); }
         const vector<CityServiceDef>&    getServiceRows() const { return _serviceCatalog.getAll(); }
         const vector<CityHouseLevelDef>& getHouseLevels() const { return _listHouseLevel; }

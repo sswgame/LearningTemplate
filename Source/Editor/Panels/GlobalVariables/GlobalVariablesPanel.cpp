@@ -195,16 +195,11 @@ namespace sw::editor
         _model.revertToDefault();
     }
 
-    void GlobalVariablesPanel::markSessionDirty()
-    {
-        markDocumentDirty();
-    }
-
     void GlobalVariablesPanel::drawContent()
     {
         _model.flushEdit(); // 놓은 편집을 한 단계로 올린다
         if ( _model.takeUndoMoved() )
-            markSessionDirty();
+            markDocumentDirty();
         drawVariableToolbar(); // 관리자는 ViewModel 이 찾는다 — 이 창은 변수 줄 값과 명령만 본다
 
         // 2) 변수 목록 — 등록 세대나 검색 글이 바뀐 프레임에만 다시 짓는다.
@@ -243,7 +238,7 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
             {
                 _model.resetAllToDefault();
-                markSessionDirty();
+                markDocumentDirty();
             }
 
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
@@ -287,7 +282,7 @@ namespace sw::editor
             {
                 const string displayName = GlobalVariablesViewModel::makePresetDisplayName( presetFile.str() );
                 if ( EditorWidgets::drawMenuItem( { displayName.c_str() } ) && _model.loadPreset( presetFile ) )
-                    markSessionDirty();
+                    markDocumentDirty();
             }
         }
     }
@@ -439,7 +434,7 @@ namespace sw::editor
         if ( bValueChanged )
         {
             _model.recordEdited();
-            markSessionDirty();
+            markDocumentDirty();
         }
         EditorAutomationMarks::recordFormat( "globalVariables.value.%#", info._name.c_str() ); // 시나리오가 그 변수의 값을 바꾼다
 
@@ -453,7 +448,7 @@ namespace sw::editor
                 _model.beginEdit( info._name );
                 info.resetToDefault();
                 _model.recordEdited();
-                markSessionDirty();
+                markDocumentDirty();
             }
             EditorAutomationMarks::recordFormat( "globalVariables.reset.%#", info._name.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetVariable" ) );

@@ -279,7 +279,6 @@ namespace sw
         /** @brief `_spline` 을 세운 뒤의 공통 처리(길이 검사, 문, 아이템 상자, 부스트 패드)입니다. */
         [[nodiscard]] bool rebuildFromSpline();
         KartTrackGate      makeGate( float32 distance ) const;
-        float3             makeSurfacePoint( float32 fraction, float32 offset ) const;
         /** @brief @p distance 가 [@p fromDistance, @p toDistance] 안에 있는지 반환합니다(감김을 허용합니다). */
         bool isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const;
 

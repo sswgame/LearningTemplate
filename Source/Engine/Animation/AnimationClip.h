@@ -144,8 +144,6 @@ namespace sw
          * @details 반복을 넘으면 (끝 - 이전) + 온 바퀴 × (끝 - 시작) + (현재 - 시작)이다. 루트 모션 트랙이 없으면 단위 변환이다.
          */
         BoneTransform computeRootMotionDelta( const AnimationTimeStep& step ) const;
-        /** @brief 루트 모션 트랙의 시각 0 변환을 반환합니다(추출한 뒤 루트를 이 위치에 고정합니다). */
-        BoneTransform getRootMotionAnchor() const;
 
         /** @brief 파일 바이트로 만듭니다. */
         void makeBytes( vector<uint8>& outBytes ) const;

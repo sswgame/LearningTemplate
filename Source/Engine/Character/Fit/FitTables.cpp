@@ -147,11 +147,6 @@ namespace sw
         VectorUtil::upsertBy<&BodyRegionDef::_name>( _listRegion, region );
     }
 
-    void FitTables::addInteraction( const FitInteractionDef& interaction )
-    {
-        _listInteraction.push_back( interaction );
-    }
-
     const FitLayerDef* FitTables::findLayer( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&FitLayerDef::_name>( _listLayer, name );
