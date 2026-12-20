@@ -373,10 +373,6 @@ namespace sw
             _cvLoaded.notify_all();
         }
 
-        /**
-         * @brief 로드 작업의 완료 단계가 끝났음을 항목에 적습니다. 성공하면 공개하고 로드 작업 몫의 참조를 하나 셉니다. 실패하면 아무도 쥐지 않은 항목을 지웁니다.
-         * @details 진행 중 표시를 내리는 곳은 여기 하나다 — 로드 단계가 실패해도 완료 단계를 거쳐 여기로 온다(`TextureLoadOperation` 머리말).
-         */
         /** @brief 로드 작업이 완료 단계에 들어섭니다. `request` 가 잠금 밖에서 예약 중인 번호가 있으면 붙을 때까지 기다리고, 그 뒤로는 새 예약을 막습니다(`finishLoad` 가 푼다). */
         void markCompleting( const string& key )
         {
@@ -395,6 +391,10 @@ namespace sw
             }
         }
 
+        /**
+         * @brief 로드 작업의 완료 단계가 끝났음을 항목에 적습니다. 성공하면 공개하고 로드 작업 몫의 참조를 하나 셉니다. 실패하면 아무도 쥐지 않은 항목을 지웁니다.
+         * @details 진행 중 표시를 내리는 곳은 여기 하나다 — 로드 단계가 실패해도 완료 단계를 거쳐 여기로 온다(`TextureLoadOperation` 머리말).
+         */
         void finishLoad( const string& key, bool bReady )
         {
             unique_ptr<Texture2D> pFailed; // 아무도 쥐지 않은 실패 항목의 텍스처 — 잠금을 놓은 뒤 사라진다
@@ -1884,23 +1884,26 @@ namespace sw
             return concludeCompletion( *pCache, false );
 
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
+        // 업로드 제출 결과를 단계 결과로 바꾼다 — 제출했고 블로킹이면 곧바로 끝까지 기다린다(`beginUpload → 대기 → finishUpload`), 아니면 이후 프레임의 펌프가 끝낸다.
+        const auto toCompletionStep = [this, &pCache, asyncWait]( Texture2DUploadStep step ) -> expected<AssetCompletionStep>
+        {
+            if ( step == Texture2DUploadStep::Busy )
+                return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
+            if ( step == Texture2DUploadStep::Failed )
+                return concludeCompletion( *pCache, false );
+            if ( step == Texture2DUploadStep::AlreadyResident )
+                return concludeCompletion( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
+            if ( asyncWait == AsyncWait::Block )
+                return pollCompletion( AsyncWait::Block );
+            return AssetCompletionStep::Submitted;
+        };
         switch ( _source )
         {
             case Source::RenderTarget:
             {
-                // 렌더 타깃은 0 채우기만 올린다 — 파일 · CPU 원본과 같이 제출하고, 블로킹이 아니면 이후 프레임의 펌프가 끝남을 보고 등록한다(진행 중인 프레임을 기다리지 않는다).
-                const Texture2DUploadStep step =
-                    _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat,
-                                                  _pTexture->getRenderTargetColorSpace(), asyncWait );
-                if ( step == Texture2DUploadStep::Busy )
-                    return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
-                if ( step == Texture2DUploadStep::Failed )
-                    return concludeCompletion( *pCache, false );
-                if ( step == Texture2DUploadStep::AlreadyResident )
-                    return concludeCompletion( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
-                if ( asyncWait == AsyncWait::Block )
-                    return pollCompletion( AsyncWait::Block );
-                return AssetCompletionStep::Submitted;
+                // 렌더 타깃은 0 채우기만 올린다 — 파일 · CPU 원본과 같이 제출한다(진행 중인 프레임을 기다리지 않는다).
+                return toCompletionStep( _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat,
+                                                                       _pTexture->getRenderTargetColorSpace(), asyncWait ) );
             }
             case Source::File:
             case Source::CPUBytes:
@@ -1921,14 +1924,7 @@ namespace sw
                     uploadScope.setBytes( bytes );
                 if ( step == Texture2DUploadStep::Submitted )
                     uploadScope.setSucceeded();
-                if ( step == Texture2DUploadStep::Busy )
-                    return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
-                if ( step == Texture2DUploadStep::Failed )
-                    return concludeCompletion( *pCache, false );
-                // 제출했다. 블로킹이면 곧바로 끝까지 기다린다(`beginUpload → 대기 → finishUpload`) — 아니면 이후 프레임의 펌프가 끝낸다.
-                if ( asyncWait == AsyncWait::Block )
-                    return pollCompletion( AsyncWait::Block );
-                return AssetCompletionStep::Submitted;
+                return toCompletionStep( step );
             }
         }
         return unexpected( Error{ ErrorKind::Unsupported, "unknown texture source" } );
