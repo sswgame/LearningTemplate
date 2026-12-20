@@ -66,8 +66,6 @@ namespace sw
         static string makePrefixedName( string_view prefix, string_view name );
         /** @brief 파일 대신 읽을 문서 텍스트를 경로에 등록합니다(테스트와 도구용). 이미 읽어 둔 그 경로의 문서는 버립니다. */
         void registerMemoryDocument( string_view path, string_view text ) { _documents.registerMemoryText( path, text ); }
-        /** @brief 파일 대신 읽을 시트 글을 경로에 겁니다(테스트). 이미 읽어 둔 그 경로는 버립니다. */
-        void registerMemorySheet( string_view path, string_view text ) { _styleSheets.registerMemoryText( path, text ); }
         /** @brief 문서 글을 읽어 파싱한 횟수입니다(캐시가 파일을 한 번만 읽는지 테스트가 본다). */
         const DevCounter& getDocumentParseCount() const { return _documents.getParseCount(); }
         /** @brief 다시 읽어 바꾼 문서를 알리는 칸입니다(`UITextAssetCache::onReloaded`). */

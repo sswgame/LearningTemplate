@@ -345,7 +345,7 @@ namespace sw
             return decodeGraph( path );
         AudioPCM pcm;
         bool     bDecoded = false;
-        if ( AudioPCM::isSupportedExtension( pathView ) )
+        if ( AudioClipAssetKind::isDecodable( pathView ) )
         {
             vector<uint8> bytes;
             const bool    bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ); // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다

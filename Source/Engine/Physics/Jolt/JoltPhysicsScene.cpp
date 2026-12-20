@@ -112,7 +112,6 @@ namespace sw
             }
 
             static float32 combineFriction( float32 frictionA, float32 frictionB ) { return ::sqrtf( frictionA * frictionB ); }
-            static float32 combineRestitution( float32 restitutionA, float32 restitutionB ) { return MathUtil::max( restitutionA, restitutionB ); }
 
             static const JoltPhysicsMaterial* findOurMaterial( const JPH::PhysicsMaterial* pMaterial )
             {
@@ -1588,7 +1587,7 @@ namespace sw
         if ( pMaterialA != nullptr && pMaterialB != nullptr )
         {
             ioSettings.mCombinedFriction    = JoltPhysicsSceneInternal::combineFriction( pMaterialA->getFriction(), pMaterialB->getFriction() );
-            ioSettings.mCombinedRestitution = JoltPhysicsSceneInternal::combineRestitution( pMaterialA->getRestitution(), pMaterialB->getRestitution() );
+            ioSettings.mCombinedRestitution = MathUtil::max( pMaterialA->getRestitution(), pMaterialB->getRestitution() );
         }
 
         const PhysicsBodyHandle handleA = PhysicsBodyHandle::fromPacked( bodyA.GetUserData() );

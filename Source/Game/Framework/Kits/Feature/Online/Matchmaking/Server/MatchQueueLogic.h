@@ -187,9 +187,6 @@ namespace sw
         using MatchRecordKey = ServiceKey<MatchRecordKeyShape>;
         using MatchListKey   = ServiceKey<MatchListKeyShape>;
 
-        static string makeQueueTopic( string_view modeID );
-        static string makeCancelTopic( string_view modeID );
-        static string makeBackfillTopic( string_view modeID );
         static string makeResultTopic( uint64 serverID );
         static string makeOriginCancelTopic( uint64 serverID );
         static string makeAssignTopic( uint64 serverID );
