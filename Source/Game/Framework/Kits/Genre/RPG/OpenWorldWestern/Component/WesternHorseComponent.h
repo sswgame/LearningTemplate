@@ -61,8 +61,14 @@ namespace sw
         const WesternHorse* findHorse() const { return _horse.has_value() ? &*_horse : nullptr; }
         FUNCTION( Watch = "Western.Stamina", Tooltip = "Stamina ratio (0..1) of the western horse on target" )
         optional<float32> findStaminaRatio() const { return _horse.has_value() ? optional<float32>( _horse->getStamina().getRatio() ) : nullopt; }
+        FUNCTION( Watch = "Western.HorseFear", Tooltip = "Fear (0..1, 1 spooks it) of the western horse on target" )
+        optional<float32> findFear() const { return _horse.has_value() ? optional<float32>( _horse->getFear() ) : nullopt; }
+        FUNCTION( Watch = "Western.HorseBond", Tooltip = "Bond experience of the western horse on target" )
+        optional<float32> findBondExperience() const { return _horse.has_value() ? optional<float32>( _horse->getBondExperience() ) : nullopt; }
         /** @brief 먹이를 줍니다(`WesternHorse::feed` — 코어 · 게이지 회복, 유대 경험치). 말을 열지 않았거나 카탈로그에 없는 먹이면 false 입니다. */
         [[nodiscard]] bool feed( const hashed_string& foodID ) { return _horse.has_value() && _horse->feed( foodID ); }
+        /** @brief 곁에서 돌봅니다(`WesternHorse::care` — 달래기 · 솔질 · 먹이). 말을 열지 않았으면 None 입니다. 디렉터의 돌봄 버튼이 부른다. */
+        WesternHorseCare care( const hashed_string& foodID ) { return _horse.has_value() ? _horse->care( foodID ) : WesternHorseCare::None; }
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
         WesternHorseReaction frighten( float32 amount );
 

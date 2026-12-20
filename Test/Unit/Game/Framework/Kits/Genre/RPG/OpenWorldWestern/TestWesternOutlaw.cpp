@@ -35,6 +35,8 @@ namespace
   <Crime id="theft" reportTime="1" bounty="25" wanted="1" honor="-20"/>
   <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
+  <Pursuit level="2" name="Posse" lawmen="2" shootOnSight="true"/>
+  <Pursuit level="3" name="Bounty Hunters" lawmen="2" bountyHunter="true"/>
   <Honor min="-1000" max="1000" start="0">
     <Tier name="Outlaw" min="-1000" discount="-0.1" flag="honor_low"/>
     <Tier name="Neutral" min="-200"/>
@@ -492,6 +494,68 @@ SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
         rig._outlaw->update( GameSeconds{ 5.0f } );
         SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
     }
+}
+
+/** @brief [WesternOutlawTest] 쏘는 추적 단계(2)에서 보안관이 보는 동안에만 체력 코어가 초당 `shotDamage`(기본 10) 만큼 준다 — 안 보면, 쏘지 않는 단계(1)면 줄지 않는다 */
+SW_TEST_CASE( WesternOutlawTest, ShootOnSightDrainsHealthWhileSeen )
+{
+    const vector<WesternWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
+    const float3                 farAway{ 100.0f, 0.0f, 0.0f };
+    constexpr float32            kTolerance = 1.0e-3f;
+
+    OutlawRig shotRig;
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_EQUAL( 2, shotRig._outlaw->getWantedLevel() );
+    shotRig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
+    const float32 before = shotRig._outlaw->getSurvival().getCore( WesternCore::Health );
+    SW_REQUIRE_TRUE( before > 20.0f );
+    shotRig._outlaw->updateSeenByLaw( farAway, listLaw );
+    shotRig._outlaw->update( GameSeconds{ 0.5f } );
+    SW_EXPECT_NEAR( before, shotRig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance ); // 안 본다
+    shotRig._outlaw->updateSeenByLaw( float3{}, listLaw );
+    shotRig._outlaw->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( before - 10.0f, shotRig._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance );
+    SW_EXPECT_EQUAL( 2, shotRig._outlaw->getWantedLevel() ); // 보는 동안은 식지도 않는다
+
+    OutlawRig search;
+    SW_REQUIRE_TRUE( search.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_EQUAL( 1, search._outlaw->getWantedLevel() );
+    search._outlaw->update( GameSeconds{ 0.0f } );
+    const float32 searchBefore = search._outlaw->getSurvival().getCore( WesternCore::Health );
+    search._outlaw->updateSeenByLaw( float3{}, listLaw );
+    search._outlaw->update( GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( searchBefore, search._outlaw->getSurvival().getCore( WesternCore::Health ), kTolerance ); // 1 단계는 찾기만 한다
+}
+
+/** @brief [WesternOutlawTest] 현상금 사냥꾼 단계(3)는 현상금이 남은 동안 숨어도 식지 않고 현상금을 내야 물러난다. 보통 단계(2)는 숨으면 식는다 */
+SW_TEST_CASE( WesternOutlawTest, BountyHunterStaysUntilThePriceIsPaid )
+{
+    const vector<WesternWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
+
+    OutlawRig shotRig;
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_EQUAL( 2, shotRig._outlaw->getWantedLevel() );
+    shotRig._outlaw->update( GameSeconds{ 5.0f } ); // 식는 시간 2 초 — 두 단계가 내린다
+    SW_EXPECT_EQUAL( 0, shotRig._outlaw->getWantedLevel() );
+
+    OutlawRig huntRig;
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_REQUIRE_TRUE( huntRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    }
+    SW_REQUIRE_EQUAL( 3, huntRig._outlaw->getWantedLevel() );
+    SW_REQUIRE_EQUAL( 75, huntRig._outlaw->getBounty() );
+    huntRig._outlaw->update( GameSeconds{ 30.0f } );
+    SW_EXPECT_EQUAL( 3, huntRig._outlaw->getWantedLevel() ); // 숨어도 따라온다
+
+    SW_EXPECT_FALSE( huntRig.doDeed( WesternDeedKind::PayBounty ) ); // 돈이 없다
+    huntRig._wallet.add( huntRig._catalog.getCurrency(), 100 );
+    SW_REQUIRE_TRUE( huntRig.doDeed( WesternDeedKind::PayBounty ) );
+    SW_EXPECT_EQUAL( 0, huntRig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 0, huntRig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( int64{ 25 }, huntRig._outlaw->getMoney() );
 }
 
 SW_TEST_FILE_END()

@@ -198,6 +198,7 @@
 	<CatalogKey tag="WesternHorseDef" catalog="WesternCatalog" entry="Horse"/>
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
 	<Field owner="WesternGameModeComponent" field="_regionID" tag="WesternRegionDef"/>
+	<Field owner="WesternGameModeComponent" field="_horseFood" tag="ItemDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>

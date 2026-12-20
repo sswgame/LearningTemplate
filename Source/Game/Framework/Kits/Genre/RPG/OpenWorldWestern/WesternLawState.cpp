@@ -161,9 +161,11 @@ namespace sw
         {
             if ( record._wantedLevel <= 0 || record._bSeenByLaw != SW_FALSE )
                 continue;
-            const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
-            if ( pRegion == nullptr )
-                continue;
+            const WesternRegionDef*  pRegion       = _pCatalog->findRegion( record._regionID );
+            const WesternPursuitDef* pPursuit      = _pCatalog->findPursuit( record._wantedLevel );
+            const bool               bPricedHunter = pPursuit != nullptr && pPursuit->_bBountyHunter && record._bounty > 0;
+            if ( pRegion == nullptr || bPricedHunter )
+                continue; // 현상금 사냥꾼은 받을 현상금이 남은 동안 숨어도 따라온다 — 식지 않고 현상금을 내야 풀린다
             const float32 scale = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
             // 식는 시간은 카탈로그가 0.1 초 이상으로 지킨다(`PROPERTY( Min = 0.1 )`)
             record._unseenCycle.add( deltaTime * scale / pRegion->_wantedCooldown.toSecondsFloat32() );
@@ -194,13 +196,22 @@ namespace sw
         RegionRecord* pRecord = findRecordMutable( regionID );
         if ( pRecord == nullptr || pRecord->_bounty <= 0 )
             return WesternPayResult::NoBounty;
-        if ( pRecord->_wantedLevel > 0 )
+        const WesternPursuitDef* pPursuit      = _pCatalog->findPursuit( pRecord->_wantedLevel );
+        const bool               bBountyHunter = pPursuit != nullptr && pPursuit->_bBountyHunter;
+        if ( pRecord->_wantedLevel > 0 && bBountyHunter == false )
             return WesternPayResult::ActivelyWanted;
         const int32 bounty = pRecord->_bounty;
         if ( inoutWallet.trySpend( _pCatalog->getCurrency(), bounty ) == false )
             return WesternPayResult::NotEnoughMoney;
         pRecord->_bounty = 0;
         pushEvent( WesternLawEvent::Kind::BountyPaid, regionID, bounty );
+        if ( bBountyHunter )
+        {
+            // 사냥꾼은 현상금을 받으면 물러난다(숨어서는 식지 않으므로 이것이 푸는 길이다).
+            setWantedLevel( *pRecord, 0 );
+            pRecord->_unseenCycle.reset();
+            pushEvent( WesternLawEvent::Kind::WantedLowered, regionID, 0 );
+        }
         return WesternPayResult::Ok;
     }
 
@@ -214,6 +225,12 @@ namespace sw
     {
         const RegionRecord* pRecord = findRecord( regionID );
         return pRecord != nullptr ? pRecord->_wantedLevel : 0;
+    }
+
+    bool WesternLawState::isSeenByLaw( const hashed_string& regionID ) const
+    {
+        const RegionRecord* pRecord = findRecord( regionID );
+        return pRecord != nullptr && pRecord->_bSeenByLaw != SW_FALSE;
     }
 
     const WesternPursuitDef* WesternLawState::findPursuit( const hashed_string& regionID ) const

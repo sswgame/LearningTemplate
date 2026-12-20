@@ -12,6 +12,8 @@
 	<Crime id="theft" reportTime="1" bounty="25" wanted="1" honor="-20"/>
 	<Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
 	<Pursuit level="1" name="Search" lawmen="2"/>
+	<Pursuit level="2" name="Posse" lawmen="3" shootOnSight="true"/>
+	<Pursuit level="3" name="Bounty Hunters" lawmen="4" shootOnSight="true" bountyHunter="true"/>
 	<Honor min="-1000" max="1000" start="0">
 		<Tier name="Outlaw" min="-1000" discount="-0.1" flag="honor_low"/>
 		<Tier name="Neutral" min="-200"/>

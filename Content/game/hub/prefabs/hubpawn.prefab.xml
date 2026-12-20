@@ -73,6 +73,7 @@
 					<item>West.Use</item>
 					<item>West.Carry</item>
 					<item>West.DeadEye</item>
+					<item>West.Care</item>
 				</_listButton>
 				<_listAnalog />
 			</PawnComponent>

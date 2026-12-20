@@ -15,6 +15,10 @@
 	<action name="West.DeadEye" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="Q"/>
 	</action>
+	<!-- 말 돌보기: 곁의 말이 겁먹었으면 달래고, 아니면 솔질하고(손질 대기가 지난 뒤), 아니면 먹인다(코어가 비었을 때). 걸을 때만 쓴다(기수 폰의 버튼). -->
+	<action name="West.Care" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
 	<!-- 들기 · 내려놓기(기수의 GrabberComponent). E 는 공통 Interact(타기)라 겹치지 않게 따로 둔다 — 하프라이프 2 처럼 한 키로 들고 다시 눌러 놓는다. -->
 	<action name="West.Carry" layer="Gameplay" trigger="Pressed">
 		<bind source="Key" code="R"/>
