@@ -22,6 +22,7 @@
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationChildDump.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
@@ -45,7 +46,7 @@ namespace sw
         struct AutomationPerBackendInternal
         {
             static constexpr uint32      kTileColumnCount  = 2;            ///< 자식 창 바둑판의 열 수 — 백엔드 넷이면 2×2
-            static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `Process::requestDump`)
+            static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `AutomationChildDump`)
             /** @brief 자식 로그가 자랐는지 다시 보는 간격입니다(`observeProgress`). 파일이 자란 것을 알리는 사건이 없어 표본으로 본다 — 정지 시한이 이만큼 늦게 걸릴 수 있다. */
             static constexpr Duration kProgressSampleInterval = Duration::fromSeconds( 1 );
             static_assert( kProgressSampleInterval * 2 <= ScopedProgressReport::kInterval, "로그 크기 표본 간격은 진행 줄 간격보다 훨씬 짧아야 한다" );
@@ -814,7 +815,7 @@ namespace sw
                 }
                 else
                 {
-                    const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() );
+                    const expected<string> dump = AutomationChildDump::request( child._process, child._runRoot.join( Internal::kKillDumpFileName ).str() );
                     if ( dump.has_value() )
                     {
                         where = *dump;

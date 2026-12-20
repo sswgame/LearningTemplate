@@ -44,10 +44,8 @@ namespace sw
         {
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
-#if !defined( SW_SHIPPING )
             /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
             inline static ObserverSlot<const FileReadObserver> s_readObserverSlot{};
-#endif
             /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
             inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
 
@@ -224,7 +222,6 @@ namespace sw
 
 namespace sw
 {
-#if !defined( SW_SHIPPING )
     void PlatformFileUtil::recordDeviceRead( size_t byteCount )
     {
         if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
@@ -247,16 +244,6 @@ namespace sw
     {
         return ReadObserverSuspension{ PlatformFileUtilInternal::s_readObserverSlot };
     }
-#else
-    void PlatformFileUtil::recordDeviceRead( size_t /*byteCount*/ )
-    {
-    }
-
-    void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& /*filePath*/, size_t /*byteCount*/ )
-    {
-        PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
-    }
-#endif
 
     void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {

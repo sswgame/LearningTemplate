@@ -96,14 +96,6 @@ namespace sw
         return false;
     }
 
-    #if !defined( SW_SHIPPING )
-    expected<string> Process::requestDump( string_view dumpPath )
-    {
-        (void)dumpPath;
-        return unexpected( Error{ ErrorKind::Unsupported, "the browser has no child processes to dump" } );
-    }
-    #endif
-
     bool Process::isRunning() const
     {
         return false;
@@ -145,11 +137,9 @@ namespace sw
         return nullopt; // 브라우저 힙 상한은 사양 조사가 물리 메모리로 이미 읽는다(sysconf)
     }
 
-    #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {
         return false;
     }
-    #endif
 } // namespace sw
 #endif

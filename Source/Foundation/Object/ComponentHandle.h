@@ -65,8 +65,7 @@ namespace sw
     class ComponentHandleCastKey : public PassKey
     {
         friend class KeyIssuer<ComponentHandleCastKey>;
-        // `= default` 로 두면 C++17 에서 집합체가 되어 `ComponentHandleCastKey{}` 로 누구나 만들 수 있다. 사용자 정의 생성자로 둔다.
-        constexpr ComponentHandleCastKey() noexcept {} // NOLINT(modernize-use-equals-default)
+        constexpr explicit ComponentHandleCastKey() noexcept = default;
     };
 } // namespace sw
 

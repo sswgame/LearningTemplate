@@ -24,6 +24,26 @@
 
 #include <thread>
 
+namespace sw
+{
+    /** @brief 태스크 서브시스템의 비공개 워커 상태를 테스트만 읽는 접근 형식입니다(`TaskSubsystem` 의 friend). */
+    struct TaskSubsystemTestAccess
+    {
+        /** @brief 태스크 안에서 완료 브로드캐스트를 기다리며 잠든(또는 잠들려는) 워커 수입니다 — 대기 테스트가 워커가 잠든 때를 사건으로 기다린다. */
+        static uint32 getBroadcastParkedWorkerCount( const TaskSubsystem& tasks ) { return tasks._broadcastParkedWorkerCount.load( std::memory_order_seq_cst ); }
+        /** @brief 할 일이 없어 유휴 비트를 올린 워커 수입니다 — 모든 워커가 큐를 보고 쉬는 때를 사건으로 기다린다. */
+        static uint32 getIdleWorkerCount( const TaskSubsystem& tasks )
+        {
+            uint32 count = 0;
+            for ( uint64 mask = tasks._idleWorkerMask.load( std::memory_order_seq_cst ); mask != 0; mask &= mask - 1 )
+            {
+                ++count;
+            }
+            return count;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTaskSubsystem )
 
 namespace
@@ -604,7 +624,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnAStageWakesForJobSubmittedLater )
     outer.submit();
     // 워커가 스핀 예산을 넘겨 브로드캐스트에 잠들 때(또는 잠들려 할 때) 넣는다 — 그 뒤에 넣은 일은 깨우기가 있어야만 돈다.
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&bWaiting, &manager]()
-    { return bWaiting.load() && manager.getBroadcastParkedWorkerCount() == 1; } ) );
+    { return bWaiting.load() && sw::TaskSubsystemTestAccess::getBroadcastParkedWorkerCount( manager ) == 1; } ) );
     inner.submit();
     SW_EXPECT_TRUE( sw::test::waitUntil( [&bOuterDone]()
     { return bOuterDone.load(); }, kFinish ) );
@@ -1214,7 +1234,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelBodyWaitsForPrerequisiteAndHonoursCancel 
     group.submit();
     // 선행은 모든 워커가 큐를 보고 쉰 뒤에 넣는다. 본문이 선행보다 먼저 풀렸다면 그 사이에 워커가 집어 돈다.
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&manager]()
-    { return manager.getIdleWorkerCount() == manager.getWorkerCount(); } ) );
+    { return sw::TaskSubsystemTestAccess::getIdleWorkerCount( manager ) == manager.getWorkerCount(); } ) );
     prerequisite.submit();
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );

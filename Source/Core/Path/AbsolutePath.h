@@ -22,7 +22,7 @@ namespace sw
     class WritablePathKey : public PassKey
     {
         friend class KeyIssuer<WritablePathKey>;
-        WritablePathKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        explicit WritablePathKey() = default;
     };
 
     /**

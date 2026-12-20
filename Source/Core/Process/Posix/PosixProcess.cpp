@@ -741,23 +741,6 @@ namespace sw
         return childPid > 0 && ( kill( -childPid, SIGTERM ) == 0 || kill( childPid, SIGTERM ) == 0 );
     }
 
-        #if !defined( SW_SHIPPING )
-    expected<string> Process::requestDump( string_view dumpPath )
-    {
-        (void)dumpPath; // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다(헤더 설명)
-        // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다).
-        constexpr Duration kCrashReportWait = Duration::fromSeconds( 15 );
-        const pid_t        childPid         = static_cast<pid_t>( _processID.load() ); // `terminate` 와 같은 까닭으로 한 번만 읽는다
-        if ( childPid <= 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
-        // 그룹이 아니라 자식 하나에만 보낸다 — 손자의 크래시 보고는 이 멈춤과 무관하다.
-        if ( kill( childPid, SIGABRT ) != 0 )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
-        (void)waitForAnyProcessExit( { childPid }, kCrashReportWait ); // 보고를 쓰고 끝나면 바로 깬다. 시한을 넘긴 자식은 부른 쪽이 죽인다
-        return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
-    }
-        #endif
-
     bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
     {
         if ( listProcess.empty() )
@@ -857,7 +840,6 @@ namespace sw
         return bFailed ? ReadResult::Invalid : ReadResult::Read;
     }
 
-        #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {
         // ptrace 로 붙은 디버거(gdb · lldb)는 /proc/self/status 의 TracerPid 에 pid 를 남긴다. 0 이면 아무도 붙지 않았다.
@@ -872,7 +854,6 @@ namespace sw
         cursor = text.find_first_not_of( " \t", cursor + kField.size() );
         return cursor != string_view::npos && text[cursor] != '0' && text[cursor] != '\n';
     }
-        #endif
 } // namespace sw
 
     #endif

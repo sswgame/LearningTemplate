@@ -49,7 +49,7 @@ namespace sw
         friend class KeyIssuer<ModulePhasePublishKey>;
 
     private:
-        ModulePhasePublishKey() {} // NOLINT(modernize-use-equals-default): 사용자 제공 생성자라야 C++17 집합체가 아니다(집합체면 아무나 `{}` 로 만든다)
+        explicit ModulePhasePublishKey() = default;
     };
 
     /**

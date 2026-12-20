@@ -29,8 +29,10 @@ namespace sw
         virtual void destroyContainer( void* pContainer ) const { (void)pContainer; }
 
         // 래퍼는 상태가 없다 — 생성 코드가 서술자 표에서 가리키는 정적 `const` 객체이므로 연산은 모두 const 다.
-        virtual const ISequenceContainerWrapper* asSequence() const { return nullptr; }
-        virtual const IMapContainerWrapper*      asMap() const { return nullptr; }
+        /** @brief 종류가 Sequence 면 자기를 시퀀스 래퍼로, 아니면 nullptr 입니다. 종류는 `getKind` 하나가 정한다(몸통은 두 파생을 정의한 뒤 아래에 있다). */
+        const ISequenceContainerWrapper* asSequence() const;
+        /** @brief 종류가 Map 이면 자기를 맵 래퍼로, 아니면 nullptr 입니다. */
+        const IMapContainerWrapper* asMap() const;
 
     protected:
         /** @brief 기반 포인터로 지우지 않는다 — 래퍼는 상수 정적 객체(`ContainerWrapperOf::kInstance`)다. 소멸자가 사소해야 그 객체가 초기화 · 종료 코드 없이 상수로 놓인다. */
@@ -63,8 +65,7 @@ namespace sw
     /// @brief 인덱스로 접근하는 시퀀스 컨테이너 래퍼입니다.
     struct ISequenceContainerWrapper : IContainerWrapper
     {
-        ContainerKind                    getKind() const override { return ContainerKind::Sequence; }
-        const ISequenceContainerWrapper* asSequence() const override { return this; }
+        ContainerKind getKind() const final { return ContainerKind::Sequence; }
         /** @brief 인덱스 위치의 원소 포인터를 반환합니다. */
         virtual void* getElement( void* pContainer, size_t index ) const = 0;
         /** @brief 인덱스 요소의 const 포인터. */
@@ -137,8 +138,7 @@ namespace sw
     /// @brief 키-값 맵 컨테이너 래퍼입니다.
     struct IMapContainerWrapper : IContainerWrapper
     {
-        ContainerKind               getKind() const override { return ContainerKind::Map; }
-        const IMapContainerWrapper* asMap() const override { return this; }
+        ContainerKind getKind() const final { return ContainerKind::Map; }
 
         /** @brief 항목마다 callback 을 부릅니다. */
         virtual void forEach( const void* pContainer, const MapForEachDelegate& callback ) const = 0;
@@ -174,6 +174,16 @@ namespace sw
             return false;
         }
     };
+
+    inline const ISequenceContainerWrapper* IContainerWrapper::asSequence() const
+    {
+        return getKind() == ContainerKind::Sequence ? static_cast<const ISequenceContainerWrapper*>( this ) : nullptr;
+    }
+
+    inline const IMapContainerWrapper* IContainerWrapper::asMap() const
+    {
+        return getKind() == ContainerKind::Map ? static_cast<const IMapContainerWrapper*>( this ) : nullptr;
+    }
 } // namespace sw
 
 namespace sw

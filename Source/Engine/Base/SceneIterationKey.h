@@ -49,6 +49,6 @@ namespace sw
         friend class NavTileRebaker;
         friend struct SceneObjectReference;
         friend class KeyIssuer<SceneIterationKey>; // 위 층 · 테스트의 접근 형식
-        SceneIterationKey() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        explicit SceneIterationKey() = default;
     };
 } // namespace sw

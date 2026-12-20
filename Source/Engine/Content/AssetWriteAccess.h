@@ -34,6 +34,6 @@ namespace sw
 
         friend class SceneSubsystem;              // 활성 씬 저장
         friend class KeyIssuer<AssetWriteAccess>; // 위 층의 접근 형식
-        AssetWriteAccess() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        explicit AssetWriteAccess() = default;
     };
 } // namespace sw
