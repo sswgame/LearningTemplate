@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @class ConquestViewComponent
-     * @brief `Move` 축의 좌우는 지휘관 이동, 따르기 · 대기 · 돌격 액션은 부대 명령, 훈련 액션은 병사 훈련, 일꾼 더하기 · 빼기 액션은 시작 건물의 일꾼 배정으로 디렉터에 넘깁니다.
+     * @brief `Move` 축의 좌우는 지휘관 이동, 따르기 · 대기 · 돌격 액션은 부대 명령, 건설 액션은 지휘관 곁 거점의 건물 짓기, 훈련 액션은 병사 훈련, 일꾼 더하기 · 빼기 액션은 시작 건물의 일꾼 배정으로 디렉터에 넘깁니다.
      */
     REFLECT( Category = "SideScrollConquest", DisplayName = "Conquest View", Tooltip = "Client side of a side scroll conquest: commands from input, shows sites, soldiers and the commander and fills the HUD" )
     class ConquestViewComponent : public GameModeViewComponent
@@ -81,6 +81,8 @@ namespace sw
         hashed_string _chargeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Train Action", Tooltip = "InputMap action that trains one soldier (required)" )
         hashed_string _trainAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Build Action", Tooltip = "InputMap action that builds on the player site nearest the commander (required)" )
+        hashed_string _buildAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Add Worker Action", Tooltip = "InputMap action that puts one more worker on the start building (required)" )
         hashed_string _addWorkerAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Remove Worker Action", Tooltip = "InputMap action that takes one worker off the start building (required)" )
@@ -146,6 +148,8 @@ namespace sw
             (void)director.submitOrder( ConquestOrder::Hold );
         if ( input.wasActionTriggered( _chargeAction ) )
             (void)director.submitOrder( ConquestOrder::Charge );
+        if ( input.wasActionTriggered( _buildAction ) )
+            (void)director.submitBuild();
         if ( input.wasActionTriggered( _trainAction ) )
             (void)director.submitTrain();
         if ( input.wasActionTriggered( _addWorkerAction ) )

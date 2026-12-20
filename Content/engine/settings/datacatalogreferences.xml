@@ -152,6 +152,7 @@
 	<Field owner="ConquestGameModeComponent" field="_startBuilding" tag="ConquestBuildingDef"/>
 	<Field owner="ConquestGameModeComponent" field="_startSite" tag="ConquestSiteDef"/>
 	<Field owner="ConquestGameModeComponent" field="_trainUnit" tag="ConquestUnitDef"/>
+	<Field owner="ConquestGameModeComponent" field="_buildBuilding" tag="ConquestBuildingDef"/>
 	<CatalogKey tag="FighterDef" catalog="FighterCatalog" entry="Fighter"/>
 	<Field owner="FightingGameModeComponent" field="_playerFighter" tag="FighterDef"/>
 	<Field owner="FightingGameModeComponent" field="_opponentFighter" tag="FighterDef"/>

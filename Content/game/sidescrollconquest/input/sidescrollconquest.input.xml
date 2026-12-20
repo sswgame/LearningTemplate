@@ -20,6 +20,10 @@
 		<bind source="Key" code="Digit3"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<action name="Conquest.Build" layer="SideScrollConquest" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 	<action name="Conquest.Train" layer="SideScrollConquest" trigger="Pressed">
 		<bind source="Key" code="T"/>
 		<bind source="Gamepad" code="A"/>

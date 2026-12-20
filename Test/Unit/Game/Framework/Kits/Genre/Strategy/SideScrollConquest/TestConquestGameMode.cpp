@@ -51,6 +51,7 @@ namespace
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_startBuilding", "barracks" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_startSite", "home" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_trainUnit", "spear" ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_buildBuilding", "barracks" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_resultHold", "0.5" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_winReward", "60" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_orderSound", "ConquestOrder" ) );
@@ -78,7 +79,20 @@ SW_TEST_CASE( ConquestGameModeTest, CommandsBeforeTheMatchOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->submitCommanderMove( 1.0f ) );
     SW_EXPECT_FALSE( pGameMode->submitOrder( ConquestOrder::Charge ) );
     SW_EXPECT_TRUE( pGameMode->submitTrain() == ConquestResult::InvalidBuilding );
+    SW_EXPECT_TRUE( pGameMode->submitBuild() == ConquestResult::InvalidBuilding );
     SW_EXPECT_FALSE( pGameMode->findTerritory().has_value() );
+}
+
+/** @brief [ConquestGameModeTest] 건설 명령은 지휘관 곁 거점에 짓는다 - 칸이 찬 거점이면 비용 없이 거절한다 */
+SW_TEST_CASE_F( ConquestGameModeTest, BuildCommandRefusedWhenTheNearestSiteIsFull )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 1, _pGameMode->findBuildingCount().value_or( 0 ) );
+    SW_EXPECT_TRUE( _pGameMode->submitBuild() == ConquestResult::NoBuildSlot ); // 지휘관은 본진에 있고 본진의 칸 하나는 시작 건물이 쓴다
+    SW_EXPECT_EQUAL( 1, _pGameMode->findBuildingCount().value_or( 0 ) );
+    SW_EXPECT_EQUAL( 20, _pGameMode->getWorld().getResource( hashed_string( "gold" ) ) ); // 거절은 비용을 받지 않는다
+    _manager.endPlay();
 }
 
 /** @brief [ConquestGameModeTest] 시작 건물이 훈련하지 않는 병종이면 오류를 남기고 판을 열지 않는다 */

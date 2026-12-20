@@ -58,7 +58,7 @@
 					<ConquestGameModeComponent _localID="14464487324375703019" _componentName="ConquestGameModeComponent" _bActive="true"
 					                           _startBuilding="barracks"
 					                           _startSite="home"
-					                           _trainUnit="spear"
+					                           _trainUnit="spear" _buildBuilding="barracks"
 					                           _resultHold="3"
 					                           _winReward="60" _orderSound="ConquestOrder" _refusedSound="ConquestRefused" _siteTakenSound="ConquestSiteTaken" _siteLostSound="ConquestSiteLost">
 						<_arrEventSound>
@@ -81,7 +81,7 @@
 					                       _followAction="Conquest.Follow"
 					                       _holdAction="Conquest.Hold"
 					                       _chargeAction="Conquest.Charge"
-					                       _trainAction="Conquest.Train"
+					                       _trainAction="Conquest.Train" _buildAction="Conquest.Build"
 					                       _addWorkerAction="Conquest.WorkerAdd"
 					                       _removeWorkerAction="Conquest.WorkerRemove"
 					                       _sitePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"

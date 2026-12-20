@@ -2,8 +2,8 @@
 <?asset guid="764dd630409765373b61ed09a3f0ec94"?>
 <!--
   정복 미니게임(Game_SideScrollConquest 디렉터 ConquestGameModeComponent · Game_Client_SideScrollConquest 의 ConquestViewComponent) — 병사 둘을 훈련한다 → 돌격을 명령하고 지휘관을 오른쪽(D, 공통 Move 축)으로 보낸다
-  → 전초기지를 얻는다 → 요새의 성문을 부수고 수비병을 쓰러뜨려 얻는다 → 적 거점이 없어 승리 → 결과 win 으로 미니게임이 끝난다. 판은 고정 걸음이고 난수가 없어 부하와 무관하다.
-  감시 값: Conquest.Territory · .Squad · .CommanderX · .StartWorkers · .FreeWorkers · Match.Result(MatchResult).
+  → 전초기지를 얻는다 → 그 곁에 병영을 하나 더 짓는다 → 요새의 성문을 부수고 수비병을 쓰러뜨려 얻는다 → 적 거점이 없어 승리 → 결과 win 으로 미니게임이 끝난다. 판은 고정 걸음이고 난수가 없어 부하와 무관하다.
+  감시 값: Conquest.Territory · .Squad · .CommanderX · .StartWorkers · .FreeWorkers · .Buildings · Match.Result(MatchResult).
   실행: App -scenario=game/sidescrollconquest/automation/sidescrollconquest.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.sidescrollconquest.sidescrollconquest" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -29,6 +29,11 @@
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Conquest.CommanderX" atLeast="4" timeoutFrames="300"/>
 	<WaitUntil watch="Conquest.Territory" equals="2" timeoutFrames="1800"/>
+	<!-- 건설: 지휘관 곁의 거점(전초기지, 칸 하나)에 병영을 하나 더 세운다. 비용은 그동안의 수입으로 낸다 -->
+	<Action name="Conquest.Build"/>
+	<WaitUntil watch="Conquest.Buildings" equals="2" timeoutFrames="10"/>
+	<ExpectLog id="Conquest.Built" count="1"/>
+	<ExpectLog id="Conquest.BuildRefused" count="0"/>
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="7200"/>
 	<Release slot="Key.D"/>
 	<Expect watch="Conquest.Territory" equals="3"/>

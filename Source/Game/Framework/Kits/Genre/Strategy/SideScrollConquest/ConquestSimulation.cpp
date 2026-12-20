@@ -462,6 +462,32 @@ namespace sw
         { return site._pDef->_id == siteID; } );
     }
 
+    const ConquestSite* ConquestSimulation::findNearestOwnedSite( float32 x ) const
+    {
+        const ConquestSite* pNearest = nullptr;
+        for ( const ConquestSite& site : _listSite )
+        {
+            const bool bCloser = pNearest == nullptr || MathUtil::abs( site._pDef->_x - x ) < MathUtil::abs( pNearest->_pDef->_x - x );
+            if ( site._owner == kConquestPlayerTeam && bCloser )
+                pNearest = &site;
+        }
+        return pNearest;
+    }
+
+    optional<int32> ConquestSimulation::findTrainerIndex( const hashed_string& unitID ) const
+    {
+        optional<int32> best;
+        for ( int32 index = 0; index < static_cast<int32>( _listBuilding.size() ); ++index )
+        {
+            const ConquestBuilding& building = _listBuilding[static_cast<size_t>( index )];
+            const bool              bUsable  = _listSite[static_cast<size_t>( building._siteIndex )]._owner == kConquestPlayerTeam && VectorUtil::contains( building._pDef->_listTrainable, unitID );
+            const bool              bShorter = best.has_value() == false || building._listQueue.size() < _listBuilding[static_cast<size_t>( *best )]._listQueue.size();
+            if ( bUsable && bShorter )
+                best = index;
+        }
+        return best;
+    }
+
     const ConquestUnit* ConquestSimulation::findUnit( uint32 unitID ) const
     {
         return VectorUtil::findBy<&ConquestUnit::_unitID>( _listUnit, unitID );
