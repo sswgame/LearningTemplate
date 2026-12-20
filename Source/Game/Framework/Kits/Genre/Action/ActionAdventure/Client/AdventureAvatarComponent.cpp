@@ -53,6 +53,8 @@ namespace sw
         void submitInput( const GameModeInput& input, AdventureGameModeComponent& director );
         /** @brief 판을 보입니다. 지역 표 · 플레이어 자리는 절대 자리다. */
         void showWorld( const AdventureGameModeComponent& director, GameObjectManager& manager );
+        /** @brief 풀밭을 한 장의 판으로, 타는 칸을 상자로 보입니다. */
+        void showElements( const AdventureGameModeComponent& director, GameObjectManager& manager );
         /** @brief 지역 경계 넷을 얇은 상자로 보입니다 — 씬에 땅 메시가 없는 지역(확장 팩)도 어디까지 걸을 수 있는지 보인다. */
         void showBorder( const AdventureRegionDef& region, GameObjectManager& manager );
 
@@ -63,6 +65,8 @@ namespace sw
         hashed_string _useAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Cook Action", Tooltip = "InputMap action that cooks the bag's ingredients at a camp and eats the dish (required)" )
         hashed_string _cookAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Torch Action", Tooltip = "InputMap action that lights the grass cell the player faces (required)" )
+        hashed_string _torchAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into region borders and beacons" )
         AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
@@ -89,6 +93,14 @@ namespace sw
         float32 _playerHeight{ 0.5f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Grass Color", Tooltip = "Slab over the whole grass patch" )
+        SRGBColor _grassColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Burn Color", Tooltip = "Box over each burning grass cell" )
+        SRGBColor _burnColor{};
+        PROPERTY( Category = "View", DisplayName = "Burn Height", Min = 0.01, Units = m )
+        float32 _burnHeight{ 0.6f };
+        PROPERTY( Category = "View", DisplayName = "Burn Fill", Tooltip = "Share of a cell's side the burning box covers", Min = 0.1, Max = 1.0 )
+        float32 _burnFill{ 0.8f };
 
         PROPERTY( Transient )
         PrefabViewBatch _cubeViews;
@@ -119,7 +131,8 @@ namespace sw
 
     void AdventureAvatarComponent::submitInput( const GameModeInput& input, AdventureGameModeComponent& director )
     {
-        const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ) };
+        const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ),
+                                              input.wasActionTriggered( _torchAction ) };
         (void)director.submitPlayerInput( command ); // 열린 판인지는 위에서 보았다
     }
 
@@ -146,10 +159,35 @@ namespace sw
                 (void)_sphereViews.show( manager, _spherePrefab, center, float3{ _campRadius * 2.0f }, 0.0f, _campColor );
             }
         }
+        showElements( director, manager );
         const float2& position = director.getPlayerPosition();
         (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
         _cubeViews.end( manager );
         _sphereViews.end( manager );
+    }
+
+    void AdventureAvatarComponent::showElements( const AdventureGameModeComponent& director, GameObjectManager& manager )
+    {
+        const AdventureElementGrid* const pElements = director.findElements();
+        if ( pElements == nullptr )
+            return;
+        const float2& grassMin = director.getGrassMin();
+        const float2& grassMax = director.getGrassMax();
+        const float2  center   = ( grassMin + grassMax ) * 0.5f;
+        const float2  extent   = grassMax - grassMin;
+        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( center, _borderWidth ), float3{ extent._x, _borderWidth, extent._y }, 0.0f, _grassColor );
+        const float32 cellSize = director.getElementCellSize();
+        for ( int32 cellY = 0; cellY < pElements->getHeight(); ++cellY )
+        {
+            for ( int32 cellX = 0; cellX < pElements->getWidth(); ++cellX )
+            {
+                if ( pElements->isBurning( int2{ cellX, cellY } ) == false )
+                    continue;
+                const float2  cellCenter{ grassMin._x + ( static_cast<float32>( cellX ) + 0.5f ) * cellSize, grassMin._y + ( static_cast<float32>( cellY ) + 0.5f ) * cellSize };
+                const float32 side = cellSize * _burnFill;
+                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( cellCenter, _burnHeight * 0.5f ), float3{ side, _burnHeight, side }, 0.0f, _burnColor );
+            }
+        }
     }
 
     void AdventureAvatarComponent::showBorder( const AdventureRegionDef& region, GameObjectManager& manager )

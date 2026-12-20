@@ -24,6 +24,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -46,8 +47,9 @@ namespace sw
     struct AdventurePlayerCommand
     {
         float2 _move{ 0.0f, 0.0f };
-        bool   _bUse{ false };  ///< 봉화 켜기 · 야영지에서 쉬기
-        bool   _bCook{ false }; ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
+        bool   _bUse{ false };   ///< 봉화 켜기 · 야영지에서 쉬기
+        bool   _bCook{ false };  ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
+        bool   _bTorch{ false }; ///< 바라보는 앞 칸의 풀에 횃불을 댄다
     };
 
     /**
@@ -58,6 +60,7 @@ namespace sw
      *          - 지역 진입: 진행 규칙에 알리고 자동 저장에 지역 이동을 알린다. 깨지 않은 전투가 있으면 기다리는 전투로 둔다.
      *          - 쓰기: 곁의 봉화를 켜거나(퀘스트 `Light`), 곁의 야영지에서 쉰다(체력을 채우고 일어설 지역 · 자동 저장 체크포인트). 전투 중에는 쓰지 못한다.
      *          - 요리: 야영지 곁에서 요리 명령을 받으면 가방의 재료(`AdventureIngredient`)로 냄비(`AdventureCooking` · 레시피 카탈로그)를 채워 요리하고 바로 먹는다 — 체력이 차고 효과(`_guardEffect` 는 받는 피해를 줄인다)가 시간 동안 남는다.
+     *          - 풀밭: 설정한 사각(`_grassMin` ~ `_grassMax`)은 화학 격자(`AdventureElementGrid`)의 풀이다. 횃불 명령은 바라보는 앞 칸에 불을 붙이고, 불은 옮겨 붙어 타고 사라진다. 타는 칸에 선 플레이어는 격자 걸음마다 피해를 입는다.
      *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다.
      *          - 자동 저장 요청은 게임 스레드에서 낸다(틱 뒤 플러시) — 관리자는 게임 스레드 전용이다.
      *          - 불러온 판의 지역이 지금 표에 없으면(확장 팩을 끈 판) 플레이어를 일어설 지역(없으면 시작 지역)으로 옮긴다 — 판은 이어진다.
@@ -118,6 +121,13 @@ namespace sw
         FacingDirection getFacing() const { return _facing; }
         FUNCTION( Watch = "Adventure.DishTier", Tooltip = "Tier (0 none, 1-3) of the cooked dish effect still working" )
         int32 getDishTier() const { return _dishTier; }
+        FUNCTION( Watch = "Adventure.BurningCells", Tooltip = "Cells of the grass patch that are burning" )
+        int32 getBurningCount() const { return _elements.has_value() ? _elements->countBurning() : 0; }
+        /** @brief 풀밭의 화학 격자입니다. 판을 열기 전에는 nullptr 입니다. 격자 (0, 0) 칸의 모서리는 `getGrassMin` 이고 칸 한 변은 `getElementCellSize` 입니다. */
+        const AdventureElementGrid* findElements() const { return _elements.has_value() ? &*_elements : nullptr; }
+        const float2&               getGrassMin() const { return _grassMin; }
+        const float2&               getGrassMax() const { return _grassMax; }
+        float32                     getElementCellSize() const { return _elementCellSize; }
         FUNCTION( Watch = "Adventure.PlayerX", Tooltip = "Adventure player plane X (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "Adventure.PlayerZ", Tooltip = "Adventure player plane Z (m)" )
@@ -156,6 +166,14 @@ namespace sw
         void cookAtCamp( const AdventureRegionDef& region );
         /** @brief 요리 효과의 남은 시간을 줄이고 끝나면 지웁니다. */
         void updateDish( float32 deltaTime );
+        /** @brief 풀밭 격자를 설정으로 짓습니다(전체가 풀). 설정이 범위 밖이면 비어 있습니다(까닭은 격자가 남겼다). */
+        [[nodiscard]] optional<AdventureElementGrid> makeElementGrid() const;
+        /** @brief 평면 자리 @p position 이 든 풀밭 칸입니다. 풀밭 밖이면 비어 있습니다. */
+        [[nodiscard]] optional<int2> findElementCell( const float2& position ) const;
+        /** @brief 바라보는 앞 칸에 불을 붙입니다. */
+        void torchAhead();
+        /** @brief 격자를 시간만큼 진행하고 알림을 비웁니다. 타는 칸에 선 플레이어는 걸음마다 피해를 입습니다. */
+        void updateElements( GameSeconds frameTime );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
         void applyQuestEvents( QuestLog& questLog, Wallet& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
@@ -176,6 +194,20 @@ namespace sw
         AdventureVitalsRules _vitalsSettings{};
         PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
         hashed_string _guardEffect{};
+        PROPERTY( Required, Category = "Elements", DisplayName = "Grass Min", Tooltip = "Plane corner (x, z) of the grass patch a spark sets on fire", Units = m )
+        float2 _grassMin{};
+        PROPERTY( Required, Category = "Elements", DisplayName = "Grass Max", Tooltip = "Opposite plane corner of the grass patch; its size is a whole number of cells", Units = m )
+        float2 _grassMax{};
+        PROPERTY( Category = "Elements", DisplayName = "Cell Size", Min = 0.1, Units = m )
+        float32 _elementCellSize{ 1.0f };
+        PROPERTY( Category = "Elements", DisplayName = "Element Rules" )
+        AdventureElementRules _elementRules{};
+        PROPERTY( Category = "Elements", DisplayName = "Wind X", Tooltip = "Fire spreads toward this side of the grid (-1, 0, 1); 0 on both axes means no wind", Min = -1, Max = 1 )
+        int32 _windX{ 0 };
+        PROPERTY( Category = "Elements", DisplayName = "Wind Z", Min = -1, Max = 1 )
+        int32 _windZ{ 0 };
+        PROPERTY( Category = "Elements", DisplayName = "Burn Damage", Tooltip = "Quarter hearts a player standing in a burning cell loses each grid step", Min = 0 )
+        int32 _burnQuarters{ 1 };
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
@@ -186,8 +218,9 @@ namespace sw
         BoundAssetRef<AdventureRegionCatalog> _pRegions;
         BoundAssetRef<AdventureCooking>       _pCooking;
         BoundAssetRef<RecipeCatalog>          _pRecipes;
-        optional<Crafter>                     _crafter; ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
-        shared_ptr<const QuestCatalog>        _pQuests; ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
+        optional<Crafter>                     _crafter;  ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
+        optional<AdventureElementGrid>        _elements; ///< 풀밭 격자. 칸 · 바람은 `serializeGameState` 가 싣고 설정에서 짓는다
+        shared_ptr<const QuestCatalog>        _pQuests;  ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         PROPERTY( RuntimeState )
         AdventureCampaign _campaign{};
         PROPERTY( RuntimeState )
@@ -211,6 +244,8 @@ namespace sw
         PROPERTY( Transient )
         vector<QuestEvent> _listQuestEvent; ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         PROPERTY( Transient )
+        vector<AdventureElementEvent> _listElementEvent;
+        PROPERTY( Transient )
         vector<WalletEvent> _listWalletEvent;
         PROPERTY( Transient )
         vector<HealthEvent> _listHealthEvent;
@@ -225,8 +260,10 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
         PROPERTY( RuntimeState )
-        uint8                  _bCookQueued : 1; ///< 다음 걸음이 쓸 요리 누름
-        [[maybe_unused]] uint8 _reserved    : 6;
+        uint8 _bCookQueued : 1; ///< 다음 걸음이 쓸 요리 누름
+        PROPERTY( RuntimeState )
+        uint8                  _bTorchQueued : 1; ///< 다음 걸음이 쓸 횃불 누름
+        [[maybe_unused]] uint8 _reserved     : 5;
 
     private:
         /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

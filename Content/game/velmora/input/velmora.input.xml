@@ -32,4 +32,9 @@
 		<bind source="Key" code="C"/>
 		<bind source="Gamepad" code="Y"/>
 	</action>
+	<!-- 바라보는 앞 칸의 풀에 횃불을 댄다(풀밭은 불이 옮겨 붙어 타고 사라진다) -->
+	<action name="Velmora.Torch" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
 </InputMap>

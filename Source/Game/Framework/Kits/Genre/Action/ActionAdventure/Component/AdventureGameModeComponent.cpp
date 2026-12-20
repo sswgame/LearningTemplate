@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -26,15 +27,18 @@ namespace sw
         , _pCooking{}
         , _pRecipes{}
         , _crafter{}
+        , _elements{}
         , _pQuests{}
         , _pendingArea{}
         , _pendingBoss{}
         , _pendingCheckpoint{}
         , _listQuestEvent{}
+        , _listElementEvent{}
         , _listWalletEvent{}
         , _listHealthEvent{}
         , _bUseQueued{ SW_FALSE }
         , _bCookQueued{ SW_FALSE }
+        , _bTorchQueued{ SW_FALSE }
         , _reserved{ 0 }
         , _cameraFocusPort{}
     {
@@ -49,6 +53,9 @@ namespace sw
         if ( bCookingBound == false )
             return false;
         _crafter.emplace( *_pRecipes );
+        _elements = makeElementGrid();
+        if ( _elements.has_value() == false )
+            return false; // 까닭은 격자가 남겼다
         if ( _pQuests == nullptr )
         {
             BoundAssetRef<QuestCatalog> quests;
@@ -82,6 +89,7 @@ namespace sw
         _dishRemaining    = Duration{};
         _bUseQueued       = SW_FALSE;
         _bCookQueued      = SW_FALSE;
+        _bTorchQueued     = SW_FALSE;
         return true;
     }
 
@@ -99,6 +107,8 @@ namespace sw
             _bUseQueued = SW_TRUE;
         if ( command._bCook )
             _bCookQueued = SW_TRUE;
+        if ( command._bTorch )
+            _bTorchQueued = SW_TRUE;
         return true;
     }
 
@@ -251,6 +261,62 @@ namespace sw
                         dish._effectTier );
     }
 
+    optional<AdventureElementGrid> AdventureGameModeComponent::makeElementGrid() const
+    {
+        const int32                    width  = MathUtil::roundToInt<int32>( ( _grassMax._x - _grassMin._x ) / _elementCellSize );
+        const int32                    height = MathUtil::roundToInt<int32>( ( _grassMax._y - _grassMin._y ) / _elementCellSize );
+        optional<AdventureElementGrid> grid   = AdventureElementGrid::make( width, height, _elementRules );
+        if ( grid.has_value() == false )
+            return grid;
+        grid->setWind( int2{ _windX, _windZ } );
+        for ( int32 cellY = 0; cellY < height; ++cellY )
+        {
+            for ( int32 cellX = 0; cellX < width; ++cellX )
+            {
+                grid->setMaterial( int2{ cellX, cellY }, AdventureMaterial::Grass );
+            }
+        }
+        return grid;
+    }
+
+    optional<int2> AdventureGameModeComponent::findElementCell( const float2& position ) const
+    {
+        if ( _elements.has_value() == false )
+            return nullopt;
+        const float2 local    = ( position - _grassMin ) * ( 1.0f / _elementCellSize );
+        const int32  lastX    = _elements->getWidth() - 1;
+        const int32  lastY    = _elements->getHeight() - 1;
+        const bool   bInsideX = 0.0f <= local._x && local._x < static_cast<float32>( lastX + 1 );
+        const bool   bInsideY = 0.0f <= local._y && local._y < static_cast<float32>( lastY + 1 );
+        if ( bInsideX == false || bInsideY == false )
+            return nullopt;
+        return int2{ MathUtil::floorToIntClamped<int32>( local._x, 0, lastX ), MathUtil::floorToIntClamped<int32>( local._y, 0, lastY ) };
+    }
+
+    void AdventureGameModeComponent::torchAhead()
+    {
+        const float2         offset{ static_cast<float32>( FacingDirectionInfo::getStepX( _facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( _facing ) ) };
+        const optional<int2> cell = findElementCell( _playerPosition + offset * _elementCellSize );
+        if ( cell.has_value() == false )
+            return;
+        const bool bChanged = _elements->applyFire( *cell );
+        SW_LOG_INFO_ID( "Adventure.Torched", "[Adventure] torched cell (%#, %#) - %#", cell->_x, cell->_y, bChanged ? "it caught fire" : "nothing burns there" );
+    }
+
+    void AdventureGameModeComponent::updateElements( GameSeconds frameTime )
+    {
+        if ( _elements.has_value() == false )
+            return;
+        const int32 stepCount = _elements->update( frameTime );
+        _listElementEvent.clear();
+        _elements->pollEvents( _listElementEvent );
+        const optional<int2> standingCell = findElementCell( _playerPosition );
+        const bool           bStanding    = standingCell.has_value();
+        const bool           bBurned      = stepCount > 0 && bStanding && _elements->isBurning( *standingCell );
+        if ( bBurned )
+            (void)applyPlayerDamage( _burnQuarters );
+    }
+
     void AdventureGameModeComponent::updateDish( float32 deltaTime )
     {
         if ( _dishTier <= 0 )
@@ -332,13 +398,18 @@ namespace sw
         const bool                          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
         if ( bWorldFound == false || bPlayerStateFound == false )
             return;
-        const bool bUse  = _bUseQueued == SW_TRUE;
-        const bool bCook = _bCookQueued == SW_TRUE;
-        _bUseQueued      = SW_FALSE;
-        _bCookQueued     = SW_FALSE;
+        const bool bUse   = _bUseQueued == SW_TRUE;
+        const bool bCook  = _bCookQueued == SW_TRUE;
+        _bUseQueued       = SW_FALSE;
+        const bool bTorch = _bTorchQueued == SW_TRUE;
+        _bCookQueued      = SW_FALSE;
+        _bTorchQueued     = SW_FALSE;
         movePlayer( _commandMove, deltaTime, *pRegions );
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
         updateDish( deltaTime );
+        if ( bTorch && _encounterRegion.empty() )
+            torchAhead();
+        updateElements( frameTime );
         const bool bAnyPress = bUse || bCook;
         if ( bAnyPress && _encounterRegion.empty() )
         {
@@ -439,7 +510,13 @@ namespace sw
         // 다음 걸음이 읽는 지역 · 전투 · 남은 입력까지 싣는다. 키 복원 · 리플레이가 전투 중간에서 기록과 같게 잇는다(전투 쪽 상태는 전투를 도는 컴포넌트가 싣는다).
         // 판 상태(퀘스트 · 깃발 · 지갑)는 같은 오브젝트의 판 상태가 싣는다. 지금 표에 없는 지역(확장 팩을 끈 판)은 `reconcileWithRegions` 가 닫는다.
         io.header( kStateFormat );
-        // 판 진행 · 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 쓰기 누름은 상태 칸이다(`GameModeComponent::serializeState`).
+        if ( io.isOk() == false )
+            return;
+        // 판 진행 · 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 요리 상태 · 누름은 상태 칸이다(`GameModeComponent::serializeState`). 풀밭 격자는 리플렉션 밖 값이라 여기서 싣는다.
+        // 열린 판만 쓰고 읽는다. 열리지 않은 판은 격자가 없어 어느 쪽이든 거절이다.
+        if ( io.valueMade( _elements, [this]()
+        { return makeElementGrid(); } ) == false )
+            return;
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
