@@ -108,23 +108,28 @@ namespace sw
         while ( _state == MatchResult::Ongoing )
         {
             // 레인마다 다음 일 하나를 보고 가장 이른 것부터 처리해, 콤보 순서가 시각 순이 되게 한다.
+            // 순서의 키는 그 일이 일어난 시각이다(놓침은 창이 닫힌 시각). 노트 시각으로 줄 세우면 갱신을 프레임마다 한 판과 입력 시각에만 한 판(`verifyReplay`)이 다른 순서로 처리한다.
             RhythmPlaySessionInternal::DueKind dueKind = RhythmPlaySessionInternal::DueKind::None;
             int32                              dueLane = constant::invalid_index::kInt32;
             float32                            dueTime = 0.0f;
+            float32                            dueKey  = 0.0f;
             for ( size_t laneIndex = 0; laneIndex < _listLane.size(); ++laneIndex )
             {
                 const LaneQueue&                   lane     = _listLane[laneIndex];
                 RhythmPlaySessionInternal::DueKind kind     = RhythmPlaySessionInternal::DueKind::None;
                 float32                            laneTime = 0.0f;
+                float32                            laneKey  = 0.0f;
                 if ( lane._holdingNote >= 0 )
                 {
                     laneTime = computeTargetEndTime( listNote[static_cast<size_t>( lane._holdingNote )] );
+                    laneKey  = laneTime;
                     if ( laneTime <= _now )
                         kind = RhythmPlaySessionInternal::DueKind::TailComplete;
                 }
                 else if ( lane._cursor < lane._listNoteIndex.size() )
                 {
                     laneTime = computeTargetTime( listNote[static_cast<size_t>( lane._listNoteIndex[lane._cursor] )] );
+                    laneKey  = laneTime;
                     if ( _bAutoPlay == SW_TRUE )
                     {
                         if ( laneTime <= _now )
@@ -132,15 +137,17 @@ namespace sw
                     }
                     else if ( _judge.hasExpired( laneTime, _now ) )
                     {
-                        kind = RhythmPlaySessionInternal::DueKind::Miss;
+                        kind    = RhythmPlaySessionInternal::DueKind::Miss;
+                        laneKey = _judge.computeExpiryTime( laneTime );
                     }
                 }
-                const bool bEarlier = kind != RhythmPlaySessionInternal::DueKind::None && ( dueLane < 0 || laneTime < dueTime );
+                const bool bEarlier = kind != RhythmPlaySessionInternal::DueKind::None && ( dueLane < 0 || laneKey < dueKey );
                 if ( bEarlier )
                 {
                     dueKind = kind;
                     dueLane = static_cast<int32>( laneIndex );
                     dueTime = laneTime;
+                    dueKey  = laneKey;
                 }
             }
             if ( dueLane < 0 )

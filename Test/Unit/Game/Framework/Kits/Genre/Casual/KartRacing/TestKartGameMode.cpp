@@ -14,6 +14,9 @@
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Component/KartGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -67,6 +70,8 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
     {
         const test::ScopedScratchDomain   _domain;
         KartTrackCatalog                  _tracks{};
+        MemoryLocalStoreBackend           _database{};
+        unique_ptr<LocalStoreSubsystem>   _pStore{};
         RecordingSoundPlayer              _soundPlayer{};
         SubsystemCollection               _scope{};
         unique_ptr<game::ScopedGameScope> _pScopeBinding{};
@@ -76,7 +81,8 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         KartGameModeTest()
         {
             SW_REQUIRE_TRUE( _tracks.loadFromDetachedText( kKartTrackXML, "KartGameModeTest" ) );
-            SW_REQUIRE_TRUE( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const KartTrackCatalog>( &_tracks ) );
+            _pStore = make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ); // 고스트 기록이 앉는 게임의 로컬 저장소
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const KartTrackCatalog>( &_tracks ) && _scope.registerBorrowed( _pStore.get() ) );
             SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "kart.vehicle.xml" ), kKartVehicleXML ).has_value() );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<KartGameModeComponent>();
@@ -85,18 +91,27 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         }
 
         /** @brief 경기 설정은 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다. */
-        void readDirector( bool bItems ) const
+        void readDirector( bool bItems ) const { readDirectorInto( *_pGameMode, bItems ); }
+
+        static void readDirectorInto( KartGameModeComponent& director, bool bItems )
         {
             StringBuilder<constant::buffer::kMax2048> xml;
             xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), bItems ? "true" : "false" );
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *KartGameModeComponent::StaticType(), xml.view() ).isRead() );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( &director, *KartGameModeComponent::StaticType(), xml.view() ).isRead() );
+        }
+
+        /** @brief 게임 인스턴스의 프레임 순서(저장소 완료가 먼저, 게임 프레임이 그 뒤)로 한 프레임입니다. */
+        void advanceManager( GameObjectManager& manager )
+        {
+            _pStore->update();
+            manager.update( GameSeconds{ kKartFrame } );
         }
 
         void advance( int32 frameCount )
         {
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
-                _manager.update( GameSeconds{ kKartFrame } );
+                advanceManager( _manager );
             }
         }
     };
@@ -186,6 +201,41 @@ SW_TEST_CASE_F( KartGameModeTest, AutoPlayedRaceEndsWithPlacesAndReward )
     SW_EXPECT_EQUAL( int64{ 50 - place * 10 }, listValue[0]._amount );
     advance( 60 ); // 결과 0.5 초를 넘긴다
     _manager.endPlay();
+}
+
+/** @brief [KartGameModeTest] 끝까지 달린 판의 기록은 트랙 슬롯에 남고, 다음 판은 그 기록을 고스트로 달린다(처음 달리는 트랙에는 고스트가 없다) */
+SW_TEST_CASE_F( KartGameModeTest, FinishedRaceKeepsTheGhostAndTheNextRaceRacesIt )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    _pStore->update(); // 슬롯 읽기가 끝난다 — 처음 달리는 트랙이라 기록이 없다
+    SW_EXPECT_NULL( _pGameMode->findGhostMotor() );
+    for ( int32 frame = 0; frame < kMaxRaceFrames && _pGameMode->getPhase() != MatchPhase::Ended; ++frame )
+    {
+        advance( 1 );
+    }
+    SW_REQUIRE_EQUAL( MatchPhase::Ended, _pGameMode->getPhase() );
+    advance( 60 ); // 기록 쓰기가 끝난다(결과 보이기도 지난다)
+    _manager.endPlay();
+
+    GameObjectManager      secondManager;
+    KartGameModeComponent* pSecond = secondManager.createGameObject( hashed_string( "Director" ) )->addComponent<KartGameModeComponent>();
+    SW_REQUIRE_NOT_NULL( pSecond );
+    readDirectorInto( *pSecond, false );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pSecond, "_bAutoPlay", "true" ) );
+    secondManager.beginPlay();
+    SW_REQUIRE_TRUE( pSecond->isStarted() );
+    _pStore->update(); // 슬롯 읽기가 끝나 고스트가 선다
+    SW_REQUIRE_NOT_NULL( pSecond->findGhostMotor() );
+    const float3 ghostStart = pSecond->findGhostMotor()->getPosition();
+    for ( int32 frame = 0; frame < 60; ++frame )
+    {
+        advanceManager( secondManager );
+    }
+    SW_EXPECT_TRUE( float3::getDistance( ghostStart, pSecond->findGhostMotor()->getPosition() ) > 1.0f ); // 저장된 입력으로 달렸다
+    secondManager.endPlay();
 }
 
 SW_TEST_FILE_END()

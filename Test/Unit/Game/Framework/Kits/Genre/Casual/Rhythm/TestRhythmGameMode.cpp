@@ -158,6 +158,27 @@ SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayedSongIsClearedWithTheReward )
     _manager.endPlay();
 }
 
+/** @brief [RhythmGameModeTest] 사람이 친 곡은 입력 기록을 남기고, 끝난 판은 그 기록을 처음부터 다시 돌려도 같은 결과다(`Rhythm.ReplayDiverged` 오류가 나지 않는다) */
+SW_TEST_CASE_F( RhythmGameModeTest, PlayedSongKeepsInputRecordsThatReplayToTheSameResult )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 2.01f ) );
+    SW_REQUIRE_TRUE( _pGameMode->pressLane( 0 ) ); // 롱노트의 머리
+    advance( 1 );
+    SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 3.0f ) );
+    SW_REQUIRE_TRUE( _pGameMode->pressLane( 1 ) );
+    advance( 1 );
+    SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 4.0f ) );
+    SW_REQUIRE_TRUE( _pGameMode->releaseLane( 0 ) ); // 롱노트의 끝 — 마지막 판정이라 판이 끝난다
+    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, _pGameMode->getSession().getInputRecords().size() );
+    advance( 1 ); // 끝난 판을 다시 돌려 견주는 것은 이 프레임이다
+    advance( 60 );
+    _manager.endPlay();
+}
+
 /** @brief [RhythmGameModeTest] 판정 창 · 등급 표를 적지 않은 디렉터 데이터는 읽지 못한다 — 코드 기본 표로 조용히 돌지 않는다 */
 SW_TEST_CASE( RhythmGameModeTest, JudgeDataIsRequired )
 {

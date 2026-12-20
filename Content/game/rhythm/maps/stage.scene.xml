@@ -83,6 +83,7 @@
 					                     _hiSpeed="8"
 					                     _viewLength="16"
 					                     _laneColor="0.15,0.16,0.22,1"
+					                     _barColor="0.4,0.42,0.55,1"
 					                     _heldColor="0.35,0.6,1,1"
 					                     _noteColor="1,0.8,0.25,1">
 						<_listLaneAction>

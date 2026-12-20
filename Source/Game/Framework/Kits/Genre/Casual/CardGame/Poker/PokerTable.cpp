@@ -173,6 +173,15 @@ namespace sw
         return openHand();
     }
 
+    bool PokerTable::startHandSecret( const SipHashKey& shuffleKey, uint64 dealID )
+    {
+        if ( _street != PokerStreet::HandOver )
+            return false;
+        CardPile::makeStandardDeck( _deck );
+        _deck.shuffleSecret( shuffleKey, dealID, 0 );
+        return openHand();
+    }
+
     bool PokerTable::startHandWithDeck( const CardPile& deck )
     {
         if ( _street != PokerStreet::HandOver )

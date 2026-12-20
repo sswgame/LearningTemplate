@@ -1,6 +1,7 @@
 // PartyGameModeTest — 파티 아레나 디렉터: 열기 전 명령 거절, 조작 명령과 상태 왕복, 무대 밖으로 나간 사람의 탈락 · 순위, 라운드 상한에서 끝나기. 봇 입력(nogpu).
 #include "pch.h"
 
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -97,6 +98,30 @@ SW_TEST_CASE_F( PartyGameModeTest, PlayerCommandsMoveAndTheStateRoundTrips )
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( movedX, _pGameMode->getPlayerX(), 1.0e-4f );
     SW_EXPECT_EQUAL( 0, _pGameMode->getRound() );
+    _manager.endPlay();
+}
+
+/** @brief [PartyGameModeTest] 락스텝 와이어로 받은 입력은 사람의 입력과 같은 길로 들어오고, 깨졌거나 남는 바이트는 버린다 */
+SW_TEST_CASE_F( PartyGameModeTest, EncodedInputTakesTheSameWayAndBrokenBytesAreDropped )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    TrampolineInput input;
+    input._moveX = -1.0f;
+    BitWriter writer;
+    TrampolineArena::writeInput( writer, input );
+    writer.alignToByte();
+    const float32 startX = _pGameMode->getPlayerX();
+    for ( int32 frame = 0; frame < 30; ++frame )
+    {
+        SW_EXPECT_TRUE( _pGameMode->submitEncodedInput( PartyGameModeComponent::kLocalPlayer, writer.getBytes() ) );
+        advance( 1 );
+    }
+    SW_EXPECT_TRUE( _pGameMode->getPlayerX() < startX - 0.5f );
+
+    SW_EXPECT_LOG( "PartyArena.InputUnreadable" );
+    vector<uint8> tooShort( 1, uint8{ 0xFF } );
+    SW_EXPECT_FALSE( _pGameMode->submitEncodedInput( PartyGameModeComponent::kLocalPlayer, tooShort ) );
     _manager.endPlay();
 }
 

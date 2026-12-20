@@ -93,6 +93,8 @@ namespace sw
         static bool canStackOnTableau( const Card& card, const CardPile& column );
         bool        canPlaceOnFoundation( const Card& card ) const;
         bool        isWon() const;
+        /** @brief 파운데이션 넷에 올라간 카드의 합입니다(0..52). */
+        int32 getFoundationCardCount() const;
         /** @brief 스톡과 웨이스트가 비었고 뒤집힌 패도 없어서, 파운데이션으로만 올려도 끝나는지 반환합니다. */
         bool canAutoComplete() const;
         /** @brief 자동 완료입니다. 올릴 수 있는 패를 파운데이션으로 올리며, 되돌리기 한 번으로 묶습니다. 올린 장수를 반환합니다. */

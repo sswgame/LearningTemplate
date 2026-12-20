@@ -88,6 +88,8 @@ namespace sw
         SRGBColor _playerColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
         SRGBColor _opponentColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Ghost Color", Tooltip = "The kart that replays the best saved run of this track" )
+        SRGBColor _ghostColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Track Color" )
         SRGBColor _trackColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Finish Color" )
@@ -184,6 +186,9 @@ namespace sw
             const bool bPlayer = racer == KartGameModeComponent::kPlayerRacer;
             (void)_kartViews.show( manager, _kartPrefab, director.getRacerPosition( racer ), unitScale, race.findRacer( racer )->_motor.getYaw(), bPlayer ? _playerColor : _opponentColor );
         }
+        const KinematicVehicleMotor* const pGhost = director.findGhostMotor();
+        if ( pGhost != nullptr )
+            (void)_kartViews.show( manager, _kartPrefab, AbsolutePosition{ pGhost->getPosition() }, unitScale, pGhost->getYaw(), _ghostColor );
         _kartViews.end( manager );
 
         _itemViews.begin();

@@ -269,6 +269,16 @@ namespace sw
         return true;
     }
 
+    int32 KlondikeGame::getFoundationCardCount() const
+    {
+        int32 count = 0;
+        for ( const CardPile& foundation : _state._arrFoundation )
+        {
+            count += foundation.getCount();
+        }
+        return count;
+    }
+
     bool KlondikeGame::canAutoComplete() const
     {
         if ( _state._stock.isEmpty() == false || _state._waste.isEmpty() == false )

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="0e186acbbec741b7b640cf5cec5902c1"?>
+<!--
+  클론다이크 미니게임(Game_CardGame 디렉터 KlondikeGameModeComponent · Game_Client_CardGame 의 KlondikeViewComponent) — 섞인 순서와 상관없이 같은 값만 본다:
+  새 판은 스톡 24 · 웨이스트 0 · 파운데이션 0 → 뽑기 하나로 스톡 23 · 웨이스트 1 · 되돌리기 1 → 되돌리면 스톡 24 · 옮긴 수 0 → Move 축을 한 번 기울이면 출발 자리가 웨이스트(0)에서 첫 열(1)로 옮겨 간다.
+  감시 값: Klondike.Stock · .Waste · .Foundation · .Moves · .Undo(디렉터), Klondike.Selected(뷰).
+  실행: App -scenario=game/cardgame/automation/klondike.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.cardgame.klondike" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="klondike"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Klondike.Stock" equals="24" timeoutFrames="120"/>
+	<Expect watch="Klondike.Waste" equals="0"/>
+	<Expect watch="Klondike.Foundation" equals="0"/>
+	<Expect watch="Klondike.Selected" equals="0"/>
+	<Action name="Card.Draw"/>
+	<WaitUntil watch="Klondike.Stock" equals="23" timeoutFrames="30"/>
+	<Expect watch="Klondike.Waste" equals="1"/>
+	<Expect watch="Klondike.Undo" equals="1"/>
+	<Action name="Card.Undo"/>
+	<WaitUntil watch="Klondike.Stock" equals="24" timeoutFrames="30"/>
+	<Expect watch="Klondike.Moves" equals="0"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Klondike.Selected" equals="1" timeoutFrames="30"/>
+	<!-- 미니게임에서 나가면 돌아올 자리가 없어 입구 씬(마을)으로 간다 -->
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

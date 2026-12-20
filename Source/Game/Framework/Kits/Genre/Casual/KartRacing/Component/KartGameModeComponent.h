@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -35,6 +36,7 @@
 namespace sw
 {
     struct AbsolutePosition;
+    struct LocalStoreCompletion;
 
     /**
      * @class KartGameModeComponent
@@ -69,6 +71,8 @@ namespace sw
         bool isRoadDrawnByScene() const;
         /** @brief 차 @p racer 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getRacerPosition( int32 racer ) const;
+        /** @brief 저장된 최고 기록을 달리는 고스트의 모터입니다. 이 판에 고스트가 없으면(처음 달리거나 기록을 못 읽었다) nullptr 입니다. */
+        const KinematicVehicleMotor* findGhostMotor() const { return _bGhostRacing != SW_FALSE ? &_ghostPlayer.getMotor() : nullptr; }
         FUNCTION( Watch = "KartRacing.Phase", Tooltip = "MatchPhase name of the race (Warmup is the countdown)" )
         MatchPhase getPhase() const { return _race.getPhase(); }
         int32      getPlayerPlace() const;
@@ -90,6 +94,17 @@ namespace sw
         [[nodiscard]] bool initializeRace( KartRace& outRace );
         /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
         [[nodiscard]] bool initializeTrack( const KartTrackDef& def );
+        /**
+         * @brief 사람 차의 입력을 `_recordedGhost` 에 기록하게 걸고, 이 트랙의 최고 기록(슬롯 `ghost/kart_<트랙>`)을 읽어 달리게 합니다.
+         * @details 기록은 카운트다운 동안(`Warmup`)에 도착한 것만 쓴다 — 출발한 뒤에 도착한 고스트는 출발선에서 늦게 떠나 의미가 없다. 첫 판이거나 못 읽으면 고스트 없이 달린다.
+         */
+        void startGhost();
+        /** @brief 이 판의 기록이 저장된 최고 기록보다 빠르면(또는 저장된 것이 없으면) 슬롯에 씁니다. */
+        void saveGhostIfBest();
+        /** @brief 최고 기록을 읽은 결과를 받습니다. */
+        void onBestGhostRead( const LocalStoreCompletion& completion );
+        /** @brief 최고 기록을 쓴 결과를 받습니다. */
+        void onBestGhostWritten( const LocalStoreCompletion& completion );
         /** @brief 경기 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 플레이어 차의 알림에 맞는 소리를 쌓습니다. */
@@ -105,6 +120,8 @@ namespace sw
          */
         PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
         uint8 _bSceneSpline : 1;
+        PROPERTY( Transient )
+        uint8 _bGhostRacing : 1; ///< `_ghostPlayer` 가 이 판에 달린다
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
         AssetRef<KartItemCatalog> _itemCatalog;
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
@@ -137,6 +154,14 @@ namespace sw
         KartTrack _track; ///< 경기 · 차가 빌려 쓴다 — 경기보다 먼저 선언한다
         PROPERTY( CustomState )
         KartRace _race;
+        PROPERTY( Transient )
+        KartGhost _recordedGhost; ///< 이 판에서 사람 차가 낸 입력의 기록(`KartRace::startGhostRecording` 이 빌려 쓴다 — 경기보다 오래 산다)
+        PROPERTY( Transient )
+        KartGhost _bestGhost; ///< 저장된 최고 기록(읽은 것)
+        PROPERTY( Transient )
+        KartGhostPlayer _ghostPlayer; ///< `_bestGhost` 를 이 트랙에서 다시 돌리는 차
+        Subscription    _ghostReadRequest;
+        Subscription    _ghostWriteRequest;
         PROPERTY( Transient )
         vector<KartRaceEvent> _listEvent;
 
