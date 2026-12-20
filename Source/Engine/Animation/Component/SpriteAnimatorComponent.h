@@ -86,6 +86,7 @@ namespace sw
 
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( SpriteAnimatorComponent );
 
         static constexpr TickGroup kTickGroup        = TickGroup::PostPhysics;
         static constexpr float32   kDefaultFrameRate = 12.0f;
