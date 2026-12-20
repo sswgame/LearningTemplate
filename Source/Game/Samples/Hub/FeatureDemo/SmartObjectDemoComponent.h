@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -74,7 +75,7 @@ namespace sw
         BoundAssetRef<ScheduleCatalog> _pCatalog; ///< 일정이 빌려 쓴다
         // 아래 셋은 상태 바이트에 싣지 않는다. 읽기 본문(`serializeGameState`)이 실린 시각으로 일정을 건너뛰고 점유를 다시 찾는다.
         PROPERTY( Transient )
-        SmartObjectScheduleLocator _locator; ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
+        unique_ptr<SmartObjectScheduleLocator> _pLocator; ///< 활성 씬을 빌려 `startGame` 이 만든다. 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
         PROPERTY( Transient )
         ScheduleSimulation _schedule;
         PROPERTY( Transient )

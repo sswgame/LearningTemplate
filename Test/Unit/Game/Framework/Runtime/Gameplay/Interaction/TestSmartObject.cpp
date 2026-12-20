@@ -145,8 +145,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservesTimeWindows )
 {
     Scene scene( "SmartObjectWindows" );
     (void)Util::makeObject( *scene.getObjectManager(), "Bench", float3{} );
-    SmartObjectScheduleLocator locator;
-    locator.initialize( &scene );
+    SmartObjectScheduleLocator locator{ scene };
 
     ScheduleLocation firstSpot;
     ScheduleLocation secondSpot;
@@ -185,9 +184,8 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SmartObjectComponent*      pSmart  = Util::makeObject( manager, "Bench", float3{} );
     GameObject*                pPlayer = manager.createGameObject( hashed_string( "Player" ) );
     GameObject*                pFirst  = manager.createGameObject( hashed_string( "anna" ) );
-    SmartObjectScheduleLocator locator;
-    locator.initialize( &scene );
-    ScheduleLocation spot;
+    SmartObjectScheduleLocator locator{ scene };
+    ScheduleLocation           spot;
     uint32           reservationID = 0;
     SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{ -4.0f, 0.0f, 0.0f } ), spot, reservationID ) );
 
@@ -204,8 +202,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     locator.fillState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
     SW_EXPECT_EQUAL( scene.findFileID( pSmart->getOwner()->getObjectID() ), listSaved[0]._object._fileID ); // 런타임 id 가 아니라 파일 id 다
-    SmartObjectScheduleLocator restored;
-    restored.initialize( &scene );
+    SmartObjectScheduleLocator restored{ scene };
     restored.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored.getReservationCount() );
     ScheduleLocation restoredSpot;
@@ -214,8 +211,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SW_EXPECT_EQUAL( reservationID, restoredID );
 
     pSmart->getOwner()->destroy();
-    SmartObjectScheduleLocator orphaned;
-    orphaned.initialize( &scene );
+    SmartObjectScheduleLocator orphaned{ scene };
     orphaned.restoreState( listSaved );
     SW_EXPECT_EQUAL( size_t{ 0 }, orphaned.getReservationCount() );
 }
@@ -226,9 +222,8 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     Scene first( "SmartObjectFirstRun" );
     first.setSourcePath( "game/test/maps/reservation.scene.xml" );
     SmartObjectComponent*      pFirstBench = Util::makeObject( *first.getObjectManager(), "Bench", float3{} );
-    SmartObjectScheduleLocator locator;
-    locator.initialize( &first );
-    ScheduleLocation spot;
+    SmartObjectScheduleLocator locator{ first };
+    ScheduleLocation           spot;
     uint32           reservationID = 0;
     SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), spot, reservationID ) );
     vector<ScheduleReservationSaveState> listSaved;
@@ -247,8 +242,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
         Scene::SavedFileID{ pSecondBench->getOwner()->getObjectID(), listSaved[0]._object._fileID }
     } );
 
-    SmartObjectScheduleLocator restored;
-    restored.initialize( &second );
+    SmartObjectScheduleLocator restored{ second };
     restored.restoreState( listSaved );
     SW_REQUIRE_EQUAL( size_t{ 1 }, restored.getReservationCount() );
     ScheduleLocation restoredSpot;
