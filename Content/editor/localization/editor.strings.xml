@@ -1462,7 +1462,7 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.SaveLayout"
-		       source="Save the current dock layout and panel visibility under this name (Saved/Editor/Layouts; letters, digits, spaces, _ and - only).">
+		       source="Save the current dock layout and panel visibility under this name (LocalState/Editor/Layouts; letters, digits, spaces, _ and - only).">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
 			</origins>
@@ -2332,7 +2332,7 @@
 			</origins>
 		</entry>
 		<entry key="EdFormat.SeparateFromAnimationGraph"
-		       source="{dirSavedEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)">
+		       source="{dirLocalStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SpriteClipPanel.cpp</item>
 			</origins>
@@ -7980,7 +7980,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.Preset"
-		       source="Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts">
+		       source="Saved multiplayer setups (LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp</item>
 			</origins>

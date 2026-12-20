@@ -2144,6 +2144,8 @@
 		<entry source="Save refused" text="저장 거절" />
 		<entry source="Save the captured window to Saved/Profiler/ProfilerCapture.txt (long captures: Tracy)"
 		       text="캡처한 구간을 Saved/Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)" />
+		<entry source="Save the current dock layout and panel visibility under this name (LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
+		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
 		<entry source="Save the current dock layout and panel visibility under this name (Saved/Editor/Layouts; letters, digits, spaces, _ and - only)."
 		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (Saved/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
 		<entry source="Save the current values to the session file" text="지금 값을 세션 파일에 저장합니다" />
@@ -2187,6 +2189,8 @@
 		<entry source="Saved Presets:" text="저장한 프리셋:" />
 		<entry source="Saved in the engine user settings (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)"
 		       text="엔진 사용자 설정에 저장됩니다 (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)" />
+		<entry source="Saved multiplayer setups (LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+		       text="저장한 멀티플레이 구성입니다(LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
 		<entry source="Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
 		       text="저장한 멀티플레이 구성입니다(Saved/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
 		<entry source="Saved {path}" text="{path} 를 저장했습니다" />
@@ -3097,8 +3101,8 @@
 		       text="세지 않음 {count}(깊이 배경 · NaN · Inf)" />
 		<entry source="{count} outside the range" text="범위 밖 {count}" />
 		<entry source="{count} uses" text="{count}곳에서 사용" />
-		<entry source="{dirSavedEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
-		       text="{dirSavedEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)" />
+		<entry source="{dirLocalStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
+		       text="{dirLocalStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)" />
 		<entry source="{endNanos} us, depth {depth}" text="{endNanos} us, 깊이 {depth}" />
 		<entry source="{errorCount} error(s), {warningCount} warning(s). Open Map Check from the status bar."
 		       text="오류 {errorCount}개, 경고 {warningCount}개가 있습니다. 상태줄에서 Map Check 를 여세요." />

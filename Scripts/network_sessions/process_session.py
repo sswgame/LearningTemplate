@@ -29,7 +29,7 @@ from common.condition_wait import wait_until
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_lines, read_log
-from common.project_paths import get_bin_dir, get_project_root
+from common.project_paths import get_bin_dir
 from common.run_process import kill_process_tree, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_runs
 
@@ -178,7 +178,7 @@ class MultiProcessSession:
 
     - `tag`      : 메시지 머리(`[login-connect-session]`).
     - `preset`   : 실행 파일을 찾는 빌드 프리셋(`build/<프리셋>/Bin`).
-    - `out_name` : 로그 · 설정을 쓰는 폴더(`Saved/<out_name>`). `clean` 이면 비우고 시작한다.
+    - `out_name` : 로그 · 설정을 쓰는 폴더(`<Bin>/Saved/<out_name>`). `clean` 이면 비우고 시작한다.
     - `budget_seconds` : 묶음 전체의 마감(초, 보통 그 ctest 항목의 `CtestItem.session_seconds`). 기다림마다 시한을 따로 두면 합이 ctest TIMEOUT 을 넘었다.
     """
 
@@ -187,7 +187,7 @@ class MultiProcessSession:
         self.deadline = time.monotonic() + budget_seconds
         self.preset = preset
         self.bin_dir = get_bin_dir(preset)
-        self.out_dir = get_project_root() / "Saved" / out_name
+        self.out_dir = self.bin_dir / "Saved" / out_name
         if clean and self.out_dir.exists():
             shutil.rmtree(self.out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)

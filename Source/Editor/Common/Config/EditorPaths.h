@@ -1,6 +1,6 @@
 /**
  * @file EditorPaths.h
- * @brief 에디터의 프로젝트 루트, 상태 폴더(Saved/Editor), 상태 파일 이름을 정의합니다. UI 에 의존하지 않습니다.
+ * @brief 에디터의 프로젝트 루트, 상태 폴더(LocalState/Editor), 상태 파일 이름을 정의합니다. UI 에 의존하지 않습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -19,12 +19,12 @@ namespace sw::editor
     {
     public:
         // ------------------------------------------------------------------------------
-        // 프로젝트 루트와 에디터 상태 폴더(Saved/Editor)
+        // 프로젝트 루트와 에디터 상태 폴더(LocalState/Editor)
         //    Resource 의 부모가 프로젝트 루트다. 상태 폴더는 없으면 만든다. 사람이 쓰는 설정(Config/Editor)은 config::kDirConfigEditor 를 바로 쓴다
         // ------------------------------------------------------------------------------
         /**
          * @brief 에디터가 쓰는 파일 이름입니다. 이름은 코드가 정하고 설정 파일이 바꾸지 않는다. 설정 파일이 자기 위치와
-         *        이웃 파일 이름을 정하면 그 설정 파일을 찾는 경로가 순환한다. 임포트 설정 둘만 `Config/Editor`(사람이 쓴다)에 있고, 나머지는 `Saved/Editor`(앱이 쓴다)에 있다.
+         *        이웃 파일 이름을 정하면 그 설정 파일을 찾는 경로가 순환한다. 임포트 설정 둘만 `Config/Editor`(사람이 쓴다)에 있고, 나머지는 `LocalState/Editor`(앱이 쓴다)에 있다.
          */
         static constexpr const utf8* kImguiINIFileName               = "imgui.ini";
         static constexpr const utf8* kPanelVisibilityFileName        = "windows.json";             ///< 패널 가시성(`EditorPanelVisibility`, 리플렉션 JSON)
@@ -68,7 +68,7 @@ namespace sw::editor
         [[nodiscard]] static vector<DiskPath> collectGamePackFolders( string_view folder );
 
         /**
-         * @brief 에디터가 쓰는 상태 폴더 <Project>/Saved/Editor 를 반환합니다. 없으면 만듭니다. `-gv_editorStateDir=<폴더>` 를 주면 그 폴더를 씁니다.
+         * @brief 에디터가 쓰는 상태 폴더 <Project>/LocalState/Editor 를 반환합니다. 없으면 만듭니다. `-gv_editorStateDir=<폴더>` 를 주면 그 폴더를 씁니다.
          * @details 도킹(`imgui.ini`, `windows.json`), 이름 붙인 레이아웃, 노드 캔버스, 경로가 없는 도구 문서, 환경설정(테마 포함 `EditorPreferences.json`), gv 프리셋이
          *          여기에 있다. 사람이 고쳐서 커밋하는 `Config/` 와 나눈다. 언리얼의 `Saved/`, 유니티의 `UserSettings/` 와 같다.
          * @return 디스크 경로 형식입니다(I/O 에 그대로 넘기고 `join` 으로 잇는다).
@@ -76,7 +76,7 @@ namespace sw::editor
         [[nodiscard]] static AbsolutePath getEditorStateFolder();
 
         /**
-         * @brief Saved/Editor 아래 상태 파일의 절대 경로를 반환합니다.
+         * @brief LocalState/Editor 아래 상태 파일의 절대 경로를 반환합니다.
          * @return 디스크 경로 형식입니다. @p pFileName 이 비면 빈 경로입니다(그 경로의 I/O 는 실패한다).
          */
         [[nodiscard]] static AbsolutePath resolveEditorStateFile( const utf8* pFileName );

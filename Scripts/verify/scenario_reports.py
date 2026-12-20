@@ -134,9 +134,9 @@ def read_scenario_name(path: str) -> str:
 
 
 def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.Path:
-    """부분 체인 실행 하나의 보고 폴더(`build/<프리셋>/Saved/Culprit/run<N>`) — 실행마다 새로 비워, 앞 실행의 보고를 다음 판정이 읽지 않는다."""
+    """부분 체인 실행 하나의 보고 폴더(`build/<프리셋>/Bin/Saved/Culprit/run<N>`) — 실행마다 새로 비워, 앞 실행의 보고를 다음 판정이 읽지 않는다."""
     import shutil
-    run_dir = build_dir / 'Saved' / 'Culprit' / f'run{run_number}'
+    run_dir = build_dir / 'Bin' / 'Saved' / 'Culprit' / f'run{run_number}'
     shutil.rmtree(run_dir, ignore_errors=True)
     run_dir.mkdir(parents=True)
     return run_dir

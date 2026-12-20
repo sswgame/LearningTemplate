@@ -48,7 +48,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 오버레이 배치 파일(`Saved/Editor/ViewportOverlays.json`)의 본문입니다. */
+    /** @brief 오버레이 배치 파일(`LocalState/Editor/ViewportOverlays.json`)의 본문입니다. */
     REFLECT()
     struct SW_EDITOR_API EditorViewportOverlayFile
     {

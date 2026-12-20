@@ -771,7 +771,7 @@ def evaluate_fuzz_log(text):
 
 
 def run_fuzz(run, names, seconds, sync=True):
-    """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Saved/Fuzz/<이름>(커밋하지 않는다), 씨앗은 Test/Integration/Fuzz/Seeds/<이름>."""
+    """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Bin/Saved/Fuzz/<이름>(커밋하지 않는다), 씨앗은 Test/Integration/Fuzz/Seeds/<이름>."""
     if sync:
         sync_clone()
     seeds_root = pathlib.Path(f'{CLONE}/Test/Integration/Fuzz/Seeds')
@@ -781,7 +781,7 @@ def run_fuzz(run, names, seconds, sync=True):
     build_dir = f'{CLONE}/build/Linux-Fuzz'
     failed = []
     for name in names:
-        corpus = f'{build_dir}/Saved/Fuzz/{name}'
+        corpus = f'{build_dir}/Bin/Saved/Fuzz/{name}'
         log = f'{VERIFY_LOGS}/lt.fuzz.{name}.log'
         os.makedirs(corpus, exist_ok=True)
         # 자라는 말뭉치를 앞에 둔다 — libFuzzer 는 첫 폴더에 새 입력을 쓴다(씨앗 폴더를 더럽히지 않는다).

@@ -6,7 +6,7 @@
   Layers are scopes: Editor.Global is always on; Editor.Panel.<panel id> is on only while that panel window has focus, and a command
   of the focused panel's layer wins over a global command fired by the same press. Two actions in one layer may not share an input
   (appendFromResource rejects it). Modifiers match exactly: Ctrl+Shift+Z does not fire Ctrl+Z.
-  Extension modules append their own *.input.xml (EditorInputExtensionRegistration). The user's rebinding lives in Saved/Editor/editorbindings.xml.
+  Extension modules append their own *.input.xml (EditorInputExtensionRegistration). The user's rebinding lives in LocalState/Editor/editorbindings.xml.
 -->
 <InputMap>
 	<layers>

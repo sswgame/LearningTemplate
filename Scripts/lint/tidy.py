@@ -19,7 +19,7 @@ TU 시간의 대부분은 검사 자체이고, 큰 TU 는 clang-analyzer 가 60~
 헤더 하나가 바뀌면 그 헤더를 포함하는 TU 를 모두 돌지 않고 하나만 돈다(같은 폴더 · 같은 이름 .cpp, 없으면 가장 가까운 포함 TU — `select_entries`).
 바뀐 줄만 보는 진단 필터(clang-tidy-diff 의 -line-filter)는 두지 않는다 — 분석은 TU 전체를 그대로 해 시간이 줄지 않고, 판정은 진단이 아니라 실패한 TU 수다.
 
-결과 캐시(ccache direct 모드 꼴): 통과한 TU 의 출력을 본 트리 `Saved/TidyCache/` 에 둔다(본 트리 · 워크트리가 나눈다). 키는 clang-tidy 실행 파일 ·
+결과 캐시(ccache direct 모드 꼴): 통과한 TU 의 출력을 본 트리 `DerivedData/TidyCache/` 에 둔다(본 트리 · 워크트리가 나눈다). 키는 clang-tidy 실행 파일 ·
 `.clang-tidy` · 검사 인자 · 컴파일 명령 · vcpkg 설치 상태 · 컴파일러의 시스템 포함 폴더(MSVC STL · Windows SDK 판) · TU 와 그 포함 닫힘(-I · /FI 로 찾은 모든 헤더의 경로와 내용 해시 — 조건부 포함도 넣어
 넘치게 잡는다)이다. 하나라도 바뀌면 다시 돈다. 오래 쓰지 않은 항목은 `clean-dev-caches` 가 DevConfig `_cacheEviction` 의 나이 · 상한으로 지운다. 풀지 못하는 매크로 포함(`#include MACRO`)이 닫힘에 있는 TU 는 캐시하지 않는다.
 clang-tidy 는 낮은 우선순위로 돈다 — 묶음 검증이 changed · cpu 단계와 겹쳐 띄운다(Scripts/verify/preflight.sh).
@@ -44,7 +44,7 @@ from common.compile_database import (split_unity_entry, FORCED_INCLUDE_PATTERN, 
                                      expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
-from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, SANITIZER_PRESET
+from common.project_constants import DIR_DERIVED_DATA, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, SANITIZER_PRESET
 from common.include_closure import IncludeClosure
 from common.result_cache import ResultCache, normalize_path
 from common.run_process import run_process
@@ -61,7 +61,7 @@ DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): 
 #: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
 INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
 #: 결과 캐시 — 본 트리 기준(`common.result_cache`).
-CACHE_DIR = Path("Saved") / "TidyCache"
+CACHE_DIR = Path(DIR_DERIVED_DATA) / "TidyCache"
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
 SYSTEM_INCLUDE_PATTERN = re.compile(r'"-(?:internal-isystem|internal-externc-isystem|triple)" "([^"]+)"')
 

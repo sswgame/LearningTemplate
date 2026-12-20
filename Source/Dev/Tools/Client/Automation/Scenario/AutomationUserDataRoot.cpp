@@ -123,7 +123,7 @@ namespace sw
 
     vector<string> AutomationUserDataRoot::makePersonFolders()
     {
-        vector<string> listFolder{ ProcessRoots::get()._project.join( config::kDirSavedEditor ).str() };
+        vector<string> listFolder{ ProcessRoots::get()._localState.join( config::kDirEditorState ).str() };
         // 게임마다 폴더의 부모(`SWEngine` · `swengine`) — 모든 게임의 사람 세이브 · 설정이다. 모르면(샌드박스) 그 칸이 없다.
         const string listGameFolder[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
         for ( const string& gameFolder : listGameFolder )

@@ -180,7 +180,7 @@
     "AssetManager": "SubsystemCollection 이 쥐지만 업계 고유명(언리얼 UAssetManager) — suffix 판정의 예외",
     "ISceneFrameSystem": "System 판정의 뿌리 — …System 이 잇는 인터페이스 자신",
     "PlatformFileSystem": "파일 시스템은 업계 용어(언리얼 IPlatformFile, std::filesystem) — 프레임 시스템이 아니다",
-    "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(Saved/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외)",
+    "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(LocalState/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외)",
     "SealThenOpenRoundTrips": "봉인 금고의 seal/open(복호) 왕복 테스트 — open 은 봉인 풀기이고 round trip 은 왕복이다(금지 구절 OpenRound 의 게임 라운드가 아니다)",
     "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외)"
   },

@@ -1213,7 +1213,7 @@ namespace sw
         LARGE_INTEGER      driverVersion{};
         (void)adapter.GetDesc1( &adapterDesc );
         (void)adapter.CheckInterfaceSupport( __uuidof( IDXGIDevice ), &driverVersion ); // 못 물으면(WARP) 0 — 드라이버가 바뀌면 아래 CreatePipelineLibrary 가 거절한다
-        const AbsolutePath path = ProcessRoots::get()._saved.join(
+        const AbsolutePath path = ProcessRoots::get()._derivedData.join(
             RHIPipelineCacheFile::makeRelativePath( "d3d12_pipeline_library", adapterDesc.VendorId, adapterDesc.DeviceId, static_cast<uint64>( driverVersion.QuadPart ) ) );
         _pipelineCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &D3D12RHIDevice::serializePipelineLibrary, this ), _listPipelineLibraryBlob );
 

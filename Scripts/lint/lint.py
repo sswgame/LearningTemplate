@@ -35,6 +35,10 @@ from lint.index_cache import CACHE_FOLDER, get_cache_root
 from lint.lint_rule import LintRule, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
 from lint.lint_scope import LintScope, clear_read_cache, list_staged_with_unstaged_changes, make_file_scope, make_staged_scope, make_whole_scope
 from lint.module_imports import list_imported_module_files
+from common.project_constants import DIR_DERIVED_DATA, DIR_LOCAL_STATE
+
+#: 입력 세기에서 뺄 폴더 머리 — 규칙의 표, 프로젝트 루트의 쓰는 폴더 둘(캐시 · 상태), git 자신.
+NOT_COUNTED_PREFIXES = ("Config/Rules/", f"{DIR_DERIVED_DATA}/", f"{DIR_LOCAL_STATE}/", ".git/")
 
 def select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
@@ -82,9 +86,9 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`index_cache`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
     (색인 없이 저장소 · 폴더 · 짝을 읽는다) 같은 파일을 따로 읽은 것이다(`lint_scope.read_bytes` 를 거치지 않았다).
 
-    사실 캐시 파일(메인 작업 폴더의 `Saved/Lint/<저장소>/<판>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
+    사실 캐시 파일(메인 작업 폴더의 `DerivedData/Lint/<저장소>/<판>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
-    세지 않는 것: 규칙의 표(`Config/Rules/`, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `Saved/`, `.git/`.
+    세지 않는 것: 규칙의 표(`Config/Rules/`, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `DerivedData/` · `LocalState/`, `.git/`.
     """
     map_rule = find_rules(project_root)
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
@@ -109,14 +113,14 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
                     relative = f"{CACHE_FOLDER}/{path.relative_to(cache_root).as_posix()}"
                 elif resolved_root in path.parents:
                     relative = path.relative_to(resolved_root).as_posix()
-            if relative and relative not in set_code and (relative.startswith(CACHE_FOLDER + "/") or not relative.startswith(("Config/Rules/", "Saved/", ".git/"))):
+            if relative and relative not in set_code and (relative.startswith(CACHE_FOLDER + "/") or not relative.startswith(NOT_COUNTED_PREFIXES)):
                 list_opened.append((current[0], relative))
             return original_open(file, *args, **kwargs)
 
         def counting_run(list_argument, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003 — subprocess.run 과 같은 인자
             if isinstance(list_argument, (list, tuple)):
                 for revision, relative in list_blob_reads([str(part) for part in list_argument], kwargs.get("input")):
-                    if relative not in set_code and not relative.startswith(("Config/Rules/", "Saved/", ".git/")):
+                    if relative not in set_code and not relative.startswith(NOT_COUNTED_PREFIXES):
                         list_opened.append((current[0], f"{revision}:{relative}" if revision else relative))
             return original_run(list_argument, *args, **kwargs)
 

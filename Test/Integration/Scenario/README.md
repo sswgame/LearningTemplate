@@ -54,7 +54,7 @@
 - 일어나지 않음을 보는 단언(`sameAs` · 실패 수 0)은 `<EditorWaitStable/>` 뒤에 둔다. 다른 프로세스의 답(넷플레이)은 받은 수 감시 값을 `Remember` 하고 바뀔 때까지 벽시계로 기다린다.
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`holdUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
-- 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `Saved/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Saved/Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
+- 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `LocalState/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Saved/Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
 - `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`engine/automation/editor/selftests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
 
 ## 이미지 골든
@@ -107,10 +107,10 @@
 
 ## 결정적 실행
 
-- 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Base/DeterministicRunSubsystem.h`)에 `setFinishAssetJobsEachFrame( true )` 를 걸어(읽기는 `engine::getRunPolicy().shouldFinishAssetJobsEachFrame()`) 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
+- 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Base/DeterministicRunSubsystem.h`)에 `setFinishAssetJobsEachFrame( true )` 를 걸어(읽기는 `engine::getRunPolicy().shouldFinishAssetJobsEachFrame()`) 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `DerivedData/DDC/Shader` 를 지운 ctest.
 - `_bWaitForAnimationClips` 로 애니메이터 시작 클립을 `onBeginPlay` 에서 기다린다. 환경 시간 멈춤은 `-gv_environmentAnimate=0`.
 - 물리는 구성마다 같은 비트다(Jolt `CROSS_PLATFORM_DETERMINISTIC=ON`, `Engine/Physics` TU 는 결정성 표 `Config/Build/DeterministicSources.json` 으로 FMA 축약을 끈다). 렌더는 대상이 아니다 — 골든 문턱 안의 백엔드 · 구성 차이는 렌더 차이다.
-- 소스 정책(개발 실행)은 셰이더 DDC(`Saved/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-gv_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.
+- 소스 정책(개발 실행)은 셰이더 DDC(`DerivedData/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-gv_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.
 - 로딩 화면은 씬 로드 알림(`SceneSubsystem::onSceneLoadRequested`, 요청마다 `SceneLoadKind` 필수)에 붙어 뜨고 그동안 게임 시간을 멈춘다. 시나리오의 첫 프레임은 늘 월드의 첫 틱이다.
 
 ## 새 시나리오 · 기준 파일(`changed` 단계)

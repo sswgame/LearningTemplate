@@ -93,9 +93,12 @@ namespace sw
                                       constant::path::kPacksFolder );
                 }
 
-                // 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어 쓰는 두 뿌리를 하나로 모아 그 게임의 사용자 데이터 쪽에 둔다
-                const AbsolutePath saved          = bSourceTree ? binary.join( constant::path::kSavedFolder ) : ProcessRoots::findInstalledSavedFolder( binary, requireInstalledGameName( binary ) );
-                const AbsolutePath derivedData    = bSourceTree ? project.join( constant::path::kSavedFolder ) : saved;
+                // 쓰는 뿌리 셋(`Saved` · `DerivedData` · `LocalState`)을 소스 트리든 배포본이든 같은 규칙으로 정한다. 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어
+                // 셋 모두 그 게임의 사용자 데이터 폴더 아래다. 소스 트리는 실행 산출물(`Saved`)만 빌드 폴더(`Bin`) 아래이고, 빌드 구성이 함께 쓰는 둘은 프로젝트 루트 아래다.
+                const AbsolutePath installedData  = bSourceTree ? AbsolutePath{} : ProcessRoots::findInstalledDataFolder( binary, requireInstalledGameName( binary ) );
+                const AbsolutePath runBase        = bSourceTree ? binary : installedData;
+                const AbsolutePath sharedBase     = bSourceTree ? project : installedData;
+                const AbsolutePath saved          = runBase.join( constant::path::kSavedFolder );
                 bool               bRunFromParent = false;
                 const AbsolutePath run            = findRunRoot( saved, bRunFromParent );
                 ProcessRoots       roots{
@@ -104,7 +107,8 @@ namespace sw
                     project.join( constant::path::kContentFolder ),
                     binary.join( constant::path::kPacksFolder ),
                     saved,
-                    derivedData,
+                    sharedBase.join( config::kDirDerivedData ),
+                    sharedBase.join( config::kDirLocalState ),
                     run,
                     static_cast<uint8>( bRunFromParent ? 1 : 0 ),
                     static_cast<uint8>( bSourceTree ? 1 : 0 ),
@@ -136,21 +140,21 @@ namespace sw
         return root;
     }
 
-    AbsolutePath ProcessRoots::findInstalledSavedFolder( const AbsolutePath& binary, string_view gameName )
+    AbsolutePath ProcessRoots::findInstalledDataFolder( const AbsolutePath& binary, string_view gameName )
     {
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
         (void)binary;
-        // 그 게임의 데이터 폴더(`<사용자 데이터 뿌리>/<게임>`) 안이다 — 게임마다 로그 · 캐시가 갈린다(언리얼 `%LOCALAPPDATA%/<프로젝트>/Saved`).
+        // 그 게임의 데이터 폴더(`<사용자 데이터 뿌리>/<게임>`)다 — 게임마다 로그 · 캐시가 갈린다(언리얼 `%LOCALAPPDATA%/<프로젝트>/Saved`).
         const AbsolutePath dataFolder = UserDataPath::findDataFolder( gameName );
         if ( dataFolder.empty() )
         {
             reportFatalError( "ProcessRoots: the user data folder is unknown (no LOCALAPPDATA / XDG_DATA_HOME / HOME) - set %# to choose where an installed build writes",
                               kUserDataRootVariable );
         }
-        return dataFolder.join( constant::path::kSavedFolder );
+        return dataFolder;
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
         (void)gameName;
-        return binary.join( constant::path::kSavedFolder ); // 바이너리 폴더가 앱 전용 쓰기 폴더다(앱 내부 저장소 · MEMFS — 앱 하나가 게임 하나다)
+        return binary; // 바이너리 폴더가 앱 전용 쓰기 폴더다(앱 내부 저장소 · MEMFS — 앱 하나가 게임 하나다)
 #else
     #error "Unsupported platform"
 #endif

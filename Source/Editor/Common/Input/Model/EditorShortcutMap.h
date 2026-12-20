@@ -91,7 +91,7 @@ namespace sw::editor
         static constexpr const utf8* kGlobalLayer = "Editor.Global";
         /** @brief 패널 레이어 이름의 앞부분입니다. 레이어 이름은 이 뒤에 패널 id(`EditorPanelEntry::_id`)를 붙인 것입니다. */
         static constexpr const utf8* kPanelLayerPrefix = "Editor.Panel.";
-        /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `Saved/Editor`). 형식은 디버그 키 · 게임 재배치와 같은 `<UserBindings>` 다(`InputRemapSerializer`). */
+        /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `LocalState/Editor`). 형식은 디버그 키 · 게임 재배치와 같은 `<UserBindings>` 다(`InputRemapSerializer`). */
         static constexpr const utf8* kUserBindingsFileName = "editorbindings.xml";
 
         EditorShortcutMap();
@@ -147,7 +147,7 @@ namespace sw::editor
         bool isShortcutModified( string_view action ) const;
         /** @brief 기본과 다른 액션 수입니다(감시 값 `Editor.ShortcutOverrideCount`). */
         uint32 countModifiedShortcuts() const;
-        /** @brief 사용자 재배치 파일 경로입니다(`Saved/Editor/editorbindings.xml`). */
+        /** @brief 사용자 재배치 파일 경로입니다(`LocalState/Editor/editorbindings.xml`). */
         static AbsolutePath getUserBindingsPath();
 
     private:

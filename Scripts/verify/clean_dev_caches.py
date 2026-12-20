@@ -3,14 +3,14 @@
 """
 Scripts/verify/clean_dev_caches.py
 
-개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`Saved/DDC/<버킷>`)과 결과 캐시(`Saved/TidyCache` · `Saved/ShaderSyntaxCache` · `Saved/IncludeIndexCache`)다.
+개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`DerivedData/DDC/<버킷>`)과 결과 캐시(`DerivedData/TidyCache` · `DerivedData/ShaderSyntaxCache` · `DerivedData/IncludeIndexCache`)다.
 정책(폴더마다 정리 나이 · 크기 상한)은 `Config/Dev/DevConfig.json:_cacheEviction` 이고, DDC 층 자리는 엔진이 읽는 `_derivedData._listLayer` 를 같이 읽는다. 칸이 없거나 틀리면 멈춘다.
 
 폴더마다 파일을 쓰기 시각이 오래된 것부터 지운다. 나이를 넘었거나 합계가 상한을 넘는 동안 지우고, 둘 다 아니면 멈춘다. 찾기 히트가 쓰기 시각을 올리므로
 (엔진 `DerivedDataCache` 의 touch, `ResultCache` 의 적중) 시각 순이 곧 LRU 이고, 지문이 바뀐 옛 항목이 먼저 지워진다. 다른 프로세스가 연 파일은 지우기가 져서
-건너뛴다(다음 정리가 지운다). `Saved` 아래 DDC 층 루트에서 버킷이 없던 때의 항목 폴더(키 앞 두 글자, 소문자 16진)는 통째로 지운다. 그 밖의 모르는 폴더와
+건너뛴다(다음 정리가 지운다). `DerivedData` 아래 DDC 층 루트에서 버킷이 없던 때의 항목 폴더(키 앞 두 글자, 소문자 16진)는 통째로 지운다. 그 밖의 모르는 폴더와
 환경 변수 층(사람이 고른 폴더)의 버킷 밖은 남기고 알리기만 한다. 지워서 빈 폴더도 지운다.
-언리얼 Zen 캐시처럼 정리는 엔진 밖 프로세스가 맡는다. 엔진은 쿠킹 시작에서만 정리해서 셰이더 · 임포트만 쓰는 날에는 아무도 지우지 않았다(2026-12-05 `Saved/DDC` 36.9 GB).
+언리얼 Zen 캐시처럼 정리는 엔진 밖 프로세스가 맡는다. 엔진은 쿠킹 시작에서만 정리해서 셰이더 · 임포트만 쓰는 날에는 아무도 지우지 않았다(2026-12-05 `DerivedData/DDC` 36.9 GB).
 preflight 의 build 단계 시작과 사람이 부른 `setup` 이 부른다.
 
   py -3 -m Scripts clean-dev-caches             # 정리한다
@@ -30,10 +30,10 @@ from typing import Any, Mapping
 from common.script_command import Command, ScriptContext
 from common.config_file import ConfigError, require_table, require_value
 from common.exit_code import ExitCode
-from common.project_constants import DEV_CONFIG_FILE
+from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA
 
 DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
-SAVED_FOLDER = "Saved"   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/Saved)
+DERIVED_DATA_FOLDER = DIR_DERIVED_DATA   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/DerivedData)
 SECONDS_PER_DAY = 86400
 BYTES_PER_GIGABYTE = 1 << 30
 REMOVE_ALL = None   # 버킷이 아닌 폴더 — 나이 · 상한 없이 모두 지운다
@@ -159,8 +159,8 @@ def read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, Evictio
     return map_policy
 
 
-def list_writable_layer_roots(config: Mapping[str, Any], saved_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
-    """`_derivedData._listLayer` 의 쓰기 가능 층 (루트, `Saved` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
+def list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
+    """`_derivedData._listLayer` 의 쓰기 가능 층 (루트, `DerivedData` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
     list_root: list[tuple[Path, bool]] = []
     for entry in require_value(require_value(config, "_derivedData", dict, DEV_CONFIG_PATH), "_listLayer", list, DEV_CONFIG_PATH):
         if require_value(entry, "_access", str, DEV_CONFIG_PATH) != "ReadWrite":
@@ -168,7 +168,7 @@ def list_writable_layer_roots(config: Mapping[str, Any], saved_root: Path, envir
         root = require_value(entry, "_root", str, DEV_CONFIG_PATH)
         environment_root = environment.get(require_value(entry, "_rootEnvironment", str, DEV_CONFIG_PATH), "") if not root else ""
         if root or environment_root:
-            list_root.append((saved_root / root, True) if root else (Path(environment_root), False))
+            list_root.append((derived_root / root, True) if root else (Path(environment_root), False))
     return list_root
 
 
@@ -177,23 +177,23 @@ def is_legacy_entry_folder(path: Path) -> bool:
     return LEGACY_ENTRY_FOLDER.fullmatch(path.name) is not None
 
 
-def evict_caches(config: Mapping[str, Any], saved_root: Path, now: float, dry_run: bool, environment: Mapping[str, str]) -> EvictionResult:
+def evict_caches(config: Mapping[str, Any], derived_root: Path, now: float, dry_run: bool, environment: Mapping[str, str]) -> EvictionResult:
     section = require_value(config, "_cacheEviction", dict, DEV_CONFIG_PATH)
     map_bucket = read_policy_table(section, "_listDerivedDataBucket")
-    map_folder = read_policy_table(section, "_listSavedFolder")
+    map_folder = read_policy_table(section, "_listCacheFolder")
     total = EvictionResult()
-    for layer_root, is_saved_layer in list_writable_layer_roots(config, saved_root, environment):
-        # 통째로 지우는 것은 이 도구가 아는 옛 배치(`Saved` 아래 층의 키 앞 두 글자 폴더)뿐이다. 환경 변수 층은 사람이 고른 폴더라 다른 것이 들 수 있다 — 버킷만 정리한다.
+    for layer_root, is_local_layer in list_writable_layer_roots(config, derived_root, environment):
+        # 통째로 지우는 것은 이 도구가 아는 옛 배치(`DerivedData` 아래 층의 키 앞 두 글자 폴더)뿐이다. 환경 변수 층은 사람이 고른 폴더라 다른 것이 들 수 있다 — 버킷만 정리한다.
         list_foreign = sorted(path for path in layer_root.iterdir() if path.is_dir() and path.name not in map_bucket) if layer_root.is_dir() else []
         for foreign in list_foreign:
-            if is_saved_layer and is_legacy_entry_folder(foreign):
+            if is_local_layer and is_legacy_entry_folder(foreign):
                 total.add(f"{layer_root.name}/{foreign.name}(버킷 아님)", evict_folder(foreign, REMOVE_ALL, now, dry_run))
             else:
                 total.kept_foreign.append(str(foreign))
         for name, policy in map_bucket.items():
             total.add(f"{layer_root.name}/{name}", evict_folder(layer_root / name, policy, now, dry_run))
     for name, policy in map_folder.items():
-        total.add(name, evict_folder(saved_root / name, policy, now, dry_run))
+        total.add(name, evict_folder(derived_root / name, policy, now, dry_run))
     return total
 
 
@@ -206,7 +206,7 @@ class CacheEvictCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         config = require_table(context.root / DEV_CONFIG_PATH)
-        result = evict_caches(config, context.main_root / SAVED_FOLDER, time.time(), args.dry_run, os.environ)
+        result = evict_caches(config, context.main_root / DERIVED_DATA_FOLDER, time.time(), args.dry_run, os.environ)
         verb = "지울 것" if args.dry_run else "지웠다"
         detail = f" ({' · '.join(result.list_removed)})" if result.list_removed else ""
         skipped = f" · 연 파일 건너뜀 {result.skipped_files}" if result.skipped_files else ""

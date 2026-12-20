@@ -19,7 +19,7 @@ from packaging.build_package import PackageError, PackageRequest, MOD_EXPORT_FOL
 class PackageModsTest(unittest.TestCase):
     def test_packed_mod_is_staged_with_its_two_files(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder)   # Bin 폴더(`<Bin>/Saved/ModPacks`)
             exported = root / MOD_EXPORT_FOLDER / "demo_lantern"
             exported.mkdir(parents=True)
             (exported / "mod.xml").write_text("<Mod/>", encoding="utf-8")

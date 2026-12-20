@@ -72,7 +72,7 @@ namespace sw::editor
                         {
                             SwatchTestState& probe = context.getTestState<SwatchTestState>();
                             probe._theme           = EditorThemeUtil::getActiveTheme();
-                            // 파일이 없을 수 있다. Saved/Editor 는 git 이 무시하므로 새 체크아웃에는 없다. 없으면 읽지 않는다. readFile 은 없는 파일을 오류로 남기기 때문이다.
+                            // 파일이 없을 수 있다. LocalState/Editor 는 git 이 무시하므로 새 체크아웃에는 없다. 없으면 읽지 않는다. readFile 은 없는 파일을 오류로 남기기 때문이다.
                             const AbsolutePath configPath = EditorPreferencesStore::getDefaultFilePath();
                             probe._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, probe._configBytes ).has_value() ) ? SW_TRUE : SW_FALSE;
                             (void)context.expect( EditorThemeUtil::applyThemeByName( "light" ), "the light theme token set is missing" );

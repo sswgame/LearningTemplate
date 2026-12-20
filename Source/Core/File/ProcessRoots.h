@@ -1,7 +1,8 @@
 /**
  * @file ProcessRoots.h
  * @brief 프로세스의 루트 폴더 모음입니다(R5). 실행 파일 위치로 한 번 정하고 실행 중 작업 폴더는 보지 않는다.
- * @details 저장 폴더는 실행 산출물(`_saved`)과 구성이 함께 쓰는 파생물(`_derivedData`) 둘을 이름으로 가른다. 작업 폴더를 기준으로 삼으면 띄운 자리마다 산출물이 흩어진다.
+ * @details 쓰는 뿌리는 셋이고 이름이 한 뜻씩이다: 실행 산출물 `Saved`(`_saved`), 지워도 다시 만들어지는 파생물 `DerivedData`(`_derivedData`), 지우면 잃는 프로젝트 상태 `LocalState`(`_localState`).
+ *          소스 트리와 배포본이 같은 셋이다(자리만 다르다). 작업 폴더를 기준으로 삼으면 띄운 자리마다 산출물이 흩어진다.
  *          못 정하면(실행 파일 경로를 모름 · 소스 트리도 아니고 옆에 `Packs` 도 없음) 처음 묻는 자리에서 멈춘다(폴백 없음). 언리얼 `FPaths::ProjectSavedDir` 자리다.
  */
 #pragma once
@@ -33,8 +34,9 @@ namespace sw
         AbsolutePath _project;     ///< 프로젝트 루트 - 소스 트리 루트(`findSourceTreeRoot`). 없으면(패키지 - `Packs` 만 있다) 바이너리 폴더
         AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다). 원본 뿌리는 엔진의 뿌리 표(`ContentRootKind`)가 `_project` 아래로 정한다
         AbsolutePath _packs;       ///< 구운 팩 폴더(`<바이너리>/Packs`)
-        AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화). 배포본은 `findInstalledSavedFolder`(게임마다 따로)
-        AbsolutePath _derivedData; ///< 빌드 구성(Debug · Release)이 함께 쓰는 파생물(`<프로젝트>/Saved` - DDC · 쿠킹 기록 · 개발 인증서). 배포본은 `_saved` 와 같다
+        AbsolutePath _saved;       ///< 실행 산출물(`<바이너리>/Saved` - 로그 · 스크린샷 · 크래시 보고 · 자동화 · 테스트). 배포본은 `<findInstalledDataFolder>/Saved`
+        AbsolutePath _derivedData; ///< 파생물 — 지워도 다시 만들어진다(`<프로젝트>/DerivedData` - DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서). 빌드 구성이 함께 쓴다. 배포본은 `<findInstalledDataFolder>/DerivedData`
+        AbsolutePath _localState;  ///< 프로젝트 상태 — 지우면 잃는다(`<프로젝트>/LocalState` - 에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소). 빌드 구성이 함께 쓴다. 배포본은 `<findInstalledDataFolder>/LocalState`
         /**
          * @brief 실행 뿌리 — 이 프로세스가 쓰고 버리는 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본 `scratch` 도메인 · 죽이기 전 덤프)가 모두 이 아래다.
          * @details 부모가 `kRunRootVariable` 로 주면 그 폴더(`Saved/Automation/Runs/<실행 id>/<백엔드>`), 혼자 뜬 실행은 `<_saved>/Automation/Runs/<pid>-<시작 ns>` 를 스스로 정한다.
@@ -64,13 +66,13 @@ namespace sw
         [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& binary );
 
         /**
-         * @brief 배포본(소스 트리 밖)의 쓰기 뿌리입니다. 데스크톱은 @p gameName 의 사용자 데이터 폴더(`UserDataPath::findDataFolder`) 안 `Saved` 이고, 사용자 폴더를 모르면 멈춘다.
-         *        Android · 웹은 바이너리 폴더가 앱 전용 쓰기 폴더라 `<바이너리>/Saved` 다(앱 하나가 게임 하나다).
-         * @details 설치 폴더(Program Files · `/opt`)는 읽기 전용일 수 있다. 언리얼 설치판의 `%LOCALAPPDATA%/<프로젝트>/Saved` 와 같은 자리다. 이 표는 설정보다 먼저 서서
+         * @brief 배포본(소스 트리 밖)의 쓰기 폴더입니다(그 아래에 `Saved` · `DerivedData` · `LocalState` 가 선다). 데스크톱은 @p gameName 의 사용자 데이터 폴더(`UserDataPath::findDataFolder`)이고,
+         *        사용자 폴더를 모르면 멈춘다. Android · 웹은 바이너리 폴더가 앱 전용 쓰기 폴더라 그 폴더다(앱 하나가 게임 하나다).
+         * @details 설치 폴더(Program Files · `/opt`)는 읽기 전용일 수 있다. 언리얼 설치판의 `%LOCALAPPDATA%/<프로젝트>` 와 같은 자리다. 이 표는 설정보다 먼저 서서
          *          게임 이름을 설치본이 지닌 값(정적 빌드는 `config::kShippingGameName`, 동적 빌드는 `Modules/ActiveGame.txt`)에서 읽는다.
          *          서버 유닛 · 컨테이너는 `kUserDataRootVariable` 로 쓰기 폴더를 정한다.
          */
-        [[nodiscard]] static AbsolutePath findInstalledSavedFolder( const AbsolutePath& binary, string_view gameName );
+        [[nodiscard]] static AbsolutePath findInstalledDataFolder( const AbsolutePath& binary, string_view gameName );
 
         /**
          * @brief 빌드가 지닌 게임 이름입니다. 정적 구성은 구운 이름(`config::kShippingGameName`), 동적 구성은 `<@p binary>/Modules/ActiveGame.txt` 의 앞뒤 공백을 뗀 글이고, 없으면 빈 글이다.

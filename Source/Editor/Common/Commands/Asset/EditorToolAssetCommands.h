@@ -42,7 +42,7 @@ namespace sw::editor
         /**
          * @brief 도구 문서 하나를 읽습니다. 파일이 없으면 `Missing`(새 문서), 읽으면 `Loaded`, 있는데 읽지 못하면 `Malformed` 입니다.
          * @details @p TDocument 는 `AnimationGraphAsset` · `DialogueGraphAsset` · `TileMapXMLData` · `TileSetContent` · `SpriteClipAsset` · `SequenceAsset` 중 하나다
-         *          (실체화는 .cpp 에 있다). @p path 가 비면 애니메이션 그래프 · 대화 그래프 · 스프라이트 클립은 `Saved/Editor` 의 기본 문서를 연다.
+         *          (실체화는 .cpp 에 있다). @p path 가 비면 애니메이션 그래프 · 대화 그래프 · 스프라이트 클립은 `LocalState/Editor` 의 기본 문서를 연다.
          *          @p pOutStatus 가 있으면 패널 상태 문구를 쓴다. 스프라이트 클립은 클립 문서가 아닌 이미지 경로면 읽지 않고 그 이미지를 아틀라스로 삼아 `Loaded` 다.
          *          형식은 런타임 타입 하나가 읽고 쓴다(타일셋은 `TileSetAsset::loadFromDetachedText`). 에디터가 따로 파서를 두지 않는다.
          */

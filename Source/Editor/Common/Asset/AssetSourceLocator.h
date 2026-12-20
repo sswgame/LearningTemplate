@@ -22,7 +22,7 @@ namespace sw::editor
 {
     /**
      * @struct AssetSourceStoreConfig
-     * @brief 원본 저장소의 자리입니다 — `_root`(`<프로젝트>/Saved` 아래) 또는 `_rootEnvironment`(절대 경로를 담은 환경 변수) 중 정확히 하나를 적는다.
+     * @brief 원본 저장소의 자리입니다 — `_root`(`<프로젝트>/LocalState` 아래 — 받은 원본은 지우면 다시 받아야 하는 상태다) 또는 `_rootEnvironment`(절대 경로를 담은 환경 변수) 중 정확히 하나를 적는다.
      */
     REFLECT()
     struct AssetSourceStoreConfig

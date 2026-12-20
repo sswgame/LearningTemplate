@@ -28,7 +28,7 @@ namespace sw
         /** @param payloadVersion 뽑은 바이트의 판입니다. 뽑는 규칙을 바꾸면 올린다 — 다른 판의 파일은 빈 캐시로 읽는다. */
         explicit AssetScanCache( uint32 payloadVersion );
 
-        /** @brief 이 기계의 캐시 파일(`<프로젝트>/Saved/<@p fileName>`)입니다. */
+        /** @brief 이 기계의 캐시 파일(`<프로젝트>/DerivedData/<@p fileName>`)입니다. */
         static AbsolutePath makeLocalPath( string_view fileName );
         /** @brief @p cachePath 를 싣습니다. 없거나 판이 다르면 빈 채로 성공이고, 읽지 못했거나 깨졌으면 오류이며 비어 있습니다. */
         [[nodiscard]] expected<void> load( const AbsolutePath& cachePath );

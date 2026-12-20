@@ -59,7 +59,7 @@ namespace sw::editor
         struct ToolDocumentDef
         {
             const utf8* _pLabel;           ///< "animation graph" 처럼 로그와 상태 문구에 들어가는 이름
-            const utf8* _pDefaultFileName; ///< 경로가 비었을 때 여는 기본 파일(`Saved/Editor` 아래 이름). nullptr 이면 기본 문서가 없다
+            const utf8* _pDefaultFileName; ///< 경로가 비었을 때 여는 기본 파일(`LocalState/Editor` 아래 이름). nullptr 이면 기본 문서가 없다
         };
 
         constexpr ToolDocumentDef kAnimationGraphDocument{ "animation graph", EditorPaths::kAnimationGraphDocumentFileName };
@@ -109,7 +109,7 @@ namespace sw::editor
                 return EditorPaths::resolveEditorStateFile( desc._pDefaultFileName );
             }
 
-            // 도구 문서는 디스크 파일이다(받은 에셋 id 를 낱개 파일로 풀었거나 `Saved/Editor` 기본 문서) — 디스크 입구로 읽는다. 저장(`writeDocument`)도 디스크다.
+            // 도구 문서는 디스크 파일이다(받은 에셋 id 를 낱개 파일로 풀었거나 `LocalState/Editor` 기본 문서) — 디스크 입구로 읽는다. 저장(`writeDocument`)도 디스크다.
             template <typename TAsset>
             [[nodiscard]] static bool readDocument( TAsset& outData, const DiskPath& resolved )
             {
