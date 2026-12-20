@@ -34,7 +34,7 @@ description: 외부 API(Vulkan · D3D11/12 · OpenGL · WebGPU · Android NDK ·
 
 ### 2. 공식 문서 가져오기
 
-기능에 해당하는 쪽만 가져온다. 홈페이지 · 전체 문서가 아니다. 도구는 WebFetch · WebSearch(메인 세션 · `implementer`)이고, 그 도구가 없는 작업자는 `web` 종류로 맡긴다. context7 MCP 가 켜진 세션이면 서드파티 라이브러리 문서는 그것을 먼저 쓴다(켜는 것은 외부 연동이라 사용자가 정한다).
+기능에 해당하는 쪽만 가져온다. 홈페이지 · 전체 문서가 아니다. 도구는 WebFetch · WebSearch(메인 세션 · `implementer`)이고, 그 도구가 없는 작업자는 `web` 종류로 맡긴다. context7 MCP 는 쓰지 않는다(사용자 결정 2026-12-20).
 
 | 우선 | 출처 | 예 |
 | --- | --- | --- |
