@@ -211,6 +211,7 @@
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
 	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>
+	<Field owner="VelmoraEncounterGameModeComponent" field="_weaponItem" tag="ItemDef"/>
 	<CatalogKey tag="AdventureRegionDef" catalog="AdventureRegionCatalog" entry="Region"/>
 	<Field owner="AdventureGameModeComponent" field="_startRegion" tag="AdventureRegionDef"/>
 	<CatalogKey tag="NPCScheduleDef" catalog="Schedules" entry="NPC"/>
@@ -275,6 +276,11 @@
 	<Field owner="CreatureTownViewComponent" field="_giftItem" tag="ItemDef"/>
 	<Field owner="CreatureTownViewComponent" field="_deliverItem" tag="ItemDef"/>
 	<Field owner="CreatureTownViewComponent" field="_ability" tag="CreatureAbilityDef"/>
+	<Element type="CreatureTileRule" catalog="CreatureLifeCatalog" path="Ability/Rule"/>
+	<Field owner="CreatureTileRule" field="yield" tag="ItemDef"/>
+	<Element type="CreatureSpeciesDef" catalog="CreatureLifeCatalog" path="Species"/>
+	<Field owner="CreatureSpeciesDef" field="foods" tag="ItemDef"/>
+	<Field owner="CreatureSpeciesDef" field="gifts" tag="ItemDef"/>
 	<!-- 카탈로그 정의 사이의 키 칸(무기 → 탄 · 아이템, 메크 무기 → 무기 · 탄 · 기술 등). 정의는 형식 이름이 아니라 원소 이름으로 적혀 <Element> 가 정의 형식과 원소 경로를 잇는다.
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
@@ -322,6 +328,8 @@
 	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
 	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
 	<Element type="ItemStackParams" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>
+	<Element type="QuestObjective" catalog="QuestCatalog" path="Quest/Stage/Objective"/>
+	<Field owner="QuestObjective" field="item" tag="ItemDef"/>
 	<Element type="MonsterEvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
 	<Field owner="MonsterEvolutionDef" field="item" tag="ItemDef"/>
 	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->

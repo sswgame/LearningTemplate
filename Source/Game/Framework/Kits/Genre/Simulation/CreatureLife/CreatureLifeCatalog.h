@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -24,6 +25,7 @@
 namespace sw
 {
     class XMLNode;
+    struct ItemDef;
 
     /** @brief 서식지 패턴의 셀 하나입니다. */
     struct HabitatCell
@@ -73,7 +75,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _to{}; ///< 비어 있으면 비운다(데이터는 `empty` 로 적는다)
         PROPERTY( Name = "yield" )
-        hashed_string _yieldItem{}; ///< 바꾸며 얻는 아이템이다(바위에서 돌)
+        CatalogKey<ItemDef> _yieldItem{}; ///< 바꾸며 얻는 아이템이다(바위에서 돌)
         PROPERTY( Name = "count", Min = 1 )
         int32 _yieldCount{ 1 };
     };
@@ -117,9 +119,9 @@ namespace sw
         PROPERTY( Name = "habitats" )
         vector<hashed_string> _listHabitat{}; ///< 좋아하는 서식지이다(이 서식지가 생기면 찾아온다)
         PROPERTY( Name = "foods" )
-        vector<hashed_string> _listFood{}; ///< 좋아하는 음식이다(선물 점수 `_foodPoints`)
+        vector<CatalogKey<ItemDef>> _listFood{}; ///< 좋아하는 음식이다(선물 점수 `_foodPoints`)
         PROPERTY( Name = "gifts" )
-        vector<hashed_string> _listGift{}; ///< 좋아하는 선물이다(선물 점수 `_likedGiftPoints`)
+        vector<CatalogKey<ItemDef>> _listGift{}; ///< 좋아하는 선물이다(선물 점수 `_likedGiftPoints`)
         PROPERTY( Name = "abilities" )
         vector<hashed_string> _listAbility{};
         PROPERTY( Name = "requests" )

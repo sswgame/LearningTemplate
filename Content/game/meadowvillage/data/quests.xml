@@ -8,7 +8,7 @@
   </Quest>
   <!-- 약초 하나를 가방에서 건네면 끝난다(CreatureTown.Deliver) -->
   <Quest id="meadow_herbs">
-    <Stage id="bring" next="done"><Objective kind="Deliver" target="herb_wild" count="1"/></Stage>
+    <Stage id="bring" next="done"><Objective kind="Deliver" item="herb_wild" count="1"/></Stage>
     <Stage id="done" complete="true"/>
   </Quest>
 </QuestCatalog>

@@ -111,12 +111,14 @@ namespace sw
 
     bool CreatureSpeciesDef::isFavoriteFood( const hashed_string& itemID ) const
     {
-        return VectorUtil::contains( _listFood, itemID );
+        return VectorUtil::containsIf( _listFood, [&itemID]( const CatalogKey<ItemDef>& key )
+        { return key.key() == itemID; } );
     }
 
     bool CreatureSpeciesDef::isFavoriteGift( const hashed_string& itemID ) const
     {
-        return VectorUtil::contains( _listGift, itemID );
+        return VectorUtil::containsIf( _listGift, [&itemID]( const CatalogKey<ItemDef>& key )
+        { return key.key() == itemID; } );
     }
 
     bool CreatureSpeciesDef::hasAbility( const hashed_string& abilityID ) const

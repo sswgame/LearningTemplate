@@ -11,6 +11,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureTargeting.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWeaponWear.h"
@@ -24,6 +25,7 @@ namespace sw
     class AdventureGameModeComponent;
     class AdventureRegionCatalog;
     struct AdventureRegionDef;
+    struct ItemDef;
 
     /** @brief 전투의 단계입니다(감시 값 `Velmora.Phase` 가 이름을 읽는다). */
     ENUM()
@@ -115,7 +117,7 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Weapon Wear", Tooltip = "Durability rules of the player's weapon: wear per swing, break damage multiplier, warning ratio" )
         AdventureWeaponWearRules _weaponWearRules{};
         PROPERTY( Required, Category = "Player", DisplayName = "Weapon Item", Tooltip = "Item id of the weapon the player starts with; its bag slot deals the swing damage and wears" )
-        hashed_string _weaponItem{};
+        CatalogKey<ItemDef> _weaponItem{};
         PROPERTY( Required, Category = "Player", DisplayName = "Targeting", Tooltip = "Lock-on: dead zone of the strafe input, evade durations and the invulnerable time of an evade; every value is required" )
         AdventureTargetingRules _targetingRules{};
 
