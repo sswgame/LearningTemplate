@@ -14,6 +14,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -51,9 +52,11 @@ namespace sw
      *     (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_API NetMessageWriter
     {
     public:
+        REFLECT_DEV_BODY();
         NetMessageWriter();
 
         /** @brief 비우고 표 밖 종류 바이트를 씁니다(라우터 판 알림 · 채널 등록 메시지 · 테스트). 채널을 받는 `sendRaw` 로만 보냅니다. 표 메시지는 `beginMessage` 입니다. */
@@ -99,8 +102,6 @@ namespace sw
         int32 getByteCount() const { return _writer.getByteCount(); }
 
     private:
-        friend struct NetMessageWriterTestAccess; ///< 테스트만 쓴 바이트를 읽는다. 평문(자리 토큰 같은 비밀)이라 공개 API 로 꺼내지 않고, 보내는 길은 위의 send 계열이다(Source 호출 0 곳)
-
         /** @brief 지금 버퍼의 메시지가 어느 길로 쓰였는지입니다 — 보내는 함수가 채널을 고를 수 있는지를 정한다. */
         enum class State : uint8
         {
@@ -116,7 +117,9 @@ namespace sw
         [[nodiscard]] bool prepareDescribed( const INetPeers& peers );
 
     private:
-        BitWriter      _writer; ///< 보낼 메시지 평문(자리 토큰 같은 비밀이 실린다). 비밀 쓰개(`BitWriter::makeSecret`)라 다음 메시지를 쓸 때 지난 바이트를 지운다
+        /// 보낼 메시지 평문(자리 토큰 같은 비밀이 실린다). 비밀 쓰개(`BitWriter::makeSecret`)라 다음 메시지를 쓸 때 지난 바이트를 지운다. 테스트만 개발 구성 칸으로 읽고 공개 API 로는 꺼내지 않는다
+        PROPERTY( Transient )
+        BitWriter      _writer;
         NetChannelKind _messageChannel;
         State          _state;
         uint8          _bWorldScoped; ///< 종류 뒤의 한 바이트가 월드 세대다(보낼 때 적는다)

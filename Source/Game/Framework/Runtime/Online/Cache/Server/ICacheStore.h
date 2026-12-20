@@ -27,13 +27,14 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class CacheServerBus;
     class MemoryCacheDatabase;
     class ICacheStore;
     struct CacheReply;
-    struct CacheStoreTestAccess;
     template <typename TRecord>
     class CacheRecordTable;
 
@@ -43,9 +44,11 @@ namespace sw
      *        "지금 값" 은 읽은 답(`of`)에서 그대로 가져온다(옛 빌드가 쓴 바이트도 같은 바이트로 견준다).
      * @details 서비스가 바이트를 손으로 짜고 읽으면 판 · 범위 · 깨진 값 처리가 값마다 달랐다(저장소 레코드 표 `ServiceRecordTable` 과 같은 까닭).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API CacheValue
     {
     public:
+        REFLECT_DEV_BODY();
         CacheValue() = default;
 
         /** @brief 답이 든 값입니다(비교 후 쓰기의 기대 값으로 쓴다). */
@@ -74,9 +77,9 @@ namespace sw
         friend struct CacheRequest;
         template <typename TRecord>
         friend class CacheRecordTable;
-        friend struct CacheStoreTestAccess;
 
-        SecretBytes _bytes{}; ///< 세션 자료가 실린다. 값은 복사되므로 복사본도 사라질 때 지운다
+        PROPERTY( Transient )
+        SecretBytes _bytes{}; ///< 세션 자료가 실린다. 값은 복사되므로 복사본도 사라질 때 지운다. 테스트만 개발 구성 칸으로 읽는다
     };
 
     // 휘발성 저장 호출의 결과는 영속 저장소와 같은 `ServiceStoreResult` 다. 뜻도 같다(NotFound = 키 · 멤버 없음, Conflict = 조건 어긋남, Invalid = 키 규칙 · 상한 · 점수 범위 위반).
@@ -118,8 +121,10 @@ namespace sw
 namespace sw
 {
     /** @brief 요청 하나입니다. `make*` 로 만듭니다. */
+    REFLECT( DevOnly )
     struct SW_GAME_API CacheRequest
     {
+        REFLECT_DEV_BODY();
         string         _key{};
         string         _member{};
         Duration       _ttl{};
@@ -152,11 +157,11 @@ namespace sw
         friend class ICacheStore;
         friend class MemoryCacheDatabase; // 메모리 저장소의 표 — 앞(`MemoryCacheStore`)이 아닌 별 형식이다
         friend class CacheServerBus;      // 버스 봉투(판 · 보낸 서버 · 순번 + 버스 메시지)를 발행한다 — 버스 메시지는 `ServerBusTopic` 이 형식으로 짓는다
-        friend struct CacheStoreTestAccess;
 
         static CacheRequest makePublish( string_view channel, vector<uint8> messageBytes );
 
-        SecretBytes _value{}; ///< `CacheValue::_bytes` 와 같다
+        PROPERTY( Transient )
+        SecretBytes _value{}; ///< `CacheValue::_bytes` 와 같다. 테스트만 개발 구성 칸으로 쓴다
         SecretBytes _expected{};
     };
 } // namespace sw
@@ -174,8 +179,10 @@ namespace sw
 namespace sw
 {
     /** @brief 답 하나입니다. */
+    REFLECT( DevOnly )
     struct CacheReply
     {
+        REFLECT_DEV_BODY();
         vector<CacheScoredMember> _listMember{};
         uint64                    _requestID{ 0 };
         int64                     _integer{ 0 };
@@ -197,26 +204,28 @@ namespace sw
         friend class MemoryCacheDatabase; // 메모리 저장소의 표 — 앞(`MemoryCacheStore`)이 아닌 별 형식이다
         template <typename TRecord>
         friend class CacheRecordTable;
-        friend struct CacheStoreTestAccess;
 
-        SecretBuffer _value{}; ///< Get 의 값(세션 자료가 실린다). 값 형식이 읽는다. 복사가 막혀 답은 옮기기만 한다
+        PROPERTY( Transient )
+        SecretBuffer _value{}; ///< Get 의 값(세션 자료가 실린다). 값 형식이 읽는다. 복사가 막혀 답은 옮기기만 한다. 테스트만 개발 구성 칸으로 읽고 쓴다
     };
 } // namespace sw
 
 namespace sw
 {
     /** @brief 구독한 채널에 온 메시지입니다. */
+    REFLECT( DevOnly )
     struct CacheMessage
     {
+        REFLECT_DEV_BODY();
         string _channel{};
 
     private:
         friend class ICacheStore;
         friend class MemoryCacheDatabase; // 메모리 저장소의 표 — 앞(`MemoryCacheStore`)이 아닌 별 형식이다
         friend class CacheServerBus;
-        friend struct CacheStoreTestAccess;
 
-        SecretBuffer _bytes{}; ///< 버스 메시지가 실린다. 답과 같이 옮기기만 한다
+        PROPERTY( Transient )
+        SecretBuffer _bytes{}; ///< 버스 메시지가 실린다. 답과 같이 옮기기만 한다. 테스트만 개발 구성 칸으로 읽는다
     };
 } // namespace sw
 

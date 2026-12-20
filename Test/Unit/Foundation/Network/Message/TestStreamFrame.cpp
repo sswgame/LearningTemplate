@@ -5,23 +5,30 @@
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <initializer_list>
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct StreamFrameDecoderTestAccess
-    {
-        /** @brief 아직 프레임으로 꺼내지 않은 바이트 수입니다. */
-        static int32 getBufferedBytes( const StreamFrameDecoder& decoder ) { return static_cast<int32>( decoder._bytes.getUnreadSize() ); }
-    };
-} // namespace sw
+#include <initializer_list>
 
 SW_TEST_FILE_BEGIN( TestStreamFrame )
 
 // 길이 접두 프레임: 한 바이트씩 들어와도 같은 프레임, 상한을 넘는 길이는 몸이 오기 전에 거절, 모르는 종류 · 깃발 거절
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 해독기의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
+    struct StreamFrameDecoderTestAccess
+    {
+        static constexpr const utf8* kBytesField = "_bytes";
+
+        /** @brief 아직 프레임으로 꺼내지 않은 바이트 수입니다. */
+        static int32 getBufferedBytes( const StreamFrameDecoder& decoder )
+        {
+            return static_cast<int32>( test::ReflectedFieldRead::readReference<SecretReceiveBuffer>( decoder, kBytesField ).getUnreadSize() );
+        }
+    };
+} // namespace
 
 SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
 {
