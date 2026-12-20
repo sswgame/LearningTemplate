@@ -151,14 +151,14 @@ namespace sw
         StringBuilder<constant::buffer::kMax1024> url;
         url.appendFormat( "%#/androidpublisher/v3/applications/%#/purchases/products/%#/tokens/%#", _settings._baseURL.str(), PercentUtil::encode( _settings._packageName ),
                           PercentUtil::encode( productID ), PercentUtil::encode( purchaseToken ) );
-        return string( url.view() );
+        return url.toString();
     }
 
     string GoogleReceiptValidator::makeAcknowledgeURL( string_view productID, string_view purchaseToken ) const
     {
         StringBuilder<constant::buffer::kMax1024> url;
         url.appendFormat( "%#:acknowledge", makeProductURL( productID, purchaseToken ) );
-        return string( url.view() );
+        return url.toString();
     }
 
     string GoogleReceiptValidator::makeVoidedURL( UnixMilliseconds since, string_view pageToken ) const
@@ -168,7 +168,7 @@ namespace sw
                           PercentUtil::encode( _settings._packageName ), since.count(), kVoidedMaxResults ); // startTime 은 유닉스 밀리초 정수다
         if ( pageToken.empty() == false )
             url.appendFormat( "&token=%#", PercentUtil::encode( pageToken ) );
-        return string( url.view() );
+        return url.toString();
     }
 
     expected<void> GoogleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
@@ -247,7 +247,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> failureTextBuilder;
             failureTextBuilder.appendFormat( "google purchase state %#", purchase._purchaseState );
-            outInfo._failureText = string( failureTextBuilder.view() );
+            outInfo._failureText = failureTextBuilder.toString();
         }
         outInfo._bNeedsDeliveryConfirm = purchase._acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
         outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeWindow;

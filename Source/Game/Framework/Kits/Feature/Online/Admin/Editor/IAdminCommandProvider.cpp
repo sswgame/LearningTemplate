@@ -34,7 +34,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "%#", value );
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief 서버 감사 기록의 주체 모양(`acct.<16진>/…`)입니다. 패널의 감사 열람이 같은 접두어로 거릅니다. */
@@ -42,7 +42,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "acct.%#/admin", ServiceKeyUtil::makeHex64( accountID ) );
-                return string( text.view() );
+                return text.toString();
             }
 
             static LedgerBalance* findBalance( vector<LedgerBalance>& inoutListBalance, string_view assetID )

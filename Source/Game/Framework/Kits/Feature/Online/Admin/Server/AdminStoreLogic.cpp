@@ -77,7 +77,7 @@ namespace sw
                 audit._subject    = audit._instigator;
                 StringBuilder<constant::buffer::kMax64> after;
                 after.appendFormat( "method %# %# %#", static_cast<uint32>( command._method ), pReason, ServiceAuditLog::makeAccountInstigator( command._request._accountID ) );
-                audit._after = string( after.view() );
+                audit._after = after.toString();
                 audit._memo  = command._request._memo;
                 audit._time  = command._now;
                 ServiceAuditLog::commitRejection( connection, audit );
@@ -88,7 +88,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> text; // 감사 기록 값이라 자르지 않는다
                 text.appendFormat( "%#=%#", assetID, amount );
-                return string( text.view() );
+                return text.toString();
             }
 
             static string formatSanction( const ServiceSanctionState& state )
@@ -96,7 +96,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "mute=%# suspend=%# ban=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(),
                                    state._reasonCode );
-                return string( text.view() );
+                return text.toString();
             }
 
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )
@@ -224,7 +224,7 @@ namespace sw
                 inoutAudit._action = "admin.bulk_mail";
                 StringBuilder<constant::buffer::kMax32> subject;
                 subject.appendFormat( "batch.%#", ServiceKeyUtil::makeHex64( request._batchID ) );
-                inoutAudit._subject = string( subject.view() );
+                inoutAudit._subject = subject.toString();
                 inoutAudit._after   = formatAmount( "sent", outReply._processedCount );
                 return AdminResult::Ok;
             }
@@ -452,7 +452,7 @@ namespace sw
                         audit._action            = "admin.campaign";
                         StringBuilder<constant::buffer::kMax32> subject;
                         subject.appendFormat( "campaign.%#", ServiceKeyUtil::makeHex64( request._batchID ) );
-                        audit._subject = string( subject.view() );
+                        audit._subject = subject.toString();
                         break;
                     }
                     case AdminMethod::SetRole::kID:

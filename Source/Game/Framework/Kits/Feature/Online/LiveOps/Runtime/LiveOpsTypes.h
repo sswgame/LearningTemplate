@@ -210,7 +210,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> topic;
             topic.appendFormat( "%#%#", kTopicPrefix, region );
-            return string( topic.view() );
+            return topic.toString();
         }
     };
 } // namespace sw

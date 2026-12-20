@@ -73,7 +73,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> labelBuilder;
             labelBuilder.appendFormat( "error_%#", StringUtil::toSnakeCase( OnlineError::getName( errorCode ), false ) );
-            listResultName.push_back( string( labelBuilder.view() ) );
+            listResultName.push_back( labelBuilder.toString() );
         }
         _listRequestCounter.clear();
         _listLatency.clear();

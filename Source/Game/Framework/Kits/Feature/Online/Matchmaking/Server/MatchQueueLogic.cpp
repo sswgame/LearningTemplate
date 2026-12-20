@@ -701,7 +701,7 @@ namespace sw
         placement._listDelivery.push_back( PendingDelivery{ std::move( assignment ), backfilled._ticket._originServerID, kInvalidAccountID } );
         StringBuilder<constant::buffer::kMax128> recordName; // 경기의 첫 명단 기록은 그대로 두고 더한 사람만 따로 남긴다
         recordName.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( request._matchID ), ServiceKeyUtil::makeHex64( backfilled._ticket._ticketID ) );
-        storeMatchRecord( std::move( placement ), std::move( joined ), string( recordName.view() ), request._serverID, now ); // 게임 서버의 배정 주제로 가면 같은 경기 id 에 더해진다
+        storeMatchRecord( std::move( placement ), std::move( joined ), recordName.toString(), request._serverID, now ); // 게임 서버의 배정 주제로 가면 같은 경기 id 에 더해진다
     }
 
     void MatchQueueLogic::assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment )

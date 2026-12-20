@@ -188,7 +188,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%04d-%02d-%02dT%02d:%02d:%02d", date._year, date._month, date._day, secOfDay / constant::time::kSecondsPerHour, secOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute,
                            secOfDay % constant::time::kSecondsPerMinute );
-        return string( text.view() );
+        return text.toString();
     }
 
     string SteamReceiptValidator::makeQueryURL( string_view orderID ) const
@@ -196,7 +196,7 @@ namespace sw
         const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID, orderID );
-        return string( url.view() );
+        return url.toString();
     }
 
     string SteamReceiptValidator::makeReportURL( UnixMilliseconds since ) const
@@ -205,7 +205,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID,
                           formatTime( since ), kReportMaxResults );
-        return string( url.view() );
+        return url.toString();
     }
 
     expected<void> SteamReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
@@ -244,7 +244,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> failureText;
             failureText.appendFormat( "steam answered %#", head->_error._description );
-            outInfo._failureText = string( failureText.view() );
+            outInfo._failureText = failureText.toString();
             return;
         }
         vector<string>                             listIgnoredKey;
@@ -259,7 +259,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> failureText;
         if ( outInfo._status != ReceiptStatus::Valid )
             failureText.appendFormat( "steam order status %#", order._status );
-        outInfo._failureText   = string( failureText.view() );
+        outInfo._failureText   = failureText.toString();
         outInfo._transactionID = order._orderID;
         outInfo._storeBuyerID  = order._steamID;
         outInfo._bSandbox      = _settings._bSandbox;
