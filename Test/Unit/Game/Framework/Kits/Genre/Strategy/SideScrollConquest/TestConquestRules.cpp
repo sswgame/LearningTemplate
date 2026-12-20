@@ -164,8 +164,10 @@ namespace
             }
 
             // 판 수 칸 · 자원 · 지휘관은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::ConquestSimulation    reflected;
-            const sw::TypeInfo* const pType = sw::ConquestSimulation::StaticType();
+            sw::optional<sw::ConquestSimulation> made = sw::ConquestSimulation::make( catalog );
+            SW_REQUIRE_TRUE( made.has_value() );
+            sw::ConquestSimulation&   reflected = *made;
+            const sw::TypeInfo* const pType     = sw::ConquestSimulation::StaticType();
             pType->findProperty( "_resource" )->getValuePointer<sw::StatBlock>( &reflected )->setValue( "gold", _gold );
             sw::ConquestCommander& commander = *pType->findProperty( "_commander" )->getValuePointer<sw::ConquestCommander>( &reflected );
             commander._health                = _commanderHealth;
@@ -198,42 +200,45 @@ namespace
     {
         sw::ConquestCatalog           _catalog{};
         sw::ConquestCatalog           _otherCatalog{};
-        sw::ConquestSimulation        _world{};
+        sw::optional<sw::ConquestSimulation> _world{};
         sw::ConsumerLease             _lease{};
         sw::vector<sw::ConquestEvent> _listEvent{};
 
         ConquestRulesTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kConquestXML, "ConquestTest" ) );
-            SW_REQUIRE_TRUE( _world.initialize( _catalog ) );
-            SW_REQUIRE_TRUE( _world.claimEvents( _lease ) );
+            _world = sw::ConquestSimulation::make( _catalog );
+            SW_REQUIRE_TRUE( _world.has_value() );
+            SW_REQUIRE_TRUE( _world->claimEvents( _lease ) );
         }
 
         /** @brief 다른 데이터로 새 판을 엽니다(케이스마다 한 번). */
         void openOther( const utf8* pXML )
         {
             SW_REQUIRE_TRUE( _otherCatalog.loadFromDetachedText( pXML, "ConquestTest" ) );
-            SW_REQUIRE_TRUE( _world.initialize( _otherCatalog ) );
+            _world = sw::ConquestSimulation::make( _otherCatalog );
+            SW_REQUIRE_TRUE( _world.has_value() );
+            SW_REQUIRE_TRUE( _world->claimEvents( _lease ) );
         }
 
         void run( int32 stepCount )
         {
             for ( int32 step = 0; step < stepCount; ++step )
             {
-                _world.update( sw::GameSeconds{ 0.5f } );
+                _world->update( sw::GameSeconds{ 0.5f } );
             }
         }
 
         int32 countEvents( sw::ConquestEvent::Kind kind )
         {
-            _world.pollEvents( _lease, _listEvent );
+            _world->pollEvents( _lease, _listEvent );
             return sw::VectorUtil::countBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
         }
 
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 값입니다. 없으면 비어 있습니다. */
         sw::optional<int32> findFirstValue( sw::ConquestEvent::Kind kind )
         {
-            _world.pollEvents( _lease, _listEvent );
+            _world->pollEvents( _lease, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
@@ -241,12 +246,12 @@ namespace
         /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 병사 번호입니다. 없으면 비어 있습니다. */
         sw::optional<uint32> findFirstUnitID( sw::ConquestEvent::Kind kind )
         {
-            _world.pollEvents( _lease, _listEvent );
+            _world->pollEvents( _lease, _listEvent );
             const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
             return pEvent != nullptr ? pEvent->_unitID : sw::nullopt;
         }
 
-        uint32 spawn( const sw::hashed_string& unitID, int32 team, float32 x, sw::ConquestOrder order = sw::ConquestOrder::Hold ) { return _world.spawnUnit( unitID, team, x, order ).value(); }
+        uint32 spawn( const sw::hashed_string& unitID, int32 team, float32 x, sw::ConquestOrder order = sw::ConquestOrder::Hold ) { return _world->spawnUnit( unitID, team, x, order ).value(); }
 
         bool readFixture( const ConquestFixtureWorld& fixture )
         {
@@ -262,27 +267,27 @@ namespace
  */
 SW_TEST_CASE_F( ConquestRulesTest, InitialState )
 {
-    SW_EXPECT_EQUAL( 3u, _world.getSites().size() );
-    SW_EXPECT_EQUAL( 100, _world.getResource( "gold" ) );
-    SW_EXPECT_EQUAL( 10, _world.getResource( "wood" ) );
-    SW_EXPECT_EQUAL( 0, _world.getResource( "iron" ) );
-    SW_EXPECT_EQUAL( 1, _world.computeTerritory() );
-    SW_EXPECT_EQUAL( 6, _world.computePopulationCap() );
-    SW_EXPECT_EQUAL( 0, _world.computePopulation() );
-    SW_EXPECT_EQUAL( 4, _world.computeFreeWorkers() );
-    SW_EXPECT_NEAR( 0.0, _world.getCommander()._x, 1.0e-5 );
-    SW_EXPECT_NEAR( 100.0, _world.getCommander()._health, 1.0e-5 );
-    SW_EXPECT_NEAR( 50.0, _world.findSite( "keep" )->_gateHealth, 1.0e-5 );
-    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world.findSite( "keep" )->_owner );
-    SW_EXPECT_TRUE( _world.findSite( "nope" ) == nullptr );
-    SW_EXPECT_TRUE( _world.findUnit( 99 ) == nullptr );
-    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _world.getResult() );
+    SW_EXPECT_EQUAL( 3u, _world->getSites().size() );
+    SW_EXPECT_EQUAL( 100, _world->getResource( "gold" ) );
+    SW_EXPECT_EQUAL( 10, _world->getResource( "wood" ) );
+    SW_EXPECT_EQUAL( 0, _world->getResource( "iron" ) );
+    SW_EXPECT_EQUAL( 1, _world->computeTerritory() );
+    SW_EXPECT_EQUAL( 6, _world->computePopulationCap() );
+    SW_EXPECT_EQUAL( 0, _world->computePopulation() );
+    SW_EXPECT_EQUAL( 4, _world->computeFreeWorkers() );
+    SW_EXPECT_NEAR( 0.0, _world->getCommander()._x, 1.0e-5 );
+    SW_EXPECT_NEAR( 100.0, _world->getCommander()._health, 1.0e-5 );
+    SW_EXPECT_NEAR( 50.0, _world->findSite( "keep" )->_gateHealth, 1.0e-5 );
+    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world->findSite( "keep" )->_owner );
+    SW_EXPECT_TRUE( _world->findSite( "nope" ) == nullptr );
+    SW_EXPECT_TRUE( _world->findUnit( 99 ) == nullptr );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _world->getResult() );
 
     openOther( kGarrisonXML );
-    SW_EXPECT_EQUAL( 4u, _world.getUnits().size() );
-    SW_EXPECT_EQUAL( 1, _world.getSquadSize() );
-    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::ConquestUnit::_team>( _world.getUnits(), sw::kConquestEnemyTeam ) );
-    for ( const sw::ConquestUnit& unit : _world.getUnits() )
+    SW_EXPECT_EQUAL( 4u, _world->getUnits().size() );
+    SW_EXPECT_EQUAL( 1, _world->getSquadSize() );
+    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::ConquestUnit::_team>( _world->getUnits(), sw::kConquestEnemyTeam ) );
+    for ( const sw::ConquestUnit& unit : _world->getUnits() )
     {
         SW_EXPECT_EQUAL( sw::ConquestOrder::Hold, unit._order );
         SW_EXPECT_EQUAL( unit._team == sw::kConquestPlayerTeam ? 0 : -1, unit._squadSlot );
@@ -294,21 +299,21 @@ SW_TEST_CASE_F( ConquestRulesTest, InitialState )
  */
 SW_TEST_CASE_F( ConquestRulesTest, PlaceBuilding )
 {
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world.placeBuilding( "nope", "home" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world.placeBuilding( "mill", "nope" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world.placeBuilding( "mill", "keep" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world.placeBuilding( "mill", "outpost" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NotEnoughResources, _world.placeBuilding( "palace", "home" ) );
-    SW_EXPECT_EQUAL( 100, _world.getResource( "gold" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->placeBuilding( "nope", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->placeBuilding( "mill", "nope" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->placeBuilding( "mill", "keep" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->placeBuilding( "mill", "outpost" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::NotEnoughResources, _world->placeBuilding( "palace", "home" ) );
+    SW_EXPECT_EQUAL( 100, _world->getResource( "gold" ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "mill", "home" ) );
-    SW_EXPECT_EQUAL( 90, _world.getResource( "gold" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "barracks", "home" ) );
-    SW_EXPECT_EQUAL( 70, _world.getResource( "gold" ) );
-    SW_EXPECT_EQUAL( 8, _world.computePopulationCap() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NoBuildSlot, _world.placeBuilding( "mill", "home" ) );
-    SW_EXPECT_EQUAL( 2u, _world.getBuildings().size() );
-    SW_EXPECT_EQUAL( 70, _world.getResource( "gold" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_EQUAL( 90, _world->getResource( "gold" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
+    SW_EXPECT_EQUAL( 8, _world->computePopulationCap() );
+    SW_EXPECT_EQUAL( sw::ConquestResult::NoBuildSlot, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_EQUAL( 2u, _world->getBuildings().size() );
+    SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
 }
 
 /**
@@ -316,24 +321,24 @@ SW_TEST_CASE_F( ConquestRulesTest, PlaceBuilding )
  */
 SW_TEST_CASE_F( ConquestRulesTest, WorkersProductionAndIncome )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "mill", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "mill", "home" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world.assignWorkers( 2, 1 ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world.assignWorkers( -1, 1 ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->assignWorkers( 2, 1 ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->assignWorkers( -1, 1 ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world.assignWorkers( 0, 99 ) ); // 슬롯 3 까지
-    SW_EXPECT_EQUAL( 3, _world.getBuildings()[0]._workers );
-    SW_EXPECT_EQUAL( 1, _world.computeFreeWorkers() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NoFreeWorkers, _world.assignWorkers( 1, 2 ) );
-    SW_EXPECT_EQUAL( 0, _world.getBuildings()[1]._workers );
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world.assignWorkers( 0, 2 ) );
-    SW_EXPECT_EQUAL( 2, _world.computeFreeWorkers() );
+    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 99 ) ); // 슬롯 3 까지
+    SW_EXPECT_EQUAL( 3, _world->getBuildings()[0]._workers );
+    SW_EXPECT_EQUAL( 1, _world->computeFreeWorkers() );
+    SW_EXPECT_EQUAL( sw::ConquestResult::NoFreeWorkers, _world->assignWorkers( 1, 2 ) );
+    SW_EXPECT_EQUAL( 0, _world->getBuildings()[1]._workers );
+    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 2 ) );
+    SW_EXPECT_EQUAL( 2, _world->computeFreeWorkers() );
 
     run( 4 ); // 2 초: 주기 1 초가 둘(일꾼 2 × 양 2), 수입 주기 하나
-    SW_EXPECT_EQUAL( 18, _world.getResource( "wood" ) );
+    SW_EXPECT_EQUAL( 18, _world->getResource( "wood" ) );
     SW_EXPECT_EQUAL( 2, countEvents( sw::ConquestEvent::Kind::ResourceProduced ) );
     SW_EXPECT_TRUE( findFirstValue( sw::ConquestEvent::Kind::ResourceProduced ) == 4 );
-    SW_EXPECT_EQUAL( 81, _world.getResource( "gold" ) );
+    SW_EXPECT_EQUAL( 81, _world->getResource( "gold" ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::IncomePaid ) );
 }
 
@@ -342,36 +347,36 @@ SW_TEST_CASE_F( ConquestRulesTest, WorkersProductionAndIncome )
  */
 SW_TEST_CASE_F( ConquestRulesTest, TrainUnit )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "barracks", "home" ) ); // 금 80, 인구 한도 8
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world.trainUnit( 9, "spear" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world.trainUnit( 0, "nope" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::CannotTrainHere, _world.trainUnit( 0, "ram" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::PopulationCap, _world.trainUnit( 0, "giant" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::NotEnoughResources, _world.trainUnit( 0, "rich" ) );
-    SW_EXPECT_EQUAL( 80, _world.getResource( "gold" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) ); // 금 80, 인구 한도 8
+    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->trainUnit( 9, "spear" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->trainUnit( 0, "nope" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::CannotTrainHere, _world->trainUnit( 0, "ram" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::PopulationCap, _world->trainUnit( 0, "giant" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::NotEnoughResources, _world->trainUnit( 0, "rich" ) );
+    SW_EXPECT_EQUAL( 80, _world->getResource( "gold" ) );
 
-    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world.trainUnit( 0, "spear" ) );
-    SW_EXPECT_EQUAL( 70, _world.getResource( "gold" ) );
-    SW_EXPECT_EQUAL( 1, _world.computePopulation() );
-    SW_EXPECT_EQUAL( 1u, _world.getBuildings()[0]._listQueue.size() );
+    SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 0, "spear" ) );
+    SW_EXPECT_EQUAL( 70, _world->getResource( "gold" ) );
+    SW_EXPECT_EQUAL( 1, _world->computePopulation() );
+    SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._listQueue.size() );
 
     run( 1 );
-    SW_EXPECT_TRUE( _world.getUnits().empty() );
+    SW_EXPECT_TRUE( _world->getUnits().empty() );
     run( 1 );
-    SW_REQUIRE_EQUAL( 1u, _world.getUnits().size() );
-    SW_EXPECT_TRUE( _world.getBuildings()[0]._listQueue.empty() );
-    SW_EXPECT_EQUAL( 1, _world.getSquadSize() );
-    SW_EXPECT_EQUAL( 1, _world.computePopulation() );
+    SW_REQUIRE_EQUAL( 1u, _world->getUnits().size() );
+    SW_EXPECT_TRUE( _world->getBuildings()[0]._listQueue.empty() );
+    SW_EXPECT_EQUAL( 1, _world->getSquadSize() );
+    SW_EXPECT_EQUAL( 1, _world->computePopulation() );
     const uint32 trainedID = findFirstUnitID( sw::ConquestEvent::Kind::UnitTrained ).value();
-    SW_REQUIRE_TRUE( _world.findUnit( trainedID ) != nullptr );
-    SW_EXPECT_EQUAL( sw::ConquestOrder::Follow, _world.findUnit( trainedID )->_order );
+    SW_REQUIRE_TRUE( _world->findUnit( trainedID ) != nullptr );
+    SW_EXPECT_EQUAL( sw::ConquestOrder::Follow, _world->findUnit( trainedID )->_order );
 
     for ( int32 index = 0; index < 7; ++index )
     {
-        SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world.trainUnit( 0, "spear" ) );
+        SW_EXPECT_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 0, "spear" ) );
     }
-    SW_EXPECT_EQUAL( 8, _world.computePopulation() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::PopulationCap, _world.trainUnit( 0, "spear" ) );
+    SW_EXPECT_EQUAL( 8, _world->computePopulation() );
+    SW_EXPECT_EQUAL( sw::ConquestResult::PopulationCap, _world->trainUnit( 0, "spear" ) );
 }
 
 /**
@@ -381,14 +386,14 @@ SW_TEST_CASE_F( ConquestRulesTest, CaptureNeutralSite )
 {
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 20.0f ) >= 1 );
     run( 1 );
-    SW_EXPECT_NEAR( 0.5, _world.findSite( "outpost" )->_captureProgress, 1.0e-5 );
-    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world.findSite( "outpost" )->_captureTeam );
+    SW_EXPECT_NEAR( 0.5, _world->findSite( "outpost" )->_captureProgress, 1.0e-5 );
+    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world->findSite( "outpost" )->_captureTeam );
     run( 1 );
-    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world.findSite( "outpost" )->_owner );
-    SW_EXPECT_NEAR( 0.0, _world.findSite( "outpost" )->_captureProgress, 1.0e-5 );
-    SW_EXPECT_EQUAL( 2, _world.computeTerritory() );
+    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world->findSite( "outpost" )->_owner );
+    SW_EXPECT_NEAR( 0.0, _world->findSite( "outpost" )->_captureProgress, 1.0e-5 );
+    SW_EXPECT_EQUAL( 2, _world->computeTerritory() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::SiteCaptured ) );
-    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _world.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _world->getResult() );
 }
 
 /**
@@ -399,8 +404,8 @@ SW_TEST_CASE_F( ConquestRulesTest, ContestedSiteDoesNotProgress )
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 18.0f ) >= 1 );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestEnemyTeam, 22.0f ) >= 1 ); // 4 떨어져 서로 때리지 못한다
     run( 6 );
-    SW_EXPECT_EQUAL( sw::kNoTeam, _world.findSite( "outpost" )->_owner );
-    SW_EXPECT_NEAR( 0.0, _world.findSite( "outpost" )->_captureProgress, 1.0e-5 );
+    SW_EXPECT_EQUAL( sw::kNoTeam, _world->findSite( "outpost" )->_owner );
+    SW_EXPECT_NEAR( 0.0, _world->findSite( "outpost" )->_captureProgress, 1.0e-5 );
 }
 
 /**
@@ -410,25 +415,25 @@ SW_TEST_CASE_F( ConquestRulesTest, GateBarsCaptureUntilLadderPlants )
 {
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 100.0f ) >= 1 ); // 성문 x = 96 은 사거리 밖이다
     run( 8 );
-    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world.findSite( "keep" )->_owner );
-    SW_EXPECT_NEAR( 0.0, _world.findSite( "keep" )->_captureProgress, 1.0e-5 );
+    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world->findSite( "keep" )->_owner );
+    SW_EXPECT_NEAR( 0.0, _world->findSite( "keep" )->_captureProgress, 1.0e-5 );
 
     const uint32 ladderID = spawn( "ladder", sw::kConquestPlayerTeam, 90.0f, sw::ConquestOrder::Charge );
     run( 3 ); // 걸음당 2: 92, 94, 95.5(성문 앞)
-    SW_REQUIRE_TRUE( _world.findUnit( ladderID ) != nullptr );
-    SW_EXPECT_NEAR( 95.5, _world.findUnit( ladderID )->_x, 1.0e-4 );
-    SW_EXPECT_EQUAL( SW_FALSE, _world.findUnit( ladderID )->_bPlanted );
+    SW_REQUIRE_TRUE( _world->findUnit( ladderID ) != nullptr );
+    SW_EXPECT_NEAR( 95.5, _world->findUnit( ladderID )->_x, 1.0e-4 );
+    SW_EXPECT_EQUAL( SW_FALSE, _world->findUnit( ladderID )->_bPlanted );
     run( 1 );
-    SW_EXPECT_EQUAL( SW_TRUE, _world.findUnit( ladderID )->_bPlanted );
-    SW_EXPECT_NEAR( 50.0, _world.findSite( "keep" )->_gateHealth, 1.0e-5 ); // 부수지 않고 넘는다
+    SW_EXPECT_EQUAL( SW_TRUE, _world->findUnit( ladderID )->_bPlanted );
+    SW_EXPECT_NEAR( 50.0, _world->findSite( "keep" )->_gateHealth, 1.0e-5 ); // 부수지 않고 넘는다
     run( 1 );
-    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world.findSite( "keep" )->_owner );
-    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world.getResult() );
+    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world->findSite( "keep" )->_owner );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world->getResult() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::Victory ) );
 
-    const float32 elapsed = _world.getElapsed();
+    const float32 elapsed = _world->getElapsed();
     run( 4 );
-    SW_EXPECT_NEAR( elapsed, _world.getElapsed(), 1.0e-5 );
+    SW_EXPECT_NEAR( elapsed, _world->getElapsed(), 1.0e-5 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::Victory ) );
 }
 
@@ -439,16 +444,16 @@ SW_TEST_CASE_F( ConquestRulesTest, RamBreaksGateThenWall )
 {
     SW_EXPECT_TRUE( spawn( "ram", sw::kConquestPlayerTeam, 90.0f, sw::ConquestOrder::Charge ) >= 1 );
     run( 5 );
-    SW_EXPECT_NEAR( 50.0, _world.findSite( "keep" )->_gateHealth, 1.0e-5 );
+    SW_EXPECT_NEAR( 50.0, _world->findSite( "keep" )->_gateHealth, 1.0e-5 );
     run( 1 ); // x = 95 에서 사거리 1: 20 × 5 = 100
-    SW_EXPECT_NEAR( 0.0, _world.findSite( "keep" )->_gateHealth, 1.0e-5 );
+    SW_EXPECT_NEAR( 0.0, _world->findSite( "keep" )->_gateHealth, 1.0e-5 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::GateBroken ) );
-    SW_EXPECT_NEAR( 30.0, _world.findSite( "keep" )->_wallHealth, 1.0e-5 );
+    SW_EXPECT_NEAR( 30.0, _world->findSite( "keep" )->_wallHealth, 1.0e-5 );
     run( 2 ); // 공격 간격 1 초
-    SW_EXPECT_NEAR( 0.0, _world.findSite( "keep" )->_wallHealth, 1.0e-5 );
+    SW_EXPECT_NEAR( 0.0, _world->findSite( "keep" )->_wallHealth, 1.0e-5 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::WallBroken ) );
     run( 10 );
-    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world->getResult() );
 }
 
 /**
@@ -456,11 +461,11 @@ SW_TEST_CASE_F( ConquestRulesTest, RamBreaksGateThenWall )
  */
 SW_TEST_CASE_F( ConquestRulesTest, GateBlocksTheCommander )
 {
-    _world.setCommanderMove( 1.0f );
+    _world->setCommanderMove( 1.0f );
     run( 60 );
-    SW_EXPECT_NEAR( 95.5, _world.getCommander()._x, 1.0e-4 );
-    SW_EXPECT_TRUE( _world.findSite( "keep" )->_gateHealth > 0.0f );
-    SW_EXPECT_TRUE( _world.findSite( "keep" )->_gateHealth < 50.0f ); // 닿으니 때렸다
+    SW_EXPECT_NEAR( 95.5, _world->getCommander()._x, 1.0e-4 );
+    SW_EXPECT_TRUE( _world->findSite( "keep" )->_gateHealth > 0.0f );
+    SW_EXPECT_TRUE( _world->findSite( "keep" )->_gateHealth < 50.0f ); // 닿으니 때렸다
 }
 
 /**
@@ -471,9 +476,9 @@ SW_TEST_CASE_F( ConquestRulesTest, ChargeCapturesSitesAhead )
     openOther( kOpenXML );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 10.0f, sw::ConquestOrder::Charge ) >= 1 );
     run( 120 );
-    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world.findSite( "outpost" )->_owner );
+    SW_EXPECT_EQUAL( sw::kConquestPlayerTeam, _world->findSite( "outpost" )->_owner );
     SW_EXPECT_EQUAL( 2, countEvents( sw::ConquestEvent::Kind::SiteCaptured ) );
-    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world.getResult() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world->getResult() );
 }
 
 /**
@@ -489,17 +494,17 @@ SW_TEST_CASE_F( ConquestRulesTest, MoraleAndWallProtection )
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 99.5f ) >= 1 );
     run( 1 );
 
-    SW_EXPECT_NEAR( 30.0, _world.findUnit( farEnemy )->_health, 1.0e-4 );
-    SW_EXPECT_NEAR( 30.0, _world.findUnit( farPlayer )->_health, 1.0e-4 );
-    SW_EXPECT_NEAR( 10.0, _world.findUnit( farPlayer )->_damageDealt, 1.0e-4 );
-    SW_EXPECT_NEAR( 27.5, _world.findUnit( nearEnemy )->_health, 1.0e-4 ); // 10 × 1.25
-    SW_EXPECT_NEAR( 12.5, _world.findUnit( nearPlayer )->_damageDealt, 1.0e-4 );
-    SW_EXPECT_NEAR( 35.0, _world.findUnit( wallEnemy )->_health, 1.0e-4 ); // 성벽 보호 50%
+    SW_EXPECT_NEAR( 30.0, _world->findUnit( farEnemy )->_health, 1.0e-4 );
+    SW_EXPECT_NEAR( 30.0, _world->findUnit( farPlayer )->_health, 1.0e-4 );
+    SW_EXPECT_NEAR( 10.0, _world->findUnit( farPlayer )->_damageDealt, 1.0e-4 );
+    SW_EXPECT_NEAR( 27.5, _world->findUnit( nearEnemy )->_health, 1.0e-4 ); // 10 × 1.25
+    SW_EXPECT_NEAR( 12.5, _world->findUnit( nearPlayer )->_damageDealt, 1.0e-4 );
+    SW_EXPECT_NEAR( 35.0, _world->findUnit( wallEnemy )->_health, 1.0e-4 ); // 성벽 보호 50%
 
     run( 1 ); // 공격 간격 1 초가 아직 남았다
-    SW_EXPECT_NEAR( 30.0, _world.findUnit( farEnemy )->_health, 1.0e-4 );
+    SW_EXPECT_NEAR( 30.0, _world->findUnit( farEnemy )->_health, 1.0e-4 );
     run( 1 );
-    SW_EXPECT_NEAR( 20.0, _world.findUnit( farEnemy )->_health, 1.0e-4 );
+    SW_EXPECT_NEAR( 20.0, _world->findUnit( farEnemy )->_health, 1.0e-4 );
 }
 
 /**
@@ -509,15 +514,15 @@ SW_TEST_CASE_F( ConquestRulesTest, DeadUnitsLeaveTheSquad )
 {
     const uint32 victim   = spawn( "spear", sw::kConquestPlayerTeam, 70.0f );
     const uint32 survivor = spawn( "spear", sw::kConquestPlayerTeam, 80.0f );
-    SW_EXPECT_EQUAL( 1, _world.findUnit( survivor )->_squadSlot );
-    SW_EXPECT_EQUAL( 2, _world.computePopulation() );
+    SW_EXPECT_EQUAL( 1, _world->findUnit( survivor )->_squadSlot );
+    SW_EXPECT_EQUAL( 2, _world->computePopulation() );
     SW_EXPECT_TRUE( spawn( "giant", sw::kConquestEnemyTeam, 70.5f ) >= 1 );
     run( 1 );
 
-    SW_EXPECT_TRUE( _world.findUnit( victim ) == nullptr );
-    SW_EXPECT_EQUAL( 0, _world.findUnit( survivor )->_squadSlot );
-    SW_EXPECT_EQUAL( 1, _world.getSquadSize() );
-    SW_EXPECT_EQUAL( 1, _world.computePopulation() );
+    SW_EXPECT_TRUE( _world->findUnit( victim ) == nullptr );
+    SW_EXPECT_EQUAL( 0, _world->findUnit( survivor )->_squadSlot );
+    SW_EXPECT_EQUAL( 1, _world->getSquadSize() );
+    SW_EXPECT_EQUAL( 1, _world->computePopulation() );
     SW_EXPECT_TRUE( findFirstUnitID( sw::ConquestEvent::Kind::UnitDied ) == victim );
 }
 
@@ -526,22 +531,22 @@ SW_TEST_CASE_F( ConquestRulesTest, DeadUnitsLeaveTheSquad )
  */
 SW_TEST_CASE_F( ConquestRulesTest, CommanderMove )
 {
-    _world.setCommanderMove( 2.0f );
+    _world->setCommanderMove( 2.0f );
     run( 1 );
-    SW_EXPECT_NEAR( 2.0, _world.getCommander()._x, 1.0e-4 ); // 속도 4 × 0.5
-    SW_EXPECT_NEAR( 1.0, _world.getCommander()._facing, 1.0e-5 );
+    SW_EXPECT_NEAR( 2.0, _world->getCommander()._x, 1.0e-4 ); // 속도 4 × 0.5
+    SW_EXPECT_NEAR( 1.0, _world->getCommander()._facing, 1.0e-5 );
     run( 1 );
-    SW_EXPECT_NEAR( 4.0, _world.getCommander()._x, 1.0e-4 );
+    SW_EXPECT_NEAR( 4.0, _world->getCommander()._x, 1.0e-4 );
 
-    _world.setCommanderMove( -0.5f );
+    _world->setCommanderMove( -0.5f );
     run( 1 );
-    SW_EXPECT_NEAR( 3.0, _world.getCommander()._x, 1.0e-4 );
-    SW_EXPECT_NEAR( -1.0, _world.getCommander()._facing, 1.0e-5 );
+    SW_EXPECT_NEAR( 3.0, _world->getCommander()._x, 1.0e-4 );
+    SW_EXPECT_NEAR( -1.0, _world->getCommander()._facing, 1.0e-5 );
 
-    _world.setCommanderMove( 0.0f );
+    _world->setCommanderMove( 0.0f );
     run( 1 );
-    SW_EXPECT_NEAR( 3.0, _world.getCommander()._x, 1.0e-4 );
-    SW_EXPECT_NEAR( -1.0, _world.getCommander()._facing, 1.0e-5 );
+    SW_EXPECT_NEAR( 3.0, _world->getCommander()._x, 1.0e-4 );
+    SW_EXPECT_NEAR( -1.0, _world->getCommander()._facing, 1.0e-5 );
 }
 
 /**
@@ -549,23 +554,23 @@ SW_TEST_CASE_F( ConquestRulesTest, CommanderMove )
  */
 SW_TEST_CASE_F( ConquestRulesTest, CommanderDiesAndRespawns )
 {
-    _world.setCommanderMove( 1.0f );
+    _world->setCommanderMove( 1.0f );
     run( 3 );
-    _world.setCommanderMove( 0.0f );
-    SW_EXPECT_NEAR( 6.0, _world.getCommander()._x, 1.0e-4 );
+    _world->setCommanderMove( 0.0f );
+    SW_EXPECT_NEAR( 6.0, _world->getCommander()._x, 1.0e-4 );
 
     SW_EXPECT_TRUE( spawn( "giant", sw::kConquestEnemyTeam, 6.5f ) >= 1 ); // 첫 타 뒤 간격 100 초, 구역 밖이라 거점은 그대로다
     run( 1 );
-    SW_EXPECT_EQUAL( SW_FALSE, _world.getCommander()._bAlive );
-    SW_EXPECT_NEAR( 0.0, _world.getCommander()._health, 1.0e-5 );
+    SW_EXPECT_EQUAL( SW_FALSE, _world->getCommander()._bAlive );
+    SW_EXPECT_NEAR( 0.0, _world->getCommander()._health, 1.0e-5 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::CommanderDied ) );
 
     run( 1 );
-    SW_EXPECT_EQUAL( SW_FALSE, _world.getCommander()._bAlive );
+    SW_EXPECT_EQUAL( SW_FALSE, _world->getCommander()._bAlive );
     run( 1 );
-    SW_EXPECT_EQUAL( SW_TRUE, _world.getCommander()._bAlive );
-    SW_EXPECT_NEAR( 100.0, _world.getCommander()._health, 1.0e-5 );
-    SW_EXPECT_NEAR( 0.0, _world.getCommander()._x, 1.0e-5 );
+    SW_EXPECT_EQUAL( SW_TRUE, _world->getCommander()._bAlive );
+    SW_EXPECT_NEAR( 100.0, _world->getCommander()._health, 1.0e-5 );
+    SW_EXPECT_NEAR( 0.0, _world->getCommander()._x, 1.0e-5 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::CommanderRespawned ) );
 }
 
@@ -577,21 +582,21 @@ SW_TEST_CASE_F( ConquestRulesTest, SquadOrders )
     const uint32 soldier = spawn( "spear", sw::kConquestPlayerTeam, 10.0f, sw::ConquestOrder::Follow );
     const uint32 enemy   = spawn( "spear", sw::kConquestEnemyTeam, 60.0f );
     run( 12 ); // 걸음당 1: 지휘관 뒤 간격 1
-    SW_EXPECT_NEAR( -1.0, _world.findUnit( soldier )->_x, 1.0e-4 );
+    SW_EXPECT_NEAR( -1.0, _world->findUnit( soldier )->_x, 1.0e-4 );
 
-    _world.issueOrder( sw::ConquestOrder::Hold );
-    SW_EXPECT_EQUAL( sw::ConquestOrder::Hold, _world.findUnit( soldier )->_order );
-    SW_EXPECT_NEAR( -1.0, _world.findUnit( soldier )->_holdX, 1.0e-4 );
-    _world.setCommanderMove( 1.0f );
+    _world->issueOrder( sw::ConquestOrder::Hold );
+    SW_EXPECT_EQUAL( sw::ConquestOrder::Hold, _world->findUnit( soldier )->_order );
+    SW_EXPECT_NEAR( -1.0, _world->findUnit( soldier )->_holdX, 1.0e-4 );
+    _world->setCommanderMove( 1.0f );
     run( 5 );
-    _world.setCommanderMove( 0.0f );
-    SW_EXPECT_NEAR( 10.0, _world.getCommander()._x, 1.0e-4 );
-    SW_EXPECT_NEAR( -1.0, _world.findUnit( soldier )->_x, 1.0e-4 );
+    _world->setCommanderMove( 0.0f );
+    SW_EXPECT_NEAR( 10.0, _world->getCommander()._x, 1.0e-4 );
+    SW_EXPECT_NEAR( -1.0, _world->findUnit( soldier )->_x, 1.0e-4 );
 
-    _world.issueOrder( sw::ConquestOrder::Follow );
+    _world->issueOrder( sw::ConquestOrder::Follow );
     run( 12 );
-    SW_EXPECT_NEAR( 9.0, _world.findUnit( soldier )->_x, 1.0e-4 );
-    SW_EXPECT_EQUAL( sw::ConquestOrder::Hold, _world.findUnit( enemy )->_order );
+    SW_EXPECT_NEAR( 9.0, _world->findUnit( soldier )->_x, 1.0e-4 );
+    SW_EXPECT_EQUAL( sw::ConquestOrder::Hold, _world->findUnit( enemy )->_order );
 }
 
 /**
@@ -600,20 +605,20 @@ SW_TEST_CASE_F( ConquestRulesTest, SquadOrders )
 SW_TEST_CASE_F( ConquestRulesTest, CounterWaves )
 {
     openOther( kWaveXML );
-    SW_EXPECT_EQUAL( 2, _world.computeWaveSize() );
+    SW_EXPECT_EQUAL( 2, _world->computeWaveSize() );
     run( 119 );
-    SW_EXPECT_TRUE( _world.getUnits().empty() );
+    SW_EXPECT_TRUE( _world->getUnits().empty() );
     run( 1 ); // 60 초: 2 + 2
     SW_EXPECT_TRUE( findFirstValue( sw::ConquestEvent::Kind::WaveSpawned ) == 4 );
-    SW_REQUIRE_EQUAL( 4u, _world.getUnits().size() );
-    SW_EXPECT_NEAR( 60.0, _world.getWaveRemaining(), 1.0e-4 ); // 다음 웨이브는 꼭 한 간격 뒤다
-    for ( const sw::ConquestUnit& unit : _world.getUnits() )
+    SW_REQUIRE_EQUAL( 4u, _world->getUnits().size() );
+    SW_EXPECT_NEAR( 60.0, _world->getWaveRemaining(), 1.0e-4 ); // 다음 웨이브는 꼭 한 간격 뒤다
+    for ( const sw::ConquestUnit& unit : _world->getUnits() )
     {
         SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, unit._team );
         SW_EXPECT_EQUAL( sw::ConquestOrder::Charge, unit._order );
     }
-    SW_EXPECT_NEAR( 100.0, _world.getUnits()[0]._x, 1.0e-4 );
-    SW_EXPECT_NEAR( 103.0, _world.getUnits()[3]._x, 1.0e-4 );
+    SW_EXPECT_NEAR( 100.0, _world->getUnits()[0]._x, 1.0e-4 );
+    SW_EXPECT_NEAR( 103.0, _world->getUnits()[3]._x, 1.0e-4 );
 }
 
 /**
@@ -624,8 +629,8 @@ SW_TEST_CASE_F( ConquestRulesTest, WaveSizeGrowsWithTerritory )
     openOther( kWaveXML );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 20.0f ) >= 1 );
     run( 2 );
-    SW_EXPECT_EQUAL( 2, _world.computeTerritory() );
-    SW_EXPECT_EQUAL( 3, _world.computeWaveSize() ); // 1 초는 분당 몫이 아직 0
+    SW_EXPECT_EQUAL( 2, _world->computeTerritory() );
+    SW_EXPECT_EQUAL( 3, _world->computeWaveSize() ); // 1 초는 분당 몫이 아직 0
 }
 
 /**
@@ -635,29 +640,29 @@ SW_TEST_CASE_F( ConquestRulesTest, WaveSizeGrowsWithTerritory )
 SW_TEST_CASE_F( ConquestRulesTest, LosingASiteReleasesWorkers )
 {
     openOther( kTwoFrontXML );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "mill", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "barracks", "farm" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.assignWorkers( 0, 3 ) ); // 일꾼 넷 중 셋, farm 의 몫을 빌렸다
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "farm" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 3 ) ); // 일꾼 넷 중 셋, farm 의 몫을 빌렸다
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestEnemyTeam, 30.0f ) >= 1 );
     run( 2 );
 
-    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world.findSite( "farm" )->_owner );
-    SW_EXPECT_EQUAL( 1, _world.computeTerritory() );
-    SW_EXPECT_TRUE( _world.getBuildings()[1]._listQueue.empty() );
-    SW_EXPECT_EQUAL( 2, _world.getBuildings()[0]._workers );
-    SW_EXPECT_EQUAL( 0, _world.computeFreeWorkers() );
-    SW_EXPECT_EQUAL( 1u, _world.getUnits().size() ); // 대기열의 병사는 나오지 않았다
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world.assignWorkers( 1, 0 ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world.trainUnit( 1, "spear" ) );
+    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world->findSite( "farm" )->_owner );
+    SW_EXPECT_EQUAL( 1, _world->computeTerritory() );
+    SW_EXPECT_TRUE( _world->getBuildings()[1]._listQueue.empty() );
+    SW_EXPECT_EQUAL( 2, _world->getBuildings()[0]._workers );
+    SW_EXPECT_EQUAL( 0, _world->computeFreeWorkers() );
+    SW_EXPECT_EQUAL( 1u, _world->getUnits().size() ); // 대기열의 병사는 나오지 않았다
+    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->assignWorkers( 1, 0 ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::SiteNotOwned, _world->trainUnit( 1, "spear" ) );
 
     // 이 상태도 읽힌다(남는 일꾼이 음수면 읽기가 거절한다).
     sw::Archive written;
-    _world.writeState( written );
+    _world->writeState( written );
     sw::Archive            reading( written.getData(), written.getSize() );
-    sw::ConquestSimulation restored;
-    SW_REQUIRE_TRUE( restored.initialize( _otherCatalog ) );
-    SW_EXPECT_TRUE( restored.readState( reading ) );
+    sw::optional<sw::ConquestSimulation> restored = sw::ConquestSimulation::make( _otherCatalog );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_EXPECT_TRUE( restored->readState( reading ) );
 }
 
 /**
@@ -665,43 +670,32 @@ SW_TEST_CASE_F( ConquestRulesTest, LosingASiteReleasesWorkers )
  */
 SW_TEST_CASE_F( ConquestRulesTest, DefeatWhenEverySiteFalls )
 {
-    _world.setCommanderMove( 1.0f );
+    _world->setCommanderMove( 1.0f );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestEnemyTeam, 0.0f ) >= 1 );
     run( 10 );
-    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world.findSite( "home" )->_owner );
-    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _world.getResult() );
+    SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, _world->findSite( "home" )->_owner );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _world->getResult() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::Defeat ) );
 }
 
 /**
- * @brief [ConquestRulesTest] 깨진 입력: 모르는 병종 · 중립 병사는 -1. 카탈로그 없는 판은 아무 일도 하지 않는다.
+ * @brief [ConquestRulesTest] 깨진 입력: 모르는 병종 · 중립 병사는 -1, 모르는 건물 · 없는 건물 번호는 거절한다.
  *        결함: 음수 자원을 받아 세이브 범위를 깼다 - 거절한다.
  */
 SW_TEST_CASE_F( ConquestRulesTest, BrokenInput )
 {
-    SW_EXPECT_FALSE( _world.spawnUnit( "nope", sw::kConquestPlayerTeam, 0.0f, sw::ConquestOrder::Hold ).has_value() );
-    SW_EXPECT_FALSE( _world.spawnUnit( "spear", sw::kNoTeam, 0.0f, sw::ConquestOrder::Hold ).has_value() );
+    SW_EXPECT_FALSE( _world->spawnUnit( "nope", sw::kConquestPlayerTeam, 0.0f, sw::ConquestOrder::Hold ).has_value() );
+    SW_EXPECT_FALSE( _world->spawnUnit( "spear", sw::kNoTeam, 0.0f, sw::ConquestOrder::Hold ).has_value() );
 
     SW_EXPECT_LOG( "ConquestSimulation.NegativeResource" );
-    _world.addResource( "gold", -5.0f );
-    SW_EXPECT_EQUAL( 100, _world.getResource( "gold" ) );
-    _world.addResource( "gold", 5.0f );
-    SW_EXPECT_EQUAL( 105, _world.getResource( "gold" ) );
+    _world->addResource( "gold", -5.0f );
+    SW_EXPECT_EQUAL( 100, _world->getResource( "gold" ) );
+    _world->addResource( "gold", 5.0f );
+    SW_EXPECT_EQUAL( 105, _world->getResource( "gold" ) );
 
-    sw::ConquestSimulation empty;
-    // 열지 않은 판이다
-    empty.update( sw::GameSeconds{ 1.0f } );
-    SW_EXPECT_EQUAL( 0, empty.computePopulationCap() );
-    SW_EXPECT_EQUAL( 0, empty.computeWaveSize() );
-    SW_EXPECT_FALSE( empty.spawnUnit( "spear", sw::kConquestPlayerTeam, 0.0f, sw::ConquestOrder::Hold ).has_value() );
-    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, empty.placeBuilding( "mill", "home" ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, empty.assignWorkers( 0, 1 ) );
-    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, empty.trainUnit( 0, "spear" ) );
-
-    sw::Archive written;
-    _world.writeState( written );
-    sw::Archive reading( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( empty.readState( reading ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::UnknownDef, _world->placeBuilding( "nope", "home" ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->assignWorkers( 0, 1 ) );
+    SW_EXPECT_EQUAL( sw::ConquestResult::InvalidBuilding, _world->trainUnit( 0, "spear" ) );
 }
 
 /**
@@ -709,39 +703,39 @@ SW_TEST_CASE_F( ConquestRulesTest, BrokenInput )
  */
 SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
 {
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "mill", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.placeBuilding( "barracks", "home" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.assignWorkers( 0, 2 ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.trainUnit( 1, "spear" ) );
-    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world.trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "mill", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->placeBuilding( "barracks", "home" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->assignWorkers( 0, 2 ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
+    SW_REQUIRE_EQUAL( sw::ConquestResult::Ok, _world->trainUnit( 1, "spear" ) );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 40.0f, sw::ConquestOrder::Hold ) >= 1 );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestEnemyTeam, 40.5f ) >= 1 );
     SW_EXPECT_TRUE( spawn( "ladder", sw::kConquestPlayerTeam, 94.0f, sw::ConquestOrder::Charge ) >= 1 );
-    _world.setCommanderMove( 0.5f );
+    _world->setCommanderMove( 0.5f );
     run( 3 );
-    _world.update( sw::GameSeconds{ 0.25f } ); // 고정 걸음에 못 미친 시간도 싣는다
+    _world->update( sw::GameSeconds{ 0.25f } ); // 고정 걸음에 못 미친 시간도 싣는다
 
     sw::Archive written;
-    _world.writeState( written );
+    _world->writeState( written );
     sw::Archive            reading( written.getData(), written.getSize() );
-    sw::ConquestSimulation restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog ) );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _world, restored ) );
-    SW_EXPECT_EQUAL( _world.getUnits().size(), restored.getUnits().size() );
+    sw::optional<sw::ConquestSimulation> restored = sw::ConquestSimulation::make( _catalog );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( restored->readState( reading ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( *_world, *restored ) );
+    SW_EXPECT_EQUAL( _world->getUnits().size(), restored->getUnits().size() );
 
     sw::ConsumerLease lease;
-    SW_REQUIRE_TRUE( restored.claimEvents( lease ) );
+    SW_REQUIRE_TRUE( restored->claimEvents( lease ) );
     sw::vector<sw::ConquestEvent> listRestoredEvent;
-    restored.pollEvents( lease, listRestoredEvent );
+    restored->pollEvents( lease, listRestoredEvent );
     SW_EXPECT_TRUE( listRestoredEvent.empty() );
 
     for ( int32 step = 0; step < 20; ++step )
     {
-        _world.update( sw::GameSeconds{ 0.5f } );
-        restored.update( sw::GameSeconds{ 0.5f } );
+        _world->update( sw::GameSeconds{ 0.5f } );
+        restored->update( sw::GameSeconds{ 0.5f } );
     }
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _world, restored ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( *_world, *restored ) );
 }
 
 /**
@@ -749,22 +743,22 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTrip )
  */
 SW_TEST_CASE_F( ConquestRulesTest, StateRoundTripWithFallenCommander )
 {
-    _world.setCommanderMove( 1.0f );
+    _world->setCommanderMove( 1.0f );
     run( 3 );
-    _world.setCommanderMove( 0.0f );
+    _world->setCommanderMove( 0.0f );
     SW_EXPECT_TRUE( spawn( "giant", sw::kConquestEnemyTeam, 6.5f ) >= 1 );
     SW_EXPECT_TRUE( spawn( "spear", sw::kConquestPlayerTeam, 20.0f ) >= 1 );
     run( 1 );
-    SW_EXPECT_EQUAL( SW_FALSE, _world.getCommander()._bAlive );
-    SW_EXPECT_TRUE( _world.findSite( "outpost" )->_captureProgress > 0.0f );
+    SW_EXPECT_EQUAL( SW_FALSE, _world->getCommander()._bAlive );
+    SW_EXPECT_TRUE( _world->findSite( "outpost" )->_captureProgress > 0.0f );
 
     sw::Archive written;
-    _world.writeState( written );
+    _world->writeState( written );
     sw::Archive            reading( written.getData(), written.getSize() );
-    sw::ConquestSimulation restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog ) );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _world, restored ) );
+    sw::optional<sw::ConquestSimulation> restored = sw::ConquestSimulation::make( _catalog );
+    SW_REQUIRE_TRUE( restored.has_value() );
+    SW_REQUIRE_TRUE( restored->readState( reading ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( *_world, *restored ) );
 }
 
 /**
@@ -772,9 +766,9 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRoundTripWithFallenCommander )
  */
 SW_TEST_CASE_F( ConquestRulesTest, WorldDeterminism )
 {
-    const auto setup = [this]( sw::ConquestSimulation& world )
+    const auto make = [this]()
     {
-        return world.initialize( _catalog );
+        return sw::ConquestSimulation::make( _catalog );
     };
     const auto step = []( sw::ConquestSimulation& world, int32 stepIndex )
     {
@@ -795,7 +789,7 @@ SW_TEST_CASE_F( ConquestRulesTest, WorldDeterminism )
             world.issueOrder( stepIndex % 90 == 20 ? sw::ConquestOrder::Charge : sw::ConquestOrder::Follow );
         world.update( sw::GameSeconds{ stepIndex % 4 == 3 ? 0.25f : 0.5f } ); // 고정 걸음에 못 미친 시간도 지난다
     };
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::ConquestSimulation>( setup, step, 180 ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministicMade<sw::ConquestSimulation>( make, step, 180 ) );
 }
 
 /**
@@ -804,12 +798,12 @@ SW_TEST_CASE_F( ConquestRulesTest, WorldDeterminism )
  */
 SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
 {
-    const sw::ConquestSimulation snapshot = _world;
+    const sw::ConquestSimulation snapshot = *_world;
     const auto                   refuses  = [this, &snapshot]( auto mutate )
     {
         ConquestFixtureWorld fixture;
         mutate( fixture );
-        return readFixture( fixture ) == false && sw::StateBytesTestUtil::hasSameState( snapshot, _world );
+        return readFixture( fixture ) == false && sw::StateBytesTestUtil::hasSameState( snapshot, *_world );
     };
 
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
@@ -932,9 +926,9 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
     valid._unitHealth = 20.0f;
     valid._planted    = 1;
     SW_REQUIRE_TRUE( readFixture( valid ) );
-    SW_EXPECT_EQUAL( 1, _world.getResource( "gold" ) );
-    SW_EXPECT_EQUAL( 1u, _world.getBuildings()[0]._listQueue.size() );
-    SW_EXPECT_TRUE( _world.findUnit( 1 ) != nullptr );
+    SW_EXPECT_EQUAL( 1, _world->getResource( "gold" ) );
+    SW_EXPECT_EQUAL( 1u, _world->getBuildings()[0]._listQueue.size() );
+    SW_EXPECT_TRUE( _world->findUnit( 1 ) != nullptr );
 }
 
 /**

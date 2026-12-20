@@ -72,8 +72,12 @@ namespace sw
         io.header( SkirmishGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        if ( io.isReading() && findCatalog() != nullptr )
-            _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+        if ( io.isReading() )
+        {
+            if ( io.check( _match.isOpen() ) == false )
+                return;                                        // 열린 판에만 읽는다
+            _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다. 열린 판은 카탈로그를 쥐고 있다
+        }
         io.value( _match );
         io.end();
         if ( io.isReading() && io.isOk() )
@@ -84,8 +88,10 @@ namespace sw
         }
     }
 
-    uint32 SkirmishGameModeComponent::countUnits() const
+    optional<uint32> SkirmishGameModeComponent::findUnitCount() const
     {
+        if ( _match.isOpen() == false )
+            return nullopt;
         uint32 count = 0;
         getWorld().forEachUnit( [&count]( const RTSUnit& unit )
         {
@@ -142,7 +148,7 @@ namespace sw
         const optional<uint8> humanMask = openPlayers( isAutoPlayOn() );
         if ( humanMask.has_value() == false )
             return false; // 까닭은 대전을 여는 파생이 남겼다
-        if ( _match.initialize( findCatalog(), _map, tileMap, *humanMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
+        if ( _match.initialize( *findCatalog(), _map, tileMap, *humanMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
             return false;
         _listStepEvent.clear();
         // 판의 정체는 앞 판과 겹치지 않아야 하는 식별자라 운영체제 난수다. 판 걸음은 읽지 않고, 재생은 키 상태에서 되돌려 받는다.

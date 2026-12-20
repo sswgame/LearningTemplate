@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -106,39 +107,47 @@ namespace sw
 
         /**
          * @brief `isDeterministic` 와 같은 확인이되, 기본 생성자가 없는 상태(카탈로그와 함께만 만드는 형식)용입니다.
-         * @param makeState `unique_ptr<TState>()` — 같은 카탈로그 · 시드로 새 상태를 만듭니다. 비어 있으면(만들지 못함) 실패입니다.
+         * @param makeState `unique_ptr<TState>()` 나 `optional<TState>()` — 같은 카탈로그 · 시드로 새 상태를 만듭니다. 비어 있으면(만들지 못함) 실패입니다.
          */
         template <typename TState, typename TMake, typename TStep>
         [[nodiscard]] static bool isDeterministicMade( TMake&& makeState, TStep&& step, int32 stepCount )
         {
-            const int32        savedStep = stepCount / 2;
-            unique_ptr<TState> pFirst    = makeState();
-            unique_ptr<TState> pSecond   = makeState();
-            unique_ptr<TState> pSaved    = makeState();
-            unique_ptr<TState> pRestored = makeState();
-            const bool         bAllMade  = pFirst != nullptr && pSecond != nullptr && pSaved != nullptr && pRestored != nullptr;
+            auto       first    = makeState();
+            auto       second   = makeState();
+            auto       saved    = makeState();
+            auto       restored = makeState();
+            const bool bAllMade = static_cast<bool>( first ) && static_cast<bool>( second ) && static_cast<bool>( saved ) && static_cast<bool>( restored );
             if ( bAllMade == false )
                 return false;
+            return isDeterministicOn( *first, *second, *saved, *restored, step, stepCount );
+        }
+
+    private:
+        /** @brief `isDeterministic` 의 판정 몸통입니다. 넷은 같은 입력으로 지어 둔 새 상태입니다. */
+        template <typename TState, typename TStep>
+        [[nodiscard]] static bool isDeterministicOn( TState& first, TState& second, TState& saved, TState& restored, TStep&& step, int32 stepCount )
+        {
+            const int32 savedStep = stepCount / 2;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
-                step( *pFirst, stepIndex );
-                step( *pSecond, stepIndex );
+                step( first, stepIndex );
+                step( second, stepIndex );
             }
-            if ( hasSameState( *pFirst, *pSecond ) == false )
+            if ( hasSameState( first, second ) == false )
                 return false;
 
             for ( int32 stepIndex = 0; stepIndex < savedStep; ++stepIndex )
             {
-                step( *pSaved, stepIndex );
+                step( saved, stepIndex );
             }
-            if ( roundTrips( *pSaved, *pRestored ) == false )
+            if ( roundTrips( saved, restored ) == false )
                 return false;
             for ( int32 stepIndex = savedStep; stepIndex < stepCount; ++stepIndex )
             {
-                step( *pSaved, stepIndex );
-                step( *pRestored, stepIndex );
+                step( saved, stepIndex );
+                step( restored, stepIndex );
             }
-            return hasSameState( *pSaved, *pRestored ) && hasSameState( *pRestored, *pFirst );
+            return hasSameState( saved, restored ) && hasSameState( restored, first );
         }
     };
 } // namespace sw

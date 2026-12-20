@@ -165,7 +165,7 @@ namespace sw
         };
     } // namespace
 
-    RTSSimulation::RTSSimulation()
+    RTSSimulation::RTSSimulation( const RTSCatalog& catalog, int32 width, int32 height )
         : _grid{}
         , _airGrid{}
         , _pathSolver{ _grid }
@@ -181,44 +181,37 @@ namespace sw
         , _listNeighborScratch{}
         , _listQueryScratch{}
         , _flowParams{}
-        , _pCatalog{ nullptr }
-        , _settings{}
-        , _stepTimer{}
+        , _pCatalog{ &catalog }
+        , _settings{ catalog.getRules() }
+        , _stepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
         , _stepCount{}
         , _land{}
         , _winningTeam{ kNoTeam }
         , _landRevision{ 0 }
         , _bMatchOver{ SW_FALSE }
     {
+        const bool bGroundGrid = _grid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
+        const bool bAirGrid    = _airGrid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
+        SW_ASSERT( bGroundGrid && bAirGrid ); // `tryEmplace` 가 거르는 크기다
+        (void)bGroundGrid;
+        (void)bAirGrid;
+        _listTerrainBlocked.assign( MathUtil::multiplySize( _grid.getWidth(), _grid.getHeight() ), SW_FALSE );
+        _vision.reset( _grid.getWidth(), _grid.getHeight() );
+        _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );
     }
 
-    bool RTSSimulation::initialize( const RTSCatalog& catalog, int32 width, int32 height )
+    bool RTSSimulation::tryEmplace( optional<RTSSimulation>& outWorld, const RTSCatalog& catalog, int32 width, int32 height )
     {
-        const RTSRules& settings = catalog.getRules();
-        if ( ConfigRangeUtil::acceptRanges( settings, "RTSSimulation" ) == false )
+        outWorld.reset();
+        if ( ConfigRangeUtil::acceptRanges( catalog.getRules(), "RTSSimulation" ) == false )
             return false;
-        if ( width < 1 || height < 1 )
+        const bool bSizeOk = 1 <= width && 1 <= height && GridTopology::isValidSize( width, height );
+        if ( bSizeOk == false )
         {
             SW_LOG_ERROR_ID( "RTSSimulation.RTSSimulationRefusedSizeX", "RTSSimulation: refused size %#x%# (both need 1 or more)", width, height );
             return false;
         }
-        _pCatalog = &catalog;
-        _settings = settings;
-        if ( _grid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } ) == false || _airGrid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } ) == false )
-            return false;
-        _listUnit.clear();
-        _listGeneration.clear();
-        _freeSlot.clear();
-        _listPlayer.clear();
-        _eventBuffer.clear();
-        _listTerrainBlocked.assign( MathUtil::multiplySize( _grid.getWidth(), _grid.getHeight() ), SW_FALSE );
-        _vision.reset( _grid.getWidth(), _grid.getHeight() );
-        _flowParams.clear();
-        _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );
-        _stepTimer   = FixedStepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds };
-        _stepCount   = RTSStep{};
-        _winningTeam = kNoTeam;
-        _bMatchOver  = SW_FALSE;
+        outWorld.emplace( catalog, width, height );
         return true;
     }
 
@@ -364,7 +357,7 @@ namespace sw
 
     RTSUnitID RTSSimulation::spawnUnit( const hashed_string& defID, int32 owner, const float3& position )
     {
-        const RTSUnitDef* pDef          = _pCatalog != nullptr ? _pCatalog->find( defID ) : nullptr;
+        const RTSUnitDef* pDef          = _pCatalog->find( defID );
         const bool        bUnknownOwner = owner != kNoOwner && findPlayer( owner ) == nullptr;
         if ( pDef == nullptr || bUnknownOwner )
             return RTSUnitID{};
@@ -461,8 +454,6 @@ namespace sw
 
     int32 RTSSimulation::beginFrame( GameSeconds frameTime, float32 timeScale )
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         // 다른 키트가 땅을 얻거나 반납했으면 땅 격자를 다시 칠한다. 흐름장은 격자 리비전이 바뀌면 스스로 다시 구한다.
         if ( _land.isBound() && _land.getRevision() != _landRevision )
         {
@@ -1283,7 +1274,7 @@ namespace sw
 
     bool RTSSimulation::canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit ) const
     {
-        const RTSUnitDef* pDef = _pCatalog != nullptr ? _pCatalog->find( buildingID ) : nullptr;
+        const RTSUnitDef* pDef = _pCatalog->find( buildingID );
         if ( pDef == nullptr || pDef->_kind != RTSUnitKind::Building )
             return false;
         const int32 footprint = pDef->_footprint;
@@ -1328,7 +1319,7 @@ namespace sw
 
     bool RTSSimulation::findBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const
     {
-        const RTSUnitDef* pDef = _pCatalog != nullptr ? _pCatalog->find( buildingID ) : nullptr;
+        const RTSUnitDef* pDef = _pCatalog->find( buildingID );
         if ( pDef == nullptr || pDef->_kind != RTSUnitKind::Building )
             return false;
         if ( pDef->_bExtractor )
@@ -1790,8 +1781,6 @@ namespace sw
         // 이 형식은 복사하지 않는다 — 읽기는 새 목록에 받아 끝까지 맞으면 옮기고, 쓰기는 지금 목록을 그대로 놓는다.
         io.expect( _grid.getWidth() );
         io.expect( _grid.getHeight() );
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         vector<uint8>  restoredTerrain;
         vector<uint8>& listTerrainBlocked = io.isWriting() ? _listTerrainBlocked : restoredTerrain;
         io.value( listTerrainBlocked );

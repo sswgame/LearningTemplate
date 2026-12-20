@@ -47,7 +47,7 @@ namespace
         static inline int32                    s_thinkCount = 0;
 
         RTSCatalog          _catalog;
-        RTSSimulation       _world;
+        optional<RTSSimulation> _world;
         Wallet              _wallet;
         Wallet              _arrOtherWallet[3];
         RTSCommanderAI      _ai;
@@ -64,13 +64,13 @@ namespace
         [[nodiscard]] bool setUp()
         {
             s_thinkCount = 0;
-            if ( _catalog.loadFromDetachedText( kCommanderUnitXML, "RTSCommanderAITest" ) == false || _world.initialize( _catalog, 48, 48 ) == false )
+            if ( _catalog.loadFromDetachedText( kCommanderUnitXML, "RTSCommanderAITest" ) == false || RTSSimulation::tryEmplace( _world, _catalog, 48, 48 ) == false )
                 return false;
-            _wallet.add( _world.getSettings()._mineralCurrency, 1000 );
-            (void)_world.addPlayer( 0, _wallet, float3{ 6.0f, 0.0f, 6.0f } );
-            (void)_world.addPlayer( 0, _arrOtherWallet[0], float3{ 8.0f, 0.0f, 8.0f } );   // 같은 팀 - 가장 가깝지만 적이 아니다
-            (void)_world.addPlayer( 1, _arrOtherWallet[1], float3{ 25.0f, 0.0f, 25.0f } ); // 가까운 적
-            (void)_world.addPlayer( 1, _arrOtherWallet[2], float3{ 42.0f, 0.0f, 42.0f } ); // 먼 적
+            _wallet.add( _world->getSettings()._mineralCurrency, 1000 );
+            (void)_world->addPlayer( 0, _wallet, float3{ 6.0f, 0.0f, 6.0f } );
+            (void)_world->addPlayer( 0, _arrOtherWallet[0], float3{ 8.0f, 0.0f, 8.0f } );   // 같은 팀 - 가장 가깝지만 적이 아니다
+            (void)_world->addPlayer( 1, _arrOtherWallet[1], float3{ 25.0f, 0.0f, 25.0f } ); // 가까운 적
+            (void)_world->addPlayer( 1, _arrOtherWallet[2], float3{ 42.0f, 0.0f, 42.0f } ); // 먼 적
             _units._workerID                = CatalogKey<RTSUnitDef>{ kWorker };
             _units._depotID                 = CatalogKey<RTSUnitDef>{ kDepot };
             _units._supplyID                = CatalogKey<RTSUnitDef>{ kSupply };
@@ -94,7 +94,7 @@ namespace
             BehaviorTree tree;
             const int32  root = tree.addSequence( nullopt, "Root" ).value();
             (void)tree.addAction( root, "Task", function );
-            _ai.initialize( &_world, player, _settings, _units, tree );
+            _ai.initialize( &*_world, player, _settings, _units, tree );
         }
 
         /** @brief 등록된 동작 @p pAction(`rts.defend` 등) 하나로 된 트리로 AI 를 시작합니다. 설정(`_settings`)을 고친 뒤에 부릅니다. */
@@ -105,25 +105,25 @@ namespace
             BehaviorTree tree;
             const int32  root = tree.addSequence( nullopt, "Root" ).value();
             (void)tree.addAction( root, "Task", call );
-            _ai.initialize( &_world, player, _settings, _units, tree );
+            _ai.initialize( &*_world, player, _settings, _units, tree );
         }
 
         /** @brief 생각 간격 하나를 흘립니다. 한 번 생각합니다(첫 번째는 시작하자마자, 그 뒤는 간격이 찰 때). */
         void think() { _ai.update( GameSeconds{ _settings._thinkInterval.toSecondsFloat32() } ); }
 
-        RTSUnitID spawnDepot( int32 owner = 0 ) { return _world.spawnUnit( kDepot, owner, float3{ 4.5f, 0.0f, 4.5f } ); }
-        RTSUnitID spawnMinerals() { return _world.spawnUnit( kMinerals, RTSSimulation::kNoOwner, float3{ 14.5f, 0.0f, 4.5f } ); }
-        RTSUnitID spawnWorker( float32 z = 12.5f ) { return _world.spawnUnit( kWorker, 0, float3{ 10.5f, 0.0f, z } ); }
-        RTSUnitID spawnMarine( float32 x = 12.5f ) { return _world.spawnUnit( kMarine, 0, float3{ x, 0.0f, 14.5f } ); }
+        RTSUnitID spawnDepot( int32 owner = 0 ) { return _world->spawnUnit( kDepot, owner, float3{ 4.5f, 0.0f, 4.5f } ); }
+        RTSUnitID spawnMinerals() { return _world->spawnUnit( kMinerals, RTSSimulation::kNoOwner, float3{ 14.5f, 0.0f, 4.5f } ); }
+        RTSUnitID spawnWorker( float32 z = 12.5f ) { return _world->spawnUnit( kWorker, 0, float3{ 10.5f, 0.0f, z } ); }
+        RTSUnitID spawnMarine( float32 x = 12.5f ) { return _world->spawnUnit( kMarine, 0, float3{ x, 0.0f, 14.5f } ); }
 
         const RTSOrder* findOrder( RTSUnitID unitID ) const
         {
-            const RTSUnit* pUnit = _world.findUnit( unitID );
+            const RTSUnit* pUnit = _world->findUnit( unitID );
             return pUnit != nullptr ? pUnit->findOrder() : nullptr;
         }
         size_t countProduction( RTSUnitID unitID ) const
         {
-            const RTSUnit* pUnit = _world.findUnit( unitID );
+            const RTSUnit* pUnit = _world->findUnit( unitID );
             return pUnit != nullptr ? pUnit->_listProduction.size() : 0;
         }
 
@@ -221,7 +221,7 @@ SW_TEST_CASE( RTSCommanderAITest, NotifyFiltersAttackEvents )
 
     const RTSUnitID depotID = rig.spawnDepot();
     SW_REQUIRE_TRUE( depotID.isValid() );
-    const float3 depot = rig._world.findUnit( depotID )->_position;
+    const float3 depot = rig._world->findUnit( depotID )->_position;
 
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 30.0f, 0.0f, 0.0f } ) ); // 반경 밖
     SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
@@ -313,13 +313,13 @@ SW_TEST_CASE( RTSCommanderAITest, TrainWorkersStopsAtTargetAndOneAtATime )
     const RTSUnitID depotID     = rig.spawnDepot();
     SW_REQUIRE_TRUE( rig.spawnWorker().isValid() );
     rig.start( "rts.trainWorkers" );
-    const int64 mineralsBefore = rig._world.getMinerals( 0 );
+    const int64 mineralsBefore = rig._world->getMinerals( 0 );
 
     rig.think();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( depotID ) );
     rig.think();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( depotID ) ); // 노는 본진만
-    SW_EXPECT_EQUAL( mineralsBefore - 50, rig._world.getMinerals( 0 ) );
+    SW_EXPECT_EQUAL( mineralsBefore - 50, rig._world->getMinerals( 0 ) );
 
     Rig atTarget;
     SW_REQUIRE_TRUE( atTarget.setUp() );
@@ -342,7 +342,7 @@ SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
     SW_REQUIRE_TRUE( rig.spawnMinerals().isValid() );
     const RTSUnitID workerID = rig.spawnWorker();
     const RTSUnitID spareID  = rig.spawnWorker( 14.5f );
-    (void)rig._world.update( GameSeconds{ 0.1f }, 1.0f ); // 보급을 센다: 상한 10, 쓴 2
+    (void)rig._world->update( GameSeconds{ 0.1f }, 1.0f ); // 보급을 센다: 상한 10, 쓴 2
 
     rig._settings._supplyMargin = 3;
     rig.start( "rts.buildSupply" );
@@ -359,7 +359,7 @@ SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
     const RTSOrder* pOrder = pFirst != nullptr ? pFirst : pSecond;
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::Build );
     SW_EXPECT_TRUE( pOrder->_buildID == Rig::kSupply );
-    const RTSUnit* pBuilder = rig._world.findUnit( pFirst != nullptr ? workerID : spareID );
+    const RTSUnit* pBuilder = rig._world->findUnit( pFirst != nullptr ? workerID : spareID );
     SW_REQUIRE_EQUAL( size_t( 2 ), pBuilder->_listOrder.size() );
     SW_EXPECT_TRUE( pBuilder->_listOrder.back()._type == RTSOrderKind::Gather );
 
@@ -378,7 +378,7 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
     const RTSUnitID mineralID = rig.spawnMinerals();
     const RTSUnitID gatherID  = rig.spawnWorker();
     const RTSUnitID idleID    = rig.spawnWorker( 14.5f );
-    SW_REQUIRE_TRUE( rig._world.issueGather( gatherID, mineralID ) == RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( rig._world->issueGather( gatherID, mineralID ) == RTSCommandResult::Ok );
     rig._settings._workerTarget = 2;
     rig.start( "rts.buildProduction" );
     rig.think();
@@ -390,12 +390,12 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
     SW_REQUIRE_TRUE( busy.setUp() );
     SW_REQUIRE_TRUE( busy.spawnDepot().isValid() );
     const RTSUnitID movingID = busy.spawnWorker();
-    SW_REQUIRE_TRUE( busy._world.issueMove( movingID, float3{ 30.5f, 0.0f, 30.5f } ) == RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( busy._world->issueMove( movingID, float3{ 30.5f, 0.0f, 30.5f } ) == RTSCommandResult::Ok );
     busy._settings._workerTarget = 2;
     busy.start( "rts.buildProduction" );
     busy.think();
     SW_EXPECT_TRUE( busy.findOrder( movingID )->_type == RTSOrderKind::Move );
-    SW_EXPECT_EQUAL( 0, busy._world.countPlanned( 0, Rig::kBarracks ) );
+    SW_EXPECT_EQUAL( 0, busy._world->countPlanned( 0, Rig::kBarracks ) );
 }
 
 /**
@@ -415,7 +415,7 @@ SW_TEST_CASE( RTSCommanderAITest, BuildProductionChecksTargetAndWorkerCount )
     Rig atTarget;
     SW_REQUIRE_TRUE( atTarget.setUp() );
     SW_REQUIRE_TRUE( atTarget.spawnDepot().isValid() );
-    SW_REQUIRE_TRUE( atTarget._world.spawnUnit( Rig::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } ).isValid() );
+    SW_REQUIRE_TRUE( atTarget._world->spawnUnit( Rig::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } ).isValid() );
     const RTSUnitID idleID               = atTarget.spawnWorker();
     atTarget._settings._workerTarget     = 2;
     atTarget._settings._productionTarget = 1;
@@ -437,8 +437,8 @@ SW_TEST_CASE( RTSCommanderAITest, TrainArmyFillsEachIdleProducerOnce )
 {
     Rig rig;
     SW_REQUIRE_TRUE( rig.setUp() );
-    const RTSUnitID firstID  = rig._world.spawnUnit( Rig::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } );
-    const RTSUnitID secondID = rig._world.spawnUnit( Rig::kBarracks, 0, float3{ 30.5f, 0.0f, 20.5f } );
+    const RTSUnitID firstID  = rig._world->spawnUnit( Rig::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } );
+    const RTSUnitID secondID = rig._world->spawnUnit( Rig::kBarracks, 0, float3{ 30.5f, 0.0f, 20.5f } );
     SW_REQUIRE_TRUE( firstID.isValid() && secondID.isValid() );
     rig.start( "rts.trainArmy" );
     rig.think();

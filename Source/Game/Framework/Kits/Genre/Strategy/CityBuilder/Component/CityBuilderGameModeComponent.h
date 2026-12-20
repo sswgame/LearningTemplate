@@ -53,7 +53,8 @@ namespace sw
         [[nodiscard]] virtual bool submitTimeInput( GameSpeedCommand command );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const CitySimulation& getCity() const { return _city; }
+        /** @brief 열린 판의 도시입니다. 판을 열기 전에는 계약 위반입니다(`isStarted` 로 먼저 거른다). */
+        const CitySimulation& getCity() const { return requireCity(); }
         /** @brief 도시가 묶인 카탈로그입니다(도시가 든 행 번호 · 정의 포인터와 같은 판). 판을 열기 전에는 nullptr 입니다. */
         const CityCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief `findCatalog` 를 소유 포인터로 돌려줍니다 — 어느 판으로 모습을 지었는지 기억하는 뷰가 쥔다. */
@@ -71,7 +72,7 @@ namespace sw
         void logStatus() const override;
         /** @brief 도시의 인구입니다. */
         FUNCTION( Watch = "City.Population", Tooltip = "Population of the city" )
-        int32             getPopulation() const { return _city.getPopulation(); }
+        optional<int32>   findPopulation() const { return _city.has_value() ? optional<int32>( _city->getPopulation() ) : nullopt; }
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
 
@@ -84,17 +85,34 @@ namespace sw
     protected:
         /** @brief 씬이 적은 도시 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool acquireCatalog();
-        /** @brief 연 도시(`getMutableCity().initialize` 뒤)의 알림 소비자 표를 얻고 센 수 · 알림을 비웁니다. `startGame` 의 끝에 부른다. */
-        [[nodiscard]] bool beginCity();
+        /** @brief 만든 도시 @p city 를 이 판의 도시로 들이고 알림 소비자 표를 얻고 센 수 · 알림을 비웁니다. `startGame` 의 끝에 부른다. */
+        [[nodiscard]] bool beginCity( CitySimulation&& city );
         /** @brief 이번 걸음의 도시 알림을 꺼냅니다. 걸음마다(시간이 멈춘 프레임도) 한 번 부른다 — 부르지 않으면 지난 알림이 남는다. */
         void collectStepEvents();
         /** @brief 배치가 바뀌었음을 알립니다(자동 계획 · 복원 — 명령은 스스로 올린다). */
-        void                    markLayoutChanged() { ++_layoutRevision; }
-        CitySimulation&         getMutableCity() { return _city; }
+        void markLayoutChanged() { ++_layoutRevision; }
+        /** @brief 도시가 열렸는지입니다(복원 · 저장은 열린 판만 한다). */
+        bool                    hasCity() const { return _city.has_value(); }
+        CitySimulation&         getMutableCity() { return requireCity(); }
         const GameSpeedControl& getSpeed() const { return _speed; }
         GameSpeedControl&       getMutableSpeed() { return _speed; }
         /** @brief 새 판의 시작 돈입니다(카탈로그 규칙의 통화). */
         int32 getStartingMoney() const { return _startingMoney; }
+
+    private:
+        /** @brief 열린 도시입니다. 열기 전이면 계약 위반으로 멈춥니다. */
+        const CitySimulation& requireCity() const
+        {
+            if ( _city.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_city;
+        }
+        CitySimulation& requireCity()
+        {
+            if ( _city.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_city;
+        }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )
@@ -107,8 +125,8 @@ namespace sw
 
         BoundAssetRef<CityCatalog> _pCatalog;
         PROPERTY( CustomState )
-        CitySimulation _city;           ///< 파생의 상태 본문(`serializeGameState`)이 싣는다
-        ConsumerLease  _cityEventLease; ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
+        optional<CitySimulation> _city;           ///< 열린 판에만 있다. 파생의 상태 본문(`serializeGameState`)이 싣는다
+        ConsumerLease            _cityEventLease; ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
         PROPERTY( Transient )
         vector<CityEvent> _listStepEvent; ///< `getStepEvents`
         PROPERTY( RuntimeState )

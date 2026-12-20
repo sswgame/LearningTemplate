@@ -53,38 +53,26 @@ namespace sw
 
 namespace sw
 {
-    SRPGBattlefield::SRPGBattlefield()
+    SRPGBattlefield::SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed )
         : _listTerrain{}
         , _listUnit{}
         , _eventBuffer{}
         , _cellMarks{}
-        , _settings{}
-        , _pCatalog{ nullptr }
-        , _topology{}
+        , _settings{ catalog.getRules() }
+        , _pCatalog{ &catalog }
+        , _topology{ width, height } // 음수는 0 셀로 처리한다
         , _land{}
     {
-    }
-
-    void SRPGBattlefield::initialize( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed )
-    {
-        _pCatalog = &catalog;
-        _topology = GridTopology{ width, height }; // 음수는 0 셀로 처리한다
-        _settings = catalog.getRules();
         _random.setSeed( seed );
         const SRPGTerrainDef* pTerrain = catalog.findTerrain( defaultTerrain );
         if ( pTerrain == nullptr )
             SW_LOG_WARNING_ID( "SRPGBattlefield.UnknownDefaultTerrainCells", "unknown default terrain '%#' - cells are impassable until painted", defaultTerrain.c_str() );
         _listTerrain.assign( static_cast<size_t>( _topology.getCellCount() ), pTerrain );
-        _listUnit.clear();
-        _eventBuffer.clear();
-        _turn       = 0;
-        _activeUnit = constant::invalid_index::kInt32;
-        _phaseTeam  = kSRPGPlayerTeam;
     }
 
     bool SRPGBattlefield::setTerrain( const int2& cell, const hashed_string& terrainID )
     {
-        const SRPGTerrainDef*  pTerrain  = _pCatalog != nullptr ? _pCatalog->findTerrain( terrainID ) : nullptr;
+        const SRPGTerrainDef*  pTerrain  = _pCatalog->findTerrain( terrainID );
         const optional<size_t> cellIndex = _topology.findOffset( cell );
         if ( pTerrain == nullptr || cellIndex.has_value() == false )
             return false;
@@ -107,8 +95,6 @@ namespace sw
 
     expected<int32> SRPGBattlefield::addUnit( const hashed_string& unitID, const hashed_string& pilotID, int32 team, const int2& cell, int32 pilotLevel )
     {
-        if ( _pCatalog == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the battlefield has no catalog" } );
         if ( team < 0 || team >= kSRPGTeamCount )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the team is outside 0..2" } );
         SRPGUnit unit;
@@ -541,7 +527,7 @@ namespace sw
     void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
     {
         SRPGUnit*  pUnit          = findUnit( unitIndex );
-        const bool bCannotGrantXP = pUnit == nullptr || _pCatalog == nullptr || amount <= 0;
+        const bool bCannotGrantXP = pUnit == nullptr || amount <= 0;
         if ( bCannotGrantXP )
             return;
         if ( pUnit->_pilotLevel.addXP( _pCatalog->getPilotCurve(), amount ) > 0 )
@@ -560,8 +546,6 @@ namespace sw
         io.reflected( *this ); // 난수 · 턴 · 차례 유닛 · 국면 팀 · 턴 순서 — 나머지는 리플렉션 밖 값(지형 · 기체 · 파일럿 포인터, 셀)이다
         io.expect( _topology._width );
         io.expect( _topology._height );
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         for ( const SRPGTerrainDef*& pTerrain : _listTerrain )
         {
             io.reference( pTerrain, [this]( const hashed_string& terrainID )
@@ -618,8 +602,7 @@ namespace sw
         outListUnitID.clear();
         const SRPGUnit* pUnit = findUnit( unitIndex );
         // 격파된 유닛을 개발하면 HP 가 가득 찬 채 죽어 있는 유닛이 된다.
-        const bool bUnitKnown = pUnit != nullptr && _pCatalog != nullptr;
-        if ( bUnitKnown == false || pUnit->_bAlive == SW_FALSE )
+        if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return;
         for ( const SRPGDevelopTarget& target : pUnit->_pDef->_listDevelop )
         {

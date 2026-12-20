@@ -48,6 +48,11 @@ namespace sw
                     writer.addLine( "target", "none (the cursor has no SRPG game mode)" );
                     return;
                 }
+                if ( pDirector->isStarted() == false )
+                {
+                    writer.addLine( "target", "none (the SRPG game is not open)" ); // 전장은 판이 열린 뒤에만 있다
+                    return;
+                }
                 const SRPGCatalog* const pCatalog = pDirector->findCatalog();
                 const vector<SRPGUnit>&  listUnit = pDirector->getField().getUnits();
                 for ( size_t unitIndex = 0; unitIndex < listUnit.size(); ++unitIndex )

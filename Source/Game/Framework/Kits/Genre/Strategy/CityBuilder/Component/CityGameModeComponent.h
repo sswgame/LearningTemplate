@@ -60,8 +60,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 빈 도시를 열고 공유 땅을 빌립니다(시작과 복원이 같은 설정으로 연다). 설정이 범위 밖이면 도시가 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeCity( CitySimulation& outCity, GameStateComponent& state, WalletComponent& wallet ) const;
+        /** @brief 빈 도시를 열고 공유 땅을 빌립니다(시작과 복원이 같은 설정으로 연다). 설정이 범위 밖이면 도시가 오류를 남기고 비어 있습니다. 카탈로그를 얻은 뒤에 부른다. */
+        [[nodiscard]] optional<CitySimulation> makeCity( GameStateComponent& state, WalletComponent& wallet ) const;
         /** @brief 첫 틱의 배치 — 기념 건물과 도로입니다. 놓지 못하면 이유를 남긴다(데이터 오류). */
         void layOutTown();
 

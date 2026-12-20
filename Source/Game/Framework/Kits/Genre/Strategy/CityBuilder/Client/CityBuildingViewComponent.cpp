@@ -55,8 +55,9 @@ namespace sw
         // 모델 표를 나눠 주는 도시 뷰는 디렉터와 같은 오브젝트다(도시 뷰가 건물을 세우며 그 오브젝트를 적는다).
         const CityBuilderGameModeComponent* pGameMode = findGameMode<CityBuilderGameModeComponent>();
         const CityViewComponent*            pCityView = findGameMode<CityViewComponent>();
-        if ( pGameMode == nullptr || pCityView == nullptr )
-            return;
+        const bool                          bOpen     = pGameMode != nullptr && pGameMode->isStarted();
+        if ( bOpen == false || pCityView == nullptr )
+            return;                                                    // 열린 판의 도시만 읽는다
         const RuleViewCatalog* pViews = pCityView->getBuildingViews(); // 표를 적지 않은 도시는 모두 색 상자다
         // 같은 그룹의 다른 건물과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
         const vector<CityBuilding>& listBuilding         = pGameMode->getCity().getBuildings();
@@ -86,9 +87,8 @@ namespace sw
         }
         else
         {
-            const CityCatalog*       pCatalog     = pGameMode->findCatalog();
-            const bool               bLevelHeight = def._kind == CityBuildingKind::House && bInhabited && pCatalog != nullptr;
-            const CityHouseLevelDef* pLevel       = bLevelHeight ? pCatalog->findHouseLevel( pBuilding->_level ) : nullptr;
+            const bool               bLevelHeight = def._kind == CityBuildingKind::House && bInhabited;
+            const CityHouseLevelDef* pLevel       = bLevelHeight ? pGameMode->findCatalog()->findHouseLevel( pBuilding->_level ) : nullptr; // 열린 판은 카탈로그를 쥐고 있다
             const float32            height       = pLevel != nullptr ? pLevel->_blockHeight : def._blockHeight;
             pMesh->setMeshID( def._kind == CityBuildingKind::Decoration ? "Cylinder" : "Cube" );
             pMesh->setLocalScale( float3{ size - _blockInset, height, size - _blockInset } );

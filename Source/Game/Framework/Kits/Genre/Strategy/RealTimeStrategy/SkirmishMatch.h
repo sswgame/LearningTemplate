@@ -159,24 +159,37 @@ namespace sw
          * @param humanMask 사람이 맡는 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`, 0 이면 모두 AI). 사람 쪽 일꾼도 처음에는 광물을 캐러 간다.
          * @param startMinerals 플레이어마다 시작 광물입니다.
          * @param pCommanderTree 컴퓨터 상대의 행동 트리입니다. AI 마다 트리를 복사해 쥐어 판은 받은 때의 트리로 끝까지 돈다. 모두 사람이면 nullptr 입니다.
-         * @return 지도가 틀렸거나(절벽 레이어 없음 · 플레이어 수 · 맵 밖 시작 지점 · 놓을 수 없는 배치) 월드(`RTSSimulation::initialize`)가 거절하면 까닭을 남기고 false 입니다. 그러면 판을 시작하지 않는다.
+         * @return 지도가 틀렸거나(절벽 레이어 없음 · 플레이어 수 · 맵 밖 시작 지점 · 놓을 수 없는 배치) 월드(`RTSSimulation::tryEmplace`)가 거절하면 까닭을 남기고 false 입니다. 그러면 판을 시작하지 않는다.
          */
-        [[nodiscard]] bool initialize( const RTSCatalog* pCatalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
+        [[nodiscard]] bool initialize( const RTSCatalog& catalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
         /** @brief 월드를 배속 @p timeScale 로 걸음마다 돌리고, 걸음마다 AI 를 돌려 알림을 넘기고 사냥을 판정합니다. 상태는 간격마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
         /** @brief 이번까지 쌓인 월드 알림(화면용 사본)을 꺼냅니다. */
         void pollEvents( vector<RTSEvent>& outListEvent );
 
-        RTSSimulation&       getWorld() { return _world; }
-        const RTSSimulation& getWorld() const { return _world; }
-        bool                 hasHumanPlayer() const { return _humanMask != 0; }
-        bool                 isHumanPlayer( int32 player ) const { return 0 <= player && player < getPlayerCount() && ( _humanMask & ( 1u << player ) ) != 0; }
+        /** @brief 열린 판의 월드입니다. 판을 열기 전에는 계약 위반으로 멈춥니다(`isOpen` 으로 먼저 거른다). */
+        RTSSimulation& getWorld()
+        {
+            if ( _world.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_world;
+        }
+        const RTSSimulation& getWorld() const
+        {
+            if ( _world.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_world;
+        }
+        /** @brief `initialize` 가 월드를 열었는지입니다. */
+        bool isOpen() const { return _world.has_value(); }
+        bool hasHumanPlayer() const { return _humanMask != 0; }
+        bool isHumanPlayer( int32 player ) const { return 0 <= player && player < getPlayerCount() && ( _humanMask & ( 1u << player ) ) != 0; }
         /** @brief 플레이어 수(지도의 시작 지점 수)입니다. 판을 열기 전에는 0 입니다. */
         int32 getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 락스텝 두 프로세스가 같은 틱에 같은 값을 내야 합니다. */
         uint32                computeChecksum() const;
-        bool                  isMatchEnded() const { return _world.isMatchEnded(); }
+        bool                  isMatchEnded() const { return getWorld().isMatchEnded(); }
         SkirmishPlayerSummary makeSummary( int32 player ) const;
         /** @brief 플레이어 @p player 를 맡은 컴퓨터 상대입니다. 사람이 맡았거나 범위 밖이면 nullptr 입니다(자동화 감시 값 `Skirmish.AITask`). */
         const RTSCommanderAI* findAI( int32 player ) const
@@ -216,8 +229,8 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        RTSSimulation _world;
-        ConsumerLease _eventLease; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
+        optional<RTSSimulation> _world;      ///< 열린 판에만 있다(경로 풀이가 같은 객체의 격자를 참조해 옮길 수 없어 제자리에 짓는다)
+        ConsumerLease           _eventLease; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
         PROPERTY( CustomState )
         vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
         PROPERTY( Transient )

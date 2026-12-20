@@ -61,7 +61,7 @@ namespace sw
         bool                 isLocalPlayerHuman() const override { return _match.isHumanPlayer( getLocalPlayer() ); }
         /** @brief 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
         FUNCTION( Watch = "Skirmish.UnitCount", Tooltip = "Units and buildings of both players" )
-        uint32 countUnits() const;
+        optional<uint32> findUnitCount() const;
         /** @brief 컴퓨터가 맡은 플레이어 수입니다. 자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;
