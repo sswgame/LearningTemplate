@@ -426,11 +426,13 @@ namespace sw
                 _listTargetScratch.push_back( SceneVoxelPaintTarget{ current._pScene.get(), pPainted, current._wordOffset, current._emissionOffset, current._staticWordOffset, current._staticEmissionOffset } );
             _listPaintedNext.push_back( std::move( current ) );
         }
-        const SceneVoxelPaintPlan plan = SceneVoxelizer::planPaint( _listTargetScratch ); // 지난 장면(`_listPainted`)을 읽는다 — 아래에서 바꾼다
+        SceneVoxelPaintPlan& plan = _paintPlan;
+        SceneVoxelizer::planPaint( _listTargetScratch, plan ); // 지난 장면(`_listPainted`)을 읽는다 — 아래에서 바꾼다
         if ( plan.isEmpty() == false && uploadPaint( phase, plan, bCreateMissingMeshes ) == false )
         {
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreatePaintBuffers", "Failed to create the voxel paint buffers (%# vertices, %# indices) - realtime light probes do not update", plan._vertexCount,
                              plan._indexCount );
+            plan.clear();
             _listPainted.clear();
             _listPendingCopy.clear();
             return false;
@@ -443,6 +445,7 @@ namespace sw
         _arrVoxelThreadCount[3] = plan._movingThreadCount;
         outChanged              = plan.isEmpty() == false;
         _bPaintPending          = plan.isEmpty() ? SW_FALSE : SW_TRUE;
+        plan.clear(); // 메시 참조를 놓는다(저장소는 남는다)
         return true;
     }
 

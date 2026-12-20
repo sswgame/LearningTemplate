@@ -345,20 +345,21 @@ namespace sw
         return MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::max( static_cast<float32>( longest ) / MathUtil::sqrt( static_cast<float32>( triangleCount ) ), 1.0f ) ) );
     }
 
-    SceneVoxelPaintPlan SceneVoxelizer::planPaint( const vector<SceneVoxelPaintTarget>& listTarget )
+    void SceneVoxelizer::planPaint( const vector<SceneVoxelPaintTarget>& listTarget, SceneVoxelPaintPlan& outPlan )
     {
         using Internal = SceneVoxelizerInternal;
-        SceneVoxelPaintPlan plan;
-        // 장면이 그대로인 프레임(대부분)은 목록이 비어 있다 — 머리 행 넷을 잡지 않고 빈 계획을 돌려준다(`isEmpty` 는 스레드 수만 본다).
+        outPlan.clear();
+        // 장면이 그대로인 프레임(대부분)은 목록이 비어 있다 — 머리 행을 쓰지 않은 빈 계획이다(`isEmpty` 는 스레드 수만 본다).
         if ( listTarget.empty() )
-            return plan;
-        unordered_map<const Mesh*, uint32> mapSpan;
-        vector<SceneVoxelGrid::CellRange>  listRange;
-        const float4x4                     identity{};
-        uint32                             clearJobCount   = 0;
-        uint32                             paintJobCount   = 0;
-        uint32                             restoreJobCount = 0;
-        uint32                             movingJobCount  = 0;
+            return;
+        SceneVoxelPaintPlan&                plan      = outPlan;
+        unordered_map<const Mesh*, uint32>& mapSpan   = plan._mapSpanScratch;
+        vector<SceneVoxelGrid::CellRange>&  listRange = plan._listRangeScratch;
+        const float4x4                      identity{};
+        uint32                              clearJobCount   = 0;
+        uint32                              paintJobCount   = 0;
+        uint32                              restoreJobCount = 0;
+        uint32                              movingJobCount  = 0;
         for ( vector<float4>* pListRow : { &plan._listClearRow, &plan._listPaintRow, &plan._listRestoreRow, &plan._listMovingRow } )
         {
             pListRow->push_back( float4{} ); // 머리 행 — 수를 다 센 뒤에 채운다
@@ -414,6 +415,5 @@ namespace sw
         plan._listPaintRow[0]   = packBits( paintJobCount, plan._paintThreadCount, kJobModePaint, kThreadsPerRow );
         plan._listRestoreRow[0] = packBits( restoreJobCount, plan._restoreThreadCount, kJobModeRestore, kThreadsPerRow );
         plan._listMovingRow[0]  = packBits( movingJobCount, plan._movingThreadCount, kJobModePaint, kThreadsPerRow );
-        return plan;
     }
 } // namespace sw

@@ -136,6 +136,8 @@ namespace sw
          *        스카이 라이트가 없으면 모두 0 이다(단계 수 0 — 셰이더가 읽지 않는다).
          */
         const float4& getSkyLight() const { return _skyLight; }
+        /** @brief 실시간 볼륨의 복셀 장면을 고칠 때 바뀐 메시 칸을 모으는 임시 목록입니다(`collectSceneLights`). 수집기가 프레임을 넘어 쥐어 용량을 다시 쓴다. */
+        vector<uint32>& editMeshChangeScratch() { return _listMeshChangeScratch; }
 
     private:
         /** @brief 펼칠 원본 하나입니다 — 여섯 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
@@ -172,6 +174,7 @@ namespace sw
 
     private:
         vector<uint64>                   _listKeyScratch;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
+        vector<uint32>                   _listMeshChangeScratch;                                   ///< `editMeshChangeScratch`
         vector<uint64>                   _listKey;                                                 ///< `_pElements` 를 만든 열쇠
         vector<Source>                   _listSourceScratch;                                       ///< 이번 수집의 원본(차례대로)
         uint32                           _elementCountScratch{ 0 };                                ///< 이번 수집에서 잡은 원소 수(float4)

@@ -117,11 +117,11 @@ namespace sw
              *          모은 것이 바뀌면 사본을 고쳐 새 포인터로 넣는다(지난 장면은 렌더 스레드가 칠한 장면으로 들고 있다).
              */
             static shared_ptr<const SceneVoxelizeInput> refreshVoxelScene( shared_ptr<const SceneVoxelizeInput> pCached, const PrimitiveRegistry& primitives, Material* pSceneDefault,
-                                                                           const LightProbeVolumeComponent& volume, uint64 cacheChangeGeneration )
+                                                                           const LightProbeVolumeComponent& volume, uint64 cacheChangeGeneration, vector<uint32>& listChangedSlot )
             {
-                const uint64   generation       = primitives.getSetGeneration();
-                const uint64   changeGeneration = primitives.getMeshChangeGeneration();
-                vector<uint32> listChangedSlot;
+                const uint64 generation       = primitives.getSetGeneration();
+                const uint64 changeGeneration = primitives.getMeshChangeGeneration();
+                listChangedSlot.clear();
                 if ( primitives.collectMeshChanges( cacheChangeGeneration, listChangedSlot ) == false )
                 {
                     shared_ptr<const SceneVoxelizeInput> pRebuilt = make_shared<SceneVoxelizeInput>( SceneVoxelizer::makeScene( primitives, pSceneDefault, volume.computeRealtimeVoxelBounds(), volume.getVoxelSize() ) );
@@ -152,7 +152,7 @@ namespace sw
                 }
                 else if ( cacheGeneration != primitives.getSetGeneration() || cacheChangeGeneration != primitives.getMeshChangeGeneration() )
                 {
-                    pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cacheChangeGeneration );
+                    pVoxelScene = refreshVoxelScene( std::move( pVoxelScene ), primitives, scene.getMaterial(), volume, cacheChangeGeneration, inoutProbeElement.editMeshChangeScratch() );
                 }
                 if ( pVoxelScene->_grid.isEmpty() )
                     return; // 상자가 유효하지 않다 — 갱신할 장면이 없다

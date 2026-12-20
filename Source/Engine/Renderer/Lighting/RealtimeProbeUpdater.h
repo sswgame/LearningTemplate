@@ -274,6 +274,7 @@ namespace sw
         vector<PaintedVolume>         _listPainted;                            ///< 지금 복셀 버퍼에 칠해진 볼륨들(요청 차례)
         vector<PaintedVolume>         _listPaintedNext;                        ///< `prepareVoxelPaint` 가 짓는 이번 프레임의 칠한 볼륨들(끝에 `_listPainted` 와 맞바꾼다)
         vector<SceneVoxelPaintTarget> _listTargetScratch;                      ///< 칠할 대상 임시 목록
+        SceneVoxelPaintPlan           _paintPlan;                              ///< `prepareVoxelPaint` 가 프레임마다 다시 짓는 칠하기 계획(저장소를 다시 쓴다)
         vector<PendingPositionCopy>   _listPendingCopy;                        ///< 이번 프레임 업로드 단계가 기록할 위치 복사
         vector<RHIBufferTransition>   _listBefore;                             ///< `recordUploads` 의 복사 앞 전환
         vector<RHIBufferTransition>   _listAfter;                              ///< 복사 뒤 전환

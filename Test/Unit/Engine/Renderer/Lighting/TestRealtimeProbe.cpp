@@ -68,12 +68,20 @@ namespace
         return scene;
     }
 
+    /** @brief 대상들의 칠하기 계획을 새 계획 하나에 짜서 돌려줍니다. */
+    sw::SceneVoxelPaintPlan planOnce( const sw::vector<sw::SceneVoxelPaintTarget>& listTarget )
+    {
+        sw::SceneVoxelPaintPlan plan;
+        sw::SceneVoxelizer::planPaint( listTarget, plan );
+        return plan;
+    }
+
     /** @brief 장면 하나를 처음부터 칠한 결과입니다(칠할 일을 CPU 기준 구현으로 돌린다). */
     sw::test::SceneVoxelReference paintWhole( const sw::SceneVoxelizeInput& scene )
     {
         sw::vector<uint32> words( scene._grid.getWordCount(), 0xFFFFFFFFu ); // 지우기가 먼저 돈다 — 앞 내용에 기대지 않는다
         words.back() = 0u;                                                   // 마지막 단어의 남는 비트는 칸이 아니다
-        sw::test::SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
+        sw::test::SceneVoxelReference::executePlan( planOnce( {
                                                         sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
         } ),
                                                     words );
@@ -300,7 +308,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Inside", sw::float3{ 1.0f, 0.5f, 0.0f }, nullptr, true ) );
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
-    const sw::SceneVoxelPaintPlan addPlan = sw::SceneVoxelizer::planPaint( {
+    const sw::SceneVoxelPaintPlan addPlan = planOnce( {
         sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
     } );
     SW_EXPECT_TRUE( addPlan._clearThreadCount < current._grid.getCellCount() ); // 격자 전체가 아니다
@@ -317,7 +325,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     pObjects->processDeferredDestruction();
     SW_REQUIRE_TRUE( registry.collectMeshChanges( generation, listChanged ) );
     SW_EXPECT_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
-    SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
+    SceneVoxelReference::executePlan( planOnce( {
                                           sw::SceneVoxelPaintTarget{ &current, &painted, 0u, sw::SceneVoxelizer::kNoEmission }
     } ),
                                       words );
@@ -326,7 +334,7 @@ SW_TEST_CASE( SceneVoxelizerTest, RepaintsOnlyChangedOccluders )
     SW_EXPECT_TRUE( afterRemove.countOccupied() < afterAdd.countOccupied() );
 
     // 같은 장면이면 할 일이 없다.
-    SW_EXPECT_TRUE( sw::SceneVoxelizer::planPaint( {
+    SW_EXPECT_TRUE( planOnce( {
                                                        sw::SceneVoxelPaintTarget{ &current, &current, 0u, sw::SceneVoxelizer::kNoEmission }
     } )
                         .isEmpty() );
@@ -375,7 +383,7 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
         painted = current;
         SW_REQUIRE_TRUE( sw::SceneVoxelizer::updateScene( current, registry, sceneOpaque.get(), listChanged ) );
         SW_REQUIRE_EQUAL( size_t( 1 ), current._listMovingSource.size() );
-        const sw::SceneVoxelPaintPlan plan = sw::SceneVoxelizer::planPaint( {
+        const sw::SceneVoxelPaintPlan plan = planOnce( {
             sw::SceneVoxelPaintTarget{ &current, pPainted, 0u, sw::SceneVoxelizer::kNoEmission, wordCount, sw::SceneVoxelizer::kNoEmission }
         } );
         SW_EXPECT_EQUAL( pPainted == nullptr, plan._clearThreadCount != 0 );
@@ -518,7 +526,7 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
 
     const uint32       emissionOffset = scene._grid.getWordCount();
     sw::vector<uint32> words( emissionOffset + scene._grid.getCellCount(), 0xFFFFFFFFu );
-    sw::test::SceneVoxelReference::executePlan( sw::SceneVoxelizer::planPaint( {
+    sw::test::SceneVoxelReference::executePlan( planOnce( {
                                                     sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, emissionOffset }
     } ),
                                                 words );
@@ -568,7 +576,7 @@ SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange 
         listSource.push_back( source );
     }
     scene.setStaticSources( std::move( listSource ) );
-    const sw::SceneVoxelPaintPlan plan = sw::SceneVoxelizer::planPaint( {
+    const sw::SceneVoxelPaintPlan plan = planOnce( {
         sw::SceneVoxelPaintTarget{ &scene, nullptr, 0u, sw::SceneVoxelizer::kNoEmission }
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), plan._listMesh.size() );
