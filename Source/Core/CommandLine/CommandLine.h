@@ -352,6 +352,9 @@ namespace sw
          */
         bool isAutomatedRun() const;
 
+        /** @brief 에디터를 띄우는 실행(`-EnableEditor`)이면 true 입니다. 적지 않았으면 false 다. 호스트(App)의 종류 판정 · 개발 도구 · 에셋 정책이 읽는 철자는 여기 하나다(언리얼 `GIsEditor`). */
+        [[nodiscard]] bool isEditorRun() const { return isFlagGiven( CommandLineArgument::ENABLE_EDITOR ); }
+
         /**
          * @brief 받는 인자의 목록(`-help` 가 찍는 글)을 만듭니다 — 줄마다 표(ArgumentList.xxx)의 철자와 값 모양(`-key` · `-key=<int>` …)입니다.
          * @details 목록은 표에서 만든다(손으로 쓴 도움말이 표와 어긋나지 않는다).

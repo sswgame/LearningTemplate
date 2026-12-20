@@ -560,6 +560,7 @@ SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
     bool bEditor{ false };
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bEditor ) );
     SW_EXPECT_TRUE( bEditor );
+    SW_EXPECT_TRUE( commandManager.isEditorRun() );
 
     bool bVsync{ true };
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::VSYNC, bVsync ) );

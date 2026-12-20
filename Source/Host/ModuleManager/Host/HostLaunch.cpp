@@ -112,7 +112,7 @@ namespace sw
         // 모듈 호스트 · 감시자 · 매니페스트는 엔진 기반의 일이다. 모듈 본체의 로드는 루프의 적재기가 그 모듈 종류의 태그로 건다.
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         // 모듈 매니페스트 · 핫 리로드 컨트롤러는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
-        if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
+        if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, hostKind, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
         // 루프를 만들지 못하면(이유는 개발 계층이 남긴다) 폴백 없이 멈춘다.
         _hostLoop = makeHostLoop( hostKind );
@@ -139,10 +139,10 @@ namespace sw
         return loop;
     }
 
-    void HostLaunch::addDevConsoleHostSubsystem( HostKind hostKind )
+    void HostLaunch::addDevConsoleHostSubsystem()
     {
         if ( IHostDevLayer* const pDevLayer = findDevLayer() )
-            pDevLayer->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName, hostKind );
+            pDevLayer->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName );
     }
 
     void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )

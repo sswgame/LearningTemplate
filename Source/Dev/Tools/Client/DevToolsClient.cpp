@@ -359,8 +359,7 @@ namespace sw
             /** @brief 사람이 지켜보는 에디터 실행(`-EnableEditor` 이고 무인 실행이 아님)인지 봅니다. 단언 창과 셰이더 컴파일 실패 창이 같은 판정을 쓴다. */
             [[nodiscard]] static bool isInteractiveEditorRun( const CommandLine& commandLine )
             {
-                bool bEditor = false;
-                return commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && commandLine.isAutomatedRun() == false;
+                return commandLine.isEditorRun() && commandLine.isAutomatedRun() == false;
             }
 
             /** @brief 사람이 지켜보는 에디터 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */

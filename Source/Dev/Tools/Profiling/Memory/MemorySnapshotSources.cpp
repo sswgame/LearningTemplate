@@ -10,7 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 

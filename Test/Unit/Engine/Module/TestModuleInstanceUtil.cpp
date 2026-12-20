@@ -14,9 +14,9 @@ SW_TEST_FILE_BEGIN( TestModuleInstanceUtil )
 using namespace sw;
 
 // 셸 동작(디버그 키 입력 맵)은 게임이 멈춘 동안에도 돈다. 호스트가 게임 시간을 넘기면 정지 중 입력 맵의 누르기 시간이 흐르지 않는다.
-static_assert( std::is_invocable_v<decltype( &IHostDevLayer::pollShellActions ), IHostDevLayer&, RealSeconds, HostKind> );
-static_assert( std::is_invocable_v<decltype( &IHostDevLayer::pollShellActions ), IHostDevLayer&, GameSeconds, HostKind> == false );
-static_assert( std::is_invocable_v<decltype( &IHostDevLayer::pollShellActions ), IHostDevLayer&, float32, HostKind> == false );
+static_assert( std::is_invocable_v<decltype( &IHostDevLayer::pollShellActions ), IHostDevLayer&, RealSeconds> );
+static_assert( std::is_invocable_v<decltype( &IHostDevLayer::pollShellActions ), IHostDevLayer&, GameSeconds> == false );
+static_assert( std::is_invocable_v<decltype( &IHostDevLayer::pollShellActions ), IHostDevLayer&, float32> == false );
 
 namespace
 {

@@ -10,10 +10,10 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -36,7 +36,7 @@ namespace sw
 {
     namespace
     {
-        struct ReflectedDevEntryInternal : private KeyIssuer<SceneIterationKey> // 대상 없는 컴포넌트 감시 값이 씬을 돈다 — 감시 값 레지스트리의 씬 감시 값과 같은 자리
+        struct ReflectedDevEntryInternal
         {
             using Entry = ReflectedDevEntrySubsystem::Entry;
 
@@ -84,7 +84,7 @@ namespace sw
                 if ( pScene == nullptr )
                     return nullptr;
                 // 버킷 순회는 차례를 약속하지 않는다 — 실행마다 같은 것을 고르게 오브젝트 번호로 정한다.
-                pScene->forEachComponentOfType( issueKey(), &type, [&pLowest]( const Component* pComponent )
+                pScene->forEachComponentOfType( DevSceneIterationAccess::getKey(), &type, [&pLowest]( const Component* pComponent )
                 {
                     const GameObject* const pOwner = pComponent->getOwner();
                     if ( pComponent->isPendingDestroy() || pOwner == nullptr )
