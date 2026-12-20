@@ -68,9 +68,9 @@ namespace sw
         FUNCTION( Watch = "CardBattle.PlayerHP", Tooltip = "Player HP" )
         optional<int32> findPlayerHP() const { return _battle.transform( &CardBattle::getPlayerHP ); }
         FUNCTION( Watch = "CardBattle.EnemyHP", Tooltip = "Enemy HP" )
-        optional<int32> findEnemyHP() const { return _battle.has_value() ? optional<int32>( _battle->getEnemy()._hp ) : nullopt; }
+        optional<int32> findEnemyHP() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getEnemyHP ); }
         FUNCTION( Watch = "CardBattle.HandCount", Tooltip = "Cards in hand" )
-        optional<int32> findHandCount() const { return _battle.has_value() ? optional<int32>( _battle->getHand().getCount() ) : nullopt; }
+        optional<int32> findHandCount() const { return _battle.transformWith( *this, &CardBattleGameModeComponent::getHandCount ); }
         FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
         optional<int32> findEnergy() const { return _battle.transform( &CardBattle::getEnergy ); }
 

@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -20,7 +21,6 @@
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -308,7 +308,7 @@ namespace sw::editor
         {
             if ( pManager == nullptr || pFound != nullptr )
                 continue;
-            pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObject )
+            pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
             {
                 if ( pFound != nullptr )
                     return;

@@ -99,12 +99,12 @@ namespace sw
     {
         // 열리기 전 가방은 없어서 자리가 없다.
         optional<Inventory>& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        return addItemToBag( bag.has_value() ? &*bag : nullptr, item, count );
+        return addItemToBag( bag.findValue(), item, count );
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
         optional<Inventory>& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        return addStackToBag( bag.has_value() ? &*bag : nullptr, stack );
+        return addStackToBag( bag.findValue(), stack );
     }
 } // namespace sw

@@ -6,7 +6,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -31,7 +32,7 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
-                pManager->forEachComponentOfType<SequencePlayerComponent>( editor::EditorSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
+                pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
                 {
                     if ( pPlayer->getOwner() != nullptr )
                         outListPlayer.push_back( pPlayer );

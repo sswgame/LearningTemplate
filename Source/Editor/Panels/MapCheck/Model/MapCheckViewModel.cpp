@@ -9,10 +9,10 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -274,7 +274,7 @@ namespace sw::editor
             return 0;
         const Stopwatch     stopwatch;
         vector<GameObject*> listObject;
-        pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
             (void)ObjectValidation::reportGameObject( *pObject, false ); // 결과는 그 씬의 표(SceneValidationIssuesSubsystem)에 남고 테이블이 읽는다

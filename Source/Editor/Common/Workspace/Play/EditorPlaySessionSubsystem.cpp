@@ -6,7 +6,8 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -70,7 +71,7 @@ namespace sw::editor
 
                 GameObjectManager*  pObjects = pScene->getObjectManager();
                 vector<GameObject*> listAllObject;
-                pObjects->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAllObject );
+                pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), listAllObject );
                 data._snapshot._listSnapshot.reserve( listAllObject.size() );
                 data._snapshot._listStartObjectID.reserve( listAllObject.size() );
 
@@ -118,7 +119,7 @@ namespace sw::editor
                 const vector<uint64>& listStartID = data._snapshot._listStartObjectID;
 
                 vector<GameObject*> listAllObject;
-                objects.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAllObject );
+                objects.getAllGameObjects( DevSceneIterationAccess::getKey(), listAllObject );
 
                 vector<GameObject*> listToDestroy;
                 for ( GameObject* pSceneObject : listAllObject )
@@ -518,7 +519,7 @@ namespace sw::editor
     {
         const TagID playerTag = TagRegistry::requireNative( kPlayerStartTag );
         GameObject* pTagged   = nullptr;
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pSceneObject )
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pSceneObject )
         {
             const bool bFirstTaggedPlayer = pTagged == nullptr && pSceneObject != nullptr && pSceneObject->isPendingDestroy() == false && pSceneObject->getTags().hasTag( playerTag, TagMatch::Exact );
             if ( bFirstTaggedPlayer )

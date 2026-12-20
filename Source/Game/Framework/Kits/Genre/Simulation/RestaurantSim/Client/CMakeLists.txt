@@ -2,4 +2,4 @@
 # @file Source/Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/CMakeLists.txt
 # ==============================================================================
 
-sw_add_game_framework_kit(Game_Client_RestaurantSim)
+sw_add_game_framework_kit()

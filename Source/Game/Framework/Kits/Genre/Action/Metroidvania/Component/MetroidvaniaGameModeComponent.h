@@ -213,23 +213,47 @@ namespace sw
         }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(규칙 상태가 아직 없다). */
         FUNCTION( Watch = "Metroidvania.Abilities", Tooltip = "Abilities gained" )
-        optional<int32> findAbilityCount() const { return _run.has_value() ? optional<int32>( getAbilityCount() ) : nullopt; }
+        optional<int32> findAbilityCount() const { return _run.transformWith( *this, &MetroidvaniaGameModeComponent::getAbilityCount ); }
         FUNCTION( Watch = "Metroidvania.Currency", Tooltip = "Currency carried" )
-        optional<int32> findCurrency() const { return _run.has_value() ? optional<int32>( getCurrency() ) : nullopt; }
+        optional<int32> findCurrency() const { return _run.transformWith( *this, &MetroidvaniaGameModeComponent::getCurrency ); }
         FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
         int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
         FUNCTION( Watch = "Metroidvania.Exploration", Tooltip = "Visited rooms over all rooms (0..1); empty before the game opens" )
-        optional<float32> findExplorationRatio() const { return _run.has_value() ? optional<float32>( _run->_mapState.computeExplorationRatio() ) : nullopt; }
+        optional<float32> findExplorationRatio() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return run._mapState.computeExplorationRatio(); } );
+        }
         FUNCTION( Watch = "Metroidvania.Collection", Tooltip = "Collected pickups over all pickups (0..1); empty before the game opens" )
-        optional<float32> findCollectionRatio() const { return _run.has_value() ? optional<float32>( _run->_mapState.computeCollectionRatio() ) : nullopt; }
+        optional<float32> findCollectionRatio() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return run._mapState.computeCollectionRatio(); } );
+        }
         FUNCTION( Watch = "Metroidvania.FlaskMax", Tooltip = "Flask charge cap after upgrades" )
-        optional<int32> findFlaskMaxCharges() const { return _run.has_value() ? optional<int32>( _run->_deathRest.getFlaskMaxCharges() ) : nullopt; }
+        optional<int32> findFlaskMaxCharges() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return run._deathRest.getFlaskMaxCharges(); } );
+        }
         FUNCTION( Watch = "Metroidvania.FlaskHeal", Tooltip = "Health one flask drink restores after potency upgrades" )
-        optional<float32> findFlaskHeal() const { return _run.has_value() ? optional<float32>( _run->_deathRest.computeFlaskHeal() ) : nullopt; }
+        optional<float32> findFlaskHeal() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return run._deathRest.computeFlaskHeal(); } );
+        }
         FUNCTION( Watch = "Metroidvania.Notches", Tooltip = "Charm notches after upgrades" )
-        optional<int32> findNotchCount() const { return _run.has_value() ? optional<int32>( _run->_loadout.getNotchCount() ) : nullopt; }
+        optional<int32> findNotchCount() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return run._loadout.getNotchCount(); } );
+        }
         FUNCTION( Watch = "Metroidvania.CharmsEquipped", Tooltip = "Charms worn" )
-        optional<int32> findEquippedCharmCount() const { return _run.has_value() ? optional<int32>( static_cast<int32>( _run->_loadout.getEquipped().size() ) ) : nullopt; }
+        optional<int32> findEquippedCharmCount() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return static_cast<int32>( run._loadout.getEquipped().size() ); } );
+        }
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 

@@ -12,8 +12,8 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -255,7 +255,7 @@ namespace sw::editor
         GameObjectManager*  pManager = getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
-            pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
             if ( pObject != nullptr && MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) )
@@ -828,8 +828,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshMorphTargetsThey", "Mesh '%#' has %# morph targets - they are dropped from the baked mesh", _meshPath.c_str(), _sourceData._listMorphTarget.size() );
 
         // 구운 메시도 원본 메시 파일 곁이다
-        const auto               meshPath = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath );
-        const optional<DiskPath> path     = meshPath.has_value() ? optional<DiskPath>{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath->str() ) ) } : nullopt;
+        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
+        { return DiskPath{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath.str() ) ) }; } );
         AssetWriter              writer; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult   saved = path.has_value() ? writer.save( *path, [&baked]( const AbsolutePath& writable )
           { return MeshAssetFormat::saveToFile( writable, baked ); } )

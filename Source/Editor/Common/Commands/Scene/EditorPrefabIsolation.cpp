@@ -4,7 +4,8 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -33,7 +34,7 @@ namespace sw::editor
                     return;
 
                 vector<GameObject*> listObject;
-                manager.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+                manager.getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
                 for ( GameObject* pObject : listObject )
                 {
                     if ( pObject == nullptr || pObject->isPendingDestroy() )
@@ -75,7 +76,7 @@ namespace sw::editor
 
         GameObject*         pFirst = nullptr;
         vector<GameObject*> listObject;
-        manager.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+        manager.getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )

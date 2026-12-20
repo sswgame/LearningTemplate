@@ -263,8 +263,7 @@ namespace sw
 
     optional<AbsolutePath> MaterialGraphGeneratedPaths::openForWrite( const AssetPaths& assetPaths, string_view assetID )
     {
-        const optional<DiskPath> diskPath = assetPaths.toDiskPath( assetID );
-        return diskPath.has_value() ? optional<AbsolutePath>{ DevToolsAssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
+        return assetPaths.toDiskPath( assetID ).transform( &DevToolsAssetWriteAccess::toWritablePath );
     }
 
     bool MaterialGraphGeneratedPaths::writeGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result, uint32* pOutWrittenCount )

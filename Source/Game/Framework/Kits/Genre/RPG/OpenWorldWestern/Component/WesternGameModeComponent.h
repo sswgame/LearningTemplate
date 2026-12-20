@@ -60,7 +60,7 @@ namespace sw
         /** @brief 판이 열렸으면 게임 범위의 아이템 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 먹이 조각을 찾는다). */
         const ItemCatalog* findItemCatalog() const { return isStarted() ? _pItemCatalog.get() : nullptr; }
         /** @brief 판이 열렸으면 플레이어의 명예 · 법 · 생존 · 사냥이고, 아니면 nullptr 입니다(클라이언트 모듈 · 감시 값이 읽는다). */
-        const WesternOutlaw* findOutlaw() const { return _outlaw.has_value() ? &*_outlaw : nullptr; }
+        const WesternOutlaw* findOutlaw() const { return _outlaw.findValue(); }
 
         // 감시 값입니다. 판을 열기 전에는 값이 없다.
         FUNCTION( Watch = "Western.Honor", Tooltip = "Honor of the western game mode on target" )
@@ -78,13 +78,29 @@ namespace sw
         FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )
         optional<int32> countPelts() const { return _outlaw.transform( &WesternOutlaw::getPeltCount ); }
         FUNCTION( Watch = "Western.StaminaCore", Tooltip = "Stamina core (0..100) of the western game mode on target" )
-        optional<float32> findStaminaCore() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().getCore( WesternCore::Stamina ) ) : nullopt; }
+        optional<float32> findStaminaCore() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().getCore( WesternCore::Stamina ); } );
+        }
         FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
-        optional<float32> findWarmth() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().computeWarmth() ) : nullopt; }
+        optional<float32> findWarmth() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().computeWarmth(); } );
+        }
         FUNCTION( Watch = "Western.DeadEyeMarks", Tooltip = "Targets marked with dead eye (0 while it is off) on the western game mode on target" )
-        optional<int32> countDeadEyeMarks() const { return _outlaw.has_value() ? optional<int32>( static_cast<int32>( _outlaw->getSurvival().getMarks().size() ) ) : nullopt; }
+        optional<int32> countDeadEyeMarks() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return static_cast<int32>( outlaw.getSurvival().getMarks().size() ); } );
+        }
         FUNCTION( Watch = "Western.DeadEyeTimeScale", Tooltip = "Time scale dead eye asks of the game clock (1 while it is off) on the western game mode on target" )
-        optional<float32> findDeadEyeTimeScale() const { return _outlaw.has_value() ? optional<float32>( _outlaw->getSurvival().getTimeScale() ) : nullopt; }
+        optional<float32> findDeadEyeTimeScale() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().getTimeScale(); } );
+        }
 
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;

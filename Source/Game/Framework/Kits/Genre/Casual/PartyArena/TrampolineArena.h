@@ -237,8 +237,8 @@ namespace sw
         [[nodiscard]] bool initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
                                        const PartyItemSpawner* pItems );
         /** @brief 놓인 아이템의 진행입니다. 아이템 없는 판(`initialize` 에 아이템 표나 카탈로그가 없다)이면 nullptr 입니다. */
-        PartyItemSpawnProgress*       findItemSpawner() { return _itemSpawner.has_value() ? &*_itemSpawner : nullptr; }
-        const PartyItemSpawnProgress* findItemSpawner() const { return _itemSpawner.has_value() ? &*_itemSpawner : nullptr; }
+        PartyItemSpawnProgress*       findItemSpawner() { return _itemSpawner.findValue(); }
+        const PartyItemSpawnProgress* findItemSpawner() const { return _itemSpawner.findValue(); }
         void                          start();
 
         void setInput( int32 player, const TrampolineInput& input );

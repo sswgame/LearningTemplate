@@ -81,6 +81,30 @@ function(sw_resolve_module_manifests)
 	message(STATUS "[Module] ${active_count} of ${manifest_count} modules active (${SW_PLATFORM_NAME} ${SW_CONFIGURATION_NAME} ${SW_TARGET_TYPE})")
 endfunction()
 
+# 지금 보는 CMakeLists 의 폴더(`CMAKE_CURRENT_SOURCE_DIR`)에 매니페스트를 둔 모듈의 이름을 OUT_VAR 에. 모듈 이름의 원본은 매니페스트의 `_name` 하나다 —
+# 모듈을 만드는 함수(`sw_add_game_framework_kit` · `sw_add_dev_feature` · `sw_add_editor_extension`)가 이름을 인자로 다시 받지 않는다.
+# 폴더에 매니페스트가 없거나 둘 이상이면 구성을 세운다(Windows 경로는 대소문자를 가리지 않아 소문자로 견준다).
+function(sw_get_module_name_of_folder OUT_VAR)
+	get_property(names GLOBAL PROPERTY SW_MODULE_NAMES)
+	string(TOLOWER "${CMAKE_CURRENT_SOURCE_DIR}" current_directory)
+	set(list_found "")
+
+	foreach(name IN LISTS names)
+		get_property(directory GLOBAL PROPERTY SW_MODULE_${name}_DIR)
+		string(TOLOWER "${directory}" directory_lower)
+		if(directory_lower STREQUAL current_directory)
+			list(APPEND list_found ${name})
+		endif()
+	endforeach()
+
+	list(LENGTH list_found found_count)
+	if(NOT found_count EQUAL 1)
+		message(FATAL_ERROR "[Module] ${CMAKE_CURRENT_SOURCE_DIR} must hold exactly one <module>.module.json next to its CMakeLists.txt (found ${found_count}: ${list_found})")
+	endif()
+
+	set(${OUT_VAR} ${list_found} PARENT_SCOPE)
+endfunction()
+
 # 종류가 KIND 인 모듈의 폴더를 의존 순서로(동점은 이름 순) OUT_VAR 에. 꺼진 것도 든다(그 폴더의 팩토리가 "짓지 않는다" 로 적고 건너뛴다).
 # 의존 순서인 이유: 키트가 매니페스트의 키트 의존 타깃을 링크한다(`sw_add_game_framework_kit` — 그 타깃이 먼저 있어야 한다).
 function(sw_get_module_folders_of_kind KIND OUT_VAR)

@@ -134,11 +134,19 @@ namespace sw
         FUNCTION( Watch = "ActionPlatformer.Checkpoint", Tooltip = "Last checkpoint index passed (-1 = the stage start)" )
         optional<int32> findCheckpointIndex() const { return _run.transform( &ActionStageRun::getCheckpointIndex ); }
         FUNCTION( Watch = "ActionPlatformer.Secrets", Tooltip = "Secrets picked up (committed and carried)" )
-        optional<int32> findSecretCount() const { return _run.has_value() ? optional<int32>( _run->getSecretCommittedCount() + _run->getSecretPendingCount() ) : nullopt; }
+        optional<int32> findSecretCount() const
+        {
+            return _run.transform( []( const ActionStageRun& run )
+            { return run.getSecretCommittedCount() + run.getSecretPendingCount(); } );
+        }
         FUNCTION( Watch = "ActionPlatformer.Lives", Tooltip = "Lives left" )
         optional<int32> findLives() const { return _run.transform( &ActionStageRun::getLives ); }
         FUNCTION( Watch = "ActionPlatformer.Score", Tooltip = "Run score 0..100 (time, hits, secrets)" )
-        optional<float32> findScore() const { return _run.has_value() ? optional<float32>( _run->computeResult()._score ) : nullopt; }
+        optional<float32> findScore() const
+        {
+            return _run.transform( []( const ActionStageRun& run )
+            { return run.computeResult()._score; } );
+        }
         FUNCTION( Watch = "ActionPlatformer.PlayerX", Tooltip = "Player body world X" )
         float32 getPlayerX() const { return _body.getPosition()._x; }
         FUNCTION( Watch = "ActionPlatformer.PlayerY", Tooltip = "Player body world Y" )
@@ -155,13 +163,17 @@ namespace sw
         ActionMoveMode getMoveMode() const { return _body.getMode(); }
         /** @brief 아래 감시 값 둘은 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "ActionPlatformer.Hits", Tooltip = "Hits the player took (they cost grade points)" )
-        optional<int32> findHitCount() const { return _run.has_value() ? optional<int32>( _run->computeResult()._hitCount ) : nullopt; }
+        optional<int32> findHitCount() const
+        {
+            return _run.transform( []( const ActionStageRun& run )
+            { return run.computeResult()._hitCount; } );
+        }
         FUNCTION( Watch = "ActionPlatformer.EnemiesAlive", Tooltip = "Enemies still standing" )
         optional<int32> findEnemiesAlive() const;
         /** @brief 플레이어가 눈앞을 향한 방향입니다(−1 · 1). */
         int32 getPlayerFacing() const { return _playerFacing; }
         /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
-        const ActionPlatformerCombatSimulation* findCombat() const { return _combat.has_value() ? &*_combat : nullptr; }
+        const ActionPlatformerCombatSimulation* findCombat() const { return _combat.findValue(); }
         const vector<ActionPlatformerEnemy>&    getEnemies() const { return _listEnemy; }
 
     protected:

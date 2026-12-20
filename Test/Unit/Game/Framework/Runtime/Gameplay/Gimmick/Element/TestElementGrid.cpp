@@ -63,16 +63,15 @@ namespace
         [[nodiscard]] ElementGrid requireGrid( int32 width, int32 height, const utf8* pName ) const
         {
             optional<ElementGrid> made = ElementGrid::make( width, height, _table );
-            if ( made.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ElementGrid&          grid = made.value( SW_FUNCTION_SIGNATURE );
             for ( int32 y = 0; y < height; ++y )
             {
                 for ( int32 x = 0; x < width; ++x )
                 {
-                    made->setMaterial( int2{ x, y }, material( pName ) );
+                    grid.setMaterial( int2{ x, y }, material( pName ) );
                 }
             }
-            return std::move( *made );
+            return std::move( grid );
         }
     };
 } // namespace

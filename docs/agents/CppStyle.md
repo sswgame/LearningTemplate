@@ -39,7 +39,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### Types, strings, functions
 
-- `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만. `const` 는 공짜인 곳 어디든.
+- `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만(`optional::transform` 에 넘기는 짧은 람다는 예외, [CommonStructures](CommonStructures.md) 감시 값 줄). `const` 는 공짜인 곳 어디든.
 - **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 길이를 아는 글 · 잘려도 되는 표시 글 · 잘리면 안 되는 키 글에 쓸 함수와 나누기 · 잇기는 [CommonStructures](CommonStructures.md) "글" 절이 정본이다. 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
 - **상속은 하나만**(`cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PART`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로.
 - 클래스는 제 상태 · 규칙이 있는 묶음으로만 나눈다. 크기만으로 파일을 나누지 않는다.

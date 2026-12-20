@@ -67,9 +67,6 @@ namespace sw::editor
     template <typename T>
     [[nodiscard]] T& getInEditorScope()
     {
-        T* const pFound = findSubsystemFrom<T>( findEditorScope() );
-        if ( pFound == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *pFound;
+        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( findEditorScope() ), SW_FUNCTION_SIGNATURE );
     }
 } // namespace sw::editor

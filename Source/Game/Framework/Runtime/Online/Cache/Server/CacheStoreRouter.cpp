@@ -83,18 +83,15 @@ namespace sw
 
     void CacheStoreRouter::submit( const CacheRequest& request )
     {
-        if ( _pStore == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        (void)_pStore->submit( request ); // 답은 poll 가 주인 없는 id 로 보고 버린다
+        (void)::sw::internal::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE ).submit( request ); // 답은 poll 가 주인 없는 id 로 보고 버린다
     }
 
     uint64 CacheStoreRouter::submitOwned( const CacheRequest& request, const Subscription& owner, uint64& outOwnerID )
     {
-        if ( _pStore == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        outOwnerID = _subscriptions.findIssued( owner );
+        ICacheStore& store = ::sw::internal::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE );
+        outOwnerID         = _subscriptions.findIssued( owner );
         if ( outOwnerID != 0 )
-            return _pStore->submit( request );
+            return store.submit( request );
         SW_LOG_ERROR_ID( "CacheStoreRouter.SubmitRefused", "CacheStoreRouter: submit without a live reply owner of this router - nothing is submitted" );
         return 0;
     }

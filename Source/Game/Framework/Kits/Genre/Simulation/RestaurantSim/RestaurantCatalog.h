@@ -193,7 +193,7 @@ namespace sw
         int32   getCloseHour() const { return _closeHour; }
         int32   getRatingWindow() const { return _ratingWindow; }
         /** @brief 직원의 경험치 곡선입니다. 적지 않은 식당이면 nullptr 입니다. */
-        const ExperienceCurve* findStaffCurve() const { return _staffCurve.has_value() ? &*_staffCurve : nullptr; }
+        const ExperienceCurve* findStaffCurve() const { return _staffCurve.findValue(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "RestaurantCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

@@ -7,7 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
@@ -56,7 +57,7 @@ namespace sw::editor
             return;
         GameObject* pFog = nullptr;
         // 공유 잠금 안의 콜백이라 찾기만 한다.
-        pManager->forEachComponentOfType<FogComponent>( editor::EditorSceneIterationAccess::getKey(), [&pFog]( FogComponent* pComponent )
+        pManager->forEachComponentOfType<FogComponent>( DevSceneIterationAccess::getKey(), [&pFog]( FogComponent* pComponent )
         {
             if ( pFog == nullptr )
                 pFog = pComponent->getOwner();

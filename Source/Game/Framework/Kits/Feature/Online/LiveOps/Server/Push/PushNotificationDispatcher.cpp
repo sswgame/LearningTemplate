@@ -533,7 +533,7 @@ namespace sw
             return;
         }
         _store.submit( [accountID, key = string( key->view() ), ownerKey = string( ownerKey->view() ), registration = std::move( registration ), maxDevice = _settings._pushMaxDevicePerAccount]( IServiceStoreConnection& connection )
-        { return PushStoreRun::writeDevice( connection, accountID, key, ownerKey, registration.has_value() ? &*registration : nullptr, maxDevice ); },
+        { return PushStoreRun::writeDevice( connection, accountID, key, ownerKey, registration.findValue(), maxDevice ); },
                        [this, requestTag]( LiveOpsServiceResult result )
         { applyWrite( requestTag, result ); } );
     }

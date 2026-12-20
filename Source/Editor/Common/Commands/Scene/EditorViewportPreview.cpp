@@ -7,7 +7,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -111,7 +112,7 @@ namespace sw::editor
         if ( pManager == nullptr )
             return; // 선택(②): 미리보기는 씬이 없는 에디터에서도 열 수 있다. 재생할 대상이 없다
         vector<GameObject*> listObject;
-        pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject == pPrimary )
@@ -137,7 +138,7 @@ namespace sw::editor
         if ( pManager != nullptr )
         {
             vector<GameObject*> listObject;
-            pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listObject );
+            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
             for ( GameObject* pObject : listObject )
             {
                 if ( pObject == nullptr )

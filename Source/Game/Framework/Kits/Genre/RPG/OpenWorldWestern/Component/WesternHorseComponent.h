@@ -58,13 +58,17 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 말을 열었으면 그 상태이고, 아니면 nullptr 입니다(HUD · 감시 값이 읽는다). */
-        const WesternHorse* findHorse() const { return _horse.has_value() ? &*_horse : nullptr; }
+        const WesternHorse* findHorse() const { return _horse.findValue(); }
         FUNCTION( Watch = "Western.Stamina", Tooltip = "Stamina ratio (0..1) of the western horse on target" )
-        optional<float32> findStaminaRatio() const { return _horse.has_value() ? optional<float32>( _horse->getStamina().getRatio() ) : nullopt; }
+        optional<float32> findStaminaRatio() const
+        {
+            return _horse.transform( []( const WesternHorse& horse )
+            { return horse.getStamina().getRatio(); } );
+        }
         FUNCTION( Watch = "Western.HorseFear", Tooltip = "Fear (0..1, 1 spooks it) of the western horse on target" )
-        optional<float32> findFear() const { return _horse.has_value() ? optional<float32>( _horse->getFear() ) : nullopt; }
+        optional<float32> findFear() const { return _horse.transform( &WesternHorse::getFear ); }
         FUNCTION( Watch = "Western.HorseBond", Tooltip = "Bond experience of the western horse on target" )
-        optional<float32> findBondExperience() const { return _horse.has_value() ? optional<float32>( _horse->getBondExperience() ) : nullopt; }
+        optional<float32> findBondExperience() const { return _horse.transform( &WesternHorse::getBondExperience ); }
         /** @brief 먹이를 줍니다(`WesternHorse::feed` — 코어 · 게이지 회복, 유대 경험치). 말을 열지 않았거나 카탈로그에 없는 먹이면 false 입니다. */
         [[nodiscard]] bool feed( const hashed_string& foodID ) { return _horse.has_value() && _horse->feed( foodID ); }
         /** @brief 곁에서 돌봅니다(`WesternHorse::care` — 달래기 · 솔질 · 먹이). 말을 열지 않았으면 None 입니다. 디렉터의 돌봄 버튼이 부른다. */

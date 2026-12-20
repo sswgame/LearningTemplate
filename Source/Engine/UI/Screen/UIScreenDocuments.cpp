@@ -169,6 +169,8 @@ namespace sw
 
     void UIScreenDocuments::registerExternalScreen( UIScreen& screen )
     {
+        if ( screen.getHandle() == kInvalidUIScreenHandle )
+            screen._handle = _screens.allocateHandle(); // 코드로 지은 화면(`createScreen` 밖)에도 핸들을 낸다 — 스택 밖 화면 소유자의 열쇠가 된다
         (void)VectorUtil::addUnique( _listExternalScreen, &screen );
     }
 

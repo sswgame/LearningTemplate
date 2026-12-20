@@ -180,7 +180,7 @@ def make_files(name: str, group: str) -> dict[str, str]:
     kind = name.lower()
     files: dict[str, str] = {}
     files[f"Game_{name}.module.json"] = make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
-    files["CMakeLists.txt"] = make_cmake(kit_path, f"sw_add_game_framework_kit(Game_{name})")
+    files["CMakeLists.txt"] = make_cmake(kit_path, "sw_add_game_framework_kit()")
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
@@ -398,7 +398,7 @@ SW_TEST_FILE_END()
 '''
     files[f"Editor/Game_EditorPlugin_{name}.module.json"] = make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
                                                                         ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])
-    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", f"sw_add_editor_extension(Game_EditorPlugin_{name})")
+    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", "sw_add_editor_extension()")
     files[f"Editor/{name}MapCheck.cpp"] = f'''/**
  * @file {name}MapCheck.cpp
  * @brief 맵 검사 "{name} 항목" — 씬의 `{name}Component` 가 가리키는 항목이 활성 팩의 {name} 카탈로그에 있는지 봅니다(쿠커의 키 검사를 저작 중에 앞당긴다).

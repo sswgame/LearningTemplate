@@ -78,13 +78,17 @@ namespace sw
         FUNCTION( Watch = "Conquest.Squad", Tooltip = "Soldiers in the commander's squad" )
         optional<int32> findSquadSize() const { return _world.transform( &ConquestSimulation::getSquadSize ); }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
-        optional<float32> findCommanderX() const { return _world.has_value() ? optional<float32>( _world->getCommander()._x ) : nullopt; }
+        optional<float32> findCommanderX() const { return _world.transformWith( *this, &ConquestGameModeComponent::getCommanderX ); }
         FUNCTION( Watch = "Conquest.Buildings", Tooltip = "Buildings the player has built (the start building counts)" )
-        optional<int32> findBuildingCount() const { return _world.has_value() ? optional<int32>( static_cast<int32>( _world->getBuildings().size() ) ) : nullopt; }
+        optional<int32> findBuildingCount() const
+        {
+            return _world.transform( []( const ConquestSimulation& world )
+            { return static_cast<int32>( world.getBuildings().size() ); } );
+        }
         FUNCTION( Watch = "Conquest.StartWorkers", Tooltip = "Workers assigned to the start building" )
         optional<int32> findStartWorkers() const;
         FUNCTION( Watch = "Conquest.FreeWorkers", Tooltip = "Workers of the owned sites not assigned to any building" )
-        optional<int32> findFreeWorkers() const { return _world.has_value() ? optional<int32>( _world->computeFreeWorkers() ) : nullopt; }
+        optional<int32> findFreeWorkers() const { return _world.transform( &ConquestSimulation::computeFreeWorkers ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

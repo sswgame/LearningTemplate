@@ -60,7 +60,7 @@ def make_files(name: str) -> dict[str, str]:
 # @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
-sw_add_game_framework_kit(Game_{name})
+sw_add_game_framework_kit()
 '''
     files[f"Runtime/{name}Protocol.h"] = f'''/**
  * @file {name}Protocol.h
@@ -207,7 +207,7 @@ namespace sw
 # @brief 키트 설명은 이 폴더 매니페스트(*.module.json)의 _description 이 정본이다
 # ==============================================================================
 
-sw_add_game_framework_kit(Game_Server_{name})
+sw_add_game_framework_kit()
 '''
     files[f"Server/{name}Service.h"] = f'''/**
  * @file {name}Service.h

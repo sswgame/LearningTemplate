@@ -153,9 +153,17 @@ namespace sw
         const SRPGCampaign& getCampaign() const { return _campaign; }
         int32               getSelectedUnit() const { return _selectedUnit; }
         FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
-        optional<int32> findEnemiesAlive() const { return _field.has_value() ? optional<int32>( _field->countAlive( kSRPGEnemyTeam ) ) : nullopt; }
+        optional<int32> findEnemiesAlive() const
+        {
+            return _field.transform( []( const SRPGBattlefield& field )
+            { return field.countAlive( kSRPGEnemyTeam ); } );
+        }
         FUNCTION( Watch = "SRPG.PlayersAlive", Tooltip = "Living player units" )
-        optional<int32> findPlayersAlive() const { return _field.has_value() ? optional<int32>( _field->countAlive( kSRPGPlayerTeam ) ) : nullopt; }
+        optional<int32> findPlayersAlive() const
+        {
+            return _field.transform( []( const SRPGBattlefield& field )
+            { return field.countAlive( kSRPGPlayerTeam ); } );
+        }
         /** @brief 성장 기록에 남은 레벨 오름 수입니다. */
         FUNCTION( Watch = "SRPG.LevelUps", Tooltip = "Level-ups left in the battle growth log (pilot and unit)" )
         int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }

@@ -196,7 +196,7 @@ namespace sw
                 optional<VFXPhysicsCollisionScene> collision;
                 if ( pPhysicsScene != nullptr && def._collision._mode != VFXCollisionMode::None )
                     collision.emplace( *pPhysicsScene, getEmitterWorldMatrix( emitterIndex ) );
-                pCPUSimulation->update( context.getDeltaTime().count(), collision.has_value() ? &*collision : nullptr );
+                pCPUSimulation->update( context.getDeltaTime().count(), collision.findValue() );
                 bAllFinished = bAllFinished && pCPUSimulation->isFinished();
             }
             else

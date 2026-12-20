@@ -82,15 +82,23 @@ namespace sw
         float32 computeSecondsRemaining() const;
         /** @brief 대전이 열리지 않았으면 비어 있는 감시 값입니다. */
         FUNCTION( Watch = "Fighting.OpponentHealth", Tooltip = "Health of the opponent fighter" )
-        optional<int32> findOpponentHealth() const { return _match.has_value() ? optional<int32>( _match->getFighter( kOpponent )._health ) : nullopt; }
-        int32           getPlayerRounds() const { return requireMatch().getRoundWins( kPlayer ); }
-        int32           getOpponentRounds() const { return requireMatch().getRoundWins( kOpponent ); }
+        optional<int32> findOpponentHealth() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kOpponent )._health; } );
+        }
+        int32 getPlayerRounds() const { return requireMatch().getRoundWins( kPlayer ); }
+        int32 getOpponentRounds() const { return requireMatch().getRoundWins( kOpponent ); }
         FUNCTION( Watch = "Fighting.Round", Tooltip = "Fighting round number (1 = first)" )
         optional<int32> findRound() const { return _match.transform( &FightingMatch::getRound ); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
         int32 getMatchWinner() const { return requireMatch().getMatchWinner(); }
         FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
-        optional<FighterState> findPlayerState() const { return _match.has_value() ? optional<FighterState>( _match->getFighter( kPlayer )._state ) : nullopt; }
+        optional<FighterState> findPlayerState() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._state; } );
+        }
 
     protected:
         [[nodiscard]] bool startGame() override;

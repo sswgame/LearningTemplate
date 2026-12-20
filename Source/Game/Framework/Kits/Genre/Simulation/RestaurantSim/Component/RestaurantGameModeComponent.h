@@ -104,7 +104,11 @@ namespace sw
         int32 getGold() const;
         /** @brief 오늘 계산한 손님 수입니다. */
         FUNCTION( Watch = "Restaurant.Served", Tooltip = "Customers who paid today" )
-        optional<int32> findServed() const { return _simulation.has_value() ? optional<int32>( _simulation->getToday()._served ) : nullopt; }
+        optional<int32> findServed() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._served; } );
+        }
         /** @brief 지난 결산까지의 이익 합입니다. */
         FUNCTION( Watch = "Restaurant.TotalProfit", Tooltip = "Profit of the closed days" )
         int32 getTotalProfit() const { return static_cast<int32>( _totalProfit ); }

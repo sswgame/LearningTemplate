@@ -133,7 +133,7 @@ namespace sw
         int32 getBattleRound() const { return getBattle().getRound(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "JRPG.BattleRound", Tooltip = "Rounds resolved in the current or last battle" )
-        optional<int32> findBattleRound() const { return _run.has_value() ? optional<int32>( getBattleRound() ) : nullopt; }
+        optional<int32> findBattleRound() const { return _run.transformWith( *this, &JRPGGameModeComponent::getBattleRound ); }
         /** @brief 타이밍 단계의 차례(멤버 번호, 멤버 수와 같으면 막기)입니다(감시 값). 타이밍 단계가 아니면 -1 입니다. */
         FUNCTION( Watch = "JRPG.TimingStep", Tooltip = "Timed swing awaited (member index, member count = block, -1 = none)" )
         int32 getTimingStep() const;
@@ -145,7 +145,7 @@ namespace sw
         int32 getLeaderAttack() const { return getParty().computeAttack( 0 ); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "JRPG.LeaderAttack", Tooltip = "Attack of the first party member (strength and gear)" )
-        optional<int32> findLeaderAttack() const { return _run.has_value() ? optional<int32>( getLeaderAttack() ) : nullopt; }
+        optional<int32> findLeaderAttack() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderAttack ); }
         /** @brief 이 판에서 전직한 수입니다. */
         int32 getClassChangeCount() const { return _classChangeCount; }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
@@ -155,9 +155,9 @@ namespace sw
         int32 getLeaderXP() const;
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "JRPG.LeaderHP", Tooltip = "HP of the first party member" )
-        optional<int32> findLeaderHP() const { return _run.has_value() ? optional<int32>( getLeaderHP() ) : nullopt; }
+        optional<int32> findLeaderHP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderHP ); }
         FUNCTION( Watch = "JRPG.LeaderXP", Tooltip = "Experience of the first party member" )
-        optional<int32>  findLeaderXP() const { return _run.has_value() ? optional<int32>( getLeaderXP() ) : nullopt; }
+        optional<int32>  findLeaderXP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderXP ); }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getGoalPosition() const { return AbsolutePosition::fromGround( _goalPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }

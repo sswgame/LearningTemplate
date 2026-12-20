@@ -133,35 +133,35 @@ namespace sw
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireExpedition` 이 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
         ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
         FUNCTION( Watch = "Scavenger.Phase", Tooltip = "ScavengerPhase name of the expedition" )
-        optional<ScavengerPhase> findPhase() const { return _expedition.has_value() ? optional<ScavengerPhase>( getPhase() ) : nullopt; }
+        optional<ScavengerPhase> findPhase() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPhase ); }
         int32                    getQuota() const { return requireExpedition().getQuota().getQuota(); }
         FUNCTION( Watch = "Scavenger.Quota", Tooltip = "Quota of this cycle" )
-        optional<int32> findQuota() const { return _expedition.has_value() ? optional<int32>( getQuota() ) : nullopt; }
+        optional<int32> findQuota() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getQuota ); }
         int32           getFulfilled() const { return requireExpedition().getQuota().getFulfilled(); }
         FUNCTION( Watch = "Scavenger.Fulfilled", Tooltip = "Credits sold towards the quota" )
-        optional<int32> findFulfilled() const { return _expedition.has_value() ? optional<int32>( getFulfilled() ) : nullopt; }
+        optional<int32> findFulfilled() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getFulfilled ); }
         int32           getDaysLeft() const { return requireExpedition().getQuota().getDaysLeft(); }
         FUNCTION( Watch = "Scavenger.DaysLeft", Tooltip = "Days before the deadline day" )
-        optional<int32> findDaysLeft() const { return _expedition.has_value() ? optional<int32>( getDaysLeft() ) : nullopt; }
+        optional<int32> findDaysLeft() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getDaysLeft ); }
         int32           getShipValue() const { return requireExpedition().computeShipValue(); }
         FUNCTION( Watch = "Scavenger.ShipValue", Tooltip = "Value of the scrap on the ship" )
-        optional<int32> findShipValue() const { return _expedition.has_value() ? optional<int32>( getShipValue() ) : nullopt; }
+        optional<int32> findShipValue() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getShipValue ); }
         int32           getCredits() const { return static_cast<int32>( requireExpedition().getCredits() ); }
         FUNCTION( Watch = "Scavenger.Credits", Tooltip = "Credits of the crew" )
-        optional<int32> findCredits() const { return _expedition.has_value() ? optional<int32>( getCredits() ) : nullopt; }
+        optional<int32> findCredits() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getCredits ); }
         int32           getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
         FUNCTION( Watch = "Scavenger.GroundScrap", Tooltip = "Scrap left on the moon" )
-        optional<int32> findGroundScrapCount() const { return _expedition.has_value() ? optional<int32>( getGroundScrapCount() ) : nullopt; }
+        optional<int32> findGroundScrapCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getGroundScrapCount ); }
         FUNCTION( Watch = "Scavenger.Threats", Tooltip = "Threats on the moon" )
         int32 getThreatCount() const { return static_cast<int32>( _listThreat.size() ); }
         /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
         bool isPlayerInShip() const;
         FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
-        optional<bool> findPlayerInShip() const { return _expedition.has_value() ? optional<bool>( isPlayerInShip() ) : nullopt; }
+        optional<bool> findPlayerInShip() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerInShip ); }
         /** @brief 모든 승무원이 든 것의 수입니다. */
         int32 countCarried() const;
         FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
-        optional<int32> findCarried() const { return _expedition.has_value() ? optional<int32>( countCarried() ) : nullopt; }
+        optional<int32> findCarried() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countCarried ); }
         /** @brief 지금 위성에 내려 흐른 하루의 비율(0 도착, 1 자동 이륙)입니다. */
         float32 computeDayRatio() const;
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
@@ -195,10 +195,7 @@ namespace sw
         template <typename TCatalog>
         static const TCatalog& requireBound( const BoundAssetRef<TCatalog>& bound )
         {
-            const TCatalog* const pBound = bound.get();
-            if ( pBound == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *pBound;
+            return ::sw::internal::requireNonNull( bound.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 내려 있는 동안만 월드 상태의 시계(와 날씨)를 흘립니다. */
         void updateClock();

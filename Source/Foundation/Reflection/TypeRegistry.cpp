@@ -237,10 +237,7 @@ namespace sw
 
     TypeRegistry& TypeRegistry::getBound()
     {
-        TypeRegistry* const pRegistry = findBound();
-        if ( pRegistry == nullptr )
-            ::sw::internal::reportContractViolation( kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
-        return *pRegistry;
+        return ::sw::internal::requireNonNull( findBound(), kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
     }
 
     void TypeRegistry::markAllModuleTypesRegistered()

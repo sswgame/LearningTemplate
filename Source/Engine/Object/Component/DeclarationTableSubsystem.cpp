@@ -82,7 +82,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "DeclarationTable.ManifestInvalid", "pack '%#': %#", pack, manifest.error() );
                     return false;
                 }
-                const ContentPackManifest* const pManifest = manifest.has_value() ? &*manifest : nullptr;
+                const ContentPackManifest* const pManifest = manifest.findValue();
                 return declareTable<TagTable>( pack, pManifest, DeclarationTableSubsystem::kTagTableFile, pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
                        declareTable<FlagTable>( pack, pManifest, DeclarationTableSubsystem::kFlagTableFile, pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
             }

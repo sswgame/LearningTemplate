@@ -3,10 +3,10 @@
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
@@ -68,7 +68,7 @@ namespace sw::editor
                     slot._pWriter = std::move( old._pWriter );
             }
             if ( slot._pWriter == nullptr )
-                slot._pWriter = make_unique<DebugHUDSectionWriter>( editor::EditorSceneIterationAccess::getKey() );
+                slot._pWriter = make_unique<DebugHUDSectionWriter>( DevSceneIterationAccess::getKey() );
             _listSlot.push_back( std::move( slot ) );
         }
         _registryRevision = editor::getSubsystem<DebugHUDRegistrySubsystem>().getRevision();

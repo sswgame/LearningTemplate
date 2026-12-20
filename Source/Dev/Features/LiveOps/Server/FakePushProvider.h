@@ -26,7 +26,7 @@ namespace sw
             uint64                  _deliveryID{ 0 };
         };
 
-        static constexpr const utf8* kProviderID = "fake"; ///< 제공자 id 이자 제공자 파일의 `kind`(`LiveOpsDevExtension::_pKind`)
+        static constexpr const utf8* kProviderID = "fake"; ///< 제공자 id 이자 제공자 파일의 `kind`(`LiveOpsDevExtension::_fake`)
 
         FakePushProvider();
 

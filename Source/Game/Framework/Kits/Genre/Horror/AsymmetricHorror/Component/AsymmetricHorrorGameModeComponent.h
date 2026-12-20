@@ -70,28 +70,28 @@ namespace sw
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
         int32 getCompletedGenerators() const { return requireMatch().getCompletedGeneratorCount(); }
         FUNCTION( Watch = "AsymmetricHorror.Generators", Tooltip = "Generators repaired" )
-        optional<int32> findCompletedGenerators() const { return _match.has_value() ? optional<int32>( getCompletedGenerators() ) : nullopt; }
+        optional<int32> findCompletedGenerators() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::getCompletedGenerators ); }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
         int32 countRemainingGenerators() const { return requireMatch().countRemainingGenerators(); }
         int32 countOpenGates() const;
         FUNCTION( Watch = "AsymmetricHorror.OpenGates", Tooltip = "Exit gates that stand open" )
-        optional<int32> findOpenGates() const { return _match.has_value() ? optional<int32>( countOpenGates() ) : nullopt; }
+        optional<int32> findOpenGates() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::countOpenGates ); }
         int32           countEscaped() const { return countState( SurvivorState::Escaped ); }
         FUNCTION( Watch = "AsymmetricHorror.Escaped", Tooltip = "Survivors who escaped" )
-        optional<int32> findEscaped() const { return _match.has_value() ? optional<int32>( countEscaped() ) : nullopt; }
+        optional<int32> findEscaped() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::countEscaped ); }
         int32           countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
         FUNCTION( Watch = "AsymmetricHorror.Sacrificed", Tooltip = "Survivors who were sacrificed" )
-        optional<int32> findSacrificed() const { return _match.has_value() ? optional<int32>( countSacrificed() ) : nullopt; }
+        optional<int32> findSacrificed() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::countSacrificed ); }
         bool            isEveryGatePowered() const { return requireMatch().isEveryGatePowered(); }
         FUNCTION( Watch = "AsymmetricHorror.GatesPowered", Tooltip = "1 when the exit gates have power" )
-        optional<bool> findGatesPowered() const { return _match.has_value() ? optional<bool>( isEveryGatePowered() ) : nullopt; }
+        optional<bool> findGatesPowered() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::isEveryGatePowered ); }
         float32        getPlayerX() const;
         FUNCTION( Watch = "AsymmetricHorror.PlayerX", Tooltip = "Absolute X of survivor 0 (m)" )
-        optional<float32> findPlayerX() const { return _match.has_value() ? optional<float32>( getPlayerX() ) : nullopt; }
+        optional<float32> findPlayerX() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::getPlayerX ); }
         /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)입니다. */
         SurvivorActivity getPlayerActivity() const;
         FUNCTION( Watch = "AsymmetricHorror.PlayerActivity", Tooltip = "SurvivorActivity name of what the first survivor does" )
-        optional<SurvivorActivity> findPlayerActivity() const { return _match.has_value() ? optional<SurvivorActivity>( getPlayerActivity() ) : nullopt; }
+        optional<SurvivorActivity> findPlayerActivity() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::getPlayerActivity ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

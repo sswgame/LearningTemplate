@@ -138,9 +138,7 @@ namespace sw
 
     void AudioVoice::setGraphParameter( uint32 inputIndex, float32 value )
     {
-        if ( _pGraph == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        _pGraph->setParameterValue( inputIndex, value );
+        ::sw::internal::requireNonNull( _pGraph, SW_FUNCTION_SIGNATURE ).setParameterValue( inputIndex, value );
     }
 
     void AudioVoice::reset()

@@ -125,10 +125,7 @@ namespace sw
     template <typename T>
     T& getSubsystemFrom( const ISubsystemLocator& scope )
     {
-        T* const pFound = findSubsystemFrom<T>( &scope );
-        if ( pFound == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        return *pFound;
+        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( &scope ), SW_FUNCTION_SIGNATURE );
     }
 } // namespace sw
 
@@ -329,10 +326,7 @@ namespace sw
         template <class T>
         T& get() const
         {
-            T* pFound = find<T>();
-            if ( pFound == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *pFound;
+            return ::sw::internal::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
 
         /** @brief 이 컬렉션 자신의 칸(소유 · 빌림)에 걸린 타입 해시를 건 순서로 @p outListTypeHash 에 씁니다(자식 · 상위는 보지 않는다). 게임 기능 범위(`GameFeatureScope`)의 해제 검사가 켜기 전후를 견준다. */
@@ -550,10 +544,7 @@ namespace sw
         template <class T>
         static T& get()
         {
-            T* const pFound = find<T>();
-            if ( pFound == nullptr )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *pFound;
+            return ::sw::internal::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
         }
     };
 

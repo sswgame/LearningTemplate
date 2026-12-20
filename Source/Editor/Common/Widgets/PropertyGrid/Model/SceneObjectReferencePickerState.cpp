@@ -7,7 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -153,7 +154,7 @@ namespace sw::editor
         uint64 currentID{ 0 };
         if ( SceneObjectReference::resolveInScene( scene, current, currentID ) == SceneObjectResolveResult::Resolved )
             outRow._currentObjectID = currentID;
-        scene.getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outRow]( GameObject* pObject )
+        scene.getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&outRow]( GameObject* pObject )
         { outRow._listChoice.push_back( SceneObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
         VectorUtil::sort( outRow._listChoice, []( const SceneObjectReferenceChoice& lhs, const SceneObjectReferenceChoice& rhs )
         { return lhs._label < rhs._label; } );

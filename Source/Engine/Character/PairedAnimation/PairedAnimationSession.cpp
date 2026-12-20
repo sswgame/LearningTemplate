@@ -404,9 +404,7 @@ namespace sw
     {
         const PairedAnimationRoleDef& roleDef   = _def->getRoles()[roleIndex];
         RoleState&                    role      = _listRole[roleIndex];
-        SkeletalAnimatorComponent*    pAnimator = resolveAnimator( manager, role );
-        if ( pAnimator == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        SkeletalAnimatorComponent*    pAnimator = &::sw::internal::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
         startRolePlayback( *pAnimator, roleIndex, roleDef._enterBlend );
         role._entryAnchorTime = anchorTime;
 
@@ -422,9 +420,7 @@ namespace sw
             return;
         }
         // Warp — 창은 클립 시각 0 부터 `warpEnd` 까지다. 창 끝 프레임에 비율 1 이 되어 목표에 닿는다(`MotionWarpingComponent`).
-        MotionWarpingComponent* pWarping = pAnimator->findSiblingComponent<MotionWarpingComponent>();
-        if ( pWarping == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        MotionWarpingComponent* pWarping = &::sw::internal::requireNonNull( pAnimator->findSiblingComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
         pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
         MotionWarpWindow window{};
         window._target       = getWarpTargetName();

@@ -210,10 +210,7 @@ namespace sw::editor
 
     EditorSelectionSubsystem& getMainSceneSelection()
     {
-        EditorSelectionSubsystem* pSelection = findMainSceneSelectionInScope();
-        if ( pSelection == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // Release 에서도 멈춘다
-        return *pSelection;
+        return ::sw::internal::requireNonNull( findMainSceneSelectionInScope(), SW_FUNCTION_SIGNATURE );
     }
 
     EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager )

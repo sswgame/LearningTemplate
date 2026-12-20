@@ -501,14 +501,12 @@ namespace sw::editor
 
     optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( assetID );
-        return diskPath.has_value() ? optional<AbsolutePath>{ EditorAssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
+        return editor::getSubsystem<AssetPaths>().findLooseFile( assetID ).transform( &EditorAssetWriteAccess::toWritablePath );
     }
 
     optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
-        return diskPath.has_value() ? optional<AbsolutePath>{ EditorAssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
+        return editor::getSubsystem<AssetPaths>().toDiskPath( assetID ).transform( &EditorAssetWriteAccess::toWritablePath );
     }
 
     AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
