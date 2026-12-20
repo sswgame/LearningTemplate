@@ -140,7 +140,7 @@ namespace
         sw::JRPGCatalog                 _catalog{};
         sw::ItemCatalog                 _itemCatalog{};
         sw::Wallet                      _wallet{};
-        sw::Inventory                   _inventory{};
+        sw::Inventory                   _inventory{ _itemCatalog, 5 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
         sw::TimingJudge                 _judge{};
         JRPGTestTiming                  _timing{};
         sw::JRPGBattleRules             _settings{};
@@ -153,7 +153,6 @@ namespace
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kJRPGXML, "JRPGTest" ) );
             SW_REQUIRE_TRUE( _itemCatalog.loadFromDetachedText( kItemXML, "JRPGTest" ) );
-            SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 5 ) );
             sw::TimingWindow window;
             window._grade      = "Good";
             window._earlyWidth = sw::Duration::fromMilliseconds( 100 );
@@ -803,8 +802,8 @@ SW_TEST_CASE_F( JRPGRulesTest, EquipmentStatsAndRoundTrip )
     mail._itemID = "mail";
     mail._count  = 1;
     sw::vector<sw::InventorySlot> listRemoved;
-    SW_EXPECT_EQUAL( sw::EquipResult::Ok, _party.getMember( 0 )._equipment.equip( "Weapon", blade, listRemoved ) );
-    SW_EXPECT_EQUAL( sw::EquipResult::Ok, _party.getMember( 0 )._equipment.equip( "Armor", mail, listRemoved ) );
+    SW_EXPECT_EQUAL( sw::EquipResult::Ok, _party.getMember( 0 ).requireEquipment().equip( "Weapon", blade, listRemoved ) );
+    SW_EXPECT_EQUAL( sw::EquipResult::Ok, _party.getMember( 0 ).requireEquipment().equip( "Armor", mail, listRemoved ) );
     SW_EXPECT_EQUAL( 52, _party.computeAttack( 0 ) );
     SW_EXPECT_EQUAL( 14, _party.computeDefense( 0 ) );
 
@@ -815,7 +814,7 @@ SW_TEST_CASE_F( JRPGRulesTest, EquipmentStatsAndRoundTrip )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 52, restored.computeAttack( 0 ) );
     SW_EXPECT_EQUAL( 14, restored.computeDefense( 0 ) );
-    const sw::InventorySlot* pRestoredBlade = restored.getMember( 0 )._equipment.findEquipped( "Weapon" );
+    const sw::InventorySlot* pRestoredBlade = restored.getMember( 0 ).requireEquipment().findEquipped( "Weapon" );
     SW_REQUIRE_NOT_NULL( pRestoredBlade );
     SW_EXPECT_EQUAL( 0.5f, pRestoredBlade->_damage ); // 인스턴스 상태째 — id 만 실으면 새것이 된다
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( _party, restored ) );
@@ -932,7 +931,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     full.writeState( fullBytes );
     extra.writeState( extraBytes );
     sw::StateIO::writeReflectedHeader<sw::JRPGParty>( header );
-    const size_t equipmentBytes  = sizeof( uint32 ) + sw::Inventory::kSlotStateMinBytes * extra.getMember( 0 )._equipment.getSlots().size();
+    const size_t equipmentBytes  = sizeof( uint32 ) + sw::Inventory::kSlotStateMinBytes * extra.getMember( 0 ).requireEquipment().getSlots().size();
     const size_t membersBegin    = static_cast<size_t>( header.getSize() ) + sizeof( uint32 );
     const size_t fullMembersEnd  = static_cast<size_t>( fullBytes.getSize() ) - equipmentBytes * sw::JRPGParty::kMaxMembers;
     const size_t extraMembersEnd = static_cast<size_t>( extraBytes.getSize() ) - equipmentBytes;
@@ -1287,7 +1286,7 @@ namespace
     struct JRPGBattleRun
     {
         sw::Wallet                       _wallet{};
-        sw::Inventory                    _inventory{};
+        sw::optional<sw::Inventory>      _inventory{}; ///< 아이템 카탈로그를 빌려야 만든다 — setup 에서 채운다
         sw::optional<sw::JRPGParty>  _party{};  ///< 파티 · 전투는 기본 생성자가 없다 — 결정성 도우미가 기본 생성하는 이 묶음은 setup 에서 채운다
         sw::optional<sw::JRPGBattle> _battle{};
 
@@ -1308,9 +1307,8 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
 {
     const auto setup = [this]( JRPGBattleRun& run ) -> bool
     {
-        if ( run._inventory.initialize( _itemCatalog, 5 ) == false )
-            return false;
-        run._party.emplace( _catalog, _itemCatalog, run._inventory, run._wallet );
+        run._inventory.emplace( _itemCatalog, 5 );
+        run._party.emplace( _catalog, _itemCatalog, *run._inventory, run._wallet );
         if ( run._party->addMember( "hero", "Hero", "hero" ) != 0 || run._party->addMember( "mage", "Mage", "mage" ) != 1 )
             return false;
         run._battle.emplace( _catalog, _judge, _settings, 7 );

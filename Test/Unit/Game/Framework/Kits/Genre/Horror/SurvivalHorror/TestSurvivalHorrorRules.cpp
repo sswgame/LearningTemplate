@@ -159,7 +159,7 @@ namespace
         GameFlags                   _flags{};
         GridInventory               _grid{};
         ItemCatalog                 _items{};
-        Inventory                   _box{};
+        Inventory                   _box{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 생성자가 읽는다
         optional<SurvivalHorrorSession> _session{};
         vector<SurvivalHorrorEvent>     _listEvent{};
 
@@ -170,7 +170,6 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
-            SW_REQUIRE_TRUE( _box.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open() );
         }
 

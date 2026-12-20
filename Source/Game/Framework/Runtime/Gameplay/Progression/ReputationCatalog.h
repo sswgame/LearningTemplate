@@ -98,6 +98,9 @@ namespace sw
         /** @brief 이 데이터 종류입니다(등록은 `ReputationCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ReputationCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
 
+        /** @brief 세력이 하나도 없는 카탈로그입니다. 세력 정의 없이 값만 세는 곳(카탈로그 없이 여는 허브 장면, 단계를 적지 않은 식당)이 평판 상태를 열 때 빌립니다. 모르는 세력은 범위 0..1000 에 단계가 없다. */
+        [[nodiscard]] static const ReputationCatalog& getEmpty();
+
     private:
         static constexpr const utf8* kXMLRootName = "ReputationCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
@@ -141,7 +144,7 @@ namespace sw
      * @class ReputationState
      * @brief 한 플레이어의 세력별 값입니다. 카탈로그에 없는 id 도 받으며, 이때 범위는 0..1000 이고 단계는 없습니다. 이름 없는 NPC 의 호감도에 씁니다.
      */
-    REFLECT( ReadValidate = validateRead )
+    REFLECT( Abstract, ReadValidate = validateRead )
     class SW_GAME_API ReputationState
     {
     public:
@@ -149,10 +152,8 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "REPU" };
 
-        ReputationState();
-
-        /** @brief 카탈로그를 빌려 모두 시작값으로 엽니다. 단계가 없는 판은 줄 없는 카탈로그를 준다. */
-        void initialize( const ReputationCatalog& catalog );
+        /** @brief 카탈로그를 빌려 모두 시작값으로 엽니다. 카탈로그는 이 상태보다 오래 살아야 한다. 단계가 없는 판은 `ReputationCatalog::getEmpty()` 를 준다. */
+        explicit ReputationState( const ReputationCatalog& catalog );
         /** @brief 값을 바꾸고 연결된 세력에도 번지게 합니다. 번짐은 한 단계만 일어나므로 서로 연결되어 있어도 반복되지 않습니다. 실제로 바뀐 값을 반환합니다. */
         int32 changeValue( const hashed_string& factionID, int32 delta );
         void  setValue( const hashed_string& factionID, int32 value );
@@ -194,6 +195,6 @@ namespace sw
         vector<Entry> _listEntry{};
         PROPERTY( Transient )
         NotificationBuffer<ReputationEvent> _eventBuffer;
-        const ReputationCatalog*            _pCatalog;
+        const ReputationCatalog*            _pCatalog; ///< 빌린 카탈로그(늘 있다 — 생성자가 받는다)
     };
 } // namespace sw

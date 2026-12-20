@@ -80,6 +80,12 @@ namespace sw
         return VectorUtil::findBy<&QuestStage::_id>( _listStage, stageID );
     }
 
+    const QuestCatalog& QuestCatalog::getEmpty()
+    {
+        static const QuestCatalog s_empty{};
+        return s_empty;
+    }
+
     XMLElementReadResult QuestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<QuestCatalog>;

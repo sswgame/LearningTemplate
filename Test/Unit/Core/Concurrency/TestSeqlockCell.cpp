@@ -151,6 +151,19 @@ SW_TEST_CASE( SeqlockCellTest, ReadRetryingGivesUpOnAnUnwrittenCell )
     SW_EXPECT_EQUAL( uint64( 8 ), value );
 }
 
+/** @brief [SeqlockCellTest] 시작값을 준 칸은 쓰기 없이 읽히고(순번 1), 기다리는 읽기는 마지막 쓴 값을 준다 */
+SW_TEST_CASE( SeqlockCellTest, InitialValueIsReadableAndReadWaitingGivesTheLastWrite )
+{
+    SeqlockCell<uint64, SeqlockWriters::Multiple> cell{ 5 };
+    uint64                                        value = 0;
+    SW_REQUIRE_TRUE( cell.tryRead( value, 1 ) );
+    SW_EXPECT_EQUAL( uint64( 5 ), value );
+
+    cell.writeRetrying( 9 );
+    cell.readWaiting( value );
+    SW_EXPECT_EQUAL( uint64( 9 ), value );
+}
+
 /**
  * @brief [SeqlockCellTest] (여러 쓰기) 기다리는 쓰기는 하나도 버려지지 않고, 다시 읽기는 섞인 값을 받지 않는다
  * @details 쓰기마다 순번이 하나 오르므로 다 끝난 뒤 순번이 쓰기 수와 같아야 한다. 변이: `writeRetrying` 이 겹친 쓰기를 버리면 그 순번으로 읽지 못한다.

@@ -56,9 +56,8 @@ namespace sw
         _graph.resetState();
         _flags.clear();
         _wallet.clear();
-        if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
-            return false;
-        optional<GhostMansion> made = GhostMansion::make( *_pCatalog, *_pLoot, _graph, _flags, _bag, _wallet, _seed );
+        _bag.emplace( *_pItemCatalog, _bagSlotCount ); // 저택은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
+        optional<GhostMansion> made = GhostMansion::make( *_pCatalog, *_pLoot, _graph, _flags, *_bag, _wallet, _seed );
         if ( made.has_value() == false )
             return false;
         _mansion.emplace( std::move( *made ) );
@@ -217,7 +216,7 @@ namespace sw
                 getSoundQueue().queueEvent( _coinsSound );
             for ( const ItemStack& stack : loot.getItems() )
             {
-                (void)_bag.addItem( stack._itemID, stack._count ); // 가방이 차면 남은 것은 잃는다(전리품은 열쇠가 아니다)
+                (void)_bag->addItem( stack._itemID, stack._count ); // 가방이 차면 남은 것은 잃는다(전리품은 열쇠가 아니다)
             }
             if ( result == GhostSearchResult::Found || result == GhostSearchResult::BooFound )
                 SW_LOG_INFO_ID( "GhostHunt.Searched", "[GhostHunt] searched '%#' - %#", furniture._id.c_str(), result == GhostSearchResult::BooFound ? "a boo jumps out" : "done" );
@@ -371,10 +370,10 @@ namespace sw
             io.fail();
             return;
         }
-        if ( io.check( _mansion.has_value() ) == false )
+        if ( io.validateFilled( _mansion ) == false )
             return;
         io.value( _flags );
-        io.value( _bag );
+        io.value( *_bag ); // 저택이 있으면 가방도 있다(`initializeMansion`)
         io.value( _wallet );
         vector<hashed_string> listVisited;
         vector<hashed_string> listDiscovered;

@@ -283,7 +283,7 @@ namespace sw
             io.fail();
             return;
         }
-        if ( io.check( _match.has_value() ) == false )
+        if ( io.validateFilled( _match ) == false )
             return;
         io.value( *_match );
         if ( io.isOk() == false )

@@ -12,6 +12,7 @@
  *          - 얼음을 쓰면 물이 얼고, 타는 칸은 꺼진다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -42,7 +43,7 @@ namespace sw
 
     /**
      * @brief 화학 설정입니다.
-     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AdventureElementGrid::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
+     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AdventureElementGrid::make` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
     struct SW_KIT_API AdventureElementRules
@@ -95,13 +96,12 @@ namespace sw
     class SW_KIT_API AdventureElementGrid
     {
     public:
-        AdventureElementGrid();
         /** @brief 격자는 규칙 테이블을 가리키므로, 복사하면 새 규칙 테이블을 가리키도록 다시 연결합니다. */
         AdventureElementGrid( const AdventureElementGrid& other );
         AdventureElementGrid& operator=( const AdventureElementGrid& other );
 
-        /** @brief 격자 크기와 설정으로 처음 상태를 엽니다. 크기가 1 보다 작거나 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다(1 로 올려 받지 않는다). */
-        [[nodiscard]] bool initialize( int32 width, int32 height, const AdventureElementRules& settings );
+        /** @brief 격자 크기와 설정으로 처음 상태를 만듭니다. 크기가 1 보다 작거나 설정이 범위 밖이면 오류를 남기고 비어 있습니다(1 로 올려 받지 않는다). */
+        [[nodiscard]] static optional<AdventureElementGrid> make( int32 width, int32 height, const AdventureElementRules& settings );
 
         void              setMaterial( const int2& cell, AdventureMaterial material );
         AdventureMaterial getMaterial( const int2& cell ) const;
@@ -138,26 +138,35 @@ namespace sw
         uint32 getStepCount() const { return _grid.getStepCount(); }
 
         /**
-         * @brief 기반 격자의 칸, 바람, 고정 스텝, 스텝 수를 씁니다. 설정과 규칙 테이블은 `initialize` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
+         * @brief 기반 격자의 칸, 바람, 고정 스텝, 스텝 수를 씁니다. 설정과 규칙 테이블은 `make` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 격자 크기가 다르거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
-        /** @brief 설정 값으로 규칙 테이블을 만듭니다. 내용은 `default.elements.xml` 과 같고, 재질 번호는 `AdventureMaterial` 입니다. */
-        void populateRuleTable();
+        /** @brief 설정 값으로 만든 규칙 테이블과 그 안의 상태 · 플래그 · 자극 번호입니다. 격자(`ElementGrid`)가 이 표를 가리킵니다. */
+        struct RuleSet
+        {
+            AdventureElementRules _settings{};
+            ElementRuleCatalog    _table{};
+            int32                 _burningStatus{ constant::invalid_index::kInt32 };
+            int32                 _chargedStatus{ constant::invalid_index::kInt32 };
+            int32                 _updraftFlag{ constant::invalid_index::kInt32 };
+            int32                 _fireStimulus{ constant::invalid_index::kInt32 };
+            int32                 _iceStimulus{ constant::invalid_index::kInt32 };
+            int32                 _electricStimulus{ constant::invalid_index::kInt32 };
+
+            /** @brief `_settings` 로 규칙 테이블을 채웁니다. 내용은 `default.elements.xml` 과 같고, 재질 번호는 `AdventureMaterial` 입니다. */
+            void populate();
+        };
+
+        /** @brief `make` 가 검사한 규칙 표 @p rules 와 그 표로 만든 격자 @p grid 를 하나로 묶습니다. 격자는 이 객체의 표를 가리키도록 다시 연결합니다. */
+        AdventureElementGrid( RuleSet&& rules, ElementGrid&& grid );
 
     private:
-        AdventureElementRules                     _settings;
-        ElementRuleCatalog                        _table;
+        RuleSet                                   _rules;
         ElementGrid                               _grid;
         vector<ElementEvent>                      _listGridEvent; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)
         NotificationBuffer<AdventureElementEvent> _eventBuffer;
-        int32                                     _burningStatus;
-        int32                                     _chargedStatus;
-        int32                                     _updraftFlag;
-        int32                                     _fireStimulus;
-        int32                                     _iceStimulus;
-        int32                                     _electricStimulus;
     };
 } // namespace sw

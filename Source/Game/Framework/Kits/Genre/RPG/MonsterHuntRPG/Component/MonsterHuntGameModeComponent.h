@@ -333,14 +333,14 @@ namespace sw
         BoundAssetRef<ItemCatalog>        _pItemCatalog;
         BoundAssetRef<QuestCatalog>       _pQuests; ///< 퀘스트를 적지 않은 계약이면 비었다
         PROPERTY( CustomState )
-        QuestLog _questLog; ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다
+        optional<QuestLog> _questLog; ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다. 의뢰가 열린 동안만 있다(`startQuest`)
         PROPERTY( Transient )
         vector<QuestEvent>              _listQuestEvent;
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
         PROPERTY( Transient )
         SkillTreeState _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
         PROPERTY( CustomState )
-        Inventory _bag;
+        optional<Inventory> _bag; ///< 의뢰를 열 때 만든다(`initializeBag`) — 의뢰가 있으면 가방도 있다
         PROPERTY( CustomState )
         optional<MonsterHuntRun> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
         PROPERTY( Transient )

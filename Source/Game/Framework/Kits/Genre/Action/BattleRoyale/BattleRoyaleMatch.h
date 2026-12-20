@@ -44,8 +44,8 @@ namespace sw
     {
         HealthStateMachine  _healthMachine{};
         InteractionProgress _revive{}; ///< 이 사람을 살리는 진행(팀원이 붙는다)
-        Inventory           _inventory{};
         BattleRoyaleLoadout _loadout;
+        Inventory           _inventory; ///< 슬롯 수와 무게 한도가 장비(`_loadout`)에서 나오므로 장비 뒤에 선언한다
         float2              _position{};
         int32               _team{ constant::invalid_index::kInt32 };
         int32               _kills{ 0 };
@@ -53,10 +53,7 @@ namespace sw
         int32               _downedBy{ constant::invalid_index::kInt32 };       ///< 기절시킨 사람(출혈사와 전멸 처치의 귀속 대상). 상태 바이트 칸이라 없으면 -1 이다
         int32               _revivingTarget{ constant::invalid_index::kInt32 }; ///< 지금 살리고 있는 팀원
 
-        BattleRoyalePlayer( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog )
-            : _loadout{ catalog, itemCatalog }
-        {
-        }
+        BattleRoyalePlayer( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog );
 
         bool isAlive() const { return _healthMachine.isAlive(); }
         /** @brief 기절시킨 사람입니다. 환경이 기절시켰거나 기절하지 않았으면 없음입니다. */

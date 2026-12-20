@@ -174,7 +174,7 @@ namespace
         AreaGraph                 _graph{};
         GameFlags                 _flags{};
         ItemCatalog               _items{}; ///< 아이템 정의가 없는 판(겹침 수 1)
-        Inventory                 _bag{};
+        Inventory                 _bag{ _items, 4 };
         Wallet                    _wallet{};
         optional<GhostMansion>    _mansion{};
         vector<GhostMansionEvent> _listEvent{};
@@ -184,7 +184,6 @@ namespace
             SW_REQUIRE_TRUE( loadGhostCatalog( _catalog, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kGhostHuntLootXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kGhostHuntGraphXML, "GhostHuntRulesTest" ) );
-            SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open( 5u ) );
         }
 
@@ -945,7 +944,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ReopenedMansionForgetsCaughtGhosts )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, FullBagKeepsTheKeyForLater )
 {
-    SW_REQUIRE_TRUE( _bag.initialize( _items, 0 ) );
+    _bag = Inventory{ _items, 0 }; // 저택이 빌린 가방을 그 자리에서 바꾼다
     SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) == 1 );
     catchRoomGhosts();
     _mansion->update( GameSeconds{ 0.01f } );
@@ -953,7 +952,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, FullBagKeepsTheKeyForLater )
     SW_EXPECT_EQUAL( 0, countEvents( GhostMansionEventKind::KeyAwarded ) );
     SW_EXPECT_EQUAL( 0, _bag.getItemCount( "parlorKey" ) );
 
-    SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) ); // 자리가 났다
+    _bag = Inventory{ _items, 4 }; // 자리가 났다
     (void)_mansion->enterRoom( "foyer" );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::KeyAwarded ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );

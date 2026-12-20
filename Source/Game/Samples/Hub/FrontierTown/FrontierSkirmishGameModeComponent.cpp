@@ -108,7 +108,7 @@ namespace sw
         // 틱 수 · 순찰 방향 · 유닛 id 는 상태 칸이다(`GameModeComponent::serializeState`).
         // RTSSimulation 는 옮길 수 없다(경로 풀이가 같은 객체의 격자를 참조한다) — 읽기는 지형을 다시 세운 _world 에 바로 한다. 유닛 · 시야 복원은 RTSSimulation 직렬화가 임시 값에 읽고 다 읽은 뒤에만 옮긴다.
         // 열린 판(`_world`)만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _world.has_value() ) == false )
+        if ( io.validateFilled( _world ) == false )
             return;
         if ( io.isReading() && io.check( openWorld( *pState, *pWallet ) ) == false )
             return;

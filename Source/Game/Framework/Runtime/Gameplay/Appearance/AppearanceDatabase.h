@@ -164,7 +164,7 @@ namespace sw
             CharacterBodyProfileCatalog _bodyProfiles{};
             SkinLayerCatalog            _skinLayers{};
             ValidationContext           _loadIssues{};
-            const ItemCatalog*          _pItemCatalog{ nullptr };
+            const ItemCatalog*          _pItemCatalog{ nullptr }; ///< 없을 수 있는 데이터다: 캐릭터 편집 · 몸 꾸미기 · 피부층은 아이템 없이 읽는다(`finishLoad( nullptr )`). 아이템 검사 · 아이템 외형 조회만 건너뛴다
         };
 
         Content                   _content;

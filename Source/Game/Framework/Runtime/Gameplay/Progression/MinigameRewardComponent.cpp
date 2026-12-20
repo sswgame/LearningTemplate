@@ -138,14 +138,14 @@ namespace sw
             {
                 ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>( result, value );
                 if ( pReputation != nullptr )
-                    (void)pReputation->getReputation().changeValue( reward._faction, amount ); // 바뀐 양은 세력 범위가 정한다
+                    (void)pReputation->requireReputation().changeValue( reward._faction, amount ); // 바뀐 양은 세력 범위가 정한다
                 return pReputation != nullptr;
             } );
             applyRows( _listQuest, [&]( const MinigameRewardQuest& reward )
             {
                 QuestLogComponent* const pQuestLog = findOnPlayerState<QuestLogComponent>( result, value );
                 if ( pQuestLog != nullptr )
-                    (void)pQuestLog->getQuestLog().notify( reward._kind, reward._target, amount ); // 그 목표를 세는 퀘스트가 없으면 0 이다
+                    (void)pQuestLog->requireQuestLog().notify( reward._kind, reward._target, amount ); // 그 목표를 세는 퀘스트가 없으면 0 이다
                 return pQuestLog != nullptr;
             } );
             if ( bInTable )

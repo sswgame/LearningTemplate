@@ -510,7 +510,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_run`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _run.has_value() ) == false )
+        if ( io.validateFilled( _run ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         vector<hashed_string> listVisited;

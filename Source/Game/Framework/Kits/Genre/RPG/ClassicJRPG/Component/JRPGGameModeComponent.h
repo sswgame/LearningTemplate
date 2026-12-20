@@ -286,7 +286,7 @@ namespace sw
         BoundAssetRef<JRPGCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog> _pItemCatalog;
         PROPERTY( CustomState )
-        Inventory _bag; ///< 이 판의 가방(파티가 빌린다)
+        optional<Inventory> _bag; ///< 이 판의 가방(파티가 빌린다). 판을 열 때 만든다 — 판이 있으면 가방도 있다
         PROPERTY( Transient )
         TimingJudge _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
         PROPERTY( RuntimeState )

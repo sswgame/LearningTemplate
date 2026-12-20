@@ -97,10 +97,7 @@ namespace sw
     AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
                                                 int32 level, AdventureDish& outDish ) const
     {
-        const ItemCatalog* pItems = inventory.getCatalog();
-        if ( pItems == nullptr )
-            return AdventureCookResult::UnknownIngredient;
-        const AdventureCookResult result = evaluate( *pItems, listIngredient, outDish );
+        const AdventureCookResult result = evaluate( inventory.getCatalog(), listIngredient, outDish );
         if ( result != AdventureCookResult::Ok )
             return result;
         ItemStackList pot;

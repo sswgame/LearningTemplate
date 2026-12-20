@@ -59,8 +59,7 @@ namespace sw
             return InventoryCommandResult::Ok; // 월드 · 대기열 · 가게 검사는 적용하는 쪽이 한다
         if ( _kind == InventoryCommandKind::Give )
         {
-            const ItemCatalog* pCatalog = bag.getCatalog();
-            if ( pCatalog == nullptr || pCatalog->find( _itemID ) == nullptr )
+            if ( bag.getCatalog().find( _itemID ) == nullptr )
                 return InventoryCommandResult::Refused;
             if ( _count < 1 )
                 return InventoryCommandResult::InvalidCount;
@@ -111,8 +110,7 @@ namespace sw
             }
             case InventoryCommandKind::Use:
             {
-                const ItemCatalog* pCatalog = bag.getCatalog();
-                const ItemDef*     pItem    = pCatalog != nullptr ? pCatalog->find( from._itemID ) : nullptr;
+                const ItemDef* pItem = bag.getCatalog().find( from._itemID );
                 return pItem != nullptr && pItem->_useEffect.empty() == false ? InventoryCommandResult::Ok : InventoryCommandResult::NotUsable;
             }
             case InventoryCommandKind::Unequip:
