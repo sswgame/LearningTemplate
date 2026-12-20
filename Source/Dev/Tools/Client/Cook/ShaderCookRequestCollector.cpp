@@ -150,7 +150,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "%#\n%#\n%#\n%#", normPath, entryPoint, static_cast<uint64>( stage ), permutationHash );
-                return string( builder.view() );
+                return builder.toString();
             }
 
             static string makeRawKey( string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation )
@@ -161,7 +161,7 @@ namespace sw
                 {
                     builder.appendFormat( "\n%#", define );
                 }
-                return string( builder.view() );
+                return builder.toString();
             }
 
             static uint64 makeRequestOriginKey( uint32 index, uint32 groupID ) { return ( static_cast<uint64>( index ) << 32 ) | groupID; }
@@ -173,7 +173,7 @@ namespace sw
                 {
                     builder.appendFormat( "%#\n", origin );
                 }
-                return string( builder.view() );
+                return builder.toString();
             }
 
             /** @brief 같은 바이너리를 쓰는 PSO 가 여럿이면 어느 하나라도 만들 수 있는 형식에 굽는다. 스테이지는 교집합이고, 변위는 모두 변위일 때만 참이다. */
@@ -613,7 +613,7 @@ namespace sw
                     {
                         originKeyBuilder.appendFormat( "\n%#", origin );
                     }
-                    if ( uniqueOriginKey.insert( string( originKeyBuilder.view() ) ).second )
+                    if ( uniqueOriginKey.insert( originKeyBuilder.toString() ).second )
                         inoutListOrigin.push_back( listOrigin );
                 };
                 for ( const MeshPassInfo& passInfo : listMeshPass )
@@ -626,7 +626,7 @@ namespace sw
                     {
                         keyBuilder.appendFormat( "\n%#", define );
                     }
-                    const auto [passIt, bInserted] = mapPassIndex.emplace( string( keyBuilder.view() ), listUniquePass.size() );
+                    const auto [passIt, bInserted] = mapPassIndex.emplace( keyBuilder.toString(), listUniquePass.size() );
                     if ( bInserted )
                     {
                         listUniquePass.push_back( &passInfo );
@@ -646,7 +646,7 @@ namespace sw
                     {
                         keyBuilder.appendFormat( "\n%#", define );
                     }
-                    const auto [variantIt, bInserted] = mapVariantIndex.emplace( string( keyBuilder.view() ), listUniqueVariant.size() );
+                    const auto [variantIt, bInserted] = mapVariantIndex.emplace( keyBuilder.toString(), listUniqueVariant.size() );
                     if ( bInserted )
                     {
                         listUniqueVariant.push_back( &variant );
@@ -752,7 +752,7 @@ namespace sw
                         const string&                            materialID = variant._listOrigin.front();
                         StringBuilder<constant::buffer::kMax512> key;
                         key.appendFormat( "%#\n%#\n%#", materialID, pipelinePath, pMissing );
-                        if ( reportedKey.insert( string( key.view() ) ).second == false )
+                        if ( reportedKey.insert( key.toString() ).second == false )
                             continue;
                         SW_LOG_ERROR_ID( "ShaderCooker.MaterialFeatureNotDrawn",
                                          "Shader cook: material '%#' needs '%#' but the shipped pipeline '%#' has no pass that draws it - add the pass to that pipeline or drop the feature from the material",

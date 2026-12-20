@@ -107,7 +107,7 @@ namespace sw
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "this platform has no stream transport" } );
         // 서버의 서비스 스트림은 늘 TLS 1.3 이다. 믿을 인증서가 비면 개발 구성만 개발 인증서를 못 박아 믿고, 배포 구성은 여기서 오류다.
-        expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), _settings._onlineTrustFile, "" );
+        expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContextFromAsset( game::getSubsystem<INetSecurityProvider>(), _settings._onlineTrustFile, "" );
         if ( tlsContext.has_value() == false )
             return unexpected( tlsContext.error() );
         disconnect();

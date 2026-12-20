@@ -41,12 +41,12 @@ namespace sw
             const KinematicVehicleComponent* pKinematic = pTarget != nullptr ? pTarget->getComponent<KinematicVehicleComponent>() : nullptr;
             if ( pWheels != nullptr )
             {
-                outValue.setNumber( static_cast<float64>( pWheels->getVehicleState()._forwardSpeed ) );
+                outValue.setNumber( pWheels->getVehicleState()._forwardSpeed );
                 return true;
             }
             if ( pKinematic != nullptr )
             {
-                outValue.setNumber( static_cast<float64>( pKinematic->getMotor().getForwardSpeed() ) );
+                outValue.setNumber( pKinematic->getMotor().getForwardSpeed() );
                 return true;
             }
             outValue.setText( query.describeMissing( "Wheeled Vehicle or Kinematic Vehicle" ) );
@@ -77,7 +77,7 @@ namespace sw
             const VehicleSeatComponent* pSeat = findOccupiedSeat( query, outValue );
             if ( pSeat == nullptr )
                 return false;
-            outValue.setNumber( static_cast<float64>( pSeat->getRideAcceleration()._z ) );
+            outValue.setNumber( pSeat->getRideAcceleration()._z );
             return true;
         }
 
@@ -87,7 +87,7 @@ namespace sw
             const VehicleSeatComponent* pSeat = findOccupiedSeat( query, outValue );
             if ( pSeat == nullptr )
                 return false;
-            outValue.setNumber( static_cast<float64>( pSeat->getRiderLean()._x ) );
+            outValue.setNumber( pSeat->getRiderLean()._x );
             return true;
         }
     } // namespace

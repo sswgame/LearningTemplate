@@ -141,7 +141,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         (void)pCache->getCompletionWatch().pollAll( log );
         SW_EXPECT_FALSE( Util::wasRecordedSince( log, pendingSince, material.get() ) );
 
-        textures.declareRenderTarget( Util::kTargetPath, Util::kExtent, Util::kExtent, RenderTargetColorSpace::DisplaySignal );
+        textures.getRenderTargetDeclarationSink().declareRenderTarget( Util::kTargetPath, Util::kExtent, Util::kExtent, RenderTargetColorSpace::DisplaySignal );
         SW_EXPECT_FALSE( material->hasTextureAwaitingColorSpace() );
         const uint64 declaredSince = log.getGeneration();
         (void)pCache->getCompletionWatch().pollAll( log );

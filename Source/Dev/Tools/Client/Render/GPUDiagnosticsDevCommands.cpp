@@ -57,7 +57,7 @@ namespace sw
                 pInspector->requestPixelInspection( x, y, attachment );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runThread( const vector<string>& listArgument )
@@ -71,7 +71,7 @@ namespace sw
                 pInspector->selectThread( thread );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runShow( const vector<string>& listArgument )
@@ -86,7 +86,7 @@ namespace sw
                     replyBuilder.append( "showing the normal output" );
                 else
                     replyBuilder.appendFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runRHIContract( const vector<string>& /*listArgument*/ )
@@ -120,7 +120,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

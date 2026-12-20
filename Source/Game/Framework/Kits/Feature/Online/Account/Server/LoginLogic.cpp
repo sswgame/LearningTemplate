@@ -59,7 +59,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "%#%#", pPrefix, platform );
-                return string( key.view() );
+                return key.toString();
             }
         };
     } // namespace
@@ -593,7 +593,7 @@ namespace sw
         const uint64                            digestLow  = digest.readUint64();
         StringBuilder<constant::buffer::kMax64> key;
         key.appendFormat( "%#%#%#", pPrefix, ServiceKeyUtil::makeHex64( digestHigh ), ServiceKeyUtil::makeHex64( digestLow ) );
-        outKey = string( key.view() );
+        outKey = key.toString();
         return true;
     }
 

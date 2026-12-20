@@ -6,7 +6,8 @@
  * @details 인증서 · 키는 PEM 파일 경로로 받는다(두 플랫폼 같은 길 — 전용 서버는 서버 설정 `Config/Server/<게임>.json` 의 `_tlsCertificateFile` ·
  *          `_tlsPrivateKeyFile` 이 경로를 준다). 상대 경로는 프로젝트 루트 기준이다. 경로를 비우면 개발 인증서(DerivedData 의 `Certificates/devserver.pem` — 인증서와 키를
  *          한 PEM 에, 없으면 만든다)를 쓴다. 개발 인증서는 DevOnline 단위(`NetSecurity.cpp`)가 확장점 `NetSecurityDevExtension` 에 올리고, 그 단위가 없는
- *          구성(배포)은 오류다.
+ *          구성(배포)은 오류다. 게임 클라이언트가 믿을 인증서는 배포본에 함께 실리는 데이터라 팩 안의 에셋으로 읽는다(`createClientTLSContextFromAsset`,
+ *          언리얼이 CA 번들 `Content/Certificates/ThirdParty/cacert.pem` 을 팩에 싣는 자리). 디스크 경로 입구는 서버 · 운영 설정 · 개발 도구가 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,6 +19,7 @@
 
 namespace sw
 {
+    class DataPath;
     class INetSecurityProvider;
     class ITLSContext;
 } // namespace sw
@@ -54,6 +56,12 @@ namespace sw
          */
         [[nodiscard]] static expected<unique_ptr<ITLSContext>> createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName,
                                                                                        const vector<string>& listALPNProtocol = {} );
+        /**
+         * @brief `createClientTLSContext` 와 같되 믿을 인증서를 팩 안의 에셋 @p trustAsset(`AssetIO`)에서 읽습니다. 게임 클라이언트(`GameSettings::_onlineTrustFile`)의 길이다.
+         * @details 칸이 비면 경로를 비운 `createClientTLSContext` 와 같다(개발 구성만 개발 인증서, 배포 구성은 오류). 에셋을 읽지 못하면 NotFound 다.
+         *          설치된 팩 폴더 밖의 팩(모드 팩)에서 읽힌 앵커는 AccessDenied 로 거절한다. 모드가 앵커를 바꾸면 서버를 사칭할 수 있다.
+         */
+        [[nodiscard]] static expected<unique_ptr<ITLSContext>> createClientTLSContextFromAsset( INetSecurityProvider& provider, const DataPath& trustAsset, string_view serverName );
         /**
          * @brief 개발용 인증서 · 키가 없으면 만듭니다(서버 · 클라이언트가 같은 PC · 같은 폴더를 보는 경우). 쓴 경로를 돌려준다.
          * @details 확장점 `NetSecurityDevExtension` 가 비었으면(DevOnline 단위가 없는 구성 — 배포) 오류다.

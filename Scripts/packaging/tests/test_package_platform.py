@@ -15,10 +15,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.exit_code import ExitCode  # noqa: E402
+from common.host_platform import HOST  # noqa: E402
 from packaging.build_package import (  # noqa: E402
-    ANDROID_PLATFORM, DESKTOP_PLATFORM, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest, find_preset, make_staging_dir, stage_package,
-    verify_package,
+    ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, NOTICE_FILE_NAME, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
+    find_preset, make_server_config_path, make_staging_dir, stage_package, verify_package,
 )
+
+
+def write_files(staging: Path, list_relative: list[str]) -> None:
+    """패키지 폴더 @p staging 에 빈 파일들을 만든다."""
+    for relative in list_relative:
+        path = staging / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
 
 
 def make_request(platform: str, target: str = "Client", rhi: str = "") -> PackageRequest:
@@ -64,6 +73,43 @@ class PackagePlatformTest(unittest.TestCase):
                 verify_package(make_request(ANDROID_PLATFORM), staging)
             (staging / "hub.apk").write_bytes(b"apk")
             verify_package(make_request(ANDROID_PLATFORM), staging)
+
+    def test_desktop_package_holds_only_listed_files(self) -> None:
+        """데스크톱 패키지는 허용 목록 밖의 파일(팩 밖 JSON · 설정 · 다른 타깃 실행 파일 · 쿠킹 전용 라이브러리 · 소스 모드)을 담으면 실패한다."""
+        server_config = make_server_config_path().as_posix()
+        map_case = {
+            "Client": ([MAP_TARGET_EXECUTABLE["Client"], NOTICE_FILE_NAME, f"engine{HOST.shared_library_suffix}", "Packs/engine.pack", "Packs/game_hub.0.pack",
+                        "Packs/packchunks.engine.xml", "Packs/packchunks.engine.xml.sig", "Mods/demo_lantern/mod.xml", "Mods/demo_lantern/content.pack"],
+                       ["Config/Engine/EngineConfig.json", "ClientOnlyTypes.json", server_config, MAP_TARGET_EXECUTABLE["Server"], f"dxcompiler{HOST.shared_library_suffix}",
+                        "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Content/game/hub/data/gamesettings.xml"]),
+            "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine.pack"],
+                       ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"]]),
+        }
+        for target, (list_allowed, list_leaked) in map_case.items():
+            with tempfile.TemporaryDirectory() as folder:
+                staging = Path(folder)
+                write_files(staging, list_allowed)
+                verify_package(make_request(DESKTOP_PLATFORM, target), staging)
+                for leaked in list_leaked:
+                    with self.subTest(target=target, leaked=leaked):
+                        write_files(staging, [leaked])
+                        with self.assertRaises(PackageError) as context:
+                            verify_package(make_request(DESKTOP_PLATFORM, target), staging)
+                        self.assertIn(leaked, str(context.exception))
+                        (staging / leaked).unlink()
+
+    def test_stage_without_packs_fails_before_touching_the_package(self) -> None:
+        """팩 폴더가 없는 Bin 은 옛 패키지를 지우기 전에 멈춘다(팩 없는 배포본은 뜨지 못한다)."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bin_dir = root / "Bin"
+            bin_dir.mkdir()
+            staging = root / "Out" / "Hub-Client"
+            write_files(staging, ["previous.txt"])
+            with self.assertRaises(PackageError) as context:
+                stage_package(make_request(DESKTOP_PLATFORM), root, bin_dir, staging)
+            self.assertIn("Packs", str(context.exception))
+            self.assertTrue((staging / "previous.txt").is_file())
 
 
 if __name__ == "__main__":

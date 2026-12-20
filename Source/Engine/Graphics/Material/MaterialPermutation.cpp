@@ -50,10 +50,7 @@ namespace sw
     bool MaterialPermutation::validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const vector<string>& listDefine, string_view sourceLabel )
     {
         const auto hasDefine = [&listDefine]( string_view define )
-        {
-            return VectorUtil::containsIf( listDefine, [define]( const string& item )
-            { return string_view( item ) == define; } );
-        };
+        { return hasDefineName( listDefine, define ); };
         bool bSupported = true;
         for ( const MaterialFeatureRule& rule : kArrFeatureRule )
         {
@@ -128,7 +125,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "%#=%#", kMaterialTextureCountDefine, count );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     void MaterialPermutation::appendUsageDefines( MaterialUsageFlags usage, vector<string>& outListDefine )

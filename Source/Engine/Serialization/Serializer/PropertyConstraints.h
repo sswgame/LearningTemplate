@@ -93,7 +93,7 @@ namespace sw
                 if ( prefix.empty() == false )
                     pathBuilder.appendFormat( "%#.", prefix );
                 pathBuilder.append( prop._name.c_str() );
-                const string      path  = string( pathBuilder.view() );
+                const string      path  = pathBuilder.toString();
                 TNode             child = {};
                 string            text;
                 bool              bText    = false;
@@ -129,7 +129,7 @@ namespace sw
                     elementPath.appendFormat( "%#[%#]", path, static_cast<uint64>( elementIndex ) );
                     if ( pRuntimeType != nullptr )
                         elementPath.appendFormat( "(%#)", pRuntimeType->_name.c_str() ); // 어느 컴포넌트인지 경로에 남긴다
-                    collectMissingRequiredIn<TSource>( element, *pItem, outListPath, string( elementPath.view() ) );
+                    collectMissingRequiredIn<TSource>( element, *pItem, outListPath, elementPath.toString() );
                 } );
             }
         }

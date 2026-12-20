@@ -77,7 +77,7 @@ namespace sw
             return {};
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", cookedPath.substr( 0, cookedPath.size() - Internal::kBin.size() ), _outputSuffix );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     void SceneCookTransform::collectSceneObjects( Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject )

@@ -238,6 +238,11 @@ namespace sw
 
     bool AbilitySystemComponent::giveAbilitySet( const hashed_string& setID )
     {
+        return giveAbilitySet( setID, AbilitySetAttributeSetEntry{} ); // 클래스 이름이 빈 행은 "행 없음" 이다
+    }
+
+    bool AbilitySystemComponent::giveAbilitySet( const hashed_string& setID, const AbilitySetAttributeSetEntry& rowValues )
+    {
         const AbilityCatalog* pCatalog = findCatalog();
         if ( pCatalog == nullptr )
         {
@@ -259,6 +264,13 @@ namespace sw
 
         // 세트의 기본값은 붙이기 전에 정한다. 붙인 뒤에 정하면 "체력 ≤ 최대 체력" 같은 훅이 값을 정하는 순서에 따라 값을 잘라 버린다.
         // 모든 세트를 먼저 만들고 본 뒤에 붙인다 — 뒤 세트가 틀려 거절할 때 앞 세트만 붙은 반쪽 주인이 남지 않는다.
+        const auto defineEntry = []( AttributeSet& attributeSet, const AbilitySetAttributeEntry& attributeEntry )
+        {
+            attributeSet.defineAttribute( attributeEntry._attribute, attributeEntry._baseValue );
+            if ( attributeEntry._minValue.has_value() || attributeEntry._maxValue.has_value() )
+                attributeSet.setAttributeRange( attributeEntry._attribute, attributeEntry._minValue.value_or( -MathUtil::kMaxFloat ), attributeEntry._maxValue.value_or( MathUtil::kMaxFloat ) );
+        };
+        bool                             bRowUsed = rowValues._className.empty(); // 행이 없으면 쓸 자리도 필요 없다
         vector<unique_ptr<AttributeSet>> listCreated;
         for ( const AbilitySetAttributeSetEntry& setEntry : pSet->_listAttributeSet )
         {
@@ -270,9 +282,24 @@ namespace sw
             }
             for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._listAttribute )
             {
-                pAttributeSet->defineAttribute( attributeEntry._attribute, attributeEntry._baseValue );
-                if ( attributeEntry._minValue.has_value() || attributeEntry._maxValue.has_value() )
-                    pAttributeSet->setAttributeRange( attributeEntry._attribute, attributeEntry._minValue.value_or( -MathUtil::kMaxFloat ), attributeEntry._maxValue.value_or( MathUtil::kMaxFloat ) );
+                defineEntry( *pAttributeSet, attributeEntry );
+            }
+            if ( rowValues._className.empty() == false && rowValues._className == setEntry._className )
+            {
+                bRowUsed = true;
+                for ( const AbilitySetAttributeEntry& rowEntry : rowValues._listAttribute )
+                {
+                    // 세트가 이미 적은 어트리뷰트를 행이 또 적으면 정본이 둘이다 — 어느 쪽이 이기는지 정하지 않고 거절한다.
+                    const AbilitySetAttributeEntry* const pWrittenBySet = VectorUtil::findIf( setEntry._listAttribute, [&rowEntry]( const AbilitySetAttributeEntry& setAttribute )
+                    { return setAttribute._attribute == rowEntry._attribute; } );
+                    if ( pWrittenBySet != nullptr )
+                    {
+                        SW_LOG_ERROR_ID( "AbilitySystemComponent.GiveAbilitySetRowOverlapsSet", "giveAbilitySet '%#': 어트리뷰트 '%#' 의 값을 세트와 행이 함께 적었다 - 어빌리티 세트를 주지 않는다", setID.c_str(),
+                                         rowEntry._attribute.c_str() );
+                        return false;
+                    }
+                    defineEntry( *pAttributeSet, rowEntry );
+                }
             }
             if ( pAttributeSet->getUndefinedAttributes().empty() == false )
             {
@@ -281,6 +308,12 @@ namespace sw
                 return false;
             }
             listCreated.push_back( std::move( pAttributeSet ) );
+        }
+        if ( bRowUsed == false )
+        {
+            SW_LOG_ERROR_ID( "AbilitySystemComponent.GiveAbilitySetRowClassNotInSet", "giveAbilitySet '%#': 행의 어트리뷰트 세트 클래스 '%#' 가 세트에 없다 - 어빌리티 세트를 주지 않는다", setID.c_str(),
+                             rowValues._className.c_str() );
+            return false;
         }
         for ( unique_ptr<AttributeSet>& pAttributeSet : listCreated )
         {

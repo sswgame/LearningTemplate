@@ -162,7 +162,4 @@
 		<Tag name="Gun" />
 		<Tag name="Melee" />
 	</Tag>
-	<Tag name="Zone">
-		<Tag name="ClearGate" />
-	</Tag>
 </Tags>

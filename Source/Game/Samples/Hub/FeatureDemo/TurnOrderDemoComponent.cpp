@@ -45,7 +45,7 @@ namespace sw
         _order.previewOrder( _previewCount, listCombatant );
         StringBuilder<constant::buffer::kMax128> text;
         StringUtil::appendJoined( text, listCombatant, "," ); // StringBuilder::append( int32 ) 가 수를 바로 쓴다
-        _orderText = string( text.view() );
+        _orderText = text.toString();
         _round     = _order.getRound();
     }
 

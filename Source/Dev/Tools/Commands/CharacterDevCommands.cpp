@@ -69,7 +69,7 @@ namespace sw
                     }
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
-                    return DevCommandReply::ok( string( builder.view() ) );
+                    return DevCommandReply::ok( builder.toString() );
                 }
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "the ragdoll has no body on bone '%#'", boneName );
@@ -114,7 +114,7 @@ namespace sw
                 pAgent->setDestination( destination );
                 StringBuilder<constant::buffer::kMax128> reply;
                 reply.appendFormat( "moving %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

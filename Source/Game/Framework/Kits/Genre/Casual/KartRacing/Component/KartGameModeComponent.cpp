@@ -38,7 +38,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> slotBuilder;
                 slotBuilder.appendFormat( "ghost/kart_%#", trackID );
-                string slot( slotBuilder.view() );
+                string slot = slotBuilder.toString();
                 if ( ILocalStore::isValidSlotName( slot ) == false )
                 {
                     SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", trackID, slot.c_str() );

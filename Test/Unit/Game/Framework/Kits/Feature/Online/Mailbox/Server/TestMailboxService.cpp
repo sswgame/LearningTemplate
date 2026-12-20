@@ -439,9 +439,9 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
 
     ConsumerLease lease;
-    SW_REQUIRE_TRUE( rig._client.claimNewMail( lease ) );
+    SW_REQUIRE_TRUE( rig._client.acquireNewMailPoller().claim( lease ) );
     vector<MailboxNewMail> listNewMail;
-    rig._client.pollNewMail( lease, listNewMail );
+    rig._client.acquireNewMailPoller().moveAllTo( lease, listNewMail );
     SW_REQUIRE_EQUAL( size_t( 1 ), listNewMail.size() );
     SW_EXPECT_EQUAL( mailKey, listNewMail[0]._mailKey );
 }

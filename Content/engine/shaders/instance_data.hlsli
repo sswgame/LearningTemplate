@@ -49,7 +49,7 @@ struct InstanceData
     uint _spinSeed              SW_SHADER_SHARED_VALUE_INIT;      // GPU 회전 시드 — 0 이면 instance_animation.hlsl 이 건드리지 않는다
     SpriteInstanceData _sprite  SW_SHADER_SHARED_VALUE_INIT;      // 스프라이트 프레임 · 색 · 픽셀 스냅(위)
     float _vertexAnimationPhase SW_SHADER_SHARED_VALUE_INIT;      // 정점 애니메이션(VAT) 시각 오프셋(초) — VAT 시계에 더해 인스턴스마다 다른 프레임을 고른다(binding.hlsli)
-    uint _highlight             SW_SHADER_SHARED_VALUE_INIT;      // 강조 — 하위 3 바이트 RGB8 색, 비트 24~26 방식(kHighlightStyle*), 비트 27~31 불투명도. C++ `GPUInstanceHighlight`, highlight_outline.hlsl 이 읽는다
+    uint _highlight             SW_SHADER_SHARED_VALUE_INIT;      // 강조 — 하위 3 바이트 RGB8 색, 비트 24~26 방식(SW_HIGHLIGHT_STYLE_*), 비트 27~31 불투명도. C++ `GPUInstanceHighlight`, highlight_outline.hlsl 이 읽는다
     float _appearance           SW_SHADER_SHARED_DEFAULT( 1.0f ); // 등장 비율(0 ~ 1) — 1 보다 작으면 디더 변형(SW_APPEARANCE_DITHER)이 그 비율만큼의 픽셀만 남긴다(binding.hlsli Appearance::clipDither)
     // 스킨 칸(유닛 · 군중 묶음마다 게임 스레드가 준 번호) — g_SwSkinResultOffsets 로 스킨 결과 시작을 찾는다. kInvalidIndex 면 스킨 결과를 읽지 않는다
     uint _skinSlot      SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
@@ -85,15 +85,10 @@ SW_SHADER_SHARED_END
 
 #if !defined( __cplusplus )
 /// 가시 목록 항목(컬링이 쓰고 정점 셰이더가 읽는다): 아래 24비트 인스턴스 번호, 다음 3비트 LOD 단계(머리 배치에서의 오프셋), 위쪽 5비트 LOD 크로스페이드 코드(binding.hlsli `Appearance::computeLODFadeAppearance`).
-static const uint kVisibleEntryIDMask            = SW_VISIBLE_ENTRY_ID_MASK;
-static const uint kVisibleEntryLevelShift        = 24u;
-static const uint kVisibleEntryLevelMask         = 7u;
-static const uint kVisibleEntryFadeShift         = 27u;
-static const uint kHighlightStyleNone            = SW_HIGHLIGHT_STYLE_NONE;
-static const uint kHighlightStyleOutline         = SW_HIGHLIGHT_STYLE_OUTLINE;
-static const uint kHighlightStyleSense           = SW_HIGHLIGHT_STYLE_SENSE;
-static const uint kHighlightStyleOccludedFill    = SW_HIGHLIGHT_STYLE_OCCLUDED_FILL;
-static const uint kHighlightStyleOccludedOutline = SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE;
+static const uint kVisibleEntryIDMask     = SW_VISIBLE_ENTRY_ID_MASK;
+static const uint kVisibleEntryLevelShift = 24u;
+static const uint kVisibleEntryLevelMask  = 7u;
+static const uint kVisibleEntryFadeShift  = 27u;
 /// 인스턴스 플래그(`InstanceData::_instanceFlags`, 값은 binding_slots.hlsli 12 절). 빈 칸은 컬링(gpu_cull.hlsl)이 빼서 그리지 않고, GPU 메시 입자의 죽은 칸(vfx_mesh_instance.hlsl)이 켠다.
 /// 패스 · 조명 채널 · 레이어 비트는 C++ 가 올리고(PrimitiveRenderFlags 의 그림자 · 메인 패스 · 캡처 · 조명 채널 · 렌더 레이어) 컬링이 행의 비트와 견준다.
 static const uint kInstanceFlagEmpty    = SW_INSTANCE_FLAG_EMPTY;
@@ -108,10 +103,10 @@ uint InstanceData::getLightingChannels()
     return ( _instanceFlags >> SW_INSTANCE_CHANNEL_SHIFT ) & SW_LIGHTING_CHANNEL_ALL_MASK;
 }
 
-/** @brief 인스턴스 강조의 방식입니다(`kHighlightStyle*`). */
+/** @brief 인스턴스 강조의 방식입니다(`SW_HIGHLIGHT_STYLE_*`). */
 uint InstanceData::getHighlightStyle()
 {
-    return ( _highlight >> 24 ) & 7u;
+    return ( _highlight >> SW_HIGHLIGHT_STYLE_SHIFT ) & SW_HIGHLIGHT_STYLE_MASK;
 }
 
 /** @brief 인스턴스 강조의 색(RGB, 0..1)입니다. */
@@ -120,10 +115,10 @@ float3 InstanceData::getHighlightColor()
     return PackUtil::unpackUnorm8x4( _highlight ).rgb;
 }
 
-/** @brief 인스턴스 강조의 불투명도(0..1)입니다. 5 비트라 31 로 나눈다(C++ `GPUInstanceHighlight::kOpacityMax`). */
+/** @brief 인스턴스 강조의 불투명도(0..1)입니다. 5 비트라 `SW_HIGHLIGHT_OPACITY_MAX` 로 나눈다. */
 float InstanceData::getHighlightOpacity()
 {
-    return float( _highlight >> 27 ) / 31.0f;
+    return float( _highlight >> SW_HIGHLIGHT_OPACITY_SHIFT ) / float( SW_HIGHLIGHT_OPACITY_MAX );
 }
 
 /**

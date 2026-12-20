@@ -91,38 +91,30 @@ namespace sw
         CacheStoreSubsystem()
             : _memoryClock{}
             , _memoryDatabase{ _memoryClock }
-            , _driver{ *this }
+            , _driver{ _memoryDatabase }
         {
         }
 
         // Subsystem — 세울 것이 없다.
 
-        /**
-         * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다(대상에 비밀을 담지 않는다).
-         * @param secret AUTH 비밀(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다.
-         */
-        expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay );
-
         /** @brief 공개할 캐시 드라이버입니다(`ModuleSubsystemRegistration` 이 `ICacheStoreDriver` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
         ICacheStoreDriver& getPublishedPart() { return _driver; }
 
     private:
-        /** @brief 캐시 드라이버 능력입니다. 서브시스템의 같은 이름 함수로 넘깁니다(수명은 서브시스템과 같다). */
+        /** @brief 캐시 드라이버 능력입니다. "memory" 캐시의 데이터를 참조로 듭니다(수명은 서브시스템과 같다). */
         class Driver final : public ICacheStoreDriver
         {
         public:
-            explicit Driver( CacheStoreSubsystem& owner )
-                : _owner{ owner }
+            explicit Driver( MemoryCacheDatabase& memoryDatabase )
+                : _memoryDatabase{ memoryDatabase }
             {
             }
 
-            expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay ) override
-            {
-                return _owner.createCacheStore( driverName, endpoint, secret, linkDelay );
-            }
+            /** @param secret AUTH 비밀(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다. */
+            expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay ) override;
 
         private:
-            CacheStoreSubsystem& _owner;
+            MemoryCacheDatabase& _memoryDatabase;
         };
 
         SystemMonotonicClock _memoryClock;    ///< "memory" 캐시의 시계 — 데이터보다 먼저 만들어지고 나중에 사라진다(선언 순서)
@@ -132,7 +124,7 @@ namespace sw
 
     SW_MODULE_SUBSYSTEM( Engine, CacheStoreSubsystem, ICacheStoreDriver );
 
-    expected<unique_ptr<ICacheStore>> CacheStoreSubsystem::createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay )
+    expected<unique_ptr<ICacheStore>> CacheStoreSubsystem::Driver::createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay )
     {
         const bool bDelayLink = linkDelay > Duration::zero();
         if ( bDelayLink && build::kShipping )

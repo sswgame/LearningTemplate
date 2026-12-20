@@ -391,13 +391,10 @@
     <Tag tag="Team.Player"/>
   </AbilitySet>
 
+  <!-- 적 세트는 체력 · 최대 체력 · 공격력 · 이동 속도를 적지 않는다 — 아레나 몬스터 표(game/abilityarena/data/monsters.xml)가 정하고 적이 설 때 함께 준다(적으면 세트를 주지 못한다). -->
   <AbilitySet id="ArenaGrunt">
     <AttributeSet class="Combat">
-      <Attribute name="Health" base="40"/>
-      <Attribute name="MaxHealth" base="40"/>
-      <Attribute name="AttackPower" base="4"/>
       <Attribute name="Armor" base="20"/>
-      <Attribute name="MoveSpeed" base="3"/>
       <Attribute name="Mana" base="100"/>
       <Attribute name="MaxMana" base="100"/>
     </AttributeSet>
@@ -408,11 +405,7 @@
 
   <AbilitySet id="ArenaCaster">
     <AttributeSet class="Combat">
-      <Attribute name="Health" base="25"/>
-      <Attribute name="MaxHealth" base="25"/>
-      <Attribute name="AttackPower" base="6"/>
       <Attribute name="Armor" base="0"/>
-      <Attribute name="MoveSpeed" base="2.2"/>
       <Attribute name="Mana" base="100"/>
       <Attribute name="MaxMana" base="100"/>
     </AttributeSet>

@@ -376,7 +376,7 @@ namespace sw
         const HousingPartDef*                    pPart = _pCatalog->findPart( look._partID );
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#_Part%#", getOwner()->getName().c_str(), placementID );
-        const string     name{ nameBuilder.view() };
+        const string     name     = nameBuilder.toString();
         const DerivedKey orderKey = DerivedKey::make( 0, placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
         GameObject*      pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
         if ( pObject == nullptr )
@@ -399,7 +399,7 @@ namespace sw
         const bool                               bPlaceable = _ghostCheck._result == HousingPlaceResult::Ok;
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#_Ghost", getOwner()->getName().c_str() );
-        const string    name{ nameBuilder.view() };
+        const string    name   = nameBuilder.toString();
         GameObject*     pGhost = spawnPrefab( manager, bPlaceable ? _ghostPlaceablePrefab.path() : _ghostBlockedPrefab.path(), DerivedKey::make( 1, 0 ), name.c_str() );
         SceneComponent* pRoot  = pGhost != nullptr ? pGhost->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )

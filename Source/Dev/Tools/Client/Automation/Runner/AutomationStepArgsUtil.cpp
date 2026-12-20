@@ -132,7 +132,7 @@ namespace sw
         static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // NumberRule 차례
         StringBuilder<constant::buffer::kMax256> rule;
         rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
-        outRule                = string( rule.view() );
+        outRule                = rule.toString();
         const float64 expected = comparison._expected;
         switch ( comparison._rule )
         {

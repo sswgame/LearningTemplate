@@ -68,7 +68,7 @@ namespace sw::editor
                     break;
                 }
             }
-            outValue.setNumber( bFound ? 1.0 : 0.0 );
+            outValue.setNumber( bFound );
             return true;
         }
     } // namespace

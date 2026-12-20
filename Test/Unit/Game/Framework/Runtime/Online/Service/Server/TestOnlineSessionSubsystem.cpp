@@ -7,6 +7,8 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -132,9 +134,11 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnectio
 
     _settings._onlineServerAddress = "127.0.0.1:7100";
     _settings._onlineGameBuild     = "1.0.0";
-    _settings._onlineTrustFile     = "Missing/OnlineSessionSubsystemTest/no-such-trust.pem";
-    SW_EXPECT_LOG( "File.NotFound" );
-    SW_EXPECT_FALSE( _session.connect().has_value() );
+    // 믿을 인증서는 팩 안의 에셋이다(`DataPath` — 데이터 읽기만 값을 넣는다). 없는 에셋 id 를 넣는다
+    SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( _settings, hashed_string( "_onlineTrustFile" ), "engine/missing/onlinesessionsubsystemtest_no_such_trust.pem" ) );
+    const expected<void> reconnect = _session.connect();
+    SW_REQUIRE_FALSE( reconnect.has_value() );
+    SW_EXPECT_TRUE( reconnect.error().kind() == ErrorKind::NotFound );
     SW_EXPECT_TRUE( _session.isReady() );
     _session.disconnect();
 }

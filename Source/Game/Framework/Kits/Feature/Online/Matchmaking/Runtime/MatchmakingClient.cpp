@@ -9,8 +9,7 @@
 namespace sw
 {
     MatchmakingClient::MatchmakingClient()
-        : _notificationConsumerLock{}
-        , _partyBuffer{}
+        : _partyBuffer{}
         , _inviteBuffer{}
         , _lobbyBuffer{}
         , _matchBuffer{}

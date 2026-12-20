@@ -28,7 +28,7 @@ namespace sw
                     outValue.setText( "no scenario run is collecting log lines here" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( query._pLogCounter->countLogLinesWithID( query._key ) ) );
+                outValue.setNumber( query._pLogCounter->countLogLinesWithID( query._key ) );
                 return true;
             }
         };

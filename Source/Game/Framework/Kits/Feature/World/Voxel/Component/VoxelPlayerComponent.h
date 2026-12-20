@@ -120,6 +120,8 @@ namespace sw
 
     private:
         void initializeBody( const VoxelGameModeComponent& gameMode );
+        /** @brief 카메라의 눈 자리를 몸의 눈 자리에 맞춥니다(복셀 월드는 절대 자리라 월드 원점에서 지역으로 바꾼다). */
+        void placeCameraEye( FirstPersonCameraComponent& camera );
         /** @brief 폰의 의도 이름(PROPERTY)을 슬롯 번호로 바꿉니다. 폰 스키마에 없는 이름은 모두 오류로 남기고 false 를 반환합니다. */
         [[nodiscard]] bool resolveIntentSlots( const PawnComponent& pawn );
         /** @brief 블록 이름(PROPERTY: 물, 처음 핫바)이 카탈로그에 모두 있으면 핫바와 몸에 넣고 true 를 반환합니다. 하나라도 없으면 오류를 남기고 false 를 반환합니다. */

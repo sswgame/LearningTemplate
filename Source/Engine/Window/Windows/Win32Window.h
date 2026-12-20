@@ -110,10 +110,8 @@ namespace sw
         /** @brief 네이티브 창 핸들(HWND)을 반환합니다. 바깥은 `GenericWindow::tryGetWin32Handle` 로만 읽는다(기반의 보호 구역을 다시 열지 않는다). */
         void* getNativeHandle() const override { return _hWnd; }
 
-        /** @brief `GetWindowRect` 로 지금 위치를 담습니다. */
-        void captureRestorePosition() override;
-        /** @brief 복원 위치를 `CW_USEDEFAULT` 로 되돌립니다. */
-        void clearRestorePosition() override;
+        /** @brief `GetWindowRect` 로 지금 위치를 읽습니다. 위치가 없으면 `CreateWindowExW` 에 `CW_USEDEFAULT` 를 넘긴다. */
+        [[nodiscard]] optional<int2> tryReadFramePosition() const override;
         /** @brief `SetWindowTextW` 로 제목 줄을 바꿉니다. */
         void applyTitle() override;
         /** @brief `ImmAssociateContextEx` 로 이 창의 입력기를 켜거나 끕니다. 조합 · 확정 글은 Win32 메시지(`WM_IME_COMPOSITION` · `WM_CHAR`)로 와서 입력 관리자가 읽는다. */

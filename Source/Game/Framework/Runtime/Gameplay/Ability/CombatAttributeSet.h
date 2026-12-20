@@ -25,6 +25,8 @@ namespace sw
      */
     struct SW_GAME_API CombatAttributes
     {
+        /** @brief `AbilityClassRegistry` 에 전투 세트가 올라 있는 클래스 이름("Combat")입니다. 어빌리티 세트 데이터의 `<AttributeSet class>` 도 같은 철자입니다. */
+        static const hashed_string& attributeSetClassName();
         static const hashed_string& health();
         static const hashed_string& maxHealth();
         static const hashed_string& mana();

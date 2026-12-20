@@ -34,11 +34,7 @@ namespace sw
     {
         struct WaylandSplashBackendInternal
         {
-            static constexpr uint32 kTextPixelSize  = 14;
-            static constexpr int32  kMargin         = 32;
-            static constexpr int32  kTextBaselineUp = 50; ///< 창 아래에서 상태 글 기준선까지
-            static constexpr int32  kBarBottomUp    = 30; ///< 창 아래에서 막대 위쪽까지
-            static constexpr int32  kBarHeight      = 4;
+            static constexpr uint32 kTextPixelSize = 14;
 
             static constexpr const utf8* kAppID          = "sw-engine-splash";
             static constexpr int         kDispatchFailed = -1; ///< `wl_display_dispatch_pending` 의 실패(연결이 끊겼다)
@@ -46,22 +42,8 @@ namespace sw
     } // namespace
 
     WaylandSplashBackend::WaylandSplashBackend()
-        : ISplashBackend{}
-        , _splashThread{}
+        : LinuxSplashBackend{ &WaylandSplashBackend::runEventLoop }
     {
-    }
-
-    WaylandSplashBackend::~WaylandSplashBackend()
-    {
-        WaylandSplashBackend::close();
-    }
-
-    bool WaylandSplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
-    {
-        // 프레임(글 · 픽셀)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 본문이 창보다 오래 살 수 있어 공유 사본으로 넘긴다.
-        const shared_ptr<const LinuxSplashFrame> pFrame = make_shared<const LinuxSplashFrame>( LinuxSplashFrame::capture( splash, pTitle ) );
-        return _splashThread.start( [pFrame]( LinuxSplashChannel& channel )
-        { runEventLoop( channel, *pFrame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
     }
 
     void WaylandSplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
@@ -145,7 +127,6 @@ namespace sw
 
     bool WaylandSplashBackend::drawStatus( State& state, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& paintState )
     {
-        using Internal            = WaylandSplashBackendInternal;
         const uint32 width        = frame._width;
         const bool   bNotDrawable = state._pDisplay == nullptr || state._pSurface == nullptr || state._pPool == nullptr;
         if ( bNotDrawable )
@@ -177,12 +158,12 @@ namespace sw
 
         const int32 height = static_cast<int32>( frame._height );
         if ( state._bPainterReady )
-            (void)state._painter.drawText( pPixels, width, frame._height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, kTextColor );
+            (void)state._painter.drawText( pPixels, width, frame._height, LinuxSplashFrame::kMargin, height - LinuxSplashFrame::kTextBaselineUp, paintState._status, kTextColor );
 
-        const int32 totalBarWidth = static_cast<int32>( width ) - Internal::kMargin * 2;
+        const int32 totalBarWidth = static_cast<int32>( width ) - LinuxSplashFrame::kMargin * 2;
         const int32 fillWidth     = static_cast<int32>( static_cast<float32>( totalBarWidth ) * paintState._progress ); // 0..1 은 `SplashWindow::updateStatus` 가 지킨다
-        const int32 barTop        = height - Internal::kBarBottomUp;
-        for ( int32 row = 0; row < Internal::kBarHeight; ++row )
+        const int32 barTop        = height - LinuxSplashFrame::kBarBottomUp;
+        for ( int32 row = 0; row < LinuxSplashFrame::kBarHeight; ++row )
         {
             const int32 targetY = barTop + row;
             if ( targetY < 0 || targetY >= height )
@@ -190,7 +171,7 @@ namespace sw
             uint32* const pRow = pPixels + static_cast<size_t>( targetY ) * static_cast<size_t>( width );
             for ( int32 column = 0; column < totalBarWidth; ++column )
             {
-                pRow[Internal::kMargin + column] = column < fillWidth ? kBarFillColor : kBarTrackColor;
+                pRow[LinuxSplashFrame::kMargin + column] = column < fillWidth ? kBarFillColor : kBarTrackColor;
             }
         }
 
@@ -200,16 +181,6 @@ namespace sw
         wl_surface_commit( state._pSurface );
         (void)wl_display_flush( state._pDisplay );
         return true;
-    }
-
-    void WaylandSplashBackend::redraw( const SplashWindow& splash )
-    {
-        _splashThread.requestRedraw( LinuxSplashThread::PaintState::capture( splash ) ); // 그리기는 스플래시 스레드가 한다
-    }
-
-    void WaylandSplashBackend::close()
-    {
-        _splashThread.stop(); // 스레드가 버퍼 · 표면 · 연결을 놓고 끝난다(`releaseConnection`)
     }
 
     void WaylandSplashBackend::releaseConnection( State& state )

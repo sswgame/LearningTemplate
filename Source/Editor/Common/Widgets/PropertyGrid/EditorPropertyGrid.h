@@ -41,6 +41,35 @@ namespace sw::editor
         MethodsAndEvents ///< 메서드 뒤에 이벤트까지(인스펙터의 컴포넌트 절)
     };
 
+    /** @brief `EditorPropertyGrid::drawItemEditor` 에서 이번 프레임에 누른 목록 원소 연산입니다. */
+    enum class EditorItemEdit : uint8
+    {
+        None,
+        Duplicate,
+        Remove
+    };
+
+    /**
+     * @struct EditorItemEditorDesc
+     * @brief `EditorPropertyGrid::drawItemEditor` 가 그릴 목록 원소 편집 칸입니다. 글 · 이름은 정적 글이거나 부른 프레임 동안 사는 글입니다.
+     */
+    struct EditorItemEditorDesc
+    {
+        EditorPropertyGridTarget _target{};            ///< 고른 원소입니다. `_pInstance` 가 nullptr 이면 고른 원소가 없는 것이다
+        vector<hashed_string>    _listHidden{};        ///< 그리드가 감출 칸
+        const utf8*              _pBaseID{ "" };       ///< 물려받은 부모의 에셋 id(빈 글이면 안내를 그리지 않는다)
+        const utf8*              _pNotEditableText{};  ///< 고칠 수 없는 문서일 때의 까닭
+        const utf8*              _pSelectText{};       ///< 고른 원소가 없을 때의 안내
+        const utf8*              _pDuplicateTip{};     ///< 복사 단추의 툴팁(nullptr 이면 없다)
+        const utf8*              _pDuplicateID{};      ///< 복사 단추의 안정 id
+        const utf8*              _pRemoveID{};         ///< 빼기 단추의 안정 id
+        const utf8*              _pDuplicateMark{};    ///< 시나리오가 복사 단추를 누르는 표식
+        const utf8*              _pRemoveMark{};       ///< 시나리오가 빼기 단추를 누르는 표식
+        const utf8*              _pSearchMark{};       ///< 시나리오가 검색 입력란을 누르는 표식
+        bool                     _bEditable{ false };  ///< 편집 사본이 열려 있다
+        bool                     _bCanRemove{ false }; ///< 원소를 뺄 수 있다(마지막 하나는 빼지 않는다)
+    };
+
     /**
      * @class EditorPropertyGrid
      * @brief 리플렉션 객체의 프로퍼티를 그리고 편집합니다. 상속한 프로퍼티, 카테고리, EditCondition, 컨테이너, enum, 중첩 구조체를 지원합니다.
@@ -88,6 +117,11 @@ namespace sw::editor
          * @param pSectionTitle 그릴 프로퍼티가 있을 때만 위에 두는 구분선의 제목입니다. nullptr 이면 구분선이 없습니다.
          */
         void drawProperties( const EditorPropertyGridTarget& target, const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName );
+        /**
+         * @brief 반사 문서의 목록 원소 하나(효과의 방출기 · 물리 에셋의 바디)의 편집 칸을 그립니다 — 고칠 수 없으면 까닭, 물려받은 문서면 부모 안내, 복사 · 빼기 단추, 검색 줄, 원소의 프로퍼티.
+         * @return 누른 복사 · 빼기입니다. 원소 주소가 바뀌는 편집이라 프로퍼티를 다 그린 뒤에 돌려주니 부른 쪽이 그 자리에서 명령을 낸다.
+         */
+        [[nodiscard]] EditorItemEdit drawItemEditor( const EditorItemEditorDesc& desc );
         /** @brief 대상 타입의 메서드(FUNCTION)를 그리고, @p list 가 `MethodsAndEvents` 면 이벤트도 그립니다. 인스펙터의 Methods 영역입니다. */
         void drawMethodsAndEvents( const EditorPropertyGridTarget& target, PropertyGridMemberList list );
         /** @brief 목록에 오를 메서드가 있을 때만 "Methods" 머리와 메서드를 그립니다. 다중 선택의 공통 컴포넌트마다 부른다(메서드 없는 컴포넌트에 빈 절을 쌓지 않는다). */

@@ -67,7 +67,7 @@ namespace sw
             stem = stem.substr( 0, stem.size() - OnlineServerConfigInternal::kJSONExtension.size() );
         StringBuilder<constant::buffer::kMax256> path;
         path.appendFormat( "%#%#", stem, OnlineServerConfigInternal::kOnlineExtension );
-        return string( path.view() );
+        return path.toString();
     }
 
     ReadResult OnlineServerConfig::readFile( OnlineServerConfig& outConfig, const DiskPath& path )

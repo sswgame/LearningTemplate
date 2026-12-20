@@ -98,7 +98,7 @@ namespace sw
                 }
                 const float3  offset = position - pRoot->getWorldPosition();
                 const float32 value  = axis == 0u ? offset._x : ( axis == 1u ? offset._y : offset._z );
-                outValue.setNumber( static_cast<float64>( value ) );
+                outValue.setNumber( value );
                 return true;
             }
 
@@ -136,7 +136,7 @@ namespace sw
                     outValue.setText( pRig->isRigReady() ? "that rig node output is missing" : "the part rig is not bound yet" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( value ) );
+                outValue.setNumber( value );
                 return true;
             }
 
@@ -240,7 +240,7 @@ namespace sw
                 }
                 const float4& number = pValue->_number;
                 const float32 value  = channel == 1u ? number._y : ( channel == 2u ? number._z : ( channel == 3u ? number._w : number._x ) );
-                outValue.setNumber( static_cast<float64>( value ) );
+                outValue.setNumber( value );
                 return true;
             }
 

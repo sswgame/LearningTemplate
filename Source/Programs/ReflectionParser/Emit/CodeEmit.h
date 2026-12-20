@@ -184,7 +184,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> b;
             b.appendFormat( "%#::%#", qualifiedEnumName, enumeratorName );
-            return string( b.view() );
+            return b.toString();
         }
 
         /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */

@@ -214,8 +214,8 @@ namespace sw::editor
             const EditorIDScope                      idScope( static_cast<int32>( cultureIndex ) );
             StringBuilder<constant::buffer::kMax256> overlay;
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._currentCount, totalCount );
-            const string  overlayText{ overlay.view() };
-            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
+            const string  overlayText = overlay.toString();
+            const float32 fraction    = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
             EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlayText.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",

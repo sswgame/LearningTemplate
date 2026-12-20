@@ -259,11 +259,6 @@ namespace sw
         return _pCatalog != nullptr && _pCatalog->isSolid( getBlock( x, y, z ) );
     }
 
-    bool VoxelWorld::isOpaque( int32 x, int32 y, int32 z ) const
-    {
-        return _pCatalog != nullptr && _pCatalog->isOpaque( getBlock( x, y, z ) );
-    }
-
     optional<int32> VoxelWorld::findTopSolidY( int32 x, int32 z ) const
     {
         for ( int32 y = kVoxelChunkHeight - 1; y >= 0; --y )
@@ -421,17 +416,6 @@ namespace sw
             return nullptr;
         const auto chunkIt = _mapChunk.find( makeChunkKey( chunkX, chunkZ ) );
         return chunkIt != _mapChunk.end() ? &chunkIt->second : nullptr;
-    }
-
-    uint32 VoxelWorld::countBlocks( VoxelBlockIndex block ) const
-    {
-        uint32 count = 0;
-        for ( const auto& entry : _mapChunk )
-        {
-            count += static_cast<uint32>( VectorUtil::countIf( entry.second._listBlock, [block]( const VoxelBlockIndex value )
-            { return value == block; } ) );
-        }
-        return count;
     }
 
     VoxelChunk* VoxelWorld::findChunkMutable( int32 chunkX, int32 chunkZ )

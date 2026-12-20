@@ -45,7 +45,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax128> keyBuilder;
             keyBuilder.appendFormat( "Component.%#", colorName );
-            return string( keyBuilder.view() );
+            return keyBuilder.toString();
         }
 
         PROPERTY( Required, Tooltip = "Icon of a component no meta or category matches" )

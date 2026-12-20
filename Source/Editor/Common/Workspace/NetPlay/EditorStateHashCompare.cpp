@@ -32,7 +32,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "'%#' is not a state hash channel name ([a-z0-9_.-], up to 32 characters)", channelName );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             return false;
         }
         _hashChannel        = string( channelName );
@@ -47,7 +47,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
             lastErrorBuilder.appendFormat( "no history slot %#", sourceIndex );
-            _lastError = string( lastErrorBuilder.view() );
+            _lastError = lastErrorBuilder.toString();
         }
         return bValid;
     }
@@ -67,14 +67,14 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# is not a state hash history (<tick> <hex hash> per line)", label );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             return false;
         }
         if ( listSample.empty() )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# has no recorded ticks", label );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             return false;
         }
         VectorUtil::sort( listSample, []( const StateHashSample& left, const StateHashSample& right )
@@ -98,7 +98,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", remote.toString() );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             return false;
         }
         DebugChannelReply reply = client.request( commandLine, kChannelTimeout );
@@ -109,7 +109,7 @@ namespace sw::editor
             const string_view                        command = commandLine.substr( 0, commandLine.find( ' ' ) );
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "no %# answer from %#: %#", command, remote.toString(), reply.error() );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             return false;
         }
         outBody = std::move( *reply );
@@ -148,7 +148,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
             lastErrorBuilder.appendFormat( "slot %# was not read from a debug channel - object hashes come only from a live process", sourceIndex );
-            _lastError = string( lastErrorBuilder.view() );
+            _lastError = lastErrorBuilder.toString();
             return false;
         }
         string text;
@@ -197,7 +197,7 @@ namespace sw::editor
             // 두 서버가 다른 틱에서 답했다 — 그 해시를 견주면 움직이는 오브젝트가 모두 다른 것으로 나온다. 두 서버를 pause 한 채 다시 누른다.
             StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
             lastErrorBuilder.appendFormat( "the two servers answered at different ticks (%# vs %#) - pause both and try again", leftTick, rightTick );
-            _lastError = string( lastErrorBuilder.view() );
+            _lastError = lastErrorBuilder.toString();
             return false;
         }
         vector<string> listName;
@@ -217,7 +217,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not read %#", path.str() );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             return false;
         }
         return loadFromReport( sourceIndex, path.str(), text );

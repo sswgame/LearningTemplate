@@ -304,7 +304,7 @@ namespace sw
                     // 첫 실패 줄만 — HUD 한 줄 폭에 맞춰 자른다(전문은 로그 · 보고에 있다).
                     StringBuilder<constant::buffer::kMax256> failureBuilder;
                     failureBuilder.appendFormat( "%# - %#", status._failureCount, status._firstFailure.c_str() );
-                    const string failure{ failureBuilder.view() };
+                    const string failure = failureBuilder.toString();
                     writer.addLine( "failures", FormatString::truncateWithEllipsis( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
                 }
                 // 진행 중에는 모은 Warning · Error 수(허용 판정 전 — 중립), 끝나면 로그 게이트가 처리하지 않은 줄 수(있으면 경고색).
@@ -318,7 +318,7 @@ namespace sw
                     previousBuilder.appendFormat( "%# %#", status._previousStageName.c_str(), getEnumName( status._previousStageResult ) );
                     if ( bPreviousGood == false && status._previousStageResultLine.empty() == false )
                         previousBuilder.appendFormat( ": %#", status._previousStageResultLine.c_str() );
-                    const string previous{ previousBuilder.view() };
+                    const string previous = previousBuilder.toString();
                     writer.addLine( "previous", FormatString::truncateWithEllipsis( previous, kFailureLineBytes ), bPreviousGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
                 }
             }

@@ -6,9 +6,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"

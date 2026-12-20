@@ -295,9 +295,6 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     SW_EXPECT_TRUE( one._configHash != other._configHash ); // 같은 판의 다른 내용
     SW_EXPECT_TRUE( foldWireVersion( one ) != 0x1234u );
     SW_EXPECT_TRUE( foldWireVersion( one ) != foldWireVersion( other ) ); // 다른 구성의 클라이언트는 핸드셰이크에서 갈린다
-    SW_EXPECT_TRUE( one.describeDifference( again ).empty() );
-    SW_EXPECT_EQUAL( string( "mod 'lantern' 1.0.0 has different content here" ), one.describeDifference( other ) );
-    SW_EXPECT_EQUAL( string( "mod 'lantern' 1.0.0 is only here" ), one.describeDifference( empty ) );
 
     ModSetDigest parsed;
     SW_EXPECT_EQUAL( string( "lantern@1.0.0#000000000000000000000000000000000000000000000000000000000000abcd" ), one.toText() );

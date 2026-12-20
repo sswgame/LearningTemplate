@@ -611,7 +611,7 @@ namespace sw
         const size_t                              firstSlash = outputPath.find( '/' );
         StringBuilder<constant::buffer::kMax1024> replayID;
         replayID.appendFormat( "%#%#", AssetPaths::getDomainName( AssetDomainRole::Saved ), outputPath.substr( firstSlash ) );
-        return string( replayID.view() );
+        return replayID.toString();
     }
 
     AbsolutePath ScenarioRecorder::makeOutputDiskPath( string_view outputPath )

@@ -254,6 +254,7 @@ namespace sw
         /** @brief 받침과 새 칸을 보고 옮깁니다. */
         HousingPlaceResult tryRelocate( uint32 placementID, const HousingTransform& transform );
         void               recordEdit( const Edit& edit );
+        void               logBrokenPlacement( const HousingPlacement& placement, HousingPlaceResult result ) const;
         /** @brief 읽은 배치로 칸을 다시 채우며 모두 검증합니다. 어기는 배치가 있으면 까닭을 남기고 false 입니다. */
         [[nodiscard]] bool rebuildOccupancy();
         /** @brief 읽거나 받은 배치 목록을 봅니다 — id 순서 · 다음 id, 카탈로그(지운 부품은 이어받은 부품으로 바꾼다), 판, 그리고 칸 규칙(`rebuildOccupancy`). */

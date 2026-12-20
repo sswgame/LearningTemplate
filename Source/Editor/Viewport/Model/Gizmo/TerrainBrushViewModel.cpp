@@ -644,7 +644,7 @@ namespace sw::editor
         getState()._params = params;
         StringBuilder<constant::buffer::kMax256> replyBuilder;
         replyBuilder.appendFormat( "terrain brush %#", listArgument[0] );
-        return DevCommandReply::ok( string( replyBuilder.view() ) );
+        return DevCommandReply::ok( replyBuilder.toString() );
     }
 
     /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형(`findResizeTarget`)을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
@@ -669,7 +669,7 @@ namespace sw::editor
         state._resizeResolution = resolution;
         StringBuilder<constant::buffer::kMax256> replyBuilder;
         replyBuilder.appendFormat( "terrain resized to %#", listArgument[0] );
-        return DevCommandReply::ok( string( replyBuilder.view() ) );
+        return DevCommandReply::ok( replyBuilder.toString() );
     }
 
     void TerrainBrushViewModel::collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer )
@@ -686,7 +686,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> label;
                 label.appendFormat( "%# / %#", pFoliage->getOwnerName().c_str(), layer._name );
                 TerrainBrushFoliageLayer& row = outListLayer.emplace_back();
-                row._label                    = string( label.view() );
+                row._label                    = label.toString();
                 if ( layer._rule._densityLayerIndex >= 0 )
                     row._densityLayerIndex = static_cast<uint32>( layer._rule._densityLayerIndex );
             }

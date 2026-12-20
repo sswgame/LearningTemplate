@@ -12,9 +12,7 @@ namespace sw
             []() -> unique_ptr<GenericWindow>
         { return make_unique<Win32Window>(); },
             []() -> unique_ptr<ISplashBackend>
-        { return make_unique<Win32SplashBackend>(); },
-            []()
-        { return true; } };
+        { return make_unique<Win32SplashBackend>(); } };
         const WindowPlatform::Registrar s_win32WindowRegistrar{ &s_win32WindowFactory };
     } // namespace
 } // namespace sw

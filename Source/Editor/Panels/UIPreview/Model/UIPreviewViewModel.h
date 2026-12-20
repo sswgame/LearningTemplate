@@ -281,7 +281,13 @@ namespace sw::editor
         void setNavigationMode( bool bNavigation );
         void captureBaseline( const Widget& widget );
         /** @brief 프로퍼티 편집 하나를 되돌리기 항목으로 남깁니다(인스펙터와 슬롯 편집이 함께 씁니다). */
-        void pushPropertyEdit( uint32 generation, uint32 ordinal, const string& propertyName, const string& oldText, const string& newText );
+        void pushPropertyEdit( const PendingPropertyEdit& edit );
+        /** @brief 되돌리기 항목이 만든 세대 @p generation 이 지금 세대일 때만 미리보기 화면을 돌려줍니다(다시 지은 트리에 옛 항목이 쓰지 않게). */
+        UIScreen* findScreenOfGeneration( uint32 generation ) const;
+        /** @brief 지금 기준 값 목록에서 @p propertyName 의 글을 @p text 로 바꿉니다. */
+        void setBaselineText( const string& propertyName, const string& text );
+        /** @brief 이름으로 위젯 형식을 찾습니다(형식 등록부가 없으면 nullptr). */
+        static const TypeInfo* findWidgetType( const hashed_string& typeName );
         /** @brief 구조를 고친 뒤 고름 · 기준 값 · 호버를 정리합니다 — @p selectedOrdinal 의 위젯을 고릅니다(비어 있으면 고름을 푼다). */
         void afterStructureEdit( UIScreen& screen, optional<uint32> selectedOrdinal );
         /** @brief 되돌리기와 다시 하기가 부릅니다 — 문서 순서 번호 @p ordinal 의 위젯 프로퍼티 @p propertyName 에 @p text 를 씁니다. 다른 세대의 항목이면 버립니다. */

@@ -27,7 +27,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> builder;
             builder.appendFormat( "key '%#' %#", key, what );
-            return string( builder.view() );
+            return builder.toString();
         }
     } // namespace
 

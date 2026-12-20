@@ -53,6 +53,9 @@ namespace sw
                 {{ 0, 0, 0 }, 2, 1, 0}, // -Z : Y × X = -Z
             };
             static constexpr int32 kArrAxisSize[3] = { kVoxelChunkSize, kVoxelChunkHeight, kVoxelChunkSize };
+            /** @brief 꼭짓점 0~3 이 면의 (u, v) 위에서 놓이는 자리 (0,0), (1,0), (1,1), (0,1) 입니다(그늘 마스크와 사각형이 같은 순서를 쓴다). */
+            static constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
+            static constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
 
             // 마스크 칸: 비트 31 있음, 비트 16 그늘이 고름(합칠 수 있음), 비트 8~15 꼭짓점 그늘 넷(2비트씩), 비트 0~7 블록 번호.
             static constexpr uint32 kMaskPresent      = 1u << 31;
@@ -150,10 +153,8 @@ namespace sw
             /** @brief 면 하나의 마스크 칸을 만듭니다. 불투명 블록만 꼭짓점 그늘을 셉니다(반투명은 모두 트인 3). */
             static uint32 makeMaskCell( const VoxelBlockIndex* pFront, const VoxelMesherBlockTable& table, VoxelBlockIndex block, int32 strideU, int32 strideV )
             {
-                // 꼭짓점 0~3은 (u, v) 의 (0,0), (1,0), (1,1), (0,1) 에 해당한다. pFront 는 면 바로 앞 칸이다.
-                constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
-                constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
-                uint32          occlusionBits  = kOcclusionAllOpen;
+                // pFront 는 면 바로 앞 칸이다.
+                uint32 occlusionBits = kOcclusionAllOpen;
                 if ( table._arrOpaque[block] != 0 )
                 {
                     occlusionBits = 0;
@@ -204,8 +205,6 @@ namespace sw
                 const float32         faceShade = VoxelMesher::getFaceShade( face );
                 const float4          linear    = block._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
 
-                constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
-                constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
                 MeshBuildVertex arrVertex[4];
                 int32           arrOcclusion[4];
                 for ( int32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )

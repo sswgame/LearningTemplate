@@ -11,6 +11,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Window/NativeWindowEvent.h"
+#include "Engine/Window/PlatformInputEvent.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowPlatform.h"
 
@@ -41,8 +42,7 @@ namespace sw
         , _textInputClientMask{ 0 }
         , _arrReserved{}
         , _textInputArea{}
-        , _restoreX{ 0 }
-        , _restoreY{ 0 }
+        , _restorePosition{ nullopt }
         , _minClientWidth{ 0 }
         , _minClientHeight{ 0 }
         , _monitorGeneration{ 0 }
@@ -169,6 +169,17 @@ namespace sw
         event._message = NativeWindowEvent::kMessageTextInput;
         event._lParam  = reinterpret_cast<intptr_t>( &input );
         (void)_customHandler.get()( event ); // 글은 소비되어도 창이 달리 할 일이 없다
+    }
+
+    void GenericWindow::dispatchPlatformInput( const PlatformInputEvent& input )
+    {
+        if ( _customHandler.isBound() == false )
+            return;
+        NativeWindowEvent event{};
+        event.setNativeWindow( getSurfaceKind(), getNativeHandle() );
+        event._message = NativeWindowEvent::kMessagePlatformInput;
+        event._lParam  = reinterpret_cast<intptr_t>( &input );
+        (void)_customHandler.get()( event ); // 받은 쪽이 먹었는지는 창이 할 일을 바꾸지 않는다
     }
 
     void GenericWindow::dispatchFileDrop( const WindowFileDropEvent& event )
@@ -368,7 +379,7 @@ namespace sw
         // 창이 사라진다(윈도우에서는 `IsWindowVisible` 이 WS_VISIBLE 스타일이라 둘이 같아 리눅스에서만 드러난다.
         // `WindowTest.RecreateKeepsVisibilityAndSize` 참고).
         const bool bWasVisible = isVisibleRequested();
-        captureRestorePosition();
+        _restorePosition       = tryReadFramePosition();
 
         const uint32 width  = _width;
         const uint32 height = _height;
@@ -388,8 +399,8 @@ namespace sw
         if ( bOk && bWasVisible )
             showWindow( true );
 
-        _bRecreating = SW_FALSE;
-        clearRestorePosition();
+        _bRecreating     = SW_FALSE;
+        _restorePosition = nullopt;
         return bOk;
     }
 

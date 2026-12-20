@@ -273,7 +273,7 @@ namespace sw::editor
             line.appendFormat( "%#: %# (%#)", AdminToolSubsystem::getMethodName( reply._method ), OnlineError::getName( reply._errorCode ), reply._errorCode ); // 공통 범주(권한 · 형식 · 장애)는 업무 결과가 없다
         else
             line.appendFormat( "%#: %#", AdminToolSubsystem::getMethodName( reply._method ), getEnumName( reply._reply._result ) );
-        return string( line.view() );
+        return line.toString();
     }
 
     void AdminToolSubsystem::rejectLocally( uint16 method )
@@ -380,7 +380,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%#%#", balance._amount, balance.isDebt() ? " (debt)" : "" );
-        return string( text.view() );
+        return text.toString();
     }
 
     string AdminToolSubsystem::formatClock( UnixMilliseconds time )
@@ -392,7 +392,7 @@ namespace sw::editor
         text.appendFormat( "%#:%#:%#", Fmt( static_cast<int32>( secondOfDay / constant::time::kSecondsPerHour ), twoDigits ),
                            Fmt( static_cast<int32>( secondOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute ), twoDigits ),
                            Fmt( static_cast<int32>( secondOfDay % constant::time::kSecondsPerMinute ), twoDigits ) );
-        return string( text.view() );
+        return text.toString();
     }
 
     string AdminToolSubsystem::formatSanction( UnixMilliseconds until, UnixMilliseconds now )
@@ -406,7 +406,7 @@ namespace sw::editor
             return "expired";
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%# s left", remaining.toMilliseconds() / constant::time::kMillisecondsPerSecond ); // 실수 초는 104 일을 넘는 제재에서 1 초 모자라게 버려질 수 있다
-        return string( text.view() );
+        return text.toString();
     }
 
     bool AdminToolSubsystem::tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd )

@@ -122,7 +122,7 @@ namespace sw::editor
                     return nullopt;
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "%# %#\n", stage.getHash(), *clipHash );
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief 노드 메시의 정점 접근자를 읽지 못했다고 알리고 false 를 돌려줍니다(임포트 실패). */
@@ -494,7 +494,7 @@ namespace sw::editor
                         clipNameBuilder.append( animation.name );
                     else
                         clipNameBuilder.appendFormat( "clip%#", static_cast<uint64>( animationIndex ) );
-                    const string clipName( clipNameBuilder.view() );
+                    const string clipName = clipNameBuilder.toString();
                     if ( rule._listClipName.empty() == false )
                     {
                         const optional<size_t> requestedIndex = VectorUtil::findIndex( rule._listClipName, clipName );
@@ -1278,7 +1278,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "ModelImporter: %#", hashInput.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
+            return AssetImportSummary::makeFailed( problemBuilder.toString() );
         }
         TaskSubsystem* const   pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelRawImporter importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
@@ -1302,7 +1302,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
-            summary._listProblem.push_back( string( problemBuilder.view() ) );
+            summary._listProblem.push_back( problemBuilder.toString() );
         }
         bakeRetargetedClips( assetPaths, contentRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 공유 파일이다
         return summary;
@@ -1333,7 +1333,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' has no disk place", entry._clipPath );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     continue;
                 }
                 const optional<BakeStageList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
@@ -1348,7 +1348,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "retarget bake: '%#' is missing or stale (source, profile, skeleton or bake version changed) - run App --import-models", entry._clipPath );
-                        inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                        inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     }
                     continue;
                 }
@@ -1361,7 +1361,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );
-                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
                 }
             }
         }

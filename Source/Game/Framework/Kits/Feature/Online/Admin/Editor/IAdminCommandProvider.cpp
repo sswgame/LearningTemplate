@@ -30,19 +30,12 @@ namespace sw::editor
                 onReply( clientReply );
             }
 
-            static string formatNumber( int64 value )
-            {
-                StringBuilder<constant::buffer::kMax64> text;
-                text.appendFormat( "%#", value );
-                return string( text.view() );
-            }
-
             /** @brief 서버 감사 기록의 주체 모양(`acct.<16진>/…`)입니다. 패널의 감사 열람이 같은 접두어로 거릅니다. */
             static string makeAccountSubject( AccountID accountID )
             {
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "acct.%#/admin", ServiceKeyUtil::makeHex64( accountID ) );
-                return string( text.view() );
+                return text.toString();
             }
 
             static LedgerBalance* findBalance( vector<LedgerBalance>& inoutListBalance, string_view assetID )
@@ -225,7 +218,7 @@ namespace sw::editor
         pBalance->_amount = after;
         ++pBalance->_version;
 
-        appendAudit( "admin.adjust", request, AdminCommandProviderInternal::formatNumber( before ), AdminCommandProviderInternal::formatNumber( after ) );
+        appendAudit( "admin.adjust", request, to_string( before ), to_string( after ) );
         outReply._listBalance = pAccount->_listBalance;
         return AdminResult::Ok;
     }
@@ -248,7 +241,7 @@ namespace sw::editor
             pAccount->_sanction._reasonCode = request._reasonCode; // 서버와 같다 - 사유 없는 해제가 앞의 사유를 지우지 않는다
         ++pAccount->_sanction._version;
 
-        appendAudit( "admin.sanction", request, AdminCommandProviderInternal::formatNumber( before.count() ), AdminCommandProviderInternal::formatNumber( after.count() ) );
+        appendAudit( "admin.sanction", request, to_string( before.count() ), to_string( after.count() ) );
         outReply._sanction = pAccount->_sanction;
         return AdminResult::Ok;
     }

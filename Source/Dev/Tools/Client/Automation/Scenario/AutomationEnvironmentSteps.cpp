@@ -160,7 +160,7 @@ namespace sw
             return nullopt;
         StringBuilder<constant::buffer::kMax256> text;
         text.appendFormat( "dev command failed: %#", AutomationEnvironmentStepsInternal::describeFailure( result.error(), usage ) );
-        return string( text.view() );
+        return text.toString();
     }
 
     bool AutomationEnvironmentSteps::isWindowResizeApplied()

@@ -147,7 +147,7 @@ namespace sw::editor
                 labelBuilder.appendFormat( "[%#]", childPart );
             else
                 labelBuilder.append( childPart );
-            const string childLabel( labelBuilder.view() );
+            const string childLabel = labelBuilder.toString();
             drawNode( document, child, childLabel, ProjectSettingsJSONDocument::makeKeyPath( path, childPart ), node, index );
         }
     }
@@ -231,7 +231,7 @@ namespace sw::editor
                     return true;
                 StringBuilder<constant::buffer::kMax512> statusBuilder;
                 statusBuilder.appendFormat( "'%#' is already a key here", _pendingKey );
-                _status = string( statusBuilder.view() );
+                _status = statusBuilder.toString();
                 return false;
             }
             case PendingEdit::Remove:

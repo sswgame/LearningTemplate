@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="8fb6a2ad5ddb48888694c863a59ad8d0"?>
+<!--
+  아레나 적의 몬스터 정의(MonsterCatalog). 게임 기능 AbilityArena 가 미니게임 abilityarena 범위에 걸고, 맵의 ArenaGameModeComponent(_gruntMonster · _casterMonster)가 행 id 로 찾는다.
+  체력 · 최대 체력 · 공격력 · 이동 속도의 정본은 이 표다 — 적이 서면 MonsterStatsDef::applyTo 가 어빌리티 세트(common/data/abilities.xml 의 ArenaGrunt · ArenaCaster)를 주며 전투 세트의 시작값으로 쓴다.
+  세트는 어빌리티 · 마나 · 방어(Armor)만 적고, 이 네 값을 세트에 또 적으면 세트를 주지 못한다. def · radius · invincibility 는 액션 룸의 규칙이라 아레나는 읽지 않는다.
+  웨이브 레벨의 배율(`_statScalePerLevel`)은 이 시작값에 곱한다.
+-->
+<MonsterCatalog>
+	<Monster id="arena_grunt" name="Arena Grunt">
+		<Stats hp="40" maxHP="40" atk="4" speed="3"/>
+	</Monster>
+	<Monster id="arena_caster" name="Arena Caster">
+		<Stats hp="25" maxHP="25" atk="6" speed="2.2"/>
+	</Monster>
+</MonsterCatalog>

@@ -32,7 +32,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "reading history of %#", listArgument[0] );
-                    reply = string( replyBuilder.view() );
+                    reply = replyBuilder.toString();
                 }
                 else
                 {
@@ -295,7 +295,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
                     lastErrorBuilder.appendFormat( "Listing changes failed (exit %#): %#", exitText, lastLine );
-                    _lastError = string( lastErrorBuilder.view() );
+                    _lastError = lastErrorBuilder.toString();
                     SW_LOG_WARNING_ID( "SourceControl.StatusFailed", "Source control: %#", _lastError );
                 }
                 return;
@@ -310,7 +310,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
                     lastErrorBuilder.appendFormat( "%# of %# failed (exit %#): %#", operation._operation == SourceControlOperation::Diff ? "Diff" : "History", operation._repositoryPath, exitText, lastLine );
-                    _lastError = string( lastErrorBuilder.view() );
+                    _lastError = lastErrorBuilder.toString();
                 }
                 return;
             }
@@ -325,7 +325,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
                     lastErrorBuilder.appendFormat( "Revert of %# failed (exit %#): %#", operation._repositoryPath, exitText, lastLine );
-                    _lastError = string( lastErrorBuilder.view() );
+                    _lastError = lastErrorBuilder.toString();
                     SW_LOG_WARNING_ID( "SourceControl.RevertFailed", "Source control: %#", _lastError );
                 }
                 (void)requestStatus();

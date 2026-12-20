@@ -166,10 +166,8 @@ namespace sw
         void* getNativeHandle() const override { return nullptr; }
 #endif
 
-        /** @brief `XGetWindowAttributes` 로 지금 위치를 담습니다. */
-        void captureRestorePosition() override;
-        /** @brief 복원 위치를 창 관리자에게 맡기는 기본 좌표로 되돌립니다. */
-        void clearRestorePosition() override;
+        /** @brief `XGetWindowAttributes` 로 지금 위치를 읽습니다. */
+        [[nodiscard]] optional<int2> tryReadFramePosition() const override;
         /** @brief `WM_NORMAL_HINTS` 의 최소 크기(PMinSize)를 창 관리자에게 알립니다. */
         void applyMinimumClientSize() override;
         /** @brief `XStoreName` 과 `_NET_WM_NAME`(UTF8_STRING)에 제목을 적습니다. */

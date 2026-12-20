@@ -154,14 +154,10 @@ namespace sw
 
     /**
      * @brief `AssetRef<MeshAssetFormat>` 은 메시 캐시로 간다. 메시는 제자리에서 다시 읽고(GPU 버퍼 · 렌더 프록시가 같은 객체를 본다) CPU 정점 요청을 받아 공유 캐시와 껍데기가 다르다. 진행 중 로드 표는 같은 `AssetLoadTable` 이다.
-     * @details CPU 정점을 쥐는지를 받으므로 인자 없는 `AssetRef::acquire()` · `request()` 는 컴파일되지 않는다 — 쓰는 쪽이 `MeshCPUAccess` 를 정해 여기나 `MeshCache` 를 부른다.
+     * @details CPU 정점을 쥐는지를 받으므로 인자 없는 `AssetRef::acquire()` · `request()` 는 멤버가 없어 컴파일되지 않는다 — 쓰는 쪽이 `MeshCPUAccess` 를 정해 `MeshCache::acquireAssetOrPrimitive` · `request` 를 직접 부른다.
      */
     template <>
     struct SW_API AssetRefCache<MeshAssetFormat>
     {
-        /** @brief `MeshCache::acquireAssetOrPrimitive` 와 같다: `.mesh` 경로는 메시 캐시, 그 밖(내장 도형 이름 · 빈 id 는 큐브)은 공유 내장 도형입니다. */
-        static shared_ptr<Mesh> acquire( string_view path, MeshCPUAccess cpuAccess );
-        /** @brief `.mesh` 경로를 비동기로 요청합니다. 그 밖은 읽을 파일이 없어 요청하지 않는다 — 오류를 남기고 빈 핸들이다(`acquire` 로 받는다). */
-        static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
     };
 } // namespace sw

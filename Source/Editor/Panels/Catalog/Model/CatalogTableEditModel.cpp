@@ -20,7 +20,7 @@ namespace sw::editor
                     text.appendFormat( "%# %#", verb, groupName );
                 else
                     text.appendFormat( "%# %#.%#", verb, groupName, column );
-                return string( text.view() );
+                return text.toString();
             }
         };
     } // namespace

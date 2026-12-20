@@ -52,7 +52,7 @@ namespace sw::editor
                     return DevCommandFailure::make( "multiplayer session did not start (see the log)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "multiplayer session started on UDP port %#", pSession->getPort() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief `Editor.NetPlayStopping` 의 활동 수 — 끝나 거둔 세션 프로세스 수입니다(하나씩 끝날 때마다 오른다). */
@@ -99,7 +99,7 @@ namespace sw::editor
                 replyBuilder.appendFormat( "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount );
                 if ( pSession->getConnectedClientCount() < clientCount )
                     return DevCommandFailure::make( replyBuilder.view() ); // 시한 초과
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
@@ -112,7 +112,7 @@ namespace sw::editor
                     return DevCommandFailure::make( "no server to send to" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sent to the server: %#", command );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

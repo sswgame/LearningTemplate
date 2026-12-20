@@ -33,14 +33,12 @@ namespace sw
     unique_ptr<SplashWindow> SplashWindow::open( const AssetID& imageID, const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
     {
         // 스플래시가 없는 세션은 폴백 없이 스플래시 없이 기동하는 것이 정상 경로이지만 조용히 지나가지 않고 한 번 알린다.
-        if ( isPlatformSupported() == false )
+        unique_ptr<ISplashBackend> pBackend = createPlatformSplash();
+        if ( pBackend == nullptr )
         {
             SW_LOG_INFO_ID( "SplashWindow.SplashWindowSessionCannot", "Splash window: this session cannot show one (Linux needs the display server of the chosen window backend - DISPLAY for x11, WAYLAND_DISPLAY for wayland) - starting without it" );
             return make_unique<SplashWindow>();
         }
-        unique_ptr<ISplashBackend> pBackend = createPlatformSplash();
-        if ( pBackend == nullptr )
-            return make_unique<SplashWindow>();
 
         unique_ptr<SplashWindow> pSplash = make_unique<SplashWindow>( std::move( pBackend ) );
         if ( pSplash->loadSplashImage( imageID ) == false )
@@ -91,12 +89,6 @@ namespace sw
     {
         const WindowPlatformFactory* const pFactory = WindowPlatform::find();
         return pFactory != nullptr ? pFactory->_pfnCreateSplash() : nullptr;
-    }
-
-    bool SplashWindow::isPlatformSupported()
-    {
-        const WindowPlatformFactory* const pFactory = WindowPlatform::find();
-        return pFactory != nullptr && pFactory->_pfnIsSplashSupported();
     }
 
     vector<uint8> SplashWindow::createScaledImage() const

@@ -14,10 +14,12 @@ namespace sw
         struct TextureStreamingPolicyInternal
         {
             static constexpr uint32 kPercentScale = 100; ///< 비율(%)의 분모
+            /** @brief 밉 사슬의 가장 작은 밉 번호입니다(밉이 없으면 0). */
+            static uint32 getLastMip( uint32 mipCount ) { return mipCount > 0 ? mipCount - 1u : 0u; }
             /** @brief 유휴를 반영한 필요한 밉입니다 — 오래 안 보인 텍스처는 가장 작은 밉만 있으면 된다. */
             static uint32 computeWantedFirstMip( const TextureStreamingCandidate& candidate, const TextureStreamingSettings& config )
             {
-                const uint32 lastMip = candidate._mipCount > 0 ? candidate._mipCount - 1u : 0u;
+                const uint32 lastMip = getLastMip( candidate._mipCount );
                 if ( candidate._idleFrames >= config._idleFramesBeforeRelease )
                     return lastMip;
                 return MathUtil::min( candidate._wantedFirstMip, lastMip );
@@ -43,7 +45,7 @@ namespace sw
 
     uint32 TextureStreamingPolicy::computeWantedFirstMip( uint32 topWidth, uint32 mipCount, float32 requiredTexels )
     {
-        const uint32 lastMip = mipCount > 0 ? mipCount - 1u : 0u;
+        const uint32 lastMip = TextureStreamingPolicyInternal::getLastMip( mipCount );
         if ( requiredTexels <= 0.0f )
             return lastMip;
         uint32 mip = 0;
@@ -83,7 +85,7 @@ namespace sw
                 if ( resident <= budgetBytes )
                     break;
                 const TextureStreamingCandidate& candidate = listCandidate[index];
-                const uint32                     lastMip   = candidate._mipCount > 0 ? candidate._mipCount - 1u : 0u;
+                const uint32                     lastMip   = Internal::getLastMip( candidate._mipCount );
                 if ( candidate._residentFirstMip >= lastMip || candidate._framesSinceChange < config._minFramesBetweenChanges )
                     continue; // 더 내릴 밉이 없거나 막 바꿨다
                 // 필요한 것보다 많이 들었으면 필요한 밉까지, 이미 필요한 만큼이면 한 밉 — 예산이 화면보다 우선이다.

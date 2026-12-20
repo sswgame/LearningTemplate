@@ -92,7 +92,7 @@ namespace sw
                 const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getPlacedCount() ) );
+                outValue.setNumber( pSystem->getPlacedCount() );
                 return true;
             }
 
@@ -102,7 +102,7 @@ namespace sw
                 const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getWetPrintCount() ) );
+                outValue.setNumber( pSystem->getWetPrintCount() );
                 return true;
             }
 
@@ -156,7 +156,7 @@ namespace sw
                 const bool bNotYet = bTarget && pRecord == nullptr && query.findTargetObject() != nullptr;
                 if ( pRecord == nullptr && bNotYet == false )
                     return false;
-                outValue.setNumber( static_cast<float64>( pRecord != nullptr ? pRecord->getCount( hashed_string( query._key ) ) : 0u ) );
+                outValue.setNumber( pRecord != nullptr ? pRecord->getCount( hashed_string( query._key ) ) : 0u );
                 return true;
             }
 
@@ -219,7 +219,7 @@ namespace sw
                     outValue.setText( "key must be 'x z' (world meters)" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( -pSystem->getHeightAt( arrPoint[0], arrPoint[1] ) ) );
+                outValue.setNumber( -pSystem->getHeightAt( arrPoint[0], arrPoint[1] ) );
                 return true;
             }
 
@@ -234,7 +234,7 @@ namespace sw
                     outValue.setText( "key must be 'x z r' (world meters, r >= 0)" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( pSystem->getGrid().computeMaxDepthNear( arrArea[0], arrArea[1], arrArea[2] ) ) );
+                outValue.setNumber( pSystem->getGrid().computeMaxDepthNear( arrArea[0], arrArea[1], arrArea[2] ) );
                 return true;
             }
 
@@ -244,7 +244,7 @@ namespace sw
                 const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getStampCount() ) );
+                outValue.setNumber( pSystem->getStampCount() );
                 return true;
             }
 
@@ -254,7 +254,7 @@ namespace sw
                 const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getGrid().countWetTexels() ) );
+                outValue.setNumber( pSystem->getGrid().countWetTexels() );
                 return true;
             }
 
@@ -264,7 +264,7 @@ namespace sw
                 const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 if ( pSystem == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getPersistentStampCount() ) );
+                outValue.setNumber( pSystem->getPersistentStampCount() );
                 return true;
             }
 
@@ -279,7 +279,7 @@ namespace sw
                 if ( MathUtil::abs( state._yawRate ) < 1.0e-3f )
                     outValue.setText( "straight" );
                 else
-                    outValue.setNumber( static_cast<float64>( MathUtil::abs( state._forwardSpeed / state._yawRate ) ) );
+                    outValue.setNumber( MathUtil::abs( state._forwardSpeed / state._yawRate ) );
                 return true;
             }
 
@@ -307,7 +307,7 @@ namespace sw
                     outValue.setText( "no wind in the scene" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( wind._speed ) );
+                outValue.setNumber( wind._speed );
                 return true;
             }
 
@@ -353,7 +353,7 @@ namespace sw
                                            sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
                                            sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
                                            sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /**

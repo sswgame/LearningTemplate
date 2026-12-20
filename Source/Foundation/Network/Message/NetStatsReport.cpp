@@ -139,7 +139,7 @@ namespace sw
                         continue;
                     StringBuilder<constant::buffer::kMax256> itemBuilder;
                     itemBuilder.appendFormat( "%#:%#:%#", entry._name, entry._updateCount, entry._byteCount );
-                    const string item{ itemBuilder.view() };
+                    const string item = itemBuilder.toString();
                     if ( inoutText.size() + ( bFirst ? 0u : 1u ) + item.size() > maxBytes )
                     {
                         bDropped = true;

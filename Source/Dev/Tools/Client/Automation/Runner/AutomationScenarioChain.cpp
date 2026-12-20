@@ -169,7 +169,7 @@ namespace sw
             return false;
         StringBuilder<constant::buffer::kMax256> keyBuilder;
         keyBuilder.appendFormat( "%# %#", getEnumName( runResult.getFailureKind() ), runResult.getRepeatKey() );
-        const string key    = string( keyBuilder.view() );
+        const string key    = keyBuilder.toString();
         RepeatCount* pFound = nullptr;
         for ( RepeatCount& repeat : _listRepeatCount )
         {
@@ -186,7 +186,7 @@ namespace sw
             return false;
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "%# - %# x%#", getEnumName( AutomationFailureKind::RepeatedFailure ), key, pFound->_count );
-        _repeatedFailureLine = string( line.view() );
+        _repeatedFailureLine = line.toString();
         line.append( " - chain stopped" );
         _listFailedStageLine.emplace_back( line.view() );
         return true;
@@ -206,6 +206,6 @@ namespace sw
         const bool bStoppedOnRepeat = _repeatedFailureLine.empty() == false && _bFinished == SW_TRUE;
         if ( result != AutomationResult::Passed && bStoppedOnRepeat )
             text.appendFormat( " - %#", _repeatedFailureLine );
-        return string( text.view() );
+        return text.toString();
     }
 } // namespace sw

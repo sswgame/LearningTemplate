@@ -163,20 +163,20 @@ namespace sw
         {
             argumentBuilder.clear();
             argumentBuilder.appendFormat( "-%#", backendFlag );
-            listArgument.push_back( string( argumentBuilder.view() ) );
+            listArgument.push_back( argumentBuilder.toString() );
         }
         if ( bEditor )
         {
             argumentBuilder.clear();
             argumentBuilder.appendFormat( "-%#", EngineDevArguments::kEnableEditor._pSpelling );
-            listArgument.push_back( string( argumentBuilder.view() ) );
+            listArgument.push_back( argumentBuilder.toString() );
         }
         argumentBuilder.clear();
         argumentBuilder.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
-        listArgument.push_back( string( argumentBuilder.view() ) );
+        listArgument.push_back( argumentBuilder.toString() );
         argumentBuilder.clear();
         argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-        listArgument.push_back( string( argumentBuilder.view() ) );
+        listArgument.push_back( argumentBuilder.toString() );
         return listArgument;
     }
 
@@ -217,6 +217,6 @@ namespace sw
         testArgument.appendFormat( "-%#", DevToolsArguments::kTest._pSpelling );
         StringBuilder<constant::buffer::kMax256> filterArgument;
         filterArgument.appendFormat( "-%#=%#", DevToolsArguments::kTestFilter._pSpelling, filter );
-        return { string( testArgument.view() ), string( filterArgument.view() ) };
+        return { testArgument.toString(), filterArgument.toString() };
     }
 } // namespace sw

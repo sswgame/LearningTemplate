@@ -2,15 +2,13 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
-#include "Core/Log/Logger.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "ClientOnlyTypeNames.gen.h"
 
 namespace sw
 {
@@ -30,26 +28,13 @@ namespace sw
             /** @brief 표가 쓰이는 프로세스입니다 — 서버 코드를 지은 구성이 전용 서버로 섰을 때다. */
             static bool isTableNeeded() { return build::kWithServerCode && isServerHost(); }
 
-            /** @brief 표를 읽어 이름 집합을 만듭니다(기동이 한 번 부른다). 없거나 틀리면 오류를 남기고 nullptr 이라 서버 기동이 멈춘다. */
+            /** @brief 빌드가 이미지에 구운 표(`ClientOnlyTypeNames.gen.h`)로 이름 집합을 만듭니다(기동이 한 번 부른다). */
             static shared_ptr<const unordered_set<string>> load()
             {
                 shared_ptr<unordered_set<string>> pSetName = make_shared<unordered_set<string>>();
-                const AbsolutePath                path     = ProcessRoots::get()._binary.join( ClientOnlyTypeTable::kTableFile );
-                JSONDocument                      document;
-                if ( document.loadFromFile( path ) == false )
+                for ( const char* const* ppName = clientonly::kArrTypeName; *ppName != nullptr; ++ppName )
                 {
-                    SW_LOG_ERROR_ID( "ClientOnlyTypeTable.TableUnreadable", "Client-only type table %# could not be read - the dedicated server does not start", path.str() );
-                    return nullptr;
-                }
-                const JSONValue listType = document.getRoot().get( "listType" );
-                if ( listType.isArray() == false )
-                {
-                    SW_LOG_ERROR_ID( "ClientOnlyTypeTable.TableInvalid", "Client-only type table %# needs listType", path.str() );
-                    return nullptr;
-                }
-                for ( size_t index = 0; index < listType.size(); ++index )
-                {
-                    pSetName->insert( listType.at( index ).asString() );
+                    pSetName->insert( string( *ppName ) );
                 }
                 return pSetName;
             }

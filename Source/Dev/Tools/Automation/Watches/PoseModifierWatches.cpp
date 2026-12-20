@@ -41,7 +41,7 @@ namespace sw
                     outValue.setText( pRig->isRigReady() ? query.describeMissing( "that rig node output" ) : query.describeMissing( "a bound rig" ) );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( value ) );
+                outValue.setNumber( value );
                 return true;
             }
         };

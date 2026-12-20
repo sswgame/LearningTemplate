@@ -42,7 +42,7 @@ namespace sw
                 {
                     shown += pPanel->getChild( index )->getVisibility() == WidgetVisibility::HitTestInvisible ? 1u : 0u;
                 }
-                outValue.setNumber( static_cast<float64>( shown ) );
+                outValue.setNumber( shown );
                 return true;
             }
 
@@ -59,7 +59,7 @@ namespace sw
                     return false;
                 }
                 const MinimapPlacement placement = pMinimap->computeMarkerPlacement( **marker );
-                outValue.setNumber( static_cast<float64>( bVertical ? placement._offset._y : placement._offset._x ) );
+                outValue.setNumber( bVertical ? placement._offset._y : placement._offset._x );
                 return true;
             }
 

@@ -67,7 +67,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax128> name;
                     name.appendFormat( "%#(%#)", step._kind, pWatchEntry->_pName );
-                    outName = string( name.view() );
+                    outName = name.toString();
                     return StableStep::Between;
                 }
                 const string* pLine = pRegistration->_reference == AutomationStepReference::DevCommandLine ? step.findAttribute( "line" ) : nullptr;
@@ -102,7 +102,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax64> shotName;
                 shotName.appendFormat( "Screenshot(%#)", getEnumName( params._stability ) );
                 vector<StableOrderEntry> listEntry; // 사진에서 거꾸로
-                string                   laterName( shotName.view() );
+                string                   laterName = shotName.toString();
                 for ( size_t index = shotIndex; index > 0; --index )
                 {
                     const AutomationStep& earlier = listStep[index - 1];
@@ -118,7 +118,7 @@ namespace sw
                         {
                             order.appendFormat( at == listEntry.size() ? "+%# %#" : " +%# %#", listEntry[at - 1]._frameDelta, listEntry[at - 1]._name );
                         }
-                        outOrder = string( order.view() );
+                        outOrder = order.toString();
                         return true;
                     }
                     laterName = std::move( earlierName );

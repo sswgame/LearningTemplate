@@ -129,14 +129,11 @@ namespace sw
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
                                     uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight );
 
-        /** @brief 현재 플랫폼의 스플래시 백엔드를 만들어 반환합니다. 창이 없는 구성이면 nullptr 입니다. */
-        static unique_ptr<ISplashBackend> createPlatformSplash();
-
         /**
-         * @brief 이 세션에서 스플래시 창을 띄울 수 있는지입니다(능력 질의). Windows 는 항상 true 이고, 리눅스는 메인 창과 같은 계층(`SW_WINDOW_BACKEND`)의 서버가 있어야 한다 —
-         *        X11 은 `DISPLAY`, Wayland 는 `WAYLAND_DISPLAY`(와 `SW_ENABLE_WAYLAND` 로 지은 빌드). false 면 호출 쪽이 알리고 스플래시 없이 기동한다.
+         * @brief 현재 플랫폼의 스플래시 백엔드를 만들어 반환합니다. 창이 없는 구성 · 이 세션에서 띄울 수 없는 세션이면 nullptr 입니다.
+         * @details 리눅스는 메인 창과 같은 계층(`SW_WINDOW_BACKEND`)의 서버가 있어야 한다 — X11 은 `DISPLAY`, Wayland 는 `WAYLAND_DISPLAY`(와 `SW_ENABLE_WAYLAND` 로 지은 빌드).
          */
-        [[nodiscard]] static bool isPlatformSupported();
+        static unique_ptr<ISplashBackend> createPlatformSplash();
 
         /**
          * @brief 스플래시 이미지(textures/splash.dds)를 로드합니다. `initialize` 앞에 부른다(`open`). 부르지 않으면 이미지 없는 스플래시다.

@@ -100,7 +100,7 @@ namespace sw
                     (void)tryGetSampleValue( sample, query._key, value ); // 이름은 위에서 봤다
                     best = MathUtil::max( best, value );
                 } );
-                outValue.setNumber( static_cast<float64>( best ) );
+                outValue.setNumber( best );
                 return true;
             }
 

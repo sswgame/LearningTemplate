@@ -290,7 +290,7 @@ namespace sw
             builder.appendFormat( "_listBrush[%#]", *brushIndex );
         if ( brushIndex.has_value() && ruleIndex.has_value() )
             builder.appendFormat( "._listRule[%#]", *ruleIndex );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     void TileSetContent::validate( ValidationContext& context ) const

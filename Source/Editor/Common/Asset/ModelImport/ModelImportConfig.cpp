@@ -51,7 +51,7 @@ namespace sw::editor
                 nameBuilder.appendFormat( "#%#", static_cast<uint32>( ruleIndex ) );
             else
                 nameBuilder.appendFormat( "'%#'", name );
-            return string( nameBuilder.view() );
+            return nameBuilder.toString();
         }
     } // namespace
 
@@ -276,7 +276,7 @@ namespace sw::editor
             return {};
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "impostor=%#,%#", _impostor._framesPerAxis, _impostor._frameResolution );
-        return string( text.view() );
+        return text.toString();
     }
 
     string ModelImportRule::makeLODHashText() const
@@ -322,7 +322,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "ModelImportConfig: '%#' matches both rule %# and rule %#. Narrow one of them with exclude_patterns.", relativePath,
                                            describeRuleInternal( _listRule[firstIndex]._name, firstIndex ), describeRuleInternal( rule._name, ruleIndex ) );
-                match._error = string( errorBuilder.view() );
+                match._error = errorBuilder.toString();
                 return match;
             }
             firstIndex = ruleIndex;
@@ -371,7 +371,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: an import override in the .meta is not a model rule setting or its value cannot be read (see the error above).", label );
-            match._error = string( errorBuilder.view() );
+            match._error = errorBuilder.toString();
         }
         return match;
     }

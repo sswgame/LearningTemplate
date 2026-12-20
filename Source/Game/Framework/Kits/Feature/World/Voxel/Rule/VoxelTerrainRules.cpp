@@ -41,6 +41,9 @@ namespace sw
             static constexpr int32  kTreeMargin  = 2; ///< 월드 가장자리에서 나무 줄기까지의 거리이자 잎 덩어리의 반경 — 이웃 청크의 이만큼 안 나무가 이 청크에 잎을 걸친다
             static constexpr int32  kTreeSpacing = 3; ///< 이 거리(체비쇼프) 안에는 나무가 둘 서지 않는다
 
+            /** @brief 물가(수면 위 한 칸까지)의 높이면 true 입니다. 모래가 깔리고 나무가 서지 않는다. */
+            static bool isBeachHeight( int32 height, const VoxelTerrainRules& settings ) { return settings._waterLevel > 0 && height <= settings._waterLevel + 1; }
+
             /** @brief 나무가 설 수 있는 기둥이면 그 나무 해시를 돌려줍니다(해시 판정 · 지면이 풀 · 높이 여유 · 월드 가장자리). 이웃 청크를 읽지 않는 순수 함수다. */
             static optional<uint32> findTreeSite( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
             {
@@ -52,8 +55,7 @@ namespace sw
                 if ( roll >= settings._treeChance )
                     return nullopt;
                 const int32 groundY = VoxelTerrainRules::computeSurfaceHeight( x, z, settings );
-                const bool  bBeach  = settings._waterLevel > 0 && groundY <= settings._waterLevel + 1;
-                if ( bBeach || groundY + 8 >= kVoxelChunkHeight )
+                if ( isBeachHeight( groundY, settings ) || groundY + 8 >= kVoxelChunkHeight )
                     return nullopt; // 모래 위 · 하늘에 닿는 자리에는 서지 않는다
                 return treeHash;
             }
@@ -192,7 +194,7 @@ namespace sw
                 const int32 height = computeSurfaceHeight( x, z, settings );
                 report._minHeight  = MathUtil::min( report._minHeight, height );
                 report._maxHeight  = MathUtil::max( report._maxHeight, height );
-                const bool bBeach  = settings._waterLevel > 0 && height <= settings._waterLevel + 1;
+                const bool bBeach  = VoxelTerrainInternal::isBeachHeight( height, settings );
                 for ( int32 y = 0; y <= height; ++y )
                 {
                     VoxelBlockIndex block = blocks._stone;

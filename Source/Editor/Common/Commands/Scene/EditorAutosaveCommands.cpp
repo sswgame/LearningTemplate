@@ -124,7 +124,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax64> nameBuilder;
                 nameBuilder.appendFormat( "untitled-%#", sceneGeneration );
-                return string( nameBuilder.view() );
+                return nameBuilder.toString();
             }
 
             /** @brief 세션 폴더 @p listSessionFolder 를 훑어 씬 칸마다 가장 새 사본 하나를 복구 후보로 만듭니다. 다른 프로젝트 · 바뀐 원본은 거절 이유를 단다. */
@@ -152,7 +152,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> snapshotIDBuilder;
                     const string                             sessionName{ PathText::getFileNamePart( PathText::getFolderPart( slotFolder.str() ) ) };
                     snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", getDomain(), sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
-                    entry._snapshotID                           = string( snapshotIDBuilder.view() );
+                    entry._snapshotID                           = snapshotIDBuilder.toString();
                     const EditorAutosaveMeta meta               = EditorAutosaveMeta::read( metaText );
                     entry._sourceReference                      = meta._sourceReference;
                     const expected<AssetReferenceTarget> source = AssetIndex::readReferenceText( entry._sourceReference );
@@ -375,7 +375,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
@@ -805,7 +805,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax512> builder; // 경로 · 참조 글이 들어 잘리면 안 된다. 넘치면 힙으로 늘린다
         builder.appendFormat( "source=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", _sourceReference, _panelID, _projectRoot, _sourceContentHash, _savedTicks );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     EditorAutosaveMeta EditorAutosaveMeta::read( string_view metaText )

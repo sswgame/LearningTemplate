@@ -263,9 +263,9 @@ namespace sw::editor
         textBuilder3.appendFormat( "-H=%#", playParams._windowHeight );
         StringBuilder<constant::buffer::kMax256> textBuilder4;
         textBuilder4.appendFormat( "-W=%#", playParams._windowWidth );
-        return { string( textBuilder4.view() ), string( textBuilder3.view() ),
-                 string( textBuilder2.view() ),
-                 string( textBuilder.view() ) };
+        return { textBuilder4.toString(), textBuilder3.toString(),
+                 textBuilder2.toString(),
+                 textBuilder.toString() };
     }
 
     EditorNetPlaySessionSubsystem::~EditorNetPlaySessionSubsystem()
@@ -310,7 +310,7 @@ namespace sw::editor
             ScopedLock<mutex>                        lock{ pChild->_mutex };
             StringBuilder<constant::buffer::kMax512> lineBuilder;
             lineBuilder.appendFormat( "[net play] could not wait for the process: %#", waited.error() );
-            pChild->_listPendingLine.push_back( string( lineBuilder.view() ) );
+            pChild->_listPendingLine.push_back( lineBuilder.toString() );
         }
         pChild->_exited.store( 2 );
         pChild->_pActivity->notifyAll();
@@ -354,7 +354,7 @@ namespace sw::editor
         channelArgument.appendFormat( "-gv_debugChannelPort=%#", debugChannelPort );
         StringBuilder<constant::buffer::kMax64> historyArgument;
         historyArgument.appendFormat( "-gv_stateHashHistory=%#", kServerStateHashHistoryTicks );
-        vector<string> listArgument{ string( listenArgument.view() ), string( channelArgument.view() ), string( historyArgument.view() ) };
+        vector<string> listArgument{ listenArgument.toString(), channelArgument.toString(), historyArgument.toString() };
         if ( bStartPaused )
             listArgument.push_back( "-gv_serverStartPaused=1" );
         if ( firstSceneArgument.empty() == false )
@@ -390,7 +390,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> traceArgument;
             traceArgument.appendFormat( "-gv_traceSaveOnExit=%#", tracePath.str() );
-            listArgument.push_back( string( traceArgument.view() ) );
+            listArgument.push_back( traceArgument.toString() );
         }
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.netassetdigest, Linux).
         const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
@@ -511,14 +511,14 @@ namespace sw::editor
         // (`FramePacingState::FullSpeed`). 리슨 호스트는 넷 역할로 이미 전속(`Server`)이다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "-gv_stateHashHistory=%#", kServerStateHashHistoryTicks );
-        vector<string> listClientArgument{ string( connectArgument.view() ), "-gv_standardInputCommands=1",
-                                           string( textBuilder.view() ), "-gv_framePacing=FullSpeed" };
+        vector<string> listClientArgument{ connectArgument.toString(), "-gv_standardInputCommands=1",
+                                           textBuilder.toString(), "-gv_framePacing=FullSpeed" };
         listClientArgument.insert( listClientArgument.end(), listUserClientArgument.begin(), listUserClientArgument.end() );
         // 모든 프로세스가 같은 씬으로 시작한다 — 서버와 클라이언트가 다른 씬을 열면 복제할 것이 맞지 않는다.
         StringBuilder<constant::buffer::kMax256> sceneArgument;
         if ( firstScenePath.empty() == false )
             sceneArgument.appendFormat( "-gv_firstScene=%#", firstScenePath );
-        const string firstSceneArgument( sceneArgument.view() );
+        const string firstSceneArgument = sceneArgument.toString();
         if ( firstSceneArgument.empty() == false )
             listClientArgument.push_back( firstSceneArgument );
 
@@ -549,7 +549,7 @@ namespace sw::editor
         }
         else
         {
-            vector<string> listHostArgument{ string( listenArgument.view() ), "-gv_standardInputCommands=1" };
+            vector<string> listHostArgument{ listenArgument.toString(), "-gv_standardInputCommands=1" };
             listHostArgument.insert( listHostArgument.end(), listUserClientArgument.begin(), listUserClientArgument.end() );
             if ( firstSceneArgument.empty() == false )
                 listHostArgument.push_back( firstSceneArgument );
@@ -567,7 +567,7 @@ namespace sw::editor
             vector<string>       listArgument       = listClientArgument;
             const vector<string> listWindowArgument = makeWindowArguments( playParams, windowIndex++ );
             listArgument.insert( listArgument.end(), listWindowArgument.begin(), listWindowArgument.end() );
-            bLaunched = launchChild( string( labelBuilder.view() ), clientPath, std::move( listArgument ), makeTracePath( string( traceStem.view() ) ) );
+            bLaunched = launchChild( labelBuilder.toString(), clientPath, std::move( listArgument ), makeTracePath( traceStem.toString() ) );
         }
         if ( bLaunched == false )
         {

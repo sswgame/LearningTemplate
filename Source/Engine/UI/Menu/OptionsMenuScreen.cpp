@@ -342,13 +342,13 @@ namespace sw
         expression.appendFormat( "{setting:%#}", prefix );
         const utf8* pProperty = Internal::getRowWidget( setting._type )._pValueProperty;
         if ( pProperty != nullptr )
-            addBinding( UIBindingDef{ pProperty, string( expression.view() ), pValue->getID(), 0 } );
+            addBinding( UIBindingDef{ pProperty, expression.toString(), pValue->getID(), 0 } );
         Widget* pValueText = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kValueTextName ) ) );
         if ( pValueText != nullptr )
         {
             expression.clear();
             expression.appendFormat( "{setting:%#, mode=OneWay}", prefix );
-            addBinding( UIBindingDef{ "_text", string( expression.view() ), pValueText->getID(), 0 } );
+            addBinding( UIBindingDef{ "_text", expression.toString(), pValueText->getID(), 0 } );
         }
         Widget* pGlyph = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kGlyphName ) ) );
         if ( pGlyph != nullptr )

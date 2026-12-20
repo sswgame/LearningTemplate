@@ -45,9 +45,7 @@ namespace sw
             []() -> unique_ptr<GenericWindow>
         { return make_unique<WebWindow>(); },
             []() -> unique_ptr<ISplashBackend>
-        { return nullptr; },
-            []()
-        { return false; } }; // 스플래시는 페이지(셸 HTML)가 그린다 — 엔진이 띄울 창이 없다
+        { return nullptr; } }; // 스플래시는 페이지(셸 HTML)가 그린다 — 엔진이 띄울 창이 없다
         const WindowPlatform::Registrar s_webWindowRegistrar{ &s_webWindowFactory };
     } // namespace
 

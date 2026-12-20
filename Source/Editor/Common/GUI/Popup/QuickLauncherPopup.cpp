@@ -408,7 +408,7 @@ namespace sw::editor
                     EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), _listFiltered );
                 else
                     EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), _listFiltered );
-                _filteredPattern    = string( _searchBuffer.view() );
+                _filteredPattern    = _searchBuffer.toString();
                 _filteredGeneration = _itemGeneration;
                 _bFilteredWithTail  = bWithTail ? SW_TRUE : SW_FALSE;
                 _scrollFollow.reset(); // 목록이 바뀌었다 — 휠로 내려 둔 자리에서 고른 줄(Enter 가 열 줄)이 안 보일 수 있다

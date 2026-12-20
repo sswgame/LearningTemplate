@@ -289,7 +289,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax64> name;
                 name.appendFormat( "%#%#", kGuestNamePrefix, ServiceKeyUtil::makeHex64( accountID ) );
-                return string( name.view() );
+                return name.toString();
             }
 
             /** @brief 제공자가 준 이름에서 ASCII 영숫자와 `_` 만 12자까지 남기고, "-" 와 계정 id 16진을 붙입니다. 이름이 없으면 "Player" 를 씁니다. */

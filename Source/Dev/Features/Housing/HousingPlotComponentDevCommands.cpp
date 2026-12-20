@@ -62,7 +62,7 @@ namespace sw
                 resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
                 if ( result != HousingPlaceResult::Ok )
                     return DevCommandFailure::make( resultBuilder.view() );
-                return DevCommandReply::ok( string( resultBuilder.view() ) );
+                return DevCommandReply::ok( resultBuilder.toString() );
             }
 
             /** @brief 배치 id 인자입니다(1 이상). */
@@ -89,7 +89,7 @@ namespace sw
                 const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief `housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]` */
@@ -205,7 +205,7 @@ namespace sw
                     return DevCommandFailure::make( "housing: save failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
                 replyBuilder.appendFormat( "housing: saved %#", path.str() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
@@ -223,7 +223,7 @@ namespace sw
                     return DevCommandFailure::make( "housing: load failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
                 replyBuilder.appendFormat( "housing: loaded %#", path.str() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /**
@@ -317,22 +317,17 @@ namespace sw
                     return;
                 }
                 // 스냅 지점 · 판: 카탈로그 읽기와 같은 검사다(읽기를 지난 카탈로그는 비어 있다 — 핫 리로드 전 편집 사본을 보는 길이 같다).
-                vector<string> listProblem;
                 for ( const HousingPartDef& part : pCatalog->getParts() )
                 {
-                    (void)pCatalog->validatePart( part, listProblem );
+                    (void)pCatalog->validatePart( part, context );
                     const bool bFits        = part._sizeX <= settings._sizeX && part._sizeZ <= settings._sizeZ;
                     const bool bFitsRotated = part._sizeZ <= settings._sizeX && part._sizeX <= settings._sizeZ;
                     if ( bFits == false && bFitsRotated == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "part '%#' (%#x%#) never fits this %#x%# plot", part._id.c_str(), part._sizeX, part._sizeZ, settings._sizeX, settings._sizeZ );
-                        listProblem.push_back( string( textBuilder.view() ) );
+                        context.addError( textBuilder.view() );
                     }
-                }
-                for ( const string& problem : listProblem )
-                {
-                    context.addError( problem );
                 }
                 // 부지 경계: 같은 씬의 다른 부지와 겹치거나 같은 id 를 쓰면 세이브가 남의 부지에 들어간다.
                 const GameObject* pOwner = plot.getOwner();

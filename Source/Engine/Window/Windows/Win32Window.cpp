@@ -94,8 +94,6 @@ namespace sw
         , _reservedWin32{ 0 }
         , _padding{ 0 }
     {
-        // 복원 위치는 기반(`GenericWindow`)이 가지고 절차도 기반이 맡는다. 플랫폼은 "알아서" 값만 정한다.
-        clearRestorePosition();
     }
 
     Win32Window::~Win32Window()
@@ -138,8 +136,8 @@ namespace sw
             L"SWEngineWindowClass_OWNDC",
             titleW.c_str(),
             WS_OVERLAPPEDWINDOW,
-            _restoreX,
-            _restoreY,
+            _restorePosition.has_value() ? _restorePosition->_x : CW_USEDEFAULT,
+            _restorePosition.has_value() ? _restorePosition->_y : CW_USEDEFAULT,
             rc.right - rc.left,
             rc.bottom - rc.top,
             nullptr,
@@ -326,26 +324,12 @@ namespace sw
         return _hWnd != nullptr && SetWindowPos( _hWnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE ) != FALSE;
     }
 
-    /**
-     * @brief 다시 만들기 직전의 창 위치를 `GetWindowRect` 로 `_restoreX` 와 `_restoreY` 에 담습니다.
-     */
-    void Win32Window::captureRestorePosition()
+    optional<int2> Win32Window::tryReadFramePosition() const
     {
-        if ( _hWnd == nullptr )
-            return;
-
         RECT windowRect{};
-        if ( GetWindowRect( _hWnd, &windowRect ) )
-        {
-            _restoreX = windowRect.left;
-            _restoreY = windowRect.top;
-        }
-    }
-
-    void Win32Window::clearRestorePosition()
-    {
-        _restoreX = CW_USEDEFAULT;
-        _restoreY = CW_USEDEFAULT;
+        if ( _hWnd == nullptr || GetWindowRect( _hWnd, &windowRect ) == FALSE )
+            return nullopt;
+        return int2{ windowRect.left, windowRect.top };
     }
 
     bool Win32Window::processMessages()

@@ -259,7 +259,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> outTimingBuilder;
             outTimingBuilder.appendFormat( "re-init resources %#ms, restart stages %#ms", initMicroseconds / constant::time::kMicrosecondsPerMillisecond,
                                            ( rebindWatch.getElapsed().toMicroseconds() - initMicroseconds ) / constant::time::kMicrosecondsPerMillisecond );
-            *pOutTiming = string( outTimingBuilder.view() );
+            *pOutTiming = outTimingBuilder.toString();
         }
         if ( bRestarted == false )
             SW_LOG_ERROR_ID( "Engine.BackendChange", "Backend change: %#", _startupScope.getError().c_str() );

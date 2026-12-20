@@ -3,7 +3,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Feature/World/Overworld/OverworldTileMover.h"
-#include "Game/Framework/Kits/Feature/World/Overworld/OverworldZoneTracker.h"
 #include "Game/Framework/Kits/Feature/World/Overworld/TileMap.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -227,7 +226,9 @@ SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod 
     SW_EXPECT_FALSE( rig._mover.consumeEncounterRequest() );
 
     OverworldFixture off;
-    off._mover.setEncounterRate( 0.0f );
+    OverworldTileMoverRules offRules = off._mover.getSettings();
+    offRules._encounterRate          = 0.0f;
+    off._mover.setSettings( offRules );
     off._map.setEncounter( 3, 2, true );
     off._map.setEncounter( 4, 2, true );
     off.walkRight();
@@ -351,41 +352,6 @@ SW_TEST_CASE( OverworldTileMapTest, EdgePresetStampsOneEdge )
 
     map.paintEdgeWarpPreset( 0, "", 0, 0 ); // 대상이 없으면 칠하지 않는다
     SW_EXPECT_TRUE( map.findWarp( 0, 0 ) == nullptr );
-}
-
-SW_TEST_CASE( OverworldZoneTrackerTest, MapMakesOneActiveZoneWithItsTags )
-{
-    OverworldZoneTracker tracker;
-    SW_EXPECT_TRUE( tracker.getActiveZone() == nullptr );
-    SW_EXPECT_TRUE( tracker.getActiveZoneID().empty() );
-    SW_EXPECT_FALSE( tracker.isClearGateLocked() );
-
-    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
-    SW_EXPECT_FALSE( tracker.setFromMap( "maps/gym.xml", "Gym", 10, 4, "OverworldTest.Undeclared" ) ); // 선언되지 않은 태그는 붙지 않고 실패다
-    const TagID indoorTag = "OverworldTest.Indoors"_tag;
-    const TagID dungeon = "OverworldTest.Dungeon"_tag;
-    (void)"OverworldTest.Gym"_tag;
-    SW_REQUIRE_TRUE( tracker.setFromMap( "maps/gym.xml", "Gym", 10, 4, "OverworldTest.Gym, Zone.ClearGate\tOverworldTest.Indoors" ) );
-    SW_EXPECT_TRUE( tracker.getActiveZoneID() == "Gym" );
-    SW_EXPECT_TRUE( tracker.hasActiveZoneTag( indoorTag ) );
-    SW_EXPECT_FALSE( tracker.hasActiveZoneTag( dungeon ) );
-    SW_EXPECT_TRUE( tracker.isClearGateLocked() ); // 태그가 잠근다
-    SW_EXPECT_EQUAL( 9, tracker.getCameraBounds()._max._x );
-    SW_EXPECT_EQUAL( 3, tracker.getCameraBounds()._max._y );
-
-    tracker.setClearGateLocked( false );
-    SW_EXPECT_FALSE( tracker.isClearGateLocked() );
-
-    SW_REQUIRE_TRUE( tracker.setFromMap( "maps/town.xml", "", 0, 0 ) ); // 이름이 없으면 경로가 id 다
-    SW_EXPECT_TRUE( tracker.getActiveZoneID() == "maps/town.xml" );
-    SW_EXPECT_FALSE( tracker.isClearGateLocked() );
-    SW_EXPECT_EQUAL( 0, tracker.getCameraBounds()._max._x );
-
-    tracker.activate( "no such zone" );
-    SW_EXPECT_TRUE( tracker.getActiveZoneID() == "maps/town.xml" );
-    tracker.clear();
-    SW_EXPECT_TRUE( tracker.getActiveZone() == nullptr );
-    SW_EXPECT_EQUAL( 0, tracker.getCameraBounds()._max._x );
 }
 
 /** @brief [OverworldTileMapTest] 통과 표시와 타일 비주얼은 맵 안 칸에만 적힌다. 맵 밖 쓰기는 무시하고 맵 밖 읽기는 기본값이다. */

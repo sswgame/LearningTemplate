@@ -52,7 +52,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._kind.c_str() );
-        return string( text.view() );
+        return text.toString();
     }
 
     const string* GimmickNodeDef::findParam( const hashed_string& name ) const

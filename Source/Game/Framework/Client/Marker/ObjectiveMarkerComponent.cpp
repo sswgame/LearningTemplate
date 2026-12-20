@@ -114,7 +114,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# m", meters );
-            pDistance->setText( string( textBuilder.view() ) );
+            pDistance->setText( textBuilder.toString() );
         }
     }
 } // namespace sw

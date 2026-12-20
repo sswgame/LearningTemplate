@@ -176,5 +176,31 @@ namespace sw
         }
         _pChannel.reset();
     }
+
+    LinuxSplashBackend::LinuxSplashBackend( BodyFunction pfnBody )
+        : ISplashBackend{}
+        , _pfnBody{ pfnBody }
+        , _splashThread{}
+    {
+    }
+
+    bool LinuxSplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
+    {
+        // 프레임(글 · 픽셀)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 본문이 창보다 오래 살 수 있어 공유 사본으로 넘긴다.
+        const shared_ptr<const LinuxSplashFrame> pFrame  = make_shared<const LinuxSplashFrame>( LinuxSplashFrame::capture( splash, pTitle ) );
+        const BodyFunction                       pfnBody = _pfnBody;
+        return _splashThread.start( [pFrame, pfnBody]( LinuxSplashChannel& channel )
+        { pfnBody( channel, *pFrame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
+    }
+
+    void LinuxSplashBackend::redraw( const SplashWindow& splash )
+    {
+        _splashThread.requestRedraw( LinuxSplashThread::PaintState::capture( splash ) ); // 그리기는 스플래시 스레드가 한다
+    }
+
+    void LinuxSplashBackend::close()
+    {
+        _splashThread.stop(); // 스레드가 창 시스템 객체를 놓고 끝난다
+    }
 } // namespace sw
 #endif

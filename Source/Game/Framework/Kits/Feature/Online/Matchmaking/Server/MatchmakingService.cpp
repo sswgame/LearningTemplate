@@ -52,8 +52,7 @@ namespace sw
         _pQueue      = pQueue;
         _pAgent      = pAgent;
         _presenceFinds.link( pPresence );
-        initializeCalls( metricRegistry, "matchmaking" );
-        setReady( pPartyLobby != nullptr && pQueue != nullptr );
+        initializeCalls( metricRegistry, OnlineServerKitName::kMatchmaking, pPartyLobby != nullptr && pQueue != nullptr );
     }
 
     void MatchmakingService::shutdown()
@@ -219,18 +218,8 @@ namespace sw
             _pQueue->cancelTicket( ticketID );
         }
 
-        _listPartyCompletionScratch.clear();
-        _pPartyLobby->takeCompletions( _listPartyCompletionScratch );
-        for ( PartyLobbyCompletion& completion : _listPartyCompletionScratch )
-        {
-            (void)completeByMethod( completion._requestTag, completion ); // 응답 타입은 호출의 메서드가 정한다(`fillReply`). 요청 태그가 0이면 서버가 낸 요청이다
-        }
-        _listQueueCompletionScratch.clear();
-        _pQueue->takeCompletions( _listQueueCompletionScratch );
-        for ( MatchQueueCompletion& completion : _listQueueCompletionScratch )
-        {
-            (void)completeByMethod( completion._requestTag, completion ); // 요청 태그가 0이면 서버가 낸 요청이다
-        }
+        completeAllByMethod( *_pPartyLobby, _listPartyCompletionScratch ); // 요청 태그가 0이면 서버가 낸 요청이다
+        completeAllByMethod( *_pQueue, _listQueueCompletionScratch );
 
         _listPartyNotificationScratch.clear();
         _pPartyLobby->pollNotifications( _listPartyNotificationScratch );

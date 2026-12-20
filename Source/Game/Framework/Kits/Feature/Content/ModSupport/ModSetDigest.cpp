@@ -32,44 +32,6 @@ namespace sw
         return digest;
     }
 
-    string ModSetDigest::describeDifference( const ModSetDigest& other ) const
-    {
-        for ( const ModDigestEntry& theirs : other._listEntry )
-        {
-            const ModDigestEntry* pMine = findEntry( theirs._id );
-            if ( pMine == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> resultBuilder3;
-                resultBuilder3.appendFormat( "mod '%#' %# is missing here", theirs._id, theirs._version.toString() );
-                return string( resultBuilder3.view() );
-            }
-            if ( pMine->_version != theirs._version )
-            {
-                StringBuilder<constant::buffer::kMax256> resultBuilder2;
-                resultBuilder2.appendFormat( "mod '%#' is %# here but %# there", theirs._id, pMine->_version.toString(), theirs._version.toString() );
-                return string( resultBuilder2.view() );
-            }
-            if ( pMine->_contentHash != theirs._contentHash )
-            {
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "mod '%#' %# has different content here", theirs._id, theirs._version.toString() );
-                return string( resultBuilder.view() );
-            }
-        }
-        for ( const ModDigestEntry& mine : _listEntry )
-        {
-            if ( other.findEntry( mine._id ) == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "mod '%#' %# is only here", mine._id, mine._version.toString() );
-                return string( resultBuilder.view() );
-            }
-        }
-        if ( _configHash != other._configHash )
-            return string( "the same mods are mounted in a different order" );
-        return {};
-    }
-
     bool ModSetDigest::validateSaveCompatible( const ModSetDigest& saved ) const
     {
         for ( const ModDigestEntry& savedEntry : saved._listEntry )
@@ -101,7 +63,7 @@ namespace sw
             // 해시는 16 진수 64 자리(소문자)다.
             text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) ) );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     bool ModSetDigest::parseText( string_view text, ModSetDigest& outDigest )

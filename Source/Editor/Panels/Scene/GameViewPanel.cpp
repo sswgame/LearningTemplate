@@ -95,13 +95,14 @@ namespace sw::editor
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         const ImVec2 imagePosition{ origin.x + rect._offset._x, origin.y + rect._offset._y };
         const ImVec2 imageSize{ rect._size._x, rect._size._y };
+        const bool   bImageVisible = imageSize.x > 1.0f && imageSize.y > 1.0f;
         // 이 패널이 보이는 프레임만 게임 뷰를 그린다(접힘 · 닫힘 · 다른 탭이면 drawContent 가 불리지 않는다 — 게임 뷰 RT 요청 0).
         // 이미지 자리도 함께 알린다 — 런타임 UI 가 창 픽셀 포인터를 게임 뷰 픽셀로 옮긴다(`ViewportTarget::_windowX`).
         EditorViewSurface::markDrawn( EditorViewKind::Game, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
         forwardDetachedInput();
         ImGui::SetCursorScreenPos( imagePosition );
         const void* pTextureID        = EditorViewSurface::getTextureID( EditorViewKind::Game );
-        const bool  bCanDrawGameImage = pTextureID != nullptr && imageSize.x > 1.0f && imageSize.y > 1.0f;
+        const bool  bCanDrawGameImage = pTextureID != nullptr && bImageVisible;
         if ( bCanDrawGameImage )
         {
             EditorWidgets::image( pTextureID, EditorSize::measured( imageSize ) );
@@ -121,7 +122,7 @@ namespace sw::editor
         // 게임 카메라가 없으면(꺼짐 · 지움) 그릴 눈이 없다 — 지난 이미지 위에 안내를 띄운다(유니티 "No cameras rendering").
         _model.refreshNoCameraHint();
         ImDrawList* pDrawList         = ImGui::GetWindowDrawList();
-        const bool  bShowNoCameraHint = _model.isNoCameraHintShown() && imageSize.x > 1.0f && imageSize.y > 1.0f;
+        const bool  bShowNoCameraHint = _model.isNoCameraHintShown() && bImageVisible;
         if ( bShowNoCameraHint )
         {
             constexpr const utf8* kHint    = "No camera rendering";
@@ -131,9 +132,8 @@ namespace sw::editor
                                 EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kHint );
         }
 
-        const ViewportInputOverlay* const      pOverlay      = GameViewModel::findInputOverlay();
-        const ViewportInputOverlayState* const pState        = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
-        const bool                             bImageVisible = imageSize.x > 1.0f && imageSize.y > 1.0f;
+        const ViewportInputOverlay* const      pOverlay = GameViewModel::findInputOverlay();
+        const ViewportInputOverlayState* const pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
         if ( bImageVisible && pState != nullptr )
             pOverlay->draw( pDrawList, imagePosition, imageSize, *pState );
     }

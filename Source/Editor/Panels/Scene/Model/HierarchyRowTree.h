@@ -106,8 +106,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 펼침 — 창이 트리 노드의 결과로 알려 준다. 보기만 바꾸므로 되돌리기에 남지 않는다
         // ------------------------------------------------------------------------------
-        /** @brief 행이 펼쳐져 있는지입니다(@p kind 는 오브젝트 또는 씬 컴포넌트). */
-        bool isExpanded( HierarchyRowKind kind, uint64 id ) const;
         /** @brief 행을 펼치거나 접습니다. 바뀌면 다음 `refresh` 가 행을 다시 폅니다. */
         void setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded );
         /** @brief @p object 의 조상을 모두 펼칩니다(선택 따라가기 — 언리얼 Outliner 와 같다). */

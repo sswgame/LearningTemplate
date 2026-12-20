@@ -126,14 +126,8 @@ namespace sw
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const MaterialTagEntry& entry : listSorted )
         {
-            string defines;
-            for ( const string& define : entry._listDefine )
-            {
-                if ( defines.empty() == false )
-                    defines.append( Internal::kDefineSeparator );
-                defines.append( define );
-            }
-            const XMLNode line = root.appendChild( Internal::kEntryName );
+            const string  defines = StringUtil::join( entry._listDefine, Internal::kDefineSeparator );
+            const XMLNode line    = root.appendChild( Internal::kEntryName );
             line.setAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
             line.setAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
             line.setAttribute( Internal::kDefineAttribute, string_view{ defines } );

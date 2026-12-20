@@ -161,12 +161,12 @@ namespace sw
             {
                 case GlobalVariableType::Int32:
                 {
-                    outValue.setNumber( static_cast<float64>( pInfo->getValue<int32>() ) );
+                    outValue.setNumber( pInfo->getValue<int32>() );
                     return true;
                 }
                 case GlobalVariableType::Float:
                 {
-                    outValue.setNumber( static_cast<float64>( pInfo->getValue<float32>() ) );
+                    outValue.setNumber( pInfo->getValue<float32>() );
                     return true;
                 }
                 case GlobalVariableType::Boolean:
@@ -752,7 +752,7 @@ namespace sw
                 waitingForBuilder.append( "the render to settle (the view history restarted - waiting for its first drawn frame)" );
             else
                 waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName.c_str(), condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
-            const string             waitingFor = string( waitingForBuilder.view() );
+            const string             waitingFor = waitingForBuilder.toString();
             const AutomationStepHold hold       = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, waitingFor );
             if ( hold == AutomationStepHold::Hold )
                 return hold;

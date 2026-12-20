@@ -90,7 +90,7 @@ namespace sw
                     return false;
                 }
                 // 행 벡터 규약 — 월드 = 모델 × 유닛 월드.
-                outValue.setNumber( static_cast<float64>( ( boneModel * pMesh->getWorldMatrix() ).getTranslation()._x ) );
+                outValue.setNumber( ( boneModel * pMesh->getWorldMatrix() ).getTranslation()._x );
                 return true;
             }
 
@@ -106,7 +106,7 @@ namespace sw
                     outValue.setText( query.describeMissing( "morph target" ) );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( pMesh->getMorphWeights()[*targetIndex] ) );
+                outValue.setNumber( pMesh->getMorphWeights()[*targetIndex] );
                 return true;
             }
 
@@ -127,7 +127,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `face.speak <object> <audio>` — 얼굴이 음성(비즘 트랙, 없으면 진폭)을 말합니다. */
@@ -142,7 +142,7 @@ namespace sw
                 reply.appendFormat( "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
                 if ( bSpeaking == false )
                     return DevCommandFailure::make( reply.view() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief 질의 감시 값 `Animation.State` 입니다. 대상 오브젝트의 애니메이터가 지금 재생하는 상태(클립) 이름입니다. */

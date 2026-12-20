@@ -341,7 +341,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> message;
                 message.appendFormat( "parts '%#' and '%#' penetrate (rigid against rigid is not resolved automatically)", state._listPart[pair._innerPart]._pInput->_name.view(),
                                       state._listPart[pair._outerPart]._pInput->_name.view() );
-                state._pReport->addMessage( "Character.FitRigidPenetration", string( message.view() ) );
+                state._pReport->addMessage( "Character.FitRigidPenetration", message.toString() );
             }
 
         private:

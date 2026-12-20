@@ -24,10 +24,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 복원 위치의 "알아서" 값입니다. X11 에는 `CW_USEDEFAULT` 같은 약속이 없어 좌표를 하나 정해 둡니다. */
-        constexpr int32 kDefaultRestoreX = 100;
+        /** @brief 위치를 정하지 않은 창의 시작 좌표입니다. X11 에는 `CW_USEDEFAULT` 같은 약속이 없어 좌표를 하나 정해 둡니다. */
+        constexpr int32 kDefaultPositionX = 100;
         /** @brief 위와 같습니다(세로 좌표). */
-        constexpr int32 kDefaultRestoreY = 100;
+        constexpr int32 kDefaultPositionY = 100;
     } // namespace
 
     namespace
@@ -268,8 +268,6 @@ namespace sw
         , _reservedX11{ 0 }
         , _padding{ 0 }
     {
-        // 복원 위치는 기반(`GenericWindow`)이 가지고 절차도 기반이 맡는다. 플랫폼은 "알아서" 값만 정한다.
-        clearRestorePosition();
     }
 
     X11Window::~X11Window()
@@ -313,7 +311,7 @@ namespace sw
 
         Window win = XCreateSimpleWindow(
             pDisplay, root,
-            _restoreX, _restoreY, width, height,
+            _restorePosition.has_value() ? _restorePosition->_x : kDefaultPositionX, _restorePosition.has_value() ? _restorePosition->_y : kDefaultPositionY, width, height,
             1, black, white );
 
         Atom wmDeleteMessage = XInternAtom( pDisplay, "WM_DELETE_WINDOW", 0 );
@@ -540,25 +538,16 @@ namespace sw
         return true;
     }
 
-    void X11Window::captureRestorePosition()
+    optional<int2> X11Window::tryReadFramePosition() const
     {
         if ( _pX11Display == nullptr || _x11Window == 0 )
-            return;
+            return nullopt;
 
         Display*          pDisplay = static_cast<Display*>( _pX11Display );
         XWindowAttributes wa{};
-        if ( XGetWindowAttributes( pDisplay, _x11Window, &wa ) != 0 )
-        {
-            _restoreX = wa.x;
-            _restoreY = wa.y;
-        }
-    }
-
-    void X11Window::clearRestorePosition()
-    {
-        // X11 에는 `CW_USEDEFAULT` 같은 값이 없다. 창 관리자에게 맡기는 관례적 시작점을 쓴다.
-        _restoreX = kDefaultRestoreX;
-        _restoreY = kDefaultRestoreY;
+        if ( XGetWindowAttributes( pDisplay, _x11Window, &wa ) == 0 )
+            return nullopt;
+        return int2{ wa.x, wa.y };
     }
 
     void X11Window::applyMinimumClientSize()

@@ -519,7 +519,7 @@ namespace sw
         audit._action     = closed._state == TradeState::Settled ? "trade.settle" : "trade.fail";
         StringBuilder<constant::buffer::kMax64> subject;
         subject.appendFormat( "trade.%#", ServiceKeyUtil::makeHex64( tradeID ) );
-        audit._subject = string( subject.view() );
+        audit._subject = subject.toString();
         audit._after   = TradeStoreLogicInternal::describeForAudit( closed );
         audit._time    = now < UnixMilliseconds{} ? UnixMilliseconds{} : now;
         ServiceAuditLog::stageEntry( inoutTransaction, audit, tradeID, TradeStoreLogicInternal::kSettleAuditUnique );

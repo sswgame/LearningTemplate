@@ -77,7 +77,7 @@ namespace sw
         {
             line.append( Internal::kFieldSeparator ).append( define.makeText() );
         }
-        return string( line.view() );
+        return line.toString();
     }
 
     expected<ShaderCompileDesc> ShaderRequestLog::parseLine( string_view line )

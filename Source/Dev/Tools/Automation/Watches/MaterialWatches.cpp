@@ -43,7 +43,7 @@ namespace sw
                     return false;
                 }
                 const float32 arrComponent[] = { pValue->_x, pValue->_y, pValue->_z, pValue->_w };
-                outValue.setNumber( static_cast<float64>( arrComponent[channel] ) );
+                outValue.setNumber( arrComponent[channel] );
                 return true;
             }
         };

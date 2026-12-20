@@ -38,7 +38,7 @@ namespace sw::editor
         commandBuilder.appendFormat( "state.hashline %#", kClientHistoryTicks );
         if ( channel != StateHashHistorySubsystem::kSceneChannelName )
             commandBuilder.appendFormat( " %#", channel );
-        const string command{ commandBuilder.view() };
+        const string command = commandBuilder.toString();
         if ( processes.sendProcessCommand( processIndex, command ) == false )
         {
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotAsk", "Sync could not ask %# for its history (the process has exited)", status._label );
@@ -72,7 +72,7 @@ namespace sw::editor
                     _arrPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
                     StringBuilder<constant::buffer::kMax256> errorTextBuilder;
                     errorTextBuilder.appendFormat( "Timed out waiting for %#'s history (no valid answer within %# ms)", status._label, timeout.toMilliseconds() );
-                    _errorText = string( errorTextBuilder.view() );
+                    _errorText = errorTextBuilder.toString();
                     SW_LOG_WARNING_ID( "MultiplayerSync.Sync", "Sync %#", _errorText );
                 }
                 continue;
@@ -157,7 +157,7 @@ namespace sw::editor
                 _bObjectRequest = SW_FALSE;
                 StringBuilder<constant::buffer::kMax256> errorTextBuilder;
                 errorTextBuilder.appendFormat( "Timed out waiting for the object hashes (no valid answer within %# ms)", timeout.toMilliseconds() );
-                _errorText = string( errorTextBuilder.view() );
+                _errorText = errorTextBuilder.toString();
                 SW_LOG_WARNING_ID( "MultiplayerSync.Sync", "Sync %#", _errorText );
             }
             return;

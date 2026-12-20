@@ -66,7 +66,7 @@ namespace sw
                     {
                         reply.appendFormat( " %#", layer );
                     }
-                    return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandReply::ok( reply.toString() );
                 }
                 bool bOn = false;
                 if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )
@@ -78,7 +78,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /**
@@ -102,7 +102,7 @@ namespace sw
                         (void)subLevels.findSubLevelState( name, state ); // 방금 모은 이름이다
                         reply.appendFormat( " %#(%#)", name, getEnumName( state ) );
                     }
-                    return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandReply::ok( reply.toString() );
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( listArgument[0] == "remove" && listArgument.size() == 2 )
@@ -113,7 +113,7 @@ namespace sw
                         return DevCommandFailure::make( reply.view() );
                     }
                     reply.appendFormat( "removing sub-level %#", listArgument[1] );
-                    return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandReply::ok( reply.toString() );
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
@@ -129,7 +129,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "adding sub-level %#", listArgument[1] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
@@ -174,7 +174,7 @@ namespace sw
                 }
                 pObject->addTag( *tag );
                 reply.appendFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /**
@@ -191,7 +191,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandReply::ok( replyBuilder.toString() );
                 }
                 if ( pScene->getSceneSettings()._bStreaming == false )
                     return DevCommandReply::ok( "the active scene does not stream" );
@@ -205,7 +205,7 @@ namespace sw
                     return DevCommandFailure::make( textBuilder.view() );
                 }
                 textBuilder.appendFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
-                return DevCommandReply::ok( string( textBuilder.view() ) );
+                return DevCommandReply::ok( textBuilder.toString() );
             }
 
             static DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
@@ -236,7 +236,7 @@ namespace sw
                 const GameTimeScaleSubsystem&            timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
@@ -267,7 +267,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> lineBuilder;
                 lineBuilder.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(),
                                           streaming.getLoadedCellCount(), streaming.getShownHLODCount(), streaming.getHLODCount() );
-                reply = string( lineBuilder.view() );
+                reply = lineBuilder.toString();
                 for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
                 {
                     const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];

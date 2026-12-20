@@ -142,7 +142,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> headerBuilder;
         headerBuilder.appendFormat( "P6\n%# %#\n255\n", image._width, image._height );
-        const string header{ headerBuilder.view() };
+        const string header = headerBuilder.toString();
         outBytes.assign( header.begin(), header.end() );
         outBytes.insert( outBytes.end(), image._listRGB.begin(), image._listRGB.end() );
     }
