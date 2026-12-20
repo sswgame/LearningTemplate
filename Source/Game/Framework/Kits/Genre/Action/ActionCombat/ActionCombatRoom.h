@@ -309,6 +309,8 @@ namespace sw
             PROPERTY()
             Countdown _attackTimer{}; ///< 다음 사격까지 남은 시간(쏘는 종만)
             PROPERTY()
+            Countdown _invulnerableTimer{}; ///< 맞은 뒤 무적이 남은 시간(`MonsterStatsDef::_invincibility`). 남아 있는 동안 플레이어 공격이 닿지 않는다
+            PROPERTY()
             uint16 _defIndex{ 0 }; ///< `_listMonsterDef` 의 인덱스
             PROPERTY()
             uint8                  _bAlive   : 1;

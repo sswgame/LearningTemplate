@@ -32,6 +32,24 @@ namespace sw
         struct ActionCombatRoomInternal
         {
             /**
+             * @brief 이 행동 유형이 플레이어 쪽으로 움직이는지 반환합니다.
+             * @details 벽 · 높이가 없는 방에서는 근접 순찰 · 비행 추적 · 돌진이 모두 같은 추적이다. 사격수는 제자리에서 쏜다(속도 칸이 있어도 움직이지 않는다).
+             */
+            [[nodiscard]] static bool shouldChasePlayer( MonsterArchetype archetype )
+            {
+                switch ( archetype )
+                {
+                    case MonsterArchetype::RangedShooter:
+                        return false;
+                    case MonsterArchetype::MeleePatrol:
+                    case MonsterArchetype::FlyingPursuer:
+                    case MonsterArchetype::ChargerRush:
+                        return true;
+                }
+                return true;
+            }
+
+            /**
              * @brief 종 @p def 의 사격 줄마다 탄 정의를 찾아 풉니다. 쏘지 않는 종은 빈 목록으로 true 입니다.
              * @details 탄 카탈로그는 몬스터 카탈로그와 같은 길(게임 서비스)로 받는다. 방에는 벽이 없어 수명도 사거리도 없는 탄은 영원히 남으므로 받지 않는다.
              */
@@ -189,6 +207,10 @@ namespace sw
         _attackCooldown.update( frameTime );
         _dashCooldown.update( frameTime );
         _invulnerable.update( frameTime );
+        for ( Combatant& combatant : _listCombatant )
+        {
+            (void)combatant._invulnerableTimer.update( frameTime ); // 이번 걸음의 공격 판정이 보기 전에 흘린다
+        }
 
         if ( input._bDashPressed == SW_TRUE && _dashCooldown.isActive() == false )
         {
@@ -277,9 +299,16 @@ namespace sw
             if ( isOverlapping( atk, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
             // 방어 공식은 유닛 스탯과 같다(고정 방어를 빼고 최소 1을 보장한다). 같은 몬스터 정의를 두 곳이 다르게 읽지 않는다.
-            const float32 defense = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
-            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+            // 맞은 뒤 무적이 남은 적은 공격이 닿지 않는다(쿨다운이 무적보다 짧은 설정에서 연타가 같은 적을 연속으로 깎지 못한다).
+            if ( combatant._invulnerableTimer.isActive() )
                 continue;
+            const MonsterStatsDef& stats   = _listMonsterDef[combatant._defIndex]._stats;
+            const float32          defense = static_cast<float32>( stats._def );
+            if ( DepletingValue::take( combatant._hp, DamageMath::applyArmor( _settings._playerAttackDamage, defense, 0.0f, 1.0f ) )._bDepleted == SW_FALSE )
+            {
+                combatant._invulnerableTimer.start( Duration::fromSeconds( stats._invincibility ) );
+                continue;
+            }
             combatant._bAlive = SW_FALSE;
             outResult._listDefeatedMonster.push_back( _listMonsterDef[combatant._defIndex]._id );
         }
@@ -294,9 +323,12 @@ namespace sw
                 continue;
             const MonsterDef& def = _listMonsterDef[combatant._defIndex];
 
-            const float2 toPlayer = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalize();
-            combatant._position._x += toPlayer._x * def._stats._speed * deltaTime;
-            combatant._position._y += toPlayer._y * def._stats._speed * deltaTime;
+            if ( ActionCombatRoomInternal::shouldChasePlayer( def._archetype ) )
+            {
+                const float2 toPlayer = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalize();
+                combatant._position._x += toPlayer._x * def._stats._speed * deltaTime;
+                combatant._position._y += toPlayer._y * def._stats._speed * deltaTime;
+            }
 
             if ( def._listShot.empty() )
                 continue;

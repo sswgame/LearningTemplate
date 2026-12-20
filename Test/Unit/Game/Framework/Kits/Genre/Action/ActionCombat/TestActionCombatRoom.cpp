@@ -34,6 +34,8 @@ namespace
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
   <Monster id="grunt" name="Grunt"><Stats hp="50" maxHP="50" atk="7" def="4" speed="0" radius="0.5"/></Monster>
   <Monster id="walker" name="Walker"><Stats hp="50" maxHP="50" atk="7" speed="2" radius="0.5"/></Monster>
+  <Monster id="heavy" name="Heavy"><Stats hp="100" maxHP="100" atk="7" def="0" speed="0" radius="0.5" invincibility="1"/></Monster>
+  <Monster id="shooter" name="Shooter" archetype="RangedShooter"><Stats hp="50" maxHP="50" atk="7" speed="2" radius="0.5"/></Monster>
   <Monster id="gunner" name="Gunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1" firstDelay="0.5"/><Shot projectile="bolt"/></Monster>
   <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
   <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="drift"/></Monster>
@@ -54,6 +56,8 @@ namespace
 
     const sw::hashed_string kGrunt{ "grunt" };
     const sw::hashed_string kWalker{ "walker" };
+    const sw::hashed_string kHeavy{ "heavy" };
+    const sw::hashed_string kShooter{ "shooter" };
     const sw::hashed_string kGunner{ "gunner" };
     const sw::hashed_string kSideGunner{ "sideGunner" };
     const sw::hashed_string kSlowGunner{ "slowGunner" };
@@ -344,6 +348,46 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
     sw::ActionCombatRoom noCooldown;
     noCooldown.setSettings( settings );
     SW_EXPECT_NEAR( 1.0f, noCooldown.getDashFill(), kRoomTolerance );
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 맞은 적은 `invincibility` 초 동안 다음 공격이 닿지 않는다(쿨다운이 끝난 두 번째 공격도 막힌다). 무적이 끝나면 다시 들어간다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, HitMonsterIsInvincibleForItsInvincibilityTime )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
+
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 34 — 무적 1 초가 걸린다
+    SW_EXPECT_NEAR( 0.66f, room.getBossHPFill(), kRoomTolerance );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 쿨다운은 끝났지만 무적이 0.5 초 남았다
+    SW_EXPECT_NEAR( 0.66f, room.getBossHPFill(), kRoomTolerance );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 무적이 끝났다
+    SW_EXPECT_NEAR( 0.32f, room.getBossHPFill(), kRoomTolerance );
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 행동 유형이 사격수(`RangedShooter`)인 적은 속도가 있어도 제자리에서 쏘고, 그 밖의 유형은 플레이어 쪽으로 다가온다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, RangedShooterHoldsItsGround )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( room, kShooter, sw::float2{ 2.0f, 0.0f } );
+    const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
+    for ( int32 frame = 0; frame < 20; ++frame )
+    {
+        SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer ); // 걷는 적(위의 walker)이면 9 걸음 안에 닿는다
+    }
 }
 
 /**
@@ -643,12 +687,12 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     const size_t size = static_cast<size_t>( written.getSize() );
 
     // 리플렉션 머리 뒤 종류(열거는 int64, 8), 적 수(4)와 적 하나, 탄, 쿨다운 셋(12), 클리어(1). 다음이 손 본문의 종 수(4), 이름 길이(4) + "gunner"(6).
-    // 적: 위치(8) 체력(4) 사격(4) 종 인덱스(2) 생존(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `StateOffsetFromEnd`).
+    // 적: 위치(8) 체력(4) 사격(4) 무적(4) 종 인덱스(2) 생존(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `StateOffsetFromEnd`).
     using ProjectileAt             = sw::ProjectileSimulation::StateOffsetFromEnd;
     const size_t     kindAt        = sw::StateIO::kReflectedHeaderBytes;
     const size_t     kCombatantAt  = kindAt + sizeof( int64 ) + 4;
     constexpr size_t kProjectile   = ProjectileAt::kNameLength + 4;
-    const size_t     projectileEnd = kCombatantAt + 19 + 4 + 4 + kProjectile;
+    const size_t     projectileEnd = kCombatantAt + 23 + 4 + 4 + kProjectile;
     const size_t     clearedAt     = projectileEnd + 12;
     SW_REQUIRE_EQUAL( clearedAt + 1 + 4 + 4 + 6, size );
 
@@ -670,8 +714,8 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     expectRejected( kCombatantAt + 8, nan );                                         // 체력
     expectRejected( kCombatantAt + 8, -1.0f );                                       // 체력
     expectRejected( kCombatantAt + 8, 11.0f );                                       // 최대 10 초과
-    expectRejected( kCombatantAt + 16, static_cast<uint16>( 1 ) );                   // 종 인덱스 범위 밖
-    expectRejected( kCombatantAt + 18, static_cast<uint8>( 2 ) );                    // 생존 표시
+    expectRejected( kCombatantAt + 20, static_cast<uint16>( 1 ) );                   // 종 인덱스 범위 밖
+    expectRejected( kCombatantAt + 22, static_cast<uint8>( 2 ) );                    // 생존 표시
     expectRejected( projectileEnd - ProjectileAt::kPosition, nan );                  // 탄 위치
     expectRejected( projectileEnd - ProjectileAt::kPosition + 8, 1.0f );             // 탄 위치 Z(룸 평면 밖)
     expectRejected( projectileEnd - ProjectileAt::kVelocity, infinity );             // 탄 속도
