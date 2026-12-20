@@ -7,7 +7,7 @@
 #          호스트 빌드가 구성되지 않았으면 구성이 멈춘다(폴백 없음).
 # ==============================================================================
 
-# 전용 서버 팩은 서버 구성의 쿠커(Server)가 굽는다 — 서버가 모르는 형식은 그 실행 파일이 안다(`ClientOnlyTypes.json`). 그래서 서버 배포의 호스트는 서버 개발 빌드다.
+# 전용 서버 팩은 서버 구성의 쿠커(Server)가 굽는다 — 서버가 모르는 형식은 그 이미지가 안다(`ClientOnlyTypeNames.gen.h`). 그래서 서버 배포의 호스트는 서버 개발 빌드다.
 if(SW_TARGET_TYPE STREQUAL "Server")
 	set(default_host_preset "Ninja-Release-Server")
 elseif(CMAKE_HOST_WIN32)
