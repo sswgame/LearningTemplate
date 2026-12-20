@@ -301,29 +301,27 @@ namespace sw
         }
     }
 
-    MonsterStorage::MonsterStorage()
-        : _pCatalog{ nullptr }
-        , _boxCapacity{ 30 }
+    MonsterStorage::MonsterStorage( const MonsterCollectorCatalog& catalog, int32 boxCapacity )
+        : _pCatalog{ &catalog }
+        , _boxCapacity{ boxCapacity }
     {
     }
 
-    bool MonsterStorage::initialize( const MonsterCollectorCatalog& catalog, int32 boxCapacity )
+    optional<MonsterStorage> MonsterStorage::make( const MonsterCollectorCatalog& catalog, int32 boxCapacity )
     {
         if ( boxCapacity < 0 )
         {
             SW_LOG_ERROR_ID( "MonsterInstance.MonsterStorageRefusedBoxCapacity", "MonsterStorage: refused box capacity %# - it must not be negative", boxCapacity );
-            return false;
+            return nullopt;
         }
-        _listParty.clear();
-        _listBox.clear();
-        _pCatalog    = &catalog;
-        _boxCapacity = boxCapacity;
-        return true;
+        return optional<MonsterStorage>{
+            MonsterStorage{ catalog, boxCapacity }
+        };
     }
 
     MonsterStoragePlace MonsterStorage::add( const MonsterInstance& monster )
     {
-        if ( _pCatalog == nullptr || monster.isKnownTo( *_pCatalog ) == false )
+        if ( monster.isKnownTo( *_pCatalog ) == false )
             return MonsterStoragePlace::Refused;
         if ( static_cast<int32>( _listParty.size() ) < kPartySize )
         {
@@ -392,8 +390,6 @@ namespace sw
 
     void MonsterStorage::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;

@@ -58,7 +58,7 @@ namespace sw
      * @brief 코어는 0..100 입니다. 게이지 회복 속도는 코어에 비례합니다(코어가 0이면 생존 설정의 `_minRegenScale` 배). 코어는 게임 시간으로 줄고
      *        먹이로 찹니다. 겁은 쌓였다가 식고, 임계값(1)을 넘으면 시드 난수로 뒷발 서기와 낙마를 정합니다. 용기와 유대가 높을수록 덜 쌓이고 덜 떨어뜨립니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API WesternHorse
     {
     public:
@@ -67,10 +67,8 @@ namespace sw
         static constexpr float32 kCoreMax       = 100.0f; ///< 플레이어 코어 상한과 같다(`WesternHorse.cpp` 의 static_assert)
         static constexpr float32 kFearThreshold = 1.0f;
 
-        WesternHorse();
-
-        /** @brief 품종으로 시작합니다. 품종이 없으면 false 를 반환합니다. @p items 는 먹이(`WesternFoodFragment`)를 찾는 공통 아이템 카탈로그이고, 빌리므로 말보다 오래 살아야 합니다. */
-        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed );
+        /** @brief 품종으로 만듭니다. 품종이 없거나 게이지 설정이 거절되면 빈 값을 반환합니다. @p items 는 먹이(`WesternFoodFragment`)를 찾는 공통 아이템 카탈로그이고, 빌리므로 말보다 오래 살아야 합니다. */
+        [[nodiscard]] static optional<WesternHorse> make( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed );
         /**
          * @brief 시간을 흘립니다. 게이지 회복(코어 배율), 코어 감소, 겁 식기, 탄 시간 경험치를 처리합니다.
          * @param deltaTime 실제 초 @param gameHours 이번에 흐른 게임 시간
@@ -110,6 +108,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
+
         void    applyBondLevel( int32 level );
         float32 computeFearResist() const;
         /** @brief 읽은 능력이 겹치지 않고 모두 지금 유대 단계까지 열린 것인지 반환합니다. 능력 목록은 `applyBondLevel` 만 채웁니다. */

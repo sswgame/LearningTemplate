@@ -72,7 +72,8 @@ namespace sw
         [[nodiscard]] bool submitTalk( const hashed_string& speciesID );
 
         // ---- 읽기(클라이언트 모듈) ----
-        const CreatureTown& getTown() const { return _town; }
+        /** @brief 열린 판의 마을입니다. 열리지 않았으면 멈춥니다(`requireTown`, 클라이언트 뷰는 열린 판에서만 돈다). */
+        const CreatureTown& getTown() const { return requireTown(); }
         /** @brief 지금 카탈로그입니다(다시 읽힌 판을 따라간다). 판이 열리기 전이면 nullptr 일 수 있습니다. */
         const CreatureLifeCatalog* getCatalog() const { return _pCatalog.get(); }
         /** @brief `getCatalog` 를 소유 포인터로 돌려줍니다 — 어느 판과 견주었는지 기억하는 뷰가 쥔다. */
@@ -86,8 +87,20 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 마을을 열고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 연다). 크기가 범위 밖이면 마을이 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeTown( CreatureTown& outTown, GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const;
+        const CreatureTown& requireTown() const
+        {
+            if ( _town.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_town;
+        }
+        CreatureTown& requireTown()
+        {
+            if ( _town.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_town;
+        }
+        /** @brief 마을을 만들고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 만든다). 크기가 범위 밖이면 마을이 오류를 남기고 nullopt 입니다. */
+        [[nodiscard]] optional<CreatureTown> makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const;
         /** @brief 배치 목록을 셀에 놓습니다. 놓지 못한 줄마다 오류를 남기고 false 입니다(데이터 오류). */
         [[nodiscard]] bool placeObjects( const vector<CreatureTownPlacement>& listPlacement );
         /** @brief 마을에 사는 생물이 카탈로그의 부탁 가운데 아직 받지 않은 것을 합니다. */
@@ -123,7 +136,7 @@ namespace sw
         shared_ptr<const QuestCatalog>      _pQuestCatalog;      ///< 처음 연 때의 판 — 부탁 일지가 빌린다(일지는 첫 카탈로그만 쓴다)
         shared_ptr<const ReputationCatalog> _pFriendshipCatalog; ///< 처음 연 때의 판 — 평판이 빌린다(평판은 첫 카탈로그만 쓴다)
         PROPERTY( CustomState )
-        CreatureTown _town; ///< 같은 카탈로그 · 크기로 `initialize` 한 새 마을에 읽는다(`valueInitialized`)
+        optional<CreatureTown> _town; ///< 열린 판이면 값이 있다. 읽을 때는 같은 카탈로그 · 크기로 `makeTown` 한 새 마을에 읽어 성공하면 바꾼다
         PROPERTY( Transient )
         vector<CreatureTownEvent> _listTownEvent; ///< `reportTownEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )

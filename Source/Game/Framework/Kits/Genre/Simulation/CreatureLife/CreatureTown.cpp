@@ -72,46 +72,32 @@ namespace sw
 
 namespace sw
 {
-    CreatureTown::CreatureTown()
+    CreatureTown::CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height )
         : _listObject{}
         , _listHabitat{}
         , _eventBuffer{}
-        , _settings{}
-        , _pCatalog{ nullptr }
-        , _pReputation{ nullptr }
-        , _pQuestLog{ nullptr }
-        , _pClock{ nullptr }
-        , _topology{}
+        , _settings{ catalog.getRules() }
+        , _pCatalog{ &catalog }
+        , _pReputation{ &reputation }
+        , _pQuestLog{ &questLog }
+        , _pClock{ &clock }
+        , _topology{ width, height }
         , _land{}
         , _appealTier{ constant::invalid_index::kInt32 }
     {
+        _listObject.assign( static_cast<size_t>( _topology.getCellCount() ), hashed_string{} );
+        updateAppealTier();
+        _eventBuffer.clear(); // 처음 단계는 알리지 않는다
     }
 
-    bool CreatureTown::initialize( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height )
+    optional<CreatureTown> CreatureTown::make( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height )
     {
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "CreatureTown.CreatureTownRefusedTownSize", "CreatureTown: refused town size %#x%# (needs >= 1 in both)", width, height );
-            return false;
+            return nullopt;
         }
-        _pCatalog    = &catalog;
-        _pReputation = &reputation;
-        _pQuestLog   = &questLog;
-        _pClock      = &clock;
-        _settings    = catalog.getRules();
-        _topology    = GridTopology{ width, height };
-        _listObject.assign( static_cast<size_t>( _topology.getCellCount() ), hashed_string{} );
-        _listHabitat.clear();
-        _listCreature.clear();
-        _listHouse.clear();
-        _listOpenRequest.clear();
-        _eventBuffer.clear();
-        _nextHabitatID  = 1;
-        _lastAttractKey = constant::invalid_index::kInt32;
-        _appealTier     = constant::invalid_index::kInt32;
-        updateAppealTier();
-        _eventBuffer.clear(); // 처음 단계는 알리지 않는다
-        return true;
+        return CreatureTown{ catalog, reputation, questLog, clock, width, height };
     }
 
     bool CreatureTown::claimLand( LandRegistry& land, const int2& origin )
@@ -171,8 +157,6 @@ namespace sw
 
     int32 CreatureTown::attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID )
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         const int32 attractKey = day * 24 + hour;
         if ( attractKey == _lastAttractKey )
             return 0; // 같은 시를 두 번 굴리지 않는다
@@ -434,8 +418,8 @@ namespace sw
     int32 CreatureTown::countAbilityUsesLeft( const hashed_string& speciesID, const hashed_string& abilityID ) const
     {
         const TownCreature*       pCreature           = findCreature( speciesID );
-        const CreatureSpeciesDef* pSpecies            = _pCatalog != nullptr ? _pCatalog->findSpecies( speciesID ) : nullptr;
-        const CreatureAbilityDef* pAbility            = _pCatalog != nullptr ? _pCatalog->findAbility( abilityID ) : nullptr;
+        const CreatureSpeciesDef* pSpecies            = _pCatalog->findSpecies( speciesID );
+        const CreatureAbilityDef* pAbility            = _pCatalog->findAbility( abilityID );
         const bool                bAbilityDataMissing = pCreature == nullptr || pSpecies == nullptr || pAbility == nullptr;
         if ( bAbilityDataMissing )
             return 0;
@@ -460,8 +444,6 @@ namespace sw
 
     float32 CreatureTown::computeAppealScore() const
     {
-        if ( _pCatalog == nullptr )
-            return 0.0f;
         int32 diversity = 0;
         for ( const HabitatDef& habitat : _pCatalog->getHabitats() )
         {
@@ -475,15 +457,13 @@ namespace sw
 
     hashed_string CreatureTown::getAppealTierName() const
     {
-        if ( _pCatalog == nullptr || _appealTier < 0 )
+        if ( _appealTier < 0 )
             return {};
         return _pCatalog->getAppeal()._listTier[static_cast<size_t>( _appealTier )]._name;
     }
 
     void CreatureTown::refreshHabitats()
     {
-        if ( _pCatalog == nullptr )
-            return;
         vector<uint8>           listClaimed( _listObject.size(), SW_FALSE );
         vector<HabitatInstance> listMatch;
         vector<int32>           listTile;
@@ -666,8 +646,6 @@ namespace sw
 
     void CreatureTown::updateAppealTier()
     {
-        if ( _pCatalog == nullptr )
-            return;
         const vector<TownAppealTier>& listTier = _pCatalog->getAppeal()._listTier;
         const float32                 score    = computeAppealScore();
         int32                         tier     = constant::invalid_index::kInt32;
@@ -742,10 +720,6 @@ namespace sw
 
     bool CreatureTown::isEveryLinkValid() const
     {
-        const bool bHasContent = _listHabitat.empty() == false || _listCreature.empty() == false;
-        if ( _pCatalog == nullptr && bHasContent )
-            return false; // 카탈로그 없이는 서식지도 생물도 생기지 않는다(`refreshHabitats`, `attractVisitorsAt`)
-
         // 서식지: 카탈로그에 있고, 번호가 겹치지 않고, 셀은 한 서식지에만 속한다.
         vector<uint8> listClaimed( _listObject.size(), SW_FALSE );
         for ( const HabitatInstance& habitat : _listHabitat )
@@ -815,7 +789,7 @@ namespace sw
 
     int32 CreatureTown::getDay() const
     {
-        return _pClock != nullptr ? _pClock->getDay() : 0;
+        return _pClock->getDay();
     }
 
     int32 CreatureTown::getFriendship( const hashed_string& speciesID ) const

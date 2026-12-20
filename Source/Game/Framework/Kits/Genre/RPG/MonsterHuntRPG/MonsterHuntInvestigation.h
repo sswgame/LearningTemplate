@@ -63,7 +63,7 @@ namespace sw
      * @brief 계약 하나의 조사입니다. 단서를 찾으면 일지에 `notify( "Clue", 단서 id )` 를 보내고, 단계를 끝내면 `notify( "Investigate", 단계 id )` 를 보냅니다.
      *        퀘스트 단계의 목표가 그 알림을 세게 하면 계약 퀘스트가 진행됩니다. 일지는 빌려 쓰며 조사보다 오래 살아야 합니다(계약 퀘스트가 없는 판은 진행 중인 퀘스트가 없는 일지를 줍니다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterHuntInvestigation
     {
     public:
@@ -72,10 +72,8 @@ namespace sw
         static constexpr const utf8* kClueNotifyKind = "Clue";
         static constexpr const utf8* kStepNotifyKind = "Investigate";
 
-        MonsterHuntInvestigation();
-
-        /** @brief 계약으로 시작합니다. 맨 앞의 단서 없는 단계는 바로 넘깁니다(단계가 하나도 없으면 바로 끝납니다). 계약이 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool initialize( const MonsterHuntCatalog& catalog, const hashed_string& contractID, QuestLog& questLog );
+        /** @brief 계약으로 시작합니다. 맨 앞의 단서 없는 단계는 바로 넘깁니다(단계가 하나도 없으면 바로 끝납니다). 계약이 없으면 빈 값을 반환합니다. */
+        [[nodiscard]] static optional<MonsterHuntInvestigation> make( const MonsterHuntCatalog& catalog, const hashed_string& contractID, QuestLog& questLog );
         /** @brief 위쳐 감각입니다. @p position 에서 @p senseRadius 안에 있는 단서 중 지금 찾을 수 있고(순서가 열려 있고) 아직 못 찾은 것을 반환합니다. */
         void senseClues( const float3& position, float32 senseRadius, vector<const MonsterHuntClueDef*>& outListClue ) const;
         /** @brief @p position 에서 단서를 조사합니다. */
@@ -93,6 +91,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        MonsterHuntInvestigation( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract, QuestLog& questLog );
+
         /** @brief 지금 단계에서 아직 못 찾은 단서의 가장 작은 순서를 반환합니다. 다 찾았으면 없음입니다. */
         optional<int32> computeOpenOrder() const;
         bool            isFoundInternal( const hashed_string& clueID ) const;
@@ -130,16 +130,15 @@ namespace sw
      *        분노가 (한 번마다 오르는 몫 + 한도를 넘긴 몫 / 처음 보상 × 분노 배율)만큼 오르고, 최대에 닿으면 결렬되어 처음 보상만 줍니다. 그 외에는 제안을 요구 쪽으로
      *        반만큼 올립니다(한도까지).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterHuntHaggle
     {
     public:
         REFLECT_BODY();
 
-        MonsterHuntHaggle();
-
-        [[nodiscard]] bool      initialize( const MonsterHuntCatalog& catalog, const hashed_string& contractID );
-        MonsterHuntHaggleResult propose( int32 askReward );
+        /** @brief 계약으로 흥정을 엽니다. 계약이 없으면 빈 값을 반환합니다. */
+        [[nodiscard]] static optional<MonsterHuntHaggle> make( const MonsterHuntCatalog& catalog, const hashed_string& contractID );
+        MonsterHuntHaggleResult                          propose( int32 askReward );
         /** @brief 지금 제안을 그대로 받습니다. */
         int32 acceptOffer();
 
@@ -155,6 +154,9 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        MonsterHuntHaggle( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract );
+
+    private:
         const MonsterHuntCatalog*     _pCatalog; ///< 상태 바이트의 계약 id 로 찾는 카탈로그
         const MonsterHuntContractDef* _pContract;
         PROPERTY( RuntimeState, Min = 0 )
@@ -164,6 +166,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _finalReward{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bClosed{ SW_TRUE };
+        uint8 _bClosed{ SW_FALSE };
     };
 } // namespace sw

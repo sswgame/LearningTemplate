@@ -74,30 +74,19 @@ namespace sw
         return getStat( JRPGStat::MaxHP ) >= 1 && _hp <= getStat( JRPGStat::MaxHP ) && _mp <= getStat( JRPGStat::MaxMP ) && _inner <= JRPGParty::kInnerMax;
     }
 
-    JRPGParty::JRPGParty()
+    JRPGParty::JRPGParty( const JRPGCatalog& catalog, const ItemCatalog& itemCatalog, Inventory& inventory, Wallet& wallet, string_view equipLayout )
         : _eventBuffer{}
-        , _equipLayout{}
-        , _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
-        , _pInventory{ nullptr }
-        , _pWallet{ nullptr }
+        , _equipLayout{ string( equipLayout ) }
+        , _pCatalog{ &catalog }
+        , _pItemCatalog{ &itemCatalog }
+        , _pInventory{ &inventory }
+        , _pWallet{ &wallet }
     {
-    }
-
-    void JRPGParty::initialize( const JRPGCatalog& catalog, const ItemCatalog& itemCatalog, Inventory& inventory, Wallet& wallet, string_view equipLayout )
-    {
-        _pCatalog     = &catalog;
-        _pItemCatalog = &itemCatalog;
-        _equipLayout  = string( equipLayout );
-        _listMember.clear();
-        _eventBuffer.clear();
-        _pInventory = &inventory;
-        _pWallet    = &wallet;
     }
 
     expected<int32> JRPGParty::addMember( const hashed_string& memberID, string_view name, const hashed_string& classID, int32 level )
     {
-        const JRPGClassDef* pClass           = _pCatalog != nullptr ? _pCatalog->findClass( classID ) : nullptr;
+        const JRPGClassDef* pClass           = _pCatalog->findClass( classID );
         const bool          bCannotAddMember = pClass == nullptr || memberID.empty() || static_cast<int32>( _listMember.size() ) >= kMaxMembers || findMemberIndex( memberID ).has_value();
         if ( bCannotAddMember )
             return unexpected( Error{ ErrorKind::InvalidArgument, "empty or duplicate member id, unknown class, or the party is full" } );
@@ -133,7 +122,7 @@ namespace sw
     {
         if ( isValidIndex( memberIndex ) == false )
             return JRPGClassChangeResult::UnknownMember;
-        const JRPGClassDef* pClass = _pCatalog != nullptr ? _pCatalog->findClass( classID ) : nullptr;
+        const JRPGClassDef* pClass = _pCatalog->findClass( classID );
         if ( pClass == nullptr )
             return JRPGClassChangeResult::UnknownClass;
         JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
@@ -162,7 +151,7 @@ namespace sw
 
     int32 JRPGParty::addXP( int32 memberIndex, int64 amount )
     {
-        const bool bCannotAddExp = isValidIndex( memberIndex ) == false || amount <= 0 || _pCatalog == nullptr;
+        const bool bCannotAddExp = isValidIndex( memberIndex ) == false || amount <= 0;
         if ( bCannotAddExp )
             return 0;
         const JRPGClassDef* pClass = _pCatalog->findClass( _listMember[static_cast<size_t>( memberIndex )]._classID );
@@ -181,7 +170,7 @@ namespace sw
 
     int64 JRPGParty::distributeRewards( int64 exp, int64 gold )
     {
-        if ( gold > 0 && _pWallet != nullptr ) // 열기 전의 파티는 멤버도 지갑도 없다
+        if ( gold > 0 )
             _pWallet->add( Wallet::getDefaultCurrency(), gold );
         const int32 aliveCount = countAlive();
         if ( aliveCount <= 0 || exp <= 0 )
@@ -230,7 +219,7 @@ namespace sw
 
     void JRPGParty::learnManual( int32 memberIndex, const hashed_string& manualID )
     {
-        const bool bCannotLearnManual = isValidIndex( memberIndex ) == false || _pCatalog == nullptr || _pCatalog->findManual( manualID ) == nullptr;
+        const bool bCannotLearnManual = isValidIndex( memberIndex ) == false || _pCatalog->findManual( manualID ) == nullptr;
         if ( bCannotLearnManual )
             return;
         JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
@@ -242,8 +231,7 @@ namespace sw
 
     void JRPGParty::addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount )
     {
-        const bool bMemberKnown = isValidIndex( memberIndex ) && _pCatalog != nullptr;
-        if ( bMemberKnown == false || amount <= 0 )
+        if ( isValidIndex( memberIndex ) == false || amount <= 0 )
             return;
         const JRPGManualDef* pManual = _pCatalog->findManual( manualID );
         if ( pManual == nullptr )
@@ -275,12 +263,10 @@ namespace sw
 
     void JRPGParty::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         io.reflected( *this );
         if ( io.isOk() == false )
             return;
-        // 장비는 리플렉션 밖 값이다 — 멤버마다 슬롯 순서대로 아이템 인스턴스를 쓴다(id 만 쓰면 닳은 장비가 새것이 된다). 슬롯 구성은 `initialize` 에서 받은 것이다.
+        // 장비는 리플렉션 밖 값이다 — 멤버마다 슬롯 순서대로 아이템 인스턴스를 쓴다(id 만 쓰면 닳은 장비가 새것이 된다). 슬롯 구성은 만들 때 받은 것이다.
         for ( JRPGMember& member : _listMember )
         {
             if ( io.isReading() )
@@ -323,7 +309,7 @@ namespace sw
 
     bool JRPGParty::isTechniqueUnlocked( int32 memberIndex, const hashed_string& techniqueID ) const
     {
-        if ( isValidIndex( memberIndex ) == false || _pCatalog == nullptr )
+        if ( isValidIndex( memberIndex ) == false )
             return false;
         const JRPGSpellDef* pSpell = _pCatalog->findSpell( techniqueID );
         if ( pSpell == nullptr || pSpell->_manualID.empty() )

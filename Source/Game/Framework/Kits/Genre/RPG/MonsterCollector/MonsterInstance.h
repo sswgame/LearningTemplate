@@ -178,7 +178,7 @@ namespace sw
      * @brief 파티(최대 6마리)와 박스입니다. 잡은 개체는 파티에 자리가 있으면 파티로, 없으면 박스로 갑니다.
      * @details 파티의 마지막 "싸울 수 있는" 개체는 박스에 맡길 수 없다(전투 불능인 개체만 남는 파티를 막기 위해서다). 카탈로그는 빌려 쓴다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterStorage
     {
     public:
@@ -186,10 +186,13 @@ namespace sw
 
         static constexpr int32 kPartySize = 6;
 
-        MonsterStorage();
+        /**
+         * @brief 빈 파티와 @p boxCapacity 칸의 상자로 만듭니다. 카탈로그는 빌린다.
+         * @return @p boxCapacity 가 음수이면 오류를 남기고 빈 값입니다(맞추지 않습니다).
+         * @details 기본 생성자가 없고 만들기가 실패할 수 있어서 `make` 로만 만든다: 카탈로그 없는 보관함이 형식으로 없으므로 메서드가 널을 검사하지 않는다.
+         */
+        [[nodiscard]] static optional<MonsterStorage> make( const MonsterCollectorCatalog& catalog, int32 boxCapacity );
 
-        /** @brief 파티를 비우고 상자 크기를 정합니다. @p boxCapacity 가 음수이면 오류를 남기고 false 입니다(맞추지 않습니다). */
-        [[nodiscard]] bool  initialize( const MonsterCollectorCatalog& catalog, int32 boxCapacity );
         MonsterStoragePlace add( const MonsterInstance& monster );
         [[nodiscard]] bool  depositToBox( int32 partyIndex );
         [[nodiscard]] bool  withdrawFromBox( int32 boxIndex );
@@ -197,7 +200,7 @@ namespace sw
         /** @brief 파티를 모두 회복합니다. */
         void restoreParty();
         /**
-         * @brief 파티와 박스의 개체를 씁니다. 박스 정원은 `initialize` 에서 받은 설정이라 싣지 않습니다.
+         * @brief 파티와 박스의 개체를 씁니다. 박스 정원은 만들 때 받은 설정이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 파티가 6을 넘거나 박스가 정원을 넘거나 카탈로그에 없는 개체이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -209,12 +212,15 @@ namespace sw
         int32                          getBoxCapacity() const { return _boxCapacity; }
 
     private:
+        MonsterStorage( const MonsterCollectorCatalog& catalog, int32 boxCapacity );
+
+    private:
         PROPERTY( RuntimeState )
         vector<MonsterInstance> _listParty{};
         PROPERTY( RuntimeState )
         vector<MonsterInstance>        _listBox{};
         const MonsterCollectorCatalog* _pCatalog;
         PROPERTY( Transient )
-        int32 _boxCapacity; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
+        int32 _boxCapacity; ///< 만들 때 받은 설정이다
     };
 } // namespace sw

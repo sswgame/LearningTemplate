@@ -128,20 +128,19 @@ namespace sw
      *          사건의 목격자가 모두 사라지면 그 범죄는 없던 일이 된다. 수배 단계는 법에 보이지 않는 동안(`setSeenByLaw( false )`) 지역의 식는 시간마다
      *          하나씩 내려가고, 변장하면 그만큼 빨리 식는다.
      */
-    REFLECT( ReadValidate = validateRead )
+    REFLECT( ReadValidate = validateRead, Abstract )
     class SW_KIT_API WesternLawState
     {
     public:
         REFLECT_BODY();
 
-        WesternLawState();
+        explicit WesternLawState( const WesternCatalog& catalog );
 
         /** @brief 읽은 칸이 빌린 카탈로그 · 서로와 맞는지 봅니다. 모르는 지역 · 범죄, 지역 수배 상한 위, 같은 지역의 두 기록, 다음 사건 번호 밖의 신고 대기를 거절합니다. */
         void validateRead( ValidationContext& context ) const;
         /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 읽기 전의 알림을 비웁니다. */
         static void discardEventsAfterRead( void* pLaw );
 
-        void initialize( const WesternCatalog& catalog );
         /**
          * @brief 범죄를 저지릅니다. 후보 중 @p sight 가 보았다고 한 사람만 목격자입니다.
          * @return 사건 번호(1부터 시작)입니다. 범죄나 지역이 없으면 0 입니다. 목격자가 없어도 번호는 붙습니다(명예는 게임이 바꿉니다).

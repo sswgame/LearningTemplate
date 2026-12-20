@@ -20,60 +20,47 @@ namespace sw
     // 코어 자르기 · 회복 배율(`WesternSurvivalDef`)을 플레이어와 함께 쓰므로 상한이 같아야 한다.
     static_assert( WesternHorse::kCoreMax == WesternSurvival::kCoreMax, "말과 플레이어의 코어 상한이 다르다" );
 
-    WesternHorse::WesternHorse()
+    WesternHorse::WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, const RegenGauge& health, const RegenGauge& stamina, uint32 seed )
         : _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
-        , _pDef{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pItemCatalog{ &items }
+        , _pDef{ &def }
+        , _hoursSinceBrush{ catalog.getBondExperience()._brushCooldownHours }
+        , _health{ health }
+        , _stamina{ stamina }
     {
-    }
-
-    bool WesternHorse::initialize( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed )
-    {
-        _pCatalog     = &catalog;
-        _pItemCatalog = &items;
-        _pDef         = catalog.findHorse( horseID );
-        if ( _pDef == nullptr )
-            return false;
-        RegenGaugeRules healthSettings;
-        healthSettings._max        = _pDef->_health;
-        healthSettings._regenRate  = _pDef->_health * _pDef->_healthRegenRatio;
-        healthSettings._regenDelay = _pDef->_healthRegenDelay;
-        RegenGaugeRules staminaSettings;
-        staminaSettings._max              = _pDef->_stamina;
-        staminaSettings._regenRate        = _pDef->_stamina * _pDef->_staminaRegenRatio;
-        staminaSettings._regenDelay       = _pDef->_staminaRegenDelay;
-        staminaSettings._drainPerSecond   = _pDef->_gallopDrain;
-        staminaSettings._exhaustThreshold = _pDef->_stamina * _pDef->_exhaustRatio; // 바닥나면 이 비율까지 쉬어야 다시 달릴 수 있다
-        if ( _health.initialize( healthSettings ) == false || _stamina.initialize( staminaSettings ) == false )
-        {
-            _pDef = nullptr; // 게이지 설정이 거절된 말은 서지 않는다(update 가 _pDef 없음으로 멈춘다)
-            return false;
-        }
         _random.setSeed( seed );
-        _eventBuffer.clear();
-        _listAbility.clear();
-        _healthCore      = kCoreMax;
-        _staminaCore     = kCoreMax;
-        _bond            = LevelProgress{};
-        _bondXPCarry     = 0.0f;
-        _fear            = 0.0f;
-        _hoursSinceBrush = catalog.getBondExperience()._brushCooldownHours;
-        _bRidden         = SW_FALSE;
-        _bGalloping      = SW_FALSE;
         applyBondLevel( getBondLevel() );
         _eventBuffer.clear(); // 첫 단계는 알리지 않는다
-        return true;
+    }
+
+    optional<WesternHorse> WesternHorse::make( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed )
+    {
+        const WesternHorseDef* pDef = catalog.findHorse( horseID );
+        if ( pDef == nullptr )
+            return nullopt;
+        RegenGaugeRules healthSettings;
+        healthSettings._max        = pDef->_health;
+        healthSettings._regenRate  = pDef->_health * pDef->_healthRegenRatio;
+        healthSettings._regenDelay = pDef->_healthRegenDelay;
+        RegenGaugeRules staminaSettings;
+        staminaSettings._max              = pDef->_stamina;
+        staminaSettings._regenRate        = pDef->_stamina * pDef->_staminaRegenRatio;
+        staminaSettings._regenDelay       = pDef->_staminaRegenDelay;
+        staminaSettings._drainPerSecond   = pDef->_gallopDrain;
+        staminaSettings._exhaustThreshold = pDef->_stamina * pDef->_exhaustRatio; // 바닥나면 이 비율까지 쉬어야 다시 달릴 수 있다
+        RegenGauge health;
+        RegenGauge stamina;
+        if ( health.initialize( healthSettings ) == false || stamina.initialize( staminaSettings ) == false )
+            return nullopt; // 게이지 설정이 거절된 말은 서지 않는다
+        return WesternHorse{ catalog, items, *pDef, health, stamina, seed };
     }
 
     void WesternHorse::update( GameSeconds frameTime, float32 gameHours )
     {
         const float32 deltaTime = frameTime.count();
-        if ( _pDef == nullptr )
-            return;
         if ( deltaTime > 0.0f )
         {
-            // 말 정의(`_pDef`)가 있을 때만 여기 온다 — 정의는 카탈로그에서 나오므로 카탈로그도 있다.
             _health.setRegenScale( _pCatalog->getSurvival().computeRegenScale( _healthCore ) );
             _stamina.setRegenScale( _pCatalog->getSurvival().computeRegenScale( _staminaCore ) );
             _health.update( frameTime );
@@ -94,8 +81,6 @@ namespace sw
 
     bool WesternHorse::gallop( float32 deltaTime )
     {
-        if ( _pDef == nullptr )
-            return false;
         const bool bWasLocked = _stamina.isExhausted();
         const bool bGalloping = _stamina.drain( deltaTime );
         _bGalloping           = bWasLocked ? SW_FALSE : SW_TRUE; // 탈진해 달리지 못한 걸음은 질주가 아니다(코어가 더 줄지 않는다)
@@ -110,8 +95,6 @@ namespace sw
 
     bool WesternHorse::brush()
     {
-        if ( _pCatalog == nullptr )
-            return false;
         const WesternBondExperience& bondExperience = _pCatalog->getBondExperience();
         if ( _hoursSinceBrush < bondExperience._brushCooldownHours )
             return false;
@@ -122,8 +105,8 @@ namespace sw
 
     bool WesternHorse::feed( const hashed_string& foodID )
     {
-        const WesternFoodFragment* pFood = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<WesternFoodFragment>( foodID ) : nullptr;
-        if ( pFood == nullptr || _pDef == nullptr )
+        const WesternFoodFragment* pFood = _pItemCatalog->findFragment<WesternFoodFragment>( foodID );
+        if ( pFood == nullptr )
             return false;
         _healthCore  = WesternSurvivalDef::clampCore( _healthCore + pFood->_healthCore );
         _staminaCore = WesternSurvivalDef::clampCore( _staminaCore + pFood->_staminaCore );
@@ -135,7 +118,7 @@ namespace sw
 
     WesternHorseReaction WesternHorse::frighten( float32 amount )
     {
-        if ( _pDef == nullptr || amount <= 0.0f )
+        if ( amount <= 0.0f )
             return WesternHorseReaction::Calm;
         const float32 resist = MathUtil::saturate( computeFearResist() );
         _fear += amount * ( 1.0f - resist );
@@ -155,13 +138,12 @@ namespace sw
     void WesternHorse::calm()
     {
         _fear = 0.0f;
-        if ( _pCatalog != nullptr )
-            addBondXP( _pCatalog->getBondExperience()._calm );
+        addBondXP( _pCatalog->getBondExperience()._calm );
     }
 
     void WesternHorse::addBondXP( float32 amount )
     {
-        if ( _pCatalog == nullptr || amount <= 0.0f )
+        if ( amount <= 0.0f )
             return;
         // 기반 레벨 진행은 정수 경험치를 쓴다. 소수(초당 타기)는 1이 될 때까지 따로 보관한다.
         const float32 total = _bondXPCarry + amount;
@@ -183,16 +165,18 @@ namespace sw
 
     void WesternHorse::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
-            return;
-        hashed_string horseID = _pDef != nullptr ? _pDef->_id : hashed_string{};
+        hashed_string horseID = _pDef->_id;
         io.value( horseID ); // 리플렉션 밖 값 — 품종 포인터는 id 로 싣는다
         if ( io.isOk() == false )
             return;
-        // 품종이 다르면 그 품종으로 열어 게이지 설정을 맞춘다(값은 아래에서 덮어쓴다).
-        const bool bOtherBreed = io.isReading() && ( _pDef == nullptr || _pDef->_id != horseID );
-        if ( bOtherBreed && io.check( initialize( *_pCatalog, *_pItemCatalog, horseID, 1 ) ) == false )
-            return;
+        // 품종이 다르면 그 품종으로 새로 만들어 게이지 설정을 맞춘다(값은 아래에서 덮어쓴다).
+        if ( io.isReading() && _pDef->_id != horseID )
+        {
+            optional<WesternHorse> breed = make( *_pCatalog, *_pItemCatalog, horseID, 1 );
+            if ( io.check( breed.has_value() ) == false )
+                return;
+            *this = std::move( *breed );
+        }
         io.reflected( *this ); // 난수 · 체력 · 스태미나 게이지도 반사 칸이다
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -220,7 +204,7 @@ namespace sw
     int32 WesternHorse::getBondLevel() const
     {
         const int32 progressLevel = _bond.getLevel();
-        if ( _pCatalog == nullptr || _pCatalog->getBondLevels().empty() )
+        if ( _pCatalog->getBondLevels().empty() )
             return progressLevel;
         const vector<WesternBondLevelDef>& listBond = _pCatalog->getBondLevels();
         const int32                        index    = MathUtil::clamp( progressLevel - 1, 0, static_cast<int32>( listBond.size() ) - 1 );
@@ -259,8 +243,8 @@ namespace sw
 
     float32 WesternHorse::computeFearResist() const
     {
-        const float32              courage = _pDef != nullptr ? _pDef->_courage : 0.0f;
-        const WesternBondLevelDef* pBond   = _pCatalog != nullptr ? _pCatalog->findBondLevel( getBondLevel() ) : nullptr;
+        const float32              courage = _pDef->_courage;
+        const WesternBondLevelDef* pBond   = _pCatalog->findBondLevel( getBondLevel() );
         return pBond != nullptr ? courage + pBond->_fearResist : courage;
     }
 } // namespace sw

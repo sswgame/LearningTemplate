@@ -125,7 +125,7 @@ namespace sw
      * @details 공격력은 힘에 장비 "attack" 을 더한 값이고, 방어력은 체력 / 2 에 장비 "defense" 를 더한 값이다(장비는 기반 `Equipment` 를 쓰며 아이템의 `<Stats attack="12"/>` 로 정한다).
      *          경험치 분배는 DQ 식이다. 살아 있는 멤버 수로 나눈 몫(내림)을 각자 받고, 골드는 지갑에 그대로 들어간다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API JRPGParty
     {
     public:
@@ -135,11 +135,11 @@ namespace sw
         static constexpr int32 kInnerMax            = 100;
         static constexpr int32 kClassChangeMinLevel = 20; ///< DQ3 다마 신전의 최소 레벨
 
-        JRPGParty();
-
-        /** @brief 새 파티를 엽니다. 카탈로그 둘, 파티 가방(전직 아이템)과 지갑(골드 보상 · 여관 · 교회)을 빌립니다 — 모두 파티보다 오래 살아야 합니다. */
-        void initialize( const JRPGCatalog& catalog, const ItemCatalog& itemCatalog, Inventory& inventory, Wallet& wallet,
-                         string_view equipLayout = "Weapon,Armor,Shield,Helmet,Accessory" );
+        /**
+         * @brief 새 파티를 만듭니다. 카탈로그 둘, 파티 가방(전직 아이템)과 지갑(골드 보상 · 여관 · 교회)을 빌립니다 — 모두 파티보다 오래 살아야 합니다.
+         * @details 카탈로그 없는 파티가 형식으로 없으므로 기본 생성자가 없고 메서드가 널을 검사하지 않는다(`REFLECT( Abstract )` — 빌린 참조를 리플렉션이 만들지 않는다).
+         */
+        JRPGParty( const JRPGCatalog& catalog, const ItemCatalog& itemCatalog, Inventory& inventory, Wallet& wallet, string_view equipLayout = "Weapon,Armor,Shield,Helmet,Accessory" );
         /** @brief 멤버를 추가합니다(직업의 레벨 1 능력치에서 @p level 까지 성장시킵니다). 멤버 인덱스를 반환하고, 추가하지 못하면(빈 id, 겹친 id, 모르는 직업, 정원) 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addMember( const hashed_string& memberID, string_view name, const hashed_string& classID, int32 level = 1 );
         /**
@@ -162,7 +162,7 @@ namespace sw
         void pollEvents( vector<JRPGPartyEvent>& outListEvent );
         /**
          * @brief 멤버(직업, 이름, 주문, 비급 숙련, 장비 아이템 인스턴스, 레벨, 능력치, HP/MP, 내공)를 씁니다. 가방과 지갑은 빌려 온 것이라 싣지 않습니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 직업이나 아이템이거나, 장비 슬롯 수가 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(카탈로그와 슬롯 구성은 `initialize` 에서 받은 것입니다).
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 직업이나 아이템이거나, 장비 슬롯 수가 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(카탈로그와 슬롯 구성은 만들 때 받은 것입니다).
          */
         SW_DECLARE_STATE_IO();
 
@@ -174,10 +174,9 @@ namespace sw
         int32                         countAlive() const;
         [[nodiscard]] optional<int32> findMemberIndex( const hashed_string& memberID ) const;
 
-        int32              getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
-        const JRPGMember&  getMember( int32 memberIndex ) const { return _listMember[static_cast<size_t>( memberIndex )]; }
-        JRPGMember&        getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }
-        const JRPGCatalog* getCatalog() const { return _pCatalog; }
+        int32             getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
+        const JRPGMember& getMember( int32 memberIndex ) const { return _listMember[static_cast<size_t>( memberIndex )]; }
+        JRPGMember&       getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }
 
     private:
         bool isValidIndex( int32 memberIndex ) const { return 0 <= memberIndex && memberIndex < static_cast<int32>( _listMember.size() ); }

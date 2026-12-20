@@ -29,17 +29,20 @@ namespace sw
 
 namespace sw
 {
-    WesternSurvival::WesternSurvival()
-        : _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
+    WesternSurvival::WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& deadEye )
+        : _pCatalog{ &catalog }
+        , _pItemCatalog{ &items }
     {
+        _arrGauge[static_cast<size_t>( WesternCore::Health )]  = health;
+        _arrGauge[static_cast<size_t>( WesternCore::Stamina )] = stamina;
+        _arrGauge[static_cast<size_t>( WesternCore::DeadEye )] = deadEye;
         for ( float32& core : _arrCore )
         {
             core = kCoreMax;
         }
     }
 
-    bool WesternSurvival::initialize( const WesternCatalog& catalog, const ItemCatalog& items )
+    optional<WesternSurvival> WesternSurvival::make( const WesternCatalog& catalog, const ItemCatalog& items )
     {
         const WesternSurvivalDef& survival = catalog.getSurvival();
         RegenGaugeRules           healthSettings;
@@ -56,7 +59,7 @@ namespace sw
         deadEyeSettings._regenRate      = survival._deadEyeRegen;
         deadEyeSettings._regenDelay     = survival._deadEyeRegenDelay;
         deadEyeSettings._drainPerSecond = survival._deadEyeDrain;
-        // 따로 만들어 셋 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
+        // 셋 다 받아들여질 때만 만든다.
         RegenGauge health;
         RegenGauge stamina;
         RegenGauge deadEye;
@@ -65,29 +68,14 @@ namespace sw
         const bool bDeadEyeAccepted = deadEye.initialize( deadEyeSettings );
         const bool bAllAccepted     = bHealthAccepted && bStaminaAccepted && bDeadEyeAccepted;
         if ( bAllAccepted == false )
-            return false;
-        _pCatalog                                              = &catalog;
-        _pItemCatalog                                          = &items;
-        _arrGauge[static_cast<size_t>( WesternCore::Health )]  = health;
-        _arrGauge[static_cast<size_t>( WesternCore::Stamina )] = stamina;
-        _arrGauge[static_cast<size_t>( WesternCore::DeadEye )] = deadEye;
-        for ( float32& core : _arrCore )
-        {
-            core = kCoreMax;
-        }
-        _listClothing.clear();
-        _listMark.clear();
-        _deadEyeLevel   = 1;
-        _bDeadEyeActive = SW_FALSE;
-        return true;
+            return nullopt;
+        return WesternSurvival{ catalog, items, health, stamina, deadEye };
     }
 
     void WesternSurvival::update( GameSeconds frameTime, float32 gameHours, float32 airTemperature )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( _pCatalog == nullptr )
-            return;
-        const WesternSurvivalDef& survival = _pCatalog->getSurvival();
+        const float32             deltaTime = frameTime.count();
+        const WesternSurvivalDef& survival  = _pCatalog->getSurvival();
         if ( gameHours > 0.0f )
         {
             const float32 felt    = computeFeltTemperature( airTemperature );
@@ -122,7 +110,7 @@ namespace sw
 
     bool WesternSurvival::eat( const hashed_string& foodID )
     {
-        const WesternFoodFragment* pFood = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<WesternFoodFragment>( foodID ) : nullptr;
+        const WesternFoodFragment* pFood = _pItemCatalog->findFragment<WesternFoodFragment>( foodID );
         if ( pFood == nullptr )
             return false;
         setCore( WesternCore::Health, getCore( WesternCore::Health ) + pFood->_healthCore );
@@ -137,7 +125,7 @@ namespace sw
     {
         for ( const hashed_string& clothingID : listClothing )
         {
-            if ( _pItemCatalog == nullptr || _pItemCatalog->findFragment<WesternClothingFragment>( clothingID ) == nullptr )
+            if ( _pItemCatalog->findFragment<WesternClothingFragment>( clothingID ) == nullptr )
                 return false;
         }
         _listClothing = listClothing;
@@ -147,8 +135,6 @@ namespace sw
     float32 WesternSurvival::computeWarmth() const
     {
         float32 warmth = 0.0f;
-        if ( _pItemCatalog == nullptr )
-            return warmth;
         for ( const hashed_string& clothingID : _listClothing )
         {
             const WesternClothingFragment* pClothing = _pItemCatalog->findFragment<WesternClothingFragment>( clothingID );
@@ -159,7 +145,7 @@ namespace sw
 
     bool WesternSurvival::activateDeadEye()
     {
-        if ( _bDeadEyeActive != SW_FALSE || _pCatalog == nullptr )
+        if ( _bDeadEyeActive != SW_FALSE )
             return false;
         const RegenGauge& gauge = getGauge( WesternCore::DeadEye );
         if ( gauge.canUse() == false || gauge.getValue() < _pCatalog->getSurvival()._deadEyeMinimum )
@@ -179,7 +165,7 @@ namespace sw
 
     float32 WesternSurvival::getTimeScale() const
     {
-        if ( _bDeadEyeActive == SW_FALSE || _pCatalog == nullptr )
+        if ( _bDeadEyeActive == SW_FALSE )
             return 1.0f;
         const WesternDeadEyeLevelDef* pLevel = _pCatalog->findDeadEyeLevel( _deadEyeLevel );
         return pLevel != nullptr ? pLevel->_timeScale : 1.0f;
@@ -187,7 +173,7 @@ namespace sw
 
     int32 WesternSurvival::getMarkLimit() const
     {
-        const WesternDeadEyeLevelDef* pLevel = _pCatalog != nullptr ? _pCatalog->findDeadEyeLevel( _deadEyeLevel ) : nullptr;
+        const WesternDeadEyeLevelDef* pLevel = _pCatalog->findDeadEyeLevel( _deadEyeLevel );
         return pLevel != nullptr ? pLevel->_markCount : 0;
     }
 

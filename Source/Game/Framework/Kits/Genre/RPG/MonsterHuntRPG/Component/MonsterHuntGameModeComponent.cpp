@@ -35,14 +35,9 @@ namespace sw
         , _questLog{}
         , _listQuestEvent{}
         , _pSkillTreeCatalog{}
-        , _mutagens{}
         , _skills{}
-        , _haggle{}
-        , _investigation{}
-        , _bestiary{}
-        , _combat{}
-        , _alchemy{}
         , _bag{}
+        , _run{}
         , _listInvestigationEvent{}
         , _listBestiaryEvent{}
         , _commandMove{ 0.0f, 0.0f }
@@ -51,6 +46,39 @@ namespace sw
     }
 
     MonsterHuntGameModeComponent::~MonsterHuntGameModeComponent() = default;
+
+    // 열리지 않은 판에서 규칙 상태를 부른 것은 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다)
+    const MonsterHuntRun& MonsterHuntGameModeComponent::requireRun() const
+    {
+        if ( _run.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return *_run;
+    }
+
+    MonsterHuntRun& MonsterHuntGameModeComponent::requireRun()
+    {
+        if ( _run.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return *_run;
+    }
+
+    optional<MonsterHuntRun> MonsterHuntGameModeComponent::makeRun()
+    {
+        optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
+        optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), _questLog );
+        optional<MonsterHuntCombat>        combat        = MonsterHuntCombat::make( *_pCatalog, _seed );
+        const bool                         bRulesBuilt   = haggle.has_value() && investigation.has_value();
+        if ( bRulesBuilt == false || combat.has_value() == false )
+            return nullopt;
+        return MonsterHuntRun{
+            std::move( *haggle ),
+            std::move( *investigation ),
+            MonsterHuntBestiary{ *_pCatalog, *_pChart },
+            std::move( *combat ),
+            MonsterHuntAlchemy{ *_pCatalog, *_pRecipes, *_pItemCatalog },
+            MonsterHuntMutagens{ *_pCatalog, _hunterLevel }
+        };
+    }
 
     bool MonsterHuntGameModeComponent::validateSetup() const
     {
@@ -71,7 +99,6 @@ namespace sw
     {
         if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
             return false;
-        _alchemy.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog );
         const vector<hashed_string>& listAlcohol = _pCatalog->getAlchemy()._listAlcohol;
         const bool                   bPacked     = _bag.addItem( _oil.key(), 1 ) == 1 && _bag.addItem( _potion.key(), 1 ) == 1 && listAlcohol.empty() == false && _bag.addItem( listAlcohol.front(), 1 ) == 1;
         for ( const CatalogKey<ItemDef>& item : _listBrewItem )
@@ -111,16 +138,17 @@ namespace sw
         return false;
     }
 
-    int32 MonsterHuntGameModeComponent::getQuestDone() const
+    optional<int32> MonsterHuntGameModeComponent::findQuestDone() const
     {
-        const MonsterHuntContractDef* const pContract = _pCatalog != nullptr ? _pCatalog->findContract( _contract.key() ) : nullptr;
-        return pContract != nullptr && pContract->_questID.empty() == false && _questLog.getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
+        if ( _run.has_value() == false )
+            return nullopt;
+        const MonsterHuntContractDef* const pContract = _pCatalog->findContract( _contract.key() ); // 열린 판의 계약은 validateSetup 이 보았다
+        return pContract->_questID.empty() == false && _questLog.getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
     }
 
     bool MonsterHuntGameModeComponent::initializeSkills()
     {
         _listLearnedSkill.clear();
-        _mutagens.initialize( *_pCatalog, _hunterLevel );
         for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _listMutagen )
         {
             if ( _pCatalog->findMutagen( mutagen.key() ) != nullptr )
@@ -147,13 +175,11 @@ namespace sw
     void MonsterHuntGameModeComponent::computeStats( StatBlock& outStats ) const
     {
         _skills.computeStats( outStats ); // 비우고 채운다 — 변이원은 그 위에 더한다
-        _mutagens.addStats( outStats );
+        getMutagens().addStats( outStats );
     }
 
     int32 MonsterHuntGameModeComponent::getSignIntensity() const
     {
-        if ( _pCatalog == nullptr )
-            return 0;
         StatBlock stats;
         computeStats( stats );
         return static_cast<int32>( stats.getValue( _pCatalog->getCombat()._intensityStat ) );
@@ -170,13 +196,14 @@ namespace sw
             if ( _skills.rankUp( skill._id, _hunterLevel ) != SkillResult::Ok )
                 continue;
             _listLearnedSkill.push_back( skill._id );
-            bool bEquipped = false;
-            for ( int32 group = 0; group < _mutagens.getGroupCount() && bEquipped == false; ++group )
+            bool                 bEquipped = false;
+            MonsterHuntMutagens& mutagens  = requireRun()._mutagens;
+            for ( int32 group = 0; group < mutagens.getGroupCount() && bEquipped == false; ++group )
             {
                 const int32 slotCount = _pCatalog->getSlotGroups()[static_cast<size_t>( group )]._slotCount;
                 for ( int32 slot = 0; slot < slotCount && bEquipped == false; ++slot )
                 {
-                    bEquipped = _mutagens.getSkill( group, slot ).empty() && _mutagens.equipSkill( group, slot, skill._id ) == MonsterHuntSlotResult::Ok; // 이미 끼운 스킬 · 닫힌 그룹이면 그대로다
+                    bEquipped = mutagens.getSkill( group, slot ).empty() && mutagens.equipSkill( group, slot, skill._id ) == MonsterHuntSlotResult::Ok; // 이미 끼운 스킬 · 닫힌 그룹이면 그대로다
                 }
             }
             getSoundQueue().queueEvent( _learnSound );
@@ -190,21 +217,22 @@ namespace sw
     {
         if ( isStarted() == false || isAlive() == false )
             return false;
+        MonsterHuntMutagens&  mutagens = requireRun()._mutagens;
         vector<hashed_string> listUsed;
-        for ( int32 group = 0; group < _mutagens.getGroupCount(); ++group )
+        for ( int32 group = 0; group < mutagens.getGroupCount(); ++group )
         {
-            listUsed.push_back( _mutagens.getMutagen( group ) );
+            listUsed.push_back( mutagens.getMutagen( group ) );
         }
-        for ( int32 group = 0; group < _mutagens.getGroupCount(); ++group )
+        for ( int32 group = 0; group < mutagens.getGroupCount(); ++group )
         {
-            if ( _mutagens.getMutagen( group ).empty() == false )
+            if ( mutagens.getMutagen( group ).empty() == false )
                 continue;
             for ( const CatalogKey<MonsterHuntMutagenDef>& mutagen : _listMutagen )
             {
-                if ( VectorUtil::contains( listUsed, mutagen.key() ) || _mutagens.equipMutagen( group, mutagen.key() ) != MonsterHuntSlotResult::Ok )
+                if ( VectorUtil::contains( listUsed, mutagen.key() ) || mutagens.equipMutagen( group, mutagen.key() ) != MonsterHuntSlotResult::Ok )
                     continue;
                 getSoundQueue().queueEvent( _mutagenSound );
-                SW_LOG_INFO_ID( "MonsterHunt.MutagenEquipped", "[MonsterHunt] mutagen '%#' in group %# matches %# skills", mutagen.c_str(), group, _mutagens.countMatches( group ) );
+                SW_LOG_INFO_ID( "MonsterHunt.MutagenEquipped", "[MonsterHunt] mutagen '%#' in group %# matches %# skills", mutagen.c_str(), group, mutagens.countMatches( group ) );
                 return true;
             }
         }
@@ -213,15 +241,16 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::startGame()
     {
+        _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
         const bool bQuestStarted  = bCatalogsBound && acquireRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
         if ( bQuestStarted == false )
             return false;
-        const bool bOpened = _haggle.initialize( *_pCatalog, _contract.key() ) && _investigation.initialize( *_pCatalog, _contract.key(), _questLog ) &&
-                             _combat.initialize( *_pCatalog, _seed ) && initializeBag() && initializeSkills();
-        if ( bOpened == false )
+        optional<MonsterHuntRun> run       = makeRun();
+        const bool               bEquipped = run.has_value() && initializeBag();
+        if ( bEquipped == false || initializeSkills() == false )
             return false;
-        _bestiary.initialize( *_pCatalog, *_pChart );
+        _run.emplace( std::move( *run ) );
         _attackCooldown.clear();
         _dodge.clear();
         _monsterAttack.clear();
@@ -235,7 +264,7 @@ namespace sw
     void MonsterHuntGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "MonsterHunt.Started", "[MonsterHunt] contract '%#' offers %# - the input arrives as commands (raise, accept, move, investigate, attack, dodge, sign, oil, potion)", _contract.c_str(),
-                        _haggle.getOffer() );
+                        getHaggle().getOffer() );
     }
 
     float32 MonsterHuntGameModeComponent::computeMonsterDistance() const
@@ -245,13 +274,13 @@ namespace sw
 
     void MonsterHuntGameModeComponent::collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const
     {
-        _investigation.senseClues( getPlayerPosition()._value, _senseRadius, outListClue );
+        getInvestigation().senseClues( getPlayerPosition()._value, _senseRadius, outListClue );
     }
 
     bool MonsterHuntGameModeComponent::isWeaknessKnown() const
     {
         vector<const MonsterHuntWeakness*> listWeakness;
-        _bestiary.collectKnownWeaknesses( _monster.key(), listWeakness );
+        getBestiary().collectKnownWeaknesses( _monster.key(), listWeakness );
         return listWeakness.empty() == false;
     }
 
@@ -269,7 +298,8 @@ namespace sw
     {
         if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Haggle )
             return false;
-        const MonsterHuntHaggleResult result = _haggle.propose( _haggle.getOffer() + _askStep );
+        MonsterHuntHaggle&            haggle = requireRun()._haggle;
+        const MonsterHuntHaggleResult result = haggle.propose( haggle.getOffer() + _askStep );
         SW_LOG_INFO_ID( "MonsterHunt.Haggled", "[MonsterHunt] haggling result %#, offer %#", static_cast<int32>( result ), getReward() );
         beginInvestigation();
         return true;
@@ -279,21 +309,22 @@ namespace sw
     {
         if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Haggle )
             return false;
-        (void)_haggle.acceptOffer(); // 받을 보상은 `getFinalReward` 로 읽는다
+        (void)requireRun()._haggle.acceptOffer(); // 받을 보상은 `getFinalReward` 로 읽는다
         beginInvestigation();
         return true;
     }
 
     void MonsterHuntGameModeComponent::beginInvestigation()
     {
-        if ( _haggle.isClosed() == false )
+        MonsterHuntRun& run = requireRun();
+        if ( run._haggle.isClosed() == false )
             return;
         _phase = MonsterHuntPhase::Investigate;
         getSoundQueue().queueEvent( _contractSound );
-        if ( _alchemy.meditate( _bag ) == false )
+        if ( run._alchemy.meditate( _bag ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.NoAlcohol", "[MonsterHunt] no alcohol in the bag - oil and potion stay empty" );
-        SW_LOG_INFO_ID( "MonsterHunt.ContractTaken", "[MonsterHunt] contract taken for %#", _haggle.getFinalReward() );
-        if ( _investigation.isSolved() )
+        SW_LOG_INFO_ID( "MonsterHunt.ContractTaken", "[MonsterHunt] contract taken for %#", run._haggle.getFinalReward() );
+        if ( run._investigation.isSolved() )
             beginHunt(); // 단서 없는 의뢰
     }
 
@@ -309,15 +340,16 @@ namespace sw
     {
         if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Investigate )
             return false;
+        MonsterHuntInvestigation&         investigation = requireRun()._investigation;
         vector<const MonsterHuntClueDef*> listClue;
         collectNearbyClues( listClue );
         for ( const MonsterHuntClueDef* pClue : listClue )
         {
-            if ( _investigation.investigate( pClue->_id, getPlayerPosition()._value ) != MonsterHuntClueResult::Found )
+            if ( investigation.investigate( pClue->_id, getPlayerPosition()._value ) != MonsterHuntClueResult::Found )
                 continue; // 감각 안이지만 아직 멀다
             ++_foundClueCount;
             reportEvents();
-            if ( _investigation.isSolved() )
+            if ( investigation.isSolved() )
                 beginHunt();
             return true;
         }
@@ -331,7 +363,7 @@ namespace sw
         _monsterPosition = _spawnPosition;
         _monsterAttack.start( _monsterAttackInterval );
         getSoundQueue().queueEvent( _monsterSound );
-        (void)_bestiary.investigate( _monster.key() ); // 이미 아는 단계면 그대로다
+        (void)requireRun()._bestiary.investigate( _monster.key() ); // 이미 아는 단계면 그대로다
         reportEvents();
         SW_LOG_INFO_ID( "MonsterHunt.HuntStarted", "[MonsterHunt] '%#' comes out of its lair", _monster.c_str() );
     }
@@ -341,7 +373,8 @@ namespace sw
         const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
         if ( bHunting == false || _attackCooldown.isActive() )
             return false;
-        if ( _combat.spendActionCost( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
+        MonsterHuntRun& run = requireRun();
+        if ( run._combat.spendActionCost( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
         _attackCooldown.start( _attackCooldownDuration );
         const hashed_string& swingSound = bStrong ? _strongSound : _fastSound;
@@ -351,9 +384,9 @@ namespace sw
         StatBlock stats;
         computeStats( stats );
         const float32       attackScale = 1.0f + stats.getValue( _attackStat ) / MonsterHuntGameModeComponentInternal::kPercent;
-        const float32       baseDamage  = ( bStrong ? _strongDamage : _fastDamage ) * attackScale * _combat.computeDamageScale();
-        const hashed_string element     = _alchemy.consumeOilHit();
-        _combat.registerHitLanded();
+        const float32       baseDamage  = ( bStrong ? _strongDamage : _fastDamage ) * attackScale * run._combat.computeDamageScale();
+        const hashed_string element     = run._alchemy.consumeOilHit();
+        run._combat.registerHitLanded();
         damageMonster( baseDamage, element );
         return true;
     }
@@ -361,7 +394,7 @@ namespace sw
     bool MonsterHuntGameModeComponent::submitDodge()
     {
         const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
-        if ( bHunting == false || _combat.spendActionCost( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
+        if ( bHunting == false || requireRun()._combat.spendActionCost( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
             return false;
         _dodge.start( _dodgeDuration );
         getSoundQueue().queueEvent( _dodgeSound );
@@ -375,7 +408,7 @@ namespace sw
             return false;
         StatBlock stats;
         computeStats( stats );
-        const MonsterHuntSignCast cast = _combat.castSign( _sign.key(), bAlternate, &_skills, stats, _pChart.get() );
+        const MonsterHuntSignCast cast = requireRun()._combat.castSign( _sign.key(), bAlternate, &_skills, stats, _pChart.get() );
         if ( cast._result != MonsterHuntCombatResult::Ok )
             return false;
         const MonsterHuntSignDef* const pSign = _pCatalog->findSign( _sign.key() );
@@ -387,13 +420,13 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitOil()
     {
-        return isStarted() && isAlive() && _alchemy.applyOil( _oil.key(), _bag ) == MonsterHuntUseResult::Ok;
+        return isStarted() && isAlive() && requireRun()._alchemy.applyOil( _oil.key(), _bag ) == MonsterHuntUseResult::Ok;
     }
 
     bool MonsterHuntGameModeComponent::submitBrew()
     {
         const bool bCanBrew = isStarted() && isAlive() && _brewRecipe.empty() == false;
-        if ( bCanBrew == false || _alchemy.brew( _brewRecipe.key(), _bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
+        if ( bCanBrew == false || requireRun()._alchemy.brew( _brewRecipe.key(), _bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
             return false;
         getSoundQueue().queueEvent( _brewSound );
         SW_LOG_INFO_ID( "MonsterHunt.Brewed", "[MonsterHunt] brewed '%#'", _brewRecipe.c_str() );
@@ -403,7 +436,7 @@ namespace sw
     bool MonsterHuntGameModeComponent::submitPotion()
     {
         const bool bHunterActive = isStarted() && isAlive();
-        if ( bHunterActive == false || _alchemy.drink( _potion.key(), _bag ) != MonsterHuntUseResult::Ok )
+        if ( bHunterActive == false || requireRun()._alchemy.drink( _potion.key(), _bag ) != MonsterHuntUseResult::Ok )
             return false;
         getSoundQueue().queueEvent( _potionSound );
         return true;
@@ -411,19 +444,20 @@ namespace sw
 
     void MonsterHuntGameModeComponent::damageMonster( float32 baseDamage, const hashed_string& element )
     {
-        const int32 damage = MathUtil::roundToIntClamped<int32>( MathUtil::floor( baseDamage * _bestiary.computeMultiplier( _monster.key(), element ) ) );
+        const int32 damage = MathUtil::roundToIntClamped<int32>( MathUtil::floor( baseDamage * getBestiary().computeMultiplier( _monster.key(), element ) ) );
         getSoundQueue().queueEvent( _hitSound );
         if ( DepletingValue::take( _monsterHP, damage )._bDepleted == SW_FALSE )
             return;
-        (void)_bestiary.recordKill( _monster.key() ); // 지식이 오르지 않아도 처치다
+        (void)requireRun()._bestiary.recordKill( _monster.key() ); // 지식이 오르지 않아도 처치다
         reportEvents();
         finishGame( MatchResult::Win );
     }
 
     void MonsterHuntGameModeComponent::reportEvents()
     {
+        MonsterHuntRun& run = requireRun();
         _listInvestigationEvent.clear();
-        _investigation.pollEvents( _listInvestigationEvent );
+        run._investigation.pollEvents( _listInvestigationEvent );
         for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
         {
             getSoundQueue().queueEvent( _arrInvestigationSound[event._kind] );
@@ -460,7 +494,7 @@ namespace sw
             SW_LOG_INFO_ID( "MonsterHunt.QuestCompleted", "[MonsterHunt] quest '%#' is done", event._questID.c_str() );
         }
         _listBestiaryEvent.clear();
-        _bestiary.pollEvents( _listBestiaryEvent );
+        run._bestiary.pollEvents( _listBestiaryEvent );
         for ( const MonsterHuntBestiaryEvent& event : _listBestiaryEvent )
         {
             getSoundQueue().queueEvent( _knowledgeSound );
@@ -473,12 +507,13 @@ namespace sw
 
     void MonsterHuntGameModeComponent::updateHunt( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        _combat.update( frameTime );
-        _alchemy.update( frameTime );
+        const float32   deltaTime = frameTime.count();
+        MonsterHuntRun& run       = requireRun();
+        run._combat.update( frameTime );
+        run._alchemy.update( frameTime );
         (void)_attackCooldown.update( frameTime ); // 끝났는지는 `isActive` 로 본다
         (void)_dodge.update( frameTime );
-        if ( _alchemy.isEffectActive( _potion.key() ) )
+        if ( run._alchemy.isEffectActive( _potion.key() ) )
         {
             _healProgress.add( _potionHealPerSecond * deltaTime );
             _playerHP = MathUtil::min( _playerMaxHP, _playerHP + _healProgress.takeWhole() );
@@ -493,7 +528,7 @@ namespace sw
         const bool bInReach = computeMonsterDistance() <= _monsterReach + MathUtil::kLooseEpsilon;
         if ( _monsterAttack.updateRepeat( frameTime, _monsterAttackInterval, bInReach ) == false || _dodge.isActive() )
             return;
-        _combat.registerHitTaken();
+        run._combat.registerHitTaken();
         getSoundQueue().queueEvent( _hurtSound );
         if ( DepletingValue::take( _playerHP, _monsterDamage )._bDepleted == SW_TRUE )
             finishGame( MatchResult::Lose );
@@ -503,7 +538,7 @@ namespace sw
     {
         finishMatch( result );
         if ( result == MatchResult::Win )
-            SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), _haggle.getFinalReward() );
+            SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), getHaggle().getFinalReward() );
         else
             SW_LOG_INFO_ID( "MonsterHunt.Defeat", "[MonsterHunt] the hunter fell" );
     }
@@ -521,7 +556,7 @@ namespace sw
     void MonsterHuntGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
         if ( getMatchResult() == MatchResult::Win )
-            MinigameResultValue::addMoney( outListValue, _haggle.getFinalReward() );
+            MinigameResultValue::addMoney( outListValue, getHaggle().getFinalReward() );
     }
 
     void MonsterHuntGameModeComponent::serializeGameState( StateIO& io )
@@ -530,46 +565,50 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 자리 · 체력 · 단계 · 공격 · 회피 · 괴물 공격 타이머는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
-        const bool bDataLoaded = _pCatalog != nullptr && _pChart != nullptr && _pRecipes != nullptr && _pItemCatalog != nullptr;
-        if ( io.isReading() && bDataLoaded == false )
+        // 열린 판(`_run`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( _run.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "MonsterHunt.StateNeedsCatalog", "Monster hunt game mode: state read before the catalog, the recipes, the items and the element chart are loaded - refused" );
+            SW_LOG_ERROR_ID( "MonsterHunt.StateNeedsRun", "Monster hunt game mode: state read or written before the contract is open - refused" );
             io.fail();
             return;
         }
-        const bool bRead = io.valueInitialized( _haggle, [this]( MonsterHuntHaggle& haggle )
-        { return haggle.initialize( *_pCatalog, _contract.key() ); } ) &&
-                           io.valueInitialized( _investigation, [this]( MonsterHuntInvestigation& investigation )
-        { return investigation.initialize( *_pCatalog, _contract.key(), _questLog ); } ) &&
-                           io.valueInitialized( _questLog, [this]( QuestLog& questLog )
+        // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다). 칸 순서는 흥정 · 조사 · 일지 · 도감 · 전투 · 연금술 · 가방 · 변이원이다.
+        const auto ioRun = [&]( MonsterHuntRun& run )
         {
-            if ( _pQuests != nullptr )
-                questLog.initialize( *_pQuests );
-            return true;
-        } ) && io.valueInitialized( _bestiary, [this]( MonsterHuntBestiary& bestiary )
+            io.value( run._haggle );
+            io.value( run._investigation );
+            const bool bQuestLogRead = io.valueInitialized( _questLog, [this]( QuestLog& questLog )
+            {
+                if ( _pQuests != nullptr )
+                    questLog.initialize( *_pQuests );
+                return true;
+            } );
+            io.value( run._bestiary );
+            io.value( run._combat );
+            io.value( run._alchemy );
+            const bool bBagRead = io.valueInitialized( _bag, [this]( Inventory& bag )
+            { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } );
+            io.value( run._mutagens );
+            return bQuestLogRead && bBagRead;
+        };
+        if ( io.isWriting() )
         {
-            bestiary.initialize( *_pCatalog, *_pChart );
-            return true;
-        } ) && io.valueInitialized( _combat, [this]( MonsterHuntCombat& combat )
-        { return combat.initialize( *_pCatalog, _seed ); } ) &&
-                           io.valueInitialized( _alchemy, [this]( MonsterHuntAlchemy& alchemy )
+            if ( ioRun( *_run ) == false )
+                return;
+        }
+        else
         {
-            alchemy.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog );
-            return true;
-        } ) && io.valueInitialized( _bag, [this]( Inventory& bag )
-        { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) &&
-                           io.valueInitialized( _mutagens, [this]( MonsterHuntMutagens& mutagens )
-        {
-            mutagens.initialize( *_pCatalog, _hunterLevel );
-            return true;
-        } );
-        if ( bRead == false )
-            return;
+            optional<MonsterHuntRun> made  = makeRun();
+            const bool               bRead = io.check( made.has_value() ) && ioRun( *made );
+            if ( bRead == false || io.isOk() == false )
+                return;
+            _run.emplace( std::move( *made ) );
+        }
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
         const bool bHealthValid = _playerHP <= _playerMaxHP && _monsterHP <= _monsterMaxHP;
-        const bool bPhaseValid  = ( _phase == MonsterHuntPhase::Haggle ) != _haggle.isClosed();
+        const bool bPhaseValid  = ( _phase == MonsterHuntPhase::Haggle ) != _run->_haggle.isClosed();
         if ( io.check( bHealthValid && bPhaseValid ) == false )
             return;
         SkillTreeState skills; // 배운 것은 상태 칸(`_listLearnedSkill`)이다 — 트리에 다시 건다

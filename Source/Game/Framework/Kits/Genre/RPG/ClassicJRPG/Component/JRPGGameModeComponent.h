@@ -47,6 +47,26 @@ namespace sw
         Battle,      ///< 전투 명령을 기다린다
         Timing       ///< 전투 중 — 타이밍 공격 · 방어의 누름을 받는다
     };
+
+    /**
+     * @brief 판이 열린 동안의 규칙 상태 셋(파티 · 걸음 조우 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
+     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 셋은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getParty` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
+     *          전투의 파티 연결은 이 묶음이 옮겨진 뒤에 맺는다(`JRPGBattle::linkParty`).
+     */
+    struct SW_KIT_API JRPGRun
+    {
+        JRPGParty           _party;
+        JRPGEncounterWalker _walker;
+        JRPGBattle          _battle;
+
+        JRPGRun( JRPGParty&& party, JRPGEncounterWalker&& walker, JRPGBattle&& battle )
+            : _party{ std::move( party ) }
+            , _walker{ std::move( walker ) }
+            , _battle{ std::move( battle ) }
+        {
+        }
+    };
 } // namespace sw
 
 namespace sw
@@ -87,8 +107,9 @@ namespace sw
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const JRPGCatalog* findCatalog() const { return _pCatalog.get(); }
-        const JRPGParty&   getParty() const { return _party; }
-        const JRPGBattle&  getBattle() const { return _battle; }
+        /** @brief 파티 · 전투 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        const JRPGParty&  getParty() const { return requireRun()._party; }
+        const JRPGBattle& getBattle() const { return requireRun()._battle; }
         /** @brief 전투 중(명령 · 타이밍)이면 true 입니다. */
         bool isInBattle() const { return _phase == JRPGGamePhase::Battle || _phase == JRPGGamePhase::Timing; }
         /** @brief 판이 열렸고 자동 플레이가 아니라 플레이어의 명령을 받으면 true 입니다. */
@@ -103,8 +124,11 @@ namespace sw
         /** @brief 지금 전투에서 살아 있는 적 수입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "JRPG.EnemiesAlive", Tooltip = "Living enemies of the current battle (0 outside a battle)" )
         int32 getEnemiesAlive() const;
+        /** @brief 열린 판에서만 부른다. 열기 전에도 읽는 곳은 `findBattleRound` 다. */
+        int32 getBattleRound() const { return getBattle().getRound(); }
+        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "JRPG.BattleRound", Tooltip = "Rounds resolved in the current or last battle" )
-        int32 getBattleRound() const { return _battle.getRound(); }
+        optional<int32> findBattleRound() const { return _run.has_value() ? optional<int32>( getBattleRound() ) : nullopt; }
         /** @brief 타이밍 단계의 차례(멤버 번호, 멤버 수와 같으면 막기)입니다(감시 값). 타이밍 단계가 아니면 -1 입니다. */
         FUNCTION( Watch = "JRPG.TimingStep", Tooltip = "Timed swing awaited (member index, member count = block, -1 = none)" )
         int32 getTimingStep() const;
@@ -112,18 +136,23 @@ namespace sw
         float32 computeTimingRatio() const;
         /** @brief 이 판에서 맞힌 타이밍 공격 · 방어 수입니다. */
         int32 getTimedCount() const { return _timedCount; }
-        /** @brief 맨 앞 멤버의 공격력(힘 + 장비)입니다(감시 값). */
+        /** @brief 맨 앞 멤버의 공격력(힘 + 장비)입니다. 열린 판에서만 부른다. */
+        int32 getLeaderAttack() const { return getParty().computeAttack( 0 ); }
+        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "JRPG.LeaderAttack", Tooltip = "Attack of the first party member (strength and gear)" )
-        int32 getLeaderAttack() const { return _party.computeAttack( 0 ); }
+        optional<int32> findLeaderAttack() const { return _run.has_value() ? optional<int32>( getLeaderAttack() ) : nullopt; }
         /** @brief 이 판에서 전직한 수입니다. */
         int32 getClassChangeCount() const { return _classChangeCount; }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
         int32 getGold() const;
-        /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다(감시 값). 판이 열리기 전이면 0 입니다. */
-        FUNCTION( Watch = "JRPG.LeaderHP", Tooltip = "HP of the first party member" )
+        /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
         int32 getLeaderHP() const;
+        int32 getLeaderXP() const;
+        /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "JRPG.LeaderHP", Tooltip = "HP of the first party member" )
+        optional<int32> findLeaderHP() const { return _run.has_value() ? optional<int32>( getLeaderHP() ) : nullopt; }
         FUNCTION( Watch = "JRPG.LeaderXP", Tooltip = "Experience of the first party member" )
-        int32            getLeaderXP() const;
+        optional<int32>  findLeaderXP() const { return _run.has_value() ? optional<int32>( getLeaderXP() ) : nullopt; }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getGoalPosition() const { return AbsolutePosition::fromGround( _goalPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
@@ -146,12 +175,26 @@ namespace sw
         /** @brief 타이밍 단계에서 받은 누름을 전투에 답합니다(라운드를 돌리는 동안만 산다). */
         class TimingInput;
 
+        /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const JRPGRun& requireRun() const
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
+        JRPGRun& requireRun()
+        {
+            if ( _run.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_run;
+        }
+
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
-        /** @brief 씬 데이터의 영웅으로 파티를 엽니다. */
-        [[nodiscard]] bool initializeParty();
-        bool               isNear( const float2& target ) const;
-        void               updateExplore( float32 deltaTime );
+        /** @brief 가방을 열고 씬 데이터의 영웅으로 파티를 만듭니다. 못 만들면 오류를 남기고 빈 값입니다. */
+        [[nodiscard]] optional<JRPGParty> makeParty();
+        bool                              isNear( const float2& target ) const;
+        void                              updateExplore( float32 deltaTime );
         /** @brief 자동 플레이 — 장비를 끼고, 쉼터를 지나며 쉬고, 길 끝으로 걷고, 첫 산 적을 공격하고, 누를 때에 누릅니다. */
         void updateAutoPlay();
         /** @brief 가방에서 지금 낄 수 있는 첫 장비(가방 칸)와 낄 멤버입니다. 없으면 false 입니다. */
@@ -246,14 +289,10 @@ namespace sw
         Inventory _bag; ///< 이 판의 가방(파티가 빌린다)
         PROPERTY( Transient )
         TimingJudge _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
-        PROPERTY( CustomState )
-        JRPGParty _party;
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
         PROPERTY( CustomState )
-        JRPGEncounterWalker _walker;
-        PROPERTY( CustomState )
-        JRPGBattle _battle;
+        optional<JRPGRun> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
         PROPERTY( Transient )
         vector<JRPGBattleEvent> _listBattleEvent;
         PROPERTY( Transient )

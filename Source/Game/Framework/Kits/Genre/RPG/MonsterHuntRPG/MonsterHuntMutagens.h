@@ -34,15 +34,15 @@ namespace sw
      * @brief 그룹 배치는 카탈로그의 `<SlotGroup>` 순서입니다. 스킬을 배웠는지(랭크)는 게임이 `SkillTreeState` 로 확인하고 끼웁니다. 이 클래스는 슬롯과 색만 봅니다.
      *        레벨이 내려가 그룹이 닫혀도 끼운 것은 남지만 능력치에는 들어가지 않습니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterHuntMutagens
     {
     public:
         REFLECT_BODY();
 
-        MonsterHuntMutagens();
+        /** @brief 카탈로그의 슬롯 그룹대로 빈 슬롯을 만듭니다(카탈로그를 빌립니다). */
+        MonsterHuntMutagens( const MonsterHuntCatalog& catalog, int32 characterLevel );
 
-        void                  initialize( const MonsterHuntCatalog& catalog, int32 characterLevel );
         void                  setCharacterLevel( int32 characterLevel ) { _characterLevel = characterLevel; }
         MonsterHuntSlotResult equipSkill( int32 group, int32 slot, const hashed_string& skillID );
         MonsterHuntSlotResult equipMutagen( int32 group, const hashed_string& mutagenID );

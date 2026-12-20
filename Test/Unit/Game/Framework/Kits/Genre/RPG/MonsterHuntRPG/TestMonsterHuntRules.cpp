@@ -109,7 +109,7 @@ namespace
         sw::ItemCatalog        _itemCatalog{};
         sw::RecipeCatalog      _recipeCatalog{};
         sw::Inventory          _inventory{};
-        sw::MonsterHuntAlchemy _alchemy{};
+        sw::MonsterHuntAlchemy _alchemy{ _catalog, _recipeCatalog, _itemCatalog };
 
         MonsterHuntAlchemyTest()
         {
@@ -118,7 +118,6 @@ namespace
             SW_REQUIRE_TRUE( _recipeCatalog.loadFromDetachedText( kMonsterHuntRecipeXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 16 ) );
             SW_EXPECT_EQUAL( 40, _inventory.addItem( "herb", 40 ) );
-            _alchemy.initialize( _catalog, _recipeCatalog, _itemCatalog );
         }
 
         void brew( const sw::hashed_string& recipeID ) { SW_EXPECT_EQUAL( sw::CraftResult::Ok, _alchemy.brew( recipeID, _inventory, sw::hashed_string{}, 1 ) ); }
@@ -134,7 +133,7 @@ namespace
             effect._itemID         = "decoct";
             effect._remaining      = sw::Countdown( sw::Duration::fromSeconds( 5 ) );
             effect._lockedToxicity = lockedToxicity;
-            sw::MonsterHuntAlchemy    reflected;
+            sw::MonsterHuntAlchemy    reflected{ _catalog, _recipeCatalog, _itemCatalog };
             const sw::TypeInfo* const pType = sw::MonsterHuntAlchemy::StaticType();
             pType->findProperty( "_listCharge" )->getValuePointer<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( &reflected )->push_back( entry );
             pType->findProperty( "_listEffect" )->getValuePointer<sw::vector<sw::MonsterHuntActiveEffect>>( &reflected )->push_back( effect );
@@ -153,7 +152,7 @@ namespace
         sw::MonsterHuntCatalog _catalog{};
         sw::ElementChart       _chart{};
         sw::StatBlock          _stats{};
-        sw::MonsterHuntCombat  _combat{};
+        sw::optional<sw::MonsterHuntCombat> _combat{}; ///< 카탈로그를 읽은 뒤 만든다(기본 생성자가 없다)
 
         MonsterHuntCombatTest()
         {
@@ -164,16 +163,20 @@ namespace
             burn._status  = "Burn";
             burn._chance  = 0.5f;
             _chart.addStatusChance( burn );
-            SW_REQUIRE_TRUE( _combat.initialize( _catalog, 7 ) );
+            _combat = sw::MonsterHuntCombat::make( _catalog, 7 );
+            SW_REQUIRE_TRUE( _combat->has_value() );
         }
 
         bool readFixture( float32 adrenaline )
         {
-            sw::MonsterHuntCombat     reflected;
-            const sw::TypeInfo* const pType                                               = sw::MonsterHuntCombat::StaticType();
+            sw::optional<sw::MonsterHuntCombat> made = sw::MonsterHuntCombat::make( _catalog, 7 );
+            if ( made.has_value() == false )
+                return false;
+            sw::MonsterHuntCombat&    reflected = *made;
+            const sw::TypeInfo* const pType                                              = sw::MonsterHuntCombat::StaticType();
             *pType->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
             pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
-            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat.getStamina();
+            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat->getStamina();
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -196,10 +199,13 @@ namespace
             return listEvent;
         }
 
-        static bool readFixtureInvestigation( sw::MonsterHuntInvestigation& investigation, const sw::hashed_string& contractID, int32 stepIndex, const sw::vector<sw::hashed_string>& listFound )
+        bool readFixtureInvestigation( sw::MonsterHuntInvestigation& investigation, const sw::hashed_string& contractID, int32 stepIndex, const sw::vector<sw::hashed_string>& listFound )
         {
-            sw::MonsterHuntInvestigation reflected;
-            const sw::TypeInfo* const    pType                                                                 = sw::MonsterHuntInvestigation::StaticType();
+            sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog ); // 칸은 아래에서 덮는다
+            if ( made.has_value() == false )
+                return false;
+            sw::MonsterHuntInvestigation& reflected = *made;
+            const sw::TypeInfo* const     pType                                                                = sw::MonsterHuntInvestigation::StaticType();
             *pType->findProperty( "_listFound" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listFound;
             *pType->findProperty( "_stepIndex" )->getValuePointer<int32>( &reflected )                         = stepIndex;
             sw::Archive written;
@@ -209,10 +215,13 @@ namespace
             return sw::StateBytesTestUtil::readFrom( written, investigation );
         }
 
-        static bool readFixtureHaggle( sw::MonsterHuntHaggle& haggle, const sw::hashed_string& contractID, float32 anger, int32 offer, int32 finalReward, uint8 bClosed )
+        bool readFixtureHaggle( sw::MonsterHuntHaggle& haggle, const sw::hashed_string& contractID, float32 anger, int32 offer, int32 finalReward, uint8 bClosed )
         {
-            sw::MonsterHuntHaggle     reflected;
-            const sw::TypeInfo* const pType                                              = sw::MonsterHuntHaggle::StaticType();
+            sw::optional<sw::MonsterHuntHaggle> made = sw::MonsterHuntHaggle::make( _catalog, "griffin" ); // 칸은 아래에서 덮는다
+            if ( made.has_value() == false )
+                return false;
+            sw::MonsterHuntHaggle&    reflected = *made;
+            const sw::TypeInfo* const pType                                             = sw::MonsterHuntHaggle::StaticType();
             *pType->findProperty( "_anger" )->getValuePointer<float32>( &reflected )     = anger;
             *pType->findProperty( "_offer" )->getValuePointer<int32>( &reflected )       = offer;
             *pType->findProperty( "_finalReward" )->getValuePointer<int32>( &reflected ) = finalReward;
@@ -229,12 +238,12 @@ namespace
     struct MonsterHuntMutagensTest
     {
         sw::MonsterHuntCatalog  _catalog{};
-        sw::MonsterHuntMutagens _mutagens{};
+        sw::optional<sw::MonsterHuntMutagens> _mutagens{}; ///< 카탈로그를 읽은 뒤 만든다(슬롯 그룹이 카탈로그에서 나온다)
 
         MonsterHuntMutagensTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
-            _mutagens.initialize( _catalog, 3 );
+            _mutagens.emplace( _catalog, 3 );
         }
 
         bool readFixture( int32 level, const sw::hashed_string& slot00, const sw::hashed_string& slot01, const sw::hashed_string& slot10, const sw::hashed_string& mutagen0 )
@@ -246,15 +255,16 @@ namespace
             group0._mutagenID = mutagen0;
             sw::MonsterHuntMutagens::Group group1;
             group1._listSkill.push_back( slot10 );
-            sw::MonsterHuntMutagens                     source;
+            sw::MonsterHuntMutagens                     source{ _catalog, 3 };
             const sw::TypeInfo* const                   pType     = sw::MonsterHuntMutagens::StaticType();
             sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = *pType->findProperty( "_listGroup" )->getValuePointer<sw::vector<sw::MonsterHuntMutagens::Group>>( &source );
+            listGroup.clear(); // 카탈로그가 깐 빈 그룹을 비우고 고른 칸으로 채운다
             listGroup.push_back( group0 );
             listGroup.push_back( group1 );
             *pType->findProperty( "_characterLevel" )->getValuePointer<int32>( &source ) = level;
             sw::Archive written;
             source.writeState( written );
-            return sw::StateBytesTestUtil::readFrom( written, _mutagens );
+            return sw::StateBytesTestUtil::readFrom( written, *_mutagens );
         }
     };
 
@@ -412,9 +422,8 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, StateRoundTrips )
 
     sw::Archive written;
     _alchemy.writeState( written );
-    sw::MonsterHuntAlchemy restored;
-    restored.initialize( _catalog, _recipeCatalog, _itemCatalog );
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::MonsterHuntAlchemy restored{ _catalog, _recipeCatalog, _itemCatalog };
+    sw::Archive            reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_NEAR( _alchemy.getToxicity(), restored.getToxicity(), kMonsterHuntTolerance );
@@ -450,9 +459,8 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
 {
     sw::MonsterHuntCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
-    sw::MonsterHuntBestiary bestiary;
     const sw::ElementChart  chart{}; // 상성이 없는 판
-    bestiary.initialize( catalog, chart );
+    sw::MonsterHuntBestiary bestiary{ catalog, chart };
 
     SW_EXPECT_FALSE( bestiary.recordKill( "ghoul" ) );
     SW_EXPECT_EQUAL( 0, bestiary.getKnowledge( "ghoul" ) );
@@ -496,9 +504,8 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, JumpRevealsEveryWeaknessInBetween )
 {
     sw::MonsterHuntCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
-    sw::MonsterHuntBestiary bestiary;
     const sw::ElementChart  chart{}; // 상성이 없는 판
-    bestiary.initialize( catalog, chart );
+    sw::MonsterHuntBestiary bestiary{ catalog, chart };
 
     sw::vector<const sw::MonsterHuntWeakness*> listWeakness;
     bestiary.collectKnownWeaknesses( "ghoul", listWeakness );
@@ -530,8 +537,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, MultiplierIgnoresKnowledge )
     chart.addElement( "Silver" );
     chart.addElement( "Necrophage" );
     SW_REQUIRE_TRUE( chart.setMultiplier( "Silver", "Necrophage", 2.0f ) );
-    sw::MonsterHuntBestiary bestiary;
-    bestiary.initialize( catalog, chart );
+    sw::MonsterHuntBestiary bestiary{ catalog, chart };
 
     SW_EXPECT_EQUAL( 0, bestiary.getKnowledge( "ghoul" ) );
     SW_EXPECT_NEAR( 2.0f, bestiary.computeMultiplier( "ghoul", "Silver" ), kMonsterHuntTolerance );
@@ -539,8 +545,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, MultiplierIgnoresKnowledge )
     SW_EXPECT_NEAR( 1.0f, bestiary.computeMultiplier( "nobody", "Silver" ), kMonsterHuntTolerance );
 
     const sw::ElementChart  emptyChart{};
-    sw::MonsterHuntBestiary noChart;
-    noChart.initialize( catalog, emptyChart );
+    sw::MonsterHuntBestiary noChart{ catalog, emptyChart };
     SW_EXPECT_NEAR( 1.0f, noChart.computeMultiplier( "ghoul", "Silver" ), kMonsterHuntTolerance );
 }
 
@@ -551,28 +556,26 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
 {
     sw::MonsterHuntCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
-    sw::MonsterHuntBestiary bestiary;
     const sw::ElementChart  chart{}; // 상성이 없는 판
-    bestiary.initialize( catalog, chart );
+    sw::MonsterHuntBestiary bestiary{ catalog, chart };
     SW_EXPECT_TRUE( bestiary.investigate( "ghoul" ) );
     (void)bestiary.recordKill( "ghoul" );
 
     sw::Archive written;
     bestiary.writeState( written );
-    sw::MonsterHuntBestiary restored;
-    restored.initialize( catalog, chart );
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::MonsterHuntBestiary restored{ catalog, chart };
+    sw::Archive             reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 1, restored.getKnowledge( "ghoul" ) );
     SW_EXPECT_EQUAL( 1, restored.getKillCount( "ghoul" ) );
 
-    const auto readFixture = [&restored]( const sw::hashed_string& monsterID, int32 knowledge, int32 kills )
+    const auto readFixture = [&restored, &catalog, &chart]( const sw::hashed_string& monsterID, int32 knowledge, int32 kills )
     {
         sw::MonsterHuntBestiary::Entry entry;
         entry._monsterID = monsterID;
         entry._knowledge = knowledge;
         entry._killCount = kills;
-        sw::MonsterHuntBestiary source;
+        sw::MonsterHuntBestiary source{ catalog, chart };
         sw::MonsterHuntBestiary::StaticType()->findProperty( "_listEntry" )->getValuePointer<sw::vector<sw::MonsterHuntBestiary::Entry>>( &source )->push_back( entry );
         sw::Archive fixture;
         source.writeState( fixture );
@@ -591,16 +594,16 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
  */
 SW_TEST_CASE_F( MonsterHuntCombatTest, ActionsSpendStaminaOnlyWhenAffordable )
 {
-    SW_EXPECT_NEAR( 0.0f, _combat.getActionCost( sw::MonsterHuntAction::FastAttack ), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.0f, _combat->getActionCost( sw::MonsterHuntAction::FastAttack ), kMonsterHuntTolerance );
     for ( int32 roll = 0; roll < 9; ++roll )
     {
-        SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.spendActionCost( sw::MonsterHuntAction::Roll ) );
+        SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat->spendActionCost( sw::MonsterHuntAction::Roll ) );
     }
-    SW_EXPECT_NEAR( 10.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.spendActionCost( sw::MonsterHuntAction::Dodge ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat.spendActionCost( sw::MonsterHuntAction::StrongAttack ) );
-    SW_EXPECT_NEAR( 5.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.spendActionCost( sw::MonsterHuntAction::FastAttack ) );
+    SW_EXPECT_NEAR( 10.0f, _combat->getStamina().getValue(), kMonsterHuntTolerance );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat->spendActionCost( sw::MonsterHuntAction::Dodge ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat->spendActionCost( sw::MonsterHuntAction::StrongAttack ) );
+    SW_EXPECT_NEAR( 5.0f, _combat->getStamina().getValue(), kMonsterHuntTolerance );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat->spendActionCost( sw::MonsterHuntAction::FastAttack ) );
 }
 
 /**
@@ -608,15 +611,15 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, ActionsSpendStaminaOnlyWhenAffordable )
  */
 SW_TEST_CASE_F( MonsterHuntCombatTest, SignPowerAndAlternateCast )
 {
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::UnknownSign, _combat.castSign( "nothing", false, nullptr, _stats, nullptr )._result );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::UnknownSign, _combat->castSign( "nothing", false, nullptr, _stats, nullptr )._result );
 
     _stats.setValue( "signIntensity", 50.0f );
-    const sw::MonsterHuntSignCast plain = _combat.castSign( "igni", false, nullptr, _stats, nullptr );
+    const sw::MonsterHuntSignCast plain = _combat->castSign( "igni", false, nullptr, _stats, nullptr );
     SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, plain._result );
     SW_EXPECT_NEAR( 30.0f, plain._power, kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( sw::hashed_string( "Fire" ), plain._element );
     SW_EXPECT_TRUE( plain._status.empty() ); // 테이블이 없으면 굴리지 않는다
-    SW_EXPECT_NEAR( 70.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 70.0f, _combat->getStamina().getValue(), kMonsterHuntTolerance );
 
     sw::SkillTreeDef tree;
     sw::SkillDef     firestream;
@@ -626,21 +629,21 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, SignPowerAndAlternateCast )
     skills.initialize( &tree );
     skills.addPoints( 1 );
 
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::AlternateLocked, _combat.castSign( "igni", true, nullptr, _stats, nullptr )._result );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::AlternateLocked, _combat.castSign( "igni", true, &skills, _stats, nullptr )._result ); // 랭크 0
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::AlternateLocked, _combat.castSign( "quen", true, &skills, _stats, nullptr )._result ); // 대체 시전이 없는 표식
-    SW_EXPECT_NEAR( 70.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::AlternateLocked, _combat->castSign( "igni", true, nullptr, _stats, nullptr )._result );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::AlternateLocked, _combat->castSign( "igni", true, &skills, _stats, nullptr )._result ); // 랭크 0
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::AlternateLocked, _combat->castSign( "quen", true, &skills, _stats, nullptr )._result ); // 대체 시전이 없는 표식
+    SW_EXPECT_NEAR( 70.0f, _combat->getStamina().getValue(), kMonsterHuntTolerance );
 
     SW_EXPECT_EQUAL( sw::SkillResult::Ok, skills.rankUp( "firestream", 1 ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat.castSign( "igni", true, &skills, _stats, nullptr )._result );
-    _combat.getStamina().refill();
-    const sw::MonsterHuntSignCast alternate = _combat.castSign( "igni", true, &skills, _stats, nullptr );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat->castSign( "igni", true, &skills, _stats, nullptr )._result );
+    _combat->getStamina().refill();
+    const sw::MonsterHuntSignCast alternate = _combat->castSign( "igni", true, &skills, _stats, nullptr );
     SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, alternate._result );
     SW_EXPECT_NEAR( 45.0f, alternate._power, kMonsterHuntTolerance );
-    SW_EXPECT_NEAR( 20.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 20.0f, _combat->getStamina().getValue(), kMonsterHuntTolerance );
 
     _stats.setValue( "signIntensity", -500.0f );
-    SW_EXPECT_NEAR( 0.0f, _combat.castSign( "quen", false, nullptr, _stats, nullptr )._power, kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.0f, _combat->castSign( "quen", false, nullptr, _stats, nullptr )._power, kMonsterHuntTolerance );
 }
 
 /**
@@ -650,28 +653,28 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, AdrenalinePointsAccumulateAndClamp )
 {
     for ( int32 hit = 0; hit < 10; ++hit )
     {
-        _combat.registerHitLanded();
+        _combat->registerHitLanded();
     }
-    SW_EXPECT_EQUAL( 1, _combat.getAdrenalinePoints() );
-    SW_EXPECT_NEAR( 1.1f, _combat.computeDamageScale(), kMonsterHuntTolerance );
+    SW_EXPECT_EQUAL( 1, _combat->getAdrenalinePoints() );
+    SW_EXPECT_NEAR( 1.1f, _combat->computeDamageScale(), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 5; ++hit )
     {
-        _combat.registerHitLanded();
+        _combat->registerHitLanded();
     }
-    SW_EXPECT_EQUAL( 1, _combat.consumeAdrenalinePoints() );
-    SW_EXPECT_NEAR( 0.5f, _combat.getAdrenaline(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( 0, _combat.consumeAdrenalinePoints() );
+    SW_EXPECT_EQUAL( 1, _combat->consumeAdrenalinePoints() );
+    SW_EXPECT_NEAR( 0.5f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_EQUAL( 0, _combat->consumeAdrenalinePoints() );
 
-    _combat.registerHitTaken();
-    SW_EXPECT_NEAR( 0.0f, _combat.getAdrenaline(), kMonsterHuntTolerance );
+    _combat->registerHitTaken();
+    SW_EXPECT_NEAR( 0.0f, _combat->getAdrenaline(), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 50; ++hit )
     {
-        _combat.registerHitLanded();
+        _combat->registerHitLanded();
     }
-    SW_EXPECT_NEAR( 3.0f, _combat.getAdrenaline(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( 3, _combat.getAdrenalinePoints() );
+    SW_EXPECT_NEAR( 3.0f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_EQUAL( 3, _combat->getAdrenalinePoints() );
 }
 
 /**
@@ -679,8 +682,8 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, AdrenalinePointsAccumulateAndClamp )
  */
 SW_TEST_CASE_F( MonsterHuntCombatTest, StatusRollsAreDeterministicAcrossState )
 {
-    sw::MonsterHuntCombat twin;
-    SW_REQUIRE_TRUE( twin.initialize( _catalog, 7 ) );
+    sw::optional<sw::MonsterHuntCombat> twin = sw::MonsterHuntCombat::make( _catalog, 7 );
+    SW_REQUIRE_TRUE( twin.has_value() );
     const auto rollStatus = [this]( sw::MonsterHuntCombat& combat )
     {
         combat.getStamina().refill();
@@ -688,18 +691,18 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, StatusRollsAreDeterministicAcrossState )
     };
     for ( int32 cast = 0; cast < 5; ++cast )
     {
-        SW_EXPECT_EQUAL( rollStatus( _combat ), rollStatus( twin ) );
+        SW_EXPECT_EQUAL( rollStatus( *_combat ), rollStatus( *twin ) );
     }
 
     sw::Archive written;
-    _combat.writeState( written );
-    sw::MonsterHuntCombat restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog, 99 ) );
+    _combat->writeState( written );
+    sw::optional<sw::MonsterHuntCombat> restored = sw::MonsterHuntCombat::make( _catalog, 99 );
+    SW_REQUIRE_TRUE( restored.has_value() );
     sw::Archive reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( restored->readState( reading ) );
     for ( int32 cast = 0; cast < 16; ++cast )
     {
-        SW_EXPECT_EQUAL( rollStatus( _combat ), rollStatus( restored ) );
+        SW_EXPECT_EQUAL( rollStatus( *_combat ), rollStatus( *restored ) );
     }
 }
 
@@ -709,13 +712,13 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, StatusRollsAreDeterministicAcrossState )
 SW_TEST_CASE_F( MonsterHuntCombatTest, ReadStateRefusesOutOfRangeAdrenaline )
 {
     SW_REQUIRE_TRUE( readFixture( 2.0f ) ); // 형식은 맞다
-    SW_EXPECT_EQUAL( 2, _combat.getAdrenalinePoints() );
+    SW_EXPECT_EQUAL( 2, _combat->getAdrenalinePoints() );
 
     SW_EXPECT_FALSE( readFixture( std::numeric_limits<float32>::quiet_NaN() ) );
     SW_EXPECT_FALSE( readFixture( -1.0f ) );
     SW_EXPECT_FALSE( readFixture( 3.5f ) );
     SW_EXPECT_FALSE( readFixture( std::numeric_limits<float32>::infinity() ) );
-    SW_EXPECT_EQUAL( 2, _combat.getAdrenalinePoints() );
+    SW_EXPECT_EQUAL( 2, _combat->getAdrenalinePoints() );
 }
 
 /**
@@ -723,8 +726,9 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, ReadStateRefusesOutOfRangeAdrenaline )
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps )
 {
-    sw::MonsterHuntInvestigation investigation;
-    SW_REQUIRE_TRUE( investigation.initialize( _catalog, "griffin", _questLog ) );
+    sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntInvestigation& investigation = *made;
     SW_EXPECT_EQUAL( sw::hashed_string( "tracks" ), investigation.getStepID() );
 
     const sw::float3 atOrigin{ 0.0f, 0.0f, 0.0f };
@@ -769,8 +773,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, EmptyLeadingStepsAreSkipped )
 {
-    sw::MonsterHuntInvestigation investigation;
-    SW_REQUIRE_TRUE( investigation.initialize( _catalog, "interview", _questLog ) );
+    sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "interview", _questLog );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntInvestigation& investigation = *made;
     SW_EXPECT_EQUAL( sw::hashed_string( "search" ), investigation.getStepID() );
     {
         const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
@@ -787,19 +792,16 @@ SW_TEST_CASE_F( MonsterHuntContractTest, EmptyLeadingStepsAreSkipped )
         SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[3]._kind );
     }
 
-    sw::MonsterHuntInvestigation noSteps;
-    SW_REQUIRE_TRUE( noSteps.initialize( _catalog, "no_steps", _questLog ) );
-    SW_EXPECT_TRUE( noSteps.isSolved() );
+    sw::optional<sw::MonsterHuntInvestigation> madeNoSteps = sw::MonsterHuntInvestigation::make( _catalog, "no_steps", _questLog );
+    SW_REQUIRE_TRUE( madeNoSteps.has_value() );
+    SW_EXPECT_TRUE( madeNoSteps->isSolved() );
     {
-        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( noSteps );
+        const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( *madeNoSteps );
         SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
         SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[0]._kind );
     }
 
-    sw::MonsterHuntInvestigation unknown;
-    SW_EXPECT_FALSE( unknown.initialize( _catalog, "nothing", _questLog ) );
-    SW_EXPECT_TRUE( pollAll( unknown ).empty() );
-    SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Solved, unknown.investigate( "blood", sw::float3{} ) );
+    SW_EXPECT_FALSE( sw::MonsterHuntInvestigation::make( _catalog, "nothing", _questLog ).has_value() ); // 없는 계약은 열리지 않는다
 }
 
 /**
@@ -807,8 +809,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, EmptyLeadingStepsAreSkipped )
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, SenseOnlyOpenCluesWithinRadius )
 {
-    sw::MonsterHuntInvestigation investigation;
-    SW_REQUIRE_TRUE( investigation.initialize( _catalog, "griffin", _questLog ) );
+    sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntInvestigation& investigation = *made;
 
     sw::vector<const sw::MonsterHuntClueDef*> listClue;
     investigation.senseClues( sw::float3{}, 100.0f, listClue );
@@ -844,8 +847,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationDrivesQuestLog )
     questLog.initialize( questCatalog );
     SW_REQUIRE_EQUAL( sw::QuestStartResult::Ok, questLog.start( "griffin_quest", 1 ) );
 
-    sw::MonsterHuntInvestigation investigation;
-    SW_REQUIRE_TRUE( investigation.initialize( _catalog, "griffin", questLog ) );
+    sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", questLog );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntInvestigation& investigation = *made;
     SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Found, investigation.investigate( "blood", sw::float3{} ) );
     SW_EXPECT_EQUAL( sw::QuestStatus::Active, questLog.getStatus( "griffin_quest" ) );
     SW_EXPECT_EQUAL( sw::MonsterHuntClueResult::Found, investigation.investigate( "feather", sw::float3{ 10.0f, 0.0f, 0.0f } ) );
@@ -857,8 +861,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationDrivesQuestLog )
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationReadStateChecksFoundClues )
 {
-    sw::MonsterHuntInvestigation investigation;
-    SW_REQUIRE_TRUE( investigation.initialize( _catalog, "griffin", _questLog ) );
+    sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntInvestigation& investigation = *made;
     SW_REQUIRE_TRUE( readFixtureInvestigation( investigation, "griffin", 0, { "blood" } ) ); // 형식은 맞다
     SW_EXPECT_TRUE( investigation.isClueFound( "blood" ) );
 
@@ -880,8 +885,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationReadStateChecksFoundClues 
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, HaggleCountersUpToLimit )
 {
-    sw::MonsterHuntHaggle haggle;
-    SW_REQUIRE_TRUE( haggle.initialize( _catalog, "griffin" ) );
+    sw::optional<sw::MonsterHuntHaggle> made = sw::MonsterHuntHaggle::make( _catalog, "griffin" );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntHaggle& haggle = *made;
     SW_EXPECT_EQUAL( 100, haggle.getOffer() );
 
     SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, haggle.propose( 151 ) ); // 한도(150)를 1 넘는다
@@ -902,8 +908,9 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleCountersUpToLimit )
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, HaggleBreaksOffAtMaxAnger )
 {
-    sw::MonsterHuntHaggle rounds;
-    SW_REQUIRE_TRUE( rounds.initialize( _catalog, "rounds" ) );
+    sw::optional<sw::MonsterHuntHaggle> madeRounds = sw::MonsterHuntHaggle::make( _catalog, "rounds" );
+    SW_REQUIRE_TRUE( madeRounds.has_value() );
+    sw::MonsterHuntHaggle& rounds = *madeRounds;
     for ( int32 round = 0; round < 3; ++round )
     {
         SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, rounds.propose( 200 ) );
@@ -911,17 +918,17 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleBreaksOffAtMaxAnger )
     SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::BrokenOff, rounds.propose( 200 ) ); // 0.25 × 4 = 1
     SW_EXPECT_EQUAL( 100, rounds.getFinalReward() );
 
-    sw::MonsterHuntHaggle greedy;
-    SW_REQUIRE_TRUE( greedy.initialize( _catalog, "griffin" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::BrokenOff, greedy.propose( 100000 ) );
-    SW_EXPECT_EQUAL( 100, greedy.getFinalReward() );
+    sw::optional<sw::MonsterHuntHaggle> madeGreedy = sw::MonsterHuntHaggle::make( _catalog, "griffin" );
+    SW_REQUIRE_TRUE( madeGreedy.has_value() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::BrokenOff, madeGreedy->propose( 100000 ) );
+    SW_EXPECT_EQUAL( 100, madeGreedy->getFinalReward() );
 
-    sw::MonsterHuntHaggle settled;
-    SW_REQUIRE_TRUE( settled.initialize( _catalog, "griffin" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, settled.propose( 160 ) );
-    const int32 offer = settled.getOffer();
-    SW_EXPECT_EQUAL( offer, settled.acceptOffer() );
-    SW_EXPECT_EQUAL( offer, settled.getFinalReward() );
+    sw::optional<sw::MonsterHuntHaggle> madeSettled = sw::MonsterHuntHaggle::make( _catalog, "griffin" );
+    SW_REQUIRE_TRUE( madeSettled.has_value() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, madeSettled->propose( 160 ) );
+    const int32 offer = madeSettled->getOffer();
+    SW_EXPECT_EQUAL( offer, madeSettled->acceptOffer() );
+    SW_EXPECT_EQUAL( offer, madeSettled->getFinalReward() );
 }
 
 /**
@@ -929,37 +936,30 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleBreaksOffAtMaxAnger )
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, HaggleSurvivesExtremeAsks )
 {
-    sw::MonsterHuntHaggle calm;
-    SW_REQUIRE_TRUE( calm.initialize( _catalog, "calm" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, calm.propose( std::numeric_limits<int32>::max() ) );
-    SW_EXPECT_EQUAL( 150, calm.getOffer() );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, calm.propose( std::numeric_limits<int32>::max() ) );
-    SW_EXPECT_EQUAL( 150, calm.getOffer() );
+    sw::optional<sw::MonsterHuntHaggle> calm = sw::MonsterHuntHaggle::make( _catalog, "calm" );
+    SW_REQUIRE_TRUE( calm.has_value() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, calm->propose( std::numeric_limits<int32>::max() ) );
+    SW_EXPECT_EQUAL( 150, calm->getOffer() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, calm->propose( std::numeric_limits<int32>::max() ) );
+    SW_EXPECT_EQUAL( 150, calm->getOffer() );
 
-    sw::MonsterHuntHaggle negative;
-    SW_REQUIRE_TRUE( negative.initialize( _catalog, "griffin" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Accepted, negative.propose( -50 ) );
-    SW_EXPECT_EQUAL( 0, negative.getFinalReward() );
+    sw::optional<sw::MonsterHuntHaggle> negative = sw::MonsterHuntHaggle::make( _catalog, "griffin" );
+    SW_REQUIRE_TRUE( negative.has_value() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Accepted, negative->propose( -50 ) );
+    SW_EXPECT_EQUAL( 0, negative->getFinalReward() );
 
-    sw::MonsterHuntHaggle unpaid;
-    SW_REQUIRE_TRUE( unpaid.initialize( _catalog, "free" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::BrokenOff, unpaid.propose( 1 ) ); // 처음 보상이 0 이어도 0 으로 나누지 않는다
-    SW_EXPECT_EQUAL( 0, unpaid.getFinalReward() );
+    sw::optional<sw::MonsterHuntHaggle> unpaid = sw::MonsterHuntHaggle::make( _catalog, "free" );
+    SW_REQUIRE_TRUE( unpaid.has_value() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::BrokenOff, unpaid->propose( 1 ) ); // 처음 보상이 0 이어도 0 으로 나누지 않는다
+    SW_EXPECT_EQUAL( 0, unpaid->getFinalReward() );
 }
 
 /**
- * @brief [MonsterHuntContractTest] 결함: 기본 생성한 흥정은 열려 있어 `propose` 가 빈 계약을 읽었다 — 끝난 상태로 시작한다. 시작이 실패해도 같다
+ * @brief [MonsterHuntContractTest] 결함: 기본 생성한 흥정이 빈 계약을 읽었다 — 계약 없는 흥정은 형식으로 없다(없는 계약은 열리지 않는다)
  */
-SW_TEST_CASE_F( MonsterHuntContractTest, HaggleWithoutContractIsClosed )
+SW_TEST_CASE_F( MonsterHuntContractTest, HaggleWithoutContractDoesNotOpen )
 {
-    sw::MonsterHuntHaggle neverStarted;
-    SW_EXPECT_TRUE( neverStarted.isClosed() );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Closed, neverStarted.propose( 10 ) );
-    SW_EXPECT_EQUAL( 0, neverStarted.acceptOffer() );
-
-    sw::MonsterHuntHaggle unknown;
-    SW_EXPECT_FALSE( unknown.initialize( _catalog, "nothing" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Closed, unknown.propose( 10 ) );
+    SW_EXPECT_FALSE( sw::MonsterHuntHaggle::make( _catalog, "nothing" ).has_value() );
 }
 
 /**
@@ -967,15 +967,17 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleWithoutContractIsClosed )
  */
 SW_TEST_CASE_F( MonsterHuntContractTest, HaggleReadStateChecksRange )
 {
-    sw::MonsterHuntHaggle haggle;
-    SW_REQUIRE_TRUE( haggle.initialize( _catalog, "griffin" ) );
+    sw::optional<sw::MonsterHuntHaggle> made = sw::MonsterHuntHaggle::make( _catalog, "griffin" );
+    SW_REQUIRE_TRUE( made.has_value() );
+    sw::MonsterHuntHaggle& haggle = *made;
     SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, haggle.propose( 151 ) );
 
     sw::Archive written;
     haggle.writeState( written );
-    sw::MonsterHuntHaggle restored;
-    SW_REQUIRE_TRUE( restored.initialize( _catalog, "rounds" ) );
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::optional<sw::MonsterHuntHaggle> madeRestored = sw::MonsterHuntHaggle::make( _catalog, "rounds" );
+    SW_REQUIRE_TRUE( madeRestored.has_value() );
+    sw::MonsterHuntHaggle& restored = *madeRestored;
+    sw::Archive            reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 125, restored.getOffer() );
     SW_EXPECT_NEAR( haggle.getAnger(), restored.getAnger(), kMonsterHuntTolerance );
@@ -996,27 +998,27 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleReadStateChecksRange )
  */
 SW_TEST_CASE_F( MonsterHuntMutagensTest, EquipChecksSlotLockDuplicateAndMutagen )
 {
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens.equipSkill( -1, 0, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens.equipSkill( 2, 0, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens.equipSkill( 0, 2, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens.equipSkill( 0, -1, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Locked, _mutagens.equipSkill( 1, 0, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Locked, _mutagens.equipMutagen( 1, "red_m" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens.equipMutagen( 2, "red_m" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::UnknownMutagen, _mutagens.equipMutagen( 0, "nothing" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens->equipSkill( -1, 0, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens->equipSkill( 2, 0, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens->equipSkill( 0, 2, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens->equipSkill( 0, -1, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Locked, _mutagens->equipSkill( 1, 0, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Locked, _mutagens->equipMutagen( 1, "red_m" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::InvalidSlot, _mutagens->equipMutagen( 2, "red_m" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::UnknownMutagen, _mutagens->equipMutagen( 0, "nothing" ) );
 
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 0, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::AlreadyEquipped, _mutagens.equipSkill( 0, 1, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 0, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 0, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::AlreadyEquipped, _mutagens->equipSkill( 0, 1, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 0, "red_a" ) );
 
-    _mutagens.setCharacterLevel( 5 );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::AlreadyEquipped, _mutagens.equipSkill( 1, 0, "red_a" ) ); // 다른 그룹에 있어도 겹친다
+    _mutagens->setCharacterLevel( 5 );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::AlreadyEquipped, _mutagens->equipSkill( 1, 0, "red_a" ) ); // 다른 그룹에 있어도 겹친다
 
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 0, sw::hashed_string{} ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 1, sw::hashed_string{} ) );
-    _mutagens.clearSlot( 9, 9 ); // 범위 밖은 아무 일도 없다
-    SW_EXPECT_TRUE( _mutagens.getSkill( 9, 9 ).empty() );
-    SW_EXPECT_TRUE( _mutagens.getMutagen( -1 ).empty() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 0, sw::hashed_string{} ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 1, sw::hashed_string{} ) );
+    _mutagens->clearSlot( 9, 9 ); // 범위 밖은 아무 일도 없다
+    SW_EXPECT_TRUE( _mutagens->getSkill( 9, 9 ).empty() );
+    SW_EXPECT_TRUE( _mutagens->getMutagen( -1 ).empty() );
 }
 
 /**
@@ -1024,33 +1026,33 @@ SW_TEST_CASE_F( MonsterHuntMutagensTest, EquipChecksSlotLockDuplicateAndMutagen 
  */
 SW_TEST_CASE_F( MonsterHuntMutagensTest, StatsCountMatchingColorsInOpenGroups )
 {
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipMutagen( 0, "red_m" ) );
-    SW_EXPECT_EQUAL( 0, _mutagens.countMatches( 0 ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 0, "red_a" ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 1, "blue_a" ) );
-    SW_EXPECT_EQUAL( 1, _mutagens.countMatches( 0 ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens.equipSkill( 0, 1, "red_b" ) );
-    SW_EXPECT_EQUAL( 2, _mutagens.countMatches( 0 ) );
-    SW_EXPECT_EQUAL( 0, _mutagens.countMatches( -1 ) );
-    SW_EXPECT_EQUAL( 0, _mutagens.countMatches( 2 ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipMutagen( 0, "red_m" ) );
+    SW_EXPECT_EQUAL( 0, _mutagens->countMatches( 0 ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 0, "red_a" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 1, "blue_a" ) );
+    SW_EXPECT_EQUAL( 1, _mutagens->countMatches( 0 ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntSlotResult::Ok, _mutagens->equipSkill( 0, 1, "red_b" ) );
+    SW_EXPECT_EQUAL( 2, _mutagens->countMatches( 0 ) );
+    SW_EXPECT_EQUAL( 0, _mutagens->countMatches( -1 ) );
+    SW_EXPECT_EQUAL( 0, _mutagens->countMatches( 2 ) );
 
     sw::StatBlock stats;
-    _mutagens.addStats( stats );
+    _mutagens->addStats( stats );
     SW_EXPECT_NEAR( 9.0f, stats.getValue( "attackPower" ), kMonsterHuntTolerance );
 
-    _mutagens.clearSlot( 0, 1 );
+    _mutagens->clearSlot( 0, 1 );
     stats.clear();
-    _mutagens.addStats( stats );
+    _mutagens->addStats( stats );
     SW_EXPECT_NEAR( 7.0f, stats.getValue( "attackPower" ), kMonsterHuntTolerance );
 
-    _mutagens.setCharacterLevel( 0 );
+    _mutagens->setCharacterLevel( 0 );
     stats.clear();
-    _mutagens.addStats( stats );
+    _mutagens->addStats( stats );
     SW_EXPECT_NEAR( 0.0f, stats.getValue( "attackPower" ), kMonsterHuntTolerance );
     sw::vector<sw::hashed_string> listSkill;
-    _mutagens.collectEquippedSkills( listSkill );
+    _mutagens->collectEquippedSkills( listSkill );
     SW_EXPECT_TRUE( listSkill.empty() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "red_a" ), _mutagens.getSkill( 0, 0 ) );
+    SW_EXPECT_EQUAL( sw::hashed_string( "red_a" ), _mutagens->getSkill( 0, 0 ) );
 }
 
 /**
@@ -1060,13 +1062,13 @@ SW_TEST_CASE_F( MonsterHuntMutagensTest, ReadStateRefusesDuplicateSkills )
 {
     const sw::hashed_string kNone{};
     SW_REQUIRE_TRUE( readFixture( 5, "red_a", kNone, "blue_a", "red_m" ) ); // 형식은 맞다
-    SW_EXPECT_EQUAL( 1, _mutagens.countMatches( 0 ) );
-    SW_EXPECT_TRUE( _mutagens.isGroupOpen( 1 ) );
+    SW_EXPECT_EQUAL( 1, _mutagens->countMatches( 0 ) );
+    SW_EXPECT_TRUE( _mutagens->isGroupOpen( 1 ) );
 
     SW_EXPECT_FALSE( readFixture( 5, "red_a", "red_a", kNone, "red_m" ) );
     SW_EXPECT_FALSE( readFixture( 5, "red_a", kNone, "red_a", "red_m" ) );
     SW_EXPECT_FALSE( readFixture( 5, "red_a", kNone, kNone, "nothing" ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "blue_a" ), _mutagens.getSkill( 1, 0 ) );
+    SW_EXPECT_EQUAL( sw::hashed_string( "blue_a" ), _mutagens->getSkill( 1, 0 ) );
 
     SW_EXPECT_TRUE( readFixture( 5, kNone, kNone, kNone, kNone ) );
 }
@@ -1352,16 +1354,34 @@ SW_TEST_CASE( MonsterHuntCatalogTest, OilFragmentNeedsHits )
     SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyKind::Bomb, pBomb->_kind );
 }
 
+namespace
+{
+    /** @brief 결정성 도우미가 기본 생성하는 묶음입니다. 전투 자원은 기본 생성자가 없어 setup 에서 채웁니다. */
+    struct MonsterHuntCombatRun
+    {
+        sw::optional<sw::MonsterHuntCombat> _combat{};
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( *_combat );
+        }
+    };
+} // namespace
+
 /**
  * @brief [MonsterHuntCombatTest] 결정성: 같은 입력이면 스태미나 · 몸 동작 · 표식 상태이상(시드 난수) · 아드레날린이 같은 바이트를 내고, 중간 저장에서 이어도 같다
  */
 SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
 {
     _stats.setValue( "signIntensity", 20.0f );
-    const auto setup = [this]( sw::MonsterHuntCombat& combat ) -> bool
-    { return combat.initialize( _catalog, 7 ); };
-    const auto step = [this]( sw::MonsterHuntCombat& combat, int32 stepIndex )
+    const auto setup = [this]( MonsterHuntCombatRun& run ) -> bool
     {
+        run._combat = sw::MonsterHuntCombat::make( _catalog, 7 );
+        return run._combat.has_value();
+    };
+    const auto step = [this]( MonsterHuntCombatRun& run, int32 stepIndex )
+    {
+        sw::MonsterHuntCombat& combat = *run._combat;
         const sw::MonsterHuntAction arrAction[] = { sw::MonsterHuntAction::FastAttack, sw::MonsterHuntAction::StrongAttack, sw::MonsterHuntAction::Dodge, sw::MonsterHuntAction::Roll };
         if ( stepIndex % 6 == 0 )
             (void)combat.spendActionCost( arrAction[( stepIndex / 6 ) % 4] );
@@ -1377,7 +1397,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
             (void)combat.consumeAdrenalinePoints();
         combat.update( sw::GameSeconds{ 1.0f / 30.0f } );
     };
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::MonsterHuntCombat>( setup, step, 240 ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<MonsterHuntCombatRun>( setup, step, 240 ) );
 }
 
 SW_TEST_FILE_END()

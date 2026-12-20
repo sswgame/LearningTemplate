@@ -43,16 +43,14 @@ namespace sw
      * @brief 한 위쳐의 도감입니다. 지식은 내려가지 않습니다. 책은 그 괴물의 읽기 단계까지, 처치는 정한 수마다 한 단계씩(처치 상한까지),
      *        조사는 조사 단계까지 올립니다. 약점의 실제 배율은 지식과 상관없이 항상 적용되고, 지식은 보여 주는 것만 정합니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterHuntBestiary
     {
     public:
         REFLECT_BODY();
 
-        MonsterHuntBestiary();
-
         /** @brief 카탈로그와 상성표를 빌립니다(도감보다 오래 살아야 합니다). 상성이 없는 판은 줄이 없는 상성표를 줍니다. */
-        void initialize( const MonsterHuntCatalog& catalog, const ElementChart& chart );
+        MonsterHuntBestiary( const MonsterHuntCatalog& catalog, const ElementChart& chart );
         /** @brief 괴물 책을 읽었음을 알립니다. 단계가 올랐으면 true 를 반환합니다. */
         [[nodiscard]] bool readBook( const hashed_string& monsterID );
         /** @brief 처치했음을 알립니다. 단계가 올랐으면 true 를 반환합니다. */
@@ -64,7 +62,7 @@ namespace sw
         int32 getKillCount( const hashed_string& monsterID ) const;
         /** @brief 지금 지식으로 보이는 약점을 적힌 순서대로 반환합니다. */
         void collectKnownWeaknesses( const hashed_string& monsterID, vector<const MonsterHuntWeakness*>& outListWeakness ) const;
-        /** @brief 공격 속성 @p attackElement 가 그 괴물에게 주는 배율을 반환합니다(방어 속성 모두의 곱이며, 모르는 괴물이거나 상성 테이블이 없으면 1입니다). */
+        /** @brief 공격 속성 @p attackElement 가 그 괴물에게 주는 배율을 반환합니다(방어 속성 모두의 곱이며, 모르는 괴물이거나 공격 속성이 비었으면 1입니다). */
         float32 computeMultiplier( const hashed_string& monsterID, const hashed_string& attackElement ) const;
         void    pollEvents( vector<MonsterHuntBestiaryEvent>& outListEvent );
         /**

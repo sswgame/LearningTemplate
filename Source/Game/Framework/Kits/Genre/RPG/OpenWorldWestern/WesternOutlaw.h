@@ -31,15 +31,14 @@ namespace sw
 
     /**
      * @class WesternHonor
-     * @brief 플레이어 한 명의 명예입니다. 평판은 빌려 씁니다(`initialize` 의 @p reputation). 그 평판의 카탈로그에 `WesternCatalog::getHonorReputation()` 의 세력이 있어야 단계가 정해집니다.
+     * @brief 플레이어 한 명의 명예입니다. 평판은 빌려 씁니다(생성자의 @p reputation). 그 평판의 카탈로그에 `WesternCatalog::getHonorReputation()` 의 세력이 있어야 단계가 정해집니다.
      *        단계가 바뀌면 빌려 온 평판에 `ReputationEvent` 가 쌓입니다. 이벤트는 디렉터(`WesternGameModeComponent`)가 꺼내 알립니다.
      */
     class SW_KIT_API WesternHonor
     {
     public:
-        WesternHonor();
+        WesternHonor( const WesternCatalog& catalog, ReputationState& reputation );
 
-        void initialize( const WesternCatalog& catalog, ReputationState& reputation );
         /** @brief 이름이 붙은 행동(낯선 이 돕기, 낙인, 강도)을 반영하고, 실제로 바뀐 값을 반환합니다. 모르는 행동이면 0 을 반환합니다. */
         int32 applyAction( const hashed_string& actionID );
         /** @brief 범죄의 명예 변화를 반영합니다(목격 여부와 상관없이 적용합니다. 양심의 문제이기 때문입니다). */
@@ -113,7 +112,7 @@ namespace sw
      *          돈의 단위는 카탈로그의 통화 하나다. 가죽 값(`WesternCarcass`)은 센트이므로 팔 때 달러로 내리고 남은 센트는 다음 판매로 넘긴다. 명예 단계의 할인 비율은 파는 값에 웃돈으로 얹는다.
      *          레드 데드 리뎀션 2 의 명예 · 현상금 · 코어 흐름을 따랐다(기억에 의존한 비교).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API WesternOutlaw
     {
     public:
@@ -121,18 +120,16 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "WOTL" };
 
-        WesternOutlaw();
-
         /**
          * @brief 지역 @p regionID 에서 시작합니다. @p regionBaseTemperature 는 날씨 값을 더하기 전의 기온(섭씨)이고 @p sight 는 목격자의 시야입니다.
          * @param items 음식 · 옷 · 사냥 무기 조각을 찾는 공통 아이템 카탈로그입니다(빌린다).
          * @param pLoot 손질한 사체의 전리품 테이블(동물의 `loot`)을 굴릴 카탈로그입니다. 굴린 것은 빌린 가방(@p pInventory)에 든다.
          *              전리품 테이블을 적은 동물이 없는 카탈로그면 둘 다 nullptr 이어도 된다 — 적은 동물이 있는데 없으면 시작하지 않는다.
-         * @return 카탈로그가 없거나, 전리품을 적은 동물이 있는데 전리품 카탈로그 · 가방이 없거나, 지역이 카탈로그에 없거나, 생존 수치를 열지 못하면 오류를 남기고 false 입니다(시작하지 않는다).
+         * @return 전리품을 적은 동물이 있는데 전리품 카탈로그 · 가방이 없거나, 지역이 카탈로그에 없거나, 생존 수치를 열지 못하면 오류를 남기고 nullopt 입니다(시작하지 않는다).
          */
-        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
-                                       WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
-                                       const AIPerceptionSettings& sight );
+        [[nodiscard]] static optional<WesternOutlaw> make( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation,
+                                                           WorldClock& clock, GameFlags& flags, WeatherState& weather, Inventory* pInventory, const hashed_string& regionID,
+                                                           float32 regionBaseTemperature, const AIPerceptionSettings& sight );
         /** @brief 빌린 카탈로그만 @p catalog · @p items 로 바꿉니다(지갑 · 평판 · 시계는 그대로). 법 · 생존 · 동물은 이어 읽는 `readState` 가 새 판으로 다시 연다 — 읽기 앞에서만 부른다. */
         void relinkCatalog( const WesternCatalog& catalog, const ItemCatalog& items );
         /** @brief 실제 @p deltaTime 초와 빌린 시계가 지난번 뒤로 흐른 만큼 흘립니다. 대사 플래그를 맞춥니다. */
@@ -163,6 +160,10 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        WesternOutlaw( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
+                       WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature, const AIPerceptionSettings& sight,
+                       WesternSurvival&& survival );
+
         [[nodiscard]] bool commitCrime( const WesternDeed& deed, const vector<WesternWitness>& listCandidate );
         [[nodiscard]] bool hunt( const WesternDeed& deed );
         [[nodiscard]] bool skinCarcasses();
@@ -174,11 +175,11 @@ namespace sw
         PROPERTY( Transient )
         WesternHonor _honor;
         PROPERTY( RuntimeState )
-        WesternLawState _law{}; ///< 읽기 전에 카탈로그로 새로 연다. 카탈로그 검사는 그 형식의 `validateRead` 다
+        WesternLawState _law; ///< 읽기 전에 카탈로그로 새로 만든다. 카탈로그 검사는 그 형식의 `validateRead` 다
         PROPERTY( Transient )
         NotificationBuffer<WesternLawEvent> _lawEventBuffer; ///< `pollLawEvents`
         PROPERTY( RuntimeState )
-        WesternSurvival _survival{}; ///< 법과 같다
+        WesternSurvival _survival; ///< 법과 같다
         PROPERTY( Transient )
         WesternPerceptionSight _sight;
         PROPERTY( RuntimeState )
@@ -187,11 +188,11 @@ namespace sw
         vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
         vector<WesternPelt> _listPelt{};
-        Wallet*             _pWallet;     ///< 빌린 지갑(`initialize` 뒤 늘 있다)
-        ReputationState*    _pReputation; ///< 빌린 평판(`initialize` 뒤 늘 있다)
-        WorldClock*         _pClock;      ///< 빌린 시계(`initialize` 뒤 늘 있다)
-        GameFlags*          _pFlags;      ///< 빌린 플래그(`initialize` 뒤 늘 있다)
-        WeatherState*       _pWeather;    ///< 빌린 날씨(`initialize` 뒤 늘 있다)
+        Wallet*             _pWallet;     ///< 빌린 지갑(늘 있다)
+        ReputationState*    _pReputation; ///< 빌린 평판(늘 있다)
+        WorldClock*         _pClock;      ///< 빌린 시계(늘 있다)
+        GameFlags*          _pFlags;      ///< 빌린 플래그(늘 있다)
+        WeatherState*       _pWeather;    ///< 빌린 날씨(늘 있다)
         Inventory*          _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         PROPERTY( Transient )
         hashed_string         _regionID;

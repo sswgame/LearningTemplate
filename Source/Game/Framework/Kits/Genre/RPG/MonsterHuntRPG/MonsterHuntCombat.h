@@ -62,17 +62,15 @@ namespace sw
      * @brief 위쳐 한 명의 전투 자원입니다. 표식과 몸 동작이 같은 스태미나(기력)를 씁니다. 표식 위력 = 기본 위력 × (1 + 위력 능력치 / 100)
      *        (× 대체 시전 배율)입니다. 아드레날린은 실수로 쌓이고 정수 부분이 포인트이며, 포인트 하나마다 피해 배율이 오릅니다. 시드가 같으면 같은 상태이상이 걸립니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterHuntCombat
     {
     public:
         REFLECT_BODY();
 
-        MonsterHuntCombat();
-
-        /** @brief 카탈로그의 전투 수치로 시작합니다. 카탈로그가 없거나(대신 쓸 기본 수치는 없다) 스태미나 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다. */
-        [[nodiscard]] bool initialize( const MonsterHuntCatalog& catalog, uint32 seed );
-        void               update( GameSeconds frameTime ) { _stamina.update( frameTime ); }
+        /** @brief 카탈로그의 전투 수치로 만듭니다(카탈로그를 빌립니다). 스태미나 설정이 범위 밖이면 오류를 남기고 빈 값을 반환합니다. */
+        [[nodiscard]] static optional<MonsterHuntCombat> make( const MonsterHuntCatalog& catalog, uint32 seed );
+        void                                             update( GameSeconds frameTime ) { _stamina.update( frameTime ); }
         /** @brief 몸 동작을 합니다. 스태미나가 모자라면 하지 않습니다(빠른 공격은 보통 공짜입니다). */
         MonsterHuntCombatResult spendActionCost( MonsterHuntAction action );
         /**
@@ -99,6 +97,9 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
+
+    private:
+        MonsterHuntCombat( const MonsterHuntCatalog& catalog, const RegenGauge& stamina, uint32 seed );
 
     private:
         const MonsterHuntCatalog* _pCatalog;

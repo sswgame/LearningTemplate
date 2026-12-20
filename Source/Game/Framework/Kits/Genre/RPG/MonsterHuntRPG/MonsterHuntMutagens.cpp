@@ -14,16 +14,10 @@
 
 namespace sw
 {
-    MonsterHuntMutagens::MonsterHuntMutagens()
-        : _pCatalog{ nullptr }
+    MonsterHuntMutagens::MonsterHuntMutagens( const MonsterHuntCatalog& catalog, int32 characterLevel )
+        : _pCatalog{ &catalog }
+        , _characterLevel{ characterLevel }
     {
-    }
-
-    void MonsterHuntMutagens::initialize( const MonsterHuntCatalog& catalog, int32 characterLevel )
-    {
-        _pCatalog       = &catalog;
-        _characterLevel = characterLevel;
-        _listGroup.clear();
         for ( const MonsterHuntSlotGroupDef& def : catalog.getSlotGroups() )
         {
             Group group;
@@ -60,7 +54,7 @@ namespace sw
         if ( isGroupOpen( group ) == false )
             return MonsterHuntSlotResult::Locked;
         const bool bNamed        = mutagenID.empty() == false;
-        const bool bKnownMutagen = bNamed && _pCatalog != nullptr && _pCatalog->findMutagen( mutagenID ) != nullptr;
+        const bool bKnownMutagen = bNamed && _pCatalog->findMutagen( mutagenID ) != nullptr;
         if ( bNamed && bKnownMutagen == false )
             return MonsterHuntSlotResult::UnknownMutagen;
         _listGroup[static_cast<size_t>( group )]._mutagenID = mutagenID;
@@ -75,7 +69,7 @@ namespace sw
 
     bool MonsterHuntMutagens::isGroupOpen( int32 group ) const
     {
-        const MonsterHuntSlotGroupDef* const pGroup = _pCatalog != nullptr ? VectorUtil::findAt( _pCatalog->getSlotGroups(), group ) : nullptr;
+        const MonsterHuntSlotGroupDef* const pGroup = VectorUtil::findAt( _pCatalog->getSlotGroups(), group );
         return pGroup != nullptr && _characterLevel >= pGroup->_requiredLevel;
     }
 
@@ -92,7 +86,7 @@ namespace sw
     int32 MonsterHuntMutagens::countMatches( int32 group ) const
     {
         const hashed_string          mutagenID = getMutagen( group );
-        const MonsterHuntMutagenDef* pMutagen  = mutagenID.empty() == false && _pCatalog != nullptr ? _pCatalog->findMutagen( mutagenID ) : nullptr;
+        const MonsterHuntMutagenDef* pMutagen  = mutagenID.empty() == false ? _pCatalog->findMutagen( mutagenID ) : nullptr;
         if ( pMutagen == nullptr || pMutagen->_color.empty() )
             return 0;
         int32 matches = 0;
@@ -105,8 +99,6 @@ namespace sw
 
     void MonsterHuntMutagens::addStats( StatBlock& inoutStats ) const
     {
-        if ( _pCatalog == nullptr )
-            return;
         for ( int32 group = 0; group < getGroupCount(); ++group )
         {
             const hashed_string          mutagenID    = getMutagen( group );
@@ -140,8 +132,6 @@ namespace sw
 
     void MonsterHuntMutagens::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         // 그룹 수 · 그룹마다 칸 수는 카탈로그(설정)가 정하므로 저장한 그룹을 읽은 뒤 지금 구성의 같은 자리에 맞춘다(감사 A-6). 줄어 밖에 남은 칸의 장착은 풀린다 —
         // 장착은 가진 스킬 · 변이를 가리키는 선택일 뿐이라 풀어도 잃는 것이 없다(가진 것은 이 상태 밖에 있다). 늘어난 칸은 비어 있다.
         const vector<Group> listLayout = io.isReading() ? _listGroup : vector<Group>{};

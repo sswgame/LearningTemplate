@@ -32,33 +32,37 @@ namespace sw
         };
     } // namespace
 
-    WesternOutlaw::WesternOutlaw()
-        : _honor{}
+    WesternOutlaw::WesternOutlaw( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
+                                  WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature, const AIPerceptionSettings& sight,
+                                  WesternSurvival&& survival )
+        : _honor{ catalog, reputation }
+        , _law{ catalog }
         , _lawEventBuffer{}
-        , _sight{ AIPerceptionSettings{}, nullptr }
-        , _pWallet{ nullptr }
-        , _pReputation{ nullptr }
-        , _pClock{ nullptr }
-        , _pFlags{ nullptr }
-        , _pWeather{ nullptr }
-        , _pInventory{ nullptr }
-        , _regionID{}
-        , _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
-        , _pLoot{ nullptr }
-        , _regionBaseTemperature{ 0.0f }
+        , _survival{ std::move( survival ) }
+        , _sight{ sight, nullptr }
+        , _pWallet{ &wallet }
+        , _pReputation{ &reputation }
+        , _pClock{ &clock }
+        , _pFlags{ &flags }
+        , _pWeather{ &weather }
+        , _pInventory{ pInventory }
+        , _regionID{ regionID }
+        , _pCatalog{ &catalog }
+        , _pItemCatalog{ &items }
+        , _pLoot{ pLoot }
+        , _regionBaseTemperature{ regionBaseTemperature }
         , _bClockSeen{ SW_FALSE }
     {
     }
 
-    bool WesternOutlaw::initialize( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
-                                    WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
-                                    const AIPerceptionSettings& sight )
+    optional<WesternOutlaw> WesternOutlaw::make( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock,
+                                                 GameFlags& flags, WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
+                                                 const AIPerceptionSettings& sight )
     {
         if ( catalog.findRegion( regionID ) == nullptr )
         {
             SW_LOG_ERROR_ID( "WesternOutlaw.RegionNotInCatalog", "[Western] region '%#' is not in the western catalog", regionID.c_str() );
-            return false;
+            return nullopt;
         }
         const WesternAnimalDef* const pLootAnimal      = catalog.findAnimalWithLoot();
         const bool                    bLootSinkMissing = pLoot == nullptr || pInventory == nullptr;
@@ -66,53 +70,34 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "WesternOutlaw.LootWithoutCatalogOrBag", "[Western] animal '%#' names loot table '%#' but the outlaw has no loot catalog or bag - the outlaw does not start", pLootAnimal->_id.c_str(),
                              pLootAnimal->_lootTable.c_str() );
-            return false;
+            return nullopt;
         }
-        if ( _survival.initialize( catalog, items ) == false )
-            return false; // 까닭은 생존이 남겼다
-        _honor.initialize( catalog, reputation );
-        _law.initialize( catalog );
-        _sight                 = WesternPerceptionSight{ sight, nullptr };
-        _pWallet               = &wallet;
-        _pReputation           = &reputation;
-        _pClock                = &clock;
-        _pFlags                = &flags;
-        _pWeather              = &weather;
-        _pInventory            = pInventory;
-        _regionID              = regionID;
-        _pCatalog              = &catalog;
-        _pItemCatalog          = &items;
-        _pLoot                 = pLoot;
-        _regionBaseTemperature = regionBaseTemperature;
-        _bClockSeen            = SW_FALSE;
-        _centsCarry            = 0;
-        _listCarcass.clear();
-        _listPelt.clear();
-        return true;
+        optional<WesternSurvival> survival = WesternSurvival::make( catalog, items );
+        if ( survival.has_value() == false )
+            return nullopt; // 까닭은 생존이 남겼다
+        return WesternOutlaw{ catalog, items, pLoot, wallet, reputation, clock, flags, weather, pInventory, regionID, regionBaseTemperature, sight, std::move( *survival ) };
     }
 
     void WesternOutlaw::relinkCatalog( const WesternCatalog& catalog, const ItemCatalog& items )
     {
         _pCatalog     = &catalog;
         _pItemCatalog = &items;
-        _honor.initialize( catalog, *_pReputation );
+        _honor        = WesternHonor{ catalog, *_pReputation };
     }
 
     float32 WesternOutlaw::computeAirTemperature() const
     {
-        return _pWeather != nullptr ? WesternSurvival::computeAirTemperature( *_pWeather, _regionBaseTemperature ) : _regionBaseTemperature;
+        return WesternSurvival::computeAirTemperature( *_pWeather, _regionBaseTemperature );
     }
 
     int64 WesternOutlaw::getMoney() const
     {
-        return _pWallet != nullptr && _pCatalog != nullptr ? _pWallet->getBalance( _pCatalog->getCurrency() ) : 0;
+        return _pWallet->getBalance( _pCatalog->getCurrency() );
     }
 
     void WesternOutlaw::update( GameSeconds frameTime )
     {
-        using Internal = WesternOutlawInternal;
-        if ( _pCatalog == nullptr )
-            return;
+        using Internal           = WesternOutlawInternal;
         const float64 clockHours = Internal::readClockHours( *_pClock );
         const float64 lastHours  = _bClockSeen == SW_TRUE ? _lastClockHours : clockHours;
         const float32 gameHours  = clockHours > lastHours ? static_cast<float32>( clockHours - lastHours ) : 0.0f; // 불러온 시계가 뒤로 가도 시간을 되돌리지 않는다
@@ -139,8 +124,6 @@ namespace sw
 
     bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<WesternWitness>& listCandidate )
     {
-        if ( _pCatalog == nullptr )
-            return false;
         switch ( deed._kind )
         {
             case WesternDeedKind::Crime:
@@ -304,18 +287,16 @@ namespace sw
 
     void WesternOutlaw::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
-            return;
         io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
         {
-            _law = WesternLawState{};
-            _law.initialize( *_pCatalog );
-            _survival = WesternSurvival{};
-            if ( io.check( _survival.initialize( *_pCatalog, *_pItemCatalog ) ) == false )
+            optional<WesternSurvival> survival = WesternSurvival::make( *_pCatalog, *_pItemCatalog );
+            if ( io.check( survival.has_value() ) == false )
                 return;
+            _law      = WesternLawState{ *_pCatalog };
+            _survival = std::move( *survival );
         }
         // 법 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
@@ -335,48 +316,42 @@ namespace sw
 
 namespace sw
 {
-    WesternHonor::WesternHonor()
-        : _pReputation{ nullptr }
-        , _pCatalog{ nullptr }
+    WesternHonor::WesternHonor( const WesternCatalog& catalog, ReputationState& reputation )
+        : _pReputation{ &reputation }
+        , _pCatalog{ &catalog }
     {
-    }
-
-    void WesternHonor::initialize( const WesternCatalog& catalog, ReputationState& reputation )
-    {
-        _pCatalog    = &catalog;
-        _pReputation = &reputation;
     }
 
     int32 WesternHonor::applyAction( const hashed_string& actionID )
     {
-        const WesternHonorActionDef* pAction = _pCatalog != nullptr ? _pCatalog->findHonorAction( actionID ) : nullptr;
+        const WesternHonorActionDef* pAction = _pCatalog->findHonorAction( actionID );
         return pAction != nullptr ? changeValue( pAction->_delta ) : 0;
     }
 
     int32 WesternHonor::applyCrime( const hashed_string& crimeID )
     {
-        const WesternCrimeDef* pCrime = _pCatalog != nullptr ? _pCatalog->findCrime( crimeID ) : nullptr;
+        const WesternCrimeDef* pCrime = _pCatalog->findCrime( crimeID );
         return pCrime != nullptr ? changeValue( pCrime->_honor ) : 0;
     }
 
     int32 WesternHonor::changeValue( int32 delta )
     {
-        return _pReputation != nullptr ? _pReputation->changeValue( hashed_string( WesternCatalog::kHonorFactionID ), delta ) : 0;
+        return _pReputation->changeValue( hashed_string( WesternCatalog::kHonorFactionID ), delta );
     }
 
     int32 WesternHonor::getValue() const
     {
-        return _pReputation != nullptr ? _pReputation->getValue( hashed_string( WesternCatalog::kHonorFactionID ) ) : 0;
+        return _pReputation->getValue( hashed_string( WesternCatalog::kHonorFactionID ) );
     }
 
     hashed_string WesternHonor::getTierName() const
     {
-        return _pReputation != nullptr ? _pReputation->getTierName( hashed_string( WesternCatalog::kHonorFactionID ) ) : hashed_string{};
+        return _pReputation->getTierName( hashed_string( WesternCatalog::kHonorFactionID ) );
     }
 
     const WesternHonorTierDef* WesternHonor::findTier() const
     {
-        return _pCatalog != nullptr ? _pCatalog->findHonorTier( getTierName() ) : nullptr;
+        return _pCatalog->findHonorTier( getTierName() );
     }
 
     float32 WesternHonor::computePriceScale() const
@@ -387,8 +362,6 @@ namespace sw
 
     void WesternHonor::applyDialogueFlags( GameFlags& inoutFlags ) const
     {
-        if ( _pCatalog == nullptr )
-            return;
         const hashed_string current = getTierName();
         const FactionDef*   pHonor  = _pCatalog->getHonorReputation().find( WesternCatalog::getHonorFactionKey() );
         if ( pHonor == nullptr )

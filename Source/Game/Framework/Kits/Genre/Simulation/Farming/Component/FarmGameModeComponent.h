@@ -96,8 +96,9 @@ namespace sw
 
         // ---- 뷰가 읽는 것(PostUpdate. 디렉터가 쓰지 않는 그룹) ----
         /** @brief 공유 시계의 시각(0~24)입니다. 디렉터가 틱마다 옮겨 적으며, 뷰는 PostUpdate 에서 이것만 읽습니다. */
-        float32          getHourOfDay() const { return _hourOfDay; }
-        const FarmField& getField() const { return _field; }
+        float32 getHourOfDay() const { return _hourOfDay; }
+        /** @brief 열린 판의 밭입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
+        const FarmField& getField() const { return requireField(); }
         /** @brief 농부 자리입니다(절대 — 뷰 · AI 는 `WorldOrigin::toLocal` 로 옮겨 쓴다). */
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition{ _playerPosition }; }
         FUNCTION( Watch = "Farm.FarmerX", Tooltip = "World X of the farmer" )
@@ -108,9 +109,9 @@ namespace sw
         FUNCTION( Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
         bool isFarmerWalking() const { return _bFarmerWalking == SW_TRUE; }
         FUNCTION( Watch = "Farm.TilledCount", Tooltip = "Tilled field tiles" )
-        uint32 getTilledCount() const { return _field.getTilledCount(); }
+        optional<int32> findTilledCount() const { return _field.has_value() ? optional<int32>( static_cast<int32>( _field->getTilledCount() ) ) : nullopt; }
         FUNCTION( Watch = "Farm.CropCount", Tooltip = "Field tiles with a crop" )
-        uint32             getCropCount() const { return _field.getCropCount(); }
+        optional<int32>    findCropCount() const { return _field.has_value() ? optional<int32>( static_cast<int32>( _field->getCropCount() ) ) : nullopt; }
         [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;
@@ -182,6 +183,19 @@ namespace sw
         void selectSeed( int32 offset );
         void logFarmStatus( bool bForce );
 
+        [[nodiscard]] FarmField& requireField()
+        {
+            if ( _field.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_field;
+        }
+        [[nodiscard]] const FarmField& requireField() const
+        {
+            if ( _field.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_field;
+        }
+
         const hashed_string& getSelectedSeed() const;
         /** @brief 핸들의 오브젝트 위치를 @p outPosition 에 담습니다. 대상을 찾지 못하면 false 이고 @p outPosition 은 그대로입니다. */
         [[nodiscard]] bool tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const;
@@ -252,7 +266,7 @@ namespace sw
         PROPERTY( Transient )
         ItemCatalog _itemCatalog; ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
         PROPERTY( CustomState )
-        FarmField _field; ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
+        optional<FarmField> _field; ///< 판을 열 때 짓고, 읽을 때는 같은 크기 · 카탈로그로 새로 지은 밭에 읽는다(`FarmField::serializeSection`)
         PROPERTY( CustomState )
         FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
         PROPERTY( Transient )

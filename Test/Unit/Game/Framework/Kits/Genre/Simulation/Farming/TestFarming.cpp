@@ -50,6 +50,17 @@ namespace
             return sw::StateBytesTestUtil::readFrom( written, inoutField );
         }
     };
+
+    /** @brief 결정성 검사가 쓰는 밭 꾸러미입니다. 밭은 기본 생성자가 없어 `setup` 이 연다. */
+    struct FarmFieldRun
+    {
+        sw::optional<sw::FarmField> _field{};
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( *_field );
+        }
+    };
 } // namespace
 
 /**
@@ -59,8 +70,7 @@ SW_TEST_CASE( FarmingTest, FieldActionsReportWhyTheyFail )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
-    sw::FarmField field;
-    field.initialize( 3, 2, catalog );
+    sw::FarmField field{ 3, 2, catalog };
 
     SW_EXPECT_TRUE( field.till( 3, 0 ) == sw::FarmActionResult::OutOfBounds );
     SW_EXPECT_TRUE( field.water( 0, 0 ) == sw::FarmActionResult::NotTilled );
@@ -90,8 +100,7 @@ SW_TEST_CASE( FarmingTest, CropsGrowOnlyOnWateredDays )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
-    sw::FarmField field;
-    field.initialize( 2, 2, catalog );
+    sw::FarmField field{ 2, 2, catalog };
     SW_REQUIRE_TRUE( field.till( 0, 0 ) == sw::FarmActionResult::Done );
     SW_REQUIRE_TRUE( field.plant( 0, 0, kTurnipSeed, kSpring ) == sw::FarmActionResult::Done );
 
@@ -125,8 +134,7 @@ SW_TEST_CASE( FarmingTest, RainWatersAndRegrowingCropsStay )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
-    sw::FarmField field;
-    field.initialize( 2, 1, catalog );
+    sw::FarmField field{ 2, 1, catalog };
     SW_REQUIRE_TRUE( field.till( 1, 0 ) == sw::FarmActionResult::Done );
     SW_REQUIRE_TRUE( field.plant( 1, 0, kTomatoSeed, kSpring ) == sw::FarmActionResult::Done );
 
@@ -161,8 +169,7 @@ SW_TEST_CASE( FarmingTest, CropsWitherOutOfSeason )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
-    sw::FarmField field;
-    field.initialize( 1, 1, catalog );
+    sw::FarmField field{ 1, 1, catalog };
     SW_REQUIRE_TRUE( field.till( 0, 0 ) == sw::FarmActionResult::Done );
     SW_REQUIRE_TRUE( field.plant( 0, 0, kTurnipSeed, kSpring ) == sw::FarmActionResult::Done );
     field.advanceDay( kSpring, true );
@@ -189,8 +196,7 @@ SW_TEST_CASE( FarmingTest, FieldStateRoundTrips )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
-    sw::FarmField original;
-    original.initialize( 2, 2, catalog );
+    sw::FarmField original{ 2, 2, catalog };
     SW_REQUIRE_TRUE( original.till( 1, 1 ) == sw::FarmActionResult::Done );
     SW_REQUIRE_TRUE( original.plant( 1, 1, kTomatoSeed, kSpring ) == sw::FarmActionResult::Done );
     SW_REQUIRE_TRUE( original.water( 1, 1 ) == sw::FarmActionResult::Done );
@@ -198,8 +204,7 @@ SW_TEST_CASE( FarmingTest, FieldStateRoundTrips )
 
     sw::Archive written;
     original.writeState( written );
-    sw::FarmField restored;
-    restored.initialize( 2, 2, catalog );
+    sw::FarmField restored{ 2, 2, catalog };
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     const sw::FarmTile* pTile = restored.findTile( 1, 1 );
@@ -210,16 +215,14 @@ SW_TEST_CASE( FarmingTest, FieldStateRoundTrips )
     SW_EXPECT_TRUE( pTile->_bWatered == SW_TRUE );
     SW_EXPECT_TRUE( restored.findTile( 0, 0 )->_bTilled == SW_FALSE );
 
-    sw::FarmField wider;
-    wider.initialize( 3, 2, catalog );
+    sw::FarmField wider{ 3, 2, catalog };
     sw::Archive again( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( wider.readState( again ) );
     SW_REQUIRE_TRUE( wider.findTile( 1, 1 ) != nullptr );
     SW_EXPECT_EQUAL( kTomato, wider.findTile( 1, 1 )->_cropID );
     SW_EXPECT_TRUE( wider.findTile( 2, 1 )->hasCrop() == false );
 
-    sw::FarmField narrower;
-    narrower.initialize( 1, 1, catalog );
+    sw::FarmField narrower{ 1, 1, catalog };
     sw::Archive third( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( narrower.readState( third ) ); // (1, 1) 의 토마토가 줄어든 밭 밖이다 — 버리지 않는다
     SW_EXPECT_EQUAL( 0u, narrower.getCropCount() );
@@ -262,8 +265,7 @@ SW_TEST_CASE( FarmingTest, FieldStateRefusesImpossibleTiles )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
-    sw::FarmField field;
-    field.initialize( 1, 1, catalog );
+    sw::FarmField field{ 1, 1, catalog };
 
     SW_REQUIRE_TRUE( ( FarmFixtureTile{ kTurnip, 1, 1 } ).readInto( field ) ); // 형식은 맞다
     SW_EXPECT_EQUAL( 1, field.findTile( 0, 0 )->_growth );
@@ -324,13 +326,14 @@ SW_TEST_CASE( FarmingTest, FieldDeterminism )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     constexpr int32 kWidth  = 4;
     constexpr int32 kHeight = 3;
-    const auto      setup   = [&catalog]( sw::FarmField& field )
+    const auto      setup   = [&catalog]( FarmFieldRun& run )
     {
-        field.initialize( kWidth, kHeight, catalog );
+        run._field.emplace( kWidth, kHeight, catalog );
         return true;
     };
-    const auto step = []( sw::FarmField& field, int32 stepIndex )
+    const auto step = []( FarmFieldRun& run, int32 stepIndex )
     {
+        sw::FarmField& field = *run._field;
         const sw::hashed_string& season = stepIndex < 30 ? kSpring : ( stepIndex < 60 ? kSummer : kFall );
         for ( int32 y = 0; y < kHeight; ++y )
         {
@@ -361,7 +364,7 @@ SW_TEST_CASE( FarmingTest, FieldDeterminism )
         }
         field.advanceDay( season, stepIndex % 7 == 0 );
     };
-    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::FarmField>( setup, step, 90 ) );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<FarmFieldRun>( setup, step, 90 ) );
 }
 
 SW_TEST_FILE_END()

@@ -54,9 +54,9 @@ namespace sw
             }
 
             /** @brief 재료의 유통 기한 날 수입니다. 열기 전이거나 `RestaurantIngredient` 조각이 없는 아이템은 0(상하지 않는다)입니다. */
-            static int32 findShelfLife( const ItemCatalog* pItemCatalog, const hashed_string& itemID )
+            static int32 findShelfLife( const ItemCatalog& itemCatalog, const hashed_string& itemID )
             {
-                const RestaurantIngredientFragment* pIngredient = pItemCatalog != nullptr ? pItemCatalog->findFragment<RestaurantIngredientFragment>( itemID ) : nullptr;
+                const RestaurantIngredientFragment* pIngredient = itemCatalog.findFragment<RestaurantIngredientFragment>( itemID );
                 return pIngredient != nullptr ? pIngredient->_shelfLife : 0;
             }
         };
@@ -65,58 +65,30 @@ namespace sw
 
 namespace sw
 {
-    RestaurantSimulation::RestaurantSimulation()
+    RestaurantSimulation::RestaurantSimulation( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
+                                                ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings )
         : _listMenu{}
         , _eventBuffer{}
         , _listSpoilageScratch{}
-        , _settings{}
-        , _pCatalog{ nullptr }
-        , _pPantry{ nullptr }
-        , _pWallet{ nullptr }
-        , _pReputation{ nullptr }
-        , _pClock{ nullptr }
-        , _pRecipeCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
-        , _pShopCatalog{ nullptr }
-        , _pStaffCurve{ nullptr }
+        , _settings{ settings }
+        , _pCatalog{ &catalog }
+        , _pPantry{ &pantry }
+        , _pWallet{ &wallet }
+        , _pReputation{ &reputation }
+        , _pClock{ &clock }
+        , _pRecipeCatalog{ &recipeCatalog }
+        , _pItemCatalog{ &itemCatalog }
+        , _pShopCatalog{ &shopCatalog }
+        , _pStaffCurve{ catalog.findStaffCurve() }
     {
-    }
-
-    void RestaurantSimulation::initialize( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
-                                           ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings )
-    {
-        _pCatalog       = &catalog;
-        _pRecipeCatalog = &recipeCatalog;
-        _pItemCatalog   = &itemCatalog;
-        _pShopCatalog   = &shopCatalog;
-        _pStaffCurve    = catalog.findStaffCurve();
-        _settings       = settings;
-        _pPantry        = &pantry;
-        _pWallet        = &wallet;
-        _pReputation    = &reputation;
-        _pClock         = &clock;
         _stock.initialize( pantry );
         _crafter.initialize( recipeCatalog );
         _market.initialize( shopCatalog, itemCatalog );
         _random.setSeed( settings._randomSeed );
-        _stepTimer = FixedStepTimer( kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) );
-        _listStaff.clear();
-        _listCustomer.clear();
-        _listOrder.clear();
-        _listStation.clear();
-        _listSatisfaction.clear();
-        _eventBuffer.clear();
-        _listMenu.clear();
         for ( const DishDef& dish : catalog.getDishes() )
         {
             _listMenu.push_back( MenuEntry{ dish._id, dish._basePrice, SW_TRUE } );
         }
-        _today   = RestaurantDaySummary{};
-        _minutes = 0.0f;
-        _arrival.reset();
-        _pendingSpoilageCost = 0;
-        _nextCustomerID      = 1;
-        _bOpen               = SW_FALSE;
         rollMarketPrices();
     }
 
@@ -188,19 +160,17 @@ namespace sw
 
     ShopResult RestaurantSimulation::buyIngredient( const hashed_string& shopID, const hashed_string& itemID, int32 count )
     {
-        if ( _pCatalog == nullptr )
-            return ShopResult::UnknownShop; // 열기 전이다
         int64            spent  = 0;
         const ShopResult result = _market.buy( shopID, itemID, count, *_pWallet, *_pPantry, &spent );
         if ( result != ShopResult::Ok )
             return result;
-        _stock.recordBatch( itemID, count, RestaurantSimulationInternal::findShelfLife( _pItemCatalog, itemID ), spent / count );
+        _stock.recordBatch( itemID, count, RestaurantSimulationInternal::findShelfLife( *_pItemCatalog, itemID ), spent / count );
         return ShopResult::Ok;
     }
 
     int32 RestaurantSimulation::addIngredient( const hashed_string& itemID, int32 count, int64 unitCost )
     {
-        return _stock.addFresh( itemID, count, RestaurantSimulationInternal::findShelfLife( _pItemCatalog, itemID ), unitCost );
+        return _stock.addFresh( itemID, count, RestaurantSimulationInternal::findShelfLife( *_pItemCatalog, itemID ), unitCost );
     }
 
     void RestaurantSimulation::openDay( const hashed_string& weatherID )
@@ -224,8 +194,6 @@ namespace sw
 
     void RestaurantSimulation::update( GameSeconds frameTime, float32 minutesPerSecond )
     {
-        if ( _pCatalog == nullptr )
-            return;
         constexpr int32 kMaxStepsPerFrame = static_cast<int32>( constant::time::kMinutesPerDay / kStepMinutes ); // 한 프레임에 하루까지
         const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
@@ -236,7 +204,7 @@ namespace sw
 
     optional<uint32> RestaurantSimulation::admitCustomer( const hashed_string& typeID )
     {
-        const CustomerTypeDef* pType = _pCatalog != nullptr ? _pCatalog->findCustomerType( typeID ) : nullptr;
+        const CustomerTypeDef* pType = _pCatalog->findCustomerType( typeID );
         if ( pType == nullptr )
             return nullopt;
         RestaurantCustomer customer;
@@ -251,11 +219,6 @@ namespace sw
 
     void RestaurantSimulation::closeDay( RestaurantDaySummary& outSummary )
     {
-        if ( _pCatalog == nullptr )
-        {
-            outSummary = RestaurantDaySummary{};
-            return; // 열기 전이다
-        }
         for ( RestaurantCustomer& customer : _listCustomer )
         {
             if ( customer._state == CustomerState::Eating || customer._state == CustomerState::WaitingCheckout )
@@ -373,10 +336,6 @@ namespace sw
 
     bool RestaurantSimulation::isEveryLinkValid() const
     {
-        // 열기 전(카탈로그 없음)의 판은 카탈로그가 뜻을 주는 것(손님 · 주문 · 메뉴 · 만족도)이 하나도 없어야 한다. 그 밖의 검사는 볼 것이 없다.
-        const bool bNeedsCatalog = _listCustomer.empty() == false || _listOrder.empty() == false || _listMenu.empty() == false || _listSatisfaction.empty() == false;
-        if ( _pCatalog == nullptr && bNeedsCatalog )
-            return false;
         // 메뉴와 스테이션은 요리와 이름마다 한 줄이다. 찾기는 앞의 것만 돌려주어 뒤의 줄은 쓰이지 않는다.
         for ( const MenuEntry& entry : _listMenu )
         {
@@ -385,7 +344,7 @@ namespace sw
         }
         const bool bRepeatedLine = VectorUtil::findDuplicateBy<&MenuEntry::_dishID>( _listMenu ) != nullptr || VectorUtil::findDuplicateBy<&StationSlot::_station>( _listStation ) != nullptr;
         // 별점 창보다 많은 만족도는 `pushSatisfaction` 이 남기지 않는다.
-        const bool bTooManySatisfaction = _pCatalog != nullptr && _listSatisfaction.size() > static_cast<size_t>( _pCatalog->getRatingWindow() );
+        const bool bTooManySatisfaction = _listSatisfaction.size() > static_cast<size_t>( _pCatalog->getRatingWindow() );
         const bool bListsInvalid        = bRepeatedLine || bTooManySatisfaction || VectorUtil::findDuplicateBy<&RestaurantCustomer::_id>( _listCustomer ) != nullptr;
         if ( bListsInvalid )
             return false;
@@ -443,7 +402,7 @@ namespace sw
     bool RestaurantSimulation::canServe( const hashed_string& dishID ) const
     {
         const MenuEntry* pEntry           = findMenuEntry( dishID );
-        const DishDef*   pDish            = _pCatalog != nullptr ? _pCatalog->findDish( dishID ) : nullptr;
+        const DishDef*   pDish            = _pCatalog->findDish( dishID );
         const bool       bDishUnavailable = pEntry == nullptr || pEntry->_bOnMenu == SW_FALSE || pDish == nullptr;
         if ( bDishUnavailable )
             return false;
@@ -467,7 +426,7 @@ namespace sw
         int32   entryCount = 0;
         for ( const MenuEntry& entry : _listMenu )
         {
-            const DishDef* pDish = _pCatalog != nullptr ? _pCatalog->findDish( entry._dishID ) : nullptr;
+            const DishDef* pDish = _pCatalog->findDish( entry._dishID );
             if ( entry._bOnMenu == SW_FALSE || pDish == nullptr )
                 continue;
             ratioSum += static_cast<float32>( entry._price ) / static_cast<float32>( pDish->_basePrice );
@@ -481,8 +440,6 @@ namespace sw
 
     float32 RestaurantSimulation::computeArrivalRate() const
     {
-        if ( _pCatalog == nullptr )
-            return 0.0f;
         const int32   hour            = getCurrentHour();
         const float32 reputationScale = MathUtil::max( 0.0f, 1.0f + static_cast<float32>( getReputation() ) * _settings._reputationArrivalScale );
         return _pCatalog->getArrivalRate( hour ) * reputationScale * _pCatalog->findWeatherScale( _weatherID ) * computePriceDemandScale();
@@ -507,7 +464,7 @@ namespace sw
 
     int32 RestaurantSimulation::getCurrentHour() const
     {
-        return _pCatalog != nullptr ? _pCatalog->getOpenHour() + static_cast<int32>( _minutes ) / constant::time::kMinutesPerHour : 0;
+        return _pCatalog->getOpenHour() + static_cast<int32>( _minutes ) / constant::time::kMinutesPerHour;
     }
 
     bool RestaurantSimulation::isPastClosing() const
@@ -836,7 +793,7 @@ namespace sw
     void RestaurantSimulation::pushSatisfaction( float32 satisfaction )
     {
         _listSatisfaction.push_back( satisfaction );
-        const size_t window = static_cast<size_t>( _pCatalog->getRatingWindow() ); // 손님이 떠날 때만 부른다 — 손님은 카탈로그가 있는 판에만 있다
+        const size_t window = static_cast<size_t>( _pCatalog->getRatingWindow() );
         if ( _listSatisfaction.size() > window )
             _listSatisfaction.erase( _listSatisfaction.begin(), _listSatisfaction.begin() + static_cast<ptrdiff_t>( _listSatisfaction.size() - window ) );
     }
@@ -851,8 +808,6 @@ namespace sw
 
     void RestaurantSimulation::rollMarketPrices()
     {
-        if ( _pShopCatalog == nullptr )
-            return; // 열기 전이다
         const vector<ShopDef>& listShop = _pShopCatalog->getAll();
         const int32            day      = _pClock->getDay();
         for ( int32 shopIndex = 0; shopIndex < static_cast<int32>( listShop.size() ); ++shopIndex )
@@ -916,7 +871,7 @@ namespace sw
 
     const RecipeDef* RestaurantSimulation::findRecipe( const DishDef& dish ) const
     {
-        return _pRecipeCatalog != nullptr ? _pRecipeCatalog->find( dish._recipeID ) : nullptr;
+        return _pRecipeCatalog->find( dish._recipeID );
     }
 
     float32 RestaurantSimulation::computeDishDemand( const DishDef& dish, int64 price ) const
@@ -927,6 +882,6 @@ namespace sw
 
     int32 RestaurantSimulation::getReputation() const
     {
-        return _pReputation != nullptr ? _pReputation->getValue( _settings._reputationFaction ) : 0;
+        return _pReputation->getValue( _settings._reputationFaction );
     }
 } // namespace sw

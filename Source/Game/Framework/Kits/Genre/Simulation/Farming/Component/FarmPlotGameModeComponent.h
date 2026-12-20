@@ -54,7 +54,8 @@ namespace sw
         [[nodiscard]] bool submitFastForward( bool bHeld );
 
         // ---- 읽기(클라이언트 모듈) ----
-        const FarmField& getField() const { return _field; }
+        /** @brief 열린 판의 밭입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
+        const FarmField& getField() const { return requireField(); }
         int32            getFieldWidth() const { return _fieldWidth; }
         int32            getFieldHeight() const { return _fieldHeight; }
         /** @brief 밭이 바뀔 때마다 오르는 번호입니다(열린 판은 1 부터) — 뷰가 견주어 바뀐 때만 맞춥니다. */
@@ -71,6 +72,19 @@ namespace sw
         /** @brief 하루 넘김 — 밭이 자라고, 다 자란 칸을 거둬 팔고 다시 심고, 나머지는 물 준다. */
         void startNextDay( GameStateComponent& state, WalletComponent& wallet );
         void replant( int32 x, int32 y, const hashed_string& season );
+
+        [[nodiscard]] FarmField& requireField()
+        {
+            if ( _field.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_field;
+        }
+        [[nodiscard]] const FarmField& requireField() const
+        {
+            if ( _field.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_field;
+        }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
@@ -94,7 +108,7 @@ namespace sw
 
         BoundAssetRef<CropCatalog> _pCropCatalog;
         PROPERTY( CustomState )
-        FarmField _field; ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
+        optional<FarmField> _field; ///< 판을 열 때 짓고, 읽을 때는 같은 크기 · 카탈로그로 새로 지은 밭에 읽는다(`FarmField::serializeSection`)
         PROPERTY( Transient )
         GameSpeedControl _speed; ///< 배속(빨리 감기를 누르는 동안 `_fastTimeScale`) — 공유 시계와 시뮬레이션이 같은 값을 받는다
         PROPERTY( Transient )

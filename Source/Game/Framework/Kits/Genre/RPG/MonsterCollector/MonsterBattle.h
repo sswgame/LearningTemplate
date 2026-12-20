@@ -144,7 +144,7 @@ namespace sw
      * @details 한 라운드는 양쪽이 `setAction` 을 호출한 뒤 `resolveRound` 를 호출하는 순서다. 교체, 볼, 도망은 기술보다 먼저 처리하고(우선도 +7), 기술끼리는 우선도, 스피드(능력 변화와 마비 반영), 시드 난수 순으로 정한다.
      *          쓰러진 개체의 남은 행동은 버린다. 라운드 끝에 날씨 피해, 상태이상 피해, 날씨 턴 감소 순서로 처리한다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MonsterBattle
     {
     public:
@@ -159,10 +159,8 @@ namespace sw
         static constexpr int32 kNonMovePriority = 7;  ///< 교체, 볼, 도망의 우선도
         static constexpr int32 kEndlessWeather  = -1; ///< 끝나지 않는 날씨의 남은 턴(`getWeatherTurns`)
 
-        MonsterBattle();
-
-        /** @brief 카탈로그와 상성표를 빌립니다(이 전투보다 오래 살아야 합니다). */
-        void initialize( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed );
+        /** @brief 카탈로그와 상성표를 빌립니다(이 전투보다 오래 살아야 합니다). 카탈로그 없는 전투가 형식으로 없으므로 기본 생성자가 없고 메서드가 널을 검사하지 않는다(`REFLECT( Abstract )` — 빌린 참조를 리플렉션이 만들지 않는다). */
+        MonsterBattle( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed );
         /** @brief 양쪽 파티로 전투를 시작합니다. 맨 앞의 싸울 수 있는 개체가 나섭니다. @p bWild 가 true 면 볼과 도망을 쓸 수 있는 야생전입니다. */
         void start( const vector<MonsterInstance>& listPlayer, const vector<MonsterInstance>& listFoe, bool bWild );
         /** @brief 날씨를 설정합니다. @p turns 가 0 이하면 끝없이 지속되며(필드 날씨), id 가 비어 있으면 날씨를 없앱니다. 모르는 id 는 오류를 남기고 지금 날씨를 그대로 둡니다. */
@@ -215,9 +213,7 @@ namespace sw
         int32                          getWeatherTurns() const { return _weatherTurns; }
         const MonsterInstance&         getCaptured() const { return _captured; }
         /** @brief 잡아서 끝난 전투이면 true 입니다(결과는 Win). */
-        bool                           isCaptured() const { return _captured._speciesID.empty() == false; }
-        const MonsterCollectorCatalog* getCatalog() const { return _pCatalog; }
-        const ElementChart*            getChart() const { return _pChart; }
+        bool isCaptured() const { return _captured._speciesID.empty() == false; }
 
         /** @brief 한 편의 상태입니다(리플렉션 상태 칸 `_arrTeam` 의 원소 — 개체의 카탈로그 검사와 나선 개체 · 교체 대기는 전투의 손 본문이 본다). */
         REFLECT()
@@ -238,7 +234,7 @@ namespace sw
         };
 
     private:
-        /** @brief 카탈로그의 전투 규칙입니다. 카탈로그를 빌리기 전이면 초기값입니다. */
+        /** @brief 카탈로그의 전투 규칙입니다. */
         const MonsterBattleRules& getRules() const;
         /** @brief 시작한 전투가 끝나지 않았는지입니다. 양쪽에 개체가 있어야 나선 개체를 쓸 수 있습니다(`start` 전에는 양쪽이 비어 있다). */
         [[nodiscard]] bool isInProgress() const;
