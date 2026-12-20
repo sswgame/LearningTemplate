@@ -297,6 +297,10 @@ namespace sw
 
     bool RenderPSOCache::beginMaterialPSO( const MaterialPSOKey& key )
     {
+        // 프레임마다 모든 배치 조합이 부르고 거의 다 이미 있는 키라 읽기 잠금으로 먼저 본다(배타 잠금은 읽는 쪽을 모두 세운다). 없을 때만 배타로 올리고,
+        // 두 잠금 사이에 다른 쪽이 넣었을 수 있어 try_emplace 가 다시 확인한다.
+        if ( hasMaterialPSO( key ) )
+            return false;
         ScopedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
         return _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::building() ).second;
     }
