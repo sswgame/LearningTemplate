@@ -249,7 +249,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_series`)만 쓰고 읽는다. 열리지 않은 판은 시리즈도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _series.has_value() ) == false )
+        if ( io.validateFilled( _series ) == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
         // `StateIO::valueInitialized` 는 기본 생성을 요구해 시리즈에는 못 쓴다 — 기본 생성자가 없어 만들기를 직접 쓴다.

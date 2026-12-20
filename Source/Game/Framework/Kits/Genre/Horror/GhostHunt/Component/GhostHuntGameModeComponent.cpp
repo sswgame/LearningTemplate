@@ -371,7 +371,7 @@ namespace sw
             io.fail();
             return;
         }
-        if ( io.check( _mansion.has_value() ) == false )
+        if ( io.validateFilled( _mansion ) == false )
             return;
         io.value( _flags );
         io.value( _bag );

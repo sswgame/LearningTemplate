@@ -539,7 +539,7 @@ namespace sw
             io.fail();
             return;
         }
-        if ( io.check( _expedition.has_value() ) == false )
+        if ( io.validateFilled( _expedition ) == false )
             return;
         io.value( _wallet );
         io.value( _flags );

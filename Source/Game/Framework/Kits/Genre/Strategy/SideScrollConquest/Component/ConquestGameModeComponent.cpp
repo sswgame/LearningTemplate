@@ -178,7 +178,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_world`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _world.has_value() ) == false )
+        if ( io.validateFilled( _world ) == false )
             return;
         if ( io.isWriting() )
         {
