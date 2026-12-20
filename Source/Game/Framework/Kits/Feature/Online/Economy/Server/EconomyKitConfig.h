@@ -77,16 +77,13 @@ namespace sw
          */
         PROPERTY()
         AssetRef<ItemCatalog> _itemCatalog;
-        /** @brief 가짜 영수증 제공자("fake")를 등록합니다(DevOnline 단위만 — 확장점 `EconomyDevExtension`, 그 단위가 없는 구성은 기동 실패). */
-        PROPERTY()
-        bool _bFakeReceipts{ false };
         /** @brief 스토어의 샌드박스 영수증을 받습니다(스테이징 서버). */
         PROPERTY()
         bool _bAcceptSandboxReceipts{ false };
         /** @brief 지급 뒤 온 스토어 환불의 회수 정책입니다(`Debt` · `Unspent`). */
         PROPERTY( Required )
         EconomyRefundRecoveryMode _refundRecovery{ EconomyRefundRecoveryMode::Count };
-        /** @brief 실제 영수증 제공자 설정 JSON 입니다(항목 형식은 `ReceiptProviderConfig::readEntry`). 비우면 실제 제공자가 없습니다. 있으면 자격(키 · 서비스 계정)을 환경 변수에서 읽고, 읽지 못하면 기동 실패입니다. */
+        /** @brief 실제 영수증 제공자 설정 JSON 입니다(항목 형식은 `ReceiptProviderConfig::readEntry`). 비우면 실제 제공자가 없습니다. 있으면 자격(키 · 서비스 계정)을 환경 변수에서 읽고, 읽지 못하면 기동 실패입니다. 개발 구성은 이 파일에 가짜 종류(`EconomyDevExtension`)를 적어 가짜 스토어를 고른다. */
         PROPERTY()
         string _receiptProvidersFile{};
         /** @brief 제공자 `https://` 서버를 검증할 CA 번들 PEM 입니다. `_receiptProvidersFile` 이 https 주소를 쓰면 필수입니다. */

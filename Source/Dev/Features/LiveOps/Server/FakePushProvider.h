@@ -26,12 +26,14 @@ namespace sw
             uint64                  _deliveryID{ 0 };
         };
 
+        static constexpr const utf8* kProviderID = "fake"; ///< 제공자 id 이자 제공자 파일의 `kind`(`LiveOpsDevExtension::_pKind`)
+
         FakePushProvider();
 
         /** @brief @p deviceToken(토픽 발송이면 토픽 이름)에 다음 @p count 번 @p status 를 돌려줍니다. 그 뒤에는 Delivered 를 돌려줍니다. */
         void scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() );
 
-        string_view getProviderID() const override { return "fake"; }
+        string_view getProviderID() const override { return kProviderID; }
         void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         bool        supportsTopics() const override { return true; }
         void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;

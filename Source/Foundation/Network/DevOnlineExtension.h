@@ -5,7 +5,9 @@
  *            배포 구성은 등록하지 않고 값을 `[[maybe_unused]]` 로만 붙잡는다. 값이 상수 · 정책(허용 값 · 개발 키)뿐이면 그 `.cpp` 에서 등록한다.
  *            가짜 · 테스트 구현 클래스를 만드는 공장은 배포가 짓는 `.cpp` 에 두지 않는다 — 개발 기능 DLL(`Source/Dev/Features/<영역>/Server`)이 그 클래스와 함께 `SW_REGISTER_DEV_ONLINE_EXTENSION` 으로 걸어
  *            배포 오브젝트에 가짜 심볼이 없다(경제 · 라이브 운영 키트). 확장점이 비면 키트가 기동을 거절한다.
+ *            개발 키 · 가벼운 해시 값도 개발 기능 DLL(`DevFeature_Server_Account`)이 걸어 배포 바이너리에 개발 키 바이트가 없다.
  *          - 쓰는 쪽은 `require` 로 값을 받는다. 비었으면(배포 · DevOnline 단위가 없는 구성) 까닭을 적고 nullptr — 폴백 없이 기동 오류로 멈춘다.
+ *            제공자 종류처럼 설정이 고른 값으로 갈리는 쪽은 `find` 로 받는다(비면 그 종류는 없는 종류라 기존 "모르는 종류" 오류가 막는다).
  *          - 확장점과 등록자는 같은 모듈(DLL)에 있다 — 모듈을 내리면 둘이 함께 사라지고, 등록자 소멸이 칸을 비운다(핫 리로드 · 언로드).
  *          - 칸은 상수 초기화(constexpr 생성자)라 정적 초기화 순서와 무관하고, 정적 초기화(등록자) 뒤에는 읽기만 한다.
  */
@@ -35,8 +37,10 @@ namespace sw
                 return pValue;
             return unexpected( Error{ ErrorKind::Unsupported, "a development option - this build registers no development substitutes (Shipping)", slot.getListName() } );
         }
+        /** @brief 등록된 값입니다. 없으면(배포 · 개발 기능 DLL 이 없는 구성) nullptr 입니다. */
+        [[nodiscard]] static const TValue* find() { return TValue::getDevOnline().get(); }
         /** @brief 값이 등록되었는가 — 개발 전용 값이 들어와도 되는 구성인지 묻는 쪽(배포가 거절할 개발 제공자 검사)이 씁니다. */
-        static bool isRegistered() { return TValue::getDevOnline().get() != nullptr; }
+        static bool isRegistered() { return find() != nullptr; }
         /** @brief 값을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 값이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription subscribe( const TValue* pValue ) { return TValue::getDevOnline().bind( pValue, "Dev online option" ); }
     };

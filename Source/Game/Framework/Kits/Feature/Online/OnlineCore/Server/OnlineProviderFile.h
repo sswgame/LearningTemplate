@@ -55,6 +55,12 @@ namespace sw
             return value.isString() ? value.asString() : string( fallback );
         }
 
+        /**
+         * @brief 항목 @p entry 에 `kind` 말고 다른 키가 있으면 오류입니다. 개발 기능 DLL 이 올리는 제공자 종류(`fake`)는 키가 없어, 철자가 틀린 키가 조용히 무시되지 않게 한다.
+         * @param kind 오류 대상에 적는 종류 이름
+         */
+        [[nodiscard]] static expected<void> validateKindOnly( const JSONValue& entry, string_view kind );
+
         /** @brief 신뢰 PEM 옵션을 제공자의 TLS 등록이 받는 글로 바꿉니다. 정하지 않았으면 빈 글(그때 `https://` 제공자는 등록이 거절한다)입니다. */
         [[nodiscard]] static string_view getTrustText( const optional<AbsolutePath>& trustFile ) { return trustFile.has_value() ? string_view( trustFile->str() ) : string_view{}; }
 

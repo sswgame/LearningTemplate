@@ -11,6 +11,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
@@ -18,6 +19,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {
@@ -34,6 +37,14 @@ namespace sw
             static constexpr const utf8* kBuyerAccountToken = "accountToken";
 
             using ValidatorResult = expected<unique_ptr<IReceiptValidator>>;
+
+            /** @brief @p kind 가 개발 기능 DLL 이 올린 가짜 종류이면 그 확장점이고, 아니면 nullptr 입니다. 배포는 DLL 이 없어 늘 nullptr 이라 그 종류는 "모르는 종류" 오류가 된다. */
+            [[nodiscard]] static const EconomyDevExtension* findDevKind( string_view kind )
+            {
+                const EconomyDevExtension* const pDevExtension = DevOnlineExtension<EconomyDevExtension>::find();
+                const bool                       bDevKind      = pDevExtension != nullptr && pDevExtension->_pKind != nullptr && kind == pDevExtension->_pKind;
+                return bDevKind ? pDevExtension : nullptr;
+            }
 
             [[nodiscard]] static ValidatorResult createSteam( const ReceiptProviderConfig& config, const SteamReceiptEntry& steam, string_view trustFile, OwnedHTTPClient& httpClient )
             {
@@ -168,6 +179,8 @@ namespace sw
     {
         using Internal  = ReceiptProviderConfigInternal;
         outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
+        if ( Internal::findDevKind( outConfig._kind ) != nullptr )
+            return OnlineProviderFile::validateKindOnly( entry, outConfig._kind ); // 가짜 스토어는 키가 없다. 구매자 규칙은 검증기가 정한다
         if ( outConfig._kind == Internal::kKindSteam )
             return Internal::readSteamEntry( entry, outConfig );
         if ( outConfig._kind == Internal::kKindApple )
@@ -179,7 +192,10 @@ namespace sw
 
     expected<unique_ptr<IReceiptValidator>> ReceiptProviderConfig::createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
-        using Internal = ReceiptProviderConfigInternal;
+        using Internal                            = ReceiptProviderConfigInternal;
+        const EconomyDevExtension* const pDevKind = Internal::findDevKind( config._kind );
+        if ( pDevKind != nullptr )
+            return Internal::ValidatorResult( pDevKind->_pCreateFakeReceiptValidator() );
         if ( config._buyerRule._binding == ReceiptBuyerBinding::None )
             SW_LOG_WARNING_ID( "ReceiptProviderConfig.ReceiptProviderHasNoBuyerBinding", "Receipt provider '%#' does not bind receipts to buyers - the first account to submit a receipt receives it", config._kind );
         const GoogleReceiptEntry* const pGoogle = std::get_if<GoogleReceiptEntry>( &config._entry );

@@ -20,6 +20,14 @@ namespace sw
         };
     } // namespace
 
+    expected<void> OnlineProviderFile::validateKindOnly( const JSONValue& entry, string_view kind )
+    {
+        constexpr size_t kKindOnlyMemberCount = 1;
+        if ( entry.getMemberNames().size() == kKindOnlyMemberCount )
+            return {};
+        return unexpected( Error{ ErrorKind::InvalidArgument, "the development provider kind takes no keys besides 'kind'", kind } );
+    }
+
     expected<void> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
                                                     const utf8* pTrustOption, JSONDocument& outDocument, vector<JSONValue>& outListEntry )
     {

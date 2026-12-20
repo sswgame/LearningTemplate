@@ -4,7 +4,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
@@ -17,8 +16,6 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
-
-#include "Foundation/Network/DevOnlineExtension.h"
 
 // 경제 키트의 서버 조립 — 화폐 · 상품 · 아이템 카탈로그를 읽어 경제 서비스를 만들고, 화폐 카탈로그를 원장 정책(계정 잔액 상한)으로 문맥에 내놓는다(우편함 · GM · 거래가 쓴다).
 // 설정은 `EconomyKitConfig` 이다.
@@ -38,7 +35,6 @@ namespace sw
                 : _pCurrencyCatalog{}
                 , _pOfferCatalog{}
                 , _pItemCatalog{}
-                , _pFakeValidator{}
                 , _receiptProviders{}
                 , _receiptRegistry{}
                 , _service{}
@@ -63,15 +59,9 @@ namespace sw
                 const optional<string> undefinedAsset = _pOfferCatalog.snapshot()->findUndefinedAsset( *_pCurrencyCatalog, _pItemCatalog.get() );
                 if ( undefinedAsset.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses an asset the currency or item catalog does not define (item grants need _itemCatalog)", *undefinedAsset } );
-                if ( kitConfig._bFakeReceipts )
-                {
-                    expected<void> fake = registerFakeReceipts();
-                    if ( fake.has_value() == false )
-                        return fake;
-                }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
-                { return validateRefundRetention( *context._pConfig, kitConfig._bFakeReceipts || _receiptProviders.getProviderCount() > 0 ); } );
+                { return validateRefundRetention( *context._pConfig, _receiptProviders.getProviderCount() > 0 ); } );
                 if ( providers.has_value() == false )
                 {
                     _receiptRegistry.shutdown();
@@ -162,23 +152,10 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "_ledgerRetention is shorter than the store refund window - a late refund could not revoke its grant (raise _expireAfterDays or set 0)" } );
             }
 
-            /** @brief 설정 `_bFakeReceipts` 의 가짜 스토어를 레지스트리에 올립니다(개발 기능 DLL `DevFeature_Server_Economy` 가 만든다 — 그 DLL 이 없는 구성(배포)은 거절한다). */
-            [[nodiscard]] expected<void> registerFakeReceipts()
-            {
-                const expected<const EconomyDevExtension*> devExtension = DevOnlineExtension<EconomyDevExtension>::require();
-                if ( devExtension.has_value() == false )
-                    return unexpected( devExtension.error() );
-                _pFakeValidator = ( *devExtension )->_pCreateFakeReceiptValidator();
-                if ( _receiptRegistry.registerValidator( _pFakeValidator.get() ) )
-                    return {};
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the fake receipt validator could not be registered" } );
-            }
-
         private:
             shared_ptr<const CurrencyCatalog>                                                                 _pCurrencyCatalog; ///< 공유 캐시의 한 벌
             SharedAssetRef<OfferCatalog>                                                                      _pOfferCatalog;    ///< 공유 캐시의 한 벌
             shared_ptr<const ItemCatalog>                                                                     _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
-            unique_ptr<IReceiptValidator>                                                                     _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(개발 기능 DLL 이 만든다). 레지스트리보다 오래 산다(먼저 선언)
             OnlineProviderGroup<ReceiptProviderConfig>                                                        _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                                                          _receiptRegistry;
             optional<EconomyService>                                                                          _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다

@@ -6,6 +6,7 @@
  *            {"kind":"apple","issuerId":"<발급자 id>","keyId":"<키 id>","bundleId":"com.example.game","signingKeySecretEnvironment":"<변수>","rootCertificateFile":"Config/AppleRootCA-G3.pem","historyPoll":3600,"buyerBinding":"accountToken"}]}` 이다. 자격(퍼블리셔 키, 서비스 계정 키)은
  *            파일에 쓰지 않고 환경 변수에서 읽는다. 변수가 없거나 자격이 틀리면 서버 기동이 실패한다(가짜로 대신 뜨지 않는다). 설정 파일이 없으면 실제 제공자를 만들지 않는다.
  *          - `buyerBinding` 은 필수다(`ReceiptBuyerBinding`): 스팀은 `linkedLogin`(그때 `buyerLoginProvider` 도 필수), 구글 · 애플은 `accountToken`, 어느 스토어든 구매자를 묶지 않으려면 `none` 을 적는다. `none` 은 기동 때 경고한다.
+ *          - 개발 구성은 `{"kind":"fake"}` 항목(종류 이름은 개발 기능 DLL 이 `EconomyDevExtension` 으로 올린다, 다른 키 없음)으로 가짜 스토어를 고른다. 배포는 그 종류가 없어 "모르는 종류" 오류로 기동이 멈춘다.
  *          - `baseUrl` · `tokenURL` 은 비우면 제공자의 공식 주소이고, 가짜 서버(테스트)를 가리킬 때만 쓴다. `https://` 주소가 있는데 신뢰 파일(CA 번들 PEM)이 없으면 오류다.
  *          - 제공자는 응답을 자기만 회수하므로 제공자마다 HTTP 클라이언트 하나를 둔다. 경제 서비스와 레지스트리를 내린 뒤에 그룹을 `shutdown` 해야 한다(레지스트리가 제공자를 빌려 쓴다).
  *          제품 이름(`steam` · `google` · `apple`)은 이 설정의 `kind` 값과 `Provider/<제품>/` 안에만 쓴다. 애플은 응답 JWS 의 `x5c` 사슬을 설정의 루트 인증서 파일까지 이어 확인한다.

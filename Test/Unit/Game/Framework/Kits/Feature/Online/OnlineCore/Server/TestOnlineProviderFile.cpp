@@ -142,4 +142,20 @@ SW_TEST_CASE( OnlineProviderFileTest, MissingProvidersFileIsRejected )
     SW_EXPECT_TRUE( error.find( "cannot read the providers file: pushProvidersFile" ) != sw::string::npos );
 }
 
+/**
+ * @brief [OnlineProviderFileTest] 개발 제공자 종류(`validateKindOnly`)는 `kind` 하나뿐인 항목만 받는다. 다른 키(설정으로 흘려 넣는 값)가 있으면 종류 이름을 적은 오류다
+ */
+SW_TEST_CASE( OnlineProviderFileTest, KindOnlyEntryRejectsExtraKeys )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.tryParse( R"({ "kind": "fake" })" ) );
+    SW_EXPECT_TRUE( sw::OnlineProviderFile::validateKindOnly( document.getRoot(), "fake" ).has_value() );
+
+    sw::JSONDocument withExtra;
+    SW_REQUIRE_TRUE( withExtra.tryParse( R"({ "kind": "fake", "secret": "x" })" ) );
+    const sw::string error = describe( sw::OnlineProviderFile::validateKindOnly( withExtra.getRoot(), "fake" ) );
+    SW_EXPECT_TRUE( error.find( "takes no keys besides 'kind'" ) != sw::string::npos );
+    SW_EXPECT_TRUE( error.find( "fake" ) != sw::string::npos );
+}
+
 SW_TEST_FILE_END()

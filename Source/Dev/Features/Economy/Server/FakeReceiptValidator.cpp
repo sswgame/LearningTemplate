@@ -38,14 +38,14 @@ namespace sw
                 return make_unique<FakeReceiptValidator>();
             }
 
-            static constexpr EconomyDevExtension kDevExtension{ &createFakeReceiptValidator };
+            static constexpr EconomyDevExtension kDevExtension{ FakeReceiptValidator::kStoreName, &createFakeReceiptValidator };
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    // 개발 기능 DLL 이 올라올 때 키트의 확장점에 가짜 검증기 공장을 건다. DLL 이 내려가면 등록자 소멸이 칸을 비운다. 배포는 이 DLL 이 없어 칸이 비고 키트가 `_bFakeReceipts` 를 거절한다.
+    // 개발 기능 DLL 이 올라올 때 키트의 확장점에 가짜 종류 이름과 검증기 공장을 건다. DLL 이 내려가면 등록자 소멸이 칸을 비운다. 배포는 이 DLL 이 없어 칸이 비고, 제공자 파일의 그 종류는 키트가 "모르는 종류" 로 거절한다.
     // shortcut: 키트가 쥔 가짜 검증기의 가상 표가 이 DLL 에 있어 이 DLL 만 따로 내리면 안 된다, 서버 키트 리로드 순서(키트가 먼저 내려가는지)를 통합에서 확인하고 어긋나면 올린다.
     SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevExtension, FakeReceiptValidatorInternal::kDevExtension );
 
