@@ -283,7 +283,6 @@ SW_TEST_CASE( UIScreenServicesTest, ScreenFocusRuleAndClose )
 /** @brief [UIScreenServicesTest] 명령 표: 등록한 함수를 부르고, 구독을 풀면 사라진다. 같은 이름을 다시 등록한 뒤 옛 구독을 풀어도 새 등록은 남는다 */
 SW_TEST_CASE( UIScreenServicesTest, CommandSubscriptions )
 {
-    SW_EXPECT_LOG( "UIScreen.CommandWidgetNotHandled" );
     UIScreenFixture     rig;
     UICommandProbe      first;
     UICommandProbe      second;
@@ -299,7 +298,7 @@ SW_TEST_CASE( UIScreenServicesTest, CommandSubscriptions )
     SW_EXPECT_EQUAL( 1, second._count );
 
     second._subscription.reset();
-    rig._screen.dispatchCommand( command, *rig._pLeaf ); // 이제 아무도 받지 않아 경고가 남는다
+    rig._screen.dispatchCommand( command, *rig._pLeaf ); // 이제 아무도 받지 않는다(스택 밖 화면이라 Info 로 남는다)
     SW_EXPECT_EQUAL( 1, second._count );
 
     rig._screen.dispatchCommand( hashed_string{}, *rig._pLeaf ); // 빈 명령은 조용히 지나간다
