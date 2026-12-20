@@ -167,6 +167,11 @@ namespace sw
          *          스레드가 언제 돌든 같은 입력이 같은 게임 프레임에 닿는다(한 프레임 지연이 계약). 언리얼 `FDeferredWindowsMessage` 가 받은 스레드에서 수정 키 상태까지 값으로 떠 두고 나중에 처리하는 것과 같은 자리다.
          */
         bool postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame );
+        /**
+         * @brief 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘깁니다(`EditorInputActionSubsystem`). 지금 모으는 입력 프레임에 적용됩니다.
+         * @details 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 이벤트는 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. 출처는 큐 칸이 들고 `RawInputEvent` 에는 싣지 않는다.
+         */
+        bool postEditorRawEvent( const RawInputEvent& rawEvent );
         /** @brief 지금 이벤트를 모으는 입력 프레임 번호입니다(1 부터). 다음 `beginFrame` 이 이 번호까지를 적용하고 하나 올린다. */
         uint32 getCollectingInputFrame() const { return _collectingInputFrame.load( std::memory_order_acquire ); }
         uint32 getPendingRawEventCount() const { return _queueRawEvent.size(); }
@@ -415,11 +420,12 @@ namespace sw
         void restoreWindowsAccessibilityShortcuts();
 
     private:
-        /** @brief 원시 이벤트 큐의 칸 하나입니다 — 이벤트와 그것을 적용할 입력 프레임 번호(`postRawEventAt`). 번호는 리플레이 파일에 쓰는 `RawInputEvent` 배치를 바꾸지 않게 칸에 둔다. */
+        /** @brief 원시 이벤트 큐의 칸 하나입니다 — 이벤트와 그것을 적용할 입력 프레임 번호(`postRawEventAt`) · 출처(`postEditorRawEvent`). 번호와 출처는 리플레이 파일에 쓰는 `RawInputEvent` 배치를 바꾸지 않게 칸에 둔다. */
         struct QueuedRawEvent
         {
             RawInputEvent _event{};
             uint32        _inputFrame{ 0 };
+            bool          _bEditorUI{ false }; ///< 에디터 UI 가 넘긴 이벤트다(OS 입력이 아니라 배타 가상 입력이 버리지 않는다)
         };
 
         /** @brief 이번 프레임에 눌린 컨트롤 하나와 그 순간입니다(`tryGetPressInstant`). */
@@ -579,7 +585,7 @@ namespace sw
         /** @brief 음소거와 상관없이 큐에 넣습니다. 포커스나 포인터 진입 같은 창 상태 알림에 씁니다(입력이 아닙니다). */
         bool postWindowStateEvent( const RawInputEvent& rawEvent );
         /** @brief 시각을 적어 입력 프레임 @p inputFrame 의 칸으로 큐에 넣습니다(음소거는 부르는 쪽이 본다). 큐가 차면 버린 수를 세고 false 입니다. */
-        bool enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame );
+        bool enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, bool bEditorUI );
         /** @brief 포커스가 `Game` 이 아닐 때 눌렀다가 지금은 뗀 키를 가림 목록에서 해제합니다(프레임 시작, 이벤트 적용 전). */
         void releaseCapturedKeys();
         /** @brief 개발 콘솔이 키보드를 쥔 동안 눌려 있는 패드 컨트롤을 가림 목록에 넣습니다(이벤트를 적용한 뒤). */

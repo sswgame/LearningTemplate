@@ -24,16 +24,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /** @brief 에디터 UI 가 넘긴 키 사건으로 넣습니다(`_bEditorUI` — 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 키는 남는다). 큐가 차면 false 입니다. */
-        bool postEditorKeyEvent( InputSubsystem& input, RawInputEvent event )
-        {
-            event._bEditorUI = SW_TRUE;
-            return input.postRawEvent( event );
-        }
-    } // namespace
-
     EditorInputActionSubsystem::EditorInputActionSubsystem()
         : _shortcuts{}
         , _listQueuedCommand{}
@@ -141,7 +131,7 @@ namespace sw::editor
         if ( bEditorOwnsKeyboard )
             ImGuiKeyForward::appendKeyChanges( listEvent );
         _keyForwarder.forward( bEditorOwnsKeyboard, listEvent, [&input]( const RawInputEvent& event )
-        { return postEditorKeyEvent( input, event ); } );
+        { return input.postEditorRawEvent( event ); } );
     }
 
     void EditorInputActionSubsystem::syncFocusedPanelLayer()

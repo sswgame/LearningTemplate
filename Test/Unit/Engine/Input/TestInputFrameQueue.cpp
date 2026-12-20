@@ -104,6 +104,25 @@ SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
     realInput.shutdown();
 }
 
+/** @brief [InputFrameQueueTest] 배타 가상 입력은 OS 이벤트를 버리지만 에디터 UI 가 `postEditorRawEvent` 로 넘긴 이벤트는 남깁니다. */
+SW_TEST_CASE( InputFrameQueueTest, ExclusiveVirtualInputKeepsEditorPostedEvents )
+{
+    InputSubsystem     input;
+    VirtualInputScript script;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
+
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );       // OS 이벤트 — 버린다
+    SW_EXPECT_TRUE( input.postEditorRawEvent( RawInputEvent::makeKeyDown( Key::B ) ) ); // 에디터 UI 이벤트 — 남는다
+    input.beginFrame( RealSeconds{ 0.016f } );
+
+    SW_EXPECT_FALSE( input.getKeyboard()->isKeyDown( Key::A ) );
+    SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::B ) );
+    input.endFrame();
+    attachment.reset();
+    input.shutdown();
+}
+
 /** @brief [InputKeyboardFocusTest] 쥔 주인들 가운데 우선순위가 가장 높은 쪽이 받고, 덮은 동안 아래 주인이 놓아도 없는 주인에게 돌아가지 않습니다(놓는 순서와 무관). */
 SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
 {
