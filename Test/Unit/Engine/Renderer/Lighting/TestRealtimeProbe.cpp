@@ -611,7 +611,8 @@ SW_TEST_CASE( RealtimeProbeTest, PlanLayoutAccumulatesOffsets )
 
     sw::RealtimeProbeHistoryAllocator history;
     SW_EXPECT_TRUE( history.assign( listRequest ) ); // 처음 — 용량이 생긴다
-    const sw::RealtimeProbeLayout layout = sw::RealtimeProbeUpdater::planLayout( listRequest, history );
+    sw::RealtimeProbeLayout layout;
+    sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
     SW_REQUIRE_EQUAL( size_t( 2 ), layout._listFirstThread.size() );
     SW_EXPECT_EQUAL( 0u, layout._listFirstThread[0] );
     SW_EXPECT_EQUAL( 18u, layout._listFirstThread[1] );
@@ -805,10 +806,12 @@ SW_TEST_CASE( RealtimeProbeTest, BuildParamRowsFollowShaderLayout )
 
     sw::RealtimeProbeHistoryAllocator history;
     (void)history.assign( listRequest );
-    const sw::RealtimeProbeLayout layout = sw::RealtimeProbeUpdater::planLayout( listRequest, history );
-    const sw::SH9Color            sky    = sw::SH9Color::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
+    sw::RealtimeProbeLayout layout;
+    sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
+    const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
     const sw::vector<uint32>      warmup{ 3u };
-    const sw::vector<sw::float4>  rows = sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, warmup, sky, 9u, 4u );
+    sw::vector<sw::float4>        rows;
+    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, warmup, sky, 9u, 4u, rows );
 
     SW_REQUIRE_EQUAL( size_t( sw::RealtimeProbeUpdater::kHeaderRowCount + sw::RealtimeProbeUpdater::kVolumeRowCount ), rows.size() );
     SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( rows[0]._x ) );                                 // 볼륨 수
@@ -889,15 +892,17 @@ SW_TEST_CASE( RealtimeProbeTest, EmissionWordsFollowOccupancy )
 
     sw::RealtimeProbeHistoryAllocator history;
     (void)history.assign( listRequest );
-    const sw::RealtimeProbeLayout layout = sw::RealtimeProbeUpdater::planLayout( listRequest, history );
+    sw::RealtimeProbeLayout layout;
+    sw::RealtimeProbeUpdater::planLayout( listRequest, history, layout );
     SW_REQUIRE_EQUAL( size_t( 2 ), layout._listEmissionWordOffset.size() );
     SW_EXPECT_EQUAL( 2u, layout._listEmissionWordOffset[0] );
     SW_EXPECT_EQUAL( 66u, layout._listVoxelWordOffset[1] );
     SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, layout._listEmissionWordOffset[1] );
     SW_EXPECT_EQUAL( 68u, layout._totalVoxelWords );
 
-    const sw::vector<sw::float4> rows     = sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, {}, sw::SH9Color{}, 0u, 0u );
-    const uint32                 schedule = sw::RealtimeProbeUpdater::kHeaderRowCount + 6u;
+    sw::vector<sw::float4> rows;
+    sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, {}, sw::SH9Color{}, 0u, 0u, rows );
+    const uint32 schedule = sw::RealtimeProbeUpdater::kHeaderRowCount + 6u;
     SW_EXPECT_EQUAL( 2u, sw::BitUtil::floatToBits( rows[schedule]._z ) );
     SW_EXPECT_NEAR( 2.5f, rows[schedule]._w, 0.0f );
     SW_EXPECT_EQUAL( sw::SceneVoxelizer::kNoEmission, sw::BitUtil::floatToBits( rows[schedule + sw::RealtimeProbeUpdater::kVolumeRowCount]._z ) );
@@ -1046,7 +1051,11 @@ SW_TEST_CASE( RealtimeProbeTest, InputRowsFollowLightsAndSky )
     listLight[1]._directionType._w = static_cast<float32>( sw::shaderslot::kLightTypePoint2D );
     sw::float3 skyColor{ 0.1f, 0.2f, 0.3f };
     const auto makeRows = [&listRequest, &skyColor]( const sw::vector<sw::GPULight>& lights )
-    { return sw::RealtimeProbeUpdater::makeInputRows( listRequest, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ) ); };
+    {
+        sw::vector<sw::float4> result;
+        sw::RealtimeProbeUpdater::makeInputRows( listRequest, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ), result );
+        return result;
+    };
     const sw::vector<sw::float4> rows   = makeRows( listLight );
     const auto                   isSame = [&rows]( const sw::vector<sw::float4>& other )
     { return rows.size() == other.size() && sw::Memory::compare( rows.data(), other.data(), rows.size() * sizeof( sw::float4 ) ) == 0; };

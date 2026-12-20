@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
@@ -74,12 +75,18 @@ namespace sw
             array<uint32, kMaxEmitters> _arrBatch{};
         };
 
+        /** @brief 방출기 하나의 단어 수입니다 — (살아 있는 수, 그린 수). */
+        static constexpr uint32 kWordsPerEmitter = 2;
+
         /** @brief 값을 한꺼번에 냅니다. */
         void publish( uint32 emitterCount, uint32 aliveCount, uint32 drawnCount );
 
     private:
         RHIStructuredBuffer                       _probeBuffer; ///< 방출기마다 (살아 있는 수, 그린 수) 두 단어
         AsyncBufferReadbackWithMeta<ReadbackMeta> _readback;
+        vector<uint8>                             _listPollBytes; ///< `poll` 이 받는 사본(프레임마다 재사용)
+        vector<RHIBufferTransition>               _listBefore;    ///< `requestReadback` 의 복사 앞 전환(프레임마다 재사용)
+        vector<RHIBufferTransition>               _listAfter;     ///< 복사 뒤 전환
         atomic<uint32>                            _emitterCount;
         atomic<uint64>                            _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
         atomic<uint8>                             _bHasValue;

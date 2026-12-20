@@ -282,12 +282,12 @@ namespace sw
         vector<MeshDispatch>                            _listMeshDispatch;
         vector<const DrawSource*>                       _listBatchDrawSource; ///< 배치마다(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
         vector<uint32>                                  _listParamWord;       ///< 매개변수 행(uint4)을 단어로 이어 붙인 사본
-        vector<uint64>                                  _listScratchStaleRunID;
         vector<SortDispatch>                            _listSortDispatch;
-        vector<EmitterState*>                           _listBatchState;  ///< 배치마다의 상태(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
-        vector<uint8>                                   _listBatchSorted; ///< 배치마다 정렬 일이 모두 기록되면 SW_TRUE(`isBatchSorted`)
-        vector<VFXGPULightRange>                        _listLightRange;  ///< 이번 프레임의 방출기별 파티클 라이트 슬롯 범위(`assignLightRanges`)
-        VFXSimulationFrameInput                         _frameInput;      ///< 이번 프레임 입력(기록이 깊이 히스토리 · 인스턴스 버퍼 · 라이트 버퍼를 건다)
+        vector<EmitterState*>                           _listBatchState;   ///< 배치마다의 상태(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
+        vector<uint8>                                   _listBatchSorted;  ///< 배치마다 정렬 일이 모두 기록되면 SW_TRUE(`isBatchSorted`)
+        vector<uint8>                                   _listBatchMissing; ///< `prepareParticleSortJobs` 의 임시 표 — 일이 하나라도 빠진 배치
+        vector<VFXGPULightRange>                        _listLightRange;   ///< 이번 프레임의 방출기별 파티클 라이트 슬롯 범위(`assignLightRanges`)
+        VFXSimulationFrameInput                         _frameInput;       ///< 이번 프레임 입력(기록이 깊이 히스토리 · 인스턴스 버퍼 · 라이트 버퍼를 건다)
         RHIStructuredBuffer                             _paramBuffer;
         RHIStructuredBuffer                             _orderBuffer;      ///< GPU 방출기 정렬 결과(입자 번호, uint32 — SRV + UAV). 구간은 정렬 일마다 게임 스레드가 잡았다
         uint64                                          _pendingStepCount; ///< `getPendingStepCount`
