@@ -33,14 +33,9 @@ namespace sw
         uint32 _elementStride{ 0 };
         /**
          * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스(서수 순서)입니다. 네이티브 bindless 가 아닌 백엔드(DX11, GL)가 t16..t31 에 바인딩합니다.
-         * @note 초기값은 칸마다 적는다 — 빠진 칸은 0(유효한 SRV 번호)이 되어 다른 텍스처를 건다.
+         * @note 기본 생성이 무효 번호(`kInvalidDescriptorIndex`)라 `{}` 가 모든 칸을 무효로 둔다(0 은 유효한 SRV 번호라 다른 텍스처를 건다).
          */
-        RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount] = {
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex };
-        static_assert( shaderslot::kMaterialTextureCount == 16, "_arrTextureSRV 의 초기값을 칸 수만큼 적는다" );
+        RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount]{};
     };
 
     /**
