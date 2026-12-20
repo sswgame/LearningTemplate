@@ -117,10 +117,6 @@ namespace sw
         void* getNativeHandle() const override;
         void* getNativeDisplay() const override;
 
-        /** @brief Wayland 클라이언트는 창 자리를 모른다 — 할 일이 없다. */
-        void captureRestorePosition() override {}
-        /** @brief 위와 같다. */
-        void clearRestorePosition() override;
         /** @brief `xdg_toplevel_set_min_size` 입니다. */
         void applyMinimumClientSize() override;
         /** @brief `xdg_toplevel_set_title` 입니다. */
