@@ -98,14 +98,25 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
 
-    private:
-        /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
-        FightingMatch&     requireMatch();
+        /**
+         * @brief 격투 프레임 한 걸음을 돌립니다(`updateMatch` 가 걸음마다 한 번). 기본은 플레이어 입력 명령(자동 플레이면 컴퓨터)과 컴퓨터 상대로 대전을 한 프레임 진행합니다.
+         * @details 롤백 넷 세션 같은 파생 디렉터가 입력 출처와 진행을 바꿔 쓴다(허브 `RollbackFightingGameModeComponent`).
+         */
+        virtual void advanceStep( bool bAutoPlay );
+        /** @brief 이 디렉터의 사람이 맡은 쪽입니다. `settle` 이 대전 끝 알림의 승자를 이김 · 짐으로 옮기는 기준입니다. */
+        virtual int32 getLocalPlayer() const { return kPlayer; }
+        /** @brief `settle` 이 처리할 알림을 @p outListEvent 에 담습니다. 기본은 대전이 쌓은 알림을 비웁니다. */
+        virtual void pollMatchEvents( vector<FightingEvent>& outListEvent );
+
+        FightingMatch& requireMatch();
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         InputFrame consumePlayerInput();
         /** @brief 컴퓨터가 쥔 @p player 의 한 걸음 입력입니다 — 멀면 다가가고, 닿으면 때리거나 물러선다. */
         InputFrame makeCPUInput( int32 player );
+
+    private:
+        /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
         /** @brief 대전의 알림 하나의 소리를 쌓습니다 — 기술의 소리(시작 · 맞음 · 막힘)는 기술 표, 나머지는 알림마다 하나다. */
         void queueEventSound( const FightingEvent& event );
         /** @brief 알림을 로그로 내고 대전이 끝났으면 결과를 보여 주는 시간을 겁니다. */

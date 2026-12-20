@@ -181,6 +181,10 @@
 	<Struct owner="SkirmishMatchRules" field="_units" type="RTSCommanderUnits"/>
 	<Field owner="SkirmishUnitPlacement" field="_unitID" tag="RTSUnitDef"/>
 	<Derived type="LockstepSkirmishGameModeComponent" base="SkirmishGameModeComponent"/>
+	<Derived type="RollbackFightingGameModeComponent" base="FightingGameModeComponent"/>
+	<Derived type="NetMechArenaGameModeComponent" base="MechArenaGameModeComponent"/>
+	<Derived type="NetAsymmetricHorrorGameModeComponent" base="AsymmetricHorrorGameModeComponent"/>
+	<Derived type="NetBattleRoyaleGameModeComponent" base="BattleRoyaleGameModeComponent"/>
 	<CatalogKey tag="CityBuildingDef" catalog="CityCatalog" entry="Building"/>
 	<Field owner="CityGameModeComponent" field="_landmarkBuilding" tag="CityBuildingDef"/>
 	<CatalogKey tag="CityTerrainDef" catalog="CityCatalog" entry="Terrain"/>

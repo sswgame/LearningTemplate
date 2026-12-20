@@ -6,8 +6,8 @@
  *          범위 밖 정수와 255 개를 넘는 목록은 잘라 쓰지 않고 쓰기가 실패합니다.
  *          `Step` 이 붙은 실수(위치 0.01 m 로 +-1000 m 안, 진행량 0.001, 시간 0.01 초)는 손실 인코딩이므로 범위 밖 값을 경계로 잘라 씁니다.
  *          필드 순서가 와이어 형식입니다.
- *          장르 키트는 넷 키트를 include 하지 않습니다. 게임이 `AsymmetricHorrorMatch::writeState` 의 바이트를 채널에 싣고, 받는 쪽은 `LayoutSerializer::read` 로 읽습니다.
- *          바이트 머리에 스키마 해시가 있으므로 배치가 다른 빌드의 바이트는 `SchemaMismatch` 로 거절됩니다.
+ *          장르 키트는 넷 키트를 include 하지 않습니다. 게임이 `AsymmetricHorrorMatch::makeSnapshot` 의 값을 넷 메시지 표의 본문(`NetMessageBodyDesc`)으로 싣습니다(허브 `HubMatchNetMessage`).
+ *          메시지 판이 이 형식의 스키마 해시라 배치가 다른 빌드와는 라우터가 끊습니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -64,7 +64,7 @@ namespace sw
 {
     /** @brief 한 걸음의 판 전체 상태입니다. 같은 스냅샷은 항상 같은 바이트가 나옵니다(결정적). */
     REFLECT()
-    struct AsymmetricHorrorSnapshot
+    struct SW_KIT_API AsymmetricHorrorSnapshot
     {
         REFLECT_BODY();
         static constexpr uint32 kMaxListSize = 255; ///< 생존자, 발전기, 탈출구, 판자, 창틀 목록의 길이 상한

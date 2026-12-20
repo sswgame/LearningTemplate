@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="190dfbb30b1a4e4d89a91fcc2bf38618"?>
+<!--
+  허브 판 상태 넷 메시지(배틀로얄 · 메카 아레나 · 비대칭 호러)의 호스트 — 세 판이 같이 쓴다. `py -3 -m Scripts hub-match-session <게임>` 이 판을 리슨 호스트로 띄운다.
+  클라이언트(`hubmatch_<게임>_client`)가 호스트가 보낸 상태를 받고 나갈 때(로그 id `HubMatchNet.PeerLeft`)까지 판을 이어 준다 — 먼저 나가면 보낼 곳이 없다.
+  realTime 인 까닭: 두 앱 프로세스가 실제 소켓으로 상태를 주고받는다. 두 피어를 한 프로세스 안에서 함께 돌리는 실행이 없다.
+-->
+<Scenario name="game.testbed.netpair.hubmatch_host" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<WaitUntil watch="Log.Count" key="HubMatchNet.PeerLeft" atLeast="1" timeoutWall="240"/>
+	<Pass/>
+</Scenario>
