@@ -152,7 +152,11 @@ namespace sw
         [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
         /** @brief 파이프라인 디스크립터를 반환합니다. */
         const RenderPipelineDesc& getDesc() const { return _desc; }
-        RenderPipelineDesc&       getDesc() { return _desc; }
+        /**
+         * @brief 서술을 @p desc 로 바꾸고 종류 조회 표(`findUniquePass` · `hasPass` · `findTonemapPass` · `findTemporalJitterPass`)를 다시 짓습니다.
+         * @details 서술을 밖에서 고치는 길은 이것 하나다 — 고칠 수 있는 참조를 내주면 패스 목록이 바뀌어도 조회 표가 옛 번호를 가리킨다.
+         */
+        void replaceDesc( RenderPipelineDesc desc );
 
         /**
          * @brief 로드한 파이프라인이 스스로 모순이 없는지 검사하고 문제 수를 반환합니다.
@@ -253,9 +257,32 @@ namespace sw
          *          `loadAsset` 의 비우기(`TAsset{}` 대입)를 받지 못한다. 저장 · 자식 저장(`saveDescAsChild`)이 desc 를 글 그대로 읽어야 하므로 desc 에도 `postLoad` 를 두지 않는다.
          */
         [[nodiscard]] bool finishLoad( string_view sourcePath );
+        /** @brief 임시 에셋 @p staged 의 서술과 조회 표를 옮겨 받습니다(`load` · `loadFromDiskFile`의 끝). */
+        void applyStaged( RenderPipelineAsset& staged );
+
+        /** @brief `_desc._listPass` 에서 같은 조건을 만족하는 패스의 수와 첫 번호입니다. 조회가 목록을 훑지 않고 이 칸 하나를 읽는다. */
+        struct PassSlot
+        {
+            uint32 _count{ 0 };
+            uint32 _firstIndex{ 0 };
+
+            void add( size_t passIndex )
+            {
+                if ( _count == 0 )
+                    _firstIndex = static_cast<uint32>( passIndex );
+                ++_count;
+            }
+        };
+        /** @brief @p slot 의 패스 하나입니다. 없으면 nullptr 이고, 둘 이상이면 오류를 남기고 nullptr 입니다(로드 검증의 차례에 기대지 않는다). @p pWhat 은 오류 글의 패스 설명입니다. */
+        const RenderGraphPassDesc* findSlotPass( const PassSlot& slot, const utf8* pWhat ) const;
+        /** @brief `_desc._listPass` 로 조회 표를 짓습니다. 서술이 바뀌는 자리(`finishLoad` · `replaceDesc`)가 부른다. */
+        void rebuildPassSlots();
 
     private:
         RenderPipelineDesc _desc;
+        PassSlot           _arrKindSlot[kRenderPassKindCount]{}; ///< 패스 종류마다(`RenderPassKind` 값이 번호)
+        PassSlot           _tonemapSlot;                         ///< `RenderGraphPassDesc::usesTonemap` 인 패스
+        PassSlot           _temporalJitterSlot;                  ///< `RenderGraphPassDesc::_bTemporalJitter` 인 패스
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, RenderPipelineAsset );

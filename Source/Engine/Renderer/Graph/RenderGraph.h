@@ -583,15 +583,19 @@ namespace sw
         /** @brief 실행 시작에 문맥을 비우고 들인 버퍼의 처음 접근을 심습니다. 실행 밖에서 전이를 세는 쪽(`RenderGraphSnapshot`)도 같은 시작점을 쓴다. */
         void beginExecution( RenderGraphExecutionContext& context ) const;
 
-        /** @brief 컴파일된 위상 정렬 패스의 실행 순서를 반환합니다. */
-        const vector<hashed_string>& getExecutionOrder() const { return _listCompiledExecutionOrder; }
+        /** @brief 컴파일된 위상 정렬 패스의 실행 순서입니다(레벨을 차례로 편 사본 — 순서의 원본은 `getExecutionLevels` 하나다). 컴파일 전이면 비어 있습니다. */
+        vector<hashed_string> getExecutionOrder() const;
+        /** @brief 컴파일된 패스 수입니다(`getExecutionOrder().size()` 와 같고 사본을 만들지 않는다). 컴파일 전이면 0 입니다. */
+        uint32 getCompiledPassCount() const;
+        /** @brief 컴파일해 둔 순서가 있으면 true 입니다(컴파일하지 않았거나 마지막 컴파일이 실패하면 false). */
+        bool isCompiled() const { return _listCompiledLevel.empty() == false; }
 
         /**
          * @brief 컴파일된 실행 순서를 의존성 레벨 단위로 묶어 반환합니다.
          * @details 같은 레벨 안의 패스들은 서로 입출력 의존이 없어(Kahn 위상 정렬의 같은 BFS 레벨)
          *          안전하게 동시에(병렬로) 기록할 수 있다. 레벨 사이에는 순서를 지켜야 한다.
          *          executeParallel() 이 이 구조를 써서 레벨 안에서만 병렬 기록하고 레벨 경계에서
-         *          동기화한다.
+         *          동기화한다. 실행 순서의 유일한 원본이다(레벨을 차례로 이은 것이 실행 순서).
          */
         const vector<vector<hashed_string>>& getExecutionLevels() const { return _listCompiledLevel; }
 
@@ -658,8 +662,11 @@ namespace sw
         void issueBarriers( IRHICommandList* pCmdList );
         /** @brief 다음 레벨(또는 패스 하나)의 배리어를 모으기 전에 `_listLevelBarrier` 와 그 색인을 비웁니다. */
         void clearLevelBarriers();
-        /** @brief 컴파일 산출물(순서 · 레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
+        /** @brief 컴파일 산출물(레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
         void resetCompiledState();
+        /** @brief 컴파일한 패스를 실행 차례로 @p visit( 실행 번호, 노드 번호 ) 에 넘깁니다. 컴파일이 성공한 뒤에만 부릅니다. */
+        template <typename TVisit>
+        void forEachCompiledPass( TVisit&& visit ) const;
         /**
          * @brief 패스 하나를 @p pList 에 이어 기록합니다 — 배리어 비우기, 모으기, 내기, 몸통 기록, 끝 접근 잇기.
          * @details 배리어는 패스가 기록하는 것과 같은 리스트에 들어가야 해 레벨처럼 앞으로 몰지 않는다(`execute` · `executeOnQueues`).
@@ -680,8 +687,7 @@ namespace sw
 
     private:
         vector<RenderGraphNode> _listNode;
-        vector<hashed_string>   _listCompiledExecutionOrder;
-        /** @brief _listCompiledExecutionOrder 와 같은 순서와 내용을 의존성 레벨 단위로 묶은 것입니다. */
+        /** @brief 컴파일한 실행 순서입니다 — 의존성 레벨 단위로 묶었고 레벨을 차례로 이은 것이 실행 순서입니다(순서를 따로 들지 않는다). */
         vector<vector<hashed_string>> _listCompiledLevel;
 
         /// @brief 실행 계획들입니다. 0 번이 전체 계획(컴파일 결과)이고 나머지는 `addPlan` 이 더한다. 컴파일 · 비우기가 버린다.

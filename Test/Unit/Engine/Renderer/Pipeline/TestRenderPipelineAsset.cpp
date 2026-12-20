@@ -1676,8 +1676,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline 
     const vector<string> listGlass{ string( kMaterialTranslucentDefine ) };
     const auto           removePass = []( RenderPipelineAsset& asset, RenderPassKind type )
     {
-        SW_EXPECT_TRUE( VectorUtil::removeIf( asset.getDesc()._listPass, [type]( const RenderGraphPassDesc& pass )
+        RenderPipelineDesc desc = asset.getDesc();
+        SW_EXPECT_TRUE( VectorUtil::removeIf( desc._listPass, [type]( const RenderGraphPassDesc& pass )
         { return pass._type == type; } ) > 0 );
+        asset.replaceDesc( std::move( desc ) );
     };
     const auto findMissing = []( const RenderPipelineAsset& asset, const vector<string>& listDefine )
     {
