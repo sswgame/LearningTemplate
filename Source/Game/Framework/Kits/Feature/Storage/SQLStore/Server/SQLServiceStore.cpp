@@ -335,13 +335,13 @@ namespace sw
         _pool.shutdown();
     }
 
-    expected<void> SQLServiceStore::initialize( string_view driverName, const SQLConnectionPoolDesc& settings, string_view migrationFolder, UnixMilliseconds now )
+    expected<void> SQLServiceStore::initialize( string_view driverName, const SQLConnectionPoolDesc& settings, UnixMilliseconds now )
     {
         const expected<ISQLDriver*> driver = SQLDriverRegistry::findDriver( driverName );
         if ( driver.has_value() == false )
             return unexpected( driver.error() );
         ISQLDriver* const                    pDriver             = *driver;
-        expected<unique_ptr<ISQLConnection>> migrationConnection = SQLMigrationRunner::openAndApply( *pDriver, migrationFolder, settings._connection, settings._secret.reveal(), now );
+        expected<unique_ptr<ISQLConnection>> migrationConnection = SQLMigrationRunner::openAndApply( *pDriver, kMigrationFolder, settings._connection, settings._secret.reveal(), now );
         if ( migrationConnection.has_value() == false )
             return unexpected( migrationConnection.error() );
         migrationConnection->reset(); // 마이그레이션 연결은 풀이 제 연결을 열기 전에 닫는다

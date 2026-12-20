@@ -57,7 +57,7 @@ namespace sw
             float3 position{};
             if ( tryGetTargetPosition( query, position, outValue ) == false )
                 return false;
-            outValue.setNumber( static_cast<float64>( kAxis == 0 ? position._x : ( kAxis == 1 ? position._y : position._z ) ) );
+            outValue.setNumber( kAxis == 0 ? position._x : ( kAxis == 1 ? position._y : position._z ) );
             return true;
         }
 
@@ -71,7 +71,7 @@ namespace sw
                 outValue.setText( query.getTargetProblem() );
                 return false;
             }
-            outValue.setNumber( query.getTargetLookup() == AutomationTargetLookup::Found ? 1.0 : 0.0 );
+            outValue.setNumber( query.getTargetLookup() == AutomationTargetLookup::Found );
             return true;
         }
 
@@ -149,7 +149,7 @@ namespace sw
             float3                     otherPosition{};
             if ( tryGetTargetPosition( otherQuery, otherPosition, outValue ) == false )
                 return false;
-            outValue.setNumber( static_cast<float64>( float3::getDistance( position, otherPosition ) ) );
+            outValue.setNumber( float3::getDistance( position, otherPosition ) );
             return true;
         }
 

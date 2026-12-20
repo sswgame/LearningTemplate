@@ -141,7 +141,7 @@ namespace
             SQLConnectionPoolDesc settings;
             settings._connection         = test::makeScratchPath( "store.db" ).str();
             settings._workerCount        = 2;
-            const expected<void> started = _store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } );
+            const expected<void> started = _store.initialize( "sqlite", settings, UnixMilliseconds{ 1 } );
             SW_EXPECT_TRUE_MSG( started.has_value(), test::describeError( started ) );
         }
     };
@@ -712,7 +712,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
     string error;
     {
         SQLServiceStore store;
-        error = test::describeError( store.initialize( "no_such_driver", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
+        error = test::describeError( store.initialize( "no_such_driver", settings, UnixMilliseconds{ 1 } ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos ); // 다른 드라이버로 대신하지 않는다
     }
@@ -720,7 +720,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
         SQLServiceStore store;
         error.clear();
         settings._workerCount = 0;
-        error                 = test::describeError( store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
+        error                 = test::describeError( store.initialize( "sqlite", settings, UnixMilliseconds{ 1 } ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.empty() == false );
         settings._workerCount = 1;
@@ -730,7 +730,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
         const SQLDriverRegistration registration{ driver };
         SQLServiceStore             store;
         error.clear();
-        error = test::describeError( store.initialize( test::FakeSQLDriver::kName, settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) ); // 0000 에 "fake" 방언이 없고 공통 파일도 없다
+        error = test::describeError( store.initialize( test::FakeSQLDriver::kName, settings, UnixMilliseconds{ 1 } ) ); // 0000 에 "fake" 방언이 없고 공통 파일도 없다
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( test::FakeSQLDriver::kName ) != string::npos );
         SW_EXPECT_EQUAL( 0, driver.getOpenCount() );

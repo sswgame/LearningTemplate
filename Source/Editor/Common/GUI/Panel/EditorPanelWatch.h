@@ -32,20 +32,17 @@ namespace sw::editor
             using Type = TValue;
         };
 
-        /** @brief 게터 값을 감시 값으로 씁니다. 열거는 이름(`setEnum`), 수 · bool 은 수입니다. */
+        /** @brief 게터 값을 감시 값으로 씁니다(`AutomationWatchValue::setValue`). */
         template <typename TValue>
         static void write( const TValue& value, AutomationWatchValue& outValue )
         {
-            if constexpr ( std::is_enum_v<TValue> )
-                outValue.setEnum( value );
-            else
-                outValue.setNumber( static_cast<float64>( value ) );
+            outValue.setValue( value );
         }
         /** @brief 목록 칸은 항목 수를 씁니다. */
         template <typename TItem>
         static void write( const vector<TItem>& list, AutomationWatchValue& outValue )
         {
-            outValue.setNumber( static_cast<float64>( list.size() ) );
+            outValue.setNumber( list.size() );
         }
 
         /**

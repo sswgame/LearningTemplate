@@ -41,12 +41,6 @@ namespace sw
         static ModSetDigest make( vector<ModDigestEntry> listEntry );
 
         /**
-         * @brief @p other(상대 — 서버가 보낸 구성 · 세이브에 적힌 구성)와 다른 첫 곳을 사람이 읽는 글로 돌려줍니다. 같으면 빈 글입니다.
-         * @details 핸드셰이크 거절은 이유를 싣지 않는다. 서버 목록 · 로비가 받은 구성을 보여 줄 때 쓰라고 둔 공개 API 다(아직 부르는 화면은 없다).
-         */
-        string describeDifference( const ModSetDigest& other ) const;
-
-        /**
          * @brief 세이브에 적힌 구성 @p saved 를 지금 구성으로 읽어도 되면 true 입니다. 같은 모드의 판이 다르면 이유를 오류로 남기고 false 입니다.
          * @details 새로 켠 모드는 받는다(세이브에 없던 내용이 더해질 뿐이다). 꺼진 모드는 경고(`ModSetDigest.SaveModMissing`)를 남기고 받는다 — 그 내용은 이 판에서 빠지고
          *          게임이 없는 것으로 다룬다(상용 Bethesda Creation · Paradox · 마인크래프트와 같다). 조용히 비우지 않고 알린다.

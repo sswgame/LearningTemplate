@@ -90,7 +90,7 @@ namespace sw
                     return false;
                 }
                 // 행 벡터 규약 — 월드 = 모델 × 유닛 월드.
-                outValue.setNumber( static_cast<float64>( ( boneModel * pMesh->getWorldMatrix() ).getTranslation()._x ) );
+                outValue.setNumber( ( boneModel * pMesh->getWorldMatrix() ).getTranslation()._x );
                 return true;
             }
 
@@ -106,7 +106,7 @@ namespace sw
                     outValue.setText( query.describeMissing( "morph target" ) );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( pMesh->getMorphWeights()[*targetIndex] ) );
+                outValue.setNumber( pMesh->getMorphWeights()[*targetIndex] );
                 return true;
             }
 

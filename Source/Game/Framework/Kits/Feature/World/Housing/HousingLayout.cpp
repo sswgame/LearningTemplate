@@ -99,8 +99,7 @@ namespace sw
         _pWallet  = &wallet;
         _listPlacement.clear();
         _listCellOwner.assign( MathUtil::multiplySize( HousingLayoutInternal::kLayerCount, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
-        _listEdit.clear();
-        _editCursor = 0;
+        clearHistory();
         _placementIDAllocator.restore( 1 );
         ++_revision;
     }
@@ -570,6 +569,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 상태
     // ------------------------------------------------------------------------------
+    void HousingLayout::logBrokenPlacement( const HousingPlacement& placement, HousingPlaceResult result ) const
+    {
+        SW_LOG_ERROR_ID( "HousingLayout.SavedPlacementBreaksRules", "Housing plot '%#': saved placement %# ('%#') is %# under the current rules - the save is refused", _settings._plotID.c_str(),
+                         placement._placementID, placement._partID.c_str(), getEnumName( result ) );
+    }
+
     bool HousingLayout::rebuildOccupancy()
     {
         std::fill( _listCellOwner.begin(), _listCellOwner.end(), 0u );
@@ -584,8 +589,7 @@ namespace sw
                 result = HousingPlaceResult::Ok; // 받침은 2) 에서 본다
             if ( result != HousingPlaceResult::Ok )
             {
-                SW_LOG_ERROR_ID( "HousingLayout.SavedPlacementBreaksRules", "Housing plot '%#': saved placement %# ('%#') is %# under the current rules - the save is refused", _settings._plotID.c_str(),
-                                 placement._placementID, placement._partID.c_str(), getEnumName( result ) );
+                logBroken( placement, result );
                 return false;
             }
             occupy( placement, placement._placementID );
@@ -598,8 +602,7 @@ namespace sw
             computeCells( *pPart, placement._transform, cellMin, cellMax );
             if ( isSupported( *pPart, placement._transform._level, cellMin, cellMax, 0 ) == false )
             {
-                SW_LOG_ERROR_ID( "HousingLayout.SavedPlacementBreaksRules", "Housing plot '%#': saved placement %# ('%#') is %# under the current rules - the save is refused", _settings._plotID.c_str(),
-                                 placement._placementID, placement._partID.c_str(), getEnumName( HousingPlaceResult::NoSupport ) );
+                logBroken( placement, HousingPlaceResult::NoSupport );
                 return false;
             }
         }
@@ -714,8 +717,7 @@ namespace sw
         }
         if ( io.check( validatePlacements() ) == false )
             return;
-        _listEdit.clear();
-        _editCursor = 0;
+        clearHistory();
         ++_revision;
     }
 } // namespace sw

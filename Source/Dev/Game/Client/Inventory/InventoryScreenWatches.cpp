@@ -50,7 +50,7 @@ namespace sw
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pScreen->getHeldSlot() ) );
+                outValue.setNumber( pScreen->getHeldSlot() );
                 return true;
             }
 
@@ -61,7 +61,7 @@ namespace sw
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pScreen->getMenuSlot() ) );
+                outValue.setNumber( pScreen->getMenuSlot() );
                 return true;
             }
 
