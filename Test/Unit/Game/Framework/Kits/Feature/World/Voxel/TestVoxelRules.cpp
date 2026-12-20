@@ -240,8 +240,8 @@ SW_TEST_CASE( VoxelBlockCatalogTest, UnknownDropFailsTheLoad )
 SW_TEST_CASE( VoxelBlockCatalogTest, MaterialAtlasGridMustMatchTheCatalog )
 {
     VoxelFixture rig;
-    const float4 catalogGrid{ static_cast<float32>( rig._catalog.getAtlasColumns() ), static_cast<float32>( rig._catalog.getAtlasRows() ),
-                              static_cast<float32>( rig._catalog.getTileTexels() ), 0.0f };
+    const VoxelBlockCatalogRootDef rootDefaults{}; // 틀의 카탈로그는 루트 속성을 적지 않아 기본값이다
+    const float4                   catalogGrid{ static_cast<float32>( rootDefaults._atlasColumns ), static_cast<float32>( rootDefaults._atlasRows ), static_cast<float32>( rootDefaults._tileTexels ), 0.0f };
     const float4 otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
 
     VoxelAtlasGridGate same;

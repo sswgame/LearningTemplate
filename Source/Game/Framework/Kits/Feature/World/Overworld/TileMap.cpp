@@ -84,8 +84,7 @@ namespace sw
     void TileMap::clear()
     {
         _data = TileMapXMLData{};
-        _listTileSolid.clear();
-        rebuildWarpIndex();
+        rebuildDerived();
     }
 
     void TileMap::resize( int32 width, int32 height )

@@ -63,8 +63,6 @@ namespace sw
         int32 getWidth() const { return _data._width; }
         /** @brief 맵 높이(타일 수)를 반환합니다. */
         int32 getHeight() const { return _data._height; }
-        /** @brief 맵 표시 이름을 반환합니다. */
-        const string& getName() const { return _data._name; }
         /** @brief 원본 XML 경로를 반환합니다. */
         const string& getSourcePath() const { return _data._sourcePath; }
         /** @brief 기본 스폰 X를 반환합니다. */

@@ -259,11 +259,6 @@ namespace sw
         return _pCatalog != nullptr && _pCatalog->isSolid( getBlock( x, y, z ) );
     }
 
-    bool VoxelWorld::isOpaque( int32 x, int32 y, int32 z ) const
-    {
-        return _pCatalog != nullptr && _pCatalog->isOpaque( getBlock( x, y, z ) );
-    }
-
     optional<int32> VoxelWorld::findTopSolidY( int32 x, int32 z ) const
     {
         for ( int32 y = kVoxelChunkHeight - 1; y >= 0; --y )
