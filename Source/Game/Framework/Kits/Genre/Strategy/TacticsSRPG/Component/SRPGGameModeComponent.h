@@ -4,7 +4,8 @@
  *        씬 데이터로 열고, 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)으로, 적 · 제3세력 페이즈는 AI 로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 커서 · 모습은 클라이언트 모듈
  *          (`Game_Client_TacticsSRPG` 의 `SRPGCursorComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
- *          적이 모두 쓰러지면 승리, 아군이 모두 쓰러지면 패배다. 전장 크기 · 지형 · 유닛 배치는 씬 데이터, 수치는 카탈로그다.
+ *          승패는 씬의 작전 규칙(`SRPGMissionRule`: 전멸 · 지휘관 격파 · 지점 도달 · 턴 버티기 · 턴 제한)이 정한다(기본은 적 전멸 승리, 아군 전멸 패배).
+ *          전장 크기 · 지형(기본 + 칠하는 사각형) · 유닛 배치(지휘관 표시 포함)는 씬 데이터, 수치는 카탈로그다.
  *          장르 완결 루프 시나리오: `game/testbed/automation/kitdemo_tactics.scenario.xml`.
  */
 #pragma once
@@ -21,6 +22,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -40,6 +42,21 @@ namespace sw
         CatalogKey<SRPGUnitDef> _unitID{};
         PROPERTY( Required, Tooltip = "Cell the unit starts on" )
         int2 _cell{ 0, 0 };
+        PROPERTY( Min = 0, Max = 1, Tooltip = "1 = commander: the mission rule's commander objective and commander loss read it, and the AI weighs hits on it" )
+        uint8 _bCommander{ SW_FALSE };
+    };
+
+    /** @brief 판을 열 때 사각형(양 끝 포함) 하나를 한 지형으로 칠하는 줄입니다. 기본 지형 위에 덮는다. */
+    REFLECT()
+    struct SW_KIT_API SRPGTerrainPatch
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Terrain id painted over the rectangle" )
+        CatalogKey<SRPGTerrainDef> _terrainID{};
+        PROPERTY( Required, Tooltip = "One corner of the rectangle (inclusive)" )
+        int2 _from{ 0, 0 };
+        PROPERTY( Required, Tooltip = "The opposite corner of the rectangle (inclusive)" )
+        int2 _to{ 0, 0 };
     };
 
     /**
@@ -63,6 +80,8 @@ namespace sw
         [[nodiscard]] bool confirmCell( int2 cell );
         /** @brief 아군 페이즈를 끝냅니다(고른 것을 놓는다). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool endPlayerPhase();
+        /** @brief 고른 유닛을 개발합니다(개발 분기 중 첫 번째, 행동은 쓰지 않는다). 고른 유닛이 없거나 기체 레벨이 모자라 갈 분기가 없으면 false 입니다. */
+        [[nodiscard]] bool developSelected();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireField`, 클라이언트 뷰는 열린 판에서만 돈다). */
@@ -109,7 +128,7 @@ namespace sw
         }
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 빈 값입니다. 카탈로그는 이미 받은 뒤여야 한다. */
         [[nodiscard]] optional<SRPGBattlefield> makeField() const;
-        /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */
+        /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. MAP 병기는 적의 칸을 겨눈다. 칠 수 없으면 false 입니다. */
         [[nodiscard]] bool attackTarget( int32 targetIndex );
         /** @brief 적 · 제3세력 페이즈를 AI 가 끝냅니다. 움직일 유닛이 없으면 페이즈를 넘깁니다. */
         void runAIPhase();
@@ -125,6 +144,10 @@ namespace sw
         CatalogKey<SRPGTerrainDef> _defaultTerrain{};
         PROPERTY( Category = "Field", DisplayName = "Seed" )
         uint32 _seed{ 7 };
+        PROPERTY( Category = "Field", DisplayName = "Terrain Patches", Tooltip = "Rectangles painted over the default terrain when the battle opens, in order" )
+        vector<SRPGTerrainPatch> _listTerrainPatch{};
+        PROPERTY( Category = "Rules", DisplayName = "Mission Rule", Tooltip = "Win and loss conditions: objective, turn limit, goal cells, commander loss (default: defeat every enemy)" )
+        SRPGMissionRule _missionRule{};
         PROPERTY( Category = "Units", DisplayName = "Player Units", Tooltip = "Unit and starting cell of each player unit" )
         vector<SRPGUnitPlacement> _listPlayerPlacement{};
         PROPERTY( Category = "Units", DisplayName = "Enemy Units", Tooltip = "Unit and starting cell of each enemy unit" )

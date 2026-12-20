@@ -31,4 +31,9 @@
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
+	<!-- 택틱스: 고른 유닛 개발 -->
+	<action name="KitDemo.Develop" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
 </InputMap>

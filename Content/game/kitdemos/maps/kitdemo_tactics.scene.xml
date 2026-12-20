@@ -44,12 +44,16 @@
 							<entry key="Developed">SRPGLevelUp</entry>
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
-						<_listPlayerPlacement>
-							<SRPGUnitPlacement _unitID="demo_knight" _cell="0,1" />
+						<_listTerrainPatch>
+								<SRPGTerrainPatch _terrainID="forest" _from="0,0" _to="5,0" />
+							</_listTerrainPatch>
+							<_missionRule _objective="DefeatCommander" _turnLimit="5" _bLoseOnCommander="1" />
+							<_listPlayerPlacement>
+							<SRPGUnitPlacement _unitID="demo_knight" _cell="0,1" _bCommander="1" />
 						</_listPlayerPlacement>
 						<_listEnemyPlacement>
 							<SRPGUnitPlacement _unitID="demo_guard" _cell="3,1" />
-							<SRPGUnitPlacement _unitID="demo_guard" _cell="5,1" />
+							<SRPGUnitPlacement _unitID="demo_guard" _cell="5,1" _bCommander="1" />
 						</_listEnemyPlacement>
 					</SRPGGameModeComponent>
 					<SRPGCursorComponent _localID="8684156954649958172" _componentName="SRPGCursorComponent"
@@ -57,13 +61,15 @@
 					                     _moveAction="Move"
 					                     _confirmAction="KitDemo.Confirm"
 					                     _endTurnAction="KitDemo.EndTurn"
+					                     _developAction="KitDemo.Develop"
 					                     _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                     _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                     _tileColor="0.3,0.35,0.3,1"
 					                     _playerColor="0.2,0.6,1,1"
 					                     _selectedColor="0.6,0.9,1,1"
 					                     _enemyColor="1,0.3,0.2,1"
-					                     _cursorColor="1,0.95,0.3,1" />
+					                     _cursorColor="1,0.95,0.3,1"
+					                     _threatColor="0.6,0.15,0.1,1" />
 				</_listComponent>
 			</GameObject>
 		</entity>
