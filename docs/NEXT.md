@@ -6,7 +6,7 @@
 
 - 이 물결은 작업자를 병합 · 검증 담당 포함 9 명까지 띄운다(사용자 결정 2026-12-20, 이번 세션만).
 - 순서(사용자 지시 2026-12-20): ① preflight 통과분을 push 한다 → ② 이 파일의 끝난 줄을 정리한다 → ③ `Source` 전체를 성능(1 ms 넘는 비용) · 과설계 최소화 · 과분할 최소화 · 단일화 / 공통화 기준으로 다시 리팩토링한다(작업자 갈래로 나눠 띄우고, 폴더별 `code-simplifier` 를 돌린다).
-- ③ 전체 리팩토링 갈래(2026-12-21 띄움, 갈래마다 맡은 폴더의 파일을 모두 읽고 "읽은 파일 N / 전체 N" 을 보고한다): w-fa `Source/Core` · w-fb `Engine/Graphics` + `Engine/Renderer` · w-fc `Engine` 나머지 · w-fd `Editor` · w-fe `Game/Framework/Kits/Feature` · w-ff `Game` 나머지 · w-fg `Dev` · `Host` · `Programs` · `Platform`. 끝나면 폴더별 `code-simplifier` 를 돌린다.
+- ③ 전체 리팩토링 갈래(2026-12-21 띄움, 갈래마다 맡은 폴더의 파일을 모두 읽고 "읽은 파일 N / 전체 N" 을 보고한다): w-fa `Source/Core` · w-fb `Engine/Graphics` + `Engine/Renderer` · w-fc `Engine` 나머지 · w-fd `Editor` · w-fe `Game/Framework/Kits/Feature` · w-ff `Game` 나머지. w-fb(600 파일 중 6 개) · w-fg(590 중 25 개)는 범위가 커서 읽다 멈췄다. 작은 갈래로 다시 나눈다(한 갈래 약 100 파일 이하): 지금 도는 것 w-fh `Graphics/RHI` 앞 절반 · w-fi `Graphics/RHI` 뒤 절반 · w-fj `Graphics` 의 Shader · Material · Mesh · Texture · w-fk `Renderer/Frame`. 다음 차례: `Graphics` 나머지(2D · Canvas · Debug · DebugDraw · Lighting · View) · `Renderer` 나머지 · `Dev/Engine` · `Dev/Game` · `Dev/Features` · `Dev/Tools/Client` · `Dev/Tools` 나머지 · `Host` · `Programs`. 끝나면 폴더별 `code-simplifier` 를 돌린다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다.
   - friend TestAccess 는 Core 6 파일만 남긴다(사용자 결정 2026-12-20). 나머지 52 파일은 공개 창구 없이 리플렉션이 비공개 멤버 · 함수도 읽게 넓혀 테스트가 `TypeInfo` 로 읽게 한다(갈래 w-rj).
