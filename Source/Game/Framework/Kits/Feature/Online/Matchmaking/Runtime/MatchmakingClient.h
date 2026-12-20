@@ -34,26 +34,10 @@ namespace sw
          */
         [[nodiscard]] bool claimNotifications( ConsumerLease& outLease ) { return _notificationConsumerLock.claim( outLease ); }
         /** @brief 아래 `poll*` 는 모두 `claimNotifications` 로 받은 표를 넘겨야 합니다(아니면 어서션이고 꺼내지 않습니다). */
-        void pollPartyUpdates( const ConsumerLease& lease, vector<PartySnapshot>& outListParty )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _partyBuffer.moveAllTo( outListParty );
-        }
-        void pollInvites( const ConsumerLease& lease, vector<PartyInvite>& outListInvite )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _inviteBuffer.moveAllTo( outListInvite );
-        }
-        void pollLobbyUpdates( const ConsumerLease& lease, vector<LobbySnapshot>& outListLobby )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _lobbyBuffer.moveAllTo( outListLobby );
-        }
-        void pollMatchResults( const ConsumerLease& lease, vector<MatchAssignment>& outListAssignment )
-        {
-            if ( isConsumerLeaseHeld( lease ) )
-                _matchBuffer.moveAllTo( outListAssignment );
-        }
+        void pollPartyUpdates( const ConsumerLease& lease, vector<PartySnapshot>& outListParty ) { moveHeld( lease, _partyBuffer, outListParty ); }
+        void pollInvites( const ConsumerLease& lease, vector<PartyInvite>& outListInvite ) { moveHeld( lease, _inviteBuffer, outListInvite ); }
+        void pollLobbyUpdates( const ConsumerLease& lease, vector<LobbySnapshot>& outListLobby ) { moveHeld( lease, _lobbyBuffer, outListLobby ); }
+        void pollMatchResults( const ConsumerLease& lease, vector<MatchAssignment>& outListAssignment ) { moveHeld( lease, _matchBuffer, outListAssignment ); }
         /** @brief 마지막으로 받은 내 파티입니다. 멤버가 비어 있으면 파티가 없는 것입니다. */
         const PartySnapshot& getParty() const { return _party; }
 
@@ -64,10 +48,14 @@ namespace sw
         void onPush( MatchmakingMethod::Match, const MatchAssignment& body );
 
     private:
-        bool isConsumerLeaseHeld( const ConsumerLease& lease ) const
+        /** @brief 네 버퍼가 한 표를 나눠 쓰므로 버퍼의 `moveAllTo( lease, … )` 대신 이 표로 판정합니다(표가 아니면 어서션이고 꺼내지 않는다). */
+        template <typename T>
+        void moveHeld( const ConsumerLease& lease, NotificationBuffer<T>& buffer, vector<T>& outList )
         {
-            SW_ASSERT( _notificationConsumerLock.isHeldBy( lease ) );
-            return _notificationConsumerLock.isHeldBy( lease );
+            const bool bHeld = _notificationConsumerLock.isHeldBy( lease );
+            SW_ASSERT( bHeld );
+            if ( bHeld )
+                buffer.moveAllTo( outList );
         }
 
     private:

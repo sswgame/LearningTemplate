@@ -29,8 +29,7 @@ namespace sw
         _pTradeLogic = pTradeLogic;
         _pDirectory  = pDirectory;
         _presenceFinds.link( pPresence );
-        initializeCalls( metricRegistry, "trade" );
-        setReady( pTradeLogic != nullptr );
+        initializeCalls( metricRegistry, "trade", pTradeLogic != nullptr );
     }
 
     void TradeService::shutdown()
