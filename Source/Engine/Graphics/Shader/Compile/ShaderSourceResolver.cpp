@@ -284,7 +284,11 @@ namespace sw
         {
             const string             domain{ pDomain };
             const optional<DiskPath> folder = assetPaths.toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
-            if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
+            const bool               bFound = folder.has_value() && FileUtil::isFolder( *folder );
+            // 엔진 헤더는 필수다. 공용 팩의 `shaders` 는 셰이더를 가진 때만 있다(git 은 빈 폴더를 두지 않는다) — 없으면 `#include` 뿌리가 아니다.
+            if ( bFound == false && domain != constant::path::kEnginePack )
+                continue;
+            if ( bFound == false )
             {
                 SW_LOG_ERROR_ID( "ShaderSource.ShaderIncludeRootNo", "Shader include root '%#/%#' has no folder on disk - the engine headers cannot be found", domain, constant::path::kShaderFolder );
                 return nullopt;
