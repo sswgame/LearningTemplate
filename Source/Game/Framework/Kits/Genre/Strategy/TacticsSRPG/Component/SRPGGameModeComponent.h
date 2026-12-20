@@ -55,8 +55,6 @@ namespace sw
         SRPGGameModeComponent();
         ~SRPGGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(아군 페이즈에만 받는다, 게임 스레드) ----
         /**
          * @brief 칸 @p cell 을 확정합니다. 고른 유닛이 없으면 그 칸의 아군을 고르고, 고른 유닛의 칸이면 대기(행동 끝), 적이면 닿는 첫 무기로 공격, 빈 칸이면 이동합니다.
@@ -91,6 +89,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 false 입니다. */

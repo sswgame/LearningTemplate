@@ -48,8 +48,6 @@ namespace sw
         ActionCombatRoomHUDComponent();
         ~ActionCombatRoomHUDComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
@@ -61,6 +59,10 @@ namespace sw
         int32 getGateLockedValue() const { return _bGateLocked != SW_FALSE ? 1 : 0; }
         /** @brief 걸어 둔 뷰모델입니다. 시작하지 않았으면 nullptr 입니다. */
         const ActionCombatRoomHUDViewModel* findViewModel() const { return _viewModel.get(); }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         void onGateStateChanged( const ClearGateStateChangedEvent& event );

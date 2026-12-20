@@ -42,7 +42,6 @@ namespace sw
         ConquestGameModeComponent();
         ~ConquestGameModeComponent() override;
 
-        void               serializeGameState( StateIO& io ) override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
         // ---- 명령(게임 스레드) ----
@@ -73,6 +72,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터의 시작 건물을 지을 수 있는지 봅니다(건물이 병사를 훈련하고 거점 · 병종이 카탈로그에 있다). 틀렸으면 오류를 남기고 false 입니다. */

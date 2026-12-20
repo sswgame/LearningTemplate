@@ -56,8 +56,6 @@ namespace sw
         PlayerControllerComponent();
         ~PlayerControllerComponent() override = default;
 
-        void onUnregister( GameObjectManager& manager ) override;
-
         void produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent ) override;
 
         uint32  getPlayerIndex() const { return _playerIndex; }
@@ -72,6 +70,7 @@ namespace sw
         void onPossessed( PawnComponent& pawn ) override;
         /** @brief 넣었던 입력 레이어를 뺍니다. 폰을 바꾸는 중이 아니면 빙의 해제 이벤트를 냅니다. */
         void onUnpossessed( PawnComponent& pawn ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 폰 스키마의 이름 중 입력 맵에 없는 것을 경고합니다. 폰마다 한 번만 경고합니다. */

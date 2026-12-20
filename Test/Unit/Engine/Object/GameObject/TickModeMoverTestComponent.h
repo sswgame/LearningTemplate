@@ -221,9 +221,8 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 형식이 선언한 그룹(`TickGroupComesFromTheType`)
 
         uint32 _tickCount = 0;
-
-    protected:
         void onTick( TickContext& /*context*/ ) override { ++_tickCount; }
+
     };
 
     /** @brief 그룹을 선언하지 않고 기반에서 물려받는 파생 컴포넌트입니다. */
@@ -253,12 +252,6 @@ namespace sw
         uint32         _tickCount          = 0;    ///< 주 틱이 불린 수
         uint32         _slowCount          = 0;
 
-        void onRegister( GameObjectManager& manager ) override
-        {
-            Component::onRegister( manager );
-            (void)registerSubTick( TickGroup::DuringPhysics, kSlowSubTick, TickPhase::Normal, 0, kSlowTickInterval );
-        }
-
         void onTick( TickContext& context ) override
         {
             ++_tickCount;
@@ -273,6 +266,13 @@ namespace sw
         {
             if ( subTickID == kSlowSubTick )
                 ++_slowCount;
+        }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override
+        {
+            Component::onRegister( manager );
+            (void)registerSubTick( TickGroup::DuringPhysics, kSlowSubTick, TickPhase::Normal, 0, kSlowTickInterval );
         }
     };
 

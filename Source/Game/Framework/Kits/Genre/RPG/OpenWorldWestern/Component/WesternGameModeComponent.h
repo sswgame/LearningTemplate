@@ -54,8 +54,6 @@ namespace sw
         WesternGameModeComponent();
         ~WesternGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         /** @brief 판이 열렸으면 읽은 서부극 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 품종을 찾는다). */
         const WesternCatalog* findWesternCatalog() const { return isStarted() ? _pWesternCatalog.get() : nullptr; }
         /** @brief 판이 열렸으면 게임 범위의 아이템 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 먹이 조각을 찾는다). */
@@ -90,6 +88,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 이 기수를 주인으로 둔 말 AI 를 모두 부릅니다. 틱 뒤에 돕니다. */

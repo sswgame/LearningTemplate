@@ -69,8 +69,6 @@ namespace sw
         MonsterHuntGameModeComponent();
         ~MonsterHuntGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /** @brief 지금 제안보다 `_askStep` 높은 보상을 요구합니다. 받아들이거나 결렬되면 조사로 넘어갑니다. 흥정 중이 아니면 false 입니다. */
         [[nodiscard]] bool submitRaise();
@@ -150,13 +148,14 @@ namespace sw
         bool isWeaknessKnown() const;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        /** @brief 승리면 흥정한 보상을 돈으로 냅니다. */
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
-        /** @brief 승리면 흥정한 보상을 돈으로 냅니다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */

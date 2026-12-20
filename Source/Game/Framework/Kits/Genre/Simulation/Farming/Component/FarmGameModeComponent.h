@@ -90,9 +90,6 @@ namespace sw
         FarmGameModeComponent();
         ~FarmGameModeComponent() override;
 
-        /** @brief 농장 상태(밭, 출하함 구간, 농부, 날씨)를 씁니다. 달력은 월드 상태(`GameStateComponent`), 가방 · 돈은 플레이어 상태(`InventoryComponent` · `WalletComponent`)가 싣습니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 뷰가 읽는 것(PostUpdate. 디렉터가 쓰지 않는 그룹) ----
         /** @brief 공유 시계의 시각(0~24)입니다. 디렉터가 틱마다 옮겨 적으며, 뷰는 PostUpdate 에서 이것만 읽습니다. */
         float32          getHourOfDay() const { return _hourOfDay; }
@@ -145,6 +142,7 @@ namespace sw
         [[nodiscard]] bool findTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
+        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         /** @brief 작물 카탈로그를 읽고 밭과 출하함을 새로 만들며, 같은 오브젝트의 판 상태와 플레이어 상태(조종자)의 가방 · 지갑을 엽니다(새 판일 때만 시작 돈과 씨앗을 줍니다). */
@@ -152,11 +150,12 @@ namespace sw
         void               onStateRestored( bool bRestored ) override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
         /** @brief 농부 폰을 쥔 조종자가 자동 플레이 스위치와 어긋났으면 true 입니다(틱 뒤 플러시가 맞춘다). */
         bool hasPendingSpawn() const override;
+        /** @brief 농장 상태(밭, 출하함 구간, 농부, 날씨)를 씁니다. 달력은 월드 상태(`GameStateComponent`), 가방 · 돈은 플레이어 상태(`InventoryComponent` · `WalletComponent`)가 싣습니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 지금 작물 카탈로그로 가방의 아이템 목록과 가게 씨앗 목록을 채웁니다(시작 · 다시 읽힌 카탈로그). */

@@ -97,9 +97,6 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        /** @brief 애니메이션 시스템에 LOD 클라이언트로 등록합니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         /**
          * @brief 시간, 상태 기계, "끝나면 다음"은 매 틱 진행합니다. 스프라이트 프레임과 트랜스폼 키는 애니메이션 LOD 를 따릅니다. 어느 뷰에도
          *        안 보이면 넘기지 않고, 주기가 1 보다 크면 그 주기의 프레임에만 넘깁니다(다시 보이게 되면 그 프레임에 곧바로 맞춥니다).
@@ -152,6 +149,11 @@ namespace sw
          */
         void                      setNotifyListener( IAnimationNotifyListener* pListener ) { _notifyDispatch.setListener( pListener ); }
         IAnimationNotifyListener* getNotifyListener() const { return _notifyDispatch.getListener(); }
+
+    protected:
+        /** @brief 애니메이션 시스템에 LOD 클라이언트로 등록합니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         void tryLoadAnimationGraph();

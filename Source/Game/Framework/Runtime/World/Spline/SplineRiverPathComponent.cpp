@@ -32,8 +32,6 @@ namespace sw
         void onBeginPlay() override;
         void onPostLoad() override;
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 이 컴포넌트가 사라지면 물의 경로를 다시 손으로 고칠 수 있게 합니다(`WaterBodyComponent::clearRiverPathSource`). */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 스플라인 곡선 번호나 물 위치가 바뀌었으면 다시 샘플해 넘깁니다. */
         void onTick( TickContext& context ) override;
 
@@ -49,6 +47,10 @@ namespace sw
          * @details `WaterBodyComponent::_listRiverPoint` 와 같은 좌표다(수면은 오너 월드 위치만 원점으로 쓴다).
          */
         static void sampleRiverPoints( const SplinePath& worldPath, const float3& waterWorldPosition, float32 spacing, vector<float3>& outListPoint );
+
+    protected:
+        /** @brief 이 컴포넌트가 사라지면 물의 경로를 다시 손으로 고칠 수 있게 합니다(`WaterBodyComponent::clearRiverPathSource`). */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "River", DisplayName = "Sample Spacing", Min = 0.1, Units = m, Tooltip = "Distance between river points taken from the spline" )

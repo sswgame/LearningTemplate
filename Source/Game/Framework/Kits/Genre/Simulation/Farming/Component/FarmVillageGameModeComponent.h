@@ -57,8 +57,6 @@ namespace sw
         FarmVillageGameModeComponent();
         ~FarmVillageGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         /** @brief 마을 사람 @p npcIndex 의 일정상 위치(지면)입니다. 뷰가 PostUpdate 에서 읽습니다. 범위 밖이면 원점입니다. */
         AbsolutePosition getVillagerPosition( int32 npcIndex ) const;
         int32            getVillagerCount() const { return static_cast<int32>( _listPosition.size() ); }
@@ -73,6 +71,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 내비 격자를 세우고 장애물 이름 목록의 씬 오브젝트(정적 바디) 자리를 막습니다. 격자 크기가 없거나 장애물에 정적 바디가 없으면 false 입니다. */

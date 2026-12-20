@@ -35,7 +35,6 @@ namespace sw
         ~GameFeatureReceiverComponent() override = default;
 
         void onBeginPlay() override;
-        void onUnregister( GameObjectManager& manager ) override;
 
         /** @brief 받는 이름을 정합니다(코드로 만든 오브젝트 · 테스트 — 시작하기 전에). 씬에 놓은 것은 PROPERTY 가 채웁니다. */
         void                 setReceiver( const hashed_string& receiver ) { _receiver = receiver; }
@@ -49,6 +48,9 @@ namespace sw
         void removeFeatureComponent( uint32 ruleID );
         /** @brief 지금 붙어 있는 기능 컴포넌트 수입니다. */
         uint32 getAddedCount() const { return static_cast<uint32>( _listAdded.size() ); }
+
+    protected:
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 규칙 하나가 붙인 컴포넌트입니다. */

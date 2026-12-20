@@ -51,8 +51,6 @@ namespace sw
         ActionCombatGameModeComponent();
         ~ActionCombatGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /**
          * @brief 이번 프레임의 플레이어 입력을 넘깁니다. 다음 규칙 걸음(`updateGame`)이 걷기 · 공격 · 대시로 씁니다.
@@ -75,13 +73,14 @@ namespace sw
         const float2& getPlayerPosition() const { return _playerPosition; }
         FUNCTION( Watch = "ActionCombat.PlayerX", Tooltip = "Player room-plane X (m) in the action combat run" )
         float32 getPlayerX() const { return _playerPosition._x; }
+        /** @brief 승리면 결과 값 `heal`(`_victoryHeal`)을 냅니다. 패배는 넘길 값이 없다. */
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
-        /** @brief 승리면 결과 값 `heal`(`_victoryHeal`)을 냅니다. 패배는 넘길 값이 없다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 받아 둔 입력 명령으로 플레이어를 움직이고 룸 입력을 만듭니다. 모은 누름은 여기서 비운다. */

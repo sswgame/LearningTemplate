@@ -68,12 +68,6 @@ namespace sw
         /** @brief 대상이 공간(3D · 2D)마다 올리는 씬 공간 색인 층입니다(`SceneSpatialGridSubsystem`). 헤더가 서술자 형식을 몰라도 되게 .cpp 에 정의한다. */
         static const SpatialGridLayerDesc& getSpatialLayer( InteractionSpace space );
 
-        /**
-         * @brief 씬의 상호작용 대상 목록(`ComponentRegistry`)과 공간 색인(공간마다 항목 하나, 반 크기 = 최대 도달 거리)에 등록합니다.
-         *        하는 쪽이 씬 전체를 순회하지 않고 이 목록 · 격자에서 고릅니다.
-         */
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onPostLoad() override;
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
@@ -138,6 +132,14 @@ namespace sw
         uint32 getCompletedCount() const { return _completedCount.load( std::memory_order_relaxed ); }
         /** @brief 마지막으로 끝낸 쪽입니다. 밀기 방향과 채집 보상 대상을 정하는 데 씁니다. */
         GameObjectHandle getLastInteractor() const { return _lastInteractor; }
+
+    protected:
+        /**
+         * @brief 씬의 상호작용 대상 목록(`ComponentRegistry`)과 공간 색인(공간마다 항목 하나, 반 크기 = 최대 도달 거리)에 등록합니다.
+         *        하는 쪽이 씬 전체를 순회하지 않고 이 목록 · 격자에서 고릅니다.
+         */
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief @p component 와 같은 오브젝트의 상호작용입니다. 없으면 nullptr 입니다. */

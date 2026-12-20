@@ -158,8 +158,6 @@ namespace sw
          * @details 렌더 수집기가 빛마다 읽어 패킷에 싣고(`RenderPacketSceneCollector::collectLensFlares`) 렌즈 플레어 패스가 그린다. 못 읽으면 오류를 한 번 남기고 그 빛은 플레어가 없다.
          */
         const string& getLensFlarePath() const { return _lensFlarePath.path(); }
-        /** @brief 빛 목록의 칸은 종류입니다(방향광이 0 — 종류 순서로 돌면 앞에 온다). 종류는 만들 때 정해진다. */
-        uint32 getRegistryChannel() const override { return _lightType; }
 
     protected:
         /**
@@ -186,6 +184,8 @@ namespace sw
          * @details 방향은 `_directionType` 의 xyz 만 씁니다 — w 는 종류이고 이미 채워져 있습니다.
          */
         virtual void writeGPULightKindProperties( GPULight& outLight ) const = 0;
+        /** @brief 빛 목록의 칸은 종류입니다(방향광이 0 — 종류 순서로 돌면 앞에 온다). 종류는 만들 때 정해진다. */
+        uint32 getRegistryChannel() const override { return _lightType; }
 
     private:
         /** @brief 저장 · 인스펙터 값의 조명 채널 밖 비트를 오류로 알리고 뗀다. */

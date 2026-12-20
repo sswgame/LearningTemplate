@@ -113,6 +113,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 셰이프를 덮는 월드 상자입니다 — 메시 없이 충돌만 있는 바닥 · 벽도 자기 크기만큼 스트리밍된다. 메시 에셋에서 점을 채우는 셰이프(`_meshPath`)는 잴 점이 없어 뺀다(그 메시를 그리는 컴포넌트가 낸다). */
         bool computeStreamingBounds( AABB& outBox ) const override;
+        /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
+        void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
 
     protected:
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다(정적 · 키네마틱은 트랜스폼이 운동이다). */
@@ -124,8 +126,6 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
-        void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
         void onPrePhysicsStep( const FixedStepContext& context );
         /** @brief 키네마틱 바디의 이동 출발 자세를 키에서 되돌린 바디 자세로 맞춥니다(트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다). */
         void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) override;

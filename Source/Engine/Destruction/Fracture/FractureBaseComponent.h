@@ -151,9 +151,6 @@ namespace sw
         FractureBaseComponent();
         ~FractureBaseComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
-
         void onBeginPlay() override;
 
         /**
@@ -277,6 +274,8 @@ namespace sw
         void onPostPhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */

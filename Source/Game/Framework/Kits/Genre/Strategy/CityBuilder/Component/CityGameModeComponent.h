@@ -41,8 +41,6 @@ namespace sw
         CityGameModeComponent();
         ~CityGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
         /** @brief 빨리 감기를 누르고 있는지 넘깁니다 — 다음 걸음이 쓴다(놓을 때까지 다시 넘기지 않아도 유지된다). 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] bool submitFastForward( bool bHeld );
@@ -51,12 +49,13 @@ namespace sw
 
         /** @brief 도시 금고는 플레이어 지갑입니다. 없으면 nullptr 입니다. */
         const Wallet* findCityWallet() const override;
+        void          collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 빈 도시를 열고 공유 땅을 빌립니다(시작과 복원이 같은 설정으로 연다). 설정이 범위 밖이면 도시가 오류를 남기고 false 입니다. */

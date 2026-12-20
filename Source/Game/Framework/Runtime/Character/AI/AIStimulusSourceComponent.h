@@ -41,9 +41,6 @@ namespace sw
         AIStimulusSourceComponent();
         ~AIStimulusSourceComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
-
         uint8 getTeam() const { return _team; }
         /** @brief 팀을 정합니다. 등록 전(붙인 직후 · 로드)에만 부릅니다 — 등록된 뒤에는 층을 옮기지 않습니다. */
         void    setTeam( uint8 team ) { _team = team; }
@@ -63,6 +60,10 @@ namespace sw
          *          @p inoutListKey 는 질의 버퍼다(감각이 들고 있어 프레임마다 새로 잡지 않는다).
          */
         static void gatherStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey );
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "AI", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Team index; AI senses only look at teams other than their own" )

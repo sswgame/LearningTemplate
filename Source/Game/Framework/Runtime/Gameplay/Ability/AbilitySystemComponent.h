@@ -156,8 +156,6 @@ namespace sw
         AbilitySystemComponent();
         ~AbilitySystemComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         /**
          * @brief 무기 · 근접 · 장치가 보낸 맞음(`GameObjectEvents::_hitReceived`)을 피해 이펙트로 받습니다(언리얼 GAS 의 TakeDamage → Damage 메타 어트리뷰트 자리).
          * @details 즉시 이펙트(피해 공식 `DamageExecution`, SetByCaller "Damage" = 피해 × 히트 존 배율)를 자기에게 걸어 메타 어트리뷰트 `IncomingDamage` 로 넣는다 —
@@ -434,6 +432,10 @@ namespace sw
         const hashed_string& getMaxHealthAttribute() const { return _maxHealthAttribute; }
         /** @brief 체력 원천의 읽기 값입니다. `_healthAttribute` 와 `_maxHealthAttribute` 의 current 를 읽고, 체력이 0 이하이면 쓰러진 것으로 봅니다. 체력 어트리뷰트가 없으면 `_bHasHealth` 가 SW_FALSE 입니다. */
         HealthReading getHealthReading() const;
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 부여된 어빌리티 하나입니다(언리얼의 `FGameplayAbilitySpec` 에 해당). 주소가 바뀌지 않도록 `unique_ptr` 로 보관한다. */

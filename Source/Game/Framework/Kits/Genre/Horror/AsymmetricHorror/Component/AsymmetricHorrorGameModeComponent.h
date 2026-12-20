@@ -44,7 +44,6 @@ namespace sw
         AsymmetricHorrorGameModeComponent();
         ~AsymmetricHorrorGameModeComponent() override;
 
-        void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
@@ -87,6 +86,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터로 판의 설정을 만듭니다. */

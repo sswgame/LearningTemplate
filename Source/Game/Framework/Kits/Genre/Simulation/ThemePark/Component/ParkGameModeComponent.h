@@ -61,9 +61,6 @@ namespace sw
         ParkGameModeComponent();
         ~ParkGameModeComponent() override;
 
-        /** @brief 공원 상태(시뮬레이션, 건설한 배치, 열차 위치)를 씁니다. 금고는 상태 칸이다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
         /** @brief 배치 하나를 건설합니다. 판이 열리지 않았거나 없는 번호 · 이미 지은 것 · 돈 부족 · 테스트 운행 실패면 false 입니다. */
         [[nodiscard]] bool submitBuild( int32 placementIndex );
@@ -93,13 +90,15 @@ namespace sw
         void findGuestRoute( const float3& from, const float3& to, vector<float3>& outListPoint ) const;
         /** @brief 공원과 놀이기구의 지금 상태를 로그로 남깁니다. */
         void logStatus() const override;
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         /** @brief 배치 데이터를 읽고 공원을 열어 처음 두 개(가장 싼 평지 놀이기구와 코스터)를 건설합니다. */
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        /** @brief 공원 상태(시뮬레이션, 건설한 배치, 열차 위치)를 씁니다. 금고는 상태 칸이다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 건설한 코스터 하나입니다. 트랙은 열차가 가리키므로 힙에 둡니다(목록이 자라도 주소가 그대로입니다). */

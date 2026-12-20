@@ -32,13 +32,15 @@ namespace sw
         Subscription    _hitSubscription;
         HitReceiverPort _hitReceiverPort;
 
+        /** @brief 반응(맞음 사건)을 받으면 `E` 를 적습니다. */
+        void handleHit( const HitInfo& /*hit*/ ) { _order.push_back( 'E' ); }
+
+    protected:
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
             _hitSubscription = GameObjectEvents::listen<&HitReceiverTestComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
         }
-        /** @brief 반응(맞음 사건)을 받으면 `E` 를 적습니다. */
-        void handleHit( const HitInfo& /*hit*/ ) { _order.push_back( 'E' ); }
     };
 } // namespace sw
 

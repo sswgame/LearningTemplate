@@ -37,17 +37,18 @@ namespace sw
         TagPostProcessComponent();
         ~TagPostProcessComponent() override = default;
 
-        /** @brief 씬의 컴포넌트 레지스트리에 오르고 지역 프레임 시스템(`ZoneSystem`)을 붙입니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 걸어 둔 덧칠을 모든 디렉터에서 빼고, 레지스트리에서 내리며, 마지막 지역 컴포넌트면 시스템을 뗍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
-
         /** @brief 지금 화면 가중치(0..1)입니다(감시 값 · 진단). */
         float32 getWeight() const { return _weight; }
         /** @brief 화면을 거는 태그를 바꿉니다(데이터가 적는 칸 — 코드로 붙인 컴포넌트 · 테스트가 쓴다). */
         void setTag( TagID tag ) { _tag = tag; }
         /** @brief 태그를 보고 가중치를 옮긴 뒤 따라가는 디렉터에 덧칠을 겁니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void updateScreen( GameObjectManager& manager, float32 deltaTime );
+
+    protected:
+        /** @brief 씬의 컴포넌트 레지스트리에 오르고 지역 프레임 시스템(`ZoneSystem`)을 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 걸어 둔 덧칠을 모든 디렉터에서 빼고, 레지스트리에서 내리며, 마지막 지역 컴포넌트면 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 디렉터마다 덧칠을 겁니다 — 이 오브젝트를 따라가면 @p weight, 아니면 뺀다. */

@@ -50,8 +50,6 @@ namespace sw
         RhythmGameModeComponent();
         ~RhythmGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /**
          * @brief 지금 음악 시각(초)입니다. 다음 규칙 걸음이 여기까지 흘린다. 앞 시각보다 이르면 앞 시각이 이긴다(곡은 되감기지 않는다).
@@ -87,6 +85,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 채보와 판정 칸으로 판을 엽니다. 창이 없거나 수치가 틀렸으면 오류를 남기고 false 입니다. */

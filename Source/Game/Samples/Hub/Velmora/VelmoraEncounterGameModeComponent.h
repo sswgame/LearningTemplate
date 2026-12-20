@@ -57,8 +57,6 @@ namespace sw
         VelmoraEncounterGameModeComponent();
         ~VelmoraEncounterGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         /** @brief 이번 프레임의 공격 · 대시 누름을 넘깁니다. 걸음이 쓸 때까지 모은다(싸움이 없는 걸음은 버린다). 판이 열리지 않았으면 false 입니다. */
         [[nodiscard]] bool submitCombatInput( bool bAttackPressed, bool bDashPressed );
 
@@ -78,6 +76,7 @@ namespace sw
         /** @brief 이 판이 새로 열렸으면(복원이 아니면) 디렉터에 남은 열린 전투를 닫습니다. */
         void onGameStarted() override;
         void updateGame( GameSeconds frameTime ) override;
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 지역 표의 전투 종이 모두 몬스터 표에 있는지 봅니다. 없는 종마다 오류를 남기고 false 입니다. */

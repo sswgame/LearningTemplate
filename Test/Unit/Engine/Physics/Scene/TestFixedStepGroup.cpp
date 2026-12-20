@@ -46,16 +46,6 @@ namespace sw
         {
         }
 
-        void onRegister( GameObjectManager& manager ) override
-        {
-            PhysicsComponent::onRegister( manager );
-            // 파생(캐릭터 단계)도 이 메서드들을 그대로 등록한다 — 단계는 그 컴포넌트의 것이다.
-            registerFixedStep<&FixedStepRecorderTestComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
-            registerFixedStep<&FixedStepRecorderTestComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
-            registerFixedStep<&FixedStepRecorderTestComponent::onPostPhysicsStep>( manager, FixedStepGroup::PostStep );
-            registerFixedStep<&FixedStepRecorderTestComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
-        }
-
         void onPhysicsFrameBegin( const FixedStepContext& context )
         {
             record( FixedStepGroup::FrameBegin, context );
@@ -91,6 +81,15 @@ namespace sw
             : PhysicsComponent( phase )
             , _bRemoved{ SW_FALSE }
         {
+        }
+        void onRegister( GameObjectManager& manager ) override
+        {
+            PhysicsComponent::onRegister( manager );
+            // 파생(캐릭터 단계)도 이 메서드들을 그대로 등록한다 — 단계는 그 컴포넌트의 것이다.
+            registerFixedStep<&FixedStepRecorderTestComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
+            registerFixedStep<&FixedStepRecorderTestComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
+            registerFixedStep<&FixedStepRecorderTestComponent::onPostPhysicsStep>( manager, FixedStepGroup::PostStep );
+            registerFixedStep<&FixedStepRecorderTestComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
         }
 
     private:

@@ -74,6 +74,8 @@ namespace sw
         void foldStateHash( Hasher& inoutBuilder ) const override;
         /** @brief 움직이는 동적 바디의 선속도 · 각속도입니다(언리얼 `FRepMovement` 자리 — 자세는 트랜스폼이 싣는다). 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
+        void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
 
     protected:
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다. */
@@ -81,8 +83,6 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        /** @brief 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
-        void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context ) { _motion.endFrame( context ); }
         void releasePhysics( ScenePhysicsSubsystem& physics ) override { _motion.releaseBody( physics ); }

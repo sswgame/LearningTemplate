@@ -54,7 +54,6 @@ namespace sw
         CharacterEquipmentComponent();
         ~CharacterEquipmentComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
 
@@ -119,6 +118,9 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 되돌린 차림을 외형에 다시 빌려 줍니다. */
         void onStateApplied( bool bRestored ) override;
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */

@@ -158,6 +158,8 @@ namespace sw
          *          씬 전환 복원(들어갈 때 찍은 스냅숏)이 그 값을 되감는다.
          */
         virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
+        /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
+        virtual void logStatus() const {}
         /** @brief 판이 열렸으면(`startGame` 이 성공) true 입니다. */
         bool isStarted() const { return _bStarted == SW_TRUE; }
         /** @brief 사람의 입력 명령을 받는 중이면 true 입니다(열린 판이 기본 — 끝난 판 · 남의 차례 · 자동 플레이를 가르는 디렉터가 덮는다). 뷰가 입력을 넘기기 전에 묻는다(`GameModeViewComponent`). */
@@ -307,8 +309,6 @@ namespace sw
          * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).
          */
         void startStatusLog( Duration interval );
-        /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불립니다. */
-        virtual void logStatus() const {}
         /** @brief 틱 뒤에 낼 소리를 쌓는 큐입니다. */
         GameSoundQueue& getSoundQueue() { return _soundQueue; }
         /** @brief 지금 상태의 모습이 서 있으면 true 입니다(걷으면 다음 플러시까지 false). */

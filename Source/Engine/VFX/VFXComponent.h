@@ -90,9 +90,6 @@ namespace sw
         VFXComponent();
         ~VFXComponent() override;
 
-        /** @brief 씬의 효과 목록(`ComponentRegistry`)에 등록합니다. 렌더러가 씬 전체를 훑지 않고 이 목록을 봅니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 월드 공간 입자의 기준 틀을 옮깁니다 — 원점 이동을 방출기의 움직임으로 읽어 입자를 밀지 않게. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief `_bPlayOnBegin` 이면 재생을 시작합니다. */
@@ -170,6 +167,11 @@ namespace sw
          * @details 씬 라이트 수집(`collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
          */
         void appendGPULights( vector<GPULight>& outList ) const;
+
+    protected:
+        /** @brief 씬의 효과 목록(`ComponentRegistry`)에 등록합니다. 렌더러가 씬 전체를 훑지 않고 이 목록을 봅니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`ProcessorKind`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */

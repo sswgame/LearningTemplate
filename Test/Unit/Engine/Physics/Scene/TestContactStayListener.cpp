@@ -29,15 +29,17 @@ namespace sw
         Component* _pRemoveTarget{ nullptr }; ///< 처음 받은 유지에서 지울 같은 오브젝트의 다른 듣는 쪽
         uint32*    _pStayCount{ nullptr };    ///< 받은 유지 수(테스트 지역 값 — 지운 뒤에도 읽는다)
 
+    protected:
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
-            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
-        }
         void onUnregister( GameObjectManager& manager ) override
         {
             _staySubscription.reset();
             Component::onUnregister( manager );
+        }
+
+            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
         }
 
     private:

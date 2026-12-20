@@ -61,8 +61,6 @@ namespace sw
         PartyGameModeComponent();
         ~PartyGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /** @brief 사람의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `TrampolineArena::setInput`). 입력을 받지 않는 때(`isAcceptingInput`)면 false 입니다. */
         [[nodiscard]] bool submitPlayerInput( const TrampolineInput& input );
@@ -89,6 +87,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 카탈로그를 빌려 시리즈를 엽니다. 열지 못하면 오류를 남기고 false 입니다. */

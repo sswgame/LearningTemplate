@@ -83,8 +83,6 @@ namespace sw
         GimmickTriggerComponent();
         ~GimmickTriggerComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-
         /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
         bool canAcceptOccupant( const GameObject& object ) const;
         /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록을 씁니다. */
@@ -115,6 +113,9 @@ namespace sw
         void acknowledgeDamage( const GimmickTriggerImpulse& read );
         /** @brief @p read 로 읽은 사용 횟수만큼 비웁니다(읽은 뒤 들어온 것은 남는다). */
         void acknowledgeUses( const GimmickTriggerImpulse& read );
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 겹치기 시작한 것(`GameObjectEvents::_overlapBegin`)을 거름에 맞으면 겹친 것 목록에 넣습니다. */

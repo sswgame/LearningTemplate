@@ -64,7 +64,6 @@ namespace sw
         AdventureGameModeComponent();
         ~AdventureGameModeComponent() override;
 
-        void               serializeGameState( StateIO& io ) override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
         // ---- 명령(게임 스레드) ----
@@ -122,6 +121,7 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         bool               hasPendingSpawn() const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 받아 둔 이동 명령으로 걷습니다. 지역 밖(전투 중이면 그 지역 밖)으로는 가지 않는다. */

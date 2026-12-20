@@ -104,7 +104,6 @@ namespace sw
         ScavengerGameModeComponent();
         ~ScavengerGameModeComponent() override;
 
-        void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
@@ -170,6 +169,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터가 가리키는 위성 · 가게 · 아이템이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */

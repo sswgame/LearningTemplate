@@ -71,8 +71,6 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 맞음 사건(`GameObjectEvents::_hitReceived`)과 치명 사건(`_fatalHitReceived`)을 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
         /**
          * @brief 풀 반환: 애니메이션 히트박스(`Animated`)로 돌립니다 — 가중치 · 반응 · 움찔 · 기상 · 쌓인 충격을 비우고, 래그돌이 끈 컨트롤러를 다시 켭니다.
          * @details 바디가 있으면 물리 에셋을 다시 읽어 다음 물리 프레임이 바디째 다시 세운다 — 절단이 뗀 바디 · 지운 관절(`detachBoneBodies`)이 돌아온다. 바디를 세우기 전(갓 스폰)이면 바꿀 것이 없다.
@@ -146,6 +144,8 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+        /** @brief 맞음 사건(`GameObjectEvents::_hitReceived`)과 치명 사건(`_fatalHitReceived`)을 구독합니다. */
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         friend struct RagdollTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다

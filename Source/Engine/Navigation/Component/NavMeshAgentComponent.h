@@ -85,8 +85,6 @@ namespace sw
         NavMeshAgentComponent();
         ~NavMeshAgentComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         /** @brief 몸 · 움직임 값이 바뀌었을 수 있어 다음 내비게이션 갱신이 군중 값을 다시 넣습니다(인스펙터 편집 포함). */
@@ -158,6 +156,10 @@ namespace sw
         void                 setDriveMode( NavAgentDriveMode driveMode ) { _driveMode = driveMode; }
         /** @brief 군중에 넘기는 몸 · 움직임 값입니다. 반지름이 0 이면 @p type 의 반지름을 쓰고, 높이와 이웃 · 지름길 범위도 정한 반지름에서 함께 채웁니다. */
         NavCrowdAgentParams makeCrowdParams( const NavAgentTypeDef& type ) const;
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         friend class NavAgentCrowdSync;

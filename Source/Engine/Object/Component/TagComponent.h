@@ -33,16 +33,18 @@ namespace sw
         /** @brief 태그 컨테이너입니다. 읽기 전용이고 질의(`hasTag` · `matchesTags`)는 이 컨테이너에 한다. 쓰기는 `GameObject::addTag` 를 지난다. */
         const TagContainer& getTags() const;
 
-        /** @brief 매니저의 태그 색인(`TagIndex`)을 받아 두고 지금 태그로 칸을 맞춥니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 태그 색인에서 칸을 뺍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 인스펙터가 `_tags` 를 직접 썼으면 정렬 · 유일을 다시 세우고(`TagContainer::normalizeAndReport`) 색인을 맞춥니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
         /** @brief 상태 읽기가 `_tags` 를 채웠으면 스폰 태그를 버리고 색인을 맞춥니다. 정렬 · 유일은 읽기 끝이 세웠다(`TagContainer` 의 `SW_SERIALIZE_POST_READ`). */
         void onPostLoad() override;
         /** @brief 실행 중에 쓴 태그(쓰러짐 · 숨음)를 걷고 처음 쓰기 전의 태그로 되돌립니다(풀 반환). 쓴 적이 없으면 그대로입니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
+
+    protected:
+        /** @brief 매니저의 태그 색인(`TagIndex`)을 받아 두고 지금 태그로 칸을 맞춥니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 태그 색인에서 칸을 뺍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 태그를 더합니다. 틱 중 미루기는 부르는 쪽(`GameObject::addTag`)이 이미 했다. 살아 있는 컨테이너에 틱 중에 쓰면 다른 워커의 읽기와 겹친다. */

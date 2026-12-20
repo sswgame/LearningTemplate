@@ -35,8 +35,6 @@ namespace sw
         NavPathTestComponent();
         ~NavPathTestComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
@@ -49,6 +47,10 @@ namespace sw
         uint32 getResultCount() const { return _resultCount; }
         FUNCTION( Watch = "TestbedNav.TestCancelLeaks", Tooltip = "Cancelled async path queries of the probe on target that still delivered a result (must stay 0)" )
         uint32 getCancelLeakCount() const { return _asyncPathTest.getLeakCount(); }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 결과를 받고(첫 완전 경로면 에이전트를 보낸다), 버리기 시험을 한 칸 진행하고, 기다리는 질의가 없으면 새로 냅니다. */

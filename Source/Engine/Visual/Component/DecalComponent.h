@@ -76,8 +76,6 @@ namespace sw
         DecalComponent();
         ~DecalComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-
         void onTick( TickContext& context ) override;
         /**
          * @brief 상태 해시에 아무것도 접지 않습니다. 데칼은 맞은 자리에 남긴 연출이다 — 그 자리를 낸 맞음은 맞은 쪽의 상태(체력 · 반응)로 해시에 든다.
@@ -104,6 +102,9 @@ namespace sw
         void applyRainWash( float32 rainStrength, float32 seconds );
         /** @brief 수명 · 씻김이 남긴 불투명도 배율(0..1)입니다. */
         float32 computeOpacityScale() const;
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 다 사라졌으면 정리합니다 — 데칼이 주 컴포넌트면 오브젝트째, 아니면 이 컴포넌트만. */

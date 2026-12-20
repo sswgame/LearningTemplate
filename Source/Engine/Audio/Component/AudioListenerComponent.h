@@ -42,10 +42,6 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~AudioListenerComponent() override = default;
 
-        /** @brief 씬 오디오에 등록합니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 씬 오디오에서 뺍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 지난 프레임 자리를 옮깁니다 — 순간의 속도(도플러)가 튀지 않게. */
         void onWorldOriginShifted( const float3& delta ) override;
 
@@ -61,6 +57,12 @@ namespace sw
         void setListenerIndex( uint32 listenerIndex ) { _listenerIndex = listenerIndex; }
         /** @brief 모드와 2D 반폭을 정합니다. */
         void setMode( AudioSpatialMode mode, float32 screenHalfWidth );
+
+    protected:
+        /** @brief 씬 오디오에 등록합니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 씬 오디오에서 뺍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "Listener", DisplayName = "Screen Half Width", Min = 0.01, Tooltip = "Screen2D: horizontal distance where panning reaches full left/right", Units = m )

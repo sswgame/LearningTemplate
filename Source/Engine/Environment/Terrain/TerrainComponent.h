@@ -130,14 +130,10 @@ namespace sw
         TerrainComponent();
         ~TerrainComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onPostLoad() override;
         void onPropertyChanged( hashed_string propertyName ) override;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool computeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 소유 오브젝트를 켜고 끄면 청크 배치를 더티로 표시합니다. 빌더가 다시 확인합니다. */
-        void onOwnerActiveInHierarchyChanged() override;
         void onTick( TickContext& context ) override;
         /** @brief 오너가 움직였다고 표시만 합니다(여러 스레드에서 불린다). 다음 틱이 틱 뒤로 다시 읽기를 미룹니다. */
         void onWorldTransformUpdated() override;
@@ -302,6 +298,12 @@ namespace sw
         void setLayers( const vector<TerrainLayer>& listLayer ) { _listLayer = listLayer; }
         /** @brief 레이어들입니다(스플랫 채널 순서). */
         const vector<TerrainLayer>& getLayers() const { return _listLayer; }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 소유 오브젝트를 켜고 끄면 청크 배치를 더티로 표시합니다. 빌더가 다시 확인합니다. */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         friend struct TerrainComponentTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다

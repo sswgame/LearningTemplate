@@ -107,8 +107,6 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        /** @brief 씬의 에셋 대기 목록에서 빠집니다 — 사라진 컴포넌트의 대기 함수가 불리지 않게(`PrimitiveRegistry::addAssetWaiter`). */
-        void onUnregister( GameObjectManager& manager ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
         /**
          * @brief 베이크한 메시의 재료가 다 읽혔으면 틱 뒤에 겁니다. 조립에 쓴 에셋(소켓 · 원본 메시 · 피팅 표 · 피팅 데이터)을 에셋 매니저가 다시 읽었으면 다시 조립을 예약합니다(에셋 핫 리로드).
@@ -294,6 +292,10 @@ namespace sw
         GameObjectHandle findSlotPartObject( const hashed_string& slot ) const;
         /** @brief 이름이 @p partName 인 첫 부품 오브젝트입니다(몸에 합친 부품은 오브젝트가 없다). 없으면 빈 손잡이입니다 — 감시 값이 부품의 리그를 읽는다. */
         GameObjectHandle findPartObject( const hashed_string& partName ) const;
+
+    protected:
+        /** @brief 씬의 에셋 대기 목록에서 빠집니다 — 사라진 컴포넌트의 대기 함수가 불리지 않게(`PrimitiveRegistry::addAssetWaiter`). */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 종류가 @p kind 가 아니면(고르기는 부착도 받는다) 알리고 false 입니다. */

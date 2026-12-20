@@ -39,8 +39,6 @@ namespace sw
         NavMeshLinkComponent();
         ~NavMeshLinkComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
 
         /**
@@ -70,6 +68,10 @@ namespace sw
         bool                 isLinkEnabled() const { return _bLinkEnabled; }
         /** @brief 링크를 막거나 풉니다(닫힌 문). 다음 내비게이션 갱신에 적용됩니다. 아무 틱에서나 불러도 됩니다(게임 스레드). */
         void setLinkEnabled( bool bEnabled );
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         friend class SceneNavigationSubsystem;

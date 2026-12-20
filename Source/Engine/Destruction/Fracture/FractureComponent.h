@@ -55,9 +55,6 @@ namespace sw
         FractureComponent();
         ~FractureComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
-
         /** @brief 파쇄 에셋 경로를 바꿉니다. 다음 물리 프레임에 읽으며, 쪼갠 뒤에는 현재 조각을 유지합니다. */
         void          setFracturePath( string_view path );
         const string& getFracturePath() const { return _fracturePath.path(); }
@@ -69,6 +66,8 @@ namespace sw
         shared_ptr<const FractureAsset> acquireFracture() override;
         bool                            isFractureStale() const override;
         void                            onAnchoredShapeChanged() override;
+        void                            onRegister( GameObjectManager& manager ) override;
+        void                            onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "Fracture", DisplayName = "Fracture Asset", Tooltip = "The .fracture asset; empty uses the one beside the object's .mesh" )

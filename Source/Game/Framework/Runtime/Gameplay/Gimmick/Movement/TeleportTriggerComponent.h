@@ -36,14 +36,14 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 도착했는데 겹침이 생기지 않은 것과 거리로 재어 나간 것을 도착에서 뺍니다. */
         void onTick( TickContext& context ) override;
-        /** @brief 꺼지면 안의 것을 내보낸 것이다(트리거 계약) — 도착을 잊습니다. */
-        void onOwnerActiveInHierarchyChanged() override;
         void onPropertyChanged( hashed_string propertyName ) override;
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
         /** @brief 나간 몸은 도착에서 뺀다(다음 진입은 센다). */
         void onBodyExited( const GameObject& other ) override;
+        /** @brief 꺼지면 안의 것을 내보낸 것이다(트리거 계약) — 도착을 잊습니다. */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief @p arrived 가 이 볼륨에 도착했다 — 나갈 때까지 그것의 진입을 세지 않는다. 꺼진 볼륨이면 아무것도 하지 않는다. */
