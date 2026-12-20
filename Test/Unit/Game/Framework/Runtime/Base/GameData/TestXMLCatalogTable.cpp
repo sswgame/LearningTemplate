@@ -10,6 +10,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestXMLCatalogTable )
 
@@ -275,8 +276,8 @@ SW_TEST_CASE( XMLCatalogTableTest, ChildrenReportUnknownAndRepeatedElements )
     sw::ValidationContext      context( "test" );
     const XMLElementReadResult result = XMLElementReadResult::readChildren( catalog, root.findChild( "Def" ), context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{} );
     const XMLElementReadResult empty  = XMLElementReadResult::readChildren( catalog, root.findChild( "Empty" ), context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{} );
-    SW_EXPECT_EQUAL( 1u, context.countWithLogID( "Xml.RepeatedElement" ) );
-    SW_EXPECT_EQUAL( 0u, context.countWithLogID( "XMLCatalog.NoEntries" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RepeatedElement" ) );
+    SW_EXPECT_EQUAL( 0u, ValidationContextTestAccess::countWithLogID( context, "XMLCatalog.NoEntries" ) );
     (void)context.report();
 
     SW_EXPECT_EQUAL( 2u, result.getFailedCount() );

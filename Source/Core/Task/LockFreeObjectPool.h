@@ -144,16 +144,6 @@ namespace sw
         /** @brief 지금 allocate 된 객체 수를 반환합니다. */
         SW_INLINE uint32 getActiveCount() const { return _activeCount.load( std::memory_order_relaxed ); }
 
-        /** @brief 풀에 남은 빈 객체 수를 반환합니다. */
-        SW_INLINE uint32 getAvailableCount() const
-        {
-            uint32 active = getActiveCount();
-            return Capacity >= active ? ( Capacity - active ) : 0;
-        }
-
-        /** @brief 용량을 반환합니다. */
-        constexpr uint32 capacity() const { return Capacity; }
-
     private:
         static constexpr uint32 kEmptyIndex = 0xFFFFFFFFu; ///< 스택 끝 표시
 

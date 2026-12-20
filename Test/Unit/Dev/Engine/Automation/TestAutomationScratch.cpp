@@ -11,6 +11,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationScratch )
 
@@ -73,7 +74,7 @@ SW_TEST_CASE( AutomationScratchTest, ScratchFolderOutsideTheTableDomainIsRefused
     const sw::AutomationScratchFolder wrong{ "engine/automation/editor/assetmanage", "temp/assetmanage" };
     sw::ValidationContext             wrongContext;
     wrong.validate( wrongContext );
-    SW_REQUIRE_EQUAL( 1u, wrongContext.countWithLogID( "AutomationScratch.Invalid" ) );
+    SW_REQUIRE_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( wrongContext, "AutomationScratch.Invalid" ) );
     SW_EXPECT_TRUE( wrongContext.joinMessages().find( "ContentFolders.json" ) != sw::string::npos );
 }
 

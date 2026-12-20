@@ -29,6 +29,7 @@
 #include "Unit/Engine/Object/GameObject/GameObjectTestCount.h"
 #include "Unit/Engine/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSceneStreaming )
 
@@ -335,12 +336,12 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     settings._cellGrid._cellSize = infinity;
     ValidationContext gridContext( "Infinite" );
     settings.validate( gridContext );
-    SW_EXPECT_EQUAL( 1u, gridContext.countWithLogID( "SceneSettings.SceneStreamsButCell" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( gridContext, "SceneSettings.SceneStreamsButCell" ) );
     settings._cellGrid._cellSize = 10.0f;
     settings._unloadMargin       = infinity;
     ValidationContext marginContext( "Infinite" );
     settings.validate( marginContext );
-    SW_EXPECT_EQUAL( 1u, marginContext.countWithLogID( "SceneSettings.SceneNegativeUnloadMargin" ) );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( marginContext, "SceneSettings.SceneNegativeUnloadMargin" ) );
 }
 
 /** @brief [SceneStreamingTest] 쿠킹본의 셀은 색인만 읽고 내용은 비동기로 읽는다 — 읽는 중에 내리면 읽기가 취소되고 짓지 않으며, 다시 다가가면 끝까지 읽어 짓는다 */

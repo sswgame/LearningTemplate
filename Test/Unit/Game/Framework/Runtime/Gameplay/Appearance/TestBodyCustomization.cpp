@@ -16,6 +16,7 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBodyCustomization )
 
@@ -261,7 +262,7 @@ SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
         CharacterBodyProfileCatalog catalog;
         ValidationContext           context;
         SW_EXPECT_EQUAL( row.second == 0u, catalog.load( document.getRoot( "BodyProfileCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ) );
-        SW_EXPECT_EQUAL( row.second, context.countWithLogID( "XMLFields.ValueOutOfRange" ) );
+        SW_EXPECT_EQUAL( row.second, ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueOutOfRange" ) );
     }
 }
 

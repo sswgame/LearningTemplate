@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceSelection )
 
@@ -148,18 +149,18 @@ SW_TEST_CASE( AppearanceSelectionTest, FolderLoadSkipsOnlyMissingOptionalFiles )
 
     AppearanceDatabase missingRequired;
     SW_EXPECT_FALSE( missingRequired.loadFromFolder( folder, &catalog ) );
-    SW_EXPECT_EQUAL( uint32{ 1 }, missingRequired.getLoadIssues().countWithLogID( "Appearance.DataUnreadable" ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( missingRequired.getLoadIssues(), "Appearance.DataUnreadable" ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/slots.xml" ), string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
     AppearanceDatabase onlyRequired;
     SW_EXPECT_TRUE( onlyRequired.loadFromFolder( folder, &catalog ) );
-    SW_EXPECT_EQUAL( uint32{ 0 }, onlyRequired.getLoadIssues().countWithLogID( "Appearance.DataUnreadable" ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, ValidationContextTestAccess::countWithLogID( onlyRequired.getLoadIssues(), "Appearance.DataUnreadable" ) );
 
     SW_EXPECT_LOG( "Xml.ParseError" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/sets.xml" ), string_view( "<EquipmentSetCatalog><Set" ) ).has_value() );
     AppearanceDatabase brokenOptional;
     SW_EXPECT_FALSE( brokenOptional.loadFromFolder( folder, &catalog ) );
-    SW_EXPECT_EQUAL( uint32{ 1 }, brokenOptional.getLoadIssues().countWithLogID( "Appearance.DataUnreadable" ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( brokenOptional.getLoadIssues(), "Appearance.DataUnreadable" ) );
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */

@@ -140,15 +140,6 @@ namespace sw
             return findEnumByTypeFqn( typeFqn<E>() );
         }
 
-        /**
-         * @brief 살아 있는 모든 타입의 파생 캐시(이름 맵 · 상속 병합 목록 · 부모 포인터 · 조상 표 · 판정)를 다시 짓습니다.
-         * @details 등록 · 별칭 · 해제는 바뀐 타입과 그 자손만 스스로 다시 짓는다(배치 안이면 배치 끝이 한 번에) — 이 함수는 전체를 다시 지을 때
-         *          (테스트, 진단)만 쓴다. 조회는 지어 둔 것을 읽기만 한다.
-         * @note 부모 링크 · 조상 표 · 상속 목록은 독점 잠금 안에서(`relinkAffectedLocked`), 판정은 잠금을 푼 뒤 짓는다 — 판정이 레지스트리를 다시 잠그는데
-         *       `shared_mutex` 는 재귀 잠금이 안 된다. 레지스트리 잠금을 쥔 채 부르면 그 자리에서 멈춘다.
-         */
-        void populateLookupCaches() const;
-
         /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
         uint64 getInheritedCacheInvalidations() const { return _inheritedCacheInvalidations.load( std::memory_order_relaxed ); }
 
@@ -213,7 +204,16 @@ namespace sw
         }
 
     private:
-        friend struct TypeRegistryTestAccess; ///< 테스트만 별칭을 서술자 없이 건다(별칭 충돌 · 재등록 경합)
+        friend struct TypeRegistryTestAccess; ///< 테스트만 별칭을 서술자 없이 걸고 파생 캐시를 전부 다시 짓는다(별칭 충돌 · 재등록 경합 · 캐시 지어짐 검사)
+
+        /**
+         * @brief 살아 있는 모든 타입의 파생 캐시(이름 맵 · 상속 병합 목록 · 부모 포인터 · 조상 표 · 판정)를 다시 짓습니다.
+         * @details 등록 · 별칭 · 해제는 바뀐 타입과 그 자손만 스스로 다시 짓는다(배치 안이면 배치 끝이 한 번에) — 운영 코드는 이 함수를 부르지 않고 테스트만 전체를
+         *          다시 짓는다(`TypeRegistryTestAccess`). 조회는 지어 둔 것을 읽기만 한다.
+         * @note 부모 링크 · 조상 표 · 상속 목록은 독점 잠금 안에서(`relinkAffectedLocked`), 판정은 잠금을 푼 뒤 짓는다 — 판정이 레지스트리를 다시 잠그는데
+         *       `shared_mutex` 는 재귀 잠금이 안 된다. 레지스트리 잠금을 쥔 채 부르면 그 자리에서 멈춘다.
+         */
+        void populateLookupCaches() const;
 
         /**
          * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).

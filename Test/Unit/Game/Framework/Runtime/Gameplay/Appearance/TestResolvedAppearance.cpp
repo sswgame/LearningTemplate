@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestResolvedAppearance )
 
@@ -694,7 +695,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     XMLDocument presetDoc;
     SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
     SW_EXPECT_FALSE( catalog.loadPresetFromNode( presetDoc.getRoot(), context, XMLSourceText{ "presets/soldier.appearance.xml", presetDoc.getSourceText() } ) );
-    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "GameDataXML.DuplicateID" ), uint32{ 1 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets/soldier.appearance.xml:1: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
 
@@ -703,7 +704,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected
     SW_REQUIRE_TRUE( otherDoc.parse( R"(<CharacterAppearance id="Medic" face="face_a"/>)", "test" ) );
     SW_REQUIRE_TRUE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, XMLSourceText{ "presets/medic.appearance.xml", otherDoc.getSourceText() } ) );
     SW_EXPECT_FALSE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, XMLSourceText{ "presets/medic_copy.appearance.xml", otherDoc.getSourceText() } ) );
-    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 2 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "GameDataXML.DuplicateID" ), uint32{ 2 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( context.getIssues()[1]._message, string( "presets/medic_copy.appearance.xml:1: id 'Medic' is defined twice (first in 'presets/medic.appearance.xml')" ) );
 
@@ -724,7 +725,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedIDInOneFileIsRejected )
         R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier" face="face_a"/><CharacterAppearance id="Soldier" face="face_b"/></CharacterAppearanceCatalog>)", "test" ) );
     SW_EXPECT_FALSE( catalog.load( catalogDoc.getRoot(), context, XMLSourceText{ "presets.xml", catalogDoc.getSourceText() } ) );
 
-    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "GameDataXML.DuplicateID" ), uint32{ 1 } );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: id 'Soldier' is defined twice (first in 'presets.xml')" ) );
     SW_EXPECT_TRUE( context.getIssues()[0]._sourceLabel.empty() ); // 파일 이름은 글 머리에 달고 문맥의 출처 이름은 바꾸지 않는다
@@ -742,7 +743,7 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
                                       "test" ) );
     SW_EXPECT_FALSE( catalog.load( presetDoc.getRoot(), context, XMLSourceText{ "presets.xml", presetDoc.getSourceText() } ) );
     SW_REQUIRE_EQUAL( context.getIssues().size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( context.countWithLogID( "GameDataXML.DuplicateID" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "GameDataXML.DuplicateID" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( context.getIssues()[0]._message, string( "presets.xml:1: <Value> 'Height' is listed twice in 'Soldier'" ) );
     const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
     SW_REQUIRE_NOT_NULL( pSoldier );
@@ -788,12 +789,12 @@ SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
     AppearanceSocketRig rig;
     ValidationContext   issues;
     SW_EXPECT_FALSE( rig.rebuild( resolved, bones, source, issues ) );
-    SW_EXPECT_EQUAL( issues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( issues, "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 1 } );
 
     resolved._listSocketOverride[0]._placement._listSocket[0] = hashed_string( "root" );
     ValidationContext knownIssues;
     SW_EXPECT_TRUE( rig.rebuild( resolved, bones, source, knownIssues ) );
-    SW_EXPECT_EQUAL( knownIssues.countWithLogID( "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
+    SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( knownIssues, "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
 }
 
 // 이름으로 찾은 소켓은 그 유닛 번호와 유닛 공간 변환을 낸다. 월드 목록 없이 부르는 쪽이 그 유닛 하나의 월드만 곱한다.

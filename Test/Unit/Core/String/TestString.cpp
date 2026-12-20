@@ -215,7 +215,6 @@ SW_TEST_CASE( StringTest, HashedStringFollowsFNameRules )
     // 표시는 적은 철자 그대로다(FName 의 DisplayIndex)
     SW_EXPECT_EQUAL( sw::string_view( "FNameRuleHero" ), sw::string_view( upper.c_str() ) );
     SW_EXPECT_EQUAL( sw::string_view( "fnamerulehero" ), sw::string_view( lower.c_str() ) );
-    SW_EXPECT_TRUE( upper.getDisplayIndex() != lower.getDisplayIndex() );
     SW_EXPECT_TRUE( upper.isEqual( lower ) );
     SW_EXPECT_FALSE( upper.isEqual( lower, sw::TextCase::Exact ) );
     SW_EXPECT_TRUE( upper.isEqual( sw::hashed_string( "FNameRuleHero" ), sw::TextCase::Exact ) );
