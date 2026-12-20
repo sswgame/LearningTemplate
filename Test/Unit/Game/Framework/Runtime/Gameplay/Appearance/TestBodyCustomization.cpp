@@ -69,18 +69,21 @@ namespace
 
     struct BodyCustomizationTest
     {
+        ItemCatalog        _noItems; ///< 읽은 데이터베이스는 아이템 카탈로그를 빌린다(`finishLoad`) — 데이터베이스보다 오래 산다
         AppearanceDatabase _database;
         ExpandedAppearance _spec;
         ResolvedAppearance _resolved;
 
         BodyCustomizationTest()
-            : _database{}
+            : _noItems{}
+            , _database{}
             , _spec{}
             , _resolved{}
         {
             load( kSlotsXML );
             load( kVisualsXML );
             load( kSchemaXML );
+            SW_REQUIRE_TRUE( _database.finishLoad( _noItems ) );
             _spec._bodyVisual = hashed_string( "body" );
         }
 
