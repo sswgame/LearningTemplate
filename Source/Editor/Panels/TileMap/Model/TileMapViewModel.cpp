@@ -594,7 +594,7 @@ namespace sw::editor
             case PaintLayer::Tile:
             {
                 const vector<TileBrush>& listBrush     = _tileSet.getBrushes();
-                const bool               bBrushInRange = 0 <= _brushIndex && _brushIndex < static_cast<int32>( listBrush.size() );
+                const bool               bBrushInRange = VectorUtil::isValidIndex( listBrush, _brushIndex );
                 if ( _bErase == SW_FALSE && bBrushInRange == false )
                     return false;
                 const string_view brushName = _bErase == SW_TRUE ? string_view{} : string_view( listBrush[static_cast<size_t>( _brushIndex )]._name.c_str() );

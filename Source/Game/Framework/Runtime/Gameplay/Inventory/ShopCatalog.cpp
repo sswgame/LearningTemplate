@@ -330,7 +330,7 @@ namespace sw
         ShopState*     pRuntime = findRuntimeMutable( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
-        if ( buybackIndex < 0 || buybackIndex >= static_cast<int32>( pRuntime->_listBuyback.size() ) )
+        if ( VectorUtil::isValidIndex( pRuntime->_listBuyback, buybackIndex ) == false )
             return ShopResult::InvalidCount;
         const ShopBuybackEntry& entry = pRuntime->_listBuyback[static_cast<size_t>( buybackIndex )];
         if ( wallet.canAfford( pShop->_currency, entry._price ) == false )

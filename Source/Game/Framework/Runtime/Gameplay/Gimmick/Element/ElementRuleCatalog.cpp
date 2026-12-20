@@ -83,7 +83,7 @@ namespace sw
 
     void ElementRuleCatalog::setMaterialParam( int32 material, const hashed_string& name, int32 value )
     {
-        if ( material < 0 || material >= static_cast<int32>( _listMaterial.size() ) )
+        if ( VectorUtil::isValidIndex( _listMaterial, material ) == false )
             return;
         vector<ElementMaterialDef::Param>& listParam = _listMaterial[static_cast<size_t>( material )]._listParam;
         ElementMaterialDef::Param*         pParam    = VectorUtil::findBy<&ElementMaterialDef::Param::_name>( listParam, name );
@@ -120,7 +120,7 @@ namespace sw
 
     void ElementRuleCatalog::addStimulusRule( int32 stimulus, const ElementStimulusRule& rule )
     {
-        if ( 0 <= stimulus && stimulus < static_cast<int32>( _listStimulus.size() ) )
+        if ( VectorUtil::isValidIndex( _listStimulus, stimulus ) )
             _listStimulus[static_cast<size_t>( stimulus )]._listRule.push_back( rule );
     }
 
@@ -151,7 +151,7 @@ namespace sw
 
     bool ElementRuleCatalog::hasFlag( int32 material, int32 flag ) const
     {
-        const bool bInvalidFlagRequest = material < 0 || material >= static_cast<int32>( _listMaterial.size() ) || flag < 0;
+        const bool bInvalidFlagRequest = VectorUtil::isValidIndex( _listMaterial, material ) == false || flag < 0;
         if ( bInvalidFlagRequest )
             return false;
         return ( _listMaterial[static_cast<size_t>( material )]._flags & ( 1u << static_cast<uint32>( flag ) ) ) != 0;

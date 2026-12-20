@@ -429,7 +429,7 @@ namespace sw
 
     const SRPGWeaponDef* SRPGBattlefield::findWeapon( const SRPGUnit& unit, int32 weaponIndex ) const
     {
-        if ( weaponIndex < 0 || weaponIndex >= static_cast<int32>( unit._listWeapon.size() ) )
+        if ( VectorUtil::isValidIndex( unit._listWeapon, weaponIndex ) == false )
             return nullptr;
         return unit._listWeapon[static_cast<size_t>( weaponIndex )];
     }

@@ -292,7 +292,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeItem( int32 itemIndex )
     {
-        if ( itemIndex < 0 || itemIndex >= static_cast<int32>( _asset._listItem.size() ) )
+        if ( VectorUtil::isValidIndex( _asset._listItem, itemIndex ) == false )
             return false;
         VectorUtil::removeAt( _asset._listItem, itemIndex );
         _itemSelection.onItemRemoved( itemIndex );
@@ -301,7 +301,7 @@ namespace sw::editor
 
     expected<int32> SequenceEditModel::duplicateItem( int32 itemIndex )
     {
-        if ( itemIndex < 0 || itemIndex >= static_cast<int32>( _asset._listItem.size() ) )
+        if ( VectorUtil::isValidIndex( _asset._listItem, itemIndex ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the item index is out of range" } );
         SequenceTrackItem           copy  = _asset._listItem[static_cast<size_t>( itemIndex )];
         const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( copy._kind );
@@ -410,14 +410,14 @@ namespace sw::editor
 
     SequenceKeyTrack* SequenceEditModel::findCurveTrack()
     {
-        const bool bValid = 0 <= _curveTrack && _curveTrack < static_cast<int32>( _asset._listTrack.size() );
+        const bool bValid = VectorUtil::isValidIndex( _asset._listTrack, _curveTrack );
         return bValid ? &_asset._listTrack[static_cast<size_t>( _curveTrack )] : nullptr;
     }
 
     FloatCurve* SequenceEditModel::findCurveChannel()
     {
         SequenceKeyTrack* pTrack          = findCurveTrack();
-        const bool        bChannelInRange = pTrack != nullptr && 0 <= _curveChannel && _curveChannel < static_cast<int32>( pTrack->_listChannel.size() );
+        const bool        bChannelInRange = pTrack != nullptr && VectorUtil::isValidIndex( pTrack->_listChannel, _curveChannel );
         if ( bChannelInRange == false )
             return nullptr;
         return &pTrack->_listChannel[static_cast<size_t>( _curveChannel )];
@@ -642,7 +642,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Delete Camera Cut", [&]()
         {
-            const bool bInRange = 0 <= itemIndex && itemIndex < static_cast<int32>( _asset._listItem.size() );
+            const bool bInRange = VectorUtil::isValidIndex( _asset._listItem, itemIndex );
             if ( bInRange == false )
                 return false;
             const SequenceTrackItem     removed = _asset._listItem[static_cast<size_t>( itemIndex )];
@@ -666,7 +666,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Set Camera Cut Camera", [&]()
         {
-            const bool bInRange = 0 <= itemIndex && itemIndex < static_cast<int32>( _asset._listItem.size() );
+            const bool bInRange = VectorUtil::isValidIndex( _asset._listItem, itemIndex );
             if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
                 return false;
             SequenceTrackItem&          cut   = _asset._listItem[static_cast<size_t>( itemIndex )];
@@ -701,7 +701,7 @@ namespace sw::editor
 
     SequenceTrackIssue SequenceEditModel::findTrackIssue( int32 trackIndex ) const
     {
-        const bool bInRange = 0 <= trackIndex && trackIndex < static_cast<int32>( _asset._listTrack.size() );
+        const bool bInRange = VectorUtil::isValidIndex( _asset._listTrack, trackIndex );
         if ( bInRange == false )
             return SequenceTrackIssue::None;
         const SequenceKeyTrack&      track = _asset._listTrack[static_cast<size_t>( trackIndex )];

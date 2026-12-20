@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
@@ -109,7 +110,7 @@ namespace sw
         if ( input.wasActionTriggered( _nextRideAction ) )
             selectNextRide( director );
         const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        if ( _selectedPlacement < 0 || _selectedPlacement >= static_cast<int32>( listPlacement.size() ) )
+        if ( VectorUtil::isValidIndex( listPlacement, _selectedPlacement ) == false )
             _selectedPlacement = 0; // 배치 데이터가 줄었다(복원한 값) — 열린 공원에는 배치가 하나 이상 있다
         const int32 rideIndex = listPlacement[static_cast<size_t>( _selectedPlacement )]._rideIndex;
         if ( input.wasActionTriggered( _toggleOpenAction ) )

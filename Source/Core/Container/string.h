@@ -1148,7 +1148,7 @@ namespace sw
         static uint64 compute( const void* pData, size_t byteCount ) noexcept
         {
             const uint8* pByte = static_cast<const uint8*>( pData );
-            uint64       hash  = getProcessSeed() ^ RandomMix::kGoldenRatio64 ^ ( static_cast<uint64>( byteCount ) * 0xC2B2AE3D27D4EB4Full );
+            uint64       hash  = getProcessSeed() ^ RandomMix::kGoldenRatio64 ^ ( static_cast<uint64>( byteCount ) * RandomMix::kFieldMultiplier64 );
             while ( byteCount >= 8 )
             {
                 uint64 word = 0;

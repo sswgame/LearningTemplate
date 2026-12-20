@@ -113,7 +113,7 @@ namespace sw
 
     bool ScavengerGameModeComponent::submitCrewCommand( int32 player, const ScavengerCommand& command )
     {
-        const bool bKnown = 0 <= player && player < static_cast<int32>( _listCommand.size() );
+        const bool bKnown = VectorUtil::isValidIndex( _listCommand, player );
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
         if ( player != ScavengerGameModeComponentInternal::kPlayer && command.isIdle() == false )

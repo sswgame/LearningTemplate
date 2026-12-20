@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/Component/AsymmetricHorrorGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -81,7 +83,7 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::submitSurvivorInput( int32 survivor, const AsymmetricHorrorCommand& command )
     {
-        const bool bKnown = 0 <= survivor && survivor < static_cast<int32>( _listCommand.size() );
+        const bool bKnown = VectorUtil::isValidIndex( _listCommand, survivor );
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
         if ( survivor != AsymmetricHorrorGameModeComponentInternal::kPlayer && command.isIdle() == false )

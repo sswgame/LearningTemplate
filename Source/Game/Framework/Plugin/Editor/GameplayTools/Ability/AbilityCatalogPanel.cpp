@@ -201,7 +201,7 @@ namespace sw::editor
             drawErrorText( _model.getDocument().getError() );
             return;
         }
-        if ( 0 <= _selectedEntry && _selectedEntry < static_cast<int32>( _model.getEntries().size() ) )
+        if ( VectorUtil::isValidIndex( _model.getEntries(), _selectedEntry ) )
             drawEntryDetail( _selectedEntry );
         else
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityCatalog", "PickEntryHint" ) );

@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -137,7 +139,7 @@ namespace sw
 
     int32 RoundSeries::computeRank( const vector<int32>& listRoundScore, int32 participant )
     {
-        if ( participant < 0 || participant >= static_cast<int32>( listRoundScore.size() ) )
+        if ( VectorUtil::isValidIndex( listRoundScore, participant ) == false )
             return 0;
         const int32 score = listRoundScore[static_cast<size_t>( participant )];
         int32       rank  = 1;
