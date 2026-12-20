@@ -137,7 +137,6 @@ namespace sw::editor
                         }
                         case 7:
                         {
-                            probe._hintCountBefore = EditorWidgets::getNoSearchResultHintCount();
                             EditorAutomationInput::typeText( "zzSelfTestNoSuchObject" );
                             ++probe._phase;
                             return test::TestStep::Continue;
@@ -151,7 +150,7 @@ namespace sw::editor
                             }
                             (void)context.expect( pHierarchy->getFilterText() == "zzSelfTestNoSuchObject", "the second typing did not reach the search field" );
                             (void)context.expect( pHierarchy->getVisibleRootCount() == 0, "a name that matches nothing still shows roots" );
-                            (void)context.expect( EditorWidgets::getNoSearchResultHintCount() > probe._hintCountBefore, "zero matches did not draw the no-result hint" );
+                            (void)context.expect( EditorWidgets::wasFilteredNoResultHintDrawnRecently(), "zero matches did not draw the no-result hint" );
                             probe.finishTyping( pHierarchy, pManager );
                             return test::TestStep::Done;
                         }
@@ -161,7 +160,6 @@ namespace sw::editor
             private:
                 string _pressDiagnosis{}; ///< 누른 프레임 뒤의 입력 대상(`describeInputTarget`). 실패 이유에 붙인다
                 uint64 _objectID{ 0 };
-                uint32 _hintCountBefore{ 0 };
                 uint32 _phase{ 0 };      ///< 현재 단계. 프레임 번호가 아니며, 글자를 기다리는 동안 머문다
                 uint32 _hoverSteps{ 0 }; ///< 입력란 조준에 쓴 프레임 수(`pressOnMark`)
                 uint32 _waitFrames{ 0 }; ///< 글자가 입력란에 도착하기를 기다린 프레임 수

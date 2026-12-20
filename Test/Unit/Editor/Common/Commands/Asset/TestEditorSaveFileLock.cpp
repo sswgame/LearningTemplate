@@ -38,11 +38,9 @@ SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
     const AbsolutePath path = makeLockTarget( "engineconfig.xml", "kept" );
     SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { path } ).has_value() );
     SW_EXPECT_TRUE( FileUtil::isReadOnlyFile( path ) );
-    SW_EXPECT_EQUAL( EditorSaveFileLock::getLockedCount(), 1u );
 
     store.resetAll(); // 시나리오가 끊긴 뒤 다음 단계 · 종료가 하는 일
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( path ) );
-    SW_EXPECT_EQUAL( EditorSaveFileLock::getLockedCount(), 0u );
 }
 
 /** @brief [EditorSaveFileLockTest] 풀기는 쓰기를 먼저 되돌리고, 잠긴 동안 바뀐 파일의 경로를 알린다 */
@@ -63,7 +61,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
     SW_REQUIRE_TRUE( changedPath.has_value() );
     SW_EXPECT_TRUE( *changedPath == changed );
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( kept ) );
-    SW_EXPECT_EQUAL( EditorSaveFileLock::getLockedCount(), 0u );
+    SW_EXPECT_FALSE( EditorSaveFileLock::unlock().has_value() ); // 장부가 비었다 — 풀 것이 남지 않는다
 }
 
 /** @brief [EditorSaveFileLockTest] 장부에 남은 잠금(소멸자가 돌지 못한 죽은 프로세스의 몫)은 releaseStaleLocks 가 푼다 */

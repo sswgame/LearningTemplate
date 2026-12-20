@@ -542,8 +542,6 @@ namespace sw::editor
          * @param filter 현재 걸려 있는 검색 문자열입니다. 비어 있으면 필터를 언급하지 않고 안내합니다.
          */
         static void drawNoSearchResultHint( string_view filter );
-        /** @brief 0건 안내를 그린 횟수를 반환합니다. 에디터 자체 테스트가 안내가 그려졌는지 확인할 때 씁니다. */
-        static uint32 getNoSearchResultHintCount();
         /** @brief 검색어가 있는 0건 안내를 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.NoSearchResultHintShown` 이 씁니다. */
         static bool wasFilteredNoResultHintDrawnRecently();
 
@@ -939,7 +937,7 @@ namespace sw::editor
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
-        /** @brief 0건 안내를 한 번 그렸다고 적습니다. @p filteredFrame 은 검색어가 있을 때 그 ImGui 프레임이고, 없으면 0 입니다. */
+        /** @brief 검색어가 있는 0건 안내를 @p filteredFrame(그 ImGui 프레임)에 그렸다고 적습니다. */
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getFilteredNoResultHintFrame();

@@ -612,7 +612,6 @@ namespace sw::editor
     {
         if ( filter.empty() )
         {
-            recordNoSearchResultHint( 0 );
             drawEmptyHint( SW_LOCKEY( "EdCommon", "NoMatches" ) );
             return;
         }

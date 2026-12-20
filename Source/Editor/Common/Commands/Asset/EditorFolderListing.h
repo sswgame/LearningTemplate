@@ -1,10 +1,11 @@
 /**
  * @file EditorFolderListing.h
  * @brief 콘텐츠 브라우저가 그리는 폴더 목록을 디스크에서 읽습니다(ImGui · 에디터 범위 없음).
- * @details 하위 폴더를 읽은 횟수(`getChildFolderScanCount`)는 에디터 범위의 상태 저장소(`EditorStateSubsystem`)가 센다 — 에디터 범위(또는 테스트가 건 저장소)가 있어야 `collectChildFolders` 를 부를 수 있다.
+ * @details 하위 폴더를 읽은 횟수(`ScanStats`)는 에디터 범위의 상태 저장소(`EditorStateSubsystem`)가 센다 — 에디터 범위(또는 테스트가 건 저장소)가 있어야 `collectChildFolders` 를 부를 수 있다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -41,7 +42,13 @@ namespace sw::editor
         static void attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList );
         /** @brief 폴더의 직속 하위 폴더 절대 경로를 채웁니다. */
         static void collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList );
-        /** @brief `collectChildFolders` 가 디스크를 읽은 횟수입니다. 에디터 범위의 누계이며, 자체 테스트가 "그릴 때마다 디스크를 읽지 않는다" 를 확인할 때 씁니다. */
-        static uint64 getChildFolderScanCount();
+
+    private:
+        friend struct EditorFolderListingTestAccess; ///< 테스트만 읽은 횟수를 본다 — 자체 테스트가 "그릴 때마다 디스크를 읽지 않는다" 를 확인한다
+        /** @brief `collectChildFolders` 가 디스크를 읽은 횟수의 상태입니다. 에디터 범위의 상태 저장소가 소유해 에디터마다(테스트마다) 따로 센다. */
+        struct ScanStats
+        {
+            DevCounter _scanCount;
+        };
     };
 } // namespace sw::editor
