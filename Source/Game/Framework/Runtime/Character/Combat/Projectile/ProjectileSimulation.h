@@ -160,8 +160,8 @@ namespace sw
     {
     public:
         virtual ~IProjectileWorld() = default;
-        /** @brief @p projectile 의 유도 대상(`_target`)의 겨눌 점입니다. 대상이 없거나 맞힐 수 없으면 false 입니다(그 걸음은 곧게 간다). */
-        virtual bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const = 0;
+        /** @brief @p projectile 의 유도 대상(`_target`)의 겨눌 점입니다. 대상이 없거나 맞힐 수 없으면 false 입니다(그 걸음은 곧게 간다). 기본은 유도하지 않는 세계입니다. */
+        virtual bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const { return false; }
         /** @brief @p from → @p to 선분에서 가장 먼저 닿는 것입니다. `hasHit` 인 대상과 쏜 쪽은 쓰는 쪽의 규칙대로 건너뜁니다. 닿은 것이 없으면 false 입니다. */
         virtual bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const = 0;
     };

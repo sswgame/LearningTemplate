@@ -14,11 +14,6 @@ namespace sw
     {
     }
 
-    bool ArenaProjectileQuery::findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const
-    {
-        return false;
-    }
-
     bool ArenaProjectileQuery::sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const
     {
         const float3         segment  = to - from;
