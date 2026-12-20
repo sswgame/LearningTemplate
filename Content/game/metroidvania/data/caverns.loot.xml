@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="22156eb082fa44ed8c15d589d0b6145d"?>
+<!-- 메트로배니아 미니게임의 적 전리품 표(디렉터의 _lootDataPath). 허물이 부적 husk_charm 을 떨어뜨린다. 통화는 적 정의의 currency 가 지갑으로 보내므로 여기엔 아이템 줄만 둔다. -->
+<LootCatalog>
+	<Table id="husk" rolls="1">
+		<Entry item="husk_charm" weight="1"/>
+	</Table>
+</LootCatalog>

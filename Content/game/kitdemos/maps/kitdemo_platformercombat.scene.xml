@@ -1,0 +1,99 @@
+<?asset guid="300e8063462142958c34e505ab67dabc"?>
+<Scene formatVersion="0" name="KitDemoPlatformerCombat">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="20,7,-20"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="22"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<ActionPlatformerGameModeComponent _localID="4169608954724604248" _componentName="ActionPlatformerGameModeComponent"
+					                                   _bActive="true"
+					                                   _stageID="combat-1"
+					                                   _startPosition="1.5,1.6"
+					                                   _goalX="39"
+					                                   _fallY="-3"
+					                                   _pickupRadius="0.6"
+					                                   _comboID="slash"
+					                                   _moveDataPath="guid:3619c921b61f4f53aec89588484139d3"
+					                                   _weaponID="platformer_bolter"
+					                                   _gunReserveAmmo="40"
+					                                   _gunSeed="1">
+						<_listTerrainRow>
+							<item>........................................</item>
+							<item>........................................</item>
+							<item>........................................</item>
+							<item>..O...DDD...............................</item>
+							<item>......DDD...............................</item>
+							<item>......DDD...............................</item>
+							<item>########################################</item>
+						</_listTerrainRow>
+						<_listEnemyPlacement>
+							<ActionPlatformerEnemyPlacement _patternID="dummy" _position="13,1.45" _health="1" />
+							<ActionPlatformerEnemyPlacement _patternID="dummy" _position="21,1.45" _health="2" />
+							<ActionPlatformerEnemyPlacement _patternID="shooter" _position="31,1.45" _health="1" />
+							<ActionPlatformerEnemyPlacement _patternID="striker" _position="38,1.45" _health="1" />
+						</_listEnemyPlacement>
+					</ActionPlatformerGameModeComponent>
+					<ActionPlatformerAvatarComponent _localID="6094217358812046127" _componentName="ActionPlatformerAvatarComponent"
+					                                 _bActive="true"
+					                                 _moveAction="Move"
+					                                 _jumpAction="KitDemo.Jump"
+					                                 _glideAction="KitDemo.Glide"
+					                                 _grappleAction="KitDemo.Grapple"
+					                                 _drillAction="KitDemo.Drill"
+					                                 _attackAction="KitDemo.Attack"
+					                                 _parryAction="KitDemo.Parry"
+					                                 _fireAction="KitDemo.Fire"
+					                                 _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                                 _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                                 _tileColor="0.45,0.4,0.35,1"
+					                                 _secretColor="1,0.85,0.2,1"
+					                                 _playerColor="0.2,0.6,1,1"
+					                                 _goalColor="0.3,1,0.4,1"
+					                                 _enemyColor="0.9,0.25,0.2,1"
+					                                 _projectileColor="1,0.9,0.3,1"
+					                                 _strikeColor="1,1,1,1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.8,0.5,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.95,0.88,1"
+					                           _intensity="1.3"
+					                           _ambient="0.35"
+					                           _shadowExtent="30"
+					                           _shadowDistance="60"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

@@ -4,7 +4,8 @@
   메트로배니아 미니게임(metroidvania — Game_Metroidvania 키트)의 한 판 — 쉬기 → 보통 적 → 능력 줍기 → 저장 · 불러오기 → 2단 점프로 문턱 넘기 → 보스 → 결과 보고 → 허브.
   플레이어와 같은 입력(키 · 입력 맵 액션 Metroidvania.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.
   자리: 시작 · 쉬는 곳 2.5, 허물 9, 날개 18, 문턱 벽 24(높이 4 m — 한 번 점프 3.2 m 로 못 넘는다), 파수꾼 33. 달리기 7 m/s, 사거리 2.2 m. 허물은 두 번(50 씩), 파수꾼은 다섯 번(받는 피해 0.4 배).
-  감시 값: Match.Result(MatchResult) · Metroidvania.Phase(0 탐험, 1 죽음) · .PlayerX · .Abilities · .Currency · .VisitedAreas.
+  감시 값: Match.Result(MatchResult) · Metroidvania.Phase(0 탐험, 1 죽음) · .PlayerX · .Abilities · .Currency · .VisitedAreas · .Exploration · .Collection · .FlaskMax · .FlaskHeal · .Notches · .CharmsEquipped.
+  부적: 허물이 전리품 표(data/caverns.loot.xml)로 husk_charm 을 떨어뜨리고, 쉬는 곳 곁에서 Metroidvania.Charm 으로 벗고 낀다. 병 · 슬롯 · 물약 줍는 것은 x 12 · 14.5 · 21.
   실행: ctest -R Scenario.hub · App -scenario=game/metroidvania/automation/metroidvania_slice.scenario.xml -unattended
 -->
 <Scenario name="game.metroidvania.metroidvania_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -25,12 +26,29 @@
 	<AdvanceSimulation frames="30"/> <!-- 공격 간격(0.35 초)이 지난다(시간이 내용) -->
 	<Action name="Metroidvania.Attack"/>
 	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="60"/>
+	<!-- 허물이 부적을 떨어뜨려 꼈다 — 쉬는 곳으로 돌아가 벗고 다시 낀다(부적 전환은 쉬는 곳 곁에서만 된다) -->
+	<Expect watch="Metroidvania.CharmsEquipped" equals="1"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atMost="3.2" timeoutFrames="120"/>
+	<Release slot="Key.A"/>
+	<Action name="Metroidvania.Charm"/>
+	<AdvanceSimulation frames="3"/>
+	<Expect watch="Metroidvania.CharmsEquipped" equals="0"/>
+	<Action name="Metroidvania.Charm"/>
+	<AdvanceSimulation frames="3"/>
+	<Expect watch="Metroidvania.CharmsEquipped" equals="1"/>
 	<!-- 회랑의 날개를 줍고 문턱 벽에 선다 — 한 번 점프로는 넘지 못한다 -->
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Metroidvania.Abilities" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Metroidvania.PlayerX" atLeast="23.5" timeoutFrames="300"/>
 	<Release slot="Key.D"/>
 	<Expect watch="Metroidvania.VisitedAreas" equals="2"/>
+	<!-- 지나온 길의 병 · 슬롯 · 물약 강화가 반영됐고 방 · 줍는 것 비율이 맞다(방 2/3, 줍는 것 4/5) -->
+	<Expect watch="Metroidvania.FlaskMax" equals="3"/>
+	<Expect watch="Metroidvania.FlaskHeal" near="50" tolerance="0.01"/>
+	<Expect watch="Metroidvania.Notches" equals="4"/>
+	<Expect watch="Metroidvania.Exploration" near="0.6667" tolerance="0.01"/>
+	<Expect watch="Metroidvania.Collection" near="0.8" tolerance="0.01"/>
 	<!-- 저장하고 왼쪽으로 걸은 뒤 불러오면 벽 앞이고 능력 · 통화가 그대로다 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save metroidvania/slice"/>
@@ -42,8 +60,11 @@
 	<DevCommand line="game.load metroidvania/slice"/>
 	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="10"/>
 	<WaitUntil watch="Metroidvania.PlayerX" atLeast="23.5" timeoutFrames="60"/>
-	<Expect watch="Metroidvania.Abilities" equals="1"/>
+	<Expect watch="Metroidvania.Abilities" equals="1"/> <!-- 능력은 세이브 바이트가 아니라 플래그(ability_wings)에서 되살아난다 -->
 	<Expect watch="Metroidvania.Currency" equals="5"/>
+	<Expect watch="Metroidvania.FlaskMax" equals="3"/>
+	<Expect watch="Metroidvania.Notches" equals="4"/>
+	<Expect watch="Metroidvania.CharmsEquipped" equals="1"/>
 	<Expect watch="Metroidvania.VisitedAreas" equals="2"/>
 	<!-- 2단 점프로 문턱을 넘는다 — 오르는 시간(0.38 초)만큼 누르고 꼭대기에서 다시 뛴다 -->
 	<Press slot="Key.D"/>

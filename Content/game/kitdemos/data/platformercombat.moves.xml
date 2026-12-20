@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="3619c921b61f4f53aec89588484139d3"?>
+<!--
+  액션 플랫포머 싸움 시연(maps/kitdemo_platformercombat)의 근접 기술(60 Hz). data/actionplatformer.xml 의 콤보 slash 가 순서대로 잇는다.
+  첫 기술의 캔슬 창(6 ~ 18 프레임)에서 공격을 다시 누르면 두 번째 기술로 이어진다.
+-->
+<MoveCatalog>
+	<Move id="kd_slash" startup="6" active="4" recovery="10" damage="1" hitstun="12" hitstop="4"><Cancel moves="kd_cleave" from="6" to="18"/></Move>
+	<Move id="kd_cleave" startup="6" active="5" recovery="14" damage="2" hitstun="14" hitstop="6"/>
+</MoveCatalog>
