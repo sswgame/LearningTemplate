@@ -25,6 +25,9 @@ namespace sw::editor
         static constexpr int32 kMinResolution = 2;
         static constexpr int32 kMaxResolution = 8;
 
+        /** @brief 축 하나의 해상도를 [`kMinResolution`, `kMaxResolution`] 로 자릅니다(`FFD2DModifier` 도 쓴다). */
+        static constexpr int32 clampResolution( int32 count ) { return count < kMinResolution ? kMinResolution : ( count > kMaxResolution ? kMaxResolution : count ); }
+
         explicit LatticeModifier( int32 resolution );
         LatticeModifier();
 

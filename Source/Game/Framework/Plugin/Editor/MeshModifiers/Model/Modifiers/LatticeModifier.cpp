@@ -69,7 +69,7 @@ namespace sw::editor
         , _countY{ 0 }
         , _countZ{ 0 }
     {
-        const int32                      clamped = MathUtil::clamp( resolution, kMinResolution, kMaxResolution );
+        const int32                      clamped = clampResolution( resolution );
         const float32                    value   = static_cast<float32>( clamped );
         constexpr MeshModifierParamRange kResolutionRange{ static_cast<float32>( kMinResolution ), static_cast<float32>( kMaxResolution ) };
         _resolutionXParam = addParam( MeshModifierParamDef{
@@ -232,9 +232,9 @@ namespace sw::editor
 
     void LatticeModifier::setResolution( int32 countX, int32 countY, int32 countZ )
     {
-        const int32 newX                 = MathUtil::clamp( countX, kMinResolution, kMaxResolution );
-        const int32 newY                 = MathUtil::clamp( countY, kMinResolution, kMaxResolution );
-        const int32 newZ                 = MathUtil::clamp( countZ, kMinResolution, kMaxResolution );
+        const int32 newX                 = clampResolution( countX );
+        const int32 newY                 = clampResolution( countY );
+        const int32 newZ                 = clampResolution( countZ );
         const bool  bResolutionUnchanged = newX == _countX && newY == _countY && newZ == _countZ;
         if ( bResolutionUnchanged )
         {
