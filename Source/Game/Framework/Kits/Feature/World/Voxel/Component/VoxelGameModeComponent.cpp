@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 namespace sw
 {
@@ -46,6 +47,12 @@ namespace sw
     void VoxelGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "VoxelGameMode.WorldReadyWASDMove", "[Voxel] world is ready - WASD move, mouse look, Space jump, Shift sprint, LMB hold to break, RMB place, 1-9 or wheel hotbar, Esc mouse" );
+    }
+
+    void VoxelGameModeComponent::onEndPlay()
+    {
+        _world.releaseLand();
+        GameModeComponent::onEndPlay();
     }
 
     void VoxelGameModeComponent::updateGame( GameSeconds frameTime )
@@ -131,6 +138,24 @@ namespace sw
             return false; // 없는 블록마다 오류를 남겼다
         if ( _world.initialize( _chunkCountX, _chunkCountZ, *_pCatalog ) == false )
             return false;
+        // 같은 오브젝트에 판 상태가 열려 있으면 월드 발자국(블록 하나 = 땅 한 칸)을 공유 땅에서 빌린다. 판 상태가 없으면 단독으로 돈다(`LandBinding`).
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState != nullptr && pState->getLand().isInitialized() )
+        {
+            LandRegistry& land = pState->getLand();
+            if ( MathUtil::nearEqual( land.getCellSize(), 1.0f ) == false )
+            {
+                SW_LOG_ERROR_ID( "VoxelGameMode.LandCellSizeMismatch", "[Voxel] the shared land cell (%#) is not one block (1 m) - the world cannot claim land", land.getCellSize() );
+                return false;
+            }
+            if ( _world.claimLand( land, land.computeCell( AbsolutePosition{
+                                             float3{ 0.0f, 0.0f, 0.0f }
+            } ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "VoxelGameMode.LandTaken", "[Voxel] the %# x %# block world is outside the shared land or used by another kit - the world cannot start", _world.getSizeX(), _world.getSizeZ() );
+                return false;
+            }
+        }
         // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.
         _world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( _terrain ) );
         _centerChunkX = VoxelWorld::toChunkCoord( _world.getSizeX() / 2 );

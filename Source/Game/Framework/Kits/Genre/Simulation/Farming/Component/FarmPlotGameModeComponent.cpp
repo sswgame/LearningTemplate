@@ -74,6 +74,12 @@ namespace sw
         if ( pWallet->isFreshGame() )
             pWallet->getWallet().add( Wallet::getDefaultCurrency(), _startingGold );
         _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
+        if ( _field->claimLand( pState->getLand(), int2{ 0, 0 } ) == false )
+        {
+            SW_LOG_ERROR_ID( "FarmPlot.LandTaken", "[FarmPlot] the %#x%# field is outside the shared land or used by another kit - the field cannot start", _fieldWidth, _fieldHeight );
+            _field.reset();
+            return false;
+        }
         const hashed_string season = pState->getClock().getSeasonName();
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {

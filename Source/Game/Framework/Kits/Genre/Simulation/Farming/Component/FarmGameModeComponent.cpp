@@ -250,6 +250,12 @@ namespace sw
         if ( pBag == nullptr || pWallet == nullptr )
             return false;
         _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
+        if ( _field->claimLand( pState->getLand(), int2{ 0, 0 } ) == false )
+        {
+            SW_LOG_ERROR_ID( "FarmGameMode.LandTaken", "[Farm] the %#x%# field is outside the shared land or used by another kit - the farm cannot start", _fieldWidth, _fieldHeight );
+            _field.reset();
+            return false;
+        }
         _shipment = FarmShippingBin{};
         // 시작 돈과 씨앗은 새 판에만 준다. 복원한 판에 덧쌓이지 않게 하기 위해서다.
         if ( pWallet->isFreshGame() )
