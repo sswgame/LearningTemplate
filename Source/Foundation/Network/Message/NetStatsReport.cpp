@@ -2,6 +2,7 @@
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
@@ -61,13 +62,6 @@ namespace sw
                 return parseValue( text, outReport.*TMember );
             }
 
-            static bool isLargerKind( const NetStatsKindEntry& left, const NetStatsKindEntry& right )
-            {
-                if ( left._byteCount != right._byteCount )
-                    return left._byteCount > right._byteCount;
-                return left._kind < right._kind;
-            }
-
             /** @brief `<머리>:<수>:<바이트>` 하나를 머리 글과 두 수로 나눕니다(종류 칸 · 복제 칸이 같은 꼴이다). 콜론이 둘이 아니거나 수가 아니면 false 입니다. */
             [[nodiscard]] static bool tryParseCountedItem( string_view text, string_view& outHead, uint64& outCount, uint64& outBytes )
             {
@@ -117,7 +111,7 @@ namespace sw
                         continue;
                     outListEntry.push_back( NetStatsKindEntry{ entry, static_cast<uint8>( kind ) } );
                 }
-                VectorUtil::sort( outListEntry, &isLargerKind );
+                VectorUtil::sort( outListEntry, Lexicographic<Descending<&NetStatsKindEntry::_byteCount>, Ascending<&NetStatsKindEntry::_kind>>{} ); // 큰 것부터, 같으면 종류 번호 순
                 if ( outListEntry.size() > static_cast<size_t>( NetStatsReport::kMaxKindEntry ) )
                     outListEntry.resize( static_cast<size_t>( NetStatsReport::kMaxKindEntry ) );
             }

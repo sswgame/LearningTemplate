@@ -169,16 +169,8 @@ namespace sw
                 out._listMaterialValue.push_back( entry );
             }
 
-            /** @brief 숨길 영역을 더합니다. 중복은 해석 끝에서 한 번 거른다(`removeRepeatedHiddenRegions`). */
+            /** @brief 숨길 영역을 더합니다. 중복은 해석 끝에서 한 번 거른다(`VectorUtil::removeRepeated` — 처음 나온 자리를 지킨다, 순서가 해시에 들어간다). */
             static void addHiddenRegion( ResolvedAppearance& out, const hashed_string& region ) { out._listHiddenRegion.push_back( region ); }
-
-            /** @brief 숨길 영역의 중복을 처음 나온 자리를 지켜 지웁니다 — 순서가 해시에 들어간다. */
-            static void removeRepeatedHiddenRegions( ResolvedAppearance& out )
-            {
-                unordered_set<hashed_string> uniqueSetSeen;
-                VectorUtil::removeIf( out._listHiddenRegion, [&uniqueSetSeen]( const hashed_string& region )
-                { return uniqueSetSeen.insert( region ).second == false; } );
-            }
 
             /** @brief 주인 @p owner 의 항목입니다. 없으면 비어 있습니다. */
             static optional<int32> findEntry( const vector<Entry>& listEntry, const hashed_string& owner, bool bVisibleOnly )
@@ -1097,7 +1089,7 @@ namespace sw
         Internal::applyBodyChannels( database, spec, listEntry, outResolved );
         Internal::applyChannelMaterials( listEntry, outResolved );
         Internal::emitSkinLayers( database, spec, outResolved );
-        Internal::removeRepeatedHiddenRegions( outResolved );
+        (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( outResolved._listHiddenRegion );
         outResolved._meshHash = computeMeshHash( outResolved );
         outResolved._hash     = computeHash( outResolved );
     }

@@ -2,6 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
@@ -109,18 +110,6 @@ namespace sw
             /** @brief 보내기 방식 · 실행기의 철자 — 칸 i 가 열거 값 i 다. 읽기(`loadFromDetachedText`)와 보고서 쓰기(`toString`)가 이 표를 쓴다. */
             static constexpr string_view kArrPacingName[]   = { "closed", "open" };
             static constexpr string_view kArrExecutorName[] = { "per_vu_iterations", "constant_arrival_rate" };
-
-            /** @brief @p text 가 @p arrName 의 몇째 칸인지입니다. 없으면 빈 값입니다. */
-            template <size_t N>
-            static optional<uint8> findNameIndex( const string_view ( &arrName )[N], string_view text )
-            {
-                for ( size_t index = 0; index < N; ++index )
-                {
-                    if ( arrName[index] == text )
-                        return static_cast<uint8>( index );
-                }
-                return nullopt;
-            }
 
             /** @brief 동작 표 — 이름 찾기 · 칸 읽기 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
             static constexpr auto kArrAction = makeKeyedEnumTable<LoadBotAction, ActionRow>( {
@@ -279,7 +268,7 @@ namespace sw
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
     {
-        const optional<uint8> executor = findNameIndex( kArrExecutorName, root._executor );
+        const optional<uint8> executor = VectorUtil::findIndex<uint8>( kArrExecutorName, root._executor );
         if ( executor.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
         inoutScenario._executor = static_cast<LoadBotExecutor>( *executor );
@@ -336,7 +325,7 @@ namespace sw
         scenario._seed     = head._seed;
         scenario._region   = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
-        const optional<uint8> pacing = LoadBotScenarioInternal::findNameIndex( LoadBotScenarioInternal::kArrPacingName, head._pacing );
+        const optional<uint8> pacing = VectorUtil::findIndex<uint8>( LoadBotScenarioInternal::kArrPacingName, head._pacing );
         if ( pacing.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
         scenario._pacing              = static_cast<LoadBotPacing>( *pacing );

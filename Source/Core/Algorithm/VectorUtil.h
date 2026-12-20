@@ -421,6 +421,19 @@ namespace sw
         }
 
         /**
+         * @brief 같은 원소를 처음 나온 자리만 남기고 지우며 지운 개수를 돌려줍니다. 남은 원소의 순서는 지킵니다(`sortUnique` 는 순서를 바꾼다).
+         * @details @p TSeenSet 은 본 원소를 담는 집합 형식입니다(`unordered_set<T>`). 이 헤더가 컨테이너 헤더를 끌어오지 않도록 부르는 쪽이 고른다.
+         *          `VectorUtil::removeRepeated<unordered_set<hashed_string>>( list )`.
+         */
+        template <typename TSeenSet, typename TVector>
+        static size_t removeRepeated( TVector& list )
+        {
+            TSeenSet seen;
+            return removeIf( list, [&seen]( const auto& element )
+            { return seen.insert( element ).second == false; } );
+        }
+
+        /**
          * @brief 표시 배열 @p listMarked 가 0 이 아닌 자리의 원소를 지우고 지운 개수를 돌려줍니다. 남은 원소의 순서는 지킵니다.
          * @details 반복 중에는 표시만 하고 다 돈 뒤 한 번에 지울 때 쓴다(반복 차례가 결과에 드는 곳 · 지우면서 번호를 쓰는 곳). 두 배열의 길이는 같아야 한다.
          */
