@@ -59,19 +59,20 @@ namespace
 
         int32 material( const utf8* pName ) const { return _table.findMaterial( hashed_string( pName ) ).value_or( -1 ); }
 
-        /** @brief 모든 칸이 @p pName 재질인 격자를 세웁니다. */
-        [[nodiscard]] bool makeGrid( int32 width, int32 height, const utf8* pName, ElementGrid& outGrid ) const
+        /** @brief 모든 칸이 @p pName 재질인 격자를 세웁니다. 세우지 못하면 멈춥니다. */
+        [[nodiscard]] ElementGrid requireGrid( int32 width, int32 height, const utf8* pName ) const
         {
-            if ( outGrid.initialize( width, height, _table ) == false )
-                return false;
+            optional<ElementGrid> made = ElementGrid::make( width, height, _table );
+            if ( made.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
             for ( int32 y = 0; y < height; ++y )
             {
                 for ( int32 x = 0; x < width; ++x )
                 {
-                    outGrid.setMaterial( int2{ x, y }, material( pName ) );
+                    made->setMaterial( int2{ x, y }, material( pName ) );
                 }
             }
-            return true;
+            return std::move( *made );
         }
     };
 } // namespace
@@ -80,12 +81,11 @@ namespace
 SW_TEST_CASE( ElementGridTest, RefusesBadSizeTableAndMaterial )
 {
     const ElementGridTestTable rules;
-    ElementGrid                grid;
     SW_EXPECT_LOG( "ElementGrid.ElementGridRefusedSizeX" );
-    SW_EXPECT_FALSE( grid.initialize( 0, 3, rules._table ) );
+    SW_EXPECT_FALSE( ElementGrid::make( 0, 3, rules._table ).has_value() );
     const ElementRuleCatalog empty{};
-    SW_EXPECT_FALSE( grid.initialize( 3, 3, empty ) );
-    SW_REQUIRE_TRUE( rules.makeGrid( 2, 1, "Grass", grid ) );
+    SW_EXPECT_FALSE( ElementGrid::make( 3, 3, empty ).has_value() );
+    ElementGrid grid = rules.requireGrid( 2, 1, "Grass" );
     SW_EXPECT_LOG( "ElementGrid.MaterialNotInTable" );
     grid.setMaterial( int2{ 0, 0 }, 6 ); // 재질은 여섯 개(0 ~ 5)
     grid.setMaterial( int2{ 0, 0 }, -1 );
@@ -108,8 +108,7 @@ SW_TEST_CASE( ElementGridTest, CatalogRefusesUndeclaredNames )
 SW_TEST_CASE( ElementGridTest, StimulusAppliesTheFirstMatchingRule )
 {
     const ElementGridTestTable rules;
-    ElementGrid                grid;
-    SW_REQUIRE_TRUE( rules.makeGrid( 2, 1, "Grass", grid ) );
+    ElementGrid                grid = rules.requireGrid( 2, 1, "Grass" );
     grid.setMaterial( int2{ 1, 0 }, rules.material( "Ice" ) );
     SW_EXPECT_EQUAL( 1, grid.applyStimulus( int2{ 1, 0 }, rules._fire ) );
     SW_EXPECT_EQUAL( rules.material( "Water" ), grid.getMaterial( int2{ 1, 0 } ) );
@@ -129,15 +128,13 @@ SW_TEST_CASE( ElementGridTest, StimulusAppliesTheFirstMatchingRule )
 SW_TEST_CASE( ElementGridTest, FireSpreadsByWind )
 {
     const ElementGridTestTable rules;
-    ElementGrid                calm;
-    SW_REQUIRE_TRUE( rules.makeGrid( 5, 5, "Wood", calm ) );
+    ElementGrid                calm = rules.requireGrid( 5, 5, "Wood" );
     SW_REQUIRE_EQUAL( 1, calm.applyStimulus( int2{ 2, 2 }, rules._fire ) );
     calm.step();
     SW_EXPECT_EQUAL( 5, calm.countStatus( rules._burning ) );
     SW_EXPECT_TRUE( calm.hasStatus( int2{ 2, 1 }, rules._burning ) && calm.hasStatus( int2{ 1, 2 }, rules._burning ) );
 
-    ElementGrid withWind;
-    SW_REQUIRE_TRUE( rules.makeGrid( 5, 5, "Wood", withWind ) );
+    ElementGrid withWind = rules.requireGrid( 5, 5, "Wood" );
     withWind.setWind( int2{ 7, 0 } ); // 성분은 -1..1 로 자른다
     SW_EXPECT_EQUAL( 1, withWind.getWind()._x );
     SW_REQUIRE_EQUAL( 1, withWind.applyStimulus( int2{ 2, 2 }, rules._fire ) );
@@ -151,8 +148,7 @@ SW_TEST_CASE( ElementGridTest, FireSpreadsByWind )
 SW_TEST_CASE( ElementGridTest, FireBurnsOutAndMeltsIce )
 {
     const ElementGridTestTable rules;
-    ElementGrid                grid;
-    SW_REQUIRE_TRUE( rules.makeGrid( 2, 1, "Grass", grid ) );
+    ElementGrid                grid = rules.requireGrid( 2, 1, "Grass" );
     grid.setMaterial( int2{ 1, 0 }, rules.material( "Ice" ) );
     SW_REQUIRE_EQUAL( 1, grid.applyStimulus( int2{ 0, 0 }, rules._fire ) );
     grid.step();
@@ -167,8 +163,7 @@ SW_TEST_CASE( ElementGridTest, FireBurnsOutAndMeltsIce )
 SW_TEST_CASE( ElementGridTest, ElectricityFloodsAndCountsDown )
 {
     const ElementGridTestTable rules;
-    ElementGrid                grid;
-    SW_REQUIRE_TRUE( rules.makeGrid( 4, 1, "Metal", grid ) );
+    ElementGrid                grid = rules.requireGrid( 4, 1, "Metal" );
     grid.setMaterial( int2{ 2, 0 }, rules.material( "Wood" ) );
     SW_EXPECT_EQUAL( 2, grid.applyStimulus( int2{ 0, 0 }, rules._electric ) );
     SW_EXPECT_FALSE( grid.hasStatus( int2{ 3, 0 }, rules._charged ) );
@@ -183,8 +178,7 @@ SW_TEST_CASE( ElementGridTest, ElectricityFloodsAndCountsDown )
 SW_TEST_CASE( ElementGridTest, FixedStepAndHash )
 {
     const ElementGridTestTable rules;
-    ElementGrid                grid;
-    SW_REQUIRE_TRUE( rules.makeGrid( 3, 1, "Wood", grid ) );
+    ElementGrid                grid = rules.requireGrid( 3, 1, "Wood" );
     const uint64 fresh = grid.computeStateHash();
     SW_EXPECT_EQUAL( 0, grid.update( GameSeconds{ 0.2f } ) );
     const uint64 still = grid.computeStateHash();
@@ -201,8 +195,7 @@ SW_TEST_CASE( ElementGridTest, FixedStepAndHash )
 SW_TEST_CASE( ElementGridTest, StateRoundTripAndRejects )
 {
     const ElementGridTestTable rules;
-    ElementGrid                original;
-    SW_REQUIRE_TRUE( rules.makeGrid( 4, 2, "Grass", original ) );
+    ElementGrid                original = rules.requireGrid( 4, 2, "Grass" );
     original.setWind( int2{ 1, 0 } );
     original.setMaterial( int2{ 3, 1 }, rules.material( "Water" ) );
     SW_REQUIRE_EQUAL( 1, original.applyStimulus( int2{ 0, 0 }, rules._fire ) );
@@ -210,20 +203,17 @@ SW_TEST_CASE( ElementGridTest, StateRoundTripAndRejects )
     Archive written;
     original.writeState( written );
 
-    ElementGrid restored;
-    SW_REQUIRE_TRUE( rules.makeGrid( 4, 2, "Wood", restored ) );
+    ElementGrid restored = rules.requireGrid( 4, 2, "Wood" );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( original.computeStateHash(), restored.computeStateHash() );
     SW_EXPECT_EQUAL( original.update( GameSeconds{ 0.2f } ), restored.update( GameSeconds{ 0.2f } ) ); // 남은 시간도 이어진다
     SW_EXPECT_EQUAL( original.computeStateHash(), restored.computeStateHash() );
 
-    ElementGrid other;
-    ElementGrid narrow;
-    SW_REQUIRE_TRUE( rules.makeGrid( 3, 2, "Wood", narrow ) );
-    Archive forNarrow( written.getData(), written.getSize() );
+    ElementGrid narrow = rules.requireGrid( 3, 2, "Wood" );
+    Archive     forNarrow( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( narrow.readState( forNarrow ) );
-    SW_REQUIRE_TRUE( rules.makeGrid( 4, 2, "Wood", other ) );
+    ElementGrid  other = rules.requireGrid( 4, 2, "Wood" );
     const uint64 before = other.computeStateHash();
     Archive      truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( other.readState( truncated ) );
@@ -231,10 +221,10 @@ SW_TEST_CASE( ElementGridTest, StateRoundTripAndRejects )
 
     ElementRuleCatalog small;
     SW_REQUIRE_TRUE( small.loadFromDetachedText( R"(<ElementRules><Material id="Empty"/></ElementRules>)", "small" ) );
-    ElementGrid reduced;
-    SW_REQUIRE_TRUE( reduced.initialize( 4, 2, small ) );
+    optional<ElementGrid> reduced = ElementGrid::make( 4, 2, small );
+    SW_REQUIRE_TRUE( reduced.has_value() );
     Archive forReduced( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( reduced.readState( forReduced ) ); // 풀 · 물 번호가 이 표에 없다
+    SW_EXPECT_FALSE( reduced->readState( forReduced ) ); // 풀 · 물 번호가 이 표에 없다
 }
 
 /** @brief [ElementGridTest] 오브젝트의 원소 상태는 상태로 남는다 — 플레이가 붙인 불은 되살린 뒤에도 타고, 시작 자극이 상태를 덮지 않는다 */

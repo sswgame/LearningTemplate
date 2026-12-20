@@ -95,7 +95,7 @@ namespace sw
         member._id      = memberID;
         member._classID = classID;
         member._name    = string( name );
-        member._equipment.initialize( *_pItemCatalog, _equipLayout, nullptr, nullptr );
+        member._equipment.emplace( *_pItemCatalog, _equipLayout, nullptr, nullptr );
         for ( int32 index = 0; index < kJRPGStatCount; ++index )
         {
             member._arrStat[index] = pClass->_base.get( static_cast<JRPGStat>( index ) );
@@ -270,13 +270,14 @@ namespace sw
         for ( JRPGMember& member : _listMember )
         {
             if ( io.isReading() )
-                member._equipment.initialize( *_pItemCatalog, _equipLayout, nullptr, nullptr );
-            const size_t slotTotal = member._equipment.getSlots().size();
+                member._equipment.emplace( *_pItemCatalog, _equipLayout, nullptr, nullptr );
+            Equipment&   equipment = member.requireEquipment();
+            const size_t slotTotal = equipment.getSlots().size();
             uint32       slotCount = static_cast<uint32>( slotTotal );
             io.count( Inventory::kSlotStateMinBytes, slotCount );
             if ( io.check( slotCount == slotTotal ) == false )
                 return;
-            vector<EquipmentSlot> listWorn = member._equipment.getSlots();
+            vector<EquipmentSlot> listWorn = equipment.getSlots();
             for ( EquipmentSlot& slot : listWorn )
             {
                 Inventory::serializeSlot( io, slot._item );
@@ -285,8 +286,8 @@ namespace sw
             {
                 VectorUtil::removeIf( listWorn, []( const EquipmentSlot& slot )
                 { return slot._item.isEmpty(); } );
-                Inventory refused; // 칸이 없는 가방 — 낄 수 없는 것이 하나라도 있으면 깨진 상태다
-                member._equipment.restoreWorn( listWorn, refused );
+                Inventory refused{ *_pItemCatalog, 0 }; // 칸이 없는 가방 — 낄 수 없는 것이 하나라도 있으면 깨진 상태다
+                equipment.restoreWorn( listWorn, refused );
                 if ( io.check( refused.getOverflow().empty() ) == false )
                     return;
             }
@@ -332,7 +333,7 @@ namespace sw
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         StatBlock         stats;
-        member._equipment.computeStats( stats );
+        member.requireEquipment().computeStats( stats );
         return member.getStat( JRPGStat::Strength ) + static_cast<int32>( stats.getValue( JRPGPartyInternal::getAttackName() ) );
     }
 
@@ -342,7 +343,7 @@ namespace sw
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
         StatBlock         stats;
-        member._equipment.computeStats( stats );
+        member.requireEquipment().computeStats( stats );
         return member.getStat( JRPGStat::Vitality ) / 2 + static_cast<int32>( stats.getValue( JRPGPartyInternal::getDefenseName() ) );
     }
 

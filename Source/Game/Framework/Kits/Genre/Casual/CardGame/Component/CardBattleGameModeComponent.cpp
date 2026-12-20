@@ -159,7 +159,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_battle`)만 쓰고 읽는다. 열리지 않은 판은 전투도 카탈로그도 없어 어느 쪽이든 거절이다.
-        if ( io.check( _battle.has_value() ) == false )
+        if ( io.validateFilled( _battle ) == false )
             return;
         if ( io.isWriting() )
         {

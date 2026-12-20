@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
@@ -115,8 +116,8 @@ namespace
     struct CreatureTownReadStateBase
     {
         sw::CreatureLifeCatalog _catalog{};
-        sw::ReputationState     _reputation{};
-        sw::QuestLog            _questLog{};
+        sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
+        sw::QuestLog            _questLog{ sw::QuestCatalog::getEmpty() };
         sw::WorldClock          _clock{};
 
         CreatureTownReadStateBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CreatureTownReadStateTest" ) ); }

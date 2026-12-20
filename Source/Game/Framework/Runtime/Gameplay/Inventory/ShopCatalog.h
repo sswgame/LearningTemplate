@@ -226,13 +226,12 @@ namespace sw
     public:
         static constexpr FormatDesc kStateFormat{ "SHOP" };
 
-        ShopManager();
-
         /**
          * @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다.
          * @details 되파는 값보다 싸게 파는 진열이 있는 가게는 오류를 남기고 열지 않는다(사고 되팔기만으로 돈이 는다).
+         *          카탈로그 없는 가게 관리자가 형식으로 없으므로 메서드가 널을 검사하지 않는다. 상태 읽기가 복사 · 이동 대입을 하므로 카탈로그는 포인터 칸이다.
          */
-        void initialize( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog );
+        ShopManager( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog );
         /** @brief 잠금 조건을 평가할 문맥입니다(플래그 · 태그 칸). 빌려 씁니다. 없으면 조건이 있는 항목은 항상 잠겨 있습니다. */
         void setConditionContext( const GameplayContext* pContext ) { _pConditionContext = pContext; }
         /** @brief 가격 배율입니다. 평판, 할인, 그날의 매입률(리썰 컴퍼니)에 씁니다. 사기와 팔기를 따로 정합니다. */

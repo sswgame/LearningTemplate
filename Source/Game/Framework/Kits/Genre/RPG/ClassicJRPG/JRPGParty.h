@@ -61,7 +61,7 @@ namespace sw
         vector<hashed_string> _listSpell{}; ///< 배운 주문(전직해도 남는다)
         PROPERTY()
         vector<JRPGManualProgress> _listManual{};
-        Equipment                  _equipment{};
+        optional<Equipment>        _equipment{}; ///< 리플렉션이 멤버를 기본 생성하므로 비어 시작한다. 파티가 멤버를 들일 때(`addMember` · 읽기) 카탈로그와 함께 만든다
         PROPERTY()
         LevelProgress _level{};
         PROPERTY( Min = 0 )
@@ -73,6 +73,19 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _inner{ 0 }; ///< 내공 게이지(무협 옵션)
 
+        /** @brief 장비입니다. 파티 밖에서 만든 멤버처럼 아직 만들지 않았으면 오류를 남기고 멈춥니다. */
+        const Equipment& requireEquipment() const
+        {
+            if ( _equipment.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_equipment;
+        }
+        Equipment& requireEquipment()
+        {
+            if ( _equipment.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_equipment;
+        }
         bool  isAlive() const { return _hp > 0; }
         int32 getStat( JRPGStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
         bool  hasLearnedSpell( const hashed_string& spellID ) const;

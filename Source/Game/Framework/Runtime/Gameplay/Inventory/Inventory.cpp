@@ -25,28 +25,20 @@ namespace sw
         };
     } // namespace
 
-    Inventory::Inventory()
+    Inventory::Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight )
         : _listSlot{}
         , _listOverflow{}
-        , _pCatalog{ nullptr }
-        , _maxWeight{ 0.0f }
-        , _revision{ 0 }
+        , _pCatalog{ &catalog }
+        , _maxWeight{ maxWeight }
+        , _revision{ 1 }
     {
-    }
-
-    bool Inventory::initialize( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight )
-    {
+        // 슬롯 수 · 최대 무게는 데이터 칸의 범위(`PROPERTY( Min )`)가 거른다. 음수는 부르는 쪽의 결함이라 조용히 0 으로 맞추지 않고 멈춘다.
         if ( slotCount < 0 || maxWeight < 0.0f )
         {
             SW_LOG_ERROR_ID( "Inventory.NegativeLimit", "Inventory: refused %# slots and max weight %# - neither may be negative", slotCount, maxWeight );
-            return false;
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         }
-        _pCatalog = &catalog;
         _listSlot.assign( static_cast<size_t>( slotCount ), InventorySlot{} );
-        _listOverflow.clear();
-        _maxWeight = maxWeight;
-        ++_revision;
-        return true;
     }
 
     bool Inventory::placeInEmptySlot( const InventorySlot& stack )
@@ -102,7 +94,7 @@ namespace sw
 
     float32 Inventory::getItemWeight( const hashed_string& itemID ) const
     {
-        const ItemDef* pDef = _pCatalog != nullptr ? _pCatalog->find( itemID ) : nullptr;
+        const ItemDef* pDef = _pCatalog->find( itemID );
         return pDef != nullptr ? pDef->_weight : 0.0f;
     }
 
@@ -119,7 +111,7 @@ namespace sw
     {
         if ( itemID.empty() || count <= 0 )
             return 0;
-        const ItemDef* pDef     = _pCatalog != nullptr ? _pCatalog->find( itemID ) : nullptr;
+        const ItemDef* pDef     = _pCatalog->find( itemID );
         const int32    maxStack = pDef != nullptr ? pDef->_maxStack : 1;
         int32          left     = computeWeightRoom( itemID, count );
         const int32    wanted   = left;
@@ -156,7 +148,7 @@ namespace sw
     {
         if ( stack.isEmpty() )
             return true;
-        const ItemDef* pDef          = _pCatalog != nullptr ? _pCatalog->find( stack._itemID ) : nullptr;
+        const ItemDef* pDef          = _pCatalog->find( stack._itemID );
         const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
         if ( bNoDurability && stack.hasInstanceState() == false )
         {
@@ -264,7 +256,7 @@ namespace sw
         InventorySlot& target = _listSlot[static_cast<size_t>( toSlot )];
         if ( source.isEmpty() )
             return false;
-        const int32 maxStack         = _pCatalog != nullptr ? _pCatalog->getMaxStack( source._itemID ) : 1;
+        const int32 maxStack         = _pCatalog->getMaxStack( source._itemID );
         const bool  bStackIntoTarget = target.isEmpty() == false && target._itemID == source._itemID && maxStack > 1 && source.hasInstanceState() == false && target.hasInstanceState() == false;
         if ( bStackIntoTarget )
         {
@@ -311,7 +303,7 @@ namespace sw
         {
             if ( slot.isEmpty() )
                 continue;
-            const int32 maxStack = _pCatalog != nullptr ? _pCatalog->getMaxStack( slot._itemID ) : 1;
+            const int32 maxStack = _pCatalog->getMaxStack( slot._itemID );
             int32       left     = slot._count;
             for ( InventorySlot& merged : listStack )
             {
@@ -331,11 +323,11 @@ namespace sw
                 listStack.push_back( rest );
             }
         }
-        const ItemCatalog* pCatalog = _pCatalog;
-        VectorUtil::sort<SortStability::Stable>( listStack, [pCatalog]( const InventorySlot& lhs, const InventorySlot& rhs )
+        const ItemCatalog& catalog = *_pCatalog;
+        VectorUtil::sort<SortStability::Stable>( listStack, [&catalog]( const InventorySlot& lhs, const InventorySlot& rhs )
         {
-            const ItemDef*    pLhs        = pCatalog != nullptr ? pCatalog->find( lhs._itemID ) : nullptr;
-            const ItemDef*    pRhs        = pCatalog != nullptr ? pCatalog->find( rhs._itemID ) : nullptr;
+            const ItemDef*    pLhs        = catalog.find( lhs._itemID );
+            const ItemDef*    pRhs        = catalog.find( rhs._itemID );
             const string_view lhsCategory = pLhs != nullptr ? string_view( pLhs->_category.c_str() ) : string_view();
             const string_view rhsCategory = pRhs != nullptr ? string_view( pRhs->_category.c_str() ) : string_view();
             if ( lhsCategory != rhsCategory )
@@ -402,7 +394,7 @@ namespace sw
     {
         if ( computeWeightRoom( itemID, count ) < count )
             return false;
-        const int32 maxStack = _pCatalog != nullptr ? _pCatalog->getMaxStack( itemID ) : 1;
+        const int32 maxStack = _pCatalog->getMaxStack( itemID );
         int32       room     = 0;
         for ( const InventorySlot& slot : _listSlot )
         {

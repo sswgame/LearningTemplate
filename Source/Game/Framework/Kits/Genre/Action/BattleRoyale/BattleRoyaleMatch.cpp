@@ -29,6 +29,12 @@ namespace sw
     {
     }
 
+    BattleRoyalePlayer::BattleRoyalePlayer( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog )
+        : _loadout{ catalog, itemCatalog }
+        , _inventory{ itemCatalog, catalog.getPlayerSettings()._slotCount, _loadout.computeCarryLimit() }
+    {
+    }
+
     optional<BattleRoyaleMatch> BattleRoyaleMatch::make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain )
     {
         const BattleRoyaleSupplyDropDef& supplyDrop = catalog.getSupplyDropSettings();
@@ -94,10 +100,7 @@ namespace sw
         revive._duration          = playerSettings._reviveTime;
         revive._maxParticipants   = playerSettings._maxRevivers;
         revive._bResetOnInterrupt = SW_TRUE;
-        if ( player._revive.initialize( revive, nullptr, static_cast<uint32>( participant + 1 ) ) == false )
-            return false;
-
-        return player._inventory.initialize( *_pItemCatalog, playerSettings._slotCount, player._loadout.computeCarryLimit() );
+        return player._revive.initialize( revive, nullptr, static_cast<uint32>( participant + 1 ) );
     }
 
     void BattleRoyaleMatch::start()

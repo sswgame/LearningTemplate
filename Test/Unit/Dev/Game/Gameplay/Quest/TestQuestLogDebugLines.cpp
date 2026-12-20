@@ -34,10 +34,9 @@ namespace
 
         QuestLogDebugLinesTest()
             : _catalog{}
-            , _log{}
+            , _log{ _catalog }
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kQuestXML, "QuestLogDebugLinesTest" ) );
-            _log.initialize( _catalog );
         }
 
         static string findLine( const DebugHUDSectionWriter& writer, string_view label )

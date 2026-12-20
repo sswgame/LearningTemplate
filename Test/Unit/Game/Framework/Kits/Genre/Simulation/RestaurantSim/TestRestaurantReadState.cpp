@@ -98,9 +98,9 @@ namespace
             sw::ItemCatalog           items;
             sw::ShopCatalog           shops;
             sw::Wallet                wallet;
-            sw::ReputationState       reputation;
+            sw::ReputationState       reputation{ sw::ReputationCatalog::getEmpty() };
             sw::WorldClock            clock;
-            sw::Inventory             pantry;
+            sw::Inventory             pantry{ items, 0 };
             sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
             const sw::TypeInfo* const pType                                                                                         = sw::RestaurantSimulation::StaticType();
             *pType->findProperty( "_listStaff" )->getValuePointer<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
@@ -140,9 +140,10 @@ namespace
     /** @brief 결정성 테스트의 판 하나입니다. 식당과 빌려 준 창고 · 지갑을 함께 싣는다 — 창고와 지갑은 식당 밖이라 식당 바이트에 없다. 창고를 먼저 읽어 재고가 가리킬 물건이 먼저 선다. */
     struct RestaurantRun
     {
-        sw::Inventory                       _pantry{};
+        sw::ItemCatalog                     _items{};
+        sw::Inventory                       _pantry{ _items, 0 };
         sw::Wallet                          _wallet{};
-        sw::ReputationState                 _reputation{};
+        sw::ReputationState                 _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()
@@ -162,9 +163,9 @@ namespace
         sw::ItemCatalog          _items{};
         sw::ShopCatalog          _shops{};
         sw::Wallet               _wallet{};
-        sw::ReputationState      _reputation{};
+        sw::ReputationState      _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::WorldClock           _clock{};
-        sw::Inventory            _pantry{};
+        sw::Inventory            _pantry{ _items, 0 };
 
         RestaurantReadStateBase()
         {
@@ -219,7 +220,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
         run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );
-        run._simulation.emplace( _catalog, recipes, _items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
+        run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
         return true;
     };
     const auto step = []( RestaurantRun& run, int32 stepIndex )
@@ -493,8 +494,7 @@ SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
         written << static_cast<uint32>( 0 ); // 되사기
         const sw::ShopCatalog noShop{};
         const sw::ItemCatalog noItem{};
-        sw::ShopManager       state;
-        state.initialize( noShop, noItem );
+        sw::ShopManager       state{ noShop, noItem };
         return sw::StateBytesTestUtil::readFrom( written, state );
     };
     SW_EXPECT_TRUE( readFixture( 1.0f, 1.0f, 1.0f, 0 ) ); // 형식은 맞다(모르는 가게는 버린다)

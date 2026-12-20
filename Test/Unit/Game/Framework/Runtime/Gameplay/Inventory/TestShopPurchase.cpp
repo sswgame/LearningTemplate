@@ -36,9 +36,9 @@ namespace
         LocalShopFixture()
             : _items{}
             , _shops{}
-            , _shop{}
+            , _shop{ _shops, _items }
             , _wallet{}
-            , _inventory{}
+            , _inventory{ _items, 4 }
             , _character{}
             , _shopObject{ sw::hashed_string( "Shop" ) }
             , _provider{ _shops, _items, _shop, _wallet, _character, sw::hashed_string( "general" ), _shopObject }
@@ -56,8 +56,6 @@ namespace
   <Stock item="key" requires="flag(hasMasterKey)"/>
 </Shop></ShopCatalog>)xml",
                                                           "ShopPurchaseTest" ) );
-            _shop.initialize( _shops, _items );
-            SW_REQUIRE_TRUE( _inventory.initialize( _items, 4 ) );
         }
 
         /** @brief 목록에서 @p offerID 를 찾습니다. */

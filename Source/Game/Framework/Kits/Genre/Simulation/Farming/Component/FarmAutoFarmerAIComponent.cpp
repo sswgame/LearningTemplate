@@ -208,7 +208,7 @@ namespace sw
         blackboard.set( Internal::kActionTimerKey, *actionTimer - context._deltaTime.count() );
 
         const FarmGameModeComponent& gameMode = *pGameMode;
-        const Inventory&             bag      = pBag->getInventory();
+        const Inventory&             bag      = pBag->requireInventory();
         const CropCatalog&           catalog  = gameMode.getCropCatalog();
         const vector<hashed_string>& listSeed = gameMode.getSeeds();
         blackboard.set( Internal::kPlayerPositionKey, pManager->getWorldOrigin().toLocal( gameMode.getPlayerPosition() ) ); // 블랙보드의 자리는 씬 자리다(원점 이동이 옮긴다)

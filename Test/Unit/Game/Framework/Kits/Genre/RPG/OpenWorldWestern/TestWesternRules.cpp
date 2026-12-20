@@ -283,10 +283,8 @@ namespace
 
     struct WesternHonorTest : WesternCatalogBase
     {
-        sw::ReputationState _reputation{};
+        sw::ReputationState _reputation{ _catalog.getHonorReputation() };
         sw::WesternHonor    _honor{ _catalog, _reputation };
-
-        WesternHonorTest() { _reputation.initialize( _catalog.getHonorReputation() ); }
     };
 } // namespace
 

@@ -162,8 +162,8 @@ namespace sw
     {
         io.expect( _humanMask ); // 설정 값 — 같은 사람 여부로 `initialize` 한 판에만 읽는다(무엇을 바꾸기 전에 본다)
         io.reflected( *this );
-        if ( io.isReading() && io.check( _world.has_value() ) == false )
-            return; // 열린 판에만 읽는다
+        if ( io.validateFilled( _world ) == false )
+            return; // 열린 판에만 쓰고 읽는다
         io.value( getWorld() );
         if ( io.isOk() == false )
             return;
