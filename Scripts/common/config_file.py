@@ -47,12 +47,16 @@ def describe_path(path: Path) -> str:
         return str(path)
 
 
-def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+class DuplicateKeyError(ValueError):
+    """JSON 객체에 같은 키가 두 번 나왔다 — 린트 `json-duplicate-keys` 가 다른 파싱 오류와 가르려고 따로 둔다."""
+
+
+def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """같은 키가 두 번이면 멈춘다 — 표준 json 은 뒤 값을 조용히 남기지만 엔진의 JSON 읽기(JSONDocument)는 거절해, 린트는 통과하고 엔진 테스트만 지던 표가 생겼다."""
     data: dict[str, Any] = {}
     for key, value in pairs:
         if key in data:
-            raise ValueError(f"같은 키가 두 번 나온다: {key!r}")
+            raise DuplicateKeyError(f"같은 키가 두 번 나온다: {key!r}")
         data[key] = value
     return data
 
@@ -60,7 +64,7 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def _parse_object(path: Path) -> dict[str, Any]:
     try:
         text = path.read_text(encoding="utf-8")
-        data = tomllib.loads(text) if path.suffix == ".toml" else json.loads(text, object_pairs_hook=_reject_duplicate_keys)
+        data = tomllib.loads(text) if path.suffix == ".toml" else json.loads(text, object_pairs_hook=reject_duplicate_keys)
     except (OSError, ValueError) as error:   # TOMLDecodeError 도 ValueError 다
         raise ConfigError(path, f"읽지 못했다({error})") from error
     if not isinstance(data, dict):
