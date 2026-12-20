@@ -1,13 +1,13 @@
 /**
  * @file PackChunkManifest.h
- * @brief 미뤄 마운트하는 청크의 목록(도메인마다 `packchunks.<도메인>.xml`)입니다 — 청크마다 팩 파일, 씬마다 그 씬을 열기 전에 마운트할 청크.
+ * @brief 미뤄 마운트하는 청크의 목록(도메인마다 `<도메인 줄기>.packchunks`)입니다 — 청크마다 팩 파일, 씬마다 그 씬을 열기 전에 마운트할 청크.
  * @details 언리얼 청크 pak(ChunkID 별 `pakchunkN`)과 유니티 Addressables(그룹 번들 + 카탈로그)의 자리다. 쿠커(`PackCooker`)가 팩 폴더에 쓰고,
  *          런타임은 기동 때 목록에 든 팩을 마운트하지 않고(`PackManager::mountPackFolder`) 씬을 열 때 그 씬의 청크만 마운트한다(`PackChunkLoader`).
  *          목록에 없는 팩(엔진 · 공용 · 첫 씬이 닿는 기본 청크, 이름 붙은 패턴 청크)은 기동 필수다. 데스크톱 · Android · 웹이 같은 파일을 쓴다(한 형식).
  *          id 는 정규화한 에셋 id(소문자 · `/`)다. 목록은 이름 · id 순으로 정렬해 쓴다(같은 쿠킹이면 같은 바이트).
  *          파일은 팩 도메인마다 하나이고 그 도메인의 청크(이름이 `<도메인 줄기>.<청크>`, 예: `game_hub.scene_hub_alpha`)와 그 도메인의 씬만 담는다. 한 게임만 구운 쿠킹이
  *          다른 게임의 목록을 덮지 않는다(팩 파일과 같은 단위). 씬은 다른 도메인의 청크(`common.shared`)를 가리킬 수 있어 런타임은 폴더의 목록을 모두 합친다(`merge`).
- *          XML 읽기 · 쓰기는 직렬화 층의 `PackManifestXML` 이 맡는다.
+ *          파일은 바이너리(`kFormat`)다. 배포 팩 폴더에 평문 목록을 두지 않는다(유니티 6 Addressables 의 바이너리 카탈로그 자리).
  */
 #pragma once
 #include "Core/Algorithm/CompareUtil.h"
@@ -64,15 +64,24 @@ namespace sw
         using ChunkSet = set<PackChunkFiles, Ascending<&PackChunkFiles::_name>>;    ///< 이름 글만으로도 찾는다(`find( string_view )`)
         using SceneSet = set<PackSceneEntry, Ascending<&PackSceneEntry::_sceneID>>; ///< id 글만으로도 찾는다
 
-        /** @brief 목록 파일 이름의 앞뒤입니다(`packchunks.<도메인 줄기>.xml`). */
-        static constexpr string_view kFilePrefix = "packchunks.";
-        static constexpr string_view kFileSuffix = ".xml";
+        /** @brief 목록 파일의 바이트 형식입니다. 판이 다른 목록은 다시 쿠킹하라는 오류로 거절한다. */
+        static constexpr FormatDesc kFormat{ "SWPC" };
+        /** @brief 목록 파일 이름의 끝입니다(`<도메인 줄기>.packchunks`). `.pack` 으로 끝나지 않아 팩 마운트가 훑지 않는다. */
+        static constexpr string_view kExtension = ".packchunks";
         /**
-         * @brief 목록 옆에 두는 분리 서명 파일의 꼬리입니다(`packchunks.<줄기>.xml.sig`, 목록 파일 바이트 그대로의 ES256 서명을 소문자 16 진으로 담는다).
+         * @brief 목록 옆에 두는 분리 서명 파일의 꼬리입니다(`<줄기>.packchunks.sig`, 목록 파일 바이트 그대로의 ES256 서명을 소문자 16 진으로 담는다).
          * @details 목록 안에 서명을 넣으면 서명할 바이트를 다시 정해야 한다. 파일 바이트 그대로에 거는 분리 서명은 쓴 바이트와 확인하는 바이트가 같다(언리얼 pak 의 `.sig` 자리).
-         *          신뢰 키가 설정된 채널에서는 서명이 없거나 틀린 목록을 거절한다(`PackManifestXML::readFolder`).
+         *          신뢰 키가 설정된 채널에서는 서명이 없거나 틀린 목록을 거절한다(`PackFolderScan::readFolder`).
          */
         static constexpr string_view kSignatureSuffix = ".sig";
+
+        /** @brief 목록을 바이트로 씁니다(`kFormat` 머리 + 청크 · 씬, 이름 · id 순이라 같은 목록이면 같은 바이트). */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /**
+         * @brief `makeBytes` 가 쓴 바이트를 읽습니다. 지역 목록에 읽고 다 맞을 때만 이 목록을 바꿉니다.
+         * @return 머리 · 판이 다르거나, 바이트가 모자라거나 남거나, 팩 이름이 폴더를 벗어나거나, 팩 없는 청크 · 겹친 청크 · 겹친 씬이 있으면 이유를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
 
         /**
          * @brief 청크 하나를 이름순 자리에 넣습니다.
@@ -88,9 +97,9 @@ namespace sw
 
         /** @brief 도메인(`game/hub`)의 줄기(`game_hub` — 팩 파일 이름과 같은 납작한 이름)입니다. */
         static string makeDomainStem( string_view domain );
-        /** @brief 도메인의 목록 파일 이름(`packchunks.game_hub.xml`)입니다. */
+        /** @brief 도메인의 목록 파일 이름(`game_hub.packchunks`)입니다. */
         static string makeFileName( string_view domain );
-        /** @brief @p fileName 이 목록 파일 이름(`packchunks.<줄기>.xml`, 대소문자 무시)이면 true 입니다. */
+        /** @brief @p fileName 이 목록 파일 이름(`<줄기>.packchunks`, 대소문자 무시)이면 true 입니다. */
         [[nodiscard]] static bool isFileName( string_view fileName );
         /**
          * @brief 다른 도메인의 목록 @p other 를 정렬 병합합니다.

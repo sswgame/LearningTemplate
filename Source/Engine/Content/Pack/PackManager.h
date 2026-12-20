@@ -41,16 +41,27 @@ namespace sw
 
     /**
      * @struct PackFolderScan
-     * @brief 팩 폴더 하나를 훑어 읽은 값입니다. 직렬화 층(`PackManifestXML::readFolder`)이 목록 파일을 읽어 채우고, `PackManager::mountPackFolder` 가 받아 마운트합니다.
+     * @brief 팩 폴더 하나를 훑어 읽은 값입니다. `readFolder` 가 바이너리 목록 파일을 읽어 채우고, `PackManager::mountPackFolder` 가 받아 마운트합니다.
      */
     struct PackFolderScan
     {
         AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
         vector<DiskPath>          _listFile{};           ///< 폴더의 모든 파일(팩 · 목록)
-        PackChunkManifest         _chunkManifest{};      ///< 도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것
-        vector<PackPatchManifest> _listPatchManifest{};  ///< 폴더의 패치 목록(`*.packpatch.xml`)
+        PackChunkManifest         _chunkManifest{};      ///< 도메인마다의 `<줄기>.packchunks` 를 모두 합친 것
+        vector<PackPatchManifest> _listPatchManifest{};  ///< 폴더의 패치 목록(`*.packpatch`)
         optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
         vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
+
+        /**
+         * @brief 팩 폴더 @p packsFolder 의 파일을 모두 모으고 청크 목록 · 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
+         * @details 파일은 콘텐츠 소스(`IContentFileSource::getCurrent`)로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
+         *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
+         *          @p pTrust 가 있으면(서명 채널) 청크 목록마다 옆의 분리 서명(`PackChunkManifest::kSignatureSuffix`)을 읽은 바이트 그대로 확인한 뒤에야 읽는다. 패치 목록의 서명은 마운트가 본다.
+         *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.
+         * @return 폴더가 없거나 비었거나, 목록을 다 훑지 못했거나, 목록 · 기록 하나라도 읽지 못하거나, 서명 채널에서 청크 목록의 서명이 없거나 틀리면 false 입니다(이유는 로그로 남긴다).
+         *         그러면 팩을 하나도 마운트하지 않는다.
+         */
+        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, const PackPatchTrust* pTrust, PackFolderScan& outScan );
     };
 } // namespace sw
 
@@ -91,7 +102,7 @@ namespace sw
         [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
         /**
          * @brief 청크 목록(`getChunkManifest`)에 든 미룬 청크 팩 @p packFileName(파일 이름)을 팩 폴더에서 마운트합니다. 씬을 열 때 `PackChunkLoader` 가 부른다.
-         * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`PackManifestXML::readFolder`)
+         * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`PackFolderScan::readFolder`)
          *          디스크에 있던 청크도 받은 청크도 서명한 바이트만 붙는다. 신뢰 설정이 없는 채널은 `mountPack` 과 같다.
          * @return 목록에 없는 팩이거나, 신뢰의 제공자가 내려갔거나, 마운트가 지면 이유를 남기고 false 입니다.
          */
@@ -185,7 +196,7 @@ namespace sw
         [[nodiscard]] bool collectPatchPackTexts( string_view fileName, vector<string>& outListText, vector<string>& outListSource ) const;
 
         /**
-         * @brief 훑은 팩 폴더 @p scan(`PackManifestXML::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
+         * @brief 훑은 팩 폴더 @p scan(`PackFolderScan::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
          * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 패치를 다 적용하지 못하면 오류입니다.
          *         오류면 이 호출이 마운트한 팩을 모두 내리고 팩 폴더 · 청크 목록도 받지 않는다.
          * @details 청크 목록에 든 팩(씬 청크 · 공유 청크)은 기동 필수가 아니라 마운트하지 않는다. 씬을 열 때 `PackChunkLoader` 가 마운트한다.
@@ -194,7 +205,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> mountPackFolder( const PackFolderScan& scan );
         /**
-         * @brief `mountPackFolder` 가 받은 청크 목록(도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
+         * @brief `mountPackFolder` 가 받은 청크 목록(도메인마다의 `<줄기>.packchunks` 를 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          */
         const PackChunkManifest& getChunkManifest() const { return _chunkManifest; }

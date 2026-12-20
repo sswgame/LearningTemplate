@@ -12,18 +12,25 @@ from common.config_file import ConfigError, require_config, require_value
 
 #: Bin 에서 베끼는 폴더 · 파일.
 PACK_FOLDER_NAME = "Packs"
-#: 미룬 청크(씬 청크 · 공유 청크)의 목록. 쿠커가 팩 도메인마다 팩 폴더에 쓴다(`PackChunkManifest::makeFileName`, `packchunks.<도메인 줄기>.xml`).
+#: 미룬 청크(씬 청크 · 공유 청크)의 목록. 쿠커가 팩 도메인마다 팩 폴더에 바이너리로 쓴다(`PackChunkManifest::makeFileName`, `<도메인 줄기>.packchunks`).
 #: 런타임은 폴더의 목록을 모두 합쳐 목록에 든 팩을 기동 때 올리지 않고 씬을 열 때 올린다.
-CHUNK_MANIFEST_PREFIX = "packchunks."
-CHUNK_MANIFEST_SUFFIX = ".xml"
+CHUNK_MANIFEST_EXTENSION = ".packchunks"
 #: 청크 목록 옆의 분리 서명(`PackChunkManifest::kSignatureSuffix`). 서명한 쿠킹(`-patch-sign-key`)만 쓴다. 신뢰 키를 둔 채널은 이 파일이 없으면 목록을 거절한다.
 CHUNK_SIGNATURE_SUFFIX = ".sig"
+#: 청크 목록 바이트의 머리(`PackChunkManifest::kFormat` — 표 `SWPC`, 판 0). 판이 다른 목록은 다시 쿠킹해야 한다.
+CHUNK_MANIFEST_TAG = b"SWPC"
+CHUNK_MANIFEST_VERSION = 0
+#: 팩 한 줄에서 이름 뒤의 고정 칸(크기 uint64 · 파일 SHA-256 · 색인 SHA-256).
+CHUNK_PACK_FIXED_BYTES = 8 + 32 + 32
+#: 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 팩 쿠킹이 늘 팩 폴더에 쓴다(빌드 번호가 없으면 패치를 받지 않는 기록).
+#: 패키지에서 빠지면 나중에 얹는 패치가 설치된 빌드를 몰라 기동이 멈춘다(`PackManager::mountPatchChain`).
+BUILD_RECORD_FILE_NAME = "base.packbuild"
 
 
 def is_chunk_manifest(path: Path) -> bool:
-    """`packchunks.<줄기>.xml` 이면 참입니다(대소문자 무시)."""
+    """`<줄기>.packchunks` 이면 참입니다(대소문자 무시)."""
     name = path.name.lower()
-    return name.startswith(CHUNK_MANIFEST_PREFIX) and name.endswith(CHUNK_MANIFEST_SUFFIX) and len(name) > len(CHUNK_MANIFEST_PREFIX) + len(CHUNK_MANIFEST_SUFFIX)
+    return name.endswith(CHUNK_MANIFEST_EXTENSION) and len(name) > len(CHUNK_MANIFEST_EXTENSION)
 
 
 #: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game_<팩 폴더>.pack` 이다(`PackCooker::makePackFileName` 과 같은 이름).
@@ -141,17 +148,59 @@ class PackageError(Exception):
     """단계 하나가 실패했다. 메시지가 `[package] FAILED` 줄의 이유다."""
 
 
+def read_chunk_manifest_pack_names(data: bytes, source: str) -> list[str]:
+    """청크 목록 바이트(C++ `PackChunkManifest::makeBytes`)가 적은 팩 파일 이름들(적은 차례)입니다.
+
+    머리 · 판이 다르거나, 바이트가 모자라거나 남거나, 이름이 UTF-8 이 아니면 PackageError 다(@p source 는 오류에 적을 이름).
+    C++ `readFromBytes` 와 두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Content/Pack/PackChunkManifestCases.json` 을 함께 읽는다.
+    """
+    offset = 0
+
+    def take(size: int) -> bytes:
+        nonlocal offset
+        if offset + size > len(data):
+            raise PackageError(f"{source} is a truncated chunk manifest - cook again")
+        offset += size
+        return data[offset - size:offset]
+
+    def read_uint32() -> int:
+        return int.from_bytes(take(4), "little")
+
+    def read_string() -> str:
+        try:
+            return take(read_uint32()).decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise PackageError(f"{source} has a name that is not UTF-8 - cook again") from error
+
+    tag, version = take(4), read_uint32()
+    if tag != CHUNK_MANIFEST_TAG or version != CHUNK_MANIFEST_VERSION:
+        raise PackageError(f"{source} is not a chunk manifest of format {CHUNK_MANIFEST_TAG!r} version {CHUNK_MANIFEST_VERSION} (got {tag!r} version {version}) - cook again")
+    list_pack_name: list[str] = []
+    for _ in range(read_uint32()):
+        read_string()   # 청크 이름
+        for _ in range(read_uint32()):
+            list_pack_name.append(read_string())
+            take(CHUNK_PACK_FIXED_BYTES)
+    for _ in range(read_uint32()):
+        read_string()   # 씬 id
+        for _ in range(read_uint32()):
+            read_string()   # 씬이 기다리는 청크 이름
+    if offset != len(data):
+        raise PackageError(f"{source} has {len(data) - offset} trailing bytes after the chunk manifest - cook again")
+    return list_pack_name
+
+
 def select_staged_packs(project_root: Path, pack_dir: Path, game: str, *, include_automation: bool) -> list[Path]:
-    """패키지에 담는 팩입니다 — 공용 팩과 그 게임의 팩(나눈 형제 팩 포함)만(`list_pack_name_of_game`), 그리고 그 팩 도메인들의 청크 목록(있으면).
+    """패키지에 담는 팩입니다 — 공용 팩과 그 게임의 팩(나눈 형제 팩 포함)만(`list_pack_name_of_game`), 그 팩 도메인들의 청크 목록(있으면)과 빌드 기록.
 
     Bin/Packs 는 Dev · Shipping 빌드가 모든 게임의 팩을 굽고 지난 쿠킹의 팩도 남는 폴더라 통째로 베끼지 않는다.
-    이름은 게임 프리셋에서 고르고, 그 팩이 없으면 실패다(빠진 팩을 둔 패키지는 기동하지 못한다). 자동화 전용 팩은 @p include_automation 일 때만 담는다.
+    이름은 게임 프리셋에서 고르고, 그 팩이나 빌드 기록이 없으면 실패다(빠진 팩을 둔 패키지는 기동하지 못한다). 자동화 전용 팩은 @p include_automation 일 때만 담는다.
     """
     try:
         list_name = list_pack_name_of_game(project_root, game, include_automation=include_automation)
     except ConfigError as error:
         raise PackageError(str(error)) from error
-    list_missing = [name for name in list_name if (pack_dir / name).is_file() is False]
+    list_missing = [name for name in list_name + [BUILD_RECORD_FILE_NAME] if (pack_dir / name).is_file() is False]
     if list_missing:
         raise PackageError(f"{pack_dir} has no {', '.join(list_missing)} for game {game} - cook first")
     # 나눈 도메인은 형제 팩(`<도메인>.<번호>.pack` · `<도메인>.<청크>.<번호>.pack` — `PackCooker::makePackFileName`)을 함께 싣는다. 쿠커가 쓰지 않은 형제는 지운다.
@@ -161,10 +210,11 @@ def select_staged_packs(project_root: Path, pack_dir: Path, game: str, *, includ
         list_pack.extend(sorted(path for path in pack_dir.glob(f"{Path(name).stem}.*.pack") if path.is_file()))
     # 청크 목록은 팩과 같은 폴더에 함께 간다(도메인마다 하나) — 빠지면 런타임이 미룬 청크까지 기동 때 올리고, 씬이 기다릴 청크를 모른다.
     for name in list_name:
-        manifest = pack_dir / f"{CHUNK_MANIFEST_PREFIX}{Path(name).stem}{CHUNK_MANIFEST_SUFFIX}"
+        manifest = pack_dir / f"{Path(name).stem}{CHUNK_MANIFEST_EXTENSION}"
         if manifest.is_file():
             list_pack.append(manifest)
             signature = manifest.with_name(manifest.name + CHUNK_SIGNATURE_SUFFIX)
             if signature.is_file():
                 list_pack.append(signature)
+    list_pack.append(pack_dir / BUILD_RECORD_FILE_NAME)
     return list_pack

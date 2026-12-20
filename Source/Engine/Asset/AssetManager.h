@@ -192,7 +192,7 @@ namespace sw
         [[nodiscard]] bool rebuildAssetIndex();
 
         /**
-         * @brief 씬 @p sceneID 를 열기 전에 그 씬이 쓰는 미룬 청크(`packchunks.xml`)를 준비합니다(게임 스레드 — 씬 열기가 `Ready` 가 될 때까지 프레임마다 묻는다).
+         * @brief 씬 @p sceneID 를 열기 전에 그 씬이 쓰는 미룬 청크(`PackChunkManifest`)를 준비합니다(게임 스레드 — 씬 열기가 `Ready` 가 될 때까지 프레임마다 묻는다).
          * @details 받은 팩의 마운트는 로드 태스크(`launchLoadJob`)로 낸다. 팩을 올리지 않은 실행(소스 · 쿠킹)과 미룬 청크가 없는 씬은 늘 `Ready` 다.
          */
         [[nodiscard]] AsyncLoadState prepareSceneChunks( string_view sceneID );

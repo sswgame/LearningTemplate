@@ -10,6 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 
@@ -25,6 +26,8 @@ namespace sw
             static constexpr size_t      kSHA256HexDigits    = static_cast<size_t>( NetSecurityConstant::kSHA256Size ) * 2;
             static constexpr size_t      kSignatureSize      = 64; ///< ES256 은 r ‖ s(각 32 바이트)
             static constexpr size_t      kSignatureHexDigits = kSignatureSize * 2;
+            static constexpr size_t      kStringMinBytes     = sizeof( uint32 );                   ///< 파일 안 글 하나의 최소 바이트(길이 칸)
+            static constexpr size_t      kEntryMinBytes      = kStringMinBytes + sizeof( uint64 ); ///< 빌드 기록 항목 하나(경로 · 내용 해시)
 
             /** @brief 소문자 16 진 글을 바이트로 읽습니다. 홀수 길이나 소문자 16 진이 아닌 글자가 있으면 false 입니다. */
             [[nodiscard]] static bool fromHex( string_view text, vector<uint8>& outBytes )
@@ -58,14 +61,17 @@ namespace sw
                 return false;
             }
 
-            /** @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다. */
-            static bool makePathTable( const vector<PackContentEntry>& listEntry, const utf8* pWhich, unordered_map<string, uint64>& outMapPathToHash )
+            /**
+             * @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다.
+             * @param sourceLabel 오류에 적을 목록 이름(빌드 기록 파일 · 차분의 기본 / 목표 빌드)입니다.
+             */
+            [[nodiscard]] static bool makePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<string, uint64>& outMapPathToHash )
             {
                 for ( const PackContentEntry& entry : listEntry )
                 {
                     if ( outMapPathToHash.emplace( PackContentEntry::makePathKey( entry._path ), entry._contentHash ).second == false )
                     {
-                        SW_LOG_ERROR_ID( "PackPatch.PackDeltaBuildLists", "Pack delta: the %# build lists '%#' twice - cannot tell which content is right", pWhich, entry._path );
+                        SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordLists", "Pack build list %# lists '%#' twice - cannot tell which content is right", sourceLabel, entry._path );
                         return false;
                     }
                 }
@@ -123,6 +129,119 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature", "Pack patch manifest %#: signature must be %# lowercase hex digits", sourceName, PackPatchInternal::kSignatureHexDigits );
             return false;
         }
+        return true;
+    }
+
+    void PackPatchManifest::makeBytes( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        kFormat.write( outBytes );
+        ByteWriter writer{ outBytes };
+        writer.writeString( _fromBuild );
+        writer.writeString( _toBuild );
+        writer.writeString( _packFileName );
+        writer.writeString( _indexSHA256Hex );
+        writer.writeString( _signatureHex );
+        writer.writeUint32( static_cast<uint32>( _listRemovedPath.size() ) );
+        for ( const string& removedPath : _listRemovedPath )
+        {
+            writer.writeString( removedPath );
+        }
+    }
+
+    bool PackPatchManifest::readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel )
+    {
+        // 지역 목록에 읽고 끝에서 옮긴다. 진 읽기는 이 목록을 그대로 둔다.
+        ByteReader reader{ pData, byteCount };
+        if ( kFormat.read( reader, sourceLabel ) == false )
+            return false;
+        PackPatchManifest manifest;
+        manifest._fromBuild      = reader.readString();
+        manifest._toBuild        = reader.readString();
+        manifest._packFileName   = reader.readString();
+        manifest._indexSHA256Hex = reader.readString();
+        manifest._signatureHex   = reader.readString();
+        (void)reader.readCountedList( manifest._listRemovedPath, PackPatchInternal::kStringMinBytes, [&reader]( string& removedPath )
+        { removedPath = reader.readString(); } ); // 실패는 읽기에 남고 끝 검사가 본다
+        if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
+            return false;
+        if ( manifest._fromBuild == manifest._toBuild )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestGoes", "Pack patch manifest %# goes from build '%#' to itself", sourceLabel, manifest._fromBuild );
+            return false;
+        }
+        // 패치 팩은 목록 파일과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다.
+        if ( PathText::isPlainFileName( manifest._packFileName ) == false )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNames", "Pack patch manifest %# names pack '%#' - it must be a plain file name next to the manifest", sourceLabel, manifest._packFileName );
+            return false;
+        }
+        if ( manifest.validateSignatureText( sourceLabel ) == false )
+            return false;
+        *this = std::move( manifest );
+        return true;
+    }
+
+    void PackBuildRecord::makeBytes( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        kFormat.write( outBytes );
+        ByteWriter writer{ outBytes };
+        writer.writeUint8( static_cast<uint8>( _patching ) );
+        if ( _patching == PackPatching::None )
+            return; // 패치를 쓰지 않는 빌드는 번호도 내용 목록도 갖지 않는다
+        vector<const PackContentEntry*> listSorted;
+        listSorted.reserve( _listEntry.size() );
+        for ( const PackContentEntry& entry : _listEntry )
+        {
+            listSorted.push_back( &entry );
+        }
+        VectorUtil::sort( listSorted, []( const PackContentEntry* pLeft, const PackContentEntry* pRight )
+        { return pLeft->_path < pRight->_path; } );
+        writer.writeString( _build );
+        writer.writeUint32( static_cast<uint32>( listSorted.size() ) );
+        for ( const PackContentEntry* pEntry : listSorted )
+        {
+            writer.writeString( pEntry->_path );
+            writer.writeUint64( pEntry->_contentHash );
+        }
+    }
+
+    bool PackBuildRecord::readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel )
+    {
+        // 지역 기록에 읽고 끝에서 옮긴다. 진 읽기는 이 기록을 그대로 둔다.
+        ByteReader reader{ pData, byteCount };
+        if ( kFormat.read( reader, sourceLabel ) == false )
+            return false;
+        PackBuildRecord record;
+        const uint8     patchingByte = reader.readUint8();
+        const bool      bKnown       = patchingByte <= static_cast<uint8>( PackPatching::None );
+        if ( reader.hasFailed() == false && bKnown == false )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching", "빌드 기록 %# 의 패치 방식 %# 를 모릅니다 — 다시 쿠킹하세요", sourceLabel, patchingByte );
+            return false;
+        }
+        record._patching = static_cast<PackPatching>( patchingByte );
+        if ( record._patching == PackPatching::Chain )
+        {
+            record._build = reader.readString();
+            (void)reader.readCountedList( record._listEntry, PackPatchInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
+            {
+                entry._path        = reader.readString();
+                entry._contentHash = reader.readUint64();
+            } ); // 실패는 읽기에 남고 끝 검사가 본다
+        }
+        if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
+            return false;
+        if ( record._patching == PackPatching::Chain && record._build.empty() )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNoBuild", "Pack build record %#: patching chain needs a build number", sourceLabel );
+            return false;
+        }
+        unordered_map<string, uint64> mapPathToHash;
+        if ( PackPatchInternal::makePathTable( record._listEntry, sourceLabel, mapPathToHash ) == false )
+            return false;
+        *this = std::move( record );
         return true;
     }
 

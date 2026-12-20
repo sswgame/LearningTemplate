@@ -54,7 +54,6 @@
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/Serialization/Pack/PackManifestXML.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
@@ -1732,15 +1731,17 @@ namespace sw
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
             const AbsolutePath path          = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
             const AbsolutePath signaturePath = path.appendSuffix( PackChunkManifest::kSignatureSuffix );
-            const string       text          = PackManifestXML::makeText( domainManifest );
-            // 서명은 쓰기 전에 끝낸다. 서명이 지면 목록도 쓰지 않아 서명 없는 새 목록이 옛 서명 옆에 남지 않는다.
-            string signatureHex;
-            if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), text, signatureHex ) == false )
+            vector<uint8>      bytes;
+            domainManifest.makeBytes( bytes );
+            // 서명은 쓰기 전에 끝낸다. 서명이 지면 목록도 쓰지 않아 서명 없는 새 목록이 옛 서명 옆에 남지 않는다. 서명은 파일 바이트 그대로에 건다(읽는 쪽이 같은 바이트를 확인한다).
+            const string_view payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+            string            signatureHex;
+            if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), payload, signatureHex ) == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: the chunk manifest %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", path.str() );
                 return false;
             }
-            if ( FileUtil::writeFile( path, text ).has_value() == false )
+            if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
                 return false;
@@ -1823,7 +1824,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._packOutputDir.str() );
             return false;
         }
-        // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인마다의 목록(`packchunks.<도메인 줄기>.xml`)에 적어 씬을 열 때 마운트한다.
+        // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인마다의 목록(`<도메인 줄기>.packchunks`)에 적어 씬을 열 때 마운트한다.
         unordered_set<string> setStartupChunk{ string{} };
         for ( const PackChunkRule& rule : config._split._listChunkRule )
         {

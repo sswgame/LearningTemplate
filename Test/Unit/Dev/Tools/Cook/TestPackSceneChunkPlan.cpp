@@ -1,20 +1,19 @@
 // PackSceneChunkPlanTest — 씬 단위 청크 나누기(언리얼 청크 pak · 유니티 Addressables 자리): 결정성, 씬이 쓰는 에셋이 기동 필수나 그 씬의 청크에 반드시 있는지(빠지면 쿠킹 오류),
-// 나누기가 씬 청크를 따르는지, 청크 목록(`packchunks.xml`) 읽고 쓰기.
+// 나누기가 씬 청크를 따르는지, 청크 목록(`<줄기>.packchunks`) 읽고 쓰기.
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
-#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
-#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
@@ -61,6 +60,18 @@ namespace
                     return false;
             }
             return true;
+        }
+
+        /** @brief 팩 하나를 든 청크 @p name 을 청크 목록 바이트대로 씁니다. 쓰는 쪽(`makeBytes`)이 만들 수 없는 목록(같은 청크 둘)을 짓는다. */
+        static void writeChunk( ByteWriter& writer, string_view name, string_view packName )
+        {
+            const PackDigest digest;
+            writer.writeString( name );
+            writer.writeUint32( 1 );
+            writer.writeString( packName );
+            writer.writeUint64( 1 );
+            writer.writeBytes( digest._arrByte, kPackDigestSize );
+            writer.writeBytes( digest._arrByte, kPackDigestSize );
         }
     };
 } // namespace
@@ -197,10 +208,13 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackChunkManifest commonManifest;
     SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
 
-    const string      text = PackManifestXML::makeText( gameManifest );
+    vector<uint8> bytes;
+    gameManifest.makeBytes( bytes );
     PackChunkManifest read;
-    SW_REQUIRE_TRUE( PackManifestXML::parse( text, "game", read ) );
-    SW_EXPECT_EQUAL( text, PackManifestXML::makeText( read ) );
+    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "game" ) );
+    vector<uint8> rewritten;
+    read.makeBytes( rewritten );
+    SW_EXPECT_TRUE( rewritten == bytes );
     SW_REQUIRE_TRUE( read.getChunks().size() == 1 && read.getChunks().begin()->_listPack.size() == 1 );
     const PackChunkPackFile& readPack = read.getChunks().begin()->_listPack[0];
     SW_EXPECT_EQUAL( uint64{ 4096 }, readPack._sizeBytes );
@@ -235,33 +249,26 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_EQUAL( size_t{ 2 }, read.getChunks().size() );
     SW_EXPECT_FALSE( read.isDeferredPack( "common.extra.0.pack" ) );
 
-    SW_EXPECT_EQUAL( string( "packchunks.game_hub.xml" ), PackChunkManifest::makeFileName( "game/hub" ) );
-    SW_EXPECT_TRUE( PackChunkManifest::isFileName( "PackChunks.Common.xml" ) );
-    SW_EXPECT_FALSE( PackChunkManifest::isFileName( "packchunks.xml" ) );
+    SW_EXPECT_EQUAL( string( "game_hub.packchunks" ), PackChunkManifest::makeFileName( "game/hub" ) );
+    SW_EXPECT_TRUE( PackChunkManifest::isFileName( "Common.PackChunks" ) );
+    SW_EXPECT_FALSE( PackChunkManifest::isFileName( ".packchunks" ) );
+    SW_EXPECT_FALSE( PackChunkManifest::isFileName( "game_hub.packchunks.sig" ) );
 
+    // 쓰는 쪽은 팩 이름을 거르지 않는다 — 폴더를 벗어나는 이름은 읽는 쪽이 거절한다.
+    PackChunkManifest escape;
+    SW_REQUIRE_TRUE( escape.addChunk( PackChunkFiles{ "x", { { "../escape.pack" } } }, "test" ) );
+    escape.makeBytes( bytes );
     SW_EXPECT_LOG( "PackChunkManifest.PackName" );
     PackChunkManifest bad;
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>../escape.pack</Pack></Chunk></PackChunks>", "test", bad ) );
+    SW_EXPECT_FALSE( bad.readFromBytes( bytes.data(), bytes.size(), "test" ) );
 }
 
 /**
- * @brief [PackSceneChunkPlanTest] 청크 팩은 크기 · SHA-256 을 든다. 둘이 빠지거나 옛 FNV `hash` 만 든 목록은 읽기 오류이고, 받은 바이트는 크기와 요약이 모두 맞아야 그 팩이다
+ * @brief [PackSceneChunkPlanTest] 받은 청크 팩 바이트는 목록의 크기와 SHA-256 이 모두 맞아야 그 팩이다
  * @details 받아 오는 청크(웹)는 목록과 다른 바이트(잘린 받기 · 바뀐 청크)를 여기서 거절한다. 요약은 가짜 제공자로 센다 — 규칙(무엇을 견주는가)이 대상이다.
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
 {
-    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
-    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
-    SW_EXPECT_LOG( "XMLFields.UnknownField" ); // 옛 FNV `hash` 는 이제 모르는 칸이다
-    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
-    PackChunkManifest read;
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk></PackChunks>", "test", read ) );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" sha256=\"zz\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" hash=\"0000000000000001\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
-    // 색인 요약이 없으면 서명 채널이 그 청크를 열 수 없다 — 파일 요약만 든 목록도 읽기 오류다.
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\">a.pack</Pack></Chunk></PackChunks>",
-                                             "test", read ) );
-
     test::FakeNetSecurityProvider provider;
     provider._bHashOk                       = SW_TRUE;
     const uint8                   arrByte[] = { 1, 2, 3 };
@@ -281,64 +288,35 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
 {
+    using Util = PackSceneChunkPlanTestUtil;
+    vector<uint8> bytes;
+    ByteWriter    writer{ bytes };
+    PackChunkManifest::kFormat.write( bytes );
+    writer.writeUint32( 2 );
+    Util::writeChunk( writer, "x", "a.pack" );
+    Util::writeChunk( writer, "x", "b.pack" );
+    writer.writeUint32( 0 );
     PackChunkManifest read;
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\""
-                                             " index=\"0000000000000000000000000000000000000000000000000000000000000003\">a.pack</Pack></Chunk>"
-                                             "<Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000002\""
-                                             " index=\"0000000000000000000000000000000000000000000000000000000000000004\">b.pack</Pack></Chunk></PackChunks>",
-                                             "test", read ) );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "test" ) );
+
+    bytes.clear();
+    PackChunkManifest::kFormat.write( bytes );
+    writer.writeUint32( 0 );
+    writer.writeUint32( 2 );
+    for ( const string_view sceneID : { "game/a.scene.xml", "Game/A.scene.xml" } )
+    {
+        writer.writeString( sceneID );
+        writer.writeUint32( 0 );
+    }
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"/><Scene id=\"Game/A.scene.xml\"/></PackChunks>", "test", read ) );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "test" ) );
 
     PackChunkManifest manifest;
     SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "b", { { "b.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { { "a.pack" } } }, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest.getChunks().size() );
     SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks().begin()->_name );
-}
-
-/**
- * @brief [PackSceneChunkPlanTest] 청크 목록의 모르는 속성 · 원소는 읽기 오류다
- * @details 쿠커가 칸을 더했는데 리더가 모르면 그 칸이 말없이 빠진다. 어느 층(루트 · 청크 · 팩 · 씬)에서든 이름과 함께 거절해야 한다.
- */
-SW_TEST_CASE( PackSceneChunkPlanTest, ChunkManifestRefusesUnknownNames )
-{
-    const string_view kPackAttributes = " size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\""
-                                        " index=\"0000000000000000000000000000000000000000000000000000000000000002\"";
-    PackChunkManifest read;
-    string            text = "<PackChunks><Chunk name=\"x\"><Pack";
-    text.append( kPackAttributes );
-    text.append( ">a.pack</Pack></Chunk></PackChunks>" );
-    SW_REQUIRE_TRUE( PackManifestXML::parse( text, "test", read ) );
-
-    SW_EXPECT_LOG( "XMLFields.UnknownField" );
-    text = "<PackChunks><Chunk name=\"x\"><Pack priority=\"3\"";
-    text.append( kPackAttributes );
-    text.append( ">a.pack</Pack></Chunk></PackChunks>" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( text, "test", read ) );
-
-    SW_EXPECT_LOG( "XMLFields.UnknownField" );
-    text = "<PackChunks><Chunk name=\"x\" optional=\"true\"><Pack";
-    text.append( kPackAttributes );
-    text.append( ">a.pack</Pack></Chunk></PackChunks>" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( text, "test", read ) );
-
-    SW_EXPECT_LOG( "Xml.UnknownElement" );
-    text = "<PackChunks><Chunk name=\"x\"><Pack";
-    text.append( kPackAttributes );
-    text.append( ">a.pack</Pack><Packs/></Chunk></PackChunks>" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( text, "test", read ) );
-
-    SW_EXPECT_LOG( "Xml.UnknownElement" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scenes/></PackChunks>", "test", read ) );
-
-    SW_EXPECT_LOG( "PackChunkManifest.SceneChunkShape" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"><Chunk required=\"true\">x</Chunk></Scene></PackChunks>", "test", read ) );
-
-    PackPatchManifest patch;
-    SW_EXPECT_LOG( "Xml.UnknownElement" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackPatch from=\"1\" to=\"2\" pack=\"p.pack\"><Added path=\"a\"/></PackPatch>", "test", patch ) );
 }
 
 /**
@@ -363,10 +341,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/b" }, cookB, nullptr ) );
 
     // A 의 목록은 그대로다. 공용 · 엔진은 마지막 쿠킹(B)의 것이다(팩 파일과 같은 단위).
-    string textA;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( "packchunks.game_a.xml" ), textA ).has_value() );
+    vector<uint8> bytesA;
+    SW_REQUIRE_TRUE( FileUtil::readFile( root.join( "game_a.packchunks" ), bytesA ).has_value() );
     PackChunkManifest readA;
-    SW_REQUIRE_TRUE( PackManifestXML::parse( textA, "a", readA ) );
+    SW_REQUIRE_TRUE( readA.readFromBytes( bytesA.data(), bytesA.size(), "a" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, readA.getScenes().size() );
     SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA.getScenes().begin()->_sceneID );
 
@@ -380,9 +358,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
         if ( PackChunkManifest::isFileName( fileName ) == false )
             continue;
         ++manifestCount;
-        string            text;
+        vector<uint8>     bytes;
         PackChunkManifest one;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() && PackManifestXML::parse( text, path.str(), one ) && merged.merge( one, path.str() ) );
+        SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() && one.readFromBytes( bytes.data(), bytes.size(), path.str() ) && merged.merge( one, path.str() ) );
     }
     SW_EXPECT_EQUAL( 4u, manifestCount ); // engine · common · game_a · game_b
     SW_EXPECT_EQUAL( size_t{ 2 }, merged.getScenes().size() );

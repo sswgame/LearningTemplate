@@ -320,8 +320,8 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     const AbsolutePath root       = test::makeScratchPath( "PackOrphanDomains" );
     const AbsolutePath packFolder = root.join( "Packs" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( packFolder ).has_value() );
-    for ( const utf8* pName : { "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "game_testbed.pack",
-                                "packchunks.game_testbed.xml", "handmade.pack" } )
+    for ( const utf8* pName : { "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "game_empty.packchunks", "game_testbed.pack",
+                                "game_testbed.packchunks", "handmade.pack" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
@@ -331,9 +331,9 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     SW_EXPECT_TRUE( ContainerUtil::contains( setLedger, "engine.pack" ) && ContainerUtil::contains( setLedger, "game_hub.pack" ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.scene_empty_a.0.pack" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_empty.xml" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.packchunks" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_testbed.pack" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_testbed.xml" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_testbed.packchunks" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_hub.pack" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "handmade.pack" ) ) ); // 쿠커가 쓰지 않은 파일
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );

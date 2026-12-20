@@ -898,6 +898,8 @@
     "INavMeshDynamics": "INavMesh — 링크 막기 · 장애물은 내비메시 인터페이스 멤버다",
     "INavMeshDebug": "INavMesh — 디버그 그리기는 내비메시 인터페이스 멤버다",
     "PackPatchTrustSource": "PackPatchTrust::resolve — 정적 함수 하나뿐이라 주인 형식의 멤버로 합쳤다",
+    "PackManifestXML": "PackChunkManifest · PackPatchManifest · PackBuildRecord 의 makeBytes · readFromBytes, 폴더 훑기는 PackFolderScan::readFolder — 배포 팩 폴더의 목록은 바이너리다(2026-12-20)",
+    "PackPathFields": "지움 — 패치 목록 · 빌드 기록은 바이너리(PackPatchManifest · PackBuildRecord::readFromBytes)라 XML 칸 묶음이 없다",
     "runFloorStatus": "지움 — 바닥 위 자리는 감시 값 Hub.PawnFloorX/Z · Shooter.FloorX/Z 를 시나리오 <Record> 가 보고에 남긴다",
     "runLockstepStatus": "지움 — 감시 값 Skirmish.Lockstep*(LockstepSkirmishGameModeComponent.cpp)",
     "EngineSubsystemSet": "지움 — 코어 범위는 Engine::initialize 가 직접 채우고 서비스 · 기동 단계는 등록 줄이 채운다",

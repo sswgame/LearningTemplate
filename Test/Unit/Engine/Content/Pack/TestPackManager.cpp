@@ -1,10 +1,13 @@
 #include "pch.h"
 
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 
+#include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
-#include "Engine/Serialization/Pack/PackManifestXML.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
@@ -143,7 +146,7 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &memorySource );
     PackManager                                   packs;
     PackFolderScan                                folder;
-    SW_EXPECT_TRUE( PackManifestXML::readFolder( fetchedFolder, nullptr, folder ) && packs.mountPackFolder( folder ) );
+    SW_EXPECT_TRUE( PackFolderScan::readFolder( fetchedFolder, nullptr, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
 }
 
@@ -162,7 +165,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 
     PackManager    packs;
     PackFolderScan folder;
-    SW_REQUIRE_TRUE( PackManifestXML::readFolder( root, nullptr, folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( root, nullptr, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
@@ -308,17 +311,143 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
     SW_EXPECT_EQUAL( size_t{ 2 }, packs.getMountedPackCount() );
 }
 
-/** @brief [PackManifestXMLTest] 패치 목록의 지운 경로(`Removed`)에 해시가 있으면 그 경로를 적은 오류를 남기고 목록을 거절한다 */
-SW_TEST_CASE( PackManifestXMLTest, RemovedPathWithHashIsReportedAndRejected )
+/**
+ * @brief [PackListBytesTest] 청크 목록 공통 사례 파일(`PackChunkManifestCases.json`)마다 파이썬 `read_chunk_manifest_pack_names`(`Scripts/packaging/tests/test_pack_files.py`)와
+ *        같은 팩 이름을 내고, 깨진 바이트(다른 표 · 새 판 · 잘림 · 남은 바이트)는 둘 다 거절한다
+ * @details 두 쪽 읽기가 갈리면 두 테스트 가운데 하나가 진다. 맞는 사례는 쓰는 쪽(`makeBytes`)이 같은 바이트를 다시 낸다.
+ */
+SW_TEST_CASE( PackListBytesTest, ChunkManifestCasesMatchThePythonTool )
 {
-    constexpr string_view kWithoutHash = R"(<PackPatch from="1" to="2" pack="patch.pack"><Removed path="game/gone.txt"/></PackPatch>)";
-    constexpr string_view kWithHash    = R"(<PackPatch from="1" to="2" pack="patch.pack"><Removed path="game/gone.txt" hash="0123456789abcdef"/></PackPatch>)";
-    PackPatchManifest     manifest;
-    SW_REQUIRE_TRUE( PackManifestXML::parse( kWithoutHash, "patch.xml", manifest ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, manifest._listRemovedPath.size() );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Content/Pack/PackChunkManifestCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue testCase = listCase.at( caseIndex );
+        const string    name     = testCase.get( "_name" ).asString();
+        const JSONValue hexParts = testCase.get( "_listHex" );
+        string          hex;
+        for ( size_t index = 0; index < hexParts.size(); ++index )
+        {
+            hex.append( hexParts.at( index ).asString() );
+        }
+        vector<uint8> bytes;
+        SW_REQUIRE_TRUE_MSG( HexUtil::decodeBytes( hex, bytes ), name.c_str() );
+        PackChunkManifest manifest;
+        if ( testCase.get( "_bError" ).read<bool>() == true )
+        {
+            SW_EXPECT_LOG( "Format.HeadRefused" );
+            SW_EXPECT_FALSE_MSG( manifest.readFromBytes( bytes.data(), bytes.size(), name ), name.c_str() );
+            continue;
+        }
+        SW_REQUIRE_TRUE_MSG( manifest.readFromBytes( bytes.data(), bytes.size(), name ), name.c_str() );
+        vector<string> listActual;
+        for ( const PackChunkFiles& files : manifest.getChunks() )
+        {
+            for ( const PackChunkPackFile& pack : files._listPack )
+            {
+                listActual.push_back( pack._fileName );
+            }
+        }
+        vector<string>  listExpected;
+        const JSONValue expectedPacks = testCase.get( "_listPack" );
+        for ( size_t index = 0; index < expectedPacks.size(); ++index )
+        {
+            listExpected.push_back( expectedPacks.at( index ).asString() );
+        }
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, name.c_str() );
+        vector<uint8> rewritten;
+        manifest.makeBytes( rewritten );
+        SW_EXPECT_TRUE_MSG( rewritten == bytes, name.c_str() );
+    }
+}
 
-    SW_EXPECT_LOG( "PackPatch.PackPatchManifestRemovedHash" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( kWithHash, "patch.xml", manifest ) );
+/** @brief [PackListBytesTest] 패치 목록은 쓴 바이트 그대로 다시 읽힌다. 같은 빌드로 가는 목록 · 폴더를 벗어나는 팩 이름 · 한쪽만 있는 서명 · 잘린 바이트는 읽기 오류이고 앞 목록을 그대로 둔다 */
+SW_TEST_CASE( PackListBytesTest, PatchManifestRoundTripsAndRefusesBadValues )
+{
+    PackPatchManifest manifest;
+    manifest._fromBuild       = "1";
+    manifest._toBuild         = "2";
+    manifest._packFileName    = "patch_2.pack";
+    manifest._listRemovedPath = { "game/gone.txt", "engine/old.txt" };
+    vector<uint8> bytes;
+    manifest.makeBytes( bytes );
+    PackPatchManifest read;
+    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "patch" ) );
+    SW_EXPECT_TRUE( read._listRemovedPath == manifest._listRemovedPath );
+    vector<uint8> rewritten;
+    read.makeBytes( rewritten );
+    SW_EXPECT_TRUE( rewritten == bytes );
+
+    PackPatchManifest bad = manifest;
+    bad._toBuild          = "1";
+    bad.makeBytes( bytes );
+    SW_EXPECT_LOG( "PackPatch.PackPatchManifestGoes" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "patch" ) );
+    SW_EXPECT_EQUAL( string( "2" ), read._toBuild );
+
+    bad               = manifest;
+    bad._packFileName = "../patch_2.pack";
+    bad.makeBytes( bytes );
+    SW_EXPECT_LOG( "PackPatch.PackPatchManifestNames" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "patch" ) );
+
+    bad               = manifest;
+    bad._signatureHex = "ab";
+    bad.makeBytes( bytes );
+    SW_EXPECT_LOG( "PackPatch.PackPatchManifestOnly" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "patch" ) );
+
+    manifest.makeBytes( bytes );
+    bytes.pop_back();
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "patch" ) );
+}
+
+/**
+ * @brief [PackListBytesTest] 빌드 기록은 항목을 경로순으로 써서 다시 읽히고, `None` 은 패치 방식 바이트만 든다.
+ *        모르는 패치 방식 · 빌드 번호 없는 `Chain` · 대소문자만 다른 같은 경로는 읽기 오류다
+ */
+SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
+{
+    PackBuildRecord record;
+    record._build     = "7";
+    record._listEntry = { { "game/b.txt", 2 }, { "engine/a.txt", 1 } };
+    vector<uint8> bytes;
+    record.makeBytes( bytes );
+    PackBuildRecord read;
+    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "record" ) );
+    SW_EXPECT_EQUAL( string( "7" ), read._build );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._listEntry.size() );
+    SW_EXPECT_EQUAL( string( "engine/a.txt" ), read._listEntry[0]._path );
+    SW_EXPECT_EQUAL( uint64{ 1 }, read._listEntry[0]._contentHash );
+    vector<uint8> rewritten;
+    read.makeBytes( rewritten );
+    SW_EXPECT_TRUE( rewritten == bytes );
+
+    PackBuildRecord none;
+    none._patching = PackPatching::None;
+    none.makeBytes( bytes );
+    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "none" ) );
+    SW_EXPECT_TRUE( read._patching == PackPatching::None && read._build.empty() && read._listEntry.empty() );
+
+    bytes.back() = 7; // `None` 기록의 마지막 바이트가 패치 방식이다
+    SW_EXPECT_LOG( "PackPatch.PackBuildRecordPatching" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "unknown" ) );
+
+    PackBuildRecord noBuild;
+    noBuild._listEntry = record._listEntry;
+    noBuild.makeBytes( bytes );
+    SW_EXPECT_LOG( "PackPatch.PackBuildRecordNoBuild" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "no build" ) );
+
+    PackBuildRecord twice = record;
+    twice._listEntry.push_back( { "Engine/A.txt", 3 } );
+    twice.makeBytes( bytes );
+    SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
+    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "twice" ) );
+    SW_EXPECT_TRUE( read._patching == PackPatching::None );
 }
 
 SW_TEST_FILE_END()

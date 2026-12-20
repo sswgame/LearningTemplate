@@ -2,7 +2,7 @@
  * @file PackPatchManifest.h
  * @brief 팩 단위 차분 배포(패치)의 형식입니다 — 두 빌드의 내용 목록에서 바뀐 · 지운 경로를 셈하고, 패치 목록에 서명하고 확인하고,
  *        설치된 빌드에서 목표 빌드까지 이어지는 패치 순서를 정합니다.
- * @details 패치 목록(`*.packpatch.xml`) · 빌드 기록(`*.packbuild.xml`)의 XML 읽기 · 쓰기는 직렬화 층의 `PackManifestXML` 이 맡는다.
+ * @details 패치 목록(`*.packpatch`) · 빌드 기록(`*.packbuild`)은 바이너리 파일이다(`kFormat`, 배포 팩 폴더에 평문 목록을 두지 않는다).
  *          패치 하나는 팩 하나(바뀐 · 새 파일)와 목록 하나(어느 빌드에서 어느 빌드로, 지운 경로)다. 런타임은 패치 팩을 기본 팩보다 높은 우선순위로
  *          지움 목록과 함께 마운트한다(`PackManager::mountPatchPack`).
  *          빌드 번호는 목록에 적힌 글 그대로 비교한다 — 대소 비교를 하지 않는다(순서는 목록의 from → to 사슬이 정한다).
@@ -78,8 +78,8 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 설치 빌드가 패치를 받는 방식입니다. 빌드 기록(`base.packbuild.xml`)에 `patching="chain|none"` 으로 늘 적히고, 빠져 있으면 읽기가 거절한다(빈 값을 `none` 으로 보지 않는다).
-     * @details 기록이 팩 안이 아니라 팩 폴더 옆 파일인 것이 이 결정의 핵심이다 — 팩을 마운트하기 전에 읽어야 하기 때문이다.
+     * @brief 설치 빌드가 패치를 받는 방식입니다. 빌드 기록(`base.packbuild`)에 바이트 하나로 늘 적히고, 모르는 값이면 읽기가 거절한다.
+     * @details 기록이 팩 안이 아니라 팩 폴더 옆 파일인 것이 이 결정의 핵심이다 — 팩을 마운트하기 전에 읽어야 하기 때문이다. 바이트 값이 파일 계약이라 열거자 값을 바꾸지 않는다.
      */
     enum class PackPatching : uint8
     {
@@ -91,7 +91,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 빌드 하나의 내용 목록 파일(`<PackBuild build="…"><Entry path="…" hash="…"/></PackBuild>`)입니다.
+     * @brief 빌드 하나의 내용 목록 파일(머리 · 패치 방식 바이트 · `Chain` 이면 빌드 번호와 경로 + 내용 해시 목록)입니다.
      * @details 기본 팩을 구울 때 팩 폴더에 `PackBuildRecord::kFileName` 으로 남기고(설치된 빌드의 출처), 다음 빌드의 패치를 만들 때 이전 빌드의 목록으로 읽는다.
      */
     struct SW_API PackBuildRecord
@@ -100,17 +100,25 @@ namespace sw
         vector<PackContentEntry> _listEntry{};                     ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
         PackPatching             _patching{ PackPatching::Chain }; ///< 이 빌드가 패치 사슬을 쓰는가. 파일에는 늘 명시한다
 
-        static constexpr string_view kFileName = "base.packbuild.xml"; ///< 팩 폴더에서 설치된(기본) 빌드를 밝히는 파일
+        static constexpr FormatDesc  kFormat{ "SWPB" };             ///< 빌드 기록 파일의 바이트 형식
+        static constexpr string_view kFileName  = "base.packbuild"; ///< 팩 폴더에서 설치된(기본) 빌드를 밝히는 파일
+        static constexpr string_view kExtension = ".packbuild";     ///< 빌드 내용 목록 파일의 이름 끝(이전 빌드의 목록을 보관할 때)
 
-        static constexpr string_view kExtension = ".packbuild.xml"; ///< 빌드 내용 목록 파일의 이름 끝(이전 빌드의 목록을 보관할 때)
+        /** @brief 기록을 바이트로 씁니다. 항목은 경로 사전순으로 쓴다(같은 기록이면 같은 바이트). `None` 은 번호 · 항목을 쓰지 않는다. */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /**
+         * @brief `makeBytes` 가 쓴 바이트를 읽습니다. 다 맞을 때만 이 기록을 바꿉니다.
+         * @return 머리 · 판이 다르거나, 바이트가 모자라거나 남거나, 패치 방식이 모르는 값이거나, `Chain` 인데 빌드 번호가 없거나, 같은 경로가 두 번이면 이유를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
     };
 } // namespace sw
 
 namespace sw
 {
     /**
-     * @brief 패치 목록 파일 하나(`<PackPatch from="…" to="…" pack="…" [indexSHA256="…" signature="…"]><Removed path="…"/></PackPatch>`)입니다.
-     * @details `indexSHA256`(패치 팩 색인 구역의 SHA-256, 소문자 16 진 64 자)과 `signature`(ES256 r ‖ s, 소문자 16 진 128 자)는 둘이 함께 있거나 함께 없다. 서명은 목록의
+     * @brief 패치 목록 파일 하나(머리 · from · to · 팩 이름 · 색인 요약 · 서명 · 지운 경로 목록)입니다.
+     * @details 색인 요약(패치 팩 색인 구역의 SHA-256, 소문자 16 진 64 자)과 서명(ES256 r ‖ s, 소문자 16 진 128 자)은 둘이 함께 있거나 함께 없다. 서명은 목록의
      *          내용(`PackPatchManifest::makeSigningPayload`)에 걸고, 색인은 그 안의 요약이, 페이로드는 색인 안의 블록 요약이 묶는다(언리얼 pak `.sig` 블록 해시 표 자리).
      *          확인 비용이 색인 크기에만 비례하고 팩 크기 한도(예전 2 GiB)가 없다. 서명이 없는 목록은 시작 마운트가 신뢰 설정을 받았을 때만 거절한다.
      *          목록 판: 서명 글 머리 `SWPackPatch2`(예전 `packSHA256` 의 팩 전체 요약 목록은 서명이 맞지 않아 거절된다).
@@ -124,7 +132,16 @@ namespace sw
         string         _indexSHA256Hex{};  ///< 패치 팩 색인 구역의 SHA-256. 서명하지 않은 목록은 비어 있다
         string         _signatureHex{};    ///< 목록 내용의 ES256 서명. 서명하지 않은 목록은 비어 있다
 
-        static constexpr string_view kManifestExtension = ".packpatch.xml"; ///< 패치 목록 파일의 이름 끝
+        static constexpr FormatDesc  kFormat{ "SWPP" };         ///< 패치 목록 파일의 바이트 형식
+        static constexpr string_view kExtension = ".packpatch"; ///< 패치 목록 파일의 이름 끝
+
+        /** @brief 목록을 바이트로 씁니다. 서명 글은 서명한 꼴 그대로 싣는다(서명은 바이트가 아니라 `makeSigningPayload` 에 건다). */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /**
+         * @brief `makeBytes` 가 쓴 바이트를 읽습니다. 다 맞을 때만 이 목록을 바꿉니다.
+         * @return 머리 · 판이 다르거나, 바이트가 모자라거나 남거나, from 과 to 가 같거나, 팩 이름이 폴더를 벗어나거나, 서명 글의 꼴이 틀리면(`validateSignatureText`) 이유를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
 
         /**
          * @brief 설치된 빌드 @p installedBuild 에서 시작해 이어지는 모든 패치의 순서와 마지막 빌드를 정합니다. 목록이 비어 있으면 빈 순서이고 마지막 빌드는 설치된 빌드입니다.
@@ -133,7 +150,7 @@ namespace sw
         [[nodiscard]] static bool orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder, string& outLatestBuild );
 
         /**
-         * @brief 색인 요약과 서명 글의 꼴을 봅니다. 둘이 함께 있거나 함께 없어야 하고, 있으면 소문자 16 진 64 자 · 128 자여야 합니다. 목록을 읽을 때(`PackManifestXML::parse`) 부른다.
+         * @brief 색인 요약과 서명 글의 꼴을 봅니다. 둘이 함께 있거나 함께 없어야 하고, 있으면 소문자 16 진 64 자 · 128 자여야 합니다. 목록을 읽을 때(`readFromBytes`) 부른다.
          * @param sourceName 오류에 적을 이름(파일 경로)입니다.
          */
         [[nodiscard]] bool validateSignatureText( string_view sourceName ) const;

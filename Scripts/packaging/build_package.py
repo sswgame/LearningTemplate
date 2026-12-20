@@ -55,7 +55,7 @@ from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, HOST  # noqa: E402
 from common.project_constants import ANDROID_SHIPPING_PRESET, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
-from packaging.pack_files import CHUNK_SIGNATURE_SUFFIX, PACK_FOLDER_NAME, PackageError, is_chunk_manifest, select_staged_packs  # noqa: E402
+from packaging.pack_files import BUILD_RECORD_FILE_NAME, CHUNK_SIGNATURE_SUFFIX, PACK_FOLDER_NAME, PackageError, is_chunk_manifest, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
 LIST_STEP_NAME: tuple[str, ...] = ("build", "cook", "stage", "verify")
@@ -263,7 +263,7 @@ def make_server_config_path() -> Path:
 def is_allowed_package_file(relative: Path, target: str) -> bool:
     """데스크톱 패키지의 파일 @p relative(패키지 상대)가 허용 목록에 들면 True 입니다.
 
-    허용: 그 타깃의 실행 파일 · 쿠킹 전용이 아닌 맨 위 공유 라이브러리 · 서드파티 고지, `Packs/` 의 팩, `Mods/<id>/` 의 배포 형태 두 파일,
+    허용: 그 타깃의 실행 파일 · 쿠킹 전용이 아닌 맨 위 공유 라이브러리 · 서드파티 고지, `Packs/` 의 팩 · 청크 목록과 그 서명 · 빌드 기록, `Mods/<id>/` 의 배포 형태 두 파일,
     서버면 운영 설정 하나(클라이언트 전용 형식 표는 Engine 이미지에 구워져 파일이 없다). 그 밖의 JSON · 설정 · 데이터 파일은 팩 밖에 드러난 것이라 실패다(언리얼 Staging 의 허용 목록 자리).
     """
     parts = relative.parts
@@ -272,9 +272,10 @@ def is_allowed_package_file(relative: Path, target: str) -> bool:
         is_library = relative.suffix.lower() in LIST_LIBRARY_SUFFIX and is_cook_only_library(relative) is False
         return name == MAP_TARGET_EXECUTABLE[target] or name == NOTICE_FILE_NAME or is_library
     if len(parts) == 2 and parts[0] == PACK_FOLDER_NAME:
-        # shortcut: 청크 목록 · 분리 서명은 아직 팩 폴더의 평문 파일이다(AssetLoading "배포 팩 폴더에 평문 메타 파일을 두지 않는다" 의 NEXT 줄이 팩 안 · 바이너리로 옮긴다).
+        # 팩 옆 바이너리 목록(청크 목록 `SWPC` · 빌드 기록 `SWPB`)은 마운트 전에 읽어 팩 밖에 둔다. 분리 서명은 청크 목록의 것만 있다.
         unsigned = Path(relative.name.removesuffix(CHUNK_SIGNATURE_SUFFIX))
-        return relative.suffix.lower() == ".pack" or is_chunk_manifest(relative) or (relative.name.endswith(CHUNK_SIGNATURE_SUFFIX) and is_chunk_manifest(unsigned))
+        is_signature = relative.name.endswith(CHUNK_SIGNATURE_SUFFIX) and is_chunk_manifest(unsigned)
+        return relative.suffix.lower() == ".pack" or is_chunk_manifest(relative) or is_signature or relative.name == BUILD_RECORD_FILE_NAME
     if len(parts) == 3 and parts[0] == MOD_FOLDER_NAME:
         return MOD_ID_PATTERN.match(parts[1]) is not None and parts[2] in LIST_MOD_FILE_NAME
     return target == "Server" and relative == make_server_config_path()

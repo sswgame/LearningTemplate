@@ -79,9 +79,10 @@ class PackagePlatformTest(unittest.TestCase):
         server_config = make_server_config_path().as_posix()
         map_case = {
             "Client": ([MAP_TARGET_EXECUTABLE["Client"], NOTICE_FILE_NAME, f"engine{HOST.shared_library_suffix}", "Packs/engine.pack", "Packs/game_hub.0.pack",
-                        "Packs/packchunks.engine.xml", "Packs/packchunks.engine.xml.sig", "Mods/demo_lantern/mod.xml", "Mods/demo_lantern/content.pack"],
+                        "Packs/engine.packchunks", "Packs/engine.packchunks.sig", "Packs/base.packbuild", "Mods/demo_lantern/mod.xml", "Mods/demo_lantern/content.pack"],
                        ["Config/Engine/EngineConfig.json", "ClientOnlyTypes.json", server_config, MAP_TARGET_EXECUTABLE["Server"], f"dxcompiler{HOST.shared_library_suffix}",
-                        "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Content/game/hub/data/gamesettings.xml"]),
+                        "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Packs/packchunks.engine.xml", "Packs/patch_2.packpatch",
+                        "Content/game/hub/data/gamesettings.xml"]),
             "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine.pack"],
                        ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"]]),
         }

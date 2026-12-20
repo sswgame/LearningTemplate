@@ -1,7 +1,7 @@
 /**
  * @file PackPatchBuilder.h
- * @brief 두 빌드의 팩에서 패치(바뀐 파일만 담은 팩 + 패치 목록)를 만들고, 빌드의 내용 목록(`base.packbuild.xml`)을 남깁니다.
- * @details 패치 형식과 적용 규칙은 `PackPatchManifest.h` · `PackManager::mountPackFolder` 이고(XML 은 `PackManifestXML`), 이 파일은 만드는 쪽이다.
+ * @brief 두 빌드의 팩에서 패치(바뀐 파일만 담은 팩 + 패치 목록)를 만들고, 빌드의 내용 목록(`base.packbuild`)을 남깁니다.
+ * @details 패치 형식과 적용 규칙은 `PackPatchManifest.h` · `PackManager::mountPackFolder` 이고(바이트는 `makeBytes` · `readFromBytes`), 이 파일은 만드는 쪽이다.
  *          - 내용 목록은 소스 트리가 아니라 베이크한 팩에서 센다. 팩이 배포되는 바이트라 쿠킹 증분 기록(팩을 다시 쓰지 않은 경우)과 상관없이 같은 값이 나온다.
  *          - 항목의 경로는 전체 가상 경로(`engine/ui/a.xml`, `game/hub/maps/a.scene.xml`)다. 팩 안에는 도메인을 뗀 경로로 들어 있고(`engine.pack` 의 `ui/a.xml`),
  *            패치 팩은 전체 경로로 담는다 — 리더가 전체 경로 해시를 먼저 찾으므로 아래 도메인 팩의 같은 파일을 덮는다.
@@ -57,7 +57,7 @@ namespace sw
     {
         optional<PackPatchSigner> _signer{};             ///< 선택. 있으면 패치 목록에 팩 해시와 서명을 적는다. 없으면 서명 없는 패치(스토어가 무결성을 맡는 채널)
         AbsolutePath              _packsFolder{};        ///< 새 빌드의 기본 팩 폴더(`App --cook-packs` 가 쓴 `-pack-dir`)
-        AbsolutePath              _previousRecordPath{}; ///< 이전 빌드의 내용 목록 파일(`*.packbuild.xml`)
+        AbsolutePath              _previousRecordPath{}; ///< 이전 빌드의 내용 목록 파일(`*.packbuild`)
         string                    _newBuild{};           ///< 새 빌드 번호. 파일 이름에 들어가므로 글자 · 숫자 · `.` · `_` · `-` 만 쓴다
         AbsolutePath              _outputFolder{};       ///< 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 쓸 폴더
         PackWriterDesc            _writerDesc{};         ///< 패치 팩의 압축(팩 쿠킹 설정과 같은 값을 쓴다)
@@ -71,7 +71,7 @@ namespace sw
     {
         /** @brief 패치 팩 파일 이름입니다(`patch_<빌드>.pack`). 기본 팩 우선순위 규칙의 `patch_` 접두사와 같다. */
         static string makePatchPackFileName( string_view build );
-        /** @brief 패치 목록 파일 이름입니다(`patch_<빌드>.packpatch.xml`). */
+        /** @brief 패치 목록 파일 이름입니다(`patch_<빌드>.packpatch`). */
         static string makeManifestFileName( string_view build );
         /** @brief 빌드 번호로 쓸 수 있는 글인지 봅니다(비어 있지 않고 글자 · 숫자 · `.` · `_` · `-` 만). */
         static bool isValidBuildName( string_view build );
@@ -84,7 +84,7 @@ namespace sw
 
         /** @brief @p packsFolder 의 팩 내용 목록을 빌드 @p build 의 기록으로 @p recordPath 에 씁니다(기본 팩 폴더에는 `PackBuildRecord::kFileName`). */
         [[nodiscard]] static bool writeBuildRecord( const AbsolutePath& packsFolder, string_view build, const AbsolutePath& recordPath );
-        /** @brief 패치를 쓰지 않는 빌드의 기록(`patching="none"`, 번호 · 내용 목록 없음)을 @p recordPath 에 씁니다. 빌드 번호를 주지 않은 쿠킹이 쓴다 — 기록이 없는 것으로 대신하지 않는다. */
+        /** @brief 패치를 쓰지 않는 빌드의 기록(`PackPatching::None`, 번호 · 내용 목록 없음)을 @p recordPath 에 씁니다. 빌드 번호를 주지 않은 쿠킹이 쓴다 — 기록이 없는 것으로 대신하지 않는다. */
         [[nodiscard]] static bool writeNoPatchingRecord( const AbsolutePath& recordPath );
 
         /**

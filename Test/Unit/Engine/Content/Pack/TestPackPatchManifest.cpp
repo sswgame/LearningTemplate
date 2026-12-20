@@ -405,7 +405,7 @@ SW_TEST_CASE( PackPatchTest, DeltaFoldsPathCase )
     SW_EXPECT_TRUE( delta._listChangedPath == ( vector<string>{ "game/data/b.xml" } ) );
     SW_EXPECT_TRUE( delta._listRemovedPath.empty() );
 
-    SW_EXPECT_LOG( "PackPatch.PackDeltaBuildLists" );
+    SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( PackDelta::compute( {}, { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
 }
 
