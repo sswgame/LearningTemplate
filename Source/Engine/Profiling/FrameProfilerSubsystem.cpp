@@ -119,29 +119,15 @@ namespace sw
 
     FrameProfilerSubsystem::Scope* FrameProfilerSubsystem::findScope( uint32 slot ) const
     {
-        if ( slot >= kMaxScope )
-            return nullptr;
-        Scope* const pPage = _arrScopePage[slot >> kScopePageBit].load( std::memory_order_acquire );
-        return pPage != nullptr ? &pPage[slot & ( kScopePageSize - 1 )] : nullptr;
+        return _scopeTable.find( slot );
     }
 
     FrameProfilerSubsystem::Scope& FrameProfilerSubsystem::requireScope( uint32 slot )
     {
-        const uint32 pageIndex = slot >> kScopePageBit;
-        Scope*       pPage     = _arrScopePage[pageIndex].load( std::memory_order_acquire );
-        if ( pPage == nullptr )
-        {
-            // 같은 쪽의 슬롯을 다른 스레드도 동시에 잡을 수 있다. 이긴 쪽만 소유하고 진 쪽은 만든 것을 버린다(잠금 없이 한 쪽만 선다).
-            unique_ptr<Scope[]> pNewPage = make_unique<Scope[]>( kScopePageSize );
-            Scope* const        pRaw     = pNewPage.get();
-            pPage                        = nullptr;
-            if ( _arrScopePage[pageIndex].compare_exchange_strong( pPage, pRaw, std::memory_order_acq_rel, std::memory_order_acquire ) )
-            {
-                _arrScopePageOwner[pageIndex] = std::move( pNewPage );
-                pPage                         = pRaw;
-            }
-        }
-        return pPage[slot & ( kScopePageSize - 1 )];
+        // 같은 쪽의 슬롯을 다른 스레드도 동시에 잡을 수 있다. 표가 잠금 없이 하나만 세운다.
+        Scope* const pScope = _scopeTable.getOrCreate( slot );
+        SW_ASSERT( pScope != nullptr );
+        return *pScope;
     }
 
     ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] const utf8* pFunction,

@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/Name/hashed_string.h"
@@ -15,9 +16,8 @@ namespace sw
      * @class HashedStringPoolStorage
      * @brief 문자열 intern 풀의 저장소이자 검색 엔진입니다.
      * @details
-     * - 청크 테이블(`_arrChunk`):
-     *   1024개 단위의 Entry 청크 배열(`atomic<Entry*> _arrChunk[kMaxChunks]`)을 관리합니다. 인덱스를 `chunkIndex = id / 1024`,
-     *   `offset = id % 1024` 로 나누기만 하면 되므로, 뮤텍스 없이 O(1) 포인터 역참조로 문자열 포인터, 길이, 해시를
+     * - 엔트리 표(`_entryTable`):
+     *   1024개 단위의 Entry 청크 표(`PagedArray`)입니다. 뮤텍스 없이 O(1) 로 문자열 포인터, 길이, 해시를
      *   바로 반환합니다.
      * - 문자열 아레나(`_listArenaBlock`):
      *   짧은 문자열마다 `new[]` 를 따로 부르면 힙 단편화가 생기므로, 64KB 연속 메모리 블록을 미리 할당하고 차례로 채워 넣어
@@ -83,9 +83,9 @@ namespace sw
             SpellingIndexMap     _mapExactKeyToIndex; ///< 철자에서 표시 엔트리 인덱스로 가는 맵
         };
 
-        atomic<Entry*> _arrChunk[hashed_string::kMaxChunks]{}; /**< 1024 단위 엔트리 청크의 원자 포인터 배열(락 없는 O(1) 조회) */
-        atomic<uint32> _entryCount{ 0 };                       /**< 지금까지 등록된 문자열 수(단조 증가하는 인덱스) */
-        mutex          _globalAppendMutex;                     /**< 새 청크를 만들거나 64KB 아레나 블록을 더할 때 쓰는 뮤텍스 */
+        PagedArray<Entry, PagedArrayIndexed<hashed_string::kChunkSize, hashed_string::kMaxChunks>> _entryTable;        /**< 1024 단위 엔트리 청크 표(락 없는 O(1) 조회, 청크는 `_globalAppendMutex` 아래서 만든다) */
+        atomic<uint32>                                                                             _entryCount{ 0 };   /**< 지금까지 등록된 문자열 수(단조 증가하는 인덱스) */
+        mutex                                                                                      _globalAppendMutex; /**< 새 청크를 만들거나 64KB 아레나 블록을 더할 때 쓰는 뮤텍스 */
 
         vector<MemoryBlock> _listArenaBlock;                /**< 64KB 단위 연속 문자열 아레나 블록 목록(목록이 소유한다) */
         utf8*               _pCurrentArenaBlock{ nullptr }; ///< 지금 문자열을 채우고 있는 활성 아레나 블록(`_listArenaBlock` 의 마지막 블록을 빌려 본다)
