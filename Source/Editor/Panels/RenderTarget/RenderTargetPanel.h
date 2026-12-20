@@ -38,8 +38,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 창 제목을 반환합니다. */
         const utf8* getPanelTitle() const override { return "Render Targets"; }
-        /** @brief 기본 창 크기를 반환합니다. */
-        /** @brief 필요할 때 여는 도구이므로 닫힌 채로 시작합니다. */
         /** @brief ImGui 에 등록한 미리보기 텍스처를 해제합니다. */
         void shutdown() override;
 
