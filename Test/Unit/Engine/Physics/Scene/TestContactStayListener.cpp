@@ -33,13 +33,13 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
+            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
+        }
+
         void onUnregister( GameObjectManager& manager ) override
         {
             _staySubscription.reset();
             Component::onUnregister( manager );
-        }
-
-            _staySubscription = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &StayListenerTestComponent::receiveStay, nullptr } );
         }
 
     private:
