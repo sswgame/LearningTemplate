@@ -80,7 +80,6 @@ namespace sw
         void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
-        friend struct TerrainColliderComponentTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 레이어 @p layer(`_layer` 를 푼 번호) · 이 컴포넌트의 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
         PhysicsBodyDesc3D makeChunkBodyDesc( uint8 layer, const float3& origin ) const;
 
@@ -97,7 +96,8 @@ namespace sw
         PROPERTY( Transient )
         vector<uint32> _listTriangleCount; ///< 청크 바디의 삼각형 수
         PROPERTY( Transient )
-        uint32     _triangleCount;
-        DevCounter _chunkBuildCount; ///< 바디를 만든(다시 만든) 청크 수의 누계(테스트가 높이 쓰기가 닿은 청크만 다시 만드는지 본다)
+        uint32 _triangleCount;
+        PROPERTY( Transient )
+        DevCounter _chunkBuildCount; ///< 바디를 만든(다시 만든) 청크 수의 누계(테스트가 개발 구성 칸으로 읽어 높이 쓰기가 닿은 청크만 다시 만드는지 본다)
     };
 } // namespace sw

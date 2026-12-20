@@ -206,7 +206,6 @@ namespace sw
         /** @brief 벽 미끄러짐 중에 붙은 벽 쪽입니다. -1 은 왼쪽, 1 은 오른쪽, 0 은 없음입니다. */
         int32                     getWallSide() const { return _wallSide; }
         int32                     getFacing() const { return _facing; }
-        uint32                    getEvents() const { return _events; }
         bool                      hasEvent( uint32 event ) const { return ( _events & event ) != 0; }
         float32                   getGravity() const;
         float32                   getJumpSpeed() const;

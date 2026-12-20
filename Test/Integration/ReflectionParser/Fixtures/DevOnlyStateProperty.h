@@ -4,7 +4,7 @@
 // EXPECT-GEN: .withDevProperties( kDevProperties )
 // EXPECT-NOT-GEN: .withProperties( kProperties )
 // EXPECT-NOT-GEN: isEveryPropertyValueAllowed
-// EXPECT-NOT-GEN: "_pScratch"
+// EXPECT-GEN: offsetof( Self, _pScratch )
 // EXPECT-TYPE: sw::fixture::DevOnlyStateComponent
 #pragma once
 #include "Core/Base/TypeAliases.h"

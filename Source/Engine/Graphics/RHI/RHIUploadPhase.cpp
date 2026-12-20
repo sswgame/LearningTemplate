@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    RHIUploadPhase::RHIUploadPhase( IRHIDevice& device )
+    RHIUploadPhase::RHIUploadPhase( IRHIDevice& device, const RHIUploadPhaseKey& )
         : _device{ device }
     {
 #if defined( SW_DO_CHECKS )

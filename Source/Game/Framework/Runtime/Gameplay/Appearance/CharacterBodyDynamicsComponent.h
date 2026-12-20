@@ -62,7 +62,6 @@ namespace sw
         float32 getFootLift() const { return _footLift; }
         float32 getPupilSize() const { return _pupilSize; }
         float32 getEyeLuminance() const { return _eyeLuminance; }
-        float32 getMotionScale() const { return _motionScale; }
         /** @brief 지글 노드 끝 입자가 애니메이션 자세에서 벗어난 가장 큰 거리(m)입니다(감시 값). */
         FUNCTION( Watch = "Body.JiggleDisplacement", Tooltip = "Largest distance (m) a jiggle tip is away from its animated pose" )
         float32 computeJiggleDisplacement() const;

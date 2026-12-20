@@ -382,7 +382,7 @@ namespace sw
         return;
     }
 
-    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer )
+    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& )
         : _listLayer{ std::move( listLayer ) }
     {
     }
@@ -392,7 +392,7 @@ namespace sw
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
         if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
-            return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } } };
+            return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheKey{} };
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
@@ -409,7 +409,7 @@ namespace sw
             const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._derivedData.join( entry._root );
             listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
         }
-        return DerivedDataCache{ std::move( listLayer ) };
+        return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheKey{} };
     }
 
     AbsolutePath DerivedDataCache::makePath( size_t layerIndex, uint64 key ) const

@@ -56,9 +56,7 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~LightComponent() override = default;
 
-        /** @brief 빛 종류입니다(`shaderslot::kLightType*`). 레지스트리와 수집이 이것으로 나눕니다. */
-        uint32 getLightType() const { return _lightType; }
-        /** @brief 빛 종류입니다(게임 코드용 — GPU 칸 상수 대신). */
+        /** @brief 빛 종류입니다(GPU 칸 상수 `shaderslot::kLightType*` 와 같은 값). */
         LightKind getLightKind() const { return static_cast<LightKind>( _lightType ); }
         /** @brief 컴포넌트 레지스트리에서 @p kind 의 빛이 든 칸 번호입니다(`ComponentRegistry::getAll<LightComponent>( 칸 )`). */
         static constexpr uint32 getRegistryIndex( LightKind kind ) { return static_cast<uint32>( kind ); }

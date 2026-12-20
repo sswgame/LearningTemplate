@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -129,6 +130,17 @@ namespace sw
     };
 
     /**
+     * @class DerivedDataCacheKey
+     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `KeyIssuer<DerivedDataCacheKey>` 를 물려받아 임시 폴더 층으로 만든다.
+     */
+    class DerivedDataCacheKey : public PassKey
+    {
+        friend class DerivedDataCache;
+        friend class KeyIssuer<DerivedDataCacheKey>; // 테스트의 접근 형식
+        explicit DerivedDataCacheKey() = default;
+    };
+
+    /**
      * @class DerivedDataCache
      * @brief 키로 쿠킹 · 임포트 출력을 저장하고 찾는 폴더 층 목록입니다(앞이 먼저 — 로컬, 공유).
      * @details 언리얼 `DerivedDataBackendGraph` 의 파일 시스템 계층 꼴이다. 뒤 층에서 찾으면 앞의 쓰기 가능 층에 채운다.
@@ -146,6 +158,7 @@ namespace sw
     public:
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
         static constexpr string_view kEntryHeader{ "SWDDC 0" };
+        DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& );
         /**
          * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
          * @details 층은 `_root`(파생 데이터 루트 `<프로젝트>/Saved` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
@@ -179,9 +192,6 @@ namespace sw
         const vector<DerivedDataLayer>& getLayers() const { return _listLayer; }
 
     private:
-        friend struct DerivedDataCacheTestAccess; // 테스트는 임시 폴더 층으로 만든다(`Test/Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h`)
-
-        explicit DerivedDataCache( vector<DerivedDataLayer> listLayer );
         /** @brief 층 @p layerIndex 의 기록 파일 경로입니다(항목 옆 `<키>.cookrec`). */
         [[nodiscard]] AbsolutePath makeRecordPath( size_t layerIndex, uint64 actionKey ) const;
 

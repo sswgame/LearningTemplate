@@ -373,7 +373,8 @@ namespace sw
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
         vector<hashed_string> _listRemovedField;
         /**
-         * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 가운데 값이 평범한 멤버(생성 코드 `TypeDesc::withDevProperties`).
+         * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
+         *        이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사 없음).
          * @details 병합 목록(`getPropertiesWithBase`)에 넣지 않는다. 직렬화 · 인스펙터 · 되돌리기 · 섞기 같은 칸 걷기는 배포와 같은 칸만 보고, 테스트 · 개발 코드의
          *          `requireProperty` 만 이 목록을 찾는다(사용자 결정 2026-12-20: 배포 성능 비용 없이 friend · getter 를 줄인다). 배포 구성은 생성 코드가 표를 내지 않아
          *          늘 비어 있다 — 분기는 생성 코드에만 둔다(린트 `dev-macros`).

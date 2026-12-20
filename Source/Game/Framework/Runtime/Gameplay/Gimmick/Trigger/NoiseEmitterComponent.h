@@ -39,9 +39,8 @@ namespace sw
         void onTick( TickContext& context ) override;
         void stepOnce();
         /** @brief 반경 @p radius 의 소리를 냅니다. */
-        void    emit( float32 radius );
-        float32 getNoiseRadius() const { return _noiseRadius; }
-        int32   getEmitCount() const { return _emitCount; }
+        void  emit( float32 radius );
+        int32 getEmitCount() const { return _emitCount; }
 
     private:
         PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m )

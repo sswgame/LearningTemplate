@@ -692,7 +692,7 @@ namespace sw
         if ( _prepareHook.isBound() )
         {
             SW_PROFILE_SCOPE( "RT.PrepareHook" );
-            const RHIUploadPhase phase{ *_pDevice };
+            const RHIUploadPhase phase{ *_pDevice, RHIUploadPhaseKey{} };
             _prepareHook( phase, packet );
         }
 

@@ -122,7 +122,6 @@ namespace sw
         BattleRoyaleZoneStage getStage() const { return _stage; }
         /** @brief 지금 단계(기다림 또는 줄어듦)가 끝날 때까지 남은 시간(초)입니다. */
         float32 getStageRemaining() const { return _stageRemaining.getRemaining(); }
-        float32 getMapSize() const { return _mapSize; }
 
     private:
         bool                            isCenterAllowed( const float2& center, float32 radius ) const;

@@ -103,7 +103,6 @@ namespace sw
         const vector<GridItem>& getItems() const { return _listItem; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }
-        uint32                  getRevision() const { return _revision; }
 
         /**
          * @brief 아이템(id, 번호, 개수, 위치, 회전 여부), 다음 번호, 크기를 리플렉션 상태 칸으로 씁니다. 모양 조회 함수는 `initialize` 가 받은 것이므로 저장하지 않습니다.
@@ -128,7 +127,5 @@ namespace sw
         GridTopology _topology{}; ///< 격자의 너비, 높이, 셀 번호 계산(상태는 제 값 코덱 `GridTopology::serializeState` 로 크기만 싣는다)
         PROPERTY( RuntimeState, Min = 1 )
         uint32 _nextInstanceID{ 1 }; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
-        PROPERTY( Transient )
-        uint32 _revision;
     };
 } // namespace sw

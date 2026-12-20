@@ -89,7 +89,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 한 틱에 일어난 일(비트)입니다. 기반 몸의 일은 `getMotor().getEvents()` 로 확인합니다. */
+    /** @brief 한 틱에 일어난 일(비트)입니다. 기반 몸의 일은 `getMotor().hasEvent( PlatformerEvent::… )` 로 확인합니다. */
     struct ActionBodyEvent
     {
         static constexpr uint32 kGlideStarted    = 1u << 0;

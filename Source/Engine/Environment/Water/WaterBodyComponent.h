@@ -211,7 +211,6 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
-        friend struct WaterBodyComponentTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 구운 수면(있으면) 또는 미리보기가 지은 수면 메시입니다. 둘 다 없으면 오류를 한 번 남기고 nullptr 입니다. 지형 깊이를 구웠는지(`_bBuiltOnTerrain`)도 정한다. */
         shared_ptr<Mesh> acquireSurfaceMesh();
         /** @brief 파도를 뺀 수면 바운드 반지름(오너 원점 기준)입니다. 저장된 모양에서 구한다 — 구운 수면도 같은 값이다. */
