@@ -1012,7 +1012,7 @@ namespace sw
 
     bool FrameRecorder::isPassKindEnabledInView( RenderPassKind type ) const
     {
-        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
+        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
         for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( listPass.size() ); ++passIndex )
         {
             if ( listPass[passIndex]._type == type && isPassDisabledInView( passIndex ) == false )

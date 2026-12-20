@@ -226,7 +226,7 @@ namespace sw
     bool FrameRecorder::submitGraph( IRHIDevice* pDevice )
     {
         // 패스 컨텍스트 슬롯은 병렬 기록 전에 맞춘다. 기록 중에 늘리면 워커끼리 경합한다.
-        const size_t passCount = _pipelineResource.getGraphPass().size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
+        const size_t passCount = _pipelineResource.getDesc()._listPass.size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
         _passContextSlots.ensureCount( passCount );
         _frameArena.reset(); // 앞 프레임의 아레나 목록(`FrameAllocator`)은 모두 사라졌다(기록 지역 목록만 잡는다)
         _graphTransitionCount = 0;
@@ -352,7 +352,7 @@ namespace sw
         ShadowCache& cache = _state._shadowCache;
         if ( cache.usesCacheLayer() == false )
             return;
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getGraphPass() )
+        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
         {
             if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
                 continue;
@@ -635,7 +635,7 @@ namespace sw
 
     RenderResolutionSpace FrameRecorder::findPassResolutionSpace( RenderPassKind type ) const
     {
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getGraphPass() )
+        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
         {
             if ( pass._type != type || pass._listResolvedColorOutput.empty() )
                 continue;
@@ -754,7 +754,7 @@ namespace sw
     hashed_string FrameRecorder::resolvePresentSource() const
     {
         // Present 의 SourceColor 입력이 원본이다(계약의 필수 입력 — 로드가 선언을 요구한다). 이름 후보로 "가장 나중 컬러" 를 짐작하지 않는다.
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getGraphPass() )
+        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
         {
             if ( pass._type != RenderPassKind::Present )
                 continue;
@@ -818,12 +818,12 @@ namespace sw
         const bool bNoChecks = _pDebugChecks == nullptr || pDevice == nullptr;
         if ( bNoChecks || _pDebugChecks->isNanCheckActive() == false )
             return;
-        _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getGraphPass(), _state.getMainView()._transientPool, _psoManager.getComputePSO( RenderPassKind::NanCheck ) );
+        _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getDesc()._listPass, _state.getMainView()._transientPool, _psoManager.getComputePSO( RenderPassKind::NanCheck ) );
     }
 
     bool FrameRecorder::registerPassCallbacks()
     {
-        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
+        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
         _state._graph.clear();
         // Swapchain 을 쓰는 마지막 패스다. 그래프는 같은 출력의 쓰기를 선언 순서로 연결한다(쓰기 사슬). 스크린샷 캡처를 백버퍼로 복사하는 일은 그 패스 끝에서 한다.
         _pLastSwapchainWriter = nullptr;
@@ -978,7 +978,7 @@ namespace sw
             return;
 
         const RenderGraph&                   graph    = _state._graph;
-        const vector<RenderGraphPassDesc>&   listPass = _pipelineResource.getGraphPass();
+        const vector<RenderGraphPassDesc>&   listPass = _pipelineResource.getDesc()._listPass;
         unordered_map<hashed_string, size_t> mapCandidateIndex;
         vector<RenderGraphAliasCandidate>    listCandidate;
         for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
@@ -1063,11 +1063,11 @@ namespace sw
         RenderGraph& frameGraph = _state._frameGraph;
         frameGraph.clear();
         _frameGraphContext.reset();
-        for ( const RenderGraphResourceDesc& resource : _pipelineResource.getResources() )
+        for ( const RenderGraphResourceDesc& resource : _pipelineResource.getDesc()._listResource )
         {
             frameGraph.declareResource( resource._name, resource._kind );
         }
-        const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getFramePass();
+        const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getDesc()._listFramePass;
         for ( uint32 index = 0; index < static_cast<uint32>( listFramePass.size() ); ++index )
         {
             const RenderGraphPassDesc& pass = listFramePass[index];
@@ -1128,7 +1128,7 @@ namespace sw
     void FrameRecorder::onFrameGraphPassExecute( const RenderGraphPassContext& graphContext )
     {
         // 패스 번호(`_payload`)는 `_listFramePass` 차례다(`registerFramePassCallbacks`). 리스트는 그래프가 늘 싣는다 — 직렬 · 큐 실행이 같은 `recordPassBody` 다.
-        const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getFramePass();
+        const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getDesc()._listFramePass;
         const uint32                       passIndex     = graphContext._payload;
         SW_ASSERT( passIndex < listFramePass.size() );
         IRHIPassCommandList* const pCmd = graphContext.getCommandList();
@@ -1278,7 +1278,7 @@ namespace sw
             return;
 
         // 패스 번호(`_payload`)는 파이프라인 패스 차례이고 그 뒤가 모듈 확장 패스다(`registerPassCallbacks`) — 이름 해시로 다시 찾지 않는다.
-        const vector<RenderGraphPassDesc>& listPass    = _pipelineResource.getGraphPass();
+        const vector<RenderGraphPassDesc>& listPass    = _pipelineResource.getDesc()._listPass;
         const uint32                       passCount   = static_cast<uint32>( listPass.size() );
         const uint32                       passIndex   = graphContext._payload;
         const bool                         bModulePass = passIndex >= passCount;
@@ -1399,7 +1399,7 @@ namespace sw
 
     void FrameRecorder::selectGraphPlan()
     {
-        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
+        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
         const TransientAttachmentPool&     pool     = activePool();
         // 칸마다 — 돈다 · 빠지고 출력은 그대로이거나 없다 · 빠지고 출력이 원본을 가리킨다. 같은 패스가 빠져도 가리키는지가 다르면 읽는 쪽의 전이가 다르다.
         constexpr uint8 kOmitted   = 1;

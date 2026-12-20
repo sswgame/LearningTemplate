@@ -2699,7 +2699,7 @@
     "checkNode": "validateNode — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkNumericSettings": "validateNumericSettings — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkOmittedPasses": "validateOmittedPasses — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
-    "checkOutputDivisors": "validateOutputDivisors — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
+    "checkOutputDivisors": "validateOutputShapes — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkOverridePath": "validateOverridePath — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkOverrideTargets": "validateOverrideTargets — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkPack": "validatePack — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
@@ -8845,6 +8845,12 @@
     "WesternHorseComponentAutomationStepsInternal": "말 먹이는 시나리오가 H 돌봄 입력으로 준다(WesternGameModeComponent 의 돌봄 버튼). 먹이 치트 단계와 그 Dev 모듈(DevFeature_OpenWorldWestern)은 없앴다",
     "_gameHoursPerSecond": "WesternHorseComponent::addGameHours — 말은 제 시계를 두지 않고 월드 시계가 흐른 게임 시간을 디렉터가 넘긴다",
     "EdgeWarpPreset": "TileWarpTarget — 붓 워프 대상과 가장자리 프리셋이 같은 모양이라 한 형식으로 합쳤다",
+    "getGraphPass": "getDesc()._listPass — 통과 래퍼를 지우고 서술의 패스 목록을 바로 읽는다(2026-12-21)",
+    "getFramePass": "getDesc()._listFramePass — 통과 래퍼를 지우고 서술의 프레임 패스 목록을 바로 읽는다(2026-12-21)",
+    "validateOutputDivisors": "validateOutputShapes — 출력 크기 · 해상도 공간 검사를 한 함수로 합쳤다(2026-12-21)",
+    "validateResolutionSpaces": "validateOutputShapes — 출력 크기 · 해상도 공간 검사를 한 함수로 합쳤다(2026-12-21)",
+    "validatePassTypesUnique": "RenderPipelineAsset::validatePassKindsUnique — 조회 표의 첫 번호를 쓰는 멤버로 옮겼다(2026-12-21)",
+    "findSinglePass": "RenderPipelineAsset::findSlotPass — 단일 패스 고르기를 한 함수로 합쳤다(2026-12-21)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

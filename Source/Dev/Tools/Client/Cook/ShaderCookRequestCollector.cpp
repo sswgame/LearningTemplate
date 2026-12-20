@@ -365,7 +365,7 @@ namespace sw
                         bAllRead = false;
                     }
 
-                    for ( const RenderGraphPassDesc& pass : pipelineResource.getGraphPass() )
+                    for ( const RenderGraphPassDesc& pass : pipelineResource.getDesc()._listPass )
                     {
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의

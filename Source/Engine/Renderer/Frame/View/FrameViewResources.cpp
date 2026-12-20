@@ -480,7 +480,7 @@ namespace sw
         // 파이프라인의 기록 첨부 차례와 같게 둔다 — 파이프라인을 바꾸면 어긋난 칸부터 놓고 다시 더한다(텍스처는 쓰는 프레임에 `updateOutputHistory` 가 만든다).
         vector<FrameAttachmentHistory>& listHistory = view._listAttachmentHistory;
         size_t                          matched     = 0;
-        for ( const RenderGraphPassDesc& pass : _pipeline.getGraphPass() )
+        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._listPass )
         {
             for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
@@ -539,9 +539,7 @@ namespace sw
     void FrameViewResources::updateDeferredTileCapacity( FrameViewTarget& view )
     {
         // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
-        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE &&
-                             VectorUtil::containsIf( _pipeline.getGraphPass(), []( const RenderGraphPassDesc& pass )
-        { return pass._type == RenderPassKind::Lighting; } );
+        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
         const TransientAttachmentPool::Attachment albedo = view._transientPool.find( attachmentNames()._gbufferAlbedo );
@@ -614,7 +612,7 @@ namespace sw
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
@@ -657,7 +655,7 @@ namespace sw
                 return;
             bReleased = pool.releaseIfIdle( _pDevice, name, false ) || bReleased;
         };
-        for ( const RenderGraphPassDesc& pass : _pipeline.getGraphPass() )
+        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._listPass )
         {
             for ( const hashed_string& output : pass._listOutput )
             {
@@ -676,7 +674,7 @@ namespace sw
         // 모션 블러의 속도는 카메라(지난 뷰-투영과의 차이)와 물체(화면 속도)다. 컷이거나 둘 다 서 있으면 모든 픽셀이 원본이다(motion_blur.hlsl).
         const bool                         bCameraStill = Memory::compare( &view._previousViewProj, &viewProj, sizeof( float4x4 ) ) == 0;
         const bool                         bMotionStill = view._bHistoryReset == SW_TRUE || ( bCameraStill && bObjectMotion == false );
-        const vector<RenderGraphPassDesc>& listPass     = _pipeline.getGraphPass();
+        const vector<RenderGraphPassDesc>& listPass     = _pipeline.getDesc()._listPass;
         const RenderPipelineDesc&          pipelineDesc = _pipeline.getDesc();
         TransientAttachmentPool&           pool         = view._transientPool;
         // 선언한 첨부 자리마다 "이번 프레임에 읽힌다" 하나 — 크기가 같으면 할당하지 않는다(프레임마다 · 뷰마다 부른다).

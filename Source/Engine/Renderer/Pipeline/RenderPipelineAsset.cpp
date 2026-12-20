@@ -61,13 +61,8 @@ namespace sw
 
     void RenderPipelineAsset::applyStaged( RenderPipelineAsset& staged )
     {
-        _desc               = std::move( staged._desc );
-        _tonemapSlot        = staged._tonemapSlot;
-        _temporalJitterSlot = staged._temporalJitterSlot;
-        for ( uint32 kindIndex = 0; kindIndex < kRenderPassKindCount; ++kindIndex )
-        {
-            _arrKindSlot[kindIndex] = staged._arrKindSlot[kindIndex];
-        }
+        _desc   = std::move( staged._desc );
+        _lookup = staged._lookup;
     }
 
     void RenderPipelineAsset::replaceDesc( RenderPipelineDesc desc )
@@ -78,22 +73,23 @@ namespace sw
 
     void RenderPipelineAsset::rebuildPassSlots()
     {
-        for ( PassSlot& slot : _arrKindSlot )
-        {
-            slot = PassSlot{};
-        }
-        _tonemapSlot        = PassSlot{};
-        _temporalJitterSlot = PassSlot{};
+        _lookup = PassLookup{};
         for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
         {
             const RenderGraphPassDesc& pass      = _desc._listPass[passIndex];
             const uint32               kindIndex = static_cast<uint32>( pass._type );
             if ( kindIndex < kRenderPassKindCount )
-                _arrKindSlot[kindIndex].add( passIndex );
+                _lookup._arrKindSlot[kindIndex].add( passIndex );
             if ( pass.usesTonemap() )
-                _tonemapSlot.add( passIndex );
+                _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
-                _temporalJitterSlot.add( passIndex );
+                _lookup._temporalJitterSlot.add( passIndex );
+        }
+        for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
+        {
+            const uint32 kindIndex = static_cast<uint32>( _desc._listFramePass[passIndex]._type );
+            if ( kindIndex < kRenderPassKindCount )
+                _lookup._arrFrameKindSlot[kindIndex].add( passIndex );
         }
     }
 
@@ -115,47 +111,46 @@ namespace sw
 
     bool RenderPipelineAsset::hasFramePass( RenderPassKind type ) const
     {
-        return VectorUtil::containsBy<&RenderGraphPassDesc::_type>( _desc._listFramePass, type );
+        const uint32 kindIndex = static_cast<uint32>( type );
+        return kindIndex < kRenderPassKindCount && _lookup._arrFrameKindSlot[kindIndex]._count > 0;
     }
 
     bool RenderPipelineAsset::hasPass( RenderPassKind type ) const
     {
         const uint32 kindIndex = static_cast<uint32>( type );
-        return kindIndex < kRenderPassKindCount && _arrKindSlot[kindIndex]._count > 0;
+        return kindIndex < kRenderPassKindCount && _lookup._arrKindSlot[kindIndex]._count > 0;
     }
 
     namespace
     {
-        /** @brief 기능 하나가 요구하는 뷰 패스 종류입니다. 모두 있어야 그 기능이 돈다. */
+        /** @brief 기능 하나가 요구하는 뷰 패스 종류입니다. 모두 있어야 그 기능이 돈다. 앞에서부터 채우고 남은 칸은 Invalid 다(개수를 따로 적지 않는다). */
         struct RenderPipelineFeaturePasses
         {
             static constexpr uint32 kMaxPassCount = 3;
             RenderPassKind          _arrPass[kMaxPassCount];
-            uint32                  _passCount;
         };
 
         // 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라 VolumetricClouds 가 묻지 않는다.
         constexpr auto kFeaturePassTable = makeKeyedEnumTable<RenderPipelineFeature, RenderPipelineFeaturePasses>( {
-            {         RenderPipelineFeature::DBufferDecal,                                                                                { { RenderPassKind::Decal }, 1 }},
-            {         RenderPipelineFeature::DepthPrepass,                                                                         { { RenderPassKind::DepthPrepass }, 1 }},
-            {     RenderPipelineFeature::AmbientOcclusion,                                                                                 { { RenderPassKind::SSAO }, 1 }},
-            {        RenderPipelineFeature::ContactShadow,                                                                        { { RenderPassKind::ContactShadow }, 1 }},
-            {RenderPipelineFeature::ScreenSpaceReflection,                                                                { { RenderPassKind::ScreenSpaceReflection }, 1 }},
-            {        RenderPipelineFeature::ScreenSpaceGI,                                                                        { { RenderPassKind::ScreenSpaceGI }, 1 }},
-            {                  RenderPipelineFeature::TAA,                                                                                  { { RenderPassKind::TAA }, 1 }},
-            {           RenderPipelineFeature::MotionBlur, { { RenderPassKind::MotionBlurTileMax, RenderPassKind::MotionBlurNeighborMax, RenderPassKind::MotionBlur }, 3 }},
-            {         RenderPipelineFeature::DepthOfField,                                                                         { { RenderPassKind::DepthOfField }, 1 }},
-            {     RenderPipelineFeature::VolumetricClouds,                                                                     { { RenderPassKind::VolumetricClouds }, 1 }},
-            {        RenderPipelineFeature::VolumetricFog,                                { { RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate }, 2 }},
+            {         RenderPipelineFeature::DBufferDecal,                                                                                { { RenderPassKind::Decal } }},
+            {         RenderPipelineFeature::DepthPrepass,                                                                         { { RenderPassKind::DepthPrepass } }},
+            {     RenderPipelineFeature::AmbientOcclusion,                                                                                 { { RenderPassKind::SSAO } }},
+            {        RenderPipelineFeature::ContactShadow,                                                                        { { RenderPassKind::ContactShadow } }},
+            {RenderPipelineFeature::ScreenSpaceReflection,                                                                { { RenderPassKind::ScreenSpaceReflection } }},
+            {        RenderPipelineFeature::ScreenSpaceGI,                                                                        { { RenderPassKind::ScreenSpaceGI } }},
+            {                  RenderPipelineFeature::TAA,                                                                                  { { RenderPassKind::TAA } }},
+            {           RenderPipelineFeature::MotionBlur, { { RenderPassKind::MotionBlurTileMax, RenderPassKind::MotionBlurNeighborMax, RenderPassKind::MotionBlur } }},
+            {         RenderPipelineFeature::DepthOfField,                                                                         { { RenderPassKind::DepthOfField } }},
+            {     RenderPipelineFeature::VolumetricClouds,                                                                     { { RenderPassKind::VolumetricClouds } }},
+            {        RenderPipelineFeature::VolumetricFog,                                { { RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate } }},
         } );
     } // namespace
 
     bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const
     {
-        const RenderPipelineFeaturePasses& passes = kFeaturePassTable[feature];
-        for ( uint32 passIndex = 0; passIndex < passes._passCount; ++passIndex )
+        for ( const RenderPassKind kind : kFeaturePassTable[feature]._arrPass )
         {
-            if ( hasPass( passes._arrPass[passIndex] ) == false )
+            if ( kind != RenderPassKind::Invalid && hasPass( kind ) == false )
                 return false;
         }
         return true;
@@ -233,28 +228,6 @@ namespace sw
         } );
     }
 
-    namespace
-    {
-        /** @brief 조건 @p fnMatch 에 맞는 뷰 패스 하나를 찾습니다. 둘이면 @p pWhat 으로 오류를 남기고 nullptr 이다(로드 검증의 차례에 기대지 않는다). */
-        template <typename TMatch>
-        const RenderGraphPassDesc* findSinglePass( const vector<RenderGraphPassDesc>& listPass, const TMatch& fnMatch, const utf8* pWhat )
-        {
-            const RenderGraphPassDesc* pFound = nullptr;
-            for ( const RenderGraphPassDesc& pass : listPass )
-            {
-                if ( fnMatch( pass ) == false )
-                    continue;
-                if ( pFound != nullptr )
-                {
-                    SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassDeclaredTwice", "Passes '%#' and '%#' are both the %# - a single-pass lookup gets none", pFound->_name, pass._name, pWhat );
-                    return nullptr;
-                }
-                pFound = &pass;
-            }
-            return pFound;
-        }
-    } // namespace
-
     const RenderGraphPassDesc* RenderPipelineAsset::findSlotPass( const PassSlot& slot, const utf8* pWhat ) const
     {
         if ( slot._count > 1 )
@@ -273,23 +246,30 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassRepeatableType", "Pass type %# repeats in a pipeline - there is no single pass of it (pick the pass by its description)", getEnumName( type ) );
             return nullptr;
         }
-        return kindIndex < kRenderPassKindCount ? findSlotPass( _arrKindSlot[kindIndex], "pass of one type" ) : nullptr;
+        return kindIndex < kRenderPassKindCount ? findSlotPass( _lookup._arrKindSlot[kindIndex], "pass of one type" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const
     {
-        return findSinglePass( _desc._listPass, [type, depthRole]( const RenderGraphPassDesc& pass )
-        { return pass._type == type && pass._resolvedDepthRole == depthRole; }, "pass of one type and depth role" );
+        // 종류 칸은 깊이 역할을 모르므로 역할까지 같은 패스를 따로 센다. 둘 이상이면 종류 칸과 같은 규칙으로 거절한다.
+        PassSlot slot;
+        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
+        {
+            const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
+            if ( pass._type == type && pass._resolvedDepthRole == depthRole )
+                slot.add( passIndex );
+        }
+        return findSlotPass( slot, "pass of one type and depth role" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
     {
-        return findSlotPass( _tonemapSlot, "tonemapping pass" );
+        return findSlotPass( _lookup._tonemapSlot, "tonemapping pass" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTemporalJitterPass() const
     {
-        return findSlotPass( _temporalJitterSlot, "temporal jitter pass" );
+        return findSlotPass( _lookup._temporalJitterSlot, "temporal jitter pass" );
     }
 
     vector<RenderGraphResourceAccess> RenderPipelineAsset::makeFramePassAccesses( const RenderGraphPassDesc& pass ) const
@@ -385,6 +365,13 @@ namespace sw
                 { return getEnumName( kind ); } );
             }
 
+            /** @brief @p index 번째 원소의 열쇠(`Member`)가 앞 원소에도 있으면 true 입니다. 겹침은 둘째부터 알린다(첫 원소가 열쇠로 찾히는 자리). */
+            template <auto Member, typename TVector>
+            static bool isRepeatedBy( const TVector& list, size_t index )
+            {
+                return VectorUtil::findIndexBy<Member>( list, std::invoke( Member, list[index] ) ) != index;
+            }
+
             static bool isDepthAttachment( const RenderPassAttachment* pAttachment )
             {
                 return pAttachment != nullptr && RHIFormatInfo::isDepth( pAttachment->_format );
@@ -435,8 +422,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFormatCannotRender", "[%#] attachment '%#': format '%#' cannot be a render target", sourcePath, attachment._name, getEnumName( attachment._format ) );
                         ++issueCount;
                     }
-                    // 같은 이름의 둘째 첨부부터 알린다(첫 첨부의 번호가 자기가 아니다).
-                    if ( VectorUtil::findIndexBy<&RenderPassAttachment::_name, uint32>( desc._listAttachment, attachment._name ) != attachmentIndex )
+                    if ( isRepeatedBy<&RenderPassAttachment::_name>( desc._listAttachment, attachmentIndex ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentNameDuplicated", "[%#] attachment '%#' name is duplicated", sourcePath, attachment._name );
                         ++issueCount;
@@ -467,14 +453,15 @@ namespace sw
             }
 
             /** @brief 셰이딩 방식이 패스 구성과 맞는가. 이름만 Deferred 인 파이프라인을 막는다(모르는 이름은 열거 읽기가 먼저 거절한다). */
-            static uint32 validateShadingModel( const RenderPipelineDesc& desc, string_view sourcePath )
+            static uint32 validateShadingModel( const RenderPipelineAsset& asset, string_view sourcePath )
             {
-                const bool bForward            = desc._shadingModel == RenderPipelineShadingModel::Forward;
-                const bool bDeferred           = desc._shadingModel == RenderPipelineShadingModel::Deferred;
-                const bool bHasGBuffer         = VectorUtil::containsBy<&RenderGraphPassDesc::_type>( desc._listPass, RenderPassKind::GBuffer );
-                const bool bHasLighting        = VectorUtil::containsBy<&RenderGraphPassDesc::_type>( desc._listPass, RenderPassKind::Lighting );
-                const bool bForwardWithGBuffer = bForward && bHasGBuffer;
-                const bool bDeferredIncomplete = bDeferred && ( bHasGBuffer == false || bHasLighting == false );
+                const RenderPipelineDesc& desc                = asset.getDesc();
+                const bool                bForward            = desc._shadingModel == RenderPipelineShadingModel::Forward;
+                const bool                bDeferred           = desc._shadingModel == RenderPipelineShadingModel::Deferred;
+                const bool                bHasGBuffer         = asset.hasPass( RenderPassKind::GBuffer );
+                const bool                bHasLighting        = asset.hasPass( RenderPassKind::Lighting );
+                const bool                bForwardWithGBuffer = bForward && bHasGBuffer;
+                const bool                bDeferredIncomplete = bDeferred && ( bHasGBuffer == false || bHasLighting == false );
                 if ( bForwardWithGBuffer || bDeferredIncomplete )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.ShadingModelPassMismatch", "[%#] _shadingModel '%#' does not match its passes - Deferred needs GBuffer and Lighting passes, Forward has no GBuffer pass", sourcePath,
@@ -576,8 +563,7 @@ namespace sw
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
-                    const bool bOpened = VectorUtil::contains( pass._listOutput, input._attachment ) || input._attachment == pass._depthAttachment;
-                    if ( bOpened == false && VectorUtil::contains( listAttachment, input._attachment ) )
+                    if ( isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ) )
                         return true;
                 }
                 return false;
@@ -700,7 +686,7 @@ namespace sw
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
                         bRead = bRead || VectorUtil::contains( pass._listInput, attachment._name );
-                        if ( VectorUtil::contains( pass._listOutput, attachment._name ) || pass._depthAttachment == attachment._name )
+                        if ( isOpenedAttachment( pass, attachment._name ) )
                             ++useCount;
                     }
                     if ( bRead || useCount > 1 )
@@ -806,8 +792,8 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceIsAttachment", "[%#] frame graph '%#': the name is also an attachment", sourcePath, resource._name );
                         ++issueCount;
                     }
-                    // 같은 이름의 두 번째 칸에서 알린다 — 첫 칸을 찾는 자리(`findBy`)가 그 칸을 고른다.
-                    if ( VectorUtil::findIndexBy<&RenderGraphResourceDesc::_name, size_t>( desc._listResource, resource._name ) != resourceIndex )
+                    // 첫 칸을 찾는 자리(`findBy`)가 그 칸을 고르므로 둘째 칸부터 알린다.
+                    if ( isRepeatedBy<&RenderGraphResourceDesc::_name>( desc._listResource, resourceIndex ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceDuplicated", "[%#] frame graph '%#': the resource is declared twice", sourcePath, resource._name );
                         ++issueCount;
@@ -896,19 +882,11 @@ namespace sw
                             }
                         }
                     }
-                    for ( size_t otherIndex = 0; otherIndex < passIndex; ++otherIndex )
+                    // 같은 종류를 두 번 선언하는 검사는 조회 표가 첫 패스를 쥐므로 `validatePassKindsUnique` 가 한다.
+                    if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._listFramePass, passIndex ) )
                     {
-                        const RenderGraphPassDesc& other = desc._listFramePass[otherIndex];
-                        if ( other._name == pass._name )
-                        {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassNameDuplicated", "[%#] frame graph '%#': the frame pass is declared twice", sourcePath, pass._name );
-                            ++issueCount;
-                        }
-                        else if ( other._type == pass._type )
-                        {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassTypeDuplicated", "[%#] frame graph '%#': the pass type is declared twice - a frame pass already covers every view", sourcePath, pass._name );
-                            ++issueCount;
-                        }
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassNameDuplicated", "[%#] frame graph '%#': the frame pass is declared twice", sourcePath, pass._name );
+                        ++issueCount;
                     }
                     if ( VectorUtil::containsBy<&RenderGraphPassDesc::_name>( desc._listPass, pass._name ) )
                     {
@@ -981,10 +959,9 @@ namespace sw
                     }
                     for ( size_t valueIndex = 0; valueIndex < pass._listValue.size(); ++valueIndex )
                     {
-                        const string& valueName = pass._listValue[valueIndex]._name;
-                        if ( VectorUtil::findIndexBy<&RenderPassValue::_name, size_t>( pass._listValue, valueName ) != valueIndex )
+                        if ( isRepeatedBy<&RenderPassValue::_name>( pass._listValue, valueIndex ) )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassValueDuplicated", "[%#] pass '%#': _listValue name '%#' is written twice", sourcePath, pass._name, valueName );
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassValueDuplicated", "[%#] pass '%#': _listValue name '%#' is written twice", sourcePath, pass._name, pass._listValue[valueIndex]._name );
                             ++issueCount;
                         }
                     }
@@ -1108,41 +1085,9 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
-                    const hashed_string& name = desc._listPass[passIndex]._name;
-                    if ( VectorUtil::findIndexBy<&RenderGraphPassDesc::_name, size_t>( desc._listPass, name ) != passIndex )
+                    if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._listPass, passIndex ) )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDeclaredTwiceName", "[%#] pass '%#' is declared twice - the name is the pass key, so the later one is dropped", sourcePath, name );
-                        ++issueCount;
-                    }
-                }
-                return issueCount;
-            }
-
-            /**
-             * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 프레임 패스의 `FramePassTypeDuplicated` 와 같은 규칙이다. 톤맵하는 패스도 하나다.
-             * @details 실행이 종류 하나의 상태(TAA 기록 · 조명 타일 · 입자 원본 · 깊이 프리패스 표시)를 쥐고 그 종류의 첫 패스를 찾는다. 둘째 패스의 서술은 조용히 무시되거나 첫째의 상태를 덮는다.
-             */
-            static uint32 validatePassTypesUnique( const RenderPipelineDesc& desc, string_view sourcePath )
-            {
-                uint32 issueCount{ 0 };
-                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
-                {
-                    // 같은 것의 첫 패스가 이 패스가 아니면 앞에 있다 — 오류는 둘째 패스에서 첫 패스를 가리킨다.
-                    const RenderGraphPassDesc& pass         = desc._listPass[passIndex];
-                    const size_t               tonemapIndex = *VectorUtil::findIndexBy<&RenderGraphPassDesc::usesTonemap, size_t>( desc._listPass, pass.usesTonemap() );
-                    if ( pass.usesTonemap() && tonemapIndex != passIndex )
-                    {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
-                                         desc._listPass[tonemapIndex]._name );
-                        ++issueCount;
-                    }
-                    if ( pass._type == RenderPassKind::Invalid || RenderPassKindInfo::find( pass._type ).isRepeatableViewPass() )
-                        continue;
-                    const size_t typeIndex = *VectorUtil::findIndexBy<&RenderGraphPassDesc::_type, size_t>( desc._listPass, pass._type );
-                    if ( typeIndex != passIndex )
-                    {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView kinds of the pass kind table repeat)",
-                                         sourcePath, pass._name, getEnumName( pass._type ), desc._listPass[typeIndex]._name );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDeclaredTwiceName", "[%#] pass '%#' is declared twice - the name is the pass key, so the later one is dropped", sourcePath, desc._listPass[passIndex]._name );
                         ++issueCount;
                     }
                 }
@@ -1198,22 +1143,19 @@ namespace sw
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterTwice", "[%#] %# passes declare _bTemporalJitter - the view projection has one jitter, so one pass owns it", sourcePath, jitterPassCount );
                     ++issueCount;
                 }
-                const auto isHistoryOutput = [&desc]( const RenderPassAttachment& attachment )
+                // @p fnPassMatches 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
+                const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *fnPassMatches )( const RenderGraphPassDesc& ) )
                 {
-                    return VectorUtil::containsIf( desc._listPass, [&attachment]( const RenderGraphPassDesc& pass )
-                    {
-                        const bool bTemporalPass = pass._resolvedHistoryRole != EngineTextureRole::Invalid || pass._bTemporalJitter != SW_FALSE;
-                        return bTemporalPass && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name;
-                    } );
+                    return VectorUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
+                    { return fnPassMatches( pass ) && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
                 };
-                const auto isJitterOutput = [&desc]( const RenderPassAttachment& attachment )
-                {
-                    return VectorUtil::containsIf( desc._listPass, [&attachment]( const RenderGraphPassDesc& pass )
-                    { return pass._bTemporalJitter != SW_FALSE && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
-                };
+                const auto isTemporalPass = []( const RenderGraphPassDesc& pass )
+                { return pass._resolvedHistoryRole != EngineTextureRole::Invalid || pass._bTemporalJitter != SW_FALSE; };
+                const auto isJitterPass = []( const RenderGraphPassDesc& pass )
+                { return pass._bTemporalJitter != SW_FALSE; };
                 for ( const RenderPassAttachment& attachment : desc._listAttachment )
                 {
-                    const bool bHistoryOutput = isHistoryOutput( attachment );
+                    const bool bHistoryOutput = isFirstOutputOfPass( attachment, isTemporalPass );
                     if ( bHistoryOutput && attachment.hasHistory() == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryMissing",
@@ -1222,7 +1164,7 @@ namespace sw
                         ++issueCount;
                     }
                     // 픽셀마다 비율이 바뀌는 기록은 첫 표본의 남은 몫을 셀 수 없다. 그 정착은 지터 패스의 조건(`RenderTemporalAccumulation`)만 본다.
-                    if ( attachment._history == RenderHistoryBlend::Adaptive && isJitterOutput( attachment ) == false )
+                    if ( attachment._history == RenderHistoryBlend::Adaptive && isFirstOutputOfPass( attachment, isJitterPass ) == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryAdaptiveWithoutJitter",
                                          "[%#] attachment '%#': _history=\"Adaptive\" needs the _bTemporalJitter pass (TAA) as its writer - its convergence is RenderTemporalAccumulation. Use FixedWeight for a pass blending by one weight",
@@ -1600,10 +1542,12 @@ namespace sw
             }
 
             /**
-             * @brief 3-0) 한 패스의 출력(컬러 · 깊이)은 크기가 같아야 한다 — 렌더 패스의 타깃은 한 크기다.
-             * @details 나눗수가 다르면 D3D 는 렌더 패스를 거부하고 Vulkan 은 프레임버퍼를 못 만든다.
+             * @brief 3-0 · 3-0b) 한 패스의 출력(컬러 · 깊이)은 크기와 해상도 공간이 같아야 하고, 원본(SourceColor)을 읽는 패스는 원본과 같은 공간에 쓴다.
+             * @details 렌더 패스의 타깃은 한 크기다 — 나눗수가 다르면 D3D 는 렌더 패스를 거부하고 Vulkan 은 프레임버퍼를 못 만든다.
+             *          해상도 공간(렌더 · 출력 — `RenderPassAttachment::_resolutionSpace`)을 렌더 → 출력으로 넘기는 것은 시간 누적의 기준 패스(`_bTemporalJitter` — TAA)만이다. 지터한 표본을 모아야 출력 픽셀을 채운다
+             *          (언리얼 TAAU · TSR 이 1 차 · 2 차 화면 배율의 경계인 것과 같다). 그 밖의 패스가 공간을 넘기면 UV 로 늘린 그림이 TAAU 의 몫을 대신해 조용히 흐려진다. 깊이 · 속도 같은 원본 아닌 입력은 공간이 달라도 된다(UV 로 읽는다).
              */
-            static uint32 validateOutputDivisors( const RenderPipelineDesc& desc, string_view sourcePath )
+            static uint32 validateOutputShapes( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
@@ -1617,39 +1561,18 @@ namespace sw
                             return;
                         }
                         const bool bSameSize = attachment._resolutionDivisor == pFirst->_resolutionDivisor && attachment._width == pFirst->_width && attachment._height == pFirst->_height;
-                        if ( bSameSize )
-                            return;
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsDivisorDivisor", "[%#] pass '%#': outputs '%#' (divisor %#) and '%#' (divisor %#) differ in size - all outputs of one pass must have the same size",
-                                         sourcePath, pass._name, pFirst->_name, pFirst->_resolutionDivisor, attachment._name, attachment._resolutionDivisor );
-                        ++issueCount;
-                    } );
-                }
-                return issueCount;
-            }
-
-            /**
-             * @brief 3-0b) 해상도 공간(렌더 · 출력 — `RenderPassAttachment::_resolutionSpace`). 한 패스의 출력은 한 공간이고, 원본(SourceColor)을 읽는 패스는 원본과 같은 공간에 쓴다.
-             * @details 렌더 공간 색을 출력 공간으로 넘기는 것은 시간 누적의 기준 패스(`_bTemporalJitter` — TAA)만이다. 지터한 표본을 모아야 출력 픽셀을 채운다(언리얼 TAAU · TSR 이 1 차 · 2 차 화면 배율의 경계인 것과 같다).
-             *          그 밖의 패스가 공간을 넘기면 UV 로 늘린 그림이 TAAU 의 몫을 대신해 조용히 흐려진다. 깊이 · 속도 같은 원본 아닌 입력은 공간이 달라도 된다(UV 로 읽는다).
-             */
-            static uint32 validateResolutionSpaces( const RenderPipelineDesc& desc, string_view sourcePath )
-            {
-                uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
-                {
-                    const RenderPassAttachment* pFirst = nullptr;
-                    forEachOpenedAttachment( desc, pass, [&]( const RenderPassAttachment& attachment )
-                    {
-                        if ( pFirst == nullptr )
+                        if ( bSameSize == false )
                         {
-                            pFirst = &attachment;
-                            return;
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsDivisorDivisor", "[%#] pass '%#': outputs '%#' (divisor %#) and '%#' (divisor %#) differ in size - all outputs of one pass must have the same size",
+                                             sourcePath, pass._name, pFirst->_name, pFirst->_resolutionDivisor, attachment._name, attachment._resolutionDivisor );
+                            ++issueCount;
                         }
-                        if ( attachment._resolutionSpace == pFirst->_resolutionSpace )
-                            return;
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsResolutionSpace", "[%#] pass '%#': outputs '%#' (%#) and '%#' (%#) are in different resolution spaces - all outputs of one pass share one space",
-                                         sourcePath, pass._name, pFirst->_name, getEnumName( pFirst->_resolutionSpace ), attachment._name, getEnumName( attachment._resolutionSpace ) );
-                        ++issueCount;
+                        if ( attachment._resolutionSpace != pFirst->_resolutionSpace )
+                        {
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsResolutionSpace", "[%#] pass '%#': outputs '%#' (%#) and '%#' (%#) are in different resolution spaces - all outputs of one pass share one space",
+                                             sourcePath, pass._name, pFirst->_name, getEnumName( pFirst->_resolutionSpace ), attachment._name, getEnumName( attachment._resolutionSpace ) );
+                            ++issueCount;
+                        }
                     } );
                     // 지터를 빠뜨린 TAA 는 PassTemporalJitterMissing 이 이미 냈다 — 같은 결함을 두 번 세지 않는다.
                     const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || pass._type == RenderPassKind::TAA;
@@ -2182,18 +2105,17 @@ namespace sw
                     // 시험 그래프는 순서(순환 · 섞인 읽기)만 본다. 로드에는 모듈 · 확장 패스와 엔진이 채우는 자원이 없어 "아무도 쓰지 않는 읽기" 를 판정할 수 없다 —
                     // 그 판정은 모든 패스가 든 프레임 그래프의 경고(`RenderGraph.ResourceReadButNever`)가 한다. 그래서 XML 패스가 쓰지 않는 입력은 시험 그래프에 넣지 않는다(간선이 없어 순서에도 영향이 없다).
                     vector<hashed_string> listWritten;
+                    vector<hashed_string> listOpened;
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
-                        listWritten.insert( listWritten.end(), pass._listOutput.begin(), pass._listOutput.end() );
-                        if ( pass._depthAttachment.empty() == false )
-                            listWritten.push_back( pass._depthAttachment );
+                        collectOpenedAttachments( pass, listOpened );
+                        listWritten.insert( listWritten.end(), listOpened.begin(), listOpened.end() );
                     }
                     RenderGraph viewGraph;
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
-                        vector<hashed_string> listOutput = pass._listOutput;
-                        if ( pass._depthAttachment.empty() == false )
-                            VectorUtil::addUnique( listOutput, pass._depthAttachment );
+                        vector<hashed_string> listOutput;
+                        collectOpenedAttachments( pass, listOutput );
                         vector<hashed_string> listInput;
                         for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                         {
@@ -2231,6 +2153,47 @@ namespace sw
         };
     } // namespace
 
+    /**
+     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스도 하나다. 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
+     * @details 실행이 종류 하나의 상태(TAA 기록 · 조명 타일 · 입자 원본 · 깊이 프리패스 표시)를 쥐고 그 종류의 첫 패스를 찾는다. 둘째 패스의 서술은 조용히 무시되거나 첫째의 상태를 덮는다.
+     *          같은 것의 첫 패스 번호는 조회 표(`rebuildPassSlots`)가 이미 쥐고 있어 다시 찾지 않는다. 이 패스가 첫 패스가 아니면 앞에 있고, 오류는 둘째 패스에서 첫 패스를 가리킨다.
+     */
+    uint32 RenderPipelineAsset::validatePassKindsUnique( string_view sourcePath ) const
+    {
+        uint32 issueCount{ 0 };
+        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
+        {
+            const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
+            if ( pass.usesTonemap() && passIndex != _lookup._tonemapSlot._firstIndex )
+            {
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
+                                 _desc._listPass[_lookup._tonemapSlot._firstIndex]._name );
+                ++issueCount;
+            }
+            const uint32 kindIndex  = static_cast<uint32>( pass._type );
+            const bool   bUntracked = pass._type == RenderPassKind::Invalid || kindIndex >= kRenderPassKindCount;
+            if ( bUntracked || RenderPassKindInfo::find( pass._type ).isRepeatableViewPass() )
+                continue;
+            const size_t firstIndex = _lookup._arrKindSlot[kindIndex]._firstIndex;
+            if ( firstIndex != passIndex )
+            {
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView kinds of the pass kind table repeat)",
+                                 sourcePath, pass._name, getEnumName( pass._type ), _desc._listPass[firstIndex]._name );
+                ++issueCount;
+            }
+        }
+        // 프레임 패스는 종류마다 한 번이다(실행이 종류마다 한 번 모든 뷰를 돈다).
+        for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
+        {
+            const uint32 kindIndex = static_cast<uint32>( _desc._listFramePass[passIndex]._type );
+            if ( kindIndex >= kRenderPassKindCount || _lookup._arrFrameKindSlot[kindIndex]._firstIndex == passIndex )
+                continue;
+            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassTypeDuplicated", "[%#] frame graph '%#': the pass type is declared twice - a frame pass already covers every view", sourcePath, _desc._listFramePass[passIndex]._name );
+            ++issueCount;
+        }
+        return issueCount;
+    }
+
     uint32 RenderPipelineAsset::validate( string_view sourcePath )
     {
         using Internal = RenderPipelineValidationInternal;
@@ -2238,9 +2201,9 @@ namespace sw
         rebuildPassSlots();
         // 순서가 있다 — 패스 해석(2)이 채운 `_resolved*` 를 뒤 규칙들이 읽는다.
         uint32 issueCount = Internal::validateAttachments( _desc, sourcePath );
-        issueCount += Internal::validateShadingModel( _desc, sourcePath );
+        issueCount += Internal::validateShadingModel( *this, sourcePath );
         issueCount += Internal::validatePassNamesUnique( _desc, sourcePath );
-        issueCount += Internal::validatePassTypesUnique( _desc, sourcePath );
+        issueCount += validatePassKindsUnique( sourcePath );
         issueCount += Internal::validatePassPermutations( _desc, sourcePath );
         issueCount += Internal::resolveAndCheckPassAttachments( _desc, sourcePath );
         issueCount += Internal::validatePassMaterialFilters( _desc, sourcePath );
@@ -2252,8 +2215,7 @@ namespace sw
         issueCount += Internal::validateFrameGraph( _desc, sourcePath );
         issueCount += Internal::validateModuleShaderList( _desc, sourcePath );
         issueCount += Internal::validateColorOutputLimit( _desc, sourcePath );
-        issueCount += Internal::validateOutputDivisors( _desc, sourcePath );
-        issueCount += Internal::validateResolutionSpaces( _desc, sourcePath );
+        issueCount += Internal::validateOutputShapes( _desc, sourcePath );
         issueCount += Internal::validateGeometryColorOutputs( _desc, sourcePath );
         issueCount += Internal::validateVelocityOutputs( _desc, sourcePath );
         issueCount += Internal::validateInputContracts( _desc, sourcePath );
