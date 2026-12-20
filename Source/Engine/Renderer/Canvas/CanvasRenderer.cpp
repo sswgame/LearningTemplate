@@ -103,9 +103,10 @@ namespace sw
             root._quarterTurns = target.getQuarterTurns();
             for ( uint32 slot = 0; slot < shaderslot::kCanvasTextureCount; ++slot )
             {
-                RHITextureSRVIndex srv = kInvalidDescriptorIndex;
+                RHITextureSRVIndex srv    = kInvalidDescriptorIndex;
+                const Texture2D*   pImage = nullptr;
                 if ( slot < batch._textureCount )
-                    srv = findTextureSRV( batch._arrTexture[slot] );
+                    srv = findTextureSRV( batch._arrTexture[slot], pImage );
                 if ( srv == kInvalidDescriptorIndex )
                 {
                     root._textures[slot] = constant::invalid_index::kUint32;
@@ -114,7 +115,6 @@ namespace sw
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
                 root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
                 // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
-                const Texture2D* pImage = findImageTexture( batch._arrTexture[slot] );
                 if ( pImage != nullptr && pImage->isSampledLinear() )
                     root._linearMask |= 1u << slot;
             }
@@ -195,21 +195,15 @@ namespace sw
         return true;
     }
 
-    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture ) const
+    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& outImage ) const
     {
+        outImage = nullptr;
         if ( texture._texture != nullptr )
-            return texture._texture->isRHIValid() ? texture._texture->getSRV() : kInvalidDescriptorIndex;
-        if ( texture._texturePath.empty() == false )
-            return _textures.findPathTextureSRV( texture._texturePath );
-        return _atlas.findPageSRV( texture._atlasPage );
-    }
-
-    const Texture2D* CanvasRenderer::findImageTexture( const CanvasTextureRef& texture ) const
-    {
-        if ( texture._texture != nullptr )
-            return texture._texture.get();
-        if ( texture._texturePath.empty() == false )
-            return _textures.findPathTexture( texture._texturePath );
-        return nullptr;
+            outImage = texture._texture.get();
+        else if ( texture._texturePath.empty() == false )
+            outImage = _textures.findPathTexture( texture._texturePath );
+        else
+            return _atlas.findPageSRV( texture._atlasPage );
+        return outImage != nullptr && outImage->isRHIValid() ? outImage->getSRV() : kInvalidDescriptorIndex;
     }
 } // namespace sw

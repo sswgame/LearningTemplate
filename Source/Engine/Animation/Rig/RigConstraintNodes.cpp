@@ -196,8 +196,9 @@ namespace sw
             bool applyControl( const hashed_string& control, float32 value ) override
             {
                 // 범위는 실수로 먼저 본다 — 2^32 이상을 uint32 로 바꾸면 UB 다.
-                const bool bParentInRange = 0.0f <= value && value < static_cast<float32>( _listParent.size() );
-                if ( control != hashed_string( "parent" ) || bParentInRange == false )
+                const bool                 bParentInRange = 0.0f <= value && value < static_cast<float32>( _listParent.size() );
+                static const hashed_string kParent( "parent" );
+                if ( control != kParent || bParentInRange == false )
                     return false;
                 const uint32 parent = static_cast<uint32>( value );
                 if ( parent != _activeParent )

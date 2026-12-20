@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Mesh/MeshCache.h"
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
@@ -32,12 +33,13 @@ namespace sw
      */
     struct ExtensionFramePass
     {
-        ExtensionPassParams    _params{};
-        ExtensionPassExecuteFn _execute{};
-        hashed_string          _graphName{};   ///< 그래프 노드 이름("Extension.<이름>")
-        hashed_string          _colorTarget{}; ///< 첫 쓰기 첨부(그리는 컬러 타깃)
-        hashed_string          _depthTarget{}; ///< 깊이 첨부(없으면 빈 이름)
-        RHIPipelineStateHandle _pso{ 0 };
+        /// 레지스트리가 합쳐 둔 선언의 칸입니다. 모듈 구간 안에서는 바뀌지 않아 사본을 만들지 않는다.
+        const ExtensionPassParams*    _pParams{ nullptr };
+        const ExtensionPassExecuteFn* _pExecute{ nullptr };
+        hashed_string                 _graphName{};   ///< 그래프 노드 이름("Extension.<이름>")
+        hashed_string                 _colorTarget{}; ///< 첫 쓰기 첨부(그리는 컬러 타깃)
+        hashed_string                 _depthTarget{}; ///< 깊이 첨부(없으면 빈 이름)
+        RHIPipelineStateHandle        _pso{ 0 };
     };
 
     /**
@@ -55,7 +57,7 @@ namespace sw
         FrameExtensionHost& operator=( const FrameExtensionHost& ) = delete;
 
         /**
-         * @brief 모듈 구간의 첫 일입니다. 대기 중인 프록시 갱신을 적용하고, 확장이 등록 때 낸 선언을 복사하고 프록시의 `collectDrawElements` 를 부르고,
+         * @brief 모듈 구간의 첫 일입니다. 대기 중인 프록시 갱신을 적용하고, 확장이 등록 때 낸 선언의 합친 표(`refreshDeclarations`, 선언이 바뀔 때만 다시 만든다)를 읽고 프록시의 `collectDrawElements` 를 부르고,
          *        패스 선언을 검사해 프로그램 PSO 를 기록 전에 만듭니다(임시 텍스처는 뷰마다 `allocateTextures`).
          * @return 이번 프레임 선언이 그래프에 묶인 것(`markBound`)과 달라 그래프를 다시 묶어야 하면 true 입니다.
          */
@@ -76,7 +78,7 @@ namespace sw
         /** @brief 이번 프레임에 받아들인 패스입니다. 모듈 구간 밖에서는 비어 있습니다. */
         const vector<ExtensionFramePass>& getPasses() const { return _listPass; }
         /** @brief 이번 프레임에 프록시들이 낸 요소입니다. */
-        const vector<ExtensionDrawElement>& getDrawElements() const { return _listDrawElement; }
+        const vector<ExtensionDrawElement>& getDrawElements() const { return _drawCollector.getElements(); }
         /** @brief 셋업이 읽고 올린 요소 메시입니다. 없으면(아직 읽는 중이거나, 읽지 못했다 — 셋업이 이유를 남겼다) nullptr 입니다. 기록 중에는 이 표를 읽기만 합니다. */
         const Mesh* findMesh( const hashed_string& meshID ) const;
         /** @brief 모듈 패스 · 요소의 오류를 "종류:이름:이유" 마다 한 번만 남깁니다(그리는 길은 프레임마다 돌아 같은 줄이 쌓이지 않게). @p pKind 는 키 앞말(`pass` · `mesh` …)이다. */
@@ -86,7 +88,7 @@ namespace sw
         /**
          * @struct PassDeclarationCheck
          * @brief 패스 선언 하나의 검사 결과입니다. 선언 · 파이프라인 첨부 · 임시 텍스처 요청이 그대로면 다음 프레임에 다시 쓴다(`findPassCheck`).
-         * @details 실행 콜백은 프레임마다 새로 오므로 받아들인 패스를 통째로 다시 쓸 수 없다 — 콜백에 기대지 않는 검사(포맷 찾기 · 이름 intern · 선언 해시)만 남긴다.
+         * @details 받아들인 패스는 모듈 구간이 끝나면 비우므로(`releaseFrame`) 통째로 다시 쓰지 않고, 실행 콜백에 기대지 않는 검사(포맷 찾기 · 이름 intern · 선언 해시)만 남긴다.
          */
         struct PassDeclarationCheck
         {
@@ -97,6 +99,14 @@ namespace sw
             hashed_string       _depthTarget{};       ///< 깊이 첨부(없으면 빈 이름)
             RHIFormat           _colorFormat{ RHIFormat::Unknown };
             uint64              _declarationHash{ 0 }; ///< 프레임 선언 서명에 넣는 이 선언의 해시
+        };
+
+        /** @brief 선언 검사를 통과한 패스 하나와 그 프로그램 정보입니다(`collectFrame` 안에서만 쓴다). */
+        struct AcceptedPass
+        {
+            ExtensionFramePass _pass{};
+            RHIFormat          _colorFormat{ RHIFormat::Unknown };
+            uint64             _declarationHash{ 0 };
         };
 
         /** @brief 검사가 읽는 파이프라인 첨부 · 확장 셰이더 목록 · 임시 텍스처 요청이 지난번과 다르면 지난 검사 결과를 버립니다. */
@@ -116,15 +126,19 @@ namespace sw
         FramePSOManager&           _psoManager;
         /// @brief 이번 프레임의 모듈 확장 패스입니다. 모듈 구간 안(`collectFrame` ~ `releaseFrame`)에서만 비지 않습니다.
         vector<ExtensionFramePass> _listPass;
-        /// @brief 이번 프레임에 요청된 모듈 임시 텍스처입니다(`ExtensionPassBuilder::createTexture`).
-        vector<ExtensionTextureDesc> _listTexture;
+        /// @brief 이번 프레임의 합친 선언입니다(레지스트리 것, `collectFrame` ~ `releaseFrame` 에서만 가리킨다). 임시 텍스처 요청(`ExtensionPassBuilder::createTexture`)도 여기 있다.
+        const ExtensionPassBuilder* _pDeclaration{ nullptr };
+        /// @brief 받아들일 패스 · 프로그램 서술 · 프록시를 고르는 프레임마다의 임시 목록입니다(용량을 남겨 쓴다).
+        vector<AcceptedPass>          _listScratchAccepted;
+        vector<RHIPipelineStateDesc>  _listScratchProgramDesc;
+        vector<IExtensionSceneProxy*> _listScratchProxy;
         /// @brief 선언 차례마다의 검사 결과입니다(`findPassCheck`). 프레임을 넘어 남는다.
         vector<PassDeclarationCheck> _listPassCheck;
         /// @brief `_listPassCheck` 를 낸 파이프라인 첨부 · 확장 셰이더 목록 · 임시 텍스처 요청입니다(바뀌면 결과를 버린다).
         vector<RenderPassAttachment>        _listCheckedAttachment;
         vector<AssetRef<ShaderSourceAsset>> _listCheckedShader;
         vector<ExtensionTextureDesc>        _listCheckedTexture;
-        vector<ExtensionDrawElement>        _listDrawElement;
+        ExtensionDrawCollector              _drawCollector; ///< 프록시가 낸 이번 프레임의 요소입니다. 프레임마다 비워 용량을 다시 쓴다.
         /// @brief 요소가 쓰는 메시를 쥐는 표입니다(`PrimitiveMeshBuilder::acquirePrimitive` · `MeshCache` 는 약한 참조라 렌더러 쪽이 쥔다). 기록 전(셋업)에만 바꾼다.
         unordered_map<hashed_string, shared_ptr<Mesh>> _mapMesh;
         /// @brief 워커가 아직 읽는 `.mesh` 요소 메시입니다(`MeshCache::request`). 준비되면 `_mapMesh` 로 옮긴다. 기록 전(셋업)에만 바꾼다.

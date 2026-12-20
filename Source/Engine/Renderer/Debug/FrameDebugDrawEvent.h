@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
@@ -21,15 +22,15 @@ namespace sw
     /** @brief 드로우 하나의 기록입니다(값만 — 다른 스레드로 복사한다). */
     struct FrameDebugDrawEvent
     {
-        string         _passName;
-        vector<string> _listBinding;          ///< PSO 의 바인딩(리플렉션 이름 · 레지스터 · 종류 · 구조 보폭 · CB 멤버) 한 줄씩
-        uint64         _pso{ 0 };             ///< 건 PSO 핸들
-        uint64         _triangleCount{ 0 };   ///< 삼각형 상한(인덱스 / 3 × 가시 칸 — GPU 컬링 전의 값)
-        uint32         _drawIndex{ 0 };       ///< 그 패스 안 번호
-        uint32         _passOrder{ 0 };       ///< 그 패스의 실행 순서(주 시점 뷰 그래프에 없는 패스는 `MathUtil::kMaxUInt32` — 목록 끝)
-        uint32         _indexCount{ 0 };      ///< 묶음 머리 배치의 인덱스 수
-        uint32         _groupCount{ 0 };      ///< 멀티 드로우 한 번에 묶인 배치 수
-        uint8          _bSkipped{ SW_FALSE }; ///< 멈춤 지점 뒤라 그리지 않았다
+        string                           _passName;
+        shared_ptr<const vector<string>> _pListBinding;         ///< PSO 의 바인딩(리플렉션 이름 · 레지스터 · 종류 · 구조 보폭 · CB 멤버) 한 줄씩. 같은 PSO 의 드로우가 한 벌을 나눠 든다(드로우마다 글을 복사하지 않는다). 바인딩 레이아웃이 없으면 nullptr
+        uint64                           _pso{ 0 };             ///< 건 PSO 핸들
+        uint64                           _triangleCount{ 0 };   ///< 삼각형 상한(인덱스 / 3 × 가시 칸 — GPU 컬링 전의 값)
+        uint32                           _drawIndex{ 0 };       ///< 그 패스 안 번호
+        uint32                           _passOrder{ 0 };       ///< 그 패스의 실행 순서(주 시점 뷰 그래프에 없는 패스는 `MathUtil::kMaxUInt32` — 목록 끝)
+        uint32                           _indexCount{ 0 };      ///< 묶음 머리 배치의 인덱스 수
+        uint32                           _groupCount{ 0 };      ///< 멀티 드로우 한 번에 묶인 배치 수
+        uint8                            _bSkipped{ SW_FALSE }; ///< 멈춤 지점 뒤라 그리지 않았다
     };
 
     /** @brief 주 시점 씬 드로우의 프레임 통계입니다. */

@@ -83,5 +83,6 @@ namespace sw
         atomic<uint32>                            _emitterCount;
         atomic<uint64>                            _packedCounts; ///< 아래 32 비트 살아 있는 수, 위 32 비트 그린 수(`readCounts`)
         atomic<uint8>                             _bHasValue;
+        vector<uint8>                             _listScratchReadbackByte; ///< `poll` 이 프레임마다 받는 사본의 재사용 버퍼(렌더 스레드 전용)
     };
 } // namespace sw

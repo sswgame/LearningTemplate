@@ -192,12 +192,14 @@ namespace sw
 
     Material* MaterialCache::acquire( string_view relativePath )
     {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( relativePath.empty() )
             return nullptr;
+        return acquireByKey( AssetIndex::toCacheKey( relativePath ), InitRequest::None );
+    }
 
-        const string key = AssetIndex::toCacheKey( relativePath );
-
+    Material* MaterialCache::acquireByKey( const string& key, InitRequest request )
+    {
+        const ScopedMemoryTag    memoryScope{ kMemoryTag };
         const CacheStatsHandle&  stats = getCacheStats();
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         Impl::EntryTable::Slot&  entry    = _impl->_entryTable.getOrCreate( key );
@@ -212,7 +214,9 @@ namespace sw
             stats.recordHit();
         }
         _impl->_entryTable.addReference( entry );
-        Material* const            pMaterial    = entry._material.get();
+        Material* const pMaterial = entry._material.get();
+        if ( request == InitRequest::Queue )
+            queueInitializeLocked( key, *pMaterial );
         const MaterialQualityLevel qualityLevel = _impl->_qualityLevel;
         const uint32               maxShaderLOD = _impl->_maxShaderLOD;
         lock.unlock();
@@ -239,10 +243,10 @@ namespace sw
             path = pDefaults->_missingMaterial.get();
             SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist - the missing-material checker '%#' is drawn instead", relativePath, path );
         }
-        lease._pMaterial = acquire( path );
+        // 키 · 잠금 · 조회를 한 번에 한다(확보 뒤 `requestInitialize` 를 따로 부르면 같은 키를 두 번 만들고 두 번 찾는다).
+        lease._pMaterial = acquireByKey( AssetIndex::toCacheKey( path ), InitRequest::Queue );
         if ( lease._pMaterial == nullptr )
             return lease;
-        requestInitialize( path );
         lease._pCache = this;
         lease._path   = std::move( path );
         return lease;
@@ -316,10 +320,16 @@ namespace sw
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         const auto               it = _impl->_entryTable.find( key );
+        if ( it != _impl->_entryTable.end() )
+            queueInitializeLocked( key, *it->second._material );
+    }
+
+    void MaterialCache::queueInitializeLocked( const string& key, Material& material )
+    {
         // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
-        if ( it == _impl->_entryTable.end() || it->second._material->getInitState() != AsyncLoadState::Idle )
+        if ( material.getInitState() != AsyncLoadState::Idle )
             return;
-        it->second._material->setInitState( AsyncLoadState::Pending );
+        material.setInitState( AsyncLoadState::Pending );
         _impl->_listPendingKey.push_back( key );
         _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
     }
@@ -462,10 +472,9 @@ namespace sw
         if ( AssetTypeRegistry::isPathOfType( relativePath, Material::kAssetType ) == false )
             return {};
         // 확보는 항목만 만든다(실패는 빈 경로뿐인데 접미사가 맞았으니 비지 않았다).
-        const Material* pMaterial = acquire( relativePath );
+        const string    key       = AssetIndex::toCacheKey( relativePath );
+        const Material* pMaterial = acquireByKey( key, InitRequest::Queue );
         SW_ASSERT( pMaterial != nullptr );
-        requestInitialize( relativePath );
-        const string key = AssetIndex::toCacheKey( relativePath );
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
             (void)_impl->_uniquePSOWarmKey.insert( key ); // 이미 기다리면 그대로다
