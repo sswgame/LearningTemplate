@@ -6,15 +6,10 @@
 
 namespace sw
 {
-    size_t WindowTextComposition::findByteOffset( uint32 characterIndex ) const
-    {
-        return StringUtil::getCodepointByteOffset( _text, characterIndex );
-    }
-
     void WindowTextComposition::applyEdit( uint32 firstCharacter, uint32 deleteCount, string_view insertedText )
     {
-        const size_t firstByte = findByteOffset( firstCharacter );
-        const size_t lastByte  = findByteOffset( firstCharacter + deleteCount );
+        const size_t firstByte = StringUtil::getCodepointByteOffset( _text, firstCharacter );
+        const size_t lastByte  = StringUtil::getCodepointByteOffset( _text, firstCharacter + deleteCount );
         _text.replace( firstByte, lastByte - firstByte, insertedText.data(), insertedText.size() );
     }
 
