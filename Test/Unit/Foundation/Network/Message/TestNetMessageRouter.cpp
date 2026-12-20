@@ -11,6 +11,7 @@
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
@@ -242,7 +243,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
     // 뺀 처리기는 더 묻지 않는다. 빈 메시지는 누구에게도 가지 않는다.
     gameFirstSubscription.reset();
     messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 1u );
-    SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, messageWriter.getBytes().data(), messageWriter.getByteCount() ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount() ) );
     SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, nullptr, 0 ) );
     SW_EXPECT_EQUAL( 1, gameFirst.getHandledCount() );
 }
@@ -1244,8 +1245,8 @@ SW_TEST_CASE( NetMessageRouterTest, RouterNoticesHaveAPerPollLimit )
     const int32 size = static_cast<int32>( writer.getByteCount() );
     for ( uint32 index = 0; index < NetMessageRouter::kMissingHandlerMaxPerPoll + 1; ++index )
     {
-        peers.receive( 0, NetChannelKind::Unreliable, writer.getBytes().data(), size );
-        peers.receive( 1, NetChannelKind::ReliableOrdered, writer.getBytes().data(), size );
+        peers.receive( 0, NetChannelKind::Unreliable, NetMessageWriterTestAccess::getBytes( writer ).data(), size );
+        peers.receive( 1, NetChannelKind::ReliableOrdered, NetMessageWriterTestAccess::getBytes( writer ).data(), size );
     }
     SW_EXPECT_LOG( "Net.RouterRequestLimit" );
     (void)router.poll( peers );

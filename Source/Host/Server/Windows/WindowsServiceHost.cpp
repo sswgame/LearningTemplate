@@ -9,6 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Host/Server/ServerArguments.h"
 #include "Host/Server/ServerEntry.h"
 
 #include "Foundation/Process/ShutdownSignal.h"
@@ -109,7 +110,7 @@ namespace sw
 
     optional<int32> WindowsServiceHost::runIfRequested( int32 argc, utf8* pArgv[] )
     {
-        if ( CommandLine::isFlagGivenBeforeParse( argc, pArgv, CommandLineArgument::SERVICE ) == false )
+        if ( CommandLine::isFlagGivenBeforeParse( argc, pArgv, ServerArguments::kService ) == false )
             return nullopt;
         WindowsServiceHostInternal::enterExecutableFolder();
         WindowsServiceHostInternal::s_argc   = argc;

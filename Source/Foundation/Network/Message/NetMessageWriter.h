@@ -95,11 +95,15 @@ namespace sw
         /** @brief 서술자에 묶인 메시지를 줄에 세울 사본으로 만듭니다. 표 밖 종류(`begin`)이거나 쓰지 못한 메시지면 오류 로그와 nullopt 입니다. */
         [[nodiscard]] optional<NetQueuedMessage> makeQueuedMessage() const; ///< 월드 범위 표의 메시지는 세울 수 없다(보낼 때의 월드가 정해지지 않았다 — 오류 로그와 nullopt)
 
-        /** @brief 검사 · 테스트용 바이트입니다. 보내는 길은 위의 send 계열이다(바이트를 꺼내 채널을 따로 고르지 않는다). */
-        const vector<uint8>& getBytes() const { return _writer.getBytes(); }
-        int32                getByteCount() const { return _writer.getByteCount(); }
+        /** @brief 쓴 바이트 수입니다(Source 호출처가 있다 — 보내기 앞의 크기 확인). */
+        int32 getByteCount() const { return _writer.getByteCount(); }
 
     private:
+        friend struct NetMessageWriterTestAccess; ///< 테스트만 쓴 바이트를 읽는다. 평문(자리 토큰 같은 비밀)이라 공개 API 로 꺼내지 않고, 보내는 길은 위의 send 계열이다(Source 호출 0 곳)
+
+        /** @brief 쓴 평문 바이트입니다(테스트 접근자 전용). */
+        const vector<uint8>& getBytes() const { return _writer.getBytes(); }
+
         /** @brief 지금 버퍼의 메시지가 어느 길로 쓰였는지입니다 — 보내는 함수가 채널을 고를 수 있는지를 정한다. */
         enum class State : uint8
         {

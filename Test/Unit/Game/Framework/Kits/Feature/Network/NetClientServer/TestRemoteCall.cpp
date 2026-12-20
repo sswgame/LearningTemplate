@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 
@@ -308,7 +309,7 @@ namespace
             writer.writeUint32( hashed_string::computeHash( functionName ) ); // 함수 번호 = 이름 해시(`RemoteCallTargets::getFunctionID`)
             writer.writeVarUint( argumentCount );
             writeArguments( writer );
-            const vector<uint8>& bytes = messageWriter.getBytes();
+            const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
             return _server.handleMessage( _connectionID, bytes.data(), messageWriter.getByteCount(), channel );
         }
     };
@@ -696,7 +697,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
         writer.writeVarInt( 42 );
     };
     writeCall( 0 );
-    const uint8* pData = messageWriter.getBytes().data();
+    const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
     const int32  size  = messageWriter.getByteCount();
     SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, pData, size, NetChannelKind::ReliableOrdered ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallDropped" );
@@ -705,7 +706,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelKind::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 42, rig._clientAvatar._shownHealth );
     writeCall( 7 ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, messageWriter.getBytes().data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered ) );
 }
 
 /**
@@ -718,7 +719,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     BitWriter&       oldLayout = writer.begin( NetRemoteCallMessage::kRejected );
     oldLayout.writeVarUint( 3u );
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const uint8 arrTruncated[] = { NetRemoteCallMessage::kRejected };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, arrTruncated, 1 ) );
     vector<RemoteCallRejectedBody> listNotification;
@@ -729,7 +730,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     rejected._sequence = 3;
     rejected._error    = RemoteCallError::RateLimited;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Rejected>( rejected ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     client.pollRejections( listNotification );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listNotification.size() );
     SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::RateLimited );
@@ -777,7 +778,7 @@ SW_TEST_CASE( RemoteCallTest, CallBodyRejectsTrailingBytesAndHugeArgumentCounts 
     writer.writeUint32( 0 );  // 함수 번호
     writer.writeVarUint( 0u );
     writer.writeBits( 0xFFu, 8 ); // 남는 바이트
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, messageWriter.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ) ) );
 
     BitWriter& hugeCount = messageWriter.begin( NetRemoteCallMessage::kCall );
     hugeCount.writeVarUint( 2u );
@@ -785,7 +786,7 @@ SW_TEST_CASE( RemoteCallTest, CallBodyRejectsTrailingBytesAndHugeArgumentCounts 
     hugeCount.writeBits( 0, 8 ); // 월드 세대
     hugeCount.writeUint32( 0 );  // 함수 번호
     hugeCount.writeVarUint( static_cast<uint64>( NetRemoteCallMessage::kMaxArgumentCount ) + 1 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, messageWriter.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ) ) );
 
     const uint8 arrTruncated[] = { NetRemoteCallMessage::kCall, 3 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, arrTruncated, 2 ) );

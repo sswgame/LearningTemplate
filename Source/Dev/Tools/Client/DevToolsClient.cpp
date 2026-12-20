@@ -25,6 +25,7 @@
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 #include "Dev/Tools/Console/DevConsoleController.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
 #include "Dev/Tools/IDevToolsClientPart.h"
 
@@ -32,6 +33,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -359,7 +361,7 @@ namespace sw
             /** @brief 사람이 지켜보는 에디터 실행(`-EnableEditor` 이고 무인 실행이 아님)인지 봅니다. 단언 창과 셰이더 컴파일 실패 창이 같은 판정을 쓴다. */
             [[nodiscard]] static bool isInteractiveEditorRun( const CommandLine& commandLine )
             {
-                return commandLine.isEditorRun() && commandLine.isAutomatedRun() == false;
+                return commandLine.isFlagGiven( EngineDevArguments::kEnableEditor ) && commandLine.isAutomatedRun() == false;
             }
 
             /** @brief 사람이 지켜보는 에디터 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */
@@ -465,12 +467,12 @@ namespace sw
             HostTaskResult runPortraitBake( Engine& engine, const CommandLine& commandLine ) override
             {
                 string portraitList;
-                if ( commandLine.getArgument( CommandLineArgument::RENDER_PORTRAITS, portraitList ) == false || portraitList.empty() )
+                if ( commandLine.getArgument( DevToolsArguments::kRenderPortraits, portraitList ) == false || portraitList.empty() )
                     return HostTaskResult::NotRequested;
                 int32        portraitSize = kDefaultPortraitSize;
                 AbsolutePath portraitDir;
-                commandLine.getArgument( CommandLineArgument::PORTRAIT_SIZE, portraitSize );
-                commandLine.getArgument( CommandLineArgument::PORTRAIT_DIR, portraitDir );
+                commandLine.overrideIfGiven( DevToolsArguments::kPortraitSize, portraitSize );
+                commandLine.overrideIfGiven( DevToolsArguments::kPortraitDir, portraitDir );
                 // 굽기 판 · 스탬프가 없는 출력이라 버전 관리 트리에 쓰지 않는다(쓰면 원본처럼 커밋되고 원본이 바뀌어도 아무도 다시 굽지 않는다).
                 if ( portraitDir.empty() == false && AssetPaths::isUnderSourceControl( portraitDir.str() ) )
                 {

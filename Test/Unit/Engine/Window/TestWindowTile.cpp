@@ -2,6 +2,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/WindowMonitor.h"
 
@@ -88,8 +89,8 @@ SW_TEST_CASE( WindowTileTest, SmallMonitorKeepsEveryTileInsideTheWorkArea )
  */
 SW_TEST_CASE( WindowTileTest, LargeColumnCountIsBoundedAndDoesNotOverflow )
 {
-    const int32 maxIndex       = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._maxValue;
-    const int32 maxColumnCount = CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._maxValue;
+    const int32 maxIndex       = EngineDevArguments::kWindowTile._maxValue;
+    const int32 maxColumnCount = EngineDevArguments::kWindowTileColumns._maxValue;
     SW_EXPECT_TRUE( ( WindowTileSlot{ maxIndex, maxColumnCount }.isValid() ) );
     SW_EXPECT_FALSE( ( WindowTileSlot{ 0, maxColumnCount + 1 }.isValid() ) );
     SW_EXPECT_FALSE( ( WindowTileSlot{ maxIndex + 1, 1 }.isValid() ) );

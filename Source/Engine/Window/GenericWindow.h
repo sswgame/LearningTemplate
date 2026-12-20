@@ -84,7 +84,7 @@ namespace sw
         int32 _index{ 0 };       ///< 칸 번호(0 부터, 행 우선)
         int32 _columnCount{ 0 }; ///< 열 수(1 이상)
 
-        /** @brief 칸 번호 · 열 수가 명령줄 범위 표(`ArgumentList.xxx` 의 `WINDOW_TILE` · `WINDOW_TILE_COLUMNS`) 안이면 true 입니다. */
+        /** @brief 칸 번호 · 열 수가 명령줄 범위(`EngineDevArgumentList.xxx` 의 `WindowTile` · `WindowTileColumns`) 안이면 true 입니다. */
         [[nodiscard]] SW_API bool isValid() const;
     };
 

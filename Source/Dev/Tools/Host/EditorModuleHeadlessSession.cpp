@@ -8,6 +8,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Tools/DevToolsArguments.h"
+
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/ContentHash.h"
@@ -213,7 +215,7 @@ namespace sw
         struct EditorModuleCommandletRun
         {
             /** @brief 인자 @p kArgument 가운데 하나라도 주어졌으면 true 입니다(줄의 "청해졌는가"). */
-            template <CommandLineArgument... kArgument>
+            template <const CommandLineOption&... kArgument>
             static bool isAnyProvided( const CommandLine& commandLine )
             {
                 return ( commandLine.isArgumentProvided( kArgument ) || ... );
@@ -230,11 +232,11 @@ namespace sw
                 bool   bExportPo   = false;
                 string importPoPath;
                 string projectPath;
-                commandLine.getArgument( CommandLineArgument::GATHER_TEXT, bGatherText );
-                commandLine.getArgument( CommandLineArgument::CHECK_TEXT, bCheckText );
-                commandLine.getArgument( CommandLineArgument::EXPORT_PO, bExportPo );
-                commandLine.getArgument( CommandLineArgument::IMPORT_PO, importPoPath );
-                commandLine.getArgument( CommandLineArgument::LOC_PROJECT, projectPath );
+                commandLine.overrideIfGiven( DevToolsArguments::kGatherText, bGatherText );
+                commandLine.overrideIfGiven( DevToolsArguments::kCheckText, bCheckText );
+                commandLine.overrideIfGiven( DevToolsArguments::kExportPo, bExportPo );
+                commandLine.overrideIfGiven( DevToolsArguments::kImportPo, importPoPath );
+                commandLine.overrideIfGiven( DevToolsArguments::kLocProject, projectPath );
                 const bool bNothingAsked = bGatherText == false && bCheckText == false && bExportPo == false && importPoPath.empty();
                 if ( bNothingAsked )
                     return true; // 꺼서 준 인자(`--gather-text=false`)뿐이다 — 할 일이 없다
@@ -270,7 +272,7 @@ namespace sw
             static bool runAssetReferenceCheck( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
             {
                 bool bCheck = false;
-                commandLine.getArgument( CommandLineArgument::CHECK_ASSET_REFS, bCheck );
+                commandLine.overrideIfGiven( DevToolsArguments::kCheckAssetRefs, bCheck );
                 if ( bCheck == false )
                     return true;                       // 꺼서 준 인자다
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
@@ -288,7 +290,7 @@ namespace sw
             static bool runEditorUnitTests( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
             {
                 bool bRun = false;
-                commandLine.getArgument( CommandLineArgument::TEST_EDITOR, bRun );
+                commandLine.overrideIfGiven( DevToolsArguments::kTestEditor, bRun );
                 if ( bRun == false )
                     return true;                       // 꺼서 준 인자다
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
@@ -306,19 +308,18 @@ namespace sw
              * @brief 원본 임포트(`--import-<종류>`) 또는 대조만 하는 실행(`--check-<종류>`)입니다.
              * @tparam kKind 임포트 종류. @tparam kImportArgument 임포트 인자. @tparam kCheckArgument 대조만 하는 인자.
              */
-            template <EditorImportKind kKind, CommandLineArgument kImportArgument, CommandLineArgument kCheckArgument>
+            template <EditorImportKind kKind, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
             static bool runEditorImport( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
             {
                 bool bImport = false;
                 bool bCheck  = false;
-                commandLine.getArgument( kImportArgument, bImport );
-                commandLine.getArgument( kCheckArgument, bCheck );
+                commandLine.overrideIfGiven( kImportArgument, bImport );
+                commandLine.overrideIfGiven( kCheckArgument, bCheck );
                 if ( bImport == false && bCheck == false )
                     return true; // 꺼서 준 인자다
                 if ( bImport && bCheck )
                 {
-                    SW_LOG_ERROR_ID( "App.ImportAndCheckTogether", "%# 와 %# 를 함께 주었다 - 임포트와 대조만 하는 실행 가운데 하나만 준다", CommandLine::getArgumentSpelling( kImportArgument ),
-                                     CommandLine::getArgumentSpelling( kCheckArgument ) );
+                    SW_LOG_ERROR_ID( "App.ImportAndCheckTogether", "%# 와 %# 를 함께 주었다 - 임포트와 대조만 하는 실행 가운데 하나만 준다", kImportArgument._pSpelling, kCheckArgument._pSpelling );
                     return false;
                 }
                 if constexpr ( build::kStaticModules ) // 에디터 모듈의 일이다 — 정적 구성에는 에디터 모듈도 그것을 올리는 길도 없다
@@ -336,7 +337,7 @@ namespace sw
             }
 
             /** @brief 원본 임포트 · 대조 줄입니다 — 두 인자를 한 번만 적는다. 원본 임포트는 App 의 일이라 서버에 주면 기동이 실패한다. */
-            template <EditorImportKind kKind, CommandLineArgument kImportArgument, CommandLineArgument kCheckArgument>
+            template <EditorImportKind kKind, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
             static constexpr EditorModuleCommandlet makeImportTask()
             {
                 return { &isAnyProvided<kImportArgument, kCheckArgument>, CommandletHost::Client, &runEditorImport<kKind, kImportArgument, kCheckArgument> };
@@ -349,14 +350,14 @@ namespace sw
          */
         using CommandletRun                                           = EditorModuleCommandletRun;
         constexpr EditorModuleCommandlet kArrEditorModuleCommandlet[] = {
-            { &CommandletRun::isAnyProvided<CommandLineArgument::GATHER_TEXT, CommandLineArgument::CHECK_TEXT, CommandLineArgument::EXPORT_PO, CommandLineArgument::IMPORT_PO>, CommandletHost::Any,
+            { &CommandletRun::isAnyProvided<DevToolsArguments::kGatherText, DevToolsArguments::kCheckText, DevToolsArguments::kExportPo, DevToolsArguments::kImportPo>, CommandletHost::Any,
              &CommandletRun::runLocalizationTools },
-            { &CommandletRun::isAnyProvided<CommandLineArgument::CHECK_ASSET_REFS>, CommandletHost::Any, &CommandletRun::runAssetReferenceCheck },
-            { &CommandletRun::isAnyProvided<CommandLineArgument::TEST_EDITOR>, CommandletHost::Client, &CommandletRun::runEditorUnitTests },
-            CommandletRun::makeImportTask<EditorImportKind::Texture, CommandLineArgument::IMPORT_TEXTURES, CommandLineArgument::CHECK_TEXTURES>(),
-            CommandletRun::makeImportTask<EditorImportKind::TextureVariant, CommandLineArgument::COOK_TEXTURE_VARIANTS, CommandLineArgument::CHECK_TEXTURE_VARIANTS>(),
-            CommandletRun::makeImportTask<EditorImportKind::Model, CommandLineArgument::IMPORT_MODELS, CommandLineArgument::CHECK_MODELS>(),
-            CommandletRun::makeImportTask<EditorImportKind::Heightfield, CommandLineArgument::IMPORT_HEIGHTFIELDS, CommandLineArgument::CHECK_HEIGHTFIELDS>(),
+            { &CommandletRun::isAnyProvided<DevToolsArguments::kCheckAssetRefs>, CommandletHost::Any, &CommandletRun::runAssetReferenceCheck },
+            { &CommandletRun::isAnyProvided<DevToolsArguments::kTestEditor>, CommandletHost::Client, &CommandletRun::runEditorUnitTests },
+            CommandletRun::makeImportTask<EditorImportKind::Texture, DevToolsArguments::kImportTextures, DevToolsArguments::kCheckTextures>(),
+            CommandletRun::makeImportTask<EditorImportKind::TextureVariant, DevToolsArguments::kCookTextureVariants, DevToolsArguments::kCheckTextureVariants>(),
+            CommandletRun::makeImportTask<EditorImportKind::Model, DevToolsArguments::kImportModels, DevToolsArguments::kCheckModels>(),
+            CommandletRun::makeImportTask<EditorImportKind::Heightfield, DevToolsArguments::kImportHeightfields, DevToolsArguments::kCheckHeightfields>(),
         };
 
         /** @brief 엔진 `Headless` 단계에 올리는 줄의 판정 · 본문입니다. */

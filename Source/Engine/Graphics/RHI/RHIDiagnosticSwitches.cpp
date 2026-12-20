@@ -2,9 +2,13 @@
 
 #include "Engine/Graphics/RHI/RHIDiagnosticSwitches.h"
 
+#include "Core/CommandLine/CommandLine.h"
+
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
+
 namespace sw
 {
-    expected<bool> resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch configValue, CommandLineArgument argument, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
+    expected<bool> resolveRHIDiagnosticSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
         bool bConfigValue = false;
         switch ( configValue )
@@ -23,20 +27,21 @@ namespace sw
                 break;
             case RHIDiagnosticSwitch::None:
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the EngineConfig _rhi diagnostic switch is not set (Off, On, DebugBuildOnly or NonShippingOnly)",
-                                          CommandLine::getArgumentSpelling( argument ) } );
+                                          argumentSpelling } );
         }
         // 인자를 적지 않았으면 getArgument 가 false 를 돌려준다(ArgumentList 의 기본값을 쓰지 않는 줄) — 그때만 설정값이다.
         bool bCommandLineValue = false;
-        if ( pCommandLine != nullptr && pCommandLine->getArgument( argument, bCommandLineValue ) )
+        if ( pCommandLine != nullptr && pCommandLine->getArgument( argumentSpelling, bCommandLineValue ) )
             return bCommandLineValue;
         return bConfigValue;
     }
 
     expected<RHIDiagnosticSwitches> resolveRHIDiagnosticSwitches( const RHISettings& config, const CommandLine* pCommandLine, RHIDiagnosticBuild build )
     {
-        const expected<bool> validation  = resolveRHIDiagnosticSwitch( config._validationLayer, CommandLineArgument::RHI_VALIDATION, pCommandLine, build );
-        const expected<bool> dred        = resolveRHIDiagnosticSwitch( config._dred, CommandLineArgument::RHI_DRED, pCommandLine, build );
-        const expected<bool> breadcrumbs = resolveRHIDiagnosticSwitch( config._gpuBreadcrumbs, CommandLineArgument::RHI_BREADCRUMBS, pCommandLine, build );
+        const expected<bool> validation = resolveRHIDiagnosticSwitch( config._validationLayer, EngineDevArguments::kRHIValidation._pSpelling, pCommandLine, build );
+        const expected<bool> dred       = resolveRHIDiagnosticSwitch( config._dred, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), pCommandLine, build );
+        const expected<bool> breadcrumbs =
+            resolveRHIDiagnosticSwitch( config._gpuBreadcrumbs, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_BREADCRUMBS ), pCommandLine, build );
         for ( const expected<bool>* pResult : { &validation, &dred, &breadcrumbs } )
         {
             if ( pResult->has_value() == false )

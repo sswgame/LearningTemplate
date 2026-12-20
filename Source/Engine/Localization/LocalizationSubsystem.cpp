@@ -580,7 +580,7 @@ namespace sw
 
         string preferredLanguage;
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::LANGUAGE, preferredLanguage );
+            engine::getSubsystem<CommandLine>().overrideIfGiven( CommandLineArgument::LANGUAGE, preferredLanguage );
         if ( preferredLanguage.empty() || hasLanguage( preferredLanguage ) == false )
             preferredLanguage = string( defaultLanguage );
         if ( hasLanguage( preferredLanguage ) == false )

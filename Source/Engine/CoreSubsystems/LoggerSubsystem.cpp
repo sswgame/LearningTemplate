@@ -22,7 +22,7 @@ namespace sw
         if ( _logger == nullptr )
         {
             AbsolutePath logFilePath; // 비면 기본 폴더(Saved/Logs)다
-            (void)_commandLine.getCommandLine().getArgument( CommandLineArgument::LOG_FILE, logFilePath );
+            _commandLine.getCommandLine().overrideIfGiven( CommandLineArgument::LOG_FILE, logFilePath );
             _logger = make_unique<AsyncLogBackend>( logFilePath ); // 명령줄이 받을 때 절대로 올렸다(`CommandLineDiskPath`)
             _logger->initialize();
         }

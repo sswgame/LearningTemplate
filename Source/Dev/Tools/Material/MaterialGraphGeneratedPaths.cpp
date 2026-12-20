@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsAssetWriteAccess.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
@@ -173,13 +174,13 @@ namespace sw
              */
             static bool isCommandletRequested( const CommandLine& commandLine )
             {
-                return commandLine.isFlagGiven( CommandLineArgument::REFRESH_MATERIAL_GRAPHS ) || commandLine.isFlagGiven( CommandLineArgument::CHECK_MATERIAL_GRAPHS );
+                return commandLine.isFlagGiven( DevToolsArguments::kRefreshMaterialGraphs ) || commandLine.isFlagGiven( DevToolsArguments::kCheckMaterialGraphs );
             }
 
             /** @brief 위 헤드리스 작업의 몸통입니다. */
             static bool runCommandlet( CommandletContext& context )
             {
-                const WriteMode   mode         = context._commandLine.isFlagGiven( CommandLineArgument::CHECK_MATERIAL_GRAPHS ) ? WriteMode::CheckOnly : WriteMode::Apply;
+                const WriteMode   mode         = context._commandLine.isFlagGiven( DevToolsArguments::kCheckMaterialGraphs ) ? WriteMode::CheckOnly : WriteMode::Apply;
                 const AssetPaths& assetPaths   = engine::getSubsystem<AssetPaths>();
                 uint32            changedCount = 0;
                 const bool        bCompiled    = MaterialGraphGeneratedPaths::refreshAll( assetPaths, assetPaths.getRootFolderPath(), mode, &changedCount );

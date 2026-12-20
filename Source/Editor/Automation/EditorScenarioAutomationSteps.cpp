@@ -18,6 +18,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/DevToolsArguments.h"
 
 #include "Editor/Automation/EditorScenarioStepValidation.h"
 #include "Editor/Automation/EditorSelfTest.h"
@@ -676,7 +677,7 @@ namespace sw::editor
             static string getSelfTestFilter( const AutomationStep& step )
             {
                 string filter;
-                (void)editor::getSubsystem<CommandLine>().getArgument( CommandLineArgument::TEST_FILTER, filter );
+                editor::getSubsystem<CommandLine>().overrideIfGiven( DevToolsArguments::kTestFilter, filter );
                 return filter.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._filter : filter;
             }
 

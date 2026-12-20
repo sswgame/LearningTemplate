@@ -8,6 +8,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/DevToolsArguments.h"
+
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestResultLine.h"
 
@@ -164,11 +168,11 @@ namespace sw
         if ( bEditor )
         {
             argumentBuilder.clear();
-            argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::ENABLE_EDITOR ) );
+            argumentBuilder.appendFormat( "-%#", EngineDevArguments::kEnableEditor._pSpelling );
             listArgument.push_back( string( argumentBuilder.view() ) );
         }
         argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SCENARIO ), scenarioPath );
+        argumentBuilder.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
         listArgument.push_back( string( argumentBuilder.view() ) );
         argumentBuilder.clear();
         argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
@@ -210,9 +214,9 @@ namespace sw
     vector<string> TestRunOutputParser::makeUnitTestArguments( string_view filter )
     {
         StringBuilder<constant::buffer::kMax64> testArgument;
-        testArgument.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::TEST ) );
+        testArgument.appendFormat( "-%#", DevToolsArguments::kTest._pSpelling );
         StringBuilder<constant::buffer::kMax256> filterArgument;
-        filterArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::TEST_FILTER ), filter );
+        filterArgument.appendFormat( "-%#=%#", DevToolsArguments::kTestFilter._pSpelling, filter );
         return { string( testArgument.view() ), string( filterArgument.view() ) };
     }
 } // namespace sw

@@ -56,8 +56,8 @@ namespace sw
             uint32 windowWidth  = display._bHasResolution ? display._width : engineConfig._window._width;
             uint32 windowHeight = display._bHasResolution ? display._height : engineConfig._window._height;
             // 인자를 주지 않으면 getArgument 가 false 를 돌려주므로 설정값이 그대로 남는다.
-            commandLine.getArgument( CommandLineArgument::WIDTH, windowWidth );
-            commandLine.getArgument( CommandLineArgument::HEIGHT, windowHeight );
+            commandLine.overrideIfGiven( CommandLineArgument::WIDTH, windowWidth );
+            commandLine.overrideIfGiven( CommandLineArgument::HEIGHT, windowHeight );
 
             // 창 제목은 팩 설정(`<Engine _windowTitle>`)이다 — 이 단계는 그 설정을 읽은 뒤에 선다(의존).
             unique_ptr<GenericWindow> defaultWindow = GenericWindow::createMainWindow( engine::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), windowWidth, windowHeight, commandLine );

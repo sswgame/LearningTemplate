@@ -43,8 +43,8 @@ class AppArgumentsTest(unittest.TestCase):
 
     def test_rhi_backend_arguments_are_read(self) -> None:
         """RHI 백엔드 인자는 `SW_RHI_BACKEND_TABLE` 이 펼친다. 쓰는 구성 · 기본값은 그 #define 에서, 철자는 쿠킹 표에서 온다."""
-        text = ('SW_REGISTER_ARGUMENT( Unattended, All, false, "unattended" )\n'
-                '#define SW_REGISTER_RHI_BACKEND_ARGUMENT( Backend, ShaderFolder, Argument, CommandLineName, ... ) SW_REGISTER_ARGUMENT( Argument, All, false, CommandLineName )\n'
+        text = ('SW_REGISTER_ARGUMENT( Unattended, false, "unattended" )\n'
+                '#define SW_REGISTER_RHI_BACKEND_ARGUMENT( Backend, ShaderFolder, Argument, CommandLineName, ... ) SW_REGISTER_ARGUMENT( Argument, false, CommandLineName )\n'
                 'SW_RHI_BACKEND_TABLE( SW_REGISTER_RHI_BACKEND_ARGUMENT )\n')
         assert parse_argument_lines(text, ['dx12', 'vk']) == (('unattended', False, 'All'), ('dx12', False, 'All'), ('vk', False, 'All'))
         with self.assertRaises(AppArgumentError):
@@ -52,6 +52,20 @@ class AppArgumentsTest(unittest.TestCase):
         for backend in CookContractConfig.load().list_backend:
             assert read_argument_table()[backend.command_line_name] is False, backend.command_line_name
         assert flag(CookContractConfig.load().default_backend.command_line_name).startswith('-')
+
+    def test_layer_tables_are_read_with_their_scope(self) -> None:
+        """층 표의 줄은 견본 값 · 범위 · 암시 칸이 뒤에 붙어도 철자와 값 모양을 읽고, 받는 범위는 표가 정한다(개발 표만 배포가 거절한다)."""
+        text = ('SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )\n'
+                'SW_REGISTER_ARGUMENT( Scenario, "", "scenario", CommandLineRunKind::Unattended )\n'
+                'SW_REGISTER_ARGUMENT( CookedDir, CommandLineDiskPath{}, "cooked-dir" )\n'
+                'SW_REGISTER_ARGUMENT( TestRepeat, 1, "test-repeat", 1, std::numeric_limits<int32>::max() )\n'
+                'SW_REGISTER_ARGUMENT( CookAll, false, "cook-all" )\n')
+        assert parse_argument_lines(text, [], 'Dev') == (('portrait-size', True, 'Dev'), ('scenario', True, 'Dev'), ('cooked-dir', True, 'Dev'), ('test-repeat', True, 'Dev'), ('cook-all', False, 'Dev'))
+        rejected = read_shipping_rejected_arguments()
+        assert '-scenario=x' in rejected and '-rhi-validation' in rejected and '-cook-all' in rejected
+        assert '-fileserve=x' in rejected, '장치 개발 표(AndroidDev)의 인자도 배포 App 이 거절해야 한다'
+        assert '-server-config=x' not in rejected and '-check-config' not in rejected, '서버 표는 서버 실행 파일이 받는다'
+        assert read_argument_table()['server-config'] is True and read_argument_table()['check-config'] is False
 
     def test_stage_run_command_is_the_one_drop_list(self) -> None:
         """체인 명령을 단계 묶음으로 바꾸는 곳은 하나다. 나누기 · 나누기 위치 · 셰이더 요청 기록 · 보고 · 로그를 모두 빼고 새로 준다."""

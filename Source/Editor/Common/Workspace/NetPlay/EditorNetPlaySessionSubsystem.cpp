@@ -29,6 +29,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/CoreSubsystems/EngineDevArguments.h"
 #include "Engine/Network/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
@@ -255,9 +256,9 @@ namespace sw::editor
         SW_ASSERT( playParams._windowColumnCount > 0 ); // `start` 가 막는다(`isWindowLayoutValid`)
         // 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 제 틀로 정한다(`GenericWindow::createMainWindow`) — 틀은 창 스타일 · DPI · 창 관리자가 정해 에디터는 모른다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), playParams._windowColumnCount );
+        textBuilder.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, playParams._windowColumnCount );
         StringBuilder<constant::buffer::kMax256> textBuilder2;
-        textBuilder2.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE ), windowIndex );
+        textBuilder2.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, windowIndex );
         StringBuilder<constant::buffer::kMax256> textBuilder3;
         textBuilder3.appendFormat( "-H=%#", playParams._windowHeight );
         StringBuilder<constant::buffer::kMax256> textBuilder4;

@@ -1,7 +1,7 @@
 """App 명령줄 인자를 만들고 · 읽고 · 고치는 한 곳 — 스크립트는 인자 철자를 직접 적지 않고 여기를 거친다(`-name` · `--name` 모두).
 
-정본은 C++ 이다: 인자는 `Source/Core/Predefined/ArgumentList.xxx` 의 `SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표),
-전역 변수(`-gv_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
+정본은 C++ 이다: 인자는 층마다의 표(`ARGUMENT_TABLES` — 핵심 `Source/Core/Predefined/ArgumentList.xxx`, 읽는 층의 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` · `ServerArgumentList.xxx`)의
+`SW_REGISTER_ARGUMENT` 줄과 RHI 백엔드 줄(`SW_RHI_BACKEND_TABLE`, 철자는 쿠킹 표), 전역 변수(`-gv_…`)는 `SW_*GLOBAL_VARIABLE( 형, 이름, …)`.
 여기는 그 표를 읽어 이름이 있는지, 값을 받는 인자인지(기본값이 bool 이면 `-key` 만, 아니면 `-key=value`)를 확인하고 틀리면 멈춘다 —
 인자 이름을 바꾸면 스크립트가 엉뚱한 명령을 조용히 만드는 대신(예: 걸러야 할 `-scenario-backends=` 를 못 걸러 백엔드 넷이 돈다) 시작에서 진다.
 ctest 의 체인 명령(`Scenario.<체인>`)을 읽는 것도 여기 하나다.
@@ -20,12 +20,21 @@ from common.project_paths import get_project_root
 from common.run_process import run_process
 
 ARGUMENT_TABLE = Path('Source') / 'Core' / 'Predefined' / 'ArgumentList.xxx'
-ARGUMENT_LINE = re.compile(r'^SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*(\w+)\s*,\s*([^,]+?)\s*,\s*(.+?)\s*\)\s*$', re.MULTILINE)
-# RHI 백엔드 인자(`-dx12` · `-vk` …)는 줄로 적지 않고 쿠킹 표의 X 매크로 `SW_RHI_BACKEND_TABLE` 이 펼친다. 쓰는 구성 · 기본값은 그 줄을 바꾸는 #define 에서 읽고, 철자는 쿠킹 표에서 읽는다.
-RHI_BACKEND_ARGUMENT_LINE = re.compile(r'^#define SW_REGISTER_RHI_BACKEND_ARGUMENT\([^)]*\)\s*SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*(\w+)\s*,\s*([^,]+?)\s*,\s*CommandLineName\s*\)\s*$', re.MULTILINE)
+#: 인자 표와 그 표의 인자를 받는 범위. `All` 은 모든 구성(배포 포함), `Server` 는 전용 서버 실행 파일, `Dev` 는 개발 구성(배포는 그 이미지를 링크하지 않아 철자를 모른다), `AndroidDev` 는 장치(Android) 개발 구성만(`-fileserve`, 데스크톱 · 배포는 등록하지 않는다).
+ARGUMENT_TABLES = (
+    (ARGUMENT_TABLE, 'All'),
+    (Path('Source') / 'Engine' / 'CoreSubsystems' / 'EngineDevArgumentList.xxx', 'Dev'),
+    (Path('Source') / 'Dev' / 'Tools' / 'DevToolsArgumentList.xxx', 'Dev'),
+    (Path('Source') / 'Dev' / 'Engine' / 'Network' / 'FileServeArgumentList.xxx', 'AndroidDev'),
+    (Path('Source') / 'Host' / 'Server' / 'ServerArgumentList.xxx', 'Server'),
+)
+# 줄: `SW_REGISTER_ARGUMENT( 이름, 견본 값, "철자"[, 최솟값, 최댓값 | , CommandLineRunKind::…] )`.
+ARGUMENT_LINE = re.compile(r'^SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*([^,]+?)\s*,\s*(.+?)\s*\)\s*$', re.MULTILINE)
+# RHI 백엔드 인자(`-dx12` · `-vk` …)는 줄로 적지 않고 쿠킹 표의 X 매크로 `SW_RHI_BACKEND_TABLE` 이 펼친다. 기본값은 그 줄을 바꾸는 #define 에서 읽고, 철자는 쿠킹 표에서 읽는다.
+RHI_BACKEND_ARGUMENT_LINE = re.compile(r'^#define SW_REGISTER_RHI_BACKEND_ARGUMENT\([^)]*\)\s*SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*([^,]+?)\s*,\s*CommandLineName\s*\)\s*$', re.MULTILINE)
 RHI_BACKEND_TABLE_LINE = re.compile(r'^SW_RHI_BACKEND_TABLE\(\s*SW_REGISTER_RHI_BACKEND_ARGUMENT\s*\)\s*$', re.MULTILINE)
-#: 쓰는 구성(`CommandLineArgumentUsage`) 중 배포 구성이 철자를 등록하지 않는 것 — 배포 App 에 주면 기동이 멈춘다.
-SHIPPING_REJECTED_USAGE_SET = frozenset({'Dev', 'Test', 'AndroidDev'})
+#: 배포 구성이 철자를 등록하지 않는 범위 — 배포 App 에 주면 기동이 멈춘다.
+SHIPPING_REJECTED_SCOPE_SET = frozenset({'Dev', 'AndroidDev'})
 GLOBAL_VARIABLE = re.compile(r'SW_[A-Z_]*GLOBAL_VARIABLE[A-Z_]*\(\s*[\w:<> ]+?\s*,\s*(gv_\w+)\s*,')
 
 
@@ -35,27 +44,31 @@ class AppArgumentError(RuntimeError):
 
 @functools.cache
 def read_argument_lines() -> tuple[tuple[str, bool, str], ...]:
-    """표의 철자마다 (철자, 값을 받는가, 쓰는 구성). 한 줄의 철자 여럿(백엔드 별칭)은 모두 같은 모양이다."""
+    """표마다 철자마다 (철자, 값을 받는가, 받는 범위). 한 줄의 철자 여럿(백엔드 별칭)은 모두 같은 모양이다."""
     root = get_project_root()
-    return parse_argument_lines((root / ARGUMENT_TABLE).read_text(encoding='utf-8'), [backend.command_line_name for backend in CookContractConfig.load(root).list_backend])
+    rhi_command_line_names = [backend.command_line_name for backend in CookContractConfig.load(root).list_backend]
+    lines: list[tuple[str, bool, str]] = []
+    for table, scope in ARGUMENT_TABLES:
+        lines += parse_argument_lines((root / table).read_text(encoding='utf-8'), rhi_command_line_names, scope, table)
+    return tuple(lines)
 
 
-def parse_argument_lines(text: str, rhi_command_line_names: Sequence[str]) -> tuple[tuple[str, bool, str], ...]:
-    """표 글 @p text 의 철자마다 (철자, 값을 받는가, 쓰는 구성). `SW_RHI_BACKEND_TABLE` 줄은 @p rhi_command_line_names(쿠킹 표 순서)로 펼친다."""
+def parse_argument_lines(text: str, rhi_command_line_names: Sequence[str], scope: str = 'All', table: Path = ARGUMENT_TABLE) -> tuple[tuple[str, bool, str], ...]:
+    """표 글 @p text 의 철자마다 (철자, 값을 받는가, @p scope). `SW_RHI_BACKEND_TABLE` 줄은 @p rhi_command_line_names(쿠킹 표 순서)로 펼친다."""
     def takes_value(default_value: str) -> bool:
         return default_value not in ('false', 'true')
 
     lines: list[tuple[str, bool, str]] = []
-    for usage, default_value, spellings in ARGUMENT_LINE.findall(text):
-        lines += [(spelling, takes_value(default_value), usage) for spelling in re.findall(r'"([^"]+)"', spellings)]
+    for default_value, spellings in ARGUMENT_LINE.findall(text):
+        lines += [(spelling, takes_value(default_value), scope) for spelling in re.findall(r'"([^"]+)"', spellings)]
     if not lines:
-        raise AppArgumentError(f'{ARGUMENT_TABLE}: SW_REGISTER_ARGUMENT 줄을 하나도 읽지 못했다 — 표 모양이 바뀌었으면 ARGUMENT_LINE 을 고친다')
+        raise AppArgumentError(f'{table}: SW_REGISTER_ARGUMENT 줄을 하나도 읽지 못했다 — 표 모양이 바뀌었으면 ARGUMENT_LINE 을 고친다')
     if RHI_BACKEND_TABLE_LINE.search(text) is not None:
         backend = RHI_BACKEND_ARGUMENT_LINE.search(text)
         if backend is None:
-            raise AppArgumentError(f'{ARGUMENT_TABLE}: SW_RHI_BACKEND_TABLE 줄은 있는데 SW_REGISTER_RHI_BACKEND_ARGUMENT #define 을 읽지 못했다 — 모양이 바뀌었으면 RHI_BACKEND_ARGUMENT_LINE 을 고친다')
-        usage, default_value = backend.groups()
-        lines += [(name, takes_value(default_value), usage) for name in rhi_command_line_names]
+            raise AppArgumentError(f'{table}: SW_RHI_BACKEND_TABLE 줄은 있는데 SW_REGISTER_RHI_BACKEND_ARGUMENT #define 을 읽지 못했다 — 모양이 바뀌었으면 RHI_BACKEND_ARGUMENT_LINE 을 고친다')
+        default_value = backend.group(1)
+        lines += [(name, takes_value(default_value), scope) for name in rhi_command_line_names]
     return tuple(lines)
 
 
@@ -66,8 +79,8 @@ def read_argument_table() -> dict[str, bool]:
 
 
 def read_shipping_rejected_arguments() -> list[str]:
-    """배포 구성이 받지 않는 인자(쓰는 구성 Dev · Test · AndroidDev)를 그 모양대로 적은 글(`-name` · `-name=x`)."""
-    return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, usage in read_argument_lines() if usage in SHIPPING_REJECTED_USAGE_SET]
+    """배포 구성이 받지 않는 인자(개발 구성의 표 — EngineDev · DevTools)를 그 모양대로 적은 글(`-name` · `-name=x`)."""
+    return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, scope in read_argument_lines() if scope in SHIPPING_REJECTED_SCOPE_SET]
 
 
 @functools.cache
@@ -81,7 +94,7 @@ def read_global_variable_names() -> frozenset[str]:
 def require_known_argument(name: str, takes_value: bool) -> None:
     table = read_argument_table()
     if name not in table:
-        raise AppArgumentError(f'-{name}: {ARGUMENT_TABLE} 에 없는 인자다')
+        raise AppArgumentError(f'-{name}: 인자 표({", ".join(str(table) for table, _ in ARGUMENT_TABLES)})에 없는 인자다')
     if table[name] != takes_value:
         raise AppArgumentError(f'-{name}: ' + ('값을 받는 인자다(-key=value)' if table[name] else 'bool 인자라 값을 적지 않는다(-key)'))
 

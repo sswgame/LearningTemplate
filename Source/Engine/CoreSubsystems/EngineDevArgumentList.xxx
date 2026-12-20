@@ -1,0 +1,40 @@
+/**
+ * @file EngineDevArgumentList.xxx
+ * @brief Engine 층 코드가이 읽는 커맨드라인 인자 목록입니다(`EngineDevArguments` 의 상수와 그 등록자가 함께 씁니다).
+ * @details include 하기 전에 SW_REGISTER_ARGUMENT( Name, valueSample, spelling [, Min, Max | , CommandLineRunKind::X] ) 를 정의하십시오.
+ *          Name        : 상수 이름의 몸통(`k` + Name). 코드가 쓰는 이름이고 명령줄 키가 아닙니다.
+ *          valueSample : 저장 타입을 정하는 견본 값입니다 — 핵심 표(`Core/Predefined/ArgumentList.xxx`)와 같다. 타입이 곧 "값을 반드시 적어야 하는가" 이다.
+ *          spelling    : 명령줄 철자. 줄마다 하나입니다. 정수 인자는 뒤에 받는 범위(Min · Max, 양 끝 포함)를 적는다.
+ *          이 표의 인자는 Engine 이 읽지만 배포에는 없다. 등록은 EngineDev(`Dev/Engine/Config/EngineDevArguments.cpp`)가 하므로 Shipping 은 "알 수 없는 인자" 로 거절한다.
+ *          줄 바로 위 `//` 는 사용자 설명이고 빈 줄까지의 줄 모두에 붙습니다(생성 문서). 짝인 줄은 빈 줄 없이 붙여 씁니다.
+ */
+
+// 창을 바둑판의 이 칸(0 부터, 왼쪽 위에서 행 우선)에 놓는다 — 열 수 `-WinTileColumns` 와 함께 준다. 칸 간격은 창이 자기 틀 두께(`GenericWindow::tryGetFrameExtents`)와 클라이언트 크기로 정한다.
+// `-WinX` · `-WinY` 와 함께 주면 창을 만들지 않고 멈춘다. 백엔드마다 시나리오 실행 · 에디터 멀티 프로세스 재생이 자식 창을 나란히 놓는다
+// 범위: `WindowTileSlot::isValid` 가 이 표를 읽는다
+SW_REGISTER_ARGUMENT( WindowTile, 0, "WinTile", 0, 4095 )
+// 범위: 열 수 × 틀 너비가 int32 안에 들도록 묶는다(4K 화면을 64 열로 나누면 이미 60 픽셀이다)
+SW_REGISTER_ARGUMENT( WindowTileColumns, 0, "WinTileColumns", 1, 64 )
+
+// 에디터 모듈을 올린다(Dev 만) — 없으면 에디터 없이 게임만 뜬다
+SW_REGISTER_ARGUMENT( EnableEditor, false, "EnableEditor" )
+
+// DDC 폴더 — 층 설정(`Config/Dev/DevConfig.json:_derivedData`) 대신 이 폴더 하나(쓰기 가능, 정리 없음)를 쓴다. 빈 캐시에서 굽는 길의 테스트가 함께 쓰는 캐시를 건드리지 않게
+SW_REGISTER_ARGUMENT( DdcDir, CommandLineDiskPath{}, "ddc-dir" )
+
+// 이 실행이 컴파일 · 캐시에서 얻은 셰이더 요청을 끝날 때 이 파일(`*.shaderrequests`)에 적는다 — 다음 묶음 검증이 시간을 재기 전에 그 목록만 컴파일한다(언리얼 Shader Pipeline Cache 기록). 백엔드별 부모는 자식마다 `.<백엔드>` 를 붙여 넘긴다
+SW_REGISTER_ARGUMENT( ShaderRequestLog, CommandLineDiskPath{}, "shader-request-log" )
+
+// 개발 구성에서도 배포처럼 쿠킹한 팩만 읽는다(낱개 파일 · 씬 XML · 라이브 셰이더 컴파일 없이) — 배포 읽기 경로를 배포 빌드 없이 확인한다. 팩이 먼저 있어야 한다(`-cook-all`)
+SW_REGISTER_ARGUMENT( CookedContent, false, "cooked-content" )
+
+// 자동화 시나리오 — 값은 시나리오 파일(에셋 경로 `game/<팩>/automation/x.scenario.xml` 또는 절대 경로). 끝나면 결과를 종료 코드로 낸다
+// (0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀). 형식은 `Source/Dev/Engine/Automation/` 의 헤더 주석.
+SW_REGISTER_ARGUMENT( Scenario, "", "scenario", CommandLineRunKind::Unattended )
+
+// 그래픽 API 검증 층(D3D12 · D3D11 디버그 레이어, Vulkan 검증 레이어, GL 디버그 출력, WebGPU 검증 오류 로그)을 켠다(`-rhi-validation=0` 은 끈다) — EngineConfig `_rhi._validationLayer` 를 이긴다.
+// 배포가 아닌 구성(Debug · Release)에 컴파일돼 있고 장치를 만들 때 한 번 읽는다. 배포 구성에는 검증 층이 없어 듣지 않는다(언리얼 `-d3ddebug` · `-vulkandebug`)
+SW_REGISTER_ARGUMENT( RHIValidation, false, "rhi-validation" )
+
+// 교착 탐지기를 켜고 `sw::mutex` 잠금 순서를 추적한다(느리다). 코어 범위가 설 때 한 번 읽고 실행 중에 끄지 않는다. 배포 구성에는 없다
+SW_REGISTER_ARGUMENT( DeadlockDetection, false, "deadlock-detection" )

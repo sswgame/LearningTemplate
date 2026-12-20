@@ -20,6 +20,7 @@
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Console/DevConsoleHost.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
@@ -236,7 +237,7 @@ namespace sw
         if ( pEngineRenderer != nullptr ) // 엔진 렌더러는 RHI 와 같은 조건으로 선다
         {
             const CommandLine* const pCommandLine = findSubsystemFrom<CommandLine>( &startup );
-            RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( CommandLineArgument::RENDERDOC ) );
+            RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( DevToolsArguments::kRenderdoc ) );
         }
         // 오래된 실행 산출물(`Saved` — 자동화 실행 · 로그 · 스크린샷 · 트레이스 …)을 자기 스레드에서 지운다.
         (void)startup.emplaceSubsystem<SavedCleanupSubsystem>();

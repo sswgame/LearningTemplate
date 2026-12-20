@@ -2,7 +2,6 @@
 
 #include "Dev/Tools/Client/Capture/PortraitStudio.h"
 
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -11,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
@@ -36,9 +36,9 @@
 namespace sw
 {
     // `--portrait-size` 범위 밖의 값은 명령줄 `parse` 가 범위 표로 거절한다. 표가 굽기의 범위와 어긋나지 않게 여기서 맞춘다.
-    static_assert( CommandLine::getArgumentRange( CommandLineArgument::PORTRAIT_SIZE )._minValue == static_cast<int32>( PortraitStudio::kMinSize ) &&
-                       CommandLine::getArgumentRange( CommandLineArgument::PORTRAIT_SIZE )._maxValue == static_cast<int32>( PortraitStudio::kMaxSize ),
-                   "ArgumentList.xxx 의 PORTRAIT_SIZE 범위는 PortraitStudio::kMinSize ~ kMaxSize 여야 한다" );
+    static_assert( DevToolsArguments::kPortraitSize._minValue == static_cast<int32>( PortraitStudio::kMinSize ) &&
+                       DevToolsArguments::kPortraitSize._maxValue == static_cast<int32>( PortraitStudio::kMaxSize ),
+                   "DevToolsArgumentList.xxx 의 PortraitSize 범위는 PortraitStudio::kMinSize ~ kMaxSize 여야 한다" );
 
     namespace
     {

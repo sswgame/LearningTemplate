@@ -22,6 +22,44 @@ namespace sw
 {
     namespace
     {
+/** @brief FileServeArgumentList.xxx 한 줄을 상수 하나로 펼칩니다(`-fileserve=<주소>`). 읽는 곳이 이 파일 하나다. */
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) constexpr CommandLineOption k##name{ __VA_ARGS__ };
+#include "Dev/Engine/Network/FileServeArgumentList.xxx"
+
+#undef SW_REGISTER_ARGUMENT
+
+        /** @brief 표의 줄 수입니다 — 등록자가 하나뿐이라(아래 `_registrar`) 줄을 더하면 이 단언이 진다. */
+        constexpr size_t kFileServeArgumentCount = 0
+/** @brief FileServeArgumentList.xxx 한 줄을 1 로 셉니다. */
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) +1
+#include "Dev/Engine/Network/FileServeArgumentList.xxx"
+
+#undef SW_REGISTER_ARGUMENT
+            ;
+        static_assert( kFileServeArgumentCount == 1, "FileServeArgumentList.xxx 는 한 줄이다 - 줄을 더하려면 FileServeOptionRegistration 이 줄마다 등록자를 들게 고친다" );
+
+        /** @brief 장치(Android) 구성에서만 인자를 등록합니다 — 데스크톱은 이 철자를 모르는 인자로 거절한다(스크립트는 이 표를 `AndroidDev` 범위로 읽는다). */
+        class FileServeOptionRegistration
+        {
+        public:
+            FileServeOptionRegistration()
+            {
+                if constexpr ( build::kAndroid )
+                {
+/** @brief FileServeArgumentList.xxx 한 줄을 등록자 하나로 펼칩니다. */
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) _registrar.emplace( k##name, valueSample );
+#include "Dev/Engine/Network/FileServeArgumentList.xxx"
+
+#undef SW_REGISTER_ARGUMENT
+                }
+            }
+
+        private:
+            optional<CommandLineOptionRegistrar> _registrar;
+        };
+
+        const FileServeOptionRegistration s_fileServeOptionRegistration{};
+
         /** @brief 전송과 소스를 함께 쥐는 팩 소스입니다 — 소스가 전송을 참조로 받으므로 둘의 수명을 한 객체로 묶는다. */
         class FileServeDeviceSource final : public IContentFileSource
         {
@@ -86,9 +124,10 @@ namespace sw
         public:
             unique_ptr<IContentFileSource> mount( const int32 argc, utf8* argv[], const AbsolutePath& appDataRoot ) const override
             {
-                string baseURL;
-                if ( CommandLine::findValueBeforeParse( argc, argv, CommandLineArgument::FILESERVE, baseURL ) == false )
+                const optional<string> given = CommandLine::findValueBeforeParse( argc, argv, kFileServe );
+                if ( given.has_value() == false )
                     return nullptr;
+                const string& baseURL = *given;
                 if ( PlainHTTPClient::isServerRootURL( baseURL ) == false )
                     reportFatalError( "FileServe: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
                 // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.

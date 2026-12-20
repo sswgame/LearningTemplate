@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Diagnostics/TestCaseStateSnapshot.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -20,8 +21,8 @@ namespace sw
         test::TestRunParams params;
         int32               seed        = 0;
         int32               repeatCount = 1;
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_FILTER, params._filter );
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_SOURCE, params._sourceFolder );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestFilter, params._filter );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestSource, params._sourceFolder );
         if ( params._sourceFolder.empty() )
             params._sourceFolder = string( defaultSourceFolder );
         if ( excludedTag.empty() == false )
@@ -30,13 +31,13 @@ namespace sw
             filter.appendFormat( "%#,-[%#]", params._filter, excludedTag );
             params._filter = string( filter.view() );
         }
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_SEED, seed );
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_REPEAT, repeatCount );
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_REPORT, params._reportPath );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestSeed, seed );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestRepeat, repeatCount );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestReport, params._reportPath );
         bool bUpdateSnapshots        = false;
         bool bRecordMissingSnapshots = false;
-        commandLine.overrideIfGiven( CommandLineArgument::UPDATE_SNAPSHOTS, bUpdateSnapshots );
-        commandLine.overrideIfGiven( CommandLineArgument::RECORD_MISSING_SNAPSHOTS, bRecordMissingSnapshots );
+        commandLine.overrideIfGiven( DevToolsArguments::kUpdateSnapshots, bUpdateSnapshots );
+        commandLine.overrideIfGiven( DevToolsArguments::kRecordMissingSnapshots, bRecordMissingSnapshots );
         if ( bUpdateSnapshots && bRecordMissingSnapshots )
         {
             SW_LOG_ERROR_ID( "Headless.SnapshotFlagsConflict", "--update-snapshots rewrites every snapshot and --record-missing-snapshots only the missing ones - pick one" );
@@ -45,12 +46,12 @@ namespace sw
         params._snapshotWriteMode = bUpdateSnapshots        ? test::BaselineWriteMode::All
                                   : bRecordMissingSnapshots ? test::BaselineWriteMode::Missing
                                                             : test::BaselineWriteMode::Off;
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_RUN_DISABLED, params._bRunDisabled );
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_CHILD_ROLE, params._childRole );
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_CHILD_ARG, params._childArgument );
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_ISOLATED_CASE, params._isolatedCase );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestRunDisabled, params._bRunDisabled );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestChildRole, params._childRole );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestChildArg, params._childArgument );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestIsolatedCase, params._isolatedCase );
         string shard{ "0/1" }; // 주지 않으면 몫 하나(전부)
-        commandLine.overrideIfGiven( CommandLineArgument::TEST_SHARD, shard );
+        commandLine.overrideIfGiven( DevToolsArguments::kTestShard, shard );
         if ( test::TestRunner::parseShard( shard, params._shardIndex, params._shardCount ) == false )
         {
             SW_LOG_ERROR_ID( "Headless.TestShardNotI", "--test-shard=%# is not i/n (0 <= i < n)", shard.c_str() );
