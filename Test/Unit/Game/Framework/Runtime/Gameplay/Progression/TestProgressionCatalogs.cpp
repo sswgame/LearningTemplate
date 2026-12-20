@@ -3,6 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
@@ -56,8 +57,8 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatRefusesNonFiniteValues )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="best" kind="Max"/><Stat id="played" kind="Time"/></StatCatalog>)", "stats" ) );
     const hashed_string best( "best" );
     const hashed_string played( "played" );
-    PlayerStats         stats;
-    stats.initialize( catalog );
+    static_assert( std::is_default_constructible_v<PlayerStats> == false, "카탈로그 없는 통계는 형식으로 만들 수 없다" );
+    PlayerStats stats{ catalog };
     {
         SW_EXPECT_LOG( "PlayerStats.NonFiniteValueRefused" ); // 둘 다
         SW_EXPECT_FALSE( stats.submit( best, std::nan( "" ) ) );
@@ -68,6 +69,19 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatRefusesNonFiniteValues )
     SW_EXPECT_TRUE( stats.submit( best, 1.0e300 ) );
     SW_EXPECT_TRUE( stats.getCount( best ) > 0 );
     SW_EXPECT_TRUE( PlayerStats::toCount( -1.0e300 ) < 0 );
+}
+
+/** @brief [ProgressionCatalogsTest] 업적이 카탈로그에 없는 통계를 보면 추적기를 세우기 전에 거절한다(추적기는 기본 생성도 되지 않는다) */
+SW_TEST_CASE( ProgressionCatalogsTest, AchievementValidateRefusesUnknownStat )
+{
+    static_assert( std::is_default_constructible_v<AchievementTracker> == false, "카탈로그 없는 추적기는 형식으로 만들 수 없다" );
+    StatCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Achievement id="first" statID="kills" threshold="1"/></StatCatalog>)", "stats" ) );
+    SW_EXPECT_TRUE( AchievementTracker::validate( catalog ) );
+    StatCatalog orphan;
+    SW_REQUIRE_TRUE( orphan.loadFromDetachedText( R"(<StatCatalog><Achievement id="first" statID="missing" threshold="1"/></StatCatalog>)", "stats" ) );
+    SW_EXPECT_LOG( "AchievementTracker.UnknownStat" );
+    SW_EXPECT_FALSE( AchievementTracker::validate( orphan ) );
 }
 
 /** @brief [ProgressionCatalogsTest] 경험치 곡선 — 공식의 빠진 칸은 생성자 값, 표의 xp 는 1 이상이어야 한다 */

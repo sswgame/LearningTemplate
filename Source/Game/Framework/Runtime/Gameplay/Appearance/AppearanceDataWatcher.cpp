@@ -88,14 +88,14 @@ namespace sw
         handle.submit();
     }
 
-    void AppearanceDataWatcher::update( AppearanceDatabase& database, const ItemCatalog* pItemCatalog )
+    void AppearanceDataWatcher::update( AppearanceDatabase& database, const ItemCatalog& itemCatalog )
     {
         if ( _pRead != nullptr )
         {
             if ( _pRead->_bDone.load( std::memory_order_acquire ) == false )
                 return; // 읽는 동안 바뀐 것은 `_bChanged` 에 남아 끝난 뒤 한 번 더 읽는다
             const shared_ptr<FolderRead>            pRead    = std::move( _pRead );
-            const expected<void, ValidationContext> reloaded = database.applyReloaded( pRead->_fresh, pRead->_bRead, pItemCatalog );
+            const expected<void, ValidationContext> reloaded = database.applyReloaded( pRead->_fresh, pRead->_bRead, itemCatalog );
             if ( reloaded.has_value() )
             {
                 SW_LOG_INFO_ID( "AppearanceDataWatcher.AppearanceDataReloaded", "Appearance data reloaded from '%#'", _folder.c_str() );

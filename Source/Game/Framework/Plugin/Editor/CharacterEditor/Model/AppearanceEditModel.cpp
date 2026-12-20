@@ -348,16 +348,13 @@ namespace sw::editor
     void AppearanceEditModel::collectSlotItems( const AppearanceDatabase& database, const hashed_string& slot, vector<hashed_string>& outListItem )
     {
         outListItem.clear();
-        const ItemCatalog* pCatalog = database.getItemCatalog();
-        if ( pCatalog == nullptr )
-            return;
         hashed_string accepted = slot;
         for ( const AppearanceSlotDef& def : database.getSlotCatalog().getSlots() )
         {
             if ( def._name == slot && def._accept.empty() == false )
                 accepted = def._accept;
         }
-        for ( const ItemDef& item : pCatalog->getAll() )
+        for ( const ItemDef& item : database.requireItemCatalog().getAll() )
         {
             if ( item.isEquipment() && item._equipSlot == accepted )
                 outListItem.push_back( item._id );

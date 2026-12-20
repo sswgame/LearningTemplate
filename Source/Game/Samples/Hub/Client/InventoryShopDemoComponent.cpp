@@ -120,10 +120,9 @@ namespace sw
     optional<ShopManager> InventoryShopDemoComponent::makeShop() const
     {
         const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-        const ItemCatalog* const        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;
-        if ( _pShops == nullptr || pItems == nullptr )
+        if ( _pShops == nullptr || pDatabase == nullptr )
             return nullopt;
-        return ShopManager{ *_pShops, *pItems };
+        return ShopManager{ *_pShops, pDatabase->requireItemCatalog() };
     }
 
     CharacterEquipmentComponent* InventoryShopDemoComponent::findCharacter() const

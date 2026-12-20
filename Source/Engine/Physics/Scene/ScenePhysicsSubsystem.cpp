@@ -455,8 +455,7 @@ namespace sw
             return false;
         state._accumulator = _stepTimer.getAccumulator();
         state._stepCount   = _stepCount;
-        StateIO::writeBytes( state, outBytes );
-        return true;
+        return StateIO::writeBytes( state, outBytes );
     }
 
     bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )

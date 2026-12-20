@@ -81,8 +81,8 @@ namespace sw
     struct SW_API ComponentStateCodec
     {
         const utf8* _pTypeName;
-        const TypeInfo* ( *_pGetType )(); ///< 정적 초기화 순서를 피하려고 쓸 때 묻는다
-        void ( *_pWrite )( Component& component, vector<uint8>& outBytes );
+        const TypeInfo* ( *_pGetType )();                                   ///< 정적 초기화 순서를 피하려고 쓸 때 묻는다
+        bool ( *_pWrite )( Component& component, vector<uint8>& outBytes ); ///< 쓰지 못하면(길이 한도) 빈 바이트와 false 다. 실을 상태가 없는 빈 바이트와 true 와 다르다
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes );
 
         // ---- 정적 등록(`ComponentStateCodecRegistrar`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
@@ -160,7 +160,7 @@ namespace sw
 
     private:
         template <typename TComponent>
-        static void writeState( Component& component, vector<uint8>& outBytes )
+        static bool writeState( Component& component, vector<uint8>& outBytes )
         {
             TComponent& typed = static_cast<TComponent&>( component );
             if constexpr ( ComponentStateCodecTraits::IsDeferred<TComponent>::value )
@@ -170,12 +170,10 @@ namespace sw
                 if ( heldBytes.empty() == false )
                 {
                     outBytes = heldBytes;
-                    return;
+                    return true;
                 }
             }
-            Archive archive;
-            StateIO::writeObject( typed, archive );
-            archive.writeData( outBytes );
+            return StateIO::writeBytes( typed, outBytes ); // 상태 값 0 바이트(성공)와 한도를 넘은 실패를 반환값이 가른다
         }
         template <typename TComponent>
         static void readState( Component& component, vector<uint8>&& bytes )

@@ -92,7 +92,11 @@ namespace
         static inline sw::vector<uint8> s_listRestoredPair{};
 
         static uint8 makeOwnerByte( const sw::Component& component ) { return static_cast<uint8>( component.getOwner()->getName().c_str()[0] ); }
-        static void  write( sw::Component& component, sw::vector<uint8>& outBytes ) { outBytes.assign( 1, makeOwnerByte( component ) ); }
+        static bool  write( sw::Component& component, sw::vector<uint8>& outBytes )
+        {
+            outBytes.assign( 1, makeOwnerByte( component ) );
+            return true;
+        }
         static void  restore( sw::Component& component, sw::vector<uint8>&& bytes )
         {
             s_listRestoredPair.push_back( makeOwnerByte( component ) );

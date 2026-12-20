@@ -155,8 +155,8 @@ namespace sw
         void push( MinigameFrame frame, SaveLock& saveLock );
         /** @brief 맨 위 칸을 꺼냅니다. 비었으면 false 이고 @p outFrame 은 그대로입니다. */
         [[nodiscard]] bool pop( MinigameFrame& outFrame );
-        /** @brief 칸마다 미니게임 이름 · 돌아올 자리와, 넘기지 못한 결과를 씁니다. 둘 다 없으면 빈 바이트입니다. */
-        void writeSaveState( vector<uint8>& outBytes ) const;
+        /** @brief 칸마다 미니게임 이름 · 돌아올 자리와, 넘기지 못한 결과를 씁니다. 둘 다 없으면 빈 바이트이고 true 입니다. 쓰기가 한도를 넘으면 빈 바이트와 false 입니다(칸이 있는 스택을 빈 스택으로 싣지 않는다). */
+        [[nodiscard]] bool writeSaveState( vector<uint8>& outBytes ) const;
         /** @brief `writeSaveState` 의 짝입니다. 빈 바이트면 빈 상태이고, 깨졌으면 오류를 남기고 false 입니다(@p outState 는 그대로). */
         [[nodiscard]] static bool readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState );
         /** @brief 칸의 미니게임 이름 · 돌아올 자리 갈래가 @p listFrame 과 순서까지 같으면 true 입니다(세이브를 이 자리에서 되살릴 수 있다). */

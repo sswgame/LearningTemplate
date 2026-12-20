@@ -249,7 +249,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
     vector<uint8> bytes;
     SceneSubLevelSubsystem::SaveState written;
     subLevels.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
@@ -294,7 +294,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
     vector<uint8> bytes;
     SceneSubLevelSubsystem::SaveState written;
     subLevels.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
@@ -330,7 +330,7 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
     vector<uint8> bytes;
     SceneSubLevelSubsystem::SaveState written;
     subLevels.captureSaveState( written );
-    StateIO::writeBytes( written, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
@@ -475,7 +475,7 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
         vector<uint8> bytes;
         SceneSubLevelSubsystem::SaveState written;
         subLevels.captureSaveState( written );
-        StateIO::writeBytes( written, bytes );
+        SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
         SceneSubLevelSubsystem::SaveState state;
         return SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state );
     };

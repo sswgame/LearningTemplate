@@ -29,7 +29,7 @@ namespace sw
                     outValue.setText( "no player stats on this host" );
                     return false;
                 }
-                outValue.setNumber( pSubsystem->getStats().getValue( hashed_string( query._key ) ) );
+                outValue.setNumber( pSubsystem->requireStats().getValue( hashed_string( query._key ) ) );
                 return true;
             }
 
@@ -42,7 +42,7 @@ namespace sw
                     outValue.setText( "no player stats on this host" );
                     return false;
                 }
-                outValue.setNumber( pSubsystem->getAchievements().isUnlocked( hashed_string( query._key ) ) ? 1.0 : 0.0 );
+                outValue.setNumber( pSubsystem->requireAchievements().isUnlocked( hashed_string( query._key ) ) ? 1.0 : 0.0 );
                 return true;
             }
 

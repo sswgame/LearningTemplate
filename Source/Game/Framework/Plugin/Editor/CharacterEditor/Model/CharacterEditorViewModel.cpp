@@ -407,7 +407,7 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdPlugin", "CharEdItemsUnreadable" );
             return;
         }
-        if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), pItems.get() ) == false )
+        if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), *pItems.get() ) == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdAppearanceDataErrors", TextArgumentList().addText( "issues", _database.getLoadIssues().joinMessages() ) );
             return;

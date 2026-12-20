@@ -794,7 +794,7 @@ namespace sw
             /** @brief 2 단계입니다. 슬롯마다 장비 항목을 넣습니다. 형상 변경(transmog)과 조건이 깨진 장비의 숨김을 여기서 정합니다. */
             static void addSlotEntries( const AppearanceDatabase& database, const ExpandedAppearance& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
             {
-                const ItemCatalog* pItemCatalog = database.getItemCatalog();
+                const ItemCatalog& itemCatalog = database.requireItemCatalog();
                 // 슬롯 표 순서로 본다 — 요청 목록의 순서(입은 순서 · 덮어쓰기가 뒤에 붙인 칸)가 점유 판정 · 출력 순서 · 메시 해시를 바꾸지 않게(A → B 와 B → A 가 같은 결과).
                 // 표에 없는 칸은 표의 칸 뒤에 요청 순서대로 둔다.
                 vector<const AppearanceSlotRequest*> listOrdered;
@@ -813,7 +813,7 @@ namespace sw
                     if ( request._itemID.empty() )
                         continue;
                     out._listSlotItem.push_back( AppearanceSlotItem{ request._slot, request._itemID } );
-                    const ItemDef*       pItem    = pItemCatalog != nullptr ? pItemCatalog->find( request._itemID ) : nullptr;
+                    const ItemDef*       pItem    = itemCatalog.find( request._itemID );
                     const hashed_string  visualID = request._visibleVisual.empty() == false ? request._visibleVisual : ( pItem != nullptr ? pItem->_visualID : hashed_string{} );
                     const ItemVisualDef* pVisual  = database.getVisuals().findVisualForBody( visualID, spec._bodyVisual ); // 골격이 다른 몸은 그 몸의 외형(`<ForBody>`)
                     if ( pVisual == nullptr )

@@ -181,8 +181,7 @@ namespace sw
         {
             state._listUnit.push_back( AnimationSimulationState::Unit{ pSkeletalMesh->getOwner()->getObjectID(), AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ), pSkeletalMesh->getUpdatePhase() } );
         }
-        StateIO::writeBytes( state, outBytes );
-        return true;
+        return StateIO::writeBytes( state, outBytes );
     }
 
     bool AnimationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
