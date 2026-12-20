@@ -31,7 +31,8 @@ namespace sw
         void setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn );
 
         const string&    getHand() const { return _hand; }
-        const string&    getTopCard() const { return _topCard; }
+        const string&    getTableCards() const { return _tableCards; }
+        const string&    getStatus() const { return _status; }
         int32            getOpponentCount() const { return _opponentCount; }
         WidgetVisibility getTableVisibility() const { return _tableVisibility; }
         WidgetVisibility getTurnVisibility() const { return _turnVisibility; }
@@ -39,8 +40,10 @@ namespace sw
     private:
         PROPERTY( DisplayName = "Hand", Tooltip = "Cards in hand as a localized message (string table HubCard)" )
         string _hand{};
-        PROPERTY( DisplayName = "Top Card" )
-        string _topCard{};
+        PROPERTY( DisplayName = "Table Cards", Tooltip = "Top discard of the shedding game, or the floor of Matgo, or the board of poker" )
+        string _tableCards{};
+        PROPERTY( DisplayName = "Status", Tooltip = "Score of Matgo, or chips and pot of poker (plain text)" )
+        string _status{};
         PROPERTY( DisplayName = "Opponent Count" )
         int32 _opponentCount{ 0 };
         PROPERTY( DisplayName = "Table Visibility" )

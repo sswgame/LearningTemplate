@@ -42,6 +42,30 @@
 	<DevCommand line="hub.cards draw"/>
 	<WaitUntil watch="Hub.CardsActions" atLeast="4" timeoutWall="30"/>
 	<Expect watch="Hub.CardsRejected" equals="0"/>
+	<!-- 같은 중계의 다른 게임: 탁자를 떠나 방 구간이 다른 탁자에 앉는다. 맞고는 열 장씩 받고 둘이 두 번씩 낸다(낸 패는 손에서 빠진다) -->
+	<DevCommand line="hub.cards leave"/>
+	<WaitUntil watch="Hub.CardsSeat" equals="-1" timeoutWall="10"/>
+	<DevCommand line="hub.cards join Matgo"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="10" timeoutWall="20"/>
+	<Expect watch="Hub.CardsOpponentHand" atLeast="10"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.cards play"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeoutWall="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.cards play"/>
+	<WaitUntil watch="Hub.CardsHand" atMost="8" timeoutWall="20"/>
+	<WaitUntil watch="Hub.CardsOpponentHand" atMost="8" timeoutWall="30"/>
+	<!-- 포커는 두 장씩 받고, 먼저 앉은 쪽이 콜하면 다음 쪽이 체크한다 -->
+	<DevCommand line="hub.cards leave"/>
+	<WaitUntil watch="Hub.CardsSeat" equals="-1" timeoutWall="10"/>
+	<DevCommand line="hub.cards join Poker"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="2" timeoutWall="20"/>
+	<Expect watch="Hub.CardsOpponentHand" atLeast="2"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.cards play"/>
+	<Expect watch="Hub.CardsRejected" equals="0"/>
 	<!-- ④ 움직이는 바닥: 상대(남쪽)가 왕복 발판에 실려 가는 것이 보인다 — 바닥이 도는 동안 바닥 기준의 자리를 보고에 남긴다(상대가 남긴 자기 자리와 `Scripts login-connect-session mmo` 가 견준다) -->
 	<WaitUntil watch="Hub.RemotePawnFloor" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Object.X" target="FloorShuttle" atLeast="8.5" timeoutWall="20"/>
