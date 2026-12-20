@@ -1210,13 +1210,16 @@ namespace sw
                 return hasher.finish();
             }
 
-            /** @brief 팩 폴더의 쿠커 장부 파일 이름입니다 — 쿠커가 쓴 팩 파일 이름을 한 줄씩 적는다(팩이 아니라 싣지 않는다). 형제 팩 정리는 이 장부에 있는 것만 지운다. */
+            /**
+             * @brief 쿠커 장부 파일 이름입니다 — 쿠커가 쓴 팩 파일 이름을 한 줄씩 적는다. 형제 팩 정리는 이 장부에 있는 것만 지운다.
+             * @details 쿠커만 읽는 중간 산출물이라 배포 폴더(`--pack-dir`)가 아니라 쿠킹 중간 폴더(`--cooked-dir`, 빌드 프리셋마다 하나) 바로 아래에 둔다.
+             */
             static constexpr string_view kCookedPackLedgerName = "CookedPacks.txt";
 
-            /** @brief 팩 폴더의 장부를 읽습니다. 없으면 빈 장부입니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool readCookedPackLedger( const AbsolutePath& packOutputDir, unordered_set<string>& outSetName )
+            /** @brief 쿠킹 중간 폴더의 장부를 읽습니다. 없으면 빈 장부입니다. 읽지 못하면 false 입니다. */
+            [[nodiscard]] static bool readCookedPackLedger( const AbsolutePath& cookedDir, unordered_set<string>& outSetName )
             {
-                const AbsolutePath ledgerPath = packOutputDir.join( kCookedPackLedgerName );
+                const AbsolutePath ledgerPath = cookedDir.join( kCookedPackLedgerName );
                 if ( FileUtil::isRegularFile( ledgerPath ) == false )
                     return true;
                 string text;
@@ -1303,7 +1306,7 @@ namespace sw
             }
 
             /** @brief 장부를 이름 순으로 씁니다. */
-            [[nodiscard]] static bool writeCookedPackLedger( const AbsolutePath& packOutputDir, const unordered_set<string>& setName )
+            [[nodiscard]] static bool writeCookedPackLedger( const AbsolutePath& cookedDir, const unordered_set<string>& setName )
             {
                 vector<string> listName( setName.begin(), setName.end() );
                 VectorUtil::sort( listName );
@@ -1312,7 +1315,38 @@ namespace sw
                 {
                     text.append( name ).append( "\n" );
                 }
-                return FileUtil::writeFile( packOutputDir.join( kCookedPackLedgerName ), text ).has_value();
+                return FileUtil::ensureFolderExists( cookedDir ).has_value() && FileUtil::writeFile( cookedDir.join( kCookedPackLedgerName ), text ).has_value();
+            }
+
+            /**
+             * @brief 팩 폴더 바로 아래에 옛 쿠킹이 남긴 파일을 지웁니다: XML 청크 목록 · 빌드 기록(`packchunks.<도메인>.xml` · `base.packbuild.xml`, 바이너리 `SWPC` · `SWPB` 로 옮기기 전 형식)과
+             *        팩 폴더에 있던 장부(`CookedPacks.txt`). 지금 쿠커는 둘 다 쓰지 않고 런타임도 읽지 않는데, 새 쿠킹이 덮지 않아 옛 빌드 폴더에 남는다.
+             * @details 팩 폴더 바로 아래의 `.xml` 은 쿠커 · 런타임의 입력이 아니다(팩은 `.pack`, 청크 목록은 `.packchunks`).
+             *          shortcut: 옛 형식 잔재 정리라 옛 빌드 폴더가 모두 다시 구워지면 지운다. 지우지 못하면 이유를 남기고 false 다.
+             */
+            [[nodiscard]] static bool removeLegacyPackFolderFiles( const AbsolutePath& packOutputDir )
+            {
+                if ( FileUtil::isFolder( packOutputDir ) == false )
+                    return true;
+                vector<AbsolutePath> listLegacy;
+                if ( FileUtil::collectFiles( packOutputDir, ".xml", listLegacy, ScanDepth::TopOnly ) == false )
+                    return false;
+                listLegacy.push_back( packOutputDir.join( kCookedPackLedgerName ) );
+                bool bAllGone = true;
+                for ( const AbsolutePath& path : listLegacy )
+                {
+                    const bool bExisted = FileUtil::exists( path );
+                    if ( FileUtil::tryRemoveFile( path ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.LegacyPackFolderFileKept", "Pack cook: could not remove the leftover %# of an older cook", path.str() );
+                        bAllGone = false;
+                    }
+                    else if ( bExisted )
+                    {
+                        SW_LOG_INFO_ID( "PackCooker.LegacyPackFolderFileRemoved", "Pack cook: removed %# - an older cook left it in the pack folder", path.str() );
+                    }
+                }
+                return bAllGone;
             }
 
             /**
@@ -1818,10 +1852,10 @@ namespace sw
         PackCookerInternal::PackCookTiming timing;
         const Stopwatch                    totalWatch;
         const int64                        outputHashStart = cookCache.getOutputHashNanos(); // 이 쿠킹의 몫만 센다
-        unordered_set<string>              setLedger;                                        // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거)
-        if ( PackCookerInternal::readCookedPackLedger( params._packOutputDir, setLedger ) == false )
+        unordered_set<string>              setLedger;                                        // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
+        if ( PackCookerInternal::readCookedPackLedger( params._cookedDir, setLedger ) == false )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._packOutputDir.str() );
+            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._cookedDir.str() );
             return false;
         }
         // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인마다의 목록(`<도메인 줄기>.packchunks`)에 적어 씬을 열 때 마운트한다.
@@ -1929,11 +1963,13 @@ namespace sw
             ++failedCount;
         if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;
-        if ( PackCookerInternal::writeCookedPackLedger( params._packOutputDir, setLedger ) == false )
+        if ( PackCookerInternal::writeCookedPackLedger( params._cookedDir, setLedger ) == false )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._packOutputDir.str() );
+            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._cookedDir.str() );
             ++failedCount;
         }
+        if ( PackCookerInternal::removeLegacyPackFolderFiles( params._packOutputDir ) == false )
+            ++failedCount;
         PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
                                         cookCache.getOutputHashNanos() - outputHashStart, timing );
         return failedCount == 0;
