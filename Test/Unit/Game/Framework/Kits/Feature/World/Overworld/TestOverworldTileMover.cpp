@@ -226,7 +226,9 @@ SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod 
     SW_EXPECT_FALSE( rig._mover.consumeEncounterRequest() );
 
     OverworldFixture off;
-    off._mover.setEncounterRate( 0.0f );
+    OverworldTileMoverRules offRules = off._mover.getSettings();
+    offRules._encounterRate          = 0.0f;
+    off._mover.setSettings( offRules );
     off._map.setEncounter( 3, 2, true );
     off._map.setEncounter( 4, 2, true );
     off.walkRight();
