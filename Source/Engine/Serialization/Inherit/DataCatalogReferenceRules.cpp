@@ -59,12 +59,7 @@ namespace sw
             /** @brief 원소 경로 글 @p path(`A/B/C`)를 원소 이름 목록으로 나눕니다. 빈 칸은 버린다. */
             static vector<string> splitElementPath( string_view path )
             {
-                vector<string> listPath;
-                for ( const string_view part : StringUtil::split( path, "/", { ._bTrim = true, ._bDropEmpty = true } ) )
-                {
-                    listPath.emplace_back( part );
-                }
-                return listPath;
+                return StringUtil::splitToStrings( path, "/", StringUtil::kSplitTrimDropEmpty );
             }
 
             /** @brief 같은 키의 표 줄 @p row 가 두 번 적혔다고 알립니다. 줄을 적힌 그대로(원소와 속성) 보인다. */

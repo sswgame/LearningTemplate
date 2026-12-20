@@ -328,7 +328,7 @@ namespace sw
         const float4x4 world = getWorldMatrix();
         for ( const float2& point : _listPoint )
         {
-            const float3 worldPoint = float3::transform( float3{ point._x, point._y, 0.0f }, world );
+            const float3 worldPoint = float3::transform( float3{ point, 0.0f }, world );
             outListPoint.push_back( float2{ worldPoint._x, worldPoint._y } );
         }
     }

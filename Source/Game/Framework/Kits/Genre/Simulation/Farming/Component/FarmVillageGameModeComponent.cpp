@@ -71,11 +71,9 @@ namespace sw
         }
         if ( _navGrid.initialize( _navWidth, _navHeight, _navCellSize, _navOrigin ) == false )
             return false;
-        vector<string_view> listObstacleName;
-        StringUtil::forEachToken( string_view{ _navObstacleNames }, ", ", [&listObstacleName]( string_view token )
-        { listObstacleName.push_back( token ); } );
-        const GameObjectManager*  pManager     = getOwner()->getManager();
-        uint32                    blockedCount = 0;
+        const vector<string_view> listObstacleName = StringUtil::split( string_view{ _navObstacleNames }, ", ", StringUtil::kSplitDropEmpty );
+        const GameObjectManager*  pManager         = getOwner()->getManager();
+        uint32                    blockedCount     = 0;
         vector<const GameObject*> listObstacle;
         for ( const string_view obstacleName : listObstacleName )
         {

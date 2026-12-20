@@ -83,10 +83,8 @@ namespace sw
 
     bool InputCommandParser::setButtonNames( string_view names )
     {
-        vector<string> listName;
-        StringUtil::forEachToken( names, ", ", [&]( string_view token )
-        { listName.push_back( string( token ) ); } );
-        const bool bBadCount = listName.empty() || listName.size() > InputCommandInternal::kMaxButtonCount;
+        vector<string> listName  = StringUtil::splitToStrings( names, ", ", StringUtil::kSplitDropEmpty );
+        const bool     bBadCount = listName.empty() || listName.size() > InputCommandInternal::kMaxButtonCount;
         if ( bBadCount || VectorUtil::findDuplicate( listName ) != nullptr )
             return false;
         _listButtonName = std::move( listName );

@@ -408,6 +408,8 @@ namespace sw
          *          줄은 `forEachLine` 이다. 따옴표 · 괄호 예: 어노테이션 인자 `a, "x, y"` · 형식 철자 `map<K, V>, f32(_x,_y)`.
          */
         [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitParams params = {} );
+        /** @brief `split` 의 토큰을 `string` 으로 복사한 목록입니다(원본이 사라진 뒤에도 쓰는 목록 · 멤버로 둘 목록). 호출부가 뷰 목록을 `string` 으로 옮기는 루프를 다시 짜지 않는다. */
+        [[nodiscard]] static vector<string> splitToStrings( string_view text, string_view separators, StringSplitParams params = {} );
         /** @brief `split` 의 흔한 선택입니다. 토큰 앞뒤 공백을 떼고 빈 토큰을 버린다(목록 값 `"A, B"`). */
         static constexpr StringSplitParams kSplitTrimDropEmpty{ ._bTrim = true, ._bDropEmpty = true };
         /** @brief `split` 의 흔한 선택입니다. 빈 토큰만 버리고 공백은 둔다. */

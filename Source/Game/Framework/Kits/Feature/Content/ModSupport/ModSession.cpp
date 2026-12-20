@@ -179,17 +179,6 @@ namespace sw
                        pProvider->computeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
             }
 
-            /** @brief 쉼표 목록을 id 로 가릅니다(앞뒤 공백을 떼고 빈 칸은 버린다). 형식 검사는 `loadManifests` 가 한다. */
-            static vector<string> splitList( string_view text )
-            {
-                vector<string> listID;
-                for ( const string_view part : StringUtil::split( text, ",", StringSplitParams{ true, true } ) )
-                {
-                    listID.emplace_back( part );
-                }
-                return listID;
-            }
-
             /** @brief 게임 팩 @p packRoot 의 모드 지원 설정을 읽습니다. 설정 경로가 없거나 읽지 못하면 이유를 남기고 false 다. */
             [[nodiscard]] static bool loadSettings( string_view packRoot, ModSupportSettings& outSettings )
             {
@@ -307,7 +296,7 @@ namespace sw
     bool ModSession::applyForGame( const ContentPreparationToken& token, string_view packRoot )
     {
         ModSessionRequest request;
-        request._listEnabledID = ModSessionInternal::splitList( gv_modList.get() );
+        request._listEnabledID = StringUtil::splitToStrings( gv_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
         if ( request._listEnabledID.empty() )
             return true;
         ModSupportSettings settings;
