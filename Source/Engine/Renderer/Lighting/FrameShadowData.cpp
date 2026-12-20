@@ -73,17 +73,8 @@ namespace sw
                 return element;
             }
 
-            /** @brief 칸을 나눠 줄 차례 하나 — 우선순위와 빛 원소 번호입니다. */
-            struct PriorityEntry
-            {
-                float32 _priority{ 0.0f };
-                uint32  _lightIndex{ 0 };
-                uint64  _lightID{ 0 };
-                uint32  _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< `LocalShadowLight::_lightingChannels`
-            };
-
             /** @brief 우선순위가 높은 쪽이 앞입니다(정렬 비교). */
-            static bool isHigherPriority( const PriorityEntry& first, const PriorityEntry& second ) { return first._priority > second._priority; }
+            static bool isHigherPriority( const LocalShadowAtlas::PriorityEntry& first, const LocalShadowAtlas::PriorityEntry& second ) { return first._priority > second._priority; }
 
             /** @brief 빛 공간 상자에 경계 구들을 더한 상자의 직교 뷰-투영입니다 — 그림자 패스 컬링이 쓴다. */
             static float4x4 makeUnionCullViewProj( const float4x4& lightView, const float3& boxMin, const float3& boxMax, const vector<float4>& listBound )
@@ -341,8 +332,9 @@ namespace sw
         uint32 usedTileCount = 0;
 
         // 칸이 모자랄 때 화면에 크게 보이는 빛이 먼저 받는다. 같은 값은 목록 순서를 지킨다(stable). 점광 · 스폿이 아닌 원소는 칸을 원하지 않는다.
-        vector<Internal::PriorityEntry> listOrder;
-        listOrder.reserve( listShadowLight.size() );
+        LocalShadowAtlas::PlanScratch&           scratch   = inoutLocalAtlas.editPlanScratch();
+        vector<LocalShadowAtlas::PriorityEntry>& listOrder = scratch._listOrder;
+        listOrder.clear();
         for ( const LocalShadowLight& shadowLight : listShadowLight )
         {
             if ( shadowLight._lightIndex >= inoutListLight.size() )
@@ -351,14 +343,14 @@ namespace sw
             if ( LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) == false )
                 continue;
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
-            listOrder.push_back( Internal::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
+            listOrder.push_back( LocalShadowAtlas::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
         }
         VectorUtil::sort<SortStability::Stable>( listOrder, Internal::isHigherPriority );
 
         // 칸 크기는 화면 크기로 — 카메라가 없으면 가장 큰 칸을 원한다(넘치면 할당기가 고루 줄인다).
-        vector<LocalShadowRequest> listRequest;
-        listRequest.reserve( listOrder.size() );
-        for ( const Internal::PriorityEntry& entry : listOrder )
+        vector<LocalShadowRequest>& listRequest = scratch._listRequest;
+        listRequest.clear();
+        for ( const LocalShadowAtlas::PriorityEntry& entry : listOrder )
         {
             const bool   bPoint  = inoutListLight[entry._lightIndex].getLightType() == shaderslot::kLightTypePoint;
             const uint32 desired = pPriorityViewProj != nullptr ? computeLocalShadowDesiredSize( entry._priority, *pPriorityViewProj, atlasResolution ) : atlasResolution;
@@ -368,12 +360,12 @@ namespace sw
 
         for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listOrder.size() ); ++requestIndex )
         {
-            const Internal::PriorityEntry& entry      = listOrder[requestIndex];
-            const uint32                   lightIndex = entry._lightIndex;
-            GPULight&                      light      = inoutListLight[lightIndex];
-            const bool                     bSpot      = light.getLightType() == shaderslot::kLightTypeSpot;
-            const uint32                   tileCount  = listRequest[requestIndex]._faceCount;
-            const uint32                   firstCell  = inoutLocalAtlas.getFirstCell( requestIndex );
+            const LocalShadowAtlas::PriorityEntry& entry      = listOrder[requestIndex];
+            const uint32                           lightIndex = entry._lightIndex;
+            GPULight&                              light      = inoutListLight[lightIndex];
+            const bool                             bSpot      = light.getLightType() == shaderslot::kLightTypeSpot;
+            const uint32                           tileCount  = listRequest[requestIndex]._faceCount;
+            const uint32                           firstCell  = inoutLocalAtlas.getFirstCell( requestIndex );
             // 칸이 모자라면 이 빛은 그림자 없이 비춘다. 뒤의 작은 빛은 아직 들어갈 수 있다(할당기가 계속 본다).
             if ( firstCell == LocalShadowAtlas::kNotPlaced )
             {

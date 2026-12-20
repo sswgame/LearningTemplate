@@ -54,13 +54,13 @@ namespace sw
     }
 
     void LensFlareSpriteBuffer::computeSprites( const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outListSprite,
-                                                vector<LensFlareDrawRange>& outListRange )
+                                                vector<LensFlareDrawRange>& outListRange, vector<LensFlareImageSprite>& inoutListImage )
     {
         outListSprite.clear();
         outListRange.clear();
         // Image 원소는 따로 모았다가 텍스처 경로 차례로 묶는다(텍스처 바꿈을 구간 수로 줄인다).
-        vector<pair<const DataPath*, LensFlareSprite>> listImage;
-        const float32                                  safeAspect = MathUtil::max( aspect, LensFlareSpriteBufferInternal::kMinAspect );
+        inoutListImage.clear();
+        const float32 safeAspect = MathUtil::max( aspect, LensFlareSpriteBufferInternal::kMinAspect );
         for ( const LensFlareRequest& request : listRequest )
         {
             float3 ndcDepth{};
@@ -84,21 +84,21 @@ namespace sw
                 sprite._lightUVKernel  = lightUVKernel;
                 sprite._depthFade      = float4{ ndcDepth._z, fade, 0.0f, 0.0f };
                 if ( element._shape == LensFlareShape::Image )
-                    listImage.emplace_back( &element._texture, sprite );
+                    inoutListImage.push_back( LensFlareImageSprite{ &element._texture, sprite } );
                 else
                     outListSprite.push_back( sprite );
             }
         }
         if ( outListSprite.empty() == false )
             outListRange.push_back( LensFlareDrawRange{ 0u, static_cast<uint32>( outListSprite.size() ), nullptr } );
-        VectorUtil::sort<SortStability::Stable>( listImage, []( const pair<const DataPath*, LensFlareSprite>& lhs, const pair<const DataPath*, LensFlareSprite>& rhs )
-        { return lhs.first->get() < rhs.first->get(); } );
-        for ( const pair<const DataPath*, LensFlareSprite>& image : listImage )
+        VectorUtil::sort<SortStability::Stable>( inoutListImage, []( const LensFlareImageSprite& lhs, const LensFlareImageSprite& rhs )
+        { return lhs._pTexturePath->get() < rhs._pTexturePath->get(); } );
+        for ( const LensFlareImageSprite& image : inoutListImage )
         {
-            const bool bSameTexture = outListRange.empty() == false && outListRange.back()._pTexturePath != nullptr && outListRange.back()._pTexturePath->get() == image.first->get();
+            const bool bSameTexture = outListRange.empty() == false && outListRange.back()._pTexturePath != nullptr && outListRange.back()._pTexturePath->get() == image._pTexturePath->get();
             if ( bSameTexture == false )
-                outListRange.push_back( LensFlareDrawRange{ static_cast<uint32>( outListSprite.size() ), 0u, image.first } );
-            outListSprite.push_back( image.second );
+                outListRange.push_back( LensFlareDrawRange{ static_cast<uint32>( outListSprite.size() ), 0u, image._pTexturePath } );
+            outListSprite.push_back( image._sprite );
             ++outListRange.back()._spriteCount;
         }
     }
@@ -110,7 +110,7 @@ namespace sw
         _listRange.clear();
         if ( listRequest.empty() )
             return;
-        computeSprites( listRequest, viewProj, aspect, _listSpriteScratch, _listRange );
+        computeSprites( listRequest, viewProj, aspect, _listSpriteScratch, _listRange, _listImageScratch );
         if ( _listSpriteScratch.empty() )
             return;
         const uint32 stride = static_cast<uint32>( sizeof( LensFlareSprite ) );

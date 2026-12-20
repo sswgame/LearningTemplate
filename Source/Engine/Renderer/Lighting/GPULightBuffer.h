@@ -20,6 +20,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Frustum.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -237,6 +238,22 @@ namespace sw
          */
         [[nodiscard]] static uint32 selectGPULightSlotCount( LightGridProducer producer, uint32 requestedSlotCount );
 
+        /** @brief 단위 하나 — 머리 원소와 뒤에 붙은 꼬리(자유 모양 2D 빛의 변 · 3D 빛의 확장 원소)의 구간과 중요도. 중요도가 음수면 어느 뷰에도 닿지 않아 뺀다. */
+        struct LightUnit
+        {
+            float32 _importance{ 0.0f };
+            uint32  _first{ 0 };
+            uint32  _count{ 0 };
+        };
+        /** @brief `cullLightsToLimit` 의 임시 목록입니다. 부르는 쪽이 들고 있어 호출마다 다시 잡지 않는다(내용은 호출마다 비운다). */
+        struct LightCullScratch
+        {
+            vector<Frustum>   _listFrustum;
+            vector<LightUnit> _listUnit;
+            vector<uint32>    _listOrder;
+            vector<uint8>     _listKept;
+        };
+
         /**
          * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutListLight 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
          * @details 자르는 단위는 "원소 + 뒤에 붙은 꼬리 원소"(자유 모양 2D 빛의 변)라 꼬리가 중간에서 잘리지 않는다. 남은 원소는 원래 순서를 지킨다.
@@ -244,9 +261,10 @@ namespace sw
          *          남은 것은 세기(색의 최댓값 × 세기, 프로브는 1) × 반경 / 카메라 깊이가 큰 쪽이 먼저다. 2D 가림막은 화면 밖에서도 화면 안으로 그림자를 드리우므로
          *          빼지 않고 빛 다음 차례다. 뷰가 없으면 절두체 판정 없이 세기 × 반경이다. 언리얼 · 유니티 HDRP 의 광원 컬링(가시성 → 중요도 예산) 자리다.
          * @param outListSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::invalid_index::kUint32`). 넘지 않았으면 비운다.
+         * @param inoutScratch 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다)
          * @return 남은 원소 수
          */
-        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept );
+        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept, LightCullScratch& inoutScratch );
 
         /**
          * @brief 이번 프레임의 라이트와 그림자 타일 원소를 업로드 목록에 담습니다. 업로드는 뷰가 정해진 뒤 `update` 가 합니다.
@@ -346,6 +364,7 @@ namespace sw
         uint8                            _bProbeWritable{ SW_FALSE };              ///< 이번 프레임에 컴퓨트가 프로브 버퍼를 쓴다(`populate`)
         vector<GPULight>                 _listLightScratch;                        ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
         vector<uint32>                   _listSourceToUploaded;                    ///< 상한을 넘은 프레임의 목록 번호 → 올라간 번호(넘지 않았으면 비었다 — 번호가 그대로다)
+        LightCullScratch                 _cullScratch;                             ///< 상한을 넘은 프레임의 빛 고르기 임시 목록(`cullLightsToLimit`)
         vector<GPULight>                 _listTileScratch;                         ///< 이번 프레임의 그림자 타일 원소(`populate` 가 담는다)
         vector<GPULight>                 _listMaskScratch;                         ///< 이번 프레임의 마스크 볼륨 원소(`populate` 가 담는다, 타일 뒤에 붙는다)
         vector<GPULight>                 _listUploadScratch;                       ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)

@@ -424,8 +424,6 @@ namespace sw
 
     void GPUScene::refreshScreenEffectBatches()
     {
-        const string distortionDefine{ kMaterialDistortionDefine };
-        const string refractionDefine{ kMaterialRefractionDefine };
         _bDistortionBatches = SW_FALSE;
         _bRefractionBatches = SW_FALSE;
         _listScreenEffectBatch.clear();
@@ -436,8 +434,10 @@ namespace sw
             const GPUShaderPermutation* pPermutation = batch._shaderPermutation == kInvalidShaderPermutation ? nullptr : findShaderPermutation( batch._shaderPermutation );
             if ( pPermutation == nullptr )
                 continue;
-            const bool bDistortion = VectorUtil::contains( pPermutation->_listDefine, distortionDefine );
-            const bool bRefraction = VectorUtil::contains( pPermutation->_listDefine, refractionDefine );
+            const bool bDistortion = VectorUtil::containsIf( pPermutation->_listDefine, []( const string& define )
+            { return define == kMaterialDistortionDefine; } );
+            const bool bRefraction = VectorUtil::containsIf( pPermutation->_listDefine, []( const string& define )
+            { return define == kMaterialRefractionDefine; } );
             if ( bDistortion == false && bRefraction == false )
                 continue;
             _bDistortionBatches = ( _bDistortionBatches != SW_FALSE || bDistortion ) ? SW_TRUE : SW_FALSE;

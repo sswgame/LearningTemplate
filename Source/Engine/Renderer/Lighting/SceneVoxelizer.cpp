@@ -348,7 +348,10 @@ namespace sw
     SceneVoxelPaintPlan SceneVoxelizer::planPaint( const vector<SceneVoxelPaintTarget>& listTarget )
     {
         using Internal = SceneVoxelizerInternal;
-        SceneVoxelPaintPlan                plan;
+        SceneVoxelPaintPlan plan;
+        // 장면이 그대로인 프레임(대부분)은 목록이 비어 있다 — 머리 행 넷을 잡지 않고 빈 계획을 돌려준다(`isEmpty` 는 스레드 수만 본다).
+        if ( listTarget.empty() )
+            return plan;
         unordered_map<const Mesh*, uint32> mapSpan;
         vector<SceneVoxelGrid::CellRange>  listRange;
         const float4x4                     identity{};

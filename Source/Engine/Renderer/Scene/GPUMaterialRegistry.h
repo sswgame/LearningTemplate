@@ -140,5 +140,7 @@ namespace sw
         unordered_map<const void*, vector<ElementRef>> _mapOwnerToElement;
         /// @brief 맞추기가 변경 기록에서 꺼낸 주인입니다(작업 배열).
         vector<const void*> _listChangedOwnerScratch;
+        /// @brief 전체 맞추기가 리플렉션을 한꺼번에 구하려고 모으는 머티리얼입니다(작업 배열 — 호출마다 비운다).
+        vector<Material*> _listMaterialScratch;
     };
 } // namespace sw

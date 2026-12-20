@@ -579,35 +579,29 @@ namespace sw
             return static_cast<uint32>( _listLightScratch.size() );
         SW_LOG_WARNING_ONCE_ID( "GPULightBuffer.LightCountExceedsLimit", "The light count %# exceeds the limit (%#, excluding %# GPU slots) - lights outside the views and the least important are dropped.",
                                 static_cast<uint64>( _listLightScratch.size() ), shaderslot::kMaxFrameLight, _gpuLightCount );
-        return cullLightsToLimit( _listLightScratch, cpuLimit, listViewProj, _listSourceToUploaded );
+        return cullLightsToLimit( _listLightScratch, cpuLimit, listViewProj, _listSourceToUploaded, _cullScratch );
     }
 
-    uint32 GPULightBuffer::cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept )
+    uint32 GPULightBuffer::cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept, LightCullScratch& inoutScratch )
     {
         outListSourceToKept.clear();
         const uint32 sourceCount = static_cast<uint32>( inoutListLight.size() );
         if ( sourceCount <= limit )
             return sourceCount;
 
-        // 단위 하나 — 머리 원소와 뒤에 붙은 꼬리(자유 모양 2D 빛의 변 · 3D 빛의 확장 원소)의 구간과 중요도. 중요도가 음수면 어느 뷰에도 닿지 않아 뺀다.
-        struct LightUnit
-        {
-            float32 _importance{ 0.0f };
-            uint32  _first{ 0 };
-            uint32  _count{ 0 };
-        };
         // 늘 남는 원소(방향광 · 전역 2D 빛)와 빛 다음 차례(2D 가림막)의 값. 빛의 중요도는 0 보다 크다.
-        constexpr float32 kAlwaysKept   = 3.0e38f;
-        constexpr float32 kAfterLights  = 0.0f;
-        constexpr float32 kOutsideViews = -1.0f;
-        vector<Frustum>   listFrustum;
-        listFrustum.reserve( listViewProj.size() );
+        constexpr float32  kAlwaysKept   = 3.0e38f;
+        constexpr float32  kAfterLights  = 0.0f;
+        constexpr float32  kOutsideViews = -1.0f;
+        vector<Frustum>&   listFrustum   = inoutScratch._listFrustum;
+        vector<LightUnit>& listUnit      = inoutScratch._listUnit;
+        listFrustum.clear();
+        listUnit.clear();
         for ( const float4x4& viewProj : listViewProj )
         {
             listFrustum.push_back( Frustum::fromViewProjection( viewProj ) );
         }
 
-        vector<LightUnit> listUnit;
         for ( uint32 first = 0; first < sourceCount; )
         {
             uint32 end = first + 1u;
@@ -650,15 +644,17 @@ namespace sw
         }
 
         // 중요도 순서로 자리가 남는 단위만 고른다(크기가 커서 안 들어가는 단위 뒤의 작은 단위는 아직 들어간다). 같은 값은 목록 순서다.
-        vector<uint32> listOrder( listUnit.size() );
+        vector<uint32>& listOrder = inoutScratch._listOrder;
+        listOrder.resize( listUnit.size() );
         for ( uint32 unitIndex = 0; unitIndex < static_cast<uint32>( listUnit.size() ); ++unitIndex )
         {
             listOrder[unitIndex] = unitIndex;
         }
         VectorUtil::sort<SortStability::Stable>( listOrder, [&listUnit]( uint32 first, uint32 second )
         { return listUnit[first]._importance > listUnit[second]._importance; } );
-        vector<uint8> listKept( listUnit.size(), SW_FALSE );
-        uint32        keptCount = 0;
+        vector<uint8>& listKept = inoutScratch._listKept;
+        listKept.assign( listUnit.size(), SW_FALSE );
+        uint32 keptCount = 0;
         for ( const uint32 unitIndex : listOrder )
         {
             const LightUnit& unit = listUnit[unitIndex];

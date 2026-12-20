@@ -182,8 +182,9 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsListWithinLimit )
     using Internal                           = FrameLightCullTestInternal;
     sw::vector<sw::GPULight>       listLight = Internal::makeList();
     sw::vector<uint32>             listMap{ 9u };
+    sw::GPULightBuffer::LightCullScratch scratch;
     const sw::vector<sw::float4x4> listViewProj{ LightGridTestInternal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } ) };
-    SW_EXPECT_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 7u, listViewProj, listMap ), 7u );
+    SW_EXPECT_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 7u, listViewProj, listMap, scratch ), 7u );
     SW_EXPECT_EQUAL( listLight.size(), static_cast<size_t>( 7 ) );
     SW_EXPECT_TRUE( listMap.empty() );
 }
@@ -201,7 +202,8 @@ SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
 
     sw::vector<sw::GPULight> listLight = Internal::makeList();
     sw::vector<uint32>       listMap;
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 5u, listViewProj, listMap ), 5u );
+    sw::GPULightBuffer::LightCullScratch scratch;
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 5u, listViewProj, listMap, scratch ), 5u );
     SW_REQUIRE_EQUAL( listMap.size(), static_cast<size_t>( 7 ) );
     SW_EXPECT_EQUAL( listMap[0], 0u );
     SW_EXPECT_EQUAL( listMap[1], 1u );
@@ -214,7 +216,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
     SW_EXPECT_NEAR( listLight[4]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypeFreeform2DEdge ), 1e-6f );
 
     sw::vector<sw::GPULight> listSmall = Internal::makeList();
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listSmall, 4u, listViewProj, listMap ), 3u );
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listSmall, 4u, listViewProj, listMap, scratch ), 3u );
     SW_EXPECT_EQUAL( listMap[3], 2u ); // 먼 점광이 든다
     SW_EXPECT_EQUAL( listMap[4], kNone );
     SW_EXPECT_EQUAL( listMap[5], kNone );
@@ -240,7 +242,8 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
     listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
 
     sw::vector<uint32> listMap;
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 3u, sw::vector<sw::float4x4>{}, listMap ), 3u );
+    sw::GPULightBuffer::LightCullScratch scratch;
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 3u, sw::vector<sw::float4x4>{}, listMap, scratch ), 3u );
     SW_EXPECT_EQUAL( listMap[0], sw::constant::invalid_index::kUint32 );
     SW_EXPECT_EQUAL( listMap[1], 0u );
     SW_EXPECT_EQUAL( listMap[2], 1u );
@@ -253,7 +256,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
     listTight.push_back( spot );
     listTight.push_back( extension.makeElement() );
     listTight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 0.1f ) );
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listTight, 1u, sw::vector<sw::float4x4>{}, listMap ), 1u );
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listTight, 1u, sw::vector<sw::float4x4>{}, listMap, scratch ), 1u );
     SW_EXPECT_NEAR( listTight[0]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypePoint ), 0.0f );
 }
 
@@ -267,7 +270,8 @@ SW_TEST_CASE( LightGridTest, FrameLightCullWithoutViewsUsesPowerTimesRadius )
     listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, -50.0f }, 8.0f ) );
     listLight.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
     sw::vector<uint32> listMap;
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 2u, sw::vector<sw::float4x4>{}, listMap ), 2u );
+    sw::GPULightBuffer::LightCullScratch scratch;
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 2u, sw::vector<sw::float4x4>{}, listMap, scratch ), 2u );
     SW_EXPECT_EQUAL( listMap[0], sw::constant::invalid_index::kUint32 );
     SW_EXPECT_EQUAL( listMap[1], 0u );
     SW_EXPECT_EQUAL( listMap[2], 1u );

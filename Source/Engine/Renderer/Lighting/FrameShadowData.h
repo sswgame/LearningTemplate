@@ -123,6 +123,24 @@ namespace sw
         /** @brief 타일의 정체(`ShadowTileDraw::_key`) — 빛의 정체와 면 번호(0~5)입니다. */
         static uint64 makeTileKey( uint64 lightID, uint32 faceIndex ) { return ( lightID << 3u ) | static_cast<uint64>( faceIndex ); }
 
+        /** @brief 칸을 나눠 줄 차례 하나 — 우선순위와 빛 원소 번호입니다. */
+        struct PriorityEntry
+        {
+            float32 _priority{ 0.0f };
+            uint32  _lightIndex{ 0 };
+            uint64  _lightID{ 0 };
+            uint32  _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< `LocalShadowLight::_lightingChannels`
+        };
+        /** @brief `FrameShadowData::populateLocalShadows` 의 임시 목록입니다. 아틀라스가 프레임을 넘어 들고 있어 프레임마다 다시 잡지 않는다(내용은 호출마다 비운다). */
+        struct PlanScratch
+        {
+            vector<PriorityEntry>      _listOrder;
+            vector<LocalShadowRequest> _listRequest;
+        };
+
+        /** @brief `populateLocalShadows` 가 쓰는 임시 목록입니다. */
+        PlanScratch& editPlanScratch() { return _planScratch; }
+
         /**
          * @brief 이번 프레임의 칸을 나눕니다.
          * @param atlasResolution   아틀라스 한 변의 텍셀 수. 지난 프레임과 다르면 자리를 지키지 않는다
@@ -153,6 +171,7 @@ namespace sw
         vector<uint32>                         _listOffset;    ///< 요청마다 `_listCell` 안의 자리(칸을 못 받아도 잡힌다)
         vector<uint32>                         _listSize;      ///< 요청마다 이번 칸 한 변
         vector<uint8>                          _listOccupied;  ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
+        PlanScratch                            _planScratch;   ///< `editPlanScratch`
         uint32                                 _atlasResolution{ 0 };
         uint32                                 _minTileResolution{ 0 };
         uint32                                 _unit{ 1 };     ///< 격자 한 칸의 텍셀 수
