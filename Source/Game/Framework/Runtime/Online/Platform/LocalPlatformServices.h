@@ -30,8 +30,8 @@ namespace sw
     class SW_GAME_API LocalPlatformServices final : public IPlatformServices
     {
     public:
-        static constexpr const utf8* kAchievementsSlot = "platform/achievements"; ///< 푼 업적 id 를 한 줄에 하나
-        static constexpr const utf8* kStatsSlot        = "platform/stats";        ///< `id=값` 한 줄에 하나
+        static constexpr const utf8* kAchievementsSlot = "platform/achievements"; ///< 푼 업적 id 목록(바이너리, 틀 `SWPA`)
+        static constexpr const utf8* kStatsSlot        = "platform/stats";        ///< 통계 이름 · int64 값 목록(바이너리, 틀 `SWPS`)
         static constexpr const utf8* kCloudSlotPrefix  = "cloud/";
         static constexpr uint8       kMaxWriteRetries  = 3;     ///< 잇단 쓰기 실패를 몇 번까지 다시 쓰고 경고할지(성공하면 0 부터 다시 센다)
         static constexpr int64       kReadTimeoutMs    = 10000; ///< 읽기 하나를 기다리는 시한(밀리초). 플랫폼 슬롯은 몇 KB 라 넘으면 바닥이 멈춘 것이다
@@ -53,18 +53,18 @@ namespace sw
         int64 getStat( string_view statID ) const;
 
     private:
-        /** @brief 한 줄에 하나인 글의 이름 칸으로 쓸 수 있는지 봅니다 — 비지 않고, 줄바꿈 · `=` · 앞뒤 공백이 없다(있으면 다음 실행이 다른 이름으로 읽는다). */
-        [[nodiscard]] static bool isPlainKey( string_view key );
         /** @brief 슬롯 하나를 읽고 완료를 기다립니다. 그동안 온 쓰기 완료는 `handleWriteCompletion` 으로 넘긴다. 저장소가 요청을 잃었거나 시한이 지나면 IOError 완료입니다. */
         [[nodiscard]] LocalStoreCompletion readSlot( string_view slot );
         /**
-         * @brief 글 슬롯을 읽습니다. 없으면 처음 실행이라 빈 글로 true 입니다.
+         * @brief 슬롯의 바이트를 읽습니다. 없으면 처음 실행이라 빈 바이트로 true 입니다.
          * @details 있는데 읽지 못했으면(직전 세대도 깨짐) 알리고 false 다. 그 실행은 그 슬롯을 쓰지 않는다(쓰면 지난 기록을 빈 것으로 덮는다).
          */
-        [[nodiscard]] bool readTextSlot( const utf8* pSlot, string& outText );
-        void               writeTextSlot( const utf8* pSlot, string_view text );
-        [[nodiscard]] bool readKeyValueSlot( const utf8* pSlot, map<string, string>& outMapValue );
-        void               writeKeyValueSlot( const utf8* pSlot, const map<string, string>& mapValue );
+        [[nodiscard]] bool readSlotBytes( const utf8* pSlot, vector<uint8>& outBytes );
+        /** @brief 업적 · 통계 슬롯을 읽어 칸에 넣습니다(틀 `SWPA` · `SWPS`). 읽지 못하거나 틀이 다르면 알리고 false 이고 칸은 그대로입니다. */
+        [[nodiscard]] bool loadAchievements();
+        [[nodiscard]] bool loadStats();
+        void               saveAchievements();
+        void               saveStats();
         /** @brief 끝난 요청을 기다리지 않고 거둡니다. */
         void pollWriteCompletions();
         /** @brief 실패한 쓰기를 알리고, 업적 · 통계 슬롯이면 다음 `update` 에 다시 쓰도록 표시합니다. 잇단 실패가 `kMaxWriteRetries` 에 닿으면 멈춘다. */
@@ -73,7 +73,7 @@ namespace sw
     private:
         unique_ptr<ILocalStore> _store;
         vector<string>          _listUnlocked;
-        map<string, string>     _mapStat;
+        map<string, int64>      _mapStat;
         uint8                   _bAchievementsDirty : 1;
         uint8                   _bStatsDirty        : 1;
         uint8                   _bAchievementsKept  : 1; ///< 업적 슬롯을 읽었거나 없었다(0 이면 있는데 읽지 못해 쓰지 않는다)
