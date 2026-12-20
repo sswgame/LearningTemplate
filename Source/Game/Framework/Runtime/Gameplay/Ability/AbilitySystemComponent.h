@@ -88,6 +88,7 @@ namespace sw
 
     class AbilityCatalog;
     struct AbilitySetDef;
+    struct AbilitySetAttributeSetEntry;
     class AbilityClassRegistry;
     class Ability;
 
@@ -208,6 +209,13 @@ namespace sw
          * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다. 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
          */
         bool giveAbilitySet( const hashed_string& setID );
+        /**
+         * @brief 세트를 주되, 세트가 값을 적지 않은 어트리뷰트의 값을 @p rowValues(어트리뷰트 세트 클래스 하나와 그 값들)가 정합니다. 몬스터 표의 행이 전투 세트의 체력 · 공격력을 정하는 길입니다(언리얼 DataTable 행으로 ASC 를 초기화하는 자리).
+         * @details 값이 빠졌는지는 `giveAbilitySet( setID )` 와 같은 검사를 지나므로 행도 세트도 적지 않은 어트리뷰트는 오류입니다. 같은 어트리뷰트를 세트와 행이 함께 적어도 오류입니다 — 수치의 정본이 하나가 되게 한다.
+         *          @p rowValues 의 클래스가 세트에 없어도 오류입니다(쓰이지 않은 값이 말없이 버려지지 않게).
+         * @return 줬으면 true 입니다. 오류면 아무것도 주지 않습니다.
+         */
+        bool giveAbilitySet( const hashed_string& setID, const AbilitySetAttributeSetEntry& rowValues );
 
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트
