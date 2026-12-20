@@ -95,8 +95,9 @@ namespace sw
     /**
      * @class MetroidvaniaDeathRestState
      * @brief 통화, 시체, 물약, 처치 기록, 되살아날 위치를 관리합니다. 체력은 기반 `HealthStateMachine` 를 빌려 받습니다.
+     * @details `Abstract`: 카탈로그 · 지갑을 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다 — 비const 참조 인자는 생성기가 못 넘긴다).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API MetroidvaniaDeathRestState
     {
     public:
