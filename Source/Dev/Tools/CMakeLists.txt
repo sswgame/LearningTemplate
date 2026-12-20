@@ -36,7 +36,8 @@ else()
 	set(devtools_lib_type SHARED)
 endif()
 
-add_library(DevTools ${devtools_lib_type} ${DEVTOOLS_SOURCES})
+sw_add_bin_library(DevTools ${devtools_lib_type} ${DEVTOOLS_SOURCES})
+sw_set_module_bin_output(DevTools DevTools) # `Bin/Modules`(ModuleOutputs.cmake)
 sw_apply_target_layer_guard(DevTools devtools)
 set_target_properties(DevTools PROPERTIES
 	FOLDER "Source/Dev/Tools"
@@ -68,7 +69,7 @@ sw_set_unity_build(DevTools)
 # Windows 는 링크하지 않는다 — `-gv_tracy` 로 켤 때 TracyClient.dll 을 올려 C API 함수 표를 채운다(`TracyProfilerBackend::loadClient`). 리눅스는 링크한다.
 if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 	if(SW_PLATFORM_NAME STREQUAL "Windows")
-		# 링크하지 않는다(위 — 지연 로드).
+		# 링크하지 않는다(위 — `-gv_tracy` 때 `Bin/ThirdParty` 에서 올린다).
 	elseif(SW_PLATFORM_NAME STREQUAL "Linux")
 		target_link_libraries(DevTools PRIVATE $<LINK_ONLY:tracy>)
 	else()

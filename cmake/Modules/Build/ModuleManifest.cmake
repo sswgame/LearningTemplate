@@ -39,8 +39,6 @@ function(sw_write_runtime_module_catalog LOAD_ORDER CATALOG)
 	file(CONFIGURE OUTPUT "${catalog_directory}/ResolvedModules.txt" CONTENT "${order_text}\n")
 	# `Modules/SWGame` 이 어느 게임인가 — `GameSelection` 이 읽는다(이름을 엔진 TU 에 굽지 않아 활성 게임을 바꿔도 엔진이 다시 컴파일되지 않는다).
 	file(CONFIGURE OUTPUT "${catalog_directory}/${SW_FILE_ACTIVE_GAME}" CONTENT "${SW_GAME_NAME}\n")
-
-	sw_remove_stale_binary_outputs("${LOAD_ORDER}")
 endfunction()
 
 # 저장소의 매니페스트를 이 구성(플랫폼 · 구성 · 빌드 타깃 · 정적 RHI · SW_BUILD_UNUSED_KITS)으로 해석한다.
@@ -74,6 +72,8 @@ function(sw_resolve_module_manifests)
 		get_property(catalog GLOBAL PROPERTY SW_MODULE_CATALOG)
 		sw_write_runtime_module_catalog("${order}" "${catalog}")
 	endif()
+	# 정적 구성도 지운다 — 배포 구성의 `Bin` 최상위에도 옛 배치의 서드파티 DLL 이 남아 `Bin/ThirdParty` 보다 먼저 찾힌다(응용 프로그램 폴더가 사용자 폴더보다 앞).
+	sw_remove_stale_binary_outputs("${order}")
 
 	get_property(names GLOBAL PROPERTY SW_MODULE_NAMES)
 	list(LENGTH names manifest_count)

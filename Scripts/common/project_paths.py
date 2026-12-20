@@ -37,6 +37,11 @@ def get_bin_dir(preset: str, project_root: Path | None = None) -> Path:
     return get_build_dir(preset, project_root) / "Bin"
 
 
+# `Bin` 아래 폴더 이름 — CMake `SW_MODULE_FOLDER_NAME` · `SW_THIRD_PARTY_FOLDER_NAME`(cmake/Modules/Build/ModuleOutputs.cmake)과 같다. `Bin` 최상위에는 실행 파일만 둔다.
+BIN_MODULE_FOLDER = "Modules"   # 우리 공유 라이브러리(엔진 계열 · 호스트 코드 이미지 · 모듈)
+BIN_THIRD_PARTY_FOLDER = "ThirdParty"   # 서드파티 DLL · 쿠킹 도구(tint)
+
+
 def normalize_path(path_string: PathLike) -> str:
     """
     경로 문자열을 정규화하여 POSIX 스타일(슬래시 사용) 문자열로 반환합니다.

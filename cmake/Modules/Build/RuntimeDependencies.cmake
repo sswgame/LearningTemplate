@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/RuntimeDependencies.cmake
-# @brief project() 이후: vcpkg include/bin 경로 조회 + 런타임 DLL 복사 헬퍼 · 실행 파일 옆 배치(sw_deploy_runtime_dependencies)
+# @brief project() 이후: vcpkg include/bin 경로 조회 + 런타임 DLL 복사 헬퍼 · 실행 파일 폴더 아래 배치(sw_deploy_runtime_dependencies)
 # @note OutputLayout.cmake 의 sw_queue_runtime_copy 이후에 include 할 것
 # ==============================================================================
 
@@ -82,7 +82,7 @@ function(sw_copy_vulkan_validation_runtime TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 5) sw_copy_tracy_runtime — TracyClient.dll(개발 도구 DevTools 가 지연 로드한다)
+# 5) sw_copy_tracy_runtime — TracyClient.dll(개발 도구 DevTools 가 `-gv_tracy` 때 `Bin/ThirdParty` 에서 연다 — TracyProfilerBackend.cpp)
 # vcpkg 의 Debug DLL 은 debug/bin/Debug/ 에 있어 applocal 이 찾지 못한다. 임포트 타깃이 아는 구성별 위치를 그대로 옮긴다.
 # Tracy 를 링크하지 않은 구성(Shipping · SW_ENABLE_TRACY=OFF · 리눅스 정적)은 아무것도 하지 않는다.
 # ------------------------------------------------------------------------------
@@ -100,15 +100,15 @@ function(sw_copy_tracy_runtime TARGET_NAME)
 	if(NOT tracy_dll)
 		message(FATAL_ERROR "sw_copy_tracy_runtime: Tracy::TracyClient has no IMPORTED_LOCATION for ${CMAKE_BUILD_TYPE}")
 	endif()
-	sw_queue_runtime_copy(${TARGET_NAME} "${tracy_dll}")
+	sw_queue_runtime_copy(${TARGET_NAME} "${tracy_dll}" "${SW_THIRD_PARTY_FOLDER_NAME}")
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 실행 파일 옆에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만.
+# 실행 파일 폴더 아래(`Bin/ThirdParty` · 검증 레이어는 `Bin/VulkanLayers`)에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만. `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
 #   DXC        : 개발 구성만 — 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹(배포 팩도 호스트 개발 빌드가 굽는다). 배포 구성은 컴파일러를 쓰지 않는다(언리얼도 셰이더 컴파일러는 쿠커 쪽에만 둔다).
 #   검증 레이어 : SW_VULKAN_VALIDATION 인 Windows 구성만(OutputLayout.cmake 의 정의 하나를 VulkanRHIDevice 도 매크로로 읽는다)
 #   Tracy      : 개발 빌드 · Windows · SW_ENABLE_TRACY (함수 안에서 거른다)
-#   Tint       : WebGPU 셰이더 대상(SPIR-V → WGSL)의 쿠킹 도구 — DXC 와 같은 이유로 개발 구성의 실행 파일 옆에 둔다(ThirdParty/dawn, 웹 · Android · 서버는 함수 안에서 거른다)
+#   Tint       : WebGPU 셰이더 대상(SPIR-V → WGSL)의 쿠킹 도구 — DXC 와 같은 이유로 개발 구성에만 둔다(ThirdParty/dawn, 웹 · Android · 서버는 함수 안에서 거른다)
 function(sw_deploy_runtime_dependencies TARGET_NAME)
 	if(NOT SW_SHIPPING_BUILD)
 		sw_copy_dxc_dlls(${TARGET_NAME})

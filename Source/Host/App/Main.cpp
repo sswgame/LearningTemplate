@@ -1,18 +1,18 @@
 #include "pch.h"
 
+#include "Core/Module/HostEntry.h"
+
 #include "Host/App/AppEntry.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-// 하이브리드 노트북의 드라이버가 이 실행 파일을 고성능(외장) GPU 로 돌린다 — NVIDIA Optimus · AMD 전환 그래픽 둘 다(제조사와 무관).
-// GL 은 어댑터를 고르는 API 가 없어 이 값만 따른다. DX · Vulkan 은 따로 OS 선호 순서로 고른다(RHIDxgiAdapter.h, _rhi._bPreferMinimumPower). 언리얼 · 유니티 실행 파일도 내보낸다.
-extern "C"
+// Windows 는 이 코드가 `Bin/Modules/AppMain.dll` 에 들고, 실행 파일(부트스트랩, cmake/Templates/WindowsHostBootstrap.cpp.in)이 이 함수를 찾아 부른다(`sw_add_host_executable`).
+// 외장 GPU 를 고르는 드라이버 내보내기(NvOptimusEnablement)도 드라이버가 실행 파일만 보므로 부트스트랩에 있다.
+extern "C" SW_DLL_EXPORT int32 swHostMain( int32 argc, utf8* pArgv[] )
 {
-    __declspec( dllexport ) unsigned long NvOptimusEnablement                  = 1;
-    __declspec( dllexport ) int           AmdPowerXpressRequestHighPerformance = 1;
+    return sw::AppEntry::run( argc, pArgv );
 }
-#endif
-
-#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
+static_assert( std::is_same_v<decltype( swHostMain ), sw::HostEntry::Function>, "부트스트랩이 부르는 형식과 같아야 한다" );
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
 int32 main( int32 argc, utf8* pArgv[] )
 {
     return sw::AppEntry::run( argc, pArgv );

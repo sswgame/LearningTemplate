@@ -45,7 +45,7 @@ namespace sw
         // 크래시 리포트에 함께 나갈 값들이다. 덤프만으로는 알 수 없는 것들이다. 게임은 콘텐츠 루트 단계가, 백엔드는 RHI 단계가 덧붙인다.
         _handler.setContextValue( CrashContextKey::Build, build::kConfigName );
         _handler.setContextValue( CrashContextKey::Platform, build::kPlatformName );
-        // 실행 파일의 심볼 서버 열쇠. 덤프가 없는 리눅스 · 안드로이드 보고는 이것으로 심볼을 찾는다(덤프의 모듈 목록에도 같은 값이 있다).
+        // 호스트 코드 이미지(실행 파일, Windows 는 부트스트랩이 올린 `<이름>Main.dll`)의 심볼 서버 열쇠. 덤프가 없는 리눅스 · 안드로이드 보고는 이것으로 심볼을 찾는다(덤프의 모듈 목록에도 같은 값이 있다).
         _handler.setContextValue( CrashContextKey::SymbolKey, ModuleBuildID::find( nullptr )._id );
         refreshBuildID();
         return SubsystemInitResult::Succeeded;

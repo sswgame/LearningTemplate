@@ -23,7 +23,8 @@ else()
 	set(engine_dev_lib_type SHARED)
 endif()
 
-add_library(EngineDev ${engine_dev_lib_type} ${list_engine_dev_source})
+sw_add_bin_library(EngineDev ${engine_dev_lib_type} ${list_engine_dev_source})
+sw_set_module_bin_output(EngineDev EngineDev) # `Bin/Modules`(ModuleOutputs.cmake)
 sw_apply_target_layer_guard(EngineDev enginedev)
 set_target_properties(EngineDev PROPERTIES FOLDER "Source/Dev/Engine")
 target_link_libraries(EngineDev

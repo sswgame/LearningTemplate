@@ -1,18 +1,27 @@
 #include "pch.h"
 
+#include "Core/Module/HostEntry.h"
+
 #include "Host/Server/ServerEntry.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Host/Server/Windows/WindowsServiceHost.h"
-#endif
 
-int32 main( int32 argc, utf8* pArgv[] )
+// Windows 는 이 코드가 `Bin/Modules/ServerMain.dll` 에 들고, 실행 파일(부트스트랩, cmake/Templates/WindowsHostBootstrap.cpp.in)이 이 함수를 찾아 부른다(`sw_add_host_executable`).
+extern "C" SW_DLL_EXPORT int32 swHostMain( int32 argc, utf8* pArgv[] )
 {
-#if defined( SW_PLATFORM_WINDOWS )
     // `Server --service` 는 SCM 이 띄운 것이다 — 서비스 제어 디스패처가 아래와 같은 본문을 서비스 스레드에서 돌린다.
     const sw::optional<int32> serviceExitCode = sw::WindowsServiceHost::runIfRequested( argc, pArgv );
     if ( serviceExitCode.has_value() )
         return *serviceExitCode;
-#endif
     return sw::ServerEntry::run( argc, pArgv, nullptr );
 }
+static_assert( std::is_same_v<decltype( swHostMain ), sw::HostEntry::Function>, "부트스트랩이 부르는 형식과 같아야 한다" );
+#elif defined( SW_PLATFORM_POSIX )
+int32 main( int32 argc, utf8* pArgv[] )
+{
+    return sw::ServerEntry::run( argc, pArgv, nullptr );
+}
+#else
+    #error "Unsupported platform"
+#endif

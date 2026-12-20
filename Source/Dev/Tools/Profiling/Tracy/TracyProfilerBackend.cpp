@@ -118,7 +118,7 @@ namespace sw
             }
     #endif
 
-            /** @brief 함수 표를 채웁니다. Windows 는 `Bin` 의 TracyClient.dll 을 올립니다(없으면 빈 표). */
+            /** @brief 함수 표를 채웁니다. Windows 는 `Bin/ThirdParty` 의 TracyClient.dll 을 올립니다(없으면 빈 표). */
             static TracyClientAPI loadClientAPI()
             {
                 TracyClientAPI api{};
@@ -128,8 +128,8 @@ namespace sw
                 string tracyOnlyLocalhost;
                 if ( Process::tryReadEnvironment( "TRACY_ONLY_LOCALHOST", tracyOnlyLocalhost ) == false )
                     (void)Process::trySetEnvironment( "TRACY_ONLY_LOCALHOST", "1" ); // 못 정해도 방화벽 허용 창이 뜰 뿐이다
-                // 엔진 DLL 과 같은 폴더(`Bin`)에 빌드가 둔다. 없으면(Tracy 를 끈 배포) 빈 표다 - 선택 구성 요소라 로드 실패 경고를 내지 않게 먼저 묻는다.
-                const AbsolutePath clientText = ProcessRoots::get()._binary.join( "TracyClient.dll" );
+                // 빌드가 서드파티 폴더(`Bin/ThirdParty`, `sw_copy_tracy_runtime`)에 둔다. 없으면(Tracy 를 끈 배포) 빈 표다 - 선택 구성 요소라 로드 실패 경고를 내지 않게 먼저 묻는다.
+                const AbsolutePath clientText = DynamicLibrary::findThirdPartyLibraryPath( "TracyClient" );
                 if ( FileUtil::isRegularFile( clientText ) == false )
                     return api;
                 const DynamicLibraryView client = DynamicLibrary::loadAt( clientText ).leakForProcessLifetime(); // 함수 표가 프로세스 끝까지 쓴다

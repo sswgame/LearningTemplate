@@ -2,7 +2,10 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Module/HostEntry.h"
 #include "Core/Module/ModuleBuildID.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -67,6 +70,30 @@ SW_TEST_CASE( ModuleBuildIDTest, ExecutableHasASymbolKey )
         #endif
     #endif
 }
+
+    #if defined( SW_PLATFORM_WINDOWS )
+/**
+ * @brief Windows 호스트 실행 파일은 부트스트랩이라 `find( nullptr )` 는 실행 파일이 아니라 그것이 올린 코드 이미지(`Bin/Modules/<실행 파일>Main.dll`)를 읽는다.
+ * @details 크래시 보고의 심볼 열쇠 · 이 실행의 빌드 id 가 부트스트랩(코드가 거의 없어 빌드마다 같다)을 보면 호스트 코드가 바뀌어도 열쇠가 같다.
+ *          단위 테스트를 싣는 호스트(App · Server · OnlineLoadBot)는 모두 부트스트랩이다(`sw_add_host_executable`). 기대 이름은 cmake 의 `<실행 파일>Main` 규칙에서 따로 짓는다.
+ */
+SW_TEST_CASE( ModuleBuildIDTest, ExecutableIsTheHostCodeImage )
+{
+    constexpr string_view kExecutableSuffix = ".exe";
+    const string          executablePath    = FileUtil::getExecutablePath().str();
+    const string_view     executableName    = PathText::getFileNamePart( executablePath );
+    SW_REQUIRE_TRUE_MSG( StringUtil::endsWith( executableName, kExecutableSuffix, TextCase::IgnoreCase ), executablePath );
+    const DynamicLibraryView executable = DynamicLibraryView::findLoadedAndPin( executableName ); // 실행 파일은 프로세스 끝까지 있어 고정해도 바뀌는 것이 없다
+    SW_REQUIRE_TRUE_MSG( executable.findSymbol( HostEntry::kCodeImageSymbolName ) != nullptr, "the host executable is a bootstrap that exports its code image handle" );
+
+    const ModuleBuildID host = ModuleBuildID::find( nullptr );
+    SW_REQUIRE_TRUE( host.isValid() );
+    SW_EXPECT_FALSE_MSG( PathText::isSameDiskPath( host._modulePath, executablePath ), host._modulePath );
+    StringBuilder<constant::buffer::kMax256> expectedName;
+    expectedName.appendFormat( "%#Main.dll", executableName.substr( 0, executableName.size() - kExecutableSuffix.size() ) );
+    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( host._modulePath, expectedName.view(), TextCase::IgnoreCase ), host._modulePath );
+}
+    #endif
 
 /**
  * @brief 이 코드가 든 모듈 안의 두 주소는 같은 빌드 id · 경로를 준다.

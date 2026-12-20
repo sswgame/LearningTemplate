@@ -4,6 +4,8 @@
 #        매니페스트 명단에 있는 모듈의 산출물만 지우고, 명단 밖 `Bin/Modules` 파일은 남긴 채 알리는지 본다.
 #        이름 모양(`Game_*` · `*Test`)이 아니라 명단으로 고르는지가 요점이다. 그래서 명단 밖 파일에 모듈처럼 보이는 이름을 준다.
 #        이미지 접두는 리눅스(`lib`)와 Windows(빈 글) 둘 다 돈다. 빈 접두에서 명단이 비어 모든 모듈 이미지를 모르는 파일로 낸 적이 있다.
+#        배치 규칙(`Bin` 최상위에는 실행 파일만)도 본다: 옛 배치의 `Bin` 최상위 DLL(Engine 계열 · vcpkg applocal 사본)은 지우고 ASan 런타임만 남긴다.
+#        `Bin/ThirdParty` 에 같은 이름이 있는 `Bin/Modules` 의 DLL(옛 applocal 의 두 번째 사본)도 지운다.
 # 인자: -DWORK_DIR=<비워도 되는 폴더>
 # ==============================================================================
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
@@ -36,11 +38,18 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/Game_On${IMAGE_SUFFIX}"                       # 제 폴더(`Bin/Modules`) 밖, 옛 자리
 		"${bin}/Game_On.module.json"                          # 매니페스트의 옛 자리
 		"${bin}/Engine.pdb"                                   # `Bin/Symbols` 에 같은 이름이 있다
+		"${bin}/Engine.dll"                                   # Engine 계열(`SW_ENGINE_LIBRARY_NAMES`)의 제 폴더는 `Bin/Modules` — `Bin` 의 옛 자리
+		"${bin}/AppMain${IMAGE_SUFFIX}"                       # 호스트 코드 이미지도 같다
+		"${bin}/zlib1.dll"                                    # 옛 applocal 이 실행 파일 옆에 둔 서드파티 사본(`Bin` 최상위 DLL)
+		"${bin}/dxcompiler.dll"
+		"${bin}/libdxcompiler.so"                             # `Bin/ThirdParty` 로 옮긴 옛 자리 파일(`SW_RETIRED_BIN_FILES`)
+		"${bin}/tint.exe"
+		"${bin}/Modules/zlib1.dll"                            # `Bin/ThirdParty` 에 같은 이름이 있는 두 번째 사본
 	)
 	set(list_expected_unknown
 		"${bin}/Modules/Game_Removed${IMAGE_SUFFIX}"          # 모듈 이름 꼴이지만 명단에 없다
 		"${bin}/Modules/Game_On_temp_1${IMAGE_SUFFIX}"
-		"${bin}/Modules/zlib1.dll"
+		"${bin}/Modules/brotlicommon.dll"                     # `Bin/ThirdParty` 에 짝이 없는 DLL — 무엇이 만들었는지 모른다
 	)
 	set(list_expected_kept
 		"${bin}/Modules/Game_On${IMAGE_SUFFIX}"
@@ -49,9 +58,12 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/Modules/ResolvedModules.txt"
 		"${bin}/Modules/GameFramework${IMAGE_SUFFIX}"
 		"${bin}/Modules/OnlineLoadBotCore${IMAGE_SUFFIX}"     # 명단 밖이지만 프로그램 모듈이라 모르는 파일이 아니다
-		"${bin}/Engine.dll"
+		"${bin}/Modules/Engine${IMAGE_SUFFIX}"                # Engine 계열 · 호스트 코드 이미지의 제 자리
+		"${bin}/Modules/${PREFIX}Engine${IMAGE_SUFFIX}"
+		"${bin}/Modules/AppMain${IMAGE_SUFFIX}"
+		"${bin}/clang_rt.asan_dynamic-x86_64.dll"             # 계측한 실행 파일이 import 하는 런타임 — `Bin` 최상위에 남는 유일한 DLL
 		"${bin}/SomethingTest.exe"                            # 이름 끝 `Test` 로 지우지 않는다
-		"${bin}/zlib1.dll"
+		"${bin}/ThirdParty/zlib1.dll"
 		"${bin}/Symbols/Engine.pdb"
 	)
 	list(REMOVE_DUPLICATES list_expected_kept)
