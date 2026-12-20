@@ -34,17 +34,18 @@ namespace sw
     public:
         using UnlockDelegate = Delegate<void( const AchievementDef& achievement )>;
 
-        AchievementTracker();
+        /**
+         * @brief 카탈로그 · 통계 · 플랫폼(모두 빌림, 이 객체보다 오래 산다)을 잇고 통계 변화를 듣습니다. 푼 업적은 비어 있습니다.
+         * @details 기본 생성자가 없다: 카탈로그 없는 추적기를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 통계가 듣는 쪽 목록에 `this` 를 걸므로 옮기지 못하고 제자리에서 만든다(`optional::emplace`).
+         *          @p catalog 는 먼저 `validate` 를 통과해야 한다.
+         */
+        AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform );
 
         AchievementTracker( const AchievementTracker& )            = delete;
         AchievementTracker& operator=( const AchievementTracker& ) = delete;
 
-        /**
-         * @brief 카탈로그 · 통계 · 플랫폼(모두 빌림, 이 객체보다 오래 산다)을 잇고 통계 변화를 듣습니다. 푼 업적은 비웁니다.
-         * @return 업적이 카탈로그에 없는 통계를 보면 오류를 남기고 false 입니다(그 업적은 풀 수 없다 — 대신 쓸 값이 없다).
-         */
-        [[nodiscard]] bool initialize( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform );
-        void               shutdown();
+        /** @return 업적이 카탈로그에 없는 통계를 보면 오류를 남기고 false 입니다(그 업적은 풀 수 없다 — 대신 쓸 값이 없다). */
+        [[nodiscard]] static bool validate( const StatCatalog& catalog );
 
         bool   isUnlocked( const hashed_string& achievementID ) const;
         uint32 getUnlockedCount() const { return static_cast<uint32>( _listUnlocked.size() ); }
@@ -64,7 +65,7 @@ namespace sw
         vector<hashed_string>                            _listUnlocked;
         Subscription                                     _statSubscription;
         MulticastDelegate<void( const AchievementDef& )> _unlockMulticast;
-        const StatCatalog*                               _pCatalog;
-        IPlatformServices*                               _pPlatform;
+        const StatCatalog&                               _catalog;
+        IPlatformServices&                               _platform;
     };
 } // namespace sw

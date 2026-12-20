@@ -74,23 +74,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 값
     // ------------------------------------------------------------------------------
-    PlayerStats::PlayerStats()
-        : _pCatalog{ nullptr }
+    PlayerStats::PlayerStats( const StatCatalog& catalog )
+        : _catalog{ catalog }
         , _mapValue{}
         , _changedMulticast{}
     {
-    }
-
-    void PlayerStats::initialize( const StatCatalog& catalog )
-    {
-        _pCatalog = &catalog;
-        _mapValue.clear();
-    }
-
-    void PlayerStats::shutdown()
-    {
-        _pCatalog = nullptr;
-        _mapValue.clear();
     }
 
     bool PlayerStats::increment( const hashed_string& id, int64 amount )
@@ -153,7 +141,7 @@ namespace sw
 
     const StatDef* PlayerStats::findDefForUse( const hashed_string& id, StatKind expectedKind, StatKind alternateKind ) const
     {
-        const StatDef* pDef = _pCatalog != nullptr ? _pCatalog->findStat( id ) : nullptr;
+        const StatDef* pDef = _catalog.findStat( id );
         if ( pDef == nullptr )
         {
             SW_LOG_WARNING_ID( "PlayerStats.UnknownStatIgnored", "Unknown stat '%#' - ignored", id.c_str() );
@@ -197,9 +185,9 @@ namespace sw
         io.header( PlayerStatsInternal::kStateFormat );
         // 카탈로그 순서대로 쓴다. 같은 값이면 같은 바이트가 나온다. 카탈로그에 없는 값은 애초에 보관하지 않는다.
         uint32 statCount = 0;
-        if ( io.isWriting() && _pCatalog != nullptr )
+        if ( io.isWriting() )
         {
-            for ( const StatDef& def : _pCatalog->getStats() )
+            for ( const StatDef& def : _catalog.getStats() )
             {
                 statCount += hasValue( def._id ) ? 1u : 0u;
             }
@@ -209,9 +197,7 @@ namespace sw
             return;
         if ( io.isWriting() )
         {
-            if ( _pCatalog == nullptr )
-                return;
-            for ( const StatDef& def : _pCatalog->getStats() )
+            for ( const StatDef& def : _catalog.getStats() )
             {
                 if ( hasValue( def._id ) == false )
                     continue;
@@ -231,7 +217,7 @@ namespace sw
             io.value( value );
             if ( io.isOk() == false )
                 return;
-            if ( _pCatalog == nullptr || _pCatalog->findStat( id ) == nullptr )
+            if ( _catalog.findStat( id ) == nullptr )
             {
                 SW_LOG_WARNING_ID( "PlayerStats.SavedStatNoDefinition", "Saved stat '%#' has no definition any more - dropped", id.c_str() );
                 continue;
