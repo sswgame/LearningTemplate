@@ -25,7 +25,7 @@ namespace sw
     public:
         SW_SUBSYSTEM_NAME( "RenderConvergenceStatus" );
 
-        /// @brief 마지막 정착 값입니다. 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 마지막 표본이 남아야 해서 겹치면 기다려 쓴다.
+        /// @brief 마지막 정착 값입니다. 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 마지막 표본이 남아야 해서 겹치면 기다려 쓴다. 올리기 전에 읽어도 기본값이 온다.
         SeqlockCell<RenderConvergenceSample, SeqlockWriters::Multiple> _sample;
         atomic<uint64>                                                 _presentedFrameCount; ///< 장치의 프레임 끝에 넘긴 프레임 수(`RenderPresentCounter`)
         // 문턱 셋은 게임 스레드만 쓰고 읽는다(시나리오 시작 때 `Config/Dev/DevConfig.json:_scenarioRun` 에서).
@@ -36,14 +36,13 @@ namespace sw
         atomic<uint32> _maxGIErrorBits;
 
         RenderConvergenceStatusSubsystem()
-            : _sample{}
+            : _sample{ RenderConvergenceSample{} }
             , _presentedFrameCount{ 0 }
             , _minStillFrames{}
             , _maxExposureErrorEv{}
             , _maxHistoryShare{}
             , _maxGIErrorBits{ 0 }
         {
-            _sample.writeRetrying( RenderConvergenceSample{} ); // 올리기 전에 읽어도 기본값이 온다
         }
 
     private:
@@ -141,10 +140,9 @@ namespace sw
 
     RenderConvergenceSample RenderConvergenceSample::readPublished()
     {
-        // 한 번에 올린 값 한 벌을 읽는다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰기와 끝내 겹치면 올리기 전 기본값이다.
+        // 한 번에 올린 값 한 벌을 읽는다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰기와 겹치면 끝나기를 기다린다.
         RenderConvergenceSample sample{};
-        if ( engine::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.readRetrying( sample ) == false )
-            return RenderConvergenceSample{};
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.readWaiting( sample );
         return sample;
     }
 
