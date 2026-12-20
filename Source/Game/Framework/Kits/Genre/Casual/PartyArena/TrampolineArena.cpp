@@ -25,7 +25,7 @@ namespace sw
             static constexpr float32 kTiny       = 1.0e-5f;
             static constexpr int32   kMinPlayers = 2;
             static constexpr int32   kMaxPlayers = 4;
-            static constexpr uint32  kAxisSteps  = 255u;
+            static constexpr uint32  kAxisSteps  = 254u; ///< 짝수 단계라야 가운데 단계가 있어 0 과 ±1 이 정확히 남는다(255 단계는 0 이 0.0039 로 돌아와 가만히 둔 스틱이 흘러간다)
 
             /** @brief 닿은 걸음 @p land 를 목표로 누른 걸음 @p press 를 판정합니다. 미리 누른 입력은 닿기 전이라 판정기에 음수 차이로 넘긴다(`TimingResult::_offset` 과 같은 부호). */
             static const TimingWindow* evaluateBounce( const TimingJudge& judge, TrampolineStep land, TrampolineStep press, StepSeconds step )
