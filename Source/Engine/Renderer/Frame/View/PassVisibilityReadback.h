@@ -107,6 +107,7 @@ namespace sw
 
     private:
         AsyncBufferReadbackWithMeta<ReadbackMeta>        _readback{};
+        vector<uint8>                                    _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
         uint64                                           _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
         uint64                                           _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
         uint8                                            _hiddenMask{ 0 };                ///< 마지막 `computeHiddenMask` 가 낸 값

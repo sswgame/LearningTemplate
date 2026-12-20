@@ -83,44 +83,65 @@ namespace sw
              * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
              *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
              */
+            /**
+             * @brief 환경 블록의 줄 하나(`이름=값`)와 그 비교 키입니다.
+             * @details 키는 대문자로 접은 글이다. 블록 순서는 이름을 대문자로 접어 UTF-16 단위로 견주는 Windows 규칙이고(`CreateProcessW` 문서: 대소문자 무시, 유니코드 순서),
+             *          소문자로 접는 CRT `_wcsicmp` 는 `_` 가 영문자 앞에 와 `_NT_SYMBOL_PATH` 가 `ALLUSERSPROFILE` 보다 먼저 나온다. 접기는 `StringUtil::toUpper` 하나다.
+             */
+            struct EnvironmentLine
+            {
+                wstring _text;
+                wstring _key;
+
+                explicit EnvironmentLine( wstring text )
+                    : _text{ std::move( text ) }
+                    , _key{ StringUtil::toUpper( _text.c_str() ) }
+                {
+                }
+
+                /** @brief 이 줄의 이름이 @p upperName(대문자로 접은 이름)과 같으면 true 입니다. */
+                [[nodiscard]] bool hasName( const wstring& upperName ) const
+                {
+                    const bool bLongEnough = _key.size() > upperName.size();
+                    return bLongEnough && _key[upperName.size()] == L'=' && StringUtil::equals( wstring_view( _key.data(), upperName.size() ), wstring_view( upperName.data(), upperName.size() ), TextCase::Exact );
+                }
+            };
+
             static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
             {
-                vector<wstring> listLine;
-                LPWCH           pBase = GetEnvironmentStringsW();
+                vector<EnvironmentLine> listLine;
+                LPWCH                   pBase = GetEnvironmentStringsW();
                 if ( pBase != nullptr )
                 {
                     for ( const utf16* pLine = pBase; *pLine != L'\0'; pLine += wcslen( pLine ) + 1 )
                     {
-                        listLine.emplace_back( pLine );
+                        listLine.emplace_back( wstring( pLine ) );
                     }
                     FreeEnvironmentStringsW( pBase );
                 }
                 for ( const ProcessEnvironmentEntry& entry : listEntry )
                 {
-                    const wstring   name = StringUtil::utf8ToUTF16( entry._name.c_str() );
-                    vector<wstring> listKept;
-                    for ( const wstring& line : listLine )
+                    const wstring           upperName = StringUtil::toUpper( StringUtil::utf8ToUTF16( entry._name.c_str() ).c_str() );
+                    vector<EnvironmentLine> listKept;
+                    for ( EnvironmentLine& line : listLine )
                     {
-                        const bool bLongEnough  = line.size() > name.size();
-                        const bool bNameMatches = bLongEnough && _wcsnicmp( line.c_str(), name.c_str(), name.size() ) == 0;
-                        const bool bSameName    = bNameMatches && line[name.size()] == L'=';
-                        if ( bSameName == false )
-                            listKept.push_back( line );
+                        if ( line.hasName( upperName ) == false )
+                            listKept.push_back( std::move( line ) );
                     }
                     string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH 확장)이 말없이 잘린 채 자식에게 간다
                     text += '=';
                     text += entry._value;
-                    listKept.push_back( StringUtil::utf8ToUTF16( text.c_str() ) );
+                    listKept.emplace_back( StringUtil::utf8ToUTF16( text.c_str() ) );
                     listLine = std::move( listKept );
                 }
-                VectorUtil::sort( listLine, []( const wstring& left, const wstring& right )
+                VectorUtil::sort( listLine, []( const EnvironmentLine& left, const EnvironmentLine& right )
                 {
-                    return _wcsicmp( left.c_str(), right.c_str() ) < 0;
+                    return StringUtil::compare( left._key.c_str(), right._key.c_str(), TextCase::Exact ) < 0;
                 } );
                 outListBlock.clear();
-                for ( const wstring& line : listLine )
+                for ( const EnvironmentLine& line : listLine )
                 {
-                    outListBlock.insert( outListBlock.end(), line.c_str(), line.c_str() + line.size() + 1 );
+                    outListBlock.insert( outListBlock.end(), line._text.c_str(), line._text.c_str() + line._text.size() + 1 );
                 }
                 if ( outListBlock.empty() )
                     outListBlock.push_back( L'\0' ); // 항목이 하나도 없는 블록도 널 두 개로 끝난다

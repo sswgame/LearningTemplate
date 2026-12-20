@@ -76,10 +76,11 @@ namespace
         }
 
         /** @brief 레지스트리가 내는 선언의 패스 이름들(등록 순서)입니다. */
-        static vector<string> collectPassNames( const RenderExtensionRegistrySubsystem& registry )
+        static vector<string> collectPassNames( RenderExtensionRegistrySubsystem& registry )
         {
-            const ExtensionPassBuilder builder = registry.copyDeclarations();
-            vector<string>             listName;
+            registry.refreshDeclarations();
+            const ExtensionPassBuilder& builder = registry.getDeclarations();
+            vector<string>              listName;
             for ( const ExtensionPassBuilder::Entry& entry : builder.getEntries() )
             {
                 listName.push_back( entry._params._name );
@@ -118,8 +119,8 @@ SW_TEST_CASE( RenderExtensionRegistryTest, RegisterRejectsNullAndDuplicates )
 }
 
 /**
- * @brief [RenderExtensionRegistryTest] 패스 선언은 등록할 때 한 번 받고, 프레임마다의 복사는 확장을 다시 부르지 않는다(임시 텍스처도 선언에 든다)
- * @details 결함이면 그래프의 모듈 노드가 프레임마다 바뀔 수 있어 컴파일 · 계획 캐시가 매 프레임 버려진다. 변이: 복사가 `declarePasses` 를 부르면 횟수 단언이 진다.
+ * @brief [RenderExtensionRegistryTest] 패스 선언은 등록할 때 한 번 받고, 프레임마다의 합침은 확장을 다시 부르지 않는다(임시 텍스처도 선언에 든다)
+ * @details 결함이면 그래프의 모듈 노드가 프레임마다 바뀔 수 있어 컴파일 · 계획 캐시가 매 프레임 버려진다. 변이: 합침이 `declarePasses` 를 부르면 횟수 단언이 진다.
  */
 SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration )
 {
@@ -128,13 +129,37 @@ SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration 
     const Subscription               registration = registry.subscribeExtension( &extension );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_EQUAL( 1u, extension._declareCount );
-    (void)registry.copyDeclarations();
-    const ExtensionPassBuilder builder = registry.copyDeclarations();
+    registry.refreshDeclarations();
+    registry.refreshDeclarations();
+    const ExtensionPassBuilder& builder = registry.getDeclarations();
     SW_EXPECT_EQUAL( 1u, extension._declareCount );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getEntries().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getTextures().size() );
     SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getTextures()[0]._name );
     SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getEntries()[0]._params._listWrite[0] );
+}
+
+/**
+ * @brief [RenderExtensionRegistryTest] 합친 선언 표는 구독이 더해지거나 빠질 때 다시 만들어진다(낡은 표를 쓰지 않는다)
+ * @details 변이: `subscribeExtension` · `releaseExtension` 이 `_declarationGeneration` 을 올리지 않으면 둘째 · 셋째 단언이 진다.
+ */
+SW_TEST_CASE( RenderExtensionRegistryTest, MergedDeclarationFollowsSubscriptions )
+{
+    RenderExtensionRegistrySubsystem registry;
+    FakeRenderExtension              first( "First" );
+    FakeRenderExtension              second( "Second" );
+    Subscription                     firstRegistration = registry.subscribeExtension( &first );
+    SW_REQUIRE_TRUE( firstRegistration.isActive() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( Util::collectPassNames( registry ).size() ) );
+
+    const Subscription secondRegistration = registry.subscribeExtension( &second );
+    SW_REQUIRE_TRUE( secondRegistration.isActive() );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( Util::collectPassNames( registry ).size() ) );
+
+    firstRegistration.reset();
+    const vector<string> listName = Util::collectPassNames( registry );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listName.size() ) );
+    SW_EXPECT_EQUAL( string( "Second" ), listName[0] );
 }
 
 /** @brief [RenderExtensionRegistryTest] 구독을 놓으면 그 확장만 빠지고 다시 올릴 수 있다. 빈 구독을 놓아도 아무 일 없다 */

@@ -36,6 +36,7 @@ namespace sw
         , _emitterCount{ 0 }
         , _packedCounts{ 0 }
         , _bHasValue{ 0 }
+        , _listScratchReadbackByte{}
     {
     }
 
@@ -101,8 +102,8 @@ namespace sw
 
     void VFXGPUMeshReadback::poll()
     {
-        using Internal = VFXGPUMeshReadbackInternal;
-        vector<uint8>             bytes;
+        using Internal                   = VFXGPUMeshReadbackInternal;
+        vector<uint8>&            bytes  = _listScratchReadbackByte;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
         if ( pMeta == nullptr )
@@ -111,13 +112,15 @@ namespace sw
         const uint32        needWord = meta._emitterCount * Internal::kWordsPerEmitter;
         if ( bytes.size() < static_cast<size_t>( needWord ) * Internal::kWordBytes )
             return;
-        vector<uint32> listWord( needWord );
-        Memory::copy( listWord.data(), bytes.data(), listWord.size() * sizeof( uint32 ) );
+        array<uint32, kMaxEmitters * Internal::kWordsPerEmitter> arrWord{}; // requestReadback 이 방출기 수를 kMaxEmitters 로 자른다
+        if ( needWord > arrWord.size() )
+            return;
+        Memory::copy( arrWord.data(), bytes.data(), static_cast<size_t>( needWord ) * sizeof( uint32 ) );
         uint32 aliveCount = 0;
         uint32 drawnCount = 0;
         for ( uint32 emitterIndex = 0; emitterIndex < meta._emitterCount; ++emitterIndex )
         {
-            aliveCount += listWord[static_cast<size_t>( emitterIndex ) * Internal::kWordsPerEmitter];
+            aliveCount += arrWord[static_cast<size_t>( emitterIndex ) * Internal::kWordsPerEmitter];
             // 같은 배치를 앞 방출기가 이미 셌으면 넘긴다 — 배치의 수는 그 배치 전체다.
             bool bCounted = false;
             for ( uint32 earlier = 0; earlier < emitterIndex; ++earlier )
@@ -125,7 +128,7 @@ namespace sw
                 bCounted = bCounted || meta._arrBatch[earlier] == meta._arrBatch[emitterIndex];
             }
             if ( bCounted == false )
-                drawnCount += listWord[static_cast<size_t>( emitterIndex ) * Internal::kWordsPerEmitter + 1];
+                drawnCount += arrWord[static_cast<size_t>( emitterIndex ) * Internal::kWordsPerEmitter + 1];
         }
         publish( meta._emitterCount, aliveCount, drawnCount );
     }

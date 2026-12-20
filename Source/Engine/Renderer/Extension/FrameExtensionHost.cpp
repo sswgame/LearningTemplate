@@ -84,35 +84,28 @@ namespace sw
         // (언리얼 SceneViewExtension 의 IsActiveThisFrame). 선언한 파이프라인에서 목록에 빠진 셰이더는 아래 2) 가 오류로 알린다(쿠킹되지 않는다).
         if ( _pipeline.getDesc()._listExtensionShader.empty() )
             return false;
-        const ExtensionFrameContext   frameInfo{ outputWidth, outputHeight };
-        const ExtensionPassBuilder    builder = registry.copyDeclarations(); // 등록 때 받은 선언이다 — 프레임마다 바뀌는 것은 실행 콜백과 프록시 요소뿐이다
-        ExtensionDrawCollector        collector;
-        vector<IExtensionSceneProxy*> listProxy;
-        registry.copyProxies( listProxy );
-        for ( const IExtensionSceneProxy* pProxy : listProxy )
+        const ExtensionFrameContext frameInfo{ outputWidth, outputHeight };
+        // 등록 때 받은 선언이다 — 등록 · 해제가 없으면 지난 합본을 그대로 쓴다. 해제는 이 모듈 구간(RenderScope)이 끝나기를 기다리므로 합본은 구간 안에서 바뀌지 않는다.
+        registry.refreshDeclarations();
+        const ExtensionPassBuilder& builder = registry.getDeclarations();
+        _pDeclaration                       = &builder;
+        registry.copyProxies( _listScratchProxy );
+        for ( const IExtensionSceneProxy* pProxy : _listScratchProxy )
         {
-            pProxy->collectDrawElements( collector, frameInfo );
+            pProxy->collectDrawElements( _drawCollector, frameInfo );
         }
-        _listDrawElement = collector.getElements();
-        for ( const ExtensionDrawElement& element : _listDrawElement )
+        for ( const ExtensionDrawElement& element : _drawCollector.getElements() )
         {
             (void)resolveMesh( element._mesh ); // 메시는 기록 전에 읽고 올린다(기록 중에는 표를 읽기만 한다)
         }
-        _listTexture = builder.getTextures();
 
         // 2) 패스 선언을 검사한다. 어긋난 패스는 이유를 한 번 남기고 넣지 않는다(다른 첨부 · 셰이더로 대신 그리지 않는다).
         //    실행 콜백은 프레임마다 새로 와서 결과를 통째로 다시 쓸 수 없다 — 선언 검사(첨부 포맷 찾기 · 이름 intern · 선언 해시)만 선언이 그대로면 지난 결과를 쓴다.
         refreshPassChecks();
 
         // 2-1) 선언을 검사해 받아들일 패스를 모은다. 프로그램 PSO 는 아래 2-2 가 셰이더를 한 번에 데운 뒤 2-3 이 차례로 만든다.
-        struct AcceptedPass
-        {
-            ExtensionFramePass _pass{};
-            RHIFormat          _colorFormat{ RHIFormat::Unknown };
-            uint64             _declarationHash{ 0 };
-        };
-        vector<AcceptedPass>                       listAccepted;
-        const vector<ExtensionPassBuilder::Entry>& listEntry = builder.getEntries();
+        vector<AcceptedPass>&                      listAccepted = _listScratchAccepted;
+        const vector<ExtensionPassBuilder::Entry>& listEntry    = builder.getEntries();
         for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
         {
             const ExtensionPassBuilder::Entry& entry  = listEntry[entryIndex];
@@ -144,17 +137,18 @@ namespace sw
             accepted._pass._graphName   = check._graphName;
             accepted._pass._colorTarget = check._colorTarget;
             accepted._pass._depthTarget = check._depthTarget;
-            accepted._pass._params      = params;
-            accepted._pass._execute     = entry._execute;
+            accepted._pass._pParams     = &params;
+            accepted._pass._pExecute    = &entry._execute;
             accepted._colorFormat       = check._colorFormat;
             accepted._declarationHash   = check._declarationHash;
         }
 
         // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOS` 와 같은 모양).
-        vector<RHIPipelineStateDesc> listProgramDesc;
+        vector<RHIPipelineStateDesc>& listProgramDesc = _listScratchProgramDesc;
+        listProgramDesc.clear();
         for ( const AcceptedPass& accepted : listAccepted )
         {
-            const ExtensionPassParams& params = accepted._pass._params;
+            const ExtensionPassParams& params = *accepted._pass._pParams;
             if ( params._program._shaderPath.empty() == false )
                 listProgramDesc.push_back( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ) );
         }
@@ -162,13 +156,14 @@ namespace sw
 
         // 2-3) 프로그램 PSO 를 차례로 만들고(드라이버 생성은 직렬이다) 받아들인다.
         uint64 signature{ 0 };
+        size_t programIndex{ 0 }; // 2-2 가 프로그램이 있는 패스마다 차례로 지은 서술(같은 조건) — 다시 짓지 않는다
         for ( AcceptedPass& accepted : listAccepted )
         {
             ExtensionFramePass&        pass   = accepted._pass;
-            const ExtensionPassParams& params = pass._params;
+            const ExtensionPassParams& params = *pass._pParams;
             if ( params._program._shaderPath.empty() == false )
             {
-                pass._pso = _psoManager.getOrCreateGlobalPSO( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ), "extension program" );
+                pass._pso = _psoManager.getOrCreateGlobalPSO( listProgramDesc[programIndex++], "extension program" );
                 if ( pass._pso == nullptr )
                 {
                     logFailureOnce( "pass", params._name, "pass program PSO could not be created" );
@@ -193,15 +188,16 @@ namespace sw
                                      std::equal( _listCheckedAttachment.begin(), _listCheckedAttachment.end(), desc._listAttachment.begin(),
                                                  []( const RenderPassAttachment& a, const RenderPassAttachment& b )
         { return a._name == b._name && a._format == b._format; } );
-        const bool bSameShader  = _listCheckedShader == desc._listExtensionShader;
-        const bool bSameTexture = FrameExtensionHostInternal::isSameTextureNames( _listCheckedTexture, _listTexture );
-        const bool bSameInputs  = bSameShader && bSameTexture;
+        const bool                          bSameShader  = _listCheckedShader == desc._listExtensionShader;
+        const vector<ExtensionTextureDesc>& listTexture  = _pDeclaration->getTextures();
+        const bool                          bSameTexture = FrameExtensionHostInternal::isSameTextureNames( _listCheckedTexture, listTexture );
+        const bool                          bSameInputs  = bSameShader && bSameTexture;
         if ( bSameAttachment && bSameInputs )
             return;
         _listPassCheck.clear();
         _listCheckedAttachment = desc._listAttachment;
         _listCheckedShader     = desc._listExtensionShader;
-        _listCheckedTexture    = _listTexture;
+        _listCheckedTexture    = listTexture;
     }
 
     const FrameExtensionHost::PassDeclarationCheck& FrameExtensionHost::findPassCheck( size_t entryIndex, const ExtensionPassParams& params )
@@ -227,7 +223,7 @@ namespace sw
             outFormat = pAttachment->_format;
             return true;
         }
-        for ( const ExtensionTextureDesc& texture : _listTexture )
+        for ( const ExtensionTextureDesc& texture : _pDeclaration->getTextures() )
         {
             if ( texture._name == name )
             {
@@ -323,16 +319,19 @@ namespace sw
     {
         // 모듈이 넣은 콜백(람다)의 소멸 코드는 모듈에 있다 — 모듈 구간(RenderScope) 안에서 놓는다. 그래프 노드(이름뿐)는 남아도 모듈 코드를 가리키지 않는다.
         _listPass.clear();
-        _listTexture.clear();
-        _listDrawElement.clear();
+        _listScratchAccepted.clear();
+        _listScratchProgramDesc.clear();
+        _drawCollector.clear();
+        _pDeclaration   = nullptr;
         _frameSignature = 0;
     }
 
     void FrameExtensionHost::allocateTextures( FrameViewTarget& view ) const
     {
-        if ( _pDevice == nullptr || view._transientPool.hasSize() == false )
+        const bool bNoDeclaration = _pDevice == nullptr || _pDeclaration == nullptr;
+        if ( bNoDeclaration || view._transientPool.hasSize() == false )
             return;
-        for ( const ExtensionTextureDesc& texture : _listTexture )
+        for ( const ExtensionTextureDesc& texture : _pDeclaration->getTextures() )
         {
             const hashed_string& name = texture._name;
             if ( view._transientPool.contains( name ) )

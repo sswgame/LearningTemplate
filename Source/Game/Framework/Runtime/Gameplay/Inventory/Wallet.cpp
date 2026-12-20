@@ -29,7 +29,8 @@ namespace sw
 {
     hashed_string Wallet::getDefaultCurrency()
     {
-        return hashed_string( "Gold" );
+        static const hashed_string kGold( "Gold" ); // 상점 · 지갑 질의가 프레임마다 부른다 — 만들 때마다 전역 이름 표를 찾지 않는다
+        return kGold;
     }
 
     bool Wallet::add( const hashed_string& currency, int64 amount )

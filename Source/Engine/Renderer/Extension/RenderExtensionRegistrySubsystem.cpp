@@ -38,7 +38,10 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( VectorUtil::addUniqueBy<&ExtensionEntry::_pExtension>( _listExtension, std::move( entry ) ) )
+            {
+                ++_declarationGeneration;
                 return _subscriptions.issue( pExtension );
+            }
         }
         // 같은 확장 객체의 둘째 등록이다. 풀기는 첫 구독이 쥐므로 둘째는 빈 구독이고, 놓아도 첫 등록을 풀지 않는다.
         reportRegistrationRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );
@@ -49,12 +52,18 @@ namespace sw
     {
         // flush: 렌더 스레드가 모듈 구간 안이면 그 구간이 끝나기를 기다린다. 이 잠금을 쥔 채 목록에서 빼므로, 뺀 뒤에는 렌더 스레드가 이 확장을 부르지 않는다.
         optional<ExtensionEntry> removed;
+        ExtensionPassBuilder     droppedMerged;
         {
             ScopedLock<mutex> runLock{ _runMutex };
             ScopedLock<mutex> lock{ _mutex };
             removed = VectorUtil::extractBy<&ExtensionEntry::_pExtension>( _listExtension, pExtension );
+            // 합친 사본도 그 확장의 실행 콜백을 쥐므로 함께 비운다. 남은 확장의 사본은 다음 프레임이 다시 합친다.
+            droppedMerged      = std::move( _mergedDeclaration );
+            _mergedDeclaration = ExtensionPassBuilder{};
+            ++_declarationGeneration;
         }
         removed.reset(); // 실행 콜백의 소멸 코드는 이 함수를 부른 모듈 안에 있다 — 잠금 밖에서, 모듈이 내려가기 전에 놓는다
+        droppedMerged = ExtensionPassBuilder{};
     }
 
     ExtensionSceneProxyID RenderExtensionRegistrySubsystem::addProxy( unique_ptr<IExtensionSceneProxy> pProxy )
@@ -126,15 +135,17 @@ namespace sw
         }
     }
 
-    ExtensionPassBuilder RenderExtensionRegistrySubsystem::copyDeclarations() const
+    void RenderExtensionRegistrySubsystem::refreshDeclarations()
     {
-        ExtensionPassBuilder builder;
-        ScopedLock<mutex>    lock{ _mutex };
+        ScopedLock<mutex> lock{ _mutex };
+        if ( _mergedGeneration == _declarationGeneration )
+            return;
+        _mergedDeclaration = ExtensionPassBuilder{};
         for ( const ExtensionEntry& entry : _listExtension )
         {
-            builder.append( entry._declaration );
+            _mergedDeclaration.append( entry._declaration );
         }
-        return builder;
+        _mergedGeneration = _declarationGeneration;
     }
 
     void RenderExtensionRegistrySubsystem::copyProxies( vector<IExtensionSceneProxy*>& outList ) const

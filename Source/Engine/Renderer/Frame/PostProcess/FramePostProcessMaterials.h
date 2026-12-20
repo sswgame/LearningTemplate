@@ -12,6 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 
@@ -73,5 +74,6 @@ namespace sw
         FramePSOManager&                            _psoManager;
         unordered_map<hashed_string, ElementBuffer> _mapElementBuffer;
         uint64                                      _frame;
+        vector<RHIPipelineStateDesc>                _listScratchWarmDesc; ///< `prepareView` 가 뷰마다 모으는 데울 서술(프레임마다 다시 채우고 용량이 남는다)
     };
 } // namespace sw

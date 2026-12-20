@@ -78,7 +78,7 @@ namespace sw
         view._autoExposureHistory.release( _pDevice );
     }
 
-    void FrameAutoExposure::prepareAutoExposure( FrameViewTarget& view, float32 now, float32& inoutExposureScale ) const
+    void FrameAutoExposure::prepareAutoExposure( FrameViewTarget& view, float32 now, float32& inoutExposureScale )
     {
         const PostProcessValues& post = view._settings._postProcess;
         view._exposureErrorEv         = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
@@ -115,7 +115,7 @@ namespace sw
         return view._autoExposureHistory.isUnorderedAccess() ? _psoManager.getEnginePSO( RenderPassKind::AutoExposureHistogram ) : RHIPipelineStateHandle{ 0 };
     }
 
-    void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view ) const
+    void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view )
     {
         if ( _pDevice == nullptr )
             return;
@@ -124,8 +124,8 @@ namespace sw
             const AsyncLoadState status = _pDevice->pollTransfer( view._exposureReadbackTicket );
             if ( status == AsyncLoadState::Pending )
                 return;
-            vector<uint8> listByte;
-            const bool    bTaken = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, listByte );
+            vector<uint8>& listByte = _listScratchReadbackByte;
+            const bool     bTaken   = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, listByte );
             if ( bTaken == false )
                 _pDevice->discardTextureReadback( view._exposureReadbackTicket );
             float32 arrEv[2]{};

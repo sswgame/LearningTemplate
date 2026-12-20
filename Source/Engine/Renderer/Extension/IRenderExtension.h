@@ -184,7 +184,7 @@ namespace sw
             return stored._name;
         }
 
-        /** @brief 다른 확장의 선언을 그 순서대로 뒤에 붙입니다(등록된 모든 확장을 한 목록으로 — `RenderExtensionRegistrySubsystem::copyDeclarations`). */
+        /** @brief 다른 확장의 선언을 그 순서대로 뒤에 붙입니다(등록된 모든 확장을 한 목록으로 — `RenderExtensionRegistrySubsystem::refreshDeclarations`). */
         void append( const ExtensionPassBuilder& other )
         {
             _listEntry.insert( _listEntry.end(), other._listEntry.begin(), other._listEntry.end() );
@@ -234,6 +234,8 @@ namespace sw
         /** @brief 요소를 더합니다. 메시 ID 가 비었거나 인스턴스 수가 범위 밖이면 거절하고 false 입니다. */
         [[nodiscard]] bool                  add( const ExtensionDrawElement& element );
         const vector<ExtensionDrawElement>& getElements() const { return _listElement; }
+        /** @brief 요소를 비웁니다(용량은 남는다 — 렌더러가 수집기를 프레임마다 다시 쓴다). */
+        void clear() { _listElement.clear(); }
 
     private:
         vector<ExtensionDrawElement> _listElement;
