@@ -21,7 +21,6 @@ namespace
         sw::TileMapXMLData data;
         data._name      = "SampleTown";
         data._scenePath = "game/hub/maps/sample.scene.xml";
-        data._role      = "town";
         data._width     = 3;
         data._height    = 2;
         data._spawnX    = 2;
@@ -65,7 +64,6 @@ namespace
     {
         SW_EXPECT_TRUE( expected._name == actual._name );
         SW_EXPECT_TRUE( expected._scenePath == actual._scenePath );
-        SW_EXPECT_TRUE( expected._role == actual._role );
         SW_EXPECT_EQUAL( expected._width, actual._width );
         SW_EXPECT_EQUAL( expected._height, actual._height );
         SW_EXPECT_EQUAL( expected._spawnX, actual._spawnX );
@@ -348,7 +346,7 @@ SW_TEST_CASE( TileMapXMLTest, EveryFlagLayerRoundTripsAlone )
  */
 SW_TEST_CASE( TileMapXMLTest, SavedBytesMatchTheExistingFormat )
 {
-    const sw::string_view kSampleXML = R"(<TileMap name="SampleTown" width="3" height="2" scene="game/hub/maps/sample.scene.xml" role="town">
+    const sw::string_view kSampleXML = R"(<TileMap name="SampleTown" width="3" height="2" scene="game/hub/maps/sample.scene.xml">
 	<spawn x="2" y="1" />
 	<tiles>
 		<t h="0" enc="1" tr="10" tg="20" tb="30">1</t>

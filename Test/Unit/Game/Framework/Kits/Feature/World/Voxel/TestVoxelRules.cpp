@@ -23,7 +23,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 올라온 청크에서 @p block 의 수를 셉니다(공기가 아닌 블록만 센다 — 올라오지 않은 청크는 공기로 읽힌다). */
+    /** @brief 올라온 청크에서 @p block 의 수를 셉니다(올라오지 않은 청크는 공기로 읽힌다). */
     uint32 countWorldBlocks( const VoxelWorld& world, VoxelBlockIndex block )
     {
         uint32 count = 0;

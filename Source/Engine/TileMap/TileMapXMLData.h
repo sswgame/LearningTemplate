@@ -49,7 +49,7 @@ namespace sw
     };
 
     /**
-     * @brief 맵 머리(`<TileMap name width height scene role>` 루트 속성)의 칸입니다. 크기가 1 이상이고 지원 범위 안인지는 읽기가 본다(빠지면 0 이라 같은 오류다).
+     * @brief 맵 머리(`<TileMap name width height scene>` 루트 속성)의 칸입니다. 크기가 1 이상이고 지원 범위 안인지는 읽기가 본다(빠지면 0 이라 같은 오류다).
      * @details 속성 칸이라 이 선언이 정본이다(Tiled TMX `<map width height>` 와 같은 모양).
      */
     REFLECT()
@@ -65,8 +65,6 @@ namespace sw
         int32 _height{ 0 };
         PROPERTY()
         AssetRef<SceneDocument> _scene;
-        PROPERTY()
-        string _role{};
 
         TileMapHeaderParams();
     };
@@ -222,7 +220,6 @@ namespace sw
         string         _name{};
         string         _sourcePath{};
         string         _scenePath{};
-        string         _role{};
         int32          _width{ 0 };
         int32          _height{ 0 };
         int32          _spawnX{ 1 };

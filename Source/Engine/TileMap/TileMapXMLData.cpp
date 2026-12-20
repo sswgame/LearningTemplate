@@ -112,7 +112,6 @@ namespace sw
                 data._width         = header._width;
                 data._height        = header._height;
                 data._scenePath     = header._scene.path();
-                data._role          = std::move( header._role );
                 const XMLNode spawn = root.findChild( "spawn" );
                 if ( spawn.isValid() )
                 {
@@ -516,7 +515,7 @@ namespace sw
                 context.addError( "TileMap.InvalidAttributes", "'%#' has invalid attribute values (listed above)", staged._name );
                 return false;
             }
-            SW_LOG_INFO_ID( "TileMapXML.LoadedSceneRole", "Loaded '%#' (%#×%#) scene=%# role=%#", staged._name, staged._width, staged._height, staged._scenePath, staged._role );
+            SW_LOG_INFO_ID( "TileMapXML.LoadedScene", "Loaded '%#' (%#×%#) scene=%#", staged._name, staged._width, staged._height, staged._scenePath );
             return true;
         } );
         (void)context.report();
@@ -681,7 +680,6 @@ namespace sw
         header._width  = _width;
         header._height = _height;
         header._scene  = _scenePath;
-        header._role   = _role;
         XMLFields::writeProperties( root, header );
 
         XMLFields::writeEveryField( root.appendChild( "spawn" ), TileSpawnParams{ _spawnX, _spawnY } );
