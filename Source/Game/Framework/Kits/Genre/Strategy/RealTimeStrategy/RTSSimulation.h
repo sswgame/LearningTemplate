@@ -280,13 +280,20 @@ namespace sw
     public:
         static constexpr int32 kNoOwner = constant::invalid_index::kInt32;
 
-        RTSSimulation();
+        /**
+         * @brief 카탈로그와 격자 크기로 빈 판을 엽니다. 규칙은 카탈로그의 `<Rules>`(`RTSCatalog::getRules`)이다 — 게임이 C++ 값으로 주는 길은 없다(감사 K-4).
+         * @details 카탈로그 없는 판은 형식으로 없다(기본 생성자 없음). 경로 풀이가 같은 객체의 격자를 참조해 옮기거나 복사할 수 없으므로, 틀릴 수 있는 입력(규칙 범위 · 크기)을 거르는 `tryEmplace` 로 `optional` 자리에 바로 짓는다.
+         *          생성자를 직접 부르는 쪽은 `tryEmplace` 가 거르는 입력(규칙이 범위 안, 크기 1 이상)을 보장해야 한다.
+         */
+        RTSSimulation( const RTSCatalog& catalog, int32 width, int32 height );
+        RTSSimulation( const RTSSimulation& )            = delete;
+        RTSSimulation& operator=( const RTSSimulation& ) = delete;
 
         /**
-         * @brief 카탈로그와 격자 크기로 판을 비웁니다. 규칙은 카탈로그의 `<Rules>`(`RTSCatalog::getRules`)이다 — 게임이 C++ 값으로 주는 길은 없다(감사 K-4).
-         * @details 카탈로그가 없거나 크기가 1 보다 작으면 오류를 남기고 false 를 반환하며 판은 그대로입니다(1 로 올려 받지 않는다).
+         * @brief @p outWorld 자리에 판을 짓습니다(앞 판은 먼저 지운다).
+         * @return 규칙이 범위 밖이거나 크기가 1 보다 작거나 격자로 못 쓰는 크기이면 오류를 남기고 false 이며 @p outWorld 는 빈다(1 로 올려 받지 않는다).
          */
-        [[nodiscard]] bool initialize( const RTSCatalog& catalog, int32 width, int32 height );
+        [[nodiscard]] static bool tryEmplace( optional<RTSSimulation>& outWorld, const RTSCatalog& catalog, int32 width, int32 height );
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다. 유닛 · 명령의 정의는 이어 읽는 `readState` 가 id 로 다시 찾는다 — 읽기 앞에서만 부른다. 규칙 수치(고정 걸음)는 연 판의 것이다. */
         void relinkCatalog( const RTSCatalog& catalog ) { _pCatalog = &catalog; }
         /** @brief 지형이 막힌 곳(절벽, 물)을 지정합니다. 유닛을 놓기 전에 칠합니다. */
@@ -408,7 +415,7 @@ namespace sw
         bool isMatchEnded() const { return _bMatchOver != SW_FALSE; }
 
         const NavGrid&    getGrid() const { return _grid; }
-        const RTSCatalog* getCatalog() const { return _pCatalog; }
+        const RTSCatalog& getCatalog() const { return *_pCatalog; }
         const RTSRules&   getSettings() const { return _settings; }
         /** @brief 판을 연 뒤 돈 고정 걸음 수입니다. */
         RTSStep getStepCount() const { return _stepCount; }

@@ -119,17 +119,17 @@ namespace sw
      * @class SRPGBattlefield
      * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombatResult.h`, 공식은 `SRPGCombatResult.cpp`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
      * @details 카탈로그는 전장보다 오래 살아야 한다(유닛이 정의 포인터를 보관한다). 결과는 결정적이다. 같은 시드와 같은 명령이면 같은 결과가 나온다.
+     *          카탈로그 없는 전장은 형식으로 없다: 기본 생성자가 없고, 리플렉션이 만들지 않는다(`Abstract`).
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API SRPGBattlefield
     {
     public:
         REFLECT_BODY();
 
-        SRPGBattlefield();
-
         /** @brief 크기 · 기본 지형 · 시드로 전장을 엽니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). */
-        void               initialize( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed );
+        SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed );
+
         [[nodiscard]] bool setTerrain( const int2& cell, const hashed_string& terrainID );
         /** @brief 사각형(양 끝 포함)을 한 지형으로 칠하고, 칠한 셀 수를 반환합니다. */
         int32 fillTerrain( const int2& fromCell, const int2& toCell, const hashed_string& terrainID );
@@ -140,7 +140,7 @@ namespace sw
         void startBattle();
         /**
          * @brief 전투 동안 공유 땅을 빌립니다. 전장 전체(막힘 아님)를 한 번에 얻으며, 전장 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 전투가 끝나면 `releaseLand` 로 반납합니다.
-         * @return 그 위치에 남의 땅이 있으면 false 이며 땅을 묶지 않는다(전장은 단독으로 동작한다). `initialize` 뒤에 호출해야 한다.
+         * @return 그 위치에 남의 땅이 있으면 false 이며 땅을 묶지 않는다(전장은 단독으로 동작한다).
          */
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
         /** @brief 빌린 전장 땅을 반납하고 바인딩을 해제합니다(전투가 끝났을 때). */
@@ -197,7 +197,7 @@ namespace sw
          * @brief 크기, 셀마다 지형 정의 id, 유닛(기체와 파일럿 id, 탄, 레벨 둘, 셀, HP, EN, 기력, 회피, 명단 슬롯, 팀, 차례 비트), 차례(`TurnOrder`), 난수,
          *        턴, 활성 유닛, 페이즈 팀을 씁니다. 정의는 id 로 저장하고 읽을 때 카탈로그에서 찾습니다.
          *        무기 목록은 기체 정의에서 다시 만들고, 설정은 `initialize` 에서 받으므로 저장하지 않습니다. 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그와 같은 크기로 `initialize` 한 뒤에 호출해야 합니다. 데이터가 깨졌거나 없는 정의가 있으면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그와 같은 크기로 지은 전장에 읽어야 합니다. 데이터가 깨졌거나 없는 정의가 있으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
@@ -225,7 +225,7 @@ namespace sw
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
-        const SRPGCatalog*      getCatalog() const { return _pCatalog; }
+        const SRPGCatalog&      getCatalog() const { return *_pCatalog; }
         GameRandom&             getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }

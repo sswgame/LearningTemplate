@@ -156,54 +156,42 @@ namespace sw
 
 namespace sw
 {
-    CitySimulation::CitySimulation()
+    CitySimulation::CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
         : _listTile{}
         , _listBuilding{}
         , _listWalker{}
         , _eventBuffer{}
         , _roadSearch{}
-        , _pCatalog{ nullptr }
-        , _pWallet{ nullptr }
-        , _settings{}
-        , _topology{}
+        , _pCatalog{ &catalog }
+        , _pWallet{ &wallet }
+        , _settings{ catalog.getRules() }
+        , _topology{ width, height }
         , _land{}
     {
+        _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
+        _stepTimer          = FixedStepTimer( _settings._fixedStep, 5.0f );
+        _floodFertility     = _settings._floodFertilityStart;
+        _bDesirabilityDirty = SW_TRUE;
+        _random.setSeed( _settings._randomSeed );
     }
 
-    bool CitySimulation::initialize( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
+    optional<CitySimulation> CitySimulation::make( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
     {
-        const CityRules& settings = catalog.getRules();
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "CitySimulation.CitySimulationRefusedMapSize", "CitySimulation: refused map size %#x%# (needs >= 1 in both)", width, height );
-            return false;
+            return nullopt;
         }
-        if ( ConfigRangeUtil::acceptRanges( settings, "CitySimulation" ) == false )
-            return false;
-        _pCatalog = &catalog;
-        _pWallet  = &wallet;
-        _settings = settings;
-        _topology = GridTopology{ width, height };
-        _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
-        _listBuilding.clear();
-        _listWalker.clear();
-        _eventBuffer.clear();
-        _stepTimer = FixedStepTimer( settings._fixedStep, 5.0f );
-        _random.setSeed( settings._randomSeed );
-        _stepCount          = CityStep{};
-        _floodFertility     = settings._floodFertilityStart;
-        _wageDebt           = 0.0f;
-        _monthIncome        = 0;
-        _workforce          = 0;
-        _employed           = 0;
-        _bRoadsDirty        = SW_FALSE;
-        _bDesirabilityDirty = SW_TRUE;
-        return true;
+        if ( ConfigRangeUtil::acceptRanges( catalog.getRules(), "CitySimulation" ) == false )
+            return nullopt;
+        optional<CitySimulation> city;
+        city.emplace( CitySimulation( catalog, width, height, wallet ) );
+        return city;
     }
 
     optional<int32> CitySimulation::findTerrainIndex( const hashed_string& id ) const
     {
-        return _pCatalog != nullptr ? _pCatalog->findTerrainIndex( id ) : nullopt;
+        return _pCatalog->findTerrainIndex( id );
     }
 
     bool CitySimulation::isTerrainBlocked( const CityTile& tile ) const
@@ -274,7 +262,7 @@ namespace sw
             return CityPlaceResult::Occupied;
         if ( isTerrainBlocked( tile ) )
             return CityPlaceResult::BadTerrain;
-        if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, _pCatalog->getRoadCost() ) == false ) // 격자가 있으면 `initialize` 가 카탈로그를 받았다
+        if ( _pWallet->trySpend( _settings._currency, _pCatalog->getRoadCost() ) == false )
             return CityPlaceResult::NotEnoughMoney;
         (void)_land.claimRect( x, y, x, y, LandClaim::Walkable ); // 위에서 이미 확인했다
         tile._bRoad  = SW_TRUE;
@@ -302,7 +290,7 @@ namespace sw
 
     CityPlaceResult CitySimulation::placeBuilding( const hashed_string& buildingID, int32 x, int32 y )
     {
-        const CityBuildingDef* pDef = _pCatalog != nullptr ? _pCatalog->findBuilding( buildingID ) : nullptr;
+        const CityBuildingDef* pDef = _pCatalog->findBuilding( buildingID );
         if ( pDef == nullptr )
             return CityPlaceResult::UnknownBuilding;
         // 범위를 먼저 확인한다. 발밑 일부만 맵 밖이어도 "땅이 나쁘다" 가 아니라 "범위 밖" 으로 처리한다.
@@ -322,7 +310,7 @@ namespace sw
                     return CityPlaceResult::BadTerrain;
             }
         }
-        if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, pDef->_cost ) == false )
+        if ( _pWallet->trySpend( _settings._currency, pDef->_cost ) == false )
             return CityPlaceResult::NotEnoughMoney;
         (void)_land.claimRect( x, y, x + pDef->_size - 1, y + pDef->_size - 1, LandClaim::Blocking ); // 위에서 타일마다 확인했다
 
@@ -1011,9 +999,9 @@ namespace sw
         const int32 wages = static_cast<int32>( _wageDebt );
         _wageDebt -= static_cast<float32>( wages );
         // 결산에서 돈이 모자라면 빚이 된다(임금은 미룰 수 없다).
-        if ( _pWallet != nullptr && income > wages )
+        if ( income > wages )
             _pWallet->add( _settings._currency, income - wages );
-        else if ( _pWallet != nullptr && income < wages )
+        else if ( income < wages )
             _pWallet->charge( _settings._currency, wages - income );
         _monthIncome = income - wages;
         _eventBuffer.push( CityEvent{ _monthIncome, nullopt, CityEvent::Kind::MonthEnded } );
@@ -1042,7 +1030,7 @@ namespace sw
     float32 CitySimulation::computeCultureCoverage() const
     {
         vector<int32> listCulture; // 문화 서비스의 행 번호
-        for ( size_t serviceIndex = 0; _pCatalog != nullptr && serviceIndex < _pCatalog->getServiceRows().size(); ++serviceIndex )
+        for ( size_t serviceIndex = 0; serviceIndex < _pCatalog->getServiceRows().size(); ++serviceIndex )
         {
             if ( _pCatalog->getServiceRows()[serviceIndex]._bCulture )
                 listCulture.push_back( static_cast<int32>( serviceIndex ) );
@@ -1086,8 +1074,6 @@ namespace sw
     {
         // 지도 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다. 줄어 밖에 건물 · 도로가 남으면 거절하고, 늘어난 칸은 지금 지형 그대로다(감사 A-6).
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         // 땅 · 서비스는 행 번호로 든다 — 행 id 를 앞에 적어, 행이 늘거나 자리가 바뀐 카탈로그(다시 읽기 · 패치)에서 지금 번호로 옮긴다. 없어진 땅은 거절하고 없어진 서비스는 버린다.
         const vector<int32> listTerrainRow = CitySimulationInternal::serializeRows( io, _pCatalog->getTerrainRows() );
         const vector<int32> listServiceRow = CitySimulationInternal::serializeRows( io, _pCatalog->getServiceRows() );

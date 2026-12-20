@@ -56,19 +56,25 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 승패가 나지 않았으며 사람이 지휘하면 true 입니다(자동 플레이면 false). */
-        bool                      isAwaitingCommand() const;
-        bool                      isAcceptingInput() const override { return isAwaitingCommand(); }
-        const ConquestSimulation& getWorld() const { return _world; }
+        bool isAwaitingCommand() const;
+        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireWorld`, 클라이언트 뷰는 열린 판에서만 돈다). */
+        const ConquestSimulation& getWorld() const { return requireWorld(); }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const ConquestCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판의 x 를 절대 자리로 옮깁니다. */
         static AbsolutePosition makePosition( float32 x );
+        /** @brief 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `find…` 다. */
+        int32   getTerritory() const { return requireWorld().computeTerritory(); }
+        int32   getSquadSize() const { return requireWorld().getSquadSize(); }
+        float32 getCommanderX() const { return requireWorld().getCommander()._x; }
+        /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(판이 아직 없다). */
         FUNCTION( Watch = "Conquest.Territory", Tooltip = "Sites the player owns" )
-        int32 getTerritory() const { return isStarted() ? _world.computeTerritory() : 0; }
+        optional<int32> findTerritory() const { return _world.has_value() ? optional<int32>( _world->computeTerritory() ) : nullopt; }
         FUNCTION( Watch = "Conquest.Squad", Tooltip = "Soldiers in the commander's squad" )
-        int32 getSquadSize() const { return _world.getSquadSize(); }
+        optional<int32> findSquadSize() const { return _world.has_value() ? optional<int32>( _world->getSquadSize() ) : nullopt; }
         FUNCTION( Watch = "Conquest.CommanderX", Tooltip = "Commander X (m)" )
-        float32 getCommanderX() const { return _world.getCommander()._x; }
+        optional<float32> findCommanderX() const { return _world.has_value() ? optional<float32>( _world->getCommander()._x ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -77,6 +83,19 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const ConquestSimulation& requireWorld() const
+        {
+            if ( _world.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_world;
+        }
+        ConquestSimulation& requireWorld()
+        {
+            if ( _world.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_world;
+        }
         /** @brief 씬 데이터의 시작 건물을 지을 수 있는지 봅니다(건물이 병사를 훈련하고 거점 · 병종이 카탈로그에 있다). 틀렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateLayout() const;
         /** @brief 자동 플레이의 한 걸음 — 훈련하고, 돌격을 명령하고, 지휘관을 오른쪽으로 보냅니다. */
@@ -104,8 +123,8 @@ namespace sw
 
         BoundAssetRef<ConquestCatalog> _pCatalog;
         PROPERTY( CustomState )
-        ConquestSimulation _world;
-        ConsumerLease      _eventLease;
+        optional<ConquestSimulation> _world; ///< 열린 판(열리지 않았으면 비어 있다). 카탈로그 없는 판이 형식으로 없다
+        ConsumerLease                _eventLease;
         PROPERTY( Transient )
         vector<ConquestEvent> _listEvent;
 

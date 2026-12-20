@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -95,7 +96,6 @@ namespace sw
         template <typename TState, typename TSetup, typename TStep>
         [[nodiscard]] static bool isDeterministic( TSetup&& setup, TStep&& step, int32 stepCount )
         {
-            const int32        savedStep = stepCount / 2;
             unique_ptr<TState> pFirst    = make_unique<TState>();
             unique_ptr<TState> pSecond   = make_unique<TState>();
             unique_ptr<TState> pSaved    = make_unique<TState>();
@@ -103,26 +103,52 @@ namespace sw
             const bool         bAllSetUp = setup( *pFirst ) && setup( *pSecond ) && setup( *pSaved ) && setup( *pRestored );
             if ( bAllSetUp == false )
                 return false;
+            return isDeterministicOn( *pFirst, *pSecond, *pSaved, *pRestored, step, stepCount );
+        }
+
+        /**
+         * @brief `isDeterministic` 의 만들기 판입니다. 기본 생성자가 없는 형식(카탈로그를 빌려야 서는 상태)은 @p make 가 돌려주는 `optional<TState>` 로 넷을 만들고 판정은 같습니다.
+         * @param make `optional<TState>()` — 같은 카탈로그 · 시드로 새 상태 하나를 만듭니다. 비어 있으면 실패입니다.
+         */
+        template <typename TState, typename TMake, typename TStep>
+        [[nodiscard]] static bool isDeterministicMade( TMake&& make, TStep&& step, int32 stepCount )
+        {
+            optional<TState> first    = make();
+            optional<TState> second   = make();
+            optional<TState> saved    = make();
+            optional<TState> restored = make();
+            const bool       bAllMade = first.has_value() && second.has_value() && saved.has_value() && restored.has_value();
+            if ( bAllMade == false )
+                return false;
+            return isDeterministicOn( *first, *second, *saved, *restored, step, stepCount );
+        }
+
+    private:
+        /** @brief `isDeterministic` 의 판정 몸통입니다. 넷은 같은 입력으로 지어 둔 새 상태입니다. */
+        template <typename TState, typename TStep>
+        [[nodiscard]] static bool isDeterministicOn( TState& first, TState& second, TState& saved, TState& restored, TStep&& step, int32 stepCount )
+        {
+            const int32 savedStep = stepCount / 2;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
-                step( *pFirst, stepIndex );
-                step( *pSecond, stepIndex );
+                step( first, stepIndex );
+                step( second, stepIndex );
             }
-            if ( hasSameState( *pFirst, *pSecond ) == false )
+            if ( hasSameState( first, second ) == false )
                 return false;
 
             for ( int32 stepIndex = 0; stepIndex < savedStep; ++stepIndex )
             {
-                step( *pSaved, stepIndex );
+                step( saved, stepIndex );
             }
-            if ( roundTrips( *pSaved, *pRestored ) == false )
+            if ( roundTrips( saved, restored ) == false )
                 return false;
             for ( int32 stepIndex = savedStep; stepIndex < stepCount; ++stepIndex )
             {
-                step( *pSaved, stepIndex );
-                step( *pRestored, stepIndex );
+                step( saved, stepIndex );
+                step( restored, stepIndex );
             }
-            return hasSameState( *pSaved, *pRestored ) && hasSameState( *pRestored, *pFirst );
+            return hasSameState( saved, restored ) && hasSameState( restored, first );
         }
     };
 } // namespace sw

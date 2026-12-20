@@ -41,7 +41,7 @@ namespace
     /** @brief 짜인 한 판입니다. 두 플레이어가 대칭으로 본진 · 일꾼 · 광물 · 해병을 갖는다. */
     struct ScriptedMatch
     {
-        sw::RTSSimulation         _world;
+        sw::optional<sw::RTSSimulation> _world;
         sw::Wallet                _arrWallet[2];
         sw::vector<sw::RTSUnitID> _arrArmy[2];
         sw::vector<sw::RTSUnitID> _arrWorker[2];
@@ -49,34 +49,34 @@ namespace
 
         bool setUp( const sw::RTSCatalog& catalog )
         {
-            if ( _world.initialize( catalog, kMapSize, kMapSize ) == false )
+            if ( sw::RTSSimulation::tryEmplace( _world, catalog, kMapSize, kMapSize ) == false )
                 return false;
             for ( int32 y = 20; y < 28; ++y )
             {
-                _world.setTerrainBlocked( 24, y, true ); // 가운데 벽 — 무리 이동이 돌아간다
+                _world->setTerrainBlocked( 24, y, true ); // 가운데 벽 — 무리 이동이 돌아간다
             }
             for ( int32 player = 0; player < 2; ++player )
             {
-                _arrWallet[player].add( _world.getSettings()._mineralCurrency, 600 );
-                (void)_world.addPlayer( player, _arrWallet[player], sw::float3{} );
+                _arrWallet[player].add( _world->getSettings()._mineralCurrency, 600 );
+                (void)_world->addPlayer( player, _arrWallet[player], sw::float3{} );
             }
             for ( int32 player = 0; player < 2; ++player )
             {
                 const auto at = [player]( float32 x, float32 z )
                 { return player == 0 ? sw::float3{ x, 0.0f, z } : sw::float3{ kMapSize - x, 0.0f, kMapSize - z }; };
-                _arrDepot[player] = _world.spawnUnit( kDepot, player, at( 4.5f, 4.5f ) );
+                _arrDepot[player] = _world->spawnUnit( kDepot, player, at( 4.5f, 4.5f ) );
                 for ( int32 index = 0; index < 4; ++index )
                 {
-                    (void)_world.spawnUnit( kMinerals, sw::RTSSimulation::kNoOwner, at( 12.5f, 3.5f + static_cast<float32>( index ) ) );
+                    (void)_world->spawnUnit( kMinerals, sw::RTSSimulation::kNoOwner, at( 12.5f, 3.5f + static_cast<float32>( index ) ) );
                 }
                 for ( int32 index = 0; index < 4; ++index )
                 {
-                    _arrWorker[player].push_back( _world.spawnUnit( kWorker, player, at( 9.5f, 3.5f + static_cast<float32>( index ) ) ) );
+                    _arrWorker[player].push_back( _world->spawnUnit( kWorker, player, at( 9.5f, 3.5f + static_cast<float32>( index ) ) ) );
                 }
                 for ( int32 index = 0; index < 8; ++index )
                 {
                     const int32 gridRow = index / 4;
-                    _arrArmy[player].push_back( _world.spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( gridRow ) ) ) );
+                    _arrArmy[player].push_back( _world->spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( gridRow ) ) ) );
                 }
             }
             return _arrDepot[0].isValid() && _arrDepot[1].isValid();
@@ -85,7 +85,7 @@ namespace
         /** @brief 월드와 빌려 준 지갑을 함께 싣습니다 — 지갑은 월드 밖이라 월드 바이트에 없다(결정성 테스트가 판 전체로 쓴다). */
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
-            io.value( _world );
+            io.value( *_world );
             io.value( _arrWallet[0] );
             io.value( _arrWallet[1] );
         }
@@ -99,24 +99,24 @@ namespace
                 {
                     if ( second == 0 )
                     {
-                        const sw::RTSUnitID mineral = _world.findNearestResource( _world.findUnit( _arrWorker[player][0] )->_position, sw::RTSResourceKind::Minerals, 20.0f );
+                        const sw::RTSUnitID mineral = _world->findNearestResource( _world->findUnit( _arrWorker[player][0] )->_position, sw::RTSResourceKind::Minerals, 20.0f );
                         for ( size_t index = 1; index < _arrWorker[player].size(); ++index )
                         {
-                            (void)_world.issueGather( _arrWorker[player][index], mineral );
+                            (void)_world->issueGather( _arrWorker[player][index], mineral );
                         }
-                        (void)_world.train( _arrDepot[player], kWorker );
-                        (void)_world.train( _arrDepot[player], kMarine );
+                        (void)_world->train( _arrDepot[player], kWorker );
+                        (void)_world->train( _arrDepot[player], kMarine );
                         const sw::int2 site = player == 0 ? sw::int2{ 3, 12 } : sw::int2{ kMapSize - 5, kMapSize - 14 };
-                        (void)_world.issueBuild( _arrWorker[player][0], kSupply, site );
+                        (void)_world->issueBuild( _arrWorker[player][0], kSupply, site );
                     }
                     if ( second == 4 )
-                        (void)_world.issueGroupMove( _arrArmy[player], sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, true );
+                        (void)_world->issueGroupMove( _arrArmy[player], sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, true );
                     if ( second == 20 )
-                        (void)_world.issueGroupMove( _arrArmy[player], _world.findUnit( _arrDepot[1 - player] )->_position, true, true );
+                        (void)_world->issueGroupMove( _arrArmy[player], _world->findUnit( _arrDepot[1 - player] )->_position, true, true );
                 }
                 for ( int32 tick = 0; tick < 30; ++tick )
                 {
-                    (void)_world.update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+                    (void)_world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
                 }
             }
         }
@@ -146,7 +146,7 @@ namespace
     uint64 digestMatch( const ScriptedMatch& match )
     {
         Digest                   digest;
-        const sw::RTSSimulation& world = match._world;
+        const sw::RTSSimulation& world = *match._world;
         digest.add( world.getStepCount().getTicks() );
         digest.add( world.getWinningTeam().value_or( sw::kNoTeam ) ); // 요약은 상태 값을 그대로 섞는다. 끝나지 않은 판의 칸 값은 팀 정본의 kNoTeam 이다
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
@@ -322,18 +322,18 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
     match.run( 0, 40 );
     // 판이 실제로 돌았는지 먼저 본다 — 싸움(체력이 준 유닛) · 죽음 · 채취(지갑) · 안개(본 적 있는 칸)
     int32 damagedCount = 0;
-    match._world.forEachUnit( [&]( const sw::RTSUnit& unit )
+    match._world->forEachUnit( [&]( const sw::RTSUnit& unit )
     { damagedCount += unit._hp < unit._pDef->_hp ? 1 : 0; } );
     int32 exploredCount = 0;
     for ( int32 y = 0; y < kMapSize; ++y )
     {
         for ( int32 x = 0; x < kMapSize; ++x )
         {
-            exploredCount += match._world.getVisibility( 0, sw::int2{ x, y } ) != sw::RTSVisibility::Unexplored ? 1 : 0;
+            exploredCount += match._world->getVisibility( 0, sw::int2{ x, y } ) != sw::RTSVisibility::Unexplored ? 1 : 0;
         }
     }
     SW_EXPECT_TRUE( damagedCount > 0 );
-    SW_EXPECT_TRUE( match._world.getMinerals( 0 ) != 600 );
+    SW_EXPECT_TRUE( match._world->getMinerals( 0 ) != 600 );
     SW_EXPECT_TRUE( 0 < exploredCount && exploredCount < kMapSize * kMapSize );
     // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 생산 대기열 머리 유지 · 공격 이동 취소 · 발자국 순회 정리가 든 뒤 두 번 돌려 같은 값을 확인하고 다시 적었다).
     SW_EXPECT_EQUAL( 4684021538399429980ull, digestMatch( match ) );
@@ -352,11 +352,11 @@ SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
     straight.run( 0, 20 );
 
     sw::Archive written;
-    straight._world.writeState( written );
+    straight._world->writeState( written );
     ScriptedMatch restored;
     SW_REQUIRE_TRUE( restored.setUp( catalog ) );
     sw::Archive reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( restored._world.readState( reading ) );
+    SW_REQUIRE_TRUE( restored._world->readState( reading ) );
     for ( int32 player = 0; player < 2; ++player )
     {
         sw::Archive walletWritten;
@@ -369,7 +369,7 @@ SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
     ScriptedMatch again;
     SW_REQUIRE_TRUE( again.setUp( catalog ) );
     sw::Archive readingAgain( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( again._world.readState( readingAgain ) );
+    SW_REQUIRE_TRUE( again._world->readState( readingAgain ) );
     for ( int32 player = 0; player < 2; ++player )
     {
         again._arrWallet[player] = restored._arrWallet[player];
@@ -386,8 +386,7 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
 {
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
-    sw::RTSSimulation world;
-    SW_REQUIRE_TRUE( world.initialize( catalog, RTSFixture::kSize, RTSFixture::kSize ) );
+    sw::RTSSimulation world( catalog, RTSFixture::kSize, RTSFixture::kSize );
     sw::Wallet wallet;
     SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
 
@@ -464,31 +463,31 @@ namespace
     /** @brief 두 팀이 보급고 하나 · 해병 하나씩 갖고, 해병이 서로의 보급고를 맞대칭 자리에서 친다. 두 보급고가 같은 걸음에 무너진다. */
     struct MutualDestruction
     {
-        sw::RTSSimulation _world;
+        sw::optional<sw::RTSSimulation> _world;
         sw::Wallet        _arrWallet[2];
 
         bool setUp( const sw::RTSCatalog& catalog )
         {
-            if ( _world.initialize( catalog, kMapSize, kMapSize ) == false )
+            if ( sw::RTSSimulation::tryEmplace( _world, catalog, kMapSize, kMapSize ) == false )
                 return false;
             for ( int32 player = 0; player < 2; ++player )
             {
-                (void)_world.addPlayer( player, _arrWallet[player], sw::float3{} );
+                (void)_world->addPlayer( player, _arrWallet[player], sw::float3{} );
             }
             // 보급고 0 은 x 4..6, 보급고 1 은 x 20..22 를 덮는다. 해병은 겨누는 보급고 가장자리에서 같은 거리(2.5)에 선다.
-            const sw::RTSUnitID depot0  = _world.spawnUnit( kSupply, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
-            const sw::RTSUnitID depot1  = _world.spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
-            const sw::RTSUnitID marine0 = _world.spawnUnit( kMarine, 0, sw::float3{ 17.5f, 0.0f, 5.0f } );
-            const sw::RTSUnitID marine1 = _world.spawnUnit( kMarine, 1, sw::float3{ 8.5f, 0.0f, 5.0f } );
-            return _world.issueAttack( marine0, depot1 ) == sw::RTSCommandResult::Ok && _world.issueAttack( marine1, depot0 ) == sw::RTSCommandResult::Ok;
+            const sw::RTSUnitID depot0  = _world->spawnUnit( kSupply, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
+            const sw::RTSUnitID depot1  = _world->spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
+            const sw::RTSUnitID marine0 = _world->spawnUnit( kMarine, 0, sw::float3{ 17.5f, 0.0f, 5.0f } );
+            const sw::RTSUnitID marine1 = _world->spawnUnit( kMarine, 1, sw::float3{ 8.5f, 0.0f, 5.0f } );
+            return _world->issueAttack( marine0, depot1 ) == sw::RTSCommandResult::Ok && _world->issueAttack( marine1, depot0 ) == sw::RTSCommandResult::Ok;
         }
 
         /** @brief 판이 끝날 때까지(넉넉히 200 초 상한) 고정 걸음으로 돌립니다. */
         void runUntilOver()
         {
-            for ( int32 step = 0; step < 4000 && _world.isMatchEnded() == false; ++step )
+            for ( int32 step = 0; step < 4000 && _world->isMatchEnded() == false; ++step )
             {
-                (void)_world.update( sw::GameSeconds{ 0.05f }, 1.0f );
+                (void)_world->update( sw::GameSeconds{ 0.05f }, 1.0f );
             }
         }
     };
@@ -508,23 +507,23 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
     first.runUntilOver();
     second.runUntilOver();
 
-    SW_REQUIRE_TRUE( first._world.isMatchEnded() );
-    SW_EXPECT_FALSE( first._world.getWinningTeam().has_value() );
-    SW_EXPECT_TRUE( first._world.findPlayer( 0 )->_bDefeated != SW_FALSE && first._world.findPlayer( 1 )->_bDefeated != SW_FALSE );
+    SW_REQUIRE_TRUE( first._world->isMatchEnded() );
+    SW_EXPECT_FALSE( first._world->getWinningTeam().has_value() );
+    SW_EXPECT_TRUE( first._world->findPlayer( 0 )->_bDefeated != SW_FALSE && first._world->findPlayer( 1 )->_bDefeated != SW_FALSE );
 
     sw::Archive firstBytes;
     sw::Archive secondBytes;
-    first._world.writeState( firstBytes );
-    second._world.writeState( secondBytes );
+    first._world->writeState( firstBytes );
+    second._world->writeState( secondBytes );
     SW_REQUIRE_EQUAL( firstBytes.getSize(), secondBytes.getSize() );
     SW_EXPECT_TRUE( std::memcmp( firstBytes.getData(), secondBytes.getData(), firstBytes.getSize() ) == 0 );
 
     MutualDestruction restored;
     SW_REQUIRE_TRUE( restored.setUp( catalog ) );
     sw::Archive reading( firstBytes.getData(), firstBytes.getSize() );
-    SW_REQUIRE_TRUE( restored._world.readState( reading ) );
-    SW_EXPECT_TRUE( restored._world.isMatchEnded() );
-    SW_EXPECT_FALSE( restored._world.getWinningTeam().has_value() );
+    SW_REQUIRE_TRUE( restored._world->readState( reading ) );
+    SW_EXPECT_TRUE( restored._world->isMatchEnded() );
+    SW_EXPECT_FALSE( restored._world->getWinningTeam().has_value() );
 }
 
 /**
@@ -534,8 +533,7 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 {
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
-    sw::RTSSimulation world;
-    SW_REQUIRE_TRUE( world.initialize( catalog, RTSFixture::kSize, RTSFixture::kSize ) );
+    sw::RTSSimulation world( catalog, RTSFixture::kSize, RTSFixture::kSize );
     sw::Wallet wallet;
     SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
 
@@ -635,8 +633,7 @@ SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 {
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
-    sw::RTSSimulation world;
-    SW_REQUIRE_TRUE( world.initialize( catalog, kMapSize, kMapSize ) );
+    sw::RTSSimulation world( catalog, kMapSize, kMapSize );
 
     float32 advanced = 0.0f;
     for ( int32 frame = 0; frame < 30; ++frame )
@@ -671,9 +668,9 @@ SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
     const sw::float3    first{ 20.0f, 0.0f, 12.0f };
     const sw::float3    second{ 20.0f, 0.0f, 30.0f };
 
-    SW_REQUIRE_TRUE( match._world.issueAttackMove( marine, first ) == sw::RTSCommandResult::Ok );
-    SW_REQUIRE_TRUE( match._world.issueAttackMove( marine, second, true ) == sw::RTSCommandResult::Ok );
-    const sw::RTSUnit* pMarine = match._world.findUnit( marine );
+    SW_REQUIRE_TRUE( match._world->issueAttackMove( marine, first ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( match._world->issueAttackMove( marine, second, true ) == sw::RTSCommandResult::Ok );
+    const sw::RTSUnit* pMarine = match._world->findUnit( marine );
     SW_REQUIRE_NOT_NULL( pMarine );
     SW_REQUIRE_EQUAL( size_t( 2 ), pMarine->_listOrder.size() );
     SW_EXPECT_TRUE( pMarine->_listOrder.front()._type == sw::RTSOrderKind::AttackMove );
@@ -681,11 +678,11 @@ SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
     SW_EXPECT_NEAR( second._z, pMarine->_listOrder.back()._target._z, 0.001f );
 
     // 쉬프트 없이 내리면 앞의 명령을 지우고 그것 하나만 남는다
-    SW_REQUIRE_TRUE( match._world.issueAttackMove( marine, second ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( match._world->issueAttackMove( marine, second ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), pMarine->_listOrder.size() );
 
-    SW_EXPECT_TRUE( match._world.issueAttackMove( match._arrDepot[0], first ) == sw::RTSCommandResult::CannotDo ); // 건물은 움직이지 못한다
-    SW_EXPECT_TRUE( match._world.issueAttackMove( sw::RTSUnitID{}, first ) == sw::RTSCommandResult::InvalidUnit );
+    SW_EXPECT_TRUE( match._world->issueAttackMove( match._arrDepot[0], first ) == sw::RTSCommandResult::CannotDo ); // 건물은 움직이지 못한다
+    SW_EXPECT_TRUE( match._world->issueAttackMove( sw::RTSUnitID{}, first ) == sw::RTSCommandResult::InvalidUnit );
 }
 
 /** @brief [RTSSimulationTest] 생산 취소는 대기열의 마지막 것을 빼고 그 비용을 돌려준다. 빈 대기열과 없는 건물은 false 다. */
@@ -696,26 +693,26 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     const sw::RTSUnitID     depot    = match._arrDepot[0];
-    const sw::hashed_string minerals = match._world.getSettings()._mineralCurrency;
+    const sw::hashed_string minerals = match._world->getSettings()._mineralCurrency;
     const int64             before   = match._arrWallet[0].getBalance( minerals );
 
-    SW_REQUIRE_TRUE( match._world.train( depot, kWorker ) == sw::RTSCommandResult::Ok ); // 50
-    SW_REQUIRE_TRUE( match._world.train( depot, kMarine ) == sw::RTSCommandResult::Ok ); // 50
+    SW_REQUIRE_TRUE( match._world->train( depot, kWorker ) == sw::RTSCommandResult::Ok ); // 50
+    SW_REQUIRE_TRUE( match._world->train( depot, kMarine ) == sw::RTSCommandResult::Ok ); // 50
     SW_EXPECT_EQUAL( before - 100, match._arrWallet[0].getBalance( minerals ) );
 
-    SW_REQUIRE_TRUE( match._world.cancelTrain( depot ) );
-    const sw::RTSUnit* pDepot = match._world.findUnit( depot );
+    SW_REQUIRE_TRUE( match._world->cancelTrain( depot ) );
+    const sw::RTSUnit* pDepot = match._world->findUnit( depot );
     SW_REQUIRE_NOT_NULL( pDepot );
     SW_REQUIRE_EQUAL( size_t( 1 ), pDepot->_listProduction.size() );
     SW_EXPECT_TRUE( pDepot->_listProduction.front() == kWorker ); // 마지막에 넣은 해병이 빠졌다
     SW_EXPECT_EQUAL( before - 50, match._arrWallet[0].getBalance( minerals ) );
 
-    SW_REQUIRE_TRUE( match._world.cancelTrain( depot ) );
+    SW_REQUIRE_TRUE( match._world->cancelTrain( depot ) );
     SW_EXPECT_TRUE( pDepot->_listProduction.empty() );
     SW_EXPECT_EQUAL( before, match._arrWallet[0].getBalance( minerals ) );
 
-    SW_EXPECT_FALSE( match._world.cancelTrain( depot ) ); // 빈 대기열
-    SW_EXPECT_FALSE( match._world.cancelTrain( sw::RTSUnitID{} ) );
+    SW_EXPECT_FALSE( match._world->cancelTrain( depot ) ); // 빈 대기열
+    SW_EXPECT_FALSE( match._world->cancelTrain( sw::RTSUnitID{} ) );
     SW_EXPECT_EQUAL( before, match._arrWallet[0].getBalance( minerals ) ); // 거절은 돈을 건드리지 않는다
 }
 
@@ -727,8 +724,7 @@ SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
 {
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
-    sw::RTSSimulation world;
-    SW_REQUIRE_TRUE( world.initialize( catalog, kMapSize, kMapSize ) );
+    sw::RTSSimulation world( catalog, kMapSize, kMapSize );
     sw::Wallet wallet;
     wallet.add( world.getSettings()._mineralCurrency, 1000 );
     SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
@@ -779,8 +775,7 @@ SW_TEST_CASE( RTSSimulationTest, BlockedSpawnKeepsFinishedUnitQueued )
 {
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
-    sw::RTSSimulation world;
-    SW_REQUIRE_TRUE( world.initialize( catalog, kMapSize, kMapSize ) );
+    sw::RTSSimulation world( catalog, kMapSize, kMapSize );
     // 본진 자리(4..7 칸)만 남기고 땅을 모두 막는다.
     constexpr int32 kDepotFirst = 4;
     constexpr int32 kDepotLast  = 7;
@@ -829,7 +824,7 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
     { return match.setUp( catalog ); };
     const auto step = []( ScriptedMatch& match, int32 stepIndex )
     {
-        sw::RTSSimulation& world = match._world;
+        sw::RTSSimulation& world = *match._world;
         for ( int32 player = 0; player < 2; ++player )
         {
             if ( stepIndex == 0 )

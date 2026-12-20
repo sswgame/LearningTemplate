@@ -171,19 +171,18 @@ namespace sw
      *          사기: 지휘관이 살아 있고 `_moraleRadius` 안이면 플레이어 병사의 피해가 늘어난다.
      *          성벽이 서 있는 거점의 점령 구역 안 수비대는 `_wallProtection` 만큼 피해를 덜 받는다. 충차는 성문(부서지면 성벽)만 공격하고, 사다리는 싸우지 않는다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API ConquestSimulation
     {
     public:
         REFLECT_BODY();
 
-        ConquestSimulation();
-
         /**
-         * @brief 새 판을 시작합니다. 거점, 주둔군, 시작 자원을 두고, 지휘관을 첫 플레이어 거점(가장 왼쪽)에 놓습니다.
-         * @return 주둔군의 병종이 카탈로그에 없거나 지휘관의 부활 규칙이 틀렸으면 오류를 남기고 false 입니다(그 주둔군 없이 선 판이다).
+         * @brief 새 판을 엽니다. 거점, 주둔군, 시작 자원을 두고, 지휘관을 첫 플레이어 거점(가장 왼쪽)에 놓습니다.
+         *        카탈로그 없는 판은 형식으로 없다: 기본 생성자가 없고, 리플렉션이 만들지 않는다(`Abstract`).
+         * @return 주둔군의 병종이 카탈로그에 없거나 지휘관의 부활 규칙이 틀렸으면 오류를 남기고 비어 있다.
          */
-        [[nodiscard]] bool initialize( const ConquestCatalog& catalog );
+        [[nodiscard]] static optional<ConquestSimulation> make( const ConquestCatalog& catalog );
         /** @brief 프레임 시간을 받아 고정 걸음으로 진행합니다. */
         void update( GameSeconds frameTime );
 
@@ -212,7 +211,7 @@ namespace sw
         /**
          * @brief 거점(정의 id, 성문, 성벽, 점령), 건물(정의 id, 대기열, 진행, 슬롯, 일꾼), 병사, 자원, 지휘관, 고정 걸음, 지난 시간, 수입, 웨이브 타이머,
          *        다음 병사 번호, 승패를 씁니다. 정의는 id 로 저장하고 읽을 때 카탈로그에서 찾습니다. 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그로 `initialize` 한 뒤에 호출해야 합니다. 데이터가 깨졌거나 없는 정의가 있거나 값이 범위 밖이면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 같은 카탈로그로 `make` 한 판에 호출해야 합니다. 데이터가 깨졌거나 없는 정의가 있거나 값이 범위 밖이면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
@@ -237,6 +236,10 @@ namespace sw
         MatchResult getResult() const { return _result; }
 
     private:
+        explicit ConquestSimulation( const ConquestCatalog& catalog );
+        /** @brief 거점 · 주둔군 · 지휘관을 둡니다. 주둔군이나 부활 규칙이 틀렸으면 false 입니다. */
+        [[nodiscard]] bool populate();
+
         /** @brief 노릴 대상입니다. 병사, 지휘관, 거점 구조물(성문과 성벽) 중 하나입니다. */
         struct Target
         {

@@ -196,7 +196,7 @@ namespace sw
         RTSCommanderAI&  self    = *static_cast<RTSCommanderAI*>( context._pOwner );
         RTSSimulation&   world   = *self._pWorld;
         const RTSPlayer* pPlayer = world.findPlayer( self._player );
-        if ( pPlayer->_supplyCap >= world.getCatalog()->getSupplyMax() || pPlayer->_supplyCap - pPlayer->_supplyUsed > self._settings._supplyMargin )
+        if ( pPlayer->_supplyCap >= world.getCatalog().getSupplyMax() || pPlayer->_supplyCap - pPlayer->_supplyUsed > self._settings._supplyMargin )
             return ActionResult::Failed;
         // 짓고 있거나 지으러 가는 보급 건물이 있으면 기다린다.
         if ( world.countPlanned( self._player, self._units._supplyID.key() ) > world.countUnits( self._player, self._units._supplyID.key(), false ) )

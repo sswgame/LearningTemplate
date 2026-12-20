@@ -78,7 +78,7 @@ SW_TEST_CASE( ConquestGameModeTest, CommandsBeforeTheMatchOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->submitCommanderMove( 1.0f ) );
     SW_EXPECT_FALSE( pGameMode->submitOrder( ConquestOrder::Charge ) );
     SW_EXPECT_TRUE( pGameMode->submitTrain() == ConquestResult::InvalidBuilding );
-    SW_EXPECT_EQUAL( 0, pGameMode->getTerritory() );
+    SW_EXPECT_FALSE( pGameMode->findTerritory().has_value() );
 }
 
 /** @brief [ConquestGameModeTest] 시작 건물이 훈련하지 않는 병종이면 오류를 남기고 판을 열지 않는다 */
