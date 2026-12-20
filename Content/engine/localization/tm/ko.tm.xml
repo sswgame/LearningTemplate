@@ -7,6 +7,7 @@
 		<entry source="(CPU only)" text="(CPU 전용)" />
 		<entry source="(None)" text="(없음)" />
 		<entry source="(none)" text="(없음)" />
+		<entry source="-1s" text="-1초" />
 		<entry source="5.1 Surround" text="5.1 서라운드" />
 		<entry source="7.1 Surround" text="7.1 서라운드" />
 		<entry source="A purchase is still in progress." text="구매가 아직 진행 중입니다." />
@@ -218,6 +219,7 @@
 		<entry source="Foliage Density" text="초목 밀도" />
 		<entry source="Follow game clock" text="게임 시계 따라가기" />
 		<entry source="Foot lift (m)" text="발 들림(m)" />
+		<entry source="Free camera" text="자유 카메라" />
 		<entry source="Friends" text="친구" />
 		<entry source="From" text="보내는 곳" />
 		<entry source="Full (100%)" text="가득(100%)" />
@@ -498,6 +500,7 @@
 		<entry source="Render Quality" text="렌더 품질" />
 		<entry source="Render Scale" text="렌더 배율" />
 		<entry source="Repath distance" text="경로 다시 찾기 거리" />
+		<entry source="Replay file (.swreplay, absolute path)" text="리플레이 파일(.swreplay, 절대 경로)" />
 		<entry source="Reports" text="신고" />
 		<entry source="Reset Lattice" text="격자 초기화" />
 		<entry source="Reset Parameters" text="매개변수 초기화" />
@@ -801,6 +804,7 @@
 		<entry source="tick {tick}  input focus: world {inputFocus}" text="틱 {tick}  입력 초점: 월드 {inputFocus}" />
 		<entry source="unknown" text="알 수 없음" />
 		<entry source="unsupported" text="받지 않음" />
+		<entry source="x1" text="x1" />
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
 		<entry source="{anchor}  clip {clip}  {stage} {clipSeconds} s{f}"
 		       text="{anchor}  클립 {clip}  {stage} {clipSeconds}초{f}" />

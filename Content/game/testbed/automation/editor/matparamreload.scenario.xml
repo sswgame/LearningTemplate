@@ -13,10 +13,10 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
-	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" equals="0.1" timeoutFrames="120"/>
+	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" near="0.1" tolerance="0.001" timeoutFrames="120"/>
 	<DevCommand line="asset.overwriteScratch scratch/matparamreload/world_edited.matparams.xml scratch/matparamreload/world.matparams.xml"/>
-	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" equals="0.8" timeoutWall="30"/>
-	<Expect watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.x" equals="0.1"/>
+	<WaitUntil watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.z" near="0.8" tolerance="0.001" timeoutWall="30"/>
+	<Expect watch="Material.CollectionValue" target="scratch/matparamreload/world.matparams.xml" key="WorldTint.x" near="0.1" tolerance="0.001"/>
 	<ExpectLog id="MaterialParameterCollection.Reloaded" contains="scratch/matparamreload/world.matparams.xml" count="1"/>
 	<Pass/>
 </Scenario>

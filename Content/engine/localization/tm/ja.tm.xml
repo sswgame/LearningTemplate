@@ -7,6 +7,7 @@
 		<entry source="(CPU only)" text="(CPU のみ)" />
 		<entry source="(None)" text="(なし)" />
 		<entry source="(none)" text="(なし)" />
+		<entry source="-1s" text="-1秒" />
 		<entry source="5.1 Surround" text="5.1 サラウンド" />
 		<entry source="7.1 Surround" text="7.1 サラウンド" />
 		<entry source="A purchase is still in progress." text="購入処理中です。" />
@@ -212,6 +213,7 @@
 		<entry source="Foliage Density" text="植生の密度" />
 		<entry source="Follow game clock" text="ゲーム時計に合わせる" />
 		<entry source="Foot lift (m)" text="足の持ち上げ(m)" />
+		<entry source="Free camera" text="フリーカメラ" />
 		<entry source="Friends" text="フレンド" />
 		<entry source="From" text="送信元" />
 		<entry source="Full (100%)" text="満タン(100%)" />
@@ -489,6 +491,7 @@
 		<entry source="Render Quality" text="レンダリング品質" />
 		<entry source="Render Scale" text="レンダースケール" />
 		<entry source="Repath distance" text="再経路探索距離" />
+		<entry source="Replay file (.swreplay, absolute path)" text="リプレイファイル(.swreplay、絶対パス)" />
 		<entry source="Reports" text="通報" />
 		<entry source="Reset Lattice" text="ラティスをリセット" />
 		<entry source="Reset Parameters" text="パラメーターをリセット" />
@@ -782,6 +785,7 @@
 		       text="ティック {tick}  入力フォーカス: ワールド {inputFocus}" />
 		<entry source="unknown" text="不明" />
 		<entry source="unsupported" text="非対応" />
+		<entry source="x1" text="x1" />
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
 		<entry source="{anchor}  clip {clip}  {stage} {clipSeconds} s{f}"
 		       text="{anchor}  クリップ {clip}  {stage} {clipSeconds} 秒{f}" />

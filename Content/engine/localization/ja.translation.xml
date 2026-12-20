@@ -1,6 +1,7 @@
 <?asset guid="1ef2ff9f25fc2f354f358683ac135210"?>
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="-1s" text="-1秒" sourceHash="de541617ddf8b888" />
 		<entry key="Already used by" text="使用中:" sourceHash="cbdae832bc5ce48d" />
 		<entry key="Amount" text="量" sourceHash="ba98a7152d80b949" />
 		<entry key="Apply" text="適用" sourceHash="b8f855b49234b81b" />
@@ -115,11 +116,13 @@
 		       text="区間の間に表示する字幕行のローカライズキー(Namespace.Key)です。"
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="不明" sourceHash="498865c7bd1f3959" />
+		<entry key="Free camera" text="フリーカメラ" sourceHash="260c1e98eef465ca" />
 		<entry key="Keep" text="維持" sourceHash="d60a7dde73859828" />
 		<entry key="Keep these display settings?"
 		       text="この表示設定を維持しますか?"
 		       sourceHash="0048bd736e33dcdf" />
 		<entry key="Leave Minigame" text="ミニゲームをやめる" sourceHash="c1b0982e831bcd25" />
+		<entry key="Load" text="読み込み" sourceHash="4f20edb48a6287c9" />
 		<entry key="Loading" text="読み込み中" sourceHash="b59d68ed12d46377" />
 		<entry key="Main Menu" text="メインメニュー" sourceHash="76813002d9c586bf" />
 		<entry key="Notification.ClipboardWriteFailed"
@@ -130,11 +133,15 @@
 		       sourceHash="14441b823018dda4" />
 		<entry key="OK" text="OK" sourceHash="091d3d07b5b3076f" />
 		<entry key="Options" text="オプション" sourceHash="463b8c4e92751ba5" />
+		<entry key="Pause" text="一時停止" sourceHash="061cc20e3432dead" />
 		<entry key="Paused" text="一時停止中" sourceHash="95bc8722b2708f8b" />
 		<entry key="Press a key. Escape cancels; hold Escape for one second to bind it."
 		       text="キーを押してください。Esc でキャンセル、Esc を 1 秒押し続けると Esc を割り当てます。"
 		       sourceHash="2fe6a469745a3551" />
 		<entry key="Quit Game" text="ゲームを終了" sourceHash="92aee0b2e93f7fd0" />
+		<entry key="Replay file (.swreplay, absolute path)"
+		       text="リプレイファイル(.swreplay、絶対パス)"
+		       sourceHash="f7a5e7564c16787c" />
 		<entry key="Resume" text="再開" sourceHash="89118d3a7be870ca" />
 		<entry key="Return to Title" text="タイトルに戻る" sourceHash="6769de3e1eac7922" />
 		<entry key="Revert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
@@ -245,5 +252,6 @@
 		<entry key="settings.privacy.crashReports.local" text="ローカルに保存" sourceHash="8b3c1bab8e4d3093" />
 		<entry key="settings.privacy.crashReports.send" text="自動で送信" sourceHash="9fa9bb8c8057dbfa" />
 		<entry key="settings.privacy.telemetry" text="使用状況データを共有" sourceHash="35369209785d4d0d" />
+		<entry key="x1" text="x1" sourceHash="08f10707b58d70c2" />
 	</entries>
 </TranslationTable>

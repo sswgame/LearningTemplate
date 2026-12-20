@@ -14,7 +14,8 @@
 	<WaitUntil watch="City.Tool" equals="1" timeoutFrames="10"/> <!-- 다음 도구를 골랐다 -->
 	<Action name="Nile.RoadTool"/>
 	<WaitUntil watch="City.Tool" equals="0" timeoutFrames="10"/> <!-- 도로 도구로 돌아왔다 -->
-	<ExpectLog id="City.ToolSelected" atLeast="2"/>
+	<ExpectLog id="City.ToolSelected" atLeast="1"/>
+	<ExpectLog id="City.RoadToolSelected" atLeast="1"/>
 	<!-- 도구를 바꾼 뒤 272 프레임(약 5 초) -->
 	<AdvanceSimulation frames="272"/>
 	<Record watch="Nile.Month"/>

@@ -1,6 +1,11 @@
 <?asset guid="677a31127f3a7022fa0dc01abf527074"?>
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="-1s" source="-1s" context="TextWidget._text">
+			<origins>
+				<item>engine/ui/replaybar.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Already used by" source="Already used by" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/key_rebind.ui.xml</item>
@@ -27,6 +32,7 @@
 		<entry key="Close" source="Close" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/options.ui.xml</item>
+				<item>engine/ui/replaybar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Defaults" source="Defaults" context="TextWidget._text">
@@ -402,6 +408,11 @@
 				<item>Source/Engine/Localization/LocalizedText.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Free camera" source="Free camera" context="TextWidget._text">
+			<origins>
+				<item>engine/ui/replaybar.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Keep" source="Keep" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/confirm_countdown.ui.xml</item>
@@ -415,6 +426,11 @@
 		<entry key="Leave Minigame" source="Leave Minigame" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/pause.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Load" source="Load" context="TextWidget._text">
+			<origins>
+				<item>engine/ui/replaybar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Loading" source="Loading" context="TextWidget._text">
@@ -449,6 +465,11 @@
 				<item>engine/ui/pause.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Pause" source="Pause" context="TextWidget._text">
+			<origins>
+				<item>engine/ui/replaybar.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Paused" source="Paused" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/pause.ui.xml</item>
@@ -465,6 +486,13 @@
 			<origins>
 				<item>engine/ui/mainmenu.ui.xml</item>
 				<item>engine/ui/pause.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Replay file (.swreplay, absolute path)"
+		       source="Replay file (.swreplay, absolute path)"
+		       context="TextInputWidget._hintText">
+			<origins>
+				<item>engine/ui/replaybar.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Resume" source="Resume" context="TextWidget._text">
@@ -1016,6 +1044,11 @@
 		<entry key="settings.privacy.telemetry" source="Share Usage Data" context="Options menu label" maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
+		<entry key="x1" source="x1" context="TextWidget._text">
+			<origins>
+				<item>engine/ui/replaybar.ui.xml</item>
 			</origins>
 		</entry>
 	</entries>
