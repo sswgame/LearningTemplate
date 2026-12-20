@@ -108,6 +108,11 @@ namespace sw
         return basePart.toString();
     }
 
+    string ShaderCooker::computeBinaryFileName( const ShaderCompileDesc& desc )
+    {
+        return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computePermutationHash( desc._listDefine ), getExtensionForFormat( desc._targetFormat ) );
+    }
+
     vector<ShaderBinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
     {
         // 키 = (소문자 셰이더 경로, 확장자 없는 바이너리 이름). 같은 키에 정본 define 이 다르면 한 파일을 두 변형이 덮는다.

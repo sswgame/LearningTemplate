@@ -25,10 +25,11 @@ namespace sw
      */
     struct GPUInstanceHighlight
     {
-        static constexpr uint32 kStyleShift   = 24;
-        static constexpr uint32 kStyleMask    = 0x7u;
-        static constexpr uint32 kOpacityShift = 27;
-        static constexpr uint32 kOpacityMax   = 31u; ///< 5 비트. 셰이더 `InstanceData::getHighlightOpacity` 가 같은 값으로 나눈다
+        // 비트 자리는 셰이더와 같은 값이다(binding_slots.hlsli SW_HIGHLIGHT_STYLE_SHIFT · SW_HIGHLIGHT_OPACITY_*). 값은 hlsli 한 곳에만 적는다.
+        static constexpr uint32 kStyleShift   = SW_HIGHLIGHT_STYLE_SHIFT;
+        static constexpr uint32 kStyleMask    = SW_HIGHLIGHT_STYLE_MASK;
+        static constexpr uint32 kOpacityShift = SW_HIGHLIGHT_OPACITY_SHIFT;
+        static constexpr uint32 kOpacityMax   = SW_HIGHLIGHT_OPACITY_MAX; ///< 5 비트
         static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedOutline ) <= kStyleMask, "the highlight style must fit its 3 bits" );
         // 방식 값은 셰이더가 같은 수로 읽는다(binding_slots.hlsli SW_HIGHLIGHT_STYLE_*).
         static_assert( static_cast<uint32>( InstanceHighlightStyle::None ) == SW_HIGHLIGHT_STYLE_NONE, "강조 방식 None 이 셰이더 값과 다르다" );

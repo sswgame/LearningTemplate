@@ -177,6 +177,8 @@ namespace sw
         /** @brief 셰이더 파일 이름, 스테이지, 진입점, 퍼뮤테이션 해시를 조합한 표준 바이너리 파일 이름을 만듭니다. */
         static string computeBinaryFileName( string_view stemLower, ShaderStage stage,
                                              string_view entryPoint, uint64 permutationHash, string_view ext );
+        /** @brief 컴파일 요청 @p desc 의 바이너리 파일 이름(확장자 포함)입니다. 로드 · 리플렉션 매니페스트 조회가 쿠커와 같은 이름을 짓는 유일한 길이다. */
+        [[nodiscard]] static string computeBinaryFileName( const ShaderCompileDesc& desc );
 
         /** @brief 타깃 포맷의 바이너리 서브폴더 이름(쿠킹 테이블의 `shader_folder`)입니다. 모르는 값(`Count` · 범위 밖)은 `reportFatalError` 입니다. */
         static string_view getSubfolderForFormat( RHIBackend format );

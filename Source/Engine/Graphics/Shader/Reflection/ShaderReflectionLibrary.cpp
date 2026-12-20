@@ -333,7 +333,6 @@ namespace sw
     shared_ptr<const ShaderReflectionData> ShaderReflectionManifestCache::tryGet( const ShaderCompileDesc& desc )
     {
         const ScopedMemoryTag                memoryScope{ ShaderReflectionLibrary::kMemoryTag };
-        const string_view                    ext      = ShaderCooker::getExtensionForFormat( desc._targetFormat );
         const optional<ShaderBinaryLocation> location = ShaderBinaryLocation::make( desc._source, desc._targetFormat );
         if ( location.has_value() == false )
         {
@@ -344,9 +343,7 @@ namespace sw
         binDirRel += '/';
 
         // 키는 쿠커가 만든 바이너리 파일 이름 그대로다. 진입점과 퍼뮤테이션 해시가 반영된다.
-        const uint64 permutationHash = ShaderCooker::computePermutationHash( desc._listDefine );
-        const string key             = ShaderCooker::computeBinaryFileName( desc._source.getStemLower(), desc._stage,
-                                                                            desc._entryPoint, permutationHash, ext );
+        const string key = ShaderCooker::computeBinaryFileName( desc );
 
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };

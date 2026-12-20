@@ -174,6 +174,15 @@ namespace sw
                 return flags;
             }
 
+            /** @brief FXC 가 요청 define 말고 늘 받는 능력 매크로(값 1)입니다. 컴파일(`runFxc`)과 명령줄 인자(`makeCommandLineArguments`)가 이 한 목록을 쓴다. */
+            static vector<const utf8*> makeFxcEngineMacros( ShaderStage stage )
+            {
+                vector<const utf8*> listMacro{ kFxcBackendMacro, kNoWaveOperationsMacro }; // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
+                if ( stage == ShaderStage::Compute )
+                    listMacro.push_back( kComputeStageMacro );
+                return listMacro;
+            }
+
             /**
              * @brief FXC 로 @p step 을 합니다(DXBC — D3D11, 행 우선). 전처리면 @p inoutText 에 글을, 컴파일이면 @p outResult 에 바이트코드를 담습니다.
              * @param inoutText 전처리한 글 — `Preprocess` 가 쓰고 `CompilePreprocessed` 가 읽는다
@@ -193,10 +202,10 @@ namespace sw
                 const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendCall::makeRequestDefines( desc );
                 vector<D3D_SHADER_MACRO>        listMacro;
                 listMacro.reserve( listRequestDefine.size() + 4 );
-                listMacro.push_back( { kFxcBackendMacro, "1" } );
-                listMacro.push_back( { kNoWaveOperationsMacro, "1" } ); // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
-                if ( desc._stage == ShaderStage::Compute )
-                    listMacro.push_back( { kComputeStageMacro, "1" } );
+                for ( const utf8* pMacro : makeFxcEngineMacros( desc._stage ) )
+                {
+                    listMacro.push_back( { pMacro, "1" } );
+                }
                 for ( const ShaderMacroDefine& def : listRequestDefine )
                 {
                     listMacro.push_back( { def._name.c_str(), def._value.c_str() } );
@@ -753,10 +762,8 @@ namespace sw
             {
                 listArgument.push_back( row._pArgument );
             }
-            for ( const utf8* pMacro : { Internal::kFxcBackendMacro, Internal::kNoWaveOperationsMacro, stage == ShaderStage::Compute ? Internal::kComputeStageMacro : nullptr } )
+            for ( const utf8* pMacro : Internal::makeFxcEngineMacros( stage ) )
             {
-                if ( pMacro == nullptr )
-                    continue;
                 listArgument.push_back( "/D" );
                 listArgument.push_back( Internal::makeEnabledDefine( pMacro ) );
             }
