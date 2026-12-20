@@ -30,7 +30,7 @@ namespace sw
             /** @brief 앞단을 마친 @p job 의 PSO 를 만들어 결과로 돌려줍니다. 앞단이 실패했으면 빈 PSO(실패 결과)다 — 이유는 앞단이 남겼다. 레이아웃은 앞단이 구한 것이다. @p job 의 서술은 결과로 옮겨 간다. */
             static MaterialPSOBuilder::Result buildPrepared( MaterialPSOBuilder::Job& job, const PreparedGraphicsPSO& prepared, IRHIDevice& device )
             {
-                RHIPipelineState                 pso     = prepared.create( device, job._desc );
+                RHIPipelineState                 pso     = prepared.create( device );
                 const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
                 return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), pLayout, job._generation };
             }

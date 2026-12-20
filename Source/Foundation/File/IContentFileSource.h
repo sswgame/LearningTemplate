@@ -42,7 +42,7 @@ namespace sw
         /**
          * @brief 파일의 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 범위는 `TextureMipLayout` 의 구간). 구간이 파일 끝을 넘으면 `OutOfRange` 로 끝난다.
          * @details 열기가 부른 스레드를 막지 않는 길이 있으면 그 길로 간다. 전체와 구간을 한 입구로 받아 구현마다 두 벌을 두지 않는다(언리얼 `IAsyncReadFileHandle::ReadRequest( Offset, BytesToRead )` 자리).
-         *          @p onComplete 는 값으로 받아 `io` 까지 옮긴다 — 힙에 든 큰 람다를 `const&` 로 받아 넘기면 요청마다 복사 할당이 한 번 더 든다.
+         *          @p onComplete 는 값으로 받아 `io` 까지 옮긴다 — `const&` 로 받아 넘기면 요청마다 델리게이트 복사가 한 번 더 든다.
          */
         virtual AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const = 0;
 

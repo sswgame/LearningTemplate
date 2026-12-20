@@ -516,7 +516,7 @@ namespace sw
     protected:
         /**
          * @brief 한 엔드포인트 잠금 안에서 대상의 연결마다 넣고, 깨우기는 잠금을 놓은 뒤 한 번 합니다. 키트는 `send` 를 부른다.
-         * @details 공개인 까닭: 감싸는 쪽(`ShardedNetPeers`)이 자기 `send` 에서 이미 확인한 인자를 `final` 형식으로 바로 넘겨 가상 호출을 한 번 더 하지 않게 한다.
+         * @details 보호 구역이다. 입구는 공개 `send` 하나이고, 샤드 묶음(`ShardedNetPeers`)도 샤드마다 `send` 를 불러 인자 검사를 한 번 더 치른다(샤드 수만큼이라 작다).
          */
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 

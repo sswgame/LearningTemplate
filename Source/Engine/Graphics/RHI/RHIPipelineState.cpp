@@ -12,14 +12,14 @@ namespace sw
         release( &device );
         RHICompiledGraphicsStages stages;
         if ( device.compilePipelineStages( desc, stages ) )
-            _handle = device.createPipelineState( RHIResourceCreateKey{}, desc, stages );
+            _handle = device.createPipelineState( RHIResourceCreateKey{}, stages );
         return isValid();
     }
 
-    bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
+    bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHICompiledGraphicsStages& stages )
     {
         release( &device );
-        _handle = device.createPipelineState( RHIResourceCreateKey{}, desc, stages );
+        _handle = device.createPipelineState( RHIResourceCreateKey{}, stages );
         return isValid();
     }
 

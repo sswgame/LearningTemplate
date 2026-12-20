@@ -50,7 +50,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief GPU 펜스 값이 완료된 뒤에 해제합니다. 해제는 결과를 묻지 않는다 — 기다리지 못한 비우기에서도 놓는다.
-         * @details 델리게이트는 값으로 받아 옮겨 담는다(아래 둘도 같다). `const&` 로 받아 복사하면 캡처가 인라인 버퍼를 넘는 해제(뷰 목록을 든 텍스처 해제)는 넣을 때마다 힙을 한 번 더 잡는다.
+         * @details 델리게이트는 값으로 받아 옮겨 담는다(아래 둘도 같다). `const&` 로 받으면 넣을 때마다 델리게이트 복사가 한 번 더 든다.
          */
         void enqueueGPURelease( RHIResourceReleaseDelegate releaseDelegate, uint64 fenceValue );
         /** @brief GPU 펜스 값이 완료되면 `Completed`, 그 전에 큐를 버리면 `Abandoned` 로 알립니다. */

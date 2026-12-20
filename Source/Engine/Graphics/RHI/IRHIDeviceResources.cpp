@@ -165,7 +165,7 @@ namespace sw
         , _hull{}
         , _domain{}
         , _compute{}
-        , _sourceDescHash{ 0 }
+        , _desc{}
         , _consumedAttributeMask{ 0 }
         , _vertexSlotMask{ 0 }
         , _bHasVertexShader{ SW_FALSE }
@@ -811,16 +811,15 @@ namespace sw
             return false;
         if ( IRHIDeviceResourcesInternal::validateGroupShared( outStages._compute, _startupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
             return false;
-        outStages._sourceDescHash = desc.computeHash(); // 서술 지문 하나 — 컴파일 몫에 견줘 작다
+        outStages._desc = desc; // 생성이 서술을 따로 받지 않게 스테이지가 들고 간다
         return true;
     }
 
-    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
+    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHICompiledGraphicsStages& stages )
     {
-        // 다른 서술로 지은 스테이지를 받으면 셰이더와 렌더 상태 · 대상 형식이 다른 PSO 가 조용히 선다.
-        SW_ASSERT( _bResourceFrontBound != SW_FALSE && stages._sourceDescHash == desc.computeHash() );
+        SW_ASSERT( _bResourceFrontBound != SW_FALSE );
         BusyScope                    busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
-        const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
+        const RHIPipelineStateHandle pso = createPipelineStateNative( stages._desc, stages );
         RHIPipelineShaderInfo        info{};
         if ( stages._bHasComputeShader != SW_FALSE )
             info._groupSize = stages._compute._groupSize;

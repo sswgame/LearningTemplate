@@ -552,7 +552,7 @@ namespace sw
         }
         for ( const Impl::PassPSOJob& job : listJob )
         {
-            RHIPipelineState                 pso     = job._prepared.create( *_impl->_pDevice, job._desc ); // 실패는 아래가 패스와 함께 알린다
+            RHIPipelineState                 pso     = job._prepared.create( *_impl->_pDevice ); // 실패는 아래가 패스와 함께 알린다
             const ShaderBindingLayout* const pLayout = job._prepared.findLayout( pso );
             if ( pLayout != nullptr )
             {
@@ -699,7 +699,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             prepared.prepare( *_impl->_pDevice, desc, _impl->_pCache->getBindingLayoutCache() );
         }
-        RHIPipelineState                 pso     = prepared.create( *_impl->_pDevice, desc );
+        RHIPipelineState                 pso     = prepared.create( *_impl->_pDevice );
         const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
         const RHIPipelineStateHandle     handle  = pso._handle;
         if ( pLayout == nullptr )

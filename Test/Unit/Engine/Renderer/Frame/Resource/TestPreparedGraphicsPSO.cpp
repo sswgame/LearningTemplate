@@ -27,7 +27,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, UnboundFrontLeavesAnEmptyResult )
     prepared.prepare( device, desc, layoutCache );
     SW_EXPECT_FALSE( prepared._bCompiled );
     SW_EXPECT_NULL( prepared._pLayout );
-    const RHIPipelineState pso = prepared.create( device, desc );
+    const RHIPipelineState pso = prepared.create( device );
     SW_EXPECT_FALSE( pso.isValid() );
     SW_EXPECT_NULL( prepared.findLayout( pso ) );
 }
@@ -45,9 +45,9 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, PrepareThenCreateBuildsThePipelineAndLayo
     prepared.prepare( device, desc, layoutCache );
     SW_REQUIRE_TRUE( prepared._bCompiled );
     SW_REQUIRE_NOT_NULL( prepared._pLayout );
-    SW_EXPECT_EQUAL( desc.computeHash(), prepared._stages._sourceDescHash );
+    SW_EXPECT_EQUAL( desc.computeHash(), prepared._stages._desc.computeHash() );
     SW_EXPECT_TRUE( prepared._pLayout == &layoutCache.getOrCreate( desc, device.getBackendType() ) );
-    const RHIPipelineState pso = prepared.create( device, desc );
+    const RHIPipelineState pso = prepared.create( device );
     SW_REQUIRE_TRUE( pso.isValid() );
     SW_EXPECT_TRUE( prepared.findLayout( pso ) == prepared._pLayout );
     SW_EXPECT_NULL( prepared.findLayout( RHIPipelineState{} ) );
