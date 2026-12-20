@@ -142,6 +142,11 @@ namespace sw
         , _listRequest{}
         , _listSentSnapshot{}
         , _mapTickSnapshot{}
+        , _listPoseScratch{}
+        , _listMovingScratch{}
+        , _listRestScratch{}
+        , _listRestRepeatScratch{}
+        , _listKeepScratch{}
         , _settings{}
         , _stats{}
         , _writer{}
@@ -419,33 +424,45 @@ namespace sw
         if ( bDue )
             entry._poseTime = 0.0f;
 
-        vector<FractureGroupPose> listPose;
-        component.collectGroupPoses( listPose );
-        vector<const FractureGroupPose*> listMoving;
-        vector<const FractureGroupPose*> listRest;
-        vector<const FractureGroupPose*> listRestRepeat;
-        vector<ChunkSendState>           listKeep;
-        for ( const FractureGroupPose& pose : listPose )
+        // 틱마다 오브젝트마다 도는 길이라 목록은 멤버 스크래치의 용량을 다시 쓴다(`collectGroupPoses` 는 출력을 지우고 채운다).
+        component.collectGroupPoses( _listPoseScratch );
+        _listMovingScratch.clear();
+        _listRestScratch.clear();
+        _listRestRepeatScratch.clear();
+        _listKeepScratch.clear();
+        // 지난 기록은 같은 순서로 쌓였으므로 다음 덩어리가 보통 바로 그 자리에 있다(찾으면 선형). 순서가 어긋나면(사라진 · 새 덩어리) 한 번 훑어 다시 맞춘다 — 오브젝트당 덩어리 수의 제곱이던 탐색을 없앤다.
+        size_t previousCursor = 0;
+        for ( const FractureGroupPose& pose : _listPoseScratch )
         {
             if ( pose._bGone == SW_TRUE || component.isChunkVolume( pose._volume ) == false )
                 continue;
             ChunkSendState state;
-            state._groupID                  = pose._groupID;
-            const ChunkSendState* pPrevious = VectorUtil::findBy<&ChunkSendState::_groupID>( entry._listChunk, pose._groupID );
-            if ( pPrevious != nullptr )
-                state = *pPrevious;
+            state._groupID = pose._groupID;
+            if ( previousCursor < entry._listChunk.size() && entry._listChunk[previousCursor]._groupID == pose._groupID )
+            {
+                state = entry._listChunk[previousCursor++];
+            }
+            else
+            {
+                const ChunkSendState* pPrevious = VectorUtil::findBy<&ChunkSendState::_groupID>( entry._listChunk, pose._groupID );
+                if ( pPrevious != nullptr )
+                {
+                    state          = *pPrevious;
+                    previousCursor = static_cast<size_t>( pPrevious - entry._listChunk.data() ) + 1;
+                }
+            }
             if ( pose._bResting == SW_TRUE )
             {
                 if ( state._bRestSent == SW_FALSE )
                 {
-                    listRest.push_back( &pose );
+                    _listRestScratch.push_back( &pose );
                     state._restRepeatLeft = Internal::kRestRepeatCount;
                 }
                 state._bRestSent = SW_TRUE;
                 // 손실이 크면 신뢰 채널은 앞 메시지를 기다리느라 몇 초 밀린다. 멈춘 위치를 비신뢰로도 몇 번 보내서 그동안 덩어리가 공중에 멈춰 있지 않게 한다.
                 if ( bDue && state._restRepeatLeft > 0 )
                 {
-                    listRestRepeat.push_back( &pose );
+                    _listRestRepeatScratch.push_back( &pose );
                     --state._restRepeatLeft;
                 }
             }
@@ -454,7 +471,7 @@ namespace sw
                 state._bRestSent = SW_FALSE;
                 if ( bDue && Internal::canWriteMovingPose( pose._center ) )
                 {
-                    listMoving.push_back( &pose );
+                    _listMovingScratch.push_back( &pose );
                 }
                 else if ( bDue )
                 {
@@ -468,16 +485,16 @@ namespace sw
                     ++_stats._outOfRangePoseCount;
                 }
             }
-            listKeep.push_back( state );
+            _listKeepScratch.push_back( state );
         }
-        entry._listChunk.swap( listKeep );
+        entry._listChunk.swap( _listKeepScratch );
 
         // 자세는 세 종류로 보낸다. 움직이는 덩어리(비신뢰, 양자화), 멈춤 확정(신뢰, 비트 그대로), 멈춤 반복(비신뢰, 비트 그대로)이다. 메시지 하나가 예산을 넘으면 나눠 보낸다.
         // 비신뢰를 쓰는 이유: 받는 쪽이 틱으로 순서를 맞추므로 늦게 온 자세도 보간에 쓸 수 있다.
         // 반면 순서 전용 채널은 같은 종류의 메시지를 한 간격에 하나만 보내므로 오브젝트와 조각 메시지가 서로 지워 버린다.
-        sendPoseList( entry, listMoving, false, false, serverTick );
-        sendPoseList( entry, listRest, true, true, serverTick );
-        sendPoseList( entry, listRestRepeat, true, false, serverTick );
+        sendPoseList( entry, _listMovingScratch, false, false, serverTick );
+        sendPoseList( entry, _listRestScratch, true, true, serverTick );
+        sendPoseList( entry, _listRestRepeatScratch, true, false, serverTick );
     }
 
     void DestructionReplicationServer::sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& listPose, bool bRest, bool bReliable, uint32 serverTick )
