@@ -57,7 +57,7 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 말을 열었으면 그 상태이고, 아니면 nullptr 입니다(HUD · 감시 값이 읽는다). */
-        const WesternHorse* findHorse() const { return _horse.has_value() ? &*_horse : nullptr; }
+        const WesternHorse* findHorse() const { return _horse.findValue(); }
         FUNCTION( Watch = "Western.Stamina", Tooltip = "Stamina ratio (0..1) of the western horse on target" )
         optional<float32> findStaminaRatio() const
         {

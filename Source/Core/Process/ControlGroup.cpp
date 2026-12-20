@@ -111,8 +111,8 @@ namespace sw
                 {
                     const optional<string> quotaText  = readValue( readFile, folderPath, "cpu.cfs_quota_us" );
                     const optional<string> periodText = readValue( readFile, folderPath, "cpu.cfs_period_us" );
-                    quota                             = quotaText.has_value() ? parsePositive( *quotaText ) : nullopt;
-                    period                            = periodText.has_value() ? parsePositive( *periodText ) : nullopt;
+                    quota                             = quotaText.and_then( parsePositive );
+                    period                            = periodText.and_then( parsePositive );
                 }
                 else
                 {
@@ -142,7 +142,7 @@ namespace sw
         ControlGroupInternal::forEachFolderUpward( *location, [&]( const string& folderPath )
         {
             const optional<string> text  = ControlGroupInternal::readValue( readFile, folderPath, fileName );
-            const optional<uint64> bytes = text.has_value() ? ControlGroupInternal::parsePositive( *text ) : nullopt;
+            const optional<uint64> bytes = text.and_then( ControlGroupInternal::parsePositive );
             if ( bytes.has_value() == false )
                 return;
             if ( smallest.has_value() == false || *bytes < *smallest )

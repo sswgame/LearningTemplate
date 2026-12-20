@@ -59,7 +59,7 @@ namespace sw
         /** @brief 판이 열렸으면 게임 범위의 아이템 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 먹이 조각을 찾는다). */
         const ItemCatalog* findItemCatalog() const { return isStarted() ? _pItemCatalog.get() : nullptr; }
         /** @brief 판이 열렸으면 플레이어의 명예 · 법 · 생존 · 사냥이고, 아니면 nullptr 입니다(클라이언트 모듈 · 감시 값이 읽는다). */
-        const WesternOutlaw* findOutlaw() const { return _outlaw.has_value() ? &*_outlaw : nullptr; }
+        const WesternOutlaw* findOutlaw() const { return _outlaw.findValue(); }
 
         // 감시 값입니다. 판을 열기 전에는 값이 없다.
         FUNCTION( Watch = "Western.Honor", Tooltip = "Honor of the western game mode on target" )

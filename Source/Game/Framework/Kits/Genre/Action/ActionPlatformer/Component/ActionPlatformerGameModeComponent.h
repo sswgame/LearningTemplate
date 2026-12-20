@@ -173,7 +173,7 @@ namespace sw
         /** @brief 플레이어가 눈앞을 향한 방향입니다(−1 · 1). */
         int32 getPlayerFacing() const { return _playerFacing; }
         /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
-        const ActionPlatformerCombatSimulation* findCombat() const { return _combat.has_value() ? &*_combat : nullptr; }
+        const ActionPlatformerCombatSimulation* findCombat() const { return _combat.findValue(); }
         const vector<ActionPlatformerEnemy>&    getEnemies() const { return _listEnemy; }
 
     protected:

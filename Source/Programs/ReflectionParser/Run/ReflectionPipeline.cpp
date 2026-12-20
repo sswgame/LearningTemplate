@@ -556,7 +556,7 @@ namespace sw
             InputRecord&          record = listInput.back();
             const GeneratedPaths& paths  = record._paths;
             // `--dump` 는 무엇을 뽑았는지 보려는 실행이라 최신이어도 다시 파싱한다.
-            if ( _pParams->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._manifest.has_value() ? &*record._manifest : nullptr ) )
+            if ( _pParams->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._manifest.findValue() ) )
             {
                 SW_LOG_TRACE_ID( "ReflectionPipeline.UpDateSkippingAST", "Up-to-date, skipping AST parsing: %#", inputFile.str() );
                 ++upToDate;

@@ -218,7 +218,7 @@ namespace sw
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
         // 서명 채널은 청크 목록의 서명도 본다. 목록이 어느 팩을 미룰지 정하므로 패치 목록과 같은 키로 묶는다.
         PackFolderScan packFolder;
-        if ( PackManifestXML::readFolder( ProcessRoots::get()._packs, trust.has_value() ? &*trust : nullptr, packFolder ) == false )
+        if ( PackManifestXML::readFolder( ProcessRoots::get()._packs, trust.findValue(), packFolder ) == false )
             return false;
         // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다(게임의 나머지 팩은 마운트 뒤에 본다). 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
         packFolder._listRequiredDomain.push_back( constant::path::kEnginePack );

@@ -445,6 +445,9 @@ namespace sw
             SW_ASSERT( _bHasValue );
             return std::move( _storage._value );
         }
+        /** @brief 값이 있으면 그 주소이고 없으면 nullptr 입니다. 포인터로 받는 인자 · `findX()` 접근자에 `has_value() ? &*x : nullptr` 를 적지 않으려고 둡니다(`std::optional` 에는 없다). */
+        [[nodiscard]] const T* findValue() const noexcept { return _bHasValue ? &_storage._value : nullptr; }
+        [[nodiscard]] T*       findValue() noexcept { return _bHasValue ? &_storage._value : nullptr; }
 
         [[nodiscard]] const T& value() const&
         {

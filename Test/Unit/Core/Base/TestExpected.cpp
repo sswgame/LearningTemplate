@@ -197,6 +197,20 @@ SW_TEST_CASE( ExpectedTest, TransformWithCallsTheGetterOnlyWhenTheValueIsPresent
     SW_EXPECT_TRUE( failed.transformWith( counter, &StepCounter::getStep ).error().message() == "not a digit" );
 }
 
+SW_TEST_CASE( ExpectedTest, FindValueGivesTheAddressOnlyWhenTheValueIsPresent )
+{
+    sw::optional<int32> opened = 5;
+    SW_EXPECT_TRUE( opened.findValue() == &*opened );
+    *opened.findValue() = 6;
+    SW_EXPECT_TRUE( *opened == 6 );
+
+    const sw::optional<int32> closed;
+    SW_EXPECT_TRUE( closed.findValue() == nullptr );
+
+    const sw::expected<int32> failed = parseDigit( 'x' );
+    SW_EXPECT_TRUE( failed.findValue() == nullptr );
+}
+
 SW_TEST_CASE( ExpectedTest, CopyMoveKeepsNonTrivialValue )
 {
     sw::optional<sw::string> name = sw::string( "alpha" );

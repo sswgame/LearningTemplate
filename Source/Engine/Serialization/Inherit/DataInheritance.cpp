@@ -794,7 +794,7 @@ namespace sw
             return string{ baseText };
         const size_t              separator = baseText.find( DataCatalogInheritance::kFileSeparator );
         const optional<AssetGUID> guid      = AssetIndex::parseReferenceText( baseText.substr( 0, separator ) );
-        optional<string>          path      = guid.has_value() ? AssetIndex::resolve( *guid ) : optional<string>{};
+        optional<string>          path      = guid.and_then( AssetIndex::resolve );
         if ( path.has_value() == false )
             return string{ baseText };
         if ( separator != string_view::npos )

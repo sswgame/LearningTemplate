@@ -625,7 +625,7 @@ namespace sw
             {
                 // GUID 참조 — 지금 경로는 런타임 색인이 안다. 풀리지 않으면 글 그대로 두어 있음 판정이 잡는다(고르거나 버리지 않는다).
                 reference._guid                 = AssetIndex::parseReferenceText( token );
-                const optional<string> resolved = reference._guid.has_value() ? AssetIndex::resolve( *reference._guid ) : optional<string>{};
+                const optional<string> resolved = reference._guid.and_then( AssetIndex::resolve );
                 reference._path                 = resolved.has_value() ? PathText::normalizePath( *resolved ).str() : string( token );
             }
             else
