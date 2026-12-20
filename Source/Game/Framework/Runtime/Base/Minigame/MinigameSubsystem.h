@@ -50,6 +50,7 @@ namespace sw
     class GameFeatureScope;
     class GameObject;
     class IGameStateHost;
+    struct SaveBody;
     class Scene;
     struct SceneHandle;
     class SubsystemCollection;
@@ -297,10 +298,10 @@ namespace sw
         /** @brief 씬 전환 칸의 돌아올 자리를 만듭니다 — 활성 씬이 있으면 찍고(저장을 허락하는 미니게임이면 세이브 봉투도) 자동 저장을 한 번 맡긴다, 없으면 입구 씬. 찍지 못하면 알리고 false 입니다. */
         [[nodiscard]] bool makeSceneReturn( const MinigameDefinition& definition, MinigameReturnPoint& outReturnPoint );
         /**
-         * @brief 들어가기 직전의 자동 저장을 맡깁니다. 덮인 씬의 세이브 사본 @p sceneSave 를 찍었으면 그 머리의 칸 스택만 바깥 것으로 바꿔 맡기고, 없으면 자동 저장이 찍는다.
-         * @details 두 봉투는 같은 틱 · 같은 목적이라 칸 스택만 다르다 — 씬을 두 번 직렬화하지 않는다(`GameStateSnapshot::replaceMinigameSection`).
+         * @brief 들어가기 직전의 자동 저장을 맡깁니다. 덮인 씬의 세이브 본문 @p pSceneSave 를 찍었으면 바깥 칸 스택으로 감싸 맡기고, 없으면(nullptr) 자동 저장이 찍는다.
+         * @details 두 봉투는 같은 틱 · 같은 목적이라 칸 스택만 다르다 — 본문 하나를 두 번 감싼다(`GameStateSnapshot::wrapSaveEnvelope`).
          */
-        void saveBeforeEntering( AutosaveController& autosave, const hashed_string& label, const vector<uint8>& sceneSave ) const;
+        void saveBeforeEntering( AutosaveController& autosave, const hashed_string& label, const SaveBody* pSceneSave ) const;
         /** @brief 맨 위 칸의 미니게임을 켭니다(덮였다 돌아올 때 · 진입이 져 되돌릴 때). 칸이 없으면 할 일이 없다. 켜지 못하면 알리고 켜진 미니게임 없이 둔다. */
         void activateTop();
         /** @brief 켜진 미니게임의 범위를 끕니다(칸은 그대로 둔다). 없으면 할 일이 없다. */

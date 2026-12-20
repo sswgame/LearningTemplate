@@ -101,10 +101,10 @@ namespace sw
          */
         bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes );
         /**
-         * @brief 미니게임 칸 스택 없이 지금 씬과 게임 상태만 세이브 목적으로 찍습니다 — 미니게임 흐름이 덮을 씬을 세이브에 실을 봉투로 찍는다(칸 스택은 세이브의 머리가 따로 든다).
+         * @brief 지금 씬과 게임 상태를 세이브 목적으로 한 번 찍어 봉투 본문만 돌려줍니다 — 미니게임 흐름이 덮을 씬과 들어가기 직전 자동 저장이 칸 스택만 달리 감싼다(`GameStateSnapshot::wrapSaveEnvelope`).
          * @return 세이브가 막혔거나 찍지 못하면 false 입니다.
          */
-        [[nodiscard]] bool captureSceneForSave( vector<uint8>& outBytes );
+        [[nodiscard]] bool captureSaveBody( SaveBody& outBody );
 
         /**
          * @brief Shipping/Gameplay: `captureSnapshot` 과 같은 목적으로 찍은 버퍼로부터 씬과 게임 상태를 즉시 복원합니다.
@@ -299,8 +299,10 @@ namespace sw
             } ) );
         }
 
-        /** @brief 봉투 하나를 찍습니다(`captureSnapshot` · `captureSceneForSave` 의 몸통). 세이브 목적이면 막기 문을 먼저 본다. */
-        [[nodiscard]] bool captureEnvelope( SerializePurpose purpose, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
+        /** @brief 세이브 봉투 하나를 찍습니다 — 본문(`captureSaveBody`)에 지금 미니게임 칸 스택을 머리로 붙인다. `captureSnapshot( SaveGame )` 과 넷 세션 앞 저장이 쓴다. */
+        [[nodiscard]] bool captureSaveEnvelope( SaveEnvelope& outEnvelope );
+        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` 가 본문 쓰기 앞에서 부른다). */
+        void beginStateCapture();
         /**
          * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다.
          * @details 목적과 상관없이(세이브 · 핫 리로드) 교체 중에 졌으면 세이브 막기(`SaveGameSubsystem::notifySceneBroken`)를 걸고, 성공하면 푼다. 검증에서 진 것은 막기를 바꾸지 않는다(씬이 그대로다).

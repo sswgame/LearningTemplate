@@ -33,6 +33,7 @@
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
@@ -65,7 +66,7 @@ namespace sw
         }
 
         bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes ) override { return _owner.captureSnapshot( purpose, outBytes ); }
-        bool captureSceneForSave( vector<uint8>& outBytes ) override { return _owner.captureSceneForSave( outBytes ); }
+        bool captureSaveBody( SaveBody& outBody ) override { return _owner.captureSaveBody( outBody ); }
         bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID ) override
         {
             return _owner.restoreSnapshot( purpose, inBytes, pOutMapObjectID );
@@ -592,16 +593,17 @@ namespace sw
         const bool                  bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveLock.isBlocked() == false;
         if ( bInOwnWorld == false )
             return; // 첫 씬 앞(실행 인자)이거나 저장할 수 없는 자리다(타이틀 · 씬을 여는 중 · 연출)
-        if ( captureSnapshot( SerializePurpose::SaveGame, _preSessionSave ) == false )
+        SaveEnvelope envelope;
+        if ( captureSaveEnvelope( envelope ) == false )
         {
-            _preSessionSave.clear();
             SW_LOG_ERROR_ID( "GameInstance.PreSessionNotCaptured", "The world before the net session could not be captured (see the messages above) - losing the server returns to the title or entrance scene" );
             return; // 자동 저장도 같은 봉투를 찍으므로 같은 까닭으로 진다 — 마지막 저장이 남는다
         }
-        // 자동 저장은 방금 찍은 봉투를 그대로 맡긴다 — 저장 델리게이트도 같은 목적(`captureSnapshot( SaveGame )`)으로 찍어 같은 씬을 두 번 직렬화했다.
+        _preSessionSave = envelope._bytes;
+        // 자동 저장은 방금 찍은 봉투를 그대로 맡긴다 — 저장 델리게이트도 같은 목적으로 찍어 같은 씬을 두 번 직렬화했다.
         // 맡기지 못했으면(쓰는 중) 마지막 저장이 남는다 — 미니게임에 들어가기 전과 같다.
         if ( _pAutosave != nullptr )
-            (void)_pAutosave->saveCaptured( AutosaveTrigger::AreaChanged, hashed_string{}, vector<uint8>( _preSessionSave ), getSubsystem<SaveGameSubsystem>().getPlayTime() );
+            (void)_pAutosave->saveCaptured( AutosaveTrigger::AreaChanged, hashed_string{}, std::move( envelope ) );
     }
 
     void GameInstance::leaveServerWorld()
@@ -654,43 +656,50 @@ namespace sw
 
     bool GameInstance::captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes )
     {
-        // 세이브는 어느 미니게임 안인지(칸 스택)를 머리에 담는다 — 불러오기가 그 미니게임을 켠 뒤 그 맵을 연다. 같은 실행 안의 스냅숏은 흐름이 살아 있어 담지 않는다.
+        if ( purpose != SerializePurpose::SaveGame )
+        {
+            beginStateCapture();
+            return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(),
+                                                 vector<uint8>{}, outBytes ); // 같은 실행 안의 스냅숏은 흐름이 살아 있어 미니게임 칸 스택을 담지 않는다
+        }
+        SaveEnvelope envelope;
+        if ( captureSaveEnvelope( envelope ) == false )
+            return false;
+        outBytes = std::move( envelope._bytes );
+        return true;
+    }
+
+    bool GameInstance::captureSaveEnvelope( SaveEnvelope& outEnvelope )
+    {
+        SaveBody body;
+        if ( captureSaveBody( body ) == false )
+            return false;
+        // 세이브는 어느 미니게임 안인지(칸 스택)를 머리에 담는다 — 불러오기가 그 미니게임을 켠 뒤 그 맵을 연다.
         vector<uint8> minigameBytes;
-        if ( purpose == SerializePurpose::SaveGame )
-            getSubsystem<MinigameSubsystem>().writeSaveState( minigameBytes );
-        return captureEnvelope( purpose, minigameBytes, outBytes );
+        getSubsystem<MinigameSubsystem>().writeSaveState( minigameBytes );
+        outEnvelope = GameStateSnapshot::wrapSaveEnvelope( getSubsystem<SaveGameSubsystem>().getPlayTime(), minigameBytes, body );
+        return true;
     }
 
-    bool GameInstance::captureSceneForSave( vector<uint8>& outBytes )
+    bool GameInstance::captureSaveBody( SaveBody& outBody )
     {
-        return captureEnvelope( SerializePurpose::SaveGame, vector<uint8>{}, outBytes );
-    }
-
-    bool GameInstance::captureEnvelope( SerializePurpose purpose, const vector<uint8>& minigameBytes, vector<uint8>& outBytes )
-    {
-        if ( purpose == SerializePurpose::SaveGame && _saveLock.isBlocked() )
+        if ( _saveLock.isBlocked() )
         {
             SW_LOG_WARNING_ID( "GameInstance.SaveBlocked", "Saving is blocked ('%#') - nothing is written", _saveLock.findBlockReason()->c_str() );
             return false;
         }
+        // 세이브 찍기만 잰다 — 되감기 · 미니게임 스냅샷(`Snapshot`)은 프레임마다 돌 수 있어 구간을 흐린다.
+        SW_PROFILE_SCOPE( GameInstance::kSaveCaptureScopeName );
+        beginStateCapture();
+        return _stateSnapshot.writeSaveBody( getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), outBody );
+    }
+
+    void GameInstance::beginStateCapture()
+    {
         // 순서: 컴포넌트 상태를 뜨고 세운 것을 걷기 → 파생 훅 → 봉투(파생의 리플렉션 상태 포함).
-        const auto capture = [this, purpose, &minigameBytes, &outBytes]()
-        {
-            _stateSnapshot.beginCapture();
-            {
-                SW_PROFILE_SCOPE( "GT.StateCapture.hook" );
-                onBeforeStateSerialize();
-            }
-            return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(),
-                                                 minigameBytes, outBytes );
-        };
-        if ( purpose == SerializePurpose::SaveGame )
-        {
-            // 세이브 찍기만 잰다 — 되감기 · 미니게임 스냅샷(`Snapshot`)은 프레임마다 돌 수 있어 구간을 흐린다.
-            SW_PROFILE_SCOPE( GameInstance::kSaveCaptureScopeName );
-            return capture();
-        }
-        return capture();
+        _stateSnapshot.beginCapture();
+        SW_PROFILE_SCOPE( "GT.StateCapture.hook" );
+        onBeforeStateSerialize();
     }
 
     expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )

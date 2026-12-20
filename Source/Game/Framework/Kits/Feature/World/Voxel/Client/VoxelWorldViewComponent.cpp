@@ -133,28 +133,25 @@ namespace sw
         int32                                          rebuiltCount = 0;
         for ( int32 ring = 0; ring <= radius; ++ring )
         {
-            for ( int32 chunkZ = centerZ - ring; chunkZ <= centerZ + ring; ++chunkZ )
+            VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                const int32 stepX = MathUtil::abs( chunkZ - centerZ ) == ring ? 1 : 2 * ring; // 링 위의 칸만(가운데 줄은 양 끝)
-                for ( int32 chunkX = centerX - ring; chunkX <= centerX + ring; chunkX += stepX )
-                {
-                    const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
-                    if ( pChunk == nullptr )
-                        continue;
-                    VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
-                    if ( pViewChunk == nullptr )
-                        continue;
-                    const optional<uint32>& requested   = pViewChunk->findRequestedRevision();
-                    const bool              bFirstBuild = requested.has_value() == false;
-                    const bool              bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
-                    const bool              bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
-                    if ( bUpToDate || bOverBudget )
-                        continue;
-                    pViewChunk->requestRebuild( pChunk->_revision );
-                    if ( bFirstBuild == false )
-                        ++rebuiltCount;
-                }
-            }
+                const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
+                if ( pChunk == nullptr )
+                    return true;
+                VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
+                if ( pViewChunk == nullptr )
+                    return true;
+                const optional<uint32>& requested   = pViewChunk->findRequestedRevision();
+                const bool              bFirstBuild = requested.has_value() == false;
+                const bool              bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
+                const bool              bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
+                if ( bUpToDate || bOverBudget )
+                    return true;
+                pViewChunk->requestRebuild( pChunk->_revision );
+                if ( bFirstBuild == false )
+                    ++rebuiltCount;
+                return true;
+            } );
         }
     }
 

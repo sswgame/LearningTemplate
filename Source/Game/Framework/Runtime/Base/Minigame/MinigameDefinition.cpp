@@ -114,8 +114,6 @@ namespace sw
 namespace sw
 {
     /** 정의는 공유 캐시의 한 벌이다 — 파일이 바뀌면 다시 읽기가 새 판을 넣는다(언리얼 `UPrimaryDataAsset` 을 에셋 매니저가 한 번 올려 두는 자리). */
-    // 매크로가 모듈 DLL 의 내보내기 인스턴스화와 정적 등록 서브시스템을 만든다 — 등록부가 다른 TU 에서 이름으로 찾으므로 내부 연결로 둘 수 없다(오탐).
-    // NOLINTNEXTLINE(misc-use-internal-linkage)
     SW_MODULE_SHARED_ASSET_CACHE( MinigameDefinition, MinigameDefinition, SW_GAME_API,
                                   MinigameDefinition::kAssetType.withLoader( AssetTypeLoader::with<MinigameDefinition, &MinigameDefinition::loadFromAsset>( MemoryTag::Game ) ) );
 } // namespace sw
