@@ -117,7 +117,8 @@ SW_TEST_CASE( ExpectedTest, ValueWithSubjectStopsWhenEmpty )
     SW_EXPECT_EQUAL( present.value( SW_FUNCTION_SIGNATURE ), 5 );
     present.value( SW_FUNCTION_SIGNATURE ) = 6;
     SW_EXPECT_EQUAL( *present, 6 );
-    SW_EXPECT_EQUAL( findEven( 8 ).value( SW_FUNCTION_SIGNATURE ), 8 );
+    const int32 even = findEven( 8 ).value( SW_FUNCTION_SIGNATURE ); // 임시의 값을 참조로 매달지 않게 값으로 먼저 받는다
+    SW_EXPECT_EQUAL( even, 8 );
 
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive == false )
         return; // 가로채기가 없는 구성에서는 reportFatal 이 프로세스를 끝낸다
