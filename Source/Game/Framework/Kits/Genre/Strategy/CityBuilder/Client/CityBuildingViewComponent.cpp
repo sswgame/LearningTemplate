@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildingViewComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -61,7 +62,7 @@ namespace sw
         const RuleViewCatalog* pViews = pCityView->getBuildingViews(); // 표를 적지 않은 도시는 모두 색 상자다
         // 같은 그룹의 다른 건물과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
         const vector<CityBuilding>& listBuilding         = pGameMode->getCity().getBuildings();
-        const bool                  bInRange             = 0 <= _buildingIndex && _buildingIndex < static_cast<int32>( listBuilding.size() );
+        const bool                  bInRange             = VectorUtil::isValidIndex( listBuilding, _buildingIndex );
         const CityBuilding*         pBuilding            = bInRange ? listBuilding.data() + _buildingIndex : nullptr;
         const bool                  bBuildingUnavailable = pBuilding == nullptr || pBuilding->_bAlive == SW_FALSE || pBuilding->_pDef == nullptr;
         if ( bBuildingUnavailable )

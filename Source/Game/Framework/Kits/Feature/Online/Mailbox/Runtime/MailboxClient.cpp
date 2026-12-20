@@ -60,7 +60,7 @@ namespace sw
             return;
         MailView& mail = _listMail[static_cast<size_t>( *mailIndex )];
         if ( mail._kind == MailboxMailKind::Campaign )
-            _listMail.erase( _listMail.begin() + static_cast<ptrdiff_t>( *mailIndex ) ); // 받은 캠페인은 목록에서 뺀다
+            VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) ); // 받은 캠페인은 목록에서 뺀다
         else
             mail._state = ServiceMailState::Claimed;
         ++_revision;
@@ -72,7 +72,7 @@ namespace sw
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
-        _listMail.erase( _listMail.begin() + static_cast<ptrdiff_t>( *mailIndex ) );
+        VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) );
         ++_revision;
     }
 } // namespace sw

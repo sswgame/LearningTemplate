@@ -51,19 +51,11 @@ namespace sw
                 return CustomizationSchemaDef::makeHashPlaceholder( hash );
             }
 
-            /** @brief 빈 이름이 아니면 더합니다. 중복은 다 모은 뒤 `removeRepeatedNames` 가 한 번 거른다. */
+            /** @brief 빈 이름이 아니면 더합니다. 중복은 다 모은 뒤 `VectorUtil::removeRepeated` 가 한 번 거른다(처음 나온 자리를 지킨다). */
             static void addName( vector<hashed_string>& inoutList, const hashed_string& name )
             {
                 if ( name.empty() == false )
                     inoutList.push_back( name );
-            }
-
-            /** @brief 이름의 중복을 처음 나온 자리를 지켜 지웁니다. */
-            static void removeRepeatedNames( vector<hashed_string>& inoutList )
-            {
-                unordered_set<hashed_string> uniqueSetSeen;
-                VectorUtil::removeIf( inoutList, [&uniqueSetSeen]( const hashed_string& name )
-                { return uniqueSetSeen.insert( name ).second == false; } );
             }
 
             /** @brief 몸 종류, 체형, 얼굴은 열린 이름이므로 데이터에 나오는 모든 이름을 후보로 모은다. */
@@ -91,7 +83,7 @@ namespace sw
                         addName( outListName, variant._bodyType );
                     }
                 }
-                removeRepeatedNames( outListName );
+                (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( outListName );
             }
 
             static const ItemVisualDef* findShownVisual( const AppearanceDatabase& database, const hashed_string& itemID, const hashed_string& visibleVisual )
@@ -239,7 +231,7 @@ namespace sw
                 writeParamValues( writer, pSchema, migrateForWrite( pSchema, selection._customization ), listParam );
             }
 
-            static void    writeColorChannel( BitWriter& writer, float32 value ) { writer.writeBits( CustomizationParamDef::quantizeColorChannel( value ), kColorBits ); }
+            static void    writeColorChannel( BitWriter& writer, float32 value ) { writer.writeBits( unorm8::fromFloat( value ).getRaw(), kColorBits ); }
             static float32 readColorChannel( BitReader& reader ) { return CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) ); }
 
             /**
@@ -687,7 +679,7 @@ namespace sw
                 Internal::addName( listCategory, param._category );
             }
         }
-        Internal::removeRepeatedNames( listCategory );
+        (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( listCategory );
         vector<hashed_string> listBodyName;
         Internal::collectBodyNames( database, listBodyName );
 

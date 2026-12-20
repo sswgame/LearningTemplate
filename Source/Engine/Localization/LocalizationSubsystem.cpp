@@ -50,14 +50,6 @@ namespace sw
                     code = CultureTable::makeParentCode( code );
                 }
             }
-
-            /** @brief 두 에셋 id 가 같은 파일인지 확인합니다(구분자 · 대소문자 무시). */
-            static bool isSamePath( string_view lhs, string_view rhs )
-            {
-                // 둘 다 에셋 id 다(파일 감시 · 데이터 표 편집 · 이 매니저) - 정규화한 id 가 같은지만 본다. 예전에는 꼬리 글자로도 같다고 봐(`a/x` 와 `b/a/x`)
-                // 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽게 했다.
-                return lhs.empty() == false && PathText::normalizePath( lhs ) == PathText::normalizePath( rhs );
-            }
         };
     } // namespace
 
@@ -1135,7 +1127,9 @@ namespace sw
             {
                 for ( const string& filePath : project._listFilePath )
                 {
-                    if ( projectPath.empty() && LocalizationManagerInternal::isSamePath( filePath, changedPath ) )
+                    // 둘 다 에셋 id 다 — 정규화한 id 가 같은지만 본다(꼬리 글자로 같다고 보면 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽는다).
+                    const bool bSameFile = filePath.empty() == false && PathText::isSameAssetID( filePath, changedPath );
+                    if ( projectPath.empty() && bSameFile )
                     {
                         projectPath = project._projectPath;
                         scope       = project._scope;
@@ -1194,7 +1188,7 @@ namespace sw
         {
             for ( const string& filePath : project._listFilePath )
             {
-                if ( LocalizationManagerInternal::isSamePath( filePath, path ) )
+                if ( filePath.empty() == false && PathText::isSameAssetID( filePath, path ) )
                     return true;
             }
         }

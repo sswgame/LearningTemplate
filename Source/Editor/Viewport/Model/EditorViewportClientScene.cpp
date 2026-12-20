@@ -29,8 +29,6 @@ namespace sw::editor
         {
             /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)입니다. 활성 씬이 없으면 nullptr 입니다. */
             static CameraComponent* getSceneViewCamera() { return EditorCamera::ensure( editor::getActiveScene() ); }
-
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
         };
     } // namespace
 
@@ -86,12 +84,12 @@ namespace sw::editor
 
     GizmoOperation EditorViewportClientScene::getGizmoOperation()
     {
-        return EditorViewportClientSceneInternal::getWorkspace().getGizmoOperation();
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
     }
 
     void EditorViewportClientScene::setGizmoOperation( GizmoOperation operation )
     {
-        EditorViewportClientSceneInternal::getWorkspace().setGizmoOperation( operation );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( operation );
     }
 
     bool EditorViewportClientScene::maximizeSceneView()

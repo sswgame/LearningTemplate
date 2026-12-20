@@ -27,9 +27,6 @@ namespace sw
             /** @brief 셰이프가 재질 이름을 적지 않았으면(빈 표면) @p unnamedSurface 입니다(`SurfaceSample::resolveMaterialName` 과 같은 규칙). */
             static const hashed_string& nameSurface( const hashed_string& surface, const hashed_string& unnamedSurface ) { return surface.empty() ? unnamedSurface : surface; }
 
-            static float3 toFloat3( const float3& value ) { return value; }
-            static float3 toFloat3( const float2& value ) { return float3{ value._x, value._y, 0.0f }; }
-
             /** @brief @p vector 에서 법선 @p normal(단위) 성분을 뺀 접선 성분의 크기입니다. */
             static float32 computeTangentSpeed( const float3& vector, const float3& normal )
             {
@@ -66,8 +63,8 @@ namespace sw
             if ( event.isOverlap() == false )
             {
                 resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
-                            Internal::toFloat3( event._point ), Internal::toFloat3( event._normal ), Internal::toFloat3( event._relativeVelocity ),
-                            Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
+                            float3::fromPlanar( event._point ), float3::fromPlanar( event._normal ), float3::fromPlanar( event._relativeVelocity ),
+                            float3::fromPlanar( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
             }
         }
     }

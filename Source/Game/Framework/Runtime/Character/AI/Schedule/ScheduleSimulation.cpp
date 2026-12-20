@@ -1100,7 +1100,7 @@ namespace sw
         }
         // 화면 밖은 상태 사건만 굵은 간격으로 미룬다(계획 · 자리 · 판정은 시각의 함수라 그대로다).
         if ( npc._lod == ScheduleLOD::Far && segmentWake != Internal::kNoWake )
-            segmentWake = Internal::roundUpToStep( segmentWake, _settings._farStepMinutes );
+            segmentWake = MathUtil::align( segmentWake, _settings._farStepMinutes );
         return MathUtil::min( wake, segmentWake );
     }
 

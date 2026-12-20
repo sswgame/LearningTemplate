@@ -91,17 +91,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 태그 `축.값` 을 축과 값으로 가릅니다. 구분자가 없으면 false 입니다(빈 축 · 빈 값은 부르는 쪽이 본다). */
-            [[nodiscard]] static bool splitTag( string_view tag, string_view& outAxisName, string_view& outValue )
-            {
-                const size_t separator = tag.find( AssetTags::kSeparator );
-                if ( separator == string_view::npos )
-                    return false;
-                outAxisName = tag.substr( 0, separator );
-                outValue    = tag.substr( separator + 1 );
-                return true;
-            }
-
             /** @brief 축을 찾고 값 수가 @p arity 인지 봅니다. 틀리면 오류를 남기고 nullptr 입니다. */
             static const AssetTagAxis* findAxisFor( string_view axisName, AssetTagArity arity )
             {
@@ -181,7 +170,7 @@ namespace sw
         {
             string_view existingAxis;
             string_view value;
-            return AssetTagsInternal::splitTag( existing, existingAxis, value ) && existingAxis == axisName;
+            return StringUtil::trySplitOnce( existing, AssetTags::kSeparator, existingAxis, value ) && existingAxis == axisName;
         } );
     }
 
@@ -191,7 +180,7 @@ namespace sw
         {
             string_view axisName;
             string_view value;
-            const bool  bTag = AssetTagsInternal::splitTag( tag, axisName, value );
+            const bool  bTag = StringUtil::trySplitOnce( tag, AssetTags::kSeparator, axisName, value );
             SW_ASSERT( bTag && "a resource tag is axis.value" );
             removeAxis( axisName );
             add( tag );
@@ -219,7 +208,7 @@ namespace sw
     {
         string_view axisName;
         string_view value;
-        const bool  bSplit     = AssetTagsInternal::splitTag( tag, axisName, value );
+        const bool  bSplit     = StringUtil::trySplitOnce( tag, AssetTags::kSeparator, axisName, value );
         const bool  bEmptyPart = axisName.empty() || value.empty();
         if ( bSplit == false || bEmptyPart )
             return nullptr;
@@ -318,7 +307,7 @@ namespace sw
         {
             string_view axisName;
             string_view value;
-            if ( AssetTagsInternal::splitTag( tag, axisName, value ) == false )
+            if ( StringUtil::trySplitOnce( tag, AssetTags::kSeparator, axisName, value ) == false )
             {
                 SW_LOG_ERROR_ID( "AssetTags.NotATag", "Asset tag '%#' is not axis.value - tags not set", tag );
                 return false;

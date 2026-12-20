@@ -225,7 +225,7 @@ namespace sw
                 continue;
             outScrap         = _listGroundScrap[index];
             outScrap._areaID = hashed_string{};
-            _listGroundScrap.erase( _listGroundScrap.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listGroundScrap, static_cast<size_t>( index ) );
             return true;
         }
         return false;

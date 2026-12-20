@@ -277,7 +277,7 @@ namespace sw
     {
         // 처리기가 컴포넌트를 바꿀 수 있으므로 꺼내 놓고 부른다.
         ActiveState state = std::move( _listActiveState[stateIndex] );
-        _listActiveState.erase( _listActiveState.begin() + static_cast<ptrdiff_t>( stateIndex ) );
+        VectorUtil::removeAt( _listActiveState, static_cast<size_t>( stateIndex ) );
         AnimationFiredNotify fired = pEndFired != nullptr ? *pEndFired : state._fired;
         fired._phase               = AnimationNotifyPhase::End;
         callHandler( state._entry, fired, &state._data, AnimationNotifyPhase::End, false, deltaSeconds );

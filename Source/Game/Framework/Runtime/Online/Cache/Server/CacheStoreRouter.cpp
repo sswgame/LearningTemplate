@@ -120,7 +120,7 @@ namespace sw
         if ( index.has_value() == false )
             return;
         const string channel = std::move( _listSubscriber[*index]._channel );
-        _listSubscriber.erase( _listSubscriber.begin() + static_cast<ptrdiff_t>( *index ) );
+        VectorUtil::removeAt( _listSubscriber, static_cast<size_t>( *index ) );
         if ( _pStore != nullptr && hasChannelSubscriber( channel ) == false )
             _pStore->unsubscribe( channel );
     }

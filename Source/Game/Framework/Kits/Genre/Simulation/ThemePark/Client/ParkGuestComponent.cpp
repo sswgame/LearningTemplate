@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkGuestComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -38,7 +40,7 @@ namespace sw
 
         // 같은 그룹의 다른 손님과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
         const vector<ParkGuest>& listGuest = pGameMode->getSimulation().getGuests();
-        const bool               bInRange  = 0 <= _guestIndex && _guestIndex < static_cast<int32>( listGuest.size() );
+        const bool               bInRange  = VectorUtil::isValidIndex( listGuest, _guestIndex );
         const ParkGuest*         pGuest    = bInRange ? listGuest.data() + _guestIndex : nullptr;
         const bool               bShown    = pGuest != nullptr && pGuest->_state != ParkGuestState::Riding && pGuest->_state != ParkGuestState::Left;
         pMesh->setVisible( bShown );

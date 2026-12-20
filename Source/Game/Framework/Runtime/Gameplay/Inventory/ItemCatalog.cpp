@@ -103,18 +103,6 @@ namespace sw
                 "MetroidvaniaTrinket",  // Game_Metroidvania
             };
 
-            static string joinDeclaredNames()
-            {
-                StringBuilder<constant::buffer::kMax512> text;
-                for ( const utf8* pName : kArrDeclaredFragment )
-                {
-                    if ( text.size() > 0 )
-                        text.append( ", " );
-                    text.append( pName );
-                }
-                return text.toString();
-            }
-
             /**
              * @brief `Stats` · `Requires` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
              * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
@@ -141,7 +129,7 @@ namespace sw
                         }
                         else
                         {
-                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), joinDeclaredNames() );
+                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), StringUtil::join( kArrDeclaredFragment, ", " ) );
                         }
                         bValid = false;
                         continue;

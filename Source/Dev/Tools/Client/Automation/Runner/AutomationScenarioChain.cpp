@@ -44,10 +44,7 @@ namespace sw
 
     vector<string> AutomationScenarioChain::splitList( string_view text )
     {
-        vector<string> listPath;
-        StringUtil::forEachToken( text, ",", StringUtil::kSplitTrimDropEmpty, [&listPath]( string_view path )
-        { listPath.emplace_back( path ); } );
-        return listPath;
+        return StringUtil::splitToStrings( text, ",", StringUtil::kSplitTrimDropEmpty );
     }
 
     AbsolutePath AutomationScenarioChain::makeStageReportPath( const AbsolutePath& reportPath, size_t stageIndex, size_t stageCount )

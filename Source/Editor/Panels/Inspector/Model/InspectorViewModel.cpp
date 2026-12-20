@@ -81,18 +81,6 @@ namespace sw::editor
     {
         struct InspectorViewModelInternal
         {
-            /** @brief 씬 편집 하나를 게임 스레드에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`). @p edit 는 id · 값 사본만 붙잡는다. */
-            template <typename TEdit>
-            static void requestSceneEdit( const TEdit& edit )
-            {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
-            }
-
-            static EditorWorkspaceSubsystem& getWorkspace()
-            {
-                return editor::getSubsystem<EditorWorkspaceSubsystem>();
-            }
-
             static Component* findTargetComponent( const EditorCommandTarget& target )
             {
                 GameObject* pOwner = nullptr;
@@ -273,7 +261,7 @@ namespace sw::editor
             return;
         }
 
-        EditorWorkspaceSubsystem& workspace = Internal::getWorkspace();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         _pMultiEdit->refresh( editor::getMainSceneSelection() );
         if ( _pMultiEdit->_listObject.size() > 1 && _lockedObjectID == 0 )
         {
@@ -381,13 +369,13 @@ namespace sw::editor
     void InspectorViewModel::toggleLock()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        _lockedObjectID = _lockedObjectID != 0 ? 0 : InspectorViewModelInternal::getWorkspace().getSelectedObjectID();
+        _lockedObjectID = _lockedObjectID != 0 ? 0 : editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
     }
 
     void InspectorViewModel::clearScrollTo()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        InspectorViewModelInternal::getWorkspace().setScrollToComponentID( 0 );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setScrollToComponentID( 0 );
     }
 
     // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 값 사본만 붙잡는다.
@@ -396,7 +384,7 @@ namespace sw::editor
         if ( name.empty() )
             return;
         const hashed_string newName{ name };
-        InspectorViewModelInternal::requestSceneEdit( [objectID, newName]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, newName]( EditorTransaction& transaction )
         {
             GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
             if ( pObject == nullptr || pObject->getName().isEqual( newName, TextCase::Exact ) )
@@ -408,7 +396,7 @@ namespace sw::editor
 
     void InspectorViewModel::setObjectActive( uint64 objectID, bool bActive )
     {
-        InspectorViewModelInternal::requestSceneEdit( [objectID, bActive]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, bActive]( EditorTransaction& transaction )
         {
             GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
             if ( pObject != nullptr )
@@ -418,7 +406,7 @@ namespace sw::editor
 
     void InspectorViewModel::detachObjectFromParent( uint64 objectID )
     {
-        InspectorViewModelInternal::requestSceneEdit( [objectID]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& transaction )
         {
             GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
             if ( pObject != nullptr )
@@ -432,7 +420,7 @@ namespace sw::editor
     void InspectorViewModel::setComponentActive( uint64 objectID, uint64 componentID, bool bActive )
     {
         const EditorPropertyGridScope scope = _shownScope;
-        InspectorViewModelInternal::requestSceneEdit( [scope, objectID, componentID, bActive]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, componentID, bActive]( EditorTransaction& transaction )
         {
             GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
             Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
@@ -447,7 +435,7 @@ namespace sw::editor
     void InspectorViewModel::removeComponent( uint64 objectID, uint64 componentID )
     {
         const EditorPropertyGridScope scope = _shownScope;
-        InspectorViewModelInternal::requestSceneEdit( [scope, objectID, componentID]( EditorTransaction& /*transaction*/ )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, componentID]( EditorTransaction& /*transaction*/ )
         {
             GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
             Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
@@ -466,7 +454,7 @@ namespace sw::editor
     {
         GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
         if ( pObject != nullptr )
-            (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ InspectorViewModelInternal::getWorkspace().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
+            (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
     }
 
     void InspectorViewModel::revertToPrefab( uint64 objectID )
@@ -474,7 +462,7 @@ namespace sw::editor
         GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
         if ( pObject == nullptr )
             return;
-        const string_view prefabPath = InspectorViewModelInternal::getWorkspace().findPrefabPath( pObject );
+        const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject );
         if ( EditorInspectorCommands::revertToPrefab( pObject, prefabPath ) == false )
             SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", pObject->getName().c_str(), prefabPath );
     }
@@ -613,7 +601,7 @@ namespace sw::editor
         // 더하기는 게임 스레드가 한다 — 여기서는 요청만 남긴다. 더하지 못한 이유는 그때 명령이 알린다.
         const EditorPropertyGridScope scope    = _shownScope;
         const uint64                  objectID = _shownObjectID;
-        InspectorViewModelInternal::requestSceneEdit( [scope, objectID, typeName]( EditorTransaction& transaction )
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [scope, objectID, typeName]( EditorTransaction& transaction )
         {
             GameObject* pObject = PropertyGridViewModel::findSceneObject( scope, objectID );
             if ( pObject != nullptr )

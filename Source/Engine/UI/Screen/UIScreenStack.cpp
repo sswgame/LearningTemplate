@@ -2,6 +2,8 @@
 
 #include "Engine/UI/Screen/UIScreenStack.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/UI/Screen/UIScreen.h"
 
 namespace sw
@@ -48,7 +50,7 @@ namespace sw
     unique_ptr<UIScreen> UIScreenStack::removeAt( uint32 index )
     {
         unique_ptr<UIScreen> screen = std::move( _listScreen[index] );
-        _listScreen.erase( _listScreen.begin() + index );
+        VectorUtil::removeAt( _listScreen, static_cast<size_t>( index ) );
         return screen;
     }
 

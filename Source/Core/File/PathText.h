@@ -72,6 +72,7 @@ namespace sw
         /**
          * @brief @p name 이 폴더 바로 아래 한 칸의 파일 이름이면 true 입니다 — 비지 않고 `.` · `..` 가 아니며 구분자(`/` `\`) · 드라이브 표지(`:`) · NUL 이 없다.
          * @details 바깥에서 온 이름(설정 · 서버 목록 · 팩 목록 · 장부 파일 줄)을 폴더에 이어 열거나 지우기 전에 경계에서 본다. 통과하지 못한 이름은 그 폴더 밖을 가리킬 수 있다(언리얼 `FPaths::ValidatePath` 자리).
+         *          쥔 폴더 기준으로 여는 `PlatformFileSystem` 의 `*Child` 연산도 이 판정 하나로 이름을 거른다.
          */
         [[nodiscard]] static bool isPlainFileName( string_view name );
         /**

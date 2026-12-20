@@ -454,6 +454,12 @@ namespace sw
             const float32 wrapped = value - ::floorf( value / length ) * length;
             return ( wrapped >= length ) ? 0.0f : wrapped; // 반올림으로 length 가 나오면 0 이다
         }
+        /** @brief float64 판입니다(시계 누적처럼 float32 로는 소수가 사라지는 값). 경계는 float32 판과 같습니다. */
+        [[nodiscard]] static SW_INLINE float64 repeat( const float64 value, const float64 length ) noexcept
+        {
+            const float64 wrapped = value - ::floor( value / length ) * length;
+            return ( wrapped >= length ) ? 0.0 : wrapped;
+        }
 
         /** @brief @p value 가 0 → @p length → 0 을 오가는 값입니다(유니티 `Mathf.PingPong`). @p length 는 0 보다 커야 합니다. */
         [[nodiscard]] static SW_INLINE float32 pingPong( const float32 value, const float32 length ) noexcept

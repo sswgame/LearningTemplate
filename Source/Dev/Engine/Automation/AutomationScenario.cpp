@@ -395,11 +395,7 @@ namespace sw
         }
         if ( name == "needsModule" )
         {
-            _testParams._listRequiredModule.clear();
-            for ( const string_view moduleName : StringUtil::split( pText, ",", StringSplitParams{ true, true } ) )
-            {
-                _testParams._listRequiredModule.emplace_back( moduleName );
-            }
+            _testParams._listRequiredModule = StringUtil::splitToStrings( pText, ",", StringUtil::kSplitTrimDropEmpty );
             if ( _testParams._listRequiredModule.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
             return {};

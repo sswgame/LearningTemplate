@@ -207,6 +207,12 @@ namespace sw::editor
          *          실행할 때 대상이 사라졌으면 아무것도 하지 않아야 한다. 언리얼 Slate 가 게임 스레드에 넘기는 편집과 같은 자리다.
          */
         void requestSceneEdit( const Delegate<void( EditorTransaction& )>& edit );
+        /** @brief 값만 붙잡는 람다 @p edit 를 위 `Delegate` 로 감싸 넘깁니다(뷰모델마다 같은 감싸개를 따로 두지 않는다). */
+        template <typename TEdit>
+        void requestSceneEdit( const TEdit& edit )
+        {
+            requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
+        }
         /**
          * @brief UI 쪽 — 되돌리기 스택 움직임(History 창의 그 시점으로 가기 · 기록 지우기)을 게임 스레드에 넘깁니다. 씬 편집과 같은 줄에 요청 순서대로 서고, 거래를 열지 않는다
          *        (열린 거래 안에서는 스택이 움직임을 거절한다). @p move 는 값만 붙잡는다 — 스택은 실행할 때 찾는다.

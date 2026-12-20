@@ -299,7 +299,7 @@ namespace sw
                 if ( bSpawned )
                 {
                     pManager->destroyGameObject( inoutListSpawned[spawnedIndex]._object );
-                    inoutListSpawned.erase( inoutListSpawned.begin() + static_cast<std::ptrdiff_t>( spawnedIndex ) );
+                    VectorUtil::removeAt( inoutListSpawned, static_cast<size_t>( spawnedIndex ) );
                 }
                 continue;
             }

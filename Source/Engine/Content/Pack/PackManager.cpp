@@ -62,13 +62,8 @@ namespace sw
              */
             [[nodiscard]] static optional<size_t> findRemovingPackIndex( const vector<MountedPack>& listMountedPack, uint64 pathHash )
             {
-                for ( size_t packIndex = 0; packIndex < listMountedPack.size(); ++packIndex )
-                {
-                    const vector<uint64>& listRemoved = listMountedPack[packIndex]._listRemovedPathHash;
-                    if ( std::binary_search( listRemoved.begin(), listRemoved.end(), pathHash ) )
-                        return packIndex;
-                }
-                return nullopt;
+                return VectorUtil::findIndexIf( listMountedPack, [pathHash]( const MountedPack& pack )
+                { return std::binary_search( pack._listRemovedPathHash.begin(), pack._listRemovedPathHash.end(), pathHash ); } );
             }
 
             /** @brief @p pathHash 를 줄 수 있는 팩의 끝(그 앞 팩만 줄 수 있다)입니다. 지운 패치가 없으면 모든 팩이 줄 수 있다. */

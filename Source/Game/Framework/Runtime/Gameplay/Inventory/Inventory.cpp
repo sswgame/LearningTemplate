@@ -72,10 +72,10 @@ namespace sw
 
     InventorySlot Inventory::takeOverflow( const int32 index )
     {
-        if ( index < 0 || index >= static_cast<int32>( _listOverflow.size() ) )
+        if ( VectorUtil::isValidIndex( _listOverflow, index ) == false )
             return InventorySlot{};
         InventorySlot taken = std::move( _listOverflow[static_cast<size_t>( index )] );
-        _listOverflow.erase( _listOverflow.begin() + index );
+        VectorUtil::removeAt( _listOverflow, static_cast<size_t>( index ) );
         ++_revision;
         return taken;
     }

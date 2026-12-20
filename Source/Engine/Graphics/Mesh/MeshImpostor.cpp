@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
@@ -65,13 +66,9 @@ namespace sw
             /** @brief 인덱스 @p firstIndex 에서 시작하는 삼각형의 구간 번호입니다(구간이 없으면 0). */
             static uint32 findSurfaceIndex( const vector<MeshSection>& listSection, uint32 firstIndex )
             {
-                for ( uint32 sectionIndex = 0; sectionIndex < listSection.size(); ++sectionIndex )
-                {
-                    const MeshSection& section = listSection[sectionIndex];
-                    if ( section._firstIndex <= firstIndex && firstIndex < section._firstIndex + section._indexCount )
-                        return sectionIndex;
-                }
-                return 0;
+                return VectorUtil::findIndexIf<uint32>( listSection, [firstIndex]( const MeshSection& section )
+                { return section._firstIndex <= firstIndex && firstIndex < section._firstIndex + section._indexCount; } )
+                    .value_or( 0 );
             }
 
             /**

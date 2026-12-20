@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -304,7 +305,7 @@ namespace sw::editor
             if ( pBrush == nullptr || _ruleSelection.isSet() == false )
                 return false;
             const int32 target = _ruleSelection.get() + delta;
-            if ( target < 0 || target >= static_cast<int32>( pBrush->_listRule.size() ) )
+            if ( VectorUtil::isValidIndex( pBrush->_listRule, target ) == false )
                 return false;
             std::swap( pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )], pBrush->_listRule[static_cast<size_t>( target )] );
             _ruleSelection.select( target );

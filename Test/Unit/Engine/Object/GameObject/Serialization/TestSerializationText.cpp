@@ -1,6 +1,7 @@
 // 직렬화 글 칸 — 글(`string`)은 끝 공백을 값으로 지키고 이름(`hashed_string`)은 자르며, 저작 로드는 모르는 칸 · 모양 틀린 원소를 거절하고 복원은 그 원소만 버린다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -52,9 +53,7 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
     sw::string state    = *saved;
     size_t     position = state.find( "\"SceneComponent\"" );
     SW_REQUIRE_TRUE( position != sw::string::npos );
-    const auto isBlank = []( sw::string::value_type character )
-    { return character == ' ' || character == '\n' || character == '\r' || character == '\t'; };
-    while ( position > 0 && isBlank( state[position - 1] ) )
+    while ( position > 0 && sw::CharUtil::isSpace( state[position - 1] ) )
     {
         --position;
     }

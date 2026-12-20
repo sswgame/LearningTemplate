@@ -124,7 +124,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         releaseDeadClaimants();
-        const bool bInRange = 0 <= slot && slot < static_cast<int32>( _def._listSlot.size() );
+        const bool bInRange = VectorUtil::isValidIndex( _def._listSlot, slot );
         if ( bInRange == false )
             return false;
         const GameObjectHandle handle = claimant.getHandle();
@@ -195,7 +195,7 @@ namespace sw
     {
         ScopedLock<mutex>     lock{ _mutex };
         const SceneComponent* pScene   = findOwnerScene();
-        const bool            bInRange = 0 <= slot && slot < static_cast<int32>( _def._listSlot.size() );
+        const bool            bInRange = VectorUtil::isValidIndex( _def._listSlot, slot );
         if ( bInRange == false || pScene == nullptr )
             return false;
         const SmartObjectSlotDef& slotDef = _def._listSlot[static_cast<size_t>( slot )];

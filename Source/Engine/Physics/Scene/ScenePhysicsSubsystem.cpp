@@ -129,21 +129,6 @@ namespace sw
                     listPoseSlot[index] = PhysicsPoseStorageSubsystem::kInvalidSlot;
             }
 
-            /**
-             * @brief 제 자리 번호(@p indexMember)를 든 @p item 을 @p list 에서 빼고 끝 원소를 그 자리로 옮깁니다(순서 없음). @p item 의 번호는 @p notRegistered 가 된다.
-             * @details 부르는 쪽이 @p item 이 그 자리에 있음을 확인한 뒤 부른다.
-             */
-            template <typename T>
-            static void removeIndexed( vector<T*>& list, T& item, uint32 T::* indexMember, uint32 notRegistered )
-            {
-                const uint32 index   = item.*indexMember;
-                T* const     pMoved  = list.back();
-                list[index]          = pMoved;
-                pMoved->*indexMember = index;
-                list.pop_back();
-                item.*indexMember = notRegistered;
-            }
-
             /** @brief 씬보다 먼저 올린 유지 듣는 쪽(@p mapStayListener 의 오브젝트)을 막 만든 @p scene 에 겁니다. */
             template <typename TScene, typename TMap>
             static void applyStayListeners( TScene& scene, const TMap& mapStayListener )
@@ -181,10 +166,6 @@ namespace sw
                 collision._bIs2D        = bIs2D;
                 return collision;
             }
-
-            /** @brief 접촉 이벤트의 점 · 법선을 3D 로 넓힙니다(2D 는 Z 0). */
-            static float3 toFloat3( const float3& value ) { return value; }
-            static float3 toFloat3( const float2& value ) { return float3{ value._x, value._y, 0.0f }; }
         };
     } // namespace
 } // namespace sw
@@ -368,7 +349,7 @@ namespace sw
         component._bStreamingHeld = false;
         if ( component._floorMissingIndex == PhysicsComponent::kNotRegistered )
             return;
-        ScenePhysicsInternal::removeIndexed( _pFloor->_listMissing, component, &PhysicsComponent::_floorMissingIndex, PhysicsComponent::kNotRegistered );
+        VectorUtil::removeAtSwapTracked( _pFloor->_listMissing, component, &PhysicsComponent::_floorMissingIndex, PhysicsComponent::kNotRegistered );
     }
 
     void ScenePhysicsSubsystem::trackFloorMoves( bool bTrack )
@@ -512,7 +493,7 @@ namespace sw
         const bool bNotRegistered = pCollider == nullptr || pCollider->_colliderIndex >= _listCollider2D.size() || _listCollider2D[pCollider->_colliderIndex] != pCollider;
         if ( bNotRegistered )
             return;
-        ScenePhysicsInternal::removeIndexed( _listCollider2D, *pCollider, &BoxCollider2DComponent::_colliderIndex, BoxCollider2DComponent::kNotRegistered );
+        VectorUtil::removeAtSwapTracked( _listCollider2D, *pCollider, &BoxCollider2DComponent::_colliderIndex, BoxCollider2DComponent::kNotRegistered );
     }
 
     PhysicsSubsystem* ScenePhysicsSubsystem::findInitializedPhysicsSystem() const
@@ -686,7 +667,7 @@ namespace sw
         {
             if ( listListener[index]._listenerID != listenerID )
                 continue;
-            listListener.erase( listListener.begin() + static_cast<std::ptrdiff_t>( index ) );
+            VectorUtil::removeAt( listListener, static_cast<size_t>( index ) );
             break;
         }
         if ( listListener.empty() == false )
@@ -724,7 +705,7 @@ namespace sw
         const uint32               index         = pComponent->_physicsIndex;
         if ( index >= listComponent.size() || listComponent[index] != pComponent )
             return;
-        ScenePhysicsInternal::removeIndexed( listComponent, *pComponent, &PhysicsComponent::_physicsIndex, PhysicsComponent::kNotRegistered );
+        VectorUtil::removeAtSwapTracked( listComponent, *pComponent, &PhysicsComponent::_physicsIndex, PhysicsComponent::kNotRegistered );
         removeFloorMissing( *pComponent );
         _pFloor->_moves.untrack( pComponent->getTransformSlot(), pComponent );
     }
@@ -1072,8 +1053,8 @@ namespace sw
                     ++stepIndex;
                 }
                 ++eventIndex;
-                const float3 point  = ScenePhysicsInternal::toFloat3( event._point );
-                const float3 normal = ScenePhysicsInternal::toFloat3( event._normal );
+                const float3 point  = float3::fromPlanar( event._point ); // 2D 는 Z 0
+                const float3 normal = float3::fromPlanar( event._normal );
                 recordLog( event._userDataA, event._userDataB, point, normal, event._impulse, event._phase, event.isOverlap(), bIs2D );
                 const bool bTriggerA = event._bTriggerA == SW_TRUE;
                 const bool bTriggerB = event._bTriggerB == SW_TRUE;

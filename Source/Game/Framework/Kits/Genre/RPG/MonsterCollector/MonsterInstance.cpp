@@ -338,7 +338,7 @@ namespace sw
 
     bool MonsterStorage::depositToBox( int32 partyIndex )
     {
-        const bool bCannotDeposit = partyIndex < 0 || partyIndex >= static_cast<int32>( _listParty.size() ) || static_cast<int32>( _listBox.size() ) >= _boxCapacity;
+        const bool bCannotDeposit = VectorUtil::isValidIndex( _listParty, partyIndex ) == false || static_cast<int32>( _listBox.size() ) >= _boxCapacity;
         if ( bCannotDeposit )
             return false;
         int32 usableOthers = 0;
@@ -349,7 +349,7 @@ namespace sw
         if ( usableOthers == 0 )
             return false;
         _listBox.push_back( _listParty[static_cast<size_t>( partyIndex )] );
-        _listParty.erase( _listParty.begin() + partyIndex );
+        VectorUtil::removeAt( _listParty, static_cast<size_t>( partyIndex ) );
         return true;
     }
 
@@ -360,7 +360,7 @@ namespace sw
         if ( bCannotWithdraw )
             return false;
         _listParty.push_back( *pStored );
-        _listBox.erase( _listBox.begin() + boxIndex );
+        VectorUtil::removeAt( _listBox, static_cast<size_t>( boxIndex ) );
         return true;
     }
 

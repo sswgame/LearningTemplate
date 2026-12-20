@@ -119,7 +119,7 @@ namespace sw
         }
         RespawnSpawnPoint startPoint;
         startPoint._id       = hashed_string( ActionPlatformerGameModeComponentInternal::kStartPointID );
-        startPoint._position = float3{ _startPosition._x, _startPosition._y, 0.0f };
+        startPoint._position = float3{ _startPosition, 0.0f };
         _listSpawnPoint.clear();
         _listSpawnPoint.push_back( startPoint );
         placeBody( _startPosition );
@@ -283,7 +283,7 @@ namespace sw
             finishMatch( MatchResult::Lose );
             return true;
         }
-        (void)_respawn.notifyDied( float3{ position._x, position._y, 0.0f }, 0.0f );
+        (void)_respawn.notifyDied( float3::fromPlanar( position ), 0.0f );
         SW_LOG_INFO_ID( "ActionPlatformer.Died", "[ActionPlatformer] died at (%#, %#) - %# lives left, last checkpoint '%#'", position._x, position._y, run.getLives(),
                         checkpoint.empty() ? "start" : checkpoint.c_str() );
         return true;

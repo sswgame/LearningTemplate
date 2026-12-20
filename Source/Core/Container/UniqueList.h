@@ -48,7 +48,7 @@ namespace sw
         size_t removeIf( TPredicate&& shouldRemove )
         {
             static_assert( kKeyIsElement, "removing from a UniqueList with a separate key needs the key - clear it instead" );
-            return compact( [&]( const T& value )
+            return VectorUtil::removeIf( _list, [&]( const T& value )
             {
                 if ( shouldRemove( value ) == false )
                     return false;
@@ -87,7 +87,7 @@ namespace sw
             }
             if ( uniqueRemoved.empty() == false )
             {
-                (void)compact( [&uniqueRemoved]( const T& value )
+                (void)VectorUtil::removeIf( _list, [&uniqueRemoved]( const T& value )
                 { return uniqueRemoved.find( value ) != uniqueRemoved.end(); } );
             }
         }
@@ -118,15 +118,6 @@ namespace sw
         const T&         operator[]( size_t index ) const { return _list[index]; }
         auto             begin() const { return _list.begin(); }
         auto             end() const { return _list.end(); }
-
-    private:
-        /** @brief @p shouldDrop 이 true 인 원소를 목록에서 접고(차례 유지) 뺀 수를 반환합니다. 집합은 부르는 쪽이 맞춘다. */
-        template <typename TPredicate>
-        size_t compact( TPredicate&& shouldDrop )
-        {
-            return VectorUtil::removeIf( _list, [&shouldDrop]( const T& value )
-            { return shouldDrop( value ); } );
-        }
 
     private:
         vector<T>           _list;   ///< 넣은 차례

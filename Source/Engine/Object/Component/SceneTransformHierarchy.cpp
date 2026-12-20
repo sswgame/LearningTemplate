@@ -121,25 +121,20 @@ namespace sw
         // 병렬 스크래치에 있어 모르면(배치 도중의 재부모는 금지라 실제로는 없다) 훑는다.
         if ( pComp->_bQueuedDirtyRoot.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE )
         {
-            // 빈 자리를 끝 원소로 메우고 옮긴 원소의 자리 번호를 고친다.
-            const auto removeDirtyRootAt = [this]( const uint32 index )
-            {
-                SceneComponent* pMoved = _listDirtyRoot.back();
-                _listDirtyRoot[index]  = pMoved;
-                if ( pMoved != nullptr )
-                    pMoved->_dirtyRootIndex = index;
-                _listDirtyRoot.pop_back();
-            };
+            // 빈 자리를 끝 원소로 메우고 옮긴 원소의 자리 번호를 고친다(`pComp` 의 번호는 먼저 맞춰 둔다).
             const uint32 dirtyIndex = pComp->_dirtyRootIndex;
             if ( dirtyIndex < _listDirtyRoot.size() && _listDirtyRoot[dirtyIndex] == pComp )
             {
-                removeDirtyRootAt( dirtyIndex );
+                VectorUtil::removeAtSwapTracked( _listDirtyRoot, *pComp, &SceneComponent::_dirtyRootIndex, SceneComponent::kNotInList );
             }
             else
             {
                 const optional<uint32> found = VectorUtil::findIndex<uint32>( _listDirtyRoot, pComp );
                 if ( found.has_value() )
-                    removeDirtyRootAt( *found );
+                {
+                    pComp->_dirtyRootIndex = *found;
+                    VectorUtil::removeAtSwapTracked( _listDirtyRoot, *pComp, &SceneComponent::_dirtyRootIndex, SceneComponent::kNotInList );
+                }
                 for ( ThreadScratch& scratch : _listThreadScratch )
                 {
                     for ( SceneComponent*& pQueued : scratch._listDirtyRoot )
