@@ -890,7 +890,7 @@ namespace sw
                 }
                 case AssetIdentityKind::Sidecar:
                 {
-                    const string_view sourceID = assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
+                    const string_view sourceID = string_view( assetID ).substr( 0, assetID.size() - AssetMeta::kExtension.size() ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
                     if ( rules.classify( sourceID ) != AssetIdentityKind::Source )
                     {
                         // 곁의 파일이 정체성을 스스로 드는 종류다(머리 글 · 건너뛰는 파일의 .meta 는 짝이 아니다)
