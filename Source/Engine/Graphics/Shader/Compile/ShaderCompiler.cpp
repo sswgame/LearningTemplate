@@ -358,6 +358,9 @@ namespace sw
                 }
             };
 
+            /** @brief `compileBatch` 가 결과를 그대로 두는 변환입니다. */
+            static ShaderCompileResult copyResult( uint32 /*requestIndex*/, const ShaderCompileResult& result ) { return result; }
+
             /** @brief 오류 글로 실패 결과를 채웁니다. */
             static void setError( const Error& error, ShaderCompileResult& outResult )
             {
@@ -1175,16 +1178,8 @@ namespace sw
 
     vector<ShaderCompileResult> ShaderCompiler::compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope )
     {
-        struct ResultSlots
-        {
-            span<ShaderCompileResult> _slot;
-
-            void write( uint32 requestIndex, const ShaderCompileResult& result ) const { _slot[requestIndex] = result; }
-        };
-        vector<ShaderCompileResult> listResult( listDesc.size() );
-        ResultSlots                 slots{ span<ShaderCompileResult>( listResult.data(), listResult.size() ) };
-        runBatch( listDesc, recordScope, SW_DELEGATE_METHOD( SlotWriteDelegate, &ResultSlots::write, &slots ) );
-        return listResult;
+        // 결과를 그대로 두는 변환이다 — 칸 쓰기는 값을 바꿔 두는 `compileBatch<TValue>` 하나가 맡는다.
+        return compileBatch<ShaderCompileResult>( listDesc, recordScope, SW_DELEGATE_FUNCTION( ShaderCompileTransform<ShaderCompileResult>, &ShaderCompilerInternal::copyResult ) );
     }
 
     void ShaderCompiler::runBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const SlotWriteDelegate& writeSlot )

@@ -108,6 +108,16 @@ namespace sw
                 return pInfo != nullptr && pInfo->_bSpirv != 0;
             }
 
+            /// @brief 읽기 · 쓰기 구조 버퍼입니다(SPIR-V 는 둘을 StorageBuffer 하나로 보고한다).
+            static bool isStorageBufferKind( ShaderBindingKind kind ) { return kind == ShaderBindingKind::StructuredBuffer || kind == ShaderBindingKind::RwStructuredBuffer; }
+
+            /// @brief 리소스 하나가 차지하는 칸 수입니다. 배열 크기를 아는 배열은 원소마다 한 칸이고, 크기를 모르거나 배열이 아니면 한 칸이다.
+            static uint32 getSlotCount( const ShaderReflectedBinding& reflected )
+            {
+                const bool bKnownArray = reflected._bindCount != kUnknownCount && reflected._bindCount > 1;
+                return bKnownArray ? reflected._bindCount : 1u;
+            }
+
             /**
              * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kEngineConstants` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
              *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
@@ -134,9 +144,7 @@ namespace sw
                     return true;
                 if ( isSPIRV( target ) )
                 {
-                    const bool bExpectedStorage = ( expected == ShaderBindingKind::StructuredBuffer || expected == ShaderBindingKind::RwStructuredBuffer );
-                    const bool bActualStorage   = ( actual == ShaderBindingKind::StructuredBuffer || actual == ShaderBindingKind::RwStructuredBuffer );
-                    if ( bExpectedStorage && bActualStorage )
+                    if ( isStorageBufferKind( expected ) && isStorageBufferKind( actual ) )
                         return true;
                     const bool bExpectedImage = ( expected == ShaderBindingKind::Texture || expected == ShaderBindingKind::Sampler );
                     const bool bActualImage   = ( actual == ShaderBindingKind::Texture || actual == ShaderBindingKind::Sampler );
@@ -381,9 +389,6 @@ namespace sw
             string_view                          _shaderLabel;
             string_view                          _shaderSource; ///< 셰이더 소스 에셋 경로 — 셰이더마다의 표 줄(루트 상수)을 찾는 열쇠
             RHIBackend                           _targetFormat{};
-            bool                                 _bVulkan{ false };
-            bool                                 _bOpenGl{ false };
-            bool                                 _bDx12{ false };
             uint32                               _issueCount{ 0 };
 
             void report( const string& resource, string&& message ) { Internal::report( _pOutIssue, _shaderLabel, resource, std::move( message ), _issueCount ); }
@@ -410,7 +415,7 @@ namespace sw
             /** @brief 1) 예약 리소스: 종류와 위치가 이 백엔드 계약과 같은가. */
             void validateReservedBindings( const vector<ShaderReflectedBinding>& listReflected )
             {
-                const utf8* pLocationFormat = _bVulkan ? "set/binding" : "space/register";
+                const utf8* pLocationFormat = _targetFormat == RHIBackend::Vulkan ? "set/binding" : "space/register";
                 for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     const ShaderReservedBinding* pReserved{ nullptr };
@@ -572,7 +577,7 @@ namespace sw
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#%# 을 참조합니다", string( "루트 시그니처에 없는 register space " ), reflected._registerSpace );
+                    textBuilder.appendFormat( "루트 시그니처에 없는 register space %# 을 참조합니다", reflected._registerSpace );
                     report( reflected._name, string( textBuilder.view() ) );
                 }
             }
@@ -610,7 +615,7 @@ namespace sw
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#%# 을 참조합니다 (세트는 0·1)", string( "파이프라인 레이아웃에 없는 descriptor set " ), reflected._registerSpace );
+                    textBuilder.appendFormat( "파이프라인 레이아웃에 없는 descriptor set %# 을 참조합니다 (세트는 0·1)", reflected._registerSpace );
                     report( reflected._name, string( textBuilder.view() ) );
                 }
             }
@@ -627,12 +632,12 @@ namespace sw
 
                     bool   bCollide{ false };
                     string where;
-                    if ( _bVulkan )
+                    if ( _targetFormat == RHIBackend::Vulkan )
                     {
                         bCollide = ( reflectedA._registerSpace == reflectedB._registerSpace );
                         where    = Internal::formatLocation( "set/binding", reflectedA._registerSpace, reflectedA._bindPoint );
                     }
-                    else if ( _bOpenGl )
+                    else if ( _targetFormat == RHIBackend::OpenGL )
                     {
                         const Internal::GlNamespace nsA = Internal::getGlNamespaceOf( reflectedA._kind );
                         bCollide                        = ( nsA != Internal::GlNamespace::Other && nsA == Internal::getGlNamespaceOf( reflectedB._kind ) );
@@ -663,11 +668,11 @@ namespace sw
                 for ( size_t indexA = 0; indexA < listReflected.size(); ++indexA )
                 {
                     const ShaderReflectedBinding& reflectedA = listReflected[indexA];
-                    if ( _bDx12 && reflectedA._kind != ShaderBindingKind::Unknown )
+                    if ( _targetFormat == RHIBackend::DirectX12 && reflectedA._kind != ShaderBindingKind::Unknown )
                         validateDx12Space( reflectedA );
-                    if ( _bVulkan && reflectedA._kind != ShaderBindingKind::Unknown )
+                    if ( _targetFormat == RHIBackend::Vulkan && reflectedA._kind != ShaderBindingKind::Unknown )
                         validateVulkanSet( reflectedA );
-                    if ( _bOpenGl && reflectedA._registerSpace != 0 )
+                    if ( _targetFormat == RHIBackend::OpenGL && reflectedA._registerSpace != 0 )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "OpenGL 은 descriptor set 을 무시하는데 set %# 로 선언돼 있습니다 — binding %# 하나로 취급됩니다", reflectedA._registerSpace, reflectedA._bindPoint );
@@ -690,7 +695,7 @@ namespace sw
                                            ( bAmbiguousStorage && reflected._kind == ShaderBindingKind::StructuredBuffer );
                 if ( reflected._registerSpace != 0 || bWritableKind == false )
                     return;
-                const uint32 bindOffset   = _bVulkan ? shaderslot::vk::kUShift : ( _bOpenGl ? shaderslot::gl::kUAVBinding0 : 0u );
+                const uint32 bindOffset   = _targetFormat == RHIBackend::Vulkan ? shaderslot::vk::kUShift : ( _targetFormat == RHIBackend::OpenGL ? shaderslot::gl::kUAVBinding0 : 0u );
                 const bool   bMessageName = reflected._name == shaderslot::resname::kGPUMessageRing;
                 const bool   bMessageSlot = reflected._bindPoint == bindOffset + shaderslot::kGPUMessageUAV;
                 if ( bMessageName != bMessageSlot )
@@ -824,8 +829,7 @@ namespace sw
                     const bool bTextureUnit = reflected._kind == ShaderBindingKind::Texture || ( bCombined && reflected._kind == ShaderBindingKind::Sampler );
                     if ( bTextureUnit == false )
                         continue;
-                    const bool   bKnownArray = reflected._bindCount != Internal::kUnknownCount && reflected._bindCount > 1;
-                    const uint32 count       = bKnownArray ? reflected._bindCount : 1u;
+                    const uint32 count = Internal::getSlotCount( reflected );
                     for ( uint32 element = 0; element < count; ++element )
                     {
                         const uint32 unit = reflected._bindPoint + element;
@@ -852,10 +856,9 @@ namespace sw
                 uint32 count = 0;
                 for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
-                    if ( reflected._kind != ShaderBindingKind::StructuredBuffer && reflected._kind != ShaderBindingKind::RwStructuredBuffer )
+                    if ( Internal::isStorageBufferKind( reflected._kind ) == false )
                         continue;
-                    const bool bKnownArray = reflected._bindCount != Internal::kUnknownCount && reflected._bindCount > 1;
-                    count += bKnownArray ? reflected._bindCount : 1u;
+                    count += Internal::getSlotCount( reflected );
                 }
                 if ( count <= *limit )
                     return;
@@ -891,7 +894,7 @@ namespace sw
                         report( label, "정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 없는 정점 입력입니다 — 정점을 받는 셰이더는 VertexInput 을 쓸 것" );
                         continue;
                     }
-                    const bool bLocationByDeclaration = _bVulkan || _bOpenGl;
+                    const bool bLocationByDeclaration = _targetFormat == RHIBackend::Vulkan || _targetFormat == RHIBackend::OpenGL;
                     if ( bLocationByDeclaration && input._location != pAttribute->_location )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -925,9 +928,6 @@ namespace sw
             checks.report( "", "알 수 없는 셰이더 형식이라 어느 백엔드 계약으로도 검사하지 않았습니다" );
             return checks._issueCount;
         }
-        checks._bVulkan = ( targetFormat == RHIBackend::Vulkan );
-        checks._bOpenGl = ( targetFormat == RHIBackend::OpenGL );
-        checks._bDx12   = ( targetFormat == RHIBackend::DirectX12 );
         checks.validateReservedBindings( listReflected );
         checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );

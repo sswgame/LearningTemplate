@@ -1115,16 +1115,25 @@ namespace sw
                            SW_SLOT_MATERIAL_TEX15 == SW_SLOT_MATERIAL_TEX0 + 15 && kMaterialTextureCount == 16,
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
-        static_assert( kVisibleInstanceBuffer == kMaterialBuffer + 1, "가시 인스턴스 ID 버퍼는 머티리얼 데이터 다음이어야 한다" );
-        static_assert( kMorphVertexBuffer == kVisibleInstanceBuffer + 1, "모프 정점 버퍼는 가시 목록 다음이어야 한다" );
-        static_assert( kLightBuffer == kMorphVertexBuffer + 1, "라이트 버퍼는 모프 정점 다음이다" );
-        static_assert( kBatchBuffer == kLightBuffer + 1, "배치 표는 라이트 다음이다" );
-        static_assert( kVertexAnimationBuffer == kBatchBuffer + 1, "VAT 표는 배치 표 다음이다" );
-        static_assert( kPassBuffer == kVertexAnimationBuffer + 1, "패스 전용 버퍼는 VAT 표 다음이다" );
-        static_assert( kLightGridBuffer == kPassBuffer + 1, "라이트 그리드는 패스 전용 버퍼 다음이다" );
-        static_assert( kLightProbeBuffer == kLightGridBuffer + 1, "라이트 프로브는 라이트 그리드 다음이다" );
-        static_assert( kSkinResultOffsetBuffer == kLightProbeBuffer + 1, "스킨 칸 표는 라이트 프로브 다음이다" );
-        static_assert( kPreviousInstanceWorldBuffer == kSkinResultOffsetBuffer + 1 && kPreviousInstanceWorldBuffer + 1 == kSRVSlotCount, "지난 월드 행렬은 스킨 칸 표 다음이고 SRV 슬롯의 마지막이다" );
+        // SRV 버퍼 띠(인스턴스 · 머티리얼 · 가시 목록 · 모프 · 라이트 · 배치 · VAT · 패스 · 라이트 그리드 · 프로브 · 스킨 칸 표 · 지난 월드)는 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다.
+        // 번호의 정본은 binding_slots.hlsli 라 C++ 는 이음만 한 번에 본다.
+        constexpr bool isSlotRunContiguous( const uint32* pSlots, uint32 count )
+        {
+            for ( uint32 i = 1; i < count; ++i )
+            {
+                if ( pSlots[i] != pSlots[i - 1] + 1 )
+                    return false;
+            }
+            return true;
+        }
+        constexpr uint32 kSRVBufferBand[] = { static_cast<uint32>( kInstanceBuffer ), static_cast<uint32>( kMaterialBuffer ),
+                                              static_cast<uint32>( kVisibleInstanceBuffer ), static_cast<uint32>( kMorphVertexBuffer ),
+                                              static_cast<uint32>( kLightBuffer ), static_cast<uint32>( kBatchBuffer ),
+                                              static_cast<uint32>( kVertexAnimationBuffer ), static_cast<uint32>( kPassBuffer ),
+                                              static_cast<uint32>( kLightGridBuffer ), static_cast<uint32>( kLightProbeBuffer ),
+                                              static_cast<uint32>( kSkinResultOffsetBuffer ), static_cast<uint32>( kPreviousInstanceWorldBuffer ) };
+        static_assert( isSlotRunContiguous( kSRVBufferBand, SW_COUNT_OF( kSRVBufferBand ) ) && kSRVBufferBand[SW_COUNT_OF( kSRVBufferBand ) - 1] + 1 == kSRVSlotCount,
+                       "SRV 버퍼 칸이 인스턴스 버퍼부터 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이어야 한다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
