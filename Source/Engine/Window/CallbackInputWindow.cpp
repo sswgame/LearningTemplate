@@ -59,13 +59,9 @@ namespace sw
             {
                 dispatchTextInput( listText[textIndex]._kind, listText[textIndex]._text );
             }
-            if ( inputIndex == listInput.size() || _customHandler.isBound() == false )
+            if ( inputIndex == listInput.size() )
                 continue;
-            NativeWindowEvent windowEvent{};
-            windowEvent.setNativeWindow( getSurfaceKind(), getNativeHandle() );
-            windowEvent._message = NativeWindowEvent::kMessagePlatformInput;
-            windowEvent._lParam  = reinterpret_cast<intptr_t>( &listInput[inputIndex] );
-            (void)_customHandler.get()( windowEvent );
+            dispatchPlatformInput( listInput[inputIndex] );
         }
         // 다 넘긴 목록의 버퍼를 큐에 돌려준다 — 프레임마다 큐가 새로 할당하지 않는다. 넘기는 동안 콜백이 새로 모았으면 그 큐를 둔다.
         listInput.clear();

@@ -18,12 +18,11 @@
     #include "Engine/Input/RawInputEvent.h"
     #include "Engine/InputCore/InputKeyTable.h"
     #include "Engine/Window/GenericWindow.h"
-    #include "Engine/Window/Linux/Wayland/WaylandInputEvent.h"
     #include "Engine/Window/NativeWindowEvent.h"
+    #include "Engine/Window/PlatformInputEvent.h"
     #include "Engine/Window/WindowTextInputEvent.h"
 
     #include <X11/XKBlib.h>
-    #include <linux/input-event-codes.h>
 
 namespace sw
 {
@@ -33,7 +32,7 @@ namespace sw
          * @brief 접근성(XKB) · 포커스 상태와 X11 · Wayland 이벤트 변환을 모읍니다.
          * @details 창마다의 네이티브 자원(입력기 · 입력 문맥 · 커서)은 창(`X11Window`)이 소유하고 창과 함께 내린다 — 여기 정적 칸으로 두면
          *          창을 다시 만들 때 옛 창 · Display 를 가리키는 캐시가 남는다. 포커스 · 포인터 자리 · 알린 기록도 입력 관리자의 칸이다
-         *          (`_bNativeWindowFocused` · `_lastPlatformPointer` · `_unsupportedReportedMask`) — 언리얼 `FLinuxApplication` 이 같은 상태를 멤버로 든다.
+         *          (`_bNativeWindowFocused` · `_unsupportedReportedMask`) — 언리얼 `FLinuxApplication` 이 같은 상태를 멤버로 든다.
          */
         struct X11InputInternal
         {
@@ -54,20 +53,6 @@ namespace sw
                 pOutDisplay = static_cast<Display*>( handles._pDisplay );
                 outWindow   = static_cast<Window>( handles._window );
                 return true;
-            }
-
-            /** @brief 리눅스 이벤트 버튼 번호(Wayland `wl_pointer.button`)를 마우스 버튼으로 바꿉니다. 모르는 번호면 Count 입니다. */
-            static MouseButton mapWaylandButton( uint32 button )
-            {
-                static const map<uint32, MouseButton> s_mapWaylandButton{
-                    {  BTN_LEFT,   MouseButton::Left},
-                    {BTN_MIDDLE, MouseButton::Middle},
-                    { BTN_RIGHT,  MouseButton::Right},
-                    {  BTN_SIDE,     MouseButton::X1},
-                    { BTN_EXTRA,     MouseButton::X2},
-                };
-                const auto iter = s_mapWaylandButton.find( button );
-                return iter != s_mapWaylandButton.end() ? iter->second : MouseButton::Count;
             }
 
             /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
@@ -168,72 +153,14 @@ namespace sw
             postWindowTextInput( *reinterpret_cast<const WindowTextInputEvent*>( event._lParam ) );
             return;
         }
-        if ( event._message == NativeWindowEvent::kMessageWayland && event._lParam != 0 )
+        if ( const PlatformInputEvent* pInput = event.tryGetPlatformInput() )
         {
-            const WaylandInputEvent& input = *reinterpret_cast<const WaylandInputEvent*>( event._lParam );
-            // X11 분기와 같은 규칙이다 — 장치 상태는 바꾸지 않고 큐에만 넣는다. 키는 xkb keysym(= X11 KeySym)이라 같은 키 표를 쓴다.
-            switch ( input._kind )
-            {
-                case WaylandInputKind::KeyDown:
-                case WaylandInputKind::KeyUp:
-                {
-                    const Key  key   = InputKeyTable::mapX11Key( static_cast<uint64>( input._keySym ), input._keyCode );
-                    const bool bDown = input._kind == WaylandInputKind::KeyDown;
-                    if ( key == Key::LeftAlt || key == Key::RightAlt )
-                        onPlatformAltChanged( bDown );
-                    postRawEvent( bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key ) );
-                    break;
-                }
-                case WaylandInputKind::PointerMove:
-                {
-                    _lastPlatformPointer = int2{ input._x, input._y };
-                    postRawEvent( RawInputEvent::makeMouseMove( input._x, input._y ) );
-                    break;
-                }
-                case WaylandInputKind::PointerDown:
-                case WaylandInputKind::PointerUp:
-                {
-                    const bool        bDown  = input._kind == WaylandInputKind::PointerDown;
-                    const MouseButton button = X11InputInternal::mapWaylandButton( input._button );
-                    if ( button == MouseButton::Count )
-                        break;
-                    if ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) )
-                        break;
-                    // Wayland 버튼 이벤트에는 좌표가 없다 — 마지막 움직임의 자리를 싣는다(0, 0 이면 커서가 왼쪽 위로 튄다).
-                    postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, _lastPlatformPointer._x, _lastPlatformPointer._y )
-                                        : RawInputEvent::makeMouseButtonUp( button, _lastPlatformPointer._x, _lastPlatformPointer._y ) );
-                    break;
-                }
-                case WaylandInputKind::PointerWheel:
-                {
-                    if ( input._wheel != 0.0f )
-                        postRawEvent( RawInputEvent::makeMouseWheel( input._wheel ) );
-                    if ( input._horizontalWheel != 0.0f )
-                        postRawEvent( RawInputEvent::makeMouseHorizontalWheel( input._horizontalWheel ) );
-                    break;
-                }
-                case WaylandInputKind::PointerRelative:
-                {
-                    // 포인터가 잠긴 동안의 움직임이다(위치는 서 있다) — Win32 WM_INPUT 과 같이 위치 없이 이동량만 넘긴다.
-                    postRawEvent( RawInputEvent::makeMouseRawDelta( input._relativeX, input._relativeY ) );
-                    break;
-                }
-                case WaylandInputKind::PointerEnter:
-                case WaylandInputKind::PointerLeave:
-                {
-                    postWindowStateEvent( RawInputEvent::makePointerCrossing( input._kind == WaylandInputKind::PointerEnter ) );
-                    break;
-                }
-                case WaylandInputKind::FocusGained:
-                case WaylandInputKind::FocusLost:
-                {
-                    const bool bFocused   = input._kind == WaylandInputKind::FocusGained;
-                    _bNativeWindowFocused = bFocused ? SW_TRUE : SW_FALSE;
-                    onPlatformFocusChanged( bFocused );
-                    postWindowStateEvent( RawInputEvent::makeFocusChange( bFocused ) );
-                    break;
-                }
-            }
+            // Wayland 창이 낸 입력이다(X11 은 `XEvent` 를 그대로 싣는다). X11 분기와 같은 규칙으로 장치 상태는 바꾸지 않고 큐에만 넣는다.
+            // 키는 xkb keysym(= X11 KeySym)이라 X11 과 같은 키 표를 쓴다. Wayland 에는 손가락 · 패드 종류가 없다.
+            if ( pInput->isKeyboard() )
+                postPlatformKey( InputKeyTable::mapX11Key( static_cast<uint64>( pInput->_keySym ), static_cast<uint32>( pInput->_keyCode ) ), pInput->_kind == PlatformInputKind::KeyDown );
+            else
+                postPlatformPointerInput( *pInput );
             return;
         }
         if ( event._message != NativeWindowEvent::kMessageX11 || event._lParam == 0 )

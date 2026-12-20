@@ -11,9 +11,9 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Window/Linux/Wayland/WaylandInputEvent.h"
 #include "Engine/Window/Linux/Wayland/WaylandShell.h"
 #include "Engine/Window/NativeWindowEvent.h"
+#include "Engine/Window/PlatformInputEvent.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowTextInputEvent.h"
 
@@ -65,10 +65,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 처리기에 넘길 차례를 기다리는 입력 하나입니다. 글은 키 뒤에 와야 해서 한 줄에 함께 줄 선다. 글 길이는 정해지지 않아(입력기는 문장을 확정한다) `WaylandInputEvent` 에 싣지 않는다. */
+    /** @brief 처리기에 넘길 차례를 기다리는 입력 하나입니다. 글은 키 뒤에 와야 해서 한 줄에 함께 줄 선다. 글 길이는 정해지지 않아(입력기는 문장을 확정한다) `PlatformInputEvent` 에 싣지 않는다. */
     struct WaylandQueuedInput
     {
-        WaylandInputEvent   _input;
+        PlatformInputEvent  _input;
         string              _text;
         WindowTextInputKind _textKind{ WindowTextInputKind::Commit };
         bool                _bText{ false };
@@ -129,6 +129,7 @@ namespace sw
         bool                       _bOutputsChanged{ false };     ///< 출력 값이 바뀌었다 - `processMessages` 가 세대를 올린다
         vector<WaylandQueuedInput> _listPendingInput;             ///< 리스너가 쌓고 `processMessages` 가 넘긴다
         vector<uint32>             _listPressedButton;            ///< 누름을 넘기고 뗌을 아직 넘기지 않은 버튼(리눅스 이벤트 버튼 번호)
+        int2                       _lastPointer{};                ///< 포인터의 마지막 자리(표면 픽셀) — `wl_pointer.button` 에는 좌표가 없어 버튼 입력에 싣는다(0, 0 이면 커서가 왼쪽 위로 튄다)
         uint32                     _inputSerial{ 0 };             ///< 마지막 키 · 버튼 · 들어옴의 일련번호(선택을 내놓을 때 컴포지터가 요구한다)
         bool                       _bIntroducedHasUTF8{ false };  ///< `_pIntroducedOffer` 가 text/plain;charset=utf-8 을 내놓는지
         bool                       _bIntroducedHasPlain{ false }; ///< 위와 같이 text/plain
@@ -144,20 +145,39 @@ namespace sw
         int32                   _repeatDelayMs{ 0 };        ///< 누른 뒤 첫 반복까지
         MonotonicNanoseconds    _nextRepeat{};              ///< 다음 반복 시각
 
-        void pushInput( const WaylandInputEvent& event )
+        void pushInput( const PlatformInputEvent& event )
         {
             WaylandQueuedInput queued;
             queued._input = event;
             _listPendingInput.push_back( std::move( queued ) );
         }
 
+        /** @brief 종류만 있는 입력(포커스 · 들어옴 · 나감)을 줄 세웁니다. */
+        void pushInput( PlatformInputKind kind )
+        {
+            PlatformInputEvent event;
+            event._kind = kind;
+            pushInput( event );
+        }
+
+        /** @brief 포인터가 (@p x, @p y)로 움직였습니다. 자리를 기억해 이어 오는 버튼 입력에 싣는다. */
+        void pushPointerMove( int32 x, int32 y )
+        {
+            _lastPointer = int2{ x, y };
+            PlatformInputEvent event;
+            event._kind = PlatformInputKind::PointerMove;
+            event._x    = x;
+            event._y    = y;
+            pushInput( event );
+        }
+
         /** @brief 키 하나의 누름 · 뗌과 누름이 낸 글자를 줄 세웁니다. 리스너와 자동 반복(`pushDueKeyRepeats`)이 같이 쓴다. */
         void pushKey( xkb_keycode_t keyCode, bool bDown )
         {
-            WaylandInputEvent event;
-            event._kind    = bDown ? WaylandInputKind::KeyDown : WaylandInputKind::KeyUp;
+            PlatformInputEvent event;
+            event._kind    = bDown ? PlatformInputKind::KeyDown : PlatformInputKind::KeyUp;
             event._keySym  = xkb_state_key_get_one_sym( _pXkbState, keyCode );
-            event._keyCode = keyCode;
+            event._keyCode = static_cast<int32>( keyCode );
             pushInput( event );
             if ( bDown == false )
                 return;
@@ -277,21 +297,40 @@ namespace sw
             wl_keyboard_destroy( _pKeyboard );
             _pKeyboard     = nullptr;
             _repeatKeyCode = 0;
-            WaylandInputEvent event;
-            event._kind = WaylandInputKind::FocusLost; // `leave` 도 오지 않는다 — 눌린 키가 남지 않게 여기서 놓는다
-            pushInput( event );
+            pushInput( PlatformInputKind::FocusLost ); // `leave` 도 오지 않는다 — 눌린 키가 남지 않게 여기서 놓는다
         }
 
-        /** @brief 버튼 사건을 넘기고 눌린 버튼을 기억합니다. */
+        /**
+         * @brief 리눅스 이벤트 버튼 번호(`linux/input-event-codes.h` 의 BTN_*)를 `PlatformInputEvent::_button`(DOM 순서)으로 바꿉니다.
+         * @return 모르는 버튼이면 false 입니다(엔진이 쓰지 않는 버튼은 넘기지 않는다).
+         */
+        static bool mapButton( uint32 linuxButton, uint8& outButton )
+        {
+            static constexpr uint32 kArrDomButton[]{ BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_SIDE, BTN_EXTRA }; // 인덱스가 DOM 번호(3 뒤로 · 4 앞으로)
+            for ( uint8 domButton = 0; domButton < SW_COUNT_OF( kArrDomButton ); ++domButton )
+            {
+                if ( kArrDomButton[domButton] == linuxButton )
+                {
+                    outButton = domButton;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** @brief 버튼 사건을 넘기고 눌린 버튼을 기억합니다. 엔진이 쓰지 않는 버튼은 넘기지 않는다. */
         void pushPointerButton( uint32 button, bool bDown )
         {
+            PlatformInputEvent event;
+            if ( mapButton( button, event._button ) == false )
+                return;
             if ( bDown )
                 (void)VectorUtil::addUnique( _listPressedButton, button );
             else
                 (void)VectorUtil::removeSingle( _listPressedButton, button );
-            WaylandInputEvent event;
-            event._kind   = bDown ? WaylandInputKind::PointerDown : WaylandInputKind::PointerUp;
-            event._button = button;
+            event._kind = bDown ? PlatformInputKind::PointerDown : PlatformInputKind::PointerUp;
+            event._x    = _lastPointer._x;
+            event._y    = _lastPointer._y;
             pushInput( event );
         }
 
@@ -302,9 +341,7 @@ namespace sw
             {
                 pushPointerButton( _listPressedButton.back(), false );
             }
-            WaylandInputEvent event;
-            event._kind = WaylandInputKind::PointerLeave;
-            pushInput( event );
+            pushInput( PlatformInputKind::PointerLeave );
         }
 
         /** @brief 자리에서 포인터가 사라졌습니다. 걸어 둔 잠금의 방식은 남겨 다시 생긴 포인터에 잇습니다. */
@@ -763,8 +800,8 @@ namespace sw
                 State& state = *static_cast<State*>( pData );
                 if ( state._bPointerLocked == false )
                     return; // 잠기지 않았으면 같은 움직임이 `wl_pointer.motion` 으로 오고, 이중으로 세지 않는다
-                WaylandInputEvent event;
-                event._kind      = WaylandInputKind::PointerRelative;
+                PlatformInputEvent event;
+                event._kind      = PlatformInputKind::PointerRelative;
                 event._relativeX = static_cast<float32>( wl_fixed_to_double( dxUnaccelerated ) );
                 event._relativeY = static_cast<float32>( wl_fixed_to_double( dyUnaccelerated ) );
                 state.pushInput( event );
@@ -821,9 +858,7 @@ namespace sw
                 (void)pSurface;
                 (void)pKeys;
                 static_cast<State*>( pData )->_inputSerial = serial;
-                WaylandInputEvent event;
-                event._kind = WaylandInputKind::FocusGained;
-                static_cast<State*>( pData )->pushInput( event );
+                static_cast<State*>( pData )->pushInput( PlatformInputKind::FocusGained );
             }
 
             static void onKeyboardLeave( void* pData, wl_keyboard* pKeyboard, uint32 serial, wl_surface* pSurface )
@@ -833,9 +868,7 @@ namespace sw
                 (void)pSurface;
                 State& state         = *static_cast<State*>( pData );
                 state._repeatKeyCode = 0; // 뗌은 이 표면에 더 오지 않는다
-                WaylandInputEvent event;
-                event._kind = WaylandInputKind::FocusLost;
-                state.pushInput( event );
+                state.pushInput( PlatformInputKind::FocusLost );
             }
 
             static void onKeyboardKey( void* pData, wl_keyboard* pKeyboard, uint32 serial, uint32 time, uint32 key, uint32 keyState )
@@ -945,14 +978,8 @@ namespace sw
                 (void)pSurface;
                 State& state         = *static_cast<State*>( pData );
                 state._pointerSerial = serial;
-                WaylandInputEvent enter;
-                enter._kind = WaylandInputKind::PointerEnter;
-                state.pushInput( enter );
-                WaylandInputEvent move;
-                move._kind = WaylandInputKind::PointerMove;
-                move._x    = wl_fixed_to_int( x );
-                move._y    = wl_fixed_to_int( y );
-                state.pushInput( move );
+                state.pushInput( PlatformInputKind::PointerEnter );
+                state.pushPointerMove( wl_fixed_to_int( x ), wl_fixed_to_int( y ) );
                 if ( state._bCursorVisible == false )
                     wl_pointer_set_cursor( state._pPointer, serial, nullptr, 0, 0 );
                 else if ( state._pCursorShapeDevice != nullptr )
@@ -971,11 +998,7 @@ namespace sw
             {
                 (void)pPointer;
                 (void)time;
-                WaylandInputEvent event;
-                event._kind = WaylandInputKind::PointerMove;
-                event._x    = wl_fixed_to_int( x );
-                event._y    = wl_fixed_to_int( y );
-                static_cast<State*>( pData )->pushInput( event );
+                static_cast<State*>( pData )->pushPointerMove( wl_fixed_to_int( x ), wl_fixed_to_int( y ) );
             }
 
             static void onPointerButton( void* pData, wl_pointer* pPointer, uint32 serial, uint32 time, uint32 button, uint32 buttonState )
@@ -992,9 +1015,9 @@ namespace sw
                 (void)pPointer;
                 (void)time;
                 // 축 값은 아래(세로) · 오른쪽(가로)이 + 다. 엔진 휠은 위가 + 라 세로는 부호를 뒤집는다(X11 Button4 = +1 과 같은 뜻).
-                const float32     notches = static_cast<float32>( wl_fixed_to_double( value ) ) / kAxisUnitsPerNotch;
-                WaylandInputEvent event;
-                event._kind = WaylandInputKind::PointerWheel;
+                const float32      notches = static_cast<float32>( wl_fixed_to_double( value ) ) / kAxisUnitsPerNotch;
+                PlatformInputEvent event;
+                event._kind = PlatformInputKind::Wheel;
                 if ( axis == WL_POINTER_AXIS_VERTICAL_SCROLL )
                     event._wheel = -notches;
                 else
@@ -1438,17 +1461,11 @@ namespace sw
                 dispatchTextInput( queued._textKind, queued._text );
                 continue;
             }
-            const WaylandInputEvent& input = queued._input;
-            // 포커스는 처리기가 없어도 적는다(앱 루프의 프레임 페이싱이 읽는다).
-            if ( input._kind == WaylandInputKind::FocusGained || input._kind == WaylandInputKind::FocusLost )
-                setFocusState( input._kind == WaylandInputKind::FocusGained );
-            if ( _customHandler.isBound() == false )
-                continue; // 뒤에 줄 선 글 · 포커스 바뀜은 처리기가 없어도 넘긴다
-            NativeWindowEvent windowEvent{};
-            windowEvent.setNativeWindow( NativeSurfaceKind::Wayland, state._pSurface );
-            windowEvent._message = NativeWindowEvent::kMessageWayland;
-            windowEvent._lParam  = reinterpret_cast<intptr_t>( &input );
-            (void)_customHandler.get()( windowEvent ); // 받은 쪽이 먹었는지는 Wayland 에서 할 일을 바꾸지 않는다
+            const PlatformInputEvent& input = queued._input;
+            // 포커스는 처리기가 없어도 적는다(앱 루프의 프레임 페이싱이 읽는다). 뒤에 줄 선 글 · 포커스 바뀜은 처리기가 없어도 넘긴다.
+            if ( input._kind == PlatformInputKind::FocusGained || input._kind == PlatformInputKind::FocusLost )
+                setFocusState( input._kind == PlatformInputKind::FocusGained );
+            dispatchPlatformInput( input );
         }
 
         const bool bResized = state._configuredWidth > 0 && state._configuredHeight > 0 &&
