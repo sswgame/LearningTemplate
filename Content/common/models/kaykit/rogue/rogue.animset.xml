@@ -10,9 +10,11 @@
 	<clip name="1h_ranged_shoot" path="common/shared_imports/clips/1h_ranged_shoot_9b9991051efe7983.animclip" />
 	<clip name="1h_ranged_shooting" path="common/shared_imports/clips/1h_ranged_shooting_42e63a945abddfc9.animclip" />
 	<clip name="2h_melee_attack_chop" path="common/shared_imports/clips/2h_melee_attack_chop_18a14eceb6738372.animclip" />
-	<clip name="2h_melee_attack_slice" path="common/shared_imports/clips/2h_melee_attack_slice_4fe6556f447e8561.animclip" />
+	<clip name="2h_melee_attack_slice"
+	      path="common/shared_imports/clips/2h_melee_attack_slice_4fe6556f447e8561.animclip" />
 	<clip name="2h_melee_attack_spin" path="common/shared_imports/clips/2h_melee_attack_spin_22082de541004757.animclip" />
-	<clip name="2h_melee_attack_spinning" path="common/shared_imports/clips/2h_melee_attack_spinning_f21027c8bfedd272.animclip" />
+	<clip name="2h_melee_attack_spinning"
+	      path="common/shared_imports/clips/2h_melee_attack_spinning_f21027c8bfedd272.animclip" />
 	<clip name="2h_melee_attack_stab" path="common/shared_imports/clips/2h_melee_attack_stab_e547d6dff46e1777.animclip" />
 	<clip name="2h_melee_idle" path="common/shared_imports/clips/2h_melee_idle_a1e6f36f49c2a499.animclip" />
 	<clip name="2h_ranged_aiming" path="common/shared_imports/clips/2h_ranged_aiming_36ceab6f65d42455.animclip" />

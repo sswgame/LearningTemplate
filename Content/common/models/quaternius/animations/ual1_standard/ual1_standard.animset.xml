@@ -33,7 +33,8 @@
 	<clip name="sitting_talking_loop" path="common/shared_imports/clips/sitting_talking_loop_9e63b133849fc33a.animclip" />
 	<clip name="spell_simple_enter" path="common/shared_imports/clips/spell_simple_enter_9e556701eb2f9dfb.animclip" />
 	<clip name="spell_simple_exit" path="common/shared_imports/clips/spell_simple_exit_6663dd9fc8169414.animclip" />
-	<clip name="spell_simple_idle_loop" path="common/shared_imports/clips/spell_simple_idle_loop_9752d4d2d6a2110c.animclip" />
+	<clip name="spell_simple_idle_loop"
+	      path="common/shared_imports/clips/spell_simple_idle_loop_9752d4d2d6a2110c.animclip" />
 	<clip name="spell_simple_shoot" path="common/shared_imports/clips/spell_simple_shoot_db8999e1da785fdb.animclip" />
 	<clip name="sprint_loop" path="common/shared_imports/clips/sprint_loop_df654e4c99b73916.animclip" />
 	<clip name="swim_fwd_loop" path="common/shared_imports/clips/swim_fwd_loop_c3e9cc6ec9000bee.animclip" />

@@ -1,6 +1,6 @@
 SWMODELIMPORT 0
 < raw/game/testbed/models
-eda6c840d6f90ec3 5c322e68ce0309d3 avatarsample_d.vrm
+eda6c840d6f90ec3 977e5cff1438c343 avatarsample_d.vrm
 @ raw/game/testbed/models/avatarsample_d.clips.json
 2ab707e9b973cd12 afdf31f75fc7269d barrel.gltf
 @ raw/game/testbed/models/barrel.clips.json
@@ -8,5 +8,5 @@ eda6c840d6f90ec3 5c322e68ce0309d3 avatarsample_d.vrm
 @ raw/game/testbed/models/brick_wall.clips.json
 12ec896469d5ca0b 87311e2e2f07b7e7 crate_medium.glb
 @ raw/game/testbed/models/crate_medium.clips.json
-82e39e2cfa42b13a f955d5ea4ccfe2be testhead.gltf
+82e39e2cfa42b13a 3d095a0f4203867b testhead.gltf
 @ raw/game/testbed/models/testhead.clips.json

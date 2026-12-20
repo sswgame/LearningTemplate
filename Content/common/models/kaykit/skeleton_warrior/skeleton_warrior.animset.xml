@@ -12,9 +12,11 @@
 	<clip name="1h_ranged_shoot" path="common/shared_imports/clips/1h_ranged_shoot_e37d45c00e4d13d4.animclip" />
 	<clip name="1h_ranged_shooting" path="common/shared_imports/clips/1h_ranged_shooting_9488e3f42a0632ff.animclip" />
 	<clip name="2h_melee_attack_chop" path="common/shared_imports/clips/2h_melee_attack_chop_9e27e97670053fd6.animclip" />
-	<clip name="2h_melee_attack_slice" path="common/shared_imports/clips/2h_melee_attack_slice_72f381907b3646ec.animclip" />
+	<clip name="2h_melee_attack_slice"
+	      path="common/shared_imports/clips/2h_melee_attack_slice_72f381907b3646ec.animclip" />
 	<clip name="2h_melee_attack_spin" path="common/shared_imports/clips/2h_melee_attack_spin_05abd491f5b68606.animclip" />
-	<clip name="2h_melee_attack_spinning" path="common/shared_imports/clips/2h_melee_attack_spinning_36b6ffa102f636ff.animclip" />
+	<clip name="2h_melee_attack_spinning"
+	      path="common/shared_imports/clips/2h_melee_attack_spinning_36b6ffa102f636ff.animclip" />
 	<clip name="2h_melee_attack_stab" path="common/shared_imports/clips/2h_melee_attack_stab_0f6a896caf3b54cb.animclip" />
 	<clip name="2h_melee_idle" path="common/shared_imports/clips/2h_melee_idle_0b41aa859c64c345.animclip" />
 	<clip name="2h_ranged_aiming" path="common/shared_imports/clips/2h_ranged_aiming_9e5b134636976302.animclip" />
@@ -75,7 +77,8 @@
 	<clip name="sit_floor_standup" path="common/shared_imports/clips/sit_floor_standup_f39954f73f2e11e7.animclip" />
 	<clip name="skeleton_inactive_standing_pose"
 	      path="common/shared_imports/clips/skeleton_inactive_standing_pose_1d4e2c675d7a46df.animclip" />
-	<clip name="skeletons_awaken_floor" path="common/shared_imports/clips/skeletons_awaken_floor_fe983c69b0253183.animclip" />
+	<clip name="skeletons_awaken_floor"
+	      path="common/shared_imports/clips/skeletons_awaken_floor_fe983c69b0253183.animclip" />
 	<clip name="skeletons_awaken_floor_long"
 	      path="common/shared_imports/clips/skeletons_awaken_floor_long_4101770f3bdf2a88.animclip" />
 	<clip name="skeletons_awaken_standing"
@@ -84,7 +87,8 @@
 	      path="common/shared_imports/clips/skeletons_inactive_floor_pose_37af66e41b4a4af6.animclip" />
 	<clip name="spawn_air" path="common/shared_imports/clips/spawn_air_2281e7262d488ed3.animclip" />
 	<clip name="spawn_ground" path="common/shared_imports/clips/spawn_ground_312ccbf437afd432.animclip" />
-	<clip name="spawn_ground_skeletons" path="common/shared_imports/clips/spawn_ground_skeletons_1b469f605779f139.animclip" />
+	<clip name="spawn_ground_skeletons"
+	      path="common/shared_imports/clips/spawn_ground_skeletons_1b469f605779f139.animclip" />
 	<clip name="spellcast_long" path="common/shared_imports/clips/spellcast_long_54015ee5a1229e96.animclip" />
 	<clip name="spellcast_raise" path="common/shared_imports/clips/spellcast_raise_b14c8c5296a2e5a2.animclip" />
 	<clip name="spellcast_shoot" path="common/shared_imports/clips/spellcast_shoot_4ecf2228745a0360.animclip" />

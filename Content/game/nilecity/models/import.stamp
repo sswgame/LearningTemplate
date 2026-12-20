@@ -1,30 +1,30 @@
 SWMODELIMPORT 0
 < raw/game/nilecity/models
-cfd4ad7924a4c872 11b15941acb60b29 building_type_a.glb
+cfd4ad7924a4c872 cd5411949b666cc0 building_type_a.glb
 @ raw/game/nilecity/models/building_type_a.clips.json
-d45ee9846d0da1ba 2a57b42c56f5cdcd building_type_b.glb
+d45ee9846d0da1ba 0c0c6041b905cf5f building_type_b.glb
 @ raw/game/nilecity/models/building_type_b.clips.json
-a14299ff8de1fe98 01ad546638afffda building_type_c.glb
+a14299ff8de1fe98 a305fccc42a56ae5 building_type_c.glb
 @ raw/game/nilecity/models/building_type_c.clips.json
-b341fb3c12d36cb8 bb484980b0fc6eb1 building_type_d.glb
+b341fb3c12d36cb8 587705702a1699bf building_type_d.glb
 @ raw/game/nilecity/models/building_type_d.clips.json
-244d129a827676c4 8f5da1a589873e91 building_type_e.glb
+244d129a827676c4 575d2953aef4991d building_type_e.glb
 @ raw/game/nilecity/models/building_type_e.clips.json
-249841445e1e1769 8d6006433af2753a building_type_f.glb
+249841445e1e1769 025439b4e5ade590 building_type_f.glb
 @ raw/game/nilecity/models/building_type_f.clips.json
-4cd1691b8c9f624b c65a2fd0fec98e82 building_type_g.glb
+4cd1691b8c9f624b 62bccd5172d492d6 building_type_g.glb
 @ raw/game/nilecity/models/building_type_g.clips.json
-fdabcf0e30300ab0 5e77eeb9b803bcb2 building_type_h.glb
+fdabcf0e30300ab0 cfa3739a35268be0 building_type_h.glb
 @ raw/game/nilecity/models/building_type_h.clips.json
 c5d1d1a3f92e247a 1a1eb7fda79afe65 crops_wheat_stage_a.glb
 @ raw/game/nilecity/models/crops_wheat_stage_a.clips.json
 7655fd443e359c83 641c6399d000d575 crops_wheat_stage_b.glb
 @ raw/game/nilecity/models/crops_wheat_stage_b.clips.json
-c6876ccef8b1de3d 1025d6b4dcda6b24 fence_low.glb
+c6876ccef8b1de3d fc04715d20db8ad6 fence_low.glb
 @ raw/game/nilecity/models/fence_low.clips.json
-0dfe17f1c9e24a4a 46c089a05c8a8d79 path_short.glb
+0dfe17f1c9e24a4a fdc736cd849d67a7 path_short.glb
 @ raw/game/nilecity/models/path_short.clips.json
-d3a0e5e46ea673ca 41829b8782fc0bce planter.glb
+d3a0e5e46ea673ca 05bd2301a68ba94d planter.glb
 @ raw/game/nilecity/models/planter.clips.json
 cf8864cb1caca419 f36995dd48ede794 statue_block.glb
 @ raw/game/nilecity/models/statue_block.clips.json

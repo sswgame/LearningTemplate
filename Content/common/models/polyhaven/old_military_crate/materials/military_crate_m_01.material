@@ -1,1 +1,3 @@
-<MaterialDef formatVersion="0" name="military_crate_m_01" _base="common/shared_imports/materials/8360145230b75d7d.material" />
+<MaterialDef formatVersion="0"
+             name="military_crate_m_01"
+             _base="common/shared_imports/materials/8360145230b75d7d.material" />

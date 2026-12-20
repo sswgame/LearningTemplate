@@ -14,7 +14,8 @@
 	<clip name="idle_rail_loop" path="common/shared_imports/clips/idle_rail_loop_f6b8d259c0ba3d72.animclip" />
 	<clip name="idle_shield_break" path="common/shared_imports/clips/idle_shield_break_03719b1251819214.animclip" />
 	<clip name="idle_shield_loop" path="common/shared_imports/clips/idle_shield_loop_8672c2f78d022e0c.animclip" />
-	<clip name="idle_talkingphone_loop" path="common/shared_imports/clips/idle_talkingphone_loop_6d14baa606457a6c.animclip" />
+	<clip name="idle_talkingphone_loop"
+	      path="common/shared_imports/clips/idle_talkingphone_loop_6d14baa606457a6c.animclip" />
 	<clip name="laytoidle" path="common/shared_imports/clips/laytoidle_01a5248df7f9709c.animclip" />
 	<clip name="melee_hook" path="common/shared_imports/clips/melee_hook_902741db1d71a2e4.animclip" />
 	<clip name="melee_hook_rec" path="common/shared_imports/clips/melee_hook_rec_d03aaee17afda031.animclip" />

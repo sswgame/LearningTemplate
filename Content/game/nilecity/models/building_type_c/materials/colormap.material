@@ -1,1 +1,3 @@
-<MaterialDef formatVersion="0" name="colormap" _base="game/nilecity/shared_imports/materials/5b0edfdf0202744b.material" />
+<MaterialDef formatVersion="0"
+             name="colormap"
+             _base="game/nilecity/shared_imports/materials/5b0edfdf0202744b.material" />

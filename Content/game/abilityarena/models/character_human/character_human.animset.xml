@@ -1,8 +1,12 @@
 <AnimationSet formatVersion="0">
-	<clip name="attack-kick-left" path="game/abilityarena/shared_imports/clips/attack-kick-left_71a9830b7cb67aac.animclip" />
-	<clip name="attack-kick-right" path="game/abilityarena/shared_imports/clips/attack-kick-right_d9bd4f8c8499173a.animclip" />
-	<clip name="attack-melee-left" path="game/abilityarena/shared_imports/clips/attack-melee-left_e51fe91e8b6bf00e.animclip" />
-	<clip name="attack-melee-right" path="game/abilityarena/shared_imports/clips/attack-melee-right_e1547a29041c1871.animclip" />
+	<clip name="attack-kick-left"
+	      path="game/abilityarena/shared_imports/clips/attack-kick-left_71a9830b7cb67aac.animclip" />
+	<clip name="attack-kick-right"
+	      path="game/abilityarena/shared_imports/clips/attack-kick-right_d9bd4f8c8499173a.animclip" />
+	<clip name="attack-melee-left"
+	      path="game/abilityarena/shared_imports/clips/attack-melee-left_e51fe91e8b6bf00e.animclip" />
+	<clip name="attack-melee-right"
+	      path="game/abilityarena/shared_imports/clips/attack-melee-right_e1547a29041c1871.animclip" />
 	<clip name="crouch" path="game/abilityarena/shared_imports/clips/crouch_f33af4a90623f316.animclip" />
 	<clip name="die" path="game/abilityarena/shared_imports/clips/die_6b6292dbfaf56c51.animclip" />
 	<clip name="drive" path="game/abilityarena/shared_imports/clips/drive_931337b5f0f20330.animclip" />
@@ -10,11 +14,14 @@
 	<clip name="emote-yes" path="game/abilityarena/shared_imports/clips/emote-yes_eeb93da0706788ed.animclip" />
 	<clip name="fall" path="game/abilityarena/shared_imports/clips/fall_0f616a6f67296f74.animclip" />
 	<clip name="holding-both" path="game/abilityarena/shared_imports/clips/holding-both_91e2e6ab9045fe05.animclip" />
-	<clip name="holding-both-shoot" path="game/abilityarena/shared_imports/clips/holding-both-shoot_cba69201b00c1da3.animclip" />
+	<clip name="holding-both-shoot"
+	      path="game/abilityarena/shared_imports/clips/holding-both-shoot_cba69201b00c1da3.animclip" />
 	<clip name="holding-left" path="game/abilityarena/shared_imports/clips/holding-left_ba8a421c4252374c.animclip" />
-	<clip name="holding-left-shoot" path="game/abilityarena/shared_imports/clips/holding-left-shoot_8ecd618b02244f90.animclip" />
+	<clip name="holding-left-shoot"
+	      path="game/abilityarena/shared_imports/clips/holding-left-shoot_8ecd618b02244f90.animclip" />
 	<clip name="holding-right" path="game/abilityarena/shared_imports/clips/holding-right_b5faf20130dd86bc.animclip" />
-	<clip name="holding-right-shoot" path="game/abilityarena/shared_imports/clips/holding-right-shoot_28805243e4b553d4.animclip" />
+	<clip name="holding-right-shoot"
+	      path="game/abilityarena/shared_imports/clips/holding-right-shoot_28805243e4b553d4.animclip" />
 	<clip name="idle" path="game/abilityarena/shared_imports/clips/idle_120537a756630b64.animclip" />
 	<clip name="interact-left" path="game/abilityarena/shared_imports/clips/interact-left_5d8d8d675e8af10b.animclip" />
 	<clip name="interact-right" path="game/abilityarena/shared_imports/clips/interact-right_a7ab1f1531c1e4ed.animclip" />

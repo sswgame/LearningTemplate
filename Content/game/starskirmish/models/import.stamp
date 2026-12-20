@@ -1,29 +1,29 @@
 SWMODELIMPORT 0
 < raw/game/starskirmish/models
-51dbc2462154763d 1cc248c236958a5b kaykit_space/rock_a.gltf
+51dbc2462154763d bd7c87d61a9f8954 kaykit_space/rock_a.gltf
 @ raw/game/starskirmish/models/kaykit_space/rock_a.bin
 @ raw/game/starskirmish/models/kaykit_space/rock_a.clips.json
-698b8e0c86ecdccc 10b24ce75e2d4304 kaykit_space/rock_b.gltf
+698b8e0c86ecdccc 6973a07aeb4fa7e0 kaykit_space/rock_b.gltf
 @ raw/game/starskirmish/models/kaykit_space/rock_b.bin
 @ raw/game/starskirmish/models/kaykit_space/rock_b.clips.json
-ebaf6320eec6d31e 46720ce71910799a kaykit_space/rocks_a.gltf
+ebaf6320eec6d31e 788da184a4c1d115 kaykit_space/rocks_a.gltf
 @ raw/game/starskirmish/models/kaykit_space/rocks_a.bin
 @ raw/game/starskirmish/models/kaykit_space/rocks_a.clips.json
-468fbf5406260209 6a5e76ec45f06ead kaykit_space/rocks_b.gltf
+468fbf5406260209 9f3f2c829c4dd3e3 kaykit_space/rocks_b.gltf
 @ raw/game/starskirmish/models/kaykit_space/rocks_b.bin
 @ raw/game/starskirmish/models/kaykit_space/rocks_b.clips.json
-d4d5ca83046a0e45 efb62e9f7d5c82d1 kaykit_space/terrain_low.gltf
+d4d5ca83046a0e45 302153d5f6f9348d kaykit_space/terrain_low.gltf
 @ raw/game/starskirmish/models/kaykit_space/terrain_low.bin
 @ raw/game/starskirmish/models/kaykit_space/terrain_low.clips.json
-a21748946d845219 e27376c589a96f21 kaykit_space/terrain_slope.gltf
+a21748946d845219 813b2e1f5d9615d7 kaykit_space/terrain_slope.gltf
 @ raw/game/starskirmish/models/kaykit_space/terrain_slope.bin
 @ raw/game/starskirmish/models/kaykit_space/terrain_slope.clips.json
-bf1f4ff8ab3e4b8f 74bd3ba6ed4d52b8 kaykit_space/terrain_slope_inner_corner.gltf
+bf1f4ff8ab3e4b8f 665c807d196cb5b8 kaykit_space/terrain_slope_inner_corner.gltf
 @ raw/game/starskirmish/models/kaykit_space/terrain_slope_inner_corner.bin
 @ raw/game/starskirmish/models/kaykit_space/terrain_slope_inner_corner.clips.json
-d05529923fb73520 df1fb5560817b873 kaykit_space/terrain_slope_outer_corner.gltf
+d05529923fb73520 f08b0da1bbbf3d9d kaykit_space/terrain_slope_outer_corner.gltf
 @ raw/game/starskirmish/models/kaykit_space/terrain_slope_outer_corner.bin
 @ raw/game/starskirmish/models/kaykit_space/terrain_slope_outer_corner.clips.json
-2f0ee72e19bdf2f2 5bb0658ad7db0b0b kaykit_space/terrain_tall.gltf
+2f0ee72e19bdf2f2 118c8dfeda995e7d kaykit_space/terrain_tall.gltf
 @ raw/game/starskirmish/models/kaykit_space/terrain_tall.bin
 @ raw/game/starskirmish/models/kaykit_space/terrain_tall.clips.json
