@@ -253,12 +253,17 @@ namespace sw
         BoundAssetRef<AreaGraph>               _pAreas;    ///< 방 정의(방문 · 발견은 `_graph` 사본이 가진다)
         BoundAssetRef<AdventureWorldMap>       _pWorldMap; ///< 탑 · 사당 정의(진행은 `_worldMap` 사본이 가진다)
         BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
-        AreaGraph                              _graph; ///< 이 판의 방문 · 발견. 공유 에셋의 사본이라 `resetState` 로 비운다
-        optional<AdventureWorldMap>            _worldMap;
-        optional<AdventureDungeonState>        _dungeonState; ///< `_pDungeonCatalog` 를 빌린다 — 그 뒤에 선언한다(먼저 소멸한다)
-        optional<Crafter>                      _crafter;      ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
-        optional<AdventureElementGrid>         _elements;     ///< 풀밭 격자. 칸 · 바람은 `serializeGameState` 가 싣고 설정에서 짓는다
-        shared_ptr<const QuestCatalog>         _pQuests;      ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
+        PROPERTY( CustomState )
+        AreaGraph _graph; ///< 이 판의 방문 · 발견. 공유 에셋의 사본이라 `resetState` 로 비우고 `serializeGameState` 가 방문 · 발견 방을 싣는다
+        PROPERTY( CustomState )
+        optional<AdventureWorldMap> _worldMap; ///< `serializeGameState` 가 싣는다
+        PROPERTY( CustomState )
+        optional<AdventureDungeonState> _dungeonState; ///< `_pDungeonCatalog` 를 빌린다 — 그 뒤에 선언한다(먼저 소멸한다). `serializeGameState` 가 싣는다
+        PROPERTY( Transient )
+        optional<Crafter> _crafter; ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
+        PROPERTY( CustomState )
+        optional<AdventureElementGrid> _elements; ///< 풀밭 격자. 칸 · 바람은 `serializeGameState` 가 싣고 설정에서 짓는다
+        shared_ptr<const QuestCatalog> _pQuests;  ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         PROPERTY( RuntimeState )
         AdventureCampaign _campaign{};
         PROPERTY( RuntimeState )
