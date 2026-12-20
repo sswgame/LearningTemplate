@@ -44,6 +44,7 @@ namespace sw
         static constexpr float32 kNoteLength    = 0.35f; ///< 보통 노트의 길이(m)
         static constexpr float32 kNoteGap       = 0.9f;  ///< 노트 폭이 레인 폭에서 차지하는 비율
         static constexpr float32 kLineLength    = 0.15f; ///< 판정선의 길이(m)
+        static constexpr float32 kBarLength     = 0.05f; ///< 마디선의 길이(m)
 
     public:
         REFLECT_BODY();
@@ -76,7 +77,7 @@ namespace sw
         void updateMusic( RhythmGameModeComponent& director );
         /** @brief 이번 프레임의 레인 누름 · 뗌을 디렉터에 냅니다. */
         void submitInput( const GameModeInput& input, RhythmGameModeComponent& director );
-        /** @brief 레인 · 판정선 · 다가오는 노트를 보입니다. */
+        /** @brief 레인 · 판정선 · 마디선 · 다가오는 노트를 보입니다. */
         void showNotes( GameObjectManager& manager, const RhythmGameModeComponent& director );
         /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
         void updateHUD( const RhythmGameModeComponent& director );
@@ -96,6 +97,8 @@ namespace sw
         float32 _viewLength{ 16.0f };
         PROPERTY( Required, Category = "View", DisplayName = "Lane Color" )
         SRGBColor _laneColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Bar Color", Tooltip = "Measure lines across the lanes" )
+        SRGBColor _barColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Held Color" )
         SRGBColor _heldColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Note Color" )
@@ -109,6 +112,8 @@ namespace sw
         unique_ptr<RhythmHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )
         vector<uint8> _listLaneHeld; ///< 레인마다 지난 프레임에 눌려 있었는가
+        PROPERTY( Transient )
+        vector<float32> _listBarBeat; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
         PROPERTY( Transient )
         float32 _musicStart; ///< 음악을 튼 때의 곡 시각(초) — 되살린 판은 그 자리부터 흐른다
         PROPERTY( Transient )
@@ -124,6 +129,7 @@ namespace sw
         , _noteViews{}
         , _hudViewModel{ nullptr }
         , _listLaneHeld{}
+        , _listBarBeat{}
         , _musicStart{ 0.0f }
         , _musicPhase{ MusicPhase::Idle }
         , _bMusicPaused{ SW_FALSE }
@@ -137,6 +143,7 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _listLaneHeld.assign( _listLaneAction.size(), SW_FALSE );
+        _listBarBeat.clear();
         _musicPhase = MusicPhase::Idle;
     }
 
@@ -222,6 +229,10 @@ namespace sw
         const RhythmChart* const pChart    = director.findChart(); // 열린 판은 채보가 있다
         const int32              laneCount = pChart->getLaneCount();
         const float32            firstX    = -0.5f * _laneWidth * static_cast<float32>( laneCount - 1 );
+        const RhythmPlaySession& session   = director.getSession();
+        const float32            now       = director.getMusicTime();
+        if ( _listBarBeat.empty() )
+            pChart->fillMeasureLineBeats( pChart->convertSecondsToBeat( pChart->getEndTime() ), _listBarBeat );
         _laneViews.begin();
         for ( int32 lane = 0; lane < laneCount; ++lane )
         {
@@ -236,13 +247,24 @@ namespace sw
                                                          float3{ 0.0f, 0.0f, 0.0f }
         },
                                float3{ _laneWidth * static_cast<float32>( laneCount ), kLaneThickness, kLineLength }, 0.0f, _heldColor );
+        // 마디선은 노트와 같은 자리 계산(`computeNoteY`)이다. 박 순서가 곧 시각 순서라 화면 위로 벗어난 첫 선에서 멈춘다.
+        for ( const float32 barBeat : _listBarBeat )
+        {
+            const float32 barZ = session.computeNoteY( barBeat, now, _hiSpeed );
+            if ( barZ > _viewLength )
+                break;
+            if ( barZ < 0.0f )
+                continue;
+            (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
+                                                             float3{ 0.0f, 0.0f, barZ }
+            },
+                                   float3{ _laneWidth * static_cast<float32>( laneCount ), kLaneThickness, kBarLength }, 0.0f, _barColor );
+        }
         _laneViews.end( manager );
 
         // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
         // 자리는 판이 정한다(스크롤 방식 · 전역 오프셋을 판정과 같게 쓴다).
         _noteViews.begin();
-        const RhythmPlaySession& session = director.getSession();
-        const float32            now     = director.getMusicTime();
         for ( const RhythmNote& note : pChart->getNotes() )
         {
             const float32 startZ = session.computeNoteY( note._beat, now, _hiSpeed );

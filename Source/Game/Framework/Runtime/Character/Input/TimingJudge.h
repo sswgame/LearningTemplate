@@ -71,6 +71,8 @@ namespace sw
         void setOffset( float32 offset ) { _offset = offset; }
 
         TimingResult judge( float32 targetTime, float32 pressTime ) const;
+        /** @brief 목표 @p targetTime 의 모든 창의 늦은 쪽이 닫히는 시각입니다. 놓침은 이 시각에 일어난 일이라, 여러 일을 시각 순으로 줄 세울 때 이 값을 키로 쓴다(갱신을 쪼갠 정도에 순서가 달라지지 않는다). */
+        float32 computeExpiryTime( float32 targetTime ) const;
         /** @brief 목표가 지나 모든 창의 늦은 쪽이 닫혔는가입니다(놓침 처리). */
         bool hasExpired( float32 targetTime, float32 now ) const;
         /** @brief 창들의 이른 쪽 폭 가운데 가장 넓은 것입니다. 이보다 이르면 누름을 이 목표에 쓰지 않습니다. */

@@ -1,6 +1,6 @@
 /**
  * @file PlayerStatsSubsystem.h
- * @brief 플레이어의 통계 · 업적 · 플랫폼 서비스를 한 줄로 잇는 게임 인스턴스 서브시스템입니다 — 게임이 통계를 올리면(`getStats().increment`) 업적이 풀리고 플랫폼이 받습니다.
+ * @brief 플레이어의 통계 · 업적 · 플랫폼 서비스를 한 줄로 잇는 게임 인스턴스 서브시스템입니다 — 게임이 통계를 올리면(`requireStats().increment`) 업적이 풀리고 플랫폼이 받습니다.
  * @details - 통계 · 업적 정의는 팩 gamesettings 의 `<statCatalog>`(`*.stats.xml`)다. 적지 않은 게임에는 아무 일도 하지 않는다(`isActive` 가 false).
  *          - 플랫폼은 지금 SDK 없는 로컬 구현(`LocalPlatformServices`, 사용자 설정 파일 옆 `platform/<게임>/`) 하나다. 스팀은 SDK 를 쥔 플러그인이 `IPlatformServices` 를
  *            구현해 같은 자리에 넣는다(라이선스 · 외부 계정이라 저장소가 링크하지 않는다).
@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
@@ -55,28 +56,50 @@ namespace sw
         /** @brief 통계와 푼 업적을 플랫폼 클라우드 파일로 씁니다. 실패하면 false 입니다(경고). */
         bool save();
 
-        /** @brief 통계 카탈로그를 적은 게임이고 이 호스트에서 섰으면 true 입니다. 아니면 통계 · 업적 호출은 아무 일도 하지 않습니다. */
-        bool                      isActive() const { return _pPlatform != nullptr; }
-        PlayerStats&              getStats() { return _stats; }
-        const PlayerStats&        getStats() const { return _stats; }
-        const AchievementTracker& getAchievements() const { return _achievements; }
+        /** @brief 통계 카탈로그를 적은 게임이고 이 호스트에서 섰으며 카탈로그가 열려 있으면 true 입니다. 아니면 `requireStats` · `requireAchievements` 는 멈춥니다(먼저 이것을 본다). */
+        bool isActive() const { return _stats.has_value(); }
+        /** @brief 통계입니다. 열려 있지 않으면 오류를 남기고 멈춥니다(`isActive` 로 먼저 본다). */
+        PlayerStats& requireStats()
+        {
+            if ( _stats.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_stats;
+        }
+        const PlayerStats& requireStats() const
+        {
+            if ( _stats.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_stats;
+        }
+        /** @brief 업적 추적기입니다. 열려 있지 않으면 오류를 남기고 멈춥니다(`isActive` 로 먼저 본다). */
+        const AchievementTracker& requireAchievements() const
+        {
+            if ( _achievements.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_achievements;
+        }
         /** @brief 로컬 플랫폼입니다(감시 값 · 개발 명령이 플랫폼 쪽 상태를 본다). 서지 않았으면 nullptr 입니다. */
         const LocalPlatformServices* findLocalPlatform() const { return _pPlatform.get(); }
         /** @brief 통계 · 업적 정의입니다. 서지 않았으면 nullptr 입니다. */
         const StatCatalog* findCatalog() const { return _catalog.findBound(); }
 
     private:
-        /** @brief 통계 · 업적을 @p catalog(묶인 판)에 엽니다. 업적 정의가 틀리면 오류를 남기고 false 입니다. */
+        /**
+         * @brief 통계 · 업적을 @p catalog(묶인 판)로 새로 엽니다(값은 비어 있다 — 부르는 쪽이 `loadFromPlatform` 한다). 업적 정의가 틀리면 오류를 남기고 false 이며, 이때 통계 · 업적은 닫힌 채다.
+         * @details 닫힌 동안 `save` 는 false 를 돌려 플랫폼 파일을 빈 상태로 덮지 않는다.
+         */
         [[nodiscard]] bool openCatalog( const StatCatalog& catalog );
-        void               loadFromPlatform();
-        void               onAchievementUnlocked( const AchievementDef& achievement );
+        /** @brief 통계 · 업적을 닫습니다(추적기가 통계를 듣고 있어 추적기를 먼저 닫는다). */
+        void closeCatalog();
+        void loadFromPlatform();
+        void onAchievementUnlocked( const AchievementDef& achievement );
 
     private:
         const GameSettings&               _settings;
-        SharedAssetBinding<StatCatalog>   _catalog;   ///< 연 카탈로그와 통계 · 업적이 가리키는 판 — 다시 읽히면 `update` 가 새 판에 다시 묶는다
-        unique_ptr<LocalPlatformServices> _pPlatform; ///< 게임 코드는 `IPlatformServices` 로만 부른다(추적기 · 클라우드 파일). 스토어 SDK 플러그인이 생기면 이 칸의 형식을 넓힌다
-        PlayerStats                       _stats;
-        AchievementTracker                _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
+        SharedAssetBinding<StatCatalog>   _catalog;      ///< 연 카탈로그와 통계 · 업적이 가리키는 판 — 다시 읽히면 `update` 가 새 판에 다시 묶는다
+        unique_ptr<LocalPlatformServices> _pPlatform;    ///< 게임 코드는 `IPlatformServices` 로만 부른다(추적기 · 클라우드 파일). 스토어 SDK 플러그인이 생기면 이 칸의 형식을 넓힌다
+        optional<PlayerStats>             _stats;        ///< 카탈로그가 열려 있는 동안만 있다. 다시 읽힌 카탈로그는 새로 만든다
+        optional<AchievementTracker>      _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
         Subscription                      _unlockSubscription;
     };
 } // namespace sw

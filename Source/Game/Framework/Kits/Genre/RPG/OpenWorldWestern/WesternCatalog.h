@@ -84,9 +84,9 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _lawmen{ 2 }; ///< 보내는 보안관 수
         PROPERTY()
-        bool _bShootOnSight{ false };
+        bool _bShootOnSight{ false }; ///< 보낸 보안관이 플레이어를 보는 동안 쏜다(`WesternOutlaw::update` 가 체력 코어를 `WesternSurvivalDef::_shotDamagePerSecond` 만큼 깎는다)
         PROPERTY()
-        bool _bBountyHunter{ false }; ///< 지역을 떠나도 현상금 사냥꾼이 온다
+        bool _bBountyHunter{ false }; ///< 현상금 사냥꾼이 쫓는다: 숨어도 수배가 식지 않고(`WesternLawState::update`), 현상금을 내야 풀린다(`WesternLawState::payBounty`)
     };
 } // namespace sw
 
@@ -237,7 +237,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
+    /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15" mask="true"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
     REFLECT()
     struct WesternClothingFragment
     {
@@ -247,6 +247,8 @@ namespace sw
 
         PROPERTY()
         float32 _warmth{ 0.0f }; ///< 체감 온도에 더한다
+        PROPERTY( Name = "mask" )
+        bool _bMask{ false }; ///< 복면이다. 입고 저지른 범죄는 지역의 `_maskedBountyScale` 만큼만 현상금이 붙는다(얼굴을 못 봤다)
     };
 } // namespace sw
 
@@ -284,6 +286,8 @@ namespace sw
         float32 _deadEyeDrain{ 20.0f }; ///< 데드아이를 켜 둔 동안 초당 소모량
         PROPERTY( Min = 0.0 )
         float32 _deadEyeMinimum{ 10.0f }; ///< 이만큼 있어야 켤 수 있다
+        PROPERTY( Name = "shotDamage", Min = 0.0 )
+        float32 _shotDamagePerSecond{ 10.0f }; ///< 쏘는 추적 단계(`WesternPursuitDef::_bShootOnSight`)의 보안관이 보는 동안 체력 코어가 초당 줄어드는 양
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _healthRegenDelay{}; ///< 다친 뒤 체력 회복이 다시 시작하기까지
         PROPERTY( Required, Min = 0.0, Units = s )

@@ -108,6 +108,25 @@ SW_TEST_CASE( InventoryTest, RemovesAllOrNothing )
 }
 
 /**
+ * @brief [InventoryTest] 가방을 새로 만들어 앞 개정 번호를 잇으면 번호가 거꾸로 가지 않는다(번호로 갱신을 판정하는 화면이 앞에 본 값과 같은 번호를 만나지 않는다)
+ */
+SW_TEST_CASE( InventoryTest, ContinuedRevisionNeverGoesBack )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory first{ catalog, 4 };
+    SW_REQUIRE_EQUAL( 5, first.addItem( kArrow, 5 ) );
+    const uint32 shown = first.getRevision();
+
+    sw::Inventory restarted{ catalog, 4 };
+    SW_EXPECT_TRUE( restarted.getRevision() <= shown ); // 이음 없이는 1 로 돌아가 앞 값과 같아질 수 있다
+    restarted.continueRevisionAfter( shown );
+    SW_EXPECT_TRUE( restarted.getRevision() > shown );
+    SW_REQUIRE_EQUAL( 5, restarted.addItem( kArrow, 5 ) );
+    SW_EXPECT_TRUE( restarted.getRevision() > shown );
+}
+
+/**
  * @brief [InventoryTest] 상태를 쓰고 같은 크기의 인벤토리에 읽으면 슬롯이 같다. 슬롯 수가 줄어도 빈 슬롯에 들어가면 그대로 읽힌다
  */
 SW_TEST_CASE( InventoryTest, StateRoundTrips )

@@ -9,7 +9,6 @@
 #include "Core/Math/Ray.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Network/NetMessageChannel.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -1028,18 +1027,6 @@ namespace sw
             entry._owner    = projectile._owner.toIndex();
             outSnapshot._listProjectile.push_back( entry );
         }
-    }
-
-    bool MechArenaSimulation::registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind )
-    {
-        return inoutChannel.registerMessage<MechArenaSnapshot>( kind );
-    }
-
-    bool MechArenaSimulation::writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const
-    {
-        MechArenaSnapshot snapshot;
-        makeSnapshot( snapshot );
-        return channel.writeMessage( kind, snapshot, outWriter );
     }
 
     void MechArenaSimulation::serializeState( StateIO& io )

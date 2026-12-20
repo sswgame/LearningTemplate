@@ -16,7 +16,7 @@
 		<Learn level="3" spell="balm"/>
 	</Class>
 	<!-- 쉼터가 가르치는 직업 — 잉걸의 책(common/data/items.xml)이 있어야 한다. 전직하면 능력치가 절반에서 다시 자란다. -->
-	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember">
+	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember" manual="ember_lore">
 		<Growth hp="6" mp="6" str="1" agi="2" vit="2" intellect="7" luck="1"/>
 		<Learn level="1" spell="cinder_wave"/>
 	</Class>
@@ -24,6 +24,15 @@
 	<Spell id="cinder_wave" name="Cinder Wave" mp="6" power="24" type="Fire" target="All" castSound="JRPGSpark"/>
 	<Spell id="balm" name="Balm" kind="Heal" mp="3" power="30" castSound="JRPGBalm"/>
 	<Spell id="gloom" name="Gloom" power="24" type="Dark" target="All"/>
+	<!-- 잉걸현자가 되면 익히는 비급(JRPGParty::learnManual) — 초식은 쓸 때마다 숙련이 3 씩 오르고, 숙련 6 이면 둘째 초식이 열린다. 위력 · MP 는 슬라이스 시나리오의 수치(보스 두 라운드째에 쓰러짐)에 들지 않는다 -->
+	<Manual id="ember_lore" name="Ember Lore">
+		<Stage proficiency="0" technique="ember_lash"/>
+		<Stage proficiency="6" technique="ember_burst"/>
+	</Manual>
+	<Spell id="ember_lash" name="Ember Lash" mp="2" power="28" type="Fire" manual="ember_lore" proficiency="3"/>
+	<Spell id="ember_burst" name="Ember Burst" mp="5" power="40" type="Fire" target="All" manual="ember_lore" proficiency="3"/>
+	<!-- 두 사람의 합동기 — 기본 공격 한 타마다 콤보 포인트가 1 오르고(최대 9) 이 기술은 2 를 쓴다. 두 사람의 이번 라운드 행동을 대신한다. -->
+	<Combo id="lantern_cinder" name="Lantern Cinder" members="lantern_guard,wick_mage" types="Sword,Fire" points="2" power="30"/>
 	<Enemy id="bramble_sprite" name="Bramble Sprite" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>
 	<Enemy id="dusk_moth" name="Dusk Moth" hp="10" str="8" agi="6" vit="0" exp="14" gold="4" weak="Fire"/>
 	<Enemy id="hollow_stag" name="Hollow Stag" hp="100" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" cast="gloom" castTurns="1" castEvery="2" locks="Sword" boss="true"/>

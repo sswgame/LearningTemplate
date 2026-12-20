@@ -121,8 +121,8 @@ namespace sw
          * @return 칸이 없거나, 다른 진입 · 나가기가 맵을 기다리는 중이거나, 씬 요청이 거절되면 알리고 false 입니다(거절이면 칸은 그대로다).
          */
         [[nodiscard]] bool leave( const hashed_string& resultName = hashed_string{}, vector<MinigameResultValue> listValue = {} );
-        /** @brief 세이브 봉투의 머리에 실을 칸 스택을 씁니다(`MinigameStack::writeSaveState`). 미니게임 밖이면 빈 바이트입니다. */
-        void writeSaveState( vector<uint8>& outBytes ) const { _stack.writeSaveState( outBytes ); }
+        /** @brief 세이브 봉투의 머리에 실을 칸 스택을 씁니다(`MinigameStack::writeSaveState`). 미니게임 밖이면 빈 바이트입니다. 쓰지 못하면 false 입니다. */
+        [[nodiscard]] bool writeSaveState( vector<uint8>& outBytes ) const { return _stack.writeSaveState( outBytes ); }
         /** @brief 지금 켜진 칸이 세이브의 @p listFrame 과 같고 기다리는 맵이 없으면 true 입니다 — 씬을 다시 열지 않고 되살린다. */
         bool isInSavedMinigame( const vector<MinigameSavedFrame>& listFrame ) const;
         /** @brief 같은 미니게임 안에서 세이브를 되살린 뒤 칸의 돌아올 자리를 세이브의 것으로 바꿉니다(`isInSavedMinigame` 인 목록만). */

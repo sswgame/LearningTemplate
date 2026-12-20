@@ -79,9 +79,11 @@ namespace sw
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
-        void               updateGame( GameSeconds frameTime ) override;
-        void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
-        void               onViewsDespawned() override;
+        /** @brief 빌린 공유 땅의 칸을 놓습니다(판 상태가 같은 오브젝트에서 먼저 닫혀도 땅 칸만 비운다). */
+        void onEndPlay() override;
+        void updateGame( GameSeconds frameTime ) override;
+        void onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
+        void onViewsDespawned() override;
         /** @brief 자동 플레이 스위치와 플레이어 폰의 조종자가 맞지 않으면 true 입니다. 이 값을 보고 베이스가 틱 끝에 플러시를 예약합니다. */
         bool hasPendingSpawn() const override;
         /** @brief 블록(부수거나 놓은 것 포함)을 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. */

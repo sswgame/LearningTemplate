@@ -302,7 +302,7 @@ namespace sw
         const auto    readBytes = [&layout, &bytes]() -> const vector<uint8>&
         {
             if ( bytes.empty() )
-                StateIO::writeBytes( layout, bytes );
+                (void)StateIO::writeBytes( layout, bytes ); // 쓰기 실패는 빈 바이트로 남는다 — 레이아웃은 버전을 늘 싣는 값이라 `startTransfer` 가 빈 바이트를 실패로 거절한다
             return bytes;
         };
         // 처음 받는 연결과 상태를 아직 받지 않은 부지는 조각 전송이다.
@@ -399,6 +399,12 @@ namespace sw
     void HousingReplicationServer::startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const vector<uint8>& bytes )
     {
         using Internal = HousingReplicationInternal;
+        if ( bytes.empty() )
+        {
+            SW_LOG_ERROR_ID( "HousingReplication.PlotStateWriteFailed", "Housing server: the state of plot '%#' could not be written - it is not sent", plot._pLayout->getSettings()._plotID.c_str() );
+            ++_stats._sendFailedCount;
+            return;
+        }
         if ( static_cast<int64>( bytes.size() ) > NetHousingMessage::kMaxSnapshotBytes )
         {
             SW_LOG_ERROR_ID( "HousingReplication.PlotStateTooLarge", "Housing server: the state of plot '%#' is %# bytes, over the limit %# - it is not sent",

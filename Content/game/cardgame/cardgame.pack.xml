@@ -4,4 +4,5 @@
 <ContentPack mountPriority="4000">
   <Data kind="CardBattleCatalog" owner="cardgame" asset="5b83b21f36c24d7c96479f77ad65412c"/>
   <Data kind="minigame" owner="cardgame" asset="ea9cd30bea1ebd7a760a96c2def2b857"/>
+  <Data kind="minigame" owner="klondike" asset="e2ff5b4084724399863bb6885802462f"/>
 </ContentPack>

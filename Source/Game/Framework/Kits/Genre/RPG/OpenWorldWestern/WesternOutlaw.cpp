@@ -106,6 +106,19 @@ namespace sw
         _bClockSeen              = SW_TRUE;
 
         _survival.update( frameTime, gameHours, computeAirTemperature() );
+        // 쏘는 추적 단계의 보안관이 보는 동안 체력 코어가 준다(보는지는 디렉터가 프레임마다 `updateSeenByLaw` 로 알린다).
+        const WesternPursuitDef* const pPursuit      = _law.findPursuit( _regionID );
+        const bool                     bShootOnSight = pPursuit != nullptr && pPursuit->_bShootOnSight;
+        if ( bShootOnSight && _law.isSeenByLaw( _regionID ) )
+        {
+            const float32 shot = _pCatalog->getSurvival()._shotDamagePerSecond * frameTime.count();
+            _survival.setCore( WesternCore::Health, _survival.getCore( WesternCore::Health ) - shot );
+        }
+        // 데드아이를 켠 동안 게임 시계를 늦춘다(꺼지면 1 배로 돌아온다). 서부 시계의 배율은 여기서만 바뀐다.
+        // shortcut: 늦추는 것은 게임 시계(낮밤 · 허기 · 체온)뿐이고 물리 · 애니메이션 슬로모션은 아니다. 엔진의 시간 배율(`GameTimeScaleSubsystem`)은 프로세스 전체 값 `gv_timeScale` 하나라
+        //           에디터 툴바 · 콘솔 · 네트워크 세션의 시간 공유(`shareWorldTime`)와 같은 값을 덮어 쓴다. 월드마다 따로 가진 시간 팽창이 생기면 그쪽으로 올린다(농장 · 도시 배속도 같은 시계 배율이다).
+        if ( _pClock->setTimeScale( _survival.getTimeScale() ) == false )
+            SW_LOG_ERROR_ID( "WesternOutlaw.DeadEyeTimeScale", "[Western] 데드아이 시간 배율 %# 을 시계가 거절했다", _survival.getTimeScale() );
         for ( WesternCarcass& carcass : _listCarcass )
         {
             WesternCarcass::ageCarcass( carcass, gameHours );
@@ -149,6 +162,10 @@ namespace sw
             {
                 return sellPelts();
             }
+            case WesternDeedKind::SellCarcasses:
+            {
+                return sellCarcasses();
+            }
             case WesternDeedKind::PayBounty:
             {
                 return _law.payBounty( _regionID, *_pWallet ) == WesternPayResult::Ok;
@@ -170,14 +187,27 @@ namespace sw
 
     void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<WesternWitness>& listCandidate )
     {
-        const bool bSeen = VectorUtil::containsIf( listCandidate, [this, &position]( const WesternWitness& witness )
-        { return witness._bLawman != SW_FALSE && _sight.canWitnessSee( witness, position ); } );
+        // 추적 단계가 보낸 보안관(`_lawmen`) 수만큼만 지금 수배를 쫓는다. 수배가 없으면(단계 없음) 아무도 찾지 않는다.
+        // 후보는 개체 번호 순이라 어느 보안관이 나서는지가 항상 같다.
+        const WesternPursuitDef* const pPursuit = _law.findPursuit( _regionID );
+        bool                           bSeen    = false;
+        int32                          sent     = 0;
+        for ( const WesternWitness& witness : listCandidate )
+        {
+            if ( pPursuit == nullptr || sent >= pPursuit->_lawmen )
+                break;
+            if ( witness._bLawman == SW_FALSE )
+                continue;
+            ++sent;
+            if ( _sight.canWitnessSee( witness, position ) )
+                bSeen = true;
+        }
         _law.setSeenByLaw( _regionID, bSeen );
     }
 
     bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<WesternWitness>& listCandidate )
     {
-        if ( _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, false ) == 0 )
+        if ( _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() ) == 0 )
             return false;
         (void)_honor.applyCrime( deed._id ); // 명예는 목격과 상관없이 바뀐다(양심의 문제다)
         return true;
@@ -224,7 +254,6 @@ namespace sw
 
     bool WesternOutlaw::sellPelts()
     {
-        using Internal = WesternOutlawInternal;
         if ( _listPelt.empty() )
             return false;
         int32 cents = 0;
@@ -232,6 +261,28 @@ namespace sw
         {
             cents += WesternCarcass::computePeltPrice( *_pCatalog, pelt );
         }
+        payCents( cents );
+        _listPelt.clear();
+        return true;
+    }
+
+    bool WesternOutlaw::sellCarcasses()
+    {
+        if ( _listCarcass.empty() )
+            return false;
+        int32 cents = 0;
+        for ( const WesternCarcass& carcass : _listCarcass )
+        {
+            cents += WesternCarcass::computeCarcassPrice( *_pCatalog, carcass );
+        }
+        payCents( cents );
+        _listCarcass.clear();
+        return true;
+    }
+
+    void WesternOutlaw::payCents( int32 cents )
+    {
+        using Internal = WesternOutlawInternal;
         // 할인 비율만큼 값을 더 쳐준다(음수 할인이면 깎는다). 값이 뒤집히지 않게 0 아래로는 내리지 않는다.
         // 남은 센트는 이미 배율을 받은 값이라 배율 뒤에 더한다. 앞에 더하면 팔 때마다 다시 곱해져 돈이 생기거나 사라진다.
         const float32 honorBonus = MathUtil::max( 0.0f, 2.0f - _honor.computePriceScale() );
@@ -240,8 +291,6 @@ namespace sw
         _centsCarry              = paid - dollars * Internal::kCentsPerDollar;
         if ( dollars > 0 )
             _pWallet->add( _pCatalog->getCurrency(), dollars );
-        _listPelt.clear();
-        return true;
     }
 
     void WesternOutlaw::logLawEvents()

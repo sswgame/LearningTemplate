@@ -9,6 +9,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -41,7 +42,6 @@ namespace sw
         , _weatherScene{}
         , _listClockEvent{}
         , _restore{}
-        , _bWeather{ SW_FALSE }
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _bRefusedInScene{ SW_FALSE }
         , _reserved{ 0 }
@@ -66,7 +66,6 @@ namespace sw
         _weatherCatalog.bind( SharedAssetRef<WeatherCatalog>( settings._pWeatherCatalog ) );
         _weatherSeed = settings._weatherSeed;
         _weather.initialize( _weatherCatalog.findBound(), settings._weatherSeed, _clock.getSeasonName() );
-        _bWeather = settings._pWeatherCatalog != nullptr ? SW_TRUE : SW_FALSE;
         _weatherMaterial.open( _weatherCatalog.findBound() ); // 강수를 칸으로 적은 카탈로그면 지면 머티리얼이 날씨를 따른다(없으면 열지 않는다)
         _weatherScene.open( _weatherCatalog.findBound() );
         _land.initialize( settings._landWidth, settings._landHeight, settings._landCellSize, AbsolutePosition{ settings._landOrigin } );
@@ -100,9 +99,17 @@ namespace sw
     void GameStateComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        // 디렉터 없는 씬(시연 · 시험)만 데이터로 연다 — 디렉터가 있으면 그 설정으로 디렉터가 연다.
-        if ( _bOpenAtBeginPlay == SW_TRUE && initialize( GameStateDesc{} ) == GameStateInitResult::Refused )
-            SW_LOG_ERROR_ID( "GameState.OpenAtBeginPlayRefused", "GameState: could not open with default settings at begin play" );
+        // 디렉터가 열지 않는 씬(시연 · 테스트 · 땅만 차지하는 키트)만 데이터로 연다 — 디렉터가 여는 씬은 그 설정으로 디렉터가 연다.
+        if ( _bOpenAtBeginPlay == SW_FALSE )
+            return;
+        // 땅 원점은 이 오브젝트 기준이다 — 하위 레벨로 얹은 미니게임(놀이공원처럼 땅을 절대 자리로 차지하는 키트)이 앵커를 따라간다.
+        GameStateDesc               settings = _openSettings;
+        const SceneComponent* const pOrigin  = findOwnerScene();
+        const GameObjectManager*    pManager = findManager();
+        if ( pOrigin != nullptr && pManager != nullptr )
+            settings._landOrigin = settings._landOrigin + pManager->getWorldOrigin().toAbsolute( pOrigin->getWorldPosition() );
+        if ( initialize( settings ) == GameStateInitResult::Refused )
+            SW_LOG_ERROR_ID( "GameState.OpenAtBeginPlayRefused", "GameState: could not open with the open settings at begin play" );
     }
 
     void GameStateComponent::onTick( TickContext& context )
@@ -113,7 +120,7 @@ namespace sw
             return;
         _clock.update( context.getDeltaTime().count() );
         _clock.pollEvents( _listClockEvent ); // 날이 넘어가면 평판 컴포넌트가 이 알림을 읽고 평판을 식힌다(`ReputationComponent::onTick`)
-        if ( _bWeather == SW_TRUE && _clock.isPaused() == false )
+        if ( findWeather() != nullptr && _clock.isPaused() == false )
             (void)_weather.update( context.getDeltaTime().count() * _clock.getTimeScale() * static_cast<float32>( constant::time::kSecondsPerDay ) / _clock.getSettings()._dayLength.toSecondsFloat32(), _clock.getSeasonName() );
         if ( _weatherCatalog.isStale() )
         {

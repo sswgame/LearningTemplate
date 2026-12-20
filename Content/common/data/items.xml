@@ -66,6 +66,7 @@
   <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
   <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
+  <Item id="bandana" name="Bandana" category="Armor"><WesternClothing warmth="1" mask="true"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
   <!-- 카트 경기 미니게임(game/hub kartracing/data/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 data/projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
   <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spin="1" hitSpeedScale="0.5"/></Item>

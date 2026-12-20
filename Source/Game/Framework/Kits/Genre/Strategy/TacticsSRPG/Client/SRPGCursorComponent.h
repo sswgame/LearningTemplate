@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -28,7 +29,8 @@ namespace sw
 
     /**
      * @class SRPGCursorComponent
-     * @brief `Move` 축을 한 번 기울일 때 커서를 한 칸 옮기고, 확정 액션은 커서 칸 확정(`confirmCell`), 차례 끝 액션은 아군 페이즈 끝(`endPlayerPhase`)으로 디렉터에 넘깁니다.
+     * @brief `Move` 축을 한 번 기울일 때 커서를 한 칸 옮기고, 확정 액션은 커서 칸 확정(`confirmCell`), 차례 끝 액션은 아군 페이즈 끝(`endPlayerPhase`), 개발 액션은 고른 유닛 개발(`developSelected`)로 디렉터에 넘깁니다.
+     *        커서 밑 유닛의 위협 범위(`SRPGBattlefield::collectThreatCells`)를 위협 색으로 칠합니다.
      */
     REFLECT( Category = "TacticsSRPG", DisplayName = "SRPG Cursor", Tooltip = "Client side of a TacticsSRPG battle: moves the cell cursor from input, sends commands to the SRPG Game Mode on the same object and draws the field" )
     class SW_KIT_CLIENT_API SRPGCursorComponent : public GameModeViewComponent
@@ -48,6 +50,8 @@ namespace sw
         int32 getCursorX() const { return _cursor._x; }
         FUNCTION( Watch = "SRPG.CursorY", Tooltip = "Cursor cell Y" )
         int32 getCursorY() const { return _cursor._y; }
+        FUNCTION( Watch = "SRPG.ThreatCells", Tooltip = "Cells the unit under the cursor can strike (0 when the cursor is on no living unit)" )
+        int32 getThreatCells() const { return static_cast<int32>( _listThreat.size() ); }
 
     protected:
         /** @brief 세운 모습을 지웁니다. */
@@ -69,6 +73,8 @@ namespace sw
         hashed_string _confirmAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "End Turn Action", Tooltip = "InputMap action that ends the player phase (required)" )
         hashed_string _endTurnAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Develop Action", Tooltip = "InputMap action that develops the selected unit into its first reachable branch (required)" )
+        hashed_string _developAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the cells and the cursor" )
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )
@@ -93,6 +99,8 @@ namespace sw
         float32 _cursorHeight{ 0.05f };
         PROPERTY( Required, Category = "View", DisplayName = "Cursor Color" )
         SRGBColor _cursorColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Threat Color", Tooltip = "Tint of the cells the unit under the cursor can strike (its threat range)" )
+        SRGBColor _threatColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _cubeViews;
@@ -100,6 +108,8 @@ namespace sw
         PrefabViewBatch _unitViews;
         PROPERTY( Transient )
         int2 _cursor;
+        PROPERTY( Transient )
+        vector<int2> _listThreat; ///< 커서 밑 유닛의 위협 범위(`showField` 가 프레임마다 다시 모은다)
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
         PROPERTY( Transient )

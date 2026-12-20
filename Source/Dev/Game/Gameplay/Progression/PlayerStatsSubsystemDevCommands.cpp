@@ -47,7 +47,7 @@ namespace sw
                     replyBuilder.appendFormat( "stats: no stat '%#' in the stat catalog", listArgument[0] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                PlayerStats& stats    = pSubsystem->getStats();
+                PlayerStats& stats    = pSubsystem->requireStats();
                 bool         bChanged = false;
                 switch ( pDef->_kind )
                 {

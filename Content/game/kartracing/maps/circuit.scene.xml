@@ -136,6 +136,7 @@
 					                       _itemPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"
 					                       _playerColor="0.25,0.55,1,1"
 					                       _opponentColor="1,0.35,0.25,1"
+					                       _ghostColor="0.8,0.8,1,1"
 					                       _trackColor="0.35,0.35,0.38,1"
 					                       _finishColor="0.95,0.95,0.95,1"
 					                       _itemColor="1,0.85,0.2,1" />

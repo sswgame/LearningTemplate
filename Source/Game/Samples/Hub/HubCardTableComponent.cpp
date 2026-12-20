@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/HubCardTableComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/IClock.h"
@@ -29,10 +30,165 @@ namespace sw
     {
         struct HubCardTableInternal
         {
+            static constexpr int32 kPokerStartingStack = 100; ///< 포커 방마다 두 자리가 같은 칩으로 시작한다(방 하나가 한 판이다)
+            static constexpr int32 kPokerDeckCardCount = StandardSuit::kCount * StandardRank::kKing;
+
             /** @brief 섞기의 비밀 키입니다(운영체제 난수 16 바이트). */
             static SipHashKey makeShuffleKey()
             {
                 return SipHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() };
+            }
+
+            /** @brief 받은 모습의 카드 번호가 그 종류의 덱 안이어야 하는 상한(미포함)입니다. */
+            static int32 getDeckCardCount( HubCardGameKind kind )
+            {
+                switch ( kind )
+                {
+                    case HubCardGameKind::Shedding:
+                        return SheddingCardGame::kDeckCardCount;
+                    case HubCardGameKind::Matgo:
+                        return HwatuDeck::kCardCount;
+                    case HubCardGameKind::Poker:
+                        return kPokerDeckCardCount;
+                }
+                return 0;
+            }
+
+            static uint8 makeChoiceBit( uint8 actionKind ) { return static_cast<uint8>( 1u << actionKind ); }
+
+            /** @brief 방에 받아들인 행동을 차례로 판에 적용합니다. 풀 수 없는 바이트나 규칙 밖 행동이 있으면 false 입니다. */
+            template <typename TGame>
+            [[nodiscard]] static bool replayRecords( const TurnRoom& room, TGame& game )
+            {
+                for ( const TurnAction& turn : room._listAction )
+                {
+                    CardAction action;
+                    if ( CardAction::decodeAction( turn._buffer, action ) == false || game.applyAction( turn._seat, action ) == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief 남의 차례에도 낼 수 있는 행동입니다 — 셰딩 카드 게임의 마지막 카드 선언뿐이다. */
+            static bool isOutOfTurnAllowed( const TurnRoom& room, const CardAction& action )
+            {
+                return HubCardTurnPolicy::getKindOfRoom( room._roomID ) == HubCardGameKind::Shedding && action._kind == static_cast<uint8>( SheddingCardActionKind::CallLastCard );
+            }
+
+            static int32 getCurrentSeat( const SheddingCardGame& game ) { return game.getCurrentPlayer(); }
+            static int32 getCurrentSeat( const MatgoGame& game ) { return game.getCurrentPlayer(); }
+            /** @brief 끝난 포커 판은 차례가 없다(-1) — 방의 차례 칸은 0 이상이다. */
+            static int32 getCurrentSeat( const PokerTable& game ) { return MathUtil::max( game.getCurrentSeat(), 0 ); }
+
+            /** @brief 이긴 자리입니다. 두는 중이면 -1, 승자 없이 끝났으면 `kDrawSeat` 입니다. */
+            static int32 getWinnerSeat( const SheddingCardGame& game ) { return game.getWinner(); }
+            static int32 getWinnerSeat( const MatgoGame& game )
+            {
+                if ( game.getPhase() != MatgoPhase::Finished )
+                    return constant::invalid_index::kInt32;
+                return game.getWinner() >= 0 ? game.getWinner() : HubCardTurnPolicy::kDrawSeat; // 나가리는 승자가 없다
+            }
+            /** @brief 포커는 판이 끝나면 칩을 가장 많이 번 자리가 이긴다(같으면 승자 없음). */
+            static int32 getWinnerSeat( const PokerTable& game )
+            {
+                if ( game.getStreet() != PokerStreet::HandOver )
+                    return constant::invalid_index::kInt32;
+                int32 bestSeat = 0;
+                int32 bestGain = game.getSeat( 0 )._won - game.getSeat( 0 )._contributed;
+                bool  bTied    = false;
+                for ( int32 seat = 1; seat < game.getSeatCount(); ++seat )
+                {
+                    const int32 gain = game.getSeat( seat )._won - game.getSeat( seat )._contributed;
+                    if ( gain > bestGain )
+                    {
+                        bestSeat = seat;
+                        bestGain = gain;
+                        bTied    = false;
+                    }
+                    else if ( gain == bestGain )
+                    {
+                        bTied = true;
+                    }
+                }
+                return bTied ? HubCardTurnPolicy::kDrawSeat : bestSeat;
+            }
+
+            /** @brief 자리 @p seat 가 볼 모습의 게임별 칸을 채웁니다. 낼 수 있는지는 판의 사본에 행동을 적용해 규칙 하나(`applyAction`)가 정한다. */
+            static void fillView( const SheddingCardGame& game, int32 seat, HubCardSeatView& outView )
+            {
+                outView._gameKind = HubCardGameKind::Shedding;
+                for ( const Card& card : game.getHand( seat ).getCards() )
+                {
+                    outView._listHandCardID.push_back( card._id );
+                    CardAction play;
+                    play._kind             = static_cast<uint8>( SheddingCardActionKind::Play );
+                    play._cardID           = card._id;
+                    play._targetID         = static_cast<uint16>( SheddingCardColor::Red );
+                    SheddingCardGame trial = game;
+                    if ( trial.applyAction( seat, play ) )
+                        outView._listPlayableCardID.push_back( card._id );
+                }
+                outView._topCardID         = game.getTopCard()._id;
+                outView._opponentCardCount = game.getHand( HubCardTurnPolicy::kSeatCount - 1 - seat ).getCount();
+                outView._color             = game.getCurrentColor();
+            }
+
+            static void fillView( const MatgoGame& game, int32 seat, HubCardSeatView& outView )
+            {
+                outView._gameKind     = HubCardGameKind::Matgo;
+                const int32 otherSeat = HubCardTurnPolicy::kSeatCount - 1 - seat;
+                const bool  bMyTurn   = game.getCurrentPlayer() == seat;
+                const bool  bPlaying  = bMyTurn && game.getPhase() == MatgoPhase::Play;
+                for ( const Card& card : game.getPlayer( seat )._hand.getCards() )
+                {
+                    outView._listHandCardID.push_back( card._id );
+                    if ( bPlaying == false )
+                        continue;
+                    MatgoGame trial = game;
+                    if ( trial.playCard( seat, card._id ) )
+                        outView._listPlayableCardID.push_back( card._id );
+                }
+                for ( const Card& card : game.getFloor().getCards() )
+                {
+                    outView._listTableCardID.push_back( card._id );
+                }
+                outView._opponentCardCount = game.getPlayer( otherSeat )._hand.getCount();
+                outView._myValue           = game.computePlayerScore( seat )._total;
+                outView._opponentValue     = game.computePlayerScore( otherSeat )._total;
+                if ( bMyTurn && game.getPhase() == MatgoPhase::GoStopChoice )
+                    outView._choiceMask = static_cast<uint8>( makeChoiceBit( static_cast<uint8>( MatgoActionKind::Go ) ) | makeChoiceBit( static_cast<uint8>( MatgoActionKind::Stop ) ) );
+            }
+
+            static void fillView( const PokerTable& game, int32 seat, HubCardSeatView& outView )
+            {
+                outView._gameKind      = HubCardGameKind::Poker;
+                const PokerSeat& mine  = game.getSeat( seat );
+                const PokerSeat& other = game.getSeat( HubCardTurnPolicy::kSeatCount - 1 - seat );
+                for ( const Card& hole : mine._arrHole )
+                {
+                    if ( hole.isValid() )
+                        outView._listHandCardID.push_back( hole._id );
+                }
+                for ( const Card& card : game.getBoard().getCards() )
+                {
+                    outView._listTableCardID.push_back( card._id );
+                }
+                outView._opponentCardCount = other._arrHole[0].isValid() ? static_cast<int32>( other._arrHole.size() ) : 0; // 상대의 홀 카드는 장수만 간다(쇼다운에도 보이지 않는다)
+                outView._myValue           = mine._stack;
+                outView._opponentValue     = other._stack;
+                outView._pot               = game.computePotTotal();
+                outView._raiseAmount       = game.getMinRaiseTo();
+                if ( game.getCurrentSeat() != seat )
+                    return;
+                for ( uint8 kind = 0; kind <= static_cast<uint8>( PokerActionKind::AllIn ); ++kind )
+                {
+                    CardAction action;
+                    action._kind     = kind;
+                    action._amount   = outView._raiseAmount;
+                    PokerTable trial = game;
+                    if ( trial.applyAction( seat, action ) )
+                        outView._choiceMask = static_cast<uint8>( outView._choiceMask | makeChoiceBit( kind ) );
+                }
             }
         };
     } // namespace
@@ -51,70 +207,103 @@ namespace sw
         settings._playerCount = kSeatCount;
         if ( outGame.initializeSecret( settings, _shuffleKey, room._generation ) == false ) // 방 번호로 섞으면 다시 쓴 방의 판이 지난 판과 같다
             return false;
-        for ( const TurnAction& turn : room._listAction )
+        return HubCardTableInternal::replayRecords( room, outGame );
+    }
+
+    bool HubCardTurnPolicy::replay( const TurnRoom& room, MatgoGame& outGame ) const
+    {
+        MatgoRules settings   = MatgoRules::makeMatgo();
+        settings._playerCount = kSeatCount;
+        if ( outGame.initializeSecret( settings, _shuffleKey, room._generation ) == false )
+            return false;
+        return HubCardTableInternal::replayRecords( room, outGame );
+    }
+
+    bool HubCardTurnPolicy::replay( const TurnRoom& room, PokerTable& outGame ) const
+    {
+        const vector<int32> listStack( static_cast<size_t>( kSeatCount ), HubCardTableInternal::kPokerStartingStack );
+        if ( outGame.initialize( PokerRules{}, listStack ) == false || outGame.startHandSecret( _shuffleKey, room._generation ) == false )
+            return false;
+        return HubCardTableInternal::replayRecords( room, outGame );
+    }
+
+    template <typename TFunction>
+    bool HubCardTurnPolicy::visitReplay( const TurnRoom& room, TFunction&& visit ) const
+    {
+        switch ( getKindOfRoom( room._roomID ) )
         {
-            CardAction action;
-            if ( CardAction::decodeAction( turn._buffer, action ) == false || outGame.applyAction( turn._seat, action ) == false )
-                return false;
+            case HubCardGameKind::Shedding:
+            {
+                SheddingCardGame game;
+                return replay( room, game ) && visit( game );
+            }
+            case HubCardGameKind::Matgo:
+            {
+                MatgoGame game;
+                return replay( room, game ) && visit( game );
+            }
+            case HubCardGameKind::Poker:
+            {
+                PokerTable game;
+                return replay( room, game ) && visit( game );
+            }
         }
-        return true;
+        return false; // 구간 밖 방 번호 — `canCreateRoom` 이 그런 방을 만들지 못하게 한다
+    }
+
+    bool HubCardTurnPolicy::canCreateRoom( uint32 roomID, uint64 principalID ) const
+    {
+        const bool bInRange = kFirstRoomID <= roomID && roomID <= kMaxRoomID;
+        return bInRange && ITurnPolicy::canCreateRoom( roomID, principalID );
     }
 
     bool HubCardTurnPolicy::isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
     {
         // 클라이언트가 보낸 바이트다 — 형식 · 차례 · 손패 · 규칙을 모두 판이 본다. 한 판의 행동은 백 안팎이라 다시 돌린다.
-        SheddingCardGame game;
-        CardAction       action;
+        CardAction action;
         if ( CardAction::decodeAction( actionBuffer, action ) == false )
             return false;
-        const bool bOutOfTurn = seat != room._currentSeat && action._kind != static_cast<uint8>( SheddingCardActionKind::CallLastCard );
+        const bool bOutOfTurn = seat != room._currentSeat && HubCardTableInternal::isOutOfTurnAllowed( room, action ) == false;
         if ( bOutOfTurn )
             return false; // 남의 차례에 퍼붓는 행동마다 판을 다시 돌리지 않는다
-        return replay( room, game ) && game.getWinner() < 0 && game.applyAction( seat, action );
+        return visitReplay( room, [&]( auto& game )
+        { return HubCardTableInternal::getWinnerSeat( game ) < 0 && game.applyAction( seat, action ); } );
     }
 
     void HubCardTurnPolicy::applyAction( TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
     {
         (void)seat;
         (void)actionBuffer;
-        SheddingCardGame game;
-        if ( replay( room, game ) ) // 받은 행동은 이미 목록에 있다
-            room._currentSeat = game.getCurrentPlayer();
+        int32      currentSeat = room._currentSeat;
+        const bool bReplayed   = visitReplay( room, [&currentSeat]( auto& game ) // 받은 행동은 이미 목록에 있다
+          {
+            currentSeat = HubCardTableInternal::getCurrentSeat( game );
+            return true;
+        } );
+        if ( bReplayed )
+            room._currentSeat = currentSeat;
     }
 
     bool HubCardTurnPolicy::isRoomFinished( const TurnRoom& room ) const
     {
-        SheddingCardGame game;
-        return replay( room, game ) && game.getWinner() >= 0;
+        return visitReplay( room, []( auto& game )
+        { return HubCardTableInternal::getWinnerSeat( game ) >= 0; } );
     }
 
     bool HubCardTurnPolicy::writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const
     {
-        SheddingCardGame game;
-        if ( replay( room, game ) == false )
-            return false;
-        HubCardSeatView view;
-        for ( const Card& card : game.getHand( seat ).getCards() )
+        return visitReplay( room, [&]( auto& game )
         {
-            view._listHandCardID.push_back( card._id );
-            CardAction play;
-            play._kind             = static_cast<uint8>( SheddingCardActionKind::Play );
-            play._cardID           = card._id;
-            play._targetID         = static_cast<uint16>( SheddingCardColor::Red );
-            SheddingCardGame trial = game; // 낼 수 있는지는 규칙 하나(`applyAction`)가 정한다
-            if ( trial.applyAction( seat, play ) )
-                view._listPlayableCardID.push_back( card._id );
-        }
-        view._topCardID         = game.getTopCard()._id;
-        view._opponentCardCount = game.getHand( kSeatCount - 1 - seat ).getCount();
-        view._currentSeat       = game.getCurrentPlayer();
-        view._winner            = game.getWinner();
-        view._color             = game.getCurrentColor();
-        BitWriter writer;
-        if ( LayoutSerializer::write( view, writer ) == false )
-            return false; // 칸 범위 밖 — 오류 로그가 남았다
-        outView = writer.getBytes();
-        return true;
+            HubCardSeatView view;
+            view._currentSeat = HubCardTableInternal::getCurrentSeat( game );
+            view._winner      = HubCardTableInternal::getWinnerSeat( game );
+            HubCardTableInternal::fillView( game, seat, view );
+            BitWriter writer;
+            if ( LayoutSerializer::write( view, writer ) == false )
+                return false; // 칸 범위 밖 — 오류 로그가 남았다
+            outView = writer.getBytes();
+            return true;
+        } );
     }
 
     bool HubCardTurnPolicy::readSeatView( const vector<uint8>& bytes, HubCardSeatView& outView )
@@ -122,18 +311,59 @@ namespace sw
         HubCardSeatView view;
         if ( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), view ) != LayoutReadResult::Ok )
             return false;
-        bool bInDeck = view._topCardID < SheddingCardGame::kDeckCardCount;
-        for ( const uint16 cardID : view._listHandCardID )
+        const int32 deckCardCount = HubCardTableInternal::getDeckCardCount( view._gameKind );
+        bool        bInDeck       = view._topCardID < deckCardCount;
+        for ( const vector<uint16>* pList : { &view._listHandCardID, &view._listPlayableCardID, &view._listTableCardID } )
         {
-            bInDeck = bInDeck && cardID < SheddingCardGame::kDeckCardCount;
-        }
-        for ( const uint16 cardID : view._listPlayableCardID )
-        {
-            bInDeck = bInDeck && cardID < SheddingCardGame::kDeckCardCount;
+            for ( const uint16 cardID : *pList )
+            {
+                bInDeck = bInDeck && cardID < deckCardCount;
+            }
         }
         if ( bInDeck )
             outView = std::move( view );
         return bInDeck;
+    }
+
+    CardAction HubCardTurnPolicy::chooseAction( const HubCardSeatView& view, bool bAlternate )
+    {
+        CardAction chosen;
+        switch ( view._gameKind )
+        {
+            case HubCardGameKind::Shedding:
+            {
+                chosen._kind = static_cast<uint8>( SheddingCardActionKind::Draw );
+                if ( bAlternate == false && view._listPlayableCardID.empty() == false )
+                {
+                    chosen._kind     = static_cast<uint8>( SheddingCardActionKind::Play );
+                    chosen._cardID   = view._listPlayableCardID.front();
+                    chosen._targetID = static_cast<uint16>( SheddingCardColor::Red );
+                    chosen._amount   = view._listHandCardID.size() == 2 ? 1 : 0; // 한 장을 남기면 선언한다
+                }
+                break;
+            }
+            case HubCardGameKind::Matgo:
+            {
+                if ( view.hasChoice( static_cast<uint8>( MatgoActionKind::Go ) ) )
+                {
+                    chosen._kind = static_cast<uint8>( bAlternate ? MatgoActionKind::Stop : MatgoActionKind::Go );
+                    break;
+                }
+                chosen._kind = static_cast<uint8>( MatgoActionKind::Play );
+                if ( view._listPlayableCardID.empty() == false )
+                    chosen._cardID = view._listPlayableCardID.front();
+                else if ( view._listHandCardID.empty() == false )
+                    chosen._cardID = view._listHandCardID.front(); // 내 차례가 아니다 — 서버가 거절한다
+                break;
+            }
+            case HubCardGameKind::Poker:
+            {
+                const bool bCallOnly = view.hasChoice( static_cast<uint8>( PokerActionKind::Check ) ) == false && view.hasChoice( static_cast<uint8>( PokerActionKind::Call ) );
+                chosen._kind         = static_cast<uint8>( bAlternate ? PokerActionKind::Fold : ( bCallOnly ? PokerActionKind::Call : PokerActionKind::Check ) );
+                break;
+            }
+        }
+        return chosen;
     }
 } // namespace sw
 
@@ -147,7 +377,8 @@ namespace sw
         , _listEventScratch{}
         , _view{}
         , _hudViewModel{}
-        , _roomID{ kFirstRoomID }
+        , _roomID{ HubCardTurnPolicy::getFirstRoomID( HubCardGameKind::Shedding ) }
+        , _gameKind{ HubCardGameKind::Shedding }
         , _rejectedCount{ 0 }
         , _role{ NetSessionRole::None }
         , _bStartTried{ SW_FALSE }
@@ -215,7 +446,7 @@ namespace sw
         {
             TurnRelayDesc config;
             config._seatCount         = HubCardTurnPolicy::kSeatCount;
-            config._maxRoomCount      = static_cast<int32>( kMaxRoomID );
+            config._maxRoomCount      = static_cast<int32>( HubCardTurnPolicy::kMaxRoomID );
             config._maxActionsPerRoom = kMaxActionsPerRoom;
             _policy.setShuffleKey( HubCardTableInternal::makeShuffleKey() );
             if ( _server.initialize( link._pPeers, config, &_policy ) )
@@ -257,9 +488,9 @@ namespace sw
                 ++_rejectedCount;
                 SW_LOG_INFO_ID( "Hub.CardsRejected", "[Hub] the card table refused the action (reason %#)", static_cast<int32>( event._reason ) );
             }
-            else if ( bRoomFull && _roomID < kMaxRoomID )
+            else if ( bRoomFull && _roomID < HubCardTurnPolicy::getLastRoomID( _gameKind ) )
             {
-                ++_roomID; // 찬 탁자다 — 다음 탁자에 앉는다
+                ++_roomID; // 찬 탁자다 — 같은 종류의 다음 탁자에 앉는다
                 _client.join( _roomID );
             }
             else if ( bRoomClosed )
@@ -290,7 +521,7 @@ namespace sw
         _hudViewModel->setTable( bSeated, _view, bSeated && getMyTurnValue() != 0 );
     }
 
-    bool HubCardTableComponent::requestSeat()
+    bool HubCardTableComponent::requestSeat( HubCardGameKind kind )
     {
         if ( _role != NetSessionRole::Client )
             return false;
@@ -298,6 +529,8 @@ namespace sw
         const bool bStillPlaying = bSeated && ( _view._winner < 0 || requestLeave() == false );
         if ( bStillPlaying )
             return false;
+        _gameKind = kind;
+        _roomID   = HubCardTurnPolicy::getFirstRoomID( kind );
         _client.join( _roomID );
         return true;
     }
@@ -314,26 +547,17 @@ namespace sw
     void HubCardTableComponent::clearTable()
     {
         _view   = HubCardSeatView{};
-        _roomID = kFirstRoomID;
+        _roomID = HubCardTurnPolicy::getFirstRoomID( _gameKind );
     }
 
-    bool HubCardTableComponent::requestPlay( bool bDrawOnly )
+    bool HubCardTableComponent::requestPlay( bool bAlternate )
     {
         const bool bClientStarted = _role == NetSessionRole::Client && _client.isStarted();
         const bool bHasHand       = _client.getSeat() >= 0 && _client.getView().empty() == false;
         if ( bClientStarted == false || bHasHand == false )
             return false;
-        CardAction chosen;
-        chosen._kind = static_cast<uint8>( SheddingCardActionKind::Draw );
-        if ( bDrawOnly == false && _view._listPlayableCardID.empty() == false )
-        {
-            chosen._kind     = static_cast<uint8>( SheddingCardActionKind::Play );
-            chosen._cardID   = _view._listPlayableCardID.front();
-            chosen._targetID = static_cast<uint16>( SheddingCardColor::Red );
-            chosen._amount   = getHandCount() == 2 ? 1 : 0; // 한 장을 남기면 선언한다
-        }
         vector<uint8> buffer;
-        CardAction::encodeAction( chosen, buffer );
+        CardAction::encodeAction( HubCardTurnPolicy::chooseAction( _view, bAlternate ), buffer );
         return _client.submitAction( buffer ) != IDAllocator<uint32>::kInvalid;
     }
 

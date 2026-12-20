@@ -103,6 +103,11 @@ namespace sw
         [[nodiscard]] bool submitEquip();
         /** @brief 쉼터에서 @p memberIndex 를 쉼터의 직업(`_restClass`)으로 바꿉니다. 쉼터 밖이거나 레벨 · 아이템이 모자라면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool submitClassChange( int32 memberIndex );
+        /**
+         * @brief 명령을 기다리는 멤버가 이 판의 합동기(`_combo`)를 @p target 번 적에게 씁니다. 합동기는 참여 멤버의 이번 라운드 행동을 대신하므로(`JRPGBattle::resolveRound`),
+         *        이어서 명령을 기다리는 참여 멤버의 차례는 빈 명령으로 넘깁니다. 합동기가 없거나 콤보 포인트가 모자라거나 참여 멤버가 쓰러졌으면 아무것도 바꾸지 않고 false 입니다.
+         */
+        [[nodiscard]] bool submitCombo( int32 target );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -252,6 +257,8 @@ namespace sw
         int32 _bagSlotCount{ 8 };
         PROPERTY( Category = "Class", DisplayName = "Rest Class", Tooltip = "Class (catalog) taught at the inn; empty = no class change" )
         CatalogKey<JRPGClassDef> _restClass{};
+        PROPERTY( Category = "Class", DisplayName = "Combo", Tooltip = "Combo (catalog) the combo action uses; empty = no combo" )
+        CatalogKey<JRPGComboDef> _combo{};
         PROPERTY( Category = "Class", DisplayName = "Class Change Level", Tooltip = "Lowest level that may change class", Min = 1 )
         int32 _classChangeLevel{ JRPGParty::kClassChangeMinLevel };
         PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventKind Sounds", Tooltip = "Sound event per JRPGBattleEventKind; an empty value is silent (every key must be written)" )

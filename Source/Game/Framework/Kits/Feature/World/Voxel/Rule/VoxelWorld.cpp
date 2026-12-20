@@ -106,12 +106,19 @@ namespace sw
 
     bool VoxelWorld::claimLand( LandRegistry& land, const int2& origin )
     {
+        releaseLand(); // 다시 빌릴 때 앞 칸을 먼저 놓는다(같은 주인의 새 칸을 지우지 않게 빌리기 전에)
         LandBinding binding;
         binding.link( land, origin, hashed_string( "Voxel" ) );
         if ( binding.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandClaim::Blocking ) == false )
             return false;
         _land = binding;
         return true;
+    }
+
+    void VoxelWorld::releaseLand()
+    {
+        _land.releaseRect( 0, 0, getSizeX() - 1, getSizeZ() - 1 );
+        _land = LandBinding{};
     }
 
     bool VoxelWorld::fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const

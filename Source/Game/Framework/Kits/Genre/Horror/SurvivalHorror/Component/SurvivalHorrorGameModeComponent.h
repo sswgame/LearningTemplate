@@ -231,6 +231,8 @@ namespace sw
         int32 _encounterSpot{ constant::invalid_index::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bArmed{ SW_FALSE }; ///< 이 전투에 탄약을 썼다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _aimStrength{ 0 }; ///< 이 전투에서 탄약이 더한 힘 주사위. 정신력이 낮을수록 조준이 흔들려 줄고(`SurvivalHorrorSession::computeAimSwayScale`), 전투 중 정신력이 변하므로 연 때의 값을 싣는다
         PROPERTY( RuntimeState )
         vector<uint8> _listUsedSpot{}; ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서, 0 · 1). 수와 값은 손 본문이 본다
         PROPERTY( RuntimeState )

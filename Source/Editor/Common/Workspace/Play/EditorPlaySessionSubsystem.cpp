@@ -90,13 +90,12 @@ namespace sw::editor
                         entry._nestedPart  = *pPart;
                         entry._bNestedPart = true;
                     }
-                    const TerrainComponent* pTerrain = pSceneObject->getComponent<TerrainComponent>();
-                    if ( pTerrain != nullptr && pTerrain->hasWrittenEdits() )
-                        StateIO::writeBytes( *pTerrain, entry._listTerrainEdit );
+                    const TerrainComponent* pTerrain      = pSceneObject->getComponent<TerrainComponent>();
+                    const bool              bTerrainSaved = pTerrain == nullptr || pTerrain->hasWrittenEdits() == false || StateIO::writeBytes( *pTerrain, entry._listTerrainEdit );
 
-                    // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
-                    const bool bSaved = pfnSave != nullptr ? pfnSave( pSceneObject, entry._bytes )
-                                                           : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } );
+                    // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다). 지형 편집 바이트도 같다.
+                    const bool bSaved = bTerrainSaved && ( pfnSave != nullptr ? pfnSave( pSceneObject, entry._bytes )
+                                                                              : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
                     if ( bSaved == false )
                     {
                         SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );

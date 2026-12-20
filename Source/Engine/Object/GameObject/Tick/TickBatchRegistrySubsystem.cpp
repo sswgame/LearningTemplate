@@ -83,12 +83,6 @@ namespace sw
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );
     }
-
-    uint32 TickBatchRegistrySubsystem::getRegisteredCount()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _listEntry.getCount();
-    }
 } // namespace sw
 
 namespace sw

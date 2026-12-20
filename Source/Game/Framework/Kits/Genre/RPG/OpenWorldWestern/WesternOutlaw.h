@@ -86,6 +86,7 @@ namespace sw
         PayBounty,     ///< 이 지역 현상금을 낸다
         Eat,           ///< 먹는다(`_id` 는 `<Food>`)
         ChangeClothes, ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
+        SellCarcasses, ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
     };
 } // namespace sw
 
@@ -149,7 +150,9 @@ namespace sw
         int32                  getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         float32                computeAirTemperature() const;
         const WesternSurvival& getSurvival() const { return _survival; }
-        bool                   isDisguised() const { return _law.isDisguised(); }
+        /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. 시간 배율은 `update` 가 데드아이 상태에서 맞춘다. */
+        WesternSurvival& getMutableSurvival() { return _survival; }
+        bool             isDisguised() const { return _law.isDisguised(); }
         /** @brief 법 쪽에서 생긴 일을 꺼냅니다(로그는 `update` 가 남겼다). 디렉터가 소리로 알린다. */
         void pollLawEvents( vector<WesternLawEvent>& outListEvent ) { _lawEventBuffer.moveAllTo( outListEvent ); }
 
@@ -168,6 +171,9 @@ namespace sw
         [[nodiscard]] bool hunt( const WesternDeed& deed );
         [[nodiscard]] bool skinCarcasses();
         [[nodiscard]] bool sellPelts();
+        [[nodiscard]] bool sellCarcasses();
+        /** @brief 센트로 센 값에 명예 웃돈을 얹어 달러로 지갑에 넣고 남은 센트는 다음 판매로 넘깁니다(가죽 · 사체 판매가 함께 쓴다). */
+        void payCents( int32 cents );
         /** @brief 법 쪽에서 생긴 일을 한 줄 로그로 남기고 `pollLawEvents` 가 꺼낼 곳에 둡니다. */
         void logLawEvents();
 

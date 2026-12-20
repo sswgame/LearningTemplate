@@ -255,6 +255,51 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     manager.endPlay();
 }
 
+/** @brief [SurvivalHorrorGameModeTest] 겁먹은 채 연 전투는 탄약이 더하는 힘이 정신력만큼 줄고, 그 값은 저장을 거쳐도 같다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
+{
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope scopedScope( bench._scope );
+    SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorSpot    ammo;
+    ammo._item     = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
+    ammo._area     = "hall";
+    ammo._position = float2{ 4.5f, 4.0f }; // 첫 누름이 줍는다
+    ammo._count    = 3;
+    stage._listSpot.push_back( ammo );
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    constexpr int32 kAmmoStrength = 6;
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDirector, "_ammoStrength", kAmmoStrength ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDirector, "_ammoItem", CatalogKey<ItemDef>{ hashed_string( "ammo" ) } ) );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 탄약
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 열쇠
+    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
+    SW_REQUIRE_TRUE( pDirector->getSanityRatio() < 1.0f ); // 목격과 어둠이 정신력을 깎았다
+    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SW_REQUIRE_TRUE( pDirector->isFighting() );
+    const int32* const pAim = PropertyTestUtil::findValue<int32>( *pDirector, "_aimStrength" );
+    SW_REQUIRE_NOT_NULL( pAim );
+    SW_EXPECT_TRUE( 0 < *pAim && *pAim < kAmmoStrength ); // 정신력이 가득이면 6, 흔들릴수록 준다
+
+    Archive written;
+    pDirector->writeState( written );
+    GameObjectManager                restoredManager;
+    SurvivalHorrorGameModeComponent* pRestored = SurvivalGameModeBench::addDirector( restoredManager, stage );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    restoredManager.beginPlay();
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    SW_EXPECT_TRUE( pRestored->isFighting() );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    restoredManager.endPlay();
+    manager.endPlay();
+}
+
 /** @brief [SurvivalHorrorGameModeTest] 가방에 다 들어가지 않으면 줍지 않고 자리에 둔다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
 {

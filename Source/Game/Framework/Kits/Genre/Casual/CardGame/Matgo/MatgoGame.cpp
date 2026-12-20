@@ -50,6 +50,17 @@ namespace sw
                 return false;
             }
 
+            /** @brief 섞은 @p deck 을 사람마다 손패, 바닥, 남은 더미 순으로 나눕니다. */
+            static void dealLayout( const MatgoRules& settings, CardPile&& deck, MatgoLayout& outLayout )
+            {
+                outLayout._listHand.clear();
+                outLayout._listHand.resize( static_cast<size_t>( settings._playerCount ) );
+                outLayout._floor.clear();
+                (void)deck.deal( outLayout._listHand, settings._handSize );
+                (void)deck.drawInto( outLayout._floor, settings._floorSize );
+                outLayout._drawPile = std::move( deck );
+            }
+
             static int32 computeCountScore( int32 count, int32 threshold ) { return count >= threshold ? count - threshold + 1 : 0; }
 
             /**
@@ -92,14 +103,26 @@ namespace sw
             CardPile deck;
             HwatuDeck::makeDeck( deck );
             deck.shuffle( random );
-            layout._listHand.clear();
-            layout._listHand.resize( static_cast<size_t>( settings._playerCount ) );
-            layout._floor.clear();
-            (void)deck.deal( layout._listHand, settings._handSize );
-            (void)deck.drawInto( layout._floor, settings._floorSize );
-            layout._drawPile = deck;
+            MatgoGameInternal::dealLayout( settings, std::move( deck ), layout );
             if ( MatgoGameInternal::hasFourOfMonth( layout._floor ) == false )
                 break; // 바닥에 같은 월 넷이 나오면 다시 섞는다
+        }
+        return initializeFromLayout( settings, layout );
+    }
+
+    bool MatgoGame::initializeSecret( const MatgoRules& settings, const SipHashKey& shuffleKey, uint64 dealID )
+    {
+        if ( MatgoGameInternal::acceptSettings( settings ) == false )
+            return false;
+        MatgoLayout layout;
+        for ( int32 attempt = 0; attempt < MatgoGameInternal::kDealAttemptCount; ++attempt )
+        {
+            CardPile deck;
+            HwatuDeck::makeDeck( deck );
+            deck.shuffleSecret( shuffleKey, dealID, static_cast<uint32>( attempt ) );
+            MatgoGameInternal::dealLayout( settings, std::move( deck ), layout );
+            if ( MatgoGameInternal::hasFourOfMonth( layout._floor ) == false )
+                break;
         }
         return initializeFromLayout( settings, layout );
     }

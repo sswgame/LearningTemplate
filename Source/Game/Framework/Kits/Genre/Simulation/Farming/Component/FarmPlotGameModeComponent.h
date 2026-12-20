@@ -85,12 +85,12 @@ namespace sw
         FlagName _harvestedFlag{};
         PROPERTY( Category = "World", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons, land); the land cell size must match the cell size of the housing part catalog" )
         GameStateDesc _stateSettings{};
+        PROPERTY( Category = "World", DisplayName = "Land Origin", Tooltip = "Shared land cell that field tile (0, 0) sits on; kits on one shared land need different origins" )
+        int2 _landOrigin{};
         PROPERTY( Category = "Field", DisplayName = "Field Width", Min = 1, Tooltip = "Tiles along X" )
         int32 _fieldWidth{ 4 };
         PROPERTY( Category = "Field", DisplayName = "Field Height", Min = 1, Tooltip = "Tiles along Z" )
         int32 _fieldHeight{ 2 };
-        PROPERTY( Category = "Field", DisplayName = "Land Cell", Tooltip = "Cell of the shared land where the field's first tile stands; unused when the shared state has no land" )
-        int2 _landCell{};
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Min = 0 )
         int32 _startingGold{ 20 };
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )

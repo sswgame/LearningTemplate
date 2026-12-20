@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGridObstacle.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 namespace sw
 {
@@ -244,6 +245,13 @@ namespace sw
         ThemeParkSimulation::findWalkRoute( _walkGrid, pathfinder, from, to, outListPoint );
     }
 
+    void ParkGameModeComponent::bindSharedLand( ThemeParkSimulation& simulation ) const
+    {
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState != nullptr && pState->getLand().isInitialized() )
+            simulation.claimLand( pState->getLand() );
+    }
+
     bool ParkGameModeComponent::startGame()
     {
         // 배치는 공유 캐시의 한 벌이다. 코스터 레이아웃은 배치가 같은 팩에서 받아 쥔 그 한 벌을 쓴다 — 게임 모드가 코스터 경로를 따로 적지 않는다(기준 하나).
@@ -261,7 +269,8 @@ namespace sw
         _startingCash = layout.getStartingCash();
         _wallet.add( _settings._currency, _startingCash );
         if ( _simulation.initialize( _settings, _wallet, _walkGrid ) == false )
-            return false; // 까닭은 시뮬레이션이 남겼다 — 틀린 규칙으로 공원을 열지 않는다
+            return false;              // 까닭은 시뮬레이션이 남겼다 — 틀린 규칙으로 공원을 열지 않는다
+        bindSharedLand( _simulation ); // 놀이기구를 짓기 전에 빌린다 — 지은 뒤에 빌리면 이미 선 놀이기구는 땅을 얻지 않는다
         _listCoaster.clear();
 
         // 처음 공원에는 가장 싼 평지 놀이기구 하나와 가장 싼 코스터 하나를 둔다.
@@ -359,7 +368,12 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.valueInitialized( _simulation, [this]( ThemeParkSimulation& simulation )
-        { return simulation.initialize( _settings, _wallet, _walkGrid ); } ) == false )
+        {
+            if ( simulation.initialize( _settings, _wallet, _walkGrid ) == false )
+                return false;
+            bindSharedLand( simulation ); // 읽은 놀이기구의 영역은 땅 쪽 상태가 이미 칠해 두었다
+            return true;
+        } ) == false )
             return;
         uint32 placementCount = static_cast<uint32>( _listPlacement.size() );
         io.count( sizeof( int32 ), placementCount );

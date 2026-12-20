@@ -101,10 +101,9 @@ namespace sw
             _pPlatform.reset();
             return SubsystemInitResult::Failed; // 까닭은 추적기가 남겼다
         }
-        _unlockSubscription = _achievements.registerUnlockListener( SW_DELEGATE_METHOD( AchievementTracker::UnlockDelegate, &PlayerStatsSubsystem::onAchievementUnlocked, this ) );
         loadFromPlatform();
         SW_LOG_INFO_ID( "PlayerStatsSubsystem.Ready", "Player stats: %# stats, %# achievements (%# unlocked) on platform '%#'", static_cast<uint32>( pCatalog->getStats().size() ),
-                        static_cast<uint32>( pCatalog->getAchievements().size() ), _achievements.getUnlockedCount(), _pPlatform->getStoreName() );
+                        static_cast<uint32>( pCatalog->getAchievements().size() ), _achievements->getUnlockedCount(), _pPlatform->getStoreName() );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -114,9 +113,7 @@ namespace sw
             return;
         (void)save();
         _pPlatform->update();
-        _unlockSubscription.reset();
-        _achievements.shutdown();
-        _stats.shutdown();
+        closeCatalog();
         _pPlatform.reset();
         _catalog.reset();
     }
@@ -139,16 +136,28 @@ namespace sw
 
     bool PlayerStatsSubsystem::openCatalog( const StatCatalog& catalog )
     {
-        _stats.initialize( catalog );
-        return _achievements.initialize( catalog, _stats, *_pPlatform );
+        closeCatalog();
+        if ( AchievementTracker::validate( catalog ) == false )
+            return false;
+        _stats.emplace( catalog );
+        _achievements.emplace( catalog, *_stats, *_pPlatform );
+        _unlockSubscription = _achievements->registerUnlockListener( SW_DELEGATE_METHOD( AchievementTracker::UnlockDelegate, &PlayerStatsSubsystem::onAchievementUnlocked, this ) );
+        return true;
+    }
+
+    void PlayerStatsSubsystem::closeCatalog()
+    {
+        _unlockSubscription.reset();
+        _achievements.reset();
+        _stats.reset();
     }
 
     bool PlayerStatsSubsystem::save()
     {
         using Internal = PlayerStatsSubsystemInternal;
-        if ( _pPlatform == nullptr )
-            return false;
-        const bool bSaved = Internal::writeCloud( *_pPlatform, kStatsCloudFile, _stats ) && Internal::writeCloud( *_pPlatform, kAchievementsCloudFile, _achievements );
+        if ( _pPlatform == nullptr || isActive() == false )
+            return false; // 닫힌 동안(거절한 다시 읽기 뒤)은 쓰지 않는다 — 빈 상태가 플랫폼의 진행을 덮는다
+        const bool bSaved = Internal::writeCloud( *_pPlatform, kStatsCloudFile, *_stats ) && Internal::writeCloud( *_pPlatform, kAchievementsCloudFile, *_achievements );
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.NotSaved", "Player stats: the progress could not be written to platform '%#'", _pPlatform->getStoreName() );
         return bSaved;
@@ -158,11 +167,11 @@ namespace sw
     {
         using Internal = PlayerStatsSubsystemInternal;
         // 읽기는 알림을 내지 않는다 - 지난 실행에 푼 업적을 다시 풀지 않고, 플랫폼에는 아래에서 한 번에 다시 알린다.
-        if ( Internal::readCloud( *_pPlatform, kStatsCloudFile, _stats ) == false )
+        if ( Internal::readCloud( *_pPlatform, kStatsCloudFile, *_stats ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.StatsUnreadable", "Player stats: '%#' on platform '%#' is damaged - the stats start empty", kStatsCloudFile, _pPlatform->getStoreName() );
-        if ( Internal::readCloud( *_pPlatform, kAchievementsCloudFile, _achievements ) == false )
+        if ( Internal::readCloud( *_pPlatform, kAchievementsCloudFile, *_achievements ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.AchievementsUnreadable", "Player stats: '%#' on platform '%#' is damaged - no achievement is unlocked", kAchievementsCloudFile, _pPlatform->getStoreName() );
-        _achievements.syncToPlatform();
+        _achievements->syncToPlatform();
     }
 
     void PlayerStatsSubsystem::onAchievementUnlocked( const AchievementDef& achievement )

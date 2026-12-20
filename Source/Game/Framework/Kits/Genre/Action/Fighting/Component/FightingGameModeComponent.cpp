@@ -204,10 +204,22 @@ namespace sw
         getSoundQueue().queueEvent( sound );
     }
 
+    void FightingGameModeComponent::advanceStep( bool bAutoPlay )
+    {
+        const InputFrame playerInput = bAutoPlay ? makeCPUInput( kPlayer ) : consumePlayerInput();
+        requireMatch().advanceFrame( playerInput, makeCPUInput( kOpponent ) );
+    }
+
+    void FightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )
+    {
+        requireMatch().pollEvents( outListEvent );
+    }
+
     void FightingGameModeComponent::settle()
     {
         _listEvent.clear();
-        requireMatch().pollEvents( _listEvent );
+        pollMatchEvents( _listEvent );
+        const int32 localPlayer = getLocalPlayer();
         for ( const FightingEvent& event : _listEvent )
         {
             queueEventSound( event );
@@ -216,9 +228,9 @@ namespace sw
             if ( event._kind != FightingEvent::Kind::MatchEnd )
                 continue;
             MatchResult result = MatchResult::Draw;
-            if ( event._value == kPlayer )
+            if ( event._value == localPlayer )
                 result = MatchResult::Win;
-            else if ( event._value == kOpponent )
+            else if ( event._value == kPlayer || event._value == kOpponent )
                 result = MatchResult::Lose;
             finishMatch( result );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
@@ -231,8 +243,7 @@ namespace sw
         const int32 stepCount = _timer.consume( frameTime );
         for ( int32 step = 0; step < stepCount; ++step )
         {
-            const InputFrame playerInput = bAutoPlay ? makeCPUInput( kPlayer ) : consumePlayerInput();
-            requireMatch().advanceFrame( playerInput, makeCPUInput( kOpponent ) );
+            advanceStep( bAutoPlay );
         }
         settle();
     }

@@ -135,11 +135,11 @@ namespace sw
         io.end();
     }
 
-    void MinigameStack::writeSaveState( vector<uint8>& outBytes ) const
+    bool MinigameStack::writeSaveState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
         if ( _listFrame.empty() && _listResult.empty() )
-            return;
+            return true;
         MinigameSavedState state;
         state._listFrame.reserve( _listFrame.size() );
         for ( const MinigameFrame& frame : _listFrame )
@@ -147,7 +147,7 @@ namespace sw
             state._listFrame.push_back( MinigameSavedFrame{ frame._definition._name, MinigameStackInternal::makeSavedReturnPoint( frame._returnPoint ) } );
         }
         state._listResult = _listResult;
-        StateIO::writeBytes( state, outBytes );
+        return StateIO::writeBytes( state, outBytes );
     }
 
     bool MinigameStack::readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState )

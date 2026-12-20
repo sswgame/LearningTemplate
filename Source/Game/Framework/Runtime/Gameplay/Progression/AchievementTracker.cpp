@@ -25,18 +25,18 @@ namespace sw
 
 namespace sw
 {
-    AchievementTracker::AchievementTracker()
+    AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
         : _listUnlocked{}
         , _statSubscription{}
         , _unlockMulticast{}
-        , _pCatalog{ nullptr }
-        , _pPlatform{ nullptr }
+        , _catalog{ catalog }
+        , _platform{ platform }
     {
+        _statSubscription = stats.registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &AchievementTracker::onStatChanged, this ) );
     }
 
-    bool AchievementTracker::initialize( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
+    bool AchievementTracker::validate( const StatCatalog& catalog )
     {
-        shutdown();
         for ( const AchievementDef& achievement : catalog.getAchievements() )
         {
             if ( catalog.findStat( achievement._statID ) == nullptr )
@@ -45,18 +45,7 @@ namespace sw
                 return false;
             }
         }
-        _pCatalog         = &catalog;
-        _pPlatform        = &platform;
-        _statSubscription = stats.registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &AchievementTracker::onStatChanged, this ) );
         return true;
-    }
-
-    void AchievementTracker::shutdown()
-    {
-        _statSubscription.reset();
-        _listUnlocked.clear();
-        _pCatalog  = nullptr;
-        _pPlatform = nullptr;
     }
 
     bool AchievementTracker::isUnlocked( const hashed_string& achievementID ) const
@@ -66,12 +55,10 @@ namespace sw
 
     void AchievementTracker::syncToPlatform()
     {
-        if ( _pPlatform == nullptr )
-            return;
         for ( const hashed_string& achievementID : _listUnlocked )
         {
-            if ( _pPlatform->unlockAchievement( achievementID.c_str() ) == false )
-                SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedSync", "Platform '%#' refused achievement '%#'", _pPlatform->getStoreName(), achievementID.c_str() );
+            if ( _platform.unlockAchievement( achievementID.c_str() ) == false )
+                SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedSync", "Platform '%#' refused achievement '%#'", _platform.getStoreName(), achievementID.c_str() );
         }
     }
 
@@ -83,9 +70,9 @@ namespace sw
     void AchievementTracker::onStatChanged( const StatChange& change )
     {
         using Internal = AchievementTrackerInternal;
-        if ( _pPlatform->setStat( change._id.c_str(), PlayerStats::toCount( change._newValue ) ) == false )
-            SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _pPlatform->getStoreName(), change._id.c_str() );
-        for ( const AchievementDef& achievement : _pCatalog->getAchievements() )
+        if ( _platform.setStat( change._id.c_str(), PlayerStats::toCount( change._newValue ) ) == false )
+            SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _platform.getStoreName(), change._id.c_str() );
+        for ( const AchievementDef& achievement : _catalog.getAchievements() )
         {
             const bool bWatched     = achievement._statID == change._id;
             const bool bStillLocked = bWatched && isUnlocked( achievement._id ) == false;
@@ -98,9 +85,9 @@ namespace sw
     {
         _listUnlocked.push_back( achievement._id );
         SW_LOG_INFO_ID( "AchievementTracker.Unlocked", "Achievement unlocked: %# (%#)", achievement._name.c_str(), achievement._id.c_str() );
-        if ( _pPlatform->unlockAchievement( achievement._id.c_str() ) == false )
+        if ( _platform.unlockAchievement( achievement._id.c_str() ) == false )
         {
-            SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedUnlock", "Platform '%#' refused achievement '%#' - it stays unlocked here and is sent again on the next sync", _pPlatform->getStoreName(),
+            SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedUnlock", "Platform '%#' refused achievement '%#' - it stays unlocked here and is sent again on the next sync", _platform.getStoreName(),
                                achievement._id.c_str() );
         }
         _unlockMulticast.broadcast( achievement );
@@ -126,7 +113,7 @@ namespace sw
         _listUnlocked.clear();
         for ( const hashed_string& achievementID : listRead )
         {
-            if ( _pCatalog == nullptr || _pCatalog->findAchievement( achievementID ) == nullptr )
+            if ( _catalog.findAchievement( achievementID ) == nullptr )
             {
                 SW_LOG_WARNING_ID( "AchievementTracker.SavedAchievementNoDefinition", "Saved achievement '%#' has no definition any more - dropped", achievementID.c_str() );
                 continue;

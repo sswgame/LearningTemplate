@@ -27,7 +27,7 @@ namespace sw
             const shared_ptr<const ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( itemsPath ).snapshot();
             if ( pItems == nullptr )
                 return false;
-            if ( outDatabase.loadFromFolder( folder, pItems.get() ) )
+            if ( outDatabase.loadFromFolder( folder, *pItems ) )
                 return true;
             (void)outDatabase.getLoadIssues().report();
             return false;

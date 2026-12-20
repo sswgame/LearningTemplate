@@ -268,8 +268,16 @@ namespace sw
                 ++landedCount;
                 continue;
             }
-            const float3                position    = entry._skydiver.getPosition();
-            const float2                steer       = bHuman ? _commandMove : Internal::makeDirection( float2{ position._x, position._z }, requireMatch().getZone().getNextCenter() );
+            const float3            position = entry._skydiver.getPosition();
+            const BattleRoyaleZone& zone     = requireMatch().getZone();
+            float2                  steer    = bHuman ? _commandMove : Internal::makeDirection( float2{ position._x, position._z }, zone.getNextCenter() );
+            if ( bHuman == false )
+            {
+                // 지금 조종대로 내리면 다음 구역 안이라는 예측이 나오면 더 흘러가지 않게 조종을 놓는다(낙하 속도 · 낙하산 고도는 그대로다).
+                const float3 landing = entry._skydiver.predictLanding( steer );
+                if ( float2::getDistance( float2{ landing._x, landing._z }, zone.getNextCenter() ) <= zone.getNextRadius() )
+                    steer = float2{ 0.0f, 0.0f };
+            }
             const BattleRoyaleFallStage stageBefore = entry._skydiver.getStage();
             if ( bHuman && _bUseQueued == SW_TRUE )
                 (void)entry._skydiver.tryOpenParachute(); // 이미 폈으면 할 일이 없다
@@ -460,7 +468,11 @@ namespace sw
         {
             if ( _random.nextChance( hitChance ) == false )
                 continue;
-            const BattleRoyaleHitZone hitZone = _random.nextChance( _headChance ) ? BattleRoyaleHitZone::Head : BattleRoyaleHitZone::Body;
+            BattleRoyaleHitZone hitZone = BattleRoyaleHitZone::Body;
+            if ( _random.nextChance( _headChance ) )
+                hitZone = BattleRoyaleHitZone::Head;
+            else if ( _limbChance > 0.0f && _random.nextChance( _limbChance ) ) // 0 이면 뽑지 않아 난수열이 그대로다
+                hitZone = BattleRoyaleHitZone::Limb;
             (void)requireMatch().applyDamage( *target, person, weapon.getShot().computeDamage( distance, hitZone == BattleRoyaleHitZone::Head ), hitZone ); // 결과는 알림으로 읽는다
         }
     }

@@ -80,17 +80,17 @@ namespace sw
     {
     }
 
-    expected<void, ValidationContext> AppearanceDatabase::reloadFromFolder( string_view folder, const ItemCatalog* pItemCatalog )
+    expected<void, ValidationContext> AppearanceDatabase::reloadFromFolder( string_view folder, const ItemCatalog& itemCatalog )
     {
         AppearanceDatabase fresh;
         const bool         bRead = fresh.readFolder( folder );
-        return applyReloaded( fresh, bRead, pItemCatalog );
+        return applyReloaded( fresh, bRead, itemCatalog );
     }
 
-    expected<void, ValidationContext> AppearanceDatabase::applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog* pItemCatalog )
+    expected<void, ValidationContext> AppearanceDatabase::applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog& itemCatalog )
     {
         // 깨진 파일이 돌고 있는 외형을 지우지 않도록 임시로 읽어 검사하고, 통과한 바로 그 데이터를 옮겨 받는다(다시 읽으면 그 사이 파일이 또 바뀔 수 있다).
-        if ( fresh.finishFolderLoad( pItemCatalog ) == false || bRead == false )
+        if ( fresh.finishFolderLoad( itemCatalog ) == false || bRead == false )
             return unexpected( fresh.getLoadIssues() );
         _content = std::move( fresh._content );
         ++_revision;
@@ -115,12 +115,12 @@ namespace sw
         { return fileName == file._pFileName; } );
     }
 
-    bool AppearanceDatabase::loadFromFolder( string_view folder, const ItemCatalog* pItemCatalog )
+    bool AppearanceDatabase::loadFromFolder( string_view folder, const ItemCatalog& itemCatalog )
     {
         // 새 데이터에 읽고 검사를 통과해야 옮긴다(`reloadFromFolder` 와 같은 길). 지면 쓰던 데이터는 그대로 두고 보고만 이번 읽기의 것으로 바꾼다. 부르는 쪽이 그 오류를 보인다.
         AppearanceDatabase fresh;
         const bool         bRead = fresh.readFolder( folder );
-        if ( fresh.finishFolderLoad( pItemCatalog ) == false || bRead == false )
+        if ( fresh.finishFolderLoad( itemCatalog ) == false || bRead == false )
         {
             _content._loadIssues = std::move( fresh._content._loadIssues );
             return false;
@@ -130,12 +130,12 @@ namespace sw
         return true;
     }
 
-    bool AppearanceDatabase::finishFolderLoad( const ItemCatalog* pItemCatalog )
+    bool AppearanceDatabase::finishFolderLoad( const ItemCatalog& itemCatalog )
     {
         // 몸 부품이 피팅 표를 가리키면 그 표들의 영역이 숨김 영역 이름의 기준이다 — 표가 하나도 없으면 영역을 대조할 근거가 없다(숨김 영역은 피팅 표 없이는 쓰이지 않는다).
         vector<hashed_string> listBodyRegion;
         const bool            bHasFitTables = collectBodyRegions( listBodyRegion );
-        return finishLoad( pItemCatalog, bHasFitTables ? &listBodyRegion : nullptr );
+        return finishLoad( itemCatalog, bHasFitTables ? &listBodyRegion : nullptr );
     }
 
     bool AppearanceDatabase::readFolder( string_view folder )
@@ -259,9 +259,9 @@ namespace sw
         return XMLElementReadResult::readElement( reader, document.getRoot(), _content._loadIssues, kArrElement, source ).isClean();
     }
 
-    bool AppearanceDatabase::finishLoad( const ItemCatalog* pItemCatalog, const vector<hashed_string>* pListKnownBodyRegion )
+    bool AppearanceDatabase::finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pListKnownBodyRegion )
     {
-        _content._pItemCatalog = pItemCatalog;
+        _content._pItemCatalog = &itemCatalog;
         if ( _content._slotCatalog.getSlots().empty() )
             _content._loadIssues.addError( "Appearance.SlotTableMissing", "appearance data has no slot table" );
         validateSchemas();
@@ -282,8 +282,15 @@ namespace sw
 
     const ItemVisualDef* AppearanceDatabase::findItemVisual( const hashed_string& itemID ) const
     {
-        const ItemDef* pItem = _content._pItemCatalog != nullptr ? _content._pItemCatalog->find( itemID ) : nullptr;
+        const ItemDef* pItem = requireItemCatalog().find( itemID );
         return pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;
+    }
+
+    const ItemCatalog& AppearanceDatabase::requireItemCatalog() const
+    {
+        if ( _content._pItemCatalog == nullptr ) // 계약 검사다(선택 값이 아니다): 한 번도 읽지 않은 데이터베이스를 읽으면 멈춘다
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        return *_content._pItemCatalog;
     }
 
     const CustomizationSchemaDef* AppearanceDatabase::findVisualSchema( const ItemVisualDef* pVisual ) const
@@ -323,9 +330,8 @@ namespace sw
 
     void AppearanceDatabase::validateItems()
     {
-        if ( _content._pItemCatalog == nullptr )
-            return;
-        for ( const ItemDef& item : _content._pItemCatalog->getAll() )
+        const ItemCatalog& itemCatalog = requireItemCatalog();
+        for ( const ItemDef& item : itemCatalog.getAll() )
         {
             if ( item._visualID.empty() == false && _content._visuals.findVisual( item._visualID ) == nullptr )
                 _content._loadIssues.addError( "Appearance.VisualUnknown", "item '%#' names unknown visual '%#'", item._id.c_str(), item._visualID.c_str() );
@@ -337,7 +343,7 @@ namespace sw
             }
         }
         vector<hashed_string> listCycle;
-        if ( EquipmentCondition::findConditionCycle( *_content._pItemCatalog, &_content._sets, listCycle ) )
+        if ( EquipmentCondition::findConditionCycle( itemCatalog, &_content._sets, listCycle ) )
         {
             StringBuilder<constant::buffer::kMax512> chain;
             StringUtil::appendJoined( chain, listCycle, " -> ", []( const hashed_string& itemID )
@@ -369,11 +375,8 @@ namespace sw
                 listName.push_back( def.*member );
             }
         };
-        if ( _content._pItemCatalog != nullptr )
-        {
-            collect( _content._pItemCatalog->getAll(), &ItemDef::_id );
-            reportHashClashes( "items", listName );
-        }
+        collect( requireItemCatalog().getAll(), &ItemDef::_id );
+        reportHashClashes( "items", listName );
         collect( _content._visuals.getVisuals(), &ItemVisualDef::_id );
         reportHashClashes( "visuals", listName );
         collect( _content._presets.getPresets(), &CharacterAppearanceDef::_id );
@@ -430,7 +433,7 @@ namespace sw
             _content._sets.collectSetItems( set._id, listItem );
             for ( const hashed_string& itemID : listItem )
             {
-                if ( _content._pItemCatalog != nullptr && _content._pItemCatalog->find( itemID ) == nullptr )
+                if ( requireItemCatalog().find( itemID ) == nullptr )
                     _content._loadIssues.addError( "Appearance.ItemUnknown", "set '%#' names unknown item '%#'", set._id.c_str(), itemID.c_str() );
             }
             if ( set._completeVisual.empty() == false && _content._visuals.findVisual( set._completeVisual ) == nullptr )
@@ -638,9 +641,9 @@ namespace sw
                     _content._loadIssues.addError( "Appearance.VisualUnknown", "%# slot '%#' shows unknown visual '%#'", where, slot._slot.c_str(), slot._visibleVisual.c_str() );
                 for ( const hashed_string& itemID : slot._listItem )
                 {
-                    const ItemDef*       pItem   = _content._pItemCatalog != nullptr ? _content._pItemCatalog->find( itemID ) : nullptr;
+                    const ItemDef*       pItem   = requireItemCatalog().find( itemID );
                     const ItemVisualDef* pVisual = pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;
-                    if ( _content._pItemCatalog != nullptr && pItem == nullptr )
+                    if ( pItem == nullptr )
                         _content._loadIssues.addError( "Appearance.ItemUnknown", "%# slot '%#' names unknown item '%#'", where, slot._slot.c_str(), itemID.c_str() );
                     else if ( pVisual != nullptr )
                         validateItemValues( slot._customization, pVisual->_customization, where.c_str() );

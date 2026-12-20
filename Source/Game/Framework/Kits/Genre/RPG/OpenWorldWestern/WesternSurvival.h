@@ -69,6 +69,8 @@ namespace sw
         [[nodiscard]] bool setClothing( const vector<hashed_string>& listClothing );
         float32            computeWarmth() const;
         float32            computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
+        /** @brief 입은 옷 가운데 복면(`WesternClothingFragment::_bMask`)이 있으면 true 입니다. */
+        bool isMasked() const;
 
         /** @brief 데드아이를 켭니다. 이미 켰거나 게이지가 최소량보다 적으면 false 를 반환합니다. */
         [[nodiscard]] bool activateDeadEye();

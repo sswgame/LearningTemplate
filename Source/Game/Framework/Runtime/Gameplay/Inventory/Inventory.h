@@ -155,7 +155,9 @@ namespace sw
         /** @brief 범위 안이고 비지 않은 칸입니다. 아니면 nullptr 입니다(명령 · 거래가 받은 칸 번호를 거르는 한 곳). */
         const InventorySlot* findFilledSlot( int32 slot ) const { return isValidSlot( slot ) && _listSlot[static_cast<size_t>( slot )].isEmpty() == false ? &_listSlot[static_cast<size_t>( slot )] : nullptr; }
         uint32               getRevision() const { return _revision; }
-        const ItemCatalog&   getCatalog() const { return *_pCatalog; }
+        /** @brief 개정 번호를 @p previous 보다 크게 잇습니다. 같은 주인이 가방을 새로 만들면 번호가 1 로 돌아가, 번호로 "바뀌었나" 를 보는 화면이 앞에 본 값과 같은 번호를 만날 수 있다. */
+        void               continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
+        const ItemCatalog& getCatalog() const { return *_pCatalog; }
 
         /**
          * @brief 최대 무게와 슬롯별 아이템, 개수, 내구도, 외형 피해, 꾸미기 값, 떨어진 부품을 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.

@@ -490,7 +490,7 @@ namespace sw
 
         if ( selection.includesCategory( hashed_string( AppearanceSelection::kLoadoutCategory ) ) == false )
             return;
-        const ItemCatalog* pItemCatalog = database.getItemCatalog();
+        const ItemCatalog& itemCatalog = database.requireItemCatalog();
         for ( const AppearanceSlotRequest& request : selection._listSlot )
         {
             AppearanceSlotRequest* pTarget = outSpec.findSlot( request._slot );
@@ -504,7 +504,7 @@ namespace sw
             AppearanceSlotRequest        accepted    = request;
             if ( request._itemID.empty() == false )
             {
-                const bool bMissing = pItemCatalog == nullptr || pItemCatalog->find( request._itemID ) == nullptr;
+                const bool bMissing = itemCatalog.find( request._itemID ) == nullptr;
                 const bool bLocked  = bMissing == false && pUnlockQuery != nullptr && pUnlockQuery->isItemUnlocked( request._itemID ) == false;
                 if ( bMissing || bLocked )
                 {
@@ -707,8 +707,7 @@ namespace sw
         if ( Internal::readValues( reader, database.getSchemas().findSchema( outSelection._schema ), outSelection._customization ) == false )
             return false;
 
-        const vector<ItemDef>  listNoItem;
-        const vector<ItemDef>& listItem  = database.getItemCatalog() != nullptr ? database.getItemCatalog()->getAll() : listNoItem;
+        const vector<ItemDef>& listItem  = database.requireItemCatalog().getAll();
         uint32                 slotCount = 0;
         if ( Internal::readVarCount( reader, slotCount ) == false )
             return false;

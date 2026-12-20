@@ -75,7 +75,7 @@
 		<entity id="10" name="Match">
 			<GameObject _schemaVersion="0" _name="Match" _bActive="true">
 				<_listComponent>
-					<AsymmetricHorrorGameModeComponent _localID="4418207361950284713" _componentName="AsymmetricHorrorGameModeComponent"
+					<NetAsymmetricHorrorGameModeComponent _localID="4418207361950284713" _componentName="NetAsymmetricHorrorGameModeComponent"
 					                                   _bActive="true"
 					                                   _killer="trapper"
 					                                   _fixedStep="0.0333333"
@@ -148,7 +148,7 @@
 						              _fleeRange="7"
 						              _memory="5"
 						              _patrolSteps="180" />
-					</AsymmetricHorrorGameModeComponent>
+					</NetAsymmetricHorrorGameModeComponent>
 					<AsymmetricHorrorAvatarComponent _localID="7730915246318852047" _componentName="AsymmetricHorrorAvatarComponent"
 					                                 _bActive="true"
 					                                 _moveAction="Move"

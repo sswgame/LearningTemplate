@@ -2,6 +2,9 @@
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Component/KartGameModeComponent.h"
 
+#include "Core/Delegate/Delegate.h"
+#include "Core/String/StringBuilder.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -12,6 +15,9 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
@@ -24,11 +30,28 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "KRGM" };
 
             static constexpr int32 kFirstPlace = 1;
+
+            static constexpr LocalStoreSeal kGhostSeal = LocalStoreSeal::None; ///< 읽을 때 `KartGhost::deserialize` 가 범위를 검사한다 — 사람이 열어 볼 기록이라 CRC 만
+
+            /** @brief 트랙 @p trackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
+            [[nodiscard]] static optional<string> makeGhostSlot( const utf8* trackID )
+            {
+                StringBuilder<constant::buffer::kMax256> slotBuilder;
+                slotBuilder.appendFormat( "ghost/kart_%#", trackID );
+                string slot( slotBuilder.view() );
+                if ( ILocalStore::isValidSlotName( slot ) == false )
+                {
+                    SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", trackID, slot.c_str() );
+                    return nullopt;
+                }
+                return optional<string>{ std::move( slot ) };
+            }
         };
     } // namespace
 
     KartGameModeComponent::KartGameModeComponent()
         : _bSceneSpline{ SW_FALSE }
+        , _bGhostRacing{ SW_FALSE }
         , _pTrackCatalog{}
         , _pItemCatalog{}
         , _pRankTableCatalog{}
@@ -36,6 +59,11 @@ namespace sw
         , _pVehicle{}
         , _track{}
         , _race{}
+        , _recordedGhost{}
+        , _bestGhost{}
+        , _ghostPlayer{}
+        , _ghostReadRequest{}
+        , _ghostWriteRequest{}
         , _listEvent{}
         , _cameraFocusPort{}
     {
@@ -111,7 +139,73 @@ namespace sw
         if ( initializeRace( _race ) == false )
             return false;
         _race.start();
+        startGhost();
         return true;
+    }
+
+    void KartGameModeComponent::startGhost()
+    {
+        _bGhostRacing = SW_FALSE;
+        _bestGhost    = KartGhost{};
+        _race.startGhostRecording( kPlayerRacer, _recordedGhost ); // 격자에 선 뒤라 출발 자리를 그대로 적는다
+        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        if ( pStore == nullptr )
+        {
+            SW_LOG_WARNING_ID( "KartRacing.GhostNoLocalStore", "Kart race game mode: there is no local store in this game - the race has no ghost and its record is not kept" );
+            return;
+        }
+        const optional<string> slot = KartGameModeComponentInternal::makeGhostSlot( _trackID.c_str() );
+        if ( slot.has_value() == false )
+            return;
+        _ghostReadRequest = pStore->submitRead( *slot, KartGameModeComponentInternal::kGhostSeal, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &KartGameModeComponent::onBestGhostRead, this ) );
+    }
+
+    void KartGameModeComponent::onBestGhostRead( const LocalStoreCompletion& completion )
+    {
+        if ( completion._result == LocalStoreResult::NotFound )
+            return; // 이 트랙을 처음 달린다
+        if ( completion._result != LocalStoreResult::Ok )
+        {
+            SW_LOG_WARNING_ID( "KartRacing.GhostNotRead", "Kart race game mode: the ghost slot '%#' could not be read (local store result %#) - the race has no ghost", completion._slot.c_str(), static_cast<int32>( completion._result ) );
+            return;
+        }
+        if ( _race.getPhase() != MatchPhase::Warmup )
+            return; // 출발한 뒤에 온 고스트는 출발선에서 늦게 떠난다
+        if ( _bestGhost.deserialize( completion._bytes.data(), static_cast<int32>( completion._bytes.size() ) ) == false )
+        {
+            SW_LOG_ERROR_ID( "KartRacing.GhostUnreadable", "Kart race game mode: the ghost slot '%#' holds a broken record - the race has no ghost and its record replaces it", completion._slot.c_str() );
+            return;
+        }
+        // shortcut: 고스트는 입력만 되살려 아이템 효과(부스트 · 피격)를 모른다 — 아이템 경기의 기록이 길을 벗어나면 기록에 아이템 효과를 싣는 것으로 올린다
+        _ghostPlayer.initialize( _bestGhost, *_pVehicle, _track );
+        _bGhostRacing = SW_TRUE;
+    }
+
+    void KartGameModeComponent::saveGhostIfBest()
+    {
+        LocalStoreSubsystem* const pStore    = game::findSubsystem<LocalStoreSubsystem>();
+        const bool                 bFinished = _recordedGhost.getFinishTime() > 0.0f;
+        const bool                 bBetter   = _bestGhost.getFrameCount() == 0 || _recordedGhost.getFinishTime() < _bestGhost.getFinishTime();
+        const bool                 bSkip     = bFinished == false || bBetter == false;
+        if ( bSkip || pStore == nullptr )
+            return;
+        const optional<string> slot = KartGameModeComponentInternal::makeGhostSlot( _trackID.c_str() );
+        vector<uint8>          bytes;
+        if ( slot.has_value() == false || _recordedGhost.serialize( bytes ) == false )
+            return; // 까닭은 슬롯 · 기록이 남겼다
+        LocalStoreWriteParams params{};
+        params._seal       = KartGameModeComponentInternal::kGhostSeal;
+        _ghostWriteRequest = pStore->submitWrite( *slot, std::move( bytes ), params, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &KartGameModeComponent::onBestGhostWritten, this ) );
+    }
+
+    void KartGameModeComponent::onBestGhostWritten( const LocalStoreCompletion& completion )
+    {
+        if ( completion._result != LocalStoreResult::Ok )
+        {
+            SW_LOG_WARNING_ID( "KartRacing.GhostNotSaved", "Kart race game mode: the ghost slot '%#' could not be written (local store result %#) - the record is lost", completion._slot.c_str(), static_cast<int32>( completion._result ) );
+            return;
+        }
+        SW_LOG_INFO_ID( "KartRacing.GhostSaved", "[KartRacing] new best run of %# s kept in '%#'", _recordedGhost.getFinishTime(), completion._slot.c_str() );
     }
 
     void KartGameModeComponent::onGameStarted()
@@ -215,9 +309,12 @@ namespace sw
     void KartGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         (void)_race.update( frameTime ); // 걸음 수는 쓰지 않는다
+        if ( _bGhostRacing != SW_FALSE && _race.getPhase() == MatchPhase::InProgress )
+            (void)_ghostPlayer.advance( frameTime );
         reportEvents();
         if ( _race.getPhase() != MatchPhase::Ended )
             return;
+        saveGhostIfBest();
         const bool bWon = getPlayerFinishPlace() == KartGameModeComponentInternal::kFirstPlace;
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }

@@ -74,11 +74,9 @@ namespace sw
         if ( pWallet->isFreshGame() )
             pWallet->getWallet().add( _pCropCatalog->getCurrency(), _startingGold );
         _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
-        // 같은 판의 공유 땅이 있으면 밭 칸을 거기서 차지한다(마을 · 집 부지가 같은 땅을 나눈다). 복원한 판은 땅 상태가 같은 칸을 이미 이 키트의 것으로 싣는다.
-        LandRegistry& land = pState->getLand();
-        if ( land.isInitialized() && _field->claimLand( land, _landCell ) == false )
+        if ( _field->claimLand( pState->getLand(), _landOrigin ) == false )
         {
-            SW_LOG_ERROR_ID( "FarmPlot.LandTaken", "[FarmPlot] the field at land cell (%#, %#) overlaps land another kit owns or lies outside the land - the field cannot start", _landCell._x, _landCell._y );
+            SW_LOG_ERROR_ID( "FarmPlot.LandTaken", "[FarmPlot] the %#x%# field is outside the shared land or used by another kit - the field cannot start", _fieldWidth, _fieldHeight );
             _field.reset();
             return false;
         }

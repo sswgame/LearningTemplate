@@ -147,12 +147,13 @@ namespace sw
     public:
         using ChangeDelegate = Delegate<void( const StatChange& change )>;
 
-        PlayerStats();
-
-        /** @brief 카탈로그를 설정합니다. 소유하지 않고 참조만 하므로 이 객체보다 오래 살아 있어야 합니다. 값은 비웁니다. */
-        void initialize( const StatCatalog& catalog );
-        /** @brief 값과 빌린 카탈로그를 놓습니다(정의가 내려가기 전에). */
-        void shutdown();
+        /**
+         * @brief 카탈로그로 만듭니다. 소유하지 않고 참조만 하므로 이 객체보다 오래 살아 있어야 하고, 값은 비어 있습니다.
+         * @details 기본 생성자가 없다: 카탈로그 없는 통계를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 다시 읽힌 카탈로그는 새로 만들어 따른다(`PlayerStatsSubsystem::openCatalog`).
+         */
+        explicit PlayerStats( const StatCatalog& catalog );
+        PlayerStats( const PlayerStats& )            = delete;
+        PlayerStats& operator=( const PlayerStats& ) = delete;
 
         /** @brief 카운터에 @p amount 를 더합니다. 0 이상이어야 하며, 값이 바뀌었으면 true 입니다. */
         bool increment( const hashed_string& id, int64 amount = 1 );
@@ -175,7 +176,7 @@ namespace sw
         [[nodiscard]] Subscription registerChangeListener( const ChangeDelegate& listener );
 
         /** @brief `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다. 카탈로그에 없는 id 의 값은 경고를 남기고 버립니다. */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
         /** @brief 정의를 찾고 종류를 확인합니다. 맞지 않으면 경고를 남기고 nullptr 를 반환합니다. */
@@ -184,7 +185,7 @@ namespace sw
         [[nodiscard]] bool applyValue( const StatDef& def, float64 newValue );
 
     private:
-        const StatCatalog*                           _pCatalog;
+        const StatCatalog&                           _catalog;
         unordered_map<hashed_string, float64>        _mapValue;
         MulticastDelegate<void( const StatChange& )> _changedMulticast; ///< 값이 바뀐 것을 듣는 쪽(구독이 소유)
     };

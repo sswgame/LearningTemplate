@@ -1,0 +1,189 @@
+// KlondikeGameModeTest — 클론다이크 디렉터: 열기 전 명령 거절, 새 판의 장수, 뽑기 · 되돌리기, 어떤 명령을 섞어도 52 장이 그대로이고 모두 되돌리면 새 판으로 돌아옴, 쓴 상태 왕복, 없는 출발 자리 거절, 자동 플레이가 판을 끝냄(nogpu).
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Component/KlondikeGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
+
+SW_TEST_FILE_BEGIN( TestKlondikeGameMode )
+
+using namespace sw;
+
+namespace
+{
+    constexpr float32 kKlondikeFrame = 1.0f / 60.0f;
+    constexpr int32   kDeckCardCount = 52;
+    constexpr int32   kDealtStock    = 24; // 28 장을 일곱 열에 나누고 남는다
+
+    /** @brief 디렉터 원소입니다(`klondike.scene.xml` 과 같은 모양, 상금과 결과 시간만 다르다). */
+    constexpr const utf8* kKlondikeDirectorXML = R"(<KlondikeGameModeComponent _seed="7" _resultHold="0.5" _winReward="30"
+        _moveSound="CardBattlePlay" _drawSound="CardBattleEndTurn" _refusedSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost">
+        <_rules _drawCount="1" _maxRecycle="-1" /></KlondikeGameModeComponent>)";
+
+    /** @brief 게임 범위(소리 재생기)와 디렉터 하나입니다. */
+    struct KlondikeGameModeTest
+    {
+        RecordingSoundPlayer              _soundPlayer{};
+        SubsystemCollection               _scope{};
+        unique_ptr<game::ScopedGameScope> _pScopeBinding{};
+        GameObjectManager                 _manager{};
+        KlondikeGameModeComponent*        _pGameMode{ nullptr };
+
+        KlondikeGameModeTest()
+        {
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) );
+            _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
+            _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<KlondikeGameModeComponent>();
+            SW_REQUIRE_NOT_NULL( _pGameMode );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *KlondikeGameModeComponent::StaticType(), kKlondikeDirectorXML ).isRead() );
+        }
+
+        void advance( int32 frameCount )
+        {
+            for ( int32 frame = 0; frame < frameCount; ++frame )
+            {
+                _manager.update( GameSeconds{ kKlondikeFrame } );
+            }
+        }
+
+        /** @brief 스톡 · 웨이스트 · 열 · 파운데이션에 있는 카드의 합입니다(어떤 명령을 해도 52 다). */
+        int32 countCards() const
+        {
+            const KlondikeState& state = _pGameMode->getGame().getState();
+            int32                total = state._stock.getCount() + state._waste.getCount() + _pGameMode->getGame().getFoundationCardCount();
+            for ( const CardPile& column : state._arrTableau )
+            {
+                total += column.getCount();
+            }
+            return total;
+        }
+    };
+} // namespace
+
+/** @brief [KlondikeGameModeTest] 판이 열리기 전의 명령은 거절한다 */
+SW_TEST_CASE( KlondikeGameModeTest, CommandsBeforeTheDealOpensAreRefused )
+{
+    GameObjectManager           manager;
+    KlondikeGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<KlondikeGameModeComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_FALSE( pGameMode->isAwaitingCommand() );
+    SW_EXPECT_FALSE( pGameMode->drawStock() );
+    SW_EXPECT_FALSE( pGameMode->moveFrom( KlondikeGameModeComponent::kWasteSource ) );
+    SW_EXPECT_FALSE( pGameMode->undo() );
+    SW_EXPECT_FALSE( pGameMode->findStockCount().has_value() );
+}
+
+/** @brief [KlondikeGameModeTest] 새 판은 스톡 24 장이고, 뽑기는 웨이스트로 한 장 옮기며 되돌리면 새 판이다 */
+SW_TEST_CASE_F( KlondikeGameModeTest, DrawAndUndoFollowTheRules )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
+    SW_EXPECT_EQUAL( 0, *_pGameMode->findWasteCount() );
+    SW_EXPECT_EQUAL( 0, *_pGameMode->findFoundationCount() );
+    SW_EXPECT_FALSE( _pGameMode->undo() ); // 되돌릴 것이 없다
+    SW_EXPECT_TRUE( _pGameMode->drawStock() );
+    SW_EXPECT_EQUAL( kDealtStock - 1, *_pGameMode->findStockCount() );
+    SW_EXPECT_EQUAL( 1, *_pGameMode->findWasteCount() );
+    SW_EXPECT_EQUAL( 1, *_pGameMode->findUndoCount() );
+    SW_EXPECT_TRUE( _pGameMode->undo() );
+    SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
+    SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
+    _manager.endPlay();
+}
+
+/** @brief [KlondikeGameModeTest] 없는 출발 자리와 빈 웨이스트는 거절한다 */
+SW_TEST_CASE_F( KlondikeGameModeTest, UnknownSourceAndEmptyWasteAreRefused )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_FALSE( _pGameMode->moveFrom( -1 ) );
+    SW_EXPECT_FALSE( _pGameMode->moveFrom( KlondikeGameModeComponent::kSourceCount ) );
+    SW_EXPECT_FALSE( _pGameMode->moveFrom( KlondikeGameModeComponent::kWasteSource ) ); // 웨이스트가 비었다
+    SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
+    _manager.endPlay();
+}
+
+/** @brief [KlondikeGameModeTest] 출발 자리를 돌며 옮기고 뽑아도 카드는 52 장 그대로이고, 모두 되돌리면 새 판으로 돌아온다 */
+SW_TEST_CASE_F( KlondikeGameModeTest, EveryCommandKeepsTheDeckAndUndoReturnsToTheDeal )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    constexpr int32 kRoundCount = 60;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        for ( int32 source = KlondikeGameModeComponent::kWasteSource; source < KlondikeGameModeComponent::kSourceCount; ++source )
+        {
+            const int32 movesBefore = *_pGameMode->findMoveCount();
+            const bool  bMoved      = _pGameMode->moveFrom( source );
+            // 옮기면 한 수 이상 늘고(남은 것이 올리기뿐이면 자동 완료가 한 수를 더한다) 거절은 판을 건드리지 않는다.
+            const int32 movesAfter = *_pGameMode->findMoveCount();
+            SW_EXPECT_TRUE( bMoved ? movesAfter > movesBefore : movesAfter == movesBefore );
+            SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
+        }
+        (void)_pGameMode->drawStock(); // 스톡도 웨이스트도 비면 거절이다
+        SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
+    }
+    SW_EXPECT_EQUAL( *_pGameMode->findMoveCount(), *_pGameMode->findUndoCount() );
+    // 이겨서 끝난 판은 되돌리지 않는다(명령을 받지 않는다) — 이긴 판이면 새 판으로 돌아오는 검사는 건너뛴다.
+    if ( _pGameMode->isMatchEnded() == false )
+    {
+        while ( _pGameMode->undo() )
+        {
+        }
+        SW_EXPECT_EQUAL( kDealtStock, *_pGameMode->findStockCount() );
+        SW_EXPECT_EQUAL( 0, *_pGameMode->findWasteCount() );
+        SW_EXPECT_EQUAL( 0, *_pGameMode->findFoundationCount() );
+        SW_EXPECT_EQUAL( 0, *_pGameMode->findMoveCount() );
+    }
+    _manager.endPlay();
+}
+
+/** @brief [KlondikeGameModeTest] 쓴 상태를 되살리면 그 판으로 이어진다 */
+SW_TEST_CASE_F( KlondikeGameModeTest, StateRoundTripsToTheSameDeal )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_TRUE( _pGameMode->drawStock() );
+    SW_EXPECT_TRUE( _pGameMode->drawStock() );
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    SW_EXPECT_TRUE( _pGameMode->drawStock() );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( kDealtStock - 2, *_pGameMode->findStockCount() );
+    SW_EXPECT_EQUAL( 2, *_pGameMode->findWasteCount() );
+    SW_EXPECT_EQUAL( 2, *_pGameMode->findUndoCount() ); // 되돌리기 기록도 함께 돌아온다
+    _manager.endPlay();
+}
+
+/** @brief [KlondikeGameModeTest] 자동 플레이는 사람의 명령을 받지 않고, 판을 이기거나 막힐 때까지 두어 결과를 보인 뒤 미니게임을 한 번 끝낸다(흐름이 없으면 오류) */
+SW_TEST_CASE_F( KlondikeGameModeTest, AutoPlayEndsTheDealWithAResult )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_autoPlayInterval", "0.01" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_FALSE( _pGameMode->drawStock() ); // 사람이 하지 않는다
+    SW_EXPECT_FALSE( _pGameMode->moveFrom( 1 ) );
+    advance( 60 * 120 ); // 한 프레임에 한 수 — 올리기 · 놓기 백여 수 사이사이 스톡을 한 바퀴(25 수)까지 돌아도 넘는다
+    SW_EXPECT_TRUE( _pGameMode->isMatchEnded() );
+    const MatchResult result = _pGameMode->getMatchResult();
+    SW_EXPECT_TRUE( result == MatchResult::Win || result == MatchResult::Lose );
+    SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
+    if ( result == MatchResult::Win )
+        SW_EXPECT_EQUAL( kDeckCardCount, *_pGameMode->findFoundationCount() );
+    _manager.endPlay();
+}
+
+SW_TEST_FILE_END()

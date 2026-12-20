@@ -67,6 +67,7 @@ namespace sw
                 return _clothing.key();
             case WesternDeedKind::Skin:
             case WesternDeedKind::SellPelts:
+            case WesternDeedKind::SellCarcasses:
             case WesternDeedKind::PayBounty:
                 return hashed_string{};
         }
@@ -81,14 +82,66 @@ namespace sw
             pOwner->setActive( false );
     }
 
+    float3 WesternDeedComponent::findDeedPosition() const
+    {
+        return getOwner()->getPrimarySceneComponent()->getWorldPosition();
+    }
+
+    bool WesternDeedComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw )
+    {
+        vector<WesternWitness> listWitness;
+        WesternWitnessComponent::collect( manager, listWitness );
+        if ( outlaw.commitDeed( makeDeed( findDeedPosition() ), listWitness ) == false )
+            return false;
+        markUsed();
+        return true;
+    }
+
     WesternDeedComponent* WesternDeedComponent::useNearest( GameObjectManager& manager, const float3& position, WesternOutlaw& outlaw )
+    {
+        WesternDeedComponent* pPicked = findNearest( manager, position, false, vector<uint64>{} );
+        return pPicked != nullptr && pPicked->perform( manager, outlaw ) ? pPicked : nullptr;
+    }
+
+    WesternDeedComponent* WesternDeedComponent::markNearest( GameObjectManager& manager, const float3& position, WesternSurvival& inoutSurvival )
+    {
+        WesternDeedComponent* pPicked = findNearest( manager, position, true, inoutSurvival.getMarks() );
+        const bool            bMarked = pPicked != nullptr && inoutSurvival.markTarget( pPicked->getOwner()->getObjectID() );
+        return bMarked ? pPicked : nullptr;
+    }
+
+    void WesternDeedComponent::fireMarked( GameObjectManager& manager, const vector<uint64>& listMark, WesternOutlaw& outlaw, vector<const WesternDeedComponent*>& outListUsed )
+    {
+        // 행하면 오브젝트가 꺼질 수 있어(`_bHideWhenUsed`) 등록부를 도는 중에 행하지 않고 표시한 차례로 먼저 모은다.
+        vector<WesternDeedComponent*> listTarget;
+        for ( const uint64 targetID : listMark )
+        {
+            for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
+            {
+                const GameObject* pOwner = pDeed->getOwner();
+                const bool        bMatch = pOwner != nullptr && pOwner->getObjectID() == targetID && pOwner->getPrimarySceneComponent() != nullptr;
+                if ( bMatch )
+                    listTarget.push_back( pDeed );
+            }
+        }
+        for ( WesternDeedComponent* pDeed : listTarget )
+        {
+            if ( pDeed->canUse() && pDeed->perform( manager, outlaw ) )
+                outListUsed.push_back( pDeed );
+        }
+    }
+
+    WesternDeedComponent* WesternDeedComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID )
     {
         vector<WesternDeedComponent*> listDeed;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
         {
             const GameObject* pOwner  = pDeed->getOwner();
             const bool        bPlaced = pOwner != nullptr && pOwner->isActiveInHierarchy() && pOwner->getPrimarySceneComponent() != nullptr;
-            if ( bPlaced && pDeed->canUse() )
+            if ( bPlaced == false || pDeed->canUse() == false )
+                continue;
+            const bool bSkipped = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, pOwner->getObjectID() ) );
+            if ( bSkipped == false )
                 listDeed.push_back( pDeed );
         }
         // 방문 순서를 약속하지 않으므로 같은 거리의 자리를 id 로 정해 둔다.
@@ -108,14 +161,6 @@ namespace sw
         InteractionView viewer;
         viewer._position           = position;
         const optional<int32> pick = InteractionView::selectBest( viewer, listCandidate, nullptr );
-        if ( pick.has_value() == false )
-            return nullptr;
-        WesternDeedComponent*  pPicked = listDeed[static_cast<size_t>( *pick )];
-        vector<WesternWitness> listWitness;
-        WesternWitnessComponent::collect( manager, listWitness );
-        if ( outlaw.commitDeed( pPicked->makeDeed( listCandidate[static_cast<size_t>( *pick )]._position ), listWitness ) == false )
-            return nullptr;
-        pPicked->markUsed();
-        return pPicked;
+        return pick.has_value() ? listDeed[static_cast<size_t>( *pick )] : nullptr;
     }
 } // namespace sw

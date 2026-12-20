@@ -135,10 +135,34 @@ namespace sw
         return bBuck ? WesternHorseReaction::Bucked : WesternHorseReaction::Rearing;
     }
 
-    void WesternHorse::calm()
+    bool WesternHorse::calm()
     {
+        if ( _fear <= 0.0f )
+            return false;
         _fear = 0.0f;
         addBondXP( _pCatalog->getBondExperience()._calm );
+        return true;
+    }
+
+    bool WesternHorse::canUseFood( const hashed_string& foodID ) const
+    {
+        const WesternFoodFragment* pFood = _pItemCatalog->findFragment<WesternFoodFragment>( foodID );
+        if ( pFood == nullptr )
+            return false;
+        const bool bHealthCore  = pFood->_healthCore > 0.0f && _healthCore + pFood->_healthCore <= kCoreMax;
+        const bool bStaminaCore = pFood->_staminaCore > 0.0f && _staminaCore + pFood->_staminaCore <= kCoreMax;
+        const bool bHealth      = pFood->_health > 0.0f && _health.getValue() + pFood->_health <= _health.getMax();
+        const bool bStamina     = pFood->_stamina > 0.0f && _stamina.getValue() + pFood->_stamina <= _stamina.getMax();
+        return bHealthCore || bStaminaCore || bHealth || bStamina;
+    }
+
+    WesternHorseCare WesternHorse::care( const hashed_string& foodID )
+    {
+        if ( calm() )
+            return WesternHorseCare::Calm;
+        if ( brush() )
+            return WesternHorseCare::Brush;
+        return canUseFood( foodID ) && feed( foodID ) ? WesternHorseCare::Feed : WesternHorseCare::None;
     }
 
     void WesternHorse::addBondXP( float32 amount )

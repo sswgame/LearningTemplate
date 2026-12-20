@@ -618,7 +618,11 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<ParkGameModeComponent _localID="7846510615290749096" _componentName="ParkGameModeComponent"
+					<!-- 공유 땅 200 x 200 칸(칸 1 m, 공원 원점 둘레 ±100 m) — 평지 놀이기구(-29..48, -34..-16)의 영역을 막힘으로 차지한다. 하위 레벨을 돌려 얹어도 덮이도록 원점 둘레로 잡았고, 원점은 이 오브젝트 기준이라 앵커를 따라간다 -->
+						<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
+							<_openSettings _landWidth="200" _landHeight="200" _landCellSize="1" _landOrigin="-100,0,-100" />
+						</GameStateComponent>
+						<ParkGameModeComponent _localID="7846510615290749096" _componentName="ParkGameModeComponent"
 					                       _bActive="true"
 					                       _parkDataPath="guid:8bb1bf80a75061ae63c2edc0278ca335"
 					                       _gate="4"
