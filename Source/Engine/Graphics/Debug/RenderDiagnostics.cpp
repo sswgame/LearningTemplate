@@ -90,7 +90,7 @@ namespace sw
 
     RenderDiagnosticsPolicy RenderDiagnostics::loadPublished()
     {
-        return getPublishedPolicy().load( std::memory_order_acquire );
+        return getPublishedPolicy().load();
     }
 
     void RenderDiagnostics::publish()
@@ -102,7 +102,7 @@ namespace sw
         const RenderDiagnosticsProvider provider = getProviderSlot().get();
         if ( provider != nullptr )
             provider( policy );
-        getPublishedPolicy().store( policy, std::memory_order_release );
+        getPublishedPolicy().store( policy );
     }
 
     Subscription RenderDiagnostics::subscribeProvider( RenderDiagnosticsProvider provider )
