@@ -2,6 +2,10 @@
 // 결과는 요청마다 꼭 한 번 나온다(인터페이스 약속). PC 의 실제 길(`LoopbackPkceLoginClient`)은 LoopbackPkceLoginClientTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/IDAllocator.h"
+#include "Core/Event/EventBuffer.h"
+
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -13,6 +17,72 @@ using namespace sw;
 namespace
 {
     constexpr MonotonicMilliseconds kNow{ 1000 };
+
+    /** @brief 테스트용 구현입니다(배포에 들지 않게 테스트가 든다). `setTicket` 으로 정한 티켓을 다음 `update` 에 돌려주며, 정하지 않은 제공자는 실패합니다. */
+    class FakePlatformLoginClient final : public IPlatformLoginClient
+    {
+    public:
+        FakePlatformLoginClient()
+            : _listPreset{}
+            , _listPending{}
+            , _resultBuffer{}
+            , _requestIDAllocator{}
+        {
+        }
+
+        void setTicket( string_view provider, string_view ticketText )
+        {
+            Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _listPreset, provider );
+            if ( pPreset != nullptr )
+                pPreset->_ticketText = string( ticketText );
+            else
+                _listPreset.push_back( Preset{ string( provider ), string( ticketText ) } );
+        }
+
+        uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now ) override
+        {
+            (void)serverNonce; // 정해 둔 티켓을 그대로 돌려준다(`setTicket`)
+            (void)now;
+            PlatformLoginClientResult& result = _listPending.emplace_back();
+            result._requestID                 = _requestIDAllocator.allocate();
+            result._provider                  = string( provider );
+            return result._requestID;
+        }
+
+        void update( MonotonicMilliseconds now ) override
+        {
+            (void)now;
+            for ( PlatformLoginClientResult& result : _listPending )
+            {
+                const Preset* pPreset = VectorUtil::findBy<&Preset::_provider>( _listPreset, result._provider );
+                if ( pPreset == nullptr )
+                {
+                    result._failureText = "no ticket for this provider";
+                }
+                else
+                {
+                    result._ticket.assign( pPreset->_ticketText.data(), pPreset->_ticketText.size() );
+                    result._bSucceeded = SW_TRUE;
+                }
+                _resultBuffer.push( std::move( result ) );
+            }
+            _listPending.clear();
+        }
+
+        int32 pollResults( vector<PlatformLoginClientResult>& outListResult ) override { return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) ); }
+
+    private:
+        struct Preset
+        {
+            string _provider{};
+            string _ticketText{};
+        };
+
+        vector<Preset>                         _listPreset;
+        vector<PlatformLoginClientResult>      _listPending;
+        EventBuffer<PlatformLoginClientResult> _resultBuffer;
+        IDAllocator<uint64>                    _requestIDAllocator;
+    };
 
     struct PlatformLoginTestUtil
     {

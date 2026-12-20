@@ -1,10 +1,9 @@
 /**
  * @file FakeReceiptValidator.h
  * @brief 가짜 스토어 "fake" 입니다. 영수증 `fake|<상품 id>|<거래 id>|<ok|invalid|refunded|retry|sandbox>` 를 그대로 믿고 다음 `pollCompletions` 에서 결과를 냅니다. 결과는 결정적입니다.
- * @details 개발 서버와 테스트 전용이다(`isDevelopmentOnly`). 서명이 없으므로 Shipping 서버의 경제 서비스는 이것을 가진 레지스트리를 거절한다.
+ * @details 개발 서버와 테스트 전용이다(`isDevelopmentOnly`). 개발 기능 DLL(`DevFeature_Server_Economy`)에만 있고 배포는 이 코드를 짓지 않는다. 서명이 없으므로 확장점이 비어 있는 서버의 경제 서비스는 이것을 가진 레지스트리를 거절한다(2선 방어).
  */
 #pragma once
-#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 
@@ -13,7 +12,7 @@
 namespace sw
 {
     /** @class FakeReceiptValidator @brief 가짜 영수증 검증 제공자입니다. */
-    class SW_KIT_SERVER_API FakeReceiptValidator final : public IReceiptValidator
+    class FakeReceiptValidator final : public IReceiptValidator
     {
     public:
         FakeReceiptValidator();

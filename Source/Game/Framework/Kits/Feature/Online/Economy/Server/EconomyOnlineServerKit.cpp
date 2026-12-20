@@ -162,7 +162,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "_ledgerRetention is shorter than the store refund window - a late refund could not revoke its grant (raise _expireAfterDays or set 0)" } );
             }
 
-            /** @brief 설정 `_bFakeReceipts` 의 가짜 스토어를 레지스트리에 올립니다(DevOnline 단위가 만든다 — 그 단위가 없는 구성은 거절한다). */
+            /** @brief 설정 `_bFakeReceipts` 의 가짜 스토어를 레지스트리에 올립니다(개발 기능 DLL `DevFeature_Server_Economy` 가 만든다 — 그 DLL 이 없는 구성(배포)은 거절한다). */
             [[nodiscard]] expected<void> registerFakeReceipts()
             {
                 const expected<const EconomyDevExtension*> devExtension = DevOnlineExtension<EconomyDevExtension>::require();
@@ -178,7 +178,7 @@ namespace sw
             shared_ptr<const CurrencyCatalog>                                                                 _pCurrencyCatalog; ///< 공유 캐시의 한 벌
             SharedAssetRef<OfferCatalog>                                                                      _pOfferCatalog;    ///< 공유 캐시의 한 벌
             shared_ptr<const ItemCatalog>                                                                     _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
-            unique_ptr<IReceiptValidator>                                                                     _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
+            unique_ptr<IReceiptValidator>                                                                     _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(개발 기능 DLL 이 만든다). 레지스트리보다 오래 산다(먼저 선언)
             OnlineProviderGroup<ReceiptProviderConfig>                                                        _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                                                          _receiptRegistry;
             optional<EconomyService>                                                                          _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다
