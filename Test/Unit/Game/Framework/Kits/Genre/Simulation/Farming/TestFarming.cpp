@@ -326,7 +326,7 @@ SW_TEST_CASE( FarmingTest, FieldDeterminism )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     constexpr int32 kWidth  = 4;
     constexpr int32 kHeight = 3;
-    const auto      setup   = [&catalog]( FarmFieldRun& run )
+    const auto      setup   = [&catalog, kWidth, kHeight]( FarmFieldRun& run )
     {
         run._field.emplace( kWidth, kHeight, catalog );
         return true;

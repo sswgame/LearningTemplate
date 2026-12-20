@@ -164,7 +164,7 @@ namespace
             burn._chance  = 0.5f;
             _chart.addStatusChance( burn );
             _combat = sw::MonsterHuntCombat::make( _catalog, 7 );
-            SW_REQUIRE_TRUE( _combat->has_value() );
+            SW_REQUIRE_TRUE( _combat.has_value() );
         }
 
         bool readFixture( float32 adrenaline )
@@ -180,7 +180,7 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            return sw::StateBytesTestUtil::readFrom( written, _combat );
+            return sw::StateBytesTestUtil::readFrom( written, *_combat );
         }
     };
 
