@@ -19,12 +19,7 @@ namespace sw::editor
             const ProfilerPanel* pPanel = EditorPanelWatch::findPanel<ProfilerPanel>();
             if ( pPanel == nullptr )
                 return false;
-#if !defined( SW_SHIPPING )
             outValue = static_cast<float64>( which == 0 ? pPanel->getLoadedTraceThreadCount() : pPanel->getTraceSearchMatchCount() );
-#else
-            (void)which;
-            outValue = 0.0;
-#endif
             return true;
         }
 

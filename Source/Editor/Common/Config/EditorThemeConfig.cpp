@@ -15,7 +15,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    bool EditorThemeSubsystem::importChangedTokenFile( const AssetPaths& /*assetPaths*/, [[maybe_unused]] string_view relativePath ) // 배포본은 로그가 없다
+    bool EditorThemeSubsystem::importChangedTokenFile( const AssetPaths& /*assetPaths*/, string_view relativePath )
     {
         editor::getSubsystem<EditorThemeSubsystem>().markTokensChanged();
         SW_LOG_INFO_ID( "EditorThemeSubsystem.ThemeTokensChanged", "Theme tokens changed: %#", string{ relativePath }.c_str() );

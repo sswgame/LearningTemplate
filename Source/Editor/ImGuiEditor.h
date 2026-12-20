@@ -39,7 +39,7 @@ namespace sw::editor
 
     /**
      * @brief ImGui 플랫폼과 렌더러의 호스트입니다. 메뉴, 도크, 폰트는 Common 에 맡깁니다.
-     * @details App 은 EditorAPI 함수 표(C-ABI)만 부르고 이 형식을 모른다. 구현이 하나라 가상 인터페이스를 두지 않는다. 셸이 섰는지는 범위에 건 이 형식으로 가른다(`isEditorShellActive`).
+     * @details App 은 EditorAPI 함수 표(C-ABI)만 부르고 이 형식을 모른다. 구현이 하나라 가상 인터페이스를 두지 않는다. 헤드리스(`initializeHeadless`)는 창이 없는 채(`_pWindow == nullptr`)로 선다.
      */
     class ImGuiEditor
     {
@@ -184,8 +184,7 @@ namespace sw::editor
         uint8 _bInitialized : 1;
         /// @brief 호스트가 앱 종료를 알렸다(`requestBackgroundStop` — 종료 앞에서만 온다). 리로드 · 백엔드 교체와 편집기 종료를 가른다(자동 저장 세션 폴더는 종료 때만 지운다).
         uint8 _bAppExiting : 1;
-        uint8 _bHeadless   : 1; ///< 창 · RHI 없이 섰다(`initializeHeadless`)
 
-        [[maybe_unused]] uint8 _reservedFlags : 5;
+        [[maybe_unused]] uint8 _reservedFlags : 6;
     };
 } // namespace sw::editor

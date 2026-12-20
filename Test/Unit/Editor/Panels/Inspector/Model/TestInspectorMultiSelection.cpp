@@ -104,7 +104,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
     using Internal = InspectorMultiSelectionTestInternal;
     using Multi    = sw::editor::InspectorMultiSelection;
 
-    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
+    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
     sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     sw::Scene* pScene = pSceneManager->createPreviewScene( "InspectorMultiPreview" );

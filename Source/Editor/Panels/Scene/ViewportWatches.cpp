@@ -152,18 +152,14 @@ namespace sw::editor
         template <EditorViewKind TKind>
         [[nodiscard]] bool tryGetViewRequested( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            if ( isWatchEditorActive( __func__ ) == false )
-                return false;
-            EditorPanelWatch::write( EditorViewSurface::isViewRequested( TKind ), outValue );
+            EditorPanelWatch::write( EditorViewSurface::isViewRequested( TKind ), outValue ); // 에디터 범위가 없으면 0 이다
             return true;
         }
 
         /** @brief 이번 UI 프레임에 Scene 패널이 씬 뷰를 그렸는지 확인합니다. 앞 탭으로 보이는 경우입니다. 두 뷰가 모두 가려져도 `Editor.SceneViewRequested` 는 1 입니다. */
         [[nodiscard]] bool tryGetSceneViewDrawn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( isWatchEditorActive( __func__ ) == false )
-                return false;
-            outValue = EditorViewSurface::wasViewDrawn( EditorViewKind::Scene ) ? 1.0 : 0.0;
+            outValue = EditorViewSurface::wasViewDrawn( EditorViewKind::Scene ) ? 1.0 : 0.0; // 에디터 범위가 없으면 0 이다
             return true;
         }
 
@@ -289,9 +285,10 @@ namespace sw::editor
         /** @brief 기즈모 조작 모드입니다. 0 은 이동, 1 은 회전, 2 는 크기입니다. */
         [[nodiscard]] bool tryGetGizmoOperation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            if ( isWatchEditorActive( __func__ ) == false )
+            GizmoOperation operation{};
+            if ( SceneViewModel::tryGetGizmoOperation( operation ) == false )
                 return false;
-            outValue.setEnum( SceneViewModel::getGizmoOperation() );
+            outValue.setEnum( operation );
             return true;
         }
 

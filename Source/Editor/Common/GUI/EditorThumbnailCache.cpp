@@ -27,8 +27,8 @@ namespace sw::editor
 
             static ImGuiRenderer* findRenderer()
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                return bEditorActive ? editor::getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
+                EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+                return pViews != nullptr ? pViews->getRenderer() : nullptr;
             }
         };
     } // namespace

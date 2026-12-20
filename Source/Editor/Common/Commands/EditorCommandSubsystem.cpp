@@ -444,10 +444,10 @@ namespace sw::editor
         {
             static DevCommandResult runEditorCommand( const vector<string>& listArgument )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
+                EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
+                if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
-                if ( editor::getSubsystem<EditorCommandSubsystem>().execute( listArgument[0], EditorCommandTarget::none() ) == false )
+                if ( pCommands->execute( listArgument[0], EditorCommandTarget::none() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no enabled editor command '%#'", listArgument[0] );

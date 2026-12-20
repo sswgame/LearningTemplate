@@ -107,21 +107,22 @@ namespace sw::editor
              */
             static void notifyDeleteFailed( const AbsolutePath& path, const utf8* pReason )
             {
-                if ( editor::isEditorShellActive() == false )
+                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                if ( pNotifications == nullptr )
                     return;
                 fixed_string<constant::buffer::kMax1024> message;
                 message.assignFormatTruncated( "%# - %#", path.str(), pReason );
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Delete failed", string_view{ message }, NotificationKind::Error } );
+                pNotifications->push( { "Delete failed", string_view{ message }, NotificationKind::Error } );
             }
 
             static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
+                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                if ( pNotifications == nullptr )
                     return DevCommandFailure::invalidArguments();
                 EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
                 desc._revealPath = listArgument[0];
-                editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
+                pNotifications->push( desc );
                 return DevCommandReply::ok( "toast with Show in Explorer pushed" );
             }
 
@@ -456,12 +457,12 @@ namespace sw::editor
                 if ( openDocument.has_value() == false )
                     return false;
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive )
+                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                if ( pNotifications != nullptr )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
-                                                                                SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
-                                                                                NotificationKind::Warning } );
+                    pNotifications->push( { SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
+                                            SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
+                                            NotificationKind::Warning } );
                 }
                 return true;
             }
@@ -834,9 +835,9 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
             else
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and some files could not be put back - see EditorFileTransaction.RollbackIncomplete", outPlan._failure );
-            const bool bEditorActive = editor::isEditorShellActive();
-            if ( bEditorActive )
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationKind::Warning : NotificationKind::Error } );
+            EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+            if ( pNotifications != nullptr )
+                pNotifications->push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationKind::Warning : NotificationKind::Error } );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), EditorAssetFileCommandsInternal::collectMovedIDs( outPlan ) );
             return false;
         }

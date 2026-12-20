@@ -144,8 +144,7 @@ namespace sw::editor
 {
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorNetPlaySessionSubsystem>() : nullptr;
+        return editor::findSubsystem<EditorNetPlaySessionSubsystem>();
     }
 
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findRunningSession()

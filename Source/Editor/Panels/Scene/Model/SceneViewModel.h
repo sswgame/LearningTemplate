@@ -55,8 +55,8 @@ namespace sw::editor
         [[nodiscard]] static bool findCameraPosition( float3& outPosition );
         /** @brief 뷰 @p kind 의 보기 모드(씬 뷰는 툴바 값, 게임 뷰는 주 출력 값)를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool findViewMode( EditorViewKind kind, RenderViewMode& outMode );
-        /** @brief 작업 공간의 기즈모 조작입니다. */
-        static GizmoOperation getGizmoOperation();
+        /** @brief 작업 공간의 기즈모 조작을 @p outOperation 에 담습니다. 작업 공간이 없으면(에디터를 켜지 않은 실행) false 입니다. */
+        [[nodiscard]] static bool tryGetGizmoOperation( GizmoOperation& outOperation );
         /** @brief 개발 명령(`camera.*` · `overlay.*`)의 요청을 쌓습니다. 창이 다음에 그릴 때 꺼낸다(`takeRequest`). */
         static void postRequest( SceneViewRequest request );
         /**

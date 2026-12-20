@@ -50,9 +50,9 @@ namespace sw::editor
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath )
     {
         getEditorState<ContentBrowserViewModelRequests::State>()._listRequest.push_back( ContentBrowserRequest{ kind, absolutePath } );
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( bEditorActive )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
+        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        if ( pWorkspace != nullptr )
+            pWorkspace->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
@@ -831,10 +831,10 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::tryGetReferenceIndexCurrent( bool& outCurrent )
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( bEditorActive == false )
+        const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        if ( pHotReload == nullptr )
             return false;
-        outCurrent = editor::getSubsystem<AssetHotReloadSubsystem>().isReferenceIndexCurrent();
+        outCurrent = pHotReload->isReferenceIndexCurrent();
         return true;
     }
 } // namespace sw::editor

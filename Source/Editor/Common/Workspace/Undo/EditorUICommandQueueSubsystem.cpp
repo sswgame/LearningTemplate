@@ -203,9 +203,9 @@ namespace sw::editor
 
     void EditorUICommandQueueSubsystem::postToEditor( const EditorUICommand& command )
     {
-        const bool bEditorActive = editor::isEditorShellActive(); // 컨텍스트 없이 도는 테스트 · 종료 정리
-        if ( bEditorActive )
-            (void)editor::getSubsystem<EditorUICommandQueueSubsystem>().post( command ); // 차면 큐가 오류를 남겼다
+        EditorUICommandQueueSubsystem* const pQueue = editor::findSubsystem<EditorUICommandQueueSubsystem>(); // 컨텍스트 없이 도는 테스트 · 종료 정리에는 큐가 없다
+        if ( pQueue != nullptr )
+            (void)pQueue->post( command ); // 차면 큐가 오류를 남겼다
     }
 
     void EditorUICommandQueueSubsystem::applyDue()

@@ -25,7 +25,7 @@ namespace sw::editor
         /** @brief ImGui 텍스처 등록 창구입니다(에디터 범위가 먼저 내려갔으면 nullptr). */
         EditorRenderViewSubsystem* findRenderView()
         {
-            return editor::isEditorShellActive() ? &editor::getSubsystem<EditorRenderViewSubsystem>() : nullptr;
+            return editor::findSubsystem<EditorRenderViewSubsystem>();
         }
     } // namespace
 

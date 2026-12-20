@@ -75,8 +75,7 @@ namespace sw::editor
             /** @brief 에디터 범위가 없으면 nullptr 입니다(감시 값은 에디터 없는 호스트에도 등록돼 있다). 컨텍스트가 있는데 서비스가 없으면 버그라 멈춘다. */
             static AssetHotReloadSubsystem* findHotReload()
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                return bEditorActive ? &editor::getSubsystem<AssetHotReloadSubsystem>() : nullptr;
+                return editor::findSubsystem<AssetHotReloadSubsystem>();
             }
 
             /** @brief 감시 값 `Editor.AssetImportBusy` — 원본 임포트가 돌거나 기다리면 1 입니다. 시나리오가 임포트가 끝나기를 기다린다. */

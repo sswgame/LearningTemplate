@@ -100,8 +100,7 @@ namespace sw::editor
 
     void EditorPreviewViewport::shutdown()
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( _targetID != 0 && bEditorActive )
+        if ( _targetID != 0 )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
         _targetID = 0;
 

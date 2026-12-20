@@ -122,9 +122,13 @@ namespace sw::editor
         return true;
     }
 
-    GizmoOperation SceneViewModel::getGizmoOperation()
+    bool SceneViewModel::tryGetGizmoOperation( GizmoOperation& outOperation )
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        if ( pWorkspace == nullptr )
+            return false;
+        outOperation = pWorkspace->getGizmoOperation();
+        return true;
     }
 
     float32 SceneViewModel::getUnscaledDeltaTime()

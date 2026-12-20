@@ -48,12 +48,7 @@ namespace sw::editor
 
     bool EditorDockLayout::isPanelOverrideActive() const
     {
-        return gv_editorOpenPanel.get().empty() == false || _bPanelOverrideRequested == SW_TRUE;
-    }
-
-    void EditorDockLayout::setPanelOverrideRequested( bool bRequested )
-    {
-        _bPanelOverrideRequested = bRequested ? SW_TRUE : SW_FALSE;
+        return gv_editorOpenPanel.get().empty() == false;
     }
 
     bool EditorDockLayout::isOpeningAllPanels()
@@ -128,13 +123,6 @@ namespace sw::editor
             return;
         }
 
-        // 에디터 자체 테스트는 사용자의 레이아웃과 무관한 상태에서 실행한다. 등록된 기본 가시성(코어는 열림, 도구는 닫힘)과 기본 도킹 배치를 쓴다.
-        if ( gv_editorOpenPanel.get().empty() && isPanelOverrideActive() )
-        {
-            SW_LOG_INFO_ID( "EditorDockLayout.EditorSelfTestDefault", "Editor self test: default panel visibility and dock layout (saved layout is neither read nor written)." );
-            return;
-        }
-
         // 하나만 연다. 모두 열면 서로를 가려서 원하는 패널이 화면 캡처에 나오지 않는다.
         if ( isPanelOverrideActive() )
         {
@@ -154,6 +142,7 @@ namespace sw::editor
             return;
         }
 
+        // 저장 경로가 없는 헤드리스 에디터(단위 테스트)는 사용자의 레이아웃과 무관하게 등록된 기본 가시성(코어는 열림, 도구는 닫힘)과 기본 도킹 배치를 쓴다.
         if ( _panelVisibilityPath.empty() )
             return;
 

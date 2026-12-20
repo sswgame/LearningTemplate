@@ -287,8 +287,8 @@ namespace sw::editor
 
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return pObject != nullptr && bEditorActive ? string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } : string{};
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        return pObject != nullptr && pWorkspace != nullptr ? string{ pWorkspace->findPrefabPath( pObject ) } : string{};
     }
 
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,

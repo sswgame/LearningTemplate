@@ -38,7 +38,7 @@ namespace sw::editor
             {
                 Component*          pComponent = nullptr;
                 const PropertyInfo* pProperty  = nullptr;
-                if ( isWatchEditorActive( __func__ ) == false || tryGetWatchedProperty( editor::getMainSceneSelection().getPrimaryObject(), pComponent, pProperty ) == false )
+                if ( tryGetWatchedProperty( findPrimarySelectedObject(), pComponent, pProperty ) == false )
                     return false;
                 const EnumInfo* pEnum = editor::getSubsystem<TypeRegistry>().findEnum( pProperty->_typeName );
                 if ( pEnum == nullptr )
@@ -68,7 +68,7 @@ namespace sw::editor
             /** @brief `gv_editorWatchPanel` 패널의 내용 영역 폭이 숫자 "0" 몇 칸인지입니다(`EditorPanel::getContentColumnCount`). 값을 내지 않는 조건은 줄 수 감시 값과 같습니다. */
             [[nodiscard]] static bool tryGetPanelContentColumns( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanel* pPanel = findWatchedPanel( __func__ );
+                const EditorPanel* pPanel = findWatchedPanel();
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentColumnCount() );
@@ -81,7 +81,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool tryGetPanelContentLines( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanel* pPanel = findWatchedPanel( __func__ );
+                const EditorPanel* pPanel = findWatchedPanel();
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentLineCount() );
@@ -91,10 +91,10 @@ namespace sw::editor
             /** @brief 저장하지 않은 편집이 있는 문서 패널 수입니다(`EditorPanelRegistrySubsystem::countDirtyDocuments`). 저장 명령이 패널까지 닿았는지는 이 수가 줄어드는 것으로 본다. */
             [[nodiscard]] static bool tryGetDirtyDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const bool bEditorActive = editor::isEditorShellActive();
-                if ( bEditorActive == false )
+                EditorPanelRegistrySubsystem* const pPanels = findWatchPanelManager();
+                if ( pPanels == nullptr )
                     return false;
-                outValue = static_cast<float64>( editor::getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() );
+                outValue = static_cast<float64>( pPanels->countDirtyDocuments() );
                 return true;
             }
 
