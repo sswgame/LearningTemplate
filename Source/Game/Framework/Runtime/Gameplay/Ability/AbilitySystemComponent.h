@@ -567,8 +567,8 @@ namespace sw
         void retireAbilitySpec( AbilitySpec& spec );
 
         // ---- 저장 ----
-        /** @brief 지금 상태를 @p outState 에 모읍니다. 이펙트 밖 태그는 가진 태그에서 걸린 이펙트와 실행 중 어빌리티가 준 몫을 뺀 것입니다(다시 건 이펙트 · 다시 세운 발동이 붙인다). */
-        void captureSaveState( AbilitySaveState& outState ) const;
+        /** @brief 지금 상태를 @p outState 에 모읍니다. 이펙트 밖 태그는 가진 태그에서 걸린 이펙트와 실행 중 어빌리티가 준 몫을 뺀 것입니다(다시 건 이펙트 · 다시 세운 발동이 붙인다). 실행 중 어빌리티의 발동을 쓰지 못하면 false 입니다(`outState` 는 버린다). */
+        [[nodiscard]] bool captureSaveState( AbilitySaveState& outState ) const;
         /**
          * @brief 읽은 상태를 적용합니다. 세트에 없는 어트리뷰트나 카탈로그에 없는 이펙트가 있으면 알리고 아무것도 바꾸지 않은 채 false 입니다.
          * @details 훅을 끈 채 base · 이펙트 · 태그를 모두 쓴 뒤 한 번에 클램프한다. 하나씩 쓰면 체력이 그 순간의 최대 체력(기본값)으로 잘린다(180/200 → 100/200).

@@ -164,7 +164,7 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
     listNode[0]._cookedStateIDScope = 0x1234u;
     listNode[0]._worldOrigin        = double3{ 2048.0, 0.0, -4096.0 };
     vector<uint8> bytes;
-    SceneDocument::writeSavedNodes( listNode, bytes );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listNode, bytes ) );
     vector<SceneDocument::SceneObjectNode> listRead;
     SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRead.size() );
@@ -182,7 +182,7 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 
     vector<SceneDocument::SceneObjectNode> listZero;
     listZero.push_back( Util::makeNode( 0, "Crate", "1,2,3" ) );
-    SceneDocument::writeSavedNodes( listZero, bytes );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listZero, bytes ) );
     SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
     SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_EXPECT_TRUE( listRead.empty() );
@@ -190,7 +190,7 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
     vector<SceneDocument::SceneObjectNode> listDuplicate;
     listDuplicate.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
     listDuplicate.push_back( Util::makeNode( 7, "Barrel", "4,5,6" ) );
-    SceneDocument::writeSavedNodes( listDuplicate, bytes );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listDuplicate, bytes ) );
     SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_EXPECT_TRUE( listRead.empty() );
 }

@@ -248,7 +248,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
 
     vector<uint8> bytes;
     SceneSubLevelSubsystem::SaveState written;
-    subLevels.captureSaveState( written );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -293,7 +293,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
     } ) );
     vector<uint8> bytes;
     SceneSubLevelSubsystem::SaveState written;
-    subLevels.captureSaveState( written );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -329,7 +329,7 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
     } ) );
     vector<uint8> bytes;
     SceneSubLevelSubsystem::SaveState written;
-    subLevels.captureSaveState( written );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -474,7 +474,7 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
         subLevels.restoreState( scene, std::move( captured ) );
         vector<uint8> bytes;
         SceneSubLevelSubsystem::SaveState written;
-        subLevels.captureSaveState( written );
+        SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
         SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
         SceneSubLevelSubsystem::SaveState state;
         return SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state );

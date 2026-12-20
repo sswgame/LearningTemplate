@@ -876,17 +876,29 @@ namespace sw
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
 
-    void SceneDocument::writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes )
+    bool SceneDocument::writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes )
     {
+        outBytes.clear();
         Archive arch;
         SceneDocumentInternal::writeSceneObjects( arch, listNode );
         for ( const SceneObjectNode& node : listNode )
         {
+            if ( node._bStateLost )
+            {
+                SW_LOG_ERROR_ID( "SceneDocument.SavedNodeStateLost", "Saved entity '%#' lost its component state when it was captured - the saved list is not written", node._name );
+                return false;
+            }
             // 런타임 칸도 함께 싣는다 — 하위 레벨의 쿠킹 상태 범위, 상태가 적힌 월드 원점(`_worldOrigin`).
             arch << static_cast<uint8>( node._statePurpose ) << node._cookedStateIDScope << node._worldOrigin._x << node._worldOrigin._y << node._worldOrigin._z;
             arch << node._componentStateBytes << node._nestedOwnerFileID << string_view( node._nestedPrefab ) << string_view( node._nestedPartKey );
         }
+        if ( arch.isError() )
+        {
+            SW_LOG_ERROR_ID( "SceneDocument.SavedNodesOverLimit", "The saved entity list is over the length limit - it is not written" );
+            return false;
+        }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        return true;
     }
 
     bool SceneDocument::readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath, const uint64 wideFileID )
@@ -928,8 +940,10 @@ namespace sw
         vector<uint8> bytes;
         if ( io.isWriting() )
         {
-            writeSavedNodes( inoutListNode, bytes );
-            io.getArchive().writeSection( bytes.data(), bytes.size() );
+            if ( writeSavedNodes( inoutListNode, bytes ) )
+                io.getArchive().writeSection( bytes.data(), bytes.size() );
+            else
+                io.getArchive().setError(); // 쓰기 아카이브의 오류가 봉투 쓰기를 실패로 만든다(`StateIO::writeBytes`)
             return;
         }
         if ( io.check( io.getArchive().readSection( bytes ) ) )

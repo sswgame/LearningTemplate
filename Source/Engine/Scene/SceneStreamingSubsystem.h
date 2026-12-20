@@ -186,8 +186,9 @@ namespace sw
          * @brief 조각마다 문서 내용에서 달라진 상태를 @p outState 에 채웁니다(비우고 채운다). 올라 있는 조각은 지금 떠서 쓴다(목적 `Snapshot`). 스트리밍하지 않으면 빈 목록입니다.
          * @details 씬 오브젝트의 읽을 목적(`SceneObjectNode::_statePurpose`)도 씬 오브젝트마다 싣는다 — 쿠킹 내용은 저작, 떠 둔 것은 스냅숏이다.
          *          바이트로는 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다(`StateIO`).
+         * @return 올라 있는 조각의 컴포넌트 상태를 모두 떴으면 true 입니다. 못 떴으면 false 이고 @p outState 는 비어 있다 — 일부만 뜬 상태를 내지 않는다.
          */
-        void captureSaveState( SaveState& outState ) const;
+        [[nodiscard]] bool captureSaveState( SaveState& outState ) const;
         /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 목적 값이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 상태를 조각에 얹습니다(없는 조각은 만든다). 매니저를 비운 뒤(`onSceneCleared` — 조각이 문서 내용으로 돌아왔다) 부릅니다. 올라 있는 조각은 먼저 상태 없이 내립니다. */

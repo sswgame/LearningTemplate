@@ -35,8 +35,9 @@ namespace sw
             /**
              * @brief @p spawner 가 세운 몸들의 상태를 열쇠 차례로 모읍니다. 열쇠가 겹친 몸은 짝이 정해지지 않아 빼고 경고합니다.
              * @details 읽고 아직 입히지 않은 상태가 같은 열쇠의 산 몸을 이긴다. 그 산 몸은 다시 세우기 전의 앞 판 몸이거나, 상태를 입히기 전의 새 몸이다.
+             * @return 몸 하나라도 상태를 못 떴으면 false 입니다(몸을 빼고 이어 가면 주인의 상태가 몸 없이 실린다). 그때 @p outListBody 는 쓸 수 없다.
              */
-            static void collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<DerivedBodyState>& outListBody )
+            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<DerivedBodyState>& outListBody )
             {
                 outListBody.clear();
                 manager.collectRestoredDerivedStates( spawner, outListBody );
@@ -55,7 +56,8 @@ namespace sw
                         continue;
                     DerivedBodyState body;
                     body._key = record._key;
-                    ComponentStateCodec::captureObject( *pBody, body._bytes );
+                    if ( ComponentStateCodec::captureObject( *pBody, body._bytes ) == false )
+                        return false;
                     if ( body._bytes.empty() == false )
                         outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
                 }
@@ -83,10 +85,11 @@ namespace sw
                     index = sharedEnd;
                 }
                 outListBody.resize( keptCount );
+                return true;
             }
 
-            /** @brief 몸 목록 @p listBody 를 기록 하나의 바이트로 씁니다(개수, 그리고 몸마다 열쇠 · 바이트). */
-            static void writeDerivedBodies( const vector<DerivedBodyState>& listBody, vector<uint8>& outBytes )
+            /** @brief 몸 목록 @p listBody 를 기록 하나의 바이트로 씁니다(개수, 그리고 몸마다 열쇠 · 바이트). 길이 한도를 넘어 아카이브가 오류면 잘린 바이트를 내지 않고 false 입니다. */
+            [[nodiscard]] static bool writeDerivedBodies( const vector<DerivedBodyState>& listBody, vector<uint8>& outBytes )
             {
                 Archive arch;
                 arch << static_cast<uint32>( listBody.size() );
@@ -94,7 +97,10 @@ namespace sw
                 {
                     arch << body._key.getValue() << body._bytes;
                 }
+                if ( arch.isError() )
+                    return false;
                 outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+                return true;
             }
 
             /** @brief `writeDerivedBodies` 의 바이트를 읽습니다. 잘렸거나 열쇠가 오름차순이 아니면(쓰기는 겹치지 않게 차례로 놓는다) false 입니다. */
@@ -202,7 +208,7 @@ namespace sw
         return false;
     }
 
-    void ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes )
+    bool ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes )
     {
         outBytes.clear();
         Archive                        arch;
@@ -219,11 +225,19 @@ namespace sw
             componentKey.clear(); // 실을 기록이 처음 나올 때 한 번 만든다
             // 파생이 없는 주인(대부분)은 장부 잠금 하나로 거른다 — `hasDerivedStateOf` 가 거짓이면 두 모으기(읽은 상태 · 산 기록)가 모두 비어 있다.
             listBody.clear();
+            bool bBodiesCaptured = true;
             if ( pManager != nullptr && pManager->hasDerivedStateOf( *pComponent ) )
-                ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody );
+                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody );
+            if ( bBodiesCaptured && listBody.empty() == false )
+                bBodiesCaptured = ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );
+            if ( bBodiesCaptured == false )
+            {
+                SW_LOG_ERROR_ID( "ComponentStateCodec.DerivedBodiesNotCaptured", "%# on '%#': the state of the bodies it spawned could not be captured - the object's state is not captured", pComponent->getTypeName().c_str(),
+                                 pComponent->getOwnerName().c_str() );
+                return false;
+            }
             if ( listBody.empty() == false )
             {
-                ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );
                 componentKey = ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) );
                 arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( componentKey ) << stateBytes;
                 ++count;
@@ -238,9 +252,9 @@ namespace sw
                 stateBytes.clear();
                 if ( pCodec->_pWrite( *pComponent, stateBytes ) == false )
                 {
-                    SW_LOG_ERROR_ID( "ComponentStateCodec.WriteFailed", "%# on '%#': the state could not be written (over the length limit) - it is not carried, the restored side starts from the data's first state",
-                                     pComponent->getTypeName().c_str(), pComponent->getOwnerName().c_str() );
-                    continue;
+                    SW_LOG_ERROR_ID( "ComponentStateCodec.WriteFailed", "%# on '%#': the state could not be written (over the length limit) - the object's state is not captured", pComponent->getTypeName().c_str(),
+                                     pComponent->getOwnerName().c_str() );
+                    return false; // 한 컴포넌트를 빼고 이어 가면 일부만 실린 상태가 저장 · 리플레이 키로 성공처럼 나간다
                 }
                 if ( stateBytes.empty() )
                     continue; // 지금 실을 상태가 없다고 답한 컴포넌트 — 되돌린 쪽은 데이터의 처음 상태로 시작한다
@@ -250,8 +264,14 @@ namespace sw
                 ++count;
             }
         }
+        if ( arch.isError() )
+        {
+            SW_LOG_ERROR_ID( "ComponentStateCodec.ObjectStateOverLimit", "Object '%#': its component state is over the length limit - it is not captured", object.getName().c_str() );
+            return false;
+        }
         if ( count > 0 )
             outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        return true;
     }
 
     string ComponentStateCodec::describeChangedEntries( const vector<uint8>& before, const vector<uint8>& after )

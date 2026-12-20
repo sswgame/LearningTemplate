@@ -245,9 +245,11 @@ namespace sw
                 if ( pManager == nullptr )
                     return true; // 씬이 없으면 몫도 없다(빈 섹션). 쓰기 실패가 아니다
                 ScenePart part;
-                pManager->getSubsystem<SceneStreamingSubsystem>().captureSaveState( part._streaming );
-                pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers );
-                pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels );
+                // 한 몫이라도 컴포넌트 상태를 못 떴으면 몫을 비워 두지 않고 실패로 돌려준다(이유는 코덱이 알렸다) — 일부만 뜬 셀 · 레이어 · 하위 레벨이 세이브 · 리플레이 키로 나가지 않게.
+                const bool bPartCaptured = pManager->getSubsystem<SceneStreamingSubsystem>().captureSaveState( part._streaming ) && pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers ) &&
+                                           pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels );
+                if ( bPartCaptured == false )
+                    return false;
 
                 pManager->forEachGameObject( key, [pScene, &part]( const GameObject* pObject )
                 {
@@ -448,18 +450,21 @@ namespace sw
         _listCodecSubscription.push_back( ComponentStateCodec::subscribe( _listCodec.back().get() ) ); // 거절이면 빈 구독이고 등록부가 알렸다
     }
 
-    void GameStateSnapshot::beginCapture()
+    bool GameStateSnapshot::beginCapture()
     {
         SW_PROFILE_SCOPE( "GT.StateCapture.components" );
         _listCapturedState.clear();
         _capturedBytes.clear();
         GameObjectManager* pManager = game::findActiveObjectManager();
         if ( pManager == nullptr )
-            return;
+            return true;
         // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
         unordered_map<const TypeInfo*, uint8> mapHasCodec;
-        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec, pManager]( const GameObject* pObject )
+        bool                                  bEveryObjectCaptured = true;
+        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec, &bEveryObjectCaptured, pManager]( const GameObject* pObject )
         {
+            if ( bEveryObjectCaptured == false )
+                return; // 순회는 중간에 멈출 수 없다 — 이미 졌으니 나머지는 뜨지 않는다
             bool bStateful = false;
             for ( const Component* pComponent : pObject->getComponents() )
             {
@@ -487,14 +492,24 @@ namespace sw
             if ( bStateful == false )
                 return;
             // 씬 섹션에 싣는 꼴(길이 접두사 + 바이트) 그대로 쌓아 두어, 싣는 쪽은 복사만 한다.
-            ComponentStateCodec::captureObject( *pObject, _captureScratch );
+            // 못 뜬 오브젝트는 빈 상태 섹션으로 두지 않고 찍기 전체를 거절한다. 비운 채 이어 가면 그 컴포넌트가 빠진 봉투가 성공으로 나간다.
+            bEveryObjectCaptured = ComponentStateCodec::captureObject( *pObject, _captureScratch );
+            if ( bEveryObjectCaptured == false )
+                return;
             const size_t offset = _capturedBytes.size();
             ByteWriter{ _capturedBytes }.writeByteVector( _captureScratch );
             _listCapturedState.push_back( CapturedState{ pObject->getObjectID(), offset, _capturedBytes.size() - offset } );
         } );
+        if ( bEveryObjectCaptured == false )
+        {
+            _listCapturedState.clear();
+            _capturedBytes.clear();
+            return false;
+        }
         // 순회 차례는 약속되지 않는다 — 찾기(`findCapturedState`)가 id 로 반 가르기를 한다. 실는 차례는 씬 섹션의 오브젝트 차례라 바이트는 그대로다.
         VectorUtil::sort( _listCapturedState, []( const CapturedState& lhs, const CapturedState& rhs )
         { return lhs._objectID < rhs._objectID; } );
+        return true;
     }
 
     const GameStateSnapshot::CapturedState* GameStateSnapshot::findCapturedState( uint64 objectID ) const

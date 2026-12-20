@@ -58,8 +58,11 @@ namespace sw
     void AbilitySystemComponent::serializeState( StateIO& io )
     {
         AbilitySaveState state;
-        if ( io.isWriting() )
-            captureSaveState( state );
+        if ( io.isWriting() && captureSaveState( state ) == false )
+        {
+            io.fail(); // 발동 바이트를 못 쓴 상태를 일부만 싣지 않는다
+            return;
+        }
         io.value( state );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
@@ -68,7 +71,7 @@ namespace sw
             io.fail();
     }
 
-    void AbilitySystemComponent::captureSaveState( AbilitySaveState& outState ) const
+    bool AbilitySystemComponent::captureSaveState( AbilitySaveState& outState ) const
     {
         outState._time = _time;
         for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
@@ -131,13 +134,18 @@ namespace sw
             SavedActiveAbility saved;
             saved._abilityID     = ability.getDef()._id;
             saved._bInputPressed = ability.isInputPressed() ? SW_TRUE : SW_FALSE;
-            ability.captureActivation( saved._activationBytes );
+            if ( ability.captureActivation( saved._activationBytes ) == false )
+            {
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.ActivationNotCaptured", "Ability state of '%#': the running ability '%#' could not write its activation, so the state is not saved", getOwnerName().c_str(), ability.getDef()._id.c_str() );
+                return false;
+            }
             outState._listActiveAbility.push_back( std::move( saved ) );
         }
         for ( const TagID& tag : looseTagCounts.getTags().getTags() )
         {
             outState._listLooseTag.push_back( SavedAbilityTag{ tag, looseTagCounts.getCount( tag ) } );
         }
+        return true;
     }
 
     bool AbilitySystemComponent::applySaveState( const AbilitySaveState& state )

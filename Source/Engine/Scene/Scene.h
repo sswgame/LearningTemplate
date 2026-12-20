@@ -136,11 +136,14 @@ namespace sw
          *          저장과 같은 길이다(`serializeToDocument` 의 씬 오브젝트 쓰기) — 프리팹 씬 오브젝트는 원형과 다른 것만(`PrefabOverrides` 델타), 그 밖은 전체 상태를 적되 목적은 `SerializePurpose::Snapshot` 이다
          *          (런타임 칸까지 — 씬 오브젝트의 `_statePurpose` 가 그 목적으로 읽게 한다). 파일 id · 레이어 · 인스턴스 앵커를 그대로 둔다(셀에 드는 런타임 스폰은 스트리밍이 먼저 파일 id 를 준다). 상태는 이미 평평한 파일 id 라
          *          id 범위는 0 이다. 플레이 중 지운 오브젝트는 적지 않아 다시 올려도 없다(언리얼 레벨 스트리밍의 상태 보존 · 세이브 델타와 같은 생각).
+         * @return 모든 오브젝트의 컴포넌트 상태(`ComponentStateCodec::captureObject`)를 떴으면 true 입니다. 못 뜬 오브젝트의 노드는 지우지 않고 `_bStateLost` 로 표시해 둔다 —
+         *         내리는 쪽은 그 노드 뒤로 오브젝트를 지우므로 노드까지 빼면 오브젝트가 통째로 사라진다. 세이브에 싣는 쪽은 false 를 받으면 그 몫을 싣지 않는다.
          */
-        void captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
+        [[nodiscard]] bool captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
         /**
          * @brief 곧 내릴 오브젝트를 뜹니다 — 함께 내려가는 것마다 `GameObjectEvents::_unloading` 을 낸 뒤의 `captureCellNodes` 입니다. 내리는 쪽은 이것으로 뜨고 `unloadCell` 을 부릅니다.
-         * @details 세이브에 싣는 뜨기(오브젝트가 남는다)만 `captureCellNodes` 를 바로 부른다.
+         * @details 세이브에 싣는 뜨기(오브젝트가 남는다)만 `captureCellNodes` 를 바로 부른다. 상태를 못 뜬 오브젝트가 있어도 내림은 막지 않는다(막으면 내리는 쪽이 매 프레임 같은 오브젝트로 다시 시도해 오류만 쏟는다).
+         *          그 노드가 `_bStateLost` 로 남아, 들고 있다가 세이브에 실을 때 거절된다(`SceneDocument::writeSavedNodes`).
          */
         void captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
         /** @brief 데이터 레이어 묶음의 씬 오브젝트를 이 씬에 더해 짓습니다(`SceneDataLayerSubsystem` 이 부릅니다). 셀과 같은 길이고, 프리팹을 찾지 못한 씬 오브젝트는 보관합니다(저장이 다시 쓴다). 내릴 때는 `unloadCell` 입니다. */

@@ -68,8 +68,9 @@ namespace sw
         /**
          * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
          * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`Component::recordDerived`).
+         * @return 오브젝트마다 상태를 떴으면 true 입니다. 하나라도 못 떴으면(`ComponentStateCodec::captureObject` 가 false) 뜬 것을 모두 버리고 false 이다 — 부르는 쪽은 쓰기 훅 · `writeEnvelope` 로 잇지 않고 찍기를 거절한다.
          */
-        void beginCapture();
+        [[nodiscard]] bool beginCapture();
         /**
          * @brief 쓰기 2 단계: 봉투(머리 · 씬 오브젝트 · @p pStateInstance 의 리플렉션 상태 · 컴포넌트 상태 · 씬 몫)를 한 번 직렬화해 @p outBytes 에 담습니다.
          * @details 씬 몫은 늘 올라 있는 오브젝트의 파일 id · 스트리밍 셀 상태 · 데이터 레이어 상태다 — 셀 · 레이어 묶음에 든 오브젝트는 씬 섹션에서 빼고 그 상태로 싣는다

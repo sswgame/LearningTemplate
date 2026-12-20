@@ -599,15 +599,15 @@ namespace sw
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 continue;
-            ComponentStateCodec::captureObject( *pObject, bytesAfter );
-            if ( bytesAfter == restored._state._bytes )
+            // 못 뜬 오브젝트는 견줄 수 없다(이유는 코덱이 알렸다). 비운 바이트와 견주면 읽은 상태 전부를 다시 입히므로 다시 입히지 않고 둔다.
+            if ( ComponentStateCodec::captureObject( *pObject, bytesAfter ) == false || bytesAfter == restored._state._bytes )
                 continue;
             ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter );
             if constexpr ( build::kDoChecks )
             {
                 // 다시 입혀도 다르면 코덱이 쓴 바이트를 읽지 못한다(앞의 SavedStateUnreadable 경고). 키 복원 · 리플레이가 첫 틱에서 갈린다.
-                ComponentStateCodec::captureObject( *pObject, bytesAfter );
-                if ( bytesAfter != restored._state._bytes )
+                const bool bCaptured = ComponentStateCodec::captureObject( *pObject, bytesAfter );
+                if ( bCaptured && bytesAfter != restored._state._bytes )
                 {
                     SW_LOG_ERROR_ID( "GameObjectManager.DerivedStateOverwritten",
                                      "Derived object '%#': its restored component state does not come back after its start (onBeginPlay) in %# - the state codec does not read the bytes it wrote (see the warning above)",

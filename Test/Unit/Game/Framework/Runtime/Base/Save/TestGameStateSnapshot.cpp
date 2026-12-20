@@ -41,8 +41,7 @@ namespace
     sw::vector<uint8> captureEmptyEnvelope( sw::GameStateSnapshot& snapshot )
     {
         sw::vector<uint8> bytes;
-        snapshot.beginCapture();
-        if ( snapshot.writeEnvelope( sw::SerializePurpose::Snapshot, nullptr, nullptr, 12.5, makeMinigameBytes(), bytes ) == false )
+        if ( snapshot.beginCapture() == false || snapshot.writeEnvelope( sw::SerializePurpose::Snapshot, nullptr, nullptr, 12.5, makeMinigameBytes(), bytes ) == false )
             bytes.clear();
         return bytes;
     }
@@ -102,6 +101,12 @@ namespace
             s_listRestoredPair.push_back( makeOwnerByte( component ) );
             s_listRestoredPair.push_back( bytes.size() == 1 ? bytes[0] : uint8{ 0 } );
         }
+        /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
+        static bool writeFailing( sw::Component& /*component*/, sw::vector<uint8>& outBytes )
+        {
+            outBytes.clear();
+            return false;
+        }
     };
 } // namespace
 
@@ -146,7 +151,7 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
     SW_EXPECT_TRUE( info->_savedTime == UnixMilliseconds{ 0 } );
 
     vector<uint8> saveBytes;
-    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
     SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, makeMinigameBytes(), saveBytes ) );
     const optional<GameStateSnapshot::SaveHeader> saveInfo = GameStateSnapshot::readSaveHeader( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
     SW_REQUIRE_TRUE( saveInfo.has_value() );
@@ -161,7 +166,7 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
 SW_TEST_CASE( GameStateSnapshotTest, WrappedSaveBodiesDifferOnlyInMinigameSection )
 {
     GameStateSnapshot snapshot;
-    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
     SaveBody body;
     SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, body ) );
     SW_REQUIRE_FALSE( body._bytes.empty() );
@@ -499,9 +504,33 @@ SW_TEST_CASE( GameStateSnapshotTest, SceneObjectWithoutCodecFailsTheEnvelope )
 
     GameStateSnapshot snapshot;
     vector<uint8>     bytes{ 1, 2, 3 };
-    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
     SW_EXPECT_FALSE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, makeMinigameBytes(), bytes ) );
     SW_EXPECT_TRUE( ( bytes == vector<uint8>{ 1, 2, 3 } ) ); // 반쯤 쓴 봉투를 내주지 않는다
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 컴포넌트 상태를 못 뜬 오브젝트가 하나라도 있으면 뜨기가 거절한다 — 그 오브젝트를 빈 상태 섹션으로 두고 봉투를 내지 않는다
+ * @details 코덱 하나가 쓰지 못한 채(`ComponentStateCodec::_pWrite` 가 false) 이어 가면 그 컴포넌트가 빠진 세이브 · 리플레이 키가 성공으로 나간다. 코덱을 내리면 다시 뜬다(실패가 스냅샷에 남지 않는다).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, CaptureRefusesWhenAnObjectStateCannotBeWritten )
+{
+    SW_EXPECT_LOG( "ComponentStateCodec.WriteFailed" );
+    ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::writeFailing, &OwnerByteState::restore };
+    Subscription        registration = ComponentStateCodec::subscribe( &codec ); // 코덱 뒤에 선언해 먼저 풀린다
+    SW_REQUIRE_TRUE( registration.isActive() );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) )->addComponent<SceneComponent>() );
+
+    GameStateSnapshot snapshot;
+    SW_EXPECT_FALSE( snapshot.beginCapture() );
+    registration.reset();
+    SW_EXPECT_TRUE( snapshot.beginCapture() );
 }
 
 SW_TEST_FILE_END()

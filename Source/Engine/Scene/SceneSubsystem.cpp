@@ -1191,7 +1191,12 @@ namespace sw
                 carried._identity = ObjectStateSerializer::captureIdentity( carried._pSource );
                 if ( ObjectStateSerializer::save( carried._pSource, carried._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                     carried._bytes.clear(); // 아래 로드가 실패로 알린다
-                ComponentStateCodec::captureObject( *carried._pSource, carried._componentStateBytes );
+                // 못 뜬 컴포넌트 상태는 옮기지 않는다 — 씬 사이 옮기기는 저장물을 만들지 않고 원본은 나가는 씬과 함께 사라져 막을 곳이 없다(유니티 DontDestroyOnLoad · 언리얼 심리스 트래블은 살아 있는 것을 옮겨 이 경우가 없다).
+                if ( ComponentStateCodec::captureObject( *carried._pSource, carried._componentStateBytes ) == false )
+                {
+                    SW_LOG_WARNING_ID( "SceneSubsystem.PersistentStateNotCarried", "Persistent object '%#': its component state could not be captured - it is carried into '%#' without it and those components start from their data",
+                                       carried._pSource->getName().c_str(), pTo->getName() );
+                }
             }
             // 옮겨 심은 것끼리의 부착(부모 · 소켓 · 오브젝트 안)은 묶음이 원래 id 로 잇는다. 이름으로 찾지 않는다 — 들어오는 씬에 같은
             // 이름이 있으면 옮긴 오브젝트의 이름이 바뀌어(`MusicPlayer_2`), 이름으로 찾으면 들어오는 씬의 것에 붙는다.

@@ -588,7 +588,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
 
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
-    streaming.captureSaveState( written );
+    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -639,7 +639,7 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
 
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
-    streaming.captureSaveState( written );
+    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
