@@ -96,7 +96,7 @@ namespace sw
         vector<float32> _listArrangedColumnSize; ///< 마지막 arrange 의 열 너비입니다.
         vector<float32> _listArrangedRowSize;    ///< 마지막 arrange 의 행 높이입니다.
 
-        PROPERTY( Transient )
+        PROPERTY( Transient, HideInInspector )
         mutable uint32 _outOfRangeCellCount;   ///< 마지막 measure 에서 트랙 밖에 있던 자식 수입니다(개발 구성 칸, 테스트가 읽는다).
         mutable uint8  _bWarnedOutOfRange : 1; ///< 트랙 밖 경고를 이미 남겼는지 나타냅니다(패널마다 한 번).
     };

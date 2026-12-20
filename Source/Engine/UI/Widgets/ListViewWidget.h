@@ -84,7 +84,7 @@ namespace sw
 
         RowFactoryDelegate _rowFactory;
         RowBinderDelegate  _rowBinder;
-        PROPERTY( Transient )
+        PROPERTY( Transient, HideInInspector )
         vector<uint32> _listRowItem; ///< 줄 위젯 인덱스마다 지금 맡은 항목입니다(없으면 invalid). 개발 구성 칸이라 테스트가 만든 줄 수를 읽는다.
         float32        _scrollOffset;
         float32        _viewportHeight; ///< 지난 배치의 보이는 높이
