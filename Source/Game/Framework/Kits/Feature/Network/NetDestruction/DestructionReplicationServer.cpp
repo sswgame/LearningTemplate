@@ -725,7 +725,7 @@ namespace sw
                 if ( pComponent != nullptr )
                     applyToComponent( *pComponent, entry._listFutureEvent[buffered] );
                 ++entry._nextEventIndex;
-                entry._listFutureEvent.erase( entry._listFutureEvent.begin() + static_cast<std::ptrdiff_t>( buffered ) );
+                VectorUtil::removeAt( entry._listFutureEvent, static_cast<size_t>( buffered ) );
                 bProgress = true;
                 break;
             }
@@ -902,7 +902,7 @@ namespace sw
                 ++index; // 넘겨받은 이벤트가 다음 물리 프레임에 적용된다
                 continue;
             }
-            entry._listHashCheck.erase( entry._listHashCheck.begin() + static_cast<std::ptrdiff_t>( index ) );
+            VectorUtil::removeAt( entry._listHashCheck, static_cast<size_t>( index ) );
             if ( bFound )
             {
                 if ( localHash == check._hash )
@@ -959,7 +959,7 @@ namespace sw
             const bool  bRemoved  = bHasGroup == false && track._groupID < maxGroupID && component.hasPendingDamage() == false;
             if ( bRemoved )
             {
-                entry._listChunk.erase( entry._listChunk.begin() + static_cast<std::ptrdiff_t>( trackIndex ) );
+                VectorUtil::removeAt( entry._listChunk, static_cast<size_t>( trackIndex ) );
                 continue;
             }
             ++trackIndex;

@@ -11,9 +11,9 @@
 #include "Core/File/FileWriteTarget.h"
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+    #include "Core/File/PathText.h"
     #include "Core/File/PlatformFileSystem.h"
     #include "Core/File/PlatformFileUtil.h"
-    #include "Core/Path/PathRules.h"
     #include "Core/Process/Process.h"
     #include "Core/String/StringBuilder.h"
     #include "Core/String/StringUtil.h"
@@ -192,7 +192,7 @@ namespace sw
 
     bool PlatformFileSystem::openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder )
     {
-        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return false;
         const string childName{ name };
         const int    folderFd = PlatformFileUtil::retryInterruptedOpen( [&]
@@ -210,14 +210,14 @@ namespace sw
 
     bool PlatformFileSystem::createChildFolder( const HeldFolder& parent, string_view name )
     {
-        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return false;
         return mkdirat( static_cast<int>( parent._handle ), string( name ).c_str(), PosixFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
     }
 
     FILE* PlatformFileSystem::createChildFile( const HeldFolder& parent, string_view name, const uint32 posixMode )
     {
-        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return nullptr;
         const string childName{ name };
         const int    fileFd = PlatformFileUtil::retryInterruptedOpen( [&]
@@ -227,7 +227,7 @@ namespace sw
 
     FILE* PlatformFileSystem::openChildForAppend( const HeldFolder& parent, string_view name )
     {
-        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return nullptr;
         const string childName{ name };
         const int    fileFd = PlatformFileUtil::retryInterruptedOpen( [&]
@@ -238,7 +238,7 @@ namespace sw
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
         using Internal          = PosixFileSystemInternal;
-        const bool bNamesValid  = PathRules::isChildName( fromName ) && PathRules::isChildName( toName );
+        const bool bNamesValid  = PathText::isPlainFileName( fromName ) && PathText::isPlainFileName( toName );
         const bool bFoldersHeld = fromParent._handle >= 0 && toParent._handle >= 0;
         if ( bNamesValid == false || bFoldersHeld == false )
             return false;
@@ -277,7 +277,7 @@ namespace sw
 
     bool PlatformFileSystem::removeChild( const HeldFolder& parent, string_view name )
     {
-        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return false;
         const string childName{ name };
         const int    folderFd = static_cast<int>( parent._handle );
@@ -291,7 +291,7 @@ namespace sw
 
     bool PlatformFileSystem::queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus )
     {
-        if ( PathRules::isChildName( name ) == false || parent._handle < 0 )
+        if ( PathText::isPlainFileName( name ) == false || parent._handle < 0 )
             return false;
         const string childName{ name };
         const int    folderFd = static_cast<int>( parent._handle );
@@ -334,7 +334,7 @@ namespace sw
     bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
     {
         using Internal          = PosixFileSystemInternal;
-        const bool bTargetValid = PathRules::isChildName( name ) && parent._handle >= 0;
+        const bool bTargetValid = PathText::isPlainFileName( name ) && parent._handle >= 0;
         if ( source.empty() || bTargetValid == false )
             return false;
         const string native   = Internal::toNative( source );

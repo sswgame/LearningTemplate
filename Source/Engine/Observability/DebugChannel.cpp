@@ -174,7 +174,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         const uint64      packedHandle = handle.packed();
         if ( const optional<size_t> connectionIndex = VectorUtil::findIndexBy<&Connection::_packedHandle>( _listConnection, packedHandle ) )
-            _listConnection.erase( _listConnection.begin() + static_cast<ptrdiff_t>( *connectionIndex ) );
+            VectorUtil::removeAt( _listConnection, static_cast<size_t>( *connectionIndex ) );
         // 닫힌 연결이 남긴 요청은 답할 곳이 없다.
         VectorUtil::removeIf( _listRequest, [packedHandle]( const Request& request )
         { return request._packedHandle == packedHandle; } );

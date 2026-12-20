@@ -163,14 +163,14 @@ namespace sw
         RigidTransform   frame;
         const quaternion bodyRotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, bodyAngle );
         frame._rotation               = bodyRotation * quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, shape._localAngle.radians() );
-        frame._position               = float3{ bodyPosition._x, bodyPosition._y, 0.0f } + float3::transform( float3{ shape._localPosition._x, shape._localPosition._y, 0.0f }, bodyRotation );
+        frame._position               = float3::fromPlanar( bodyPosition ) + float3::transform( float3::fromPlanar( shape._localPosition ), bodyRotation );
         const float3 axisX{ 1.0f, 0.0f, 0.0f };
         const float3 axisY{ 0.0f, 1.0f, 0.0f };
         switch ( shape._type )
         {
             case PhysicsShapeType2D::Box:
             {
-                PhysicsDebugDrawInternal::drawBox( renderer, frame, float3{ shape._halfExtents._x, shape._halfExtents._y, 0.0f }, color );
+                PhysicsDebugDrawInternal::drawBox( renderer, frame, float3::fromPlanar( shape._halfExtents ), color );
                 break;
             }
             case PhysicsShapeType2D::Circle:
@@ -197,7 +197,7 @@ namespace sw
                 {
                     const float2& pointA = shape._listPoint[index];
                     const float2& pointB = shape._listPoint[( index + 1 ) % pointCount];
-                    renderer.drawLine( frame.apply( float3{ pointA._x, pointA._y, 0.0f } ), frame.apply( float3{ pointB._x, pointB._y, 0.0f } ), color );
+                    renderer.drawLine( frame.apply( float3::fromPlanar( pointA ) ), frame.apply( float3::fromPlanar( pointB ) ), color );
                 }
                 break;
             }

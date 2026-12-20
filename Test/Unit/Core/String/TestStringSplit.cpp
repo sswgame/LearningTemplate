@@ -32,6 +32,21 @@ SW_TEST_CASE( StringSplitTest, TrimsAndDropsEmptyTokensOnRequest )
     SW_EXPECT_TRUE( StringUtil::split( " , ,", ",", { ._bTrim = true, ._bDropEmpty = true } ).empty() );
 }
 
+SW_TEST_CASE( StringSplitTest, SplitToStringsCopiesTheSameTokensAsSplit )
+{
+    // 원본이 사라진 뒤에도 쓰는 목록이라 토큰이 `string` 으로 복사된다. 규칙은 `split` 과 같다.
+    vector<string> listCopy;
+    {
+        const string source = " a , b ,, c ";
+        listCopy            = StringUtil::splitToStrings( source, ",", StringUtil::kSplitTrimDropEmpty );
+    }
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listCopy.size() );
+    SW_EXPECT_EQUAL( string( "a" ), listCopy[0] );
+    SW_EXPECT_EQUAL( string( "b" ), listCopy[1] );
+    SW_EXPECT_EQUAL( string( "c" ), listCopy[2] );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), StringUtil::splitToStrings( "a,,b,", "," ).size() );
+}
+
 SW_TEST_CASE( StringSplitTest, SplitsOnAnyOfSeveralSeparators )
 {
     const vector<string_view> listToken = StringUtil::split( "1 2,3\t4", " ,\t" );

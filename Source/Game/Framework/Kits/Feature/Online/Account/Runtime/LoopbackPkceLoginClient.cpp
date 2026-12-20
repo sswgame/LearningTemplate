@@ -175,7 +175,7 @@ namespace sw
             return;
         }
         PendingLogin login = *pFound; // 한 번 돌아온 로그인은 기다리지 않는다(같은 state 의 둘째 되돌아옴은 모르는 state 다)
-        _listPending.erase( _listPending.begin() + ( pFound - _listPending.data() ) );
+        VectorUtil::removeAt( _listPending, static_cast<size_t>( pFound - _listPending.data() ) );
         Internal::setPage( outResponse, HTTPConstant::kStatusOk );
         const HTTPHeader*            pError       = request.findQuery( "error" );
         const HTTPHeader*            pCode        = request.findQuery( "code" );

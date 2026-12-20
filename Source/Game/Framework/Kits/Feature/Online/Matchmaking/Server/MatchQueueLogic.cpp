@@ -956,7 +956,7 @@ namespace sw
             if ( VectorUtil::contains( _listRatingWait[index]._listAccount, accountID ) == false )
                 continue;
             const RatingWait dropped = std::move( _listRatingWait[index] );
-            _listRatingWait.erase( _listRatingWait.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listRatingWait, static_cast<size_t>( index ) );
             _completionBuffer.push( MatchQueueCompletion{ dropped._join._requestTag, 0, MatchmakingResult::NotQueued } );
             releaseRetained( dropped );
             return true;

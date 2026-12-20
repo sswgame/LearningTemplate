@@ -232,7 +232,7 @@ namespace sw
                     continue;
                 }
                 releaseGroup( listBucket[index] );
-                listBucket.erase( listBucket.begin() + index );
+                VectorUtil::removeAt( listBucket, static_cast<size_t>( index ) );
             }
             if ( listBucket.empty() )
                 it = _mapGroup.erase( it );

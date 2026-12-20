@@ -97,7 +97,7 @@ namespace sw
                 _listWatch[index]->_id = 0; // `update` 가 다 돈 뒤 지운다
                 return;
             }
-            _listWatch.erase( _listWatch.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listWatch, static_cast<size_t>( index ) );
             return;
         }
     }

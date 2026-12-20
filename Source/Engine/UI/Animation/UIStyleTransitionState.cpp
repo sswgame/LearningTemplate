@@ -125,7 +125,7 @@ namespace sw
                     if ( listChannel[channelIndex]._field != field )
                         continue;
                     evaluateChannel( listChannel[channelIndex], outFrom );
-                    listChannel.erase( listChannel.begin() + static_cast<ptrdiff_t>( channelIndex ) );
+                    VectorUtil::removeAt( listChannel, static_cast<size_t>( channelIndex ) );
                     return true;
                 }
                 return false;

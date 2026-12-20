@@ -75,7 +75,7 @@ namespace sw
         if ( VectorUtil::isValidIndex( _listOverflow, index ) == false )
             return InventorySlot{};
         InventorySlot taken = std::move( _listOverflow[static_cast<size_t>( index )] );
-        _listOverflow.erase( _listOverflow.begin() + index );
+        VectorUtil::removeAt( _listOverflow, static_cast<size_t>( index ) );
         ++_revision;
         return taken;
     }

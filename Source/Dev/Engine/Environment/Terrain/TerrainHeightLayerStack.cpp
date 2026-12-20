@@ -2,6 +2,7 @@
 
 #include "Dev/Engine/Environment/Terrain/TerrainHeightLayerStack.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -126,7 +127,7 @@ namespace sw
             if ( listLayer[index]._pSource != pSource )
                 continue;
             const TerrainSampleRect dirty = listLayer[index]._rect;
-            listLayer.erase( listLayer.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( listLayer, static_cast<size_t>( index ) );
             if ( dirty.isEmpty() == false )
                 (void)terrain.composeHeights( dirty ); // 범위는 레이어를 넣을 때 맞췄다. 높이장이 없으면 고칠 것이 없다
             if ( listLayer.empty() )

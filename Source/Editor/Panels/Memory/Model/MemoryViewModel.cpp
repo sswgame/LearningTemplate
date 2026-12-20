@@ -52,13 +52,6 @@ namespace sw::editor
                 MemoryDiffStatus _status{ MemoryDiffStatus::Same };
             };
 
-            static string toCountText( uint64 value )
-            {
-                string text;
-                StringUtil::appendNumber( text, value );
-                return text;
-            }
-
             /** @brief 거르고 정렬해 그릴 줄로 옮깁니다. 숫자 칸 @p listNumeric 은 값으로, 나머지는 글로 정렬한다(같으면 원래 순서 — 안정 정렬). */
             static void sortAndEmit( vector<SortRow>& inoutListRow, const vector<MemoryTableColumn>& listColumn, uint32 sortColumn, SortOrder order, string_view nameFilter,
                                      string_view filterText, vector<MemoryTableRow>& outListRow )
@@ -101,7 +94,7 @@ namespace sw::editor
             /** @brief 크기 칸 종류에 맞춘 글입니다(바이트는 사람용 단위, 수는 그대로). */
             static string formatValue( MemoryColumnKind kind, uint64 value )
             {
-                return kind == MemoryColumnKind::Bytes ? StringUtil::formatByteSize( value ) : toCountText( value );
+                return kind == MemoryColumnKind::Bytes ? StringUtil::formatByteSize( value ) : to_string( value );
             }
 
             /** @brief 내보내기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료 신호를 보지 않고 늘 싣는다 — 시나리오의 정지 대기가 끝난 수를 센다. */

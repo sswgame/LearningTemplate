@@ -2,6 +2,7 @@
 
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -93,7 +94,7 @@ namespace sw
             return {};
         WidgetTree* const  pTree = getTree();
         unique_ptr<Widget> child = std::move( _listChild[*index] );
-        _listChild.erase( _listChild.begin() + *index );
+        VectorUtil::removeAt( _listChild, static_cast<size_t>( *index ) );
         child->detachFromTree();
         child->_pParent = nullptr;
         invalidate( WidgetDirty::kLayout );

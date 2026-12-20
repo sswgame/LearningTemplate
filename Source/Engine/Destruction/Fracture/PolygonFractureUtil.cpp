@@ -149,7 +149,7 @@ namespace sw
             static MeshVertex makeVertex( const float2& point, float32 normalZ, const float2& boundsMin, const float2& extent )
             {
                 const float2 uv{ extent._x > 0.0f ? ( point._x - boundsMin._x ) / extent._x : 0.0f, extent._y > 0.0f ? 1.0f - ( point._y - boundsMin._y ) / extent._y : 0.0f };
-                return MeshVertex::make( float3{ point, 0.0f }, float3{ 0.0f, 0.0f, normalZ }, uv );
+                return MeshVertex::make( float3::fromPlanar( point ), float3{ 0.0f, 0.0f, normalZ }, uv );
             }
 
             /** @brief 셀 꼭짓점의 위치만 모읍니다. */
@@ -215,7 +215,7 @@ namespace sw
                     outPieces._listPieceOfSite[site] = static_cast<uint32>( outPieces._listSiteOfPiece.size() );
                     outPieces._listSiteOfPiece.push_back( site );
                     FractureNode node;
-                    node._centroid = float3{ pieceCentroid, 0.0f };
+                    node._centroid = float3::fromPlanar( pieceCentroid );
                     node._volume   = area;
                     outPieces._graph._listNode.push_back( node );
                 }
@@ -288,12 +288,12 @@ namespace sw
                 const float3& pieceCenter = inoutAsset._graph._listNode[leaf]._centroid;
                 for ( const float2& point : listPoint )
                 {
-                    inoutAsset._listHullPoint.push_back( float3{ point, 0.0f } - pieceCenter );
+                    inoutAsset._listHullPoint.push_back( float3::fromPlanar( point ) - pieceCenter );
                 }
                 const AABB2D pieceBounds = computeBounds( listPoint );
                 piece._hullPointCount    = static_cast<uint32>( listPoint.size() );
-                piece._boundsMin         = float3{ pieceBounds._min, 0.0f };
-                piece._boundsMax         = float3{ pieceBounds._max, 0.0f };
+                piece._boundsMin         = float3::fromPlanar( pieceBounds._min );
+                piece._boundsMax         = float3::fromPlanar( pieceBounds._max );
                 inoutAsset._listPiece.push_back( piece );
             }
         };
@@ -368,8 +368,8 @@ namespace sw
         const AABB2D bounds = Internal::computeBounds( listShape );
         outAsset._graph     = std::move( pieces._graph );
         outAsset._seed      = settings._seed;
-        outAsset._boundsMin = float3{ bounds._min, 0.0f };
-        outAsset._boundsMax = float3{ bounds._max, 0.0f };
+        outAsset._boundsMin = float3::fromPlanar( bounds._min );
+        outAsset._boundsMax = float3::fromPlanar( bounds._max );
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( pieces._listSiteOfPiece.size() ); ++leaf )
         {
             Internal::appendPiece( listCell[pieces._listSiteOfPiece[listLeafOrder[leaf]]], leaf, bounds._min, bounds._max - bounds._min, outAsset );

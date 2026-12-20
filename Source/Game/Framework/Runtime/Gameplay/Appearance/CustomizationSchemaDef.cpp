@@ -659,11 +659,6 @@ namespace sw
         return _min + ( _max - _min ) * unorm16::fromRaw( static_cast<uint16>( MathUtil::min<uint32>( step, unorm16::kMaxRaw ) ) ).toFloat();
     }
 
-    uint32 CustomizationParamDef::quantizeColorChannel( float32 value )
-    {
-        return unorm8::fromFloat( value ).getRaw();
-    }
-
     float32 CustomizationParamDef::dequantizeColorChannel( uint32 step )
     {
         return unorm8::fromRaw( static_cast<uint8>( MathUtil::min<uint32>( step, unorm8::kMaxRaw ) ) ).toFloat();
@@ -699,7 +694,7 @@ namespace sw
             else if ( param._kind == CustomizationKind::Color )
             {
                 value._number = param.snapToSwatch( value._number );              // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
-                value._number = unorm8x4::fromFloat4( value._number ).toFloat4(); // 공유 코드의 색 격자(`quantizeColorChannel`)와 같다
+                value._number = unorm8x4::fromFloat4( value._number ).toFloat4(); // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
             }
             outValues.setValue( value );
         }

@@ -349,7 +349,7 @@ namespace sw
         if ( usableOthers == 0 )
             return false;
         _listBox.push_back( _listParty[static_cast<size_t>( partyIndex )] );
-        _listParty.erase( _listParty.begin() + partyIndex );
+        VectorUtil::removeAt( _listParty, static_cast<size_t>( partyIndex ) );
         return true;
     }
 
@@ -360,7 +360,7 @@ namespace sw
         if ( bCannotWithdraw )
             return false;
         _listParty.push_back( *pStored );
-        _listBox.erase( _listBox.begin() + boxIndex );
+        VectorUtil::removeAt( _listBox, static_cast<size_t>( boxIndex ) );
         return true;
     }
 

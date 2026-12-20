@@ -28,13 +28,14 @@ namespace sw
             /** @brief `Name:type` 머리와 `=` 뒤 글로 나눕니다. 콜론이 없으면 false 입니다. */
             static bool splitDeclaration( string_view entry, string_view& outName, string_view& outType, string_view& outRest )
             {
-                const size_t colon = entry.find( ':' );
-                if ( colon == string_view::npos || colon == 0 )
+                string_view declaration;
+                if ( StringUtil::trySplitOnce( entry, ':', outName, declaration ) == false || outName.empty() )
                     return false;
-                const size_t equals = entry.find( '=', colon );
-                outName             = entry.substr( 0, colon );
-                outType             = entry.substr( colon + 1, equals == string_view::npos ? string_view::npos : equals - colon - 1 );
-                outRest             = equals == string_view::npos ? string_view{} : entry.substr( equals + 1 );
+                if ( StringUtil::trySplitOnce( declaration, '=', outType, outRest ) == false )
+                {
+                    outType = declaration;
+                    outRest = string_view{};
+                }
                 return true;
             }
         };

@@ -54,7 +54,7 @@ namespace sw
         pSnapshot->_bDriven = false;
         // 가장 나중에 켠 것이 마지막에 적용된다.
         const SnapshotState moved = *pSnapshot;
-        _listSnapshot.erase( _listSnapshot.begin() + ( pSnapshot - _listSnapshot.data() ) );
+        VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( pSnapshot - _listSnapshot.data() ) );
         _listSnapshot.push_back( moved );
     }
 
@@ -130,7 +130,7 @@ namespace sw
             snapshot._pDesc         = mixer.getDesc().findSnapshot( snapshot._name );
             if ( snapshot._pDesc == nullptr )
             {
-                _listSnapshot.erase( _listSnapshot.begin() + static_cast<ptrdiff_t>( snapshotIndex ) );
+                VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
                 continue;
             }
             ++snapshotIndex;
@@ -154,7 +154,7 @@ namespace sw
             const bool bSnapshotFinished = snapshot._intensity <= 0.0f && snapshot._target <= 0.0f && snapshot._bDriven == false;
             if ( bSnapshotFinished )
             {
-                _listSnapshot.erase( _listSnapshot.begin() + static_cast<ptrdiff_t>( snapshotIndex ) );
+                VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
                 continue;
             }
             ++snapshotIndex;

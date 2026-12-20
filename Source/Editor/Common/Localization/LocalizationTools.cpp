@@ -461,11 +461,6 @@ namespace sw
              * @brief 다른 프로젝트가 맡는, 이 프로젝트 코드 루트 안쪽의 더 깊은 코드 루트입니다(엔진 `Source/Game/Framework` 안의 키트 폴더).
              * @details 소스 파일 하나는 그 파일을 덮는 코드 루트 가운데 가장 깊은 것의 프로젝트에만 든다 — 키트를 더해도 엔진 프로젝트를 고치지 않는다(언리얼 플러그인 타깃이 제 폴더를 모으는 자리).
              */
-            /** @brief 저장소 기준 경로 @p path 가 폴더 @p root 자체이거나 그 아래면 true 입니다. */
-            static bool isUnderRoot( string_view path, string_view root )
-            {
-                return StringUtil::startsWith( path, root ) && ( path.size() == root.size() || path[root.size()] == '/' );
-            }
 
             static vector<string> collectNestedCodeRoots( string_view projectPath, const LocalizationProject& project )
             {
@@ -484,10 +479,12 @@ namespace sw
                         continue; // 그 프로젝트의 수집이 읽기 오류를 알린다
                     for ( const string& otherRoot : other._listCodeRoot )
                     {
+                        const string otherPath = PathText::normalizeSeparators( otherRoot );
                         for ( const string& ownRoot : project._listCodeRoot )
                         {
-                            if ( otherRoot.size() > ownRoot.size() && isUnderRoot( PathText::normalizeSeparators( otherRoot ), PathText::normalizeSeparators( ownRoot ) ) )
-                                listNested.push_back( PathText::normalizeSeparators( otherRoot ) );
+                            string_view rest;
+                            if ( otherRoot.size() > ownRoot.size() && PathText::tryStripFolderPrefix( otherPath, PathText::normalizeSeparators( ownRoot ), rest ) )
+                                listNested.push_back( otherPath );
                         }
                     }
                 }
@@ -516,10 +513,11 @@ namespace sw
                         if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
                         relative = PathText::normalizeSeparators( relative );
-                        bool bNested{ false };
+                        bool        bNested{ false };
+                        string_view rest;
                         for ( const string& nestedRoot : listNestedRoot )
                         {
-                            bNested = bNested || isUnderRoot( relative, nestedRoot );
+                            bNested = bNested || PathText::tryStripFolderPrefix( relative, nestedRoot, rest );
                         }
                         if ( bNested )
                             continue;

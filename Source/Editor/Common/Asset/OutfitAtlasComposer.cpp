@@ -15,9 +15,6 @@ namespace sw
         struct OutfitAtlasInternal
         {
             static constexpr uint32 kChannelCount = 4; ///< RGBA8
-
-            /** @brief 0..count-1 안으로 자른 좌표입니다(가장자리 번짐용). */
-            static int64 clampIndex( int64 value, uint32 count ) { return value < 0 ? 0 : ( value >= static_cast<int64>( count ) ? static_cast<int64>( count ) - 1 : value ); }
         };
     } // namespace
 } // namespace sw
@@ -155,10 +152,10 @@ namespace sw
         const int64 lastY  = static_cast<int64>( rect._y ) + rect._height + padding;
         for ( int64 atlasY = firstY; atlasY < lastY; ++atlasY )
         {
-            const int64 sourceY = Internal::clampIndex( atlasY - static_cast<int64>( rect._y ), textureHeight );
+            const int64 sourceY = MathUtil::clamp<int64>( atlasY - static_cast<int64>( rect._y ), 0, static_cast<int64>( textureHeight ) - 1 ); // 가장자리 번짐
             for ( int64 atlasX = firstX; atlasX < lastX; ++atlasX )
             {
-                const int64  sourceX = Internal::clampIndex( atlasX - static_cast<int64>( rect._x ), textureWidth );
+                const int64  sourceX = MathUtil::clamp<int64>( atlasX - static_cast<int64>( rect._x ), 0, static_cast<int64>( textureWidth ) - 1 );
                 const size_t from    = ( static_cast<size_t>( sourceY ) * textureWidth + static_cast<size_t>( sourceX ) ) * Internal::kChannelCount;
                 const size_t to      = ( static_cast<size_t>( atlasY ) * atlasSize + static_cast<size_t>( atlasX ) ) * Internal::kChannelCount;
                 for ( uint32 channel = 0; channel < Internal::kChannelCount; ++channel )

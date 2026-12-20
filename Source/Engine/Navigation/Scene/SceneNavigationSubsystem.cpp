@@ -302,16 +302,6 @@ namespace sw
         return pItem != nullptr && pItem->_navIndex < list.size() && list[pItem->_navIndex] == pItem;
     }
 
-    template <typename TComponent>
-    void SceneNavigationSubsystem::removeIndexed( vector<TComponent*>& list, TComponent& item )
-    {
-        TComponent* pMoved   = list.back();
-        list[item._navIndex] = pMoved;
-        pMoved->_navIndex    = item._navIndex;
-        list.pop_back();
-        item._navIndex = kNotRegistered;
-    }
-
     Subscription SceneNavigationSubsystem::registerAgent( NavMeshAgentComponent* pAgent )
     {
         if ( addIndexed( _listAgent, pAgent ) == false )
@@ -324,7 +314,7 @@ namespace sw
         if ( isIndexed( _listAgent, pAgent ) == false )
             return;
         releaseAgent( pAgent );
-        removeIndexed( _listAgent, *pAgent );
+        VectorUtil::removeAtSwapTracked( _listAgent, *pAgent, &NavMeshAgentComponent::_navIndex, kNotRegistered );
     }
 
     void SceneNavigationSubsystem::releaseAgent( NavMeshAgentComponent* pAgent )
@@ -380,7 +370,7 @@ namespace sw
         if ( isIndexed( _listObstacle, pObstacle ) == false )
             return;
         _tileRebaker.untrackObstacle( *pObstacle, _listRuntime ); // 다시 베이크 종류는 그 자리를 알리고, 캐시 종류는 캐시 장애물을 뺀다
-        removeIndexed( _listObstacle, *pObstacle );
+        VectorUtil::removeAtSwapTracked( _listObstacle, *pObstacle, &NavMeshObstacleComponent::_navIndex, kNotRegistered );
         pObstacle->_bCarved = SW_FALSE;
     }
 
@@ -407,7 +397,7 @@ namespace sw
     void SceneNavigationSubsystem::unregisterLink( NavMeshLinkComponent* pLink )
     {
         if ( isIndexed( _listLink, pLink ) )
-            removeIndexed( _listLink, *pLink );
+            VectorUtil::removeAtSwapTracked( _listLink, *pLink, &NavMeshLinkComponent::_navIndex, kNotRegistered );
     }
 
     const NavMeshLinkComponent* SceneNavigationSubsystem::findLink( uint32 linkID ) const

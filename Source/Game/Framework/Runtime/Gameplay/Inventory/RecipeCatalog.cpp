@@ -204,7 +204,7 @@ namespace sw
         }
         if ( inventory.addStacks( listPiece ) == false )
             return false;
-        _listJob.erase( _listJob.begin() + static_cast<std::ptrdiff_t>( index ) );
+        VectorUtil::removeAt( _listJob, static_cast<size_t>( index ) );
         return true;
     }
 

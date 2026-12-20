@@ -345,7 +345,7 @@ namespace sw
         }
         const int64 paid = entry._price;
         _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopInternal::countPieces( entry._listPiece ), ShopEvent::Kind::BoughtBack } );
-        pRuntime->_listBuyback.erase( pRuntime->_listBuyback.begin() + static_cast<std::ptrdiff_t>( buybackIndex ) );
+        VectorUtil::removeAt( pRuntime->_listBuyback, static_cast<size_t>( buybackIndex ) );
         if ( pOutPaid != nullptr )
             *pOutPaid = paid;
         return ShopResult::Ok;

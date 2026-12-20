@@ -155,14 +155,12 @@ namespace sw::editor
                 return EditorSceneObjectCommands::findTargetComponent( target, pOwner ) != nullptr;
             }
 
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
-
             static void runCopyComponent( const EditorCommandTarget& target )
             {
                 GameObject*      pOwner     = nullptr;
                 const Component* pComponent = EditorSceneObjectCommands::findTargetComponent( target, pOwner );
                 if ( pComponent != nullptr )
-                    getWorkspace().copyComponent( pComponent );
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().copyComponent( pComponent );
             }
 
             /** @brief 복사한 컴포넌트가 대상과 같은 타입이면 true 입니다(값 붙여 넣기). */
@@ -170,7 +168,7 @@ namespace sw::editor
             {
                 GameObject*                     pOwner     = nullptr;
                 const Component*                pComponent = EditorSceneObjectCommands::findTargetComponent( target, pOwner );
-                const EditorWorkspaceSubsystem& workspace  = getWorkspace();
+                const EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
                 if ( pComponent == nullptr || workspace.hasCopiedComponent() == false )
                     return false;
                 return workspace.getCopiedComponentTypeName() == pComponent->getTypeName().c_str();
@@ -181,16 +179,16 @@ namespace sw::editor
                 GameObject* pOwner     = nullptr;
                 Component*  pComponent = EditorSceneObjectCommands::findTargetComponent( target, pOwner );
                 if ( pComponent != nullptr )
-                    (void)EditorTransformCommands::pasteCopiedComponentValues( getWorkspace(), pComponent ); // 실패는 붙여넣기가 로그로 알린다
+                    (void)EditorTransformCommands::pasteCopiedComponentValues( editor::getSubsystem<EditorWorkspaceSubsystem>(), pComponent ); // 실패는 붙여넣기가 로그로 알린다
             }
 
-            static bool canPasteComponentAsNew( const EditorCommandTarget& target ) { return hasTargetComponent( target ) && getWorkspace().hasCopiedComponent(); }
+            static bool canPasteComponentAsNew( const EditorCommandTarget& target ) { return hasTargetComponent( target ) && editor::getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent(); }
 
             static void runPasteComponentAsNew( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ )
             {
                 GameObject* pOwner = nullptr;
                 if ( EditorSceneObjectCommands::findTargetComponent( target, pOwner ) != nullptr )
-                    (void)EditorTransformCommands::pasteCopiedComponentAsNew( getWorkspace(), pOwner ); // 실패는 붙여넣기가 로그로 알린다
+                    (void)EditorTransformCommands::pasteCopiedComponentAsNew( editor::getSubsystem<EditorWorkspaceSubsystem>(), pOwner ); // 실패는 붙여넣기가 로그로 알린다
             }
 
             /** @brief 컴포넌트를 @p direction(-1 위 · +1 아래) 칸 옮길 수 있으면 true 입니다. 주 씬 컴포넌트(루트 트랜스폼)는 옮기지 않고 그 자리로 옮겨 들어가지도 않는다. */

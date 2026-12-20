@@ -59,7 +59,7 @@ namespace sw
     Card CardPile::removeAt( int32 index )
     {
         const Card card = _listCard[static_cast<size_t>( index )];
-        _listCard.erase( _listCard.begin() + index );
+        VectorUtil::removeAt( _listCard, static_cast<size_t>( index ) );
         return card;
     }
 

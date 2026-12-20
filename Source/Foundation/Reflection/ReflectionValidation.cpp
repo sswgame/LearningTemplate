@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/DataValidator.h"
 #include "Foundation/Reflection/IPropertyNameCheck.h"
@@ -300,12 +301,8 @@ namespace sw
     string ValidationContext::joinMessages() const
     {
         string result;
-        for ( const ValidationIssue& issue : _listIssue )
-        {
-            if ( result.empty() == false )
-                result.append( "\n" );
-            result.append( issue._message );
-        }
+        StringUtil::appendJoined( result, _listIssue, "\n", []( const ValidationIssue& issue ) -> const string&
+        { return issue._message; } );
         return result;
     }
 

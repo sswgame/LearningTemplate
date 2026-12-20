@@ -192,7 +192,7 @@ namespace sw
         const vector<MetroidvaniaEnemy>&           getEnemies() const { return _listEnemy; }
         const vector<MetroidvaniaPickupPlacement>& getPickupPlacements() const { return _listPickupPlacement; }
         /** @brief 평면 자리(x 오른쪽, y 위)를 절대 자리로 옮깁니다. */
-        static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{ float3( position._x, position._y, 0.0f ) }; }
+        static AbsolutePosition toAbsolute( const float2& position ) { return AbsolutePosition{ float3::fromPlanar( position ) }; }
         /** @brief 적 @p index 가 서 있으면 true 입니다(쓰러지지 않았다). */
         bool isEnemyAlive( size_t index ) const { return index < _listEnemy.size() && requireRun()._deathRest.isSpawnAlive( _listEnemy[index]._spawnID ); }
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */

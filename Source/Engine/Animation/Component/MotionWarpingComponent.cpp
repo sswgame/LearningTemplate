@@ -87,7 +87,7 @@ namespace sw
     void MotionWarpingComponent::clearWarpTarget( const hashed_string& name )
     {
         if ( const optional<size_t> targetIndex = VectorUtil::findIndexBy<&MotionWarpTarget::_name>( _listTarget, name ) )
-            _listTarget.erase( _listTarget.begin() + static_cast<ptrdiff_t>( *targetIndex ) );
+            VectorUtil::removeAt( _listTarget, static_cast<size_t>( *targetIndex ) );
     }
 
     const MotionWarpTarget* MotionWarpingComponent::findWarpTarget( const hashed_string& name ) const

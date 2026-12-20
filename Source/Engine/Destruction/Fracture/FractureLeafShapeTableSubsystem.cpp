@@ -72,7 +72,7 @@ namespace sw
                     weakest  = index;
                 }
             }
-            outListPolygon.erase( outListPolygon.begin() + static_cast<std::ptrdiff_t>( weakest ) );
+            VectorUtil::removeAt( outListPolygon, static_cast<size_t>( weakest ) );
         }
     }
 } // namespace sw

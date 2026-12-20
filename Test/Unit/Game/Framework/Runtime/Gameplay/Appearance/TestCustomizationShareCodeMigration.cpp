@@ -72,7 +72,7 @@ namespace
             writer.writeBits( static_cast<uint32>( CustomizationKind::Color ), 2 );
             for ( const float32 channel : { color._x, color._y, color._z, color._w } )
             {
-                writer.writeBits( CustomizationParamDef::quantizeColorChannel( channel ), 8 );
+                writer.writeBits( unorm8::fromFloat( channel ).getRaw(), 8 );
             }
         }
 

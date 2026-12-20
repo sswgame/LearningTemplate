@@ -546,7 +546,7 @@ namespace sw
                 continue;
             }
             outChange._listRemovedGroup.push_back( old._id );
-            _listGroup.erase( _listGroup.begin() + static_cast<ptrdiff_t>( *groupIndex ) );
+            VectorUtil::removeAt( _listGroup, static_cast<size_t>( *groupIndex ) );
             for ( DestructionGroup& part : listPart )
             {
                 listNewGroup.push_back( std::move( part ) );

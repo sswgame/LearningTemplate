@@ -64,7 +64,7 @@ namespace sw
                 {
                     const IPhysicsScene2D* pScene2D = physics.findScene2D();
                     const float2           velocity = pScene2D != nullptr ? pScene2D->getLinearVelocity( hit._body ) : float2{};
-                    return float3{ velocity._x, velocity._y, 0.0f };
+                    return float3::fromPlanar( velocity );
                 }
                 const IPhysicsScene3D* pScene3D = physics.findScene3D();
                 return pScene3D != nullptr ? pScene3D->getLinearVelocity( hit._body ) : float3{};

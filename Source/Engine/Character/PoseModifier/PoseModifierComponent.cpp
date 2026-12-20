@@ -81,7 +81,7 @@ namespace sw
                         if ( pScene == nullptr || pScene->raycast( float2{ origin._x, origin._y }, float2{ direction._x, direction._y }, maxDistance, filter, hit ) == false )
                             return false;
                         outHit._position = float3{ hit._point._x, hit._point._y, origin._z };
-                        outHit._normal   = float3{ hit._normal._x, hit._normal._y, 0.0f };
+                        outHit._normal   = float3::fromPlanar( hit._normal );
                         return true;
                     }
                     const IPhysicsScene3D* pScene = physics.findScene3D();

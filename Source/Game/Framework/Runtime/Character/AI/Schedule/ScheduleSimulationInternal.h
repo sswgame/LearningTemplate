@@ -88,12 +88,5 @@ namespace sw
         }
 
         static constexpr int32 kNoWake = 0x7fffffff;
-
-        static int32 roundUpToStep( int32 minute, int32 step )
-        {
-            if ( step <= 1 )
-                return minute;
-            return ( ( minute + step - 1 ) / step ) * step;
-        }
     };
 } // namespace sw

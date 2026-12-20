@@ -3,6 +3,7 @@
 // 코드의 오타 · 빠진 줄은 컴파일(`EditorThemeColorKey.h` 의 목록)과 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
 #include "pch.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -41,9 +42,7 @@ namespace
     /** @brief @p text 의 @p position 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
     bool readLiteral( string_view text, size_t& inoutPosition, string& outValue )
     {
-        const auto isBlank = []( utf8 character )
-        { return character == ' ' || character == '\t' || character == '\r' || character == '\n'; };
-        while ( inoutPosition < text.size() && isBlank( text[inoutPosition] ) )
+        while ( inoutPosition < text.size() && CharUtil::isSpace( text[inoutPosition] ) )
         {
             ++inoutPosition;
         }

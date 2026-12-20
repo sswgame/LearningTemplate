@@ -48,9 +48,6 @@ namespace sw
             /** @brief 묶음 하나가 본 수십 개의 샘플 · 팔레트라 이 수 이상이면 나눈다. */
             static constexpr uint32 kParallelBucketCount = 8;
 
-            /** @brief 0 이상 @p period 미만으로 감습니다. */
-            static float64 wrap( float64 value, float64 period ) { return value - MathUtil::floor( value / period ) * period; }
-
             /** @brief 요청의 상태 칸으로 묶음 키를 채웁니다. 섞기 칸(`_pNextClip` · `_fade`)과 변형 번호는 부르는 쪽이 채운다. */
             static AnimationCrowdBucketKey makeKey( const AnimationSharedPoseRequest& request, const Skeleton& skeleton, const Mesh& sourceMesh )
             {
@@ -131,8 +128,7 @@ namespace sw
         const float64 duration = static_cast<float64>( _clip->getPlayLength() );
         if ( duration <= 0.0 )
             return 0.0f;
-        return static_cast<float32>( AnimationCrowdInternal::wrap( clock * static_cast<float64>( _key._playRate ) + static_cast<float64>( _key._variation ) * _variationSpan,
-                                                                   duration ) );
+        return static_cast<float32>( MathUtil::repeat( clock * static_cast<float64>( _key._playRate ) + static_cast<float64>( _key._variation ) * _variationSpan, duration ) );
     }
 
     float32 AnimationCrowdBucket::computeNextTime( float64 clock ) const
@@ -141,7 +137,7 @@ namespace sw
         if ( duration <= 0.0 )
             return 0.0f;
         const float64 elapsed = ( clock - _blendStartClock ) * static_cast<float64>( _key._playRate );
-        return static_cast<float32>( AnimationCrowdInternal::wrap( static_cast<float64>( _nextStartTime ) + elapsed, duration ) );
+        return static_cast<float32>( MathUtil::repeat( static_cast<float64>( _nextStartTime ) + elapsed, duration ) );
     }
 
     void AnimationCrowdBucket::evaluate( float64 clock )
@@ -195,8 +191,7 @@ namespace sw
         // 묶음 v 의 시각 = 시계 × 속도 + v × (길이 / 칸 수). 유닛 시각과의 차이를 칸 폭으로 나눠 반올림하면 가장 가까운 칸이다.
         const uint32  variationCount = MathUtil::max( _settings._variationsPerClip, 1u );
         const float64 span           = clipLength / static_cast<float64>( variationCount );
-        const float64 offset         = AnimationCrowdInternal::wrap( static_cast<float64>( request._time ) - _clock * static_cast<float64>( request._playRate ),
-                                                                     clipLength );
+        const float64 offset         = MathUtil::repeat( static_cast<float64>( request._time ) - _clock * static_cast<float64>( request._playRate ), clipLength );
         return MathUtil::roundToInt<uint32>( offset / span ) % variationCount;
     }
 

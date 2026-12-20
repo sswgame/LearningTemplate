@@ -864,7 +864,7 @@ namespace sw
         ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
-        pEntry->_listBinding.erase( pEntry->_listBinding.begin() + bindIndex );
+        VectorUtil::removeAt( pEntry->_listBinding, static_cast<size_t>( bindIndex ) );
         ++_bindingRevision;
         return true;
     }

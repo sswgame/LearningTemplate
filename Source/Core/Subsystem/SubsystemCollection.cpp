@@ -26,15 +26,10 @@ namespace sw
 
         struct SubsystemCollectionInternal
         {
-            /** @brief 이름의 노드 자리입니다. 없으면 비어 있습니다. */
+            /** @brief 이름의 노드 자리입니다. 없으면 비어 있습니다. 글자로 견준다(`string_view` 쪽 `==`, 포인터 견주기가 아니다). */
             [[nodiscard]] static optional<uint32> findNodeIndex( const vector<SubsystemNode>& listNode, string_view name )
             {
-                for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( listNode.size() ); ++nodeIndex )
-                {
-                    if ( string_view{ listNode[nodeIndex]._pName } == name )
-                        return nodeIndex;
-                }
-                return nullopt;
+                return VectorUtil::findIndexBy<&SubsystemNode::_pName, uint32>( listNode, name );
             }
 
             /** @brief 의존 이름을 노드 자리로 풉니다. 모르는 이름이면 `ErrorKind::NotFound`(대상 `A -> B`)입니다. */
