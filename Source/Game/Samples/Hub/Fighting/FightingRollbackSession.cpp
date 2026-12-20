@@ -23,7 +23,6 @@ namespace sw
         , _pMatch{ nullptr }
         , _localPlayer{ 0 }
         , _nextFrame{ 0 }
-        , _matchID{ 0 }
         , _bFault{ SW_FALSE }
         , _bPeerJoined{ SW_FALSE }
         , _reserved{ 0 }
@@ -51,7 +50,9 @@ namespace sw
         }
         // 판 번호는 서버 월드의 세대다 - 판마다 씬을 다시 열므로 두 쪽이 함께 아는 값이고, 같은 연결의 재대결에서 지난 판의 늦은 입력이 거절된다.
         RollbackDesc config;
-        config._matchID = pNetSession->getRouter().getWorldGeneration();
+        // 클라이언트는 서버의 세대를 받기 전에 열릴 수 있다 - 세션이 `onWorldOpened` 로 새 세대를 따라간다.
+        config._matchID            = pNetSession->getRouter().getWorldGeneration();
+        config._bMatchFollowsWorld = true;
         if ( _session.initialize( &pNetSession->getPeers(), this, kPlayerCount, localPlayer, config ) == false )
         {
             _handlerSubscription.reset();
@@ -59,7 +60,6 @@ namespace sw
         }
         _pNetSession = pNetSession;
         _localPlayer = localPlayer;
-        _matchID     = config._matchID;
         SW_LOG_INFO_ID( "FightingRollback.Opened", "[Fighting] rollback match - you are player %# (%#)", localPlayer, localPlayer == 0 ? "host, left" : "client, right" );
         return true;
     }
@@ -71,7 +71,6 @@ namespace sw
         _pMatch      = nullptr;
         _localPlayer = 0;
         _nextFrame   = 0;
-        _matchID     = 0;
         _bFault      = SW_FALSE;
         _bPeerJoined = SW_FALSE;
         _listHeldEvent.clear();
@@ -101,7 +100,7 @@ namespace sw
         if ( peers.isServer() )
             return peers.getInWorldCount() > 0;
         // 서버가 다음 씬을 열면 세대가 달라진다 - 그 뒤의 입력은 지난 판의 것이라 서버가 받지 않는다.
-        return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == _matchID;
+        return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == _session.getMatchID();
     }
 
     bool FightingRollbackSession::advance( FightingMatch& match, const InputFrame& localInput )

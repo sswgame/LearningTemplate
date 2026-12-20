@@ -335,6 +335,28 @@ SW_TEST_CASE( NetLockstepTest, RollbackIgnoresInputsOutsideTheFrameWindow )
 }
 
 /**
+ * @brief [NetLockstepTest] 판 번호가 서버 월드 세대를 따르는 롤백 세션은 첫 프레임 전에만 새 세대를 받아 번호를 바꾼다(먼저 열린 클라이언트가 서버의 세대를 따라간다)
+ */
+SW_TEST_CASE( NetLockstepTest, RollbackMatchFollowsTheWorldGenerationBeforeTheFirstFrame )
+{
+    NetLockstepTestInternal::InputRecordingGame game;
+    RollbackSession                             follower;
+    RollbackDesc                                settings;
+    settings._bMatchFollowsWorld = true;
+    SW_REQUIRE_TRUE( follower.initialize( nullptr, &game, 2, 1, settings ) );
+    follower.onWorldOpened( 5 );
+    SW_EXPECT_EQUAL( 5u, follower.getMatchID() );
+    SW_REQUIRE_TRUE( follower.advanceFrame( 0 ) );
+    follower.onWorldOpened( 6 ); // 판이 돌기 시작했으면 상대와 갈라지지 않게 번호를 지킨다
+    SW_EXPECT_EQUAL( 5u, follower.getMatchID() );
+
+    RollbackSession fixedMatch;
+    SW_REQUIRE_TRUE( fixedMatch.initialize( nullptr, &game, 2, 1, RollbackDesc{} ) );
+    fixedMatch.onWorldOpened( 5 );
+    SW_EXPECT_EQUAL( 0u, fixedMatch.getMatchID() );
+}
+
+/**
  * @brief [NetLockstepTest] 같은 연결에서 다음 판을 열면 지난 판(다른 판 번호)의 늦은 입력 · 체크섬 · 이탈 · 롤백 입력은 새 판에 닿지 않고, 깨진 메시지로 보지도 않는다
  */
 SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )

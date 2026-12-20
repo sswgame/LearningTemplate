@@ -75,6 +75,8 @@ namespace sw
         int32 _maxFrameAdvantage{ 2 }; ///< 상대보다 이 프레임 수를 넘겨 앞서면 한 프레임 쉰다. 0이면 쉬지 않는다
         PROPERTY()
         uint32 _matchID{ 0 }; ///< 판 번호. 방 · 매치가 정해 모두에게 같은 값을 준다 — 비신뢰 채널이라 지난 판의 입력이 다음 판에 늦게 올 수 있다(GGPO 의 동기 난수 자리)
+        PROPERTY()
+        bool _bMatchFollowsWorld{ false }; ///< 판 번호가 서버 월드의 세대다(`NetMessageRouter::getWorldGeneration`) — 먼저 열려 옛 세대를 든 클라이언트가 새 세대를 받아 갈아 끼운다(`LockstepDesc` 와 같다)
     };
 } // namespace sw
 
@@ -114,7 +116,10 @@ namespace sw
         bool advanceFrame( uint8 localInput );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
         NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body );
+        /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
+        void onWorldOpened( uint32 generation ) override;
 
+        uint32            getMatchID() const { return _settings._matchID; }
         int32             getFrame() const { return _frame; }
         const DevCounter& getRollbackCount() const { return _rollbackCount; }
         /** @brief 확인된 상대 입력보다 너무 앞서 멈춘 횟수입니다. */
