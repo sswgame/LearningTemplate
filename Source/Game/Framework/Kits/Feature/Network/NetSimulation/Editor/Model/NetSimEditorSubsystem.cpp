@@ -194,7 +194,8 @@ namespace sw::editor
             EditorPreviewEnvironment environment;
             environment._bFloor    = framing._floorSize > 0.0f;
             environment._floorSize = framing._floorSize;
-            (void)pViewport->spawnEnvironment( environment ); // 붙인 월드 씬에 더한다. 만든 수는 쓰지 않는다 — 실패해도 씬은 키 라이트 없이 그려진다
+            if ( pViewport->spawnEnvironment( environment ) == false ) // 붙인 월드 씬에 더한다(실패 오류는 spawnEnvironment 가 남겼다)
+                return nullptr;
         }
         _listView.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
         return _listView.back()._pViewport.get();

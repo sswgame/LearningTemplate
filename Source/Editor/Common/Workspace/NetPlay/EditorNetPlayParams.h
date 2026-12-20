@@ -39,8 +39,10 @@ namespace sw::editor
 
         /** @brief 플레이어 수(`_clientCount`) · 창 열 수의 상한입니다. 위젯과 명령줄 읽기(ViewModel)가 같은 값을 본다. */
         static constexpr int32 kMaxPlayerCount = 8;
-        /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다. 세션 시작 검사가 본다. PROPERTY 의 Min · Max 는 리터럴만 받아 같은 값을 다시 적고, 테스트가 둘을 맞춘다. */
+        /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다. 세션 시작 검사와 PROPERTY 의 Min 이 본다. */
         static constexpr int32 kMinWindowSide = 64;
+        /** @brief 창 배치 한 변의 가장 큰 픽셀 수입니다(8K 너비). 입력 칸이 이 안으로 맞춘다. */
+        static constexpr int32 kMaxWindowSide = 7680;
         /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. 클라이언트는 1 부터다. 세션과 Multiplayer 창 View 가 함께 보도록 이 값 헤더에 둔다. */
         static constexpr int32 kServerProcessIndex = 0;
         /** @brief Sync 탭이 견주는 상태 해시 이력 칸 수(A · B)입니다. `EditorStateHashCompare` 와 Sync 탭 View 가 함께 본다. */
@@ -56,14 +58,14 @@ namespace sw::editor
         string _traceFolder{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
         PROPERTY( Required, Min = 1.0, Units = s )
         Duration _stopTimeout{ Duration::fromSeconds( 15 ) };
-        PROPERTY( Required, Min = 1, Max = 8 )
-        int32 _clientCount{ 2 }; ///< 플레이어 수. 전용 서버이면 클라이언트 수이고, 리슨 호스트이면 호스트를 포함한 수이다. Max 는 `kMaxPlayerCount` 다(메타데이터는 리터럴만 받는다)
-        PROPERTY( Required, Min = 64 )
+        PROPERTY( Required, Min = 1, Max = kMaxPlayerCount )
+        int32 _clientCount{ 2 }; ///< 플레이어 수. 전용 서버이면 클라이언트 수이고, 리슨 호스트이면 호스트를 포함한 수이다
+        PROPERTY( Required, Min = kMinWindowSide )
         int32 _windowWidth{ 960 }; ///< 창 배치를 켜면 `App` 창마다 주는 클라이언트 영역 너비(픽셀)
-        PROPERTY( Required, Min = 64 )
+        PROPERTY( Required, Min = kMinWindowSide )
         int32 _windowHeight{ 540 }; ///< 위와 같다(높이)
-        PROPERTY( Required, Min = 1, Max = 8 )
-        int32 _windowColumnCount{ 2 }; ///< 창을 한 줄에 놓는 수. 넘으면 다음 줄로 내려간다. Max 는 `kMaxPlayerCount` 다
+        PROPERTY( Required, Min = 1, Max = kMaxPlayerCount )
+        int32 _windowColumnCount{ 2 }; ///< 창을 한 줄에 놓는 수. 넘으면 다음 줄로 내려간다
         PROPERTY( Required )
         uint16 _port{ 0 }; ///< 0 이면 비어 있는 UDP 포트를 고른다
         PROPERTY( Required )

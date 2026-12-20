@@ -38,9 +38,6 @@ namespace sw::editor
     private:
         /** @brief "Step" 이 한 번에 돌릴 수 있는 서버 틱 상한입니다. */
         static constexpr int32 kMaxStepTickCount = 600;
-        /** @brief 창 배치 크기 입력의 범위(픽셀)입니다. 아래는 `EditorNetPlayParams` 의 `Min` 과 같다. */
-        static constexpr int32 kMinWindowSide = 64;
-        static constexpr int32 kMaxWindowSide = 7680;
 
     public:
         MultiplayerSessionTab();
@@ -166,8 +163,8 @@ namespace sw::editor
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowColumns" ), &playParams._windowColumnCount, 1, 1 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowColumns" ) );
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
-        const int32 width   = MathUtil::clamp( playParams._windowWidth, kMinWindowSide, kMaxWindowSide );
-        const int32 height  = MathUtil::clamp( playParams._windowHeight, kMinWindowSide, kMaxWindowSide );
+        const int32 width   = MathUtil::clamp( playParams._windowWidth, EditorNetPlayParams::kMinWindowSide, EditorNetPlayParams::kMaxWindowSide );
+        const int32 height  = MathUtil::clamp( playParams._windowHeight, EditorNetPlayParams::kMinWindowSide, EditorNetPlayParams::kMaxWindowSide );
         const int32 columns = MathUtil::clamp( playParams._windowColumnCount, 1, EditorNetPlayParams::kMaxPlayerCount );
         bChanged |= width != playParams._windowWidth || height != playParams._windowHeight || columns != playParams._windowColumnCount;
         playParams._windowWidth       = width;
