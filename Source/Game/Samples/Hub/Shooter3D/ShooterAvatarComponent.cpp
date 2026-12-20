@@ -165,25 +165,29 @@ namespace sw
         // 리그는 메시(외형)가 묶인 뒤에 준비된다 — 그 전 프레임은 넣을 곳이 없다.
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return;
-        const hashed_string node( _strideNode );
-        const bool          bScale     = pModifier->setNodeControl( node, hashed_string( "stride_scale" ), strideScale );
-        const bool          bDirection = pModifier->setNodeControl( node, hashed_string( "direction_x" ), localVelocity._y ) && pModifier->setNodeControl( node, hashed_string( "direction_z" ), localVelocity._x );
-        const bool          bMissing   = bScale == false || bDirection == false;
-        _lastStrideScale               = strideScale;
+        // 프레임마다 부르므로 이름은 한 번만 intern 한다(`hashed_string` 만들기는 전역 표 조회다).
+        static const hashed_string kStrideScale( "stride_scale" );
+        static const hashed_string kDirectionX( "direction_x" );
+        static const hashed_string kDirectionZ( "direction_z" );
+        const bool                 bScale     = pModifier->setNodeControl( _strideNode, kStrideScale, strideScale );
+        const bool                 bDirection = pModifier->setNodeControl( _strideNode, kDirectionX, localVelocity._y ) && pModifier->setNodeControl( _strideNode, kDirectionZ, localVelocity._x );
+        const bool                 bMissing   = bScale == false || bDirection == false;
+        _lastStrideScale                      = strideScale;
         ++_strideAppliedCount;
         if ( bMissing && _bStrideErrorShown == SW_FALSE )
         {
             _bStrideErrorShown = SW_TRUE;
-            SW_LOG_ERROR_ID( "ShooterAvatar.PoseModifierRigNo", "[Shooter] pose modifier rig '%#' has no StrideWarping node '%#' - foot sliding beyond the play rate range stays", pModifier->getRigPath(), _strideNode );
+            SW_LOG_ERROR_ID( "ShooterAvatar.PoseModifierRigNo", "[Shooter] pose modifier rig '%#' has no StrideWarping node '%#' - foot sliding beyond the play rate range stays", pModifier->getRigPath(), _strideNode.c_str() );
         }
     }
 
     void ShooterAvatarComponent::sampleGunJerk( bool bMoving )
     {
+        static const hashed_string          kMainHandSlot( "MainHand" ); // 프레임마다 부른다 — 이름은 한 번만 intern 한다
         const GameObjectManager*            pManager    = findManager();
         const SceneComponent*               pScene      = findOwnerScene();
         const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
-        const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( hashed_string( "MainHand" ) ) ) : nullptr;
+        const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( kMainHandSlot ) ) : nullptr;
         const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
         const bool                          bGunPlaced  = pScene != nullptr && pGunScene != nullptr;
         if ( bMoving == false || bGunPlaced == false )

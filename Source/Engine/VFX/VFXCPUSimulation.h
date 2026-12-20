@@ -130,12 +130,14 @@ namespace sw
         [[nodiscard]] bool resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const;
 
     private:
-        VFXEmitterClock      _clock;
-        uint64               _seed;
-        vector<Particle>     _listParticle;
-        vector<uint32>       _listFreeSlot; ///< 빈 인스턴스 칸(스택) — 살아 있는 입자의 칸과 합쳐 `0 ~ _maxParticles - 1` 이다
-        VFXEmitterUserValues _userValues;
-        float4x4             _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
-        uint8                _bWarnedPoolFull : 1;
+        VFXEmitterClock  _clock;
+        uint64           _seed;
+        vector<Particle> _listParticle;
+        vector<uint32>   _listFreeSlot; ///< 빈 인스턴스 칸(스택) — 살아 있는 입자의 칸과 합쳐 `0 ~ _maxParticles - 1` 이다
+        /// 띠의 줄 세우기 버퍼(재사용 — `writeParticles` 가 프레임마다 띠 방출기마다 부른다). 한 시뮬레이션은 한 스레드가 쓴다.
+        mutable vector<uint32> _listOrderScratch;
+        VFXEmitterUserValues   _userValues;
+        float4x4               _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
+        uint8                  _bWarnedPoolFull : 1;
     };
 } // namespace sw
