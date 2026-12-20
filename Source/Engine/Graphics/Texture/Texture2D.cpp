@@ -501,7 +501,7 @@ namespace sw
         const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
         if ( isRenderTarget() && colorSpace == RenderTargetColorSpace::Undeclared )
         {
-            SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (TextureCache::declareRenderTarget)",
+            SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (IRenderTargetDeclarationSink::declareRenderTarget)",
                                   _path.c_str() );
         }
         return isSampledLinear( _format, colorSpace );

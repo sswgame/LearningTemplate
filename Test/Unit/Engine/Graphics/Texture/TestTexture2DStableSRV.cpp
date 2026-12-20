@@ -171,7 +171,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     constexpr string_view kPath = "rendertarget/test_device_change";
     TextureCache          cache;
     cache.linkDevice( &device );
-    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
     TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     SW_REQUIRE_FALSE( load.isReady() );
@@ -204,12 +204,12 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );
-    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
     SW_EXPECT_TRUE( pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear );
     SW_EXPECT_TRUE( Texture2D::isSampledLinear( RHIFormat::R8G8B8A8_UNORM, pTexture->getRenderTargetColorSpace() ) );
     SW_EXPECT_FALSE( Texture2D::isSampledLinear( RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::DisplaySignal ) );
 
-    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
     SW_EXPECT_TRUE( pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear );
     pTexture->releaseRHI( &device ); // 장치가 내려간다 — 올린 텍스처를 장치 없이 지우지 않는다
     load.reset();
@@ -242,8 +242,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     SW_REQUIRE_TRUE( signalSRV != kInvalidDescriptorIndex );
     SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, pSignal ), kIndex );
     SW_EXPECT_TRUE( Texture2D::isAwaitingColorSpace( string( kSignal ), pSignal ) );
-    cache.declareRenderTarget( kLinear, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
-    cache.declareRenderTarget( kSignal, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kLinear, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kSignal, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
     SW_EXPECT_FALSE( Texture2D::isAwaitingColorSpace( string( kSignal ), pSignal ) );
     SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, pLinear->getStableSRV(), kIndex, pLinear ), kIndex );
     SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, pSignal ), kIndex | shaderslot::kMaterialTextureDisplaySignalBit );
@@ -309,7 +309,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, LoadCompletionKeepsSRVUploadedByDeviceChan
     constexpr string_view kPath = "rendertarget/test_device_change_first";
     TextureCache          cache;
     cache.linkDevice( &device );
-    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
     TextureHandle    load     = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );

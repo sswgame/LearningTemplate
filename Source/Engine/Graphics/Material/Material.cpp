@@ -1230,15 +1230,15 @@ namespace sw
             }
             if ( prop._type == MaterialPropertyKind::Color )
             {
-                MaterialXML::appendBoolAttribute( item, "bHdr", prop._bHDR );
-                MaterialXML::appendBoolAttribute( item, "bSrgb", prop._bSRGB );
+                item.setAttribute( "bHdr", prop._bHDR != SW_FALSE ); // 비트 필드는 bool 로 바꿔 넘긴다(정수 오버로드는 "1" 로 쓴다)
+                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
             }
             if ( MaterialPacking::isTextureType( prop._type ) )
-                MaterialXML::appendBoolAttribute( item, "bSrgb", prop._bSRGB );
+                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
             if ( prop._bHidden )
-                MaterialXML::appendBoolAttribute( item, "bHidden", true );
+                item.setAttribute( "bHidden", true );
             if ( prop._bAdvanced )
-                MaterialXML::appendBoolAttribute( item, "bAdvanced", true );
+                item.setAttribute( "bAdvanced", true );
 
             if ( prop._listEnumEntry.empty() == false )
             {

@@ -24,7 +24,7 @@ namespace sw
          * @brief 텍스처 에셋 종류입니다(등록은 `Texture2D.cpp` 의 `SW_ASSET_TYPE`). 전용 서버 패키지가 빼는 묶음 `Texture` 다.
          * @details 텍스처 칸(`AssetRef<Texture2D>`)은 파일이나 렌더 텍스처를 가리킨다 — 유니티 `Texture` 칸의 `RenderTexture`, 언리얼 `UTexture` 칸의 `UTextureRenderTarget2D` 와 같다.
          */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef{ "Texture", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "Texture" }.withRuntimePath( AssetPathRule{ IRenderTargetDeclarationSink::kPathPrefix, {}, {} } );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef{ IRenderTargetDeclarationSink::kTextureAssetName, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "Texture" }.withRuntimePath( AssetPathRule{ IRenderTargetDeclarationSink::kPathPrefix, {}, {} } );
     };
 
     /** @brief `Texture2D` 가 완전하지 않은 곳에서도 칸의 종류를 안다. */

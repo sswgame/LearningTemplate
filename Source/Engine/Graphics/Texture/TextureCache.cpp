@@ -435,8 +435,6 @@ namespace sw
         SW_GLOBAL_VARIABLE( int32, gv_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
     } // namespace
 
-    static_assert( string_view{ TextureCache::kAssetKindName } == Texture2D::kAssetType._name, "the texture cache is registered under the texture asset type's name" );
-
     TextureCache::TextureCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
         , _impl{ sw::make_shared<Impl>() }
@@ -1321,7 +1319,7 @@ namespace sw
         (void)_impl->_entryTable.eraseIfUnused( it, pErased );
     }
 
-    void TextureCache::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
+    void TextureCache::RenderTargetDeclarationSink::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
     {
         const bool bInvalidDeclaration = isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
         if ( bInvalidDeclaration )
@@ -1334,8 +1332,8 @@ namespace sw
         const string key = AssetIndex::toCacheKey( relativePath );
         // 충돌 로그는 잠금을 푼 뒤에 쓴다(잠금은 잎 잠금이다). 잠금보다 먼저 만들어야 나중에 풀린다.
         const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        RenderTargetDeclaration& declaration = _mapRenderTargetDeclaration[key];
+        UniqueLock<shared_mutex> lock{ _owner._impl->_mutex };
+        RenderTargetDeclaration& declaration = _owner._mapRenderTargetDeclaration[key];
         declaration._width                   = width;
         declaration._height                  = height;
         if ( declaration._colorSpace != RenderTargetColorSpace::Undeclared && declaration._colorSpace != colorSpace )
@@ -1346,8 +1344,8 @@ namespace sw
         }
         declaration._colorSpace = colorSpace;
         // 머티리얼이 먼저 빌려 이미 만든 텍스처도 이 공간을 갖는다(UI 가 읽는 판정 `Texture2D::isSampledLinear`).
-        const auto it = _impl->_entryTable.find( key );
-        if ( it != _impl->_entryTable.end() && it->second._texture != nullptr )
+        const auto it = _owner._impl->_entryTable.find( key );
+        if ( it != _owner._impl->_entryTable.end() && it->second._texture != nullptr )
             it->second._texture->setRenderTargetColorSpace( colorSpace );
     }
 
