@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @struct PreparedGraphicsPSO
-     * @brief 서술 하나의 앞단 결과입니다. 서술은 부르는 쪽이 들고 `prepare` · `create` 에 같은 것을 넘긴다(생성이 지문으로 단언한다).
+     * @brief 서술 하나의 앞단 결과입니다. 서술은 `prepare` 만 받고 스테이지가 들고 가므로 `create` 는 서술을 다시 받지 않는다.
      */
     struct SW_API PreparedGraphicsPSO
     {
@@ -32,7 +32,7 @@ namespace sw
         /** @brief 앞단을 짓습니다. 장치 자원 · 공유 상태를 쓰지 않아(캐시는 자기 잠금) 작업 풀 본문에서 서로 다른 칸으로 함께 불러도 된다. */
         void prepare( const IRHIDevice& device, const RHIPipelineStateDesc& desc, ShaderBindingLayoutCache& layoutCache );
         /** @brief 앞단으로 PSO 를 만듭니다(구간 `RT.PSO.create`). 앞단이 실패했으면 빈 값이다. 한 스레드가 차례로 부른다. */
-        [[nodiscard]] RHIPipelineState create( IRHIDevice& device, const RHIPipelineStateDesc& desc ) const;
+        [[nodiscard]] RHIPipelineState create( IRHIDevice& device ) const;
         /** @brief @p pso(이 앞단으로 만든 것)의 레이아웃입니다. 만들지 못했으면 nullptr 이다. */
         [[nodiscard]] const ShaderBindingLayout* findLayout( const RHIPipelineState& pso ) const { return pso.isValid() ? _pLayout : nullptr; }
     };

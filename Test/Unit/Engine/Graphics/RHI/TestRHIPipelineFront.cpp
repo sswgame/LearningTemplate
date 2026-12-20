@@ -36,7 +36,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
 
 /**
  * @brief [RHIPipelineFrontTest] 앞단(컴파일 · 리플렉션)과 생성을 나눠 불러도 PSO 가 선다 — 렌더 스레드가 앞단을 작업자에 나누고 생성만 차례로 하는 길(`PreparedGraphicsPSO`)
- * @details 변이: `compilePipelineStages` 가 서술 지문을 적지 않으면 첫 단언이, 생성이 받은 스테이지 대신 다시 컴파일하거나 묶임 검사를 앞단에서 빼면 묶기 전 단언이 진다.
+ * @details 변이: `compilePipelineStages` 가 서술을 싣지 않으면 첫 단언이, 생성이 받은 스테이지 대신 다시 컴파일하거나 묶임 검사를 앞단에서 빼면 묶기 전 단언이 진다.
  */
 SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )
 {
@@ -55,9 +55,9 @@ SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )
 
     RHICompiledGraphicsStages stages;
     SW_REQUIRE_TRUE( device.compilePipelineStages( desc, stages ) );
-    SW_EXPECT_EQUAL( desc.computeHash(), stages._sourceDescHash );
+    SW_EXPECT_EQUAL( desc.computeHash(), stages._desc.computeHash() );
     RHIPipelineState graphics;
-    SW_EXPECT_TRUE( graphics.createGraphics( device, desc, stages ) );
+    SW_EXPECT_TRUE( graphics.createGraphics( device, stages ) );
 
     RHICompiledShaderStage computeStage;
     SW_REQUIRE_TRUE( device.compileComputeStage( "engine/shaders/cull.hlsl", {}, {}, computeStage ) );

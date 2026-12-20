@@ -245,7 +245,7 @@ namespace sw
 
         /**
          * @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`).
-         * @details 콜백은 값으로 받아 요청에 옮겨 담는다(아래 둘도 같다). 캡처가 델리게이트 인라인 버퍼를 넘는 완료(팩 읽기 계획을 든 완료)는 `const&` 면 읽기마다 힙을 한 번 더 잡는다.
+         * @details 콜백은 값으로 받아 요청에 옮겨 담는다(아래 둘도 같다). `const&` 면 읽기마다 델리게이트 복사가 한 번 더 든다.
          */
         AsyncReadHandle read( const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
         /** @brief 이미 연 파일의 @p range 를 읽습니다(팩처럼 한 파일을 여러 번 읽을 때 — 열기가 없다). */

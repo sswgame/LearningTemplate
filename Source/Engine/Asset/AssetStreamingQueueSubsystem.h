@@ -65,7 +65,7 @@ namespace sw
         /**
          * @brief 에셋 바이트를 백그라운드에서 읽어 완료 콜백으로 넘깁니다. 받지 못했으면(빈 경로) 무효 요청입니다. 있는지만 볼 때도 이것을 쓴다(성공이 곧 있음이다).
          * @details 찾기 태스크는 `AsyncFileIOSubsystem::toTaskPriority` 의 큐에 싣고, 바이트 읽기는 @p priority 그대로 IO 큐에 건다. 진행 중인 같은 경로에 붙은 요청은 그 읽기의 우선순위를 따른다.
-         *          @p onComplete 는 값으로 받아 요청자 칸에 옮겨 담는다(힙 람다를 복사해 다시 할당하지 않는다).
+         *          @p onComplete 는 값으로 받아 요청자 칸에 옮겨 담는다(델리게이트 복사를 한 번 줄인다).
          */
         StreamingRequest requestAssetData( string_view assetPath, Priority priority = Priority::Normal, OnStreamingDataCompleteDelegate onComplete = {} );
 

@@ -235,7 +235,7 @@ namespace sw
 
         vector<RequestCallback> listCallback = std::move( state._listCallback );
         state._listCallback.clear();
-        // 콜백은 옮긴다 — 복사하면 캡처가 인라인 버퍼를 넘는 콜백은 완료마다 힙을 한 번 더 잡는다.
+        // 콜백은 옮긴다 — 복사하면 완료마다 델리게이트 복사가 한 번 더 든다.
         const auto pushData = [&]( RequestCallback& callback, vector<uint8>&& itemBytes )
         {
             CompletedItem item{};

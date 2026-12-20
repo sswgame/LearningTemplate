@@ -608,12 +608,12 @@ namespace sw
          */
         [[nodiscard]] bool compilePipelineStages( const RHIPipelineStateDesc& desc, RHICompiledGraphicsStages& outStages ) const;
         /**
-         * @brief 앞단을 마친 @p stages(같은 @p desc 로 `compilePipelineStages` 가 지은 것)로 PSO 를 만듭니다. 실패는 오류 로그와 핸들 0 이다.
+         * @brief 앞단을 마친 @p stages(`compilePipelineStages` 가 지은 것, 서술은 `stages._desc`)로 PSO 를 만듭니다. 실패는 오류 로그와 핸들 0 이다.
          * @details 모든 그래픽스 PSO 생성이 지나는 한 입구다 — 드라이버 링크 · 특수화(GL 은 프레임 하나에 수십 초)를 컴파일 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`)에 센다.
          *          자동화 시한이 그 시간을 뺀다. 백엔드는 그 바이트코드 서술(`RHICompiledGraphicsStages`)만 받는다(`createPipelineStateNative`).
          *          핸들 칸 번호가 부른 차례를 따르므로 결정적 실행은 한 스레드가 늘 같은 차례로 부른다(병렬로 부르면 핸들 값이 실행마다 달라진다).
          */
-        RHIPipelineStateHandle createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages );
+        RHIPipelineStateHandle createPipelineState( const RHIResourceCreateKey&, const RHICompiledGraphicsStages& stages );
 
         /**
          * @brief 컴퓨트 PSO 의 앞단(컴파일 · 리플렉션 · 장치 기능 · groupshared 대조)입니다. 작업 풀에서 불러도 된다(`compilePipelineStages` 와 같은 까닭). 빈 경로 · 실패면 false 다.

@@ -478,7 +478,7 @@ namespace sw
         /**
          * @brief 새 델리게이트를 등록하고 그 등록을 소유하는 구독을 반환합니다.
          * @details 구독이 사라지면 항목이 빠집니다. 반환값을 버리면 그 자리에서 풀리므로 받지 않는 호출은 컴파일되지 않습니다(`[[nodiscard]]`).
-         *          값으로 받아 옮겨 담는다 — `const&` 로 받아 복사하면 힙 람다는 더할 때마다 한 번 더 잡는다.
+         *          값으로 받아 옮겨 담는다 — `const&` 로 받으면 더할 때마다 델리게이트 복사가 한 번 더 든다.
          */
         [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
