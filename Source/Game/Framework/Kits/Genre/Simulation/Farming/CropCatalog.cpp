@@ -90,10 +90,8 @@ namespace sw
         for ( uint32 cropIndex = 0; cropIndex < static_cast<uint32>( _catalog.getCount() ); ++cropIndex )
         {
             const CropDef& crop = _catalog.getAt( cropIndex );
-            if ( _mapSeedIndex.find( crop._seedItem ) == _mapSeedIndex.end() )
-                _mapSeedIndex[crop._seedItem] = cropIndex;
-            if ( _mapProduceIndex.find( crop._produceItem ) == _mapProduceIndex.end() )
-                _mapProduceIndex[crop._produceItem] = cropIndex;
+            _mapSeedIndex.try_emplace( crop._seedItem, cropIndex );
+            _mapProduceIndex.try_emplace( crop._produceItem, cropIndex );
         }
     }
 

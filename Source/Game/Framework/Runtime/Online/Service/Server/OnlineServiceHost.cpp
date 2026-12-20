@@ -438,9 +438,10 @@ namespace sw
         const auto boundIt = _mapAccountToConnection.find( accountID );
         if ( boundIt != _mapAccountToConnection.end() && boundIt->second != connection )
             return AccountLinkResult::AccountLinkedElsewhere;
-        const bool bNewlyBound             = boundIt == _mapAccountToConnection.end();
-        connectionIt->second._accountID    = accountID;
-        _mapAccountToConnection[accountID] = connection;
+        const bool bNewlyBound          = boundIt == _mapAccountToConnection.end();
+        connectionIt->second._accountID = accountID;
+        if ( bNewlyBound )
+            _mapAccountToConnection.emplace( accountID, connection );
         _requestServer.setPrincipal( connection, accountID ); // 멱등 범위 = 계정(재접속한 재시도도 잡힌다)
         if ( bNewlyBound )
         {

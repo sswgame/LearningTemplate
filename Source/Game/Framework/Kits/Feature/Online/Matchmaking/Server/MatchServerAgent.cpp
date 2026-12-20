@@ -245,9 +245,8 @@ namespace sw
                 _pRouter->submit( CacheRequest::makeScoreRemove( listKey.view(), member._member ) ); // 끝난 경기이다. 기록은 수명으로 이미 사라졌다
                 continue;
             }
-            if ( _mapRecordToExpires.count( member._member ) != 0 )
+            if ( _mapRecordToExpires.try_emplace( member._member, UnixMilliseconds{ member._score } ).second == false )
                 continue;
-            _mapRecordToExpires[member._member] = UnixMilliseconds{ member._score };
             _pRouter->submit( CacheRequest::makeGet( MatchQueueLogic::MatchRecordKey{ _serverID, member._member }.view() ), _replyOwner, [this, recordName = member._member]( const CacheReply& recordReply )
             { onRecordReply( recordName, recordReply ); } );
         }

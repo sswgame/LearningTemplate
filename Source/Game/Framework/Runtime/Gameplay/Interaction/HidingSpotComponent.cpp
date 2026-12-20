@@ -58,9 +58,8 @@ namespace sw
     {
         SmartObjectComponent*  pSmart = findSiblingComponent<SmartObjectComponent>();
         const GameObjectHandle handle = who.getHandle();
-        if ( VectorUtil::contains( _listOccupant, handle ) == false )
+        if ( VectorUtil::removeValue( _listOccupant, handle ) == 0 )
             return false;
-        VectorUtil::removeValue( _listOccupant, handle );
         setCanEverTick( _listOccupant.empty() == false );
         if ( pSmart != nullptr )
             (void)pSmart->releaseSlot( who ); // 차지가 다른 길로 이미 풀렸을 수 있다 — 태그는 이 컴포넌트가 붙인 것이라 늘 뗀다
