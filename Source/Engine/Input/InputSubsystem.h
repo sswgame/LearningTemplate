@@ -34,6 +34,7 @@ namespace sw
 {
     struct InputSettings;
     struct NativeWindowEvent;
+    struct PlatformInputEvent;
     struct WindowTextInputArea;
     struct WindowTextInputEvent;
 
@@ -564,6 +565,13 @@ namespace sw
         bool isMouseButtonConsumed( MouseButton button ) const;
         /** @brief Alt 를 누르거나 뗐습니다. 누르는 동안 잠금을 쉽니다. */
         void onPlatformAltChanged( bool bHeld );
+        /** @brief 창이 옮겨 준 키 하나를 큐에 넣습니다. 모르는 키는 버리고, Alt 면 잠금 상태를 갱신합니다(Win32 · X11 과 같은 규칙). 키 번호 → 엔진 키는 플랫폼 파일이 한다. */
+        void postPlatformKey( Key key, bool bDown );
+        /**
+         * @brief 창이 `PlatformInputEvent` 로 낸 입력 중 플랫폼이 달라도 뜻이 같은 것(포커스 · 포인터 이동 · 들어옴 · 나감 · 버튼 · 휠 · 상대 이동)을 큐에 넣습니다.
+         * @details 키 · 손가락 · 패드 종류는 번호의 뜻이 플랫폼마다라 부르는 쪽(웹 · Android · Wayland 의 `processNativeEvent`)이 맡는다 — 그 종류가 오면 아무것도 하지 않는다.
+         */
+        void postPlatformPointerInput( const PlatformInputEvent& input );
         /**
          * @brief 활성 창이 지금 OS 전경인지 플랫폼에 묻습니다. 창이 없으면(단위 테스트) 추적해 둔 값을 반환합니다.
          * @details 게임이 잠금을 처음 켜는 순간에 쓴다. 그때까지 포커스 메시지를 하나도 받지 못했을 수 있다(창이 처음부터 뒤에 떴을 때).
@@ -626,7 +634,6 @@ namespace sw
         vector<QueuedRawEvent>                    _listQueuedEvent;         /**< 큐에서 꺼낸 칸입니다 — 뒤 입력 프레임 번호가 붙은 칸은 그 프레임의 beginFrame() 까지 넣은 순서대로 남는다. */
         vector<FramePress>                        _listFramePress;          /**< 이번 프레임에 눌린 컨트롤마다 첫 누름 순간입니다(beginFrame 이 비우고 채운다). */
         float2                                    _frameLookDelta;          /**< 이번 프레임에 적용한 마우스 원시 이동량의 합입니다. */
-        int2                                      _lastPlatformPointer;     /**< 버튼 이벤트에 좌표가 없는 창(Wayland `wl_pointer.button`)이 쓰는 포인터의 마지막 자리입니다. */
         [[maybe_unused]] optional<int2>           _lastRawMouseAbsolute;    /**< 직전 절대 원시 마우스 보고의 화면 픽셀 좌표입니다(Win32 원격 데스크톱 · 가상 머신 — `Win32RawMouseUtil::readMotion`). 등록을 바꾸면 비운다. */
         ClockFunction                             _pfnNow;                  /**< 이벤트 시각과 프레임 창을 측정하는 시계입니다(`setClock`). */
         int64                                     _frameEndMicroseconds;    /**< 이번 `beginFrame` 의 시각입니다(폴링한 누름의 순간). 녹화 파일에 저장하는 이벤트 시각(`RawInputEvent::_timeMicroseconds`)과 견주므로 그 단위로 든다. */

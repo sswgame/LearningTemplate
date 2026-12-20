@@ -20,6 +20,7 @@
 namespace sw
 {
     struct NativeWindowEvent;
+    struct PlatformInputEvent;
     struct WindowMonitor;
     struct WindowMonitorRect;
 
@@ -513,6 +514,8 @@ namespace sw
         virtual void applyTextInputArea( const WindowTextInputArea& area ) = 0;
         /** @brief 조합 · 확정 글을 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 플랫폼 창만 부른다. */
         void dispatchTextInput( WindowTextInputKind kind, string_view text );
+        /** @brief 입력 하나(`PlatformInputEvent`)를 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 처리기가 없으면 버린다. 콜백 입력 창(웹 · Android)과 Wayland 창만 부른다. */
+        void dispatchPlatformInput( const PlatformInputEvent& input );
         /** @brief 파일 끌어 놓기 사건을 처리기(`registerFileDropHandler`)에 넘깁니다. 처리기가 없으면 버린다. 플랫폼 창만 부른다. */
         void dispatchFileDrop( const WindowFileDropEvent& event );
 

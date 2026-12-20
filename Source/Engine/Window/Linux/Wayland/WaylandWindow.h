@@ -3,7 +3,7 @@
  * @brief Linux Wayland 네이티브 창입니다(xdg-shell 최상위 창 · wl_seat 키보드 · 포인터). `SW_ENABLE_WAYLAND` 로 지은 리눅스 클라이언트에서만 실제로 돈다.
  * @details 고르는 것은 `GenericWindow::createPlatformWindow` 다 — 환경 변수 `SW_WINDOW_BACKEND=wayland` 이고 `WAYLAND_DISPLAY` 가 있을 때만 이 창이고, 아니면 X11 창이다
  *          (XWayland 가 있는 데스크톱에서는 X11 이 지금까지의 길이라 기본을 바꾸지 않는다). 확인은 CI 리눅스 잡의 headless 컴포지터(weston)에서만 한다.
- *          라이브러리 헤더(wayland-client · xkbcommon · 생성된 xdg-shell)는 .cpp 에만 있다. 입력은 `WaylandInputEvent` 로 모아 `NativeWindowEvent::kMessageWayland` 로 넘긴다.
+ *          라이브러리 헤더(wayland-client · xkbcommon · 생성된 xdg-shell)는 .cpp 에만 있다. 입력은 `PlatformInputEvent` 로 모아 `NativeWindowEvent::kMessagePlatformInput` 으로 넘긴다(`GenericWindow::dispatchPlatformInput`).
  *
  *          Wayland 에서 할 수 없는 것(클라이언트가 창 자리를 정하기 · 창 숨기기)은 하지 않는다 — 자리 함수는 아무것도 하지 않고, 숨기기는 오류를 남긴다.
  *          OpenGL 은 GLX 라 이 창에 붙지 않는다(EGL 길이 없다) — Vulkan 만 그린다(`VK_KHR_wayland_surface`).
