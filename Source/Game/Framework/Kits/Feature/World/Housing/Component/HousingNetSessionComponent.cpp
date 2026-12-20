@@ -25,8 +25,6 @@ namespace sw
         , _listPlotComponent{}
         , _listRequest{}
         , _listReply{}
-        , _routerSubscription{}
-        , _bServer{ SW_FALSE }
         , _bStarted{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -45,9 +43,8 @@ namespace sw
         // 링크가 없으면(혼자 하는 게임) 바탕이 이 훅을 부르지 않고, 부지는 편집을 바로 적용한다. 부지는 틱마다 등록표에서 찾아 열쇠가 필요 없다.
         (void)manager;
         (void)key;
-        _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         INetMessageHandler* pHandler = &_client;
-        if ( _bServer == SW_TRUE )
+        if ( isServer() )
         {
             HousingServerDesc config;
             config._maxRequestsPerTick = _maxRequestsPerTick;
@@ -60,17 +57,16 @@ namespace sw
         {
             _client.initialize( link._pPeers );
         }
-        _routerSubscription = registerSessionHandler( link, *pHandler, "Housing" );
-        _bStarted           = _routerSubscription.isActive() ? SW_TRUE : SW_FALSE;
+        startSession( link, *pHandler, "Housing" );
+        _bStarted = isStarted() ? SW_TRUE : SW_FALSE;
     }
 
     void HousingNetSessionComponent::onEndPlay()
     {
-        _routerSubscription.reset();
         _bStarted = SW_FALSE;
         _listPlot.clear();
         _listPlotComponent.clear();
-        Component::onEndPlay();
+        NetSessionComponent::onEndPlay();
     }
 
     void HousingNetSessionComponent::onTick( TickContext& context )
@@ -84,7 +80,7 @@ namespace sw
 
     void HousingNetSessionComponent::poll( GameObjectManager& manager )
     {
-        const bool bSkipped = _bStarted == SW_FALSE || ( _bServer == SW_TRUE && isActive() == false );
+        const bool bSkipped = _bStarted == SW_FALSE || ( isServer() && isStarted() == false );
         if ( bSkipped )
             return;
         _listPlot.clear();
@@ -96,12 +92,12 @@ namespace sw
             _listPlot.push_back( pPlot->makeNetPlot() );
             _listPlotComponent.push_back( pPlot );
         }
-        if ( _bServer == SW_TRUE )
+        if ( isServer() )
         {
             _server.update( _listPlot );
             return;
         }
-        if ( isActive() == false )
+        if ( isStarted() == false )
         {
             // 플레이 중에 세션이 닫혔다 — 닫힌 창구로 보내지 않고, 부지가 오지 않을 답을 기다리지 않게 한다(뒤에 낸 편집도 여기서 버린다).
             for ( HousingPlotComponent* pPlot : _listPlotComponent )

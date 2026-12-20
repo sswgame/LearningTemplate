@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Delegate/Subscription.h"
 
 #include "Engine/Object/Component/Component.h"
 
@@ -21,7 +22,6 @@ namespace sw
     class INetMessageHandler;
     struct NetLinkValue;
     class SceneIterationKey;
-    class Subscription;
 
     /**
      * @class NetSessionComponent
@@ -37,6 +37,13 @@ namespace sw
 
         /** @brief 링크를 찾아 있으면 `onNetSessionBegin` 을 부릅니다. 파생은 이 함수를 덮지 않고 훅에서 시작한다. */
         void onBeginPlay() final;
+        /** @brief `startSession` 로 단 처리기 등록을 풉니다. 파생이 덮으면 이 함수를 먼저 부른다. */
+        void onEndPlay() override;
+
+        /** @brief 이 월드의 넷 링크 역할이 서버입니다(`onNetSessionBegin` 부터 정해져 있다). */
+        bool isServer() const { return _bServer == SW_TRUE; }
+        /** @brief `startSession` 으로 처리기를 달고 아직 풀리지 않았습니다. */
+        bool isStarted() const { return _routerSubscription.isActive(); }
 
     protected:
         /**
@@ -46,11 +53,15 @@ namespace sw
         virtual void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) = 0;
 
         /**
-         * @brief 처리기 @p handler 를 링크의 라우터에 달고 시작 · 거절을 로그로 남깁니다(@p pSessionName 은 로그의 세션 이름). 메시지 영역을 다른 처리기가 쥐었으면 빈 구독입니다.
-         * @details 받은 구독은 파생이 처리기보다 뒤에 선언한 멤버에 둔다 — 처리기보다 먼저 풀린다. `onEndPlay` 에서 푼다.
+         * @brief 처리기 @p handler 를 링크의 라우터에 달고 시작 · 거절을 로그로 남깁니다(@p pSessionName 은 로그의 세션 이름). 메시지 영역을 다른 처리기가 쥐었으면 달리지 않아 `isStarted` 가 false 입니다.
+         * @details 등록은 이 바탕이 쥐고 `onEndPlay` 에서 푼다. 파생의 처리기 멤버가 먼저 사라져도 `onEndPlay` 가 그보다 앞서 불린다.
          */
-        [[nodiscard]] static Subscription registerSessionHandler( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName );
+        void startSession( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName );
         /** @brief 누적 셈을 전역 세션의 복제 표(프로파일러의 `replicas=`)에 올립니다. 이 월드의 링크가 전역 세션의 창구가 아니면(가상 서버 하니스의 월드) 올리지 않는다. */
         void reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const;
+
+    private:
+        Subscription _routerSubscription{}; ///< 라우터에 단 처리기의 등록
+        uint8        _bServer{ SW_FALSE };  ///< 이 월드의 링크 역할이 서버다
     };
 } // namespace sw
