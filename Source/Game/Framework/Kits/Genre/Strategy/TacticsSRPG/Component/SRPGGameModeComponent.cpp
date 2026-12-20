@@ -155,7 +155,7 @@ namespace sw
     void SRPGGameModeComponent::runAIPhase()
     {
         const int32 team = requireField().getPhaseTeam();
-        (void)_ai.runPhase( _field, team );
+        (void)_ai.runPhase( requireField(), team );
         // 움직일 수 없는 유닛만 남았으면(이동 0 · 칠 적 없음) AI 가 멈춘다 — 페이즈를 넘긴다.
         if ( requireField().getPhaseTeam() == team )
             requireField().endPhase();

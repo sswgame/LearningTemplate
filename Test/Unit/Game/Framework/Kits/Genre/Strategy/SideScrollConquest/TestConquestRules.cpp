@@ -257,7 +257,7 @@ namespace
         {
             sw::Archive written;
             fixture.write( written, _catalog );
-            return sw::StateBytesTestUtil::readFrom( written, _world );
+            return sw::StateBytesTestUtil::readFrom( written, *_world );
         }
     };
 } // namespace

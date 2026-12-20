@@ -435,8 +435,9 @@ namespace sw
         PROPERTY( Transient )
         vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        KartRaceRules         _settings;
-        const KartTrack*      _pTrack;
+        KartRaceRules    _settings;
+        const KartTrack* _pTrack;
+        PROPERTY( Transient )
         optional<ItemSources> _items; ///< 아이템을 켠 경기만 있다(`initialize` 가 세 카탈로그가 함께 올 때만 만든다)
         KartGhost*            _pGhost;
         PROPERTY( RuntimeState )
