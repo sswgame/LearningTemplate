@@ -37,18 +37,18 @@ namespace sw
 
     PartyGameModeComponent::~PartyGameModeComponent() = default;
 
-    bool PartyGameModeComponent::initializeSeries( PartySeriesProgress& outSeries ) const
+    optional<PartySeriesProgress> PartyGameModeComponent::makeSeries() const
     {
         // 진행은 공유 카탈로그를 빌려 읽는다(우승 점수는 카탈로그 읽기가 1 이상으로 본다).
-        if ( outSeries.start( *_pCatalog, _botCount + 1 ) )
-            return true;
-        SW_LOG_ERROR_ID( "PartyArena.SeriesUnusable", "Party game mode: the series catalog has no round or no usable win score - the series does not open" );
-        return false;
+        optional<PartySeriesProgress> series = PartySeriesProgress::make( *_pCatalog, _botCount + 1 );
+        if ( series.has_value() == false )
+            SW_LOG_ERROR_ID( "PartyArena.SeriesUnusable", "Party game mode: the series catalog has no round or no usable win score - the series does not open" );
+        return series;
     }
 
     bool PartyGameModeComponent::startRound( const PartySeriesProgress& series, TrampolineArena& outArena ) const
     {
-        const PartyRoundDef& round = *series.getCurrentRound(); // 연 시리즈는 라운드가 있다(`initializeSeries`)
+        const PartyRoundDef& round = series.getCurrentRound();
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
         return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get(),
                                     _pItems.get() );
@@ -56,17 +56,18 @@ namespace sw
 
     bool PartyGameModeComponent::startGame()
     {
+        _series.reset(); // 다시 여는 판이 앞 판의 시리즈를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
         const bool bItemDataBound = _items.empty() || ( acquireRequired( _items, _pItems ) && acquireBoundCatalog( _pItemCatalog ) );
         if ( bItemDataBound == false )
             return false;
-        PartySeriesProgress series;
-        TrampolineArena     arena;
-        if ( initializeSeries( series ) == false || startRound( series, arena ) == false )
+        optional<PartySeriesProgress> series = makeSeries();
+        TrampolineArena               arena;
+        if ( series.has_value() == false || startRound( *series, arena ) == false )
             return false;
-        _series = std::move( series );
-        _arena  = std::move( arena );
+        _series.emplace( std::move( *series ) );
+        _arena = std::move( arena );
         _arena.start();
         _phaseTimer.clear();
         return true;
@@ -75,7 +76,7 @@ namespace sw
     void PartyGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "PartyArena.Started", "[PartyArena] %# players, first to %# points, %# rounds at most - the player input arrives as commands (move, jump, attack, pound)",
-                        _series.getPlayerCount(), _series.getWinScore(), _roundLimit );
+                        requireSeries().getPlayerCount(), requireSeries().getWinScore(), _roundLimit );
     }
 
     bool PartyGameModeComponent::isAcceptingInput() const
@@ -108,11 +109,6 @@ namespace sw
         return pTeam != nullptr ? pTeam->_score : 0;
     }
 
-    int32 PartyGameModeComponent::getPlayerTotal() const
-    {
-        return isStarted() ? _series.getTotal( kLocalPlayer ) : 0;
-    }
-
     void PartyGameModeComponent::reportEvents()
     {
         _listArenaEvent.clear();
@@ -128,7 +124,9 @@ namespace sw
             SW_LOG_INFO_ID( "PartyArena.RingOut", "[PartyArena] player %# fell, point to %#", event._player, event._other.has_value() ? *event._other : kNoWinner );
         }
         _listItemEvent.clear();
-        _arena.getItemSpawner().pollEvents( _listItemEvent );
+        PartyItemSpawnProgress* const pItemSpawner = _arena.findItemSpawner(); // 아이템 없는 판은 아이템 알림이 없다
+        if ( pItemSpawner != nullptr )
+            pItemSpawner->pollEvents( _listItemEvent );
         for ( const PartyItemEvent& event : _listItemEvent )
         {
             const hashed_string& itemSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound : _itemExpiredSound;
@@ -136,7 +134,7 @@ namespace sw
                 getSoundQueue().queueEvent( itemSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
         _listSeriesEvent.clear();
-        _series.pollEvents( _listSeriesEvent );
+        requireSeries().pollEvents( _listSeriesEvent );
         for ( const PartySeriesEvent& event : _listSeriesEvent )
         {
             if ( event._kind == PartySeriesEvent::Kind::RoundStarted )
@@ -153,11 +151,12 @@ namespace sw
 
     int32 PartyGameModeComponent::findLeader() const
     {
-        int32 leader = kNoWinner;
-        int32 best   = 0;
-        for ( int32 player = 0; player < _series.getPlayerCount(); ++player )
+        int32                      leader = kNoWinner;
+        int32                      best   = 0;
+        const PartySeriesProgress& series = requireSeries();
+        for ( int32 player = 0; player < series.getPlayerCount(); ++player )
         {
-            const int32 total = _series.getTotal( player );
+            const int32 total = series.getTotal( player );
             if ( player > 0 && total == best )
             {
                 leader = kNoWinner;
@@ -181,18 +180,19 @@ namespace sw
 
     void PartyGameModeComponent::settleRound()
     {
-        const int32   playedRound = _series.getRoundNumber();
-        vector<int32> listScore;
+        PartySeriesProgress& series      = requireSeries();
+        const int32          playedRound = series.getRoundNumber();
+        vector<int32>        listScore;
         _arena.computeRoundScores( listScore );
-        if ( _series.reportRound( listScore ) == false )
+        if ( series.reportRound( listScore ) == false )
         {
             SW_LOG_ERROR_ID( "PartyArena.RoundRefused", "Party game mode: round %# was refused by the series - the match ends without a winner", playedRound );
             finishSeries( kNoWinner );
             return;
         }
-        if ( _series.isFinished() )
+        if ( series.isFinished() )
         {
-            finishSeries( _series.getWinner() );
+            finishSeries( series.getWinner() );
             return;
         }
         if ( playedRound + 1 >= _roundLimit )
@@ -225,7 +225,7 @@ namespace sw
                 if ( _phaseTimer.update( frameTime ) == false )
                     return;
                 TrampolineArena arena;
-                if ( startRound( _series, arena ) == false ) // 첫 라운드를 같은 설정으로 열었으므로 라운드 데이터가 틀린 것이다 — 까닭은 무대가 남겼다
+                if ( startRound( requireSeries(), arena ) == false ) // 첫 라운드를 같은 설정으로 열었으므로 라운드 데이터가 틀린 것이다 — 까닭은 무대가 남겼다
                 {
                     finishSeries( kNoWinner );
                     return;
@@ -248,13 +248,29 @@ namespace sw
         io.header( PartyGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
-        const bool bRead = io.valueInitialized( _series, [this]( PartySeriesProgress& series )
-        { return _pCatalog != nullptr && initializeSeries( series ); } ) &&
-                           io.valueInitialized( _arena, [this]( TrampolineArena& arena )
-        { return startRound( _series, arena ); } );
-        if ( bRead == false )
+        // 열린 판(`_series`)만 쓰고 읽는다. 열리지 않은 판은 시리즈도 카탈로그도 없어 어느 쪽이든 거절이다.
+        if ( io.check( _series.has_value() ) == false )
             return;
+        // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
+        // `StateIO::valueInitialized` 는 기본 생성을 요구해 시리즈에는 못 쓴다 — 기본 생성자가 없어 만들기를 직접 쓴다.
+        if ( io.isWriting() )
+        {
+            io.value( *_series );
+            io.value( _arena );
+        }
+        else
+        {
+            optional<PartySeriesProgress> made = makeSeries();
+            if ( io.check( made.has_value() ) == false )
+                return;
+            io.value( *made );
+            if ( io.isOk() == false )
+                return;
+            _series.emplace( std::move( *made ) );
+            if ( io.valueInitialized( _arena, [this]( TrampolineArena& arena )
+            { return startRound( *_series, arena ); } ) == false )
+                return;
+        }
         io.end();
     }
 } // namespace sw

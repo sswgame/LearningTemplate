@@ -100,16 +100,14 @@ namespace sw
      * @class GhostEncounter
      * @brief 한 방의 유령들과 손전등, 청소기를 관리합니다. 흡입은 한 번에 한 유령에게만 합니다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API GhostEncounter
     {
     public:
         REFLECT_BODY();
 
-        GhostEncounter();
-
-        /** @brief 카탈로그와 시드를 정하고 새 싸움을 엽니다. 카탈로그가 없거나 시드가 0 이면 오류를 남기고 false 를 반환하며 그대로입니다. */
-        [[nodiscard]] bool initialize( const GhostCatalog& catalog, uint32 seed );
+        /** @brief 카탈로그와 시드를 정해 새 싸움을 엽니다. 카탈로그는 싸움보다 오래 살아야 합니다. 시드가 0 이면 오류를 남기고 nullopt 입니다. */
+        [[nodiscard]] static optional<GhostEncounter> make( const GhostCatalog& catalog, uint32 seed );
         /** @brief 유령을 모두 치웁니다(방을 나갔을 때). 흡입도 끊습니다. */
         void clear();
         /** @brief 유령을 숨은 채로 만들고 유령 번호(1부터)를 반환합니다. 모르는 종류이면 0 입니다. */
@@ -159,6 +157,7 @@ namespace sw
         float32                      computeVacuumPower() const;
 
     private:
+        GhostEncounter( const GhostCatalog& catalog, uint32 seed );
         GhostInstance* findGhostMutable( uint32 ghostID );
         void           enterState( GhostInstance& ghost, GhostState state );
         void           chooseFleeDirection( GhostInstance& ghost );
@@ -166,7 +165,7 @@ namespace sw
         void           pushEvent( GhostEventKind type, uint32 ghostID, float32 amount = 0.0f, int32 coins = 0 );
 
     private:
-        const GhostCatalog* _pCatalog;
+        const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(생성 때 정해져 늘 있다)
         PROPERTY( CustomState )
         vector<GhostInstance> _listGhost; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
         PROPERTY( Transient )

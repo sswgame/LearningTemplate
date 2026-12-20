@@ -8,23 +8,22 @@
 
 namespace sw
 {
-    PartySeriesProgress::PartySeriesProgress()
-        : _pCatalog{}
+    PartySeriesProgress::PartySeriesProgress( const PartyRoundSeries& catalog )
+        : _pCatalog{ &catalog }
         , _series{}
         , _eventBuffer{}
     {
     }
 
-    bool PartySeriesProgress::start( const PartyRoundSeries& catalog, int32 playerCount )
+    optional<PartySeriesProgress> PartySeriesProgress::make( const PartyRoundSeries& catalog, int32 playerCount )
     {
         if ( playerCount < 2 || catalog.getRounds().empty() )
-            return false;
-        if ( _series.initialize( catalog.getSettings() ) == false || _series.start( playerCount ) == false )
-            return false;
-        _pCatalog = &catalog;
-        _eventBuffer.clear();
-        pushEvent( PartySeriesEvent::Kind::RoundStarted, nullopt, 0, 0 );
-        return true;
+            return nullopt;
+        PartySeriesProgress progress{ catalog };
+        if ( progress._series.initialize( catalog.getSettings() ) == false || progress._series.start( playerCount ) == false )
+            return nullopt;
+        progress.pushEvent( PartySeriesEvent::Kind::RoundStarted, nullopt, 0, 0 );
+        return optional<PartySeriesProgress>{ std::move( progress ) };
     }
 
     bool PartySeriesProgress::reportRound( const vector<int32>& listRoundScore )
@@ -55,12 +54,10 @@ namespace sw
             _eventBuffer.clear();
     }
 
-    const PartyRoundDef* PartySeriesProgress::getCurrentRound() const
+    const PartyRoundDef& PartySeriesProgress::getCurrentRound() const
     {
-        if ( _pCatalog == nullptr || _pCatalog->getRounds().empty() )
-            return nullptr;
         const vector<PartyRoundDef>& listRound = _pCatalog->getRounds();
-        return &listRound[static_cast<size_t>( getRoundNumber() ) % listRound.size()];
+        return listRound[static_cast<size_t>( getRoundNumber() ) % listRound.size()];
     }
 
     void PartySeriesProgress::pollEvents( vector<PartySeriesEvent>& outListEvent )
@@ -71,12 +68,11 @@ namespace sw
     void PartySeriesProgress::pushEvent( PartySeriesEvent::Kind kind, optional<int32> player, int32 value, int32 points )
     {
         PartySeriesEvent event;
-        event._kind                 = kind;
-        event._player               = std::move( player );
-        event._value                = value;
-        event._points               = points;
-        const PartyRoundDef* pRound = getCurrentRound();
-        event._roundID              = pRound != nullptr ? pRound->_id : hashed_string{};
+        event._kind    = kind;
+        event._player  = std::move( player );
+        event._value   = value;
+        event._points  = points;
+        event._roundID = getCurrentRound()._id;
         _eventBuffer.push( event );
     }
 } // namespace sw

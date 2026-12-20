@@ -46,19 +46,17 @@ namespace sw
 
     /**
      * @class PartyItemSpawnProgress
-     * @brief 빌린 카탈로그로 연 아이템 진행 한 판입니다. 카탈로그가 없으면 아무것도 나오지 않습니다.
+     * @brief 빌린 카탈로그로 연 아이템 진행 한 판입니다. 아이템 없는 판은 이 진행을 만들지 않는다(무대가 `optional` 로 든다).
      */
     class SW_KIT_API PartyItemSpawnProgress
     {
     public:
-        PartyItemSpawnProgress();
-
         /**
-         * @brief @p pCatalog 를 빌려 놓인 아이템을 비우고 처음부터 엽니다. 첫 아이템은 최소 간격 뒤에 나옵니다.
+         * @brief @p catalog 를 빌려 놓인 아이템이 없는 채로 엽니다. 첫 아이템은 최소 간격 뒤에 나옵니다.
          * @details 놓는 원판(@p center · @p spawnRadius)은 무대가 정한다. 감독은 시드를, 위치 난수는 시드에서 가른 씨앗(`deriveSeed`)을 쓴다.
-         *          @p pCatalog 는 이 진행보다 오래 살아야 하고, nullptr 이면 아이템이 나오지 않는다.
+         *          @p catalog 는 이 진행보다 오래 살아야 한다.
          */
-        void start( const PartyItemSpawner* pCatalog, const float3& center, float32 spawnRadius, uint32 seed );
+        PartyItemSpawnProgress( const PartyItemSpawner& catalog, const float3& center, float32 spawnRadius, uint32 seed );
 
         void update( GameSeconds frameTime );
         /** @brief @p position 에서 @p radius 안의 가장 가까운 아이템을 줍습니다. 없으면 false 를 반환합니다. */
@@ -76,11 +74,11 @@ namespace sw
         float32                          getSpawnTimer() const { return _director.getIntervalRemaining(); }
 
     private:
-        bool hasItem( const hashed_string& itemID ) const { return _pCatalog != nullptr && _pCatalog->hasItem( itemID ); }
+        bool hasItem( const hashed_string& itemID ) const { return _pCatalog->hasItem( itemID ); }
         void place( const SpawnEvent& spawned );
 
     private:
-        const PartyItemSpawner*            _pCatalog; ///< `start` 가 빌린 정의(아이템 없는 판이면 nullptr)
+        const PartyItemSpawner*            _pCatalog; ///< 만들 때 빌린 정의
         SpawnDirector                      _director; ///< 카탈로그의 표를 빌려 읽는다
         vector<PartyItemInstance>          _listInstance;
         NotificationBuffer<PartyItemEvent> _eventBuffer;

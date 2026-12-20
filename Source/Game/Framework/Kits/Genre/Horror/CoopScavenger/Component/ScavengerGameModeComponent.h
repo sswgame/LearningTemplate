@@ -118,7 +118,8 @@ namespace sw
         [[nodiscard]] bool submitCrewCommand( int32 player, const ScavengerCommand& command );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const ScavengerExpedition&     getExpedition() const { return _expedition; }
+        /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
+        const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
         const vector<ScavengerThreat>& getThreats() const { return _listThreat; }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const ScavengerCatalog* findCatalog() const { return _pCatalog.get(); }
@@ -129,37 +130,47 @@ namespace sw
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
+        // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireExpedition` 이 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
+        ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
         FUNCTION( Watch = "Scavenger.Phase", Tooltip = "ScavengerPhase name of the expedition" )
-        ScavengerPhase getPhase() const { return _expedition.getPhase(); }
+        optional<ScavengerPhase> findPhase() const { return _expedition.has_value() ? optional<ScavengerPhase>( getPhase() ) : nullopt; }
+        int32                    getQuota() const { return requireExpedition().getQuota().getQuota(); }
         FUNCTION( Watch = "Scavenger.Quota", Tooltip = "Quota of this cycle" )
-        int32 getQuota() const { return _expedition.getQuota().getQuota(); }
+        optional<int32> findQuota() const { return _expedition.has_value() ? optional<int32>( getQuota() ) : nullopt; }
+        int32           getFulfilled() const { return requireExpedition().getQuota().getFulfilled(); }
         FUNCTION( Watch = "Scavenger.Fulfilled", Tooltip = "Credits sold towards the quota" )
-        int32 getFulfilled() const { return _expedition.getQuota().getFulfilled(); }
+        optional<int32> findFulfilled() const { return _expedition.has_value() ? optional<int32>( getFulfilled() ) : nullopt; }
+        int32           getDaysLeft() const { return requireExpedition().getQuota().getDaysLeft(); }
         FUNCTION( Watch = "Scavenger.DaysLeft", Tooltip = "Days before the deadline day" )
-        int32 getDaysLeft() const { return _expedition.getQuota().getDaysLeft(); }
+        optional<int32> findDaysLeft() const { return _expedition.has_value() ? optional<int32>( getDaysLeft() ) : nullopt; }
+        int32           getShipValue() const { return requireExpedition().computeShipValue(); }
         FUNCTION( Watch = "Scavenger.ShipValue", Tooltip = "Value of the scrap on the ship" )
-        int32 getShipValue() const { return _expedition.computeShipValue(); }
+        optional<int32> findShipValue() const { return _expedition.has_value() ? optional<int32>( getShipValue() ) : nullopt; }
+        int32           getCredits() const { return static_cast<int32>( requireExpedition().getCredits() ); }
         FUNCTION( Watch = "Scavenger.Credits", Tooltip = "Credits of the crew" )
-        int32 getCredits() const { return static_cast<int32>( _expedition.getCredits() ); }
+        optional<int32> findCredits() const { return _expedition.has_value() ? optional<int32>( getCredits() ) : nullopt; }
+        int32           getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
         FUNCTION( Watch = "Scavenger.GroundScrap", Tooltip = "Scrap left on the moon" )
-        int32 getGroundScrapCount() const { return static_cast<int32>( _expedition.getFacility().getGroundScrap().size() ); }
+        optional<int32> findGroundScrapCount() const { return _expedition.has_value() ? optional<int32>( getGroundScrapCount() ) : nullopt; }
         FUNCTION( Watch = "Scavenger.Threats", Tooltip = "Threats on the moon" )
         int32 getThreatCount() const { return static_cast<int32>( _listThreat.size() ); }
         /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
-        FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
         bool isPlayerInShip() const;
+        FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
+        optional<bool> findPlayerInShip() const { return _expedition.has_value() ? optional<bool>( isPlayerInShip() ) : nullopt; }
         /** @brief 모든 승무원이 든 것의 수입니다. */
-        FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
         int32 countCarried() const;
+        FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
+        optional<int32> findCarried() const { return _expedition.has_value() ? optional<int32>( countCarried() ) : nullopt; }
         /** @brief 지금 위성에 내려 흐른 하루의 비율(0 도착, 1 자동 이륙)입니다. */
         float32 computeDayRatio() const;
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
         FUNCTION( Watch = "Scavenger.CanUnlock", Tooltip = "1 while the ship holds a lockpick" )
         bool canUnlockDoor() const { return _storage.hasItem( _unlockItem.key() ); }
-        /** @brief 이 판의 터미널 가게입니다. 열기 전이면 nullptr 입니다. */
+        /** @brief 이 판의 터미널 가게입니다. 가게 표에 없으면 nullptr 이고, 열기 전에 부르면 오류로 멈춥니다. */
         const ShopDef* findTerminal() const;
-        /** @brief 아이템 카탈로그의 정의입니다(HUD 가 이름을 읽는다). 열기 전이거나 없으면 nullptr 입니다. */
-        const ItemDef* findItem( const hashed_string& itemID ) const { return _pItemCatalog != nullptr ? _pItemCatalog->find( itemID ) : nullptr; }
+        /** @brief 아이템 카탈로그의 정의입니다(HUD 가 이름을 읽는다). 없으면 nullptr 이고, 열기 전에 부르면 오류로 멈춥니다. */
+        const ItemDef* findItem( const hashed_string& itemID ) const { return requireBound( _pItemCatalog ).find( itemID ); }
         /** @brief 터미널에서 사는 값입니다. 팔지 않으면 0 입니다. */
         int32 computeTerminalPrice( const hashed_string& itemID ) const;
         /** @brief 월드 상태 시계의 시(0..23)입니다. 열기 전이면 0 입니다. */
@@ -177,7 +188,28 @@ namespace sw
         /** @brief 씬 데이터가 가리키는 위성 · 가게 · 아이템이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool initializeExpedition();
+        [[nodiscard]] bool         initializeExpedition();
+        const ScavengerExpedition& requireExpedition() const
+        {
+            if ( _expedition.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_expedition;
+        }
+        ScavengerExpedition& requireExpedition()
+        {
+            if ( _expedition.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_expedition;
+        }
+        /** @brief `startGame` 이 묶은 카탈로그입니다. 열기 전에 부르면 오류로 멈춥니다. */
+        template <typename TCatalog>
+        static const TCatalog& requireBound( const BoundAssetRef<TCatalog>& bound )
+        {
+            const TCatalog* const pBound = bound.get();
+            if ( pBound == nullptr )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *pBound;
+        }
         /** @brief 내려 있는 동안만 월드 상태의 시계(와 날씨)를 흘립니다. */
         void updateClock();
         /** @brief 승무원 하나의 명령을 적용합니다. */
@@ -253,7 +285,7 @@ namespace sw
         PROPERTY( CustomState )
         Inventory _storage; ///< 우주선 창고(원정이 빌린다)
         PROPERTY( CustomState )
-        ScavengerExpedition _expedition;
+        optional<ScavengerExpedition> _expedition; ///< 판이 열렸을 때만 있다(위 셋을 빌린다)
         PROPERTY( RuntimeState )
         vector<ScavengerCommand> _listCommand{}; ///< 승무원마다 받아 둔 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다. 수는 승무원 수와 같다(손 본문이 본다)
         PROPERTY( Transient )

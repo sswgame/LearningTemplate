@@ -58,7 +58,8 @@ namespace sw
         [[nodiscard]] bool submitSurvivorInput( int32 survivor, const AsymmetricHorrorCommand& command );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        const AsymmetricHorrorMatch& getMatch() const { return _match; }
+        /** @brief 이 판입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
+        const AsymmetricHorrorMatch& getMatch() const { return requireMatch(); }
         const AsymmetricHorrorStage& getStage() const { return _stage; }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
@@ -66,23 +67,31 @@ namespace sw
         bool isHuman( int32 survivor ) const;
         /** @brief 무대의 자리(절대)를 형식으로 감쌉니다. */
         static AbsolutePosition toAbsolute( const float3& stagePosition ) { return AbsolutePosition{ stagePosition }; }
+        // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
+        int32 getCompletedGenerators() const { return requireMatch().getCompletedGeneratorCount(); }
         FUNCTION( Watch = "AsymmetricHorror.Generators", Tooltip = "Generators repaired" )
-        int32 getCompletedGenerators() const { return _match.getCompletedGeneratorCount(); }
-        /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔거나 판이 열리지 않았으면 0). */
-        int32 countRemainingGenerators() const;
-        FUNCTION( Watch = "AsymmetricHorror.OpenGates", Tooltip = "Exit gates that stand open" )
+        optional<int32> findCompletedGenerators() const { return _match.has_value() ? optional<int32>( getCompletedGenerators() ) : nullopt; }
+        /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
+        int32 countRemainingGenerators() const { return requireMatch().countRemainingGenerators(); }
         int32 countOpenGates() const;
+        FUNCTION( Watch = "AsymmetricHorror.OpenGates", Tooltip = "Exit gates that stand open" )
+        optional<int32> findOpenGates() const { return _match.has_value() ? optional<int32>( countOpenGates() ) : nullopt; }
+        int32           countEscaped() const { return countState( SurvivorState::Escaped ); }
         FUNCTION( Watch = "AsymmetricHorror.Escaped", Tooltip = "Survivors who escaped" )
-        int32 countEscaped() const { return countState( SurvivorState::Escaped ); }
+        optional<int32> findEscaped() const { return _match.has_value() ? optional<int32>( countEscaped() ) : nullopt; }
+        int32           countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
         FUNCTION( Watch = "AsymmetricHorror.Sacrificed", Tooltip = "Survivors who were sacrificed" )
-        int32 countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
+        optional<int32> findSacrificed() const { return _match.has_value() ? optional<int32>( countSacrificed() ) : nullopt; }
+        bool            isEveryGatePowered() const { return requireMatch().isEveryGatePowered(); }
         FUNCTION( Watch = "AsymmetricHorror.GatesPowered", Tooltip = "1 when the exit gates have power" )
-        bool isEveryGatePowered() const { return _match.isEveryGatePowered(); }
+        optional<bool> findGatesPowered() const { return _match.has_value() ? optional<bool>( isEveryGatePowered() ) : nullopt; }
+        float32        getPlayerX() const;
         FUNCTION( Watch = "AsymmetricHorror.PlayerX", Tooltip = "Absolute X of survivor 0 (m)" )
-        float32 getPlayerX() const;
+        optional<float32> findPlayerX() const { return _match.has_value() ? optional<float32>( getPlayerX() ) : nullopt; }
         /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)입니다. */
-        FUNCTION( Watch = "AsymmetricHorror.PlayerActivity", Tooltip = "SurvivorActivity name of what the first survivor does" )
         SurvivorActivity getPlayerActivity() const;
+        FUNCTION( Watch = "AsymmetricHorror.PlayerActivity", Tooltip = "SurvivorActivity name of what the first survivor does" )
+        optional<SurvivorActivity> findPlayerActivity() const { return _match.has_value() ? optional<SurvivorActivity>( getPlayerActivity() ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -93,6 +102,20 @@ namespace sw
     private:
         /** @brief 씬 데이터로 판의 설정을 만듭니다. */
         AsymmetricHorrorMatchRules makeSettings() const;
+        /** @brief 같은 카탈로그 · 설정으로 판을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 판이 거절하면 이유를 남기고 false 입니다. */
+        [[nodiscard]] bool           initializeMatch();
+        const AsymmetricHorrorMatch& requireMatch() const
+        {
+            if ( _match.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_match;
+        }
+        AsymmetricHorrorMatch& requireMatch()
+        {
+            if ( _match.has_value() == false )
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            return *_match;
+        }
         /** @brief 생존자 하나의 명령을 판에 적용합니다. */
         void applyCommand( int32 survivor, const AsymmetricHorrorCommand& command, float32 deltaTime );
         /** @brief 쓰기 누름 — 곁에서 할 수 있는 첫 일을 합니다. 할 일이 없으면 아무것도 하지 않습니다. */
@@ -125,7 +148,7 @@ namespace sw
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
         PROPERTY( CustomState )
-        AsymmetricHorrorMatch _match; ///< 같은 카탈로그 · 설정으로 `initialize` 한 새 판에 읽는다(`valueInitialized`)
+        optional<AsymmetricHorrorMatch> _match; ///< 같은 카탈로그 · 설정으로 새로 연 판에 읽는다(`initializeMatch`)
         PROPERTY( Transient )
         vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )

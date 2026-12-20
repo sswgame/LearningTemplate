@@ -149,9 +149,7 @@ namespace sw
         , _listVehicleEvent{}
         , _settings{}
         , _pTrack{ nullptr }
-        , _pItemCatalog{ nullptr }
-        , _pRankTableCatalog{ nullptr }
-        , _pProjectileCatalog{ nullptr }
+        , _items{}
         , _pGhost{ nullptr }
         , _ghostRacer{ constant::invalid_index::kInt32 }
     {
@@ -172,11 +170,11 @@ namespace sw
             SW_LOG_ERROR_ID( "KartRace.AISettingsMissing", "KartRace: refused - the AI driving values are not all written" );
             return false;
         }
-        _settings           = settings;
-        _pTrack             = &track;
-        _pItemCatalog       = pItemCatalog;
-        _pRankTableCatalog  = pRankTableCatalog;
-        _pProjectileCatalog = pProjectileCatalog;
+        _settings = settings;
+        _pTrack   = &track;
+        _items.reset();
+        if ( bCatalogsGiven )
+            _items = ItemSources{ pItemCatalog, pRankTableCatalog, pProjectileCatalog };
         _random.setSeed( settings._seed );
         _timer = FixedStepTimer{ settings._step, constant::time::kDefaultMaxFrameSeconds };
         _listRacer.clear();
@@ -194,11 +192,11 @@ namespace sw
         _firstFinishStep.reset();
         _finishedCount = 0;
         _phase         = MatchPhase::Waiting;
-        if ( pItemCatalog == nullptr || pRankTableCatalog == nullptr )
+        if ( _items.has_value() == false )
             return true;
         // 뽑기 표와 아이템은 다른 파일이라 여기서 대조한다. 날거나 놓이는 아이템은 탄 정의가 운동을 정한다. 없는 탄은 여기서 한 번 알리고, 그 아이템은 써도 나가지 않는다(`useItem`).
         bool bComplete = true;
-        for ( const hashed_string& itemID : pRankTableCatalog->getItemIDs() )
+        for ( const hashed_string& itemID : _items->_pRankTable->getItemIDs() )
         {
             const KartItemFragment* pItem = findKartItem( itemID );
             if ( pItem == nullptr )
@@ -218,12 +216,12 @@ namespace sw
 
     const KartItemFragment* KartRace::findKartItem( const hashed_string& itemID ) const
     {
-        return _pItemCatalog != nullptr && itemID.empty() == false ? _pItemCatalog->findFragment<KartItemFragment>( itemID ) : nullptr;
+        return _items.has_value() && itemID.empty() == false ? _items->_pItems->findFragment<KartItemFragment>( itemID ) : nullptr;
     }
 
     const ProjectileDef* KartRace::findItemProjectile( const KartItemFragment& item ) const
     {
-        return _pProjectileCatalog != nullptr && item.isProjectile() ? _pProjectileCatalog->find( item._projectileID ) : nullptr;
+        return item.isProjectile() ? _items->_pProjectiles->find( item._projectileID ) : nullptr;
     }
 
     expected<int32> KartRace::addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI )
@@ -610,7 +608,7 @@ namespace sw
                 hashed_string itemID;
                 if ( kart._itemID.empty() )
                 {
-                    const hashed_string rolled = _pRankTableCatalog->rollItem( kart._place, static_cast<int32>( _listRacer.size() ), _random );
+                    const hashed_string rolled = _items->_pRankTable->rollItem( kart._place, static_cast<int32>( _listRacer.size() ), _random );
                     if ( findKartItem( rolled ) != nullptr )
                     {
                         kart._itemID        = rolled;
@@ -638,7 +636,7 @@ namespace sw
 
     bool KartRace::useItem( int32 racer )
     {
-        const bool bItemUser = isValidRacer( racer ) && _pItemCatalog != nullptr;
+        const bool bItemUser = isValidRacer( racer ) && _items.has_value();
         if ( bItemUser == false || _phase != MatchPhase::InProgress )
             return false;
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
@@ -747,7 +745,7 @@ namespace sw
 
     void KartRace::updateProjectiles( float32 deltaTime )
     {
-        if ( _pItemCatalog == nullptr )
+        if ( _items.has_value() == false )
             return;
         // 걸음 전: 카탈로그에서 빠진 아이템은 끝내고, 1등 공격은 항상 지금의 1등을 쫓는다.
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )

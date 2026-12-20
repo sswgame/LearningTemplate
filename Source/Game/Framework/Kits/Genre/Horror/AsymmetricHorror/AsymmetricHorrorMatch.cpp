@@ -50,8 +50,8 @@ namespace sw
         };
     } // namespace
 
-    AsymmetricHorrorMatch::AsymmetricHorrorMatch()
-        : _settings{}
+    AsymmetricHorrorMatch::AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer )
+        : _settings{ settings }
         , _listSurvivor{}
         , _listGenerator{}
         , _listGate{}
@@ -62,53 +62,31 @@ namespace sw
         , _eventBuffer{}
         , _listInteractionScratch{}
         , _match{}
-        , _pCatalog{ nullptr }
+        , _pCatalog{ &catalog }
         , _bStarted{ SW_FALSE }
+        , _timer{ settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
     {
+        _match.initialize( MatchRules{}, StepSeconds{ _settings._fixedStep } );
+        _killer._pDef = &killer;
     }
 
-    bool AsymmetricHorrorMatch::initialize( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog )
+    optional<AsymmetricHorrorMatch> AsymmetricHorrorMatch::make( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog )
     {
         if ( ConfigRangeUtil::acceptRanges( settings, "AsymmetricHorrorMatch" ) == false )
-            return false;
-        _settings = settings;
-        _pCatalog = &catalog;
-        _killer   = AsymmetricHorrorKiller{};
-        _listSurvivor.clear();
-        _listGenerator.clear();
-        _listGate.clear();
-        _listWindow.clear();
-        _listHook.clear();
-        _listPallet.clear();
-        _listLocker.clear();
-        _eventBuffer.clear();
-        _match.initialize( MatchRules{}, StepSeconds{ _settings._fixedStep } );
-        _timer = FixedStepTimer( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
-        _collapseRemaining.clear();
-        _completedGeneratorCount = 0;
-        _survivorTeam            = constant::invalid_index::kInt32;
-        _killerTeam              = constant::invalid_index::kInt32;
-        _tick                    = 0;
-        _bStarted                = SW_FALSE;
-        _bGatesPowered           = SW_FALSE;
-        _bHatchPlaced            = SW_FALSE;
-        _bHatchOpen              = SW_FALSE;
-        _bHatchClosed            = SW_FALSE;
-        _bCollapseStarted        = SW_FALSE;
-        _bEndReported            = SW_FALSE;
-        _killer._pDef            = _pCatalog->findKiller( _settings._killerID );
-        if ( _killer._pDef == nullptr )
+            return nullopt;
+        const AsymmetricHorrorKillerDef* const pKiller = catalog.findKiller( settings._killerID );
+        if ( pKiller == nullptr )
         {
-            SW_LOG_WARNING_ID( "AsymmetricHorrorMatch.UnknownKiller", "unknown killer '%#'", _settings._killerID.c_str() );
-            return false;
+            SW_LOG_WARNING_ID( "AsymmetricHorrorMatch.UnknownKiller", "unknown killer '%#'", settings._killerID.c_str() );
+            return nullopt;
         }
-        return true;
+        return optional<AsymmetricHorrorMatch>( AsymmetricHorrorMatch{ settings, catalog, *pKiller } );
     }
 
     expected<int32> AsymmetricHorrorMatch::addSurvivor( const float3& position )
     {
-        if ( _pCatalog == nullptr || _bStarted == SW_TRUE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog or the match has started" } );
+        if ( _bStarted == SW_TRUE )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the match has started" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         const int32                  index = static_cast<int32>( _listSurvivor.size() );
 
@@ -147,8 +125,6 @@ namespace sw
 
     expected<int32> AsymmetricHorrorMatch::addGenerator( const float3& position )
     {
-        if ( _pCatalog == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         AsymmetricHorrorGenerator generator;
         generator._position = position.getHorizontal();
         _listGenerator.push_back( generator );
@@ -193,8 +169,6 @@ namespace sw
 
     expected<int32> AsymmetricHorrorMatch::addGate( const float3& position )
     {
-        if ( _pCatalog == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
         InteractionDesc              config;
         config._duration        = rules._endgame._gateTime;
@@ -203,7 +177,7 @@ namespace sw
         gate._position    = position.getHorizontal();
         const int32 index = static_cast<int32>( _listGate.size() );
         if ( gate._progress.initialize( config, nullptr, GameRandom::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kGateSeedMix ) ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the gate time is out of range" } ); // 규칙의 문 시간이 범위 밖이다 - initialize 가 이유를 남겼다
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the gate time is out of range" } ); // 규칙의 문 시간이 범위 밖이다 - 진행 도구가 이유를 남겼다
         _listGate.push_back( gate );
         return index;
     }
@@ -216,8 +190,7 @@ namespace sw
 
     void AsymmetricHorrorMatch::start()
     {
-        const bool bCannotStart = _bStarted == SW_TRUE || _pCatalog == nullptr || _killer._pDef == nullptr;
-        if ( bCannotStart )
+        if ( _bStarted == SW_TRUE )
             return;
         _match.initialize( makeMatchRules(), StepSeconds{ _settings._fixedStep } );
         _survivorTeam = _match.addTeam( hashed_string( "Survivors" ) );
@@ -246,7 +219,7 @@ namespace sw
 
     float32 AsymmetricHorrorMatch::computeHeartbeat( int32 survivor ) const
     {
-        const bool bNoHeartbeat = isValidSurvivor( survivor ) == false || _killer._pDef == nullptr || _killer._pDef->_terrorRadius <= 0.0f;
+        const bool bNoHeartbeat = isValidSurvivor( survivor ) == false || _killer._pDef->_terrorRadius <= 0.0f;
         if ( bNoHeartbeat )
             return 0.0f;
         const float32 radius = _killer._pDef->_terrorRadius * ( _killer._abilityRemaining.isActive() ? _killer._pDef->_abilityTerrorScale : 1.0f );
@@ -258,7 +231,7 @@ namespace sw
 
     float32 AsymmetricHorrorMatch::computeSurvivorSpeed( int32 survivor ) const
     {
-        if ( isValidSurvivor( survivor ) == false || _pCatalog == nullptr )
+        if ( isValidSurvivor( survivor ) == false )
             return 0.0f;
         const AsymmetricHorrorSurvivor& target = _listSurvivor[static_cast<size_t>( survivor )];
         const AsymmetricHorrorRules&    rules  = _pCatalog->getRules();
@@ -271,8 +244,7 @@ namespace sw
 
     float32 AsymmetricHorrorMatch::computeKillerSpeed() const
     {
-        const bool bKillerCannotMove = _killer._pDef == nullptr || _pCatalog == nullptr || _killer.canAct() == false;
-        if ( bKillerCannotMove )
+        if ( _killer.canAct() == false )
             return 0.0f;
         float32 speed = _pCatalog->getRules()._survivorSpeed * _killer._pDef->_speedRatio;
         if ( _killer._attackCooldown.isActive() )
@@ -328,7 +300,14 @@ namespace sw
 
     float32 AsymmetricHorrorMatch::getInteractRange() const
     {
-        return _pCatalog != nullptr ? _pCatalog->getRules()._interactRange : 0.0f;
+        return _pCatalog->getRules()._interactRange;
+    }
+
+    int32 AsymmetricHorrorMatch::countRemainingGenerators() const
+    {
+        if ( _bGatesPowered == SW_TRUE )
+            return 0;
+        return _pCatalog->getRules()._generatorsRequired - _completedGeneratorCount;
     }
 
     int32 AsymmetricHorrorMatch::countStandingSurvivors() const
@@ -1106,8 +1085,6 @@ namespace sw
 
     void AsymmetricHorrorMatch::awardScore( StatBlock& outScore, AsymmetricHorrorScoreAction action, float32 amount )
     {
-        if ( _pCatalog == nullptr )
-            return;
         const AsymmetricHorrorScoreRule* pRule = _pCatalog->findScoreRule( action );
         if ( pRule == nullptr )
             return;
@@ -1220,18 +1197,16 @@ namespace sw
 
     void AsymmetricHorrorMatch::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _killer._pDef != nullptr ) == false )
-            return;
         io.expect( _settings._killerID );
         if ( io.isOk() == false )
             return;
         // 같은 설정과 카탈로그로 새 판을 열고, 무대와 생존자를 add... 로 다시 만든 뒤(규칙에서 오는 설정) 상태를 덮는다.
         if ( io.isReading() )
         {
-            AsymmetricHorrorMatch restored;
-            if ( io.check( restored.initialize( _settings, *_pCatalog ) ) == false )
+            optional<AsymmetricHorrorMatch> restored = make( _settings, *_pCatalog );
+            if ( io.check( restored.has_value() ) == false )
                 return;
-            *this = std::move( restored );
+            *this = std::move( *restored );
         }
         // 리플렉션 상태 칸(해치 자리 · 완료 수 · 팀 · 걸음 수 · 깃발 · 걸음 시계 · 붕괴 남은 시간 · 살인마)은 새 판으로 덮은 뒤에 읽는다. 앞에 읽으면 덮기가 지운다.
         io.reflected( *this );

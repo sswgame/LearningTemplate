@@ -138,7 +138,7 @@ namespace sw
         float3 _forward{ 0.0f, 0.0f, 1.0f };
         PROPERTY( RuntimeState )
         float3                           _busyExit{};      ///< 넘기가 끝나면 설 위치
-        const AsymmetricHorrorKillerDef* _pDef{ nullptr }; ///< 카탈로그에서 빌린 정의(`initialize` 가 세운다)
+        const AsymmetricHorrorKillerDef* _pDef{ nullptr }; ///< 카탈로그에서 빌린 정의(`make` 가 세운다)
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )
@@ -262,7 +262,7 @@ namespace sw
 {
     /**
      * @brief 판 하나의 설정입니다.
-     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AsymmetricHorrorMatch::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
+     * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AsymmetricHorrorMatch::make` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorMatchRules
@@ -285,26 +285,24 @@ namespace sw
      * @details 무대(발전기, 갈고리, 판자, 창틀, 사물함, 탈출구, 해치 위치)는 `start` 전에 추가해야 한다.
      *          모든 행동 함수는 거리와 상태를 확인해 할 수 없으면 false 를 반환하고, 시간이 드는 일은 `update` 가 진행한다.
      */
-    REFLECT()
+    REFLECT( Abstract )
     class SW_KIT_API AsymmetricHorrorMatch
     {
     public:
         REFLECT_BODY();
 
-        AsymmetricHorrorMatch();
-
-        /** @brief 규칙과 살인마를 정합니다. 살인마 id 를 모르면 false 를 반환합니다. */
-        [[nodiscard]] bool initialize( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog );
-        /** @brief 생존자를 세웁니다(`start` 전). 카탈로그가 없거나 시작했거나 체력 · 치료 규칙이 범위 밖이면 이유를 돌려줍니다. */
+        /** @brief 규칙과 살인마를 정해 판을 만듭니다. 규칙이 범위 밖이거나 살인마 id 를 모르면 이유를 로그로 남기고 비웁니다. */
+        [[nodiscard]] static optional<AsymmetricHorrorMatch> make( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog );
+        /** @brief 생존자를 세웁니다(`start` 전). 시작했거나 체력 · 치료 규칙이 범위 밖이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addSurvivor( const float3& position );
         void                          setKillerPosition( const float3& position );
-        /** @brief 발전기를 세웁니다. 카탈로그가 없거나 수리 규칙이 범위 밖이면 이유를 돌려줍니다. */
+        /** @brief 발전기를 세웁니다. 수리 규칙이 범위 밖이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addGenerator( const float3& position );
         int32                         addHook( const float3& position );
         int32                         addPallet( const float3& position );
         int32                         addWindow( const float3& position );
         int32                         addLocker( const float3& position );
-        /** @brief 탈출문을 세웁니다. 카탈로그가 없거나 문 시간이 범위 밖이면 이유를 돌려줍니다. */
+        /** @brief 탈출문을 세웁니다. 문 시간이 범위 밖이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addGate( const float3& position );
         void                          setHatchPosition( const float3& position );
         void                          start();
@@ -367,9 +365,9 @@ namespace sw
         /**
          * @brief 세이브와 핫 리로드용 전체 상태를 씁니다. 살인마 id, 판(`MatchState`), 걸음, 무대(위치, 판자, 사물함, 창틀, 발전기, 탈출구, 해치),
          *        생존자(체력, 치료 진행, 점수, 타이머, 갈고리, 하던 일), 살인마(점수, 위치, 쿨다운, 들고 있는 생존자), 엔드게임을 씁니다. 네트워크 스냅샷(`writeSnapshotMessage`)은
-         *        화면용으로 양자화한 값이라 복원할 수 없으므로 따로 둡니다. 설정과 카탈로그는 `initialize` 에서 받으므로 저장하지 않고, 이벤트는 읽을 때 비웁니다.
-         *        `writeState( Archive& )` 가 쓴 바이트를 읽어 상태를 복원합니다. 무대와 생존자는 바이트가 정하고, 규칙은 `initialize` 의 카탈로그를 씁니다.
-         *        `initialize` 하지 않았거나, 살인마 id 가 지금 설정과 다르거나, 바이트가 깨졌거나, 값이 범위 밖이거나 서로 맞지 않으면(`isStateConsistent`) false 를 반환하고 상태는 그대로입니다.
+         *        화면용으로 양자화한 값이라 복원할 수 없으므로 따로 둡니다. 설정과 카탈로그는 `make` 에서 받으므로 저장하지 않고, 이벤트는 읽을 때 비웁니다.
+         *        `writeState( Archive& )` 가 쓴 바이트를 읽어 상태를 복원합니다. 무대와 생존자는 바이트가 정하고, 규칙은 `make` 의 카탈로그를 씁니다.
+         *        살인마 id 가 지금 설정과 다르거나, 바이트가 깨졌거나, 값이 범위 밖이거나 서로 맞지 않으면(`isStateConsistent`) false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
         void pollEvents( vector<AsymmetricHorrorEvent>& outListEvent );
@@ -383,11 +381,13 @@ namespace sw
         PalletState                      getPalletState( int32 pallet ) const;
         int32                            getGeneratorCount() const { return static_cast<int32>( _listGenerator.size() ); }
         int32                            getGateCount() const { return static_cast<int32>( _listGate.size() ); }
-        /** @brief 상호작용 거리(카탈로그 규칙)를 반환합니다. `initialize` 전이면 0 입니다. */
+        /** @brief 상호작용 거리(카탈로그 규칙)를 반환합니다. */
         float32 getInteractRange() const;
         /** @brief 생존자 팀 번호(`getMatch().getWinningTeam()` 과 견준다)를 반환합니다. `start` 전이면 -1 입니다. */
-        int32             getSurvivorTeam() const { return _survivorTeam; }
-        int32             getCompletedGeneratorCount() const { return _completedGeneratorCount; }
+        int32 getSurvivorTeam() const { return _survivorTeam; }
+        int32 getCompletedGeneratorCount() const { return _completedGeneratorCount; }
+        /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
+        int32             countRemainingGenerators() const;
         bool              isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
         bool              isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
         bool              isCollapseStarted() const { return _bCollapseStarted == SW_TRUE; }
@@ -398,6 +398,8 @@ namespace sw
         uint32            getTick() const { return _tick; }
 
     private:
+        AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer );
+
         bool isValidSurvivor( int32 survivor ) const { return 0 <= survivor && survivor < static_cast<int32>( _listSurvivor.size() ); }
         bool isNear( const float3& from, const float3& to, float32 range ) const;
         void step( StepSeconds step );
