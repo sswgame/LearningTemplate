@@ -1147,7 +1147,7 @@ namespace sw
     AABB Mesh::computeLocalBounds( const vector<MeshVertex>& listVertex )
     {
         if ( listVertex.empty() )
-            return AABB::zero();
+            return AABB{};
         AABB bounds = AABB::empty();
         for ( const MeshVertex& vertex : listVertex )
         {

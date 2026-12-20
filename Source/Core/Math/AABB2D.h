@@ -35,14 +35,6 @@ namespace sw
             };
         }
 
-        static constexpr AABB2D zero() noexcept
-        {
-            return AABB2D{
-                float2{0.0f, 0.0f},
-                float2{0.0f, 0.0f}
-            };
-        }
-
         bool isValid() const noexcept
         {
             return _min._x <= _max._x && _min._y <= _max._y;

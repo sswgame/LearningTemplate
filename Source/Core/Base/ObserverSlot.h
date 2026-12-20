@@ -109,9 +109,6 @@ namespace sw
             Suspension( const Suspension& )            = delete;
             Suspension& operator=( const Suspension& ) = delete;
 
-            /** @brief 떼어 둔 관찰자입니다. 칸이 비어 있었으면 nullptr 입니다. */
-            [[nodiscard]] T* getSuspended() const noexcept { return _pSuspended; }
-
         private:
             ObserverSlot* _pSlot;
             T*            _pSuspended;

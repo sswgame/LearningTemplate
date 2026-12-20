@@ -223,14 +223,6 @@ namespace sw
             return _comparisonIndex == static_cast<uint32>( type );
         }
 
-        /** @brief 미리 정의된 이름 타입을 반환합니다. 미리 정의된 이름이 아니면 NameType_None 입니다. */
-        PredefinedNameType getPredefinedType() const noexcept
-        {
-            if ( _comparisonIndex < static_cast<uint32>( PredefinedNameType::Count ) )
-                return static_cast<PredefinedNameType>( _comparisonIndex );
-            return PredefinedNameType::NameType_None;
-        }
-
     private:
         static constexpr value_type kNoneText[] = "None"; ///< 빈 이름의 표시 글(`toString`)이자 빈 이름으로 읽히는 철자입니다
 

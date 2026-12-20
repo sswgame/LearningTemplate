@@ -170,11 +170,6 @@ namespace sw
          * @brief 하위 32비트를 정수로 읽습니다.
          */
         uint32 to_ulong() const;
-        /**
-         * @brief 블록 버퍼가 차지하는 바이트 수입니다.
-         */
-        uint32 memory_usage() const;
-
         /** @brief 모든 비트를 뒤집은 사본을 반환합니다. */
         DynamicBitset operator~() const;
         /** @brief 비트 AND 한 뒤 대입합니다. */
