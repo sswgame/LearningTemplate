@@ -1470,7 +1470,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     {
         map.erase( mixKey( index ) );
     }
-    map.shrink_to_fit();
+    ContainerUtil::shrinkToFit( map );
     SW_REQUIRE_EQUAL( size_t( 100 ), map.size() );
 
     uint32 wrongCount = 0;
@@ -1484,7 +1484,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     SW_EXPECT_EQUAL( 0u, wrongCount );
 
     map.clear();
-    map.shrink_to_fit();
+    ContainerUtil::shrinkToFit( map );
     SW_EXPECT_TRUE( map.empty() );
     SW_EXPECT_TRUE( map.find( mixKey( 0 ) ) == map.end() );
 
@@ -1741,7 +1741,7 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     {
         setValue.erase( value );
     }
-    setValue.shrink_to_fit();
+    ContainerUtil::shrinkToFit( setValue );
     SW_EXPECT_EQUAL( size_t( 10 ), setValue.size() );
     for ( int32 value = 0; value < 10; ++value )
     {
@@ -1750,7 +1750,7 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     SW_EXPECT_FALSE( ContainerUtil::contains( setValue, 50 ) );
 
     setValue.clear();
-    setValue.shrink_to_fit();
+    ContainerUtil::shrinkToFit( setValue );
     SW_EXPECT_TRUE( setValue.empty() );
     SW_EXPECT_TRUE( setValue.insert( 5 ).second );
     SW_EXPECT_TRUE( ContainerUtil::contains( setValue, 5 ) );
