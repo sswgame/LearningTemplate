@@ -17,9 +17,24 @@
 		<bind source="Key" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<!-- 주목: 누르고 있는 동안 가까운 적을 쥐고(대상을 보고 서고 옆걸음은 대상을 돈다), 주목 중 대시 + 옆 · 뒤 입력은 회피다 -->
+	<action name="Velmora.Target" layer="Velmora" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
 	<!-- 곁의 봉화를 켜거나 야영지에서 쉰다 -->
 	<action name="Velmora.Use" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>
+	</action>
+	<!-- 야영지에서 가방의 재료로 요리해 바로 먹는다 -->
+	<action name="Velmora.Cook" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<!-- 바라보는 앞 칸의 풀에 횃불을 댄다(풀밭은 불이 옮겨 붙어 타고 사라진다) -->
+	<action name="Velmora.Torch" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
 </InputMap>

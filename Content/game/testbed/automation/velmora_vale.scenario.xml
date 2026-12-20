@@ -5,11 +5,13 @@
   플레이어와 같은 입력 맵 액션(Move · Velmora.Use · Velmora.Attack)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다(테스트 전용 경로 없음).
   자리: 난롯마을(0,0)에서 시작 — 6 m/s 로 동쪽 2 초(고사리숲 x 12) → 1.333 초(x 20) → 북 0.667 초(봉화 20,4) → 남 1.333 초(야영지 20,-4) → 북 0.667 초(z 0)
         → 동 1.75 초(x 30.5, 재의 요새에 들어서 게이트가 닫힌다). 도깨비(31.7) 두 번, 파수꾼(32.1) 네 번(공격 34 - 방어 4 = 30).
-  감시 값: Velmora.Phase(0 탐험, 1 홀, 2 보스 대기, 3 보스) · Adventure.Region · Adventure.Respawn · Adventure.PlayerX/Z · Adventure.Hearts · Adventure.Health(4분의 1 하트)
+  끝은 서쪽 야영지로 돌아가 요리(Velmora.Cook)하고 곁의 풀밭에 횃불(Velmora.Torch)을 댄다.
+  지도: 봉화(탑)가 요새 방을, 던전 지도 상자가 금고를 드러내고(Adventure.MapAreas), 요새 사당의 증표(Adventure.Orbs)는 서쪽 야영지에서 하트 그릇으로 바뀐다. 요새에서 쓰기로 상자(Adventure.Treasures)를 연다.
+  감시 값: Adventure.DishTier · Adventure.BurningCells ·Velmora.Phase(0 탐험, 1 홀, 2 보스 대기, 3 보스) · Adventure.Region · Adventure.Respawn · Adventure.PlayerX/Z · Adventure.Hearts · Adventure.Health(4분의 1 하트)
           · Velmora.Alive · Adventure.Falls · Quest.Status · Session.Money · Autosave.LastCheckpoint · Save.Written · Save.Loaded.
   실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/velmora_vale.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Quest.Status" target="ember_oath" is="Active"/>
@@ -17,11 +19,15 @@
 	<Expect watch="Adventure.Hearts" equals="3"/>
 	<Expect watch="Adventure.Health" equals="12"/>
 	<Expect watch="Session.Money" equals="0"/>
+	<Expect watch="Adventure.MapAreas" equals="2"/> <!-- 난롯마을을 방문하고 이웃 고사리숲이 지도에 보인다 -->
+	<Expect watch="Adventure.Orbs" equals="0"/>
+	<Expect watch="Adventure.Treasures" equals="0"/>
 	<!-- 동쪽 고사리숲으로 — 진입이 퀘스트 첫 단계(Enter fernwood)를 센다 -->
 	<ActionAxis name="Move" x="1" holdTime="2"/>
 	<WaitUntil watch="Adventure.PlayerX" near="12" tolerance="0.05" timeout="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.Region" is="fernwood"/>
 	<Expect watch="Adventure.PlayerX" near="12" tolerance="0.2"/>
+	<Expect watch="Adventure.MapAreas" equals="3"/> <!-- 고사리숲을 방문해 그 너머 요새 문이 보인다 -->
 	<!-- 봉화(20,4)에서 불을 켠다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.3333"/>
 	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeout="2.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
@@ -32,6 +38,8 @@
 	<Action name="Velmora.Use"/>
 	<WaitUntil watch="Session.Flag" key="velmora.beacon.fernwood" atLeast="1" timeoutFrames="10"/> <!-- 봉화가 켜졌다 -->
 	<ExpectLog id="Adventure.BeaconLit" count="1"/>
+	<ExpectLog id="Adventure.TowerWoken" count="1"/>
+	<Expect watch="Adventure.MapAreas" equals="4"/> <!-- 봉화가 탑이라 요새 안쪽 방이 지도에 드러났다 -->
 	<!-- 야영지(20,-4)에서 쉰다 — 일어설 지역이 고사리숲이 되고 자동 저장 체크포인트가 된다 -->
 	<ActionAxis name="Move" y="-1" holdTime="1.3333"/>
 	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.05" timeout="2.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
@@ -66,12 +74,23 @@
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Velmora.Phase" is="Explore" timeoutFrames="60"/>
 	<ExpectLog id="Velmora.RegionCleared" count="1"/>
-	<!-- 보상: 퀘스트가 끝나 금 50 · 하트 그릇 하나(가득 찬다) -->
+	<!-- 보상: 도깨비(2) · 파수꾼(10)의 처치 보상과 퀘스트가 끝나 금 50 · 하트 그릇 하나(가득 찬다) -->
 	<WaitUntil watch="Quest.Status" target="ember_oath" is="Completed" timeoutFrames="30"/>
-	<Expect watch="Session.Money" equals="50"/>
+	<ExpectLog id="Velmora.MonsterDefeated" count="2"/>
+	<Expect watch="Session.Money" equals="62"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<Expect watch="Adventure.Health" equals="16"/>
 	<Expect watch="Adventure.Falls" equals="0"/>
+	<ExpectLog id="Adventure.ShrineFound" count="1"/>
+	<ExpectLog id="Adventure.ShrineCompleted" count="1"/>
+	<Expect watch="Adventure.Orbs" equals="1"/>
+	<!-- 깬 요새에서 쓰기를 눌러 던전 상자를 차례로 연다 — 지도 상자는 던전 지역의 방(금고)을 드러내고 금 상자는 금 10 을 준다 -->
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.Treasures" atLeast="1" timeoutFrames="10"/>
+	<Expect watch="Adventure.MapAreas" equals="5"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.Treasures" atLeast="2" timeoutFrames="10"/>
+	<Expect watch="Session.Money" equals="72"/>
 	<Record watch="Adventure.PlayerX"/>
 	<!-- 저장하고 서쪽으로 걸은 뒤 불러온다 — 자리 · 진행 · 지갑 · 몸 · 일어설 지역이 저장한 때로 돌아온다 -->
 	<DevCommand line="game.save velmora/vale"/>
@@ -86,8 +105,31 @@
 	<Expect watch="Adventure.Region" is="cinderhold"/>
 	<Expect watch="Velmora.Phase" is="Explore"/> <!-- 깬 지역이라 다시 들어서도 게이트가 닫히지 않는다 -->
 	<Expect watch="Quest.Status" target="ember_oath" is="Completed"/>
-	<Expect watch="Session.Money" equals="50"/>
+	<Expect watch="Session.Money" equals="72"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<Expect watch="Adventure.Respawn" is="fernwood"/>
+	<Expect watch="Adventure.MapAreas" equals="5"/> <!-- 지도 · 증표 · 상자 진행이 저장에 남았다 -->
+	<Expect watch="Adventure.Orbs" equals="1"/>
+	<Expect watch="Adventure.Treasures" equals="2"/>
+	<!-- 도깨비가 떨어뜨린 단단이풀 둘(가방 · 저장에 남았다)을 고사리숲 야영지(20,-4)의 냄비에 넣어 요리한다 — 이름 있는 요리 단단이 스튜, Sturdy 2 단계 -->
+	<Expect watch="Adventure.DishTier" equals="0"/>
+	<ActionAxis name="Move" x="-1" holdTime="1.75"/>
+	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeout="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<ActionAxis name="Move" y="-1" holdTime="0.6667"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.05" timeout="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
+	<Action name="Velmora.Cook"/>
+	<WaitUntil watch="Adventure.DishTier" equals="2" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.Cooked" count="1"/>
+	<!-- 야영지에서 쉬면 사당 증표 하나가 하트 그릇 하나로 바뀐다 -->
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.Hearts" equals="5" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.OrbsExchanged" count="1"/>
+	<Expect watch="Adventure.Orbs" equals="0"/>
+	<!-- 왼쪽(19,-4)의 풀밭(14..20 × -6..-2)에 횃불을 댄다 — 불이 옮겨 붙어 타다가 다 타서 사라진다 -->
+	<Expect watch="Adventure.BurningCells" equals="0"/>
+	<Action name="Velmora.Torch"/>
+	<WaitUntil watch="Adventure.BurningCells" atLeast="1" timeoutFrames="30"/>
+	<ExpectLog id="Adventure.Torched" count="1"/>
+	<WaitUntil watch="Adventure.BurningCells" equals="0" timeoutFrames="600"/>
 	<Pass/>
 </Scenario>

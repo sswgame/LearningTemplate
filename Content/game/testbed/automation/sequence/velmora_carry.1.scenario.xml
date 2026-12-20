@@ -35,7 +35,7 @@
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Quest.Status" target="ember_oath" is="Completed" timeoutFrames="60"/>
-	<Expect watch="Session.Money" equals="50"/>
+	<Expect watch="Session.Money" equals="62"/> <!-- 퀘스트 금 50 + 처치 보상 도깨비 2 · 파수꾼 10 -->
 	<DevCommand line="game.save velmora/carry"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
 	<Pass/>

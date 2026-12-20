@@ -66,6 +66,11 @@ namespace sw
          * @return 이번 알림에서 끝난 퀘스트 수입니다.
          */
         int32 applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet );
+        /**
+         * @brief 보상 한 줄을 지갑 · 몸에 줍니다 — 퀘스트 단계 보상의 값과 몬스터 처치 보상(`<Drop gold="2"/>`)이 같은 이름(`gold` · `heart`)을 쓴다.
+         * @param pSourceID 경고에 붙일 출처(퀘스트 · 몬스터 id)입니다. 모르는 이름은 경고하고 주지 않는다(데이터 오타가 보상을 조용히 지우지 않게).
+         */
+        void applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const utf8* pSourceID );
 
         const AdventureVitals& getVitals() const { return _vitals; }
         /** @brief 플레이어의 몸입니다(피해 `applyDamage` · 일어서기 `revive` · 체력 알림 `pollHealthEvents`). 일어설 자리는 `getRespawnRegion` 지역의 일어설 자리다. */

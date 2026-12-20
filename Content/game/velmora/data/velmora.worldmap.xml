@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="5559b21c789a4659a5576a8f054622c2"?>
+<!--
+  액션 어드벤처 미니게임(velmora)의 탑 · 사당 — 디렉터의 _worldMapPath 가 가리킨다. 탑은 지역 표의 봉화(id 가 같다)이고 켜면 region 의 방(velmora.areas.xml)이 지도에 드러난다.
+  사당은 전투가 있는 지역(id 가 같다)이다: 들어서면 찾고, 전투를 깨면 마쳐 증표를 받는다. 증표 하나(orbsPerExchange)는 야영지에서 쉴 때 하트 그릇 하나로 바뀐다.
+-->
+<AdventureWorld orbsPerExchange="1">
+	<Tower id="fernwood_beacon" region="cinderhold"/>
+	<Shrine id="cinderhold" region="cinderhold"/>
+</AdventureWorld>

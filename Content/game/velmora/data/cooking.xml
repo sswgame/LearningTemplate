@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="52884f4ad51840ba93438715b5d7d3ed"?>
+<!--
+  벨모라의 요리 규칙(AdventureCooking — 게임 기능 ActionAdventure 가 미니게임 velmora 범위에 건다). 야영지에서 요리 입력(Velmora.Cook)을 누르면 가방의 재료(AdventureIngredient 조각)로 냄비를 채우고 바로 먹는다.
+  Sturdy 효과는 받는 피해를 단계만큼 줄인다(maps/vale 의 AdventureGameModeComponent._guardEffect). 재료의 효과 세기 합이 tier2 · tier3 에 닿으면 단계가 오른다.
+  이름이 있는 요리는 data/recipes.xml 의 레시피(작업대 CookingPot)가 정한다.
+-->
+<AdventureCooking maxIngredients="5" heartScale="2" durationPerIngredient="30">
+	<Effect id="Sturdy" tier2="4" tier3="7" maxDuration="600"/>
+</AdventureCooking>

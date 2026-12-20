@@ -4,12 +4,11 @@
  * @details XML 형식은 다음과 같다.
  * @code
  *     <MonsterCatalog>
- *       <Monster id="boss" name="Boss" archetype="RangedShooter">
+ *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:...">
  *         <Stats hp="220" maxHP="220" atk="12" def="16" speed="0.9" radius="0.7" invincibility="0"/>
  *         <AI coolTime="1.6" firstDelay="1.2"/>
  *         <Shot angle="0" projectile="boss_orb"/>
  *         <Shot angle="90" projectile="boss_orb_slow"/>
- *         <Prefab path=""/>
  *         <Drop exp="10" gold="5"/>
  *       </Monster>
  *     </MonsterCatalog>
@@ -25,9 +24,11 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
@@ -145,8 +146,9 @@ namespace sw
         MonsterAIDef           _ai{};       ///< `<AI>`
         vector<MonsterShotDef> _listShot{}; ///< 한 번 쏠 때 나가는 탄 목록. 비어 있으면 쏘지 않는다
 
-        // 에셋 경로
-        string _prefabPath{};
+        /** @brief 모습 프리팹입니다(`<Monster prefab="guid:...">`). 프리팹의 첫 메시가 몸 반지름으로 늘어 보입니다. 비면 뷰의 공통 프리팹을 씁니다. */
+        PROPERTY( Name = "prefab" )
+        AssetRef<PrefabAsset> _prefab{};
 
         /**
          * @brief 처치 보상입니다(보상 이름과 수량).

@@ -8,6 +8,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
@@ -74,6 +75,8 @@ namespace sw
         void updateHUD();
 
     private:
+        PROPERTY( Category = "Room", DisplayName = "Zone ID", Tooltip = "Only the clear gate of this zone drives the lock mark (the room site of the director); empty follows every zone" )
+        string _zoneID{};
         PROPERTY( Category = "Notification", DisplayName = "Notification Seconds", Min = 0.1, Tooltip = "How long the cleared and defeated notifications stay", Units = s )
         Duration _notificationDuration{ Duration::fromMilliseconds( 2500 ) };
         PROPERTY( Category = "Camera", DisplayName = "Clear Shake", Min = 0.0, Units = m, Tooltip = "Camera shake amplitude when the room is cleared; 0 = none" )

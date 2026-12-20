@@ -34,6 +34,8 @@ namespace
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
   <Monster id="grunt" name="Grunt"><Stats hp="50" maxHP="50" atk="7" def="4" speed="0" radius="0.5"/></Monster>
   <Monster id="walker" name="Walker"><Stats hp="50" maxHP="50" atk="7" speed="2" radius="0.5"/></Monster>
+  <Monster id="heavy" name="Heavy"><Stats hp="100" maxHP="100" atk="7" def="0" speed="0" radius="0.5" invincibility="1"/></Monster>
+  <Monster id="shooter" name="Shooter" archetype="RangedShooter"><Stats hp="50" maxHP="50" atk="7" speed="2" radius="0.5"/></Monster>
   <Monster id="gunner" name="Gunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="1" firstDelay="0.5"/><Shot projectile="bolt"/></Monster>
   <Monster id="sideGunner" name="SideGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot angle="90" projectile="bolt_long"/></Monster>
   <Monster id="slowGunner" name="SlowGunner"><Stats hp="10" maxHP="10" speed="0" radius="0.5"/><AI coolTime="4" firstDelay="0.25"/><Shot projectile="drift"/></Monster>
@@ -54,6 +56,8 @@ namespace
 
     const sw::hashed_string kGrunt{ "grunt" };
     const sw::hashed_string kWalker{ "walker" };
+    const sw::hashed_string kHeavy{ "heavy" };
+    const sw::hashed_string kShooter{ "shooter" };
     const sw::hashed_string kGunner{ "gunner" };
     const sw::hashed_string kSideGunner{ "sideGunner" };
     const sw::hashed_string kSlowGunner{ "slowGunner" };
@@ -344,6 +348,66 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
     sw::ActionCombatRoom noCooldown;
     noCooldown.setSettings( settings );
     SW_EXPECT_NEAR( 1.0f, noCooldown.getDashFill(), kRoomTolerance );
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 맞은 적은 `invincibility` 초 동안 다음 공격이 닿지 않는다(쿨다운이 끝난 두 번째 공격도 막힌다). 무적이 끝나면 다시 들어간다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, HitMonsterIsInvincibleForItsInvincibilityTime )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
+
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 34 — 무적 1 초가 걸린다
+    SW_EXPECT_NEAR( 0.66f, room.getBossHPFill(), kRoomTolerance );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 쿨다운은 끝났지만 무적이 0.5 초 남았다
+    SW_EXPECT_NEAR( 0.66f, room.getBossHPFill(), kRoomTolerance );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 무적이 끝났다
+    SW_EXPECT_NEAR( 0.32f, room.getBossHPFill(), kRoomTolerance );
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 입력이 이번 공격의 피해를 정하면(`_attackDamage`) 룸 규칙의 피해 대신 그 값이 들어가고, 공격이 나간 뒤 쿨다운이 흐르는 걸음만 `isAttackReadyAfter` 가 참이다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, AttackDamageFromInputReplacesRuleDamage )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
+
+    sw::ActionCombatRoomFrameInput attack = ActionCombatRoomTestUtil::makeAttack();
+    attack._attackDamage                  = 10.0f;
+    (void)room.update( sw::GameSeconds{ kRoomStep }, attack );
+    SW_EXPECT_NEAR( 0.9f, room.getBossHPFill(), kRoomTolerance ); // 규칙 피해 34 면 0.66
+    SW_EXPECT_FALSE( room.isAttackReadyAfter( sw::GameSeconds{ 0.0f } ) );
+    SW_EXPECT_TRUE( room.isAttackReadyAfter( sw::GameSeconds{ 100.0f } ) );
+}
+
+/**
+ * @brief [ActionCombatRoomTest] 행동 유형이 사격수(`RangedShooter`)인 적은 속도가 있어도 제자리에서 쏘고, 그 밖의 유형은 플레이어 쪽으로 다가온다
+ */
+SW_TEST_CASE( ActionCombatRoomTest, RangedShooterHoldsItsGround )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+    sw::ActionCombatRoom      room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( room, kShooter, sw::float2{ 2.0f, 0.0f } );
+    const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
+    for ( int32 frame = 0; frame < 20; ++frame )
+    {
+        SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer ); // 걷는 적(위의 walker)이면 9 걸음 안에 닿는다
+    }
 }
 
 /**
@@ -643,12 +707,12 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     const size_t size = static_cast<size_t>( written.getSize() );
 
     // 리플렉션 머리 뒤 종류(열거는 int64, 8), 적 수(4)와 적 하나, 탄, 쿨다운 셋(12), 클리어(1). 다음이 손 본문의 종 수(4), 이름 길이(4) + "gunner"(6).
-    // 적: 위치(8) 체력(4) 사격(4) 종 인덱스(2) 생존(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `StateOffsetFromEnd`).
+    // 적: 위치(8) 체력(4) 사격(4) 무적(4) 종 인덱스(2) 생존(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `StateOffsetFromEnd`).
     using ProjectileAt             = sw::ProjectileSimulation::StateOffsetFromEnd;
     const size_t     kindAt        = sw::StateIO::kReflectedHeaderBytes;
     const size_t     kCombatantAt  = kindAt + sizeof( int64 ) + 4;
     constexpr size_t kProjectile   = ProjectileAt::kNameLength + 4;
-    const size_t     projectileEnd = kCombatantAt + 19 + 4 + 4 + kProjectile;
+    const size_t     projectileEnd = kCombatantAt + 23 + 4 + 4 + kProjectile;
     const size_t     clearedAt     = projectileEnd + 12;
     SW_REQUIRE_EQUAL( clearedAt + 1 + 4 + 4 + 6, size );
 
@@ -670,8 +734,8 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     expectRejected( kCombatantAt + 8, nan );                                         // 체력
     expectRejected( kCombatantAt + 8, -1.0f );                                       // 체력
     expectRejected( kCombatantAt + 8, 11.0f );                                       // 최대 10 초과
-    expectRejected( kCombatantAt + 16, static_cast<uint16>( 1 ) );                   // 종 인덱스 범위 밖
-    expectRejected( kCombatantAt + 18, static_cast<uint8>( 2 ) );                    // 생존 표시
+    expectRejected( kCombatantAt + 20, static_cast<uint16>( 1 ) );                   // 종 인덱스 범위 밖
+    expectRejected( kCombatantAt + 22, static_cast<uint8>( 2 ) );                    // 생존 표시
     expectRejected( projectileEnd - ProjectileAt::kPosition, nan );                  // 탄 위치
     expectRejected( projectileEnd - ProjectileAt::kPosition + 8, 1.0f );             // 탄 위치 Z(룸 평면 밖)
     expectRejected( projectileEnd - ProjectileAt::kVelocity, infinity );             // 탄 속도
@@ -750,12 +814,11 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
 {
     sw::MonsterCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="boss" name="Boss" archetype="RangedShooter">
+  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml">
     <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
     <AI coolTime="1.5" firstDelay="1.25"/>
     <Shot angle="0" projectile="orb"/>
     <Shot angle="85.94367" projectile="orb_slow"/>
-    <Prefab path="prefabs/boss"/>
     <Drop exp="10" souls="3"/>
   </Monster>
 </MonsterCatalog>)",
@@ -776,7 +839,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
     SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kRoomTolerance );
     SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
-    SW_EXPECT_EQUAL( sw::string( "prefabs/boss" ), pBoss->_prefabPath );
+    SW_EXPECT_FALSE( pBoss->_prefab.empty() ); // 프리팹 칸을 읽었다(경로는 색인이 풀므로 글 그대로를 견주지 않는다)
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "ghost" ) ) == nullptr );
@@ -858,6 +921,78 @@ SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
     sw::MonsterCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTime="1"/></Monster></MonsterCatalog>)", "dropped" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
+}
+
+/** @brief [ActionCombatRoomTest] 록온 후보는 살아 있는 적만이고, 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이며, id 는 순번 + 1 이라 죽은 적이 있어도 남은 적의 번호가 바뀌지 않는다 */
+SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    sw::ActionCombatRoom         room;
+    sw::ActionCombatRoomLayout   layout;
+    sw::ActionCombatRoomSpawnDef nearSpawn;
+    nearSpawn._monsterID = kGrunt;
+    nearSpawn._position  = sw::float2{ 1.0f, 0.0f };
+    sw::ActionCombatRoomSpawnDef farSpawn;
+    farSpawn._monsterID = kGrunt;
+    farSpawn._position  = sw::float2{ 3.0f, 2.0f };
+    layout._listHallSpawn.push_back( nearSpawn );
+    layout._listHallSpawn.push_back( farSpawn );
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    room.setLayout( layout );
+    room.startHall();
+
+    sw::vector<sw::LockOnCandidate> listCandidate;
+    room.collectLockCandidates( listCandidate );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( listCandidate.size() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( listCandidate[0]._id ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( listCandidate[1]._id ) );
+    SW_EXPECT_NEAR( 3.0f, listCandidate[1]._position._x, kRoomTolerance );
+    SW_EXPECT_NEAR( 0.0f, listCandidate[1]._position._y, kRoomTolerance );
+    SW_EXPECT_NEAR( 2.0f, listCandidate[1]._position._z, kRoomTolerance );
+
+    // 가까운 적(순번 0)을 쓰러뜨린다: 방어 4 를 뺀 30 씩 두 번이면 hp 50 이 0 이다.
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
+    room.collectLockCandidates( listCandidate );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( listCandidate.size() ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( listCandidate[0]._id ) ); // 남은 적의 번호는 그대로다
+}
+
+/** @brief [ActionCombatRoomTest] 게임이 더한 무적(주목 회피)은 늘기만 하고 줄지 않으며, 그 동안 닿은 피해가 들지 않는다 */
+SW_TEST_CASE( ActionCombatRoomTest, ExtendedInvulnerabilityBlocksTouchDamage )
+{
+    RoomBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    sw::game::ScopedGameScope scopedScope( bench._scope );
+
+    sw::ActionCombatRoom room;
+    room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } ); // 플레이어와 겹쳐 서 있는 적이다
+    SW_EXPECT_FALSE( room.isPlayerInvulnerable() );
+
+    room.extendPlayerInvulnerable( sw::Duration::fromMilliseconds( 500 ) );
+    room.extendPlayerInvulnerable( sw::Duration::fromMilliseconds( 100 ) ); // 더 짧은 것은 줄이지 않는다
+    SW_EXPECT_TRUE( room.isPlayerInvulnerable() );
+    const sw::ActionCombatRoomFrameResult covered = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 0.25 초 — 아직 무적이다
+    SW_EXPECT_EQUAL( 0, covered._damageToPlayer );
+
+    const sw::ActionCombatRoomFrameResult released = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 0.5 초가 지나 무적이 풀리고 닿은 피해가 든다
+    SW_EXPECT_TRUE( released._damageToPlayer > 0 );
+}
+
+/** @brief [ActionCombatRoomTest] 주목이 공격을 대상 쪽으로 돌리는 방향 고르기: 가로가 세로 이상이면 좌우, 아니면 위아래(화면 위가 -y)이고 변위가 0 이면 오른쪽이다 */
+SW_TEST_CASE( ActionCombatRoomTest, FacingFromOffsetPicksTheDominantAxis )
+{
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 3.0f, 1.0f ) == sw::FacingDirection::Right );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( -3.0f, 1.0f ) == sw::FacingDirection::Left );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 1.0f, -3.0f ) == sw::FacingDirection::Up );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 1.0f, 3.0f ) == sw::FacingDirection::Down );
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 2.0f, 2.0f ) == sw::FacingDirection::Right ); // 같으면 좌우
+    SW_EXPECT_TRUE( sw::FacingDirectionInfo::fromOffset( 0.0f, 0.0f ) == sw::FacingDirection::Right );
 }
 
 SW_TEST_FILE_END()

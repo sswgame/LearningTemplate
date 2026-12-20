@@ -18,7 +18,7 @@ SW_TEST_CASE( AdventureGameModeTest, CommandsBeforeTheGameOpensChangeNothing )
     GameObjectManager           manager;
     AdventureGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<AdventureGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( float2{ 1.0f, 0.0f }, true ) );
+    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( AdventurePlayerCommand{ float2{ 1.0f, 0.0f }, true, true } ) );
     SW_EXPECT_TRUE( pGameMode->openEncounter() == nullptr );
     pGameMode->announceBoss();
     pGameMode->finishEncounter();

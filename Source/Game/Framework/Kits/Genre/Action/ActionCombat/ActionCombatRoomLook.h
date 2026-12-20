@@ -33,18 +33,22 @@ namespace sw
         PROPERTY( DisplayName = "Projectile Height", Tooltip = "Height of a projectile's center above the floor", Units = m )
         float32 _projectileHeight{ 0.4f };
 
-        /** @brief 보일 공마다 @p show( const AbsolutePosition&, float32 radius, const SRGBColor& color ) 를 부릅니다. 싸움이 없는 룸(`ActionCombatRoom::isActive`)은 부르지 않습니다. */
+        /**
+         * @brief 보일 공마다 @p show( const AbsolutePosition&, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab ) 를 부릅니다. 싸움이 없는 룸(`ActionCombatRoom::isActive`)은 부르지 않습니다.
+         * @details @p prefab 은 그 종의 모습 프리팹(`MonsterDef::_prefab`)이고, 탄과 프리팹을 적지 않은 종은 비어 있어 부르는 쪽이 공통 프리팹을 쓴다.
+         */
         template <typename FN>
         void forEachSphere( const ActionCombatRoom& room, const FN& show ) const
         {
             if ( room.isActive() == false )
                 return;
-            const SRGBColor& combatantColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossCombatantColor : _hallCombatantColor;
-            room.forEachLiveCombatant( [this, &show, &combatantColor]( const float2& position, float32 radius )
-            { show( AbsolutePosition::fromGround( position, _combatantHeight ), radius, combatantColor ); } );
+            const SRGBColor&            combatantColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossCombatantColor : _hallCombatantColor;
+            const AssetRef<PrefabAsset> noPrefab{};
+            room.forEachLiveCombatant( [this, &show, &combatantColor]( const float2& position, const MonsterDef& monster )
+            { show( AbsolutePosition::fromGround( position, _combatantHeight ), monster._stats._radius, combatantColor, monster._prefab ); } );
             for ( const ProjectileState& projectile : room.getProjectiles() )
             {
-                show( AbsolutePosition::fromGround( float2{ projectile._position._x, projectile._position._y }, _projectileHeight ), projectile._radius, _projectileColor );
+                show( AbsolutePosition::fromGround( float2{ projectile._position._x, projectile._position._y }, _projectileHeight ), projectile._radius, _projectileColor, noPrefab );
             }
         }
     };

@@ -11,7 +11,7 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewBatchSet.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomLook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/Component/ActionCombatGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -77,7 +77,7 @@ namespace sw
         SRGBColor _invulnerableColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _sphereViews;
+        PrefabViewBatchSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
         PROPERTY( Transient )
         uint8 _bViewReset : 1; ///< 이 판에서 HP 바 스냅숏을 연출 없이 다시 두었다
         PROPERTY( Transient )
@@ -151,8 +151,8 @@ namespace sw
                                  room.isPlayerInvulnerable() ? _invulnerableColor : _playerColor );
         if ( phase == ActionCombatPhase::Hall || phase == ActionCombatPhase::Boss )
         {
-            _roomLook.forEachSphere( room, [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color )
-            { (void)_sphereViews.show( manager, _spherePrefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
+            _roomLook.forEachSphere( room, [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab )
+            { (void)_sphereViews.show( manager, prefab.empty() ? _spherePrefab : prefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
         }
         _sphereViews.end( manager );
     }

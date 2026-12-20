@@ -29,9 +29,15 @@
 					                               _bActive="true"
 					                               _playerMaxHP="100"
 					                               _playerSpeed="4"
-					                               _bossDelayDuration="1">
+					                               _bossDelayDuration="1"
+						                               _zoneID="kitdemo_actioncombat"
+						                               _mapPath="kitdemos/maps/kitdemo_actioncombat"
+						                               _returnMapPath="hub">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
-						<_listHallSpawn>
+						<_listEntranceSpawn>
+								<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="1.2,0" />
+							</_listEntranceSpawn>
+							<_listHallSpawn>
 							<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="1.2,0" />
 							<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="-1.5,0" />
 						</_listHallSpawn>
@@ -95,7 +101,7 @@
 			<GameObject _schemaVersion="0" _name="RoomHUD" _bActive="true">
 				<_listComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:40d0aa0b4253d754d4447f50f6980bba" />
-					<ActionCombatRoomHUDComponent _localID="5120394671823349907" _componentName="ActionCombatRoomHUDComponent" _bActive="true" />
+					<ActionCombatRoomHUDComponent _localID="5120394671823349907" _componentName="ActionCombatRoomHUDComponent" _bActive="true" _zoneID="kitdemo_actioncombat" />
 				</_listComponent>
 			</GameObject>
 		</entity>

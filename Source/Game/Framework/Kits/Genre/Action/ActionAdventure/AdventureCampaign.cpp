@@ -86,11 +86,31 @@ namespace sw
         }
     }
 
-    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet )
+    void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const utf8* pSourceID )
     {
         static const hashed_string s_gold( kRewardGold );
         static const hashed_string s_heart( kRewardHeart );
-        int32                      completedCount = 0;
+        if ( rewardID == s_gold )
+        {
+            wallet.add( Wallet::getDefaultCurrency(), amount );
+        }
+        else if ( rewardID == s_heart )
+        {
+            for ( int32 index = 0; index < amount; ++index )
+            {
+                if ( _vitals.addHeartContainer() == false )
+                    SW_LOG_WARNING_ID( "Adventure.HeartAtLimit", "'%#' gives a heart container, but the hearts are already at the limit", pSourceID );
+            }
+        }
+        else
+        {
+            SW_LOG_WARNING_ID( "Adventure.UnknownReward", "'%#' gives '%#', which the adventure does not know (gold, heart)", pSourceID, rewardID.c_str() );
+        }
+    }
+
+    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet )
+    {
+        int32 completedCount = 0;
         for ( const QuestEvent& event : listEvent )
         {
             if ( event._kind == QuestEvent::Kind::Completed )
@@ -99,24 +119,7 @@ namespace sw
                 continue;
             for ( const StatValue& reward : event._pReward->_values.getValues() )
             {
-                const int32 amount = static_cast<int32>( reward._value );
-                if ( reward._name == s_gold )
-                {
-                    wallet.add( Wallet::getDefaultCurrency(), amount );
-                }
-                else if ( reward._name == s_heart )
-                {
-                    for ( int32 index = 0; index < amount; ++index )
-                    {
-                        if ( _vitals.addHeartContainer() == false )
-                            SW_LOG_WARNING_ID( "Adventure.HeartAtLimit", "Quest '%#' gives a heart container, but the hearts are already at the limit", event._questID.c_str() );
-                    }
-                }
-                else
-                {
-                    SW_LOG_WARNING_ID( "Adventure.UnknownReward", "Quest '%#' stage '%#' gives '%#', which the adventure does not know (gold, heart)", event._questID.c_str(), event._stageID.c_str(),
-                                       reward._name.c_str() );
-                }
+                applyReward( reward._name, static_cast<int32>( reward._value ), wallet, event._questID.c_str() );
             }
         }
         return completedCount;

@@ -45,6 +45,15 @@ namespace sw
                 return kStepBackward;
             return facing == FacingDirection::Down ? kStepForward : 0;
         }
+        /** @brief 평면 변위 (@p deltaX, @p deltaY) 가 가리키는 쪽입니다. 가로가 세로 이상이면 좌우, 아니면 위아래이고 변위가 0 이면 오른쪽입니다. */
+        static constexpr FacingDirection fromOffset( float32 deltaX, float32 deltaY )
+        {
+            const float32 absX = deltaX < 0.0f ? -deltaX : deltaX;
+            const float32 absY = deltaY < 0.0f ? -deltaY : deltaY;
+            if ( absX >= absY )
+                return deltaX < 0.0f ? FacingDirection::Left : FacingDirection::Right;
+            return deltaY < 0.0f ? FacingDirection::Up : FacingDirection::Down;
+        }
         /** @brief 가로 축 입력 @p axisX 로 좌우를 고릅니다. 데드존 안이면 @p inoutFacing 을 그대로 둡니다. */
         static void turnByAxisX( FacingDirection& inoutFacing, float32 axisX )
         {

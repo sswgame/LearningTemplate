@@ -84,6 +84,8 @@
         ".sql": "sql",
         ".minigame.xml": "minigames",
         ".areas.xml": "data",
+        ".worldmap.xml": "data",
+        ".dungeons.xml": "data",
         ".chart.xml": "data",
         ".music.xml": "data",
         ".elementchart.xml": "data",

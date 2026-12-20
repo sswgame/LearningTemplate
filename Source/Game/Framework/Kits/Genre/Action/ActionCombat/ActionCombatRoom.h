@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
+#include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 
@@ -99,6 +100,7 @@ namespace sw
         uint8                  _bAttackPressed : 1;
         uint8                  _bDashPressed   : 1;
         [[maybe_unused]] uint8 _reserved       : 6;
+        optional<float32>      _attackDamage{}; ///< 이번 공격의 피해(방어 전). 비어 있으면 룸 규칙의 `_playerAttackDamage` 다. 무기가 피해를 정하는 게임이 채운다
 
         /** @brief 공격과 대시 비트를 0으로 초기화합니다. */
         ActionCombatRoomFrameInput()
@@ -115,6 +117,7 @@ namespace sw
     {
         int32                  _damageToPlayer{ 0 };   ///< 이번 프레임에 플레이어가 받은 피해(방어를 빼기 전 값이다. 플레이어의 방어와 HP 는 게임이 가진다)
         int32                  _enemyVolleyCount{ 0 }; ///< 이번 프레임에 적이 쏜 횟수(한 번에 여러 발을 쏴도 1이다. 소리와 연출에 쓴다)
+        vector<hashed_string>  _listDefeatedMonster{}; ///< 이번 프레임에 플레이어 공격에 쓰러진 적의 종 id(처치 보상은 부르는 쪽이 `MonsterDef::_mapDrop` 으로 준다 — 보상 종류를 룸이 정하지 않는다)
         uint8                  _bClearedThisFrame : 1;
         uint8                  _bBossDefeated     : 1;
         uint8                  _bDashStarted      : 1;
@@ -259,6 +262,15 @@ namespace sw
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }
         /** @brief 공격 쿨다운이 끝나 다음 공격 입력이 먹으면 true 를 반환합니다. */
         bool isAttackReady() const { return _attackCooldown.isActive() == false; }
+        /** @brief 플레이어 무적을 @p duration 까지 늘립니다(이미 더 길면 그대로). 대시 말고 다른 몸놀림(주목 회피)이 무적을 줄 때 게임이 부릅니다. */
+        void extendPlayerInvulnerable( Duration duration ) { _invulnerable.extendTo( duration ); }
+        /**
+         * @brief 살아 있는 적을 록온 후보로 @p outListCandidate 에 채웁니다(앞의 내용은 지운다). 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이고, id 는 적의 순번 + 1 입니다(0 은 록온의 빈 값).
+         * @details 순번은 싸움이 끝날 때까지 바뀌지 않는다(죽은 적도 목록에 남는다). 싸움을 다시 시작하면 번호가 다시 매겨진다.
+         */
+        void collectLockCandidates( vector<LockOnCandidate>& outListCandidate ) const;
+        /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다. `update` 가 쿨다운을 먼저 흘리므로, 무기를 닳게 하는 쪽이 `update` 앞에서 이 걸음의 공격 여부를 미리 안다. */
+        bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
         /** @brief 대시 쿨다운 게이지(0~1)를 반환합니다. */
         float32 getDashFill() const;
         /** @brief 보스 룸의 HP 게이지(0~1)입니다. 적 HP 합을 최대 HP 합으로 나눈 값이고, 보스가 하나면 그 보스의 비율입니다. 보스 룸이 아니면 0 입니다. */
@@ -274,14 +286,14 @@ namespace sw
          *          언리얼에서 폰의 죽음을 GameMode 에 알리고 GameMode 가 브로드캐스트하는 것과 같다.
          */
         void onPlayerDefeated();
-        /** @brief 살아 있는 적마다 @p visit( 자리, 반경 ) 을 부릅니다 — 그리기는 클라이언트(`Game_Client_ActionCombat`)가 한다. */
+        /** @brief 살아 있는 적마다 @p visit( 자리, 그 종의 정의 ) 를 부릅니다 — 그리기는 클라이언트(`Game_Client_ActionCombat`)가 한다. 반경(`_stats._radius`)과 모습(`_prefab`)은 정의에 있다. */
         template <typename TVisit>
         void forEachLiveCombatant( TVisit&& visit ) const
         {
             for ( const Combatant& combatant : _listCombatant )
             {
                 if ( combatant._bAlive != SW_FALSE )
-                    visit( combatant._position, _listMonsterDef[combatant._defIndex]._stats._radius );
+                    visit( combatant._position, _listMonsterDef[combatant._defIndex] );
             }
         }
         /** @brief 날고 있는 적 투사체입니다(그리기 · 감시용 읽기). */
@@ -307,6 +319,8 @@ namespace sw
             float32 _hp{ 1.0f };
             PROPERTY()
             Countdown _attackTimer{}; ///< 다음 사격까지 남은 시간(쏘는 종만)
+            PROPERTY()
+            Countdown _invulnerableTimer{}; ///< 맞은 뒤 무적이 남은 시간(`MonsterStatsDef::_invincibility`). 남아 있는 동안 플레이어 공격이 닿지 않는다
             PROPERTY()
             uint16 _defIndex{ 0 }; ///< `_listMonsterDef` 의 인덱스
             PROPERTY()
@@ -336,8 +350,8 @@ namespace sw
          * @return 정의 인덱스입니다. 카탈로그가 없거나 그 id 가 없거나, 쏘는 종인데 탄 카탈로그가 없거나 탄이 없거나 수명 · 사거리가 둘 다 없는 탄이면 -1 이고 오류를 남깁니다.
          */
         int32 getOrCreateMonsterDef( const hashed_string& monsterID );
-        /** @brief 플레이어 공격을 시도합니다. */
-        void tryPlayerAttack( const ActionCombatRoomFrameInput& input );
+        /** @brief 플레이어 공격을 시도합니다. 쓰러진 적의 종 id 를 @p outResult 에 더합니다. */
+        void tryPlayerAttack( const ActionCombatRoomFrameInput& input, ActionCombatRoomFrameResult& outResult );
         /** @brief 액터를 갱신합니다. 적이 쏜 횟수를 @p outResult 에 더합니다. */
         void updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
         /** @brief 투사체를 갱신합니다. */

@@ -20,7 +20,7 @@
 	<Expect watch="Adventure.PlayerX" near="30.5" tolerance="0.2"/>
 	<Expect watch="Quest.Status" target="ember_oath" is="Completed"/>
 	<Expect watch="Quest.Status" target="tide_whispers" is="NotStarted"/>
-	<Expect watch="Session.Money" equals="50"/>
+	<Expect watch="Session.Money" equals="62"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<!-- 서쪽 확장 지역으로 — 들어서면 확장 퀘스트를 받고 보스가 나온다 -->
 	<ActionAxis name="Move" x="-1" holdTime="7"/>
@@ -38,7 +38,7 @@
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
 	<Action name="Velmora.Attack"/>
 	<WaitUntil watch="Quest.Status" target="tide_whispers" is="Completed" timeoutFrames="60"/>
-	<Expect watch="Session.Money" equals="130"/>
+	<Expect watch="Session.Money" equals="142"/>
 	<Expect watch="Velmora.Phase" is="Explore"/>
 	<Pass/>
 </Scenario>

@@ -12,6 +12,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureTargeting.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWeaponWear.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
@@ -57,12 +59,17 @@ namespace sw
         VelmoraEncounterGameModeComponent();
         ~VelmoraEncounterGameModeComponent() override;
 
-        /** @brief 이번 프레임의 공격 · 대시 누름을 넘깁니다. 걸음이 쓸 때까지 모은다(싸움이 없는 걸음은 버린다). 판이 열리지 않았으면 false 입니다. */
-        [[nodiscard]] bool submitCombatInput( bool bAttackPressed, bool bDashPressed );
+        /**
+         * @brief 이번 프레임의 공격 · 대시 누름과 주목 버튼 상태를 넘깁니다. 누름은 걸음이 쓸 때까지 모은다(싸움이 없는 걸음은 버린다). 판이 열리지 않았으면 false 입니다.
+         * @param bTargetHeld 주목 버튼을 누르고 있는지(마지막 값이 다음 걸음에 쓰인다 — 누르고 있는 동안 대상을 쥐고, 떼면 놓는다)
+         */
+        [[nodiscard]] bool submitCombatInput( bool bAttackPressed, bool bDashPressed, bool bTargetHeld );
 
         // ---- 읽기(클라이언트 · 감시 값) ----
         const ActionCombatRoom& getRoom() const { return _room; }
         bool                    isFighting() const { return _phase == VelmoraPhase::Hall || _phase == VelmoraPhase::Boss; }
+        /** @brief 주목 상태입니다. 클라이언트가 대상 표식을 그린다(대상 자리는 `getTargeting().getTargetPosition()`). */
+        const AdventureTargeting& getTargeting() const { return _targeting; }
         FUNCTION( Watch = "Velmora.Phase", Tooltip = "VelmoraPhase name of the region fight" )
         VelmoraPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "Velmora.Alive", Tooltip = "Living enemies in the Velmora region fight" )
@@ -84,14 +91,33 @@ namespace sw
         /** @brief @p region 의 전투를 엽니다(홀이 있으면 홀, 없으면 보스 대기). */
         void startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director );
         void beginBossWait( AdventureGameModeComponent& director );
+        /** @brief 이번 걸음에 쓰러진 적의 처치 보상(`MonsterDef::_mapDrop`)을 디렉터를 거쳐 지갑 · 몸에 줍니다. 금(`getDrop`)은 처치 로그에 현상금으로 싣는다. 종은 `startGame` 이 몬스터 표에 있음을 보았다. */
+        static void payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director );
         /** @brief 룸을 비우고 탐험으로 되돌립니다(클리어가 아닌 끝). */
         void stopEncounter();
+        /**
+         * @brief 이번 걸음에 공격이 나가면 무기 슬롯으로 한 번 쳐서 내구도를 닳리고, 그 피해를 @p input 에 싣습니다.
+         * @details 무기가 부서져 가방에 없으면(맨손) 피해 0 을 싣고, 룸의 방어 공식이 최소 피해를 보장한다.
+         */
+        void applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input );
+        /**
+         * @brief 주목 버튼에 따라 대상을 쥐거나 놓고, 대상이 있으면 공격이 대상 쪽을 향하게 합니다(`input._facing`). 대시 누름이 옆 · 뒤 입력과 함께 오면 회피이고 그 무적을 룸에 더합니다.
+         * @details 이동 입력은 대상 쪽이 앞인 틀(옆 = 대상을 도는 쪽, 뒤 = 멀어지는 쪽)로 옮겨 `AdventureTargeting::update` 에 준다. 걸음은 디렉터가 이미 걸었다.
+         */
+        void applyTargeting( GameSeconds frameTime, const AdventureGameModeComponent& director, ActionCombatRoomFrameInput& input );
 
     private:
         PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1, Units = s )
         Duration _bossDelayDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
+
+        PROPERTY( Required, Category = "Player", DisplayName = "Weapon Wear", Tooltip = "Durability rules of the player's weapon: wear per swing, break damage multiplier, warning ratio" )
+        AdventureWeaponWearRules _weaponWearRules{};
+        PROPERTY( Required, Category = "Player", DisplayName = "Weapon Item", Tooltip = "Item id of the weapon the player starts with; its bag slot deals the swing damage and wears" )
+        hashed_string _weaponItem{};
+        PROPERTY( Required, Category = "Player", DisplayName = "Targeting", Tooltip = "Lock-on: dead zone of the strafe input, evade durations and the invulnerable time of an evade; every value is required" )
+        AdventureTargetingRules _targetingRules{};
 
         PROPERTY( CustomState )
         ActionCombatRoom _room; ///< 지역 배치로 초기화한 새 룸에 읽는다(`valueInitialized`) — 반사 구조체 칸이면 자기 손 본문의 적 · 투사체가 빠진다
@@ -102,9 +128,14 @@ namespace sw
         PROPERTY( RuntimeState )
         VelmoraPhase _phase{ VelmoraPhase::Explore };
         PROPERTY( RuntimeState )
+        AdventureTargeting      _targeting{};         ///< 싸움 중 주목 상태(대상 · 회피 · 무적 남은 시간). 싸움이 닫히면 놓는다
+        vector<LockOnCandidate> _listLockCandidate{}; ///< 걸음마다 다시 채우는 그릇(상태 아님)
+        PROPERTY( RuntimeState )
         uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
         PROPERTY( RuntimeState )
-        uint8                  _bDashQueued : 1; ///< 다음 걸음이 쓸 대시 누름
-        [[maybe_unused]] uint8 _reserved    : 6;
+        uint8 _bDashQueued : 1; ///< 다음 걸음이 쓸 대시 누름
+        PROPERTY( RuntimeState )
+        uint8                  _bTargetHeld : 1; ///< 주목 버튼을 누르고 있다(마지막으로 넘어온 값)
+        [[maybe_unused]] uint8 _reserved    : 5;
     };
 } // namespace sw

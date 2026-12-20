@@ -116,6 +116,7 @@
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" />
 					<QuestLogComponent _localID="8809746743272749268" _componentName="QuestLogComponent" _bActive="true" />
+					<InventoryComponent _localID="3917264580126347715" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -129,7 +130,7 @@
 					                            _playerState="11"
 					                            _startRegion="hearth"
 					                            _moveSpeed="6"
-					                            _useRadius="1.5" _coinSound="AdventureCoin" _questSound="AdventureQuest">
+					                            _useRadius="1.5" _guardEffect="Sturdy" _areaDataPath="guid:66b5b4503778408ca10a537b47b95dd2" _worldMapPath="guid:5559b21c789a4659a5576a8f054622c2" _dungeonPath="guid:1788ca3db71a4db0a28db3fd40af8cf5" _grassMin="14,-6" _grassMax="20,-2" _coinSound="AdventureCoin" _questSound="AdventureQuest">
 						<_arrEventSound>
 							<entry key="Damaged">AdventureHurt</entry>
 							<entry key="ShieldBroken"></entry>
@@ -146,24 +147,33 @@
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
 					                                   _bActive="true"
+					                                   _playerState="11"
+					                                   _weaponItem="sword_iron"
 					                                   _bossDelayDuration="1">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
+						<_weaponWearRules _wearPerHit="1" _wearPerThrow="2" _breakMultiplier="1.5" _warningRatio="0.25" />
+						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" />
 					</VelmoraEncounterGameModeComponent>
 					<AdventureAvatarComponent _localID="2290617745103849062" _componentName="AdventureAvatarComponent"
 					                          _bActive="true"
 					                          _moveAction="Move"
 					                          _useAction="Velmora.Use"
+					                          _cookAction="Velmora.Cook"
+					                          _torchAction="Velmora.Torch"
 					                          _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                          _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                          _borderColor="0.75,0.8,0.7,1"
 					                          _litBeaconColor="1,0.62,0.18,1"
 					                          _unlitBeaconColor="0.35,0.35,0.4,1"
 					                          _campColor="0.95,0.4,0.1,1"
-					                          _playerColor="0.2,0.6,1,1" />
+					                          _playerColor="0.2,0.6,1,1"
+					                          _grassColor="0.25,0.55,0.2,1"
+					                          _burnColor="1,0.35,0.05,1" />
 					<VelmoraEncounterViewComponent _localID="5883340216079361947" _componentName="VelmoraEncounterViewComponent"
 					                               _bActive="true"
 					                               _attackAction="Velmora.Attack"
 					                               _dashAction="Velmora.Dash"
+					                               _targetAction="Velmora.Target"
 					                               _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7" />
 				</_listComponent>
 			</GameObject>

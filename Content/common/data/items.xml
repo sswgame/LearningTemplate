@@ -7,6 +7,8 @@
      배틀로얄 미니게임(game/hub data/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
 
 <ItemCatalog>
+  <!-- 벨모라 골짜기의 시작 무기. 휘두를 때마다 닳아(durability 40 번) 부서진다(AdventureWeaponWear). 부서진 채 다음 싸움에 들어서면 새로 받는다. -->
+  <Item id="sword_iron" name="Iron Sword" category="Weapon" durability="40"/>
   <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>
   <Item id="cape_rogue" name="Travel Cape" category="Armor" slot="Back" visual="cape_rogue" tags="Cloth,Set.Knight"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>
   <Item id="shield_round" name="Round Shield" category="Armor" slot="Shield" visual="shield_round" tags="Armor.Light,Set.Knight"><Stats armor="2"/><BattleRoyaleArmor slot="Vest" tier="1" reduction="0.3" durability="80"/></Item>
@@ -82,4 +84,9 @@
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
   <!-- 허물이 떨어뜨리는 부적(game/metroidvania/data/caverns.loot.xml). 슬롯 하나를 쓴다. -->
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaTrinket cost="1"/></Item>
+  <!-- 벨모라 야영지 요리(game/velmora data/cooking.xml · recipes.xml). 불씨 도깨비가 단단이풀을 떨어뜨리고, 단단이풀 둘이 단단이 스튜가 된다(Sturdy 효과 — 받는 피해를 줄인다). 일반 요리 · 수상한 요리는 규칙의 기본 이름이다. -->
+  <Item id="herb_sturdy" name="Sturdy Herb" category="Food" maxStack="20"><AdventureIngredient effect="Sturdy" potency="2" duration="120" hearts="1"/></Item>
+  <Item id="sturdy_stew" name="Sturdy Stew" category="Food" maxStack="10"/>
+  <Item id="simmeredDish" name="Simmered Dish" category="Food" maxStack="10"/>
+  <Item id="dubiousFood" name="Dubious Food" category="Food" maxStack="10"/>
 </ItemCatalog>
