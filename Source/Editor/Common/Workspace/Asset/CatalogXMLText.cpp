@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 
 #include "Core/Base/CharUtil.h"
 #include "Core/String/StringBuilder.h"

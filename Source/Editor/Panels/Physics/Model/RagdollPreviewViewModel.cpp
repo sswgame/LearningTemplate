@@ -12,8 +12,8 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -77,7 +77,7 @@ namespace sw::editor
 namespace sw::editor
 {
     RagdollPreviewViewModel::RagdollPreviewViewModel()
-        : _pDocument{ make_unique<ReflectedXMLDocument>() }
+        : EditorReflectedItemModel{ RagdollPreviewViewModelInternal::kBodyList, RagdollPreviewViewModelInternal::kBodyKey }
         , _loadedDiskPath{}
         , _listBodyRow{}
         , _body{}
@@ -92,19 +92,9 @@ namespace sw::editor
 
     RagdollPreviewViewModel::~RagdollPreviewViewModel() = default;
 
-    void RagdollPreviewViewModel::registerDocumentEditRecorder( const DocumentEditRecorder& recorder )
-    {
-        _pDocument->registerDocumentEditRecorder( recorder );
-    }
-
-    string RagdollPreviewViewModel::captureText() const
-    {
-        return _pDocument->getText();
-    }
-
     bool RagdollPreviewViewModel::applyText( string_view text )
     {
-        if ( _pDocument->applyText( text ) == false )
+        if ( _items.editDocument().applyText( text ) == false )
             return false;
         refreshBodyRows();
         return true;
@@ -112,7 +102,7 @@ namespace sw::editor
 
     bool RagdollPreviewViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( _pDocument->saveToFile( writer, _loadedDiskPath ) == false )
+        if ( _items.getDocument().saveToFile( writer, _loadedDiskPath ) == false )
         {
             _status = SW_LOCKEY( "EdStatus", "PhysicsAssetSaveFailed" );
             return false;
@@ -122,27 +112,14 @@ namespace sw::editor
         return true;
     }
 
-    bool RagdollPreviewViewModel::isEditable() const
-    {
-        return _pDocument->isEditable();
-    }
-
-    const string& RagdollPreviewViewModel::getBaseID() const
-    {
-        return _pDocument->getBaseID();
-    }
-
     vector<hashed_string> RagdollPreviewViewModel::collectHiddenProperties() const
     {
-        vector<hashed_string> listHidden;
-        if ( _selectedBody.isSet() && _pDocument->isInheritedItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ) ) )
-            listHidden.push_back( hashed_string( RagdollPreviewViewModelInternal::kBodyKey ) );
-        return listHidden;
+        return _items.collectHiddenProperties( _selectedBody.isSet() ? optional<uint32>{ static_cast<uint32>( _selectedBody.get() ) } : nullopt );
     }
 
     void* RagdollPreviewViewModel::editSelectedBody()
     {
-        PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _pDocument->getInstance() );
+        PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _items.editDocument().getInstance() );
         return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
@@ -156,14 +133,13 @@ namespace sw::editor
         const void* pBody = editSelectedBody();
         if ( pBody == nullptr )
             return;
-        (void)_pDocument->commitItemProperty( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
+        (void)_items.commitProperty( static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
         refreshBodyRows();
     }
 
     void RagdollPreviewViewModel::duplicateSelectedBody()
     {
-        if ( editSelectedBody() == nullptr ||
-             _pDocument->duplicateItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ), RagdollPreviewViewModelInternal::kBodyKey ) == false )
+        if ( editSelectedBody() == nullptr || _items.duplicate( static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
         _selectedBody.select( _selectedBody.get() + 1 );
         refreshBodyRows();
@@ -173,7 +149,7 @@ namespace sw::editor
     {
         if ( editSelectedBody() == nullptr || _listBodyRow.size() < 2 )
             return;
-        if ( _pDocument->removeItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ) ) == false )
+        if ( _items.remove( static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
         _selectedBody.clear();
         refreshBodyRows();
@@ -181,7 +157,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::refreshBodyRows()
     {
-        const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _pDocument->getInstance() );
+        const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _items.editDocument().getInstance() );
         if ( pAsset != nullptr )
             RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
     }
@@ -255,19 +231,9 @@ namespace sw::editor
         _selectedBody.clear();
         _loadedDiskPath = std::move( staged._diskPath );
         // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
-        if ( staged._bTextRead == SW_FALSE )
-        {
-            _pDocument->clear();
-        }
-        else
-        {
-            const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), staged._text, path );
-            if ( opened.has_value() == false )
-            {
-                _pDocument->clear();
-                SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %#", path, opened.error() );
-            }
-        }
+        const expected<void> opened = _items.openText( staged._bTextRead != SW_FALSE, *PhysicsAsset::StaticType(), staged._text, path );
+        if ( opened.has_value() == false )
+            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %#", path, opened.error() );
         _status = SW_LOCKEY( "EdStatus", "Loaded" );
     }
 

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 

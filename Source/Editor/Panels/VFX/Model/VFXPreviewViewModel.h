@@ -14,7 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Common/Workspace/Asset/EditorReflectedItemModel.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -34,9 +34,6 @@ namespace sw
 namespace sw::editor
 {
     class AssetWriter;
-
-    class DocumentEditRecorder;
-    class ReflectedXMLDocument;
 
     /** @brief 방출기 하나의 요약(목록 표시용)입니다. */
     struct VFXPreviewEmitterRow
@@ -71,7 +68,7 @@ namespace sw::editor
      * @class VFXPreviewViewModel
      * @brief VFX 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class VFXPreviewViewModel : public EditorDocumentModel<VFXPreviewDocument>
+    class VFXPreviewViewModel : public EditorReflectedItemModel<VFXPreviewDocument>
     {
     public:
         /** @brief 격리한 방출기가 없음을 뜻하는 번호입니다(모든 방출기가 보인다). */
@@ -130,18 +127,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 편집 — 고른 방출기의 프로퍼티를 그리드가 고치면 그 칸만 원문에 쓴다(`ReflectedXMLDocument`). 저장하기 전에도 미리보기가 편집한 효과를 재생한다(`syncEffect`).
         // ------------------------------------------------------------------------------
-        /** @brief 편집 알림 창구를 겁니다(패널이 만들 때 한 번). */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder );
-        /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
-        string captureText() const;
+        // 편집 알림 창구 · 원문 · 편집 가능 · 부모 id 는 기반(`EditorReflectedItemModel`)이다.
         /** @brief 되돌리기 단계의 원문을 적용합니다. 읽지 못하면 문서를 그대로 두고 false 입니다(`ReflectedXMLDocument::applyText`). */
         [[nodiscard]] bool applyText( string_view text );
         /** @brief 원문을 읽은 자리에 씁니다. 편집 사본이 없거나(`isEditable` 이 false) 쓰지 못하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
-        /** @brief 이 효과를 고칠 수 있으면 true 입니다. 물려받은 효과(`_base`)는 부모와 다른 칸만 쓴다. */
-        [[nodiscard]] bool isEditable() const;
-        /** @brief 물려받은 부모의 에셋 id 입니다. 부모가 없으면 빈 글입니다. */
-        const string& getBaseID() const;
         /** @brief 고른 방출기의 그리드가 감출 칸입니다 — 부모에 있는 방출기의 이름(열쇠)은 바꾸면 다른 방출기가 된다. */
         vector<hashed_string> collectHiddenProperties() const;
         /** @brief 고른 방출기 번호입니다. 고르지 않았거나 사라졌으면 비어 있습니다. */
@@ -195,19 +185,18 @@ namespace sw::editor
         void syncTarget( Scene& scene, VFXComponent& subject );
 
     private:
-        unique_ptr<ReflectedXMLDocument> _pDocument;       ///< 편집 사본(원문이 정본)
-        optional<uint32>                 _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
-        vector<VFXPreviewEmitterRow>     _listEmitterRow;
-        string                           _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
-        DiskPath                         _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
-        EditorPreviewPrefabSlot          _target;              ///< 타깃 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, 확정 경로가 비면 타깃 없음)
-        uint64                           _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
-        uint64                           _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
-        GameObjectHandle                 _subject;             ///< `populateScene` 이 놓은 효과 오브젝트(이름으로 다시 찾지 않는다)
-        float32                          _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
-        int32                            _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
-        uint8                            _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
-        uint8                            _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
-        [[maybe_unused]] uint8           _reserved        : 6;
+        optional<uint32>             _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
+        vector<VFXPreviewEmitterRow> _listEmitterRow;
+        string                       _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
+        DiskPath                     _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
+        EditorPreviewPrefabSlot      _target;              ///< 타깃 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, 확정 경로가 비면 타깃 없음)
+        uint64                       _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
+        uint64                       _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
+        GameObjectHandle             _subject;             ///< `populateScene` 이 놓은 효과 오브젝트(이름으로 다시 찾지 않는다)
+        float32                      _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
+        int32                        _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
+        uint8                        _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
+        uint8                        _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
+        [[maybe_unused]] uint8       _reserved        : 6;
     };
 } // namespace sw::editor
