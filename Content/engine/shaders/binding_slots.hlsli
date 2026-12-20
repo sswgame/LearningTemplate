@@ -552,6 +552,11 @@
 #define SW_HIGHLIGHT_STYLE_SENSE            2u
 #define SW_HIGHLIGHT_STYLE_OCCLUDED_FILL    3u
 #define SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE 4u
+// _highlight 의 방식 · 불투명도 비트 자리(하위 24 비트는 RGB8 색). C++ GPUInstanceHighlight 가 같은 값을 읽는다.
+#define SW_HIGHLIGHT_STYLE_SHIFT   24u
+#define SW_HIGHLIGHT_STYLE_MASK    7u
+#define SW_HIGHLIGHT_OPACITY_SHIFT 27u
+#define SW_HIGHLIGHT_OPACITY_MAX   31u
 // 카메라 가림(instance_data.hlsli InstanceData::_cameraFade · C++ GPUSceneBuilder 가 MeshComponent::getCameraFade 를 담는다). 아래 16 비트가 버리는 픽셀 비율(unorm16, 0 이면 처리 없음)이고,
 // 이 비트가 서면 그 비율을 뷰의 구멍 원(PassCB g_CameraOcclusionHole) 안에서만 쓴다.
 #define SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK 0xFFFFu
