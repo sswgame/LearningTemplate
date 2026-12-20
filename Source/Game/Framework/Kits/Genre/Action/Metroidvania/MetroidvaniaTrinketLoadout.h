@@ -61,6 +61,11 @@ namespace sw
 
         MetroidvaniaTrinketResult equip( const hashed_string& charmID );
         MetroidvaniaTrinketResult unequip( const hashed_string& charmID );
+        /**
+         * @brief 낀 부적이 있으면 모두 벗고, 없으면 가진 순서로 슬롯이 허락하는 데까지 낍니다(넘겨 끼지 않는다).
+         * @details shortcut: 부적 고르기 UI 가 없는 키트 시연용 한 키 전환이다. 부적이 여럿 쌓이면 고르는 UI 로 바꾼다.
+         */
+        void toggleAll();
 
         /** @brief 낀 부적 능력치를 @p outStats 에 더합니다(먼저 비우지 않습니다). */
         void  mergeStats( StatBlock& outStats ) const;

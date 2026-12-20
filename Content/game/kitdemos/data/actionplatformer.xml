@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="21fb73da8f7ef2799860863c50eee37b"?>
 <!--
-  장르 키트 시연 — 액션 플랫포머 스테이지(maps/kitdemo_actionplatformer · maps/kitdemo_respawn). 체크포인트 · 비밀의 자리는 씬이 이 id 순서대로 놓는다.
+  장르 키트 시연 — 액션 플랫포머 스테이지(maps/kitdemo_actionplatformer · maps/kitdemo_respawn · maps/kitdemo_platformercombat). 체크포인트 · 비밀의 자리는 씬이 이 id 순서대로 놓는다.
   기준 시간 30 초 안에 깨고 맞지 않고 비밀을 주우면 100 점(S).
 -->
 <ActionPlatformer>
@@ -16,6 +16,31 @@
 	<Stage id="demo-1" name="Demo Run" parTime="30" lives="3" hitTolerance="5" checkpoints="cp1" secrets="gem1">
 		<Respawn>
 			<Policy kind="LastCheckpoint"/>
+			<Policy kind="NearestSpawnPoint"/>
+		</Respawn>
+	</Stage>
+	<!-- 패리 규칙(스테이지 전체 공통): 창을 길게(150 프레임) 열어 적 탄이 오는 때를 맞추지 않아도 되돌려친다. radius 안의 적 탄을 reflectSpeed · reflectDamage 배로 되돌린다 -->
+	<Parry radius="4" reflectSpeed="1.5" reflectDamage="2" window="150" hitstop="6" buffer="8"/>
+	<!-- 싸움 시연(maps/kitdemo_platformercombat): 콤보는 같은 폴더의 platformercombat.moves.xml 의 기술을 잇는다 -->
+	<Combo id="slash" moves="kd_slash,kd_cleave"/>
+	<!-- 적 패턴. 상태의 moveX 는 플레이어 쪽이 양수다(적은 늘 플레이어를 본다). near · onNear 로 플레이어가 가까워지면 깨어난다 -->
+	<Pattern id="dummy" start="idle">
+		<State id="idle"/>
+	</Pattern>
+	<Pattern id="shooter" start="watch">
+		<State id="watch" near="14" onNear="aim"/>
+		<State id="aim" frames="40" next="fire"/>
+		<!-- 한 발 쏜 뒤 길게 쉰다(200 프레임) — 시연의 패리는 첫 탄 하나로 판가름난다 -->
+		<State id="fire" fire="true" fireSpeed="6" frames="200" next="aim"/>
+	</Pattern>
+	<Pattern id="striker" start="wait">
+		<State id="wait" near="6" onNear="charge"/>
+		<State id="charge" moveX="1" near="1" onNear="strike"/>
+		<State id="strike" attack="true" frames="30" next="recover"/>
+		<State id="recover" frames="60" next="charge"/>
+	</Pattern>
+	<Stage id="combat-1" name="Combat Run" parTime="120" lives="3" hitTolerance="5">
+		<Respawn>
 			<Policy kind="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>

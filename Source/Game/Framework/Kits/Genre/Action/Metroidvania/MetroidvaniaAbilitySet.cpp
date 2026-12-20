@@ -6,9 +6,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
@@ -178,18 +175,4 @@ namespace sw
             return true;
         return MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatField, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationField, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntField, name ) != nullptr;
     }
-
-    void MetroidvaniaAbilitySet::serializeState( StateIO& io )
-    {
-        io.reflected( *this );
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        // 얻은 능력은 카탈로그의 것이고 겹치지 않는다(카탈로그 대조는 리플렉션 밖)
-        for ( const hashed_string& abilityID : _listAbility )
-        {
-            io.check( _pCatalog->findAbility( abilityID ) != nullptr );
-        }
-        io.check( VectorUtil::findDuplicate( _listAbility ) == nullptr );
-    }
-
 } // namespace sw
