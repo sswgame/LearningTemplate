@@ -48,12 +48,7 @@ namespace sw
         /** @brief XML · JSON 문서 입구의 상한입니다(`kMaxDocumentNodeCount` · `kMaxDocumentByteCount` · `kMaxDocumentDepth`). */
         [[nodiscard]] static constexpr ReadLimits forDocument() noexcept { return ReadLimits{ kMaxDocumentNodeCount, kMaxDocumentByteCount, kMaxDocumentDepth }; }
 
-        /** @brief 선언 개수가 상한 안이고, 원소 하나가 적어도 @p minElementSize 를 차지할 때 남은 @p availableSize 에 담기면 true 입니다. 할당은 이 답을 본 뒤에 한다. */
-        [[nodiscard]] constexpr bool allowsCount( uint64 declaredCount, uint64 minElementSize, uint64 availableSize ) const noexcept
-        {
-            return declaredCount <= _maxCount && canHoldCount( declaredCount, minElementSize, availableSize );
-        }
-        /** @brief 읽으면서 센 개수 @p countedSoFar 가 상한 안이면 true 입니다. 바깥이 미리 적은 개수는 남은 크기까지 보는 `allowsCount` 로 거른다. */
+        /** @brief 읽으면서 센 개수 @p countedSoFar 가 상한 안이면 true 입니다. 바깥이 미리 적은 개수는 남은 크기까지 보는 `canHoldCount` 로 거른다. */
         [[nodiscard]] constexpr bool allowsCounted( uint64 countedSoFar ) const noexcept { return countedSoFar <= _maxCount; }
         [[nodiscard]] constexpr bool allowsByteCount( uint64 byteCount ) const noexcept { return byteCount <= _maxByteCount; }
         /** @brief 이미 받은 @p currentByteCount 에 @p appendedByteCount 를 더해도 상한 안이면 true 입니다. 더하면 넘칠 수 있어 상한에서 빼서 비교한다. */

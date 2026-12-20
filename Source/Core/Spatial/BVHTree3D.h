@@ -67,8 +67,6 @@ namespace sw
         void queryRay( const float3& origin, const float3& direction, float32 maxDist, vector<SlotHandle>& outListHandle ) const;
         /** @brief 구에 겹치는 핸들을 찾습니다. `outListHandle` 의 기존 내용은 지워집니다. */
         void querySphere( const float3& center, float32 radius, vector<SlotHandle>& outListHandle ) const;
-        /** @brief 절두체 안의 핸들을 찾습니다. `outListHandle` 의 기존 내용은 지워집니다. */
-        void queryFrustum( const float4x4& viewProj, vector<SlotHandle>& outListHandle ) const;
 
         size_t getHandleCount() const;
         size_t getNodeCount() const;

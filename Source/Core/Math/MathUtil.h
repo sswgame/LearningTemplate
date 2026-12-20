@@ -209,14 +209,6 @@ namespace sw
             return x * x;
         }
 
-        /** @brief 값의 4제곱(x^4)을 계산합니다. */
-        template <typename T>
-        static SW_INLINE constexpr T pow4( T x )
-        {
-            static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            return x * x * x * x;
-        }
-
         /** @brief 도(degree) 단위 각도를 라디안으로 바꿉니다. */
         [[nodiscard]] static SW_INLINE constexpr float32 toRadian( const float32 degree ) noexcept { return degree * kDegreeToRadian; }
 

@@ -121,8 +121,6 @@ namespace sw
             _lock.unlock();
         }
 
-        bool owns_lock() const { return _bOwned; }
-
     private:
         TLock& _lock;
         uint8  _bOwned : 1;

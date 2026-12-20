@@ -148,8 +148,6 @@ namespace sw
         uint32 getReportDeadlineSeconds() const { return _reportDeadlineSeconds.load(); }
         /** @brief 지금까지의 진척 수입니다. 기다리는 쪽(폴트 스레드 · 시한 시그널)이 시한마다 앞의 값과 비교합니다. */
         uint32 getProgress() const { return _reportProgress.load(); }
-        /** @brief 빵부스러기입니다. */
-        const CrashBreadcrumbRing& getBreadcrumbRing() const { return _breadcrumbRing; }
 
     private:
         /** @brief 빵부스러기를 `crash_<세션>.breadcrumbs.txt` 로 씁니다. 비어 있으면 쓰지 않습니다. 할당하지 않습니다. */

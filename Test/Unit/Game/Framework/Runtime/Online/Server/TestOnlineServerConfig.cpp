@@ -231,7 +231,8 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         sw::vector<sw::string> listSecretName;
         const auto             addSecret = [&listSecretName]( const sw::string& name )
         {
-            const bool bSecretSet = name.empty() == false && sw::Process::hasEnvironment( name ) == false && sw::Process::trySetEnvironment( name, "test-secret" );
+            sw::string ignoredValue;
+            const bool bSecretSet = name.empty() == false && sw::Process::tryReadEnvironment( name, ignoredValue ) == false && sw::Process::trySetEnvironment( name, "test-secret" );
             if ( bSecretSet )
                 listSecretName.push_back( name );
         };

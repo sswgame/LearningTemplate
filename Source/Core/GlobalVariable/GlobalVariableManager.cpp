@@ -858,11 +858,6 @@ namespace sw
     /**
      * @brief 등록된 변수 수를 반환합니다(스레드 안전).
      */
-    uint32 GlobalVariableManager::getVariableCount() const
-    {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return static_cast<uint32>( _mapVariable.size() );
-    }
 
     // ============================================================================
     // GlobalVariableRegistrar 구현부

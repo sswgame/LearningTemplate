@@ -149,8 +149,7 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetOutOfRangeAccessChangesNothing )
         (void)bits.flip( 6 );
         SW_EXPECT_FALSE( bits.test( 5 ) );
     }
-    SW_EXPECT_EQUAL( uint64( 0 ), bits.to_ullong() ); // 꼬리 비트(5 · 6)가 켜지지 않았다
-    SW_EXPECT_EQUAL( 0u, bits.count() );
+    SW_EXPECT_EQUAL( 0u, bits.count() ); // 꼬리 비트(5 · 6)가 켜지지 않았다
 }
 
 /**
@@ -181,7 +180,7 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetResizeAndConversions )
 {
     sw::DynamicBitset bs( 8, 0b10101010u );
     SW_EXPECT_EQUAL( 8u, bs.size() );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 0b10101010u ), bs.to_ullong() );
+    SW_EXPECT_EQUAL( sw::string( "10101010" ), bs.to_string() );
 
     bs.resize( 16, true );
     SW_EXPECT_EQUAL( 16u, bs.size() );
@@ -279,7 +278,7 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetFullCoverage )
     SW_EXPECT_TRUE( emptySet.empty() );
 
     sw::DynamicBitset bs( 8, 0xFFu );
-    SW_EXPECT_EQUAL( static_cast<uint32>( 0xFFu ), bs.to_ulong() );
+    SW_EXPECT_EQUAL( 8u, bs.count() );
 
     const sw::DynamicBitset bsEqual1    = parseBits( "1100" );
     const sw::DynamicBitset bsEqual2    = parseBits( "1100" );
@@ -1471,7 +1470,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     {
         map.erase( mixKey( index ) );
     }
-    ContainerUtil::shrinkToFit( map );
+    map.shrink_to_fit();
     SW_REQUIRE_EQUAL( size_t( 100 ), map.size() );
 
     uint32 wrongCount = 0;
@@ -1485,7 +1484,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     SW_EXPECT_EQUAL( 0u, wrongCount );
 
     map.clear();
-    ContainerUtil::shrinkToFit( map );
+    map.shrink_to_fit();
     SW_EXPECT_TRUE( map.empty() );
     SW_EXPECT_TRUE( map.find( mixKey( 0 ) ) == map.end() );
 
@@ -1742,7 +1741,7 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     {
         setValue.erase( value );
     }
-    ContainerUtil::shrinkToFit( setValue );
+    setValue.shrink_to_fit();
     SW_EXPECT_EQUAL( size_t( 10 ), setValue.size() );
     for ( int32 value = 0; value < 10; ++value )
     {
@@ -1751,7 +1750,7 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     SW_EXPECT_FALSE( ContainerUtil::contains( setValue, 50 ) );
 
     setValue.clear();
-    ContainerUtil::shrinkToFit( setValue );
+    setValue.shrink_to_fit();
     SW_EXPECT_TRUE( setValue.empty() );
     SW_EXPECT_TRUE( setValue.insert( 5 ).second );
     SW_EXPECT_TRUE( ContainerUtil::contains( setValue, 5 ) );

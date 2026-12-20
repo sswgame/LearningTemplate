@@ -116,16 +116,4 @@ namespace sw
         collectTagSequence( translatedMarkup, listTranslated );
         return listSource == listTranslated;
     }
-
-    bool MarkupToken::hasMarkup( string_view markup )
-    {
-        size_t      offset = 0;
-        MarkupToken token{};
-        while ( read( markup, offset, token ) )
-        {
-            if ( token._kind != MarkupTokenKind::Text )
-                return true;
-        }
-        return false;
-    }
 } // namespace sw

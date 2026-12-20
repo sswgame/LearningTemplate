@@ -436,9 +436,6 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
     float32 sq = sw::MathUtil::square( 4.0f );
     SW_EXPECT_NEAR( 16.0f, sq, 1e-4f );
 
-    float32 p4 = sw::MathUtil::pow4( 2.0f );
-    SW_EXPECT_NEAR( 16.0f, p4, 1e-4f );
-
     float32 fractional = sw::MathUtil::frac( 3.75f );
     SW_EXPECT_NEAR( 0.75f, fractional, 1e-4f );
 

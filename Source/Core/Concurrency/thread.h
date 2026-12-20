@@ -134,8 +134,6 @@ namespace sw
 
         /** @brief 스레드에 정지를 요청합니다. 스레드가 없으면 아무것도 하지 않습니다. 스레드 함수는 토큰(`isStopRequested`)으로 읽습니다. */
         void request_stop() noexcept { _stopSource.requestStop(); }
-        /** @brief 이 스레드의 정지 토큰입니다. 스레드가 없으면 묶이지 않은 토큰입니다. */
-        StopToken get_stop_token() const noexcept { return _stopSource.getToken(); }
         // 쓸 수 있는 프로세서 수는 `Process::getUsableProcessorCount` 다(컨트롤 그룹 CPU 몫을 읽어 이 층 위에 있다).
 
     private:

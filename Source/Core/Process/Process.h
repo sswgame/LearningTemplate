@@ -365,8 +365,6 @@ namespace sw
         [[nodiscard]] static bool tryReadEnvironmentNonEmpty( string_view name, string& outValue );
         /** @brief 변수 @p name 을 @p value 로 정합니다(이미 있으면 바꿉니다). 이름이 비었거나 `=` 를 품었거나 OS 가 거절하면 false 입니다. */
         [[nodiscard]] static bool trySetEnvironment( string_view name, string_view value );
-        /** @brief 변수 @p name 이 정해져 있는지(빈 값 포함)만 묻습니다. 값이 필요 없는 "자식 역할이다" 같은 표식 검사용입니다. */
-        [[nodiscard]] static bool hasEnvironment( string_view name );
         /** @brief 변수 @p name 을 지웁니다(없던 변수도 true). 이름이 비었거나 `=` 를 품었거나 OS 가 거절하면 false 입니다. */
         [[nodiscard]] static bool tryUnsetEnvironment( string_view name );
         /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */

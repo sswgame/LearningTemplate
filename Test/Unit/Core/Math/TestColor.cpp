@@ -29,7 +29,6 @@ SW_TEST_CASE( ColorTest, PackedValuesRoundTrip )
     {
         SW_EXPECT_EQUAL( packed, Color::fromRGBA( packed ).toRGBA() );
         SW_EXPECT_EQUAL( packed, Color::fromArgb( packed ).toArgb() );
-        SW_EXPECT_EQUAL( packed, Color::fromAbgr( packed ).toAbgr() );
     }
     SW_EXPECT_TRUE( Color::fromRGBA( 0xFF8000FFu ) == Color::fromArgb( Color::fromRGBA( 0xFF8000FFu ).toArgb() ) );
 }
@@ -128,8 +127,6 @@ SW_TEST_CASE( ColorTest, ModifiersKeepTheOtherChannels )
     SW_EXPECT_NEAR( 0.9f, color.withAlpha( 0.9f )._a, 1e-6f );
     SW_EXPECT_NEAR( 0.4f, color.withAlpha( 0.9f )._g, 1e-6f );
     SW_EXPECT_NEAR( 0.25f, color.scaleAlpha( 0.5f )._a, 1e-6f );
-    SW_EXPECT_NEAR( 0.3f, color.premultiply()._b, 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, color.premultiply()._a, 1e-6f );
     SW_EXPECT_NEAR( 0.4f, color.scaleBrightness( 2.0f )._r, 1e-6f );
     SW_EXPECT_NEAR( 0.5f, Color::lerp( Color::kBlack, Color::kWhite, 0.5f )._r, 1e-6f );
     SW_EXPECT_TRUE( Color::fromFloat4( color.toFloat4() ) == color );

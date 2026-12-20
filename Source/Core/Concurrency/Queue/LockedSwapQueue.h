@@ -99,18 +99,6 @@ namespace sw
             ScopedLock<TLock> lock{ Base::_lock };
             Base::_listPending.push_back( std::move( item ) );
         }
-        /**
-         * @brief 잠금 안에서 @p fill( item ) 을 부르고 쌓은 뒤 그 반환값을 돌려줍니다.
-         * @details 순번처럼 큐 순서와 같아야 하는 값을 매길 때 쓴다. 잠금 밖에서 매기면 두 스레드의 순번과 큐 순서가 엇갈린다.
-         */
-        template <typename TFill>
-        auto pushFilled( T&& item, TFill&& fill )
-        {
-            ScopedLock<TLock> lock{ Base::_lock };
-            auto              result = fill( item );
-            Base::_listPending.push_back( std::move( item ) );
-            return result;
-        }
         /** @brief 쌓인 것 가운데 @p isSame( 쌓인 것 ) 이 참인 첫 항목을 @p item 으로 바꾸고, 없으면 뒤에 쌓습니다(같은 대상의 갱신은 마지막 것만 남긴다). */
         template <typename TMatch>
         void pushOrAssign( const T& item, TMatch&& isSame )

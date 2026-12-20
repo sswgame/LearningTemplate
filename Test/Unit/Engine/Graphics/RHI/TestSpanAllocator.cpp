@@ -24,21 +24,16 @@ SW_TEST_CASE( SpanAllocatorTest, FreeCoalescesNeighbours )
     SW_EXPECT_EQUAL( 10u, offsetB );
     SW_EXPECT_EQUAL( 30u, offsetC );
     SW_EXPECT_EQUAL( 60u, allocator.getAllocatedCount() );
-    SW_EXPECT_EQUAL( 60u, allocator.getUsedEnd() );
 
-    // 가운데를 돌려받으면 빈 구간이 둘(가운데, 꼬리)이다.
+    // 가운데를 돌려받고 앞도 돌려받으면 둘이 합쳐 30 짜리 구간 하나가 된다(합쳐지지 않았으면 30 은 40 짜리 꼬리에 들어가 60 이 나온다).
     allocator.free( offsetB, 20u );
-    SW_EXPECT_EQUAL( 2u, allocator.getFreeSpanCount() );
-    // 앞을 돌려받으면 가운데와 합쳐진다.
     allocator.free( offsetA, 10u );
-    SW_EXPECT_EQUAL( 2u, allocator.getFreeSpanCount() );
-    SW_EXPECT_EQUAL( 40u, allocator.getLargestFreeCount() );
+    SW_EXPECT_EQUAL( 0u, allocator.allocate( 30u ) );
+    allocator.free( 0u, 30u );
     // 마지막을 돌려받으면 앞 · 꼬리와 모두 합쳐 처음처럼 하나가 된다.
     allocator.free( offsetC, 30u );
-    SW_EXPECT_EQUAL( 1u, allocator.getFreeSpanCount() );
-    SW_EXPECT_EQUAL( 100u, allocator.getLargestFreeCount() );
     SW_EXPECT_EQUAL( 0u, allocator.getAllocatedCount() );
-    SW_EXPECT_EQUAL( 0u, allocator.getUsedEnd() );
+    SW_EXPECT_EQUAL( 0u, allocator.allocate( 100u ) );
 }
 
 /**
@@ -51,7 +46,6 @@ SW_TEST_CASE( SpanAllocatorTest, AllocatePicksBestFit )
     const uint32      offsetB = allocator.allocate( 10u ); // [30, 40)
     const uint32      offsetC = allocator.allocate( 5u );  // [40, 45)
     SW_EXPECT_EQUAL( 0u, offsetA );
-    SW_EXPECT_EQUAL( 45u, allocator.getUsedEnd() );
     allocator.free( offsetA, 30u ); // 빈 구간: [0, 30), [45, 100)
     allocator.free( offsetC, 5u );  // 빈 구간: [0, 30), [40, 100)
     (void)offsetB;
@@ -77,9 +71,9 @@ SW_TEST_CASE( SpanAllocatorTest, GrowExtendsTail )
     SW_EXPECT_EQUAL( 30u, allocator.getCapacity() );
     SW_EXPECT_EQUAL( 10u, allocator.allocate( 15u ) );
     allocator.grow( 40u ); // 꼬리 [25, 30) 가 [25, 40) 로 늘어난다
-    SW_EXPECT_EQUAL( 1u, allocator.getFreeSpanCount() );
-    SW_EXPECT_EQUAL( 15u, allocator.getLargestFreeCount() );
-    allocator.grow( 20u ); // 줄이지 않는다
+    SW_EXPECT_EQUAL( sw::SpanAllocator::kInvalidOffset, allocator.allocate( 16u ) );
+    SW_EXPECT_EQUAL( 25u, allocator.allocate( 15u ) ); // 늘어난 꼬리가 한 구간이다
+    allocator.grow( 20u );                             // 줄이지 않는다
     SW_EXPECT_EQUAL( 40u, allocator.getCapacity() );
 }
 
@@ -128,9 +122,8 @@ SW_TEST_CASE( SpanAllocatorTest, DoubleFreeIsRejected )
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
     }
-    SW_EXPECT_EQUAL( 1u, allocator.getFreeSpanCount() );
     SW_EXPECT_EQUAL( 0u, allocator.getAllocatedCount() );
-    SW_EXPECT_EQUAL( 20u, allocator.getLargestFreeCount() );
+    SW_EXPECT_EQUAL( 0u, allocator.allocate( 20u ) ); // 빈 구간이 하나뿐이다(같은 자리가 두 번 들어가지 않았다)
 }
 
 SW_TEST_FILE_END()

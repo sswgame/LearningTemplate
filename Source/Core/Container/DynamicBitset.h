@@ -162,14 +162,6 @@ namespace sw
          * @brief '0' · '1' 문자열로 바꿉니다.
          */
         string to_string() const;
-        /**
-         * @brief 하위 64비트를 정수로 읽습니다.
-         */
-        uint64 to_ullong() const;
-        /**
-         * @brief 하위 32비트를 정수로 읽습니다.
-         */
-        uint32 to_ulong() const;
         /** @brief 모든 비트를 뒤집은 사본을 반환합니다. */
         DynamicBitset operator~() const;
         /** @brief 비트 AND 한 뒤 대입합니다. */

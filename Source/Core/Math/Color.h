@@ -43,8 +43,6 @@ namespace sw
         [[nodiscard]] static Color fromRGBA( uint32 packed ) noexcept;
         /** @brief `0xAARRGGBB` 에서 만듭니다(D3D 의 `D3DCOLOR` · `DXGI_FORMAT_B8G8R8A8_UNORM` 의 정수 값). */
         [[nodiscard]] static Color fromArgb( uint32 packed ) noexcept;
-        /** @brief `0xAABBGGRR` 에서 만듭니다(ImGui `IM_COL32` · `DXGI_FORMAT_R8G8B8A8_UNORM` 의 정수 값). */
-        [[nodiscard]] static Color fromAbgr( uint32 packed ) noexcept;
         /** @brief 0~255 바이트 채널에서 만듭니다. */
         [[nodiscard]] static constexpr Color fromBytes( const uint8 r, const uint8 g, const uint8 b, const uint8 a = 255 ) noexcept
         {
@@ -85,8 +83,6 @@ namespace sw
         [[nodiscard]] constexpr Color withAlpha( const float32 alpha ) const noexcept { return Color{ _r, _g, _b, alpha }; }
         /** @brief 알파를 @p factor 배한 색입니다(페이드). */
         [[nodiscard]] constexpr Color scaleAlpha( const float32 factor ) const noexcept { return Color{ _r, _g, _b, _a * factor }; }
-        /** @brief RGB 에 알파를 곱한 색입니다(미리 곱한 알파 블렌딩용). */
-        [[nodiscard]] constexpr Color premultiply() const noexcept { return Color{ _r * _a, _g * _a, _b * _a, _a }; }
         /** @brief 채널마다 @p from 에서 @p to 로 @p t 만큼 섞은 색입니다(t 는 자르지 않는다). */
         [[nodiscard]] static constexpr Color lerp( const Color& from, const Color& to, const float32 t ) noexcept
         {

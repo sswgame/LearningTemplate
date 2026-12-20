@@ -490,7 +490,7 @@ namespace sw::internal
 
         /**
          * @brief 남는 용량을 놓습니다. 비었으면 버킷 테이블과 밀집 배열의 버퍼를 모두 놓아 처음 상태로 돌아갑니다.
-         * @details `clear()` 는 용량을 남긴다(다시 채울 때 할당하지 않도록). 버퍼까지 놓는 비우기는 `clear()` 뒤 `ContainerUtil::shrinkToFit` 이다.
+         * @details `clear()` 는 용량을 남긴다(다시 채울 때 할당하지 않도록). 버퍼까지 놓는 비우기는 `clear()` 뒤 `shrink_to_fit()` 이다.
          *          원소가 있으면 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱으로 줄인다. std 해시 컨테이너에 없는 연산이라 공개하지 않는다.
          */
         void shrink_to_fit()

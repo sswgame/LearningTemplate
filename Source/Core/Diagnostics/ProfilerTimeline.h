@@ -103,8 +103,6 @@ namespace sw
         void beginLongCapture( uint32 maxEventsPerThread );
         /** @brief 긴 캡처를 멈춥니다. 모은 사건은 `collectLongCapture` 로 읽습니다. 기록 상태는 시작 전으로 되돌립니다. */
         void endLongCapture();
-        /** @brief 긴 캡처 중이면 true 입니다. */
-        bool isLongCaptureActive() const { return _longLimit.load( std::memory_order_relaxed ) != 0; }
         /**
          * @brief 멈춘 긴 캡처의 사건을 스레드마다(시작 시각 순) 모읍니다. 진행 중이면 먼저 멈추십시오.
          * @param outTruncated 예산을 넘어 담지 못한 사건이 있으면 true

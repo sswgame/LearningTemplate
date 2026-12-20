@@ -725,9 +725,6 @@ namespace sw
          */
         uint64 getRegistrationGeneration() const { return _registrationGeneration.load( std::memory_order_acquire ); }
 
-        /** @brief 등록된 변수 수를 반환합니다(스레드 안전). */
-        uint32 getVariableCount() const;
-
     private:
         /** @brief 등록 칸 하나를 등록합니다(`registerVariable` · `registerPendingVariables`). 글 칸은 여기서 `GlobalVariableInfo` 로 복사한다. */
         [[nodiscard]] bool registerStorage( const GlobalVariableDesc& desc );

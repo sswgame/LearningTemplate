@@ -5,7 +5,6 @@
     "Source/Core/Concurrency/Queue/WorkStealingDeque.h": {"integer": 2},
     "Source/Core/Concurrency/RaceDetectContext.cpp": {"integer": 1},
     "Source/Core/Concurrency/ShardedCounter.h": {"integer": 1},
-    "Source/Core/Container/DynamicBitset.cpp": {"integer": 1},
     "Source/Core/Container/PagedArray.h": {"integer": 2},
     "Source/Core/Container/span.h": {"minus-one": 1},
     "Source/Core/Diagnostics/CacheStats.h": {"integer": 1},
