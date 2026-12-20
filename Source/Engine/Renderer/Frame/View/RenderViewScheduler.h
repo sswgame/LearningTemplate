@@ -9,6 +9,8 @@
 
 #include "Engine/Base/EngineMinimal.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -37,9 +39,12 @@ namespace sw
      *          그린 뷰만 시각을 새로 적습니다. 이번 후보에 없는 뷰는 잊습니다(카메라가 사라졌습니다).
      *          언리얼 SceneCapture 의 bCaptureEveryFrame/CaptureRate, 유니티에서 카메라를 손으로 Render() 하는 갱신 주기, HDRP 반사 프로브의 타임 슬라이싱에 해당합니다.
      */
+    REFLECT( DevOnly )
     class SW_API RenderViewScheduler
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 뷰 후보 하나입니다. */
         struct Candidate
         {
@@ -63,8 +68,7 @@ namespace sw
         /** @brief 모든 기록을 잊습니다. */
         void clear() { _listEntry.clear(); }
 
-    private:
-        friend struct RenderViewSchedulerTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        /** @brief 뷰마다의 기록입니다(테스트가 기록 목록을 `readReference` 로 읽으려고 이름을 쓴다). */
         struct Entry
         {
             uint64  _viewID{ 0 };
@@ -72,10 +76,13 @@ namespace sw
             uint64  _renderCount{ 0 };       ///< 그린 횟수. 늦은 정도가 같으면 덜 그린 뷰가 먼저다(번호 순으로 고르면 앞 뷰만 이긴다)
             uint8   _bSeen{ SW_FALSE };
         };
+
+    private:
         /** @brief 뷰의 기록입니다. 없으면 새로 만들어 "한 번도 안 그림"으로 둡니다. */
         Entry& getOrCreateEntry( uint64 viewID );
 
     private:
+        PROPERTY( Transient )
         vector<Entry>   _listEntry;
         vector<float64> _listScratchListOverdue; ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
         vector<uint32>  _listScratchListOrder;   ///< 자리를 주고 예산을 채우는 순서

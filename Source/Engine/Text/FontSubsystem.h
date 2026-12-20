@@ -71,9 +71,11 @@ namespace sw
      *          시스템 패밀리를 찾지 못하면 처음 한 번 경고하고 건너뛴다. 그 문자는 두부(글리프 0)로 그려진다.
      *          엔진에서는 서브시스템 `Fonts`(Client 대상)입니다 — 엔진 데이터의 글꼴 카탈로그로 서고, 쿠킹(Headless)이면 열지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_API FontSubsystem : public Subsystem
     {
     public:
+        REFLECT_DEV_BODY();
         // Subsystem — 기동 단계 `Fonts`. 기본 가족(저장소 글꼴)을 못 열면 글자를 그릴 수 없으므로 기동 오류다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Fonts" );
@@ -129,7 +131,6 @@ namespace sw
         const FontCatalogDef& getCatalog() const { return _catalog; }
 
     private:
-        friend struct FontSubsystemTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 연 가족 면 하나입니다(없음도 캐시해 다시 찾지 않는다). */
         struct OpenedFamilyFace
         {
@@ -153,10 +154,11 @@ namespace sw
         unordered_map<string, FontFaceID>       _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
         unordered_map<string, FontFaceChain>    _mapChain;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
         unordered_map<string, vector<uint8>>    _mapMemoryFile;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
-        OnceKeySet                              _warnedOnce;          ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
-        SystemFontLocator                       _systemFontLocator;   ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
-        const LocalizationSubsystem*            _pLocalization;       ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
-        uint8                                   _bInitialized : 1;    ///< 기본 패밀리를 열었는지 나타냅니다.
+        PROPERTY( Transient )
+        OnceKeySet                   _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
+        SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
+        const LocalizationSubsystem* _pLocalization;     ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
+        uint8                        _bInitialized : 1;  ///< 기본 패밀리를 열었는지 나타냅니다.
 
         SW_SUBSYSTEM_SLOT( FontSubsystem, Required, GameVisible );
     };

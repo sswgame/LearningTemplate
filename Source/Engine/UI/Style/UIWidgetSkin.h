@@ -17,6 +17,8 @@
 #include "Engine/UI/Document/UITextAssetCache.h"
 #include "Engine/UI/Widgets/UIBrush.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct UIStyleSheetAsset;
@@ -145,9 +147,11 @@ namespace sw
      * @brief 엔진 기본 스타일 시트를 읽어 `UIWidgetSkin` 으로 드는 엔진 범위 서브시스템입니다. 기동이 읽고, 읽지 못하거나 칸이 빠지면 기동을 멈춥니다.
      * @details 시트는 에셋 캐시로 들어 핫 리로드된다 — 다시 읽기가 실패하면 앞 겉모습을 그대로 쓴다(`UITextAssetCache`). 바뀌면 `onSkinChanged` 를 알리고 문서로 연 화면이 다시 지어진다. 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevOnly )
     class SW_API UIWidgetSkinSubsystem final : public Subsystem
     {
     public:
+        REFLECT_DEV_BODY();
         UIWidgetSkinSubsystem();
         ~UIWidgetSkinSubsystem() override;
 
@@ -165,16 +169,16 @@ namespace sw
         MulticastDelegate<void()>& onSkinChanged() { return _onSkinChanged; }
 
     private:
-        friend struct UIWidgetSkinTestAccess; // 테스트는 다른 시트의 겉모습을 잠깐 건다
-        friend struct UIWidgetSkin;           // 기동 단계 앞에서 만든 위젯이 시트를 그 자리에서 읽는다(`UIWidgetSkin::get`)
+        friend struct UIWidgetSkin; // 기동 단계 앞에서 만든 위젯이 시트를 그 자리에서 읽는다(`UIWidgetSkin::get`)
 
         void onSheetReloaded( string_view sheetPath );
         /** @brief 캐시의 시트를 `_skin` 에 겁니다. 실패하면 오류를 남기고 false 입니다(앞 겉모습은 그대로). */
         [[nodiscard]] bool applySheet();
 
     private:
-        UITextAssetCache               _cache; ///< 시트에서 푼 겉모습의 캐시(레지스트리에 오르는 에셋 캐시)
-        shared_ptr<const UIWidgetSkin> _skin;
+        UITextAssetCache _cache; ///< 시트에서 푼 겉모습의 캐시(레지스트리에 오르는 에셋 캐시)
+        PROPERTY( Transient )
+        shared_ptr<const UIWidgetSkin> _skin; ///< 테스트는 개발 구성 칸으로 다른 시트의 겉모습을 잠깐 건다
         MulticastDelegate<void()>      _onSkinChanged;
         Subscription                   _sheetReloadedSubscription;
         Subscription                   _assetCacheRegistration; ///< 에셋 캐시 레지스트리 등록 구독(캐시보다 먼저 풀린다, 나중에 선언)

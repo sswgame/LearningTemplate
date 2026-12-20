@@ -6,16 +6,23 @@
 #pragma once
 #include "Engine/Object/GameObject/Tick/FixedStepTickList.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #if defined( SW_SHIPPING )
     #error "FixedStepTickListTestAccess.h is test-only"
 #endif
 
 namespace sw
 {
-    /** @struct FixedStepTickListTestAccess @brief 고정 스텝 목록의 private 칸을 테스트에 엽니다. */
+    /** @struct FixedStepTickListTestAccess @brief 고정 스텝 목록의 칸을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct FixedStepTickListTestAccess
     {
+        static constexpr const utf8* kLocationMapField = "_mapLocation";
+
         /** @brief 구성원 수입니다(꺼진 것 포함). */
-        static uint32 getMemberCount( const FixedStepTickList& list ) { return static_cast<uint32>( list._mapLocation.size() ); }
+        static uint32 getMemberCount( const FixedStepTickList& list )
+        {
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<const Component*, FixedStepTickList::Location>>( list, kLocationMapField ).size() );
+        }
     };
 } // namespace sw

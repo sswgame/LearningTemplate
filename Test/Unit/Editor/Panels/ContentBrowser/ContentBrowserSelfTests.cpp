@@ -26,7 +26,7 @@
 
 namespace sw::editor
 {
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). 폴더 트리가 디스크를 읽은 횟수를 돌려준다. */
+    /** @brief 폴더 트리가 디스크를 읽은 횟수를 돌려주는 도우미입니다(`ScanStats` 는 공개 형식이다). */
     struct EditorFolderListingTestAccess
     {
         static uint64 getChildFolderScanCount() { return getEditorState<EditorFolderListing::ScanStats>()._scanCount.get(); }

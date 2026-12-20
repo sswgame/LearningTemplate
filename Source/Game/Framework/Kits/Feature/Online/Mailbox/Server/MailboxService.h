@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -59,8 +60,11 @@ namespace sw
 namespace sw
 {
     /** @class MailboxService @brief 우편함 요청 처리기입니다. 서비스 스레드에서 씁니다. */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API MailboxService final : public OnlineProtocolService<MailboxService, MailboxProtocol>
     {
+        REFLECT_DEV_BODY();
+
     public:
         static constexpr const utf8* kSweepJobID = "mail.sweep";
 
@@ -95,8 +99,6 @@ namespace sw
         const vector<ServiceMailCampaign>& getCampaigns() const { return _listCampaign; }
 
     private:
-        friend struct MailboxServiceTestAccess; ///< 테스트만 주기를 기다리지 않고 정리를 돌린다 — 배포 공개 API 에 두지 않는다
-
         /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 `_bMore` 이면 다음 틱에 바로 다시 정리합니다. */
         void completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion );
         /** @brief 새 우편 알림의 완료입니다. 이 서버의 계정에는 알림을, 다른 서버의 계정에는 중계를, 접속하지 않은 계정에는 기기 푸시를 보냅니다. */
@@ -116,9 +118,10 @@ namespace sw
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
         UnixMilliseconds            _now;
-        ServicePeriodicJob          _sweepJob;        ///< 만료 정리이다. 주기 없이 예약 회차로만 돈다
-        ServicePeriodicJob          _campaignJob;     ///< 캠페인 다시 읽기이다
-        ServicePeriodicJob          _notificationJob; ///< 새 우편 알림 가져가기이다
+        PROPERTY( Transient )
+        ServicePeriodicJob _sweepJob;        ///< 만료 정리이다. 주기 없이 예약 회차로만 돈다
+        ServicePeriodicJob _campaignJob;     ///< 캠페인 다시 읽기이다
+        ServicePeriodicJob _notificationJob; ///< 새 우편 알림 가져가기이다
     };
 
     // 몸통은 .cpp 의 명시적 인스턴스다 — 프로토콜 표를 도는 다른 TU(테스트)가 몸통 없이 링크로 찾게 선언해 둔다.

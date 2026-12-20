@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraUserSettings.h"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -43,8 +44,11 @@ namespace sw
      *          포즈를 내던 중의 컷은 `consumeCut` 이 한 번 알리며, 렌더러의 컷 신호로 쓴다.
      *          스택(프리셋 id, 블렌드 진행, 입력이 돌린 상태)은 `writeState` / `readState` 로 저장한다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API CameraDirector
     {
+        REFLECT_DEV_BODY();
+
     public:
         /** @brief 블렌드 스택의 최대 층 수입니다. 넘치면 가장 아래 둘을 고정 포즈 하나로 합칩니다. */
         static constexpr uint32 kMaxLayerCount = 4;
@@ -132,8 +136,15 @@ namespace sw
         /** @brief 포즈를 내던 중 컷으로 바꿨으면 true 입니다. 읽으면 지우므로, 카메라에 컷 표시를 넣는 쪽이 한 번만 읽습니다. */
         bool consumeCut();
 
+        /** @brief 출처 하나의 후처리 덧칠입니다. */
+        struct PostProcessOverlay
+        {
+            ComponentHandle   _source{};
+            PostProcessValues _values{};
+            float32           _weight{ 0.0f };
+        };
+
     private:
-        friend struct CameraDirectorTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 블렌드 스택의 층 하나입니다. 고정 층은 프리셋을 풀지 않고 `_pose` 를 그대로 냅니다. */
         struct Layer
         {
@@ -148,14 +159,6 @@ namespace sw
             uint8           _bFresh{ SW_FALSE };  ///< 다음 `step` 이 감쇠 없이 그 위치에서 시작한다
         };
 
-        /** @brief 출처 하나의 후처리 덧칠입니다. */
-        struct PostProcessOverlay
-        {
-            ComponentHandle   _source{};
-            PostProcessValues _values{};
-            float32           _weight{ 0.0f };
-        };
-
         /** @brief 층 하나를 이번 프레임 포즈로 계산합니다. 모드, 감쇠(새로 켰으면 그 위치 그대로), 손떨림 순으로 처리합니다. 고정 층는 그대로입니다. */
         void evaluateLayer( Layer& inoutLayer, float32 deltaTime, const CameraTarget& target ) const;
         /** @brief 층이 넘치면 가장 아래 둘을 그 둘의 섞인 포즈로 고정해 하나로 합칩니다. */
@@ -167,13 +170,14 @@ namespace sw
         vector<Layer>                 _listLayer; ///< [0] 이 가장 아래(가장 오래된) 층, 끝이 지금 프리셋
         CameraImpulseListener         _impulseListener;
         CameraFieldOfViewKickListener _fieldOfViewKickListener;
-        vector<PostProcessOverlay>    _listPostProcessOverlay; ///< 섞인 포즈 위에 정한 순서로 섞는 후처리 덧칠(출처마다 하나)
-        CameraModeState               _emptyState;             ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
-        CameraPose                    _outputPose;
-        CameraUserSettings            _userSettings;
-        const ICameraCollisionProbe*  _pProbe;
-        uint8                         _bHasPose   : 1;
-        uint8                         _bCutQueued : 1;
-        [[maybe_unused]] uint8        _reserved   : 6;
+        PROPERTY( Transient )
+        vector<PostProcessOverlay>   _listPostProcessOverlay; ///< 섞인 포즈 위에 정한 순서로 섞는 후처리 덧칠(출처마다 하나)
+        CameraModeState              _emptyState;             ///< 켠 프리셋이 없을 때 `getModeState` 가 내주는 빈 상태
+        CameraPose                   _outputPose;
+        CameraUserSettings           _userSettings;
+        const ICameraCollisionProbe* _pProbe;
+        uint8                        _bHasPose   : 1;
+        uint8                        _bCutQueued : 1;
+        [[maybe_unused]] uint8       _reserved   : 6;
     };
 } // namespace sw

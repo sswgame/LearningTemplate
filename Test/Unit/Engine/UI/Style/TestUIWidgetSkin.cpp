@@ -14,27 +14,7 @@
 #include "Engine/UI/Widgets/SliderWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`) — 다른 겉모습을 걸고 사라질 때 되돌립니다. */
-    struct UIWidgetSkinTestAccess
-    {
-        explicit UIWidgetSkinTestAccess( UIWidgetSkin skin )
-            : _service{ engine::getSubsystem<UIWidgetSkinSubsystem>() }
-            , _previous{ _service._skin }
-        {
-            _service._skin = make_shared<UIWidgetSkin>( std::move( skin ) );
-        }
-        ~UIWidgetSkinTestAccess() { _service._skin = _previous; }
-        UIWidgetSkinTestAccess( const UIWidgetSkinTestAccess& )            = delete;
-        UIWidgetSkinTestAccess& operator=( const UIWidgetSkinTestAccess& ) = delete;
-
-    private:
-        UIWidgetSkinSubsystem&         _service;
-        shared_ptr<const UIWidgetSkin> _previous;
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestUIWidgetSkin )
 
@@ -42,6 +22,26 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 다른 겉모습을 걸고 사라질 때 되돌립니다(`_skin` 의 `PROPERTY( Transient )` 개발 구성 칸). */
+    struct UIWidgetSkinTestAccess
+    {
+        static constexpr const utf8* kSkinField = "_skin";
+
+        explicit UIWidgetSkinTestAccess( UIWidgetSkin skin )
+            : _service{ engine::getSubsystem<UIWidgetSkinSubsystem>() }
+            , _previous{ test::ReflectedFieldRead::readReference<shared_ptr<const UIWidgetSkin>>( _service, kSkinField ) }
+        {
+            test::ReflectedFieldRead::edit<shared_ptr<const UIWidgetSkin>>( _service, kSkinField ) = make_shared<UIWidgetSkin>( std::move( skin ) );
+        }
+        ~UIWidgetSkinTestAccess() { test::ReflectedFieldRead::edit<shared_ptr<const UIWidgetSkin>>( _service, kSkinField ) = _previous; }
+        UIWidgetSkinTestAccess( const UIWidgetSkinTestAccess& )            = delete;
+        UIWidgetSkinTestAccess& operator=( const UIWidgetSkinTestAccess& ) = delete;
+
+    private:
+        UIWidgetSkinSubsystem&         _service;
+        shared_ptr<const UIWidgetSkin> _previous;
+    };
+
     struct UIWidgetSkinTestUtil
     {
         /** @brief 엔진 기본 시트의 글입니다. */

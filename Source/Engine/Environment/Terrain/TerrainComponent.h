@@ -301,8 +301,7 @@ namespace sw
         /** @brief 소유 오브젝트를 켜고 끄면 청크 배치를 더티로 표시합니다. 빌더가 다시 확인합니다. */
         void onOwnerActiveInHierarchyChanged() override;
 
-    private:
-        friend struct TerrainComponentTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+    public:
         /**
          * @brief 청크 하나가 들고 있는 최근 메시 수입니다. 고리 하나를 사이에 둔 왕복(LOD l ↔ l+1)과 이웃 이음매 한 번 바뀜을 덮는다.
          * @details 상용 엔진(언리얼 랜드스케이프)은 청크 정점 한 벌에 (LOD, 이웃) 공유 인덱스를 쓴다 — 여기서는 메시 구간이 인덱스 버퍼를 나누지 못하고 구멍 · 지오모프 값이
@@ -318,7 +317,7 @@ namespace sw
             uint32           _vertexCount{ 0 };
         };
 
-        /** @brief 청크 하나입니다. 배치 하나와 현재 메시의 LOD, 이웃 LOD 를 담습니다. */
+        /** @brief 청크 하나입니다. 배치 하나와 현재 메시의 LOD, 이웃 LOD 를 담습니다(테스트가 청크 목록을 `readReference` 로 읽으려고 이름을 쓴다). */
         struct Chunk
         {
             unique_ptr<MeshInstanceBatch> _batch;
@@ -329,6 +328,7 @@ namespace sw
             ChunkMeshCacheEntry           _arrCachedMesh[kChunkMeshCacheCount]{}; ///< 최근에 쓴 것이 앞이다. 높이 · 구멍을 쓰면 비운다
         };
 
+    private:
         /** @brief 청크 배치 모두를 더티로 표시합니다. 활성 상태가 바뀌었을 때 호출합니다. */
         void markChunksDirty();
         /** @brief 청크 배치를 레지스트리에서 빼고 놓습니다. */
@@ -435,8 +435,9 @@ namespace sw
         PROPERTY( Transient )
         vector<uint32> _listChunkSplatRevision; ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`findEditedArea`)
         PROPERTY( Transient )
-        vector<uint32> _listStaleChunk;      ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
-        DevCounter     _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
+        vector<uint32> _listStaleChunk; ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
+        PROPERTY( Transient )
+        DevCounter _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
         PROPERTY( Transient )
         EnvironmentMaterial _material;
         PROPERTY( Transient )

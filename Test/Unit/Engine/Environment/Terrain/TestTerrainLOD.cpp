@@ -14,21 +14,29 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Environment/Terrain/TerrainTestServices.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct TerrainComponentTestAccess
-    {
-        static uint32 getChunkVertexCount( const TerrainComponent& terrain, uint32 chunkX, uint32 chunkZ ) { return terrain._listChunk[static_cast<size_t>( chunkZ ) * terrain._layout._chunkCountX + chunkX]._vertexCount; }
-        /** @brief 지금까지 CPU 로 새로 만든 청크 메시 수입니다(들고 있던 메시를 꺼낸 것은 세지 않는다). */
-        static uint64 getChunkMeshBuildCount( const TerrainComponent& terrain ) { return terrain._chunkMeshBuildCount.get(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainLOD )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 지형의 청크 목록 · 메시 만든 수를 `PROPERTY( Transient )` 칸으로 읽습니다. */
+    struct TerrainComponentTestAccess
+    {
+        static constexpr const utf8* kChunkListField      = "_listChunk";
+        static constexpr const utf8* kMeshBuildCountField = "_chunkMeshBuildCount";
+
+        static uint32 getChunkVertexCount( const TerrainComponent& terrain, uint32 chunkX, uint32 chunkZ )
+        {
+            const vector<TerrainComponent::Chunk>& listChunk = test::ReflectedFieldRead::readReference<vector<TerrainComponent::Chunk>>( terrain, kChunkListField );
+            return listChunk[static_cast<size_t>( chunkZ ) * terrain.getChunkLayout()._chunkCountX + chunkX]._vertexCount;
+        }
+        /** @brief 지금까지 CPU 로 새로 만든 청크 메시 수입니다(들고 있던 메시를 꺼낸 것은 세지 않는다). */
+        static uint64 getChunkMeshBuildCount( const TerrainComponent& terrain ) { return test::ReflectedFieldRead::readReference<DevCounter>( terrain, kMeshBuildCountField ).get(); }
+    };
+} // namespace
 
 namespace TerrainLODTestUtil
 {

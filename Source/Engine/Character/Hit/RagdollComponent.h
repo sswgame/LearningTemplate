@@ -138,6 +138,13 @@ namespace sw
         optional<uint32> findBodyIndex( PhysicsBodyHandle body ) const { return _ragdoll.findBodyIndex( body ); }
         /** @brief 에셋 바디의 히트 존입니다. 번호가 에셋 밖이거나 히트 존 이름이 비면 nullptr 입니다. */
         const PhysicsHitZoneDef* findHitZone( uint32 bodyIndex ) const;
+        /** @brief 충격 하나(물리 프레임 시작에 준다)입니다. 테스트가 대기 목록을 `readReference` 로 읽으려고 이름을 쓴다. */
+        struct PendingImpulse
+        {
+            float3 _impulse{};
+            float3 _point{};
+            uint32 _bodyIndex{ 0 };
+        };
 
     protected:
         void onPhysicsFrameBegin( const FixedStepContext& context );
@@ -148,19 +155,10 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
-        friend struct RagdollTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-
         /** @brief 맞음 사건을 받습니다. 맞은 바디에 충격을 주고(쓰러진 몸에도), 그 아래에 반응과 가산 움찔을 적용합니다. 한 맞음의 충격은 이 자리에서만 준다. */
         void handleHit( const HitInfo& hit );
         /** @brief 치명 사건을 받습니다. `_bRagdollOnFatalHit` 이면 래그돌로 바꿉니다. 충격은 주지 않는다 — 죽인 맞음은 맞음 사건으로도 온다. */
         void handleFatalHit( const HitInfo& hit );
-        /** @brief 충격 하나(물리 프레임 시작에 준다)입니다. */
-        struct PendingImpulse
-        {
-            float3 _impulse{};
-            float3 _point{};
-            uint32 _bodyIndex{ 0 };
-        };
 
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
         bool isAnimationActive() const;
