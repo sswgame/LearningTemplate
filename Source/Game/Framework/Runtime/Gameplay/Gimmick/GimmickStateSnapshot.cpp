@@ -78,9 +78,9 @@ namespace sw
 
     bool GimmickStateSnapshot::write( vector<uint8>& outBytes ) const
     {
-        BitWriter                   writer{ std::move( outBytes ) };
-        [[maybe_unused]] const bool bWritten = LayoutSerializer::write( *this, writer );
-        outBytes                             = writer.releaseBytes();
+        BitWriter  writer{ std::move( outBytes ) };
+        const bool bWritten = LayoutSerializer::write( *this, writer );
+        outBytes            = writer.releaseBytes();
         if ( bWritten == false )
             outBytes.clear();
         return bWritten;

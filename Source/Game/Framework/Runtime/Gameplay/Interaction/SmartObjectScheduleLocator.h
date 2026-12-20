@@ -34,10 +34,9 @@ namespace sw
     class SW_GAME_API SmartObjectScheduleLocator final : public IScheduleActivityLocator
     {
     public:
-        SmartObjectScheduleLocator();
+        /** @brief 슬롯을 찾고 예약한 오브젝트의 정체를 물을 씬 @p scene 입니다(빌린다 — 이 어댑터보다 오래 산다). 씬 없이는 만들 수 없다. */
+        explicit SmartObjectScheduleLocator( Scene& scene );
 
-        /** @brief 슬롯을 찾고 예약한 오브젝트의 정체를 물을 씬입니다(소유하지 않음). nullptr 이면 늘 슬롯이 없습니다. */
-        void initialize( Scene* pScene );
         /** @brief 예약을 모두 지웁니다(점유는 건드리지 않습니다). */
         void clear();
         /**
@@ -78,8 +77,8 @@ namespace sw
         SmartObjectComponent* findReservedSmartObject( uint32 reservationID, int32& outSlot ) const;
 
     private:
-        Scene*                  _pScene;
-        GameObjectManager*      _pManager;
+        Scene&                  _scene;
+        GameObjectManager&      _manager; ///< `_scene` 의 오브젝트 매니저(씬이 만들 때 늘 지닌다)
         hashed_string           _defaultArea;
         ScheduleReservationList _reservationList;
     };
