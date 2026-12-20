@@ -1299,7 +1299,7 @@ namespace sw
                     LedgerTransferRequest                    request = LedgerTransferRequest::makeWithoutPolicy(); // 맡김을 소각만 한다
                     StringBuilder<constant::buffer::kMax128> journalKey;
                     journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID.getText() );
-                    request._journalKey     = string( journalKey.view() );
+                    request._journalKey     = journalKey.toString();
                     request._reason         = "account.delete";
                     request._time           = now;
                     request._instigatorKind = LedgerInstigatorKind::System;

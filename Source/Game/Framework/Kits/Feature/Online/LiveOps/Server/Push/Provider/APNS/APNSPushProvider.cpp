@@ -42,7 +42,7 @@ namespace sw
         SW_ASSERT( _settings._tokenRefreshMin > Duration::zero() ); // 제공자 파일의 필수 키다 — 0 이면 403 마다 곧바로 다시 서명한다
         StringBuilder<constant::buffer::kMax256> prefix;
         prefix.appendFormat( "%#/3/device/", _settings._baseURL.str() );
-        _deviceURLPrefix = string( prefix.view() );
+        _deviceURLPrefix = prefix.toString();
     }
 
     APNSPushProvider::~APNSPushProvider() = default; // 키는 _settings 의 SecretText 가 지운다
