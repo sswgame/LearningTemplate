@@ -169,6 +169,9 @@ namespace sw
         /** @brief 사냥하는 괴물을 쓰러뜨린 횟수입니다(감시 값). 열린 판에서만 부른다. */
         FUNCTION( Watch = "MonsterHunt.KillCount", Tooltip = "Kills of the hunted monster recorded in the bestiary" )
         optional<int32> findKillCount() const { return _run.has_value() ? optional<int32>( getBestiary().getKillCount( _monster.key() ) ) : nullopt; }
+        /** @brief 단서 @p clueID 를 이미 찾았으면 1 입니다(감시 값, 지난 단계의 단서 포함). 열린 판에서만 값이 있다. */
+        FUNCTION( Watch = "MonsterHunt.ClueFound", Tooltip = "1 when the clue (key) is already found, including the clues of finished steps" )
+        optional<int32> findClueFound( const hashed_string& clueID ) const { return _run.has_value() ? optional<int32>( getInvestigation().isClueFound( clueID ) ? 1 : 0 ) : nullopt; }
         /** @brief 지금 조사 단계 id 입니다(감시 값). 조사가 끝났으면 none 입니다. */
         FUNCTION( Watch = "MonsterHunt.Step", Tooltip = "Id of the investigation step in progress; none when solved" )
         string describeStep() const;

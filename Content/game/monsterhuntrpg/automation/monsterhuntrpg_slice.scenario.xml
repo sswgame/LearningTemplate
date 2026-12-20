@@ -5,7 +5,7 @@
   플레이어와 같은 입력 맵 액션(Move · MonsterHunt.*)만 쓴다.
   디렉터는 키트 MonsterHuntGameModeComponent, 입력 · 그리기 · HUD 는 클라이언트 모듈 Game_Client_MonsterHuntRPG 의 MonsterHuntAvatarComponent.
   자리: (0,0)에서 시작, 4 m/s — 단서 x 4 · 8 · 12, 소굴 (16,0). 수치의 근거는 data/monsterhunt.xml 머리말.
-  감시 값: MonsterHunt.Phase(0 흥정, 1 조사, 2 사냥) · Match.Result(MatchResult) · Reward · FoundClues · Knowledge · KillCount · Step · HunterLevel · EquippedSkills · AdrenalinePoints · Invulnerable · StatusActive · MonsterHP · PlayerHP · OilHits · Toxicity · QuestDone · LearnedSkills · SignIntensity · AttackReady · MonsterInReach · PlayerX · Minigame.LastResult.
+  감시 값: MonsterHunt.Phase(0 흥정, 1 조사, 2 사냥) · Match.Result(MatchResult) · Reward · FoundClues · Knowledge · KillCount · ClueFound(key) · Step · HunterLevel · EquippedSkills · AdrenalinePoints · Invulnerable · StatusActive · MonsterHP · PlayerHP · OilHits · Toxicity · QuestDone · LearnedSkills · SignIntensity · AttackReady · MonsterInReach · PlayerX · Minigame.LastResult.
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.monsterhuntrpg.monsterhuntrpg_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -50,6 +50,8 @@
 	<AdvanceSimulation frames="6"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
 	<Action name="MonsterHunt.Investigate"/>
 	<WaitUntil watch="MonsterHunt.FoundClues" equals="1" timeoutFrames="30"/>
+	<Expect watch="MonsterHunt.ClueFound" key="torn_net" equals="1"/>
+	<Expect watch="MonsterHunt.ClueFound" key="claw_mark" equals="0"/>
 	<ActionAxis name="Move" x="1" holdTime="1"/>
 	<WaitUntil watch="MonsterHunt.PlayerX" near="8" tolerance="0.25" timeoutFrames="90"/>
 	<AdvanceSimulation frames="6"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->

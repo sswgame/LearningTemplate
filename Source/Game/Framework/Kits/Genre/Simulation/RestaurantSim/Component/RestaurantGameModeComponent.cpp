@@ -55,6 +55,7 @@ namespace sw
     bool RestaurantGameModeComponent::startGame()
     {
         _simulation.reset(); // 시작이 실패하면 식당이 없는 채로 둔다
+        _supplyDay                = 0;
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;

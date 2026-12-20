@@ -27,12 +27,12 @@ using namespace sw;
 namespace
 {
     // 괴물 HP 90: 표식 15 → 75, 오일 공격 20 × 1.5 = 30 두 번 → 15, 세 번째에 쓰러진다. 괴물은 제자리(속도 0)에서 2 초마다 친다.
-    constexpr const utf8* kHuntCatalogXML = R"(<MonsterHuntCatalog>
+    constexpr const utf8* kHuntCatalogBody = R"(
   <Alchemy maxToxicity="100" toxicityDecay="0" alcohol="spirit"/>
   <Combat stamina="100" regen="0" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1"/>
   <Monster id="howler" category="Beast" elements="Beast" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1"><Weakness kind="Oil" id="beast_oil" knowledge="1"/></Monster>
   <Sign id="gust" element="Gust" cost="30" power="15" altSkill="twin" altCost="40" altPowerScale="2"/>
-  <SlotGroup level="1" slots="1"/>
+  <SlotGroup level="1" slots="2"/>
   <SlotGroup level="5" slots="1"/>
   <SkillColor skill="twin" color="Blue"/>
   <Mutagen id="gland" color="Blue" stat="signIntensity" value="20" matchValue="10"/>
@@ -41,10 +41,15 @@ namespace
     <Step id="lair"><Clue id="bones" position="1,0,0" radius="2" order="0"/></Step>
   </Contract>
   <Contract id="sworn" quest="oath" reward="100"><Step id="tracks"><Clue id="net" position="1,0,0" radius="2" order="0"/></Step></Contract>
-</MonsterHuntCatalog>)";
+)";
 
-    constexpr const utf8* kHuntChartXML =
-        R"(<ElementChart><Element id="Beast"/><Element id="BeastOil"/><Element id="Gust"/><Rule attack="BeastOil" defend="Beast" multiplier="1.5"/></ElementChart>)";
+    constexpr const utf8* kHuntChartBody = R"(<Element id="Beast"/><Element id="BeastOil"/><Element id="Gust"/><Rule attack="BeastOil" defend="Beast" multiplier="1.5"/>)";
+
+    /** @brief 루트 @p root 로 감싼 본문 뒤에 시험용 줄 @p extra 를 붙여 @p out 에 짓습니다(상태이상 시험만 카탈로그 · 상성표에 줄을 더한다). */
+    void buildHuntText( StringBuilder<constant::buffer::kMax4096>& out, string_view root, const utf8* pBody, string_view extra )
+    {
+        out.appendFormat( "<%#>%#%#</%#>", root, pBody, extra, root );
+    }
 
     constexpr const utf8* kHuntRecipeXML = R"(<RecipeCatalog><Recipe id="beast_oil"><In item="fat" count="1"/><Out item="beast_oil"/></Recipe></RecipeCatalog>)";
 
@@ -87,17 +92,22 @@ namespace
         GameObjectManager             _manager;
         MonsterHuntGameModeComponent* _pGameMode{ nullptr };
 
-        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain )
+        /** @param extraCatalog 카탈로그 끝에 덧붙는 줄(예: `<Status .../>`) @param extraChart 상성표 끝에 덧붙는 줄(예: `<Status element=... />`) */
+        [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain, string_view extraCatalog = {}, string_view extraChart = {} )
         {
             (void)domain.makeDiskFolder( "marsh" ); // 폴더만 만든다
-            if ( FileUtil::writeFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), kHuntChartXML ).has_value() == false )
+            StringBuilder<constant::buffer::kMax4096> chartText;
+            StringBuilder<constant::buffer::kMax4096> catalogText;
+            buildHuntText( chartText, "ElementChart", kHuntChartBody, extraChart );
+            buildHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, extraCatalog );
+            if ( FileUtil::writeFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), chartText.view() ).has_value() == false )
                 return false;
             const bool bCatalogsLoaded = _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) && _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) &&
                                          FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value();
             const bool bCatalogsBound = bCatalogsLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
             if ( bCatalogsBound == false )
                 return false;
-            if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> attributes;
             attributes.appendFormat( "_contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
@@ -163,7 +173,9 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
     RecipeCatalog       recipes;
     ItemCatalog         items;
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) );
+    StringBuilder<constant::buffer::kMax4096> catalogText;
+    buildHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, {} );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed<const MonsterHuntCatalog>( &catalog ) && scope.registerBorrowed<const RecipeCatalog>( &recipes ) && scope.registerBorrowed<const ItemCatalog>( &items ) );
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;
@@ -343,6 +355,77 @@ SW_TEST_CASE( MonsterHuntGameModeTest, BrewRefillsTheOil )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitBrew() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitBrew() ); // 재료가 다했다
     SW_EXPECT_TRUE( fixture._pGameMode->submitOil() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 슬롯에 끼운 스킬만 능력치를 주고(빼면 빠지고 다시 배우기가 끼운다), 훈련은 한 번만 레벨을 올려 둘째 슬롯 그룹을 연다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, OnlySlottedSkillsGiveStatsAndTrainingOpensTheSecondGroup )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_levelUpGain="4")" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->submitLevelUp() ); // 의뢰를 받은 뒤다
+    SW_REQUIRE_TRUE( fixture.beginHunt() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitMutagen() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitLearnSkill() );
+    SW_EXPECT_EQUAL( 30, fixture._pGameMode->getSignIntensity() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->findEquippedSkillCount().value_or( -1 ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitUnequip() );
+    SW_EXPECT_EQUAL( 20, fixture._pGameMode->getSignIntensity() ); // 색이 맞는 스킬이 슬롯을 떠났다
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->findEquippedSkillCount().value_or( -1 ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitUnequip() ); // 끼운 스킬이 없다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitLearnSkill() ); // 새로 배우지 않고 슬롯에 도로 끼운다
+    SW_EXPECT_EQUAL( 30, fixture._pGameMode->getSignIntensity() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getLearnedSkillCount() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHunterLevel() );
+    SW_EXPECT_FALSE( fixture._pGameMode->getMutagens().isGroupOpen( 1 ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitLevelUp() );
+    SW_EXPECT_EQUAL( 5, fixture._pGameMode->getHunterLevel() );
+    SW_EXPECT_TRUE( fixture._pGameMode->getMutagens().isGroupOpen( 1 ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitLevelUp() ); // 한 판에 한 번이다
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 표식이 거는 상태이상은 주기마다 고정 피해를 주다가 시간이 다하면 풀리고, 카탈로그에 없는 상태이상을 거는 상성표로는 판이 열리지 않는다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, SignStatusBurnsTheMonsterUntilItWearsOff )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, R"(<Status id="burn" duration="1" tick="0.3" damage="5" speed="0.5"/>)", R"(<Status element="Gust" status="burn" chance="1"/>)" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture.beginHunt() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getStatusActive() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitSign( false ) );
+    SW_EXPECT_EQUAL( 75, fixture._pGameMode->getMonsterHP() ); // 표식 15
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getStatusActive() );
+    fixture.update( 4 ); // 0.5 초 — 주기(0.3 초)가 한 번 돈다
+    const int32 hpBurning = fixture._pGameMode->getMonsterHP();
+    SW_EXPECT_TRUE( hpBurning < 75 );
+    SW_EXPECT_EQUAL( 0, ( 75 - hpBurning ) % 5 ); // 고정 피해 5 의 배수다
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getStatusActive() );
+    fixture.update( 10 ); // 1.75 초 — 1 초 지속이 끝났다
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getStatusActive() );
+    const int32 hpWornOff = fixture._pGameMode->getMonsterHP();
+    SW_EXPECT_TRUE( hpWornOff <= hpBurning );
+    fixture.update( 4 );
+    SW_EXPECT_EQUAL( hpWornOff, fixture._pGameMode->getMonsterHP() ); // 풀린 뒤에는 더 깎이지 않는다
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 상성표가 카탈로그에 없는 상태이상을 걸면 오류를 남기고 판을 열지 않는다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, ChartStatusMissingFromTheCatalogDoesNotOpen )
+{
+    SW_EXPECT_LOG( "MonsterHunt.UnknownStatus" );
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, {}, R"(<Status element="Gust" status="missing" chance="1"/>)" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
     fixture._manager.endPlay();
 }
 
