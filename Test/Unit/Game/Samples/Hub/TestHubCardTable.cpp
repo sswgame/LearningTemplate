@@ -70,8 +70,8 @@ namespace
         {
             vector<uint8>   bytes;
             HubCardSeatView view;
-            SW_REQUIRE_TRUE( policy.writeSeatView( room, seat, bytes ) );
-            SW_REQUIRE_TRUE( HubCardTurnPolicy::readSeatView( bytes, view ) );
+            SW_EXPECT_TRUE( policy.writeSeatView( room, seat, bytes ) );
+            SW_EXPECT_TRUE( HubCardTurnPolicy::readSeatView( bytes, view ) );
             return view;
         }
 

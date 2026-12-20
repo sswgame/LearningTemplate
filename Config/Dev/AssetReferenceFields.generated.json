@@ -572,6 +572,30 @@
       ]
     },
     {
+      "owner": "Game_ActionAdventure",
+      "listField": [
+        "_areaDataPath",
+        "_dungeonPath",
+        "_worldMapPath",
+        "areaDataPath",
+        "dungeonPath",
+        "worldMapPath"
+      ]
+    },
+    {
+      "owner": "Game_ActionCombat",
+      "listField": [
+        "prefab"
+      ]
+    },
+    {
+      "owner": "Game_ActionPlatformer",
+      "listField": [
+        "_moveDataPath",
+        "moveDataPath"
+      ]
+    },
+    {
       "owner": "Game_BattleRoyale",
       "listField": [
         "_lootDataPath",
@@ -938,7 +962,9 @@
       "owner": "Game_Metroidvania",
       "listField": [
         "_areaDataPath",
-        "areaDataPath"
+        "_lootDataPath",
+        "areaDataPath",
+        "lootDataPath"
       ]
     },
     {
