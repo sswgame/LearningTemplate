@@ -91,7 +91,7 @@ namespace sw::editor
             if ( _bWarned == false )
                 SW_LOG_ERROR_ID( "ParkLayoutPreviewSubsystem.ParkLayoutPreviewNo", "The park layout preview has no path in pack '%#': %#", packRoot.c_str(), error.c_str() );
             _bWarned    = SW_TRUE;
-            _layoutPath = string( error.view() );
+            _layoutPath = error.toString();
             _model.setFailed();
             return false;
         }

@@ -63,7 +63,7 @@ namespace sw
         request._url    = _endpoint;
         StringBuilder<constant::buffer::kMax128> contentType;
         contentType.appendFormat( "multipart/form-data; boundary=%#", kBoundary );
-        request._listHeader.push_back( HTTPHeader{ "Content-Type", string( contentType.view() ) } );
+        request._listHeader.push_back( HTTPHeader{ "Content-Type", contentType.toString() } );
         request._listHeader.push_back( HTTPHeader{ "X-Crash-Session", payload._sessionID } );
         Internal::appendPartHeader( request._bodyBytes, "manifest", "", "application/json" );
         request._bodyBytes.append( payload._manifest );

@@ -49,13 +49,13 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> text;
                 text.appendFormat( "(%#, %#, %#)", _vector._x, _vector._y, _vector._z );
-                return string( text.view() );
+                return text.toString();
             }
             case BlackboardValueKind::Object:
             {
                 StringBuilder<constant::buffer::kMax32> text;
                 text.appendFormat( "#%#", _object );
-                return string( text.view() );
+                return text.toString();
             }
             case BlackboardValueKind::None:
             {

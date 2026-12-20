@@ -48,7 +48,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "%#\t%#", first, second );
-                return string( builder.view() );
+                return builder.toString();
             }
 
             /** @brief 항목 하나가 불렸다고 적습니다. 경로 · GUID 참조는 참조 칸이 푼다. */
@@ -900,7 +900,7 @@ namespace sw
         const string_view                        fileName = PathText::getFileNamePart( assetID );
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", assetID.substr( 0, assetID.size() - fileName.size() ), fileName.substr( 0, fileName.find( '.' ) ) );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     void PackStagedSelection::build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach, const PackShaderBinaryMap& mapShaderBinary )

@@ -112,7 +112,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> url;
         url.appendFormat( "%#/inApps/v1/transactions/%#", _settings._baseURL.str(), transactionID );
-        return string( url.view() );
+        return url.toString();
     }
 
     string AppleReceiptValidator::makeHistoryURL( string_view paginationToken ) const
@@ -121,7 +121,7 @@ namespace sw
         url.appendFormat( "%#/inApps/v1/notifications/history", _settings._baseURL.str() );
         if ( paginationToken.empty() == false )
             url.appendFormat( "?paginationToken=%#", PercentUtil::encode( paginationToken ) );
-        return string( url.view() );
+        return url.toString();
     }
 
     optional<JWTVerified> AppleReceiptValidator::verifyJws( string_view compact, int64 unixSeconds ) const

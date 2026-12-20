@@ -171,7 +171,7 @@ namespace sw
             text.append( "no-views" );
         else
             text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", pMesh->selectLOD( allowedError ), MeshLODSettings::getDefault()._refineHysteresis );
-        return string( text.view() );
+        return text.toString();
     }
 
     void MeshLODSubsystem::update( GameSeconds deltaTime )

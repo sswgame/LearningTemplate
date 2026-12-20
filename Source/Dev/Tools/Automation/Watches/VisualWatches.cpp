@@ -100,7 +100,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "%#: %#", listArgument[0], text );
-                replyText = string( reply.view() );
+                replyText = reply.toString();
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
                 return DevCommandReply::ok( replyText );
             }
@@ -110,7 +110,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( query._key ) ) ) );
+                outValue.setNumber( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( query._key ) ) );
                 return true;
             }
 
@@ -119,7 +119,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPoolSize( hashed_string( query._key ) ) ) );
+                outValue.setNumber( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPoolSize( hashed_string( query._key ) ) );
                 return true;
             }
 
@@ -150,7 +150,7 @@ namespace sw
                         count += bAbove && bBelow ? 1u : 0u;
                     }
                 }
-                outValue.setNumber( static_cast<float64>( count ) );
+                outValue.setNumber( count );
                 return true;
             }
 

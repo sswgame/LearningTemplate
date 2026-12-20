@@ -624,7 +624,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "%#", read.error() );
-                _actionError  = string( errorBuilder.view() );
+                _actionError  = errorBuilder.toString();
                 _pActionEntry = nullptr;
             }
         }

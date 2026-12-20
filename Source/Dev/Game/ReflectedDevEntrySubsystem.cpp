@@ -56,7 +56,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( pFormat, std::forward<TArgs>( args )... );
-                return string( text.view() );
+                return text.toString();
             }
 
             /** @brief 지금 게임 범위부터(없으면 호스트 범위부터) 위로 올라가며 이름이 @p name 인 초기화된 서브시스템입니다. 없으면 nullptr 입니다. */
@@ -247,7 +247,7 @@ namespace sw
                 float64           number     = 0.0;
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr )
-                    outValue.setNumber( *pbReturned ? 1.0 : 0.0 ); // 내장 표의 수 읽기는 bool 을 받지 않는다. 필드 감시 값(`readObjectNumber`) · 손 등록과 같이 1 · 0 이다
+                    outValue.setNumber( *pbReturned ); // 내장 표의 수 읽기가 bool 을 받지 않아 따로 가른다(1 · 0)
                 else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
                     outValue.setNumber( number );
                 else

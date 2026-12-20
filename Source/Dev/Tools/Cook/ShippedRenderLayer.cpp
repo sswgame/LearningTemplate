@@ -70,7 +70,7 @@ namespace sw
                     sourceName.appendFormat( "%#", layer.first );
                 else
                     sourceName.appendFormat( "%# [%#]", layer.first, tierName );
-                outList.push_back( ShippedRenderLayer{ string( sourceName.view() ), std::move( engineConfig._render ) } );
+                outList.push_back( ShippedRenderLayer{ sourceName.toString(), std::move( engineConfig._render ) } );
             }
         }
         return true;

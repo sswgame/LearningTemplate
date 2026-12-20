@@ -60,7 +60,6 @@ namespace sw::editor
          *          유니티 게임 뷰의 Stats 겹치기 · 언리얼 PIE 뷰포트의 `stat` 이 게임 화면 위 따로 그려지는 것과 같다.
          */
         void drawDevOverlay( const float2& imagePosition, const float2& imageSize );
-        /** @brief 개발 겹치기 텍스처의 ImGui 등록을 렌더 텍스처 핸들에 맞춥니다(바뀌었으면 옛 것을 놓고 새로 등록한다). */
 
     private:
         GameViewModel       _model;

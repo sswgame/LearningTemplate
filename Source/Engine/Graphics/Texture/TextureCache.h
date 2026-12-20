@@ -104,8 +104,8 @@ namespace sw
     public:
         /** @brief 캐시 진입점(요청 · 렌더 타깃 크기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Texture;
-        /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Texture2D::kAssetType`)의 이름과 같다(TextureCache.cpp 가 단언한다 — 이 헤더는 포함 수 상한 안에 둔다). */
-        static constexpr const utf8* kAssetKindName = "Texture";
+        /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Texture2D::kAssetType`)와 같은 이름 하나를 읽는다(종류 헤더를 끌면 이 헤더의 포함 수 상한을 넘는다). */
+        static constexpr const utf8* kAssetKindName = IRenderTargetDeclarationSink::kTextureAssetName;
         /// @brief 렌더 텍스처 경로의 접두사입니다.
         static constexpr const utf8* kRenderTargetPrefix = IRenderTargetDeclarationSink::kPathPrefix;
         /// @brief 크기를 알리지 않은 렌더 텍스처의 한 변(px)입니다.
@@ -240,16 +240,14 @@ namespace sw
         [[nodiscard]] string makeUniqueCPUTexturePath( string_view stem );
         /** @brief `createCPUTexture` 로 만든 항목을 놓습니다(게임 스레드). 빌린 머티리얼이 남아 있으면 그쪽의 마지막 `release` 가 지웁니다. */
         void releaseCPUTexture( string_view relativePath );
-        /**
-         * @brief 렌더 텍스처의 크기와 색 공간을 알립니다(게임 스레드, 카메라가 붙을 때). 크기는 이미 만들어진 것에 걸지 않습니다(다음에 새로 만들 때부터).
-         * @details 머티리얼이 카메라보다 먼저 빌려도 같은 크기로 만들어지게 하는 함수입니다. 렌더러는 항상 텍스처의 실제 크기로 그립니다.
-         *          색 공간은 이미 만든 텍스처에도 건다. 먼저 알린 것과 다르면 오류를 남기고 먼저 알린 것을 지킨다(`IRenderTargetDeclarationSink::declareRenderTarget`).
-         *          카메라(아래 층)는 엔진 범위의 `IRenderTargetDeclarationSink` 로 찾아 부른다(등록 줄이 `getRenderTargetDeclarationSink` 를 그 타입으로 건다).
-         */
-        void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace );
-        /** @brief `declareRenderTarget` 이 남긴 크기 · 색 공간을 지웁니다. 이미 만든 텍스처는 건드리지 않고, 다음 선언은 처음 선언처럼 받는다. */
+        /** @brief `IRenderTargetDeclarationSink::declareRenderTarget` 이 남긴 크기 · 색 공간을 지웁니다. 이미 만든 텍스처는 건드리지 않고, 다음 선언은 처음 선언처럼 받는다. */
         void removeRenderTargetDeclaration( string_view relativePath );
-        /** @brief `declareRenderTarget` 으로 넘기는 렌더 타깃 크기 수신 객체입니다. 수명은 이 캐시와 같습니다. */
+        /**
+         * @brief 렌더 텍스처의 크기와 색 공간을 받는 객체입니다(게임 스레드, 카메라가 붙을 때). 수명은 이 캐시와 같습니다. 선언 몸통은 이 객체 하나입니다 — 캐시에 같은 이름의 함수를 따로 두지 않는다.
+         * @details 크기는 이미 만들어진 것에 걸지 않습니다(다음에 새로 만들 때부터). 머티리얼이 카메라보다 먼저 빌려도 같은 크기로 만들어지게 한다. 렌더러는 항상 텍스처의 실제 크기로 그립니다.
+         *          색 공간은 이미 만든 텍스처에도 건다. 먼저 알린 것과 다르면 오류를 남기고 먼저 알린 것을 지킨다.
+         *          카메라(아래 층)는 엔진 범위의 `IRenderTargetDeclarationSink` 로 찾아 부른다(등록 줄이 이 객체를 그 타입으로 건다).
+         */
         IRenderTargetDeclarationSink& getRenderTargetDeclarationSink() { return _renderTargetDeclarationSink; }
         /**
          * @brief 이미 만든 렌더 텍스처를 새 크기로 다시 만듭니다(렌더 스레드, 기록 전에). 크기가 같거나 아직 없으면 크기만 알리고 false 입니다.
@@ -325,7 +323,7 @@ namespace sw
         void clear() override;
 
     private:
-        /** @brief 렌더 타깃 크기 수신 능력입니다. 캐시의 `declareRenderTarget` 으로 넘깁니다(수명은 캐시와 같다). */
+        /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_mapRenderTargetDeclaration`)를 고칩니다(수명은 캐시와 같다). */
         class RenderTargetDeclarationSink final : public IRenderTargetDeclarationSink
         {
         public:
@@ -334,10 +332,7 @@ namespace sw
             {
             }
 
-            void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace ) override
-            {
-                _owner.declareRenderTarget( relativePath, width, height, colorSpace );
-            }
+            void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace ) override;
 
         private:
             TextureCache& _owner;

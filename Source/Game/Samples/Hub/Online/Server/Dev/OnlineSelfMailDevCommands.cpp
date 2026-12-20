@@ -89,7 +89,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> idempotencyKeyBuilder;
                 idempotencyKeyBuilder.appendFormat( "hub.selfmail.%#.%#", accountID, now.count() );
-                ServiceMailMessage message = ServiceMail::makeMintMessage( accountID, string( idempotencyKeyBuilder.view() ), now ); // 운영 · 보상 우편과 같은 기본 보관 기간을 둔다
+                ServiceMailMessage message = ServiceMail::makeMintMessage( accountID, idempotencyKeyBuilder.toString(), now ); // 운영 · 보상 우편과 같은 기본 보관 기간을 둔다
                 message._listAttachment.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } );
                 message._titleKey = "mail.reward";
                 // 서버 키트 없이 기반의 우편 표만 써서 금화 우편 하나를 넣는다

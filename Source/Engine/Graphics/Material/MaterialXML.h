@@ -137,8 +137,6 @@ namespace sw
         /** @brief 에셋 경로 @p path 를 참조 글(GUID, 정체성이 없으면 경로)로 적습니다. 빈 경로는 적지 않습니다. */
         static void appendReference( XMLNode parent, const utf8* pName, string_view path );
 
-        static void appendBoolAttribute( XMLNode parent, const utf8* pName, bool value );
-
         /** @brief 루트 속성 @p pName 이 렌더 상태 칸(`FixedRenderState`)이면 true 입니다. 칸 표는 리플렉션 하나다. */
         [[nodiscard]] static bool isRenderStateAttribute( const utf8* pName );
         /**

@@ -127,7 +127,6 @@ namespace sw
         _campaignJob.setPeriod( settings._campaignRefresh );
         _notificationJob.setPeriod( settings._notificationInterval ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
-        initializeCalls( metricRegistry, "mailbox" );
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
             const vector<MetricLabel> listLabel{
@@ -144,7 +143,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepInterval %# must be at least a minute)", schedule._interval.toMilliseconds() );
             return false;
         }
-        setReady( true );
+        initializeCalls( metricRegistry, OnlineServerKitName::kMailbox, true );
         return true;
     }
 

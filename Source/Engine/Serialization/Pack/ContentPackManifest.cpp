@@ -55,7 +55,7 @@ namespace sw
         const string                             root = PathText::trimTrailingSlashes( packRoot );
         StringBuilder<constant::buffer::kMax512> path;
         path.appendFormat( "%#/%#%#", root, PathText::getFileNamePart( root ), kFileSuffix );
-        return string( path.view() );
+        return path.toString();
     }
 
     expected<ContentPackManifest> ContentPackManifest::parseText( string_view xmlText, string_view sourceName )

@@ -217,7 +217,7 @@ namespace sw::editor
             return string( node.name );
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "node%#", static_cast<uint64>( &node - data.nodes ) );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     string ModelImportUtil::makeMeshName( const cgltf_data& data, const cgltf_mesh& mesh )
@@ -226,7 +226,7 @@ namespace sw::editor
             return string( mesh.name );
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "mesh%#", static_cast<uint64>( &mesh - data.meshes ) );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     string ModelImportUtil::makeFileStem( string_view name )
@@ -264,7 +264,7 @@ namespace sw::editor
             return hashed_string( pMesh->target_names[targetIndex] );
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "target%#", static_cast<uint64>( targetIndex ) );
-        return hashed_string( string( textBuilder.view() ) );
+        return hashed_string( textBuilder.toString() );
     }
 
     string ModelImportUtil::formatMaterialNumber( float32 value )
@@ -279,6 +279,6 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax128> colorBuilder;
         colorBuilder.appendFormat( "%# %# %# %#", formatMaterialNumber( color._x ), formatMaterialNumber( color._y ), formatMaterialNumber( color._z ), formatMaterialNumber( color._w ) );
-        return string( colorBuilder.view() );
+        return colorBuilder.toString();
     }
 } // namespace sw::editor

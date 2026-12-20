@@ -174,11 +174,6 @@ namespace sw::editor
         return _bFilterActive == false || ContainerUtil::contains( _uniqueFilterMatchID, pObject->getObjectID() );
     }
 
-    bool HierarchyRowTree::isExpanded( HierarchyRowKind kind, uint64 id ) const
-    {
-        return kind == HierarchyRowKind::Object ? ContainerUtil::contains( _uniqueExpandedObjectID, id ) : ContainerUtil::contains( _uniqueExpandedComponentID, id );
-    }
-
     void HierarchyRowTree::setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded )
     {
         unordered_set<uint64>& uniqueExpanded = kind == HierarchyRowKind::Object ? _uniqueExpandedObjectID : _uniqueExpandedComponentID;

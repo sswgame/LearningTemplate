@@ -82,7 +82,7 @@ namespace sw::editor
                 replyBuilder.appendFormat( "sent to %# process(es): %#", sentCount, command );
                 if ( sentCount == 0 )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
@@ -118,7 +118,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "netplay stats from %# of %# process(es): resent %#, dropped %#, measured loss %#%%", answeredCount, askedCount, total._resentMessageCount,
                                           total._droppedPacketCount, static_cast<int32>( total._measuredLossPercent ) );
-                return string( textBuilder.view() );
+                return textBuilder.toString();
             }
 
             /**

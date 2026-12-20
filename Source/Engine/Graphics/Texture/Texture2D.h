@@ -244,7 +244,7 @@ namespace sw
         const string&      getPath() const { return _path; }
         /** @brief 렌더 타깃(`createRenderTarget`)으로 만든 텍스처이면 true 입니다. */
         bool isRenderTarget() const { return _bRenderTarget == SW_TRUE; }
-        /** @brief 렌더 타깃이 담는 색 공간입니다(파일 · CPU 텍스처는 `Undeclared`). 게임 스레드의 알림(`TextureCache::declareRenderTarget`)이 바꾸고 렌더 스레드가 읽어 원자값이다. */
+        /** @brief 렌더 타깃이 담는 색 공간입니다(파일 · CPU 텍스처는 `Undeclared`). 게임 스레드의 알림(`IRenderTargetDeclarationSink::declareRenderTarget`)이 바꾸고 렌더 스레드가 읽어 원자값이다. */
         RenderTargetColorSpace getRenderTargetColorSpace() const { return _renderTargetColorSpace.load( std::memory_order_acquire ); }
         void                   setRenderTargetColorSpace( RenderTargetColorSpace colorSpace ) { _renderTargetColorSpace.store( colorSpace, std::memory_order_release ); }
         /**

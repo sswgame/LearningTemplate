@@ -169,7 +169,7 @@ namespace sw::editor
                     const optional<uint32> repeatOrdinal = findRepeatOrdinal( parsed, element, childPosition, segment );
                     if ( repeatOrdinal.has_value() )
                         labelBuilder.appendFormat( "[%#]", *repeatOrdinal );
-                    const string          label( labelBuilder.view() );
+                    const string          label        = labelBuilder.toString();
                     const optional<int32> listKeyIndex = parsed.findChildIndex( child, CatalogCurve::kKeyListName );
                     // 키가 없는 채널(`<_red/>`)은 모양만으로는 곡선인지 알 수 없다 - 그래디언트 형식이 선언한 칸이면 빈 곡선이다.
                     const optional<uint32> gradientChannel = findGradientChannel( pElementType, child._name );
@@ -352,8 +352,8 @@ namespace sw::editor
         timeText.append( time );
         valueText.append( value );
         vector<CatalogXMLNewAttribute> listAttribute;
-        listAttribute.push_back( CatalogXMLNewAttribute{ "_time", string{ timeText.view() } } );
-        listAttribute.push_back( CatalogXMLNewAttribute{ "_value", string{ valueText.view() } } );
+        listAttribute.push_back( CatalogXMLNewAttribute{ "_time", timeText.toString() } );
+        listAttribute.push_back( CatalogXMLNewAttribute{ "_value", valueText.toString() } );
         listAttribute.push_back( CatalogXMLNewAttribute{ "_interpolation", "Linear" } );
         if ( draft.appendChild( listKeyIndex.value(), kKeyElementName, listAttribute ) == false )
             return false;
@@ -401,7 +401,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax32> text;
             text.append( value );
-            return string{ text.view() };
+            return text.toString();
         };
         const size_t sharedCount = MathUtil::min( listReadKey.size(), edited._listKey.size() );
         for ( size_t keyIndex = 0; keyIndex < sharedCount; ++keyIndex )

@@ -97,7 +97,7 @@ namespace sw::editor
                     textBuilder.appendFormat( ", running case at step %#", pContext->getStepIndex() );
                 if ( _stabilityWait.has_value() )
                     textBuilder.appendFormat( ", waiting for %#", _stabilityWait->describeWait() );
-                return string( textBuilder.view() );
+                return textBuilder.toString();
             }
 
             /** @brief 실행을 한 프레임 진행합니다. 실행이 없으면 아무것도 하지 않는다. */

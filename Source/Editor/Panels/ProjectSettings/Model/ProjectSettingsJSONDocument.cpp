@@ -203,7 +203,7 @@ namespace sw::editor
             return string{ key };
         StringBuilder<constant::buffer::kMax256> pathBuilder;
         pathBuilder.appendFormat( "%#.%#", prefix, key );
-        return string( pathBuilder.view() );
+        return pathBuilder.toString();
     }
 
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
@@ -608,7 +608,7 @@ namespace sw::editor
             separatorBuilder.append( Internal::slice( text, first._valueEnd, _listNode[value._listChildAtOpen[1]]._source._memberBegin ) );
         else
             separatorBuilder.appendFormat( ",%#", lead );
-        const string      separator( separatorBuilder.view() );
+        const string      separator   = separatorBuilder.toString();
         const string_view childIndent = Internal::getIndentAfterLastBreak( lead );
         const bool        bObject     = value._type == JSONType::Object;
         const string_view colon       = bObject ? Internal::slice( text, first._keyEnd, first._valueBegin ) : string_view{};

@@ -22,8 +22,7 @@ namespace sw
     void ChatService::initialize( ChatLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( metricRegistry, "chat" );
-        setReady( pService != nullptr );
+        initializeCalls( metricRegistry, OnlineServerKitName::kChat, pService != nullptr );
     }
 
     void ChatService::shutdown()
@@ -85,12 +84,7 @@ namespace sw
         _pService->pollBusTopicChanges( _listTopicScratch );
         host.applyServerBusTopicChanges( _listTopicScratch, this, _mapTopicSubscription );
 
-        _listCompletionScratch.clear();
-        _pService->takeCompletions( _listCompletionScratch );
-        for ( ChatCompletion& completion : _listCompletionScratch )
-        {
-            (void)completeByMethod( completion._requestTag, completion ); // 연결이 그사이 닫혔으면 호스트가 버린다
-        }
+        completeAllByMethod( *_pService, _listCompletionScratch );
 
         _listDeliveryScratch.clear();
         _pService->pollDeliveries( _listDeliveryScratch );

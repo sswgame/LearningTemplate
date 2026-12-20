@@ -156,6 +156,51 @@ add_custom_target(SwCookCodeDigest DEPENDS "${cook_code_header}")
 set_target_properties(SwCookCodeDigest PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Content/CookCodeDigest.cpp" PROPERTIES OBJECT_DEPENDS "${cook_code_header}")
 
+# 클라이언트 전용 형식 이름 표(`ClientOnlyTypeTable`) — 전용 서버로 선 프로세스만 쓴다(서버 구성은 클라이언트 코드를 짓지 않고, 개발 구성의 Server 는 클라이언트 모듈을 올리지 않아 그 형식을 모른다).
+# 클라이언트 전용 소스의 헤더에서 빌드가 C++ 헤더로 만들어 Engine 이미지에 굽는다(실행 파일 옆 날 파일이 아니라 이미지와 표가 어긋나지 않는다 — 쿠커 코드 지문과 같은 길).
+# 헤더 고르기는 전용 서버 구성이 소스를 거르는 목록 그대로다(`SW_SERVER_EXCLUDED_SOURCE_PATTERNS` — ExcludedSources.cmake, 테스트 폴더는 뺀다). 언리얼이 쿠킹 때 서버에서 뺄 클래스 목록을 내는 자리와 같다.
+# .cpp 안의 리플렉션 형식(`<이름>.cpp.gen.inl` 로 등록한다)도 든다. .cpp 는 매크로가 있는 것만 넘긴다. 클라이언트 .cpp 를 고칠 때마다 표를 다시 쓰지 않게 하려는 것이고,
+# 매크로가 새로 생긴 .cpp 는 리플렉션 후보 검사(`sw_add_reflection_candidate_check`)가 다시 구성하게 한다. 클라이언트 타깃은 표를 쓰지 않아 빈 표를 굽는다.
+set(list_client_only_header "")
+if(NOT SW_TARGET_TYPE STREQUAL "Client")
+	sw_get_reflection_input_globs(list_reflection_input_glob "${CMAKE_SOURCE_DIR}/Source")
+	sw_glob_source_tree(list_source_header RECURSE ${list_reflection_input_glob})
+	foreach(header IN LISTS list_source_header)
+		if(header MATCHES "${SW_TEST_SOURCE_REGEX}")
+			continue()
+		endif()
+		string(REPLACE "${CMAKE_SOURCE_DIR}/Source/" "" relative_header "${header}")
+		set(client_only OFF)
+		foreach(pattern IN LISTS SW_SERVER_EXCLUDED_SOURCE_PATTERNS)
+			if("/Source/${relative_header}" MATCHES "^${pattern}") # 목록의 정규식은 저장소 기준 경로에 맞는다
+				set(client_only ON)
+			endif()
+		endforeach()
+		# 헤더는 매크로가 없어도 넘긴다 — 구성 뒤에 매크로가 생긴 헤더도 표에 든다(헤더를 다 넘기는 리플렉션 단계가 있어 후보 검사가 지켜보지 않는 헤더가 있다).
+		if(client_only AND header MATCHES "\\.cpp$")
+			sw_is_reflection_input(client_only "${header}")
+		endif()
+		if(client_only)
+			list(APPEND list_client_only_header "${header}")
+		endif()
+	endforeach()
+endif()
+set(client_only_header_list "${CMAKE_BINARY_DIR}/generated/ClientOnlyTypeHeaders.list")
+string(REPLACE ";" "\n" client_only_header_text "${list_client_only_header}")
+sw_write_file_if_changed("${client_only_header_list}" "${client_only_header_text}
+")
+set(client_only_names_header "${CMAKE_BINARY_DIR}/generated/engineabi/ClientOnlyTypeNames.gen.h")
+add_custom_command(
+	OUTPUT "${client_only_names_header}"
+	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" client-only-types --headers "${client_only_header_list}" --output "${client_only_names_header}"
+	DEPENDS ${list_client_only_header} "${client_only_header_list}" "${CMAKE_SOURCE_DIR}/Scripts/generators/client_only_types.py"
+	COMMENT "Collecting client-only type names"
+	VERBATIM
+)
+add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
+set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Object/GameObject/Serialization/ClientOnlyTypeTable.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
+
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")
 # 셰이더 바인딩 계약(binding_slots.hlsli)은 HLSL 과 C++ 가 같은 파일을 읽는다. ShaderBindingSlots.h 가 include 한다.
@@ -374,7 +419,7 @@ foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 	)
 	sw_add_layer_guards(EngineLayer${layer} ${layer} Engine)
 	target_include_directories(EngineLayer${layer} PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
-	add_dependencies(EngineLayer${layer} SwCookCodeDigest)
+	add_dependencies(EngineLayer${layer} SwCookCodeDigest SwClientOnlyTypeNames)
 endforeach()
 sw_add_folder_guards(SW_ENGINE_LAYER "${CMAKE_CURRENT_SOURCE_DIR}") # 층 표의 [folderGuard] — 물리는 OS 시계를 읽지 못한다
 

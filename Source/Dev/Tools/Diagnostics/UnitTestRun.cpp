@@ -29,7 +29,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> filter;
             filter.appendFormat( "%#,-[%#]", params._filter, excludedTag );
-            params._filter = string( filter.view() );
+            params._filter = filter.toString();
         }
         commandLine.overrideIfGiven( DevToolsArguments::kTestSeed, seed );
         commandLine.overrideIfGiven( DevToolsArguments::kTestRepeat, repeatCount );

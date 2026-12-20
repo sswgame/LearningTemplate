@@ -68,6 +68,6 @@ namespace sw
         }
         if ( _result == SerializeReadResult::Rejected )
             problem.append( problem.view().empty() ? "a value outside its PROPERTY( Min, Max )" : "; a value outside its PROPERTY( Min, Max )" );
-        return string( problem.view() );
+        return problem.toString();
     }
 } // namespace sw

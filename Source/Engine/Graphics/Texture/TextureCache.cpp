@@ -373,10 +373,6 @@ namespace sw
             _cvLoaded.notify_all();
         }
 
-        /**
-         * @brief 로드 작업의 완료 단계가 끝났음을 항목에 적습니다. 성공하면 공개하고 로드 작업 몫의 참조를 하나 셉니다. 실패하면 아무도 쥐지 않은 항목을 지웁니다.
-         * @details 진행 중 표시를 내리는 곳은 여기 하나다 — 로드 단계가 실패해도 완료 단계를 거쳐 여기로 온다(`TextureLoadOperation` 머리말).
-         */
         /** @brief 로드 작업이 완료 단계에 들어섭니다. `request` 가 잠금 밖에서 예약 중인 번호가 있으면 붙을 때까지 기다리고, 그 뒤로는 새 예약을 막습니다(`finishLoad` 가 푼다). */
         void markCompleting( const string& key )
         {
@@ -395,6 +391,10 @@ namespace sw
             }
         }
 
+        /**
+         * @brief 로드 작업의 완료 단계가 끝났음을 항목에 적습니다. 성공하면 공개하고 로드 작업 몫의 참조를 하나 셉니다. 실패하면 아무도 쥐지 않은 항목을 지웁니다.
+         * @details 진행 중 표시를 내리는 곳은 여기 하나다 — 로드 단계가 실패해도 완료 단계를 거쳐 여기로 온다(`TextureLoadOperation` 머리말).
+         */
         void finishLoad( const string& key, bool bReady )
         {
             unique_ptr<Texture2D> pFailed; // 아무도 쥐지 않은 실패 항목의 텍스처 — 잠금을 놓은 뒤 사라진다
@@ -434,8 +434,6 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( int32, gv_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
     } // namespace
-
-    static_assert( string_view{ TextureCache::kAssetKindName } == Texture2D::kAssetType._name, "the texture cache is registered under the texture asset type's name" );
 
     TextureCache::TextureCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
@@ -1285,7 +1283,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> path;
         path.appendFormat( "%#%#%#", kCPUTexturePrefix, stem, _cpuTextureSerial.fetch_add( 1u, std::memory_order_relaxed ) );
-        return string( path.view() );
+        return path.toString();
     }
 
     bool TextureCache::createCPUTexture( string_view relativePath, uint32 width, uint32 height, vector<uint8> rgbaBytes )
@@ -1321,7 +1319,7 @@ namespace sw
         (void)_impl->_entryTable.eraseIfUnused( it, pErased );
     }
 
-    void TextureCache::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
+    void TextureCache::RenderTargetDeclarationSink::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
     {
         const bool bInvalidDeclaration = isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
         if ( bInvalidDeclaration )
@@ -1334,8 +1332,8 @@ namespace sw
         const string key = AssetIndex::toCacheKey( relativePath );
         // 충돌 로그는 잠금을 푼 뒤에 쓴다(잠금은 잎 잠금이다). 잠금보다 먼저 만들어야 나중에 풀린다.
         const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        RenderTargetDeclaration& declaration = _mapRenderTargetDeclaration[key];
+        UniqueLock<shared_mutex> lock{ _owner._impl->_mutex };
+        RenderTargetDeclaration& declaration = _owner._mapRenderTargetDeclaration[key];
         declaration._width                   = width;
         declaration._height                  = height;
         if ( declaration._colorSpace != RenderTargetColorSpace::Undeclared && declaration._colorSpace != colorSpace )
@@ -1346,8 +1344,8 @@ namespace sw
         }
         declaration._colorSpace = colorSpace;
         // 머티리얼이 먼저 빌려 이미 만든 텍스처도 이 공간을 갖는다(UI 가 읽는 판정 `Texture2D::isSampledLinear`).
-        const auto it = _impl->_entryTable.find( key );
-        if ( it != _impl->_entryTable.end() && it->second._texture != nullptr )
+        const auto it = _owner._impl->_entryTable.find( key );
+        if ( it != _owner._impl->_entryTable.end() && it->second._texture != nullptr )
             it->second._texture->setRenderTargetColorSpace( colorSpace );
     }
 
@@ -1884,23 +1882,26 @@ namespace sw
             return concludeCompletion( *pCache, false );
 
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
+        // 업로드 제출 결과를 단계 결과로 바꾼다 — 제출했고 블로킹이면 곧바로 끝까지 기다린다(`beginUpload → 대기 → finishUpload`), 아니면 이후 프레임의 펌프가 끝낸다.
+        const auto toCompletionStep = [this, &pCache, asyncWait]( Texture2DUploadStep step ) -> expected<AssetCompletionStep>
+        {
+            if ( step == Texture2DUploadStep::Busy )
+                return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
+            if ( step == Texture2DUploadStep::Failed )
+                return concludeCompletion( *pCache, false );
+            if ( step == Texture2DUploadStep::AlreadyResident )
+                return concludeCompletion( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
+            if ( asyncWait == AsyncWait::Block )
+                return pollCompletion( AsyncWait::Block );
+            return AssetCompletionStep::Submitted;
+        };
         switch ( _source )
         {
             case Source::RenderTarget:
             {
-                // 렌더 타깃은 0 채우기만 올린다 — 파일 · CPU 원본과 같이 제출하고, 블로킹이 아니면 이후 프레임의 펌프가 끝남을 보고 등록한다(진행 중인 프레임을 기다리지 않는다).
-                const Texture2DUploadStep step =
-                    _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat,
-                                                  _pTexture->getRenderTargetColorSpace(), asyncWait );
-                if ( step == Texture2DUploadStep::Busy )
-                    return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
-                if ( step == Texture2DUploadStep::Failed )
-                    return concludeCompletion( *pCache, false );
-                if ( step == Texture2DUploadStep::AlreadyResident )
-                    return concludeCompletion( *pCache, true ); // 장치 교체의 `initRHI` 가 먼저 만들었다 — 그 번호를 그대로 쓴다
-                if ( asyncWait == AsyncWait::Block )
-                    return pollCompletion( AsyncWait::Block );
-                return AssetCompletionStep::Submitted;
+                // 렌더 타깃은 0 채우기만 올린다 — 파일 · CPU 원본과 같이 제출한다(진행 중인 프레임을 기다리지 않는다).
+                return toCompletionStep( _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat,
+                                                                       _pTexture->getRenderTargetColorSpace(), asyncWait ) );
             }
             case Source::File:
             case Source::CPUBytes:
@@ -1921,14 +1922,7 @@ namespace sw
                     uploadScope.setBytes( bytes );
                 if ( step == Texture2DUploadStep::Submitted )
                     uploadScope.setSucceeded();
-                if ( step == Texture2DUploadStep::Busy )
-                    return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
-                if ( step == Texture2DUploadStep::Failed )
-                    return concludeCompletion( *pCache, false );
-                // 제출했다. 블로킹이면 곧바로 끝까지 기다린다(`beginUpload → 대기 → finishUpload`) — 아니면 이후 프레임의 펌프가 끝낸다.
-                if ( asyncWait == AsyncWait::Block )
-                    return pollCompletion( AsyncWait::Block );
-                return AssetCompletionStep::Submitted;
+                return toCompletionStep( step );
             }
         }
         return unexpected( Error{ ErrorKind::Unsupported, "unknown texture source" } );

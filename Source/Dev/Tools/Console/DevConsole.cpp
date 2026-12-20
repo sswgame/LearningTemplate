@@ -118,7 +118,7 @@ namespace sw
                     return string( line );
                 StringBuilder<constant::buffer::kMax256> maskedLine;
                 maskedLine.appendFormat( "%#%# %#", bSet ? "set " : "", listToken[nameIndex], GlobalSecret::kMask );
-                return string( maskedLine.view() );
+                return maskedLine.toString();
             }
 
             static unexpected<DevConsoleFailure> fail( DevConsoleResult result, string reason )
@@ -133,10 +133,10 @@ namespace sw
                 if ( pInfo == nullptr )
                 {
                     reply.appendFormat( "unknown variable: %#", name );
-                    return fail( DevConsoleResult::Failed, string( reply.view() ) );
+                    return fail( DevConsoleResult::Failed, reply.toString() );
                 }
                 reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
-                return string( reply.view() );
+                return reply.toString();
             }
 
             static DevConsoleReply writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
@@ -146,15 +146,15 @@ namespace sw
                 if ( pInfo == nullptr )
                 {
                     reply.appendFormat( "unknown variable: %#", name );
-                    return fail( DevConsoleResult::Failed, string( reply.view() ) );
+                    return fail( DevConsoleResult::Failed, reply.toString() );
                 }
                 if ( pInfo->setValueFromString( value ) == false )
                 {
                     reply.appendFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : value );
-                    return fail( DevConsoleResult::Failed, string( reply.view() ) );
+                    return fail( DevConsoleResult::Failed, reply.toString() );
                 }
                 reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
-                return string( reply.view() );
+                return reply.toString();
             }
 
             /** @brief @p first 부터의 낱말을 이은 값을 변수에 쓰고, 이은 사본을 지웁니다(비밀 값 변수에 쓰는 줄). */
@@ -249,7 +249,7 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax256> reply;
         reply.appendFormat( "unknown command: %# (help lists the commands)", head );
-        return DevConsoleInternal::fail( DevConsoleResult::UnknownCommand, string( reply.view() ) );
+        return DevConsoleInternal::fail( DevConsoleResult::UnknownCommand, reply.toString() );
     }
 
     DevConsoleResult DevConsole::submit( string_view line )

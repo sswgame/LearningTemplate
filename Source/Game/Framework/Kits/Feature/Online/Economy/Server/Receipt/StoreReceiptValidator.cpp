@@ -25,7 +25,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> key;
                 key.appendFormat( "%#/%#", notification._transactionID, notification._refundID );
-                return string( key.view() );
+                return key.toString();
             }
 
             static void reject( ReceiptValidationResult& inoutResult, const utf8* pText )
@@ -390,7 +390,7 @@ namespace sw
                 result._status                 = ReceiptStatus::Invalid; // 모르는 영수증이면 스토어가 4xx 로 답한다
                 StringBuilder<constant::buffer::kMax256> failureTextBuilder;
                 failureTextBuilder.appendFormat( "%# does not know this purchase (status %#)", getStoreName(), response.getStatusCode() );
-                result._failureText = string( failureTextBuilder.view() );
+                result._failureText = failureTextBuilder.toString();
                 _completionBuffer.push( std::move( result ) );
                 return;
             }

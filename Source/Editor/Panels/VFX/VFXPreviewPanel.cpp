@@ -148,41 +148,32 @@ namespace sw::editor
 
     void VFXPreviewPanel::drawEmitterEditor()
     {
-        if ( _model.isEditable() == false )
+        EditorItemEditorDesc desc{};
+        desc._bEditable         = _model.isEditable();
+        desc._pBaseID           = _model.getBaseID().c_str();
+        desc._pNotEditableText  = SW_LOCKEY( "EdVFX", "NotEditable" );
+        desc._pSelectText       = SW_LOCKEY( "EdVFX", "SelectEmitter" );
+        desc._pDuplicateID      = "DuplicateEmitter";
+        desc._pRemoveID         = "RemoveEmitter";
+        desc._pDuplicateMark    = "vfx.duplicateEmitter";
+        desc._pRemoveMark       = "vfx.removeEmitter";
+        desc._pSearchMark       = "vfx.search";
+        desc._bCanRemove        = _model.getEmitterRows().size() >= 2; // 방출기 없는 효과는 로드 오류다
+        desc._target._pInstance = _model.editSelectedEmitter();
+        desc._target._pType     = VFXPreviewViewModel::getEmitterType();
+        desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &VFXPreviewPanel::onEmitterPropertyEdited, this );
+        desc._listHidden        = _model.collectHiddenProperties();
+        switch ( _grid.drawItemEditor( desc ) )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdVFX", "NotEditable" ) );
-            return;
+            case EditorItemEdit::Duplicate:
+                _model.duplicateSelectedEmitter();
+                break;
+            case EditorItemEdit::Remove:
+                _model.removeSelectedEmitter();
+                break;
+            case EditorItemEdit::None:
+                break;
         }
-        if ( _model.getBaseID().empty() == false )
-        {
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", _model.getBaseID().c_str() ) ).c_str() );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EdText", "InheritsFromTip" ) );
-        }
-        if ( _model.getSelectedEmitter().has_value() == false )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdVFX", "SelectEmitter" ) );
-            return;
-        }
-        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateEmitter" ) } );
-        EditorAutomationMarks::record( "vfx.duplicateEmitter" );
-        ImGui::SameLine();
-        bool bRemove = false;
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.getEmitterRows().size() < 2 ); // 방출기 없는 효과는 로드 오류다
-            bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveEmitter" ) } );
-        }
-        EditorAutomationMarks::record( "vfx.removeEmitter" );
-        _grid.drawSearchBar( "vfx.search" );
-        EditorPropertyGridTarget target{};
-        target._pInstance = _model.editSelectedEmitter();
-        target._pType     = VFXPreviewViewModel::getEmitterType();
-        target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &VFXPreviewPanel::onEmitterPropertyEdited, this );
-        _grid.drawProperties( target, nullptr, _model.collectHiddenProperties() );
-        // 원소 주소가 바뀌는 편집은 그리드를 다 그린 뒤에 한다
-        if ( bDuplicate )
-            _model.duplicateSelectedEmitter();
-        else if ( bRemove )
-            _model.removeSelectedEmitter();
     }
 
     void VFXPreviewPanel::drawDocumentContent()

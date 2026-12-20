@@ -491,6 +491,31 @@ SW_TEST_CASE( StringTest, ToStringCopiesTheWholeContent )
 }
 
 /**
+ * @brief [StringTest] StringBuilder::secureZero 는 스택 버퍼 전체와 힙 버퍼를 0 으로 지우고 비운다
+ */
+SW_TEST_CASE( StringTest, StringBuilderSecureZeroWipesWholeBuffer )
+{
+    sw::StringBuilder<16> stackBuilder;
+    stackBuilder.append( "secret-key" );
+    stackBuilder.secureZero();
+    SW_EXPECT_EQUAL( 0u, stackBuilder.size() );
+    for ( uint32 index = 0; index < stackBuilder.capacity(); ++index )
+    {
+        SW_EXPECT_EQUAL( '\0', stackBuilder.c_str()[index] );
+    }
+
+    sw::StringBuilder<4> heapBuilder;
+    heapBuilder.append( "secret-key-longer-than-the-stack-buffer" );
+    SW_EXPECT_TRUE( heapBuilder.capacity() > 4u );
+    heapBuilder.secureZero();
+    SW_EXPECT_EQUAL( 0u, heapBuilder.size() );
+    for ( uint32 index = 0; index < heapBuilder.capacity(); ++index )
+    {
+        SW_EXPECT_EQUAL( '\0', heapBuilder.c_str()[index] );
+    }
+}
+
+/**
  * @brief [StringTest] StringBuilder::appendFormat 은 자기 `view()` 를 인자로 받아 힙에서 힙으로 늘어나도 옛 버퍼를 읽지 않는다
  * @details 다시 쓰기 전에 옛 힙 버퍼를 놓으면 인자가 해제된 메모리를 가리킨다(ASan 구성에서 use-after-free 로 잡힌다).
  */

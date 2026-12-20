@@ -423,7 +423,7 @@ namespace sw
                     const ComponentHandle&                  handle = *static_cast<const ComponentHandle*>( pValue );
                     StringBuilder<constant::buffer::kMax64> builder;
                     builder.appendFormat( "%#:%#", handle.objectID(), handle.componentID() );
-                    return string( builder.view() );
+                    return builder.toString();
                 }
 
                 /**
@@ -518,7 +518,7 @@ namespace sw
                         builder.appendFormat( "%#:%#", reference._objectID, reference._keyHash );
                     else
                         builder.appendFormat( "%#:%#", reference._objectID, reference._key );
-                    return string( builder.view() );
+                    return builder.toString();
                 }
 
                 /** @brief 기본 바이너리 처리기와 같은 형태(핸들 하나, 16 바이트)로 씁니다. 파일 형태에서는 컴포넌트 자리에 키 해시가 들어갑니다. */

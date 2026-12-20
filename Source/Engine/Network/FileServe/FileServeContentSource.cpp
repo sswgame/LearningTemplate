@@ -98,7 +98,7 @@ namespace sw
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/stat?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
-        if ( fetch( string( url.view() ), body, bMissing ) )
+        if ( fetch( url.toString(), body, bMissing ) )
         {
             const vector<string_view> listToken   = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
             const bool                bFolder     = listToken.size() == 1 && listToken[0] == "folder";
@@ -127,7 +127,7 @@ namespace sw
             bool                                     bMissing = false;
             StringBuilder<constant::buffer::kMax512> url;
             url.appendFormat( "%#/file?path=%#&offset=%#&size=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ), offset, size );
-            const bool bChunkFetched = fetch( string( url.view() ), chunk, bMissing ) && chunk.size() == size;
+            const bool bChunkFetched = fetch( url.toString(), chunk, bMissing ) && chunk.size() == size;
             if ( bChunkFetched == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
                 return false; // writer 가 소멸하며 임시 파일을 지운다 — 반쯤 받은 거울은 남지 않는다
             _receivedChunkCount.add();
@@ -209,7 +209,7 @@ namespace sw
         bool                                     bMissing = false;
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/list?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
-        if ( fetch( string( url.view() ), body, bMissing ) == false )
+        if ( fetch( url.toString(), body, bMissing ) == false )
             return false;
         const vector<string_view> listName = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
         vector<DiskPath>          listPath;

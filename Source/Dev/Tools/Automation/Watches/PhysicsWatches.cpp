@@ -84,7 +84,7 @@ namespace sw
                 { bHeld = bHeld || pBody->isStreamingHeld(); } );
                 pTarget->forEachComponentOfType<CharacterControllerComponent>( [&bHeld]( const CharacterControllerComponent* pCharacter )
                 { bHeld = bHeld || pCharacter->isStreamingHeld(); } );
-                outValue.setNumber( bHeld ? 1.0 : 0.0 );
+                outValue.setNumber( bHeld );
                 return true;
             }
 
@@ -97,25 +97,25 @@ namespace sw
                 const RigidBodyComponent* pBody = pTarget->getComponent<RigidBodyComponent>();
                 if ( pBody != nullptr )
                 {
-                    outValue.setNumber( static_cast<float64>( pBody->getLinearVelocity().getLength() ) );
+                    outValue.setNumber( pBody->getLinearVelocity().getLength() );
                     return true;
                 }
                 const RigidBody2DComponent* pBody2D = pTarget->getComponent<RigidBody2DComponent>();
                 if ( pBody2D != nullptr )
                 {
-                    outValue.setNumber( static_cast<float64>( pBody2D->getLinearVelocity().getLength() ) );
+                    outValue.setNumber( pBody2D->getLinearVelocity().getLength() );
                     return true;
                 }
                 const CharacterControllerComponent* pCharacter = pTarget->getComponent<CharacterControllerComponent>();
                 if ( pCharacter != nullptr )
                 {
-                    outValue.setNumber( static_cast<float64>( pCharacter->getVelocity().getLength() ) );
+                    outValue.setNumber( pCharacter->getVelocity().getLength() );
                     return true;
                 }
                 const CharacterController2DComponent* pCharacter2D = pTarget->getComponent<CharacterController2DComponent>();
                 if ( pCharacter2D != nullptr )
                 {
-                    outValue.setNumber( static_cast<float64>( pCharacter2D->getVelocity().getLength() ) );
+                    outValue.setNumber( pCharacter2D->getVelocity().getLength() );
                     return true;
                 }
                 outValue.setText( query.describeMissing( "rigid body or character controller" ) );
@@ -132,7 +132,7 @@ namespace sw
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
                     return false;
                 const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
-                outValue.setNumber( static_cast<float64>( physics.getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) ) );
+                outValue.setNumber( physics.getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) );
                 return true;
             }
 
@@ -184,7 +184,7 @@ namespace sw
                 {
                     offset += listVertex[listVertex.size() - columns + column] - listVertex[column];
                 }
-                outValue.setNumber( static_cast<float64>( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) ) );
+                outValue.setNumber( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) );
                 return true;
             }
 
@@ -200,7 +200,7 @@ namespace sw
                 {
                     height = bHighest ? MathUtil::max( height, vertex._y ) : MathUtil::min( height, vertex._y );
                 }
-                outValue.setNumber( static_cast<float64>( height ) );
+                outValue.setNumber( height );
                 return true;
             }
 
@@ -219,7 +219,7 @@ namespace sw
                 ( *body )->setLinearVelocity( velocity );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "pushed %#", listArgument[0] );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

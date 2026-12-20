@@ -205,7 +205,7 @@ namespace sw
                 const string                            converted = PostgresCodec::convertPlaceholders( sql, statement._paramCount );
                 StringBuilder<constant::buffer::kMax32> name;
                 name.appendFormat( "sw_s%#", _statementIDs.allocate() ); // 연결 안에서만 쓰는 이름이라 1 부터 시작해도 된다
-                statement._name = string( name.view() );
+                statement._name = name.toString();
                 ScopedResult    result{ PQprepare( _pConnection, statement._name.c_str(), converted.c_str(), statement._paramCount, nullptr ) };
                 const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
                 if ( sqlResult != SQLResult::Ok )

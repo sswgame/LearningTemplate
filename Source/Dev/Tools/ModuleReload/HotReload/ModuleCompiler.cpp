@@ -96,7 +96,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> target;
             target.appendFormat( "%#_%#", kGameModuleName, GameSelection::getName() );
-            return string( target.view() );
+            return target.toString();
         }
         return string( moduleName );
     }

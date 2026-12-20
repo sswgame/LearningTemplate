@@ -266,14 +266,14 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> builder;
         builder.appendFormat( "%#%#%#", PackPatchBuilderInternal::kPatchPackPrefix, build, PackPatchBuilderInternal::kPackExtension );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     string PackPatchBuilder::makeManifestFileName( string_view build )
     {
         StringBuilder<constant::buffer::kMax128> builder;
         builder.appendFormat( "%#%#%#", PackPatchBuilderInternal::kPatchPackPrefix, build, PackPatchManifest::kExtension );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     bool PackPatchBuilder::isValidBuildName( string_view build )

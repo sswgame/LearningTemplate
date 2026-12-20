@@ -3,6 +3,7 @@
  * @brief 플랫폼 독립적인 창(OS 디스플레이 창) 생성과 메시지 처리 인터페이스입니다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -19,6 +20,7 @@
 namespace sw
 {
     struct NativeWindowEvent;
+    struct PlatformInputEvent;
     struct WindowMonitor;
     struct WindowMonitorRect;
 
@@ -380,11 +382,7 @@ namespace sw
          * @brief 다음 `initializeWindow` 가 창 틀의 왼쪽 위를 놓을 화면 좌표를 정합니다. 부르지 않으면 플랫폼이 놓습니다(Win32 `CW_USEDEFAULT`).
          * @details 다시 만들기(`recreate`)는 그때의 창 위치를 다시 잡으므로 이 값은 처음 만들 때만 뜻이 있다.
          */
-        void setInitialPosition( int32 x, int32 y )
-        {
-            _restoreX = x;
-            _restoreY = y;
-        }
+        void setInitialPosition( int32 x, int32 y ) { _restorePosition = int2{ x, y }; }
         /** @brief 지금 제목입니다(UTF-8, 널 종료). 창이 직접 들고 있어 힙을 쓰지 않습니다. */
         const utf8* getTitle() const { return _arrTitle; }
         /** @brief 제목이 담기는 최대 바이트(널 포함)입니다. 넘는 제목은 `setTitle` · `initializeWindow` 가 오류로 거절합니다. */
@@ -489,16 +487,10 @@ namespace sw
         virtual void applyWindowVisibility( bool bShow ) { (void)bShow; }
 
         /**
-         * @brief 다시 만들기 직전의 창 위치를 `_restoreX` 와 `_restoreY` 에 담습니다.
-         * @details 플랫폼마다 묻는 API 가 다르다(`GetWindowRect`, `XGetWindowAttributes`).
-         *          지원하지 않으면 아무것도 하지 않으면 된다. 그러면 새 창은 기본 위치에 뜬다.
+         * @brief 창 틀 왼쪽 위의 지금 화면 좌표입니다(`recreate` 가 새 창을 같은 자리에 놓으려고 읽는다).
+         * @details 플랫폼마다 묻는 API 가 다르다(`GetWindowRect`, `XGetWindowAttributes`). 창이 없거나 이 창 시스템이 알려 주지 않으면(Wayland) 없음이고, 그러면 새 창은 플랫폼이 놓는다.
          */
-        virtual void captureRestorePosition() {}
-        /**
-         * @brief 복원 위치를 플랫폼의 "알아서 정해라" 값으로 되돌립니다.
-         * @details 그 값이 플랫폼마다 다르다. Win32 는 `CW_USEDEFAULT`, X11 은 좌표 하나다.
-         */
-        virtual void clearRestorePosition() {}
+        [[nodiscard]] virtual optional<int2> tryReadFramePosition() const { return nullopt; }
         /**
          * @brief 최소 크기를 플랫폼에 알립니다. 값은 `_minClientWidth` 와 `_minClientHeight` 에 이미 있습니다.
          * @details 메시지를 받을 때마다 값을 읽는 플랫폼(Win32 `WM_GETMINMAXINFO`)은 할 일이 없다.
@@ -522,6 +514,8 @@ namespace sw
         virtual void applyTextInputArea( const WindowTextInputArea& area ) = 0;
         /** @brief 조합 · 확정 글을 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 플랫폼 창만 부른다. */
         void dispatchTextInput( WindowTextInputKind kind, string_view text );
+        /** @brief 입력 하나(`PlatformInputEvent`)를 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 처리기가 없으면 버린다. 콜백 입력 창(웹 · Android)과 Wayland 창만 부른다. */
+        void dispatchPlatformInput( const PlatformInputEvent& input );
         /** @brief 파일 끌어 놓기 사건을 처리기(`registerFileDropHandler`)에 넘깁니다. 처리기가 없으면 버린다. 플랫폼 창만 부른다. */
         void dispatchFileDrop( const WindowFileDropEvent& event );
 
@@ -577,14 +571,13 @@ namespace sw
         uint8                  _textInputClientMask; /**< 입력기를 원하는 쪽(`WindowTextInputClient` 비트). */
         uint8                  _arrReserved[5];
         WindowTextInputArea    _textInputArea; /**< 마지막 `setTextInputArea` 의 값. */
-        /** @brief 다시 만들 때 놓을 위치입니다. 플랫폼 생성자가 자기 "알아서" 값으로 채웁니다. */
-        int32      _restoreX;
-        int32      _restoreY;
-        uint32     _minClientWidth;             /**< 사용자가 줄일 수 있는 가장 작은 클라이언트 가로(물리 픽셀)입니다. 0 이면 제한이 없습니다. */
-        uint32     _minClientHeight;            /**< 위와 같습니다(세로). */
-        uint32     _monitorGeneration;          /**< `getMonitorGeneration` 의 값입니다. */
-        DevCounter _renderPausedTickCount;      /**< `getRenderPausedTickCount` 의 값입니다. */
-        uint32     _simulatedInterruptionTicks; /**< 흉내 낸 멈춤의 남은 틱입니다(`simulateAppInterruption`). 0 이면 흉내 내지 않습니다. */
+        /** @brief 다음 `initializeWindow` 가 놓을 위치입니다(`setInitialPosition` · `recreate`). 없으면 플랫폼이 놓습니다. */
+        optional<int2> _restorePosition;
+        uint32         _minClientWidth;             /**< 사용자가 줄일 수 있는 가장 작은 클라이언트 가로(물리 픽셀)입니다. 0 이면 제한이 없습니다. */
+        uint32         _minClientHeight;            /**< 위와 같습니다(세로). */
+        uint32         _monitorGeneration;          /**< `getMonitorGeneration` 의 값입니다. */
+        DevCounter     _renderPausedTickCount;      /**< `getRenderPausedTickCount` 의 값입니다. */
+        uint32         _simulatedInterruptionTicks; /**< 흉내 낸 멈춤의 남은 틱입니다(`simulateAppInterruption`). 0 이면 흉내 내지 않습니다. */
 
     private:
         // 크기 콜백 칸은 기반만 만진다 — 플랫폼이 메시지 처리 안에서 바로 부르는 길(감사 P-2)을 형식으로 막는다. 플랫폼은 `notifyResized` 만 부른다.

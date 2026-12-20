@@ -101,7 +101,7 @@ namespace sw
                 NavPath path;
                 if ( findQueryPath( query, outValue, path ) == false )
                     return false;
-                outValue.setNumber( static_cast<float64>( path.computeRouteLength() ) );
+                outValue.setNumber( path.computeRouteLength() );
                 return true;
             }
 
@@ -157,7 +157,7 @@ namespace sw
                 NavPath path;
                 if ( findQueryPath( query, outValue, path ) == false )
                     return false;
-                outValue.setNumber( static_cast<float64>( path._listLinkCrossing.size() ) );
+                outValue.setNumber( path._listLinkCrossing.size() );
                 return true;
             }
         };

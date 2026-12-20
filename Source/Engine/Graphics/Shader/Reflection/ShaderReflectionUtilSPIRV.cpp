@@ -150,7 +150,7 @@ namespace sw
                         {
                             StringBuilder<constant::buffer::kMax32> nameBuilder;
                             nameBuilder.appendFormat( "member_%#", memberIndex );
-                            varInfo._name = string( nameBuilder.view() );
+                            varInfo._name = nameBuilder.toString();
                         }
 
                         auto mOffIt     = memberOffsetMap.find( memberIndex );
@@ -343,7 +343,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax32> nameBuilder;
                         nameBuilder.appendFormat( "Resource_%#", id );
-                        slot._name = string( nameBuilder.view() );
+                        slot._name = nameBuilder.toString();
                     }
                     slot._space     = ( setIt != _mapDescriptorSet.end() ) ? setIt->second : 0;
                     slot._bindPoint = bindPoint;

@@ -47,7 +47,7 @@ namespace sw
                 if ( prefix.empty() == false )
                     pathBuilder.appendFormat( "%#.", prefix );
                 pathBuilder.append( key );
-                const string    path( pathBuilder.view() );
+                const string    path       = pathBuilder.toString();
                 const JSONValue fileValue  = fileObject.get( key );
                 const JSONValue leftValue  = left.get( key );
                 const JSONValue rightValue = right.get( key );
@@ -244,7 +244,7 @@ namespace sw
             return string( pPath );
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "%#:%#", pPath, pSection );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     expected<void> ConfigSubsystem::validateConfig( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )

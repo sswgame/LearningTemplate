@@ -42,7 +42,7 @@ namespace sw
                 url.appendFormat( "%#%#", kRemoteFolder, pack._fileName );
                 // 소유는 콜백(finish)이 userData 로 돌려받는다 — 받기가 끝날 때까지 맨 포인터로 넘긴다.
                 WebPackChunkRequest* const pRequest = make_unique<WebPackChunkRequest>.createWith( [&]( void* pMemory )
-                { return sw_placement_new( pMemory ) WebPackChunkRequest{ string( url.view() ), pack, localPath, std::move( onDone ) }; } )
+                { return sw_placement_new( pMemory ) WebPackChunkRequest{ url.toString(), pack, localPath, std::move( onDone ) }; } )
                                                           .release();
                 emscripten_fetch_attr_t attributes;
                 emscripten_fetch_attr_init( &attributes );

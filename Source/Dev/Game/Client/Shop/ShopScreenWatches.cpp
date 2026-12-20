@@ -45,7 +45,7 @@ namespace sw
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pShop->getFinishedCount() ) );
+                outValue.setNumber( pShop->getFinishedCount() );
                 return true;
             }
 
@@ -70,7 +70,7 @@ namespace sw
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
-                outValue.setNumber( pShop->isBusy() ? 1.0 : 0.0 );
+                outValue.setNumber( pShop->isBusy() );
                 return true;
             }
         };

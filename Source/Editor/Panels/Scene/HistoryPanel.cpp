@@ -85,19 +85,7 @@ namespace sw::editor
                 {
 
                     // 0번 엔트리: 초기 상태 (Initial State)
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    ImGui::TextDisabled( "#0" );
-                    ImGui::TableNextColumn();
-                    if ( currentIndex == 0 )
-                        ImGui::TextColored( EditorColorUtil::toImVec4( HistoryPanelInternal::getCurrentMarker() ), ">" );
-                    else
-                        ImGui::TextUnformatted( "" );
-                    ImGui::TableNextColumn();
-                    const bool bZeroSelected = ( currentIndex == 0 );
-                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorScene", "HistoryInitialState" ), "entry0" ), bZeroSelected, EditorSelectableFlags::SpanAllColumns } ) )
-                        viewModel.jumpTo( 0 );
-                    EditorAutomationMarks::record( "history.step.0" );
+                    drawStepRow( 0, SW_LOCKEY( "EditorScene", "HistoryInitialState" ), currentIndex, viewModel );
 
                     // 각 명령 엔트리 (1..commandCount)
                     // 줄 수는 되돌리기 한도까지라 묶여 있지만 그 한도가 설정 값이다 — 보이는 줄만 그린다(공용 가상화 위젯)
@@ -106,40 +94,44 @@ namespace sw::editor
                     {
                         for ( size_t commandIndex = static_cast<size_t>( virtualList.getBegin() ); commandIndex < static_cast<size_t>( virtualList.getEnd() ); ++commandIndex )
                         {
-                            const size_t stepNum       = commandIndex + 1;
-                            const bool   bIsActiveHead = ( stepNum == currentIndex );
-                            const bool   bIsUndone     = ( stepNum > currentIndex );
-
-                            ImGui::TableNextRow();
-                            ImGui::TableNextColumn();
-                            if ( bIsUndone )
-                                ImGui::TextDisabled( "#%zu", stepNum );
-                            else
-                                ImGui::Text( "#%zu", stepNum );
-
-                            ImGui::TableNextColumn();
-                            if ( bIsActiveHead )
-                                ImGui::TextColored( EditorColorUtil::toImVec4( HistoryPanelInternal::getCurrentMarker() ), ">" );
-                            else
-                                ImGui::TextUnformatted( "" );
-
-                            ImGui::TableNextColumn();
-                            // 명령 이름은 ImGui 라벨로 쓰지 않는다 — "##" 가 포함된 이름은 그 뒤가 숨겨진다. 라벨 없는 줄 위에 글을 따로 그린다.
-                            const utf8* pCommandLabel = state._listLabel[commandIndex].c_str(); // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
-
-                            EditorStyleScope textColor;
-                            if ( bIsUndone )
-                                textColor.push( EditorStyleColor{ ImGuiCol_Text, HistoryPanelInternal::getUndoneText() } );
-
-                            const EditorIDScope idScope( static_cast<int32>( stepNum ) );
-                            if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
-                                viewModel.jumpTo( stepNum );
-                            EditorAutomationMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
-                            ImGui::SameLine( 0.0f, 0.0f );
-                            ImGui::TextUnformatted( pCommandLabel );
+                            // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
+                            drawStepRow( commandIndex + 1, state._listLabel[commandIndex].c_str(), currentIndex, viewModel );
                         }
                     }
                 }
+            }
+
+            /** @brief 내역 줄 하나(단계 번호 · 현재 위치 표시 · 이름)입니다. 0 은 초기 상태이고, 현재 위치보다 뒤 단계는 되돌린 항목이라 흐리게 그립니다. */
+            static void drawStepRow( size_t stepNum, const utf8* pLabel, size_t currentIndex, HistoryViewModel& viewModel )
+            {
+                const bool bIsActiveHead = ( stepNum == currentIndex );
+                const bool bIsUndone     = ( stepNum > currentIndex );
+
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                if ( bIsUndone || stepNum == 0 )
+                    ImGui::TextDisabled( "#%zu", stepNum );
+                else
+                    ImGui::Text( "#%zu", stepNum );
+
+                ImGui::TableNextColumn();
+                if ( bIsActiveHead )
+                    ImGui::TextColored( EditorColorUtil::toImVec4( getCurrentMarker() ), ">" );
+                else
+                    ImGui::TextUnformatted( "" );
+
+                ImGui::TableNextColumn();
+                // 이름은 ImGui 라벨로 쓰지 않는다 — "##" 가 포함된 이름은 그 뒤가 숨겨진다. 라벨 없는 줄 위에 글을 따로 그린다.
+                EditorStyleScope textColor;
+                if ( bIsUndone )
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, getUndoneText() } );
+
+                const EditorIDScope idScope( static_cast<int32>( stepNum ) );
+                if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
+                    viewModel.jumpTo( stepNum );
+                EditorAutomationMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
+                ImGui::SameLine( 0.0f, 0.0f );
+                ImGui::TextUnformatted( pLabel );
             }
         };
     } // namespace

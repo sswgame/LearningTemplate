@@ -31,7 +31,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<SurfaceReactionSubsystem>().getDecalSpawnedCount() ) );
+                outValue.setNumber( query._pManager->getSubsystem<SurfaceReactionSubsystem>().getDecalSpawnedCount() );
                 return true;
             }
 
@@ -40,7 +40,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<SurfaceReactionSubsystem>().countActiveDecals() ) );
+                outValue.setNumber( query._pManager->getSubsystem<SurfaceReactionSubsystem>().countActiveDecals() );
                 return true;
             }
 
@@ -76,7 +76,7 @@ namespace sw
                     outValue.setText( "no surface under the last decal" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( MathUtil::toDegree( MathUtil::acos( upUnit.dot( float3{ hit._normal }.normalize() ) ) ) ) );
+                outValue.setNumber( MathUtil::toDegree( MathUtil::acos( upUnit.dot( float3{ hit._normal }.normalize() ) ) ) );
                 return true;
             }
 
@@ -85,7 +85,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<SurfaceReactionSubsystem>().getLoopCount() ) );
+                outValue.setNumber( query._pManager->getSubsystem<SurfaceReactionSubsystem>().getLoopCount() );
                 return true;
             }
 

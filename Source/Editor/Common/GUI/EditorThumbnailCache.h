@@ -50,7 +50,7 @@ namespace sw::editor
         void clear();
 
         /**
-         * @brief @p assetID 텍스처의 ImGui 텍스처 id 입니다. 아직 없으면(예약 · 읽는 중 포함) 읽기를 예약하고 nullptr 을 돌려줍니다.
+         * @brief @p assetID 텍스처의 ImGui 텍스처 id 입니다. 아직 없으면(예약 · 읽는 중 포함) 읽기를 예약하고 nullptr 을 돌려줍니다. 빈 경로는 예약 없이 nullptr 입니다.
          * @details 읽지 못한 경로는 기억해 두고 다시 읽지 않습니다(`clear` 가 잊는다). @p pOutAspect 가 있으면 id 를 돌려줄 때 텍스처의 가로 ÷ 세로를 씁니다(비율을 지켜 그리는 쪽이 쓴다).
          */
         void* findTexture( string_view assetID, float32* pOutAspect = nullptr );

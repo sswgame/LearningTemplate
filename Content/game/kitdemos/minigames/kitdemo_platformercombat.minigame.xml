@@ -3,6 +3,6 @@
 <!--
   장르 키트 시연 미니게임 — ActionPlatformer 키트의 이동 모드(글라이드 · 갈고리 · 드릴)와 싸움(적 패턴 · 콤보 · 총 · 패리). 맵의 디렉터가 읽는 스테이지 combat-1(data/actionplatformer.xml)을
   게임 기능 ActionPlatformer 가 미니게임 범위에 건다. 무기 · 탄 표는 허브 공용 표다(HubAbilities).
-  시나리오 automation/kitdemo_platformercombat.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다.
+  허브 입구는 자리 32 이다(automation/hub_portals). 시나리오 automation/kitdemo_platformercombat.scenario.xml 은 실행 전역 변수 gv_firstMinigame 로 바로 들어간다.
 -->
-<Minigame name="kitdemo_platformercombat" map="guid:300e8063462142958c34e505ab67dabc" entry="SceneSwitch" features="ActionPlatformer" catalogs="ActionPlatformerCatalog"/>
+<Minigame name="kitdemo_platformercombat" map="guid:300e8063462142958c34e505ab67dabc" entry="SceneSwitch" portalSlot="32" features="ActionPlatformer" catalogs="ActionPlatformerCatalog"/>

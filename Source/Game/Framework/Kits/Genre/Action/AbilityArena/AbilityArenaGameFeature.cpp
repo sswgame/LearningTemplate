@@ -5,6 +5,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaDashAbility.h"
+#include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -29,6 +30,7 @@ namespace sw
         /**
          * @brief 키트의 어빌리티 클래스를 게임 범위의 레지스트리(게임 기능 하나가 건 서비스, 이 범위보다 오래 산다)에 올립니다.
          *        어빌리티 데이터(`data/abilities.xml`)와 탄(`data/projectiles.xml`)은 게임이 게임 범위에 이미 건 팩의 카탈로그다 — 탄은 다른 미니게임도 쓴다.
+         *        적의 체력 · 공격력 · 이동 속도는 몬스터 표(`MonsterCatalog`, 팩의 `data/monsters.xml`)를 이 게임 기능 범위에 건다 — 미니게임 정의의 catalogs 에 `MonsterCatalog` 가 있어야 한다.
          */
         [[nodiscard]] bool activateAbilityArena( GameFeatureScope& scope )
         {
@@ -39,7 +41,7 @@ namespace sw
                                  pClasses == nullptr ? "AbilityClassRegistry" : "ProjectileCatalog" );
                 return false;
             }
-            return addAbilityClass<ArenaMeleeStrikeAbility>( scope, *pClasses, "ArenaMeleeStrike" ) && addAbilityClass<ArenaProjectileAbility>( scope, *pClasses, "ArenaProjectile" ) &&
+            return scope.registerCatalog<MonsterCatalog>() && addAbilityClass<ArenaMeleeStrikeAbility>( scope, *pClasses, "ArenaMeleeStrike" ) && addAbilityClass<ArenaProjectileAbility>( scope, *pClasses, "ArenaProjectile" ) &&
                    addAbilityClass<ArenaDashAbility>( scope, *pClasses, "ArenaDash" );
         }
     } // namespace

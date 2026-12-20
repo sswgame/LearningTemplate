@@ -5,7 +5,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/DevCounter.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -54,18 +53,6 @@ namespace sw
             }
         }
 
-        /** @brief 게터 값을 감시 값으로 씁니다. 열거는 이름(`setEnum`), 수 · bool 은 수입니다. */
-        template <typename TValue>
-        static void write( const TValue& value, AutomationWatchValue& outValue )
-        {
-            if constexpr ( std::is_enum_v<TValue> )
-                outValue.setEnum( value );
-            else
-                outValue.setNumber( static_cast<float64>( value ) );
-        }
-        /** @brief 개발 전용 칸(`DevCounter`)을 내는 게터는 센 수를 읽습니다. */
-        static void write( const DevCounter& counter, AutomationWatchValue& outValue ) { outValue.setNumber( static_cast<float64>( counter.get() ) ); }
-
         /** @brief 첫 @p TComponent 의 인자 없는 const 게터(수 · bool · 열거 · `DevCounter`) @p TGetter 값입니다. 컴포넌트가 없으면 값이 없습니다. */
         template <typename TComponent, auto TGetter>
         [[nodiscard]] static bool readGetter( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
@@ -73,7 +60,7 @@ namespace sw
             const TComponent* pComponent = findFirst<TComponent>( key, pManager );
             if ( pComponent == nullptr )
                 return false;
-            write( ( pComponent->*TGetter )(), outValue );
+            outValue.setValue( ( pComponent->*TGetter )() );
             return true;
         }
     };

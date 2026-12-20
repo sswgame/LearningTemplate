@@ -90,7 +90,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "net emulation up [%#] down [%#]%#", emulation.getDefaultConditions().makeOverrideText(), emulation.getIncomingConditions().makeOverrideText(),
                                    emulation.isInOutage() ? " (outage)" : "" );
-                return string( text.view() );
+                return text.toString();
             }
 
             /**
@@ -138,7 +138,7 @@ namespace sw
                     { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );
-                    return DevCommandReply::ok( string( reply.view() ) );
+                    return DevCommandReply::ok( reply.toString() );
                 }
                 const bool bUp   = verb == "up" || verb == "both";
                 const bool bDown = verb == "down" || verb == "both";

@@ -51,7 +51,7 @@ namespace sw
                         textBuilder.appendFormat( "%# = %# is outside [%#, %#]", path, arrComponent[index], lower, upper );
                     else
                         textBuilder.appendFormat( "%#.%# = %# is outside [%#, %#]", path, kArrComponentName[index], arrComponent[index], lower, upper );
-                    outListError.push_back( string( textBuilder.view() ) );
+                    outListError.push_back( textBuilder.toString() );
                 }
             }
 
@@ -108,7 +108,7 @@ namespace sw
                     if ( prefix.empty() == false )
                         pathBuilder.appendFormat( "%#.", prefix );
                     pathBuilder.append( prop._name.c_str() );
-                    path = string( pathBuilder.view() );
+                    path = pathBuilder.toString();
                 }
                 else
                 {
@@ -121,7 +121,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "%# has %# entries, more than MaxCount %#", path, length, prop._metadata->_maxCount );
-                        pOutListError->push_back( string( textBuilder.view() ) );
+                        pOutListError->push_back( textBuilder.toString() );
                     }
                     else
                     {
@@ -147,7 +147,7 @@ namespace sw
                         {
                             StringBuilder<constant::buffer::kMax256> elementPathBuilder;
                             elementPathBuilder.appendFormat( "%#[%#]", path, elementIndex );
-                            elementPath = string( elementPathBuilder.view() );
+                            elementPath = elementPathBuilder.toString();
                         }
                         // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
                         const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
@@ -258,7 +258,7 @@ namespace sw
                 continue;
             StringBuilder<constant::buffer::kMax256> pathBuilder;
             pathBuilder.appendFormat( "%#[%#]", path, enumerator._name.c_str() );
-            outListPath.push_back( string( pathBuilder.view() ) );
+            outListPath.push_back( pathBuilder.toString() );
         }
     }
 

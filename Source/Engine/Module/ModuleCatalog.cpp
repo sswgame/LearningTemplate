@@ -55,7 +55,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax64> builder;
                     builder.appendFormat( "not available on %#", getEnumName( context._platform ) );
-                    return string( builder.view() );
+                    return builder.toString();
                 }
                 if ( ( manifest._configurationMask & static_cast<uint8>( context._configuration ) ) == 0 )
                     return context._configuration == ModuleConfiguration::Dev ? "not built for Dev" : "not built for Shipping";
@@ -282,7 +282,7 @@ namespace sw
                                 inoutListActive[index] = SW_FALSE;
                                 StringBuilder<constant::buffer::kMax256> reason;
                                 reason.appendFormat( "needs %#, which is %#", dependency._name, inoutListReason[dependencyIndex] );
-                                inoutListReason[index] = string( reason.view() );
+                                inoutListReason[index] = reason.toString();
                                 bChanged               = true;
                                 break;
                             }
@@ -418,7 +418,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "%#.%#.%#", _major, _minor, _patch );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 
     bool ModuleResolution::isActive( string_view name ) const
@@ -477,7 +477,7 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax512> errorContextBuilder;
         errorContextBuilder.appendFormat( "%# (%#)", where, outManifest._name );
-        const string   errorContext       = string( errorContextBuilder.view() );
+        const string   errorContext       = errorContextBuilder.toString();
         expected<void> readIdentityResult = Internal::readIdentity( file, errorContext, outManifest );
         if ( readIdentityResult.has_value() == false )
             return readIdentityResult;

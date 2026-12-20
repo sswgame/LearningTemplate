@@ -205,7 +205,7 @@ namespace sw
                 ProfilerTimelineThread                   thread;
                 StringBuilder<constant::buffer::kMax256> nameBuilder;
                 nameBuilder.appendFormat( "tid %#", tid );
-                thread._name = string( nameBuilder.view() );
+                thread._name = nameBuilder.toString();
                 inoutTrace._listThread.push_back( thread );
                 return _listKey.size() - 1;
             }
@@ -239,7 +239,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> processNameBuilder;
                     processNameBuilder.appendFormat( "pid %#", _listKey[index]._pid );
-                    string processName{ processNameBuilder.view() };
+                    string processName = processNameBuilder.toString();
                     for ( const ProcessName& entry : _listProcessName )
                     {
                         if ( entry._pid == _listKey[index]._pid )
@@ -247,7 +247,7 @@ namespace sw
                     }
                     StringBuilder<constant::buffer::kMax256> threadName;
                     threadName.appendFormat( "%# / %#", processName, inoutTrace._listThread[index]._name );
-                    inoutTrace._listThread[index]._name = string( threadName.view() );
+                    inoutTrace._listThread[index]._name = threadName.toString();
                 }
             }
 
@@ -423,7 +423,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
                     labelBuilder.appendFormat( "trace %#", index );
-                    outSource._label = string( labelBuilder.view() );
+                    outSource._label = labelBuilder.toString();
                 }
                 // 옮겨 쓸 시각이 범위 안인지 먼저 본다(`shiftMicroseconds` 가 정수로 바꾼다).
                 for ( size_t eventIndex = 0; eventIndex < outSource._listEvent.size(); ++eventIndex )
@@ -864,7 +864,7 @@ namespace sw
             }
             StringBuilder<constant::buffer::kMax1024> reply;
             reply.appendFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
-            return DevCommandReply::ok( string( reply.view() ) );
+            return DevCommandReply::ok( reply.toString() );
         }
 
         /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
@@ -899,7 +899,7 @@ namespace sw
             reply.appendFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
         else
             reply.append( "recording until finished" );
-        return DevCommandReply::ok( string( reply.view() ) );
+        return DevCommandReply::ok( reply.toString() );
     }
 
     bool ProfilerTraceExport::isRecording( const FrameProfilerSubsystem& profiler )
@@ -983,7 +983,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Slow tick %#.%# ms", tickMicro / constant::time::kMicrosecondsPerMillisecond, ( tickMicro % constant::time::kMicrosecondsPerMillisecond ) / 100 );
             meta._listMarker.push_back(
-                { string( textBuilder.view() ), capture._slowBeginNanos } );
+                { textBuilder.toString(), capture._slowBeginNanos } );
             const AbsolutePath     path  = makeDefaultTracePath( "slowtick", meta._wallUnixMilliseconds );
             const DevCommandResult saved = saveRecentFramesWithMeta( profiler, ProfilerTimeline::kFrameCapacity - 1, path, meta );
             if ( saved.has_value() )
@@ -1106,7 +1106,7 @@ namespace sw
             return DevCommandFailure::make( reply.view() );
         }
         reply.appendFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
-        return DevCommandReply::ok( string( reply.view() ) );
+        return DevCommandReply::ok( reply.toString() );
     }
 
     ProfilerTraceExport::CommandWord ProfilerTraceExport::parseCommandWord( string_view word, bool& outRecordingOn )

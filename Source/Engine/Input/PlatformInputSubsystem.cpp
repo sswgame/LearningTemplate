@@ -151,18 +151,6 @@ namespace sw
     #else
         #error "Unsupported platform"
     #endif
-
-            /** @brief DOM 버튼 번호(0 왼쪽 · 1 가운데 · 2 오른쪽)를 엔진 버튼으로 옮깁니다. 모르는 번호는 Count 입니다. */
-            static MouseButton mapButton( uint8 button )
-            {
-                if ( button == 0 )
-                    return MouseButton::Left;
-                if ( button == 1 )
-                    return MouseButton::Middle;
-                if ( button == 2 )
-                    return MouseButton::Right;
-                return MouseButton::Count;
-            }
         };
     } // namespace
 
@@ -184,48 +172,29 @@ namespace sw
             postWindowTextInput( *reinterpret_cast<const WindowTextInputEvent*>( event._lParam ) ); // 데스크톱 창과 같은 글 길(InputManagerX11 짝)
             return;
         }
-        if ( event._message != NativeWindowEvent::kMessagePlatformInput || event._lParam == 0 )
+        const PlatformInputEvent* const pInput = event.tryGetPlatformInput();
+        if ( pInput == nullptr )
             return;
-        const PlatformInputEvent& input = *reinterpret_cast<const PlatformInputEvent*>( event._lParam );
+        const PlatformInputEvent& input = *pInput;
         switch ( input._kind )
         {
             case PlatformInputKind::FocusGained:
             case PlatformInputKind::FocusLost:
+            case PlatformInputKind::PointerMove:
+            case PlatformInputKind::PointerDown:
+            case PlatformInputKind::PointerUp:
+            case PlatformInputKind::Wheel:
+            case PlatformInputKind::PointerRelative:
+            case PlatformInputKind::PointerEnter:
+            case PlatformInputKind::PointerLeave:
             {
-                // 장치 상태 리셋은 큐 순서 안에서 한다(Win32 · X11 과 같은 규칙 — `InputSubsystem::beginFrame`)
-                const bool bFocused = input._kind == PlatformInputKind::FocusGained;
-                onPlatformFocusChanged( bFocused );
-                postWindowStateEvent( RawInputEvent::makeFocusChange( bFocused ) );
+                postPlatformPointerInput( input );
                 break;
             }
             case PlatformInputKind::KeyDown:
             case PlatformInputKind::KeyUp:
             {
-                const Key key = Internal::mapKey( input );
-                if ( key == Key::Unknown )
-                    break;
-                postRawEvent( input._kind == PlatformInputKind::KeyDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key ) );
-                break;
-            }
-            case PlatformInputKind::PointerMove:
-            {
-                _lastPlatformPointer = int2{ input._x, input._y };
-                postRawEvent( RawInputEvent::makeMouseMove( input._x, input._y ) );
-                break;
-            }
-            case PlatformInputKind::PointerDown:
-            case PlatformInputKind::PointerUp:
-            {
-                const MouseButton button = Internal::mapButton( input._button );
-                const bool        bDown  = input._kind == PlatformInputKind::PointerDown;
-                if ( button == MouseButton::Count || ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) ) )
-                    break;
-                postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, input._x, input._y ) : RawInputEvent::makeMouseButtonUp( button, input._x, input._y ) );
-                break;
-            }
-            case PlatformInputKind::Wheel:
-            {
-                postRawEvent( RawInputEvent::makeMouseWheel( input._wheel ) );
+                postPlatformKey( Internal::mapKey( input ), input._kind == PlatformInputKind::KeyDown );
                 break;
             }
             case PlatformInputKind::TouchDown:
@@ -235,12 +204,6 @@ namespace sw
                 const RawInputEventKind type = input._kind == PlatformInputKind::TouchDown ? RawInputEventKind::TouchDown
                                                                                            : ( input._kind == PlatformInputKind::TouchMove ? RawInputEventKind::TouchMove : RawInputEventKind::TouchUp );
                 postRawEvent( RawInputEvent::makeTouch( type, input._pointerIndex, input._x, input._y ) );
-                break;
-            }
-            case PlatformInputKind::PointerRelative:
-            {
-                // 포인터가 잠긴 동안의 이동이다(위치는 서 있다) — Wayland 상대 포인터 · Win32 WM_INPUT 과 같이 위치 없이 이동량만 넘긴다.
-                postRawEvent( RawInputEvent::makeMouseRawDelta( input._relativeX, input._relativeY ) );
                 break;
             }
             case PlatformInputKind::GamepadConnected:

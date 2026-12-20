@@ -23,6 +23,24 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 올라온 청크에서 @p block 의 수를 셉니다(올라오지 않은 청크는 공기로 읽힌다). */
+    uint32 countWorldBlocks( const VoxelWorld& world, VoxelBlockIndex block )
+    {
+        uint32 count = 0;
+        for ( int32 z = 0; z < world.getSizeZ(); ++z )
+        {
+            for ( int32 y = 0; y < world.getSizeY(); ++y )
+            {
+                for ( int32 x = 0; x < world.getSizeX(); ++x )
+                {
+                    if ( world.getBlock( x, y, z ) == block )
+                        ++count;
+                }
+            }
+        }
+        return count;
+    }
+
     /** @brief 돌 · 물 · 유리 카탈로그와 2 x 2 청크 월드입니다(공기 생성 훅으로 모든 청크가 올라와 있다). 돌 바닥을 깔 수 있습니다. */
     struct VoxelFixture
     {
@@ -240,8 +258,8 @@ SW_TEST_CASE( VoxelBlockCatalogTest, UnknownDropFailsTheLoad )
 SW_TEST_CASE( VoxelBlockCatalogTest, MaterialAtlasGridMustMatchTheCatalog )
 {
     VoxelFixture rig;
-    const float4 catalogGrid{ static_cast<float32>( rig._catalog.getAtlasColumns() ), static_cast<float32>( rig._catalog.getAtlasRows() ),
-                              static_cast<float32>( rig._catalog.getTileTexels() ), 0.0f };
+    const VoxelBlockCatalogRootDef rootDefaults{}; // 틀의 카탈로그는 루트 속성을 적지 않아 기본값이다
+    const float4                   catalogGrid{ static_cast<float32>( rootDefaults._atlasColumns ), static_cast<float32>( rootDefaults._atlasRows ), static_cast<float32>( rootDefaults._tileTexels ), 0.0f };
     const float4 otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
 
     VoxelAtlasGridGate same;
@@ -276,7 +294,7 @@ SW_TEST_CASE( VoxelWorldTest, OutsideReadsAirAndRefusesWrites )
     SW_REQUIRE_TRUE( rig._world.setBlock( 5, 3, 5, rig._stone ) );
     SW_REQUIRE_TRUE( rig._world.setBlock( 5, 7, 5, rig._water ) ); // 물은 단단하지 않다
     SW_EXPECT_TRUE( rig._world.findTopSolidY( 5, 5 ) == 3 );
-    SW_EXPECT_EQUAL( uint32( 1 ), rig._world.countBlocks( rig._water ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), countWorldBlocks( rig._world, rig._water ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, BoundaryBlockAlsoAdvancesItsNeighborRevision )
@@ -337,7 +355,7 @@ SW_TEST_CASE( VoxelWorldTest, StateRoundTripsAndBumpsRevisions )
     Archive                                   reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored._world.readState( reading ) );
     SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == restored._glass );
-    SW_EXPECT_EQUAL( uint32( 32 * 32 ), restored._world.countBlocks( restored._stone ) );
+    SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( restored._world, restored._stone ) );
     SW_EXPECT_TRUE( before.hasChanged( restored._world, 1, 1 ) ); // 이미 만든 메시가 낡은 것이 된다
     SW_EXPECT_TRUE( VoxelFixture::save( restored._world ) == listSaved );
 }
@@ -519,8 +537,8 @@ SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
     VoxelFixture::loadAll( world ); // 바닥을 깐 네 청크 모두 저장본에서 올라온다
     SW_EXPECT_TRUE( world.getBlock( 20, 9, 20 ) == glass );
     SW_EXPECT_TRUE( world.getBlock( 3, 4, 5 ) == water );
-    SW_EXPECT_EQUAL( uint32( 32 * 32 ), world.countBlocks( stone ) );
-    SW_EXPECT_EQUAL( uint32( 0 ), world.countBlocks( sand ) );
+    SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( world, stone ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), countWorldBlocks( world, sand ) );
 }
 
 // 도는 월드의 카탈로그가 다시 읽히면 디렉터가 상태를 왕복시킨다 — 새 카탈로그에 묶고 읽으면 올라와 있던 청크의 블록 번호도 id 로 다시 짝지어진다.
@@ -543,7 +561,7 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( rig._world.readState( reading ) );
     SW_EXPECT_TRUE( rig._world.getBlock( 20, 9, 20 ) == reordered.findBlockIndex( hashed_string( "glass" ) ).value() );
-    SW_EXPECT_EQUAL( uint32( 32 * 32 ), rig._world.countBlocks( reordered.findBlockIndex( hashed_string( "stone" ) ).value() ) );
+    SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( rig._world, reordered.findBlockIndex( hashed_string( "stone" ) ).value() ) );
 }
 
 // 지금 카탈로그에 없는 블록 id 는 공기로 바꾸지 않고 세이브를 거절한다.
@@ -892,8 +910,8 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
     SW_EXPECT_EQUAL( uint32( 0 ), report._treeCount );
     SW_EXPECT_TRUE( listBlock == world.findChunk( 0, 0 )->_listBlock ); // 생성 훅이 낸 청크와 같다
     SW_EXPECT_TRUE( world.getBlock( 3, 0, 3 ) == bedrock );
-    SW_EXPECT_TRUE( world.countBlocks( grass ) > 0 );
-    SW_EXPECT_TRUE( world.countBlocks( dirt ) > 0 );
+    SW_EXPECT_TRUE( countWorldBlocks( world, grass ) > 0 );
+    SW_EXPECT_TRUE( countWorldBlocks( world, dirt ) > 0 );
     SW_EXPECT_EQUAL( uint32( 0 ), world.getStoredChunkCount() ); // 생성한 청크는 바뀐 청크가 아니다
 
     const int32 surface = VoxelTerrainRules::computeSurfaceHeight( 3, 3, settings );

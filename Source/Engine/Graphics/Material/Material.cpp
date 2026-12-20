@@ -47,15 +47,21 @@ namespace sw
     {
         struct MaterialInternal
         {
-            /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한까지)입니다(`Material::getTextureSlotCount` 의 본문 — 읽는 중인 새 목록에도 쓴다). */
-            static uint32 countTextureSlots( const vector<MaterialProperty>& listProperty )
+            /** @brief 텍스처 프로퍼티 수입니다(칸 상한 검사 전의 수 — 읽는 중인 새 목록에도 쓴다). */
+            static uint32 countTextureProperties( const vector<MaterialProperty>& listProperty )
             {
                 uint32 count = 0;
                 for ( const MaterialProperty& prop : listProperty )
                 {
                     count += MaterialPacking::isTextureType( prop._type ) ? 1u : 0u;
                 }
-                return MathUtil::min( count, shaderslot::kMaterialTextureCount );
+                return count;
+            }
+
+            /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한까지)입니다(`Material::getTextureSlotCount` 의 본문). */
+            static uint32 countTextureSlots( const vector<MaterialProperty>& listProperty )
+            {
+                return MathUtil::min( countTextureProperties( listProperty ), shaderslot::kMaterialTextureCount );
             }
 
             /** @brief 리플렉션에서 이름이 @p name 이고 칸이 있는 묶음을 찾습니다. 머티리얼 스키마는 GPUScene 원소(`g_SwMaterials`)가 먼저, 그다음 `MaterialCB` 다. */
@@ -197,10 +203,9 @@ namespace sw
         , _listCollectionBinding{}
         , _listPropertyName{}
         , _defineCache{}
-        , _cachedShaderPathHash{ 0 }
+        , _shaderPathHash{ Hash::compute( string_view{}, TextCase::Exact ) }
         , _qualityLevel{ MaterialQualityLevel::Epic }
         , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
-        , _bShaderPathHashDirty{ SW_TRUE }
         , _bShaderLayoutSynced{ SW_FALSE }
         , _bAwaitingColorSpace{ SW_FALSE }
         , _reservedMaterial{ 0 }
@@ -444,16 +449,9 @@ namespace sw
         if ( _pRHIDevice != pDevice )
             return;
 
-        // 빌린 텍스처도 여기서 놓는다. 널 디바이스로 부르면 `TextureCache` 는 참조 수만 줄이고
-        // GPU 호출은 하지 않는다(디바이스가 이미 없으므로 그것이 맞다).
-        //
-        // 주의: `releaseRHI` 와 이 함수는 같은 상태를 남겨야 한다. 목록이 남은 채 `initRHI` 가 오면 `resolveTextureAssets` 가
-        // 목록에 덧붙여 `ordinal` 이 0 이 아닌 값에서 시작하고, 네이티브 bindless 가 없는 백엔드(DX11 · GL)는 그 서수를
-        // t16..t31 고정 슬롯 번호로 쓰므로 엉뚱한 텍스처를 읽거나, 한도를 넘어 흰색으로 남는다.
-        releaseTextureAssets();
-        // 상수 버퍼는 프록시의 것이다 — 프록시가 같은 통보를 받는다.
-        _pRHIDevice = nullptr;
-        setInitState( AsyncLoadState::Idle );
+        // 디바이스가 이미 없다. 같은 상태를 남겨야 하므로(목록이 남은 채 `initRHI` 가 오면 `resolveTextureAssets` 가 목록에 덧붙여
+        // 서수가 0 이 아닌 값에서 시작하고, DX11 · GL 은 그 서수를 t16..t31 고정 슬롯 번호로 쓴다) `releaseRHI` 한 길로 놓는다.
+        releaseRHI( pDevice );
     }
 
     void Material::releaseRHI( IRHIDevice* pRHI )
@@ -1078,24 +1076,14 @@ namespace sw
     {
         if ( _desc._shaderPath == shaderPath )
             return;
-        _desc._shaderPath     = shaderPath;
-        _bShaderPathHashDirty = SW_TRUE;
+        _desc._shaderPath = shaderPath;
+        _shaderPathHash   = Hash::compute( _desc._shaderPath, TextCase::Exact );
     }
 
     uint64 Material::getPreviousPermutationHash() const
     {
         getCachedShaderDefines();
         return _defineCache._previousHash;
-    }
-
-    uint64 Material::getShaderPathHash() const
-    {
-        if ( _bShaderPathHashDirty != SW_FALSE )
-        {
-            _cachedShaderPathHash = Hash::compute( _desc._shaderPath, TextCase::Exact );
-            _bShaderPathHashDirty = SW_FALSE;
-        }
-        return _cachedShaderPathHash;
     }
 
     uint64 Material::getPermutationHash() const
@@ -1230,15 +1218,15 @@ namespace sw
             }
             if ( prop._type == MaterialPropertyKind::Color )
             {
-                MaterialXML::appendBoolAttribute( item, "bHdr", prop._bHDR );
-                MaterialXML::appendBoolAttribute( item, "bSrgb", prop._bSRGB );
+                item.setAttribute( "bHdr", prop._bHDR != SW_FALSE ); // 비트 필드는 bool 로 바꿔 넘긴다(정수 오버로드는 "1" 로 쓴다)
+                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
             }
             if ( MaterialPacking::isTextureType( prop._type ) )
-                MaterialXML::appendBoolAttribute( item, "bSrgb", prop._bSRGB );
+                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
             if ( prop._bHidden )
-                MaterialXML::appendBoolAttribute( item, "bHidden", true );
+                item.setAttribute( "bHidden", true );
             if ( prop._bAdvanced )
-                MaterialXML::appendBoolAttribute( item, "bAdvanced", true );
+                item.setAttribute( "bAdvanced", true );
 
             if ( prop._listEnumEntry.empty() == false )
             {
@@ -1342,11 +1330,7 @@ namespace sw
             // 낼 수 있는 조합(에셋 상태 + 런타임 스위치)마다 옮기기 전에 본다. 켤 수 있는 스위치가 그려지지 않는 조합을 만들면 여기서 멈춘다(배포에서 켠 뒤 사라지지 않게).
             // 에뮬 백엔드(DX11 · GL · WebGPU)는 머티리얼 텍스처를 고정 칸 `shaderslot::kMaterialTextureCount` 개에만 건다. 같은 플랫폼의 대체 백엔드라 넘으면 백엔드와 무관하게 로드 오류다
             // (언리얼도 SM5 샘플러 16 개를 넘으면 머티리얼 컴파일 오류다). shortcut: Vulkan 하나인 Android 전용 머티리얼도 막는다 — 그 요구가 생기면 대상 플랫폼의 백엔드 목록으로 가른다.
-            uint32 textureCount = 0;
-            for ( const MaterialProperty& prop : listProperty )
-            {
-                textureCount += MaterialPacking::isTextureType( prop._type ) ? 1u : 0u;
-            }
+            const uint32 textureCount = MaterialInternal::countTextureProperties( listProperty );
             if ( textureCount > shaderslot::kMaterialTextureCount )
             {
                 SW_LOG_ERROR_ID( "Material.TooManyTextures", "Material '%#' (%#): %# texture properties - DX11, OpenGL and WebGPU bind at most %#", desc._name, sourceLabel, textureCount,

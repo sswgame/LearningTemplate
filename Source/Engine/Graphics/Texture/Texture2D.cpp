@@ -43,6 +43,19 @@ namespace sw
                 return device.pollTransfer( ticket );
             }
 
+            /** @brief 블로킹 헬퍼의 뒷단입니다. 1단계 결과 @p step 이 `Submitted` 이면 끝날 때까지 기다려 `Ready` 인지 돌려줍니다(비동기 로드는 같은 두 단계를 프레임에 나눠 한다 — `TextureLoadOperation`). */
+            static bool finishBlocking( Texture2D& texture, IRHIDevice* pDevice, Texture2DUploadStep step )
+            {
+                return step == Texture2DUploadStep::Submitted && texture.finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
+            }
+
+            /** @brief 밉 @p firstMip 부터 올렸을 때 품질이 버리는 밉(@p qualityMipDrop)보다 위라서 아직 GPU 에 없는 밉 수입니다(내리기가 아니면 0). */
+            static uint32 computeStreamedMipCount( const TextureMipLayout& layout, uint32 firstMip, int32 qualityMipDrop )
+            {
+                const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( layout, qualityMipDrop );
+                return firstMip > qualityFirstMip ? firstMip - qualityFirstMip : 0u;
+            }
+
             /** @brief @p pTexture 가 표시 신호 렌더 타깃이면 머티리얼 번호 @p index 에 표지를 얹습니다(`Texture2D::getMaterialTextureIndex`). */
             static uint32 markDisplaySignal( uint32 index, const Texture2D* pTexture )
             {
@@ -222,8 +235,7 @@ namespace sw
         const Texture2DUploadStep step = submitMipRange( *pDevice, relativePath, layout, firstMip, tailBytes, RHIFormat::Unknown, asyncWait, desc, handle, ticket );
         if ( step != Texture2DUploadStep::Submitted )
             return step;
-        const uint32 qualityFirstMip = computeUpgradeFirstMip( layout, qualityMipDrop );
-        attachSubmittedTexture( pDevice, relativePath, desc, handle, ticket, firstMip > qualityFirstMip ? firstMip - qualityFirstMip : 0u );
+        attachSubmittedTexture( pDevice, relativePath, desc, handle, ticket, Texture2DInternal::computeStreamedMipCount( layout, firstMip, qualityMipDrop ) );
         _qualityMipDrop = qualityMipDrop;
         return Texture2DUploadStep::Submitted;
     }
@@ -276,10 +288,8 @@ namespace sw
 
     bool Texture2D::loadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& image, TextureResidency residency, int32 qualityMipDrop )
     {
-        // 블로킹 헬퍼: 제출 → 대기 → 끝내기. 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
-        if ( beginUploadFromImage( pDevice, relativePath, image, residency, qualityMipDrop, AsyncWait::Block ) != Texture2DUploadStep::Submitted )
-            return false;
-        return finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
+        // 블로킹 헬퍼: 제출 → 대기 → 끝내기.
+        return Texture2DInternal::finishBlocking( *this, pDevice, beginUploadFromImage( pDevice, relativePath, image, residency, qualityMipDrop, AsyncWait::Block ) );
     }
 
     Texture2DUploadStep Texture2D::beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,
@@ -420,9 +430,8 @@ namespace sw
         upgrade._height   = desc._height;
         upgrade._mipCount = desc._mipLevels;
         // 품질이 버리는 밉보다 위는 늘 없다 — 그보다 아래에서 시작하면(내리기) 그만큼이 다시 올릴 위쪽 밉이다.
-        const uint32 qualityFirstMip = computeUpgradeFirstMip( layout, qualityMipDrop );
-        upgrade._streamedMipCount    = firstMip > qualityFirstMip ? firstMip - qualityFirstMip : 0u;
-        _upgrade                     = upgrade;
+        upgrade._streamedMipCount = Texture2DInternal::computeStreamedMipCount( layout, firstMip, qualityMipDrop );
+        _upgrade                  = upgrade;
         return Texture2DUploadStep::Submitted;
     }
 
@@ -501,7 +510,7 @@ namespace sw
         const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
         if ( isRenderTarget() && colorSpace == RenderTargetColorSpace::Undeclared )
         {
-            SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (TextureCache::declareRenderTarget)",
+            SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (IRenderTargetDeclarationSink::declareRenderTarget)",
                                   _path.c_str() );
         }
         return isSampledLinear( _format, colorSpace );
@@ -538,10 +547,7 @@ namespace sw
 
     bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace )
     {
-        // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다). 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
-        if ( beginRenderTarget( pDevice, name, width, height, format, colorSpace, AsyncWait::Block ) != Texture2DUploadStep::Submitted )
-            return false;
-        return finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
+        return Texture2DInternal::finishBlocking( *this, pDevice, beginRenderTarget( pDevice, name, width, height, format, colorSpace, AsyncWait::Block ) );
     }
 
     Texture2DUploadStep Texture2D::beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace,
@@ -631,10 +637,7 @@ namespace sw
     {
         if ( isRHIValid() )
             return true;
-        // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다).
-        if ( beginUploadFromCPUBytes( pDevice, AsyncWait::Block ) != Texture2DUploadStep::Submitted )
-            return false;
-        return finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
+        return Texture2DInternal::finishBlocking( *this, pDevice, beginUploadFromCPUBytes( pDevice, AsyncWait::Block ) );
     }
 
     Texture2DUploadStep Texture2D::beginUploadFromCPUBytes( IRHIDevice* pDevice, AsyncWait asyncWait )

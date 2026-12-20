@@ -69,7 +69,7 @@ namespace sw::editor
                 return;
             StringBuilder<constant::buffer::kMax64> key;
             key.appendFormat( "ragdoll.shapeHandle.%#", handleIndex );
-            const string keyText{ key.view() };
+            const string keyText = key.toString();
             EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
         }
 
@@ -176,42 +176,33 @@ namespace sw::editor
 
     void RagdollPreviewPanel::drawBodyEditor()
     {
-        if ( _model.isEditable() == false )
+        EditorItemEditorDesc desc{};
+        desc._bEditable         = _model.isEditable();
+        desc._pBaseID           = _model.getBaseID().c_str();
+        desc._pNotEditableText  = SW_LOCKEY( "EdPhysicsAsset", "NotEditable" );
+        desc._pSelectText       = SW_LOCKEY( "EdPhysicsAsset", "SelectBody" );
+        desc._pDuplicateTip     = SW_LOCKEY( "EdPhysicsAsset", "DuplicateBodyTip" );
+        desc._pDuplicateID      = "DuplicateBody";
+        desc._pRemoveID         = "RemoveBody";
+        desc._pDuplicateMark    = "ragdoll.duplicateBody";
+        desc._pRemoveMark       = "ragdoll.removeBody";
+        desc._pSearchMark       = "ragdoll.search";
+        desc._bCanRemove        = _model.getBodyRows().size() >= 2;
+        desc._target._pInstance = _model.editSelectedBody();
+        desc._target._pType     = RagdollPreviewViewModel::getBodyType();
+        desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &RagdollPreviewPanel::onBodyPropertyEdited, this );
+        desc._listHidden        = _model.collectHiddenProperties();
+        switch ( _grid.drawItemEditor( desc ) )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPhysicsAsset", "NotEditable" ) );
-            return;
+            case EditorItemEdit::Duplicate:
+                _model.duplicateSelectedBody();
+                break;
+            case EditorItemEdit::Remove:
+                _model.removeSelectedBody();
+                break;
+            case EditorItemEdit::None:
+                break;
         }
-        if ( _model.getBaseID().empty() == false )
-        {
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", _model.getBaseID().c_str() ) ).c_str() );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EdText", "InheritsFromTip" ) );
-        }
-        if ( _model.editSelectedBody() == nullptr )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPhysicsAsset", "SelectBody" ) );
-            return;
-        }
-        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateBody" ) } );
-        EditorAutomationMarks::record( "ragdoll.duplicateBody" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdPhysicsAsset", "DuplicateBodyTip" ) );
-        ImGui::SameLine();
-        bool bRemove = false;
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.getBodyRows().size() < 2 );
-            bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveBody" ) } );
-        }
-        EditorAutomationMarks::record( "ragdoll.removeBody" );
-        _grid.drawSearchBar( "ragdoll.search" );
-        EditorPropertyGridTarget target{};
-        target._pInstance = _model.editSelectedBody();
-        target._pType     = RagdollPreviewViewModel::getBodyType();
-        target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &RagdollPreviewPanel::onBodyPropertyEdited, this );
-        _grid.drawProperties( target, nullptr, _model.collectHiddenProperties() );
-        // 원소 주소가 바뀌는 편집은 그리드를 다 그린 뒤에 한다
-        if ( bDuplicate )
-            _model.duplicateSelectedBody();
-        else if ( bRemove )
-            _model.removeSelectedBody();
     }
 
     void RagdollPreviewPanel::drawShapeHandles( const float4x4& viewProjection, const float2& imagePosition, const float2& imageSize )

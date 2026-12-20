@@ -84,7 +84,7 @@ namespace sw
                 outValue.setText( text.view() );
                 return false;
             }
-            outValue.setNumber( static_cast<float64>( float3::getHorizontalDistance( pSystem->getNPCView( npcIndex )._location._position, pPlace->_position ) ) );
+            outValue.setNumber( float3::getHorizontalDistance( pSystem->getNPCView( npcIndex )._location._position, pPlace->_position ) );
             return true;
         }
 
@@ -96,7 +96,7 @@ namespace sw
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const NPCScheduleView view = pSystem->getNPCView( npcIndex );
-            outValue.setNumber( static_cast<float64>( float3::getHorizontalDistance( view._location._position, view._target._position ) ) );
+            outValue.setNumber( float3::getHorizontalDistance( view._location._position, view._target._position ) );
             return true;
         }
 

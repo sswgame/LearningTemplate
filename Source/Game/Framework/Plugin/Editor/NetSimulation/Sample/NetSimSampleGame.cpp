@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
@@ -57,11 +58,12 @@ namespace sw
                 return kArrColor[( netObjectID + kPaletteCount - 1 ) % kPaletteCount];
             }
 
-            static string makeAvatarName( uint32 netObjectID )
+            /** @brief 아바타 오브젝트 이름(`Avatar<id>`)입니다. */
+            static hashed_string makeAvatarName( uint32 netObjectID )
             {
-                StringBuilder<constant::buffer::kMax64> name;
-                name.appendFormat( "%#%#", NetSimSampleGame::kAvatarNamePrefix, netObjectID );
-                return string( name.view() );
+                fixed_string<constant::buffer::kMax32> name;
+                name.assignFormat( "Avatar%#", netObjectID );
+                return hashed_string( name.view() );
             }
 
             /** @brief 키보드 이동 액션의 이름입니다(`NetSimSampleGame::readKeyboardMove` 가 입력 맵에 묶는다). */
@@ -84,7 +86,7 @@ namespace sw
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
             static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )
             {
-                const hashed_string name( makeAvatarName( netObjectID ) );
+                const hashed_string name    = makeAvatarName( netObjectID );
                 GameObject*         pObject = manager.findGameObjectByName( name );
                 if ( pObject == nullptr )
                 {
@@ -105,7 +107,7 @@ namespace sw
 
             static void removeAvatar( GameObjectManager& manager, uint32 netObjectID )
             {
-                GameObject* pObject = manager.findGameObjectByName( hashed_string( makeAvatarName( netObjectID ) ) );
+                GameObject* pObject = manager.findGameObjectByName( makeAvatarName( netObjectID ) );
                 if ( pObject != nullptr )
                     manager.destroyGameObject( pObject );
             }
@@ -199,7 +201,7 @@ namespace sw
                     const bool bMoving = pending._move._x != 0.0f || pending._move._y != 0.0f;
                     movingCount += bMoving ? 1u : 0u;
                 }
-                outValue.setNumber( static_cast<float64>( movingCount ) );
+                outValue.setNumber( movingCount );
                 return true;
             }
 
@@ -454,7 +456,7 @@ namespace sw
 
     GameObject* NetSimSampleGame::findAvatar( NetSimWorld& world, uint32 netObjectID )
     {
-        return world.getObjectManager().findGameObjectByName( hashed_string( NetSimSampleGameInternal::makeAvatarName( netObjectID ) ) );
+        return world.getObjectManager().findGameObjectByName( NetSimSampleGameInternal::makeAvatarName( netObjectID ) );
     }
 } // namespace sw
 

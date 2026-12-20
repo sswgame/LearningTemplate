@@ -26,7 +26,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "%##%#", baseName, occurrence );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief 오브젝트의 컴포넌트를 목록 칸으로 옮깁니다(오브젝트 순서). @p outIndex 는 @p pTarget 의 자리입니다(없으면 그대로). */

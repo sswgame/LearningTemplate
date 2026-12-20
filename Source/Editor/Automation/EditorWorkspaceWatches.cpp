@@ -208,7 +208,7 @@ namespace sw::editor
                 return false;
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%#/%#:", pStack->getCurrentIndex(), pStack->getCommandCount() );
-            outText = string( textBuilder.view() );
+            outText = textBuilder.toString();
             for ( size_t index = 0; index < pStack->getCommandCount(); ++index )
             {
                 if ( index > 0 )
@@ -363,7 +363,7 @@ namespace sw::editor
             const GameObject*                        pParent = pObject->getParent();
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.appendFormat( "%#|%#", pObject->getName().c_str(), pParent != nullptr ? pParent->getName().c_str() : "" );
-            string                 key( keyBuilder.view() );
+            string                 key   = keyBuilder.toString();
             const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             if ( state.has_value() == false )
             {

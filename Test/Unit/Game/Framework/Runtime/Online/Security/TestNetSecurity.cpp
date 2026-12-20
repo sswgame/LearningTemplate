@@ -1,4 +1,4 @@
-// NetSecurityTest — TLS 컨텍스트 도우미: 설정 경로 풀기, 짝 없는 인증서 · 키와 없는 파일의 거절, 이름도 지문도 없는 클라이언트를 만들지 않는 것(nogpu).
+// NetSecurityTest — TLS 컨텍스트 도우미: 설정 경로 풀기, 짝 없는 인증서 · 키와 없는 파일의 거절, 이름도 지문도 없는 클라이언트를 만들지 않는 것, 모드 팩이 덮은 믿을 인증서의 거절(nogpu).
 #include "pch.h"
 
 #include "Core/Container/SecretBuffer.h"
@@ -6,11 +6,18 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Asset/AssetManager.h"
+#include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
+
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestNetSecurity )
 
@@ -107,6 +114,33 @@ SW_TEST_CASE( NetSecurityTest, ReadsTheCertificateBlocksOfAKeyAndCertificateFile
     SW_EXPECT_TRUE( NetSecurity::createServerTLSContext( files._provider, files._keyAndCertificateFile, files._keyAndCertificateFile, "" ).has_value() );
     SW_EXPECT_TRUE( NetSecurity::createClientTLSContext( files._provider, files._keyAndCertificateFile, "" ).has_value() );
     SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, files._privateKeyFile, files._privateKeyFile, "" ), ErrorKind::InvalidArgument ) );
+}
+
+/**
+ * @brief [NetSecurityTest] 모드 팩(설치된 팩 폴더 밖의 패치 팩)이 덮은 믿을 인증서 에셋은 받지 않는다. 받으면 모드가 서버를 사칭할 앵커를 심는다
+ * @details 변이: 읽은 자리(`AssetReadOrigin`) 검사를 빼면 모드 팩의 인증서로 컨텍스트가 선다.
+ */
+SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
+{
+    NetSecurityTestFiles files( "net_security_mod_trust" );
+    string               certificatePem;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( files._folder.join( "server.crt" ), certificatePem ).has_value() );
+    constexpr string_view kTrustAssetID = "game/hub/data/netsecuritytest_mod_trust.pem";
+    const AbsolutePath    modPack       = files._folder.join( "mod.pack" );
+    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePem } } ) );
+
+    PackManager& packs = game::getSubsystem<AssetManager>().getPackManager();
+    SW_REQUIRE_TRUE( packs.mountPatchPack( modPack, packs.getTopPriority() + 1000, {} ) );
+    struct UnmountOnExit
+    {
+        PackManager&        _packs;
+        const AbsolutePath& _pack;
+        ~UnmountOnExit() { (void)_packs.unmountPack( _pack ); }
+    } unmount{ packs, modPack };
+
+    GameSettings settings;
+    SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( settings, hashed_string( "_onlineTrustFile" ), kTrustAssetID ) );
+    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createClientTLSContextFromAsset( files._provider, settings._onlineTrustFile, "localhost" ), ErrorKind::AccessDenied ) );
 }
 
 /**

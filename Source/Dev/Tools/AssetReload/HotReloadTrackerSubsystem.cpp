@@ -309,7 +309,7 @@ namespace sw
             if ( entry._reason.empty() == false )
                 text.appendFormat( " - %#", entry._reason );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     const utf8* HotReloadTrackerSubsystem::getSourceName( HotReloadKind source )

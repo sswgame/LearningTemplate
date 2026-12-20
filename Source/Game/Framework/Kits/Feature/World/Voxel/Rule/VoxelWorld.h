@@ -149,7 +149,6 @@ namespace sw
          * @details 가장자리를 넘은 몸은 떨어져 디렉터의 되돌림 높이에 닿는다(마인크래프트의 공허와 같다). 아래만 막으면 몸이 y = 0 의 보이지 않는 바닥에 선다.
          */
         bool isSolid( int32 x, int32 y, int32 z ) const;
-        bool isOpaque( int32 x, int32 y, int32 z ) const;
         bool isInside( int32 x, int32 y, int32 z ) const;
         /** @brief 그 기둥에서 가장 높은 단단한 블록의 y 를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findTopSolidY( int32 x, int32 z ) const;
@@ -163,8 +162,6 @@ namespace sw
         int32                    getSizeX() const { return _chunkCountX * kVoxelChunkSize; }
         int32                    getSizeY() const { return kVoxelChunkHeight; }
         int32                    getSizeZ() const { return _chunkCountZ * kVoxelChunkSize; }
-        /** @brief 올라온 청크에서 번호가 @p block 인 블록 수를 반환합니다. 테스트와 디버그에 씁니다. */
-        uint32 countBlocks( VoxelBlockIndex block ) const;
 
         /**
          * @brief 블록 id 팔레트(세이브 번호 → id)를 한 번 쓰고, 바뀐 청크(저장본 + 올라와서 바뀐 청크)마다 청크 좌표와 같은 블록이 이어지는 구간(팔레트 번호와 길이)을 씁니다.

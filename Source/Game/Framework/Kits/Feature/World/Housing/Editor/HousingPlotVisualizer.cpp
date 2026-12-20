@@ -83,7 +83,7 @@ namespace sw::editor
                 labelBuilder.appendFormat( "%#  %# x %#", settings._plotID.c_str(), settings._sizeX, settings._sizeZ );
                 EditorVisualizerText label{};
                 label._position  = origin;
-                label._text      = string{ labelBuilder.view() };
+                label._text      = labelBuilder.toString();
                 label._colorRole = EditorVisualizerColorRole::ThemeToken;
                 label._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Label" );
                 label._bShadow   = false;

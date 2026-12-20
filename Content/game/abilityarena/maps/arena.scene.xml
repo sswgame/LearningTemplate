@@ -6377,7 +6377,7 @@
 					                        _gruntPrefab="guid:4759a2882e81053d64aca317ee85513a"
 					                        _casterPrefab="guid:c048b0fd611c93d2f4700e0d0851f8eb"
 					                        _gruntAIPrefab="guid:6c22e0b3e6f254d93665583fb6959df3"
-					                        _casterAIPrefab="guid:1398b8b51d5579e4e7be1c2909714447"
+					                        _casterAIPrefab="guid:1398b8b51d5579e4e7be1c2909714447" _gruntMonster="arena_grunt" _casterMonster="arena_caster"
 					                        _autoBattleAIPrefab="guid:76a6bb5b49efa8ed44c30117ccf360e7"
 					                        _arenaHalfSize="14"
 					                        _waveRadius="11"

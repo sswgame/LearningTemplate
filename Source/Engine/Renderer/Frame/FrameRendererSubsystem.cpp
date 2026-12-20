@@ -173,7 +173,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> changeBuilder;
         changeBuilder.appendFormat( "%#=%#", pVariable->_name, pVariable->getValueAsString() );
-        requestPipelineChange( string( changeBuilder.view() ), FrameRendererSubsystemInternal::loadChosenPipeline() );
+        requestPipelineChange( changeBuilder.toString(), FrameRendererSubsystemInternal::loadChosenPipeline() );
     }
 
     void FrameRendererSubsystem::onConfigReloaded( const hashed_string& configTypeName )

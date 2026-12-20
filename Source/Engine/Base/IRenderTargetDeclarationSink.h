@@ -33,6 +33,8 @@ namespace sw
     public:
         /** @brief 렌더 텍스처 경로의 접두사입니다 — 파일이 아니라 크기를 알려 만드는 텍스처다. 텍스처 종류의 정의(`Texture2D::kAssetType`)와 캐시(`TextureCache`)가 같은 글을 쓴다. */
         static constexpr const utf8* kPathPrefix = "rendertarget/";
+        /** @brief 텍스처 에셋 종류의 이름입니다. 종류 정의(`Texture2DAssetKind`)와 캐시(`TextureCache::kAssetKindName`)가 이 하나를 읽는다 — 캐시 헤더가 종류 헤더(AssetRef.h 사슬)를 끌지 않고도 이름 사본을 두지 않는다. */
+        static constexpr const utf8* kTextureAssetName = "Texture";
 
         virtual ~IRenderTargetDeclarationSink() = default;
 

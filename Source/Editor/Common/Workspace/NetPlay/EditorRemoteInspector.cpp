@@ -63,7 +63,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", remote.toString() );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             ++_revision;
             return false;
         }
@@ -73,7 +73,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "the debug channel at %# did not answer help: %#", remote.toString(), _lastError );
-            _lastError = string( errorBuilder.view() );
+            _lastError = errorBuilder.toString();
             ++_revision;
             disconnect();
             return false;
@@ -141,7 +141,7 @@ namespace sw::editor
             return true;
         StringBuilder<constant::buffer::kMax256> lineBuilder;
         lineBuilder.appendFormat( "> %#", trimmed );
-        appendConsoleLine( string( lineBuilder.view() ) );
+        appendConsoleLine( lineBuilder.toString() );
         string     body;
         const bool bOk = request( trimmed, body );
         if ( bOk )
@@ -152,7 +152,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax256> errorLine;
             errorLine.appendFormat( "error: %#", _lastError );
-            appendConsoleLine( string( errorLine.view() ) );
+            appendConsoleLine( errorLine.toString() );
         }
         return bOk;
     }

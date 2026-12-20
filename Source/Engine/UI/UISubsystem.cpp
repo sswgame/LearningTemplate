@@ -470,7 +470,7 @@ namespace sw
             if ( screen->getTree().getRoot() != nullptr )
                 UISystemInternal::appendLayoutDump( *screen->getTree().getRoot(), 0, _viewport._uiScale, text );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     UIScreen* UISubsystem::getActiveScreen() const
