@@ -79,7 +79,7 @@ namespace sw
                 pExport->writeAsync( make_shared<const MemorySnapshot>( std::move( snapshot ) ), folder );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "memory.export -> %#", folder.str() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /**
@@ -126,7 +126,7 @@ namespace sw
                 const bool bExportValid = bBOM && bHeaderMatches && bTagsComplete;
                 if ( bExportValid == false )
                     return DevCommandFailure::make( reply.view() );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
 
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */

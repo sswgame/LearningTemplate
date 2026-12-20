@@ -278,6 +278,6 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> uri;
         uri.appendFormat( "http://127.0.0.1:%#%#", static_cast<int32>( _redirectServer.getListenPort() ), LoopbackPkceLoginClientInternal::kCallbackPath );
-        return string( uri.view() );
+        return uri.toString();
     }
 } // namespace sw

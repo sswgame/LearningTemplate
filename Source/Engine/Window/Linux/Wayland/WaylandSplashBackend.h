@@ -8,20 +8,14 @@
  */
 #pragma once
 #include "Engine/Window/Linux/LinuxSplashThread.h"
-#include "Engine/Window/SplashWindow.h"
 
 namespace sw
 {
     /** @class WaylandSplashBackend @brief 파일 머리말 참고. */
-    class WaylandSplashBackend final : public ISplashBackend
+    class WaylandSplashBackend final : public LinuxSplashBackend
     {
     public:
         WaylandSplashBackend();
-        ~WaylandSplashBackend() override;
-
-        [[nodiscard]] bool open( const SplashWindow& splash, const utf8* pTitle ) override;
-        void               redraw( const SplashWindow& splash ) override;
-        void               close() override;
 
         /** @brief 라이브러리 객체 · 리스너가 쌓은 것입니다(.cpp 에만 정의가 있다). 스플래시 스레드 본문의 지역 값이라 창 객체보다 오래 살 수 있다. */
         struct State;
@@ -33,8 +27,5 @@ namespace sw
         [[nodiscard]] static bool drawStatus( State& state, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& paintState );
         /** @brief 버퍼 · 표면 · 전역 객체 · 연결을 만든 순서의 반대로 놓습니다(스플래시 스레드). */
         static void releaseConnection( State& state );
-
-    private:
-        LinuxSplashThread _splashThread;
     };
 } // namespace sw

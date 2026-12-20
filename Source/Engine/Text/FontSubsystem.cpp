@@ -35,7 +35,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "%#%#%#%#%#", StringUtil::toLower( family ), kKeySeparator, static_cast<uint32>( weight ), kKeySeparator, static_cast<uint32>( slant ) );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief (문화권, 패밀리 면) 연쇄 키입니다. */
@@ -43,7 +43,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "%#%#%#", StringUtil::toLower( culture ), kKeySeparator, familyFaceKey );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief (소문자 경로, 면 번호) 키입니다. */
@@ -51,7 +51,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> key;
                 key.appendFormat( "%#%#%#", lowerPath, kKeySeparator, faceIndex );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief 한 번만 남기는 경고의 키(패밀리 이름, 대소문자 무시)입니다. 원문이라 부딪혀 다른 경고를 삼키지 않는다. */
@@ -59,7 +59,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> key;
                 key.appendFormat( "family%#%#", kKeySeparator, StringUtil::toLower( family ) );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief 한 번만 남기는 경고의 키(글리프 없는 코드 포인트)입니다. */
@@ -67,7 +67,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax32> key;
                 key.appendFormat( "codepoint%#%#", kKeySeparator, codepoint );
-                return string( key.view() );
+                return key.toString();
             }
 
             /** @brief 굵기 차이입니다(무게 짝짓기에서 작은 쪽이 이기고, 같으면 무거운 쪽이 이깁니다). */

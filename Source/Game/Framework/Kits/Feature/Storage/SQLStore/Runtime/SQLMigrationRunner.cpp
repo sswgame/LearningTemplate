@@ -152,7 +152,7 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "migration file is not named NNNN_name.sql or NNNN_name.<driver>.sql", fileName } );
                     StringBuilder<constant::buffer::kMax256> stemBuilder;
                     stemBuilder.appendFormat( "%#%#", string_view( fileName ).substr( 0, static_cast<size_t>( kVersionDigitCount ) + 1 ), file._name );
-                    const string stem{ stemBuilder.view() };
+                    const string stem    = stemBuilder.toString();
                     const bool   bListed = VectorUtil::findBy<&ListEntry::_stem>( listEntry, stem ) != nullptr;
                     if ( bListed == false )
                     {

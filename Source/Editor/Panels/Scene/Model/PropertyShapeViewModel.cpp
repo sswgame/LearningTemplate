@@ -633,8 +633,7 @@ namespace sw::editor
 
     void PropertyShapeHandleViewModel::gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
     {
-        outState._object     = GameObjectHandle{};
-        outState._bAvailable = false;
+        outState._object = GameObjectHandle{};
         outState._listHandle.clear();
         GameObject* pObject = nullptr;
         if ( dragged.isValid() )
@@ -648,8 +647,7 @@ namespace sw::editor
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
                                                       [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
         { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
-        outState._object     = pObject->getHandle();
-        outState._bAvailable = outState._listHandle.empty() == false;
+        outState._object = pObject->getHandle();
     }
 
     bool PropertyShapeHandleViewModel::applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )
@@ -757,13 +755,13 @@ namespace sw::editor
         {
             switch ( command._kind )
             {
-                case PropertyShapeHandleCommandKind::Capture:
+                case EditorDragCommandKind::Capture:
                     capture( command );
                     break;
-                case PropertyShapeHandleCommandKind::Drag:
+                case EditorDragCommandKind::Drag:
                     drag( command );
                     break;
-                case PropertyShapeHandleCommandKind::End:
+                case EditorDragCommandKind::End:
                     end( command._bCommit );
                     break;
             }

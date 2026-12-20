@@ -83,13 +83,13 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> locationBuilder;
                 locationBuilder.appendFormat( "%#:%#", culture, key );
-                const string         location( locationBuilder.view() );
-                const expected<void> valid = TextFormatter::validatePattern( translation._text );
+                const string         location = locationBuilder.toString();
+                const expected<void> valid    = TextFormatter::validatePattern( translation._text );
                 if ( valid.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> messageBuilder;
                     messageBuilder.appendFormat( "translation is not a valid message pattern: %#", valid.error().detail() );
-                    inoutReport._listIssue.push_back( { location, string( messageBuilder.view() ), LogLevel::Error } );
+                    inoutReport._listIssue.push_back( { location, messageBuilder.toString(), LogLevel::Error } );
                     return;
                 }
                 vector<string> listSourceName;
@@ -105,7 +105,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "translation is %# characters, over maxLength %#", length, source._maxLength );
-                    inoutReport._listIssue.push_back( { location, string( textBuilder.view() ), LogLevel::Warning } );
+                    inoutReport._listIssue.push_back( { location, textBuilder.toString(), LogLevel::Warning } );
                 }
             }
 
@@ -362,7 +362,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> commentBuilder;
                         commentBuilder.appendFormat( "Context: %#", pSource->_context );
-                        entry._listExtractedComment.push_back( string( commentBuilder.view() ) );
+                        entry._listExtractedComment.push_back( commentBuilder.toString() );
                     }
                     if ( pSource->_comment.empty() == false )
                         entry._listExtractedComment.push_back( pSource->_comment );
@@ -370,7 +370,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "Max length: %#", pSource->_maxLength );
-                        entry._listExtractedComment.push_back( string( textBuilder.view() ) );
+                        entry._listExtractedComment.push_back( textBuilder.toString() );
                     }
                     for ( const string& origin : pSource->_listOrigin )
                     {

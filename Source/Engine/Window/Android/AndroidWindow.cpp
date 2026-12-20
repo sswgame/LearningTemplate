@@ -91,13 +91,6 @@ namespace sw
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 
-            /** @brief 창이 서기 전의 명령 처리입니다 — 표면이 생겼는지만 본다(`waitForInitialSurface`). */
-            static void onEarlyCommand( android_app* pApp, int32 command )
-            {
-                (void)pApp;
-                (void)command; // 표면은 `pApp->window` 가 알려 준다 — 글루가 명령 전에 채운다
-            }
-
             /** @brief ALooper 를 한 번 비웁니다. @p timeoutMs 가 0 이면 기다리지 않는다. 끝내라고 하면 false 입니다. */
             static bool pollLooper( int32 timeoutMs )
             {
@@ -122,9 +115,7 @@ namespace sw
             []() -> unique_ptr<GenericWindow>
         { return make_unique<AndroidWindow>(); },
             []() -> unique_ptr<ISplashBackend>
-        { return nullptr; },
-            []()
-        { return false; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
+        { return nullptr; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
         const WindowPlatform::Registrar s_androidWindowRegistrar{ &s_androidWindowFactory };
     } // namespace
 
@@ -179,7 +170,9 @@ namespace sw
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp == nullptr )
             return false;
-        pApp->onAppCmd                 = &AndroidWindowInternal::onEarlyCommand;
+        // 표면은 `pApp->window` 가 알려 준다 — `process_cmd` 가 `android_app_pre_exec_cmd`(APP_CMD_INIT_WINDOW 에서 window 를 채운다)를 먼저 부르고 `onAppCmd != NULL` 일 때만 처리기를 부른다.
+        // 출처: https://android.googlesource.com/platform/ndk/+/refs/heads/main/sources/android/native_app_glue/android_native_app_glue.c
+        pApp->onAppCmd                 = nullptr;
         constexpr int32 kPollTimeoutMs = 100;
         while ( pApp->window == nullptr )
         {
@@ -223,7 +216,7 @@ namespace sw
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp != nullptr && AndroidWindowInternal::s_pWindow == this )
         {
-            pApp->onAppCmd     = &AndroidWindowInternal::onEarlyCommand;
+            pApp->onAppCmd     = nullptr;
             pApp->onInputEvent = nullptr;
             pApp->userData     = nullptr;
         }

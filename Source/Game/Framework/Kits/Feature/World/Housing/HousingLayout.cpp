@@ -589,7 +589,7 @@ namespace sw
                 result = HousingPlaceResult::Ok; // 받침은 2) 에서 본다
             if ( result != HousingPlaceResult::Ok )
             {
-                logBroken( placement, result );
+                logBrokenPlacement( placement, result );
                 return false;
             }
             occupy( placement, placement._placementID );
@@ -602,7 +602,7 @@ namespace sw
             computeCells( *pPart, placement._transform, cellMin, cellMax );
             if ( isSupported( *pPart, placement._transform._level, cellMin, cellMax, 0 ) == false )
             {
-                logBroken( placement, HousingPlaceResult::NoSupport );
+                logBrokenPlacement( placement, HousingPlaceResult::NoSupport );
                 return false;
             }
         }

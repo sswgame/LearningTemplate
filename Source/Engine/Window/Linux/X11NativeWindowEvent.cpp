@@ -2,33 +2,19 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 
-#include "Engine/Window/Linux/Wayland/WaylandInputEvent.h"
 #include "Engine/Window/NativeWindowEvent.h"
+#include "Engine/Window/PlatformInputEvent.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Base/X11Headers.h"
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief Wayland 창이 실은 입력이면 그것을, 아니면 nullptr 입니다. */
-        const WaylandInputEvent* findWaylandInputEvent( const NativeWindowEvent& event )
-        {
-            if ( event._message != NativeWindowEvent::kMessageWayland || event._lParam == 0 )
-                return nullptr;
-            return reinterpret_cast<const WaylandInputEvent*>( event._lParam );
-        }
-    } // namespace
-
+    // Wayland 창은 `PlatformInputEvent` 로 싣는다(`tryGetPlatformInput`), X11 창은 `XEvent` 를 그대로 싣는다.
     bool NativeWindowEvent::isMouseInput() const
     {
-        if ( const WaylandInputEvent* pWayland = findWaylandInputEvent( *this ) )
-        {
-            const WaylandInputKind kind     = pWayland->_kind;
-            const bool             bPointer = kind == WaylandInputKind::PointerMove || kind == WaylandInputKind::PointerDown || kind == WaylandInputKind::PointerUp;
-            return bPointer || kind == WaylandInputKind::PointerWheel;
-        }
+        if ( const PlatformInputEvent* pInput = tryGetPlatformInput() )
+            return pInput->isMouse();
         if ( _message != kMessageX11 || _lParam == 0 )
             return false;
         const XEvent* pXev = reinterpret_cast<const XEvent*>( _lParam );
@@ -39,11 +25,8 @@ namespace sw
     {
         if ( _message == kMessageTextInput )
             return true;
-        if ( const WaylandInputEvent* pWayland = findWaylandInputEvent( *this ) )
-        {
-            const WaylandInputKind kind = pWayland->_kind;
-            return kind == WaylandInputKind::KeyDown || kind == WaylandInputKind::KeyUp;
-        }
+        if ( const PlatformInputEvent* pInput = tryGetPlatformInput() )
+            return pInput->isKeyboard();
         if ( _message != kMessageX11 || _lParam == 0 )
             return false;
         const XEvent* pXev = reinterpret_cast<const XEvent*>( _lParam );
@@ -52,8 +35,8 @@ namespace sw
 
     bool NativeWindowEvent::isInputRelease() const
     {
-        if ( const WaylandInputEvent* pWayland = findWaylandInputEvent( *this ) )
-            return pWayland->_kind == WaylandInputKind::PointerUp || pWayland->_kind == WaylandInputKind::KeyUp;
+        if ( const PlatformInputEvent* pInput = tryGetPlatformInput() )
+            return pInput->isRelease();
         if ( _message != kMessageX11 || _lParam == 0 )
             return false;
         const XEvent* pXev = reinterpret_cast<const XEvent*>( _lParam );

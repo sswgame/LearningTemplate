@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineMinimal.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
@@ -18,14 +19,6 @@
 
 namespace sw
 {
-    // ShaderBindingSlots.h 의 열거다. 이 헤더가 바인딩 계약 헤더(hlsli 묶음)를 끌어오지 않게 앞에만 선언한다.
-    enum class EngineConstantBuffer : uint8;
-    enum class EngineStructuredBuffer : uint8;
-    /// @brief 엔진 상수 버퍼 수입니다(`kEnumCount<EngineConstantBuffer>` 와 같은지 ShaderBindingLayout.cpp 가 static_assert 로 본다).
-    inline constexpr uint32 kEngineConstantBufferCount = 3;
-    /// @brief 엔진 구조 버퍼 수입니다(`kEnumCount<EngineStructuredBuffer>` 와 같은지 ShaderBindingLayout.cpp 가 static_assert 로 본다).
-    inline constexpr uint32 kEngineStructuredBufferCount = 14;
-
     /// @brief 합쳐진 바인딩 슬롯 하나입니다(이름, 레지스터, CB 멤버). 백엔드는 모든 단계에 같은 레이아웃을 걸어 단계 가시성을 들지 않는다.
     struct ShaderBindingSlot
     {
@@ -132,7 +125,7 @@ namespace sw
          * @details 배치 해시가 같으면 같은 값에서 같은 바이트가 나온다 — 한 패스에서 PSO 가 바뀌어도 슬롯을 다시 쓸지, 뷰 · 프레임 버퍼를 나눠 쓸지 가른다.
          *          엔진 버퍼가 아닌 cbuffer(컴퓨트 매개변수 · 루트 상수 에뮬)는 어느 계획에도 들지 않는다.
          */
-        const ShaderEngineCbPlan& getEngineCbPlan( EngineConstantBuffer buffer ) const { return _arrEngineCbPlan[static_cast<uint32>( buffer )]; }
+        const ShaderEngineCbPlan& getEngineCbPlan( EngineConstantBuffer buffer ) const { return _arrEngineCbPlan[buffer]; }
         /** @brief 머티리얼 CB 슬롯을 거는 셰이더인지입니다. 거는 셰이더에서만 머티리얼 CB 가 멀티 드로우 병합 키다. */
         bool usesMaterialCb() const { return _bUsesMaterialCb == SW_TRUE; }
         /**
@@ -153,12 +146,12 @@ namespace sw
         vector<ShaderBindingSlot>            _listSlot;
         unordered_map<hashed_string, uint32> _mapNameToSlot;
         /// @brief 엔진 구조 버퍼마다 `_listSlot` 번호 + 1 입니다. 0 이 "선언 없음" 이라 기본 생성한 레이아웃도 값 초기화만으로 비어 있다. `rebuildIndex` 가 채운다.
-        uint32 _arrEngineBufferSlotPlusOne[kEngineStructuredBufferCount]{};
+        EnumArray<EngineStructuredBuffer, uint32> _arrEngineBufferSlotPlusOne{};
 
-        ShaderEngineCbPlan           _arrEngineCbPlan[kEngineConstantBufferCount];
-        uint8                        _bUsesMaterialCb{ SW_FALSE };
-        uint8                        _bUsesMaterialData{ SW_FALSE };
-        vector<ShaderResourceBindOp> _listResourceBindOp;
-        IdentityToken                _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
+        EnumArray<EngineConstantBuffer, ShaderEngineCbPlan> _arrEngineCbPlan;
+        uint8                                               _bUsesMaterialCb{ SW_FALSE };
+        uint8                                               _bUsesMaterialData{ SW_FALSE };
+        vector<ShaderResourceBindOp>                        _listResourceBindOp;
+        IdentityToken                                       _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
     };
 } // namespace sw

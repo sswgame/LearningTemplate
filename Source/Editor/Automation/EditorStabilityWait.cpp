@@ -49,7 +49,7 @@ namespace sw::editor
         waitingForBuilder.appendFormat( "the editor to settle (screen %#, scene %#, assets %#, work %#; progress %#, idle moving %# frame(s))", screenState,
                                         bSceneStable ? "settled" : "transitioning", bAssetsStable ? "settled" : "pending", pendingJob.isWaiting() ? pendingJob._pName : "none",
                                         readiness.getProgress(), _stability.getIdleMovingFrames() );
-        _waitingFor = string( waitingForBuilder.view() );
+        _waitingFor = waitingForBuilder.toString();
         return readiness;
     }
 
@@ -58,6 +58,6 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "the editor screen kept moving for %# frame(s) with no pending work (%#) - a layout that never settles", _stability.getIdleMovingFrames(),
                                     EditorAutomationInput::describeLastLayoutChange().c_str() );
-        return string( resultBuilder.view() );
+        return resultBuilder.toString();
     }
 } // namespace sw::editor

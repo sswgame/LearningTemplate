@@ -190,7 +190,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> topic;
             topic.appendFormat( "%#%#", _pPrefix, suffix );
-            return string( topic.view() );
+            return topic.toString();
         }
 
         /** @brief @p topic 이 이 가족의 주제(접두사 + 빈 아닌 접미사)이면 true 입니다. */

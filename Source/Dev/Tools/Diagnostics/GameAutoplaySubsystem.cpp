@@ -38,7 +38,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isOn() ? "on" : "off", pActive->_pVariableName );
-                return DevCommandReply::ok( string( reply.view() ) );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

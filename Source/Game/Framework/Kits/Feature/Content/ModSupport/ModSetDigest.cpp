@@ -63,7 +63,7 @@ namespace sw
             // 해시는 16 진수 64 자리(소문자)다.
             text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) ) );
         }
-        return string( text.view() );
+        return text.toString();
     }
 
     bool ModSetDigest::parseText( string_view text, ModSetDigest& outDigest )

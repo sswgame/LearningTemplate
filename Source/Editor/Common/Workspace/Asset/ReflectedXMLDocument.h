@@ -13,7 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 
 #include "Foundation/Reflection/ReflectedInstance.h"
 

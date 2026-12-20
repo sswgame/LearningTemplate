@@ -414,10 +414,14 @@ namespace sw
                 (void)pPresence->sendRemotePush( accountID, pushName, body );
         }
 
-        /** @brief 호출 표의 지표를 등록합니다. 파생의 `initialize` 가 부릅니다. */
-        void initializeCalls( MetricRegistry& registry, const utf8* pServiceName )
+        /**
+         * @brief 호출 표의 지표를 등록하고 요청을 받을지(@p bReady, `setReady`)를 정합니다. 파생의 `initialize` 가 끝에서 한 번 부릅니다.
+         * @details 지표 등록과 받기 켜기는 늘 한 쌍이라 따로 두지 않는다. @p bReady 는 로직 · 저장소를 이었는지입니다.
+         */
+        void initializeCalls( MetricRegistry& registry, const utf8* pServiceName, bool bReady )
         {
             _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
+            setReady( bReady );
         }
 
     private:

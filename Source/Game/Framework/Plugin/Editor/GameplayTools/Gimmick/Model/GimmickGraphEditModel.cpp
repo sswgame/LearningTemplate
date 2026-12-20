@@ -118,7 +118,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax128> text;
         text.appendFormat( "%#.%#", node._id.c_str(), port );
-        return string( text.view() );
+        return text.toString();
     }
 
     void GimmickGraphEditModel::exportTo( vector<GimmickNodeDesc>& outListNode, vector<GameObjectHandle>& outListTarget, vector<GimmickWireDesc>& outListWire,
@@ -215,7 +215,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax128> candidate;
             candidate.appendFormat( "%#_%#", base, serial );
             if ( findNodeIndexByID( hashed_string( candidate.view() ) ).has_value() == false )
-                return string( candidate.view() );
+                return candidate.toString();
         }
     }
 
@@ -464,7 +464,7 @@ namespace sw::editor
         {
             result.appendFormat( "%#%#=%#", index > 0 ? "; " : "", listName[index], listValue[index] );
         }
-        return string( result.view() );
+        return result.toString();
     }
 
     void GimmickGraphEditModel::exportDef( GimmickDef& outDef, ValidationContext& context ) const

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
+#include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
@@ -178,7 +178,7 @@ namespace sw::editor
                     path.push_back( row._step );
                     StringBuilder<constant::buffer::kMax256> childTitle;
                     childTitle.appendFormat( "%# %#", ownerTitle, row._step._key );
-                    appendSections( field, parsed, CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, row._step ), row._flat, row._parent, path, string( childTitle.view() ), outListSection );
+                    appendSections( field, parsed, CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, row._step ), row._flat, row._parent, path, childTitle.toString(), outListSection );
                 }
             }
 
@@ -258,7 +258,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> titleBuilder;
                         titleBuilder.appendFormat( "%# / %#", ownerTitle, name );
-                        section._title = string( titleBuilder.view() );
+                        section._title = titleBuilder.toString();
                     }
                     section._ownerPath                  = ownerPath;
                     section._bHasParent                 = parent.isValid();

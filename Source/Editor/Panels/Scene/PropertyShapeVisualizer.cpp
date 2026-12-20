@@ -59,7 +59,7 @@ namespace sw::editor
                 {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
                 }
-                const string key{ keyBuilder.view() };
+                const string key = keyBuilder.toString();
                 EditorAutomationMarks::recordRect( key.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
 
@@ -72,7 +72,7 @@ namespace sw::editor
 
                 PropertyShapeHandleDragTracker& tracker = session._tracker;
                 PropertyShapeHandleViewModel::gather( tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
-                const bool bAvailable = session._state._bAvailable && args._pViewProj != nullptr && args._pDrawList != nullptr;
+                const bool bAvailable = session._state._listHandle.empty() == false && args._pViewProj != nullptr && args._pDrawList != nullptr;
                 Ray        ray{};
                 const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
                 const bool bDrawn = tracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, session._listCommand );

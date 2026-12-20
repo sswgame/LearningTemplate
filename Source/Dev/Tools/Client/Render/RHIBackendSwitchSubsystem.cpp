@@ -153,7 +153,7 @@ namespace sw
                         return DevCommandFailure::make( "no backend switcher or render thread in this run" );
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "next render frame waits %# ms where the fence wait is, then removes the device", waitMilliseconds );
-                    return DevCommandReply::ok( string( replyBuilder.view() ) );
+                    return DevCommandReply::ok( replyBuilder.toString() );
                 }
                 if ( pSwitcher == nullptr || pSwitcher->removeDeviceForTest() == false )
                     return DevCommandFailure::make( "this backend cannot remove its device on request (DirectX 12 only)" );

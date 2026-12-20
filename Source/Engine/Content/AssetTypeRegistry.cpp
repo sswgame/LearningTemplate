@@ -216,7 +216,7 @@ namespace sw
             return {};
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", stem, companionSuffix );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     AssetSuffixMatch AssetTypeRegistry::findSuffix( string_view path )

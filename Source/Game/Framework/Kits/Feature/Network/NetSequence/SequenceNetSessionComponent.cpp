@@ -16,40 +16,31 @@ namespace sw
     SequenceNetSessionComponent::SequenceNetSessionComponent()
         : _server{}
         , _client{}
-        , _routerSubscription{}
-        , _bServer{ SW_FALSE }
     {
     }
 
     void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        _bServer = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
-        if ( _bServer == SW_TRUE )
+        if ( isServer() )
             _server.initialize( link._pPeers, &manager, key );
         else
             _client.initialize( link._pPeers, &manager, key );
-        INetMessageHandler& handler = _bServer == SW_TRUE ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
-        _routerSubscription         = registerSessionHandler( link, handler, "Sequence" );
-    }
-
-    void SequenceNetSessionComponent::onEndPlay()
-    {
-        _routerSubscription.reset();
-        Component::onEndPlay();
+        INetMessageHandler& handler = isServer() ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
+        startSession( link, handler, "Sequence" );
     }
 
     void SequenceNetSessionComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _routerSubscription.isActive() == false )
+        if ( isStarted() == false )
             return;
         // 보내기는 디렉터(다른 오브젝트)의 재생 상태를 읽고 서버에서는 건너뛰기로 바꾼다 — 틱 뒤 게임 스레드에서 한다.
         context.deferPostTickOnComponent( *this, []( SequenceNetSessionComponent& component, GameObjectManager& manager )
         {
             (void)manager;
-            if ( component._routerSubscription.isActive() == false )
+            if ( component.isStarted() == false )
                 return; // 틱과 틱 뒤 사이에 세션이 닫혔다
-            if ( component._bServer == SW_TRUE )
+            if ( component.isServer() )
                 component._server.update();
             else
                 component._client.update();

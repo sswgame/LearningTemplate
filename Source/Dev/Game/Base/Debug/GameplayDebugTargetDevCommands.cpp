@@ -44,7 +44,7 @@ namespace sw
                     return DevCommandReply::ok( "debug.target: none (each section shows the first object that has its component)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "debug.target: %# #%#", pTarget->getName().c_str(), pTarget->getObjectID() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
         };
     } // namespace

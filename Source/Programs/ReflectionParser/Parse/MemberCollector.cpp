@@ -937,8 +937,8 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax512> cacheKeyText;
         cacheKeyText.appendFormat( "%#|%#", listBaseType.empty() ? string_view() : string_view( listBaseType.front() ), fqn );
-        const string cacheKey( cacheKeyText.view() );
-        const auto   cacheIt = s_mapFqnToDerives.find( cacheKey );
+        const string cacheKey = cacheKeyText.toString();
+        const auto   cacheIt  = s_mapFqnToDerives.find( cacheKey );
         if ( cacheIt != s_mapFqnToDerives.end() )
             return cacheIt->second;
 

@@ -65,8 +65,6 @@ namespace sw
         static SequenceNetSessionComponent* findNetSession( NetSimWorld& world );
         /** @brief 서버 월드에서 플레이어 @p playerNumber 의 상태(원격 조종자 오브젝트)입니다. 없으면 nullptr 입니다. */
         static PlayerStateComponent* findPlayerState( NetSimWorld& world, int32 playerNumber );
-        /** @brief 폰 오브젝트 이름(`Pawn<n>`)입니다. */
-        static string makePawnName( int32 playerNumber );
 
     private:
         SequenceNetSimSchedule _schedule;

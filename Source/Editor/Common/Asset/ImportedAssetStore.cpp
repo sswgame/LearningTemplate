@@ -238,7 +238,7 @@ namespace sw::editor
                 // 다 훑지 못한 목록으로 "가리키지 않는다" 를 판정하면 쓰는 파일을 지운다.
                 StringBuilder<constant::buffer::kMax512> problemBuilder;
                 problemBuilder.appendFormat( "%#: could not list the imported results - nothing is removed from it", store.str() );
-                inoutListProblem.push_back( string( problemBuilder.view() ) );
+                inoutListProblem.push_back( problemBuilder.toString() );
                 continue;
             }
             unordered_set<string> setReferenced;
@@ -251,7 +251,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: could not read it to find its shared results - nothing is removed from %#", result.str(), store.str() );
-                    inoutListProblem.push_back( string( problemBuilder.view() ) );
+                    inoutListProblem.push_back( problemBuilder.toString() );
                     return removedCount;
                 }
                 vector<string> listReference;
@@ -278,7 +278,7 @@ namespace sw::editor
                     continue;
                 StringBuilder<constant::buffer::kMax512> problemBuilder;
                 problemBuilder.appendFormat( "%#: could not remove the unreferenced shared result", listUnreferenced[index].str() );
-                inoutListProblem.push_back( string( problemBuilder.view() ) );
+                inoutListProblem.push_back( problemBuilder.toString() );
             }
         }
         return removedCount;

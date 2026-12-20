@@ -61,7 +61,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> instigator;
         instigator.appendFormat( "acct.%#", ServiceKeyUtil::makeHex64( accountID ) );
-        return string( instigator.view() );
+        return instigator.toString();
     }
 
     string ServiceAuditLog::makeOperatorInstigator( uint64 operatorID )
@@ -70,7 +70,7 @@ namespace sw
             return string( kSystemInstigator );
         StringBuilder<constant::buffer::kMax64> instigator;
         instigator.appendFormat( "gm.%#", ServiceKeyUtil::makeHex64( operatorID ) );
-        return string( instigator.view() );
+        return instigator.toString();
     }
 
     bool ServiceAuditLog::isValidEntry( const ServiceAuditEntry& entry )

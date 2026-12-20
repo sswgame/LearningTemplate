@@ -24,19 +24,25 @@ namespace sw
         const NetLinkValue* pLink    = SceneNetLinkSubsystem::findBoundFor( *this );
         if ( pManager == nullptr || pLink == nullptr )
             return; // 혼자 하는 게임 - 복제할 상대가 없다
+        _bServer = pLink->_role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         onNetSessionBegin( *pLink, *pManager, GameFrameworkSceneIterationAccess::getKey() );
     }
 
-    Subscription NetSessionComponent::registerSessionHandler( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName )
+    void NetSessionComponent::onEndPlay()
     {
-        Subscription subscription = link._pRouter->registerHandler( &handler );
-        if ( subscription.isActive() == false )
+        _routerSubscription.reset();
+        Component::onEndPlay();
+    }
+
+    void NetSessionComponent::startSession( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName )
+    {
+        _routerSubscription = link._pRouter->registerHandler( &handler );
+        if ( _routerSubscription.isActive() == false )
         {
             SW_LOG_ERROR_ID( "NetSessionComponent.RangeTaken", "%# net session not started: another handler owns its message range", pSessionName );
-            return subscription;
+            return;
         }
         SW_LOG_INFO_ID( "NetSessionComponent.Started", "%# net session started as %#", pSessionName, link._role == NetPeerRole::Server ? "server" : "client" );
-        return subscription;
     }
 
     void NetSessionComponent::reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const

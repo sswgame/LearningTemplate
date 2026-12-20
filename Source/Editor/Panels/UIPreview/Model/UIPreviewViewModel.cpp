@@ -331,9 +331,8 @@ namespace sw::editor
 
     bool UIPreviewViewModel::saveDocument( AssetWriter& writer )
     {
-        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>();
-        UIDocumentCacheSubsystem*    pDocuments = editor::findSubsystem<UIDocumentCacheSubsystem>();
-        const UIScreen*              pScreen    = pOffscreen != nullptr ? pOffscreen->findScreen( _screen ) : nullptr;
+        UIDocumentCacheSubsystem* pDocuments = editor::findSubsystem<UIDocumentCacheSubsystem>();
+        const UIScreen*           pScreen    = findPreviewScreen();
         if ( pScreen == nullptr || pDocuments == nullptr )
             return false;
         const expected<string> text         = UIPreviewLogic::makeDocumentText( *pDocuments, *pScreen, _openedDocument, AssetFieldWrite::OmitDefaults );
@@ -451,50 +450,58 @@ namespace sw::editor
             return;
         const PendingPropertyEdit edit = std::move( *_pendingPropertyEdit );
         _pendingPropertyEdit           = nullopt;
-        pushPropertyEdit( edit._generation, edit._ordinal, edit._name, edit._oldText, edit._newText );
+        pushPropertyEdit( edit );
+        setBaselineText( edit._name, edit._newText );
+    }
+
+    void UIPreviewViewModel::setBaselineText( const string& propertyName, const string& text )
+    {
         for ( BaselineValue& baseline : _listBaseline )
         {
-            if ( baseline._name == edit._name )
-                baseline._text = edit._newText;
+            if ( baseline._name == propertyName )
+                baseline._text = text;
         }
+    }
+
+    UIScreen* UIPreviewViewModel::findScreenOfGeneration( uint32 generation ) const
+    {
+        return generation == _generation ? findPreviewScreen() : nullptr;
+    }
+
+    const TypeInfo* UIPreviewViewModel::findWidgetType( const hashed_string& typeName )
+    {
+        const TypeRegistry* pRegistry = editor::findSubsystem<TypeRegistry>();
+        return pRegistry != nullptr ? pRegistry->findType( typeName ) : nullptr;
     }
 
     bool UIPreviewViewModel::commitSlotEdit( optional<uint32> ordinal, const string& oldText, const string& newText )
     {
         if ( ordinal.has_value() == false || newText == oldText )
             return false;
-        pushPropertyEdit( _generation, *ordinal, "_slot", oldText, newText );
+        pushPropertyEdit( PendingPropertyEdit{ "_slot", oldText, newText, *ordinal, _generation } );
         setDirty( true );
         _baselineWidget = kInvalidWidgetID; // 인스펙터의 기준 값을 다시 잡는다
         return true;
     }
 
-    void UIPreviewViewModel::pushPropertyEdit( uint32 generation, uint32 ordinal, const string& propertyName, const string& oldText, const string& newText )
+    void UIPreviewViewModel::pushPropertyEdit( const PendingPropertyEdit& edit )
     {
-        if ( propertyName == "_slot" )
+        if ( edit._name == "_slot" )
             ++_slotEditCount;
         // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 적용 함수가 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
         // 두 단계가 한 상태를 함께 쥔다(글 셋은 델리게이트 인라인 버퍼 40 B 에 들지 않는다).
-        struct PropertyStep
-        {
-            uint32 _generation;
-            uint32 _ordinal;
-            string _propertyName;
-            string _oldText;
-            string _newText;
-        };
-        const shared_ptr<const PropertyStep> pStep = sw::make_shared<const PropertyStep>( PropertyStep{ generation, ordinal, propertyName, oldText, newText } );
+        const shared_ptr<const PendingPropertyEdit> pStep = sw::make_shared<const PendingPropertyEdit>( edit );
         _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
-            (void)applyEditedText( pStep->_generation, pStep->_ordinal, pStep->_propertyName, pStep->_oldText );
+            (void)applyEditedText( pStep->_generation, pStep->_ordinal, pStep->_name, pStep->_oldText );
             return true;
         } ),
                               SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
-            (void)applyEditedText( pStep->_generation, pStep->_ordinal, pStep->_propertyName, pStep->_newText );
+            (void)applyEditedText( pStep->_generation, pStep->_ordinal, pStep->_name, pStep->_newText );
             return true;
         } ),
-                              static_cast<uint64>( propertyName.size() + oldText.size() + newText.size() ) );
+                              static_cast<uint64>( edit._name.size() + edit._oldText.size() + edit._newText.size() ) );
     }
 
     void UIPreviewViewModel::afterStructureEdit( UIScreen& screen, optional<uint32> selectedOrdinal )
@@ -523,9 +530,8 @@ namespace sw::editor
 
     bool UIPreviewViewModel::addWidget( UIScreen& screen, const hashed_string& typeName, Widget* pTarget )
     {
-        TypeRegistry*   pRegistry = editor::findSubsystem<TypeRegistry>();
-        const TypeInfo* pType     = pRegistry != nullptr ? pRegistry->findType( typeName ) : nullptr;
-        WidgetTree&     tree      = screen.getTree();
+        const TypeInfo* pType = findWidgetType( typeName );
+        WidgetTree&     tree  = screen.getTree();
         uint32          index{ 0 };
         PanelWidget*    pParent = UIPreviewLogic::findDropContainer( tree, pTarget, index );
         if ( pType == nullptr || pParent == nullptr )
@@ -556,9 +562,8 @@ namespace sw::editor
 
     bool UIPreviewViewModel::canAddWidget( WidgetTree& tree, const hashed_string& typeName, Widget* pTarget ) const
     {
-        const TypeRegistry* pRegistry = editor::findSubsystem<TypeRegistry>();
-        uint32              index{ 0 };
-        return pRegistry != nullptr && pRegistry->findType( typeName ) != nullptr && UIPreviewLogic::findDropContainer( tree, pTarget, index ) != nullptr;
+        uint32 index{ 0 };
+        return findWidgetType( typeName ) != nullptr && UIPreviewLogic::findDropContainer( tree, pTarget, index ) != nullptr;
     }
 
     bool UIPreviewViewModel::canDeleteSelected( const WidgetTree& tree ) const
@@ -662,9 +667,8 @@ namespace sw::editor
 
     void UIPreviewViewModel::applyInsert( uint32 generation, const hashed_string& typeName, uint32 parentOrdinal, uint32 index )
     {
-        UIScreen*       pScreen   = generation == _generation ? findPreviewScreen() : nullptr;
-        TypeRegistry*   pRegistry = editor::findSubsystem<TypeRegistry>();
-        const TypeInfo* pType     = pRegistry != nullptr ? pRegistry->findType( typeName ) : nullptr;
+        UIScreen*       pScreen = findScreenOfGeneration( generation );
+        const TypeInfo* pType   = findWidgetType( typeName );
         if ( pScreen == nullptr || pType == nullptr )
             return;
         Widget* pAdded = UIPreviewLogic::insertWidget( pScreen->getTree(), *pType, parentOrdinal, index );
@@ -674,7 +678,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::applyDetach( uint32 generation, uint32 parentOrdinal, uint32 index, const shared_ptr<RemovedWidget>& pHolder )
     {
-        UIScreen* pScreen = generation == _generation ? findPreviewScreen() : nullptr;
+        UIScreen* pScreen = findScreenOfGeneration( generation );
         if ( pScreen == nullptr )
             return;
         _pointer.clearHover();
@@ -688,7 +692,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::applyReattach( uint32 generation, uint32 parentOrdinal, uint32 index, const shared_ptr<RemovedWidget>& pHolder )
     {
-        UIScreen*  pScreen             = generation == _generation ? findPreviewScreen() : nullptr;
+        UIScreen*  pScreen             = findScreenOfGeneration( generation );
         const bool bCannotAttachWidget = pScreen == nullptr || pHolder == nullptr || pHolder->_pWidget == nullptr;
         if ( bCannotAttachWidget )
             return;
@@ -699,7 +703,7 @@ namespace sw::editor
 
     bool UIPreviewViewModel::applyMove( uint32 generation, uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex )
     {
-        UIScreen* pScreen = generation == _generation ? findPreviewScreen() : nullptr;
+        UIScreen* pScreen = findScreenOfGeneration( generation );
         if ( pScreen == nullptr || fromIndex == toIndex )
             return false;
         // 자식을 분리하고 끼워도 부모의 문서 순서 번호는 그대로다(부모가 자식보다 앞에 온다).
@@ -717,9 +721,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::applyEditedText( uint32 generation, uint32 ordinal, const string& propertyName, const string& text )
     {
-        if ( generation != _generation )
-            return; // 그 뒤에 트리를 다시 지었다 — 옛 항목이 새 트리에 값을 쓰지 않는다
-        UIScreen* pScreen = findPreviewScreen();
+        UIScreen* pScreen = findScreenOfGeneration( generation ); // 그 뒤에 트리를 다시 지었으면 nullptr — 옛 항목이 새 트리에 값을 쓰지 않는다
         if ( pScreen == nullptr )
             return;
         Widget* pWidget = pScreen->getTree().findWidgetByID( UIPreviewLogic::findWidgetByOrdinal( pScreen->getTree(), ordinal ) );
@@ -733,13 +735,7 @@ namespace sw::editor
         }
         setDirty( true );
         if ( _baselineWidget == pWidget->getID() )
-        {
-            for ( BaselineValue& baseline : _listBaseline )
-            {
-                if ( baseline._name == propertyName )
-                    baseline._text = text;
-            }
-        }
+            setBaselineText( propertyName, text );
     }
 
     void UIPreviewViewModel::setNavigationMode( bool bNavigation )

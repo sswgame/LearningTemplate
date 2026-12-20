@@ -25,7 +25,7 @@ namespace sw
             const string_view                       text = hex;
             StringBuilder<constant::buffer::kMax64> token; // 36 자 고정
             token.appendFormat( "%#-%#-4000-8000-00000000%#", text.substr( 0, 8 ), text.substr( 8, 4 ), text.substr( 12, 4 ) );
-            return string( token.view() );
+            return token.toString();
         }
     };
 } // namespace sw

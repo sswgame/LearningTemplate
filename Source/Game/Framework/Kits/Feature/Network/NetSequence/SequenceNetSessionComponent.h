@@ -35,11 +35,8 @@ namespace sw
         SequenceNetSessionComponent();
         ~SequenceNetSessionComponent() override = default;
 
-        void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        bool                             isServer() const { return _bServer == SW_TRUE; }
-        bool                             isStarted() const { return _routerSubscription.isActive(); }
         const SequenceReplicationServer& getServer() const { return _server; }
         const SequenceReplicationClient& getClient() const { return _client; }
 
@@ -51,8 +48,5 @@ namespace sw
         SequenceReplicationServer _server;
         PROPERTY( Transient )
         SequenceReplicationClient _client;
-        Subscription              _routerSubscription; ///< 라우터에 단 처리기의 등록. 없으면 시작하지 않았다(처리기보다 뒤에 선언 — 먼저 풀린다)
-        PROPERTY( Transient )
-        uint8 _bServer; ///< 서버로 시작했다
     };
 } // namespace sw

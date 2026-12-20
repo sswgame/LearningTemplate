@@ -201,6 +201,41 @@ namespace sw::editor
         _bFavoritesOnly = SW_FALSE;
     }
 
+    EditorItemEdit EditorPropertyGrid::drawItemEditor( const EditorItemEditorDesc& desc )
+    {
+        if ( desc._bEditable == false )
+        {
+            EditorWidgets::drawEmptyHint( desc._pNotEditableText );
+            return EditorItemEdit::None;
+        }
+        if ( desc._pBaseID[0] != '\0' )
+        {
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", desc._pBaseID ) ).c_str() );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdText", "InheritsFromTip" ) );
+        }
+        if ( desc._target._pInstance == nullptr )
+        {
+            EditorWidgets::drawEmptyHint( desc._pSelectText );
+            return EditorItemEdit::None;
+        }
+        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), desc._pDuplicateID ) } );
+        EditorAutomationMarks::record( desc._pDuplicateMark );
+        if ( desc._pDuplicateTip != nullptr )
+            EditorWidgets::drawTooltip( desc._pDuplicateTip );
+        ImGui::SameLine();
+        bool bRemove = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( desc._bCanRemove == false );
+            bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), desc._pRemoveID ) } );
+        }
+        EditorAutomationMarks::record( desc._pRemoveMark );
+        drawSearchBar( desc._pSearchMark );
+        drawProperties( desc._target, nullptr, desc._listHidden );
+        if ( bDuplicate )
+            return EditorItemEdit::Duplicate;
+        return bRemove ? EditorItemEdit::Remove : EditorItemEdit::None;
+    }
+
     void EditorPropertyGrid::drawFavoriteProperties( const EditorPropertyGridTarget& target )
     {
         // 즐겨찾기가 없는 타입은 모델이 행을 내지 않아 아무것도 그리지 않는다.
@@ -1017,7 +1052,7 @@ namespace sw::editor
         MethodArgumentSlots& slots = _mapMethodArgumentSlot[Hash::compute( slotKeyBuilder.view(), TextCase::Exact )];
         if ( string_view{ slots._key } != slotKeyBuilder.view() )
         {
-            slots._key = string{ slotKeyBuilder.view() };
+            slots._key = slotKeyBuilder.toString();
             slots._listSlot.clear();
         }
         vector<PropertyGridMethodArgumentSlot>& listSlot = slots._listSlot;
@@ -1063,7 +1098,7 @@ namespace sw::editor
                 // 좁은 창에서 위젯 사각형의 가운데가 레이블 글 위에 놓이므로 입력 칸만 표식으로 남긴다.
                 StringBuilder<constant::buffer::kMax256> argumentMarkBuilder;
                 argumentMarkBuilder.appendFormat( "%#%#.%#", string( "inspector.method.arg." ), method._name.c_str(), paramIndex );
-                const string argumentMark{ argumentMarkBuilder.view() };
+                const string argumentMark = argumentMarkBuilder.toString();
                 EditorAutomationMarks::recordInputFrame( argumentMark.c_str() );
             }
         }

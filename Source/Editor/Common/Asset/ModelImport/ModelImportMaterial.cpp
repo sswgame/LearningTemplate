@@ -97,7 +97,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> nameBuilder;
                 nameBuilder.appendFormat( "material%#", static_cast<uint64>( index ) );
-                outListToon[index]._name = string( nameBuilder.view() );
+                outListToon[index]._name = nameBuilder.toString();
             }
         }
         return true;
@@ -149,7 +149,7 @@ namespace sw::editor
             const cgltf_material&                  material = data.materials[materialIndex];
             fixed_string<constant::buffer::kMax64> fallbackName;
             fallbackName.assignFormat( "material%#", static_cast<uint64>( materialIndex ) );
-            const string rawName = material.name != nullptr && material.name[0] != '\0' ? string( material.name ) : string( fallbackName.view() );
+            const string rawName = material.name != nullptr && material.name[0] != '\0' ? string( material.name ) : fallbackName.toString();
             if ( readPBRMaterialValues( material, rawName, sourcePath, inoutResult._listPBRMaterial[materialIndex] ) == false )
                 return false;
         }
@@ -254,7 +254,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> sectionNameBuilder;
             sectionNameBuilder.appendFormat( "%#%#", section._fileStem,
                                              visibility == MeshPersonVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshPersonVisibility::FirstPersonOnly ? "_fp" : "" ) );
-            section._sectionName                 = string( sectionNameBuilder.view() );
+            section._sectionName                 = sectionNameBuilder.toString();
             section._firstIndex                  = static_cast<uint32>( begin * 3 );
             section._indexCount                  = static_cast<uint32>( ( end - begin ) * 3 );
             section._personVisibility            = visibility;
@@ -298,7 +298,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax32> nameBuilder;
                 nameBuilder.appendFormat( "image%#", static_cast<uint64>( imageIndex ) );
-                baseName = string( nameBuilder.view() );
+                baseName = nameBuilder.toString();
             }
             listImageStem[imageIndex] = ModelImportUtil::makeUniqueStem( baseName, uniqueUsedStem );
         }
@@ -464,7 +464,7 @@ namespace sw::editor
                 return true;
             StringBuilder<constant::buffer::kMax256> stemBuilder;
             stemBuilder.appendFormat( "%#%#", outPBR._name, pSuffix );
-            outTexture._fileStem = string( stemBuilder.view() );
+            outTexture._fileStem = stemBuilder.toString();
             return readImageBytes( *pTexture->image, sourcePath, outTexture );
         };
         const cgltf_texture* pORM          = pbr.metallic_roughness_texture.texture;
@@ -597,7 +597,7 @@ namespace sw::editor
         kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
         AssetImportOverride kindOverride;
         kindOverride._key   = string( TextureImportConfig::kKindKey );
-        kindOverride._value = string( kindValue.view() );
+        kindOverride._value = kindValue.toString();
         if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size(), { kindOverride } ) == false )
             return false;
         outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ) );

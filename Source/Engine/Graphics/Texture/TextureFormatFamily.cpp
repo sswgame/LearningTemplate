@@ -167,12 +167,7 @@ namespace sw
             }
             for ( TextureFormatFamily& family : listTargetFamily )
             {
-                bool bListed{ false };
-                for ( const TextureFormatFamily& listed : outListFamily )
-                {
-                    bListed = bListed || listed._name == family._name;
-                }
-                if ( family._suffix.empty() == false && bListed == false )
+                if ( family._suffix.empty() == false && VectorUtil::containsBy<&TextureFormatFamily::_name>( outListFamily, family._name ) == false )
                     outListFamily.push_back( std::move( family ) );
             }
         }
@@ -231,7 +226,7 @@ namespace sw
             return {};
         StringBuilder<constant::buffer::kMax256> path;
         path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - TextureFormatSelectionInternal::kDDSExtension.size() ), suffix, TextureFormatSelectionInternal::kDDSExtension );
-        return string( path.view() );
+        return path.toString();
     }
 } // namespace sw
 

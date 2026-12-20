@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Common/Workspace/Asset/EditorReflectedItemModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Physics/PhysicsBodyType.h"
@@ -39,9 +39,6 @@ namespace sw::editor
     class AssetWriter;
 
     struct PropertyShapeHandle;
-
-    class DocumentEditRecorder;
-    class ReflectedXMLDocument;
 
     /** @brief 물리 에셋의 바디 하나의 요약(표시용)입니다. 순서는 에셋 바디 순서이고 래그돌 바디 번호와 같다. */
     struct RagdollPreviewBodyRow
@@ -91,7 +88,7 @@ namespace sw::editor
      * @class RagdollPreviewViewModel
      * @brief 래그돌 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class RagdollPreviewViewModel : public EditorDocumentModel<RagdollPreviewDocument>
+    class RagdollPreviewViewModel : public EditorReflectedItemModel<RagdollPreviewDocument>
     {
     public:
         /// @brief 충격의 처음 값(N*s)입니다.
@@ -137,18 +134,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 편집 — 고른 바디의 프로퍼티를 그리드가, 셰이프 크기를 뷰포트 손잡이가 고치면 그 칸만 원문에 쓴다(`ReflectedXMLDocument`).
         // ------------------------------------------------------------------------------
-        /** @brief 편집 알림 창구를 겁니다(패널이 만들 때 한 번). */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder );
-        /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
-        string captureText() const;
+        // 편집 알림 창구 · 원문 · 편집 가능 · 부모 id 는 기반(`EditorReflectedItemModel`)이다.
         /** @brief 되돌리기 단계의 원문을 적용합니다. 읽지 못하면 문서를 그대로 두고 false 입니다(`ReflectedXMLDocument::applyText`). */
         [[nodiscard]] bool applyText( string_view text );
         /** @brief 원문을 읽은 자리에 쓰고 다음 `syncBody` 가 몸을 다시 놓게 합니다. 쓰지 못하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
-        /** @brief 이 에셋을 고칠 수 있으면 true 입니다. 물려받은 에셋(`_base`)은 부모와 다른 칸만 쓴다. */
-        [[nodiscard]] bool isEditable() const;
-        /** @brief 물려받은 부모의 에셋 id 입니다. 부모가 없으면 빈 글입니다. */
-        const string& getBaseID() const;
         /** @brief 고른 바디의 그리드가 감출 칸입니다 — 부모에 있는 바디의 본(열쇠)은 바꾸면 다른 바디가 된다. */
         vector<hashed_string> collectHiddenProperties() const;
         /** @brief 고른 바디의 인스턴스와 형식입니다(그리드 대상). 없으면 nullptr 입니다. */
@@ -200,15 +190,14 @@ namespace sw::editor
         [[nodiscard]] bool findSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation );
 
     private:
-        unique_ptr<ReflectedXMLDocument> _pDocument;      ///< 편집 사본(원문이 정본)
-        DiskPath                         _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다
-        vector<RagdollPreviewBodyRow>    _listBodyRow;
-        EditorPreviewPrefabSlot          _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
-        string                           _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
-        float32                          _impulse;
-        ListSelection                    _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
-        uint8                            _bDrawSkeleton;
-        uint8                            _bDrawBodies;
-        uint8                            _bDrawJoints;
+        DiskPath                      _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다
+        vector<RagdollPreviewBodyRow> _listBodyRow;
+        EditorPreviewPrefabSlot       _body;             ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, Reset 도 다시 놓을 차례를 켠다)
+        string                        _spawnedAssetPath; ///< 몸의 래그돌에 건 물리 에셋 경로
+        float32                       _impulse;
+        ListSelection                 _selectedBody; ///< 표에서 고른 바디 번호(-1 이면 없음)
+        uint8                         _bDrawSkeleton;
+        uint8                         _bDrawBodies;
+        uint8                         _bDrawJoints;
     };
 } // namespace sw::editor

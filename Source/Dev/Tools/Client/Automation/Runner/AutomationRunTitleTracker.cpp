@@ -36,7 +36,7 @@ namespace sw
         if ( input._scenarioName.empty() == false && input._stepKind.empty() == false )
             summary.appendFormat( " \xC2\xB7 step %# %#", input._stepNumber, input._stepKind );
         summary.appendFormat( " \xC2\xB7 f%#", input._frame );
-        return string( summary.view() );
+        return summary.toString();
     }
 
     string AutomationRunTitleInput::makeWindowTitle( const AutomationRunTitleInput& input )
@@ -52,7 +52,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "[Scenario] %# step %# %# frame %#", scenarioName, stepNumber, stepKind, frame );
-        return string( line.view() );
+        return line.toString();
     }
 
     namespace

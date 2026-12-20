@@ -340,11 +340,10 @@ namespace sw
         void setShaderPath( string_view shaderPath );
 
         /**
-         * @brief 셰이더 경로의 해시입니다(경로가 바뀔 때만 다시 계산합니다).
-         * @details GPUScene 이 배치 키를 만들 때 인스턴스마다 부른다. 경로는 머티리얼 수명 동안 거의 바뀌지 않으므로
-         *          정의(define) 해시와 같은 더티 플래그 방식으로 캐시한다.
+         * @brief 셰이더 경로의 해시입니다(`setShaderPath` 가 경로를 바꿀 때 다시 계산합니다).
+         * @details GPUScene 이 배치 키를 만들 때 인스턴스마다 부른다.
          */
-        uint64 getShaderPathHash() const;
+        uint64 getShaderPathHash() const { return _shaderPathHash; }
         /** @brief 머티리얼 이름을 반환합니다. */
         const string& getName() const { return _desc._name; }
         /**
@@ -460,13 +459,12 @@ namespace sw
         vector<hashed_string>                    _listPropertyName;      ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
         mutable MaterialDefineCache _defineCache;
-        mutable uint64              _cachedShaderPathHash;
-        MaterialQualityLevel        _qualityLevel; ///< `setQualityCap`
-        uint32                      _maxShaderLOD; ///< `setQualityCap`
-        mutable uint8               _bShaderPathHashDirty : 1;
-        uint8                       _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
-        uint8                       _bAwaitingColorSpace  : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
-        [[maybe_unused]] uint8      _reservedMaterial     : 5;
+        uint64                      _shaderPathHash;          ///< `getShaderPathHash`
+        MaterialQualityLevel        _qualityLevel;            ///< `setQualityCap`
+        uint32                      _maxShaderLOD;            ///< `setQualityCap`
+        uint8                       _bShaderLayoutSynced : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
+        uint8                       _bAwaitingColorSpace : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
+        [[maybe_unused]] uint8      _reservedMaterial    : 6;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;

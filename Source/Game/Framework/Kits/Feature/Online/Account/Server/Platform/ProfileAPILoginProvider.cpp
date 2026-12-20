@@ -55,7 +55,9 @@ namespace sw
         const string&                             profileURL = _settings._profileURL.str();
         url.appendFormat( "%#%#%#=%#&%#=%#&%#=%#", profileURL, profileURL.find( '?' ) == string::npos ? "?" : "&", _settings._keyParam, _key.reveal(),
                           _settings._ticketParam, ticket, _settings._identityParam, _settings._identity );
-        return string( url.view() );
+        string result = url.toString();
+        url.secureZero(); // 서버 비밀 키와 티켓이 스택 버퍼에 남지 않게 한다
+        return result;
     }
 
     uint64 ProfileAPILoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*now*/ )

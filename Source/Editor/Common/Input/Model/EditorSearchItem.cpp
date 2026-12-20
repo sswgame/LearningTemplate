@@ -65,7 +65,7 @@ namespace sw::editor
             item._category = "Panel";
             StringBuilder<constant::buffer::kMax256> titleBuilder;
             titleBuilder.appendFormat( "Open Panel: %#", panel._title );
-            item._title  = string( titleBuilder.view() );
+            item._title  = titleBuilder.toString();
             item._detail = "Editor Panel";
             item._key    = panel._id;
             inoutListItem.push_back( std::move( item ) );
@@ -86,7 +86,7 @@ namespace sw::editor
             item._title    = string{ pObject->getName().c_str() };
             StringBuilder<constant::buffer::kMax256> detailBuilder;
             detailBuilder.appendFormat( "Scene GameObject (ID: %#)", pObject->getObjectID() );
-            item._detail   = string( detailBuilder.view() );
+            item._detail   = detailBuilder.toString();
             item._objectID = pObject->getObjectID();
             // 칸 필터(type: · tag: · is:)가 볼 값 — 이미 있는 데이터(컴포넌트 유형 · 태그 · 활성)만 싣는다.
             for ( const Component* pComponent : pObject->getComponents() )
@@ -96,7 +96,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> facetBuilder;
                     facetBuilder.appendFormat( "type:%#", pType->_name.c_str() );
-                    item._listFacet.push_back( string( facetBuilder.view() ) );
+                    item._listFacet.push_back( facetBuilder.toString() );
                 }
             }
             for ( const TagID& tag : pObject->getTags().getTags() )
@@ -106,7 +106,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> facetBuilder;
                     facetBuilder.appendFormat( "tag:%#", pTagName );
-                    item._listFacet.push_back( string( facetBuilder.view() ) );
+                    item._listFacet.push_back( facetBuilder.toString() );
                 }
             }
             item._listFacet.push_back( pObject->isActiveInHierarchy() ? "is:active" : "is:inactive" );
@@ -176,7 +176,7 @@ namespace sw::editor
             // `type:` 칸은 에셋 종류다(유니티 검색의 `t:AnimationClip`) — 같은 이름 조각을 든 다른 종류(짝 애니메이션 데이터)를 거른다.
             StringBuilder<constant::buffer::kMax256> facetBuilder;
             facetBuilder.appendFormat( "type:%#", entry._category );
-            item._listFacet.push_back( string( facetBuilder.view() ) );
+            item._listFacet.push_back( facetBuilder.toString() );
             inoutListItem.push_back( std::move( item ) );
         }
     }

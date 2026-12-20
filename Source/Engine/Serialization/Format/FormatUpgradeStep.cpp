@@ -119,7 +119,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> name;
         name.appendFormat( "%#:%#:%#", pDomain, _pKind != nullptr ? _pKind : "", _fromVersion );
-        return string( name.view() );
+        return name.toString();
     }
 
     bool FormatUpgradeStep::upgrade( string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )

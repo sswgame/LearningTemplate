@@ -155,11 +155,6 @@ namespace sw
         }
     }
 
-    shared_ptr<const ShaderCompileResult> RHIShaderRequest::compile( const ShaderCompileDesc& desc )
-    {
-        return engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( desc );
-    }
-
     bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
         RHIGraphicsShaderRequest request                 = resolveGraphics( desc, targetFormat );
@@ -179,7 +174,7 @@ namespace sw
             // 붙는 스테이지는 listStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
             for ( ShaderCompileDesc* pStage : request.listStages() )
             {
-                const shared_ptr<const ShaderCompileResult> pResult = compile( *pStage );
+                const shared_ptr<const ShaderCompileResult> pResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
                 if ( pResult->_bSuccess == false )
                 {
                     const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
@@ -224,7 +219,7 @@ namespace sw
     bool RHIShaderRequest::buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
     {
         const ShaderCompileDesc                     csDesc    = resolveCompute( shaderPath, entryPoint, listDefine, targetFormat );
-        const shared_ptr<const ShaderCompileResult> pCSResult = compile( csDesc );
+        const shared_ptr<const ShaderCompileResult> pCSResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( csDesc );
         if ( pCSResult->_bSuccess == false || pCSResult->_bytecode.empty() )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeShaderCompileFailed", "createComputePipelineState: compute shader compile failed '%#'", shaderPath );
@@ -247,11 +242,10 @@ namespace sw
     uint32 RHIShaderRequest::computeConsumedVertexAttributeMask( const ShaderReflectionData& vertexReflection )
     {
         static_assert( constant::render::kVertexAttributeCount <= 32u, "정점 속성 마스크가 uint32 를 넘는다" );
-        const ShaderReflectionData& reflection = vertexReflection;
-        uint32                      mask{ 0 };
+        uint32 mask{ 0 };
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
-            for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
+            for ( const ShaderVertexInputInfo& input : vertexReflection._listVertexInput )
             {
                 // 시맨틱 이름으로 대조한다 — DX 리플렉션의 location(시그니처 레지스터)은 선언 순서라 위치만 받는 셰이더(VertexPositionInput)에서 표의 칸과 다르다.
                 // 두 형식 표의 시맨틱은 같다. 시맨틱 인덱스는 표에 하나뿐이라(TEXCOORD0) 보지 않는다.

@@ -496,27 +496,8 @@ namespace sw
                 return bRead && chunk.isFullyRead();
             }
 
-            // 파일의 정점은 압축 배치이고 메모리의 `MeshVertex`(float32 16 개)와 크기가 다르다 — 배치를 바꾸면 `kFormat` 의 판을 올리고 모델을 다시 임포트한다.
-            static_assert( MeshAssetFormat::kVertexSize == 3 * sizeof( float32 ) + 2 * sizeof( OctahedralNormal ) + sizeof( unorm16x2 ) + sizeof( unorm8x4 ) + sizeof( uint32 ),
-                           "kVertexSize must match the packed layout (position, normal, tangent, uv, color, flags)" );
-            static_assert( MeshAssetFormat::kHeaderSize == 28 + sizeof( UVBounds ), "kHeaderSize must hold the fixed fields and the UV bounds" );
-            static_assert( MeshAssetFormat::kSkinVertexSize == 4 * sizeof( uint16 ) + 4 * sizeof( float32 ), "kSkinVertexSize must match the skin layout" );
-
-            /**
-             * @brief 머리 칸에 적는 원점에서 가장 먼 정점까지의 거리입니다. `Mesh::getBoundingRadius` 는 상자 중심 기준이라 이 값과 다르고, 런타임은 이 칸을 읽지 않는다.
-             * @details 칸을 지우면 머리 배치가 바뀌어 모든 `.mesh` 를 다시 임포트해야 하므로 형식을 다시 바꿀 때 함께 지운다.
-             */
-            static float32 computeBoundingRadius( const vector<MeshVertex>& listVertex )
-            {
-                float32 maxLengthSquared = 0.0f;
-                for ( const MeshVertex& vertex : listVertex )
-                {
-                    const float32 lengthSquared = vertex._arrPosition[0] * vertex._arrPosition[0] + vertex._arrPosition[1] * vertex._arrPosition[1] +
-                                                  vertex._arrPosition[2] * vertex._arrPosition[2];
-                    maxLengthSquared = MathUtil::max( maxLengthSquared, lengthSquared );
-                }
-                return MathUtil::sqrt( maxLengthSquared );
-            }
+            // 파일 배치의 크기는 `MeshAssetFormat` 의 상수 하나가 정본이다(메모리 형식의 sizeof 는 파일 바이트와 무관). 쓰기 바이트 수와의 일치는 TestMeshIndices · TestMeshSkinBinding 이 본다.
+            // 배치를 바꾸면 `kFormat` 의 판을 올리고 모델을 다시 임포트한다.
 
             /**
              * @brief 정점 @p vertexCount 개를 읽어 풉니다. 잘렸거나 유한하지 않은 위치가 있거나 플래그에 모르는 비트가 있으면 false 입니다.
@@ -778,7 +759,8 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listVertex.size() ) );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listIndex.size() ) );
         ByteOrderCodec::appendUint32( outBytes, kVertexSize );
-        ByteOrderCodec::appendFloat32( outBytes, MeshAssetFormatInternal::computeBoundingRadius( data._listVertex ) );
+        // 머리 칸은 원점에서 가장 먼 정점까지의 거리다(`Mesh::getBoundingRadius` 는 상자 중심 기준). 런타임은 이 칸을 읽지 않고, 칸을 지우면 모든 `.mesh` 를 다시 임포트해야 하므로 형식을 다시 바꿀 때 함께 지운다.
+        ByteOrderCodec::appendFloat32( outBytes, Mesh::computeBoundingRadius( data._listVertex, float3{} ) );
         ByteOrderCodec::appendUint32( outBytes, skinBoneCount );
         // UV 경계는 기본 정점과 모든 LOD 를 덮는다(LOD 의 UV 가 같은 사각형으로 정규화된다).
         const MeshAssetFormatInternal::UVBounds uvBounds = MeshAssetFormatInternal::computeUVBounds( data._listVertex, data._listLOD );

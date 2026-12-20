@@ -73,27 +73,27 @@ namespace sw
                 if ( pPlayer == nullptr || pNetPawn == nullptr )
                     return false;
                 if ( key == "ShotCount" )
-                    outValue.setNumber( static_cast<float64>( pPlayer->getShotCount() ) );
+                    outValue.setNumber( pPlayer->getShotCount() );
                 else if ( key == "HitCount" )
-                    outValue.setNumber( static_cast<float64>( pPlayer->getHitCount() ) );
+                    outValue.setNumber( pPlayer->getHitCount() );
                 else if ( key == "RewoundShots" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getRewoundShotCount() ) );
+                    outValue.setNumber( pNetPawn->getRewoundShotCount() );
                 else if ( key == "RewoundHits" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getRewoundHitCount() ) );
+                    outValue.setNumber( pNetPawn->getRewoundHitCount() );
                 else if ( key == "RewindTicks" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getLastRewindTicks() ) );
+                    outValue.setNumber( pNetPawn->getLastRewindTicks() );
                 else if ( key == "Corrections" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getCorrectionCount() ) );
+                    outValue.setNumber( pNetPawn->getCorrectionCount() );
                 else if ( key == "ClaimsSent" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getSentClaimCount() ) );
+                    outValue.setNumber( pNetPawn->getSentClaimCount() );
                 else if ( key == "ClaimsConfirmed" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getConfirmedClaimCount() ) );
+                    outValue.setNumber( pNetPawn->getConfirmedClaimCount() );
                 else if ( key == "ClaimsRejected" )
-                    outValue.setNumber( static_cast<float64>( pNetPawn->getRejectedClaimCount() ) );
+                    outValue.setNumber( pNetPawn->getRejectedClaimCount() );
                 else if ( key == "MeleeSweeps" )
-                    outValue.setNumber( static_cast<float64>( countMeleeSweeps() ) );
+                    outValue.setNumber( countMeleeSweeps() );
                 else if ( key == "EnemyCount" )
-                    outValue.setNumber( static_cast<float64>( countEnemies( *pPlayer ) ) );
+                    outValue.setNumber( countEnemies( *pPlayer ) );
                 else
                     return false;
                 return true;

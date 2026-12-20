@@ -129,7 +129,7 @@ namespace sw
                             builder.appendFormat( ":%#", UIStyleState::kArrName[index] );
                     }
                     builder.appendFormat( " %#", WidgetStyle::StaticType()->getPropertiesWithBase()[static_cast<size_t>( field )]._name.view() );
-                    _missing = string( builder.view() );
+                    _missing = builder.toString();
                 }
             };
 

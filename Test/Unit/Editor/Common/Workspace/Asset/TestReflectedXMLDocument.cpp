@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
+#include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -117,7 +117,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, FailedLoadKeepsThePreviousDocument )
 /** @brief [ReflectedXMLDocumentTest] 열지 못해 비운 문서는 에셋 경로에 쓰지 않는다 — 빈 글이 열린 에셋을 덮지 않는다. 연 문서는 원문을 쓴다 */
 SW_TEST_CASE( ReflectedXMLDocumentTest, EmptyDocumentDoesNotOverwriteTheAsset )
 {
-    using Internal = ReflectedXMLDocumentTestInternal;
+    using Internal          = ReflectedXMLDocumentTestInternal;
     const AbsolutePath path = test::makeScratchPath( "fire.vfx.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, Internal::kEffect ).has_value() );
     AssetWriter          writer;

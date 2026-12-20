@@ -100,10 +100,9 @@ namespace sw
     class NetSimSampleGame final : public INetSimGame
     {
     public:
-        static constexpr const utf8* kName             = "Sample: avatars"; ///< `NetSimGameRegistry` 에 등록하는 이름
-        static constexpr const utf8* kAvatarNamePrefix = "Avatar";          ///< 아바타 오브젝트 이름의 앞(`Avatar1`, `Avatar2` …)
-        static constexpr uint32      kAvatarType       = 1;                 ///< 아바타 복제 객체의 타입 번호
-        static constexpr int32       kSlotCount        = 4;                 ///< 시작 위치 슬롯의 수(연결 번호로 가로 줄에 나눠 스폰한다)
+        static constexpr const utf8* kName       = "Sample: avatars"; ///< `NetSimGameRegistry` 에 등록하는 이름
+        static constexpr uint32      kAvatarType = 1;                 ///< 아바타 복제 객체의 타입 번호
+        static constexpr int32       kSlotCount  = 4;                 ///< 시작 위치 슬롯의 수(연결 번호로 가로 줄에 나눠 스폰한다)
 
         explicit NetSimSampleGame( const NetSimSampleSettings& settings = {} );
 

@@ -20,11 +20,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Window/SplashStartupHandshake.h"
+#include "Engine/Window/SplashWindow.h"
 
 namespace sw
 {
-    class SplashWindow;
-
     /** @brief `LinuxSplashChannel::waitForEvents` 가 깬 까닭(비트)입니다. */
     enum class LinuxSplashWakeReason : uint8
     {
@@ -42,6 +41,12 @@ namespace sw
         vector<uint8> _listScaledPixel; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
+
+        // 상태 글 · 진행 막대의 자리(창 가장자리에서 픽셀). X11 · Wayland 가 같은 배치로 그린다.
+        static constexpr int32 kMargin         = 32;
+        static constexpr int32 kTextBaselineUp = 50; ///< 창 아래에서 상태 글 기준선까지
+        static constexpr int32 kBarBottomUp    = 30; ///< 창 아래에서 막대 위쪽까지
+        static constexpr int32 kBarHeight      = 4;
 
         /** @brief @p splash 의 크기 · 줄인 이미지와 제목(비면 "SW Engine")을 담습니다. X11 · Wayland 의 `open` 이 같이 쓴다. */
         [[nodiscard]] static LinuxSplashFrame capture( const SplashWindow& splash, const utf8* pTitle );
@@ -135,5 +140,28 @@ namespace sw
     private:
         shared_ptr<LinuxSplashChannel> _pChannel; ///< 합류할 스레드가 있을 때만 있다
         thread                         _thread;   ///< 마지막에 둔다. 다른 칸이 다 선 뒤에 시작하고 먼저 합류한다
+    };
+
+    /**
+     * @class LinuxSplashBackend
+     * @brief X11 · Wayland 스플래시 백엔드가 같이 쓰는 몸통입니다. 스레드 · 프레임 캡처 · 다시 그리기 · 닫기를 한 번 적고, 파생은 창 시스템별 스레드 본문 하나만 낸다.
+     * @details 닫기는 `LinuxSplashThread` 의 소멸자가 한다(스레드가 창 시스템 객체를 모두 놓고 끝난다).
+     */
+    class LinuxSplashBackend : public ISplashBackend
+    {
+    public:
+        /** @brief 스플래시 스레드 본문입니다. @p frame 은 본문이 끝날 때까지 산다. 창 객체를 잡지 않는다(`LinuxSplashThread` 머리말). */
+        using BodyFunction = void ( * )( LinuxSplashChannel& channel, const LinuxSplashFrame& frame );
+
+        [[nodiscard]] bool open( const SplashWindow& splash, const utf8* pTitle ) override;
+        void               redraw( const SplashWindow& splash ) override;
+        void               close() override;
+
+    protected:
+        explicit LinuxSplashBackend( BodyFunction pfnBody );
+
+    private:
+        BodyFunction      _pfnBody;
+        LinuxSplashThread _splashThread;
     };
 } // namespace sw

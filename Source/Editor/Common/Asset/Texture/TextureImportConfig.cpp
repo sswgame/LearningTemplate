@@ -230,7 +230,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kKindKey, makeKindListInternal() );
-            match._error = string( errorBuilder.view() );
+            match._error = errorBuilder.toString();
             return match;
         }
         match._rule = getKindRule( *kind );
@@ -238,13 +238,13 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: an import override in the .meta is not a texture rule setting or its value cannot be read (see the error above).", label );
-            match._error = string( errorBuilder.view() );
+            match._error = errorBuilder.toString();
         }
         else if ( isSRGBWithoutPairInternal( match._rule ) )
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label, TextureImportFormatTable::getName( match._rule._format ) );
-            match._error = string( errorBuilder.view() );
+            match._error = errorBuilder.toString();
         }
         match._bMatched = match.hasError() == false;
         return match;

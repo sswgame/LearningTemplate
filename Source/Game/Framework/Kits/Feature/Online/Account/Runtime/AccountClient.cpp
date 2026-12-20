@@ -43,7 +43,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "error %#, result %#", static_cast<int32>( _errorCode ), static_cast<int32>( _result._result ) );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     AccountClient::AccountClient()

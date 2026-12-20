@@ -63,7 +63,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> builder;
                 builder.appendFormat( pFormat, args... );
-                return string( builder.view() );
+                return builder.toString();
             }
 
             /** @brief 슬롯이 키보드나 마우스 장치인지 반환합니다. */
@@ -126,7 +126,7 @@ namespace sw
                                 builder.appendFormat( "%# + ", info._pGlyph );
                         }
                         builder.appendFormat( "%# ]", slotToGlyph( binding._arrSlot[0], device ) );
-                        return string( builder.view() );
+                        return builder.toString();
                     }
                     case BindingKind::AnyKey:
                     {
@@ -217,6 +217,6 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> builder;
         builder.appendFormat( "[ %# ]", InputGlyphResolverInternal::slotToGlyph( slot, style ) );
-        return string( builder.view() );
+        return builder.toString();
     }
 } // namespace sw

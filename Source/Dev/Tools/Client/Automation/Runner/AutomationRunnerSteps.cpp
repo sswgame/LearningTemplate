@@ -752,7 +752,7 @@ namespace sw
                 waitingForBuilder.append( "the render to settle (the view history restarted - waiting for its first drawn frame)" );
             else
                 waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName.c_str(), condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
-            const string             waitingFor = string( waitingForBuilder.view() );
+            const string             waitingFor = waitingForBuilder.toString();
             const AutomationStepHold hold       = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, waitingFor );
             if ( hold == AutomationStepHold::Hold )
                 return hold;

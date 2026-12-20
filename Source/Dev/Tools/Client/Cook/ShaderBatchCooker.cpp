@@ -539,7 +539,7 @@ namespace sw
                         continue;
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
                     labelBuilder.appendFormat( "%# %# [%#]", listTask[index]._source.c_str(), listTask[index]._pRequest->_entryPoint, ShaderCooker::getSubfolderForFormat( listTask[index]._format ) );
-                    Overlap& overlap = mapOverlap[string( labelBuilder.view() )];
+                    Overlap& overlap = mapOverlap[labelBuilder.toString()];
                     ++overlap._variantCount;
                     overlap._uniqueHash.insert( listResult[index]._bytecodeHash );
                     uniqueHash.insert( listResult[index]._bytecodeHash );

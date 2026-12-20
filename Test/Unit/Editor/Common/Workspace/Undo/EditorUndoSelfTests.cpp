@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Time/MonotonicClock.h"
+
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -99,9 +101,41 @@ namespace sw::editor
                     workspace.markSceneSaved();
                 return test::TestStep::Done;
             }
+
+            /**
+             * @brief 되돌리기 스냅샷 한 장(편집마다 전 · 후 두 번 찍는다)의 XML 직렬화 비용을 잽니다. 판정 없이 값만 로그로 남기고 문턱은 통합이 정한다.
+             * @details 편집 한 번은 이 값의 두 배다(`EditorTransaction::modify`). 빈 오브젝트라 직렬화기 고정 비용의 바닥값이다.
+             */
+            static test::TestStep runSnapshotCaptureCost( test::TestStepContext& context )
+            {
+                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
+                if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
+                    return test::TestStep::Done;
+                GameObjectManager& manager = *pScene->getObjectManager();
+                GameObject* const  pObject = manager.createGameObject( hashed_string( "UndoCaptureCostProbe" ) );
+                if ( context.expect( pObject != nullptr, "the probe object could not be created" ) == false )
+                    return test::TestStep::Done;
+
+                static constexpr uint32 kRepeatCount = 200;
+                uint64                  xmlBytes     = 0;
+                const Stopwatch         watch;
+                for ( uint32 round = 0; round < kRepeatCount; ++round )
+                {
+                    const expected<ObjectSnapshot> snapshot = EditorTransaction::captureSnapshot( pObject );
+                    if ( context.expect( snapshot.has_value(), "a live object did not capture a snapshot" ) == false )
+                        break;
+                    xmlBytes = snapshot->_xml.size();
+                }
+                SW_LOG_INFO_ID( "UndoSelfTests.SnapshotCaptureCost", "undo snapshot of an empty object: %# ns per capture, %# bytes of XML", watch.getElapsed().toNanoseconds() / kRepeatCount,
+                                xmlBytes );
+
+                manager.destroyGameObject( pObject );
+                return test::TestStep::Done;
+            }
         };
     } // namespace
 
+    SW_EDITOR_SELF_TEST( undo, snapshotCaptureCost, &EditorUndoSelfTestsInternal::runSnapshotCaptureCost )
     SW_EDITOR_SELF_TEST( undo, historySurvivesHandoff, &EditorUndoSelfTestsInternal::runHistorySurvivesHandoff )
     SW_EDITOR_SELF_TEST( undo, uncapturedSnapshotMarksUnsaved, &EditorUndoSelfTestsInternal::runUncapturedSnapshotMarksUnsaved )
 

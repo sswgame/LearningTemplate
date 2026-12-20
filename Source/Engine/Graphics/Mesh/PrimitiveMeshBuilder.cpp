@@ -579,42 +579,61 @@ namespace sw
         constexpr uint32 kRoundSliceCount   = 16; ///< 회전체(구 · 실린더 · 캡슐 · 원뿔)의 둘레 분할 수
         constexpr uint32 kGrassBladeCount   = 8;  ///< 풀 포기의 잎 수
 
-        /** @brief 내장 도형 생성 함수입니다. 차례는 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 같다 — 이름을 더하고 함수를 빠뜨리면 컴파일이 멈춘다. */
-        constexpr PrimitiveCreateFunction kArrPrimitiveCreate[] = {
-            &PrimitiveMeshBuilder::createUnitCube, // Cube
-            &createBuiltinQuad,                    // Quad
-            &createBuiltinSprite,                  // Sprite
-            []
-        { return PrimitiveMeshBuilder::createPlane(); }, // Plane
-            []
-        { return PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ); }, // PlaneDense
-            []
-        { return createBuiltinSphere( kSphereStackCount, kRoundSliceCount ); }, // Sphere
-            []
-        { return createBuiltinCylinder( kRoundSliceCount ); }, // Cylinder
-            []
-        { return createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ); }, // Capsule
-            []
-        { return createBuiltinCone( kRoundSliceCount ); }, // Cone
-            []
-        { return createBuiltinGrassClump( kGrassBladeCount ); }, // GrassClump
+        /** @brief 내장 도형 하나의 이름과 생성 함수입니다. */
+        struct PrimitiveShape
+        {
+            string_view             _name;
+            PrimitiveCreateFunction _create;
         };
-        static_assert( SW_COUNT_OF( kArrPrimitiveCreate ) == SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ), "내장 도형 이름마다 생성 함수가 하나다" );
+
+        /** @brief 내장 도형 표입니다. 이름은 `MeshAssetFormat::kArrBuiltinName` 과 같은 철자 · 같은 차례여야 한다(아래 단언이 이름마다 견준다). */
+        constexpr PrimitiveShape kArrPrimitiveShape[] = {
+            {      "Cube",                                                                 &PrimitiveMeshBuilder::createUnitCube},
+            {      "Quad",                                                                                    &createBuiltinQuad},
+            {    "Sprite",                                                                                  &createBuiltinSprite},
+            {     "Plane",                                                []
+                                                { return PrimitiveMeshBuilder::createPlane(); }       },
+            {"PlaneDense", []
+ { return PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ); }       },
+            {    "Sphere",                         []
+                         { return createBuiltinSphere( kSphereStackCount, kRoundSliceCount ); }       },
+            {  "Cylinder",                                          []
+                                          { return createBuiltinCylinder( kRoundSliceCount ); }       },
+            {   "Capsule",                       []
+                       { return createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ); }       },
+            {      "Cone",                                              []
+                                              { return createBuiltinCone( kRoundSliceCount ); }       },
+            {"GrassClump",                                        []
+                                        { return createBuiltinGrassClump( kGrassBladeCount ); }       },
+        };
+
+        constexpr bool isShapeTableMatchingNames()
+        {
+            if ( SW_COUNT_OF( kArrPrimitiveShape ) != SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ) )
+                return false;
+            for ( size_t index = 0; index < SW_COUNT_OF( kArrPrimitiveShape ); ++index )
+            {
+                if ( kArrPrimitiveShape[index]._name != MeshAssetFormat::kArrBuiltinName[index] )
+                    return false;
+            }
+            return true;
+        }
+        static_assert( isShapeTableMatchingNames(), "내장 도형 표는 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 철자 · 차례가 같다" );
 
         /**
-         * @brief 프리미티브 id 의 이름 표 칸입니다. 모르면 nullptr 입니다.
+         * @brief 프리미티브 id 의 도형 표 칸입니다. 모르면 nullptr 입니다.
          * @details 만들기와 공유 캐시가 같은 판정을 써야 합니다. id 는 표의 철자 그대로만 받는다 — 별칭(`Rect` · `Ground`)과 대소문자 무시는
          *          같은 기하를 여러 철자로 적게 해 캐시 자리와 배치를 가르므로 두지 않는다. 빈 id 는 큐브다(기본 메시).
-         *          이름 표는 메시 종류의 내장 이름(`MeshAssetFormat::kArrBuiltinName`) 한 벌이다 — 타입 있는 메시 칸이 받는 이름과 여기서 만드는 이름이 갈라지지 않는다.
+         *          철자는 메시 종류의 내장 이름(`MeshAssetFormat::kArrBuiltinName`)과 같다 — 타입 있는 메시 칸이 받는 이름과 여기서 만드는 이름이 갈라지지 않는다.
          */
-        const string_view* findBuiltinName( const string_view meshID )
+        const PrimitiveShape* findShape( const string_view meshID )
         {
             if ( meshID.empty() )
-                return &MeshAssetFormat::kArrBuiltinName[0];
-            for ( const string_view& name : MeshAssetFormat::kArrBuiltinName )
+                return &kArrPrimitiveShape[0];
+            for ( const PrimitiveShape& shape : kArrPrimitiveShape )
             {
-                if ( name == meshID )
-                    return &name;
+                if ( shape._name == meshID )
+                    return &shape;
             }
             return nullptr;
         }
@@ -623,11 +642,11 @@ namespace sw
     shared_ptr<Mesh> PrimitiveMeshBuilder::createPrimitive( string_view meshID, PrimitiveVertexColor vertexColor )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const string_view*    pName = findBuiltinName( meshID );
-        if ( pName == nullptr )
+        const PrimitiveShape* pShape = findShape( meshID );
+        if ( pShape == nullptr )
             return {};
 
-        shared_ptr<Mesh> pMesh = kArrPrimitiveCreate[pName - MeshAssetFormat::kArrBuiltinName]();
+        shared_ptr<Mesh> pMesh = pShape->_create();
         if ( pMesh == nullptr )
             return pMesh;
         vector<MeshVertex> listVertex = pMesh->getCPUView().getVertices();
@@ -652,15 +671,15 @@ namespace sw
     shared_ptr<Mesh> PrimitiveMeshBuilder::acquirePrimitive( string_view meshID )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const string_view*    pName = findBuiltinName( meshID );
-        if ( pName == nullptr )
+        const PrimitiveShape* pShape = findShape( meshID );
+        if ( pShape == nullptr )
             return {};
 
         // 캐시는 약한 참조다. 소유는 쓰는 쪽에 있고, 마지막 사용자가 놓으면 메시도 같이 사라진다.
         // 그래서 디바이스가 내려갈 때 이 표가 붙들고 있는 GPU 자원이 없다. 표의 글은 문자열 리터럴이라 끝에 0 이 있다.
         // 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다.
         AssetCache<PrimitiveMeshCachePolicy>& cache = engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>();
-        return cache.acquire( hashed_string( pName->data() ), []( const hashed_string& canonicalID )
+        return cache.acquire( hashed_string( pShape->_name.data() ), []( const hashed_string& canonicalID )
         { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); } );
     }
 } // namespace sw

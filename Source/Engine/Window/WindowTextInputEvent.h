@@ -70,10 +70,6 @@ namespace sw
         bool          isEmpty() const { return _text.empty(); }
 
     private:
-        /** @brief @p characterIndex 번째 글자의 바이트 자리입니다. 넘으면 글 끝입니다. */
-        size_t findByteOffset( uint32 characterIndex ) const;
-
-    private:
         string _text;
     };
 } // namespace sw

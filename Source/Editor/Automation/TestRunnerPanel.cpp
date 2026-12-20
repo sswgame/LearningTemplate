@@ -101,7 +101,7 @@ namespace sw::editor
                 return string{};
             StringBuilder<constant::buffer::kMax32> flagBuilder;
             flagBuilder.appendFormat( " -%#", pFlag );
-            return string( flagBuilder.view() );
+            return flagBuilder.toString();
         }
 
     public:
@@ -324,7 +324,7 @@ namespace sw::editor
                     _externalRunKind = ExternalRunKind::UnitTestRun;
                     StringBuilder<constant::buffer::kMax256> titleBuilder;
                     titleBuilder.appendFormat( "App -test -test-filter=%#", filter );
-                    _externalTitle = string( titleBuilder.view() );
+                    _externalTitle = titleBuilder.toString();
                 }
             }
         }

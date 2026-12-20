@@ -88,7 +88,7 @@ namespace sw
                                    rewind.getByteCount() / 1024u, history.c_str() );
                 if ( rewind.isScrubbing() )
                     line.appendFormat( ", scrubbing %# s ago", static_cast<float32>( rewind.getLatestTime() - rewind.getScrubTime() ) );
-                return string( line.view() );
+                return line.toString();
             }
 
             static DevCommandResult runAnimationRewind( const vector<string>& listArgument )
@@ -148,7 +148,7 @@ namespace sw
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return DevCommandReply::ok( replyBuilder.toString() );
             }
 
             static DevCommandResult runAnimationRewindScrub( const vector<string>& listArgument )

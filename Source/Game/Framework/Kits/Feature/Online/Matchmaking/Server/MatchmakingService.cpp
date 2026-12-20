@@ -52,8 +52,7 @@ namespace sw
         _pQueue      = pQueue;
         _pAgent      = pAgent;
         _presenceFinds.link( pPresence );
-        initializeCalls( metricRegistry, "matchmaking" );
-        setReady( pPartyLobby != nullptr && pQueue != nullptr );
+        initializeCalls( metricRegistry, "matchmaking", pPartyLobby != nullptr && pQueue != nullptr );
     }
 
     void MatchmakingService::shutdown()

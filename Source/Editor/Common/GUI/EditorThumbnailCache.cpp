@@ -87,6 +87,8 @@ namespace sw::editor
 
     void* EditorThumbnailCache::findTexture( string_view assetID, float32* pOutAspect )
     {
+        if ( assetID.empty() )
+            return nullptr; // 경로를 정하지 않은 칸 — 읽기를 예약하지 않는다(부르는 쪽이 비었는지 먼저 묻지 않는다)
         // 보이는 칸마다 프레임마다 부른다 — 키를 새로 할당하지 않고 버퍼를 다시 쓴다. 새로 예약할 때만 사본을 만든다.
         PathText::normalizePathInto( assetID, _lookupKey );
         const string& key    = _lookupKey;

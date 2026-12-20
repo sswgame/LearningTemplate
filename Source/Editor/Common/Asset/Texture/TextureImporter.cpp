@@ -678,7 +678,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax64> nameBuilder;
                 nameBuilder.appendFormat( "import%#.stamp", family._suffix );
-                return string( nameBuilder.view() );
+                return nameBuilder.toString();
             }
 
             string_view  getSourceFolderName() const override { return _source.getSourceFolderName(); }
@@ -1058,7 +1058,7 @@ namespace sw::editor
             ruleText.appendFormat( ";coverage=%#", rule._mipCoverageAlphaRef );
         if ( rule._bDilateColor == SW_TRUE )
             ruleText.append( ";dilate=1" );
-        return string( ruleText.view() );
+        return ruleText.toString();
     }
 
     AbsolutePath TextureImporter::makeDefaultImportConfigPath()

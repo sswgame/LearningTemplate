@@ -45,7 +45,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetKind)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
                                                  VisemeTrack::kVoiceFolder );
-                    return string( problemBuilder.view() );
+                    return problemBuilder.toString();
                 }
                 _pDecoder = IVoiceDecoder::find();
                 if ( _pDecoder == nullptr )
@@ -61,7 +61,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "Lip sync settings '%#' could not be read - no viseme track is imported", _tablePath );
-                    return string( problemBuilder.view() );
+                    return problemBuilder.toString();
                 }
                 _tableHash = Hash::compute( tableText, TextCase::Exact );
                 return {};

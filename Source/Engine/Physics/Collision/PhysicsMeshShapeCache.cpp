@@ -68,7 +68,7 @@ namespace sw
                     return key;
                 StringBuilder<constant::buffer::kMax512> builder;
                 builder.appendFormat( "%#|%#", key, section.c_str() );
-                return string( builder.view() );
+                return builder.toString();
             }
         };
     } // namespace

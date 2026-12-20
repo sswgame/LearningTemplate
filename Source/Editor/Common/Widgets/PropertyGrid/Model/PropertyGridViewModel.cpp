@@ -1484,7 +1484,7 @@ namespace sw::editor
         optional<SceneKey>         sceneKey{};
         collectOtherEditTargets( listOther, sceneKey );
         PropertyGridViewModelInternal::requestInvoke( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), method._hashName,
-                                                      string{ textBuilder.view() }, listArgument, _pLastInvokeResult );
+                                                      textBuilder.toString(), listArgument, _pLastInvokeResult );
     }
 
     bool PropertyGridViewModel::isEventBound( const EventInfo& event ) const

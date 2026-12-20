@@ -1332,7 +1332,7 @@ namespace sw
                 const string                             baseName = PackCooker::makePackFileName( domain );
                 StringBuilder<constant::buffer::kMax256> prefixBuilder;
                 prefixBuilder.appendFormat( "%#.", string_view( baseName ).substr( 0, baseName.size() - string_view( ".pack" ).size() ) );
-                const string         prefix( prefixBuilder.view() );
+                const string         prefix = prefixBuilder.toString();
                 vector<AbsolutePath> listStale;
                 vector<string>       listStaleName;
                 for ( const AbsolutePath& packPath : listPackFile )

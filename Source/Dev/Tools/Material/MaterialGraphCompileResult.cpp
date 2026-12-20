@@ -629,7 +629,7 @@ namespace sw
                     }
                     StringBuilder<constant::buffer::kMax128> nameBuilder;
                     nameBuilder.appendFormat( "%#%#", _parameterPrefix, localName );
-                    const string name( nameBuilder.view() );
+                    const string name = nameBuilder.toString();
                     for ( const MaterialGraphField& field : _listField )
                     {
                         if ( field._name != name )
@@ -815,7 +815,7 @@ namespace sw
                         emitTarget().append( "    const " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " " ).append( variableName.view() ).append( " = " ).append( expression ).append( ";\n" );
                         outResult._listOutput.push_back( NamedValue{
                             string{ output._name },
-                            Value{ string{ variableName.view() }, type }
+                            Value{ variableName.toString(), type }
                         } );
                     }
                 }
@@ -1228,7 +1228,7 @@ namespace sw
 
                     StringBuilder<constant::buffer::kMax128> weightNameBuilder;
                     weightNameBuilder.appendFormat( "_%#Weight", node._name );
-                    const string       weightName( weightNameBuilder.view() );
+                    const string       weightName = weightNameBuilder.toString();
                     MaterialGraphField weight;
                     weight._name         = weightName;
                     weight._hlslType     = "float";
@@ -1242,7 +1242,7 @@ namespace sw
                     const string                             previousPrefix = _parameterPrefix;
                     StringBuilder<constant::buffer::kMax128> prefixBuilder;
                     prefixBuilder.appendFormat( "_%#", node._name );
-                    _parameterPrefix = string( prefixBuilder.view() );
+                    _parameterPrefix = prefixBuilder.toString();
                     _listGraphStack.push_back( node._subgraph.path() );
                     vector<NamedValue> listLayerOutput;
                     const bool         bLayerEmitted = emitGraph( layer, innerScope, listArgument, false, listLayerOutput );
@@ -1293,7 +1293,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax1024> message;
                         message.appendFormat( "%#", limits.error() );
-                        report( scope, "(graph)", "LayerLimitsUnreadable", string( message.view() ) );
+                        report( scope, "(graph)", "LayerLimitsUnreadable", message.toString() );
                         return false;
                     }
                     _layerLimits = *limits;
