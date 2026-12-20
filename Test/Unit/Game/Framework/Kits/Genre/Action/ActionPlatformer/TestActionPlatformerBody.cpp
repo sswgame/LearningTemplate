@@ -250,7 +250,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GlideEndsOnGround )
     SW_REQUIRE_TRUE( body.getMode() == sw::ActionMoveMode::Glide );
     const sw::float2 before = body.getPosition();
     body.update( map, terrain, glideInput, sw::GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 0u, sw::test::ReflectedFieldRead::read<sw::uint32>( body, kEventsField ) );
+    SW_EXPECT_EQUAL( 0u, sw::test::ReflectedFieldRead::read<uint32>( body, kEventsField ) );
     SW_EXPECT_NEAR( before._y, body.getPosition()._y, kBodyTolerance );
     body.setPosition( sw::float2{ 4.5f, 9.5f } );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
@@ -497,7 +497,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, StateRoundTripResumesEveryMode )
         restored.update( map, terrain, right, sw::GameSeconds{ kBodyStep } );
         SW_EXPECT_TRUE( drilling.getMode() == restored.getMode() );
         SW_EXPECT_NEAR( drilling.getPosition()._x, restored.getPosition()._x, kBodyTolerance );
-        SW_EXPECT_EQUAL( sw::test::ReflectedFieldRead::read<sw::uint32>( drilling, kEventsField ), sw::test::ReflectedFieldRead::read<sw::uint32>( restored, kEventsField ) );
+        SW_EXPECT_EQUAL( sw::test::ReflectedFieldRead::read<uint32>( drilling, kEventsField ), sw::test::ReflectedFieldRead::read<uint32>( restored, kEventsField ) );
     }
 
     sw::ActionPlatformerBody gliding;

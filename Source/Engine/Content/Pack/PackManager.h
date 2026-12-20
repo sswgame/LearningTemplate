@@ -43,7 +43,7 @@ namespace sw
      * @struct PackFolderScan
      * @brief 팩 폴더 하나를 훑어 읽은 값입니다. `readFolder` 가 바이너리 목록 파일을 읽어 채우고, `PackManager::mountPackFolder` 가 받아 마운트합니다.
      */
-    struct PackFolderScan
+    struct SW_API PackFolderScan
     {
         AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
         vector<DiskPath>          _listFile{};           ///< 폴더의 모든 파일(팩 · 목록)

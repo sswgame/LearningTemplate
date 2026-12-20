@@ -540,7 +540,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Storage )
     sw::optional<sw::MonsterStorage> madeStorage = sw::MonsterStorage::make( _catalog, 1 );
     SW_REQUIRE_TRUE( madeStorage.has_value() );
     sw::MonsterStorage& storage = *madeStorage;
-    SW_EXPECT_EQUAL( 1, sw::test::ReflectedFieldRead::read<sw::int32>( storage, kBoxCapacityField ) );
+    SW_EXPECT_EQUAL( 1, sw::test::ReflectedFieldRead::read<int32>( storage, kBoxCapacityField ) );
     SW_EXPECT_FALSE( storage.hasUsableMonster() );
 
     SW_EXPECT_EQUAL( sw::MonsterStoragePlace::Refused, storage.add( sw::MonsterInstance{} ) );
