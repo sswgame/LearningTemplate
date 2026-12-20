@@ -597,8 +597,8 @@ namespace sw
         AssetManager* pAssetManager = pManager->getSceneEngineSubsystems()._pAssetManager;
         if ( pAssetManager != nullptr )
         {
-            pAssetManager->getAssetCache<TextureCache>().declareRenderTarget( getRenderTargetPath(), static_cast<uint32>( textureSize._x ),
-                                                                              static_cast<uint32>( textureSize._y ), RenderTargetColorSpace::DisplaySignal );
+            pAssetManager->getAssetCache<TextureCache>().getRenderTargetDeclarationSink().declareRenderTarget( getRenderTargetPath(), static_cast<uint32>( textureSize._x ),
+                                                                                                               static_cast<uint32>( textureSize._y ), RenderTargetColorSpace::DisplaySignal );
         }
         pMesh->setMeshID( "Sprite" );
         pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );

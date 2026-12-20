@@ -436,14 +436,23 @@ namespace sw
             /** @brief 글을 float 칸으로 읽는 셰이더 타입이면 true 입니다(`writeNumericValue` 의 float 갈래). */
             static bool isFloatShaderType( MaterialPropertyKind shaderType ) { return shaderType < MaterialPropertyKind::Count && kArrKindRow[shaderType]._scalar == ShaderScalarKind::Float; }
 
-            /** @brief 행 하나짜리 성분 종류 · 열 수의 셰이더 타입입니다(행 = 종류 - 1, 칸 = 열 - 1). 불리언은 4 바이트 uint 칸이다. */
-            static constexpr MaterialPropertyKind kArrVectorShaderType[4][4] = {
-                {MaterialPropertyKind::Float, MaterialPropertyKind::Float2, MaterialPropertyKind::Float3, MaterialPropertyKind::Float4},
-                {  MaterialPropertyKind::Int,   MaterialPropertyKind::Int2,   MaterialPropertyKind::Int3,   MaterialPropertyKind::Int4},
-                { MaterialPropertyKind::Uint,  MaterialPropertyKind::Uint2,  MaterialPropertyKind::Uint3,  MaterialPropertyKind::Uint4},
-                { MaterialPropertyKind::Uint,  MaterialPropertyKind::Uint2,  MaterialPropertyKind::Uint3,  MaterialPropertyKind::Uint4},
-            };
-            static_assert( static_cast<uint32>( ShaderScalarKind::Count ) == 5, "kArrVectorShaderType 의 행은 Unknown 을 뺀 성분 종류 차례다" );
+            /**
+             * @brief 행 하나짜리 성분 종류 · 열 수의 셰이더 타입입니다. 종류 표에서 자기 자신이 기본 셰이더 타입이고(별칭 `Color` · `Range` · `Bool` 은 뺀다) 성분 종류와 크기가 맞는 행이다.
+             *        불리언 변수는 4 바이트 uint 칸이라 uint 행을 쓴다. @p scalar 는 알려진 종류, @p columns 는 1 ~ 4 여야 한다.
+             */
+            static MaterialPropertyKind findVectorShaderType( ShaderScalarKind scalar, uint32 columns )
+            {
+                const ShaderScalarKind rowScalar = scalar == ShaderScalarKind::Bool ? ShaderScalarKind::Uint : scalar;
+                for ( const MaterialPropertyKind kind : EnumRange<MaterialPropertyKind>() )
+                {
+                    const KindRow& row          = kArrKindRow[kind];
+                    const bool     bSelfDefault = row._defaultShaderType == kind;
+                    const bool     bSameShape   = row._scalar == rowScalar && row._size == columns * sizeof( uint32 );
+                    if ( bSelfDefault && bSameShape )
+                        return kind;
+                }
+                return MaterialPropertyKind::Unknown;
+            }
 
             /** @brief `packFloatsIntoBuffer` · `packLinearColorIntoBuffer` 의 몸통입니다. @p bDecodeSRGB 면 앞 세 칸을 sRGB 에서 선형으로 푼다. */
             static bool packFloats( const MaterialProperty& prop, const float32* pValue, uint32 count, bool bDecodeSRGB, vector<uint8>& buffer )
@@ -542,7 +551,7 @@ namespace sw
         const bool bKnownScalar = variable._scalar != ShaderScalarKind::Unknown && variable._scalar < ShaderScalarKind::Count;
         const bool bVectorShape = variable.isMatrix() == false && 1 <= variable._columns && variable._columns <= 4;
         if ( bKnownScalar && bVectorShape )
-            return MaterialPackingInternal::kArrVectorShaderType[static_cast<uint32>( variable._scalar ) - 1][variable._columns - 1];
+            return MaterialPackingInternal::findVectorShaderType( variable._scalar, variable._columns );
         const bool bFourByFour = variable._rows == 4 && variable._columns == 4;
         if ( variable._scalar == ShaderScalarKind::Float && bFourByFour )
             return MaterialPropertyKind::Float4x4;
