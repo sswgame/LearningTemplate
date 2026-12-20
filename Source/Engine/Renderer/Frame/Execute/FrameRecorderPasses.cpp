@@ -937,7 +937,7 @@ namespace sw
         const hashed_string&         colorTarget = input._declaredColor[0]._attachment;
         const RHIPipelineStateHandle pso         = _psoManager.getPassPSO( input._passDesc );
         // 렌더 패스의 깊이 붙임은 PSO 의 깊이 형식을 따른다 — 깊이 테스트를 끈 감각 패스의 PSO 는 깊이가 없고, 둘이 다르면 Vulkan 은 그리지 않는다.
-        const bool          bUsesDepth = _psoManager.findDepthStencilFormat( pso ) != RHIFormat::Unknown;
+        const bool          bUsesDepth = _psoManager.getCache().findDepthStencilFormat( pso ) != RHIFormat::Unknown;
         const hashed_string depthName  = bUsesDepth ? passDepth : hashed_string{};
         if ( beginColorPass( context, colorTarget, depthName, getColorLoadFor( colorTarget ), getColorLoadFor( passDepth ) ) == false )
             return;

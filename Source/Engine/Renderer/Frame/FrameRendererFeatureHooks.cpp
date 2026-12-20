@@ -102,7 +102,7 @@ namespace sw
         {
             // 입자 PSO 는 투명 패스 PSO 의 서술 위에 짓는다 — 투명 패스가 없는 파이프라인은 데울 것이 없다.
             RHIPipelineStateDesc transparentDesc{};
-            if ( renderer._psoManager.findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
+            if ( renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
                 inoutListDesc.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
         }
         static void preRenderParticles( FrameRenderer& renderer, const RHIUploadPhase& phase )
