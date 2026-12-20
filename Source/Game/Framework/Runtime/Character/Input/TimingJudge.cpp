@@ -53,7 +53,7 @@ namespace sw
         return result;
     }
 
-    bool TimingJudge::hasExpired( float32 targetTime, float32 now ) const
+    float32 TimingJudge::computeExpiryTime( float32 targetTime ) const
     {
         // 창은 두 폭의 합으로 줄 세웠다. 이른 쪽 · 늦은 쪽을 따로 둔 창이면 맨 뒤 창의 늦은 폭이 가장 넓지 않을 수 있어 한 쪽씩 가장 넓은 것을 본다.
         Duration widestLate = Duration::zero();
@@ -61,7 +61,12 @@ namespace sw
         {
             widestLate = MathUtil::max( widestLate, window._lateWidth );
         }
-        return now - _offset - targetTime > widestLate.toSecondsFloat32() * _scale;
+        return targetTime + _offset + widestLate.toSecondsFloat32() * _scale;
+    }
+
+    bool TimingJudge::hasExpired( float32 targetTime, float32 now ) const
+    {
+        return now > computeExpiryTime( targetTime );
     }
 
     float32 TimingJudge::getEarliestWidth() const
