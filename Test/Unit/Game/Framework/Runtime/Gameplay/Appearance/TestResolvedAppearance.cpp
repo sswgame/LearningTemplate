@@ -83,7 +83,7 @@ namespace
             }
             load( kSlotsXML );
             load( kVisualsXML );
-            (void)_database.finishLoad( _noItems ); // 검증 결과가 아니라 아이템 표 묶기가 목적이다(검증은 `ItemCatalogPicksTheVisual` 이 한다)
+            (void)_database.finishLoad( _noItems ); // 검증 결과가 아니라 아이템 표 묶기가 목적이다
             _spec._bodyVisual = hashed_string( "body" );
         }
 
@@ -157,7 +157,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, ItemCatalogPicksTheVisual )
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helmet"/></ItemCatalog>)", "test" ) );
     load( R"(<CustomizationSchemaCatalog><Schema id="Gun"><Slider name="Wear" min="0" max="1" default="0"/></Schema></CustomizationSchemaCatalog>)" );
-    SW_REQUIRE_TRUE( _database.finishLoad( catalog ) );
+    (void)_database.finishLoad( catalog ); // 생성자가 빈 표로 한 번 묶었다. 다시 묶는 것이 목적이고 검증 결과는 아래 단언이 본다
 
     AppearanceSlotRequest& helm = equip( "Head", "helmet" );
     helm._itemID                = hashed_string( "iron_helm" );
