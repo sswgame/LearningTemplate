@@ -162,8 +162,7 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags flags;
 
     SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::NeedSmallKey );
@@ -200,8 +199,7 @@ SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags     flags;
     sw::ItemStackList reward;
 
@@ -224,8 +222,7 @@ SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags     flags;
     sw::ItemStackList reward;
 
@@ -256,8 +253,7 @@ SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags     flags;
     sw::ItemStackList reward;
 
@@ -300,8 +296,7 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags flags;
 
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) );
@@ -334,8 +329,7 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags flags;
 
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) );
@@ -363,8 +357,7 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags flags;
 
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 1.0f ) );
@@ -393,8 +386,7 @@ SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags           flags;
     const sw::hashed_string lit( "torchesLit" );
 
@@ -425,33 +417,14 @@ SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
 }
 
 /**
- * @brief [AdventureDungeonTest] 카탈로그 없는 상태는 모든 호출이 안전한 거짓이다. 초기화하면 진행과 알림을 지운다
+ * @brief [AdventureDungeonTest] 카탈로그 없이 만들 수 없고(기본 생성자 없음), 갓 만든 상태는 진행과 알림이 비어 있다
  */
-SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
+SW_TEST_CASE( AdventureDungeonTest, FreshStateIsEmpty )
 {
-    sw::AdventureDungeonState state;
-    sw::GameFlags             flags;
-    sw::ItemStackList         reward;
-    SW_EXPECT_FALSE( state.addSmallKey( kForest ) );
-    SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::UnknownDoor );
-    SW_EXPECT_FALSE( state.openTreasure( kForest, kKeysChest, flags, reward ) );
-    SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, kEye ) );
-    SW_EXPECT_TRUE( state.findProgress( kForest ) == nullptr );
-    SW_EXPECT_TRUE( state.findCircuit( kForest ) == nullptr );
-    state.update( sw::GameSeconds{ 1.0f }, flags );
-
-    sw::Archive written;
-    state.writeState( written );
-    sw::Archive reading( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( state.readState( reading ) );
-
+    static_assert( std::is_default_constructible_v<sw::AdventureDungeonState> == false, "AdventureDungeonState 는 카탈로그와 함께만 만든다" );
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    state.initialize( catalog );
-    SW_REQUIRE_TRUE( state.addSmallKey( kForest ) );
-    SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kEye ) );
-    AdventureDungeonTestUtil::runSteps( state, 1, flags );
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     SW_EXPECT_EQUAL( 0, state.findProgress( kForest )->_smallKeyCount );
     SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeOn" ), "Out" ) );
     sw::vector<sw::AdventureDungeonEvent> listEvent;
@@ -466,8 +439,7 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState original;
-    original.initialize( catalog );
+    sw::AdventureDungeonState original{ catalog };
     sw::GameFlags flags;
     SW_REQUIRE_TRUE( original.addSmallKey( kCave, 3 ) );
     SW_REQUIRE_TRUE( original.addTriggerImpulse( kForest, kClock ) );
@@ -476,8 +448,7 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 
     sw::Archive written;
     original.writeState( written );
-    sw::AdventureDungeonState restored;
-    restored.initialize( catalog );
+    sw::AdventureDungeonState restored{ catalog };
     SW_REQUIRE_TRUE( restored.addSmallKey( kForest ) );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
@@ -509,8 +480,7 @@ SW_TEST_CASE( AdventureDungeonTest, DungeonsMissingFromTheSaveStartFresh )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     sw::GameFlags flags;
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kEye ) );
@@ -532,8 +502,7 @@ SW_TEST_CASE( AdventureDungeonTest, CircuitStateMatchesNodesByID )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
 
     sw::Archive removedNode; // 동굴 회로에는 노드가 없다 — 지운 노드다
@@ -557,8 +526,7 @@ SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 {
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
-    sw::AdventureDungeonState state;
-    state.initialize( catalog );
+    sw::AdventureDungeonState state{ catalog };
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
 
     const auto expectRejected = [&state]( const sw::Archive& written )
@@ -580,8 +548,7 @@ SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
     AdventureDungeonTestUtil::writeOneDungeon( badFlag, kCave, 0, 2 );
     expectRejected( badFlag );
 
-    sw::AdventureDungeonState source;
-    source.initialize( catalog );
+    sw::AdventureDungeonState source{ catalog };
     sw::Archive written;
     source.writeState( written );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );

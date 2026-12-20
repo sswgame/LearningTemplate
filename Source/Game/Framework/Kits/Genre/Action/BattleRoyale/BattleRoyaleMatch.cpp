@@ -20,16 +20,16 @@
 
 namespace sw
 {
-    BattleRoyaleMatch::BattleRoyaleMatch()
+    BattleRoyaleMatch::BattleRoyaleMatch( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog )
         : _listPlayer{}
         , _eventBuffer{}
-        , _pCatalog{ nullptr }
-        , _pItemCatalog{ nullptr }
-        , _pLootCatalog{ nullptr }
+        , _pCatalog{ &catalog }
+        , _pItemCatalog{ &itemCatalog }
+        , _pLootCatalog{ pLootCatalog }
     {
     }
 
-    bool BattleRoyaleMatch::initialize( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain )
+    optional<BattleRoyaleMatch> BattleRoyaleMatch::make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain )
     {
         const BattleRoyaleSupplyDropDef& supplyDrop = catalog.getSupplyDropSettings();
         const bool                       bNoTable   = pLootCatalog == nullptr || pLootCatalog->find( supplyDrop._tableID.key() ) == nullptr;
@@ -37,27 +37,19 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "BattleRoyaleMatch.SupplyDropNoTable", "BattleRoyaleMatch: refused - the catalog has supply drops but the loot table '%#' is %#", supplyDrop._tableID.c_str(),
                              pLootCatalog == nullptr ? "not given (no loot catalog)" : "not in the loot catalog" );
-            return false;
+            return nullopt;
         }
-        if ( _zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), GameRandom::deriveSeed( seed, 0x5a4f4e45u ), terrain ) == false )
-            return false; // 까닭은 자기장이 남겼다
-        _pCatalog     = &catalog;
-        _pItemCatalog = &itemCatalog;
-        _pLootCatalog = pLootCatalog;
-        _listPlayer.clear();
-        _listSupplyDrop.clear();
-        _eventBuffer.clear();
-        _random.setSeed( seed );
-        _stepTimer.reset();
-        _stepCount      = BattleRoyaleStep{};
-        _nextSupplyDrop = 0;
+        BattleRoyaleMatch match{ catalog, itemCatalog, pLootCatalog };
+        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), GameRandom::deriveSeed( seed, 0x5a4f4e45u ), terrain ) == false )
+            return nullopt; // 까닭은 자기장이 남겼다
+        match._random.setSeed( seed );
 
         MatchRules settings;
         settings._bRespawn              = SW_FALSE;
         settings._bLastTeamStandingWins = SW_TRUE;
         settings._scorePerKill          = 0;
-        _matchState.initialize( settings, StepSeconds{ kFixedStep } );
-        return true;
+        match._matchState.initialize( settings, StepSeconds{ kFixedStep } );
+        return optional<BattleRoyaleMatch>{ std::move( match ) };
     }
 
     int32 BattleRoyaleMatch::addTeam( const hashed_string& name )
@@ -67,10 +59,10 @@ namespace sw
 
     expected<int32> BattleRoyaleMatch::addPlayer( int32 team )
     {
-        if ( _pCatalog == nullptr || _matchState.findTeam( team ) == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog or the team does not exist" } );
+        if ( _matchState.findTeam( team ) == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the team does not exist" } );
         // 사람을 먼저 만들어 보고, 설정이 거절되면 판에 참가자를 더하지 않는다.
-        BattleRoyalePlayer player;
+        BattleRoyalePlayer player{ *_pCatalog, *_pItemCatalog };
         const int32        participant = _matchState.getParticipantCount();
         if ( initializePlayer( player, team, participant ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the catalog player health settings are out of range" } );
@@ -105,13 +97,11 @@ namespace sw
         if ( player._revive.initialize( revive, nullptr, static_cast<uint32>( participant + 1 ) ) == false )
             return false;
 
-        player._loadout.initialize( *_pCatalog, *_pItemCatalog );
         return player._inventory.initialize( *_pItemCatalog, playerSettings._slotCount, player._loadout.computeCarryLimit() );
     }
 
     void BattleRoyaleMatch::start()
     {
-        SW_ASSERT( _pCatalog != nullptr && "initialize the match before it starts" );
         _matchState.start();
         collectMatchEvents();
     }
@@ -425,8 +415,6 @@ namespace sw
 
     void BattleRoyaleMatch::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
-            return;
         // 판 상태 · 자기장 · 난수 · 고정 걸음 타이머 · 보급 상자 · 판 시각 · 다음 보급 상자. 바닥은 칸의 `PROPERTY( Min )`. 사람 수 · 팀 검사가 판 상태를 보므로 먼저 읽는다
         io.reflected( *this );
         if ( io.isOk() == false )
@@ -439,7 +427,11 @@ namespace sw
         if ( io.isReading() )
         {
             _listPlayer.clear();
-            _listPlayer.resize( playerCount );
+            _listPlayer.reserve( playerCount );
+            for ( uint32 index = 0; index < playerCount; ++index )
+            {
+                _listPlayer.emplace_back( *_pCatalog, *_pItemCatalog );
+            }
             _eventBuffer.clear();
         }
         const int32 playerLimit = static_cast<int32>( playerCount );

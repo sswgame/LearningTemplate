@@ -369,6 +369,32 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief `valueInitialized` 와 같되, 기본 생성자가 없는(카탈로그와 함께만 만드는) 규칙 객체를 `optional` 칸으로 싣습니다.
+         * @details 쓰기는 칸이 차 있어야 하고(열리지 않은 판은 거절), 읽기는 @p makeValue 가 새로 만든 값에 읽어 끝까지 맞을 때만 칸을 갈아 끼웁니다. 어긋나면 칸은 그대로다.
+         * @param makeValue `optional<T>()` — 같은 카탈로그로 새 값을 만든다. 비어 있으면(만들지 못함) 실패다(까닭은 만든 쪽이 오류로 남긴다).
+         * @return 쓰기이거나 읽어 옮겼으면 true 입니다. false 면 바로 나갑니다.
+         */
+        template <typename T, typename TMake>
+        [[nodiscard]] bool valueMade( optional<T>& inoutSlot, TMake&& makeValue )
+        {
+            if ( isWriting() )
+            {
+                if ( check( inoutSlot.has_value() ) == false )
+                    return false;
+                value( *inoutSlot );
+                return true;
+            }
+            optional<T> made = makeValue();
+            if ( check( made.has_value() ) == false )
+                return false;
+            value( *made );
+            if ( isOk() == false )
+                return false;
+            inoutSlot.emplace( std::move( *made ) );
+            return true;
+        }
+
         /** @brief 저장 폭이 @p TStored 인 칸입니다(`int32` 칸을 `uint8` 로 놓거나 범위를 보지 않는 열거). 읽은 값의 범위는 부르는 쪽이 봅니다. */
         template <typename TStored, typename T>
         void valueAs( T& inoutValue )

@@ -229,9 +229,12 @@ namespace sw
         io.header( FightingGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
+        // 열린 판(라운드 1 부터)만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 대전도 없어 어느 쪽이든 거절이다.
+        if ( io.check( _match.getRound() > 0 ) == false )
+            return;
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingCPUHand` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
         if ( io.valueInitialized( _match, [this]( FightingMatch& match )
-        { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
+        { return initializeMatch( match ); } ) == false )
             return;
         io.end();
     }

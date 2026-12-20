@@ -146,7 +146,7 @@ namespace sw
         input._bHover   = view.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
         input._bLockOn  = view.wasActionTriggered( _lockAction ) ? SW_TRUE : SW_FALSE;
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
-        const bool bDestroyed = director.getPlayerState() == MechPilotState::Destroyed;
+        const bool bDestroyed = director.findPlayerState() == MechPilotState::Destroyed;
         if ( bDestroyed && input._bSpecial == SW_TRUE )
             (void)director.requestNextMech();
         (void)director.submitPlayerInput( input );
@@ -204,8 +204,8 @@ namespace sw
         const MechPilot* const pPilot = director.getWorld().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;
-        _hudViewModel->setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.getPlayerAmmo() ); // 부스트는 열이 차는 과열형이다
-        _hudViewModel->setTeamGauge( director.getPlayerGauge(), director.getEnemyGauge() );
+        _hudViewModel->setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.findPlayerAmmo().value() ); // 부스트는 열이 차는 과열형이다
+        _hudViewModel->setTeamGauge( director.getPlayerGauge(), director.getWorld().getTeamGauge( MechArenaGameModeComponent::kEnemyTeam ) );
         _hudViewModel->setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
         _hudViewModel->setResult( director.getMatchResult() );
     }

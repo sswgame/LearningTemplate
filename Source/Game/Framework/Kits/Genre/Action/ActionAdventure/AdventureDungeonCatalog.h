@@ -167,9 +167,8 @@ namespace sw
     class SW_KIT_API AdventureDungeonState
     {
     public:
-        AdventureDungeonState();
-
-        void initialize( const AdventureDungeonCatalog& catalog );
+        /** @brief 카탈로그의 던전마다 새 상태를 만듭니다. 기본 생성자가 없다: 카탈로그 없는 상태를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 상태보다 오래 살아야 한다. */
+        explicit AdventureDungeonState( const AdventureDungeonCatalog& catalog );
 
         /** @brief 작은 열쇠를 줍습니다. 상자 밖에서 줍는 경우로, 적이 떨어뜨린 열쇠가 해당합니다. 모르는 던전이면 false 를 반환합니다. */
         bool addSmallKey( const hashed_string& dungeonID, int32 count = 1 );
@@ -200,7 +199,7 @@ namespace sw
 
         /**
          * @brief 던전마다 id, 진행(열쇠, 지도, 나침반), 회로 상태를 씁니다.
-         *        열린 문, 상자, 장치 플래그는 빌려 온 `GameFlags` 의 것이라 싣지 않습니다. 카탈로그는 `initialize` 에서 받은 것을 쓰고, 알림은 읽을 때 비웁니다.
+         *        열린 문, 상자, 장치 플래그는 빌려 온 `GameFlags` 의 것이라 싣지 않습니다. 카탈로그는 생성 때 받은 것을 쓰고, 알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 카탈로그에 없는 던전, 종류가 바뀐 회로 노드(`GimmickStateMatch::Mismatch`), 깨진 바이트면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -214,7 +213,7 @@ namespace sw
             vector<GimmickFlagBinding> _listFlag{}; ///< 회로를 지을 때 모은다(노드 순서)
         };
 
-        /** @brief 던전의 지금 상태입니다. @p ppOutDef 가 있으면 정의도 줍니다. 카탈로그가 없거나 모르는 던전이면 nullptr 입니다. */
+        /** @brief 던전의 지금 상태입니다. @p ppOutDef 가 있으면 정의도 줍니다. 모르는 던전이면 nullptr 입니다. */
         const DungeonState* findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef ) const;
         DungeonState*       findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef );
         /** @brief 트리거 노드 @p nodeID 가 있는 회로입니다. 모르는 던전 · 노드이거나 트리거가 아니면 nullptr 입니다. */

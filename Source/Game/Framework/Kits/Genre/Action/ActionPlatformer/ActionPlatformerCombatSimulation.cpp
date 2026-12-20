@@ -53,9 +53,9 @@ namespace sw
 
 namespace sw
 {
-    ActionPlatformerCombatSimulation::ActionPlatformerCombatSimulation()
-        : _pCatalog{ nullptr }
-        , _pMoves{ nullptr }
+    ActionPlatformerCombatSimulation::ActionPlatformerCombatSimulation( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves )
+        : _pCatalog{ &catalog }
+        , _pMoves{ &moves }
         , _pCombo{ nullptr }
         , _timeline{}
         , _eventBuffer{}
@@ -76,17 +76,15 @@ namespace sw
         return projectile;
     }
 
-    bool ActionPlatformerCombatSimulation::initialize( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves, const hashed_string& comboID )
+    bool ActionPlatformerCombatSimulation::initialize( const hashed_string& comboID )
     {
-        _pCatalog = &catalog;
-        _pMoves   = &moves;
-        _pCombo   = catalog.findCombo( comboID );
+        _pCombo = _pCatalog->findCombo( comboID );
         // 기술 표에 없는 기술을 든 콤보는 받지 않는다. 받으면 그 차례의 공격이 말없이 사라진다.
         if ( _pCombo != nullptr )
         {
             for ( const hashed_string& moveID : _pCombo->_listMove )
             {
-                if ( moves.find( moveID ) != nullptr )
+                if ( _pMoves->find( moveID ) != nullptr )
                     continue;
                 SW_LOG_ERROR_ID( "ActionPlatformerCombatSimulation.ComboMoveUnknown", "ActionPlatformerCombatSimulation: combo '%#' names an unknown move '%#'", comboID.c_str(), moveID.c_str() );
                 _pCombo = nullptr;
@@ -119,14 +117,11 @@ namespace sw
 
     void ActionPlatformerCombatSimulation::pressAttack()
     {
-        if ( _pCatalog != nullptr )
-            _attackBufferFrames = MathUtil::max( 1, _pCatalog->getParryRules()._attackBufferFrames );
+        _attackBufferFrames = MathUtil::max( 1, _pCatalog->getParryRules()._attackBufferFrames );
     }
 
     void ActionPlatformerCombatSimulation::pressParry()
     {
-        if ( _pCatalog == nullptr )
-            return;
         _parryFrames = _pCatalog->getParryRules()._windowFrames;
         pushEvent( ActionPlatformerCombatEventKind::ParryStarted, hashed_string{}, _parryFrames );
     }
@@ -212,7 +207,7 @@ namespace sw
             _gun.update( StepSeconds{ kFrameTime } ); // 한 화면 걸음
 
         // 패리다. 창 안이면 가까운 적 탄을 왔던 쪽으로 되받아친다(내 편 탄이 되고 더 세진다).
-        if ( _parryFrames > 0 && _pCatalog != nullptr )
+        if ( _parryFrames > 0 )
         {
             const ActionParryRules& rules      = _pCatalog->getParryRules();
             const float3            player     = float3{ playerPosition._x, playerPosition._y, 0.0f };
@@ -289,8 +284,6 @@ namespace sw
 
     void ActionPlatformerCombatSimulation::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr && _pMoves != nullptr ) == false )
-            return;
         io.reflected( *this ); // 투사체 · 총 · 콤보 인덱스 · 버퍼 · 패리 · 히트스톱 — 바닥은 칸의 `PROPERTY( Min )`, 탄 수치 · id 는 시뮬레이션의 값 코덱이 본다
         io.reference( _pCombo, [this]( const hashed_string& comboID )
         { return _pCatalog->findCombo( comboID ); } );

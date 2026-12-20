@@ -95,13 +95,29 @@ namespace sw
         template <typename TState, typename TSetup, typename TStep>
         [[nodiscard]] static bool isDeterministic( TSetup&& setup, TStep&& step, int32 stepCount )
         {
+            return isDeterministicMade<TState>(
+                [&setup]() -> unique_ptr<TState>
+                {
+                    unique_ptr<TState> pState = make_unique<TState>();
+                    return setup( *pState ) ? std::move( pState ) : nullptr;
+                },
+                step, stepCount );
+        }
+
+        /**
+         * @brief `isDeterministic` 와 같은 확인이되, 기본 생성자가 없는 상태(카탈로그와 함께만 만드는 형식)용입니다.
+         * @param makeState `unique_ptr<TState>()` — 같은 카탈로그 · 시드로 새 상태를 만듭니다. 비어 있으면(만들지 못함) 실패입니다.
+         */
+        template <typename TState, typename TMake, typename TStep>
+        [[nodiscard]] static bool isDeterministicMade( TMake&& makeState, TStep&& step, int32 stepCount )
+        {
             const int32        savedStep = stepCount / 2;
-            unique_ptr<TState> pFirst    = make_unique<TState>();
-            unique_ptr<TState> pSecond   = make_unique<TState>();
-            unique_ptr<TState> pSaved    = make_unique<TState>();
-            unique_ptr<TState> pRestored = make_unique<TState>();
-            const bool         bAllSetUp = setup( *pFirst ) && setup( *pSecond ) && setup( *pSaved ) && setup( *pRestored );
-            if ( bAllSetUp == false )
+            unique_ptr<TState> pFirst    = makeState();
+            unique_ptr<TState> pSecond   = makeState();
+            unique_ptr<TState> pSaved    = makeState();
+            unique_ptr<TState> pRestored = makeState();
+            const bool         bAllMade  = pFirst != nullptr && pSecond != nullptr && pSaved != nullptr && pRestored != nullptr;
+            if ( bAllMade == false )
                 return false;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
