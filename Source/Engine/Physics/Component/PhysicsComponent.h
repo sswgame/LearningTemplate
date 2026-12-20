@@ -179,15 +179,13 @@ namespace sw
         bool consumeRebuild()
         {
             const bool bRebuild = _bRebuildPending;
-            /** @brief 씬의 물리에 등록합니다(바디는 시작한 뒤 첫 물리 프레임에 생긴다). */
-            void onRegister( GameObjectManager & manager ) override;
-
-            /** @brief 백엔드 객체를 놓고 등록을 풉니다. */
-            void onUnregister( GameObjectManager & manager ) override;
-
-            _bRebuildPending = false;
+            _bRebuildPending    = false;
             return bRebuild;
         }
+        /** @brief 씬의 물리에 등록합니다(바디는 시작한 뒤 첫 물리 프레임에 생긴다). */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 백엔드 객체를 놓고 등록을 풉니다. */
+        void onUnregister( GameObjectManager& manager ) override;
         /**
          * @brief 마지막으로 맞춘 뒤 바깥이 바꾼 트랜스폼의 몫을 보고(칸의 변경 번호, `getWorldTransformVersion`) 지금 값으로 맞춥니다.
          * @details 번호가 같으면 로컬 값도 월드 행렬도 보지 않는다 — 정적 · 잠든 바디 대부분이 이 비교 하나로 끝난다. 자기 쓰기는 `markTransformSynced` 로
