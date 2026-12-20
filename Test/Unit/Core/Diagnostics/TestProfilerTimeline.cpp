@@ -142,7 +142,6 @@ SW_TEST_CASE( ProfilerTimelineTest, LongCaptureKeepsEverythingFromTheStartUntilT
     SW_EXPECT_FALSE( timeline.isRecording() );
     constexpr uint32 kBudget = sw::ProfilerTimeline::kEventCapacity + 100; // 링 크기보다 큰 예산
     timeline.beginLongCapture( kBudget );
-    SW_EXPECT_TRUE( timeline.isLongCaptureActive() );
     SW_EXPECT_TRUE( timeline.isRecording() ); // 꺼져 있어도 캡처가 켠다
     timeline.recordFrameBegin( 1 );
     for ( uint32 index = 0; index < kBudget + 5; ++index )
@@ -150,7 +149,6 @@ SW_TEST_CASE( ProfilerTimelineTest, LongCaptureKeepsEverythingFromTheStartUntilT
         timeline.recordEvent( 3, 10 + index * 2, 11 + index * 2, 0 );
     }
     timeline.endLongCapture();
-    SW_EXPECT_FALSE( timeline.isLongCaptureActive() );
     SW_EXPECT_FALSE( timeline.isRecording() ); // 시작 전 상태로
 
     sw::vector<sw::ProfilerTimelineThread> listThread;

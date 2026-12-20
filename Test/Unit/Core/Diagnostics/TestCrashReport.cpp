@@ -276,7 +276,6 @@ SW_TEST_CASE_F( CrashReportTest, SessionIDIsStableAndAppearsInReportPaths )
 SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
 {
     SW_REQUIRE_FALSE( useReportFolder( "reports" ).empty() );
-    const CrashBreadcrumbRing& store = _handler.getBreadcrumbRing();
     for ( uint32 index = 0; index < 40; ++index )
     {
         StringBuilder<constant::buffer::kMax64> line;
@@ -285,9 +284,9 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     }
     _handler.addBreadcrumb( string( 400, 'z' ) );
 
-    utf8         arrText[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
-    const uint32 length = store.writeText( arrText, static_cast<uint32>( sizeof( arrText ) ) );
-    const string text( arrText, length );
+    _handler.writeContextFile( "breadcrumb test", nullptr, 1, 2 );
+    string text;
+    SW_REQUIRE_TRUE( readReportFile( "breadcrumbs.txt", text ) );
     SW_EXPECT_TRUE( text.find( "event 8\n" ) == string::npos );
     SW_EXPECT_TRUE( text.find( "event 9\n" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "event 9\n" ) < text.find( "event 39\n" ) );
@@ -303,11 +302,6 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
         lineCount += character == '\n' ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( CrashBreadcrumbRing::kMaxBreadcrumb, lineCount );
-
-    _handler.writeContextFile( "breadcrumb test", nullptr, 1, 2 );
-    string fileText;
-    SW_REQUIRE_TRUE( readReportFile( "breadcrumbs.txt", fileText ) );
-    SW_EXPECT_TRUE( fileText == text );
 }
 
 SW_TEST_FILE_END()

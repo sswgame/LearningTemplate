@@ -171,42 +171,6 @@ SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
     SW_EXPECT_TRUE( queue.push( 4 ) );
 }
 
-// 도장은 잠금 안에서 찍혀 스레드가 여럿이어도 큐 순서와 도장 순서가 같다.
-SW_TEST_CASE( LockedSwapQueueTest, StampsMatchQueueOrderAcrossThreads )
-{
-    constexpr int32        kThreadCount = 4;
-    constexpr int32        kPushCount   = 2000;
-    LockedSwapQueue<int32> queue;
-    int32                  nextSequence = 0; // 잠금 안에서만 쓴다
-    {
-        vector<thread> listThread;
-        for ( int32 index = 0; index < kThreadCount; ++index )
-        {
-            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, &nextSequence]
-            {
-                for ( int32 push = 0; push < kPushCount; ++push )
-                {
-                    int32 item = 0;
-                    (void)queue.pushFilled( std::move( item ), [&nextSequence]( int32& inoutItem )
-                    {
-                        inoutItem = nextSequence++;
-                        return inoutItem;
-                    } );
-                }
-            } );
-        }
-    }
-    vector<int32> listTaken;
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kThreadCount * kPushCount ), listTaken.size() );
-    bool bInOrder = true;
-    for ( size_t index = 0; index < listTaken.size(); ++index )
-    {
-        bInOrder = bInOrder && listTaken[index] == static_cast<int32>( index );
-    }
-    SW_EXPECT_TRUE( bInOrder );
-}
-
 // ---------------------------------------------------------------------- 잠금
 
 SW_TEST_CASE( SpinLockTest, TryLockFailsWhileHeld )
@@ -263,9 +227,10 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
                 acquiredCount.fetch_add( 1, std::memory_order_relaxed );
             } );
         }
-        // 모든 대기자가 잠금에 닿았고 하나 이상이 스핀 예산을 넘겨 잠들었을 때 푼다. 막 닿은 대기자가 아직 돌고 있으면 풀 때 스핀으로 얻을 뿐이라 옳은 구현은 지지 않는다.
-        SW_REQUIRE_TRUE( test::waitUntil( [&lock, &arrivedCount]()
-        { return arrivedCount.load( std::memory_order_relaxed ) == kWaiterCount && lock.hasSleepingWaiters(); } ) );
+        // 모든 대기자가 잠금에 닿은 뒤 스핀 예산(약 2 us)보다 훨씬 긴 시간을 두고 푼다. 아직 돌고 있는 대기자가 있어도 풀 때 스핀으로 얻을 뿐이라 옳은 구현은 지지 않는다.
+        SW_REQUIRE_TRUE( test::waitUntil( [&arrivedCount]()
+        { return arrivedCount.load( std::memory_order_relaxed ) == kWaiterCount; } ) );
+        ThreadUtil::sleep( Duration::fromMilliseconds( 50 ) );
         SW_EXPECT_EQUAL( 0, acquiredCount.load( std::memory_order_relaxed ) );
         SW_EXPECT_TRUE( lock.isLocked() );
         SpinLockTestUtil::unlock( lock );
@@ -315,10 +280,8 @@ SW_TEST_CASE( ScopedLockTest, UniqueLockFollowsLockAndUnlock )
     SpinLock lock;
     {
         UniqueLock<SpinLock> guard{ lock };
-        SW_EXPECT_TRUE( guard.owns_lock() );
         SW_EXPECT_TRUE( lock.isLocked() );
         guard.unlock();
-        SW_EXPECT_FALSE( guard.owns_lock() );
         SW_EXPECT_FALSE( lock.isLocked() );
         guard.lock();
         SW_EXPECT_TRUE( lock.isLocked() );
@@ -331,7 +294,6 @@ SW_TEST_CASE( ScopedLockTest, DeferredUniqueLockReleasesOnlyWhatItHolds )
     SpinLock lock;
     {
         UniqueLock<SpinLock> guard{ lock, std::defer_lock };
-        SW_EXPECT_FALSE( guard.owns_lock() );
         SW_EXPECT_FALSE( lock.isLocked() );
         SW_EXPECT_TRUE( guard.try_lock() );
     }

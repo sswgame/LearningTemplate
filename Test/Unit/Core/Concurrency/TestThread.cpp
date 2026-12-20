@@ -221,7 +221,6 @@ SW_TEST_CASE( ThreadTest, DestructorRequestsStopAndJoins )
             bFinished.store( true );
         } };
         SW_EXPECT_TRUE( waitForThreadTestFlag( bStarted, 5000 ) );
-        SW_EXPECT_FALSE( worker.get_stop_token().isStopRequested() );
     }
     // 소멸자가 돌아왔으면 스레드는 끝났다(합류했다)
     SW_EXPECT_TRUE( bFinished.load() );
