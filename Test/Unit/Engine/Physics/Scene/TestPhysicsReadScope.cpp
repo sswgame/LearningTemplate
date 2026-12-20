@@ -8,15 +8,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct PhysicsReadScopeTestAccess
-    {
-        static uint32 getOpenReadScopeCount( const ScenePhysicsSubsystem& physics ) { return physics._openReadScopeCount; }
-    };
-} // namespace sw
+#include "Unit/Engine/Physics/Scene/ScenePhysicsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsReadScope )
 
@@ -34,18 +26,18 @@ SW_TEST_CASE( PhysicsReadScopeTest, ScopesAreCountedUntilClosed )
 {
     GameObjectManager      manager;
     ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
-    SW_EXPECT_EQUAL( 0u, PhysicsReadScopeTestAccess::getOpenReadScopeCount( physics ) );
+    SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getOpenReadScopeCount( physics ) );
 
     PhysicsReadScope first  = physics.openReadScope();
     PhysicsReadScope second = physics.openReadScope();
-    SW_EXPECT_EQUAL( 2u, PhysicsReadScopeTestAccess::getOpenReadScopeCount( physics ) );
+    SW_EXPECT_EQUAL( 2u, ScenePhysicsTestAccess::getOpenReadScopeCount( physics ) );
     SW_EXPECT_NULL( first.findQuery3D() );
     SW_EXPECT_NULL( physics.findScene3D() );
 
     PhysicsReadScope moved = std::move( first );
     (void)physics.closeReadScope( std::move( moved ) );
     (void)physics.closeReadScope( std::move( second ) );
-    SW_EXPECT_EQUAL( 0u, PhysicsReadScopeTestAccess::getOpenReadScopeCount( physics ) );
+    SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getOpenReadScopeCount( physics ) );
 }
 
 SW_TEST_FILE_END()
