@@ -6,6 +6,10 @@
   <Rules houseObject="house" talkPoints="5" giftPoints="10" likedGiftPoints="30" foodPoints="20" requestPoints="50" randomSeed="7100" blockingObjects="house,tree,rock"/>
   <Habitat id="meadow" name="Meadow"><Key symbol="G" object="grass"/><Row cells="GG"/></Habitat>
   <Habitat id="orchard" name="Orchard"><Key symbol="T" object="tree"/><Row cells="TT"/></Habitat>
-  <Species id="sprout" name="Sprout" habitats="meadow" phases="Dawn,Day" weathers="sunny" chance="1" requests="meadow_request"/>
+  <!-- 집(submitBuildHouse 가 놓는 house) — 서식지 키에 올려 두어야 오브젝트 뷰 표가 그 오브젝트를 가리킨다. 사는 생물이 없는 한 칸 서식지다. -->
+  <Habitat id="cottage" name="Cottage"><Key symbol="H" object="house"/><Row cells="H"/></Habitat>
+  <!-- 풀 한 칸에서 약초를 캔다(하루 두 번) — 가방의 약초가 선물 · 부탁(meadow_herbs) 배달로 이어진다. -->
+  <Ability id="forage" uses="2"><Rule from="grass" to="empty" yield="herb_wild" count="2"/></Ability>
+  <Species id="sprout" name="Sprout" habitats="meadow" phases="Dawn,Day" weathers="sunny" chance="1" requests="meadow_request,meadow_herbs" gifts="herb_wild" abilities="forage"/>
   <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal>
 </CreatureLifeCatalog>

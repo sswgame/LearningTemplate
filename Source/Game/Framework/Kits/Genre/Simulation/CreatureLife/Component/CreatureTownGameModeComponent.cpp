@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
@@ -16,7 +17,8 @@
 namespace sw
 {
     CreatureTownGameModeComponent::CreatureTownGameModeComponent()
-        : _pCatalog{}
+        : _pItemCatalog{}
+        , _pCatalog{}
         , _pQuestCatalog{}
         , _pFriendshipCatalog{}
         , _town{}
@@ -76,7 +78,8 @@ namespace sw
         const bool bCreaturesLoaded  = acquireRequired( _creatureDataPath, _pCatalog );
         const bool bQuestsLoaded     = _pQuestCatalog != nullptr || acquireRequiredSnapshot( _questDataPath, _pQuestCatalog );
         const bool bFriendshipLoaded = _pFriendshipCatalog != nullptr || acquireRequiredSnapshot( _friendshipDataPath, _pFriendshipCatalog );
-        const bool bCatalogsLoaded   = bCreaturesLoaded && bQuestsLoaded && bFriendshipLoaded;
+        const bool bItemsLoaded      = acquireBoundCatalog( _pItemCatalog );
+        const bool bCatalogsLoaded   = bCreaturesLoaded && bQuestsLoaded && bFriendshipLoaded && bItemsLoaded;
         if ( bCatalogsLoaded == false )
             return false;
         GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
@@ -91,7 +94,10 @@ namespace sw
             return false; // 까닭은 찾기가 남겼다
         QuestLogComponent*   pQuestLog   = PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuestCatalog );
         ReputationComponent* pReputation = PlayerComponentUtil::openOn<ReputationComponent>( *pPlayerState, *_pFriendshipCatalog );
-        const bool           bLogsOpened = pQuestLog != nullptr && pReputation != nullptr;
+        InventoryDesc        bagSettings;
+        bagSettings._slotCount          = _bagSlotCount;
+        InventoryComponent* pBag        = PlayerComponentUtil::openOn<InventoryComponent>( *pPlayerState, *_pItemCatalog, bagSettings );
+        const bool          bLogsOpened = pQuestLog != nullptr && pReputation != nullptr && pBag != nullptr;
         if ( bLogsOpened == false )
             return false;
         _town = makeTown( *pState, *pReputation, *pQuestLog );
@@ -123,6 +129,59 @@ namespace sw
         const CreatureInteractResult result = town.talkTo( speciesID );
         SW_LOG_INFO_ID( "CreatureTown.Talk", "[CreatureTown] talk to '%#': %# (friendship %#)", speciesID.c_str(), getEnumName( result ), town.getFriendship( speciesID ) );
         return result == CreatureInteractResult::Ok;
+    }
+
+    bool CreatureTownGameModeComponent::submitGift( const hashed_string& speciesID, const hashed_string& itemID )
+    {
+        InventoryComponent* const pBag = isStarted() ? findOnPlayerState<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr )
+            return false;
+        CreatureTown&                town   = requireTown();
+        const CreatureInteractResult result = town.giveGift( speciesID, itemID, pBag->getInventory() );
+        SW_LOG_INFO_ID( "CreatureTown.Gift", "[CreatureTown] gift '%#' to '%#': %# (friendship %# '%#')", itemID.c_str(), speciesID.c_str(), getEnumName( result ), town.getFriendship( speciesID ),
+                        town.getFriendshipTier( speciesID ).c_str() );
+        return result == CreatureInteractResult::Ok;
+    }
+
+    bool CreatureTownGameModeComponent::submitDeliver( const hashed_string& itemID )
+    {
+        InventoryComponent* const pBag = isStarted() ? findOnPlayerState<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr )
+            return false;
+        const int32 givenCount = requireTown().deliverItem( itemID, pBag->getInventory().getItemCount( itemID ), pBag->getInventory() );
+        SW_LOG_INFO_ID( "CreatureTown.Deliver", "[CreatureTown] delivered %# of '%#' to the requests", givenCount, itemID.c_str() );
+        return 0 < givenCount;
+    }
+
+    bool CreatureTownGameModeComponent::submitUseAbility( const hashed_string& speciesID, const hashed_string& abilityID, int32 x, int32 y )
+    {
+        InventoryComponent* const pBag = isStarted() ? findOnPlayerState<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr )
+            return false;
+        CreatureTown&               town   = requireTown();
+        const CreatureAbilityResult result = town.useAbility( speciesID, abilityID, x, y, pBag->getInventory() );
+        if ( result == CreatureAbilityResult::Ok )
+            ++_townRevision; // 셀의 오브젝트가 바뀌었다
+        SW_LOG_INFO_ID( "CreatureTown.UseAbility", "[CreatureTown] '%#' uses '%#' on (%#, %#): %# (%# uses left)", speciesID.c_str(), abilityID.c_str(), x, y, getEnumName( result ),
+                        town.countAbilityUsesLeft( speciesID, abilityID ) );
+        return result == CreatureAbilityResult::Ok;
+    }
+
+    bool CreatureTownGameModeComponent::submitBuildHouse( int32 x, int32 y, int32 capacity )
+    {
+        if ( isStarted() == false )
+            return false;
+        CreatureTown&         town       = requireTown();
+        const optional<int32> houseIndex = town.placeHouse( x, y, capacity );
+        if ( houseIndex.has_value() == false )
+        {
+            SW_LOG_INFO_ID( "CreatureTown.HouseRefused", "[CreatureTown] no house at (%#, %#): the cell is blocked", x, y );
+            return false;
+        }
+        const int32 movedCount = town.assignHomeless();
+        ++_townRevision; // 집 오브젝트가 놓였다
+        SW_LOG_INFO_ID( "CreatureTown.HouseBuilt", "[CreatureTown] house %# built at (%#, %#): %# moved in (%# houses)", *houseIndex, x, y, movedCount, town.getHouses().size() );
+        return true;
     }
 
     void CreatureTownGameModeComponent::updateGame( GameSeconds frameTime )

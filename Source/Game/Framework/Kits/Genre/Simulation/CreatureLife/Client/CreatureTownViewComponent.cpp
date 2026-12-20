@@ -68,7 +68,7 @@ namespace sw
     /**
      * @class CreatureTownViewComponent
      * @brief 셀의 오브젝트마다 프리팹 하나, 사는 생물마다 프리팹 하나를 세웁니다. 마을이 바뀐 때(`getTownRevision`)에 바뀐 슬롯만 지우고 다시 세운다.
-     * @details 생물은 머무는 서식지가 차지한 셀들의 가운데에 선다(서식지가 사라졌으면 마을 모서리). `_talkAction` 을 누르면 `_talkSpecies` 와 대화한다.
+     * @details 생물은 머무는 서식지가 차지한 셀들의 가운데에 선다(서식지가 사라졌으면 마을 모서리). `_talkAction` 을 누르면 `_talkSpecies` 와 대화하고, 선물 · 배달 · 능력 · 집 짓기 액션은 같은 이름의 디렉터 명령을 보낸다.
      */
     REFLECT( Category = "CreatureLife", DisplayName = "Creature Town View",
              Tooltip = "Client side of a creature town: spawns the objects and creatures of the Creature Town Game Mode on the same object and sends the talk input to it" )
@@ -136,6 +136,30 @@ namespace sw
         hashed_string _talkAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Talk Species", Tooltip = "Creature the talk action talks to (required)" )
         CatalogKey<CreatureSpeciesDef> _talkSpecies{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Gift Action", Tooltip = "InputMap action that gives Gift Item to the talk species (required)" )
+        hashed_string _giftAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Gift Item", Tooltip = "Item of the player bag the gift action gives (required)" )
+        CatalogKey<ItemDef> _giftItem{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Deliver Action", Tooltip = "InputMap action that delivers Deliver Item to the open requests (required)" )
+        hashed_string _deliverAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Deliver Item", Tooltip = "Item of the player bag the deliver action hands over (required)" )
+        CatalogKey<ItemDef> _deliverItem{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Ability Action", Tooltip = "InputMap action that makes the talk species use Ability on Ability Cell (required)" )
+        hashed_string _abilityAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Ability", Tooltip = "Ability the ability action uses (required)" )
+        CatalogKey<CreatureAbilityDef> _ability{};
+        PROPERTY( Category = "Input", DisplayName = "Ability Cell X", Tooltip = "Town cell the ability works on; shortcut: a fixed cell, a cursor picks it once the town has a pointer input", Min = 0 )
+        int32 _abilityX{ 0 };
+        PROPERTY( Category = "Input", DisplayName = "Ability Cell Y", Min = 0 )
+        int32 _abilityY{ 0 };
+        PROPERTY( Required, Category = "Input", DisplayName = "Build Action", Tooltip = "InputMap action that builds a house on House Cell (required)" )
+        hashed_string _buildAction{};
+        PROPERTY( Category = "Input", DisplayName = "House Cell X", Tooltip = "Town cell the house is built on; shortcut: a fixed cell, a cursor picks it once the town has a pointer input", Min = 0 )
+        int32 _houseX{ 0 };
+        PROPERTY( Category = "Input", DisplayName = "House Cell Y", Min = 0 )
+        int32 _houseY{ 0 };
+        PROPERTY( Category = "Input", DisplayName = "House Capacity", Tooltip = "Residents the house takes", Min = 1 )
+        int32 _houseCapacity{ 1 };
 
         PROPERTY( Transient )
         SimulationViewSync<hashed_string> _objectViews; ///< 타일 번호(y × 너비 + x) → 오브젝트 id(빈 셀이면 빈 id)
@@ -195,6 +219,14 @@ namespace sw
     {
         if ( input.wasActionTriggered( _talkAction ) )
             (void)director.submitTalk( _talkSpecies.key() ); // 거절한 까닭은 디렉터가 남긴다
+        if ( input.wasActionTriggered( _giftAction ) )
+            (void)director.submitGift( _talkSpecies.key(), _giftItem.key() );
+        if ( input.wasActionTriggered( _deliverAction ) )
+            (void)director.submitDeliver( _deliverItem.key() );
+        if ( input.wasActionTriggered( _abilityAction ) )
+            (void)director.submitUseAbility( _talkSpecies.key(), _ability.key(), _abilityX, _abilityY );
+        if ( input.wasActionTriggered( _buildAction ) )
+            (void)director.submitBuildHouse( _houseX, _houseY, _houseCapacity );
     }
 
     bool CreatureTownViewComponent::validateViews( const CreatureLifeCatalog& catalog ) const

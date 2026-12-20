@@ -260,6 +260,9 @@
 	<Field owner="CreatureTownObjectView" field="_object" tag="HabitatCell"/>
 	<Field owner="CreatureTownCreatureView" field="_species" tag="CreatureSpeciesDef"/>
 	<Field owner="CreatureTownViewComponent" field="_talkSpecies" tag="CreatureSpeciesDef"/>
+	<Field owner="CreatureTownViewComponent" field="_giftItem" tag="ItemDef"/>
+	<Field owner="CreatureTownViewComponent" field="_deliverItem" tag="ItemDef"/>
+	<Field owner="CreatureTownViewComponent" field="_ability" tag="CreatureAbilityDef"/>
 	<!-- 카탈로그 정의 사이의 키 칸(무기 → 탄 · 아이템, 메크 무기 → 무기 · 탄 · 기술 등). 정의는 형식 이름이 아니라 원소 이름으로 적혀 <Element> 가 정의 형식과 원소 경로를 잇는다.
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>

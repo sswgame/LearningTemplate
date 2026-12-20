@@ -22,6 +22,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
@@ -70,6 +71,14 @@ namespace sw
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
         /** @brief 생물과 대화합니다(하루 한 번 — 마을이 막는다). 판이 열리기 전이거나 마을이 거절하면 false 입니다. */
         [[nodiscard]] bool submitTalk( const hashed_string& speciesID );
+        /** @brief 플레이어 가방의 아이템 하나를 생물에게 선물합니다(하루 한 번 — 마을이 막는다). 판이 열리기 전이거나 마을이 거절하면 false 입니다. */
+        [[nodiscard]] bool submitGift( const hashed_string& speciesID, const hashed_string& itemID );
+        /** @brief 플레이어 가방의 @p itemID 를 받은 부탁의 `Deliver` 목표에 건넵니다. 하나도 건네지 못하면 false 입니다. */
+        [[nodiscard]] bool submitDeliver( const hashed_string& itemID );
+        /** @brief 생물의 능력을 셀 (@p x, @p y) 에 씁니다. 산출물은 플레이어 가방으로 갑니다. 마을이 거절하면 false 입니다. */
+        [[nodiscard]] bool submitUseAbility( const hashed_string& speciesID, const hashed_string& abilityID, int32 x, int32 y );
+        /** @brief 빈 셀 (@p x, @p y) 에 집을 짓고 집 없는 생물을 들입니다. 셀이 막혔으면 false 입니다. */
+        [[nodiscard]] bool submitBuildHouse( int32 x, int32 y, int32 capacity );
 
         // ---- 읽기(클라이언트 모듈) ----
         /** @brief 열린 판의 마을입니다. 열리지 않았으면 멈춥니다(`requireTown`, 클라이언트 뷰는 열린 판에서만 돈다). */
@@ -80,6 +89,12 @@ namespace sw
         shared_ptr<const CreatureLifeCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
         /** @brief 마을 모습(오브젝트 · 사는 생물)의 판입니다 — 바꾸거나 복원할 때마다 오르고, 열린 판은 1 이상입니다. 뷰는 이 값이 바뀐 때만 맞춘다. */
         uint32 getTownRevision() const { return _townRevision; }
+        /** @brief 지은 집 수입니다. 판이 열리기 전이면 값이 없습니다. */
+        FUNCTION( Watch = "CreatureTown.HouseCount", Tooltip = "Houses built in the creature town" )
+        optional<int32> findHouseCount() const { return _town.has_value() ? optional<int32>( static_cast<int32>( _town->getHouses().size() ) ) : nullopt; }
+        /** @brief 마을 매력도 단계 번호입니다(단계가 없으면 -1). 판이 열리기 전이면 값이 없습니다. */
+        FUNCTION( Watch = "CreatureTown.AppealTier", Tooltip = "Appeal tier index of the creature town (-1: no tier reached)" )
+        optional<int32> findAppealTierIndex() const { return _town.has_value() ? optional<int32>( _town->getAppealTierIndex() ) : nullopt; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -119,6 +134,8 @@ namespace sw
         AssetRef<ReputationCatalog> _friendshipDataPath;
         PROPERTY( Category = "World", DisplayName = "Town Size", Tooltip = "Cells on one side of the square town (1 cell = 1 m); required", Min = 1 )
         int32 _townSize{ 0 };
+        PROPERTY( Category = "Player", DisplayName = "Bag Slots", Tooltip = "Slots of the player bag the gifts, deliveries and ability yields use; required", Min = 1 )
+        int32 _bagSlotCount{ 0 };
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )
         hashed_string _fixedWeatherID{};
         PROPERTY( Category = "Layout", DisplayName = "Start Objects", Tooltip = "Objects a fresh town starts with" )
@@ -132,6 +149,7 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "CreatureTownEventKind Sounds", Tooltip = "Sound event per CreatureTownEventKind; an empty value is silent (every key must be written)" )
         EnumArray<CreatureTownEventKind, hashed_string> _arrEventSound;
 
+        BoundAssetRef<ItemCatalog>          _pItemCatalog;       ///< 플레이어 가방이 묶는 게임의 아이템 카탈로그(허브 데이터 `items`)
         BoundAssetRef<CreatureLifeCatalog>  _pCatalog;           ///< 마을이 빌린다 — 다시 읽히면 베이스가 상태를 왕복시켜 새 판에 다시 묶는다(`acquireRequired`)
         shared_ptr<const QuestCatalog>      _pQuestCatalog;      ///< 처음 연 때의 판 — 부탁 일지가 빌린다(일지는 첫 카탈로그만 쓴다)
         shared_ptr<const ReputationCatalog> _pFriendshipCatalog; ///< 처음 연 때의 판 — 평판이 빌린다(평판은 첫 카탈로그만 쓴다)

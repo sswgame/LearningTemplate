@@ -32,6 +32,21 @@
 	<WaitUntil watch="Quest.Status" target="meadow_request" is="Completed" timeoutFrames="30"/>
 	<ExpectVisited watch="Quest.Status" target="meadow_request" sequence="NotStarted, Active, Completed"/>
 	<ExpectLog id="CreatureTown.CreatureMovedIn" atLeast="1"/> <!-- 마을 알림을 디렉터가 꺼내 알린다 -->
+	<!-- 플레이어 명령: 약초 캐기(F) → 부탁에 배달(R) → 남은 약초를 선물(G) → 집 짓기(B) -->
+	<Action name="CreatureTown.Forage"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="2" timeoutFrames="20"/>
+	<ExpectLog id="CreatureTown.UseAbility" count="1"/>
+	<Action name="CreatureTown.Deliver"/>
+	<WaitUntil watch="Quest.Status" target="meadow_herbs" is="Completed" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="1"/>
+	<Action name="CreatureTown.Gift"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="0" timeoutFrames="20"/>
+	<ExpectLog id="CreatureTown.Gift" count="1"/>
+	<Action name="CreatureTown.Build"/>
+	<WaitUntil watch="CreatureTown.HouseCount" atLeast="1" timeoutFrames="20"/>
+	<ExpectLog id="CreatureTown.HouseBuilt" count="1"/>
+	<Expect watch="CreatureTown.AppealTier" equals="0"/> <!-- 매력도 단계 Camp(min 0)에 닿았다 -->
+	<Expect watch="CreatureTown.HouseCount" equals="1"/>
 	<Record watch="Session.Money"/>
 	<Record watch="Clock.Day"/>
 	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->

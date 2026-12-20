@@ -12,6 +12,10 @@
 	<Setting id="controls.farmSleep" category="controls" type="KeyBinding" action="Farm.Sleep" bindIndex="0" default=""/>
 	<Setting id="controls.farmStatus" category="controls" type="KeyBinding" action="Status" bindIndex="0" default=""/>
 	<Setting id="controls.townTalk" category="controls" type="KeyBinding" action="CreatureTown.Talk" bindIndex="0" default=""/>
+	<Setting id="controls.townGift" category="controls" type="KeyBinding" action="CreatureTown.Gift" bindIndex="0" default=""/>
+	<Setting id="controls.townDeliver" category="controls" type="KeyBinding" action="CreatureTown.Deliver" bindIndex="0" default=""/>
+	<Setting id="controls.townForage" category="controls" type="KeyBinding" action="CreatureTown.Forage" bindIndex="0" default=""/>
+	<Setting id="controls.townBuild" category="controls" type="KeyBinding" action="CreatureTown.Build" bindIndex="0" default=""/>
 	<Setting id="controls.voxelJump" category="controls" type="KeyBinding" action="Voxel.Jump" bindIndex="0" default=""/>
 	<Setting id="controls.voxelSprint" category="controls" type="KeyBinding" action="Sprint" bindIndex="0" default=""/>
 	<Setting id="controls.voxelBreak" category="controls" type="KeyBinding" action="Voxel.Break" bindIndex="0" default=""/>

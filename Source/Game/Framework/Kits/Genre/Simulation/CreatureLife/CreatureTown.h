@@ -30,7 +30,6 @@ namespace sw
     class Inventory;
     class QuestLog;
     class ReputationState;
-    class WeatherState;
 } // namespace sw
 
 namespace sw
@@ -171,7 +170,7 @@ namespace sw
      * @details 서식지는 셀이 바뀔 때마다 처음부터 다시 맞춘다. 차지하는 셀이 많은 레시피부터, 아래 줄에서 위 줄, 왼쪽에서 오른쪽, 회전 0에서 3 순서로 맞추며
      *          이미 다른 서식지가 차지한 셀은 쓰지 않는다(결정적). 전과 같은 레시피, 위치, 회전이면 같은 서식지로 보고(번호와 사는 생물을 유지한다),
      *          없어진 서식지의 생물은 좋아하는 다른 서식지에 자리가 있으면 옮겨 간다.
-     *          방문은 `attractVisitors` 를 시마다 호출하면 처리한다. 자리가 남은 서식지마다, 그 서식지를 좋아하고 지금 시간대와 날씨에 오는 종(아직 마을에 없는 종)이
+     *          방문은 `attractVisitorsAt` 를 시마다 호출하면 처리한다. 자리가 남은 서식지마다, 그 서식지를 좋아하고 지금 시간대와 날씨에 오는 종(아직 마을에 없는 종)이
      *          `chance` 확률로 찾아온다. 확률은 (날, 시, 종, 서식지 위치, 시드)의 해시이므로 같은 시를 두 번 호출해도 같은 답이 나온다(두 번째는 아무 일도 일어나지 않는다).
      *          호감도는 빌린 기반 `ReputationState` 의 세력 하나(`creature.<종 id>`)가 생물 하나에 해당한다(감쇠는 공유 상태의 주인이 날이 넘어갈 때 처리한다). 대화와 선물은 각각 하루 한 번이고, 부탁(기반 `QuestLog`)을 끝내면 오른다.
      *          부탁 일지와 시계는 빌려 쓴다. 마을은 일지 이벤트를 꺼내지 않고 받은 부탁의 상태만 본다(이벤트는 게임 화면과 다른 키트가 쓴다). 날은 빌린 시계의 날이다.
@@ -202,9 +201,7 @@ namespace sw
         bool setObject( int32 x, int32 y, const hashed_string& object );
         /** @brief `setObject` 가 이 셀에 @p object 를 받는지 반환합니다. 마을 안이고, 같은 오브젝트 · 비우기이거나 그 셀의 공유 땅을 쓸 수 있어야 합니다. 값을 치르고 놓는 쪽이 치르기 전에 봅니다. */
         [[nodiscard]] bool canSetObject( int32 x, int32 y, const hashed_string& object ) const;
-        /** @brief 시계와 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */
-        int32 attractVisitors( const WorldClock& clock, const WeatherState& weather );
-        /** @brief 날, 시, 시간대, 날씨를 직접 넘깁니다(테스트와 서버용). */
+        /** @brief 날, 시, 시간대, 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */
         int32 attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID );
 
         CreatureInteractResult talkTo( const hashed_string& speciesID );

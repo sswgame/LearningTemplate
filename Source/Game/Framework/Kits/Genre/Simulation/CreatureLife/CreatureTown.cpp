@@ -18,7 +18,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
-#include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -148,11 +147,6 @@ namespace sw
     bool CreatureTown::isBlockingObject( const hashed_string& object ) const
     {
         return VectorUtil::contains( _settings._listBlockingObject, object );
-    }
-
-    int32 CreatureTown::attractVisitors( const WorldClock& clock, const WeatherState& weather )
-    {
-        return attractVisitorsAt( clock.getDay(), clock.getHourInt(), clock.getDayPhase(), weather.getCurrent() );
     }
 
     int32 CreatureTown::attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID )

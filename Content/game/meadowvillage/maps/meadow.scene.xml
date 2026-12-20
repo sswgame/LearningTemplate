@@ -61,6 +61,7 @@
 					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" />
 					<QuestLogComponent _localID="6142667033349566711" _componentName="QuestLogComponent" _bActive="true" />
 					<ReputationComponent _localID="7241694008514979400" _componentName="ReputationComponent" _bActive="true" />
+					<InventoryComponent _localID="5318702264519837112" _componentName="InventoryComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -113,6 +114,7 @@
 					                               _creatureDataPath="guid:d2b7d1327fdd49fcf0b2b71c9ee267e2"
 					                               _questDataPath="guid:cbb1257bfaa9e0989b4266fd483082de"
 					                               _friendshipDataPath="guid:9c5f88908651f224eeaf6e17c5d0cc8e"
+					                               _bagSlotCount="12"
 					                               _townSize="6"
 					                               _fixedWeatherID="sunny"
 					                               _upgradeHabitat="orchard"
@@ -120,6 +122,7 @@
 						<_listStartObject>
 							<CreatureTownPlacement _object="grass" _x="0" _y="0" />
 							<CreatureTownPlacement _object="grass" _x="1" _y="0" />
+							<CreatureTownPlacement _object="grass" _x="3" _y="0" />
 						</_listStartObject>
 						<_listUpgradeObject>
 							<CreatureTownPlacement _object="tree" _x="0" _y="2" />
@@ -139,10 +142,23 @@
 					                           _bActive="true"
 					                           _townOrigin="6,0,0"
 					                           _talkAction="CreatureTown.Talk"
-					                           _talkSpecies="sprout">
+					                           _talkSpecies="sprout"
+						                           _giftAction="CreatureTown.Gift"
+						                           _giftItem="herb_wild"
+						                           _deliverAction="CreatureTown.Deliver"
+						                           _deliverItem="herb_wild"
+						                           _abilityAction="CreatureTown.Forage"
+						                           _ability="forage"
+						                           _abilityX="3"
+						                           _abilityY="0"
+						                           _buildAction="CreatureTown.Build"
+						                           _houseX="4"
+						                           _houseY="3"
+						                           _houseCapacity="2">
 						<_listObjectView>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
 							<CreatureTownObjectView _object="tree" _prefab="guid:d8d0810cf61ba829d5e16308b36d2d5b" />
+							<CreatureTownObjectView _object="house" _prefab="guid:f8adfc981c7d4f1685787330ecaaf965" />
 						</_listObjectView>
 						<_listCreatureView>
 							<CreatureTownCreatureView _species="sprout" _prefab="guid:88de8ab1043e8ea2b920f72790cc2906" />

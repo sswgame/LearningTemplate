@@ -22,6 +22,20 @@ SW_TEST_CASE( CreatureTownGameModeTest, TalkBeforeTheTownOpensIsRefused )
     SW_EXPECT_EQUAL( 0u, pGameMode->getTownRevision() ); // 뷰는 맞출 마을이 없다
 }
 
+/** @brief [CreatureTownGameModeTest] 판이 열리기 전의 선물 · 배달 · 능력 · 집 짓기 명령은 모두 거절한다 — 플레이어 가방도 마을도 없다 */
+SW_TEST_CASE( CreatureTownGameModeTest, CommandsBeforeTheTownOpensAreRefused )
+{
+    GameObjectManager              manager;
+    CreatureTownGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CreatureTownGameModeComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_FALSE( pGameMode->submitGift( "sprout", "herb_wild" ) );
+    SW_EXPECT_FALSE( pGameMode->submitDeliver( "herb_wild" ) );
+    SW_EXPECT_FALSE( pGameMode->submitUseAbility( "sprout", "forage", 3, 0 ) );
+    SW_EXPECT_FALSE( pGameMode->submitBuildHouse( 4, 3, 2 ) );
+    SW_EXPECT_FALSE( pGameMode->findHouseCount().has_value() );
+    SW_EXPECT_EQUAL( 0u, pGameMode->getTownRevision() );
+}
+
 /** @brief [CreatureTownGameModeTest] 씬이 카탈로그 셋(생물 · 부탁 · 호감도)을 적지 않았으면 오류를 남기고 판을 열지 않는다 — C++ 기본값으로 열지 않는다 */
 SW_TEST_CASE( CreatureTownGameModeTest, TownWithoutCatalogsDoesNotOpen )
 {

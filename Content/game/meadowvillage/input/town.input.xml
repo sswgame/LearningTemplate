@@ -11,4 +11,16 @@
 	<action name="CreatureTown.Talk" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="E"/>
 	</action>
+	<action name="CreatureTown.Gift" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="CreatureTown.Deliver" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+	<action name="CreatureTown.Forage" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="CreatureTown.Build" layer="CreatureTown" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
 </InputMap>
