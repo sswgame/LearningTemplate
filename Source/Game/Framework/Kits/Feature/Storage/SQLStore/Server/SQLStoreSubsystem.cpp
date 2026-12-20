@@ -37,52 +37,47 @@ namespace sw
 
         SQLStoreSubsystem()
             : _memoryDatabase{}
-            , _driver{ *this }
+            , _driver{ _memoryDatabase }
         {
         }
 
         // Subsystem — 세울 것이 없다(드라이버 레지스트리는 드라이버 `.cpp` 의 등록 객체가 올린다).
 
-        /**
-         * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다.
-         * @param secret 비밀번호(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다.
-         * @param now 마이그레이션 기록에 남길 벽시계 시각입니다.
-         */
-        expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds now )
-        {
-            if ( driverName == OnlineServerStoreDesc::kMemoryDriverName )
-                return unique_ptr<ServiceStore>( make_unique<MemoryServiceStore>( &_memoryDatabase ) );
-            SQLConnectionPoolDesc settings;
-            settings._connection                = string( connection );
-            settings._secret                    = SecretText( secret ); // 재접속에 쓰는 사본은 풀이 지니고, 이 사본은 사라질 때 지운다
-            settings._workerCount               = workerCount;
-            unique_ptr<SQLServiceStore> store   = make_unique<SQLServiceStore>();
-            const expected<void>        started = store->initialize( driverName, settings, SQLServiceStore::kMigrationFolder, now );
-            if ( started.has_value() == false )
-                return unexpected( started.error() );
-            return unique_ptr<ServiceStore>( std::move( store ) );
-        }
-
         /** @brief 공개할 저장소 드라이버입니다(`ModuleSubsystemRegistration` 이 `IServiceStoreDriver` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
         IServiceStoreDriver& getPublishedPart() { return _driver; }
 
     private:
-        /** @brief 저장소 드라이버 능력입니다. 서브시스템의 같은 이름 함수로 넘깁니다(수명은 서브시스템과 같다). */
+        /** @brief 저장소 드라이버 능력입니다. "memory" 저장소의 데이터를 참조로 듭니다(수명은 서브시스템과 같다). */
         class Driver final : public IServiceStoreDriver
         {
         public:
-            explicit Driver( SQLStoreSubsystem& owner )
-                : _owner{ owner }
+            explicit Driver( MemoryServiceDatabase& memoryDatabase )
+                : _memoryDatabase{ memoryDatabase }
             {
             }
 
+            /**
+             * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다.
+             * @param secret 비밀번호(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다.
+             * @param now 마이그레이션 기록에 남길 벽시계 시각입니다.
+             */
             expected<unique_ptr<ServiceStore>> createServiceStore( string_view driverName, string_view connection, string_view secret, int32 workerCount, UnixMilliseconds now ) override
             {
-                return _owner.createServiceStore( driverName, connection, secret, workerCount, now );
+                if ( driverName == OnlineServerStoreDesc::kMemoryDriverName )
+                    return unique_ptr<ServiceStore>( make_unique<MemoryServiceStore>( &_memoryDatabase ) );
+                SQLConnectionPoolDesc settings;
+                settings._connection                = string( connection );
+                settings._secret                    = SecretText( secret ); // 재접속에 쓰는 사본은 풀이 지니고, 이 사본은 사라질 때 지운다
+                settings._workerCount               = workerCount;
+                unique_ptr<SQLServiceStore> store   = make_unique<SQLServiceStore>();
+                const expected<void>        started = store->initialize( driverName, settings, SQLServiceStore::kMigrationFolder, now );
+                if ( started.has_value() == false )
+                    return unexpected( started.error() );
+                return unique_ptr<ServiceStore>( std::move( store ) );
             }
 
         private:
-            SQLStoreSubsystem& _owner;
+            MemoryServiceDatabase& _memoryDatabase;
         };
 
         MemoryServiceDatabase _memoryDatabase; ///< "memory" 저장소의 데이터 — 같은 프로세스의 저장소끼리 나눠 쓴다

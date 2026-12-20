@@ -29,8 +29,7 @@ namespace sw
         if ( xmlData._tileSetPath.empty() )
         {
             staged._data = std::move( xmlData );
-            staged._listTileSolid.assign( staged._data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
-            staged.rebuildWarpIndex();
+            staged.rebuildDerived();
         }
         else
         {
@@ -47,8 +46,7 @@ namespace sw
     {
         clear();
         _data = data;
-        _listTileSolid.assign( _data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
-        rebuildWarpIndex();
+        rebuildDerived();
         if ( _data._tileSetPath.empty() )
             return true;
         if ( addSolidLayer( _data, tileSet ) )
@@ -86,8 +84,7 @@ namespace sw
     void TileMap::clear()
     {
         _data = TileMapXMLData{};
-        _listTileSolid.clear();
-        rebuildWarpIndex();
+        rebuildDerived();
     }
 
     void TileMap::resize( int32 width, int32 height )
@@ -99,8 +96,7 @@ namespace sw
                                width, height, TileMapXMLData::kMaxTileCount );
             return;
         }
-        _listTileSolid.assign( _data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
-        rebuildWarpIndex();
+        rebuildDerived();
     }
 
     bool TileMap::isFlagSet( TileFlagLayer layer, int32 x, int32 y ) const
@@ -128,6 +124,12 @@ namespace sw
     bool TileMap::isSolid( int32 x, int32 y ) const
     {
         return isWalkable( x, y ) == false;
+    }
+
+    void TileMap::rebuildDerived()
+    {
+        _listTileSolid.assign( _data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
+        rebuildWarpIndex();
     }
 
     void TileMap::rebuildWarpIndex()

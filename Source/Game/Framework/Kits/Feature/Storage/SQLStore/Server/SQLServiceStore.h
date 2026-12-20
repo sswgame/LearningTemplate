@@ -38,7 +38,7 @@ namespace sw
 
         /**
          * @brief 드라이버를 찾고, 마이그레이션을 적용하고, 풀을 시작합니다. 실패하면 false 와 실패 이유를 반환하며 기동 오류입니다. 폴백은 없습니다.
-         * @param migrationFolder 에셋 폴더(`common/sql/servicestore`)입니다.
+         * @param migrationFolder 에셋 폴더입니다. 서버는 `kMigrationFolder` 를 넘기고, 가짜 드라이버 테스트는 제 방언의 마이그레이션 폴더를 넘긴다.
          * @param now 마이그레이션 기록에 남길 벽시계 시각입니다.
          */
         [[nodiscard]] expected<void> initialize( string_view driverName, const SQLConnectionPoolDesc& settings, string_view migrationFolder, UnixMilliseconds now );

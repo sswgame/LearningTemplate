@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 
 #include "Engine/Base/SceneIterationKey.h"
@@ -58,6 +59,17 @@ namespace sw
             static_assert( std::is_enum_v<E>, "setEnum takes an ENUM() enum" );
             setEnumValue( typeFqn<E>(), static_cast<int64>( value ) );
         }
+        /** @brief 게터 값 하나를 씁니다. 열거는 이름(`setEnum`), 수 · bool 은 수입니다(컴포넌트 · 패널 게터 감시 값이 함께 씁니다). */
+        template <typename TValue>
+        void setValue( const TValue& value )
+        {
+            if constexpr ( std::is_enum_v<TValue> )
+                setEnum( value );
+            else
+                setNumber( static_cast<float64>( value ) );
+        }
+        /** @brief 개발 전용 칸(`DevCounter`)은 센 수를 씁니다. */
+        void setValue( const DevCounter& counter ) { setNumber( counter.get() ); }
 
         /**
          * @brief 등록 매크로가 감시 함수를 이 값을 쓰는 꼴로 맞춥니다. 수만 내는 함수는 `float64&` 로 적어도 된다(대부분의 감시 값).

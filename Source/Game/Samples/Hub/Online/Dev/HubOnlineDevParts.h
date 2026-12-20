@@ -35,7 +35,7 @@ namespace sw
             const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
             if ( pFlow == nullptr )
                 return false;
-            AutomationComponentWatch::write( ( pFlow->*TGetter )(), outValue );
+            outValue.setValue( ( pFlow->*TGetter )() );
             return true;
         }
     };

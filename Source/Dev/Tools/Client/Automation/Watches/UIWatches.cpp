@@ -118,7 +118,7 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pUISystem->getMenuStackDepth() ) );
+                outValue.setNumber( pUISystem->getMenuStackDepth() );
                 return true;
             }
 
@@ -217,7 +217,7 @@ namespace sw
                     if ( bSkipped == false )
                         count += countTextOverflow( *screen->getTree().getRoot() );
                 }
-                outValue.setNumber( static_cast<float64>( count ) );
+                outValue.setNumber( count );
                 return true;
             }
 
@@ -225,7 +225,7 @@ namespace sw
             [[nodiscard]] static bool tryGetTimePaused( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
-                outValue.setNumber( engine::getSubsystem<GameTimeScaleSubsystem>().isPaused() ? 1.0 : 0.0 );
+                outValue.setNumber( engine::getSubsystem<GameTimeScaleSubsystem>().isPaused() );
                 return true;
             }
 
@@ -267,7 +267,7 @@ namespace sw
                 if ( pWidget == nullptr )
                     return false;
                 const Widget* pContent = pWidget->getSpace() == WidgetSpace::Screen ? pWidget->getContent() : nullptr;
-                outValue.setNumber( pContent != nullptr && pContent->getVisibility() != WidgetVisibility::Collapsed ? 1.0 : 0.0 );
+                outValue.setNumber( pContent != nullptr && pContent->getVisibility() != WidgetVisibility::Collapsed );
                 return true;
             }
 
@@ -323,7 +323,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSubtitles->getActiveLineCount() ) );
+                outValue.setNumber( pSubtitles->getActiveLineCount() );
                 return true;
             }
 
@@ -333,7 +333,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( pSubtitles->getScreen() != kInvalidUIScreenHandle ? 1.0 : 0.0 );
+                outValue.setNumber( pSubtitles->getScreen() != kInvalidUIScreenHandle );
                 return true;
             }
 
@@ -343,7 +343,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSubtitles->makeLayoutReport()._newestTextFontSize ) );
+                outValue.setNumber( pSubtitles->makeLayoutReport()._newestTextFontSize );
                 return true;
             }
 
@@ -353,7 +353,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pSubtitles->makeLayoutReport()._maxWrappedLineCount ) );
+                outValue.setNumber( pSubtitles->makeLayoutReport()._maxWrappedLineCount );
                 return true;
             }
 
@@ -363,7 +363,7 @@ namespace sw
                 const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
                 if ( pSubtitles == nullptr )
                     return false;
-                outValue.setNumber( pSubtitles->makeLayoutReport()._bOverflow ? 1.0 : 0.0 );
+                outValue.setNumber( pSubtitles->makeLayoutReport()._bOverflow );
                 return true;
             }
 

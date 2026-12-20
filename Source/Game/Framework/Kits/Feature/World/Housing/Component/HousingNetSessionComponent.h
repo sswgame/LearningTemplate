@@ -42,9 +42,6 @@ namespace sw
         /** @brief 서버가 요청자의 자리를 얻는 길입니다(서버의 아바타). `_maxReach` 가 0 보다 큰 부지가 있으면 게임이 줘야 한다. */
         void setCallerLocator( const HousingCallerLocator& locator );
 
-        const HousingReplicationServer& getServer() const { return _server; }
-        const HousingReplicationClient& getClient() const { return _client; }
-
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 

@@ -31,7 +31,7 @@ namespace sw
                 return false;
             }
             // 사용자 공간 주소는 48 비트 안이라 배정밀도 수에 그대로 든다 — 같고 다름만 본다.
-            outValue.setNumber( static_cast<float64>( reinterpret_cast<uintptr_t>( pDef ) ) );
+            outValue.setNumber( reinterpret_cast<uintptr_t>( pDef ) );
             return true;
         }
     } // namespace

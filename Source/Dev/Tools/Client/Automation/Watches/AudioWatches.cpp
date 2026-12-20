@@ -62,7 +62,7 @@ namespace sw
                     return false;
                 }
                 const float3& listener = query._pManager->getSubsystem<SceneAudioSubsystem>().getPrimaryListenerPosition();
-                outValue.setNumber( static_cast<float64>( float3::getDistance( *pEmitter->_lastAudioPosition, listener ) ) );
+                outValue.setNumber( float3::getDistance( *pEmitter->_lastAudioPosition, listener ) );
                 return true;
             }
 
@@ -111,7 +111,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<SceneAudioSubsystem>().getZoneIntensity( hashed_string{ query._key } ) ) );
+                outValue.setNumber( query._pManager->getSubsystem<SceneAudioSubsystem>().getZoneIntensity( hashed_string{ query._key } ) );
                 return true;
             }
         };

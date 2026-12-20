@@ -106,7 +106,7 @@ namespace sw::editor
                     return false;
                 }
                 const float3 position = ( *found )->getPrimarySceneComponent()->getWorldPosition();
-                outValue.setNumber( static_cast<float64>( bX ? position._x : position._z ) );
+                outValue.setNumber( bX ? position._x : position._z );
                 return true;
             }
 

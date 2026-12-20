@@ -29,7 +29,7 @@ namespace sw
                 const HitDecalComponent* pDecals = query.findTargetComponent<HitDecalComponent>( outValue );
                 if ( pDecals == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( pDecals->getSpawnedCount() ) );
+                outValue.setNumber( pDecals->getSpawnedCount() );
                 return true;
             }
         };

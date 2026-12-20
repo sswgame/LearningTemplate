@@ -88,7 +88,7 @@ namespace sw
                     outValue.setText( "no async path result yet" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( pProbe->getLastPathLength() ) );
+                outValue.setNumber( pProbe->getLastPathLength() );
                 return true;
             }
         };

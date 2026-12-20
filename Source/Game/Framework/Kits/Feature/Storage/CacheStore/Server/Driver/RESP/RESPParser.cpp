@@ -16,8 +16,8 @@ namespace sw
         struct RESPCodecInternal
         {
             static constexpr int64   kMaxExactScore      = 1ll << 53;
-            static constexpr float64 kMaxExactScoreFloat = 9007199254740992.0;
-            static constexpr size_t  kMinValueBytes      = 3; ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
+            static constexpr float64 kMaxExactScoreFloat = static_cast<float64>( kMaxExactScore ); // 2^53 은 배정밀도로 정확하다
+            static constexpr size_t  kMinValueBytes      = 3;                                      ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
 
             /** @brief @p value 를 10 진 글로 @p arrBuffer 에 쓰고 그 뷰를 돌려줍니다(길이 줄 · 정수 인자가 함께 쓴다). */
             static string_view formatDecimal( int64 value, utf8 ( &arrBuffer )[constant::buffer::kMax32] )

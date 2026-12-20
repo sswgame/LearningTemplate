@@ -31,7 +31,7 @@ namespace sw
                     return false;
                 const optional<int32> slot = pSmart->findSlotOf( *pClaimant );
                 if ( slot.has_value() )
-                    outValue.setNumber( static_cast<float64>( *slot ) );
+                    outValue.setNumber( *slot );
                 else
                     outValue.setText( "none" );
                 return true;

@@ -56,7 +56,7 @@ namespace sw
                 const optional<SequenceHistoryKind> kind = tryParseEnum<SequenceHistoryKind>( query._key );
                 if ( kind.has_value() )
                 {
-                    outValue.setNumber( static_cast<float64>( pPlayer->getHistory().countKind( *kind ) ) );
+                    outValue.setNumber( pPlayer->getHistory().countKind( *kind ) );
                     return true;
                 }
                 outValue.setText( "key must be Started, Finished, Stopped, Event, CameraSignal, UnboundBinding or Span" );

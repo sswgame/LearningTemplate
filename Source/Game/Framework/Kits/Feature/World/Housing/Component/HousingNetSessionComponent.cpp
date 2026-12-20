@@ -50,7 +50,7 @@ namespace sw
             config._maxRequestsPerTick = _maxRequestsPerTick;
             config._callerLocator      = _callerLocator;
             if ( _server.initialize( link._pPeers, config ) == false )
-                return; // 오류는 남겼다 - 처리기를 달지 않아 세션이 멈춘 채다(`isActive` false)
+                return; // 오류는 남겼다 - 처리기를 달지 않아 세션이 멈춘 채다(`isStarted` false)
             pHandler = &_server;
         }
         else

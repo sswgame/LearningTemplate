@@ -161,12 +161,12 @@ namespace sw
             {
                 case GlobalVariableType::Int32:
                 {
-                    outValue.setNumber( static_cast<float64>( pInfo->getValue<int32>() ) );
+                    outValue.setNumber( pInfo->getValue<int32>() );
                     return true;
                 }
                 case GlobalVariableType::Float:
                 {
-                    outValue.setNumber( static_cast<float64>( pInfo->getValue<float32>() ) );
+                    outValue.setNumber( pInfo->getValue<float32>() );
                     return true;
                 }
                 case GlobalVariableType::Boolean:
