@@ -98,12 +98,8 @@ namespace sw
         PawnComponent();
         ~PawnComponent() override = default;
 
-        /** @brief 레지스트리에 등록하고, 조종 시스템이 없으면 매니저에 붙입니다. */
-        void onRegister( GameObjectManager& manager ) override;
         /** @brief 상태에서 되살린 폰이 세운 조종자의 상태를 실어 왔으면 자동 빙의(AI)를 지금 합니다. 아니면 조종 시스템의 다음 프레임에 한다(`ControlSystem::autoPossess`). */
         void onBeginPlay() override;
-        /** @brief 조종자와의 끈을 끊고 레지스트리에서 빠집니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /**
          * @brief 풀 반환: 빙의를 풀고(자동 빙의가 이 폰을 위해 세운 AI 조종자는 지운다) 의도 · 조종 회전 요청을 비우고 자동 빙의를 다시 하게 둡니다.
          * @details 다시 켜진 뒤 조종 시스템이 갓 스폰한 폰처럼 다시 빙의시킨다 — 꺼져 있는 동안은 쥐지 않는다(`ControlSystem::autoPossess`).
@@ -190,6 +186,12 @@ namespace sw
          * @details 입력 피어는 연결 id + 1 이다(`ControllerComponent::setInputConnection`). 해석은 여기 한 곳이다.
          */
         optional<int32> findInputConnection() const { return _inputPeer != 0 ? optional<int32>{ static_cast<int32>( _inputPeer - 1u ) } : optional<int32>{}; }
+
+    protected:
+        /** @brief 레지스트리에 등록하고, 조종 시스템이 없으면 매니저에 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 조종자와의 끈을 끊고 레지스트리에서 빠집니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         friend class ControlSystem;

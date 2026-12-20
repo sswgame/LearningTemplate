@@ -42,8 +42,6 @@ namespace sw
         NavMeshObstacleComponent();
         ~NavMeshObstacleComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 지금 오브젝트 자세의 뚫는 부피입니다(로컬 월드). 오브젝트가 없으면 false 입니다. */
@@ -64,6 +62,10 @@ namespace sw
         void             setHalfExtents( const float3& halfExtents );
         const float3&    getCenter() const { return _center; }
         void             setCenter( const float3& center );
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         friend class NavDebugView;

@@ -46,9 +46,6 @@ namespace sw
         NavMeshSurfaceComponent()           = default;
         ~NavMeshSurfaceComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
-
         /** @brief 이 표면이 맡는 에이전트 종류입니다. 비면 기본 종류 하나입니다. */
         const vector<hashed_string>& getAgentTypes() const { return _listAgentType; }
         void                         setAgentTypes( vector<hashed_string> listAgentType ) { _listAgentType = std::move( listAgentType ); }
@@ -61,6 +58,10 @@ namespace sw
         void          setBoundsHalfExtents( const float3& halfExtents ) { _boundsHalfExtents = halfExtents; }
         /** @brief 이 표면이 @p agentType(빈 이름 = 기본 종류)을 맡으면 true 입니다. */
         bool supportsAgentType( const hashed_string& agentType, const hashed_string& defaultAgentType ) const;
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "Surface", DisplayName = "Agent Types", Tooltip = "Agent kinds baked by this surface (empty = the default kind)" )

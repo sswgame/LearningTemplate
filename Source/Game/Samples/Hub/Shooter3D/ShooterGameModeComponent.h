@@ -189,8 +189,6 @@ namespace sw
         ShooterGameModeComponent();
         ~ShooterGameModeComponent() override;
 
-        /** @brief 판의 진행(처치 수, 페이싱 감독 상태, 적마다의 시뮬레이션 상태)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 효과는 모습이라 정리합니다. */
-        void serializeGameState( StateIO& io ) override;
         /** @brief 플레이어가 쓰러졌습니다. 적을 정리하고 감독을 처음부터 다시 돌립니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void restartRound();
         /**
@@ -238,6 +236,9 @@ namespace sw
         /** @brief 효과 풀 둘이 지금까지 새로 만든 인스턴스 수입니다(재사용하면 늘지 않는다 — 감시 값). */
         FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
         uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
+        /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void logStatus() const override;
 
     protected:
         /** @brief 막는 상자를 모으고 페이싱 감독을 시작합니다(데이터를 읽지 못하면 적이 오지 않을 뿐 판은 시작합니다). */
@@ -250,8 +251,8 @@ namespace sw
         void onViewsDespawned() override;
         /** @brief 스폰 요청이 쌓였거나 자동 플레이 스위치와 플레이어 폰의 조종자가 어긋났으면 true 를 반환합니다. 베이스가 틱 끝에 플러시를 잡습니다. */
         bool hasPendingSpawn() const override;
-        /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        /** @brief 판의 진행(처치 수, 페이싱 감독 상태, 적마다의 시뮬레이션 상태)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 효과는 모습이라 정리합니다. */
+        void serializeGameState( StateIO& io ) override;
 
     private:
         // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedKey::make`).
@@ -335,7 +336,6 @@ namespace sw
         /** @brief 자동 플레이가 다룰 플레이어 폰입니다. 네트 서버의 몸(조종은 클라이언트 입력)이거나 폰이 없으면 nullptr 입니다. */
         const PawnComponent* findAutoPlayPawn() const;
         void                 clearEnemies();
-        void                 logStatus() const override;
 
     private:
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )

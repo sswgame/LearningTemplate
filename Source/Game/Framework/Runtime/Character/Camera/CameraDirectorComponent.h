@@ -89,9 +89,6 @@ namespace sw
         CameraDirectorComponent();
         ~CameraDirectorComponent() override;
 
-        /** @brief 씬의 카메라 디렉터 목록(`ComponentRegistry`)에 등록합니다. "이 오브젝트를 따라가는 디렉터"를 씬 전체를 훑지 않고 찾을 수 있습니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
@@ -241,6 +238,11 @@ namespace sw
         void resolvePendingCamera();
         /** @brief 틱 안에서 미룬 포즈 계산이 남아 있으면 true 입니다. */
         bool isResolvePending() const { return _bResolvePending; }
+
+    protected:
+        /** @brief 씬의 카메라 디렉터 목록(`ComponentRegistry`)에 등록합니다. "이 오브젝트를 따라가는 디렉터"를 씬 전체를 훑지 않고 찾을 수 있습니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 시점 요청을 켭니다. 처음이면 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */

@@ -551,9 +551,10 @@ namespace sw
         /** @brief 저장된 고정 지역 id 입니다. 0 이면 아직 굳히지 않았다 — 키 · 세이브가 쓰는 값은 `ComponentStableKey::getLocalID` 다. 에디터 붙여넣기 · HLOD 쿠커가 원값을 읽어 공개로 둔다. */
         uint64 getStoredLocalID() const { return _localID; }
 
-    protected:
-        // 엔진이 부르는 훅은 파생이 재정의만 하고 밖에서는 부르지 않는다(언리얼 `UActorComponent::OnRegister` 는 protected, 유니티 `Update` 는 엔진만 부른다).
-        // 형식을 모르는 디스패치(틱 스케줄러 · 가상 일괄 함수)는 `ReflectAccess<ComponentTickAccessTag>` 를 지난다. 재정의가 public 인 파생은 그 형식으로는 밖에서도 불린다.
+        // 틱 · 수명 훅(`onBeginPlay` · `onEndPlay` · `onTick` · `onSubTick` · `onWorldOriginShifted`)은 파생형으로 밖에서 직접 부르는 길이 있어(틱 일괄 함수 · 단위 테스트) 모든 파생이 public 으로 재정의한다.
+        // 등록 · 계층 훅(`onRegister` · `onUnregister` · `onOwnerActiveInHierarchyChanged` · `getRegistryChannel`)은 엔진만 부르므로 protected 로 둔다(언리얼 `UActorComponent::OnRegister` 와 같다).
+        // 이 가시성이 기반과 파생에서 같아야 한다(clang-tidy `misc-override-with-different-visibility`).
+        // 형식을 모르는 디스패치(틱 스케줄러 · 가상 일괄 함수)는 `ReflectAccess<ComponentTickAccessTag>` 를 지난다.
         /**
          * @brief 게임플레이가 시작될 때 불리는 초기화 콜백입니다. 인스턴스마다 정확히 한 번 불리며 `onEndPlay` 와 짝을 이룹니다.
          * @details 월드가 플레이 중이면(에디터 Play, 에디터 없는 App, Shipping 모두 `SceneSubsystem::setWorldPlaying` 으로 판정한다) 활성 씬의 컴포넌트는
@@ -573,6 +574,13 @@ namespace sw
         virtual void onTick( TickContext& context );
         /** @brief 프레임마다 서브틱별로 불리는 보조 업데이트 콜백입니다. */
         virtual void onSubTick( uint32 subTickID, TickContext& context );
+        /**
+         * @brief 월드 원점이 옮겨졌습니다 — 오브젝트 트랜스폼 밖에 든 로컬 월드 자리(지난 프레임 자리 · 날아가는 탄 · 카메라 포즈)를 @p delta 만큼 옮깁니다(게임 스레드 · 틱 밖, `Scene::shiftWorldOrigin`).
+         * @details 저장하는 자리와 데이터가 적은 자리는 절대로 두고 쓸 때 `WorldOrigin` 으로 옮긴다 — 뜬 때와 되돌릴 때의 원점이 다를 수 있다. 언리얼 `UActorComponent::ApplyWorldOffset` 자리다.
+         */
+        virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
+
+    protected:
         /**
          * @brief 소유 GameObject 에 붙은 직후 불립니다. 형식이 표시한 씬 레지스트리 목록(`SW_REGISTERED_COMPONENT`)과 내보낸 인터페이스 칸에는 이미 올라 있다.
          * @details 컴포넌트가 어느 레지스트리에 들어가야 하는지는 컴포넌트 자신이 안다. GameObject 가 `castTo` 로
@@ -595,11 +603,6 @@ namespace sw
          * @details 계층 활성에 따라 무언가를 켜고 끄는 컴포넌트가 쓴다. 예를 들어 렌더 프리미티브는 자기 슬롯을 더티로 표시한다.
          */
         virtual void onOwnerActiveInHierarchyChanged() {}
-        /**
-         * @brief 월드 원점이 옮겨졌습니다 — 오브젝트 트랜스폼 밖에 든 로컬 월드 자리(지난 프레임 자리 · 날아가는 탄 · 카메라 포즈)를 @p delta 만큼 옮깁니다(게임 스레드 · 틱 밖, `Scene::shiftWorldOrigin`).
-         * @details 저장하는 자리와 데이터가 적은 자리는 절대로 두고 쓸 때 `WorldOrigin` 으로 옮긴다 — 뜬 때와 되돌릴 때의 원점이 다를 수 있다. 언리얼 `UActorComponent::ApplyWorldOffset` 자리다.
-         */
-        virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
         /** @brief 컴포넌트가 파괴될 때 불리는 콜백입니다. */
         virtual void onDestroy();
         /** @brief 이 컴포넌트의 `onPostLoad` 가 아직 오지 않았고 곧 온다면 true 입니다. `onRegister` 가 같은 빌드를 두 번 하지 않게 본다. */

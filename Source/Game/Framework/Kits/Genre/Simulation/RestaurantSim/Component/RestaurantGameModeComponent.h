@@ -59,8 +59,6 @@ namespace sw
         RestaurantGameModeComponent();
         ~RestaurantGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /** @brief 씬의 재료 @p ingredientIndex 를 `_buyCount` 개 삽니다. 준비 · 영업 중이 아니거나 없는 재료이거나 돈 · 자리가 모자라면 false 입니다. */
         [[nodiscard]] bool submitBuy( int32 ingredientIndex );
@@ -106,13 +104,14 @@ namespace sw
         /** @brief 카탈로그의 첫 요리 가격입니다(감시 값). 판이 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Restaurant.MenuPrice", Tooltip = "Menu price of the first dish" )
         int32 getFirstMenuPrice() const;
+        /** @brief 남긴 이익 합을 돈으로 냅니다. */
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
-        /** @brief 남긴 이익 합을 돈으로 냅니다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 식당 @p outSimulation 을 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고로 엽니다(직원은 고용하지 않는다). */

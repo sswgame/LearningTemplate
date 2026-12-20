@@ -123,11 +123,8 @@ namespace sw
         VehicleSeatComponent();
         ~VehicleSeatComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
         /** @brief 되살아난 탑승자가 있으면 첫 틱 뒤에 다시 앉힐 것으로 적습니다. */
         void onBeginPlay() override;
-        /** @brief 앉은 쪽이 있으면 내려 줍니다. 탈것이 사라질 때 부릅니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 앉은 쪽이 있으면 좌석 가속도를 재고 탑승 가속감을 냅니다. 비어 있으면 잰 값을 비웁니다. */
         void onTick( TickContext& context ) override;
         /** @brief 지난 틱의 좌석 자리를 옮깁니다. */
@@ -155,6 +152,11 @@ namespace sw
         const float2&           getRiderLean() const { return _riderLean; }
         const RideFeelSettings& getRideFeel() const { return _rideFeel; }
         void                    setRideFeel( const RideFeelSettings& rideFeel ) { _rideFeel = rideFeel; }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 앉은 쪽이 있으면 내려 줍니다. 탈것이 사라질 때 부릅니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */

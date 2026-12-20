@@ -97,13 +97,6 @@ namespace sw
          */
         [[nodiscard]] GameStateInitResult initialize( const GameStateDesc& settings );
 
-        /**
-         * @brief 씬의 컴포넌트 레지스트리에 오릅니다 — 판 상태를 찾는 틱(날씨 파도 · 표면 노출 · 지역)이 씬을 훑지 않는다(`findOpen`).
-         * @details 씬에 이미 월드 상태가 있으면 오류(`GameState.SecondInScene`)를 남기고 오르지 않으며, 이 컴포넌트는 열리지 않는다(`initialize` 가 `Refused`).
-         */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 레지스트리에서 내립니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 틱 그룹을 디렉터와 같은 `PrePhysics` 로 정합니다. */
         void onBeginPlay() override;
         /**
@@ -173,6 +166,15 @@ namespace sw
         optional<bool> findOpenSoundPlaying( string_view event ) const;
         FUNCTION( Watch = "Weather.SkyOpenness", Tooltip = "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)" )
         optional<float32> findOpenSkyOpenness() const;
+
+    protected:
+        /**
+         * @brief 씬의 컴포넌트 레지스트리에 오릅니다 — 판 상태를 찾는 틱(날씨 파도 · 표면 노출 · 지역)이 씬을 훑지 않는다(`findOpen`).
+         * @details 씬에 이미 월드 상태가 있으면 오류(`GameState.SecondInScene`)를 남기고 오르지 않으며, 이 컴포넌트는 열리지 않는다(`initialize` 가 `Refused`).
+         */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 레지스트리에서 내립니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 이 컴포넌트가 있는 씬의 열린 판 상태입니다(`findOpen`). 없으면 nullptr 입니다. */

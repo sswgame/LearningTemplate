@@ -67,8 +67,6 @@ namespace sw
         CreatureTownGameModeComponent();
         ~CreatureTownGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
         /** @brief 생물과 대화합니다(하루 한 번 — 마을이 막는다). 판이 열리기 전이거나 마을이 거절하면 false 입니다. */
         [[nodiscard]] bool submitTalk( const hashed_string& speciesID );
@@ -85,6 +83,7 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 마을을 열고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 연다). 크기가 범위 밖이면 마을이 오류를 남기고 false 입니다. */

@@ -58,13 +58,12 @@ namespace sw
         MeadowHomeGameModeComponent();
         ~MeadowHomeGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         int32 getNextStep() const { return _nextStep; }
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         HousingPlotComponent* findPlot() const;

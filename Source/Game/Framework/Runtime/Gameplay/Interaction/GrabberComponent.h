@@ -84,8 +84,6 @@ namespace sw
         /** @brief 쥔 것을 내려놓습니다 — 든 쪽이 사라져도 대상은 남고(물리로 돌아간다) 손과 함께 지워지지 않는다. */
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
-        /** @brief 이 오브젝트가 셀 · 레이어와 함께 내려가는 알림을 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
 
         /** @brief 집습니다. 이미 쥐고 있거나, 남이 쥐고 있거나, 자기 자신이면 false 입니다. 게임 스레드에서 부릅니다. */
         [[nodiscard]] bool grab( GameObject& target );
@@ -108,6 +106,10 @@ namespace sw
         void   setHoldOffset( const float3& offset ) { _holdOffset = offset; }
         /** @brief @p object 를 쥔 집는 쪽입니다. 아무도 쥐지 않았으면 nullptr 입니다(집는 쪽 목록 — 씬을 훑지 않는다). */
         [[nodiscard]] static const GrabberComponent* findHolderOf( const GameObject& object );
+
+    protected:
+        /** @brief 이 오브젝트가 셀 · 레이어와 함께 내려가는 알림을 구독합니다. */
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         IGrabPhysics& getBackend();

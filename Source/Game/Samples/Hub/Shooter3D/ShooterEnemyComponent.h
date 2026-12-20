@@ -73,8 +73,6 @@ namespace sw
         ~ShooterEnemyComponent() override = default;
 
         void onTick( TickContext& context ) override;
-        /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
         /**
          * @brief 풀 반환: 아직 `launch` 하지 않은 적으로 돌립니다 — 체력 · 단계 · 휘두름 · 복제 표시 · 넷 번호를 비우고, 복제 모습이 끈 폰의 자동 빙의를 되돌립니다.
          * @details 자리 · 요 · 빠르기 · 디렉터는 다음 `launch` 가 정한다. 래그돌 · 애니메이터 · 외형 · 폰은 각자 되돌린다.
@@ -132,6 +130,10 @@ namespace sw
         /** @brief 복제 객체 번호입니다(감독이 스폰할 때 매깁니다). 랙 보정 · 맞음 주장이 이 번호로 적을 가리킵니다. */
         uint32 getNetObjectID() const { return _netObjectID; }
         void   setNetObjectID( uint32 netObjectID ) { _netObjectID = netObjectID; }
+
+    protected:
+        /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /**

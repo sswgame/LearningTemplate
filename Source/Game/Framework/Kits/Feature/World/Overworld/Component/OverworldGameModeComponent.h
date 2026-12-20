@@ -57,9 +57,6 @@ namespace sw
         OverworldGameModeComponent();
         ~OverworldGameModeComponent() override;
 
-        /** @brief 걸음 상태(키트 이동기의 바이트)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        void serializeGameState( StateIO& io ) override;
-
         /** @brief 맵의 모서리와 주인공 자리를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 주인공 발의 월드 자리입니다. 걷는 동안은 두 칸 사이를 걸음 시간에 맞춰 잇습니다. 뷰는 PostUpdate 에서 이것만 읽습니다. */
@@ -91,6 +88,8 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         bool               hasPendingSpawn() const override { return _pendingTalk != TalkRequest::None || _pendingTravel != TravelRequest::None; }
+        /** @brief 걸음 상태(키트 이동기의 바이트)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 틱이 쌓아 두고 플러시가 처리하는 대화 요청입니다. */

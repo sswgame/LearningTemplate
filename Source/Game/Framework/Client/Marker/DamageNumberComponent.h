@@ -50,8 +50,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 값이나 색 필드를 고치면 글 위젯을 다시 채웁니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 소유 오브젝트가 꺼지면 숫자를 숨깁니다. */
-        void onOwnerActiveInHierarchyChanged() override;
 
         /** @brief 보일 값을 정합니다. 데미지 이벤트의 입력이며, 음수면 '-' 가 붙습니다. 시작 전이면 시작할 때 그립니다. */
         void setDamageValue( int32 value );
@@ -81,6 +79,10 @@ namespace sw
 
         /** @brief 숫자 글 위젯을 반환합니다. 아직 넣지 않았으면 nullptr 이며, 테스트가 글, 색, 불투명도를 읽을 때 씁니다. */
         const TextWidget* findTextWidget() const;
+
+    protected:
+        /** @brief 소유 오브젝트가 꺼지면 숫자를 숨깁니다. */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 흐른 수명에 맞는 흐림(1 에서 0)입니다. 수명이 0 이면(사라지지 않는 숫자) 1 입니다. */

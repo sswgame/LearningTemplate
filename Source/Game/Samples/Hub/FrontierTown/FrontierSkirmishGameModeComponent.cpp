@@ -37,14 +37,13 @@ namespace sw
         FrontierSkirmishGameModeComponent();
         ~FrontierSkirmishGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         const RTSSimulation& getWorld() const override { return _world; }
 
     protected:
         [[nodiscard]] bool startGame() override;
         /** @brief 공유 땅 위의 끝이 없는 시연이라 `finishMatch` 를 부르지 않는다. */
         void updateMatch( GameSeconds frameTime ) override;
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 빈 월드를 열고 공유 땅과 지갑을 겁니다(시작과 복원이 같은 설정으로 연다). 격자 크기는 공유 땅의 크기이고, 월드가 열리지 않으면 false 입니다. */

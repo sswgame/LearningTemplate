@@ -56,10 +56,6 @@ namespace sw
         ZoneContactComponent();
         ~ZoneContactComponent() override = default;
 
-        /** @brief 씬의 컴포넌트 레지스트리에 오르고 지역 프레임 시스템(`ZoneSystem`)을 붙이고, 접촉 시작을 구독하고 접촉 유지를 듣게 올립니다(유지는 opt-in — 감사 S-1). */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 레지스트리에서 내리고, 마지막 지역 컴포넌트면 시스템을 뗍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         void onEndPlay() override;
 
         /** @brief 이번 프레임을 처리합니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
@@ -68,6 +64,12 @@ namespace sw
         void releaseOccupants( GameObjectManager& manager );
         /** @brief 지금까지 만든 표면 지역입니다(감시 값 · 진단). */
         const vector<unique_ptr<SurfaceZone>>& getSurfaceZones() const { return _listSurfaceZone; }
+
+    protected:
+        /** @brief 씬의 컴포넌트 레지스트리에 오르고 지역 프레임 시스템(`ZoneSystem`)을 붙이고, 접촉 시작을 구독하고 접촉 유지를 듣게 올립니다(유지는 opt-in — 감사 S-1). */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 레지스트리에서 내리고, 마지막 지역 컴포넌트면 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 이번 프레임에 닿은 표면 하나입니다. */

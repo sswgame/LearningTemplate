@@ -46,8 +46,6 @@ namespace sw
         ~CharacterBodyDynamicsComponent() override = default;
 
         void onTick( TickContext& context ) override;
-        /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
         /** @brief 피부 층 번짐과 그것이 선 외형 해석의 해시입니다. 같은 해석을 적용한 뒤(`applyProfile`)에 되돌린다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         SW_DEFERRED_STATE_RESTORE( _restore );
@@ -79,6 +77,10 @@ namespace sw
         float32 computeActiveFluidEffects() const;
         /** @brief 해석 순서의 피부 층 번짐 상태입니다(굽기가 읽는다). */
         const vector<SkinLayerSmearState>& getSmearStates() const { return _listSmear; }
+
+    protected:
+        /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 체액 방출 하나의 실행 상태입니다. */

@@ -65,8 +65,6 @@ namespace sw
         /** @brief 청크 배치를 놓습니다. */
         ~TileMapComponent() override;
 
-        /** @brief 그리기 배치를 놓습니다(편집 중 미리보기도 여기서 끝납니다). */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 맵을 읽고 그리기 배치를 만듭니다 — 편집 중 미리보기입니다. */
         void onPostLoad() override;
         void onBeginPlay() override;
@@ -76,8 +74,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 켜고 끄면(`_bActive`) 칸 배치를 더티로 — 빌더가 다시 본다. 맵 · 머티리얼 · 정렬이 바뀌면 미리보기를 다시 만든다. */
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 소유 오브젝트를 켜고 끄면 칸 배치를 더티로 — 빌더가 다시 본다. */
-        void onOwnerActiveInHierarchyChanged() override;
 
         /** @brief `_tileMapPath` 의 맵과 그 타일셋을 읽습니다. 읽으면 true 입니다(배치 · 바디는 `rebuild` 가 만듭니다). */
         [[nodiscard]] bool loadTileMap();
@@ -115,6 +111,12 @@ namespace sw
         void setMaterialPath( string_view path ) { _materialPath = path; }
         void setSorting( const hashed_string& layerName, int32 orderInLayer );
         void setGenerateColliders( bool bGenerate ) { _bGenerateColliders = bGenerate; }
+
+    protected:
+        /** @brief 그리기 배치를 놓습니다(편집 중 미리보기도 여기서 끝납니다). */
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 소유 오브젝트를 켜고 끄면 칸 배치를 더티로 — 빌더가 다시 본다. */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 청크 배치를 모두 놓고, 칠한 칸이 있는 청크만 다시 만들어 모든 칸을 놓습니다. 바디는 건드리지 않습니다. 관리자가 없으면 false 입니다. */

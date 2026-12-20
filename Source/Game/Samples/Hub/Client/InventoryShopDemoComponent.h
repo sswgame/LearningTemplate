@@ -42,7 +42,6 @@ namespace sw
         ~InventoryShopDemoComponent() override;
 
         void onEndPlay() override;
-        void serializeGameState( StateIO& io ) override;
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openInventory();
@@ -57,6 +56,7 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 이 컴포넌트와 같은 오브젝트 관리자의 캐릭터 장비 컴포넌트입니다(시작했을 때만 — 재생 세계에서도 그 세계의 캐릭터를 찾는다). */

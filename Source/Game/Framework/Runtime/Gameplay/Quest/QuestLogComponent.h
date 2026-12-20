@@ -55,10 +55,6 @@ namespace sw
          */
         [[nodiscard]] GameStateInitResult initialize( const QuestCatalog& catalog );
 
-        /** @brief 씬의 컴포넌트 레지스트리에 오르고 "game" 채널의 쓰러짐 · 상호작용 완료 · 연출 신호를 구독합니다(버스가 없는 프로세스는 구독하지 않는다). */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 구독을 풀고 레지스트리에서 내립니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief `_bOpenAtBeginPlay` 면 카탈로그 없이 엽니다. */
         void onBeginPlay() override;
         /** @brief 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다(배포는 다시 읽지 않아 틱하지 않는다). */
@@ -80,6 +76,12 @@ namespace sw
         void handleInteractionCompleted( const InteractionCompletedEvent& event );
         /** @brief 연출 신호를 받습니다. 이 일지 주인이 조종하는 폰이 부른 것(`GimmickCueEvent::_target`)이면 신호 이름으로 `Cue` 를 셉니다. */
         void handleCue( const GimmickCueEvent& event );
+
+    protected:
+        /** @brief 씬의 컴포넌트 레지스트리에 오르고 "game" 채널의 쓰러짐 · 상호작용 완료 · 연출 신호를 구독합니다(버스가 없는 프로세스는 구독하지 않는다). */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 구독을 풀고 레지스트리에서 내립니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 일지를 지금 판의 카탈로그에 다시 묶습니다. */

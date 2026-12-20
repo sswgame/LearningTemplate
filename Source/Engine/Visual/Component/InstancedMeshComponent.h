@@ -78,10 +78,6 @@ namespace sw
         InstancedMeshComponent();
         ~InstancedMeshComponent() override;
 
-        /** @brief 레지스트리를 잡고 배치를 짓습니다(메시가 읽히는 중이면 도착한 뒤). */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 배치 · 머티리얼을 놓습니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 읽은 값으로 배치를 다시 짓습니다(워커에서 불리면 틱 뒤로 미룬다). */
         void onPostLoad() override;
         /** @brief 배치에 들어가는 칸(`isBatchProperty`)이 바뀌면 배치를 다시 짓습니다. 트랜스폼 같은 기반 칸은 `onWorldTransformUpdated` 가 항목 행렬만 다시 쓴다. */
@@ -93,8 +89,6 @@ namespace sw
         [[nodiscard]] bool isBatchProperty( hashed_string propertyName ) const;
         /** @brief 컴포넌트가 움직이면(앵커 이동 · 원점 이동) 항목의 월드 행렬을 다시 씁니다. */
         void onWorldTransformUpdated() override;
-        /** @brief 소유 오브젝트를 켜고 끄면 항목을 더티로 표시합니다(빌더가 다시 확인한다). */
-        void onOwnerActiveInHierarchyChanged() override;
 
         /** @brief 메시 · 머티리얼 · 구간 · 인스턴스를 한 번에 정합니다(쿠커가 묶을 때). 등록되어 있으면 배치를 다시 짓습니다. */
         void setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> listInstance );
@@ -127,6 +121,14 @@ namespace sw
 
         /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
         [[nodiscard]] static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
+
+    protected:
+        /** @brief 레지스트리를 잡고 배치를 짓습니다(메시가 읽히는 중이면 도착한 뒤). */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 배치 · 머티리얼을 놓습니다. */
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 소유 오브젝트를 켜고 끄면 항목을 더티로 표시합니다(빌더가 다시 확인한다). */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`acquireMergedMesh`), 없으면 `_meshID` 하나입니다. */

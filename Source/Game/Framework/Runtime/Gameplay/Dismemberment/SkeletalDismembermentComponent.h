@@ -79,8 +79,6 @@ namespace sw
         /** @brief 떨어뜨린 조각을 지웁니다. 조각은 몸(시체)과 함께 사라진다 — 적을 걷는 게임(웨이브)에서 조각이 쌓이지 않는다(언리얼 고어 조각의 수명을 시체에 묶는 자리). */
         void onEndPlay() override;
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 맞음 사건을 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
         /**
          * @brief 풀 반환: 처음 자르기 전의 몸 메시를 유닛에 다시 걸고, 떨어뜨린 조각을 지우고, 잘린 영역 목록을 비웁니다.
          * @details 뗀 래그돌 바디는 래그돌 되돌리기가, 잘린 영역의 피는 외형 되돌리기(표면 상태)가 되돌린다 — 그 상태의 주인이다.
@@ -117,6 +115,10 @@ namespace sw
         /** @brief 영역 @p region 의 표면 상태에 오른 잘린 면 채널(`_severedSurfaceChannel`) 값입니다. 표에 없는 영역이거나 외형 표면 상태가 없으면 값이 없다. */
         FUNCTION( Watch = "SkeletalDismemberment.RegionSurfaceValue", Tooltip = "Severed surface channel value of the target's body region named key" )
         optional<float32> findRegionSurfaceValue( const hashed_string& region ) const;
+
+    protected:
+        /** @brief 맞음 사건을 구독합니다. */
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */

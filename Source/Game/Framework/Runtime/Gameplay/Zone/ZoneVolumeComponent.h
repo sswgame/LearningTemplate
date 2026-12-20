@@ -57,10 +57,6 @@ namespace sw
         ZoneVolumeComponent();
         ~ZoneVolumeComponent() override = default;
 
-        /** @brief 씬의 컴포넌트 레지스트리에 오르고 씬 공간 색인의 물리 층 사용자로 세며(`ZoneOccupantIndex::addLayerReader`) 지역 프레임 시스템(`ZoneSystem`)을 붙입니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 레지스트리에서 내리고, 마지막 볼륨이면 격자를, 마지막 지역 컴포넌트면 시스템을 뗍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
 
@@ -99,6 +95,12 @@ namespace sw
         void releaseOccupants( GameObjectManager& manager );
         /** @brief 월드 점 @p position(발)이 안이면 위치 값을 채우고 true 입니다. @p bodyHeight 는 잠긴 비율의 분모입니다. */
         [[nodiscard]] bool sampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
+
+    protected:
+        /** @brief 씬의 컴포넌트 레지스트리에 오르고 씬 공간 색인의 물리 층 사용자로 세며(`ZoneOccupantIndex::addLayerReader`) 지역 프레임 시스템(`ZoneSystem`)을 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 레지스트리에서 내리고, 마지막 볼륨이면 격자를, 마지막 지역 컴포넌트면 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 프로필을 합치고 컴파일해 입력을 엽니다. */

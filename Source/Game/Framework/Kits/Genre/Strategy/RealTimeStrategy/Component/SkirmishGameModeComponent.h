@@ -55,9 +55,6 @@ namespace sw
         /** @brief @p manager 의 스커미시 디렉터(씬에 하나)입니다. 없으면 nullptr, 둘 이상이면 오류를 남기고 nullptr 입니다(감시 값 · 개발 명령이 등록 순서로 고르지 않는다). */
         static SkirmishGameModeComponent* findInScene( const GameObjectManager& manager );
 
-        /** @brief 판(월드, AI 진행)을 씁니다. 배속 · 일시정지는 리플렉션 칸 `_speed` 다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 읽기(클라이언트 모듈) ----
         const RTSSimulation& getWorld() const override { return _match.getWorld(); }
         const SkirmishMatch& getMatch() const { return _match; }
@@ -109,6 +106,8 @@ namespace sw
         SkirmishMatch& getMutableMatch() { return _match; }
         /** @brief 씬이 적은 지도입니다(플레이어 수 — 판을 열기 전에도 읽는다). */
         const SkirmishMap& getMap() const { return _map; }
+        /** @brief 판(월드, AI 진행)을 씁니다. 배속 · 일시정지는 리플렉션 칸 `_speed` 다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        void serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 내놓는 포트입니다(`REFLECT_INTERFACE`). 행동 트리 창이 `findInterface` 로 찾는다. */

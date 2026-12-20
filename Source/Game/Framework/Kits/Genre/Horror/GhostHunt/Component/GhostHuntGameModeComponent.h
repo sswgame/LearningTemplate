@@ -80,7 +80,6 @@ namespace sw
         GhostHuntGameModeComponent();
         ~GhostHuntGameModeComponent() override;
 
-        void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
@@ -131,6 +130,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 지갑 · 깃발 · 가방 · 방 그래프를 비우고 저택을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 저택이 거절하면 이유를 남기고 false 입니다. */

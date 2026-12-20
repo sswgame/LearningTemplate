@@ -88,9 +88,6 @@ namespace sw
         ArenaGameModeComponent();
         ~ArenaGameModeComponent() override;
 
-        /** @brief 판의 진행(유닛 · 탄 · 짐 · 보기)을 씁니다 · 읽습니다. 읽은 유닛은 다음 플러시가 같은 유닛 번호로 다시 세웁니다. */
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         /** @brief 이번 프레임의 유닛 스냅샷입니다. 워커에서는 인덱스 대신 `data()` 로 읽습니다. */
         const vector<ArenaUnitView>& getUnitViews() const { return _listUnitView; }
@@ -153,6 +150,7 @@ namespace sw
          * @details 어빌리티와 조종자가 디렉터를 찾는 경로다. 게임 모듈의 정적 서비스 포인터에 기대지 않으므로 핫 리로드가 디렉터를 다시 만들어도 이어진다.
          */
         static const ArenaGameModeComponent* findForUnit( const Component& unitPart );
+        void                                 logStatus() const override;
 
     protected:
         /** @brief 어빌리티 카탈로그가 로드돼 있으면 판을 엽니다(웨이브 0이며, 첫 틱이 플레이어와 웨이브 1 을 스폰합니다). */
@@ -163,6 +161,8 @@ namespace sw
         void               onViewsDespawned() override;
         /** @brief 스폰할 유닛이 쌓였거나 플레이어 폰을 쥔 조종자가 자동 플레이 스위치와 어긋났으면 true 입니다. */
         bool hasPendingSpawn() const override;
+        /** @brief 판의 진행(유닛 · 탄 · 짐 · 보기)을 씁니다 · 읽습니다. 읽은 유닛은 다음 플러시가 같은 유닛 번호로 다시 세웁니다. */
+        void serializeGameState( StateIO& io ) override;
 
     public:
         /** @brief 스폰할 유닛 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰합니다. 상태 칸(`_listPendingUnit`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
@@ -236,7 +236,6 @@ namespace sw
         void updateUnits( float32 deltaTime );
         void updateUnitViews();
         void updatePlayerRespawn( float32 deltaTime );
-        void logStatus() const override;
         /** @brief 이번 스냅샷으로 투사체를 한 걸음 돌리고, 맞은 유닛에 실은 스펙을 틱 뒤로 미뤄 겁니다. 끝난 탄의 짐을 지웁니다. */
         void stepProjectiles( float32 deltaTime );
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */

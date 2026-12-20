@@ -298,10 +298,6 @@ namespace sw
          *          전부 훑어 "뭐가 바뀌었나"를 되묻는 대신, 바꾼 쪽이 알린다.
          */
         void markRenderStateDirty();
-        /** @brief 프리미티브 레지스트리에 자기를 등록합니다. 여기서 타입이 한 번 확정됩니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 프리미티브 레지스트리에서 자기를 제거하고, 잡아 둔 머티리얼 참조를 해제합니다. 여러 번 불러도 안전합니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 인스펙터나 직렬화가 PROPERTY 를 바꾸면 렌더 상태를 더티로 표시합니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
         /**
@@ -310,8 +306,6 @@ namespace sw
          *          덮어써도 불리지 않으므로 아예 막는다.
          */
         void onWorldTransformUpdated() final {}
-        /** @brief 소유 오브젝트가 켜지거나 꺼지면 렌더 상태를 더티로 표시합니다(스냅샷 포함 여부가 바뀝니다). */
-        void onOwnerActiveInHierarchyChanged() override;
 
     protected:
         /** @brief `_meshID` 가 비었을 때의 메시 id 입니다. 빈 문자열이면 단위 큐브입니다(`PrimitiveMeshBuilder::acquirePrimitive`). */
@@ -343,6 +337,12 @@ namespace sw
         virtual bool pollReadyToAppear() { return true; }
         /** @brief 등장 비율을 0 으로 두고 `pollReadyToAppear` 가 true 가 될 때까지 기다렸다가 나타납니다(파생 타입이 준비가 늦어질 때 부릅니다). */
         void holdAppearanceUntilReady();
+        /** @brief 프리미티브 레지스트리에 자기를 등록합니다. 여기서 타입이 한 번 확정됩니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 프리미티브 레지스트리에서 자기를 제거하고, 잡아 둔 머티리얼 참조를 해제합니다. 여러 번 불러도 안전합니다. */
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 소유 오브젝트가 켜지거나 꺼지면 렌더 상태를 더티로 표시합니다(스냅샷 포함 여부가 바뀝니다). */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 메시 로드 · 등장 대기 · 등장 진행 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 아직 할 일이 있으면 true 입니다. */

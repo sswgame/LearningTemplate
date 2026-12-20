@@ -66,10 +66,6 @@ namespace sw
         CameraManagerComponent();
         ~CameraManagerComponent() override = default;
 
-        /** @brief 씬의 컴포넌트 레지스트리에 오르고 카메라 시스템(`CameraSystem`)을 붙입니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 레지스트리에서 내리고, 마지막 카메라 컴포넌트면 시스템을 뗍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
@@ -118,6 +114,12 @@ namespace sw
         void resolvePendingCamera();
         /** @brief 틱 안에서 미룬 계산이 남아 있으면 true 입니다. */
         bool isResolvePending() const { return _bResolvePending; }
+
+    protected:
+        /** @brief 씬의 컴포넌트 레지스트리에 오르고 카메라 시스템(`CameraSystem`)을 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 레지스트리에서 내리고, 마지막 카메라 컴포넌트면 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 블렌드 · 쓰기입니다(게임 스레드, 틱 밖). */

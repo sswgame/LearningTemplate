@@ -64,6 +64,10 @@ namespace sw
     REFLECT( Category = "Rendering 2D", DisplayName = "Pixel Perfect Camera", Tooltip = "Integer zoom, pixel-grid snapping and letterboxing for pixel art" )
     class PixelPerfectCameraComponent : public Component
     {
+    protected:
+        /** @brief 소유 오브젝트를 켜고 끄면 띠 배치를 더티로 — 빌더가 다시 본다. */
+        void onOwnerActiveInHierarchyChanged() override;
+
     private:
         static constexpr uint32 kBarCount = 4; ///< 좌 · 우 · 아래 · 위
         /** @brief 띠를 눈 앞에 놓는 거리(근평면의 배수). 근평면 바로 뒤라 장면의 어떤 스프라이트보다 앞이다. */
@@ -94,8 +98,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 켜고 끄면(`_bActive`) 띠 배치를 더티로 — 빌더가 다시 본다. */
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 소유 오브젝트를 켜고 끄면 띠 배치를 더티로 — 빌더가 다시 본다. */
-        void onOwnerActiveInHierarchyChanged() override;
 
         /**
          * @brief 뷰포트 하나에서 배율 · 직교 높이 · 스냅 단위 · 띠를 고릅니다(순수 함수 — 테스트가 직접 부릅니다).

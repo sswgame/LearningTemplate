@@ -44,14 +44,6 @@ namespace sw
         Subscription  _overlapEndSubscription;
         Subscription  _collisionBeginSubscription;
 
-        void onRegister( GameObjectManager& manager ) override
-        {
-            Component::onRegister( manager );
-            _overlapBeginSubscription   = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapBegin>( *this, OverlapTestAccess::getOverlapEvent( true ) );
-            _overlapEndSubscription     = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapEnd>( *this, OverlapTestAccess::getOverlapEvent( false ) );
-            _collisionBeginSubscription = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
-        }
-
         void handleOverlapBegin( const OverlapInfo& overlap )
         {
             if ( overlap._bOtherTrigger == SW_TRUE )
@@ -76,6 +68,15 @@ namespace sw
         {
             (void)collision;
             ++_collisionBeginCount;
+        }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override
+        {
+            Component::onRegister( manager );
+            _overlapBeginSubscription   = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapBegin>( *this, OverlapTestAccess::getOverlapEvent( true ) );
+            _overlapEndSubscription     = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapEnd>( *this, OverlapTestAccess::getOverlapEvent( false ) );
+            _collisionBeginSubscription = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
         }
 
     private:

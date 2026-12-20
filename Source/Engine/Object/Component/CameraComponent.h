@@ -140,10 +140,6 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~CameraComponent() override = default;
 
-        /** @brief 씬에 붙을 때 카메라 레지스트리에 자기를 등록합니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 씬에서 떨어질 때 등록을 해제합니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /**
          * @brief 상태 해시에 리플렉션 상태 칸만 접고 트랜스폼은 접지 않습니다.
          * @details 카메라 자리는 시뮬레이션 상태(폰 · 이동 컴포넌트)에서 매 프레임 다시 내는 연출이다. 리플레이의 자유 시점 · 사진 모드처럼 시뮬레이션을 건드리지 않고
@@ -269,6 +265,12 @@ namespace sw
          * @details 컷을 세운 프레임과 그다음 프레임까지 유효하다 — 렌더 뷰는 같은 프레임 끝(패킷)에, 뷰 타깃을 따르는 매니저는 다음 프레임 틱에 읽는다.
          */
         bool consumeCut( CameraCutReader reader );
+
+    protected:
+        /** @brief 씬에 붙을 때 카메라 레지스트리에 자기를 등록합니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 씬에서 떨어질 때 등록을 해제합니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 렌더 텍스처 출력이면 그 크기를 텍스처 캐시에 알립니다(엔진 범위의 `IRenderTargetDeclarationSink` — 텍스처 캐시가 그 타입으로 걸린다). */

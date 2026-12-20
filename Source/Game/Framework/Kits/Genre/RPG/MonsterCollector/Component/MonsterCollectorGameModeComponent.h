@@ -60,8 +60,6 @@ namespace sw
         MonsterCollectorGameModeComponent();
         ~MonsterCollectorGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /** @brief 걷는 축을 넘깁니다. 다음 걸음이 쓰고 마지막 값으로 덮습니다. 걷는 단계가 아니면 받지 않고 false 입니다. */
         [[nodiscard]] bool submitMove( float2 move );
@@ -106,13 +104,14 @@ namespace sw
         bool isNearRest() const;
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
+        /** @brief 잡은 수 × `_captureReward` 를 돈으로 냅니다. 패배한 판은 내지 않습니다. */
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
-        /** @brief 잡은 수 × `_captureReward` 를 돈으로 냅니다. 패배한 판은 내지 않습니다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터의 시작 개체로 보관함을 엽니다. 모르는 종이거나 하나도 없으면 오류를 남기고 false 입니다. */

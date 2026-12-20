@@ -111,8 +111,6 @@ namespace sw
         NavWanderComponent();
         ~NavWanderComponent() override = default;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
@@ -123,6 +121,10 @@ namespace sw
         uint32 getArrivalCount() const { return _arrivalCount; }
         uint32 getAsyncPathResultCount() const { return _asyncPathResultCount; }
         uint32 getCancelLeakCount() const { return _asyncPathTest.getLeakCount(); }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 지금 자리 둘레의 새 목적지를 겁니다(집 상자 안). 간격이 되면 그 경로를 비동기로 함께 묻습니다. */

@@ -48,8 +48,6 @@ namespace sw
         ActionPlatformerGameModeComponent();
         ~ActionPlatformerGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /**
          * @brief 이번 프레임의 플레이어 입력(가로 이동 축, 점프 키를 누른 채인가)을 넘깁니다. 다음 규칙 걸음(`updateMatch`)이 몸에 넣는다 — 점프 누름(눌린 순간)은 디렉터가 누른 채 깃발로 가린다.
@@ -95,6 +93,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬의 지형 줄로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */

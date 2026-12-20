@@ -90,9 +90,6 @@ namespace sw
 
         /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)과 재발동 대기(`_cooldown` 가 있을 때만, `kCooldownSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
-        /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameFrameworkOverlapAccess` 친구 목록). */
-        void onRegister( GameObjectManager& manager ) override;
-        void onOwnerActiveInHierarchyChanged() override;
         void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 활성자가 들어온 것으로 칩니다(겹침 · 거리 판정 · 테스트). 한 번만 하는 볼륨이 이미 했거나 태그가 맞지 않으면 false 이고, 일을 했으면 true 입니다. */
@@ -150,6 +147,9 @@ namespace sw
         /** @brief @p object 가 거리로 재는 활성자인지 · 그래서 지금 안에 있는지입니다(거리로 재는 활성자는 이탈 사건이 없다). */
         bool isMeasuredByDistance( GameObjectHandle object ) const { return _radius > 0.0f && _activator == object; }
         bool isInsideByDistance( GameObjectHandle object ) const { return isMeasuredByDistance( object ) && _bActivatorInside; }
+        /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameFrameworkOverlapAccess` 친구 목록). */
+        void onRegister( GameObjectManager& manager ) override;
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 볼륨이 나타났다(시작 · 다시 켜짐) — 나타남 창을 다시 연다. */

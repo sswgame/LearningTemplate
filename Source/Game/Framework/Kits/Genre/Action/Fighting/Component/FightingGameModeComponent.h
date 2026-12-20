@@ -62,8 +62,6 @@ namespace sw
         FightingGameModeComponent();
         ~FightingGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /**
          * @brief 이번 프레임의 플레이어 입력을 넘깁니다. 방향(넘패드 1..9, 화면 기준)은 마지막 값으로 덮고, 버튼 누름(카탈로그 `buttons` 순서의 비트)은 다음 걸음이 쓸 때까지 모읍니다.
@@ -96,6 +94,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */

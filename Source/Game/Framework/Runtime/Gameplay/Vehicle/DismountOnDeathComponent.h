@@ -32,10 +32,12 @@ namespace sw
         ~DismountOnDeathComponent() override = default;
 
         void onHealthChanged( const HealthChangedEvent& event );
-        /** @brief 탑승자가 사라지면 좌석을 비웁니다. 끊긴 핸들을 든 좌석은 다시 탈 수 없습니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 물리로 떨어진 탑승자의 걷기 멈춤을 쥡니다(`VehicleSeatComponent` 가 내릴 때 넘긴다). 부활(`HealthChangeKind::Reset`)이 물리를 끝내고 놓습니다. */
         void holdFall( Subscription&& suspension );
+
+    protected:
+        /** @brief 탑승자가 사라지면 좌석을 비웁니다. 끊긴 핸들을 든 좌석은 다시 탈 수 없습니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 틱 뒤에 실행합니다. 앉아 있으면 강제로 내립니다. */

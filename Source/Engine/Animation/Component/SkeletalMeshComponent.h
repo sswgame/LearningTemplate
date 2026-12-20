@@ -81,8 +81,6 @@ namespace sw
         ~SkeletalMeshComponent() override;
 
         void onBeginPlay() override;
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
         /** @brief 메시와 머티리얼을 해석하고, 스킨드 메시이면 컴포넌트 전용 메시를 만들고, 스켈레톤을 읽습니다. */
         void resolveRenderAssets() override;
@@ -292,6 +290,8 @@ namespace sw
          * @details 원본이 바뀌면 `GameObjectEvents::_skinnedMeshResolved` 를 냅니다. 메시를 바꾸는 길(`setMesh` · 메시 id · 로드 도착)이 모두 여기를 지나므로 알림을 내는 곳도 여기 하나다.
          */
         void onMeshAssigned() override;
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 스켈레톤을 경로에서 다시 읽습니다. 경로가 비어 있고 코드가 정한 스켈레톤이 있으면 그대로 둡니다. */

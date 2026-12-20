@@ -30,13 +30,6 @@ namespace sw
         Subscription    _hitSubscription;
         Subscription    _collisionBeginSubscription;
 
-        void onRegister( GameObjectManager& manager ) override
-        {
-            Component::onRegister( manager );
-            _hitSubscription            = GameObjectEvents::listen<&EventListenerTestComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
-            _collisionBeginSubscription = GameObjectEvents::listen<&EventListenerTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
-        }
-
         void handleHit( const HitInfo& hit ) const
         {
             (void)hit;
@@ -50,6 +43,14 @@ namespace sw
         {
             (void)collision;
             ++_collisionBeginCount;
+        }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override
+        {
+            Component::onRegister( manager );
+            _hitSubscription            = GameObjectEvents::listen<&EventListenerTestComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
+            _collisionBeginSubscription = GameObjectEvents::listen<&EventListenerTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
         }
     };
 } // namespace sw

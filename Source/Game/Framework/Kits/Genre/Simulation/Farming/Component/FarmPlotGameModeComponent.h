@@ -47,8 +47,6 @@ namespace sw
         FarmPlotGameModeComponent();
         ~FarmPlotGameModeComponent() override;
 
-        void serializeGameState( StateIO& io ) override;
-
         // ---- 명령(게임 스레드) ----
         /** @brief 빨리 감기를 누르고 있는지 넘깁니다. 다음 걸음이 씁니다. 판이 열리지 않았으면 받지 않고 false 입니다. */
         [[nodiscard]] bool submitFastForward( bool bHeld );
@@ -59,12 +57,13 @@ namespace sw
         int32            getFieldHeight() const { return _fieldHeight; }
         /** @brief 밭이 바뀔 때마다 오르는 번호입니다(열린 판은 1 부터) — 뷰가 견주어 바뀐 때만 맞춥니다. */
         uint32 getFieldRevision() const { return _fieldRevision; }
+        void   collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 하루 넘김 — 밭이 자라고, 다 자란 칸을 거둬 팔고 다시 심고, 나머지는 물 준다. */

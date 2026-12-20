@@ -114,16 +114,15 @@ namespace sw
         const AssetRef<HousingPartCatalog>& getPartCatalogRef() const { return _partCatalog; }
         /** @brief 고스트 프리팹 둘(놓을 수 있음 · 없음)이 모두 정해졌으면 true 입니다. */
         bool hasGhostPrefabs() const { return _ghostPlaceablePrefab.empty() == false && _ghostBlockedPrefab.empty() == false; }
-
-        void serializeGameState( StateIO& io ) override;
+        void onEndPlay() override;
 
     protected:
         [[nodiscard]] bool startGame() override;
-        void               onEndPlay() override;
         void               updateGame( GameSeconds frameTime ) override { (void)frameTime; }
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
         bool               hasPendingSpawn() const override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief 배치 하나가 지금 보이는 것(부품과 변환)입니다. 둘 중 하나가 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */

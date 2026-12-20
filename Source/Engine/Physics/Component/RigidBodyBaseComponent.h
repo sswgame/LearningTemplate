@@ -166,10 +166,6 @@ namespace sw
         explicit RigidBodyBaseComponent( float32 defaultDamping );
         ~RigidBodyBaseComponent() override = default;
 
-        /** @brief 유지 사건을 켰으면(`_bNotifyContactStay`) 물리 씬에 이 오브젝트의 유지 듣기를 겁니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 유지 듣기 구독을 놓습니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 인스펙터가 `_bNotifyContactStay` 를 바꾸면 유지 듣기를 다시 겁니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
 
@@ -194,6 +190,12 @@ namespace sw
         void    setContinuous( bool bContinuous );
         float32 getGravityFactor() const { return _gravityFactor; }
         void    setGravityFactor( float32 factor );
+
+    protected:
+        /** @brief 유지 사건을 켰으면(`_bNotifyContactStay`) 물리 씬에 이 오브젝트의 유지 듣기를 겁니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 유지 듣기 구독을 놓습니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 유지 사건을 켰고 등록됐으면 유지 듣기를 걸고, 아니면 놓습니다. */

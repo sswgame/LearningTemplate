@@ -184,8 +184,6 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 구운 메시가 없으면 미리보기의 틱입니다(스플라인 곡선 번호 비교). */
         void onTick( TickContext& context ) override;
-        /** @brief 미리보기가 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */
-        void onUnregister( GameObjectManager& manager ) override;
 
         const SplineRoadShape& getShape() const { return _shape; }
         void                   setShape( const SplineRoadShape& shape );
@@ -197,6 +195,10 @@ namespace sw
         const hashed_string& getBakedSection() const { return _bakedSection; }
         /** @brief 미리보기의 일시 상태입니다(`ISplineRoadPreview` 구현만 쓴다). */
         SplineRoadPreviewState& getPreviewState() { return _previewState; }
+
+    protected:
+        /** @brief 미리보기가 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 구운 메시가 없으면 미리보기로 짓고, 미리보기도 없으면(배포) 오류를 한 번 남깁니다. 구운 메시가 있으면 시작할 때 건다. */

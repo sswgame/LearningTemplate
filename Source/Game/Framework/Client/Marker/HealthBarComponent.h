@@ -58,8 +58,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 보임, 색, 비율 필드를 고치면 막대를 다시 채웁니다. 켜고 끄기도 포함합니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 소유 오브젝트가 꺼지면 막대를 숨깁니다(꺼진 오브젝트는 틱이 돌지 않습니다). */
-        void onOwnerActiveInHierarchyChanged() override;
         /**
          * @brief 풀 반환: 시작할 때의 보임으로 돌리고, 비율은 다시 켜진 뒤 첫 틱에 같은 오브젝트의 체력 원천에서 흔적 없이 다시 읽습니다(`onBeginPlay` 와 같은 규칙).
          * @details 되돌리는 순간에는 원천도 아직 되돌리기 전이거나 꺼낸 쪽이 체력을 정하기 전이라, 그 값을 믿지 않고 첫 틱에 읽는다. 원천이 없으면 시작할 때 저장된 칸이다.
@@ -102,6 +100,10 @@ namespace sw
 
         /** @brief 막대 위젯(겹침 패널과 진행 막대 둘)을 만듭니다. */
         static unique_ptr<Widget> createBarWidget();
+
+    protected:
+        /** @brief 소유 오브젝트가 꺼지면 막대를 숨깁니다(꺼진 오브젝트는 틱이 돌지 않습니다). */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         /** @brief 시작 비율입니다 — 같은 오브젝트의 체력 원천이 체력을 가지면 그 비율, 아니면 시작할 때 저장된 칸(`_spawnRatio`)입니다. */

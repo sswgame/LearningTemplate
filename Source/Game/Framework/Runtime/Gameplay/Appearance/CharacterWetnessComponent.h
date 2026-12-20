@@ -38,10 +38,6 @@ namespace sw
         CharacterWetnessComponent();
         ~CharacterWetnessComponent() override = default;
 
-        /** @brief 씬의 컴포넌트 레지스트리에 오르고 표면 노출 프레임 시스템(`CharacterWetnessSystem`)을 붙입니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 레지스트리에서 내리고, 마지막 노출 컴포넌트면 시스템을 뗍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 게임 초를 쌓기만 합니다 — 적용은 시스템이 틱 뒤에 한다. */
         void onTick( TickContext& context ) override;
 
@@ -54,6 +50,12 @@ namespace sw
         float32 getRainExposure() const { return _rainExposure; }
         /** @brief 마지막으로 잰 발 자리의 물 깊이(m)입니다. */
         float32 getWaterDepth() const { return _waterDepth; }
+
+    protected:
+        /** @brief 씬의 컴포넌트 레지스트리에 오르고 표면 노출 프레임 시스템(`CharacterWetnessSystem`)을 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 레지스트리에서 내리고, 마지막 노출 컴포넌트면 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Required, Category = "Surface", DisplayName = "Wet Channel", Tooltip = "Surface channel rain and water raise" )

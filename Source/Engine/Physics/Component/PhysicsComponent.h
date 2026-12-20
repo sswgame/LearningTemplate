@@ -131,10 +131,6 @@ namespace sw
         static const SpatialGridLayerDesc& getCharacterSpatialLayer();
         static const SpatialGridLayerDesc& getBodySpatialLayer();
 
-        /** @brief 씬의 물리에 등록합니다(바디는 시작한 뒤 첫 물리 프레임에 생긴다). */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 백엔드 객체를 놓고 등록을 풉니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 플레이가 끝나면 백엔드 객체를 놓습니다. */
         void onEndPlay() override;
         /** @brief 다음 물리 프레임에 바디를 그 자리로 순간이동시키고 보간을 끊습니다. `ResetPhysics` 면 운동도 지웁니다(`resetMotion`). */
@@ -183,7 +179,13 @@ namespace sw
         bool consumeRebuild()
         {
             const bool bRebuild = _bRebuildPending;
-            _bRebuildPending    = false;
+            /** @brief 씬의 물리에 등록합니다(바디는 시작한 뒤 첫 물리 프레임에 생긴다). */
+            void onRegister( GameObjectManager & manager ) override;
+
+            /** @brief 백엔드 객체를 놓고 등록을 풉니다. */
+            void onUnregister( GameObjectManager & manager ) override;
+
+            _bRebuildPending = false;
             return bRebuild;
         }
         /**

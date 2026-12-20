@@ -192,7 +192,6 @@ namespace sw
 
         ~GameModeViewComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         /**
@@ -244,6 +243,7 @@ namespace sw
             bodies.end( manager );
             markers.end( manager );
         }
+        void onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief @p viewModel 을 이 오브젝트의 HUD 에 겁니다(`ensureHUDViewModel` 의 형식 없는 몸통). */

@@ -103,8 +103,6 @@ namespace sw
         WaterBodyComponent();
         ~WaterBodyComponent() override;
 
-        void onRegister( GameObjectManager& manager ) override;
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 수면 원점과 그린 자리를 옮깁니다 — 다시 짓지 않고, 다음 틱 전의 질의(부력)도 옮긴 자리를 본다. */
         void onWorldOriginShifted( const float3& delta ) override;
         void onPostLoad() override;
@@ -113,8 +111,6 @@ namespace sw
         /** @brief 로드 순서상 지형이 뒤에 서서 깊이를 못 구웠으면 틱 뒤에 수면을 다시 만듭니다. */
         void onBeginPlay() override;
         void onPropertyChanged( hashed_string propertyName ) override;
-        /** @brief 소유 오브젝트를 켜고 끄면 수면 배치를 더티로 표시합니다. 빌더가 다시 확인합니다. */
-        void onOwnerActiveInHierarchyChanged() override;
         void onTick( TickContext& context ) override;
         /** @brief 오너가 움직였다고 표시만 합니다(여러 스레드에서 불린다). 다음 틱이 틱 뒤로 다시 만들기를 미룹니다. */
         void onWorldTransformUpdated() override;
@@ -208,6 +204,12 @@ namespace sw
         const AssetRef<MeshAssetFormat>& getBakedSurface() const { return _bakedSurface; }
         /** @brief 구운 수면 메시에서 이 물의 구간 이름입니다. */
         const hashed_string& getBakedSection() const { return _bakedSection; }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 소유 오브젝트를 켜고 끄면 수면 배치를 더티로 표시합니다. 빌더가 다시 확인합니다. */
+        void onOwnerActiveInHierarchyChanged() override;
 
     private:
         friend struct WaterBodyComponentTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다

@@ -73,10 +73,6 @@ namespace sw
         ControllerComponent();
         ~ControllerComponent() override = default;
 
-        /** @brief 레지스트리에 등록하고, 조종 시스템이 없으면 매니저에 붙입니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 쥔 폰을 놓고 레지스트리에서 빠집니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief `_possessAtStart` 가 있으면 그 오브젝트의 폰을 쥡니다. */
         void onBeginPlay() override;
 
@@ -123,6 +119,10 @@ namespace sw
         virtual void onUnpossessed( PawnComponent& pawn ) { (void)pawn; }
         /** @brief `possess` 가 앞 폰을 놓는 중이면 true 입니다. 곧 새 폰의 `onPossessed` 가 불립니다. */
         bool isSwitchingPawn() const { return _bSwitchingPawn == SW_TRUE; }
+        /** @brief 레지스트리에 등록하고, 조종 시스템이 없으면 매니저에 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 쥔 폰을 놓고 레지스트리에서 빠집니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */

@@ -89,10 +89,6 @@ namespace sw
         BoxCollider2DComponent();
         ~BoxCollider2DComponent() override = default;
 
-        /** @brief 씬 물리에 등록하고(바디는 시작한 뒤 첫 물리 프레임에 생긴다) 콜라이더 목록에 듭니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 바디를 놓고 콜라이더 목록 · 씬 물리에서 빠집니다. */
-        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 지금 자리를 연속 판정의 첫 출발점으로 둡니다(바디는 첫 물리 프레임에 생긴다 — 그 사이의 이동도 쓸린다). */
         void onBeginPlay() override;
 
@@ -151,6 +147,10 @@ namespace sw
     protected:
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+        /** @brief 씬 물리에 등록하고(바디는 시작한 뒤 첫 물리 프레임에 생긴다) 콜라이더 목록에 듭니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 바디를 놓고 콜라이더 목록 · 씬 물리에서 빠집니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 지금 상자(@p shape — 반 크기는 Box2D 의 가장 작은 크기로 넓힌 것) · 레이어 · 트리거로 바디를 만듭니다. */
