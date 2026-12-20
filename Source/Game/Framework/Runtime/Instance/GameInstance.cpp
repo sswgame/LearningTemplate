@@ -482,7 +482,6 @@ namespace sw
         if ( mapRequired.find( AppearanceDatabase::kDataKind ) == mapRequired.end() )
             return true;
         _pAppearanceDatabase = make_unique<AppearanceDatabase>();
-        _pAppearanceWatcher  = make_unique<AppearanceDataWatcher>();
         const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataKind, [this]( const string& folder )
           {
             if ( _pAppearanceDatabase->loadFromFolder( folder, _pItemCatalog.get() ) == false )
@@ -492,8 +491,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "GameInstance.AppearanceDataReport", "Appearance data has %# issues (logged above)", static_cast<uint64>( issues.getIssues().size() ) );
                 return false;
             }
-            // 고친 외형 파일을 실행 중에 다시 읽는다. 팩 데이터면 디스크 폴더가 없어 감시하지 않는다(그 까닭은 감시자가 알린다).
-            (void)_pAppearanceWatcher->initialize( folder );
+            // 고친 외형 파일을 실행 중에 다시 읽는다. 감시 창구(`IContentFolderWatch`)는 개발 도구가 건다 — 배포 · 팩 데이터(디스크 폴더 없음)는 감시자를 들지 않는다(까닭은 감시자가 알린다).
+            unique_ptr<AppearanceDataWatcher> pWatcher = make_unique<AppearanceDataWatcher>();
+            if ( pWatcher->initialize( folder ) )
+                _pAppearanceWatcher = std::move( pWatcher );
             return true;
         } );
         if ( bLoaded == false )

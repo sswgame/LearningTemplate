@@ -101,9 +101,6 @@ namespace sw
                 "KartItem",             // Game_KartRacing
                 "PartyItem",            // Game_PartyArena
                 "MetroidvaniaTrinket",  // Game_Metroidvania
-#if !defined( SW_SHIPPING )
-                "TestUnloadedKitFragment", // 단위 테스트가 '선언했지만 키트가 올라오지 않은' 조각을 재현하는 이름(등록하는 곳이 없다)
-#endif
             };
 
             static string joinDeclaredNames()
@@ -130,8 +127,11 @@ namespace sw
                 {
                     if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
                         continue;
-                    const bool                      bDeclared = XMLNode::isKnownName( child.getName(), kArrDeclaredFragment );
                     const ItemFragmentRegistration* pType     = ItemFragmentRegistry::find( child.getName() );
+                    const bool                      bNameOnly = pType != nullptr && pType->_pfnRead == nullptr; // 이름만 올린 조각은 선언이고 읽지 못한 조각이다
+                    if ( bNameOnly )
+                        pType = nullptr;
+                    const bool bDeclared = bNameOnly || XMLNode::isKnownName( child.getName(), kArrDeclaredFragment );
                     if ( bDeclared == false )
                     {
                         if ( pType != nullptr )

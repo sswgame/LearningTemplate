@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
-#include "Core/Base/BuildConfig.h"
-
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -30,7 +28,6 @@ namespace sw
         , _itemReceiverPort{}
         , _slotCount{ 0 }
     {
-        setCanEverTick( build::kShipping == false );
     }
 
     InventoryComponent::~InventoryComponent() = default;

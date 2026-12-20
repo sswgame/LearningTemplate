@@ -42,7 +42,7 @@ namespace sw
         using ReadFunction = shared_ptr<const void> ( * )( const XMLNode& node, ValidationContext& context );
 
         const utf8*  _pElementName{ nullptr };
-        ReadFunction _pfnRead{ nullptr };
+        ReadFunction _pfnRead{ nullptr }; ///< nullptr 면 이름만 올린 조각이다(`SW_ITEM_FRAGMENT_NAME_ONLY`) — 읽지 않고 원문으로 맡는다
 
         const utf8* getEntryName() const { return _pElementName; }
         /** @brief 원소 이름 → 조각 형식 표입니다(GameFramework 이미지의 함수 정적). */
@@ -221,3 +221,10 @@ namespace sw
  */
 #define SW_ITEM_FRAGMENT( varName, TFragment ) \
     SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
+
+/**
+ * @brief 읽기 함수 없이 조각 이름 @p elementName 만 올립니다(`namespace sw` 안, 파일 범위). 읽기는 그 조각을 원문으로 맡는다(`ItemOpaqueFragment`).
+ * @details 선언 표(`ItemCatalog.cpp`)에 없는 이름을 '선언했지만 키트가 올라오지 않은 조각' 으로 쓰는 테스트가 자기 파일에서 올린다.
+ */
+#define SW_ITEM_FRAGMENT_NAME_ONLY( varName, elementName ) \
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, elementName, nullptr )

@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -39,7 +38,6 @@ namespace sw
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( build::kShipping == false );
     }
 
     QuestLogComponent::~QuestLogComponent() = default;

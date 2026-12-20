@@ -64,7 +64,7 @@ namespace sw
 
         /** @brief `_openSlotCount` 가 있으면 게임의 아이템 카탈로그로 그 슬롯 수의 가방을 엽니다. */
         void onBeginPlay() override;
-        /** @brief 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다(배포는 다시 읽지 않아 틱하지 않는다). */
+        /** @brief 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다(`ReputationComponent` 와 같이 모든 구성에서 같은 모양이다). */
         void onTick( TickContext& context ) override;
 
         /** @brief 가방을 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. 읽기가 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */

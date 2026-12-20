@@ -3,7 +3,7 @@
  * @brief 성장 기록입니다 — 경험치 · 레벨 · 스킬 랭크 · 얻은 것의 변화와 그 출처(무엇이 그것을 일으켰는지)를 고정 용량으로 남겨 성장 디버거(HUD 섹션)가 읽습니다.
  * @details 성장 상태는 키트마다 다른 규칙 객체(`LevelProgress` 를 가진 전장 유닛 · 파티 멤버 · 말 유대 · 스킬 트리)에 있다. 그 상태를 가진 쪽이
  *          일이 일어날 때 한 줄을 적고(프레임 비용 없음), 자기 HUD 섹션에서 지금 값과 이 기록을 함께 낸다 — 언리얼 Gameplay Debugger 의 카테고리를
- *          모듈마다 등록하는 나눔이다. 기록은 표시용이라 저장 · 넷에 들지 않고, 배포본은 적지 않는다.
+ *          모듈마다 등록하는 나눔이다. 기록은 표시용이라 저장 · 넷에 들지 않고, 모든 구성에서 같이 적는다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -48,7 +48,7 @@ namespace sw
 
         GrowthLog();
 
-        /** @brief 한 줄을 적습니다. 배포본은 아무것도 하지 않는다. */
+        /** @brief 한 줄을 적습니다. */
         void record( GrowthEventKind kind, string_view subject, string_view what, int64 value, string_view source );
         void clear();
         /** @brief 남은 줄 수입니다(최대 `kCapacity`). */
