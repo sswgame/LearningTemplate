@@ -126,7 +126,7 @@ namespace sw
         }
 
         // 먼저 도착한 사본을 우편함에 올린다. 요청 때 기록을 버리는 프레임이었으면 올리지 않고 비운다.
-        vector<uint8>             bytes;
+        vector<uint8>&            bytes  = _listScratchReadbackByte;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );
         if ( pMeta != nullptr )

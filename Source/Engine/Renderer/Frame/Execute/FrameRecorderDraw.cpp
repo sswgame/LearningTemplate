@@ -230,11 +230,11 @@ namespace sw
             // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
             context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
                                          .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
-            const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
-            const uint32                  viewCull = context._cullViewIndex;
-            const uint32                  pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
-            const vector<ShadowTileDraw>& listTile = _state._frameShadow._listLocalTile;
-            vector<ShadowTileRef>         listCachedTile;
+            const RHIPipelineStateHandle                         pso      = _psoManager.getPassPSO( *context._pPassDesc );
+            const uint32                                         viewCull = context._cullViewIndex;
+            const uint32                                         pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+            const vector<ShadowTileDraw>&                        listTile = _state._frameShadow._listLocalTile;
+            vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listCachedTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
             listCachedTile.reserve( listTile.size() );
             for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
             {
@@ -351,9 +351,10 @@ namespace sw
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LocalShadowMap ), layer._texture, layer._srv );
         }
         // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
-        const RHIPipelineStateHandle restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
-        vector<ShadowTileRef>        listMovableTile;
-        vector<ShadowTileRef>        listAllTile;
+        const RHIPipelineStateHandle                         restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
+        vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listMovableTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
+        vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listAllTile{ FrameAllocator<ShadowTileRef>{ _frameArena } };
+        listMovableTile.reserve( listTile.size() );
         listAllTile.reserve( listTile.size() );
         for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
         {

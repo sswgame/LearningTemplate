@@ -21,6 +21,7 @@ namespace sw
         , _psoManager{ psoManager }
         , _mapElementBuffer{}
         , _frame{ 1 }
+        , _listScratchWarmDesc{}
     {
     }
 
@@ -71,7 +72,8 @@ namespace sw
             return program.makePSODesc( outputFormat, false );
         };
         // 이 뷰가 쓰는 블렌더블의 앞단(컴파일 · 리플렉션 · 레이아웃)을 한 번에 데운다 — PSO 마다 렌더 스레드가 셰이더 로드 스레드를 기다리지 않는다. PSO 는 아래에서 차례로 만든다.
-        vector<RHIPipelineStateDesc> listWarmDesc;
+        vector<RHIPipelineStateDesc>& listWarmDesc = _listScratchWarmDesc;
+        listWarmDesc.clear();
         for ( const PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
         {
             const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
