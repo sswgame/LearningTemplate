@@ -75,7 +75,7 @@ namespace sw
             {
                 if ( StringUtil::isNullOrEmpty( pText ) )
                     return;
-                if ( StringUtil::stristr( pText, ".prefab" ) == nullptr )
+                if ( StringUtil::contains( pText, ".prefab", TextCase::IgnoreCase ) == false )
                     return;
                 outListPath.push_back( pText );
             }
