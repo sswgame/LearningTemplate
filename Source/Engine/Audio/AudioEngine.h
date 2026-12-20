@@ -259,14 +259,8 @@ namespace sw
         void render( float32* pOutput, uint32 frameCount );
         /** @brief 오디오 스레드 역할을 놓습니다. 출력을 닫거나 열기 직전에 부른다 — 다음에 `render` 를 부르는 스레드(새 장치 스레드 · 오프라인 렌더)가 역할을 받는다. */
         void releaseAudioThread() { _audioThread.detach(); }
-        /** @brief 버스 하나의 마지막 블록 피크를 반환합니다. 오디오 스레드와 테스트가 씁니다. 그래프가 없거나 없는 버스면 비어 있습니다. */
-        [[nodiscard]] optional<float32> getBusPeak( const hashed_string& bus ) const;
         /** @brief 파라미터의 현재 값(seek 이후)을 반환합니다. 오디오 스레드와 테스트가 씁니다. 모르는 파라미터면 0 입니다. */
         float32 getParameterValue( const hashed_string& name ) const;
-        /** @brief 스냅샷 세기 · 버스 사용자 상태입니다(`getSnapshotIntensity`). 오디오 스레드와 테스트가 씁니다. */
-        const AudioSnapshotMixer& getSnapshotMixer() const { return _snapshotMixer; }
-        /** @brief 현재 그래프를 반환합니다. 오디오 스레드와 테스트가 씁니다. */
-        const AudioMixer* getMixer() const { return _pMixer.get(); }
         /** @brief 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다(감시 값 — 개발 전용 칸, 배포는 0). 0 이 아니면 큐 크기(`kRetireQueueCapacity`)를 키운다. */
         const DevCounter& getRetireOverflowCount() const { return _retireOverflowCount; }
 

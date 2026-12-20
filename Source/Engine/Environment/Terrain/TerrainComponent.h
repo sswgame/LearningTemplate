@@ -113,7 +113,7 @@ namespace sw
      *
      *          레이어 가중치 맵(`_layerWeightsPath`, `.layerweights` 데이터 에셋 — `LayerWeightsAsset`)은 클라이언트와 전용 서버가 같은 파일을 CPU 로 읽는다.
      *          텍스처가 아니므로 서버 패키지에 남아 서버의 레이어 질의(발소리 · 표면 재질 · 이동 속도)도 정확하다. 그리는 쪽의 GPU 텍스처는 읽은 바이트로
-     *          지형마다 둘(평면마다 하나) 만든다(`getCPUSplatPath`). `computeLayerWeightsAt` 이 셰이더와 같은 값을 주므로 배치 규칙의 레이어 필터와 밀도 맵에 쓸 수 있다.
+     *          지형마다 둘(평면마다 하나) 만든다(`_arrCPUSplatPath`). `computeLayerWeightsAt` 이 셰이더와 같은 값을 주므로 배치 규칙의 레이어 필터와 밀도 맵에 쓸 수 있다.
      *          레이어 색, 디테일, 3 축 투영은 `_listLayer` 가 머티리얼 인스턴스에 싣는다.
      *
      *          스레드: 질의(`findHeightAt` 등)는 읽기만 하므로 병렬 틱과 배치 계산이 동시에 호출해도 된다. 다시 읽기(`reloadTerrain`)는 틱 밖에서만 호출한다.
@@ -151,7 +151,7 @@ namespace sw
          * @brief 카메라 위치 @p viewPosition 으로 청크 LOD 를 고르고, 바뀐 청크의 메시를 바꿉니다. 틱이 부르고 테스트가 직접 부릅니다.
          * @details 청크마다 최근 메시 몇 벌(`kChunkMeshCacheCount`)을 (LOD, 유효 이웃 LOD) 열쇠로 들고 있어, 돌아온 LOD 는 CPU 로 다시 만들지 않고 꺼내 쓴다(감사 RN-7 —
          *          고리 근처 왕복 · 카메라 컷 되돌림이 공짜다). 높이 · 구멍을 쓴 청크는 들고 있던 메시를 버린다.
-         * @return 메시를 바꾼 청크 수입니다(들고 있던 메시를 꺼낸 것 포함). 새로 만든 수는 `getChunkMeshBuildCount` 가 센다.
+         * @return 메시를 바꾼 청크 수입니다(들고 있던 메시를 꺼낸 것 포함). 새로 만든 수는 `_chunkMeshBuildCount` 가 센다.
          */
         uint32 updateLODs( const float3& viewPosition );
         /**
@@ -215,7 +215,7 @@ namespace sw
         [[nodiscard]] bool composeHeights( const TerrainSampleRect& rect );
         /**
          * @brief 레이어 가중치 전부(`getHeightfield().readSplatWeights` 로 읽어 고친 사본)에서 @p rect(스플랫 텍셀 좌표)를 CPU 스플랫에 반영하고 `getSplatRevision` 을 올립니다.
-         * @details 텍스처는 읽을 때 지형마다 하나 만든 CPU 텍스처(`getCPUSplatPath`, `TextureCache::createCPUTexture`)라 같은 에셋을 쓰는 다른 지형은 칠해지지 않고,
+         * @details 텍스처는 읽을 때 지형마다 하나 만든 CPU 텍스처(`_arrCPUSplatPath`, `TextureCache::createCPUTexture`)라 같은 에셋을 쓰는 다른 지형은 칠해지지 않고,
          *          디바이스를 다시 만들어도 칠한 값이 남는다(언리얼 랜드스케이프 가중치 맵처럼 지형마다 자기 텍스처를 둔다). @p rect 만 한 번에 맡긴다
          *          (`TextureCache::requestRegionUpdate` — 렌더 스레드가 다음 프레임 기록 전에 올린다). 디스크 에셋은 `saveSplat` 전까지 그대로이고
          *          `reloadTerrain` 은 디스크 값으로 돌아간다. 틱 밖에서만 부른다.
@@ -251,8 +251,6 @@ namespace sw
          * @return 그 뒤에 바뀐 청크가 있으면 true 입니다.
          */
         [[nodiscard]] bool findEditedArea( uint32 sinceGeneration, uint32 sinceSplatRevision, float2& outMin, float2& outMax ) const;
-        /** @brief 이 지형이 그리는 자기 스플랫 텍스처 평면 @p plane (0 = 레이어 0..3, 1 = 4..7, `SurfaceLayerWeights::kPlaneCount` 미만)의 캐시 경로(`cpu/terrain/...`)입니다. 가중치가 없거나 엔진 서비스가 없으면(CPU 테스트) 비어 있습니다. */
-        const string& getCPUSplatPath( uint32 plane ) const { return _arrCPUSplatPath[plane]; }
 
         /**
          * @brief 상태 스냅샷 계약(`ComponentStateCodec`) — 마지막 `reloadTerrain` 뒤에 쓴 높이 · 구멍 · 스플랫을 씁니다(`writeState`). 쓴 것이 없으면 버전과 빈 표시만 씁니다.
@@ -268,8 +266,6 @@ namespace sw
         const TerrainChunkLayout& getChunkLayout() const { return _layout; }
         /** @brief 청크 (x, z) 의 지금 LOD 입니다. 범위 밖이면 0 입니다. */
         uint32 getChunkLOD( uint32 chunkX, uint32 chunkZ ) const;
-        /** @brief 지금까지 CPU 로 새로 만든 청크 메시 수입니다(들고 있던 메시를 꺼낸 것은 세지 않는다 — 테스트 · 측정). */
-        const DevCounter& getChunkMeshBuildCount() const { return _chunkMeshBuildCount; }
 
         /**
          * @brief @p manager 의 지형 가운데 월드 (x, z) 를 덮는 첫 지형입니다. 없으면 nullptr 입니다.
@@ -440,11 +436,11 @@ namespace sw
         vector<uint32> _listChunkSplatRevision; ///< 청크마다 가중치를 마지막으로 바꾼 스플랫 세대(`findEditedArea`)
         PROPERTY( Transient )
         vector<uint32> _listStaleChunk;      ///< 메시를 다시 만들 청크(쓴 순서, `rebuildStaleChunkMeshes`)
-        DevCounter     _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(`getChunkMeshBuildCount`)
+        DevCounter     _chunkMeshBuildCount; ///< CPU 로 새로 만든 청크 메시 수(테스트가 읽는다)
         PROPERTY( Transient )
         EnvironmentMaterial _material;
         PROPERTY( Transient )
-        string             _arrCPUSplatPath[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(`getCPUSplatPath` - 평면 0 은 레이어 0..3, 1 은 4..7)
+        string             _arrCPUSplatPath[SurfaceLayerWeights::kPlaneCount]; ///< 가중치로 만든 자기 스플랫 텍스처 둘(평면 0 은 레이어 0..3, 1 은 4..7)
         PrimitiveRegistry* _pPrimitiveRegistry;                                ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         PROPERTY( Transient )
         uint32 _heightfieldGeneration; ///< `reloadTerrain` 과 `writeHeights` 마다 오른다(`getHeightfieldGeneration`)

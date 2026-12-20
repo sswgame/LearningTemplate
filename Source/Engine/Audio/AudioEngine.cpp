@@ -672,16 +672,6 @@ namespace sw
         return _published.getStats();
     }
 
-    optional<float32> AudioEngine::getBusPeak( const hashed_string& bus ) const
-    {
-        if ( _pMixer == nullptr )
-            return nullopt;
-        const optional<uint32> busIndex = _pMixer->findBusIndex( bus );
-        if ( busIndex.has_value() == false )
-            return nullopt;
-        return _pMixer->getBusPeak( *busIndex );
-    }
-
     bool AudioEngine::isOnGameThread() const
     {
         const std::thread::id owner = _gameThreadID.load( std::memory_order_acquire );

@@ -168,10 +168,7 @@ namespace sw
         void collectBoundBones( vector<uint32>& inoutListBone ) const;
 
     private:
-        friend struct RigInstanceTestAccess;
-
-        /** @brief 평가한 횟수를 반환합니다(테스트만 부른다). */
-        const DevCounter& getEvaluationCount() const { return _evaluationCount; }
+        friend struct RigInstanceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
 
         /** @brief 대상이 무엇에 붙는지입니다. 본 번호는 `Bone` 일 때만 뜻이 있다(예전에는 한 int 칸에 -1 · -2 를 섞었다). */
         enum class TargetAnchorKind : uint8

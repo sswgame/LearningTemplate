@@ -28,6 +28,7 @@ namespace sw
             return it != audioEngine._mapEmitter.end() ? it->second._state._position : float3{};
         }
         static float3 getListenerPosition( const AudioEngine& audioEngine, uint32 listenerIndex ) { return audioEngine._arrListener[listenerIndex]._position; }
+        static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot ) { return audioEngine._snapshotMixer.getSnapshotIntensity( snapshot ); }
     };
 } // namespace sw
 
@@ -64,11 +65,11 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
 
     sceneAudio.update( 0.016f, nullptr, nullptr );
     offline.renderBlocks( 1 );
-    SW_REQUIRE_TRUE( offline.getEngine().getSnapshotMixer().getSnapshotIntensity( snapshot ) > 0.0f );
+    SW_REQUIRE_TRUE( AudioEngineTestAccess::getSnapshotIntensity( offline.getEngine(), snapshot ) > 0.0f );
 
     sceneAudio.onSceneCleared();
     offline.renderBlocks( 1 );
-    SW_EXPECT_EQUAL( 0.0f, offline.getEngine().getSnapshotMixer().getSnapshotIntensity( snapshot ) );
+    SW_EXPECT_EQUAL( 0.0f, AudioEngineTestAccess::getSnapshotIntensity( offline.getEngine(), snapshot ) );
     sceneAudio.setAudioEngine( nullptr );
 }
 
