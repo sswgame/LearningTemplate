@@ -53,11 +53,10 @@ namespace sw
             const KeyType& key = getKey( def );
             if ( key.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
-            if ( _mapIndex.find( key ) != _mapIndex.end() )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", key.c_str() } );
             const uint32 index = static_cast<uint32>( _listDef.size() );
+            if ( _mapIndex.try_emplace( key, index ).second == false )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", key.c_str() } );
             _listDef.push_back( def );
-            _mapIndex[key] = index;
             return static_cast<int32>( index );
         }
 

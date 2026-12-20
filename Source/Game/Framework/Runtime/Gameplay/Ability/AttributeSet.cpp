@@ -26,11 +26,11 @@ namespace sw
         if ( name.empty() )
             return;
 
-        const auto mapIter = _mapAttribute.find( name );
-        if ( mapIter == _mapAttribute.end() )
+        const auto [attributeIt, bInserted] = _mapAttribute.try_emplace( name );
+        if ( bInserted )
             _listAttributeName.push_back( name );
 
-        AttributeData& attribute = _mapAttribute[name];
+        AttributeData& attribute = attributeIt->second;
         attribute._baseValue     = baseValue;
         attribute._currentValue  = baseValue;
         VectorUtil::removeSingle( _listUndefinedName, name );

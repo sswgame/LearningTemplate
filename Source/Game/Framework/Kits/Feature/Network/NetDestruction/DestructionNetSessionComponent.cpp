@@ -157,11 +157,9 @@ namespace sw
             FractureComponent* pFracture = pObject->getComponent<FractureComponent>();
             if ( pFracture == nullptr )
                 continue;
-            const NetObjectID netID       = table.findID( *pObject );
-            const bool        bRegistered = ContainerUtil::contains( _mapEntryIndex, netID );
-            if ( netID == 0 || bRegistered )
+            const NetObjectID netID = table.findID( *pObject );
+            if ( netID == 0 || _mapEntryIndex.emplace( netID, static_cast<uint32>( _listEntry.size() ) ).second == false )
                 continue;
-            _mapEntryIndex.emplace( netID, static_cast<uint32>( _listEntry.size() ) );
             Entry entry{};
             entry._fracture = TComponentHandle<FractureComponent>{ pFracture };
             entry._name     = string{ pObject->getName().c_str() };

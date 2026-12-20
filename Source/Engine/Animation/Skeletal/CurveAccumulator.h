@@ -29,10 +29,9 @@ namespace sw
         /** @brief @p name 의 값에 @p value 를 더합니다. 처음 보는 이름이면 목록 끝에 새로 둡니다. */
         void add( const hashed_string& name, float32 value )
         {
-            const auto found = _mapIndex.find( name );
-            if ( found == _mapIndex.end() )
+            const auto [found, bInserted] = _mapIndex.try_emplace( name, _listName.size() );
+            if ( bInserted )
             {
-                _mapIndex.emplace( name, _listName.size() );
                 _listName.push_back( name );
                 _listValue.push_back( value );
                 return;
