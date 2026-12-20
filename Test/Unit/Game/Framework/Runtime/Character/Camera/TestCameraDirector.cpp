@@ -8,19 +8,22 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct CameraDirectorTestAccess
-    {
-        static uint32 getPostProcessOverlayCount( const CameraDirector& director ) { return static_cast<uint32>( director._listPostProcessOverlay.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCameraDirector )
 
 using namespace sw;
+
+/** @brief 후처리 덧칠 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
+struct CameraDirectorTestAccess
+{
+    static constexpr const utf8* kOverlayListField = "_listPostProcessOverlay";
+
+    static uint32 getPostProcessOverlayCount( const CameraDirector& director )
+    {
+        return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<CameraDirector::PostProcessOverlay>>( director, kOverlayListField ).size() );
+    }
+};
 
 /** @brief [CameraDirectorTest] 후처리 덧칠: 가중치만큼 섞인 포즈의 후처리 위에 얹고, 같은 출처는 바꾸며, 가중치 0 이면 빠져 프리셋 값으로 돌아온다 */
 SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayBlendsByWeight )

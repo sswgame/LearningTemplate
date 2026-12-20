@@ -33,6 +33,8 @@
 
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Component;
@@ -40,9 +42,11 @@ namespace sw
     enum class TickPhase : uint8;
 
     /** @class FixedStepTickList @brief 고정 스텝 그룹의 구성원 · 일괄 구간입니다. 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class SW_API FixedStepTickList
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 단계 버킷 수입니다(`TickPhase` 의 64 간격 칸). */
         static constexpr uint32 kPhaseBucketCount = 4;
         /** @brief 단계 버킷 하나의 너비입니다(`TickPhase` 는 64 간격 — 그 사이는 서브틱 우선순위 자리). */
@@ -83,21 +87,20 @@ namespace sw
          */
         uint32 run( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze );
 
-    private:
-        friend struct FixedStepTickListTestAccess; ///< 테스트가 구성원 수(꺼진 것 포함)를 읽는다
+        /** @brief 구성원의 자리입니다(`_arrListMember[_bucket][_index]`). 테스트가 자리 표를 `readReference` 로 읽으려고 이름을 쓴다. */
+        struct Location
+        {
+            uint32 _bucket{ 0 };
+            uint32 _index{ 0 };
+        };
 
+    private:
         /** @brief 구성원 하나입니다. */
         struct Member
         {
             Component*                                        _pComponent{ nullptr };
             EnumArray<FixedStepGroup, FixedStepBatchFunction> _arrFunction{}; ///< 등록하지 않은 그룹은 nullptr
             uint8                                             _bEnabled{ SW_TRUE };
-        };
-        /** @brief 구성원의 자리입니다(`_arrListMember[_bucket][_index]`). */
-        struct Location
-        {
-            uint32 _bucket{ 0 };
-            uint32 _index{ 0 };
         };
         /** @brief 그룹 구간 하나입니다 — `_arrListComponent[group]` 의 `[_start, _start + _count)` 에 함수 하나를 부른다. */
         struct Run
@@ -111,10 +114,11 @@ namespace sw
         void refresh();
 
     private:
-        vector<Member>                                _arrListMember[kPhaseBucketCount]; ///< 단계마다 넣은 차례의 구성원
-        unordered_map<const Component*, Location>     _mapLocation;                      ///< 구성원 → 자리(빼기 · 켜고 끄기)
-        EnumArray<FixedStepGroup, vector<Component*>> _arrListComponent;                 ///< 그룹마다 부를 구성원(구간 순)
-        EnumArray<FixedStepGroup, vector<Run>>        _arrListRun;                       ///< 그룹마다 구간
-        uint8                                         _bStale;                           ///< 구간을 다시 지어야 한다
+        vector<Member> _arrListMember[kPhaseBucketCount]; ///< 단계마다 넣은 차례의 구성원
+        PROPERTY( Transient )
+        unordered_map<const Component*, Location>     _mapLocation;      ///< 구성원 → 자리(빼기 · 켜고 끄기)
+        EnumArray<FixedStepGroup, vector<Component*>> _arrListComponent; ///< 그룹마다 부를 구성원(구간 순)
+        EnumArray<FixedStepGroup, vector<Run>>        _arrListRun;       ///< 그룹마다 구간
+        uint8                                         _bStale;           ///< 구간을 다시 지어야 한다
     };
 } // namespace sw

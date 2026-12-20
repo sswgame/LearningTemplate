@@ -7,23 +7,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    struct RagdollTestAccess
-    {
-        /** @brief 다음 물리 프레임에 줄 충격의 Z 성분 합입니다(테스트의 맞음은 +Z 로 민다). */
-        static float32 sumPendingImpulseZ( const RagdollComponent& ragdoll )
-        {
-            float32 sum = 0.0f;
-            for ( const RagdollComponent::PendingImpulse& impulse : ragdoll._listPendingImpulse )
-            {
-                sum += impulse._impulse._z;
-            }
-            return sum;
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRagdollHitImpulse )
 
@@ -31,6 +15,23 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 래그돌의 충격 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
+    struct RagdollTestAccess
+    {
+        static constexpr const utf8* kPendingImpulseField = "_listPendingImpulse";
+
+        /** @brief 다음 물리 프레임에 줄 충격의 Z 성분 합입니다(테스트의 맞음은 +Z 로 민다). */
+        static float32 sumPendingImpulseZ( const RagdollComponent& ragdoll )
+        {
+            float32 sum = 0.0f;
+            for ( const RagdollComponent::PendingImpulse& impulse : test::ReflectedFieldRead::readReference<vector<RagdollComponent::PendingImpulse>>( ragdoll, kPendingImpulseField ) )
+            {
+                sum += impulse._impulse._z;
+            }
+            return sum;
+        }
+    };
+
     struct RagdollHitImpulseTestUtil
     {
         static HitInfo makeFatalHit()

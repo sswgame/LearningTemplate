@@ -17,15 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct GPUMeshVertexPoolTestAccess
-    {
-        static uint32 getPendingCopyCount( const GPUMeshVertexPool& pool ) { return static_cast<uint32>( pool._listPendingCopy.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGPUMeshVertexPoolCopy )
 
@@ -33,6 +25,17 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 정점 풀의 복사 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
+    struct GPUMeshVertexPoolTestAccess
+    {
+        static constexpr const utf8* kPendingCopyListField = "_listPendingCopy";
+
+        static uint32 getPendingCopyCount( const GPUMeshVertexPool& pool )
+        {
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<GPUMeshVertexPool::PendingCopy>>( pool, kPendingCopyListField ).size() );
+        }
+    };
+
     constexpr uint32 kMaxPoolVertices = 4u * 1024u * 1024u; // 엔진 설정 `_render._meshPoolMaxVertices` 의 값
 
     using Shapes = test::MeshTestShapes;

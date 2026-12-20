@@ -15,17 +15,24 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSurfaceDeform )
+
+using namespace sw;
+
+namespace
 {
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
+    /** @brief 격자의 칸 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct SurfaceDeformGridTestAccess
     {
+        static constexpr const utf8* kTexelListField = "_listTexel";
+
         /** @brief 높이가 0 이 아닌 칸 수입니다. */
         static uint32 countActiveTexels( const SurfaceDeformGrid& grid )
         {
             uint32 activeCount = 0;
-            for ( const SurfaceDeformGrid::Texel& texel : grid._listTexel )
+            for ( const SurfaceDeformGrid::Texel& texel : test::ReflectedFieldRead::readReference<vector<SurfaceDeformGrid::Texel>>( grid, kTexelListField ) )
             {
                 activeCount += texel._height != 0.0f ? 1u : 0u;
             }
@@ -35,21 +42,14 @@ namespace sw
         static float32 computeMaxDepth( const SurfaceDeformGrid& grid )
         {
             float32 deepest = 0.0f;
-            for ( const SurfaceDeformGrid::Texel& texel : grid._listTexel )
+            for ( const SurfaceDeformGrid::Texel& texel : test::ReflectedFieldRead::readReference<vector<SurfaceDeformGrid::Texel>>( grid, kTexelListField ) )
             {
                 deepest = MathUtil::max( deepest, -texel._height );
             }
             return deepest;
         }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestSurfaceDeform )
-
-using namespace sw;
-
-namespace
-{
     struct SurfaceDeformTestUtil
     {
         /** @brief 발자국 하나(너비 0.2 · 길이 0.4 · 깊이 0.05 · 테두리 0.01 / 0.05 · 0.01 m/s 로 메워짐). */

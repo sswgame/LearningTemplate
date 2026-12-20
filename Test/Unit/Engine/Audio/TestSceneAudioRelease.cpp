@@ -16,25 +16,37 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct AudioEngineTestAccess
-    {
-        static float3 getEmitterPosition( const AudioEngine& audioEngine, AudioEmitterID emitterID )
-        {
-            const auto it = audioEngine._mapEmitter.find( emitterID );
-            return it != audioEngine._mapEmitter.end() ? it->second._state._position : float3{};
-        }
-        static float3 getListenerPosition( const AudioEngine& audioEngine, uint32 listenerIndex ) { return audioEngine._arrListener[listenerIndex]._position; }
-        static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot ) { return audioEngine._snapshotMixer.getSnapshotIntensity( snapshot ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSceneAudioRelease )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 오디오 엔진의 칸을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    struct AudioEngineTestAccess
+    {
+        static constexpr const utf8* kEmitterMapField    = "_mapEmitter";
+        static constexpr const utf8* kListenerField      = "_arrListener";
+        static constexpr const utf8* kSnapshotMixerField = "_snapshotMixer";
+
+        static float3 getEmitterPosition( const AudioEngine& audioEngine, AudioEmitterID emitterID )
+        {
+            const auto& mapEmitter = test::ReflectedFieldRead::readReference<unordered_map<AudioEmitterID, AudioEngine::EmitterRecord>>( audioEngine, kEmitterMapField );
+            const auto  it         = mapEmitter.find( emitterID );
+            return it != mapEmitter.end() ? it->second._state._position : float3{};
+        }
+        static float3 getListenerPosition( const AudioEngine& audioEngine, uint32 listenerIndex )
+        {
+            return test::ReflectedFieldRead::readReference<array<AudioListenerState, AudioEngine::kMaxListenerCount>>( audioEngine, kListenerField )[listenerIndex]._position;
+        }
+        static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot )
+        {
+            return test::ReflectedFieldRead::readReference<AudioSnapshotMixer>( audioEngine, kSnapshotMixerField ).getSnapshotIntensity( snapshot );
+        }
+    };
+} // namespace
 
 /**
  * @brief [SceneAudioReleaseTest] 리버브 존 안에서 씬이 비면 그 스냅샷의 세기가 0 으로 내려간다 — 다음 씬에 동굴 리버브가 남지 않는다

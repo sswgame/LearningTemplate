@@ -26,6 +26,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/array.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -45,6 +46,8 @@
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"
 #include "Engine/Base/EngineConstants.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -75,13 +78,30 @@ namespace sw
      * @details 적응형 음악은 `AudioMusicPlayer`, 스냅샷 · 버스 사용자 상태는 `AudioSnapshotMixer` 가 맡는다. 엔진은 명령 큐 · 이벤트 라이브러리 · 보이스 · 에미터를 들고,
      *          음악 플레이어에게는 보이스 풀의 창(`IAudioMusicVoices`)만 비공개 상속으로 내준다 — 플레이어는 보이스 슬롯의 생김새를 모른다.
      */
+    REFLECT( DevOnly )
     class SW_API AudioEngine : private IAudioMusicVoices
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 리스너 슬롯 수입니다. 분할 화면 4개를 지원합니다. */
         static constexpr uint32 kMaxListenerCount = 4;
         /** @brief 음악 레이어 보이스의 우선순위입니다. 박을 지키려고 풀이 차도 다른 소리에 뺏기지 않게 높다(`AudioVoicePool::allocate`). */
         static constexpr int32 kMusicVoicePriority = 100;
+
+        /** @brief 에미터 파라미터 값 하나입니다. */
+        struct EmitterParameter
+        {
+            hashed_string _name{};
+            float32       _value{ 0.0f };
+        };
+
+        /** @brief 에미터 하나입니다. 공간 상태와 에미터 파라미터를 담습니다(테스트가 에미터 표를 `readReference` 로 읽으려고 이름을 쓴다). */
+        struct EmitterRecord
+        {
+            AudioEmitterState        _state{};
+            vector<EmitterParameter> _listParameter{};
+            bool                     _bRemoved{ false }; ///< 지워 달라고 요청했다. 이 에미터의 보이스가 끝나면 지운다.
+        };
 
         AudioEngine();
         ~AudioEngine() override;
@@ -273,7 +293,6 @@ namespace sw
         void               stepMusicLayerGains( AudioPlayingID playingID, float32 maxStep, const AudioMusicPlayer& player ) override;
 
     private:
-        friend struct AudioEngineTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         /** @brief 명령 종류입니다. */
         enum class CommandKind : uint8
         {
@@ -350,21 +369,6 @@ namespace sw
             shared_ptr<AudioMixer>              _pMixer{};
             shared_ptr<const AudioEventLibrary> _pLibrary{};
             shared_ptr<const AudioMusicDef>     _pMusic{};
-        };
-
-        /** @brief 에미터 파라미터 값 하나입니다. */
-        struct EmitterParameter
-        {
-            hashed_string _name{};
-            float32       _value{ 0.0f };
-        };
-
-        /** @brief 에미터 하나입니다. 공간 상태와 에미터 파라미터를 담습니다. */
-        struct EmitterRecord
-        {
-            AudioEmitterState        _state{};
-            vector<EmitterParameter> _listParameter{};
-            bool                     _bRemoved{ false }; ///< 지워 달라고 요청했다. 이 에미터의 보이스가 끝나면 지운다.
         };
 
         /** @brief 파라미터 하나의 실행 상태입니다. */
@@ -516,30 +520,33 @@ namespace sw
         atomic<uint32>                                                                                             _libraryGeneration;             /**< `_mapGameLibrary` 를 바꿀 때마다 오릅니다(`getEventLibraryGeneration`). */
         IDAllocator<uint64, IDPolicy::AtomicMonotonic>                                                             _playingIDs;                    /**< 재생 id 공간입니다. 매기기는 `_stagingMutex` 안, 다음 값 읽기(`isPlaying`)는 잠금 밖입니다. */
         // 오디오 스레드
-        shared_ptr<AudioMixer>                       _pMixer;                         /**< 지금 그래프입니다. */
-        AudioVoicePool                               _voicePool;                      /**< 보이스 슬롯과 가상화 정책입니다. */
-        vector<EventInstance>                        _listInstance;                   /**< 이벤트 인스턴스 슬롯입니다. */
-        AudioBlockBuffer                             _blockOutput;                    /**< 마지막 블록의 출력입니다(평면). */
-        vector<AudioAttenuationDef>                  _listAttenuation;                /**< 감쇠 테이블입니다. 그래프 프리셋과 라이브러리 프리셋을 합쳤습니다. */
-        AudioSnapshotMixer                           _snapshotMixer;                  /**< 켜 둔 스냅샷과 버스 사용자 상태입니다(그래프를 바꿔도 이름으로 남는다). */
-        AudioMusicPlayer                             _musicPlayer;                    /**< 적응형 음악의 재생 위치 · 전환 예약 · 레이어 게인입니다. */
-        LibraryMap                                   _mapLibrary;                     /**< 로드한 라이브러리입니다. */
-        EventMap                                     _mapEventState;                  /**< 이벤트 이름에서 상태로 가는 맵입니다. */
-        ParameterMap                                 _mapParameter;                   /**< 파라미터 이름에서 상태로 가는 맵입니다. */
-        unordered_map<AudioEmitterID, EmitterRecord> _mapEmitter;                     /**< 에미터 id 에서 상태로 가는 맵입니다. */
-        AudioListenerState                           _arrListener[kMaxListenerCount]; /**< 리스너입니다. */
-        bool                                         _bGamePaused{ false };           /**< 게임이 일시정지했습니다(오디오 스레드, `setGamePaused`). NOLINT(sw-bool-flag): 홀로 선 칸이다 */
-        DeterministicRandom64                        _random;                         /**< 컨테이너와 범위가 쓰는 난수입니다(시드는 `setRandomSeed`). */
-        uint64                                       _renderedFrameCount;             /**< 지금까지 렌더한 프레임입니다. */
-        uint64                                       _musicFrameCount;                /**< 음악 시계 — 음악이 멈춰 있지 않던 블록만 센 렌더 프레임입니다. */
-        uint64                                       _appliedPlayingID;               /**< 적용한 재생 명령의 가장 큰 id 입니다. */
-        uint64                                       _playedEventCount;               /**< 재생한 이벤트 수입니다. 게시용입니다. */
-        uint64                                       _droppedEventCount;              /**< 버린 이벤트 수입니다. 게시용입니다. */
-        uint64                                       _lastPublishNanoseconds;         /**< 지난 블록의 게시 비용(ns)입니다. 다음 블록의 상태로 게시합니다(측정, E6). */
-        uint64                                       _peakPublishNanoseconds;         /**< 게시 비용의 최댓값(ns)입니다. */
-        uint32                                       _peakRealVoiceCount;             /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
-        uint32                                       _blockCursor;                    /**< `_blockOutput` 에서 다음에 내보낼 프레임입니다. */
-        AudioChannelLayout                           _layout;                         /**< 출력 채널 구성입니다. 초기화와 `setChannelLayout`(장치를 닫은 뒤)이 정합니다. */
+        shared_ptr<AudioMixer>      _pMixer;          /**< 지금 그래프입니다. */
+        AudioVoicePool              _voicePool;       /**< 보이스 슬롯과 가상화 정책입니다. */
+        vector<EventInstance>       _listInstance;    /**< 이벤트 인스턴스 슬롯입니다. */
+        AudioBlockBuffer            _blockOutput;     /**< 마지막 블록의 출력입니다(평면). */
+        vector<AudioAttenuationDef> _listAttenuation; /**< 감쇠 테이블입니다. 그래프 프리셋과 라이브러리 프리셋을 합쳤습니다. */
+        PROPERTY( Transient )
+        AudioSnapshotMixer _snapshotMixer; /**< 켜 둔 스냅샷과 버스 사용자 상태입니다(그래프를 바꿔도 이름으로 남는다). */
+        AudioMusicPlayer   _musicPlayer;   /**< 적응형 음악의 재생 위치 · 전환 예약 · 레이어 게인입니다. */
+        LibraryMap         _mapLibrary;    /**< 로드한 라이브러리입니다. */
+        EventMap           _mapEventState; /**< 이벤트 이름에서 상태로 가는 맵입니다. */
+        ParameterMap       _mapParameter;  /**< 파라미터 이름에서 상태로 가는 맵입니다. */
+        PROPERTY( Transient )
+        unordered_map<AudioEmitterID, EmitterRecord> _mapEmitter; /**< 에미터 id 에서 상태로 가는 맵입니다. */
+        PROPERTY( Transient )
+        array<AudioListenerState, kMaxListenerCount> _arrListener;            /**< 리스너입니다(C 배열은 개발 구성 칸이 없어 `array`). */
+        bool                                         _bGamePaused{ false };   /**< 게임이 일시정지했습니다(오디오 스레드, `setGamePaused`). NOLINT(sw-bool-flag): 홀로 선 칸이다 */
+        DeterministicRandom64                        _random;                 /**< 컨테이너와 범위가 쓰는 난수입니다(시드는 `setRandomSeed`). */
+        uint64                                       _renderedFrameCount;     /**< 지금까지 렌더한 프레임입니다. */
+        uint64                                       _musicFrameCount;        /**< 음악 시계 — 음악이 멈춰 있지 않던 블록만 센 렌더 프레임입니다. */
+        uint64                                       _appliedPlayingID;       /**< 적용한 재생 명령의 가장 큰 id 입니다. */
+        uint64                                       _playedEventCount;       /**< 재생한 이벤트 수입니다. 게시용입니다. */
+        uint64                                       _droppedEventCount;      /**< 버린 이벤트 수입니다. 게시용입니다. */
+        uint64                                       _lastPublishNanoseconds; /**< 지난 블록의 게시 비용(ns)입니다. 다음 블록의 상태로 게시합니다(측정, E6). */
+        uint64                                       _peakPublishNanoseconds; /**< 게시 비용의 최댓값(ns)입니다. */
+        uint32                                       _peakRealVoiceCount;     /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
+        uint32                                       _blockCursor;            /**< `_blockOutput` 에서 다음에 내보낼 프레임입니다. */
+        AudioChannelLayout                           _layout;                 /**< 출력 채널 구성입니다. 초기화와 `setChannelLayout`(장치를 닫은 뒤)이 정합니다. */
         // 게시(오디오 스레드 → 게임 스레드)
         AudioPublishedState _published;    /**< 게임 스레드가 읽는 사본입니다(재생 목록, 상태, 음악 위치). */
         atomic<bool>        _bInitialized; /**< 초기화되었는지입니다. */

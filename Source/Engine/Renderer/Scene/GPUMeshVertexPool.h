@@ -40,6 +40,8 @@
 #include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Scene/GPUSpanPool.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHICommandList;
@@ -50,9 +52,12 @@ namespace sw
      * @class GPUMeshVertexPool
      * @brief 씬 메시들의 정점 · 인덱스를 한 버퍼씩에 모읍니다. 렌더 스레드가 소유합니다(GPUScene 의 GPU 상태와 같은 규칙).
      */
+    REFLECT( DevOnly )
     class SW_API GPUMeshVertexPool
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 풀 안 메시 하나의 자리입니다. 못 들어간 메시는 둘 다 `kInvalidPoolBase` 입니다. */
         struct Placement
         {
@@ -105,9 +110,18 @@ namespace sw
          */
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device );
 
-    private:
-        friend struct GPUMeshVertexPoolTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        /** @brief 쌓인 GPU 복사 하나입니다(도착은 그때의 풀 버퍼 — 다시 꾸리면 바뀐다). 테스트가 대기 목록을 `readReference` 로 읽으려고 이름을 쓴다. */
+        struct PendingCopy
+        {
+            RHIBufferHandle _destination{ 0 };
+            uint64          _destinationOffset{ 0 };
+            RHIBufferHandle _source{ 0 };
+            uint64          _sourceOffset{ 0 };
+            uint64          _sizeBytes{ 0 };
+            uint32          _base{ kInvalidPoolBase }; ///< 도착 구간의 시작 정점 — 구간을 돌려줄 때 아직 기록하지 않은 복사를 이 값으로 찾아 버린다
+        };
 
+    private:
         static constexpr uint32 kVertexSpan = 0u; ///< 정점 구간(`Mesh::getDrawVertexCount` 칸)
         static constexpr uint32 kIndexSpan  = 1u; ///< 인덱스 구간(`Mesh::getDrawIndexCount` 칸)
         /** @brief 구간 풀 정책입니다. 메시 내용 토큰마다 정점 · 인덱스 구간 하나씩, 할당기도 하나씩입니다. */
@@ -153,17 +167,6 @@ namespace sw
         /** @brief 이번 update 에서 받은 자리를 곧바로 돌려주고 다음 update 에 다시 채우게 합니다(갱신이 `Busy` 였다). */
         void abandonPlacement( Entry& inoutEntry );
 
-        /** @brief 쌓인 GPU 복사 하나입니다(도착은 그때의 풀 버퍼 — 다시 꾸리면 바뀐다). */
-        struct PendingCopy
-        {
-            RHIBufferHandle _destination{ 0 };
-            uint64          _destinationOffset{ 0 };
-            RHIBufferHandle _source{ 0 };
-            uint64          _sourceOffset{ 0 };
-            uint64          _sizeBytes{ 0 };
-            uint32          _base{ kInvalidPoolBase }; ///< 도착 구간의 시작 정점 — 구간을 돌려줄 때 아직 기록하지 않은 복사를 이 값으로 찾아 버린다
-        };
-
     private:
         MeshVertexFormat      _format;
         SpanPool              _spans; ///< 메시 내용 토큰 → 정점 · 인덱스 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
@@ -175,8 +178,9 @@ namespace sw
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
         uint32                      _liveVertexCount;
-        vector<PendingCopy>         _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
-        vector<RHIGeometryBuffer>   _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
-        RHIBusyRetry                _uploadRetry;       ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
+        PROPERTY( Transient )
+        vector<PendingCopy>       _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
+        vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
+        RHIBusyRetry              _uploadRetry;       ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
     };
 } // namespace sw

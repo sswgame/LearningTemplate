@@ -12,20 +12,20 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct FontSubsystemTestAccess
-    {
-        static uint32 getWarnedOnceCount( const FontSubsystem& service ) { return static_cast<uint32>( service._warnedOnce.getCount() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFontSubsystem )
 
 namespace
 {
+    /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    struct FontSubsystemTestAccess
+    {
+        static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
+
+        static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::test::ReflectedFieldRead::readReference<sw::OnceKeySet>( service, kWarnedOnceField ).getCount() ); }
+    };
+
     struct FontSubsystemTestUtil
     {
         static constexpr const utf8* kLatinPath  = "test/fonts/latin.ttf";
@@ -131,20 +131,20 @@ SW_TEST_CASE( FontSubsystemTest, MissingFamilyWarnsOnceAndIsSkipped )
     desc._family                  = "No Such Family";
     const sw::FontFaceChain chain = fixture._fontService->getFaceChain( desc );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( chain._faceCount ) ); // 기본 가족만
-    SW_EXPECT_EQUAL( 1u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 1u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
     desc._weight = sw::FontWeight::Bold;
     (void)fixture._fontService->getFaceChain( desc );
     fixture._fontService->invalidateFaceChains();
     (void)fixture._fontService->getFaceChain( desc );
-    SW_EXPECT_EQUAL( 1u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 1u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
     uint32               glyphIndex = 7;
     const sw::FontFaceID face       = fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex ); // 아랍 알리프 — 어느 면에도 없다
     SW_EXPECT_EQUAL( chain._arrFace[0], face );
     SW_EXPECT_EQUAL( 0u, glyphIndex );
     (void)fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex ); // 면을 미리 열거나 경고 횟수만 본다(위 설명)
-    SW_EXPECT_EQUAL( 2u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 2u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
 
 /**
@@ -256,7 +256,7 @@ SW_TEST_CASE( FontSubsystemTest, FormatControlsAreNotMissingGlyphs )
     const sw::FontFaceChain chain = fixture._fontService->getFaceChain( desc );
     uint32                  glyphIndex{ 0 };
     (void)fixture._fontService->findFaceForCodepoint( chain, 0x202Eu, glyphIndex );
-    SW_EXPECT_EQUAL( 0u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 0u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
 
 SW_TEST_FILE_END()

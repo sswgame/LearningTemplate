@@ -16,20 +16,20 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct ServiceTTLMonitorTestAccess
-    {
-        static int64 getLastDeletedCount( const ServiceTTLMonitor& monitor ) { return monitor._lastDeletedCount; }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServiceScheduler )
 
 using namespace sw;
+
+/** @brief 지운 수를 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
+struct ServiceTTLMonitorTestAccess
+{
+    static constexpr const utf8* kLastDeletedCountField = "_lastDeletedCount";
+
+    static int64 getLastDeletedCount( const ServiceTTLMonitor& monitor ) { return test::ReflectedFieldRead::read<int64>( monitor, kLastDeletedCountField ); }
+};
 
 namespace
 {

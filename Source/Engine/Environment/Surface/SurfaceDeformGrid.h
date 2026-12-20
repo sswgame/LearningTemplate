@@ -15,6 +15,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct GridTopology;
@@ -24,9 +26,11 @@ namespace sw
      * @class SurfaceDeformGrid
      * @brief 표면 변형 층의 CPU 높이 격자입니다(파일 머리말 참고).
      */
+    REFLECT( DevOnly )
     class SW_API SurfaceDeformGrid
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 칸 사각형(시작 포함, 끝 제외)입니다. */
         struct TexelRect
         {
@@ -98,12 +102,7 @@ namespace sw
         /** @brief 창의 최소 모서리(월드 x, z)입니다. */
         float2 getOrigin() const;
 
-    private:
-        friend struct SurfaceDeformGridTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-
-        /** @brief 메우기 한 번의 작업입니다(정의는 .cpp). */
-        struct FillJob;
-        /** @brief 칸 하나입니다. 네 값을 늘 함께 비우고 · 옮기고 · 메운다. */
+        /** @brief 칸 하나입니다. 네 값을 늘 함께 비우고 · 옮기고 · 메운다(테스트가 칸 목록을 `readReference` 로 읽으려고 이름을 쓴다). */
         struct Texel
         {
             float32 _height{ 0.0f };    ///< 지면 기준 높이(m)
@@ -111,6 +110,10 @@ namespace sw
             float32 _wet{ 0.0f };       ///< 젖음(0..1)
             float32 _drySpeed{ 0.0f };  ///< 마지막으로 적신 자국의 마르는 속도(젖음/초)
         };
+
+    private:
+        /** @brief 메우기 한 번의 작업입니다(정의는 .cpp). */
+        struct FillJob;
 
         /** @brief 월드 x(또는 z)를 월드 칸 번호로 바꿉니다(칸 경계는 텍셀 크기의 배수). */
         int32 toWorldCell( float32 world ) const;
@@ -124,6 +127,7 @@ namespace sw
         TexelRect computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const;
 
     private:
+        PROPERTY( Transient )
         vector<Texel> _listTexel;
         uint32        _resolution;
         float32       _extent;

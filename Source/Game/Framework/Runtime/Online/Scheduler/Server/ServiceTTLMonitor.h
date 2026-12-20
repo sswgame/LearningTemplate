@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct ScheduledRun;
@@ -28,8 +30,11 @@ namespace sw
      * @class ServiceTTLMonitor
      * @brief 보존 기간 쓸기를 예약 작업으로 돌립니다. 서비스 스레드 하나가 쓴다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ServiceTTLMonitor final
     {
+        REFLECT_DEV_BODY();
+
     public:
         static constexpr const utf8* kJobID = "ttl.sweep"; ///< 예약 회차 기록의 키다. 이름을 바꾸면 옛 회차 기록은 남은 채 새 회차부터 다시 센다(쓸기는 멱등이다)
 
@@ -46,14 +51,14 @@ namespace sw
         bool isRunning() const { return _sweepJob.isRunning(); }
 
     private:
-        friend struct ServiceTTLMonitorTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         void onSweepCompleted( vector<ServiceTTLRule> listRule, ServiceStoreResult result, int64 deletedCount );
 
     private:
         vector<ServiceTTLRule> _listRule;
         ServiceScheduler*      _pScheduler;
-        int64                  _lastDeletedCount;
-        ServicePeriodicJob     _sweepJob; ///< 주기 없이 예약 회차로만 돈다
-        ServiceStoreTracker    _store;    ///< 저장소에 맡긴 일의 앞이다
+        PROPERTY( Transient )
+        int64               _lastDeletedCount;
+        ServicePeriodicJob  _sweepJob; ///< 주기 없이 예약 회차로만 돈다
+        ServiceStoreTracker _store;    ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

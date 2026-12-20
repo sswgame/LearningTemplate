@@ -43,9 +43,10 @@ namespace sw::editor
         /** @brief 폴더의 직속 하위 폴더 절대 경로를 채웁니다. */
         static void collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList );
 
-    private:
-        friend struct EditorFolderListingTestAccess; ///< 테스트만 읽은 횟수를 본다 — 자체 테스트가 "그릴 때마다 디스크를 읽지 않는다" 를 확인한다
-        /** @brief `collectChildFolders` 가 디스크를 읽은 횟수의 상태입니다. 에디터 범위의 상태 저장소가 소유해 에디터마다(테스트마다) 따로 센다. */
+        /**
+         * @brief `collectChildFolders` 가 디스크를 읽은 횟수의 상태입니다. 에디터 범위의 상태 저장소가 소유해 에디터마다(테스트마다) 따로 센다.
+         * @details 상태 저장소의 열쇠가 형식이라 테스트가 `getEditorState<ScanStats>()` 로 읽으려면 이름이 보여야 한다("그릴 때마다 디스크를 읽지 않는다" 확인).
+         */
         struct ScanStats
         {
             DevCounter _scanCount;

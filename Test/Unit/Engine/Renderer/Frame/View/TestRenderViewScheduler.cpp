@@ -5,15 +5,7 @@
 #include "Engine/Renderer/Frame/View/RenderViewScheduler.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct RenderViewSchedulerTestAccess
-    {
-        static uint32 getTrackedCount( const RenderViewScheduler& scheduler ) { return static_cast<uint32>( scheduler._listEntry.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRenderViewScheduler )
 
@@ -23,6 +15,17 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 스케줄러의 기록 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
+    struct RenderViewSchedulerTestAccess
+    {
+        static constexpr const utf8* kEntryListField = "_listEntry";
+
+        static uint32 getTrackedCount( const RenderViewScheduler& scheduler )
+        {
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<RenderViewScheduler::Entry>>( scheduler, kEntryListField ).size() );
+        }
+    };
+
     struct RenderViewSchedulerTestUtil
     {
         static constexpr uint32 kMaxListed = 8;

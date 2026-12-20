@@ -23,6 +23,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -31,11 +33,13 @@ namespace sw
      * @details 표 키(`getHash`)는 글을 문맥 해시로 시드해 훑은 64 비트 값이고, 칸을 찾은 뒤 글 · 문맥 해시가 같은지 `TextMeasureCache` 가 확인합니다.
      *          글은 보기만 들므로 키보다 글이 오래 살아야 합니다(조회 · 넣기 호출 동안만).
      */
+    REFLECT( DevOnly )
     class TextMeasureKey
     {
     public:
+        REFLECT_DEV_BODY();
         /**
-         * @param text        측정하는 글입니다(키가 쓰이는 동안 살아 있어야 합니다).
+         * @param text       측정하는 글입니다(키가 쓰이는 동안 살아 있어야 합니다).
          * @param contextHash 글 밖에서 결과를 정하는 입력(스타일 · 너비 · 면 연쇄 · 리치 구간)을 섞은 해시입니다.
          */
         TextMeasureKey( string_view text, uint64 contextHash )
@@ -50,10 +54,8 @@ namespace sw
         uint64      getContextHash() const { return _contextHash; }
 
     private:
-        /// 해시 부딪힘(64 비트라 실제 글로는 만들 수 없다)을 일부러 만드는 테스트가 `_hash` 를 직접 덮어쓴다 — 접근 구조체는 테스트 폴더에만 정의되고 배포 코드에는 창구가 없다(Google Test `FRIEND_TEST` 자리).
-        friend struct TextMeasureKeyTestAccess;
-
-    private:
+        /// 해시 부딪힘(64 비트라 실제 글로는 만들 수 없다)을 일부러 만드는 테스트가 개발 구성 칸으로 `_hash` 를 덮어쓴다(`ReflectedFieldRead::write`, 배포에는 칸이 없다).
+        PROPERTY( Transient )
         uint64      _hash;
         string_view _text;
         uint64      _contextHash;
