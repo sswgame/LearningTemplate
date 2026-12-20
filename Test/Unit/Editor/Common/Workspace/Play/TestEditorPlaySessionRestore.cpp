@@ -220,7 +220,8 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중 레벨 이동은 맡긴 편집 씬의 미저장을 지우지 않고, 편집 중 씬 바꾸기는 지운다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDirty )
 {
-    EditorWorkspaceSubsystem workspace{ nullptr, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    EditorSelectionSubsystem selection;
+    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     CommandStack&            stack = workspace.getSceneDocument().getStack();
     workspace.markSceneUnsaved();
     stack.suspendHistory(); // Play 시작
@@ -247,7 +248,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_REQUIRE_NOT_NULL( pSpawned );
     EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ &selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     workspace.selectGameObjects( { pFirst, pSecond, pSpawned } );
 
     pObjects->destroyGameObject( pSpawned ); // 플레이가 만든 것은 Stop 이 없앤다
@@ -271,7 +272,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects
     SW_REQUIRE_NOT_NULL( pCrate );
     GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
     EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ &selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
     workspace.selectGameObjects( { pCrate } );
     SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );

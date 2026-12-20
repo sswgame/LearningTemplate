@@ -101,9 +101,7 @@ namespace sw::editor
                     if ( bAllLoaded == false )
                         break;
                 }
-                // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-                [[maybe_unused]] const bool bLinked = batch.finish();
-                SW_ASSERT( bLinked );
+                batch.finishLive();
                 if ( bAllLoaded )
                     return true;
                 for ( GameObject* pCopy : outListCopy )

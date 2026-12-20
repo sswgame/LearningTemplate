@@ -99,7 +99,7 @@ namespace sw::editor
     {
     public:
         /** @brief @p undoLimit 는 씬 문서의 메인 되돌리기 스택 한도입니다(`EditorUndoHistorySubsystem::makeConfiguredLimit`). */
-        EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection, const UndoBufferLimit& undoLimit );
+        EditorWorkspaceSubsystem( EditorSelectionSubsystem& editorSelection, const UndoBufferLimit& undoLimit );
         ~EditorWorkspaceSubsystem() override = default;
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
@@ -306,7 +306,7 @@ namespace sw::editor
         static bool isDirtyWindowTitle( string_view title );
 
     private:
-        EditorSelectionSubsystem*                              _pEditorSelection;
+        EditorSelectionSubsystem&                              _editorSelection;
         uint64                                                 _selectedComponentID;
         uint64                                                 _observedSceneGeneration;
         uint64                                                 _scrollToComponentID;

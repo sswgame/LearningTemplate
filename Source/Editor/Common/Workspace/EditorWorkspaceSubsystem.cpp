@@ -58,8 +58,8 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 생성자
     // ------------------------------------------------------------------------------
-    EditorWorkspaceSubsystem::EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection, const UndoBufferLimit& undoLimit )
-        : _pEditorSelection{ pEditorSelection }
+    EditorWorkspaceSubsystem::EditorWorkspaceSubsystem( EditorSelectionSubsystem& editorSelection, const UndoBufferLimit& undoLimit )
+        : _editorSelection{ editorSelection }
         , _selectedComponentID{ 0 }
         , _observedSceneGeneration{ 0 }
         , _scrollToComponentID{ 0 }
@@ -87,16 +87,12 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     uint64 EditorWorkspaceSubsystem::getSelectedObjectID() const
     {
-        if ( _pEditorSelection != nullptr )
-            return _pEditorSelection->getPrimaryObjectID();
-        return 0;
+        return _editorSelection.getPrimaryObjectID();
     }
 
     GameObject* EditorWorkspaceSubsystem::getSelectedObject() const
     {
-        if ( _pEditorSelection != nullptr )
-            return _pEditorSelection->getPrimaryObject();
-        return nullptr;
+        return _editorSelection.getPrimaryObject();
     }
 
     string EditorWorkspaceSubsystem::getSelectedObjectName() const
@@ -109,8 +105,7 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::clearSelection()
     {
-        if ( _pEditorSelection != nullptr )
-            _pEditorSelection->clearAll();
+        _editorSelection.clearAll();
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
     }
@@ -145,24 +140,21 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::selectGameObject( GameObject* pSelected, SelectionMode mode )
     {
-        if ( _pEditorSelection != nullptr )
-            _pEditorSelection->selectObject( pSelected, mode );
+        _editorSelection.selectObject( pSelected, mode );
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
     }
 
     void EditorWorkspaceSubsystem::selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode )
     {
-        if ( _pEditorSelection != nullptr )
-            _pEditorSelection->selectObjects( listObject, mode );
+        _editorSelection.selectObjects( listObject, mode );
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
     }
 
     void EditorWorkspaceSubsystem::selectComponent( GameObject* pSelected, Component* pComp )
     {
-        if ( _pEditorSelection != nullptr )
-            _pEditorSelection->selectObject( pSelected, SelectionMode::Replace );
+        _editorSelection.selectObject( pSelected, SelectionMode::Replace );
 
         if ( pComp != nullptr )
             _selectedComponentID = pComp->getComponentID();
@@ -191,11 +183,9 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::refreshSelectionAfterRestore()
     {
-        if ( _pEditorSelection == nullptr )
-            return;
         // 오브젝트는 원래 id 로 돌아왔다 — 선택(핸들)은 그대로 맞고, 플레이 중에 생긴 것만 빠진다. 컴포넌트는 다시 만들어져 번호가 바뀌었을 수 있어 씬 파일과 같은 키로 다시 찾는다.
-        _pEditorSelection->pruneInvalid();
-        GameObject* const pPrimary = _pEditorSelection->getPrimaryObject();
+        _editorSelection.pruneInvalid();
+        GameObject* const pPrimary = _editorSelection.getPrimaryObject();
         Component* const  pResolved =
             ( pPrimary != nullptr && _selectedComponentKey.empty() == false ) ? ComponentStableKey::findComponent( pPrimary, _selectedComponentKey ) : nullptr;
         _selectedComponentID = pResolved != nullptr ? pResolved->getComponentID() : 0;
@@ -237,8 +227,7 @@ namespace sw::editor
                 (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *preview._scene, mapOldToNew );
             }
         }
-        if ( _pEditorSelection != nullptr )
-            _pEditorSelection->remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
+        _editorSelection.remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
         for ( EditorSelectionSubsystem* const pPreviewSelection : editor::getPreviewSelections() )
         {
             pPreviewSelection->remapAssets( mapOldToNew ); // 미리보기 창의 선택도 같은 글이다(창마다 선택이 따로다)
@@ -250,10 +239,7 @@ namespace sw::editor
     {
         _focusedAssetPath = ( pPath != nullptr ) ? pPath : "";
         if ( StringUtil::isNullOrEmpty( pPath ) == false )
-        {
-            if ( _pEditorSelection != nullptr )
-                _pEditorSelection->selectAsset( pPath, SelectionMode::Replace );
-        }
+            _editorSelection.selectAsset( pPath, SelectionMode::Replace );
     }
 
     void EditorWorkspaceSubsystem::requestOpenPanelByID( string_view panelID )
