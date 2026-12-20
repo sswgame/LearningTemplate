@@ -32,6 +32,8 @@
 
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IServiceStoreConnection;
@@ -41,7 +43,6 @@ namespace sw
     class ServiceReadSetConnection;
     template <typename TRecord>
     class ServiceRecordTable;
-    struct ServiceStoreTestAccess;
 
     /** @brief 저장소 호출의 결과입니다. */
     enum class ServiceStoreResult : uint8
@@ -82,7 +83,6 @@ namespace sw
         friend class ServiceLinkTable;
         friend class ServiceOpaqueTable;
         friend class IServiceStoreConnection;
-        friend struct ServiceStoreTestAccess;
 
         SecretBytes _bytes{}; ///< 계정 레코드의 비밀번호 해시 · 세션 토큰 요약이 실린다. 복사본도 사라질 때 지운다
     };
@@ -100,8 +100,10 @@ namespace sw
     };
 
     /** @brief 트랜잭션의 쓰기 하나입니다. 조건일 수도 있습니다. */
+    REFLECT( DevOnly )
     struct ServiceWrite
     {
+        REFLECT_DEV_BODY();
         enum class Kind : uint8
         {
             Put = 0,
@@ -131,9 +133,9 @@ namespace sw
     private:
         friend class ServiceTransaction;
         friend class IServiceStoreConnection;
-        friend struct ServiceStoreTestAccess;
 
-        SecretBytes _bytes{}; ///< `ServiceRecord::_bytes` 와 같다
+        PROPERTY( Transient )
+        SecretBytes _bytes{}; ///< `ServiceRecord::_bytes` 와 같다. 테스트만 개발 구성 칸으로 읽는다
     };
 } // namespace sw
 
@@ -204,8 +206,6 @@ namespace sw
         static uint64 computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first );
 
     private:
-        friend struct ServiceStoreTestAccess;
-
         void putBytes( const hashed_string& table, string_view key, SecretBytes bytes, uint64 expectedVersion );
 
     private:

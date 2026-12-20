@@ -13,15 +13,7 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
-
-namespace sw
-{
-    /** @struct NetEndpointThreadTestAccess @brief 네트워크 스레드가 `update` 를 돈 수를 테스트에 엽니다. */
-    struct NetEndpointThreadTestAccess
-    {
-        static uint64 getUpdateCount( const NetEndpointThread& thread ) { return thread._updateCount.load( std::memory_order_relaxed ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNetEndpointThread )
 
@@ -33,6 +25,17 @@ using test::NetTestUtil;
 
 namespace
 {
+    /** @brief 네트워크 스레드가 `update` 를 돈 수를 개발 구성 칸(`PROPERTY( Transient )`)으로 읽는 테스트 창구입니다. */
+    struct NetEndpointThreadTestAccess
+    {
+        static constexpr const utf8* kUpdateCountField = "_updateCount";
+
+        static uint64 getUpdateCount( const NetEndpointThread& thread )
+        {
+            return test::ReflectedFieldRead::readReference<atomic<uint64>>( thread, kUpdateCountField ).load( std::memory_order_relaxed );
+        }
+    };
+
     struct NetEndpointThreadTestInternal
     {
         static constexpr Duration kFutureWait = Duration::fromSeconds( 5 );

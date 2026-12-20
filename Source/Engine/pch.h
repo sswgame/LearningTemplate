@@ -18,5 +18,6 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Base/EngineSharedPch.h"
 
-#include "Foundation/Reflection/ReflectionFwd.h" // include 가 없는 잎 헤더다. StateIO · LayoutSchema 가 여기 바탕을 물려받아 엔진 TU 는 어차피 모두 읽는다
-#include "Foundation/Reflection/TypeFqn.h"       // 형식 이름 자르기(`ReflectTypeName`) — `REFLECT_BODY` 가 끌어 엔진 TU 는 어차피 모두 읽는다. 이름 문자열 헤더 하나만 include 한다
+#include "Foundation/Reflection/ReflectionFwd.h"    // include 가 없는 잎 헤더다. StateIO · LayoutSchema 가 여기 바탕을 물려받아 엔진 TU 는 어차피 모두 읽는다
+#include "Foundation/Reflection/ReflectionMacros.h" // `REFLECT` · `PROPERTY` · `REFLECT_BODY` — 반사 형식(`REFLECT( DevOnly )` 를 단 Foundation 헤더 포함)이 모두 끌어 엔진 TU 는 어차피 모두 읽는다
+#include "Foundation/Reflection/TypeFqn.h"          // 형식 이름 자르기(`ReflectTypeName`) — `REFLECT_BODY` 가 끌어 엔진 TU 는 어차피 모두 읽는다. 이름 문자열 헤더 하나만 include 한다

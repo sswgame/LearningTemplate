@@ -5,23 +5,28 @@
 #include "Foundation/Network/Message/NetSendBudget.h"
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct NetSendBudgetTestAccess
-    {
-        static int32 getMaxBits( const NetSendBudget& budget ) { return budget._maxBits; }
-        static int32 getUsedBits( const NetSendBudget& budget ) { return budget._usedBits; }
-        static int32 getRemainingBits( const NetSendBudget& budget ) { return budget._maxBits > budget._usedBits ? budget._maxBits - budget._usedBits : 0; }
-        static bool  hasExceeded( const NetSendBudget& budget ) { return budget._usedBits > budget._maxBits; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNetSendBudget )
 
 // 보내기 예산 — 메시지 상한으로 자르기, 키트 틱 예산이 연결 상한을 따름.
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 예산의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
+    struct NetSendBudgetTestAccess
+    {
+        static constexpr const utf8* kMaxBitsField  = "_maxBits";
+        static constexpr const utf8* kUsedBitsField = "_usedBits";
+
+        static int32 getMaxBits( const NetSendBudget& budget ) { return test::ReflectedFieldRead::read<int32>( budget, kMaxBitsField ); }
+        static int32 getUsedBits( const NetSendBudget& budget ) { return test::ReflectedFieldRead::read<int32>( budget, kUsedBitsField ); }
+        static int32 getRemainingBits( const NetSendBudget& budget ) { return getMaxBits( budget ) > getUsedBits( budget ) ? getMaxBits( budget ) - getUsedBits( budget ) : 0; }
+        static bool  hasExceeded( const NetSendBudget& budget ) { return getUsedBits( budget ) > getMaxBits( budget ); }
+    };
+} // namespace
 
 /**
  * @brief [NetSendBudgetTest] 보내기 예산은 메시지 상한으로 잘리고, 안 들어가는 항목은 세지 않아 작은 다음 항목이 들어갈 수 있다

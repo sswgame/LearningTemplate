@@ -23,13 +23,16 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     /** @class NetSendBudget @brief 메시지 하나의 비트 예산입니다. */
+    REFLECT( DevOnly )
     class NetSendBudget
     {
     public:
+        REFLECT_DEV_BODY();
         static constexpr float32 kReplicationShare = 0.5f; ///< 연결 상한 가운데 상태 복제 하나(스냅샷 · MMO 갱신)가 틱마다 쓰는 비율 — 나머지는 신뢰 메시지 · 재전송 · 다른 키트
 
         /**
@@ -72,8 +75,6 @@ namespace sw
         }
 
     private:
-        friend struct NetSendBudgetTestAccess;
-
         /** @brief @p maxBytes 를 [0, min( @p limitBytes, 신뢰 상한 )] 로 자릅니다. */
         static constexpr int32 clampBytes( int32 maxBytes, int32 limitBytes )
         {
@@ -81,8 +82,10 @@ namespace sw
             return maxBytes < 0 ? 0 : ( maxBytes < limit ? maxBytes : limit );
         }
 
+        PROPERTY( Transient )
         int32 _maxBits;
         int32 _limitBits; ///< 채널 상한 — 첫 항목의 예산
+        PROPERTY( Transient )
         int32 _usedBits;
         uint8 _bReserved; ///< 항목을 하나 실었다
     };

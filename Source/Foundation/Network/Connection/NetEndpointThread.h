@@ -16,6 +16,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 #include <thread>
 
 namespace sw
@@ -47,9 +49,11 @@ namespace sw
      *     host.disconnectAll();
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_API NetEndpointThread
     {
     public:
+        REFLECT_DEV_BODY();
         NetEndpointThread();
         ~NetEndpointThread();
 
@@ -65,8 +69,6 @@ namespace sw
         bool isRunning() const { return _thread.joinable(); }
 
     private:
-        friend struct NetEndpointThreadTestAccess; ///< 테스트가 `update` 를 돈 수를 읽는다
-
         /** @brief 스레드 본문입니다. @p stopToken 이 정지를 받을 때까지 엔드포인트를 갱신합니다. */
         void run( const StopToken& stopToken );
 
@@ -74,6 +76,8 @@ namespace sw
         sw::thread            _thread;
         NetEndpoint*          _pHost;
         NetEndpointThreadDesc _settings;
-        atomic<uint64>        _updateCount;
+        /** @brief `update` 를 돈 수입니다(테스트가 개발 구성 칸으로 읽는다). */
+        PROPERTY( Transient )
+        atomic<uint64> _updateCount;
     };
 } // namespace sw

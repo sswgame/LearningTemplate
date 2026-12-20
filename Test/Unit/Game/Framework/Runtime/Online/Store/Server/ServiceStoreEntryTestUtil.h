@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #include <utility>
 
 namespace sw
@@ -19,13 +21,16 @@ namespace sw
     /** @brief 테스트가 표 형식을 거치지 않고 바이트를 쓰고 읽는 길입니다(깨진 레코드를 만들어 손상 처리를 본다). 배포 코드에는 이 형식이 없다. */
     struct SW_GAME_API ServiceStoreTestAccess
     {
+        static constexpr const utf8* kWriteBytesField = "_bytes";
+
         static void putBytes( ServiceTransaction& inoutTransaction, const hashed_string& table, string_view key, vector<uint8> bytes,
                               uint64 expectedVersion = ServiceRecord::kAnyVersion )
         {
-            inoutTransaction.putBytes( table, key, SecretBytes( bytes.data(), bytes.size() ), expectedVersion );
+            inoutTransaction.put( ServiceOpaqueTable( table.c_str() ), key, SecretBytes( bytes.data(), bytes.size() ), expectedVersion ); // 뜻을 읽지 않는 바이트 표 — 표 형식을 거치지 않는다
         }
-        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return record._bytes.reveal(); }
-        static const vector<uint8>& getBytes( const ServiceWrite& write ) { return write._bytes.reveal(); }
+        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return ServiceOpaqueTable::getBytes( record ).reveal(); }
+        /** @brief 쓰기의 바이트입니다(개발 구성 칸 `PROPERTY( Transient )` 로 읽는다). */
+        static const vector<uint8>& getBytes( const ServiceWrite& write ) { return test::ReflectedFieldRead::readReference<SecretBytes>( write, kWriteBytesField ).reveal(); }
 
         /** @brief 목록 한 쪽을 읽습니다. 보호 멤버 `listRecords` 대신 기반 참조로 `ServiceRecordReader` 를 거친다. */
         [[nodiscard]] static ServiceStoreResult listRecords( IServiceStoreConnection& connection, const hashed_string& table, const ServiceListQuery& query,

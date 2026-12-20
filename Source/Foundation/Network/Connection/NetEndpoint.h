@@ -376,9 +376,11 @@ namespace sw
      *     future.then( []( const NetConnectResult& result ) { ... } ); // 결과는 update 를 돈 스레드에서 — 잠금 밖
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_API NetEndpoint final : public INetPeers
     {
     public:
+        REFLECT_DEV_BODY();
         static constexpr int32 kMaxDatagramPerUpdate = 512; ///< `update` 한 번에 받는 데이터그램 한도. 나머지는 소켓 버퍼에 남겨 다음 호출에서 받는다.
         static constexpr int32 kReceiveBatchSize     = 64;  ///< 일괄 받기 한 번에 받는 데이터그램 수. 시스템 호출 한 번이 이만큼을 받는다(`INetTransport::receiveBatch`).
         static constexpr int32 kMaxPacketsPerSend    = 8;   ///< 한 번의 전송에서 연결마다 보내는 패킷 상한. 대역폭 토큰이 남고 보낼 것이 있으면 여러 개를 보낸다.
@@ -518,8 +520,6 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
-        friend struct NetEndpointTestAccess; ///< 테스트만 `_bDebugHold`(잠그고) · `_slotVisitCount` 를 읽는다
-
         /** @brief 보낼 데이터그램 하나입니다. 바이트는 `OutgoingBatch::_bytes` 의 [_offset, _offset + _size) 범위입니다. */
         struct OutgoingDatagram
         {
@@ -797,7 +797,8 @@ namespace sw
         static void deliverFinished( vector<FinishedConnect>& listFinished );
 
     private:
-        mutable mutex                                            _mutex;                  ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다.
+        PROPERTY( Transient )
+        mutable mutex                                            _mutex;                  ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다. 테스트가 개발 구성 칸으로 읽어 잠그고 `_bDebugHold` 를 본다.
         NetSlotTable _slotTable                                  SW_GUARDED_BY( _mutex ); ///< 연결 슬롯과 주소 맵.
         NetChallenge _challenge                                  SW_GUARDED_BY( _mutex ); ///< 챌린지 값의 비밀 키와 솔트 수열.
         NetPacketSealer _sealer                                  SW_GUARDED_BY( _mutex ); ///< 암호화 방식의 봉인(스크래치 버퍼를 다시 쓴다). 열기는 잠금 밖 static 이다.
@@ -828,20 +829,22 @@ namespace sw
         uint64 _authenticationFailureCount                       SW_GUARDED_BY( _mutex );
         uint64 _replayRejectedCount                              SW_GUARDED_BY( _mutex );
         uint64 _mismatchLogCount                                 SW_GUARDED_BY( _mutex );
-        DevCounter                                               _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(`NetEndpointTestAccess` 가 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
-        MonotonicNanoseconds _lastUpdateTime                     SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
-        MonotonicNanoseconds _nextDebuggerPollTime               SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
-        MonotonicNanoseconds _nextUpdateTime                     SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각(`getNextUpdateTime`). 보내기 · 연결이 앞당긴다.
-        uint32 _protocolID                                       SW_GUARDED_BY( _mutex );
-        atomic<uint32>                                           _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
-        atomic<uint32>                                           _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.
-        optional<int32> _clientIndex                             SW_GUARDED_BY( _mutex ); ///< 서버가 준 자기 번호. 연결됐을 때만 있다
-        int32 _receiveCursor                                     SW_GUARDED_BY( _mutex ); ///< 연결마다 받기를 고르게 돌리기 위한 시작 위치.
-        NetPeerRole _role                                        SW_GUARDED_BY( _mutex );
-        uint8 _bConnectPending                                   SW_GUARDED_BY( _mutex );
-        uint8 _bHasCredentials                                   SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용. 자격을 제시하는 연결이다(토큰 결속).
-        uint8 _bDebugHold                                        SW_GUARDED_BY( _mutex ); ///< 지금 디버거 대기를 알린다(데이터 패킷의 비트).
-        uint8 _bWaiting                                          SW_GUARDED_BY( _mutex ); ///< 네트워크 스레드가 `waitForReceive` 에서 자는 중이다 — 이때만 깨운다.
-        uint8 _bWakeRequested                                    SW_GUARDED_BY( _mutex ); ///< 잠금을 놓은 뒤 전송을 깨워야 한다(`consumeWakeRequest`).
+        PROPERTY( Transient )
+        DevCounter                                 _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
+        MonotonicNanoseconds _lastUpdateTime       SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
+        MonotonicNanoseconds _nextDebuggerPollTime SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
+        MonotonicNanoseconds _nextUpdateTime       SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각(`getNextUpdateTime`). 보내기 · 연결이 앞당긴다.
+        uint32 _protocolID                         SW_GUARDED_BY( _mutex );
+        atomic<uint32>                             _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
+        atomic<uint32>                             _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.
+        optional<int32> _clientIndex               SW_GUARDED_BY( _mutex ); ///< 서버가 준 자기 번호. 연결됐을 때만 있다
+        int32 _receiveCursor                       SW_GUARDED_BY( _mutex ); ///< 연결마다 받기를 고르게 돌리기 위한 시작 위치.
+        NetPeerRole _role                          SW_GUARDED_BY( _mutex );
+        uint8 _bConnectPending                     SW_GUARDED_BY( _mutex );
+        uint8 _bHasCredentials                     SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용. 자격을 제시하는 연결이다(토큰 결속).
+        PROPERTY( Transient )
+        uint8 _bDebugHold     SW_GUARDED_BY( _mutex ); ///< 지금 디버거 대기를 알린다(데이터 패킷의 비트).
+        uint8 _bWaiting       SW_GUARDED_BY( _mutex ); ///< 네트워크 스레드가 `waitForReceive` 에서 자는 중이다 — 이때만 깨운다.
+        uint8 _bWakeRequested SW_GUARDED_BY( _mutex ); ///< 잠금을 놓은 뒤 전송을 깨워야 한다(`consumeWakeRequest`).
     };
 } // namespace sw
