@@ -138,9 +138,6 @@ namespace sw
         /** @brief D3D11 자원을 해제합니다. */
         void shutdownInternal() override;
 
-        /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
-        void detachCommandRecordingInternal() override;
-
         /** @brief 스왑체인 백버퍼를 새 크기로 다시 만듭니다. */
         [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
         /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
@@ -150,18 +147,6 @@ namespace sw
         void               setForcedHDROutputInternal( bool bForced ) override { _swapChain.setForcedHDROutput( bForced ); }
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
-
-        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
-        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).getBackBufferRTV() != nullptr; }
-
-        /** @brief 프레임을 엽니다(타임스탬프, 백버퍼 RTV 재취득, 정적 샘플러). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
-        void beginFrameInternal() override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
-
-        /** @brief 프레임을 닫고 Present 합니다(bPresent=false 면 Present 를 생략합니다). */
-        void endFrameInternal( bool vsync, bool bPresent ) override;
 
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
@@ -177,9 +162,6 @@ namespace sw
 
         /** @brief 프레임 스트림 컨텍스트(즉시 컨텍스트)입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
-
-        /** @brief GPU 가 유휴 상태가 될 때까지 기다린 뒤 해제 큐를 비웁니다. */
-        bool waitIdleInternal() override;
 
         /**
          * @brief 장치 제거를 흉내 냅니다(개발 명령 `rhi.removeDevice`). D3D11 에는 `RemoveDevice` 가 없어 첫 `DXGI_ERROR_DEVICE_REMOVED` 를 본 뒤의 상태(전송 손실 표시)만 만듭니다.
@@ -197,9 +179,6 @@ namespace sw
          * @details 표시만 읽는 공용 질의는 `IRHIDevice::isDeviceLost` 다. 이름을 가른 까닭은 이쪽이 `GetDeviceRemovedReason` 을 부르고 처음 보면 손실을 표시하기 때문이다.
          */
         bool pollDeviceLost();
-
-        /** @brief DXGI `QueryVideoMemoryInfo` 로 이 프로세스의 사용량(로컬과 비로컬)과 로컬 예산을 채웁니다. 어댑터를 찾지 못하면 false 입니다. */
-        [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
 
         /** @brief 백엔드 종류(DirectX11)를 반환합니다. */
         RHIBackend getBackendType() const override { return RHIBackend::DirectX11; }
@@ -249,9 +228,6 @@ namespace sw
         bool needsExclusiveContextThread() const override { return true; }
         /** @brief 커맨드 리스트를 만듭니다. 리스트마다 자기 Deferred Context 를 가집니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
-
-        /** @brief 커맨드 리스트를 즉시 컨텍스트의 현재 위치에서 실행합니다(ExecuteCommandList). */
-        void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
     private:
         /**
@@ -519,6 +495,30 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
+        [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                         discardTextureReadback( RHITransferTicket ticket ) override;
+
+        // 아래는 기반(`IRHIDevice`)이 protected 로 둔 백엔드 훅이다 — 기반과 같은 가시성이다. 부르는 쪽은 공통 입구(`beginFrame` · `createBuffer` 등)다.
+    protected:
+        /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
+        void detachCommandRecordingInternal() override;
+        /** @brief GPU 가 유휴 상태가 될 때까지 기다린 뒤 해제 큐를 비웁니다. */
+        bool waitIdleInternal() override;
+        /** @brief DXGI `QueryVideoMemoryInfo` 로 이 프로세스의 사용량(로컬과 비로컬)과 로컬 예산을 채웁니다. 어댑터를 찾지 못하면 false 입니다. */
+        [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
+        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
+        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).getBackBufferRTV() != nullptr; }
+        /** @brief 프레임을 엽니다(타임스탬프, 백버퍼 RTV 재취득, 정적 샘플러). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
+        void beginFrameInternal() override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        /** @brief 프레임을 닫고 Present 합니다(bPresent=false 면 Present 를 생략합니다). */
+        void endFrameInternal( bool vsync, bool bPresent ) override;
+        /** @brief 커맨드 리스트를 즉시 컨텍스트의 현재 위치에서 실행합니다(ExecuteCommandList). */
+        void executeCommandListInternal( IRHICommandList* pCmdList ) override;
+
         RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
         [[nodiscard]] bool              destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
@@ -535,9 +535,6 @@ namespace sw
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
-        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
-        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
-        void                            discardTextureReadback( RHITransferTicket ticket ) override;
         RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
         [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;

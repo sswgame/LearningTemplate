@@ -17,7 +17,7 @@ namespace
     /** @brief 정점 버퍼는 만들고 인덱스 버퍼는 만들지 못하는 장치입니다(메모리가 바닥난 백엔드). */
     class IndexFailingDevice final : public sw::test::FakeRHIDevice
     {
-    public:
+    protected:
         sw::RHIBufferHandle createBufferNative( const sw::RHIBufferDesc& desc ) override
         {
             return desc._kind == sw::RHIBufferKind::Index ? sw::RHIBufferHandle{ 0 } : sw::test::FakeRHIDevice::createBufferNative( desc );

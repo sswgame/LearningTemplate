@@ -36,6 +36,10 @@ namespace sw
     struct RHIDeviceTestAccess
     {
         static size_t getDeferredHandleCount( const IRHIDevice& device ) { return device.getDeferredHandleCount(); }
+        /** @brief 백엔드 훅 `createBufferNative` 를 직접 부릅니다(보호 구역이다 — 공용 입구의 검사 없이 백엔드 몸통만 본다). */
+        static RHIBufferHandle createBufferNative( IRHIDevice& device, const RHIBufferDesc& desc ) { return device.createBufferNative( desc ); }
+        /** @brief 백엔드 훅 `createTextureNative` 를 직접 부릅니다. */
+        static RHITextureHandle createTextureNative( IRHIDevice& device, const RHITextureDesc& desc ) { return device.createTextureNative( desc ); }
         /** @brief 아직 부르지 않은 프레임 완료 통지를 받은 순서로 꺼냅니다 — 테스트가 GPU 의 답을 하나씩 흉내 냅니다. */
         static vector<RHIFrameCompletionDelegate> takeFrameCompletions( IRHIDevice& device )
         {
@@ -95,11 +99,6 @@ namespace sw::test
             ++_beginCount;
             _bOpen = true;
         }
-        void endCommandList() override
-        {
-            ++_endCount;
-            _bOpen = false;
-        }
         void                setViewport( const RHIViewport& ) override {}
         void                setScissorRect( const RHIScissorRect& ) override {}
         void                setPipelineState( RHIPipelineStateHandle ) override {}
@@ -116,7 +115,6 @@ namespace sw::test
         void                dispatchThreads( uint32, uint32, uint32 ) override {}
         void                setComputeRootConstants( uint32, const void*, uint32 ) override {}
         void                setGraphicsRootConstants( uint32, const void*, uint32 ) override {}
-        void                bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         void                bindGraphicsUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
@@ -125,8 +123,6 @@ namespace sw::test
         void                updateConstantBuffer( RHIBufferHandle, const void*, uint32 ) override {}
         void                updateConstantBufferSlice( const RHIBufferSlice&, const void*, uint32 ) override {}
         void                bindStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void                bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void                bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
         void                prepareTextureForShaderRead( RHITextureHandle ) override {}
         void                prepareTextureForRenderTarget( RHITextureHandle ) override {}
         void                prepareTextureForUnorderedAccess( RHITextureHandle ) override {}
@@ -152,6 +148,18 @@ namespace sw::test
         void beginEventMarker( const utf8* ) override {}
         void endEventMarker() override {}
         void writeBreadcrumb( uint32 ) override {}
+
+    protected:
+        void endCommandList() override
+        {
+            ++_endCount;
+            _bOpen = false;
+        }
+
+    private: // 기반에서도 private 이다(`ComputeShaderBindings` 만 부른다)
+        void bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
+        void bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
+        void bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
     };
 } // namespace sw::test
 
@@ -274,12 +282,6 @@ namespace sw::test
             }
         }
         [[nodiscard]] bool  resizeInternal( RHILogicalExtent ) override { return _bResizeSucceeds != SW_FALSE; }
-        IRHISwapChain*      createSwapChainInternal( const RHISwapChainDesc& ) override { return nullptr; } // 창이 없다
-        void                resizeSwapChainInternal( IRHISwapChain&, RHILogicalExtent ) override {}
-        void                destroySwapChainInternal( IRHISwapChain& ) override {}
-        bool                acquireSwapChainImageInternal( IRHISwapChain& ) override { return false; }
-        void                beginFrameInternal() override {}
-        void                endFrameInternal( bool, bool ) override {}
         IRHICommandContext* getFrameStreamContext() override { return _pFrameStreamContext; }
         RHIBackend          getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*         getBackendName() const override { return "Fake"; }
@@ -319,20 +321,7 @@ namespace sw::test
             return make_unique<FakeRHICommandList>( _createdCount++ );
         }
 
-        void executeCommandListInternal( IRHICommandList* pCmdList ) override
-        {
-            _listExecuted.push_back( static_cast<FakeRHICommandList*>( pCmdList ) );
-            _listQueueEvent.push_back( QueueEvent{ 'G', 0 } );
-        }
-
         unique_ptr<IRHICommandList> createAsyncComputeCommandList() override { return createCommandList(); }
-
-        RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* ) override
-        {
-            const uint64 value = ++_asyncSubmitCount;
-            _listQueueEvent.push_back( QueueEvent{ 'F', value } );
-            return RHIQueueSyncPoint{ value };
-        }
 
         void waitForAsyncCompute( RHIQueueSyncPoint point ) override { _listQueueEvent.push_back( QueueEvent{ 'J', point._value } ); }
 
@@ -363,6 +352,26 @@ namespace sw::test
 #endif
 
     protected:
+        void executeCommandListInternal( IRHICommandList* pCmdList ) override
+        {
+            _listExecuted.push_back( static_cast<FakeRHICommandList*>( pCmdList ) );
+            _listQueueEvent.push_back( QueueEvent{ 'G', 0 } );
+        }
+
+        RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* ) override
+        {
+            const uint64 value = ++_asyncSubmitCount;
+            _listQueueEvent.push_back( QueueEvent{ 'F', value } );
+            return RHIQueueSyncPoint{ value };
+        }
+
+        IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& ) override { return nullptr; } // 창이 없다
+        void           resizeSwapChainInternal( IRHISwapChain&, RHILogicalExtent ) override {}
+        void           destroySwapChainInternal( IRHISwapChain& ) override {}
+        bool           acquireSwapChainImageInternal( IRHISwapChain& ) override { return false; }
+        void           beginFrameInternal() override {}
+        void           endFrameInternal( bool, bool ) override {}
+
         bool waitIdleInternal() override
         {
             _listShutdownStep.push_back( "waitIdleInternal" );
@@ -417,7 +426,28 @@ namespace sw::test
         }
         using IRHIDevice::recordBufferKind; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
 
-        /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 엔진 상수 링 · 컴퓨트 상수 버퍼가 선다). 백엔드 구현 판을 테스트가 직접 부르게 공개다. */
+        /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
+        const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
+        {
+            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
+            { return constant._handle == buffer; } );
+            return it != _listLiveConstantBuffer.end() ? &*it : nullptr;
+        }
+        /** @brief 산 PSO @p pso 의 서술입니다. 이 장치가 만들지 않았거나 파괴했으면 nullptr 입니다. */
+        const FakePipelineState* findPipelineState( RHIPipelineStateHandle pso ) const
+        {
+            const auto it = std::find_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
+            { return state._handle == pso; } );
+            return it != _listLivePipelineState.end() ? &*it : nullptr;
+        }
+
+        // 기반에서 공개인 전송 훅
+        AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
+        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
+        void           discardTextureReadback( RHITransferTicket ) override {}
+
+    protected: // 나머지 백엔드 훅은 기반처럼 보호 구역이다 — 테스트가 직접 부를 때는 `RHIDeviceTestAccess` 를 쓴다.
+        /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 엔진 상수 링 · 컴퓨트 상수 버퍼가 선다). */
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
             switch ( desc._kind )
@@ -464,13 +494,6 @@ namespace sw::test
             }
             return nullptr;
         }
-        /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
-        const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
-        {
-            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
-            { return constant._handle == buffer; } );
-            return it != _listLiveConstantBuffer.end() ? &*it : nullptr;
-        }
         /** @brief 상수 버퍼는 만든 크기, 나머지는 `_bufferAccessBytes` 입니다. */
         uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const override
         {
@@ -500,16 +523,6 @@ namespace sw::test
         {
             ++_textureReadbackCount;
             return RHITransferSubmit::rejected();
-        }
-        AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
-        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
-        void           discardTextureReadback( RHITransferTicket ) override {}
-        /** @brief 산 PSO @p pso 의 서술입니다. 이 장치가 만들지 않았거나 파괴했으면 nullptr 입니다. */
-        const FakePipelineState* findPipelineState( RHIPipelineStateHandle pso ) const
-        {
-            const auto it = std::find_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
-            { return state._handle == pso; } );
-            return it != _listLivePipelineState.end() ? &*it : nullptr;
         }
 
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& ) override
@@ -582,8 +595,6 @@ namespace sw::test
             _listReleaseStep.push_back( "uav" );
             return true;
         }
-
-    protected:
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
             _listDestroyedBuffer.push_back( buffer );

@@ -55,13 +55,18 @@ namespace sw
                 return nullptr;
             }
 
+            // 기반에서 공개인 전송 훅
+            AsyncLoadState pollTransfer( RHITransferTicket ) override { return _finalStatus; }
+            bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
+            void           discardTextureReadback( RHITransferTicket ) override {}
+
+        protected: // 나머지 훅은 기반처럼 보호 구역이다(테스트는 `RHIDeviceTestAccess` 로 부른다)
             RHITextureHandle createTextureNative( const RHITextureDesc& desc ) override
             {
                 _listDesc.push_back( desc );
                 return RHITextureHandle{ _nextTexture++ };
             }
             RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::accepted( _nextSerial++, kDeviceGeneration ); }
-            AsyncLoadState    pollTransfer( RHITransferTicket ) override { return _finalStatus; }
 
             RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
             {
@@ -116,8 +121,6 @@ namespace sw
             bool                   pollTextureTransferReadyNative() override { return true; }
             RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
             RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
-            bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
-            void                   discardTextureReadback( RHITransferTicket ) override {}
             RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
             RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
             RHIBufferHandle        createBufferNative( const RHIBufferDesc& ) override { return nullptr; }
@@ -152,7 +155,6 @@ namespace sw
             RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
             bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex ) override { return true; }
 
-        protected:
             [[nodiscard]] bool destroyBufferNative( RHIBufferHandle, RHIReleasedResource& ) override { return true; }
             [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& ) override { return true; }
             [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle, RHIReleasedResource& ) override { return true; }

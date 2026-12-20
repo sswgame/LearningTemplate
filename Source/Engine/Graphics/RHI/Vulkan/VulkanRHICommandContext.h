@@ -48,11 +48,21 @@ namespace sw
         /** @brief `IRHIDevice::executeCommandList` 가 프레임 스트림에 끼워 넣는 리스트의 네이티브 버퍼입니다. */
         VkCommandBuffer nativeCommandBuffer() const { return _entry._buffer; }
         void            beginCommandList() override;
-        void            endCommandListNative() override;
         void            writeTimestamp( uint32 slotIndex ) override;
+        void            beginEventMarker( const utf8* pName ) override;
+        void            writeBreadcrumb( uint32 markerID ) override;
+        void            endEventMarker() override;
         /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListTracker::detachAll`). */
         void detachFromDevice();
+        /** @brief 마지막으로 연 이벤트 마커입니다(없으면 빈 문자열). 기록이 끝난 뒤 제출하는 스레드가 읽습니다. */
+        const utf8* getLastEventMarker() const { return _lastEventMarker.c_str(); }
 
+        /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRecordingState` 를 되돌리는 자리와 짝이다). */
+        void beginRecording() { resetBindings(); }
+
+        // 아래는 기반(`IRHICommandContext`)이 protected 로 둔 백엔드 훅이다 — 기반과 같은 가시성이다. 부르는 쪽은 공통 입구(`drawInstanced` 등)다.
+    protected:
+        void endCommandListNative() override;
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         /** @brief 텍스처 전이를 `vkCmdPipelineBarrier` 한 번으로 냅니다(`VulkanRHIDevice::transitionTextureLayouts`). */
         void                     transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
@@ -63,9 +73,6 @@ namespace sw
         void                     drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     beginEventMarker( const utf8* pName ) override;
-        void                     writeBreadcrumb( uint32 markerID ) override;
-        void                     endEventMarker() override;
         IRHIDevice&              getContextDevice() const override;
         bool                     hasNativeStream() const override;
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
@@ -78,11 +85,6 @@ namespace sw
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
         void                     fullBarrierNative() override;
         void                     beginTextureAliasNative( RHITextureHandle texture ) override;
-        /** @brief 마지막으로 연 이벤트 마커입니다(없으면 빈 문자열). 기록이 끝난 뒤 제출하는 스레드가 읽습니다. */
-        const utf8* getLastEventMarker() const { return _lastEventMarker.c_str(); }
-
-        /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRecordingState` 를 되돌리는 자리와 짝이다). */
-        void beginRecording() { resetBindings(); }
 
     private:
         /**

@@ -45,13 +45,15 @@ namespace
         {
         }
 
-        void run( ServiceReadSetConnection& connection ) override { _function( connection ); }
         void complete() override
         {
             ++_outCompleteCount;
             if ( isCancelled() )
                 ++_outCancelledCount;
         }
+
+    private:
+        void run( ServiceReadSetConnection& connection ) override { _function( connection ); }
 
     private:
         FunctionType _function;

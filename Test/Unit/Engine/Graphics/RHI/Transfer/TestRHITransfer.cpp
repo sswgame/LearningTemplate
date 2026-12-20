@@ -70,11 +70,8 @@ namespace
             return RHITransferSubmit::accepted( _submitCount, kFakeDeviceGeneration );
         }
 
-        bool              pollTextureTransferReadyNative() override { return true; }
-        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
-        RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
-        RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
-        AsyncLoadState    pollTransfer( RHITransferTicket ) override
+        // 기반에서 공개인 전송 훅
+        AsyncLoadState pollTransfer( RHITransferTicket ) override
         {
             ++_pollCount;
             return _pollCount <= _pendingCountBeforeFinal ? AsyncLoadState::Pending : _finalStatus;
@@ -87,6 +84,11 @@ namespace
         }
         void discardTextureReadback( RHITransferTicket ) override { ++_discardCount; }
 
+    protected: // 나머지 훅은 기반처럼 보호 구역이다(테스트는 `RHIDeviceTestAccess` 로 부른다)
+        bool              pollTextureTransferReadyNative() override { return true; }
+        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
+        RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
+        RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
         RHIBufferHandle        createBufferNative( const RHIBufferDesc& ) override { return nullptr; }
@@ -122,7 +124,6 @@ namespace
         RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
         bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex ) override { return true; }
 
-    protected:
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle, RHIReleasedResource& ) override { return true; }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& ) override { return true; }
         [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle, RHIReleasedResource& ) override { return true; }

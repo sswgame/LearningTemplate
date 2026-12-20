@@ -47,6 +47,12 @@ namespace
         RHIBufferSlice         _lastRegistered;
         vector<RHIBufferSlice> _listWritten; ///< 쓰기로 받은 구간(받은 순서)
 
+        // 기반에서 공개인 전송 훅
+        AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
+        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
+        void           discardTextureReadback( RHITransferTicket ) override {}
+
+    protected: // 나머지 훅은 기반처럼 보호 구역이다(테스트는 `RHIDeviceTestAccess` 로 부른다)
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
             const uint32 size = desc._sizeBytes;
@@ -80,9 +86,6 @@ namespace
         RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
-        AsyncLoadState         pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
-        bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
-        void                   discardTextureReadback( RHITransferTicket ) override {}
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
@@ -106,7 +109,6 @@ namespace
         RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
         bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex ) override { return true; }
 
-    protected:
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
             _listEvent.push_back( FactoryEvent{ 'D', buffer.getPacked() } );
