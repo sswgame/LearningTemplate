@@ -80,6 +80,13 @@ namespace sw
     {
         struct CharacterMeshLODInternal
         {
+            /**
+             * @brief `buildRangeView` 가 따라 하는 meshoptimizer 단순화 내부(위치 묶음 · 축 끝 · 조각 오차 · 번호 차례)를 검증한 판입니다(1.3).
+             * @details 올리면 아래가 컴파일되지 않는다. `TestCharacterLODSettings` 의 RangeVerticesMatchWholeMeshSimplification 으로 가정을 다시 검증한 뒤 이 값을 새 판으로 바꾼다.
+             */
+            static constexpr int kVerifiedLibraryVersion = 1030;
+            static_assert( MESHOPTIMIZER_VERSION == kVerifiedLibraryVersion, "meshoptimizer 판이 바뀌었다: buildRangeView 가정을 다시 검증한다" );
+
             /** @brief 지역 정점 하나에 싣는 float 수입니다(위치 3 + 법선 3). */
             static constexpr size_t kPackedFloatCount = 6u;
             /** @brief 지역 정점 안 법선의 자리입니다. */
@@ -169,7 +176,7 @@ namespace sw
              *          (3) 조각 오차(`buildComponents` · `measureComponents`, prune 만) — 쓰지 않는 묶음도 조각 하나라 첫 다음 오차(가장 작은 반지름)와 청소 단계의 최대 오차에 든다.
              *              정점 하나 · 둘인 묶음의 반지름은 정확히 0 이다(합 v · 2v 와 나눗셈이 반올림 없이 v). 셋 이상은 반올림으로 0 이 아닐 수 있어 모두 남기고, 0 인 묶음은 하나만 남긴다.
              *          (4) 번호 차례(`pickEdgeCollapses` 의 `remap[i1] > remap[i0]`, 정점 순회 차례, `meshopt_optimizeVertexCache` 의 막다른 길 순회) — 지역 번호를 LOD 0 차례로 매겨 그대로다.
-             *          그 밖의 정점은 변이 없어 인접 · 붕괴 · 쿼드릭에 들지 않는다. 결과 동일성은 `CharacterLODSettingsTestAccess` 테스트가 메시 전체 입력과 견준다.
+             *          그 밖의 정점은 변이 없어 인접 · 붕괴 · 쿼드릭에 들지 않는다. 결과 동일성은 `TestCharacterLODSettings` 가 메시 전체 입력의 기준 구현과 견준다.
              */
             static void buildRangeView( const Mesh& mesh, const PositionClasses& classes, bool bPruneUsed, RangeResult& inoutRange )
             {
@@ -308,11 +315,6 @@ namespace sw
 
     bool CharacterLODSettings::buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule )
     {
-        return buildLODsImpl( inoutMesh, settings, listRule, true );
-    }
-
-    bool CharacterLODSettings::buildLODsImpl( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule, bool bRangeVertices )
-    {
         using Internal = CharacterMeshLODInternal;
         if ( settings._listLevel.empty() || inoutMesh.getIndexCount() == 0 )
             return true;
@@ -334,18 +336,15 @@ namespace sw
             range._indexCount            = listSection.empty() ? inoutMesh.getIndexCount() : listSection[rangeIndex]._indexCount;
         }
         // 구간마다 그 구간이 쓰는 정점만 단순화에 넘긴다(결과가 같은 부분 집합, `buildRangeView`). 메시 전체를 넘기면 구간마다 · 단계마다 전체 정점의 표를 만들고 훑는다.
-        if ( bRangeVertices )
+        bool bPruneUsed = false;
+        for ( const CharacterLODLevelRule& rule : settings._listLevel )
         {
-            bool bPruneUsed = false;
-            for ( const CharacterLODLevelRule& rule : settings._listLevel )
-            {
-                bPruneUsed = bPruneUsed || rule._bPrune;
-            }
-            Internal::PositionClasses classes;
-            Internal::buildPositionClasses( listVertex, classes );
-            engine::parallelFor( span<Internal::RangeResult>( listRange ), ParallelSchedule::serialBelow( 2 ), [&inoutMesh, &classes, bPruneUsed]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
-            { Internal::buildRangeView( inoutMesh, classes, bPruneUsed, range ); } );
+            bPruneUsed = bPruneUsed || rule._bPrune;
         }
+        Internal::PositionClasses classes;
+        Internal::buildPositionClasses( listVertex, classes );
+        engine::parallelFor( span<Internal::RangeResult>( listRange ), ParallelSchedule::serialBelow( 2 ), [&inoutMesh, &classes, bPruneUsed]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
+        { Internal::buildRangeView( inoutMesh, classes, bPruneUsed, range ); } );
         for ( size_t levelIndex = 0; levelIndex < settings._listLevel.size(); ++levelIndex )
         {
             const CharacterLODLevelRule& rule = settings._listLevel[levelIndex];

@@ -27,6 +27,30 @@ namespace sw
     };
 
     /**
+     * @struct VolumeBox
+     * @brief 축 정렬 상자만 받는 볼륨 칸입니다. 격자 · 시차 보정이 상자 식이라 구 · 무한을 받을 수 없는 탐침 컴포넌트(`LightProbeVolumeComponent` · `ReflectionProbeComponent`)가 든다.
+     * @details 종류 칸이 없어 구 · 무한은 코드로 지을 수 없고 데이터(`<_volume _halfExtents="4,3,4" />`)에 `_kind` 를 적으면 모르는 속성으로 읽혀 보고된다(종류를 둔 채 실행에서 건너뛰던 것을 형식으로 바꿨다).
+     */
+    REFLECT( DisplayName = "Volume Box", Tooltip = "Axis-aligned box volume centred on the component" )
+    struct SW_API VolumeBox
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Half Extents", Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeAxes=World" )
+        float3 _halfExtents{ 5.0f, 5.0f, 5.0f };
+
+        /** @brief 반 크기 @p halfExtents 의 상자입니다. 음수 축은 0 으로 자른다(`VolumeShape::makeBox` 와 같다). */
+        static VolumeBox make( const float3& halfExtents )
+        {
+            VolumeBox box;
+            box._halfExtents = float3{ MathUtil::max( halfExtents._x, 0.0f ), MathUtil::max( halfExtents._y, 0.0f ), MathUtil::max( halfExtents._z, 0.0f ) };
+            return box;
+        }
+        /** @brief 가운데 @p center 의 상자를 @p margin 만큼 넓혀 덮는 월드 상자입니다. */
+        [[nodiscard]] AABB computeBounds( const float3& center, float32 margin ) const { return AABB::fromCenterHalfSize( center, _halfExtents + float3{ margin, margin, margin } ); }
+    };
+
+    /**
      * @struct VolumeShape
      * @brief 볼륨 모양 하나입니다(파일 머리말 참고). 질의는 모두 가운데에서 잰 오프셋 @p offset(= 자리 - 컴포넌트 월드 위치)을 받는다.
      * @code

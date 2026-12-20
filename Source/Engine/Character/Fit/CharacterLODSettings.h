@@ -81,11 +81,6 @@ namespace sw
          * @return 표가 비었으면 아무것도 하지 않고 true 입니다. 어느 단계가 삼각형을 줄이지 못하거나 `setLODs` 가 거절하면 오류를 남기고 LOD 없이 false 입니다.
          */
         static bool buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule );
-
-    private:
-        friend struct CharacterLODSettingsTestAccess; ///< 테스트만 메시 전체 입력과 견준다 — 배포 공개 API 에 기준 경로를 두지 않는다
-        /** @brief `buildLODs` 의 몸통입니다. @p bRangeVertices 가 거짓이면 구간마다 메시 정점 전체를 단순화에 넘긴다(결과 동일성 테스트의 기준). */
-        static bool buildLODsImpl( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule, bool bRangeVertices );
     };
 
     /**

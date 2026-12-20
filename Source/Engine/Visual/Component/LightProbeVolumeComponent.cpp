@@ -52,7 +52,7 @@ namespace sw
 namespace sw
 {
     LightProbeVolumeComponent::LightProbeVolumeComponent()
-        : _volume{ VolumeShape::makeBox( float3{ 5.0f, 2.0f, 5.0f } ) }
+        : _volume{ VolumeBox::make( float3{ 5.0f, 2.0f, 5.0f } ) }
         , _bRealtime{ SW_FALSE }
         , _probeData{}
         , _pRealtimeVoxelScene{}
@@ -97,10 +97,11 @@ namespace sw
 
     bool LightProbeVolumeComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        return _volume.computeBounds( getWorldPosition(), 0.0f, outBox );
+        outBox = _volume.computeBounds( getWorldPosition(), 0.0f );
+        return true;
     }
 
-    void LightProbeVolumeComponent::setVolume( const VolumeShape& volume )
+    void LightProbeVolumeComponent::setVolume( const VolumeBox& volume )
     {
         _volume = volume;
         onPropertyChanged( hashed_string( "_volume" ) );
@@ -114,12 +115,6 @@ namespace sw
 
     LightProbeGridLayout LightProbeVolumeComponent::computeLayout() const
     {
-        // 격자는 축 정렬 상자에만 놓인다. 구 · 무한 모양을 상자로 읽어 주지 않고(폴백 없음) 프로브가 없는 볼륨으로 둔다 — 아래 0 개 볼륨과 같은 길로 건너뛴다.
-        if ( _volume._kind != VolumeShapeKind::Box )
-        {
-            SW_LOG_ERROR_ONCE_ID( "LightProbeVolume.ShapeNotBox", "라이트 프로브 볼륨의 모양은 상자(Box)여야 한다 - 이 볼륨은 프로브를 내지 않는다" );
-            return LightProbeGridLayout{};
-        }
         LightProbeGridLayout layout = LightProbeVolumeComponentInternal::makeAxisLayout( _volume._halfExtents * 2.0f, _spacing );
         layout._origin              = getWorldPosition() - _volume._halfExtents;
         // 축마다 1 개 이상이라 0 은 상한을 넘은 격자다. 베이크 · 실시간 갱신 · 셰이더가 모두 이 볼륨을 건너뛰므로 까닭을 남긴다(수집이 프레임마다 불러 한 번만).

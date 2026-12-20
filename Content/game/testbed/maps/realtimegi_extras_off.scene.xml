@@ -90,7 +90,7 @@
 					                           _realtimeBlend="0.25"
 					                           _realtimeSkyOcclusion="0"
 					                           _realtimeEmissiveIntensity="0">
-						<_volume _kind="Box" _halfExtents="4,1.5,4" />
+						<_volume _halfExtents="4,1.5,4" />
 					</LightProbeVolumeComponent>
 				</_listComponent>
 			</GameObject>

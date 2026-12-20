@@ -38,8 +38,8 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~ReflectionProbeComponent() override = default;
 
-        /** @brief 반사를 받는 모양입니다. 상자(`VolumeShapeKind::Box`, 반 크기)만 받는다 — 다른 종류는 반사를 내지 않는다(`findProbeData`). */
-        const VolumeShape& getVolume() const { return _volume; }
+        /** @brief 반사를 받는 상자(반 크기)입니다. 시차 보정이 축 정렬 상자 식이라 값 형식이 상자 하나다(`VolumeBox`). */
+        const VolumeBox& getVolume() const { return _volume; }
         /** @brief 구운 데이터 @p data 를 찍은 자리를 지금 월드 원점 기준으로 옮긴 것입니다(에셋에는 절대 자리로 적혀 있다). */
         float3 computeLocalCapturePosition( const ReflectionProbeAsset& data ) const;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
@@ -71,8 +71,8 @@ namespace sw
         bool matchesCapturePosition( const ReflectionProbeAsset& data ) const;
 
     private:
-        PROPERTY( Category = "Reflection Probe", DisplayName = "Shape", Tooltip = "Axis-aligned box that receives this reflection, as half extents (only Box is accepted)" )
-        VolumeShape _volume;
+        PROPERTY( Category = "Reflection Probe", DisplayName = "Box", Tooltip = "Axis-aligned box that receives this reflection, as half extents" )
+        VolumeBox _volume;
         PROPERTY( Category = "Reflection Probe", DisplayName = "Blend Distance", Min = 0.0, Tooltip = "Width inside the box border where the reflection fades to the ambient one", Units = m )
         float32 _blendDistance{ 1.0f };
         PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe asset path (written by the reflection bake)" )
