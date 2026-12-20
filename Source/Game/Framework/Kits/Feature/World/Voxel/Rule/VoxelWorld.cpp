@@ -67,11 +67,26 @@ namespace sw
         , _chunkCountX{ 0 }
         , _chunkCountZ{ 0 }
         , _lastRevision{ 0 }
-        , _stableCenterX{ 0 }
-        , _stableCenterZ{ 0 }
-        , _stableRadius{ 0 }
-        , _bResidencyStable{ SW_FALSE }
+        , _lastFullTarget{}
     {
+    }
+
+    void VoxelWorld::insertChunk( uint64 key, VoxelChunk chunk )
+    {
+        _mapChunk[key] = std::move( chunk );
+        _lastFullTarget.reset();
+    }
+
+    void VoxelWorld::eraseChunk( uint64 key )
+    {
+        _mapChunk.erase( key );
+        _lastFullTarget.reset();
+    }
+
+    void VoxelWorld::clearChunks()
+    {
+        _mapChunk.clear();
+        _lastFullTarget.reset();
     }
 
     bool VoxelWorld::initialize( int32 chunkCountX, int32 chunkCountZ, const VoxelBlockCatalog& catalog )
@@ -84,9 +99,8 @@ namespace sw
         _pCatalog    = &catalog;
         _chunkCountX = chunkCountX;
         _chunkCountZ = chunkCountZ;
-        _mapChunk.clear();
+        clearChunks();
         _mapStoredChunk.clear();
-        _bResidencyStable = SW_FALSE;
         return true;
     }
 
@@ -125,9 +139,8 @@ namespace sw
             VoxelWorldInternal::expandRuns( storedIt->second, chunk._listBlock ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
         else if ( fillGeneratedBlocks( chunkX, chunkZ, chunk._listBlock ) == false )
             return false;
-        chunk._revision   = ++_lastRevision;
-        _mapChunk[key]    = std::move( chunk );
-        _bResidencyStable = SW_FALSE;
+        chunk._revision = ++_lastRevision;
+        insertChunk( key, std::move( chunk ) );
         advanceNeighborRevision( chunkX, chunkZ );
         return true;
     }
@@ -140,8 +153,7 @@ namespace sw
             return;
         if ( chunkIt->second._bModified != SW_FALSE )
             VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, _mapStoredChunk[key] );
-        _mapChunk.erase( chunkIt );
-        _bResidencyStable = SW_FALSE;
+        eraseChunk( key );
         advanceNeighborRevision( chunkX, chunkZ );
     }
 
@@ -149,8 +161,8 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.VoxelWorld.updateResidency" );
         // 같은 가운데 · 반경으로 이미 다 올려 두었고 그 뒤 올림 · 내림이 없으면 사전을 훑어도 바뀔 것이 없다.
-        const bool bSameTarget = _stableCenterX == centerChunkX && _stableCenterZ == centerChunkZ && _stableRadius == radius;
-        if ( _bResidencyStable != SW_FALSE && bSameTarget )
+        const ResidencyTarget target{ centerChunkX, centerChunkZ, radius };
+        if ( _lastFullTarget == target )
             return 0;
         uint32 changedCount = 0;
         // 내리면 사전이 원소를 옮기므로 먼 청크의 키를 먼저 모은다. 멀어진 청크가 없는 프레임은 할당이 없다.
@@ -171,30 +183,24 @@ namespace sw
         bool  bLoadFailed = false;
         for ( int32 ring = 0; ring <= radius && loadedCount < maxLoads; ++ring )
         {
-            for ( int32 chunkZ = centerChunkZ - ring; chunkZ <= centerChunkZ + ring && loadedCount < maxLoads; ++chunkZ )
+            forEachRingChunk( centerChunkX, centerChunkZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                // 링 위의 칸만 훑는다(위 · 아래 줄은 전부, 가운데 줄은 양 끝). 순서는 z 오름차순 → x 오름차순 그대로다.
-                const int32 stepX = MathUtil::abs( chunkZ - centerChunkZ ) == ring ? 1 : 2 * ring;
-                for ( int32 chunkX = centerChunkX - ring; chunkX <= centerChunkX + ring && loadedCount < maxLoads; chunkX += stepX )
+                if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, makeChunkKey( chunkX, chunkZ ) ) )
+                    return true;
+                if ( loadChunk( chunkX, chunkZ ) == false )
                 {
-                    if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, makeChunkKey( chunkX, chunkZ ) ) )
-                        continue;
-                    if ( loadChunk( chunkX, chunkZ ) == false )
-                    {
-                        bLoadFailed = true;
-                        continue;
-                    }
-                    ++loadedCount;
-                    ++changedCount;
+                    bLoadFailed = true;
+                    return true;
                 }
-            }
+                ++loadedCount;
+                ++changedCount;
+                return loadedCount < maxLoads;
+            } );
         }
-        // 한도에 닿지 않았고 올리지 못한 청크도 없으면 이 인자 안은 다 올라와 있다.
+        // 한도에 닿지 않았고 올리지 못한 청크도 없으면 이 인자 안은 다 올라와 있다. 올리면서 사전을 바꿀 때마다 비워졌으니 여기서 한 번에 적는다.
         const bool bAllLoaded = loadedCount < maxLoads && bLoadFailed == false;
-        _bResidencyStable     = bAllLoaded ? SW_TRUE : SW_FALSE;
-        _stableCenterX        = centerChunkX;
-        _stableCenterZ        = centerChunkZ;
-        _stableRadius         = radius;
+        if ( bAllLoaded )
+            _lastFullTarget = target;
         return changedCount;
     }
 

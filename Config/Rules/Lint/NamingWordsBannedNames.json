@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "replaceMinigameSection": "GameStateSnapshot::writeSaveBody + wrapSaveEnvelope — 같은 틱의 세이브 봉투 둘은 본문 하나를 칸 스택만 달리 감싼다. 봉투 바이트를 잘라 붙이지 않는다(머리 차례는 writeHeader · readHeader 한 쌍, 2026-12-20)",
+    "captureSceneForSave": "IGameStateHost::captureSaveBody — 세이브 목적 본문만 찍고 머리는 wrapSaveEnvelope 가 붙인다(2026-12-20)",
+    "_bResidencyStable": "VoxelWorld::_lastFullTarget — 다 올린 목표 하나를 optional 로 든다. 사전을 바꾸는 길(insertChunk · eraseChunk · clearChunks)이 비운다(2026-12-20)",
     "GatheringNodeComponent": "ItemBoxComponent(_openBy=Use · _openCountPerRespawn · _fallDuration) — 써서 아이템을 주고 숨었다 다시 나타나는 지점은 상자 하나다(병합 단일화, 2026-12-19)",
     "MinigamePreloadTriggerComponent": "TriggerComponent + 진입 동작 minigame.preload — 상태 없는 볼륨 반응은 컴포넌트 없이 _onEnter 데이터 동작이다(병합 단일화, 2026-12-19)",
     "exchangeCurrent": "IContentFileSource::setCurrent — 지금 소스 칸은 ObserverSlot 구독이라 앞 값을 손으로 되돌리지 않는다(감사 FIO-09, 2026-12-19)",

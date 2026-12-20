@@ -25,6 +25,9 @@
 
 namespace sw
 {
+    class Archive;
+    struct SaveBody;
+    struct SaveEnvelope;
     struct ComponentStateCodec;
     struct TypeInfo;
 
@@ -97,11 +100,13 @@ namespace sw
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
         /**
-         * @brief 봉투 @p envelope 의 머리에 실린 미니게임 칸 스택만 @p minigameBytes 로 바꾼 봉투를 @p outBytes 에 씁니다. 머리를 읽지 못하면 false 입니다(까닭은 머리 읽기가 남긴다).
-         * @details 같은 틱에 같은 목적으로 찍는 두 봉투는 칸 스택만 다르다 — 미니게임에 들어가기 직전의 자동 저장(바깥 칸 스택)과 덮인 씬의 세이브 사본(빈 칸 스택)이다.
-         *          씬을 두 번 직렬화하지 않고 하나를 찍어 머리만 바꾼다. 섹션 바이트 · 플레이 시간 · 저장 시각은 그대로 옮긴다.
+         * @brief 세이브 목적(`SaveGame`)의 본문(머리 뒤 섹션)만 @p outBody 에 한 번 직렬화합니다. `beginCapture` 와 쓰기 훅 뒤에 부른다. 실패 조건은 `writeEnvelope` 와 같다.
+         * @details 같은 틱에 찍는 두 세이브 봉투는 미니게임 칸 스택만 다르다 — 미니게임에 들어가기 직전의 자동 저장(바깥 칸 스택)과 덮인 씬의 세이브 사본(빈 칸 스택).
+         *          씬을 두 번 직렬화하지 않고 본문 하나를 `wrapSaveEnvelope` 로 칸 스택만 달리 감싼다. 목적이 `SaveGame` 으로 고정이라 다른 목적의 본문이 세이브로 나갈 길이 없다.
          */
-        [[nodiscard]] static bool replaceMinigameSection( const vector<uint8>& envelope, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
+        [[nodiscard]] bool writeSaveBody( const TypeInfo* pStateType, const void* pStateInstance, SaveBody& outBody );
+        /** @brief 세이브 본문 @p body 에 지금 활성 씬 · 콘텐츠 구성 · @p minigameBytes · @p playTime 의 머리를 붙인 세이브 봉투를 만듭니다. 머리 차례는 `writeEnvelope` 와 같은 함수가 쓴다. */
+        [[nodiscard]] static SaveEnvelope wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body );
         /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
         struct SaveHeader
         {
@@ -155,6 +160,11 @@ namespace sw
          */
         [[nodiscard]] static bool deserializeSceneObjects( SerializePurpose purpose, const uint8* pData, size_t size, SceneObjectFormat format, GameObjectManager& manager,
                                                            vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID );
+        /**
+         * @brief 봉투 머리 뒤의 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 @p arch 에 덧붙입니다. `writeEnvelope` 와 `writeSaveBody` 가 같은 몸통을 쓴다.
+         * @details 쓰고 나면 `beginCapture` 가 뜬 상태를 비운다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
+         */
+        [[nodiscard]] bool writeBody( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, Archive& arch );
         /** @brief 코덱을 이 스냅샷이 사는 동안 엔진에 등록합니다(이름은 형식의 것) — 세이브 · 핫 리로드 · 셀 · 레이어 묶음 · 하위 레벨 · 씬 전환이 함께 쓴다. */
         void addCodec( const ComponentStateCodec& codec );
         /** @brief `beginCapture` 가 뜬 오브젝트 하나의 컴포넌트 상태 자리입니다 — `_capturedBytes` 안의 [시작, 시작 + 길이) 가 길이 접두사를 붙인 상태 기록이다. */

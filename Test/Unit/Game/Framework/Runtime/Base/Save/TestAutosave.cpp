@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -150,8 +151,8 @@ SW_TEST_CASE( AutosaveTest, SaveCapturedWritesGivenBytesWithoutCapturing )
     step( manager, *store, 0.0f );
 
     const sw::string captured{ "captured" };
-    SW_REQUIRE_TRUE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::vector<uint8>( captured.begin(), captured.end() ), 42.0 ) );
-    SW_EXPECT_FALSE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::vector<uint8>( captured.begin(), captured.end() ), 43.0 ) );
+    SW_REQUIRE_TRUE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::SaveEnvelope{ sw::vector<uint8>( captured.begin(), captured.end() ), 42.0 } ) );
+    SW_EXPECT_FALSE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::SaveEnvelope{ sw::vector<uint8>( captured.begin(), captured.end() ), 43.0 } ) );
     SW_EXPECT_FALSE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
     store->update();
     SW_EXPECT_TRUE( game._listSavedState.empty() ); // 델리게이트로 다시 찍지 않았다

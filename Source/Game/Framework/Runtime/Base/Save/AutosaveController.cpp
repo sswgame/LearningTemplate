@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -362,12 +363,12 @@ namespace sw
         return 0;
     }
 
-    bool AutosaveController::saveCaptured( AutosaveTrigger trigger, const hashed_string& label, vector<uint8>&& stateBytes, float64 playTime )
+    bool AutosaveController::saveCaptured( AutosaveTrigger trigger, const hashed_string& label, SaveEnvelope&& envelope )
     {
         if ( isBlocked() || isBusy() )
             return false;
         _bPending = SW_FALSE;
-        return submitSave( trigger, label, std::move( stateBytes ), playTime );
+        return submitSave( trigger, label, std::move( envelope._bytes ), envelope._playTime );
     }
 
     bool AutosaveController::isStoreReady() const

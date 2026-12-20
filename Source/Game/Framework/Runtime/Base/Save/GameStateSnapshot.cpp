@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
 #include "Game/Framework/Runtime/Base/Save/ISnapshotFaultHook.h"
+#include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -94,6 +95,34 @@ namespace sw
                 outHeader._contentText   = std::move( contentText );
                 outHeader._minigameBytes = std::move( minigameBytes );
                 return true;
+            }
+
+            /** @brief 지금 활성 씬 · 콘텐츠 구성으로 @p purpose 목적의 머리를 만듭니다. 벽시계(`_savedTime`)는 세이브만 채운다 — 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있다. */
+            static Header makeHeader( SerializePurpose purpose, float64 playTime, const vector<uint8>& minigameBytes )
+            {
+                Header header;
+                header._processToken                        = ObjectStateSerializer::getProcessToken();
+                header._sceneID                             = GameStateSnapshot::findActiveSceneID(); // 읽는 쪽이 같은 씬 위인지 봉투를 풀기 전에 본다(씬이 없으면 빈 글)
+                const IContentConfiguration* const pContent = findContent();
+                header._contentText                         = pContent != nullptr ? pContent->makeContentConfigText() : string{}; // 켠 모드 — 읽는 쪽이 같은 구성인지 풀기 전에 본다
+                header._minigameBytes                       = minigameBytes;                                                      // 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션)
+                header._playTime                            = playTime;                                                           // 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다
+                header._savedTime                           = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( WallClock::nowUnixMilliseconds().count() ) : 0;
+                return header;
+            }
+
+            /**
+             * @brief @p header 를 @p arch 에 머리 차례대로 씁니다 — 머리 칸 차례의 정본은 `readHeader` 와 이 함수 한 쌍이다(봉투를 잘라 붙이는 곳은 없다).
+             * @details 씬 정체는 GUID 참조 글로, 콘텐츠 구성 글 · 미니게임 칸은 읽는 쪽이 봉투를 풀기 전에 본다. 벽시계(`_savedTime`)는 세이브만 채운다(호출자가 정한다).
+             */
+            static void writeHeader( Archive& arch, const Header& header )
+            {
+                arch.writeFormatHead( kFormat );
+                arch << header._processToken;
+                arch.writeString( AssetIndex::makeIndexedReferenceText( header._sceneID ) );
+                arch.writeString( header._contentText );
+                arch.writeSection( header._minigameBytes.data(), header._minigameBytes.size() );
+                arch << header._playTime << header._savedTime;
             }
 
             /**
@@ -473,21 +502,35 @@ namespace sw
                                            vector<uint8>& outBytes )
     {
         Archive arch;
-        arch.writeFormatHead( StateEnvelopeInternal::kFormat );
-        arch << ObjectStateSerializer::getProcessToken();
-        // 이 세이브를 찍은 씬 — 읽는 쪽이 같은 씬 위인지 봉투를 풀기 전에 본다(씬이 없으면 빈 글). 세이브가 남은 뒤 씬을 옮겨도 풀리게 GUID 로 적는다.
-        const string sceneID = findActiveSceneID();
-        arch.writeString( AssetIndex::makeIndexedReferenceText( sceneID ) );
-        // 이 세이브를 만든 콘텐츠 구성(켠 모드) — 읽는 쪽이 같은 구성인지 봉투를 풀기 전에 본다(없으면 빈 글).
-        const IContentConfiguration* const pContent = StateEnvelopeInternal::findContent();
-        arch.writeString( pContent != nullptr ? pContent->makeContentConfigText() : string{} );
-        // 이 세이브를 찍은 미니게임 — 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션).
-        arch.writeSection( minigameBytes.data(), minigameBytes.size() );
-        // 슬롯마다의 플레이 시간 · 저장 시각 — 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다.
-        // 벽시계는 세이브에만 적는다. 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있다.
-        const uint64 savedTime = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( WallClock::nowUnixMilliseconds().count() ) : 0;
-        arch << playTime << savedTime;
+        StateEnvelopeInternal::writeHeader( arch, StateEnvelopeInternal::makeHeader( purpose, playTime, minigameBytes ) );
+        if ( writeBody( purpose, pStateType, pStateInstance, arch ) == false )
+            return false;
+        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() ); // 봉투는 한 번 써서 그대로 넘긴다
+        return true;
+    }
 
+    bool GameStateSnapshot::writeSaveBody( const TypeInfo* pStateType, const void* pStateInstance, SaveBody& outBody )
+    {
+        Archive arch;
+        if ( writeBody( SerializePurpose::SaveGame, pStateType, pStateInstance, arch ) == false )
+            return false;
+        outBody._bytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        return true;
+    }
+
+    SaveEnvelope GameStateSnapshot::wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body )
+    {
+        Archive arch;
+        StateEnvelopeInternal::writeHeader( arch, StateEnvelopeInternal::makeHeader( SerializePurpose::SaveGame, playTime, minigameBytes ) );
+        arch.writeBytes( body._bytes.data(), body._bytes.size() );
+        SaveEnvelope envelope;
+        envelope._bytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        envelope._playTime = playTime;
+        return envelope;
+    }
+
+    bool GameStateSnapshot::writeBody( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, Archive& arch )
+    {
         // 1) 씬 오브젝트 바이너리 스냅샷
         //
         // 씬 없이 커스텀 상태만 찍는 것은 지원하는 사용법이라(GameFrameworkTest.GameInstanceSnapshotAndFileRoundTrip) 빈 섹션으로 잇고 Info 로 단서만 남긴다.
@@ -531,8 +574,6 @@ namespace sw
         }
         arch.writeSection( bytesScenePart.data(), bytesScenePart.size() );
 
-        // 봉투는 한 번 써서 그대로 넘긴다.
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         return true;
     }
 
@@ -693,32 +734,6 @@ namespace sw
         inoutBytes.clear();
         kFormat.write( inoutBytes );
         inoutBytes.insert( inoutBytes.end(), body.begin(), body.end() );
-        return true;
-    }
-
-    bool GameStateSnapshot::replaceMinigameSection( const vector<uint8>& envelope, const vector<uint8>& minigameBytes, vector<uint8>& outBytes )
-    {
-        // 머리 차례는 `writeEnvelope` · `StateEnvelopeInternal::readHeader` 와 같다: 형식 머리 · 프로세스 토큰 · 씬 참조 · 콘텐츠 구성 글 · 미니게임 섹션 · 나머지.
-        Archive arch( envelope.data(), envelope.size() );
-        if ( envelope.size() < sizeof( uint32 ) || arch.readFormatHead( StateEnvelopeInternal::kFormat, "state snapshot" ) == false )
-            return false;
-        uint64 processToken = 0;
-        arch >> processToken;
-        (void)arch.readStringView(); // 씬 참조 — 건너뛴다(그대로 옮긴다)
-        (void)arch.readStringView(); // 콘텐츠 구성 글
-        const uint64  sectionBegin = arch.getOffset();
-        vector<uint8> oldMinigameBytes;
-        if ( arch.isError() || arch.readSection( oldMinigameBytes ) == false )
-            return false;
-        const uint64 sectionEnd = arch.getOffset();
-
-        Archive section;
-        section.writeSection( minigameBytes.data(), minigameBytes.size() );
-        outBytes.clear();
-        outBytes.reserve( envelope.size() - static_cast<size_t>( sectionEnd - sectionBegin ) + static_cast<size_t>( section.getSize() ) );
-        outBytes.insert( outBytes.end(), envelope.begin(), envelope.begin() + static_cast<ptrdiff_t>( sectionBegin ) );
-        outBytes.insert( outBytes.end(), section.getData(), section.getData() + section.getSize() );
-        outBytes.insert( outBytes.end(), envelope.begin() + static_cast<ptrdiff_t>( sectionEnd ), envelope.end() );
         return true;
     }
 

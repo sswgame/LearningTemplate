@@ -81,8 +81,8 @@ namespace sw
         /** @brief 저장본이 없는 청크를 채울 생성 훅을 정합니다. 훅 없이 저장본도 없는 청크는 올리지 않습니다(`loadChunk` 가 오류). */
         void setChunkGenerator( VoxelChunkGenerator generator )
         {
-            _generator        = std::move( generator );
-            _bResidencyStable = SW_FALSE; // 생성 훅이 없어 못 올린 청크를 다시 시도한다
+            _generator = std::move( generator );
+            _lastFullTarget.reset(); // 생성 훅이 없어 못 올린 청크를 다시 시도한다
         }
         /**
          * @brief 공유 땅을 빌립니다. 복셀 땅은 이 키트의 것이므로 월드 발자국(X × Z 블록, 막힘) 전체를 한 번에 얻습니다. 블록 (0, 0) 이 땅의 @p origin 셀에 해당합니다.
@@ -116,6 +116,23 @@ namespace sw
         /** @brief `makeChunkKey` 의 거꿀입니다. */
         static constexpr int32 toChunkX( uint64 key ) { return MathUtil::unpackHighInt32( key ); }
         static constexpr int32 toChunkZ( uint64 key ) { return MathUtil::unpackLowInt32( key ); }
+        /**
+         * @brief 가운데 (@p centerX, @p centerZ) 에서 청크 거리(체비쇼프)가 @p ring 인 칸만 z 오름차순 → x 오름차순으로 훑습니다(위 · 아래 줄은 전부, 가운데 줄은 양 끝). 월드 경계는 보지 않는다.
+         * @details 올리기(`updateResidency`)와 청크 뷰(가까운 청크부터 다시 메싱)가 같은 순서로 도는 정본이다. @p visit 은 ( chunkX, chunkZ ) 를 받아 계속하면 true, 멈추려면 false 를 돌려준다.
+         */
+        template <typename TVisit>
+        static void forEachRingChunk( int32 centerX, int32 centerZ, int32 ring, const TVisit& visit )
+        {
+            for ( int32 chunkZ = centerZ - ring; chunkZ <= centerZ + ring; ++chunkZ )
+            {
+                const int32 stepX = MathUtil::abs( chunkZ - centerZ ) == ring ? 1 : 2 * ring;
+                for ( int32 chunkX = centerX - ring; chunkX <= centerX + ring; chunkX += stepX )
+                {
+                    if ( visit( chunkX, chunkZ ) == false )
+                        return;
+                }
+            }
+        }
         /** @brief 블록 좌표 → 그 블록이 든 청크 좌표(내림 나눗셈 — 음수도 바르다)입니다. */
         static constexpr int32 toChunkCoord( int32 blockCoord ) { return static_cast<int32>( MathUtil::floorDivide( blockCoord, kVoxelChunkSize ) ); }
 
@@ -163,6 +180,21 @@ namespace sw
         void advanceChunkRevision( int32 chunkX, int32 chunkZ );
         /** @brief 청크를 올리거나 내릴 때 여덟 이웃의 판 번호를 올립니다. 이웃의 경계 면과 꼭짓점 그늘이 바뀐다. */
         void advanceNeighborRevision( int32 chunkX, int32 chunkZ );
+        /** @brief `updateResidency` 의 인자 묶음입니다 — 같은 묶음으로 다 올렸는지를 `_lastFullTarget` 이 든다. */
+        struct ResidencyTarget
+        {
+            int32 _centerX{ 0 };
+            int32 _centerZ{ 0 };
+            int32 _radius{ 0 };
+
+            friend bool operator==( const ResidencyTarget& lhs, const ResidencyTarget& rhs ) { return lhs._centerX == rhs._centerX && lhs._centerZ == rhs._centerZ && lhs._radius == rhs._radius; }
+        };
+        /**
+         * @brief 올라온 청크 사전(`_mapChunk`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
+         */
+        void insertChunk( uint64 key, VoxelChunk chunk );
+        void eraseChunk( uint64 key );
+        void clearChunks();
         /** @brief 생성 훅으로 @p outBlocks 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
         [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const;
 
@@ -174,10 +206,7 @@ namespace sw
         LandBinding                                  _land; ///< 빌린 공유 땅이다. 없으면 단독으로 쓴다
         int32                                        _chunkCountX;
         int32                                        _chunkCountZ;
-        uint32                                       _lastRevision; ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
-        int32                                        _stableCenterX;
-        int32                                        _stableCenterZ;
-        int32                                        _stableRadius;
-        uint8                                        _bResidencyStable; ///< 마지막 `updateResidency` 가 (가운데, 반경) 안을 모두 올려 두었고 그 뒤 올림 · 내림 · 생성 훅 변경이 없다 — 같은 인자의 다음 호출은 할 일이 없다
+        uint32                                       _lastRevision;   ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
+        optional<ResidencyTarget>                    _lastFullTarget; ///< 마지막 `updateResidency` 가 안을 모두 올려 둔 (가운데, 반경). 그 뒤 올림 · 내림 · 생성 훅 변경이 있으면 비운다 — 같은 인자의 다음 호출은 할 일이 없다
     };
 } // namespace sw
