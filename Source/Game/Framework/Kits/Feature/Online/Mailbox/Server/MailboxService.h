@@ -63,9 +63,9 @@ namespace sw
     REFLECT( DevOnly )
     class SW_KIT_SERVER_API MailboxService final : public OnlineProtocolService<MailboxService, MailboxProtocol>
     {
+    public:
         REFLECT_DEV_BODY();
 
-    public:
         static constexpr const utf8* kSweepJobID = "mail.sweep";
 
         MailboxService();
