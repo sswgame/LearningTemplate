@@ -342,14 +342,14 @@ namespace sw
         RemoteControllerComponent* pRemote           = pControllerObject != nullptr ? pControllerObject->getComponent<RemoteControllerComponent>() : nullptr;
         HubPawnState               state             = captureState( manager, *pObject );
         HubPawnInput               input;
-        const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, optional<int64> previousFloorTick )
+        const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
             {
             input._inputTick       = inputTick;
             state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
             const bool bOwnPawn    = input._pawnNetObjectID == makePawnNetObjectID( pawn._avatarID, state._mountNumber );
             if ( pRemote != nullptr )
-                pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
-            state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, std::move( previousFloorTick ) ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
+                pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                           // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
+            state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, previousFloorTick ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
             if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ _net.getTickDeltaTime() }, state._mountNumber != 0 ) == HubActionResult::Ok )
             {
                 pawn._acceptedPosition = Internal::getPosition( state );

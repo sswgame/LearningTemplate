@@ -262,10 +262,9 @@ namespace sw
         {
             F _function;
 
-            template <typename UFunction>
-            explicit FutureThenState( UFunction&& function )
+            explicit FutureThenState( F function )
                 : SharedFutureState<TResult>{}
-                , _function{ std::forward<UFunction>( function ) }
+                , _function{ std::move( function ) }
             {
             }
 

@@ -243,8 +243,11 @@ namespace sw
                 // y 축(1)은 가장 높은 블록까지만 훑는다 — 그 위는 모두 공기라 면이 없다.
                 const auto axisExtent = [solidHeight]( int32 axisIndex )
                 { return axisIndex == 1 ? solidHeight : kArrAxisSize[axisIndex]; };
-                const int32                                                               sizeU = axisExtent( frame._axisU );
-                const int32                                                               sizeV = axisExtent( frame._axisV );
+                const int32 sizeU = axisExtent( frame._axisU );
+                const int32 sizeV = axisExtent( frame._axisV );
+                // 마스크 칸 번호(곱하기 전에 size_t 로 넓힌다)
+                const auto maskIndex = [sizeU]( int32 v, int32 u )
+                { return static_cast<size_t>( v ) * static_cast<size_t>( sizeU ) + static_cast<size_t>( u ); };
                 array<uint32, static_cast<size_t>( kVoxelChunkSize * kVoxelChunkHeight )> arrMask;
                 for ( int32 slice = 0; slice < axisExtent( frame._normalAxis ); ++slice )
                 {
@@ -253,9 +256,9 @@ namespace sw
                     {
                         for ( int32 u = 0; u < sizeU; ++u )
                         {
-                            const VoxelBlockIndex* const pBlock   = pOrigin + slice * strideSlice + u * strideU + v * strideV;
+                            const VoxelBlockIndex* const pBlock   = pOrigin + ( static_cast<ptrdiff_t>( slice ) * strideSlice + static_cast<ptrdiff_t>( u ) * strideU + static_cast<ptrdiff_t>( v ) * strideV );
                             const VoxelBlockIndex        block    = *pBlock;
-                            uint32&                      cell     = arrMask[static_cast<size_t>( v * sizeU + u )];
+                            uint32&                      cell     = arrMask[maskIndex( v, u )];
                             const bool                   bVisible = table._arrDef[block] != nullptr && isFaceVisible( table, block, pBlock[normalStep] );
                             cell                                  = bVisible ? makeMaskCell( pBlock + normalStep, table, block, strideU, strideV ) : 0u;
                             bAnyFace                              = bAnyFace || bVisible;
@@ -267,14 +270,14 @@ namespace sw
                     {
                         for ( int32 u = 0; u < sizeU; ++u )
                         {
-                            const uint32 cell = arrMask[static_cast<size_t>( v * sizeU + u )];
+                            const uint32 cell = arrMask[maskIndex( v, u )];
                             if ( cell == 0u )
                                 continue;
                             int32 width  = 1;
                             int32 height = 1;
                             if ( ( cell & kMaskUniform ) != 0u )
                             {
-                                while ( u + width < sizeU && arrMask[static_cast<size_t>( v * sizeU + u + width )] == cell )
+                                while ( u + width < sizeU && arrMask[maskIndex( v, u + width )] == cell )
                                 {
                                     ++width;
                                 }
@@ -282,7 +285,7 @@ namespace sw
                                 {
                                     for ( int32 step = 0; step < width && bRowMatches; ++step )
                                     {
-                                        bRowMatches = arrMask[static_cast<size_t>( ( v + height ) * sizeU + u + step )] == cell;
+                                        bRowMatches = arrMask[maskIndex( v + height, u + step )] == cell;
                                     }
                                     if ( bRowMatches )
                                         ++height;
@@ -292,7 +295,7 @@ namespace sw
                             {
                                 for ( int32 step = 0; step < width; ++step )
                                 {
-                                    arrMask[static_cast<size_t>( ( v + row ) * sizeU + u + step )] = 0u;
+                                    arrMask[maskIndex( v + row, u + step )] = 0u;
                                 }
                             }
                             const VoxelBlockIndex    blockIndex = static_cast<VoxelBlockIndex>( cell & kByteMask );

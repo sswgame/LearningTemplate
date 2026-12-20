@@ -27,20 +27,20 @@ namespace sw
              */
             static constexpr size_t kBudgetPrepareWindow = 8;
 
-            /** @brief 앞단을 마친 @p job 의 PSO 를 만들어 결과로 돌려줍니다. 앞단이 실패했으면 빈 PSO(실패 결과)다 — 이유는 앞단이 남겼다. 레이아웃은 앞단이 구한 것이다. */
-            static MaterialPSOBuilder::Result buildPrepared( MaterialPSOBuilder::Job&& job, const PreparedGraphicsPSO& prepared, IRHIDevice& device )
+            /** @brief 앞단을 마친 @p job 의 PSO 를 만들어 결과로 돌려줍니다. 앞단이 실패했으면 빈 PSO(실패 결과)다 — 이유는 앞단이 남겼다. 레이아웃은 앞단이 구한 것이다. @p job 의 서술은 결과로 옮겨 간다. */
+            static MaterialPSOBuilder::Result buildPrepared( MaterialPSOBuilder::Job& job, const PreparedGraphicsPSO& prepared, IRHIDevice& device )
             {
                 RHIPipelineState                 pso     = prepared.create( device, job._desc );
                 const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
                 return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), pLayout, job._generation };
             }
 
-            /** @brief @p job 의 앞단과 PSO 를 이 스레드에서 차례로 만들어 결과로 돌려줍니다(디스크가 허락된 빌더 스레드). 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다. */
-            static MaterialPSOBuilder::Result build( MaterialPSOBuilder::Job&& job, IRHIDevice& device, ShaderBindingLayoutCache& layouts )
+            /** @brief @p job 의 앞단과 PSO 를 이 스레드에서 차례로 만들어 결과로 돌려줍니다(디스크가 허락된 빌더 스레드). 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다. @p job 의 서술은 결과로 옮겨 간다. */
+            static MaterialPSOBuilder::Result build( MaterialPSOBuilder::Job& job, IRHIDevice& device, ShaderBindingLayoutCache& layouts )
             {
                 PreparedGraphicsPSO prepared;
                 prepared.prepare( device, job._desc, layouts );
-                return buildPrepared( std::move( job ), prepared, device );
+                return buildPrepared( job, prepared, device );
             }
         };
     } // namespace
@@ -135,7 +135,7 @@ namespace sw
         if ( popJobs( listJob, pDevice, 1 ) == false )
             return;
         vector<Result> listResult;
-        listResult.push_back( MaterialPSOBuilderInternal::build( std::move( listJob.front() ), *pDevice, _layoutCache ) );
+        listResult.push_back( MaterialPSOBuilderInternal::build( listJob.front(), *pDevice, _layoutCache ) );
         pushResults( listResult );
     }
 
@@ -244,7 +244,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.createVariant" );
             while ( _callerCursor < _listCallerJob.size() )
             {
-                listBuilt.push_back( MaterialPSOBuilderInternal::buildPrepared( std::move( _listCallerJob[_callerCursor] ), _listCallerPrepared[_callerCursor], *_pCallerDevice ) );
+                listBuilt.push_back( MaterialPSOBuilderInternal::buildPrepared( _listCallerJob[_callerCursor], _listCallerPrepared[_callerCursor], *_pCallerDevice ) );
                 ++_callerCursor;
                 if ( bUnlimited == false && budget.isExhausted() )
                     break;

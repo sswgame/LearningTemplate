@@ -98,7 +98,7 @@ namespace sw
              */
             struct SequenceElementReader
             {
-                void*                            _pContainer;
+                void*                            _pContainer{ nullptr };
                 const ISequenceContainerWrapper& _sequence;
                 const NestedContainerInfo&       _nested;
                 const ContainerElementPlan&      _plan;

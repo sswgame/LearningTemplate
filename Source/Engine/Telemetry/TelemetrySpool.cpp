@@ -316,7 +316,7 @@ namespace sw
             return;
         vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
         (void)engine::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemoval::File, listRemoved );
-        _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + dropCount );
+        _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
         _stats._droppedFiles += static_cast<uint32>( dropCount );
     }
 

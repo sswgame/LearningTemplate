@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -96,9 +97,8 @@ namespace sw
             VectorUtil::removeAt( _listEntry, index );
             // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다. 그 바깥은 뺀 것을 안쪽으로 참조하므로 함께 허물고, 안쪽은 남긴다.
             tearDownFrom( id );
-            if ( index < _builtEntryCount )
-                _builtEntryCount = index;
-            _bDirty = SW_TRUE;
+            _builtEntryCount = MathUtil::min( _builtEntryCount, index );
+            _bDirty          = SW_TRUE;
         }
 
     private:
