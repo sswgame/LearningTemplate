@@ -21,6 +21,7 @@
 		<entry key="Balls" text="볼" sourceHash="e1c84ee360ef7935" />
 		<entry key="Balm" text="연고" sourceHash="c13bdaa7a88916b7" />
 		<entry key="Banana" text="바나나" sourceHash="f5af816a7d0fc970" />
+		<entry key="Bandana" text="바나나" sourceHash="3c327dc8b8e17770" review="true" />
 		<entry key="Bone Axe" text="뼈 도끼" sourceHash="9e2cdbf7cb3d6953" />
 		<entry key="Bone Shield" text="뼈 방패" sourceHash="0201be6b95ece038" />
 		<entry key="Boost overheated" text="부스트 과열" sourceHash="e0efd5a0e587bb71" />

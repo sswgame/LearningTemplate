@@ -83,6 +83,11 @@
 				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Bandana" source="Bandana" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bone Axe" source="Bone Axe" context="Item name">
 			<origins>
 				<item>common/data/items.xml</item>
@@ -228,6 +233,11 @@
 				<item>game/cardgame/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Dubious Food" source="Dubious Food" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Dusk Moth" source="Dusk Moth" context="JRPG name">
 			<origins>
 				<item>game/classicjrpg/data/jrpg.xml</item>
@@ -241,6 +251,16 @@
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
 			<origins>
 				<item>game/pixeltown/dialogue/elder.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ember Burst" source="Ember Burst" context="JRPG name">
+			<origins>
+				<item>game/classicjrpg/data/jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ember Lash" source="Ember Lash" context="JRPG name">
+			<origins>
+				<item>game/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ember Sage" source="Ember Sage" context="JRPG name">
@@ -482,6 +502,11 @@
 				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Husk Charm" source="Husk Charm" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       context="TextWidget._text">
@@ -490,6 +515,11 @@
 			</origins>
 		</entry>
 		<entry key="Ink Ribbon" source="Ink Ribbon" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron Sword" source="Iron Sword" context="Item name">
 			<origins>
 				<item>common/data/items.xml</item>
 			</origins>
@@ -594,6 +624,11 @@
 				<item>game/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
+		<entry key="Leaf Stone" source="Leaf Stone" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Learn (3)   Mutagen (4)" source="Learn (3)   Mutagen (4)" context="TextWidget._text">
 			<origins>
 				<item>game/monsterhuntrpg/ui/hud.ui.xml</item>
@@ -651,6 +686,11 @@
 		<entry key="Mind the pond - nobody swims in it." source="Mind the pond - nobody swims in it." context="Dialogue line">
 			<origins>
 				<item>game/pixeltown/dialogue/elder.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Mire Bomb" source="Mire Bomb" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Mire Fat" source="Mire Fat" context="Item name">
@@ -914,6 +954,11 @@
 				<item>game/monsterhuntrpg/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Simmered Dish" source="Simmered Dish" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Sites held" source="Sites held" context="TextWidget._text">
 			<origins>
 				<item>game/sidescrollconquest/ui/hud.ui.xml</item>
@@ -987,6 +1032,16 @@
 		<entry key="Stock" source="Stock" context="TextWidget._text">
 			<origins>
 				<item>game/restaurantsim/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sturdy Herb" source="Sturdy Herb" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sturdy Stew" source="Sturdy Stew" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.Guide" source="Guide" context="Subtitle speaker (audio event SubtitleGuideLine)">
@@ -1101,6 +1156,11 @@
 		<entry key="The warrior wakes." source="The warrior wakes." context="SequenceTrackItem._text">
 			<origins>
 				<item>game/testbed/cinematics/cinematic.seq.xml</item>
+			</origins>
+		</entry>
+		<entry key="Thorn Burst" source="Thorn Burst" context="Monster name">
+			<origins>
+				<item>game/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Threat in this weather (%)" source="Threat in this weather (%)" context="TextWidget._text">

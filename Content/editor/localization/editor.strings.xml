@@ -2070,8 +2070,7 @@
 		</entry>
 		<entry key="EdFormat.InheritsFrom" source="Inherits from {base}">
 			<origins>
-				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
-				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.KeepDisplaySettings" source="Keep these display settings? Reverting in {seconds} s">
@@ -3958,8 +3957,7 @@
 		<entry key="EdText.InheritsFromTip"
 		       source="Only the values that differ from the parent are written to this file. Setting a value back to the parent's value removes it from the file.">
 			<origins>
-				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
-				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.InjectKeyDown" source="Inject KeyDown">
@@ -4916,9 +4914,8 @@
 		</entry>
 		<entry key="EdVerb.Duplicate" source="Duplicate">
 			<origins>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
-				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
-				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Load" source="Load">
@@ -4979,11 +4976,9 @@
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
-				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsTableView.cpp</item>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
-				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Reset" source="Reset">
