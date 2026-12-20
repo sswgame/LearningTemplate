@@ -34,7 +34,7 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    COOKED_PACKS, AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
     DebugBuildJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import ChangedFile, ChangedRun  # noqa: E402
@@ -218,6 +218,15 @@ class StageTest(PreflightTest):
         self.assertIn("ctest -j6 --output-on-failure -L import", shell.list_call)
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release import$"):
             ImportedAssets().prepare(self.shell("-L import"))
+
+    def test_cooked_packs_are_a_changed_input(self) -> None:
+        # changed 는 ctest 의 DEPENDS 를 거치지 않아 옛 Bin/Packs 로 패키징 시나리오가 졌다 — 구운 팩이 입력이어야 한다
+        self.assertIn(COOKED_PACKS, ChangedStage.inputs)
+        shell = self.shell()
+        COOKED_PACKS.prepare(shell)
+        self.assertIn("ctest -j6 --output-on-failure -R ^Pack\\.CookedContent$", shell.list_call)
+        with self.assertRaisesRegex(StageFailedError, "^Ninja-Release Pack.CookedContent$"):
+            COOKED_PACKS.prepare(self.shell("-R ^Pack"))
 
     def test_app_startup_stops_the_stage(self) -> None:
         shell = self.shell()

@@ -68,6 +68,17 @@ class ImportedAssets(Prerequisite):
 
 
 @dataclass(frozen=True)
+class CookedPacks(Prerequisite):
+    """이 커밋 App 이 구운 `Bin/Packs` — 팩 형식이 바뀐 커밋 뒤 옛 팩이 남으면 그 팩을 스테이징하는 시나리오(`editor.packaging` 의 Skip cook)가 `cook first` 로 진다.
+    ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
+    굽기는 입력이 같으면 건너뛴다(`<빌드>/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다."""
+
+    def prepare(self, shell: StageContext) -> None:
+        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex(("Pack.CookedContent",))):
+            raise StageFailedError(f"{RELEASE.preset} Pack.CookedContent")
+
+
+@dataclass(frozen=True)
 class AppStartup(Prerequisite):
     """지은 Release App 이 모듈 형식 등록을 마치고 주 창을 여는지(`preflight startup-check`). 기동이 멈추면 ctest 의 긴 시한까지 기다리지 않고 여기서 멈춘다
     (ecb5684ab8 교착 · 0fec1ee2bf 등록 멈춤). 배포 확인은 정적 링크라 개발 DLL 의 모듈 적재 길을 보지 않는다."""
@@ -83,6 +94,7 @@ RELEASE = PresetBuild(RELEASE_PRESET)
 SANITIZER = PresetBuild(SANITIZER_PRESET)
 SERVER = PresetBuild(RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
+COOKED_PACKS = CookedPacks()
 APP_STARTUP = AppStartup()
 
 
@@ -368,7 +380,7 @@ class ChangedStage(Stage):
     time_limit = "_preflightChangedSeconds"
     last_start = "changed"
     record = "changed"
-    inputs = (RELEASE, IMPORTED)   # ctest 고정 단계 없이 App 을 바로 띄운다
+    inputs = (RELEASE, IMPORTED, COOKED_PACKS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다
     log = "build/verify.changed.log"
 
     def run(self, shell: StageContext) -> None:
