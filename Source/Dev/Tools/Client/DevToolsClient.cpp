@@ -114,7 +114,7 @@ namespace sw
                 (void)root->addChild( std::move( panel ) );
 
                 UIScreenDef desc{};
-                desc._layer       = UILayer::Overlay;
+                desc._layer       = UILayer::DevOverlay;
                 desc._bTakesFocus = false;
                 desc._bShowCursor = false;
                 return sw::make_unique<DevConsoleScreen>( desc, std::move( root ), columnID );

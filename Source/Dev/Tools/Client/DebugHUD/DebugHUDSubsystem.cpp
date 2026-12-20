@@ -357,10 +357,9 @@ namespace sw
                 (void)root->addChild( std::move( panel ) );
 
                 UIScreenDef desc{};
-                desc._layer       = UILayer::Overlay;
+                desc._layer       = UILayer::DevOverlay; // 사진 · 골든 · 에디터 UI 캡처가 읽는 목록 밖에서 그린다(`UISubsystem` 이 따로 칠하고 렌더러가 캡처 뒤에 합친다)
                 desc._bTakesFocus = false;
                 desc._bShowCursor = false;
-                desc._bDevOverlay = true; // 사진 · 골든 · 에디터 UI 캡처가 읽는 목록 밖에서 그린다(`UISubsystem` 이 따로 칠하고 렌더러가 캡처 뒤에 합친다)
                 return sw::make_unique<DebugHUDScreen>( desc, std::move( root ), panelID, columnID );
             }
 

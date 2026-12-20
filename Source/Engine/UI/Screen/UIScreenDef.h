@@ -37,7 +37,7 @@ namespace sw
         UILayer _layer{ UILayer::Menu };
         PROPERTY( DisplayName = "Modal", Tooltip = "Blocks input to screens below and to the game" )
         bool _bModal{ false };
-        PROPERTY( DisplayName = "Takes Focus", Tooltip = "Receives focus and UI actions (never on the HUD and Overlay layers)" )
+        PROPERTY( DisplayName = "Takes Focus", Tooltip = "Receives focus and UI actions (never on the HUD, Overlay and DevOverlay layers)" )
         bool _bTakesFocus{ true };
         PROPERTY( DisplayName = "Show Cursor", Tooltip = "Show the OS cursor while this screen is the active screen" )
         bool _bShowCursor{ true };
@@ -45,7 +45,5 @@ namespace sw
         bool _bPausesGame{ false };
         PROPERTY( DisplayName = "Default Focus", Tooltip = "Widget to focus when the screen opens in navigation mode" )
         hashed_string _defaultFocus{};
-        PROPERTY( DisplayName = "Dev Overlay", Tooltip = "Development overlay (debug HUD): painted apart and left out of screenshots, golden images and the game screen count" )
-        bool _bDevOverlay{ false };
     };
 } // namespace sw
