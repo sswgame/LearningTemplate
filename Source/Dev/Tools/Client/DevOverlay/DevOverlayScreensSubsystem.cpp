@@ -56,6 +56,7 @@ namespace sw
         , _listEntry{}
         , _updateSubscription{}
         , _keyAllocator{}
+        , _listTickScratch{}
         , _screenReleases{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &DevOverlayScreensSubsystem::releaseScreen, this ) }
     {
     }
@@ -123,12 +124,23 @@ namespace sw
             return;
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const UILayoutContext layout       = _pUI->makeLayoutContext();
-        // 틱이 다른 개발 화면을 열고 지울 수 있으므로 번호로 돌며 매번 크기를 다시 본다(스택의 `UISubsystem::updateScreens` 와 같다).
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        // 틱이 개발 화면을 열고 지울 수 있다(자기 자신 · 앞선 화면 포함) — 열쇠를 먼저 모으고 화면마다 틱 뒤에 다시 찾는다(스택의 `UISubsystem::updateScreens` 와 같다).
+        _listTickScratch.clear();
+        for ( const Entry& entry : _listEntry )
         {
-            UIScreen&   screen = *_listEntry[index]._screen;
+            _listTickScratch.push_back( entry._key );
+        }
+        for ( const uint64 key : _listTickScratch )
+        {
+            UIScreen* pScreen = findScreen( key );
+            if ( pScreen == nullptr )
+                continue;
+            pScreen->onTick( deltaSeconds );
+            pScreen = findScreen( key ); // 틱이 이 화면을 지웠을 수 있다
+            if ( pScreen == nullptr )
+                continue;
+            UIScreen&   screen = *pScreen;
             WidgetTree& tree   = screen.getTree();
-            screen.onTick( deltaSeconds );
             (void)UIStyleTransitionState::update( tree, deltaSeconds );
             if ( screen.getStyleResolver() != nullptr )
                 (void)UIStylePass::update( tree, *screen.getStyleResolver(), false ); // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다

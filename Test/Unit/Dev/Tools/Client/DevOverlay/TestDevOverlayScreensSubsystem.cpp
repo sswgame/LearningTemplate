@@ -25,19 +25,26 @@ public:
         : UIScreen{ UIScreenDef{}, make_unique<CanvasPanel>() }
         , _tickCount{ tickCount }
         , _bDestroyed{ bDestroyed }
+        , _pReleaseOnTick{ nullptr }
     {
     }
     ~TrackedDevScreen() override { _bDestroyed = true; }
+
+    /** @brief 이 화면의 틱이 @p owned(다른 화면의 소유 값)를 풀게 합니다. */
+    void releaseOnTick( DevOverlayOwnedScreen& owned ) { _pReleaseOnTick = &owned; }
 
     void onTick( float32 deltaSeconds ) override
     {
         (void)deltaSeconds;
         ++_tickCount;
+        if ( _pReleaseOnTick != nullptr )
+            _pReleaseOnTick->reset();
     }
 
 private:
-    uint32& _tickCount;
-    bool&   _bDestroyed;
+    uint32&                _tickCount;
+    bool&                  _bDestroyed;
+    DevOverlayOwnedScreen* _pReleaseOnTick;
 };
 
 /** @brief 창 없는 입력 관리자 위의 UI 시스템과 개발 화면 목록입니다. 소멸자가 거꾸로 내립니다. */
@@ -72,6 +79,9 @@ struct DevOverlayHarness
             _input.shutdown();
     }
 
+    /** @brief UI 갱신의 그리기 뒤 칸을 한 번 부릅니다(`UISubsystem::update` 가 프레임 끝에 하는 일 — 서브시스템이 건 구독을 지난다). */
+    void tickFrame() { _ui.onUpdateAfterPaint().broadcast( RealSeconds{ 0.1f } ); }
+
     /** @brief 개발 겹치기 층에 한 프레임을 @p outFrame 으로 칠합니다(`CanvasOverlays::paintAll` 이 하는 층 지정까지 같다). */
     void paintFrame( CanvasFrameData& outFrame ) const
     {
@@ -94,7 +104,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, OpenTickPaintClose )
     SW_REQUIRE_NOT_NULL( owned.find() );
     SW_EXPECT_TRUE( owned.find()->getUISystem() == nullptr ); // 게임 UI 스택에 들지 않는다
 
-    harness._overlay.update( RealSeconds{ 0.1f } );
+    harness.tickFrame();
     SW_EXPECT_EQUAL( uint32( 1 ), tickCount );
     CanvasFrameData painted{};
     harness.paintFrame( painted );
@@ -104,7 +114,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, OpenTickPaintClose )
     SW_EXPECT_TRUE( bDestroyed );
     SW_EXPECT_FALSE( owned.isHeld() );
     SW_EXPECT_TRUE( owned.find() == nullptr );
-    harness._overlay.update( RealSeconds{ 0.1f } );
+    harness.tickFrame();
     SW_EXPECT_EQUAL( uint32( 1 ), tickCount );
     CanvasFrameData empty{};
     harness.paintFrame( empty );
@@ -122,7 +132,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, SuppressedPaintsNothing )
     SW_REQUIRE_TRUE( owned.isHeld() );
 
     harness._ui.setOnScreenSuppressed( true );
-    harness._overlay.update( RealSeconds{ 0.1f } );
+    harness.tickFrame();
     SW_EXPECT_EQUAL( uint32( 1 ), tickCount );
     CanvasFrameData suppressed{};
     harness.paintFrame( suppressed );
@@ -132,6 +142,34 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, SuppressedPaintsNothing )
     CanvasFrameData resumed{};
     harness.paintFrame( resumed );
     SW_EXPECT_TRUE( resumed._pDevOverlay != nullptr );
+}
+
+/** @brief [DevOverlayScreensSubsystemTest] 틱이 뒤에 있는 다른 개발 화면을 지워도 그 화면은 틱 · 스타일 · 레이아웃을 건너뛰고 남은 화면은 계속 돈다 */
+SW_TEST_CASE( DevOverlayScreensSubsystemTest, TickMayReleaseAnotherScreen )
+{
+    DevOverlayHarness harness;
+    SW_REQUIRE_TRUE( harness.start() );
+    uint32 firstTicks   = 0;
+    uint32 secondTicks  = 0;
+    uint32 thirdTicks   = 0;
+    bool   bFirstGone   = false;
+    bool   bSecondGone  = false;
+    bool   bThirdGone   = false;
+    unique_ptr<TrackedDevScreen> first = sw::make_unique<TrackedDevScreen>( firstTicks, bFirstGone );
+    TrackedDevScreen&            head  = *first;
+    DevOverlayOwnedScreen        ownedFirst  = harness._overlay.open( std::move( first ) );
+    DevOverlayOwnedScreen        ownedSecond = harness._overlay.open( sw::make_unique<TrackedDevScreen>( secondTicks, bSecondGone ) );
+    DevOverlayOwnedScreen        ownedThird  = harness._overlay.open( sw::make_unique<TrackedDevScreen>( thirdTicks, bThirdGone ) );
+    SW_REQUIRE_TRUE( ownedFirst.isHeld() && ownedSecond.isHeld() && ownedThird.isHeld() );
+    head.releaseOnTick( ownedSecond );
+
+    harness.tickFrame();
+    SW_EXPECT_EQUAL( uint32( 1 ), firstTicks );
+    SW_EXPECT_EQUAL( uint32( 0 ), secondTicks ); // 앞 화면의 틱이 먼저 지웠다
+    SW_EXPECT_TRUE( bSecondGone );
+    SW_EXPECT_EQUAL( uint32( 1 ), thirdTicks );
+    SW_EXPECT_TRUE( ownedFirst.isHeld() );
+    SW_EXPECT_TRUE( ownedThird.isHeld() );
 }
 
 /** @brief [DevOverlayScreensSubsystemTest] 서브시스템이 먼저 내려가면 화면이 지워지고 소유 값은 빈 값이 된다. 그 뒤 풀기 · 열기도 안전하다(콘솔 뷰는 서브시스템보다 오래 살 수 있다) */

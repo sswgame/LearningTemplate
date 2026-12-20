@@ -92,8 +92,6 @@ namespace sw
          * @details 화면이 없거나 화면 그리기를 막은 동안(`UISubsystem::isOnScreenSuppressed`)에는 `acquire` 도 부르지 않는다. 목록 크기는 패킷의 뷰포트(@p target 이 안다)가 정한다.
          */
         void paint( CanvasOverlayTarget& target ) const;
-        /** @brief 화면마다 틱 · 스타일 · 레이아웃을 돌립니다(칠하기는 `paint`). UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`)이 프레임마다 부른다. */
-        void update( RealSeconds unscaledDeltaTime );
 
     private:
         friend class DevOverlayOwnedScreen;
@@ -105,6 +103,8 @@ namespace sw
             unique_ptr<UIScreen> _screen{};
         };
 
+        /** @brief UI 갱신의 그리기 뒤 칸입니다 — 화면마다 틱 · 스타일 · 레이아웃을 돌립니다(칠하기는 `paint`). */
+        void update( RealSeconds unscaledDeltaTime );
         /** @brief 소유 값이 풀렸습니다. 그 화면을 문서 묶음에서 떼고 지웁니다(이미 없으면 아무것도 하지 않는다). */
         void      releaseScreen( uint64 key );
         UIScreen* findScreen( uint64 key ) const;
@@ -114,6 +114,7 @@ namespace sw
         vector<Entry>       _listEntry;          ///< 칠하는 순서(뒤가 위)
         Subscription        _updateSubscription; ///< UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
         IDAllocator<uint64> _keyAllocator;
-        SubscriptionList<>  _screenReleases; ///< 소유 값의 구독입니다. 맨 끝 멤버라 다른 멤버보다 먼저 닫힌다
+        vector<uint64>      _listTickScratch; ///< `update` 가 틱 앞에 모으는 열쇠입니다(프레임마다 할당하지 않는다)
+        SubscriptionList<>  _screenReleases;  ///< 소유 값의 구독입니다. 맨 끝 멤버라 다른 멤버보다 먼저 닫힌다
     };
 } // namespace sw
