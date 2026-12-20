@@ -276,22 +276,3 @@ namespace sw
         return result;
     }
 } // namespace sw
-
-namespace sw
-{
-    shared_ptr<Mesh> AssetRefCache<MeshAssetFormat>::acquire( string_view path, MeshCPUAccess cpuAccess )
-    {
-        return MeshCache::acquireAssetOrPrimitive( path, cpuAccess );
-    }
-
-    MeshHandle AssetRefCache<MeshAssetFormat>::request( string_view path, MeshCPUAccess cpuAccess )
-    {
-        // 파일이냐 내장 도형이냐는 `.mesh` 접미사 하나로 가른다(acquireAssetOrPrimitive · requestAssetPath 와 같은 술어).
-        if ( MeshAssetFormat::isMeshAssetPath( path ) == false )
-        {
-            SW_LOG_ERROR_ID( "MeshCache.BuiltinRequested", "메시 '%#' 는 .mesh 파일이 아니라 요청할 파일이 없다 - 내장 도형은 acquire 로 얻는다", path );
-            return {};
-        }
-        return MeshCache::request( path, cpuAccess );
-    }
-} // namespace sw
