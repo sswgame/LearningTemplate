@@ -39,8 +39,23 @@ namespace sw
         }
         FarmField::serializeSection( io, _field, _fieldWidth, _fieldHeight, *_pCropCatalog );
         io.end();
-        if ( io.isReading() && io.isOk() )
-            ++_fieldRevision;
+        if ( io.isReading() == false || io.isOk() == false )
+            return;
+        // 읽은 밭은 새로 지은 값이라 땅 묶음이 없다 — 땅 쪽의 칠한 셀은 그대로이니 같은 자리를 다시 묶는다.
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( io.check( pState != nullptr && claimSharedLand( *pState ) ) == false )
+            return;
+        ++_fieldRevision;
+    }
+
+    bool FarmPlotGameModeComponent::claimSharedLand( GameStateComponent& state )
+    {
+        if ( state.getLand().isInitialized() == false )
+            return true; // 땅이 없는 씬은 밭이 단독으로 돈다(선택 연동이다)
+        if ( requireField().claimLand( state.getLand(), _landOrigin ) )
+            return true;
+        SW_LOG_ERROR_ID( "FarmPlot.LandTaken", "[FarmPlot] the shared land at (%#, %#) is taken by another kit or lies outside the land - the field cannot start", _landOrigin._x, _landOrigin._y );
+        return false;
     }
 
     bool FarmPlotGameModeComponent::startGame()
@@ -74,6 +89,11 @@ namespace sw
         if ( pWallet->isFreshGame() )
             pWallet->getWallet().add( Wallet::getDefaultCurrency(), _startingGold );
         _field.emplace( _fieldWidth, _fieldHeight, *_pCropCatalog );
+        if ( claimSharedLand( *pState ) == false )
+        {
+            _field.reset(); // 땅을 못 얻은 밭은 열지 않는다
+            return false;
+        }
         const hashed_string season = pState->getClock().getSeasonName();
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {

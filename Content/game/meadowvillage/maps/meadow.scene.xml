@@ -85,7 +85,8 @@
 					                           _crop="turnip"
 					                           _harvestedFlag="farm.harvested"
 					                           _fieldWidth="4"
-					                           _fieldHeight="2">
+					                           _fieldHeight="2"
+					                           _landOrigin="20,20">
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_stateSettings _landWidth="40" _landHeight="40" _landCellSize="1" _landOrigin="-20,0,-20">
 							<_clock _dayLength="120" _startHour="6" _daysPerSeason="28">
@@ -114,6 +115,7 @@
 					                               _questDataPath="guid:cbb1257bfaa9e0989b4266fd483082de"
 					                               _friendshipDataPath="guid:9c5f88908651f224eeaf6e17c5d0cc8e"
 					                               _townSize="6"
+					                               _landOrigin="26,20"
 					                               _fixedWeatherID="sunny"
 					                               _upgradeHabitat="orchard"
 					                               _upgradePrice="50">

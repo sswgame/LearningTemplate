@@ -99,7 +99,7 @@ namespace sw
                 ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_town;
         }
-        /** @brief 마을을 만들고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 만든다). 크기가 범위 밖이면 마을이 오류를 남기고 nullopt 입니다. */
+        /** @brief 마을을 만들고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 만든다). 크기가 범위 밖이면 마을이 오류를 남기고 nullopt 입니다. 공유 땅이 있으면 `_landOrigin` 에 얹어 빌립니다(`CreatureTown::claimLand` — 셀은 놓을 때 차지한다). */
         [[nodiscard]] optional<CreatureTown> makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const;
         /** @brief 배치 목록을 셀에 놓습니다. 놓지 못한 줄마다 오류를 남기고 false 입니다(데이터 오류). */
         [[nodiscard]] bool placeObjects( const vector<CreatureTownPlacement>& listPlacement );
@@ -119,6 +119,8 @@ namespace sw
         AssetRef<ReputationCatalog> _friendshipDataPath;
         PROPERTY( Category = "World", DisplayName = "Town Size", Tooltip = "Cells on one side of the square town (1 cell = 1 m); required", Min = 1 )
         int32 _townSize{ 0 };
+        PROPERTY( Category = "World", DisplayName = "Land Origin", Tooltip = "Shared land cell that town cell (0, 0) sits on; every object the town places claims its cell there (ignored when the scene has no shared land)" )
+        int2 _landOrigin{};
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )
         hashed_string _fixedWeatherID{};
         PROPERTY( Category = "Layout", DisplayName = "Start Objects", Tooltip = "Objects a fresh town starts with" )

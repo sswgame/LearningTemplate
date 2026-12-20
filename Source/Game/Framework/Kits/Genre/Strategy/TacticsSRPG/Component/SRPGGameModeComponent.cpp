@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
@@ -59,6 +60,17 @@ namespace sw
         return field;
     }
 
+    bool SRPGGameModeComponent::claimSharedLand( SRPGBattlefield& field ) const
+    {
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState == nullptr || pState->getLand().isInitialized() == false )
+            return true; // 땅이 없는 씬이라 전장이 단독으로 돈다
+        if ( field.claimLand( pState->getLand(), _landOrigin ) )
+            return true;
+        SW_LOG_ERROR_ID( "SRPG.LandTaken", "SRPG game mode: the field cannot take shared land at (%#, %#) - outside the land or held by another kit; the battle does not open", _landOrigin._x, _landOrigin._y );
+        return false;
+    }
+
     bool SRPGGameModeComponent::startGame()
     {
         _field.reset(); // 다시 여는 판이 앞 판의 전장을 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
@@ -67,6 +79,11 @@ namespace sw
         _field = makeField();
         if ( _field.has_value() == false )
             return false;
+        if ( claimSharedLand( *_field ) == false )
+        {
+            _field.reset();
+            return false;
+        }
         _ai.setSettings( _aiSettings );
         _field->startBattle();
         if ( _field->claimEvents( _eventLease ) == false )
@@ -229,8 +246,8 @@ namespace sw
             optional<SRPGBattlefield> restored;
             restored.emplace( *_pCatalog, _width, _height, _defaultTerrain.key(), _seed );
             io.value( *restored );
-            if ( io.isOk() == false )
-                return;
+            if ( io.isOk() == false || io.check( claimSharedLand( *restored ) ) == false )
+                return; // 새로 지은 전장은 땅 바인딩이 없어 다시 얹는다(같은 주인이라 내 셀은 그대로 받는다)
             *_field = std::move( *restored );
         }
         io.end();

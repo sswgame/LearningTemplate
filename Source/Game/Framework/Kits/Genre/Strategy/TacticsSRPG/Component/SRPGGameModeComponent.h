@@ -109,6 +109,8 @@ namespace sw
         }
         /** @brief 씬 데이터로 전장을 열고 유닛을 놓습니다. 한 편이 비었거나 놓을 수 없는 유닛이 있으면 오류를 남기고 빈 값입니다. 카탈로그는 이미 받은 뒤여야 한다. */
         [[nodiscard]] optional<SRPGBattlefield> makeField() const;
+        /** @brief 전장 전체를 공유 땅의 `_landOrigin` 에 얹어 차지합니다(`SRPGBattlefield::claimLand`). 땅이 없는 씬이면 단독이라 true 이고, 그 자리를 다른 키트가 쥐었으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool claimSharedLand( SRPGBattlefield& field ) const;
         /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. 칠 수 없으면 false 입니다. */
         [[nodiscard]] bool attackTarget( int32 targetIndex );
         /** @brief 적 · 제3세력 페이즈를 AI 가 끝냅니다. 움직일 유닛이 없으면 페이즈를 넘깁니다. */
@@ -123,6 +125,8 @@ namespace sw
         int32 _height{ 3 };
         PROPERTY( Category = "Field", DisplayName = "Terrain", Tooltip = "Terrain id every cell starts with" )
         CatalogKey<SRPGTerrainDef> _defaultTerrain{};
+        PROPERTY( Category = "Field", DisplayName = "Land Origin", Tooltip = "Shared land cell that battlefield cell (0, 0) sits on; the whole field is claimed there (ignored when the scene has no shared land)" )
+        int2 _landOrigin{};
         PROPERTY( Category = "Field", DisplayName = "Seed" )
         uint32 _seed{ 7 };
         PROPERTY( Category = "Units", DisplayName = "Player Units", Tooltip = "Unit and starting cell of each player unit" )

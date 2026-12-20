@@ -65,7 +65,16 @@ namespace sw
 
     optional<CreatureTown> CreatureTownGameModeComponent::makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
     {
-        return CreatureTown::make( *_pCatalog, reputation.getReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
+        optional<CreatureTown> town = CreatureTown::make( *_pCatalog, reputation.getReputation(), questLog.getQuestLog(), state.getClock(), _townSize, _townSize );
+        if ( town.has_value() == false || state.getLand().isInitialized() == false )
+            return town; // 땅이 없는 씬은 마을이 단독으로 돈다(선택 연동이다)
+        // 땅은 놓기 전에 빌린다 — 읽은 마을의 셀은 땅 쪽 상태가 이미 칠해 두었다.
+        if ( town->claimLand( state.getLand(), _landOrigin ) == false )
+        {
+            SW_LOG_ERROR_ID( "CreatureTown.LandTaken", "[CreatureTown] the shared land at (%#, %#) is taken by another kit - the town does not open", _landOrigin._x, _landOrigin._y );
+            return nullopt;
+        }
+        return town;
     }
 
     bool CreatureTownGameModeComponent::startGame()
