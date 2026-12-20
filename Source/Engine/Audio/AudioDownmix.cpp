@@ -41,6 +41,15 @@ namespace sw
             {
                 return VectorUtil::findBy<&SpeakerGain::_speakerBit>( kArrSpeakerGain, speakerBit );
             }
+
+            /** @brief 소스 채널 수가 3 ~ 최대인지 봅니다. 아니면 오류를 남기고 false 입니다. */
+            static bool validateChannelCount( uint32 channelCount )
+            {
+                const bool bChannelCountInRange = 3 <= channelCount && channelCount <= AudioDownmix::kMaxSourceChannelCount;
+                if ( bChannelCountInRange == false )
+                    SW_LOG_ERROR_ID( "Audio.DownmixChannelCount", "Downmix needs 3 to %# source channels (got %#)", AudioDownmix::kMaxSourceChannelCount, channelCount );
+                return bChannelCountInRange;
+            }
         };
     } // namespace
 } // namespace sw
@@ -49,12 +58,8 @@ namespace sw
 {
     bool AudioDownmix::makeForSpeakers( const uint32* pSpeakerBit, uint32 channelCount, AudioDownmix& outDownmix )
     {
-        const bool bChannelCountInRange = 3 <= channelCount && channelCount <= kMaxSourceChannelCount;
-        if ( bChannelCountInRange == false || pSpeakerBit == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Audio.DownmixChannelCount", "Downmix needs 3 to %# source channels (got %#)", kMaxSourceChannelCount, channelCount );
+        if ( AudioDownmixInternal::validateChannelCount( channelCount ) == false || pSpeakerBit == nullptr )
             return false;
-        }
         AudioDownmix downmix;
         uint32       usedMask = 0;
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
@@ -78,12 +83,8 @@ namespace sw
 
     bool AudioDownmix::makeForWaveMask( uint32 channelCount, uint32 channelMask, AudioDownmix& outDownmix )
     {
-        const bool bChannelCountInRange = 3 <= channelCount && channelCount <= kMaxSourceChannelCount;
-        if ( bChannelCountInRange == false )
-        {
-            SW_LOG_ERROR_ID( "Audio.DownmixChannelCount", "Downmix needs 3 to %# source channels (got %#)", kMaxSourceChannelCount, channelCount );
+        if ( AudioDownmixInternal::validateChannelCount( channelCount ) == false )
             return false;
-        }
         // 마스크가 없으면(WAVEFORMATEX) 마스크 비트 순서로 아래부터 채운다.
         const uint32 mask = channelMask == 0 ? ( ( 1u << channelCount ) - 1u ) : channelMask;
         uint32       arrSpeakerBit[kMaxSourceChannelCount]{};
