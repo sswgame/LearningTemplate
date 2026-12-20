@@ -87,15 +87,23 @@ namespace sw
             /**
              * @brief 셰이더 컴파일의 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 엽니다. 기동이 한 번 부른다(층 설정은 프로세스 동안 같다).
              * @details 열지 못한 결과도 그대로 둔다. 컴파일이 그 오류로 실패하고, 셰이더를 컴파일하지 않는 실행은 기동을 멈추지 않는다.
+             *          층 설정은 개발 설정 파일(`Config/Dev`)이라 소스 트리 밖(배포본)에서는 열지 않고 오류를 둔다 — 배포본은 쿠킹한 바이트코드만 읽어 컴파일하지 않는다.
              */
             static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
+                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                    return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
                 return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
 
-            /** @brief 경고 목록(`ShaderWarningPolicy`)을 읽습니다. 기동이 한 번 부른다. 목록을 바꾸면 도구 지문이 바뀌어 프로세스를 다시 띄워야 맞는다. 읽기 오류도 DDC 처럼 그대로 둔다. */
+            /**
+             * @brief 경고 목록(`ShaderWarningPolicy`)을 읽습니다. 기동이 한 번 부른다. 목록을 바꾸면 도구 지문이 바뀌어 프로세스를 다시 띄워야 맞는다. 읽기 오류도 DDC 처럼 그대로 둔다.
+             * @details 소스 트리 밖(배포본)에서는 DDC 와 같은 까닭으로 개발 설정 파일을 읽지 않는다.
+             */
             static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
             {
+                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                    return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
                 return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }
 
