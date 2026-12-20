@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
@@ -339,8 +340,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderReflectionLibrary.ShaderSourceNotInside", "Shader source is not inside a domain 'shaders' folder: '%#'", desc._source.c_str() );
             return nullptr;
         }
-        string binDirRel = location->_binFolder;
-        binDirRel += '/';
+        const string& binDirRel = location->_binFolder;
 
         // 키는 쿠커가 만든 바이너리 파일 이름 그대로다. 진입점과 퍼뮤테이션 해시가 반영된다.
         const string key = ShaderCooker::computeBinaryFileName( desc );
@@ -351,10 +351,9 @@ namespace sw
         if ( manifestIter == _mapManifest.end() )
         {
             // 없거나 망가진 파일도 빈 채로 캐시한다 — 매번 다시 열지 않는다.
-            ShaderReflectionLibrary::EntryMap        loaded;
-            StringBuilder<constant::buffer::kMax256> manifestRelative;
-            manifestRelative.appendFormat( "%#%#", binDirRel, ShaderReflectionLibrary::getManifestFileName() );
-            if ( readManifestInternal( AssetID{ manifestRelative.view() }, loaded ) == false )
+            ShaderReflectionLibrary::EntryMap loaded;
+            const string                      manifestRelative = PathText::joinPath( binDirRel, ShaderReflectionLibrary::getManifestFileName() );
+            if ( readManifestInternal( AssetID{ manifestRelative }, loaded ) == false )
                 loaded.clear();
             manifestIter = _mapManifest.emplace( binDirRel, std::move( loaded ) ).first;
         }

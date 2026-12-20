@@ -188,7 +188,7 @@ namespace sw
 
     bool RhythmPlaySession::recordInputAndUpdate( int32 lane, float32 time, bool bPress )
     {
-        const bool bInputIgnored = _state != MatchResult::Ongoing || isValidLane( lane ) == false || _bAutoPlay == SW_TRUE;
+        const bool bInputIgnored = _state != MatchResult::Ongoing || VectorUtil::isValidIndex( _listLane, lane ) == false || _bAutoPlay == SW_TRUE;
         if ( bInputIgnored )
             return false;
         RhythmInputRecord record;
@@ -321,7 +321,7 @@ namespace sw
 
     bool RhythmPlaySession::isHolding( int32 lane ) const
     {
-        return isValidLane( lane ) && _listLane[static_cast<size_t>( lane )]._holdingNote >= 0;
+        return VectorUtil::isValidIndex( _listLane, lane ) && _listLane[static_cast<size_t>( lane )]._holdingNote >= 0;
     }
 
     void RhythmPlaySession::pressInternal( int32 lane, float32 time )

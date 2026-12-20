@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerExpedition.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
@@ -341,7 +342,7 @@ namespace sw
 
     const ScavengerCrewMember* ScavengerExpedition::findCrewMember( int32 player ) const
     {
-        return isValidPlayer( player ) ? &_listCrew[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::isValidIndex( _listCrew, player ) ? &_listCrew[static_cast<size_t>( player )] : nullptr;
     }
 
     int32 ScavengerExpedition::countAlive() const
@@ -368,7 +369,7 @@ namespace sw
 
     ScavengerCrewMember* ScavengerExpedition::findAliveMember( int32 player )
     {
-        const bool bAlive = isValidPlayer( player ) && _listCrew[static_cast<size_t>( player )].isDead() == false;
+        const bool bAlive = VectorUtil::isValidIndex( _listCrew, player ) && _listCrew[static_cast<size_t>( player )].isDead() == false;
         return bAlive ? &_listCrew[static_cast<size_t>( player )] : nullptr;
     }
 

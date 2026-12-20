@@ -61,10 +61,8 @@ namespace sw
         /** @brief 연결 @p connectionID 의 켜진 칸입니다. 범위 밖이거나 꺼졌으면 nullptr 입니다. */
         [[nodiscard]] const TState* find( int32 connectionID ) const
         {
-            const bool bInRange = 0 <= connectionID && connectionID < static_cast<int32>( _listSlot.size() );
-            if ( bInRange == false || _listSlot[static_cast<size_t>( connectionID )]._bActive == SW_FALSE )
-                return nullptr;
-            return &_listSlot[static_cast<size_t>( connectionID )];
+            const TState* const pSlot = VectorUtil::findAt( _listSlot, connectionID );
+            return pSlot == nullptr || pSlot->_bActive == SW_FALSE ? nullptr : pSlot;
         }
         [[nodiscard]] TState* find( int32 connectionID ) { return const_cast<TState*>( static_cast<const NetConnectionTable&>( *this ).find( connectionID ) ); }
 
@@ -92,8 +90,9 @@ namespace sw
         /** @brief 칸을 기본값으로 끕니다. 없으면 할 일이 없습니다. */
         void reset( int32 connectionID )
         {
-            if ( 0 <= connectionID && connectionID < static_cast<int32>( _listSlot.size() ) )
-                _listSlot[static_cast<size_t>( connectionID )] = TState{};
+            TState* const pSlot = VectorUtil::findAt( _listSlot, connectionID );
+            if ( pSlot != nullptr )
+                *pSlot = TState{};
         }
         void clear() { _listSlot.clear(); }
 

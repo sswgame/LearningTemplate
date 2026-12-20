@@ -192,7 +192,6 @@ namespace sw
         JRPGMember&       getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }
 
     private:
-        bool isValidIndex( int32 memberIndex ) const { return 0 <= memberIndex && memberIndex < static_cast<int32>( _listMember.size() ); }
         void growOneLevel( int32 memberIndex, const JRPGClassDef& classDef );
         void learnSpellsAtLevel( int32 memberIndex, const JRPGClassDef& classDef, int32 level );
         /** @brief 숙련이 ( @p before , @p after ] 로 지나간 단계의 초식이 열렸음을 알립니다. */

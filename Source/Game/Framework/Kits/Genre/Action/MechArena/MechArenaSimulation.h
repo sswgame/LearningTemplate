@@ -295,7 +295,7 @@ namespace sw
         /** @brief 모든 주무기에서 지난번 부른 뒤 난 소리(무기 표)를 2D 로 쌓습니다(`WeaponState::queueSound`). */
         void queueWeaponSound( GameSoundQueue& inoutQueue );
 
-        const MechPilot*               findPilot( int32 pilot ) const { return isValidPilot( pilot ) ? &_listPilot[static_cast<size_t>( pilot )] : nullptr; }
+        const MechPilot*               findPilot( int32 pilot ) const;
         int32                          getPilotCount() const { return static_cast<int32>( _listPilot.size() ); }
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         const MatchState&              getMatch() const { return _match; }
@@ -313,7 +313,6 @@ namespace sw
     private:
         MechArenaSimulation( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog, const MoveCatalog& moveCatalog );
 
-        bool isValidPilot( int32 pilot ) const { return 0 <= pilot && pilot < static_cast<int32>( _listPilot.size() ); }
         void step( StepSeconds step );
         void spawnPilot( int32 pilot, bool bRespawn );
         void stepPilot( int32 pilot, StepSeconds step );

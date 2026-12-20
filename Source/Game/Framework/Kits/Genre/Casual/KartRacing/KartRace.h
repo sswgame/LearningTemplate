@@ -400,7 +400,6 @@ namespace sw
             const ProjectileCatalog* _pProjectiles;
         };
 
-        bool isValidRacer( int32 racer ) const { return 0 <= racer && racer < static_cast<int32>( _listRacer.size() ); }
         bool isKnownItem( const hashed_string& itemID ) const; ///< 빈 id 이거나 `KartItem` 조각이 붙은 아이템인지 반환한다(상태 읽기에서 쓴다)
         /** @brief 아이템 @p itemID 의 `KartItem` 조각입니다. 아이템 카탈로그가 없거나 조각이 없으면 nullptr 입니다. */
         const KartItemFragment* findKartItem( const hashed_string& itemID ) const;

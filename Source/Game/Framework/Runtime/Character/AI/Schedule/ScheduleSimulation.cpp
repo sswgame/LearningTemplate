@@ -270,7 +270,7 @@ namespace sw
 
     void ScheduleSimulation::setNPCLOD( int32 npcIndex, ScheduleLOD lod )
     {
-        if ( isValidNPC( npcIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false )
             return;
         NPCState& npc = _listNPC[static_cast<size_t>( npcIndex )];
         if ( npc._lod == lod )
@@ -288,13 +288,13 @@ namespace sw
 
     ScheduleLOD ScheduleSimulation::getNPCLOD( int32 npcIndex ) const
     {
-        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._lod : ScheduleLOD::Far;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._lod : ScheduleLOD::Far;
     }
 
     void ScheduleSimulation::addNPCTag( int32 npcIndex, const TagID& tag )
     {
-        const bool bHasTag = isValidNPC( npcIndex ) && _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact );
-        if ( isValidNPC( npcIndex ) == false || bHasTag )
+        const bool bHasTag = VectorUtil::isValidIndex( _listNPC, npcIndex ) && _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact );
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || bHasTag )
             return;
         _listNPC[static_cast<size_t>( npcIndex )]._tags.addTag( tag );
         _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;
@@ -302,7 +302,7 @@ namespace sw
 
     void ScheduleSimulation::removeNPCTag( int32 npcIndex, const TagID& tag )
     {
-        if ( isValidNPC( npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact ) == false )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact ) == false )
             return; // 없는 NPC · 없는 태그
         _listNPC[static_cast<size_t>( npcIndex )]._tags.removeTag( tag );
         _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;
@@ -310,7 +310,7 @@ namespace sw
 
     void ScheduleSimulation::setNPCAffinity( int32 npcIndex, int32 affinity )
     {
-        if ( isValidNPC( npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._affinity == affinity )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._affinity == affinity )
             return;
         _listNPC[static_cast<size_t>( npcIndex )]._affinity   = affinity;
         _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;
@@ -318,12 +318,12 @@ namespace sw
 
     int32 ScheduleSimulation::getNPCAffinity( int32 npcIndex ) const
     {
-        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._affinity : 0;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._affinity : 0;
     }
 
     bool ScheduleSimulation::pushInterruption( int32 npcIndex, const hashed_string& interruptID )
     {
-        if ( _pCatalog == nullptr || isValidNPC( npcIndex ) == false )
+        if ( _pCatalog == nullptr || VectorUtil::isValidIndex( _listNPC, npcIndex ) == false )
             return false;
         const ScheduleInterruptDef* pDef = _pCatalog->findInterrupt( interruptID );
         if ( pDef == nullptr )
@@ -369,7 +369,7 @@ namespace sw
 
     bool ScheduleSimulation::popInterruption( int32 npcIndex, const hashed_string& interruptID )
     {
-        if ( isValidNPC( npcIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false )
             return false;
         NPCState&              npc   = _listNPC[static_cast<size_t>( npcIndex )];
         const optional<size_t> found = VectorUtil::findIndexBy<&Interruption::_id>( npc._listInterruption, interruptID );
@@ -385,7 +385,7 @@ namespace sw
 
     void ScheduleSimulation::reportInterruptedLocation( int32 npcIndex, const ScheduleLocation& location )
     {
-        if ( isValidNPC( npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._listInterruption.empty() )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._listInterruption.empty() )
             return;
         _listNPC[static_cast<size_t>( npcIndex )]._held = location;
     }
@@ -402,7 +402,7 @@ namespace sw
 
     hashed_string ScheduleSimulation::getNPCID( int32 npcIndex ) const
     {
-        if ( _pCatalog == nullptr || isValidNPC( npcIndex ) == false )
+        if ( _pCatalog == nullptr || VectorUtil::isValidIndex( _listNPC, npcIndex ) == false )
             return hashed_string{};
         return _pCatalog->getNPCs()[static_cast<size_t>( _listNPC[static_cast<size_t>( npcIndex )]._defIndex )]._id;
     }
@@ -410,7 +410,7 @@ namespace sw
     NPCScheduleView ScheduleSimulation::getNPCView( int32 npcIndex ) const
     {
         NPCScheduleView view;
-        if ( isValidNPC( npcIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false )
             return view;
         const NPCState& npc         = _listNPC[static_cast<size_t>( npcIndex )];
         const float32   minuteOfDay = static_cast<float32>( _minute - npc._planDay * constant::time::kMinutesPerDay ) + _minuteFraction;
@@ -456,29 +456,29 @@ namespace sw
     const vector<ScheduleSegment>& ScheduleSimulation::getPlan( int32 npcIndex ) const
     {
         static const vector<ScheduleSegment> s_empty;
-        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listSegment : s_empty;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listSegment : s_empty;
     }
 
     int32 ScheduleSimulation::getPlanDay( int32 npcIndex ) const
     {
-        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._planDay : kNoPlanDay;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._planDay : kNoPlanDay;
     }
 
     int32 ScheduleSimulation::getPlanOriginMinute( int32 npcIndex ) const
     {
-        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._originMinute : 0;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._originMinute : 0;
     }
 
     const NPCScheduleDef& ScheduleSimulation::getNPCDef( int32 npcIndex ) const
     {
-        SW_ASSERT( _pCatalog != nullptr && isValidNPC( npcIndex ) );
+        SW_ASSERT( _pCatalog != nullptr && VectorUtil::isValidIndex( _listNPC, npcIndex ) );
         return _pCatalog->getNPCs()[static_cast<size_t>( _listNPC[static_cast<size_t>( npcIndex )]._defIndex )];
     }
 
     const vector<ScheduleSimulation::Interruption>& ScheduleSimulation::getInterruptions( int32 npcIndex ) const
     {
         static const vector<Interruption> s_empty;
-        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listInterruption : s_empty;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listInterruption : s_empty;
     }
 
     bool ScheduleSimulation::isAppointmentMet( const hashed_string& appointmentID ) const
@@ -954,7 +954,7 @@ namespace sw
 
     bool ScheduleSimulation::isAttendeePresent( int32 npcIndex, int32 appointmentIndex ) const
     {
-        if ( isValidNPC( npcIndex ) == false )
+        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false )
             return false;
         const NPCState& npc = _listNPC[static_cast<size_t>( npcIndex )];
         if ( npc._listInterruption.empty() == false )

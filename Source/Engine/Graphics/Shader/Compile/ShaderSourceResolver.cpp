@@ -156,11 +156,7 @@ namespace sw
     ShaderBinaryLocation ShaderBinaryLocation::makeUnderShadersFolder( string_view shadersFolder, RHIBackend format )
     {
         ShaderBinaryLocation location;
-        location._binFolder = string( shadersFolder );
-        location._binFolder += '/';
-        location._binFolder += kBinFolder;
-        location._binFolder += '/';
-        location._binFolder += ShaderCooker::getSubfolderForFormat( format );
+        location._binFolder = PathText::joinPath( PathText::joinPath( shadersFolder, kBinFolder ), ShaderCooker::getSubfolderForFormat( format ) );
         return location;
     }
 
@@ -181,10 +177,7 @@ namespace sw
 
     AssetID ShaderBinaryLocation::makeFileID( string_view fileName ) const
     {
-        string id = _binFolder;
-        id += '/';
-        id += fileName;
-        return AssetID{ id };
+        return AssetID{ PathText::joinPath( _binFolder, fileName ) };
     }
 
     ShaderIncludeCache::ShaderIncludeCache()

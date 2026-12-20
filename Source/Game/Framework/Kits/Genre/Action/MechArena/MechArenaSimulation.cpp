@@ -224,7 +224,7 @@ namespace sw
             const float32 length  = segment.getLength();
             if ( length > MechArenaSimulationInternal::kTiny )
             {
-                const int32 ownerTeam = _world.isValidPilot( projectile._owner.toIndex() ) ? _world._listPilot[static_cast<size_t>( projectile._owner._value )]._team : kNoTeam;
+                const int32 ownerTeam = VectorUtil::isValidIndex( _world._listPilot, projectile._owner.toIndex() ) ? _world._listPilot[static_cast<size_t>( projectile._owner._value )]._team : kNoTeam;
                 const Ray   ray{ from, segment / length };
                 int32       hitPilot    = constant::invalid_index::kInt32;
                 float32     hitDistance = length;
@@ -307,6 +307,11 @@ namespace sw
         return optional<MechArenaSimulation>{
             MechArenaSimulation{ settings, mechCatalog, weaponCatalog, projectileCatalog, moveCatalog }
         };
+    }
+
+    const MechPilot* MechArenaSimulation::findPilot( int32 pilot ) const
+    {
+        return VectorUtil::findAt( _listPilot, pilot );
     }
 
     int32 MechArenaSimulation::addTeam( const hashed_string& name )
@@ -409,13 +414,13 @@ namespace sw
 
     void MechArenaSimulation::setInput( int32 pilot, const MechInput& input )
     {
-        if ( isValidPilot( pilot ) )
+        if ( VectorUtil::isValidIndex( _listPilot, pilot ) )
             _listPilot[static_cast<size_t>( pilot )]._input = input;
     }
 
     MechSwapResult MechArenaSimulation::requestMechSwap( int32 pilot, int32 deckIndex )
     {
-        if ( isValidPilot( pilot ) == false )
+        if ( VectorUtil::isValidIndex( _listPilot, pilot ) == false )
             return MechSwapResult::InvalidSlot;
         MechPilot& target = _listPilot[static_cast<size_t>( pilot )];
         if ( target._state != MechPilotState::Destroyed )
@@ -439,7 +444,7 @@ namespace sw
 
     void MechArenaSimulation::teleport( int32 pilot, const float3& position )
     {
-        if ( isValidPilot( pilot ) == false )
+        if ( VectorUtil::isValidIndex( _listPilot, pilot ) == false )
             return;
         MechPilot& target = _listPilot[static_cast<size_t>( pilot )];
         target._position  = position;
@@ -457,7 +462,7 @@ namespace sw
 
     float32 MechArenaSimulation::computeModifier( int32 pilot, const hashed_string& name ) const
     {
-        if ( isValidPilot( pilot ) == false )
+        if ( VectorUtil::isValidIndex( _listPilot, pilot ) == false )
             return 1.0f;
         const MechPilot& target = _listPilot[static_cast<size_t>( pilot )];
         float32          scale  = 1.0f;
@@ -724,7 +729,7 @@ namespace sw
 
     bool MechArenaSimulation::isTargetable( int32 pilot ) const
     {
-        if ( isValidPilot( pilot ) == false )
+        if ( VectorUtil::isValidIndex( _listPilot, pilot ) == false )
             return false;
         const MechPilotState state = _listPilot[static_cast<size_t>( pilot )]._state;
         return state == MechPilotState::Active || state == MechPilotState::Down;
@@ -856,7 +861,7 @@ namespace sw
             return;
         MechPilot&     target      = _listPilot[static_cast<size_t>( victim )];
         const MechDef* pVictimMech = target.getMech();
-        const bool     bAttacker   = isValidPilot( attacker );
+        const bool     bAttacker   = VectorUtil::isValidIndex( _listPilot, attacker );
         float32        scale       = 1.0f;
         if ( bAttacker )
         {

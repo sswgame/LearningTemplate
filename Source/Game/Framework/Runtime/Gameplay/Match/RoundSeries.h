@@ -130,7 +130,6 @@ namespace sw
         void validateState( ValidationContext& context ) const;
 
     private:
-        bool              isValidParticipant( int32 participant ) const { return 0 <= participant && participant < getParticipantCount(); }
         void              startRound( int32 roundIndex );
         RoundSeriesResult finishRound();
 

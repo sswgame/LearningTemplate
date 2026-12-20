@@ -544,6 +544,12 @@ namespace sw
         return _pTree != nullptr && leaf.has_value() ? _pTree->getNode( *leaf )._name.c_str() : "";
     }
 
+    bool BehaviorTreeRunner::isNodeActive( int32 index ) const
+    {
+        const uint8* const pActive = VectorUtil::findAt( _listActive, index );
+        return pActive != nullptr && *pActive != SW_FALSE;
+    }
+
     ActionResult BehaviorTreeRunner::tick( Blackboard& blackboard, void* pOwner, float32 deltaTime )
     {
         const bool bInvalidTreeState = _pTree == nullptr || _pTree->getNodeCount() == 0 || static_cast<int32>( _listActive.size() ) != _pTree->getNodeCount();

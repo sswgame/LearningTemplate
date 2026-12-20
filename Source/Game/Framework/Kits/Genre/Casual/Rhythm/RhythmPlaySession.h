@@ -187,7 +187,6 @@ namespace sw
 
         float32 computeTargetTime( const RhythmNote& note ) const { return note._time + _settings._globalOffset.toSecondsFloat32(); }
         float32 computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffset.toSecondsFloat32(); }
-        bool    isValidLane( int32 lane ) const { return 0 <= lane && lane < static_cast<int32>( _listLane.size() ); }
         /** @brief 누름 · 뗌의 공통 머리입니다. 받을 입력이면 기록하고 @p time 까지 진행한 뒤, 판이 아직 이어지면 true 입니다. */
         bool recordInputAndUpdate( int32 lane, float32 time, bool bPress );
         void pressInternal( int32 lane, float32 time );
