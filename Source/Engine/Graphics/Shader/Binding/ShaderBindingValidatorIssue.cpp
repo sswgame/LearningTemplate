@@ -577,13 +577,8 @@ namespace sw
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-<<<<<<< HEAD
                     textBuilder.appendFormat( "루트 시그니처에 없는 register space %# 을 참조합니다", reflected._registerSpace );
-                    report( reflected._name, string( textBuilder.view() ) );
-=======
-                    textBuilder.appendFormat( "%#%# 을 참조합니다", string( "루트 시그니처에 없는 register space " ), reflected._registerSpace );
                     report( reflected._name, textBuilder.toString() );
->>>>>>> w-qu
                 }
             }
 
@@ -620,13 +615,8 @@ namespace sw
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-<<<<<<< HEAD
                     textBuilder.appendFormat( "파이프라인 레이아웃에 없는 descriptor set %# 을 참조합니다 (세트는 0·1)", reflected._registerSpace );
-                    report( reflected._name, string( textBuilder.view() ) );
-=======
-                    textBuilder.appendFormat( "%#%# 을 참조합니다 (세트는 0·1)", string( "파이프라인 레이아웃에 없는 descriptor set " ), reflected._registerSpace );
                     report( reflected._name, textBuilder.toString() );
->>>>>>> w-qu
                 }
             }
 

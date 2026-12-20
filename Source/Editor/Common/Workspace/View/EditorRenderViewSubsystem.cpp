@@ -280,13 +280,8 @@ namespace sw::editor
             EditorRenderViewSubsystemInternal::removeDeclaration( view._pendingPath );
             StringBuilder<constant::buffer::kMax256> pendingPathBuilder;
             pendingPathBuilder.appendFormat( "%#editor/view%#", TextureCache::kRenderTargetPrefix, _targetSerialAllocator.allocate() );
-<<<<<<< HEAD
-            view._pendingPath = string( pendingPathBuilder.view() );
-            textures.getRenderTargetDeclarationSink().declareRenderTarget( view._pendingPath, width, height, RenderTargetColorSpace::DisplaySignal ); // 호스트 출력이라 화면처럼 부호화된다
-=======
             view._pendingPath = pendingPathBuilder.toString();
-            textures.declareRenderTarget( view._pendingPath, width, height, RenderTargetColorSpace::DisplaySignal ); // 호스트 출력이라 화면처럼 부호화된다
->>>>>>> w-qu
+            textures.getRenderTargetDeclarationSink().declareRenderTarget( view._pendingPath, width, height, RenderTargetColorSpace::DisplaySignal ); // 호스트 출력이라 화면처럼 부호화된다
             view._pendingTexture = textures.request( view._pendingPath, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
             view._pendingWidth   = width;
             view._pendingHeight  = height;
