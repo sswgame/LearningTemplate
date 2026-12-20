@@ -5,20 +5,20 @@
 			                       _localID="1"
 			                       _bActive="true"
 			                       _meshID="common/models/quaternius/characters/superhero_male_fullbody.mesh"
-			                       _materialPath="common/_store/materials/df1fc354382957d3.material"
+			                       _materialPath="common/shared_imports/materials/df1fc354382957d3.material"
 			                       _sectionName="mi_hair_1"
 			                       _skeletonPath="common/models/quaternius/characters/superhero_male_fullbody/superhero_male_fullbody.skeleton.xml" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/_store/materials/22ea3520c56c8b91.material"
+			                      _materialPath="common/shared_imports/materials/22ea3520c56c8b91.material"
 			                      _sectionName="mi_eyes" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="3"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/_store/materials/0666e224d0b4c19c.material"
+			                      _materialPath="common/shared_imports/materials/0666e224d0b4c19c.material"
 			                      _sectionName="mi_superhero_male" />
 		</_listComponent>
 	</GameObject>

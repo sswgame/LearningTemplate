@@ -126,8 +126,7 @@
         "textures": "텍스처 임포트 산출물",
         "outfitatlases": "의상 아틀라스 산출물",
         "voice": "음성 원본과 그 입모양 산출물(.visemes.xml)",
-        "_store": "여러 원본이 함께 쓰는 내용 주소 산출물(ImportedAssetStore) — 원본이 없어 경로로 가리킨다",
-        "_skeletons": "여러 모델이 함께 쓰는 스켈레톤 산출물(skeleton_<해시>.skeleton.xml)"
+        "shared_imports": "여러 원본이 함께 쓰는 내용 주소 산출물(ImportedAssetStore: clips · materials · skeletons) — 원본이 없어 경로로 가리킨다"
     },
     "_rawFolders": {
         "models": "모델 임포트 원본과 곁 파일(.bin · .clips.json) — Content_Raw/<도메인>/[<소유자>/]models/",

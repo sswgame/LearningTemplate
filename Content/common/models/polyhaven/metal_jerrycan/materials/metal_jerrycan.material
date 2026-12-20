@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="metal_jerrycan" _base="common/_store/materials/a74f4e13cd8713a3.material" />
+<MaterialDef formatVersion="0" name="metal_jerrycan" _base="common/shared_imports/materials/a74f4e13cd8713a3.material" />

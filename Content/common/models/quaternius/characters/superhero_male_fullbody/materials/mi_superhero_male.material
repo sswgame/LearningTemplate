@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="mi_superhero_male" _base="common/_store/materials/0666e224d0b4c19c.material" />
+<MaterialDef formatVersion="0" name="mi_superhero_male" _base="common/shared_imports/materials/0666e224d0b4c19c.material" />

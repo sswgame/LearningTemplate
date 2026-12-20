@@ -1,10 +1,10 @@
 <AnimationSet formatVersion="0">
-	<clip name="attack" path="common/_store/clips/attack_5a325a5286b1b205.animclip" />
-	<clip name="charge" path="common/_store/clips/charge_333660d08deadf8f.animclip" />
-	<clip name="hit" path="common/_store/clips/hit_c834c5a6653731b9.animclip" />
-	<clip name="idle" path="common/_store/clips/idle_413f6f4fe1f1ec7a.animclip" />
-	<clip name="look" path="common/_store/clips/look_4d4b9a20c1d4b0cf.animclip" />
-	<clip name="run" path="common/_store/clips/run_17a00aac5d4a2ec3.animclip" />
-	<clip name="turnoff" path="common/_store/clips/turnoff_b7c9474586e99770.animclip" />
-	<clip name="walk" path="common/_store/clips/walk_e74ce7171c573cc4.animclip" />
+	<clip name="attack" path="common/shared_imports/clips/attack_5a325a5286b1b205.animclip" />
+	<clip name="charge" path="common/shared_imports/clips/charge_333660d08deadf8f.animclip" />
+	<clip name="hit" path="common/shared_imports/clips/hit_c834c5a6653731b9.animclip" />
+	<clip name="idle" path="common/shared_imports/clips/idle_413f6f4fe1f1ec7a.animclip" />
+	<clip name="look" path="common/shared_imports/clips/look_4d4b9a20c1d4b0cf.animclip" />
+	<clip name="run" path="common/shared_imports/clips/run_17a00aac5d4a2ec3.animclip" />
+	<clip name="turnoff" path="common/shared_imports/clips/turnoff_b7c9474586e99770.animclip" />
+	<clip name="walk" path="common/shared_imports/clips/walk_e74ce7171c573cc4.animclip" />
 </AnimationSet>

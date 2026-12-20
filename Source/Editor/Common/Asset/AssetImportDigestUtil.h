@@ -266,14 +266,14 @@ namespace sw::editor
         virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
         /**
          * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
-         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content_Raw/<x>/textures/_shared/…`)은 지워지면 목록에서 조용히 빠진다.
+         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content_Raw/<x>/textures/extracted/…`)은 지워지면 목록에서 조용히 빠진다.
          *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
          */
         virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
         /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Dev/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
         virtual uint64 findCodeDigest() const = 0;
         /**
-         * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 `_shared/` · 머티리얼 경로를 적는다.
+         * @brief 결과 글에 자기 에셋 경로가 박히면 true 입니다(기본 false). 모델은 `extracted/` · 머티리얼 경로를 적는다.
          * @details true 면 DDC 키에 에셋 경로를 넣고 결과 파일 이름을 콘텐츠 루트 기준으로 담는다. false 면 경로를 키에 넣지 않아 복제본 · 옮긴 원본도 같은 항목을 쓰고
          *          (유니티는 GUID 를 넣어 복제본을 다시 임포트한다), 결과 파일 이름은 결과 폴더 기준이다.
          */

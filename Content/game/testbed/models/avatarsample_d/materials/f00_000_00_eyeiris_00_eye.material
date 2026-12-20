@@ -1,3 +1,3 @@
 <MaterialDef formatVersion="0"
              name="f00_000_00_eyeiris_00_eye"
-             _base="game/testbed/_store/materials/0881d4e71bda1dcc.material" />
+             _base="game/testbed/shared_imports/materials/f41a695478aa5cb4.material" />

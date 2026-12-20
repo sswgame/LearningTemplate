@@ -1,8 +1,8 @@
 <AnimationSet formatVersion="0">
-	<clip name="armature_death" path="game/wildwest/_store/clips/armature_death_a81eafbdec77a509.animclip" />
-	<clip name="armature_idle" path="game/wildwest/_store/clips/armature_idle_19ce4bd53ab86b21.animclip" />
-	<clip name="armature_jump" path="game/wildwest/_store/clips/armature_jump_222963e31fe45485.animclip" />
-	<clip name="armature_run" path="game/wildwest/_store/clips/armature_run_91653b44eba169da.animclip" />
-	<clip name="armature_walk" path="game/wildwest/_store/clips/armature_walk_e38f9691bc7f14bc.animclip" />
-	<clip name="armature_walkslow" path="game/wildwest/_store/clips/armature_walkslow_58747c8caf909a75.animclip" />
+	<clip name="armature_death" path="game/wildwest/shared_imports/clips/armature_death_a81eafbdec77a509.animclip" />
+	<clip name="armature_idle" path="game/wildwest/shared_imports/clips/armature_idle_19ce4bd53ab86b21.animclip" />
+	<clip name="armature_jump" path="game/wildwest/shared_imports/clips/armature_jump_222963e31fe45485.animclip" />
+	<clip name="armature_run" path="game/wildwest/shared_imports/clips/armature_run_91653b44eba169da.animclip" />
+	<clip name="armature_walk" path="game/wildwest/shared_imports/clips/armature_walk_e38f9691bc7f14bc.animclip" />
+	<clip name="armature_walkslow" path="game/wildwest/shared_imports/clips/armature_walkslow_58747c8caf909a75.animclip" />
 </AnimationSet>

@@ -3,7 +3,7 @@
 <!-- Hub 팩의 설정 — 기본 실기동은 마을(maps/hub — 서부 평원 maps/prairie 를 바탕으로 물려받아 말을 타고 돌며 장소 · 사물로 장르 미니게임에 들어간다)을 연다(배포본도 씬 로드 경로 SCN1 · 프리팹 GUID 해석을 거치게). -->
 <GameSettings>
   <!-- 엔진이 읽는 칸(PackEngineSettings) — 창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙 -->
-  <!-- 덮어쓰기 층 common/layers/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
+  <!-- 덮어쓰기 층 game/hub/layers/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
   <!-- UI 규칙(_uiScaleSettings · _uiThemes · _uiOptionsMenu)은 필수 칸이라 엔진 판 파일을 그대로 적는다. -->
   <!-- _uiPauseMenu: 적으면 Esc · 패드 Start 가 그 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pausemenu) -->
   <!-- 컷씬 입력 레이어가 이동을 막는 동안에도 메뉴 · 옵션이 열리는지 automation/cutscenetrigger 가 본다. -->
@@ -19,7 +19,7 @@
       <entry key="display.hdrPaperWhite">240</entry>
     </_mapUserSettingDefault>
     <_listAssetLayer>
-      <item>common/layers/zones</item>
+      <item>game/hub/layers/zones</item>
       <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
       <item>game/shooter3d/layers/surfacereactions</item>
     </_listAssetLayer>

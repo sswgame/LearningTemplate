@@ -1,3 +1,3 @@
 <MaterialDef formatVersion="0"
              name="f00_000_00_faceeyeline_00_face"
-             _base="game/testbed/_store/materials/25e407f308890681.material" />
+             _base="game/testbed/shared_imports/materials/539cd197548f0449.material" />

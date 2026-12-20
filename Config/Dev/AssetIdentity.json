@@ -10,8 +10,7 @@
     "*.stamp",
     "*.astc.dds",
     "*.etc2.dds",
-    "*/_store/*",
-    "*/_skeletons/*"
+    "*/shared_imports/*"
   ],
   "_listPackDomain": [
     "game",

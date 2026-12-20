@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="leaves_normaltree" _base="common/_store/materials/c3ada2efd6854779.material" />
+<MaterialDef formatVersion="0" name="leaves_normaltree" _base="common/shared_imports/materials/c3ada2efd6854779.material" />

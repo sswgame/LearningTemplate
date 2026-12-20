@@ -99,7 +99,7 @@ namespace sw
      * @details 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
      *          - `_listSkipPattern`: 정체성이 없는 파일. 골든은 기록 도구가 통째로 다시 쓰는 증거, `*.md` 는 출처 문서, `.clang-format` 은 도구 설정, `*.po` 는 번역가와 주고받는
      *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부, `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
-     *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다. 여러 원본이 함께 쓰는 산출물(`_store/` · `_skeletons/`)은 원본이 없어 경로로 가리킨다.
+     *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다. 여러 원본이 함께 쓰는 산출물(`shared_imports/`)은 원본이 없어 경로로 가리킨다.
      *            `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
      *          - `_listImportedFolder`: 임포트 원본 종류(원본 폴더 · 원본 확장자 · 산출물 접미사). `_listSourceExtension` 이 원본 확장자의 정본이다(임포터 · 에디터 종류 판정 · 파일 감시 ·
      *            가져오기 대화상자가 `isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
@@ -167,7 +167,7 @@ namespace sw
         [[nodiscard]] bool hasOwnIdentity( const DiskPath& absPath, string_view assetID ) const;
         /**
          * @brief 에셋 @p assetID 를 가리키는 참조 글입니다 — 정체성 @p guid 가 있으면 GUID 참조(`guid:<32자>`), 없고 정체성이 없는 파일(건너뛰는 패턴)이면 경로 글이다.
-         * @details 팩 색인(`AssetPackIndex`)이 같은 규칙으로 싣는다 — 원본 없는 산출물(내용 주소 공유 결과 `_store/` · 공유 스켈레톤 `_skeletons/`)은 GUID 줄이 없고 산출물끼리 경로로 가리킨다.
+         * @details 팩 색인(`AssetPackIndex`)이 같은 규칙으로 싣는다 — 원본 없는 산출물(내용 주소 공유 결과 `shared_imports/`)은 GUID 줄이 없고 산출물끼리 경로로 가리킨다.
          *          에셋을 가리키는 색인(머티리얼 태그 색인)은 이 글을 열쇠로 써서 팩과 같은 키를 쓴다.
          * @return 정체성이 있어야 하는 파일에 없으면 `NotFound` 입니다(경로로 대신하지 않는다 — `py -3 -m Scripts asset-ids --fix`).
          */

@@ -1,4 +1,4 @@
 <AnimationSet formatVersion="0">
-	<clip name="bow_idle" path="common/_store/clips/bow_idle_43203fc7f35caa62.animclip" />
-	<clip name="bow_shoot_bow" path="common/_store/clips/bow_shoot_bow_ca24f4a565f8be82.animclip" />
+	<clip name="bow_idle" path="common/shared_imports/clips/bow_idle_43203fc7f35caa62.animclip" />
+	<clip name="bow_shoot_bow" path="common/shared_imports/clips/bow_shoot_bow_ca24f4a565f8be82.animclip" />
 </AnimationSet>

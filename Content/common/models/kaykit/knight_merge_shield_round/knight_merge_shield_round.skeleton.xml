@@ -1,4 +1,4 @@
-<SkeletonVariant _base="common/_skeletons/skeleton_4500855496148516708.skeleton.xml" _pelvisBone="" _bPartial="false">
+<SkeletonVariant _base="common/shared_imports/skeletons/root_41bones_3e76403a294bff64.skeleton.xml" _pelvisBone="" _bPartial="false">
 	<_listAddedBone />
 	<_listBoneOverride />
 	<_listSocket />

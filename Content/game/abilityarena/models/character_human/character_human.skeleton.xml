@@ -1,4 +1,4 @@
-<SkeletonVariant _base="game/abilityarena/_skeletons/skeleton_14331094606919627115.skeleton.xml"
+<SkeletonVariant _base="game/abilityarena/shared_imports/skeletons/root_7bones_c6e2469d97f5f16b.skeleton.xml"
                  _pelvisBone=""
                  _bPartial="false">
 	<_listAddedBone />

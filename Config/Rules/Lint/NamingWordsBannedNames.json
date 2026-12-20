@@ -8381,6 +8381,7 @@
     "countDeniedOf": "test::AdminTestAudit::countDenied — 운영 감사의 거절 줄 수 세기는 AdminTestAudit 하나다",
     "kShadingMathPi": "kPi — 셰이더 원주율은 shader_shared.hlsli 의 kPi 하나다",
     "kModifierTwoPi": "kTwoPi — 셰이더 2π 는 shader_shared.hlsli 의 kTwoPi 하나다",
+    "kSharedSkeletonFolder": "ModelImportUtil::kSkeletonFolder — 공유 스켈레톤은 공유 저장소(ImportedAssetStore::kStoreFolderName)의 종류 폴더 하나다",
     "kCollisionDeformStride": "CollisionDeformModifier::kStride — 충돌 변형의 점 보폭은 모디파이어 형식의 상수 하나다",
     "findTagCount": "VectorUtil::findBy — 칸 하나로 원소를 찾는 일은 VectorUtil::findBy<&T::m> 하나다",
     "makeMemberOwnerName": "joinScope — 범위 이름 잇기는 TypeSpelling::joinScope 하나다(파서 TypeMap 도 쓴다)",
