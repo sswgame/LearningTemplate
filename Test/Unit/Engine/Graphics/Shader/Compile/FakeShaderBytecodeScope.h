@@ -14,17 +14,19 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 namespace sw
 {
-    /** @brief 셰이더 캐시 안을 바꾸는 테스트 창구입니다(`friend`). */
+    /** @brief 셰이더 캐시 안을 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). */
     struct ShaderCacheTestAccess
     {
         /** @brief @p cache 의 공급자를 @p pProvider 로 바꾸고 옛 공급자를 돌려줍니다. 진행 중인 로드를 기다린 뒤 메모리 캐시를 비운다. */
         static unique_ptr<IShaderBytecodeProvider> exchangeProvider( ShaderCacheSubsystem& cache, unique_ptr<IShaderBytecodeProvider> pProvider )
         {
-            cache.waitForLoadsInFlight();
+            test::ReflectedMethod<void()>::call( cache, "waitForLoadsInFlight" );
             cache.clearCache();
-            std::swap( cache._pProvider, pProvider );
+            std::swap( test::reflectedField<unique_ptr<IShaderBytecodeProvider>>( cache, "_pProvider" ), pProvider );
             return pProvider;
         }
     };

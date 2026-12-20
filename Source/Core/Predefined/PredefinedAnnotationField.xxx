@@ -177,6 +177,8 @@ REGISTER_ANNOTATION_FIELD( Property, Name, _name, Manual )
 REGISTER_ANNOTATION_FIELD( Property, ExternalKey, _externalKey, Manual )
 
 // ── FUNCTION ─────────────────────────────────────────────────────
+// 개발 구성에서만 부를 수 있는 메서드다(비공개 포함, 단독으로만 적는다). 배포 구성에는 호출 함수 · 이름이 없고, 인자 · 반환 형식이 반사 형식이 아니어도 된다. 테스트 · 개발 코드가 `TypeInfo::requireDevMethod` 로 부른다(언리얼 UFUNCTION 이 비공개여도 `ProcessEvent` 로 불리는 자리)
+REGISTER_ANNOTATION_FIELD( Function, DevOnly, _bDevOnly, Manual )
 REGISTER_ANNOTATION_FIELD( Function, Category, _category, Display )
 REGISTER_ANNOTATION_FIELD( Function, DisplayName, _displayName, Display )
 REGISTER_ANNOTATION_FIELD( Function, Tooltip, _tooltip, Display )

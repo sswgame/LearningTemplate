@@ -44,6 +44,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -172,9 +173,12 @@ namespace sw
 namespace sw
 {
     /** @class EconomyService @brief 경제 요청 처리기입니다. */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API EconomyService final : public OnlineProtocolService<EconomyService, EconomyProtocol>
     {
     public:
+        REFLECT_DEV_BODY();
+
         using LocalCallTable = OnlineLocalCallTable<OnlineResult<EconomyCallReply>>; ///< 같은 프로세스의 호출도 원격과 같은 모양(공통 범주는 `_errorCode`)으로 받는다
         using ReplyDelegate  = LocalCallTable::ReplyDelegate;
 
@@ -252,9 +256,8 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
-        friend struct EconomyServiceTestAccess; ///< 테스트만 예약 회차를 기다리지 않고 보존 검사를 돌린다 — 배포 공개 API 에 두지 않는다
-
-        /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. */
+        /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. 테스트는 개발 메서드로 예약 회차를 기다리지 않고 부른다. */
+        FUNCTION( DevOnly )
         void requestLedgerAudit();
 
         /** @brief 잔액 변경 알림 창구입니다. 서비스의 `notifyBalancesChanged` 로 넘깁니다. 서비스가 멤버로 들어 수명이 같다. */

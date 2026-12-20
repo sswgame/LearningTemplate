@@ -17,6 +17,8 @@
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class RHIDrawDiagnostics;
@@ -25,9 +27,12 @@ namespace sw
      * @class RHIContractValidator
      * @brief 파일 머리말 참고. 검사는 `kEnabled`(배포가 아닌 구성)일 때만 돈다(텍스처 쓰임 기록은 늘). 아무 스레드에서 불러도 된다(로그마다 잠근다).
      */
+    REFLECT( DevOnly )
     class SW_API RHIContractValidator
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 검사를 도는 구성인가. 배포 구성은 텍스처 쓰임 밖의 사실을 적지 않는다. */
         static constexpr bool kEnabled = build::kShipping == false;
 
@@ -105,15 +110,15 @@ namespace sw
         }
 
     private:
-        friend struct RHIDeviceTestAccess; ///< 테스트만 쓰임 기록의 판정을 직접 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
-
         void beginConstantBufferFrame();
         bool recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics );
         void recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat );
         void recordTextureUploadInternal( RHITextureHandle texture, const utf8* pWhat );
 
     private:
-        RHIUploadLog<RHIBufferHandle>                              _bufferUploads;                        ///< 지금 기록하는 프레임이 쓰는 버퍼
+        PROPERTY( Transient )                         ///< 테스트가 쓰임 기록의 판정을 직접 본다(개발 구성 칸)
+        RHIUploadLog<RHIBufferHandle> _bufferUploads; ///< 지금 기록하는 프레임이 쓰는 버퍼
+        PROPERTY( Transient )
         RHIUploadLog<RHITextureHandle>                             _textureUploads;                       ///< 지금 기록하는 프레임이 쓰는 텍스처(쓰임은 배포 구성도 적는다)
         unordered_set<RHIBufferOffsetKey> _setConstantBufferWrites SW_GUARDED_BY( _constantBufferMutex ); ///< 이번 프레임에 쓴 상수 버퍼 구간(병렬 기록 워커가 함께 적는다)
         mutex                                                      _constantBufferMutex;

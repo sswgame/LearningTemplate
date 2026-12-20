@@ -143,6 +143,12 @@ namespace sw
         {
             _listDevProperty.emplace_back( desc._pDevProperty[index] );
         }
+        _listDevMethod.reserve( desc._devMethodCount );
+        for ( uint32 index = 0; index < desc._devMethodCount; ++index )
+        {
+            const DevMethodDesc& method = desc._pDevMethod[index];
+            _listDevMethod.push_back( DevMethodInfo{ hashed_string( method._pName ), method._signatureKey, method._pInvoke } );
+        }
         _listEvent.reserve( desc._eventCount );
         for ( uint32 index = 0; index < desc._eventCount; ++index )
         {
@@ -221,6 +227,7 @@ namespace sw
         , _listEvent{}
         , _listRemovedField{}
         , _listDevProperty{}
+        , _listDevMethod{}
         , _ownInterfaces{}
         , _metadata{}
         , _derived{}
@@ -343,6 +350,7 @@ namespace sw
         _listEvent            = std::forward<TSource>( source )._listEvent;
         _listRemovedField     = std::forward<TSource>( source )._listRemovedField;
         _listDevProperty      = std::forward<TSource>( source )._listDevProperty;
+        _listDevMethod        = std::forward<TSource>( source )._listDevMethod;
         _ownInterfaces        = other._ownInterfaces;
         _metadata             = std::forward<TSource>( source )._metadata;
         _typeID               = other._typeID;
@@ -590,6 +598,7 @@ namespace sw
     {
         _listProperty.clear();
         _listDevProperty.clear(); // 비트 필드 · 컨테이너 함수가 내린 모듈 코드를 가리킨다
+        _listDevMethod.clear();   // 호출 함수가 내린 모듈 코드를 가리킨다
         _listMethod.clear();
         _listEvent.clear();
         clearInheritedProperties();
@@ -725,5 +734,22 @@ namespace sw
         if ( pProperty == nullptr )
             reportFatalError( "TypeInfo %# has no property %# - code names it, so the name or the PROPERTY() is wrong", _name.c_str(), propertyNameOrAlias.c_str() );
         return *pProperty;
+    }
+
+    const DevMethodInfo& TypeInfo::requireDevMethod( const hashed_string& methodName, uint64 signatureKey ) const
+    {
+        const DevMethodInfo* pMethod = nullptr;
+        for ( const TypeInfo* pLevel : getTypeChain() )
+        {
+            pMethod = VectorUtil::findIf( pLevel->_listDevMethod, [&methodName]( const DevMethodInfo& method )
+            { return method._name == methodName; } );
+            if ( pMethod != nullptr )
+                break;
+        }
+        if ( pMethod == nullptr )
+            reportFatalError( "TypeInfo %# has no dev method %# - code names it, so the name or the FUNCTION( DevOnly ) is wrong", _name.c_str(), methodName.c_str() );
+        if ( pMethod->_signatureKey != signatureKey )
+            reportFatalError( "TypeInfo %# dev method %# is called with another signature than its declaration - the arguments would be read as the wrong types", _name.c_str(), methodName.c_str() );
+        return *pMethod;
     }
 } // namespace sw

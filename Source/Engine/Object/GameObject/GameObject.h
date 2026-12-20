@@ -53,12 +53,11 @@ namespace sw
         friend class GameObjectManager;
         friend class GameObjectRegistry; ///< 만들 때 id, 소유 매니저, 목록 인덱스를 기록한다
         friend class ObjectStateSerializer;
-        friend class SceneComponent;        ///< 붙이고 뗄 때 소유 오브젝트의 계층 활성을 다시 맞춘다
-        friend class TickRegistry;          ///< 틱 항목과 그룹 인덱스를 만들고 지운다
-        friend class TickStageGraph;        ///< 선행 조건 스테이지를 지을 때 틱 항목을 읽는다
-        friend class TickContext;           ///< 틱 디스패치가 컨텍스트를 세울 때 매니저를 잡는다(`getMutableManager` 의 틱 단언을 지나지 않는다)
-        friend class Component;             ///< 구조 변경 미루기(`Component::deferIfStructureFrozen`)는 틱 중에도 매니저 큐에 건다
-        friend struct GameObjectTestAccess; ///< 테스트만 수명 단계를 직접 부른다 — 배포 공개 API 에 두지 않는다
+        friend class SceneComponent; ///< 붙이고 뗄 때 소유 오브젝트의 계층 활성을 다시 맞춘다
+        friend class TickRegistry;   ///< 틱 항목과 그룹 인덱스를 만들고 지운다
+        friend class TickStageGraph; ///< 선행 조건 스테이지를 지을 때 틱 항목을 읽는다
+        friend class TickContext;    ///< 틱 디스패치가 컨텍스트를 세울 때 매니저를 잡는다(`getMutableManager` 의 틱 단언을 지나지 않는다)
+        friend class Component;      ///< 구조 변경 미루기(`Component::deferIfStructureFrozen`)는 틱 중에도 매니저 큐에 건다
 
     public:
         REFLECT_BODY();
@@ -479,6 +478,7 @@ namespace sw
         /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectRegistry::beginPlay`)가 부른다. */
         void beginPlay();
         /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). 저장소(`GameObjectRegistry::endPlay`)가 부른다. */
+        FUNCTION( DevOnly )
         void endPlay();
         /** @brief 소유 컴포넌트를 모두 해제합니다(직렬화 복원용). 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
         void clearComponents();

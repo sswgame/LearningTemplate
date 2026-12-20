@@ -313,7 +313,9 @@ namespace sw
         , _bExported{ SW_FALSE }
         , _reserved{ 0 }
     {
-        if ( type._bAbstract == SW_TRUE || type._bStatic == SW_TRUE )
+        // 개발 전용 형식은 이름으로 만드는 길이 없다(비공개 칸 · 메서드를 읽는 선언일 뿐) — 생성자 인자 형식이 반사 형식이 아니어도 등록이 서게 생성자를 모으지 않는다.
+        const bool bNeverCreated = type._bAbstract == SW_TRUE || type._bStatic == SW_TRUE;
+        if ( bNeverCreated || type._bDevOnly == SW_TRUE )
             _bSkipConstructors = SW_TRUE;
     }
 
@@ -878,6 +880,12 @@ namespace sw
         // FUNCTION() 은 선언에 붙는 속성이다 — 없으면 리플렉션 함수가 아니다.
         if ( functionSpelling.empty() )
             return;
+        // `FUNCTION( DevOnly )` 는 인자 · 반환 형식을 반사하지 않는 개발 구성 메서드다 — 서명은 생성 코드가 선언에서 읽는다.
+        if ( StringUtil::trim( AnnotationLookup::annotationArgumentText( functionSpelling, annotation::kFunction._pPrefix ) ) == "DevOnly" )
+        {
+            collectDevMethod( cursor );
+            return;
+        }
 
         const ParserSession& session = *_pSession;
         ParsedFunctionInfo   method;
@@ -905,6 +913,13 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
+        if ( method._bDevOnly == SW_TRUE )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevOnlyAlone", CursorReader::makeSourceSite( cursor ),
+                                    "FUNCTION( DevOnly ) '%#' is written alone - a dev method has no other key (its parameters are not reflected, so no display, net role or command applies).", owner );
+            _bHasError = SW_TRUE;
+            return;
+        }
         const bool bComponentOwner = isDerivedFromComponent( clang_getCursorSemanticParent( cursor ), session._config );
         if ( PropertyResolver::resolveComponentHandleParameters( method, bComponentOwner, owner, CursorReader::makeSourceSite( cursor ) ) == false )
         {
@@ -912,6 +927,38 @@ namespace sw
             return;
         }
         _pType->_listMethod.push_back( std::move( method ) );
+    }
+
+    void MemberCollector::collectDevMethod( const CXCursor cursor )
+    {
+        ParsedFunctionInfo method;
+        method._name     = CursorReader::getCursorSpelling( cursor );
+        method._bStatic  = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
+        method._bConst   = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
+        method._bDevOnly = SW_TRUE;
+        _pType->_listDevMethod.push_back( std::move( method ) );
+    }
+
+    bool MemberCollector::validateDevMethods() const
+    {
+        // 개발 메서드는 이름 하나로 부른다 — 같은 이름의 다른 선언(겹침 · 일반 FUNCTION)이 있으면 어느 것인지 가를 수 없다. 서명은 생성 코드가 `&Self::이름` 으로 읽으므로 겹침은 컴파일에서도 멈춘다.
+        bool bValid = true;
+        for ( const ParsedFunctionInfo& method : _pType->_listDevMethod )
+        {
+            size_t declarationCount = 0;
+            for ( const ParsedMethodSignature& signature : _listMethodSignature )
+            {
+                declarationCount += signature._name == method._name ? 1 : 0;
+            }
+            if ( declarationCount > 1 )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevOnlyOverloaded", _pType->_site,
+                                        "FUNCTION( DevOnly ) '%#' shares its name with another method of '%#' - a dev method is found by name, so give it a unique name.", method._name.c_str(),
+                                        _pType->_fullyQualifiedName );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     void MemberCollector::recordMethodSignature( const CXCursor cursor, const string& name )
@@ -1051,6 +1098,8 @@ namespace sw
         if ( DeclarationValidator::validateTickMode( *_pType ) == false )
             _bHasError = SW_TRUE;
         if ( validateInterfaces() == false )
+            _bHasError = SW_TRUE;
+        if ( validateDevMethods() == false )
             _bHasError = SW_TRUE;
         if ( validateStateDeclarations( recordCursor ) == false )
             _bHasError = SW_TRUE;

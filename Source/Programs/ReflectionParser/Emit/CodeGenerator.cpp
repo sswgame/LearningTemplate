@@ -384,6 +384,15 @@ namespace sw
         // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(`ReflectGenerated.h` 는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Serialization/Serializer/StateIO.h\"\n\n" );
+        // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
+        const bool bDevMethod = VectorUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
+        { return typeInfo._listDevMethod.empty() == false; } );
+        if ( bDevMethod )
+        {
+            buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
+            buffer.append( "#include \"Foundation/Reflection/DevMethodSignature.h\"\n" );
+            buffer.appendFormat( "%#\n\n", emitdirective::kEndif );
+        }
         buffer.append( emitdirective::kGeneratedNsOpen );
         for ( size_t typeIndex = 0; typeIndex < _header._listType.size(); ++typeIndex )
         {
@@ -554,6 +563,35 @@ namespace sw
         }
         emit.pop();
         emit.line( "};" );
+    }
+
+    void CodeGenerator::emitDevMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
+    {
+        // 서명은 선언 한 곳에서 읽는다(`decltype( &Self::이름 )`, 계산하지 않는 식). 함수 주소를 상수 식에 쓰지 않고 캡처 없는 람다로 부른다 — 내보낸 클래스의 멤버 주소는 가져오는 DLL 에서 상수가 아닐 수 있다.
+        // 비공개여도 이 등록기가 `REFLECT_BODY()` 의 friend 라 닿고, 람다 본문은 그 접근을 물려받는다.
+        emit.line( emitdirective::kIfNotShipping );
+        emit.line( "static constexpr DevMethodDesc kDevMethods[] =" );
+        emit.line( "{" );
+        emit.push();
+        for ( const ParsedFunctionInfo& method : typeInfo._listDevMethod )
+        {
+            const bool bStatic = method._bStatic != SW_FALSE;
+            emit.linef( "{ %#, ::sw::DevMethodSignature<decltype( &Self::%# )>::kKey,", CodeEmit::quoted( method._name ), method._name );
+            emit.push();
+            emit.line( "[]( void* pObject, void* const* ppArgument, void* pResult )" );
+            emit.line( "{" );
+            emit.push();
+            if ( bStatic )
+                emit.line( "(void)pObject;" );
+            emit.linef( "::sw::DevMethodSignature<decltype( &Self::%# )>::invoke( ppArgument, pResult, [%#]( auto&&... argument ) -> decltype( auto )", method._name, bStatic ? "" : "pObject" );
+            emit.linef( "{ return %#%#( std::forward<decltype( argument )>( argument )... ); } );", bStatic ? "Self::" : "static_cast<Self*>( pObject )->", method._name );
+            emit.pop();
+            emit.line( "} }," );
+            emit.pop();
+        }
+        emit.pop();
+        emit.line( "};" );
+        emit.line( emitdirective::kEndif );
     }
 
     void CodeGenerator::emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
@@ -747,6 +785,14 @@ namespace sw
         {
             emitMethodList( emit, typeInfo );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kMethods" ) );
+        }
+        // 개발 메서드 표도 개발 구성에만 든다(칸 표와 같은 자리). 사슬 끝은 늘 `withLayoutSchema` 다.
+        if ( typeInfo._listDevMethod.empty() == false )
+        {
+            emitDevMethodList( emit, typeInfo );
+            listPart.push_back( emitdirective::kIfNotShipping );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withDevMethods", "kDevMethods" ) );
+            listPart.push_back( emitdirective::kEndif );
         }
         _layoutSchema.emitRegistration( emit, typeIndex );
         listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", "&s_layoutSchema" ) );

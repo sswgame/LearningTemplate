@@ -15,6 +15,14 @@
 
 namespace sw
 {
+    /** @brief `TypeInfo` 가 든 개발 메서드 한 줄입니다(`DevMethodDesc` 의 이름을 해시 문자열로 옮긴 것, 호출 형식은 `DevMethodDesc::InvokeFunction` 과 같다). */
+    struct DevMethodInfo
+    {
+        hashed_string _name;
+        uint64        _signatureKey;
+        void ( *_pInvoke )( void* pObject, void* const* ppArgument, void* pResult );
+    };
+
     /**
      * @brief 상속 포함 프로퍼티 목록의 읽기 뷰입니다(`TypeInfo::getPropertiesWithBase`). 원소는 그 프로퍼티를 선언한 타입의 `_listProperty` 에 있습니다.
      * @details 상속된 프로퍼티는 선언 타입의 원소를 가리키므로, 다른 타입의 등록이나 해제에 영향을 받지 않습니다.
@@ -381,6 +389,12 @@ namespace sw
          */
         vector<PropertyInfo> _listDevProperty;
         /**
+         * @brief 개발 구성 메서드입니다 — `FUNCTION( DevOnly )` 를 단 메서드(비공개 포함, 생성 코드 `TypeDesc::withDevMethods`). 인자를 반사 형식으로 받지 않는 불투명 호출이다(`DevMethodDesc`).
+         * @details `_listMethod` · `findMethod` 와 따로라 콘솔 · 이벤트 묶기 · 원격 호출 · 인스펙터가 보지 않고, 테스트 · 개발 코드의 `requireDevMethod` 만 찾는다. 배포 구성은 생성 코드가
+         *          표를 내지 않아 늘 비어 있다(분기는 생성 코드에만 둔다, 린트 `dev-macros`).
+         */
+        vector<DevMethodInfo> _listDevMethod;
+        /**
          * @brief 이 형식이 선언한 인터페이스 표입니다(`REFLECT_INTERFACE( I, _port )` 한 줄 = 한 칸, 생성 코드가 채운다). 조상까지 합친 표는 `getInterfacesWithBase`.
          * @details 직렬화하지 않는다 — 형식의 성질이다(언리얼 `UClass::Interfaces` 와 같은 자리).
          */
@@ -600,6 +614,11 @@ namespace sw
          * @details 도구가 런타임 형식의 private PROPERTY 를 getter 없이 읽고 쓸 때 쓴다(베이커 · 에디터, 언리얼 `FindFProperty` + check). 이름이 틀리면 데이터 문제가 아니라 코드 결함이라 폴백하지 않는다.
          */
         const PropertyInfo& requireProperty( const hashed_string& propertyNameOrAlias ) const;
+        /**
+         * @brief 코드가 이름을 적어 부르는 개발 메서드입니다(`FUNCTION( DevOnly )`, 자기부터 기반으로 올라가며 찾는다 — 파생이 이긴다). 이름이 없거나 서명 키(`DevMethodSignature<…>::kKey`)가 다르면 치명 오류로 멈춘다.
+         * @details 테스트가 비공개 함수를 부르는 길이다(`test::ReflectedMethod`). 키가 다르면 인자 주소를 엉뚱한 형식으로 읽게 되므로 폴백하지 않는다.
+         */
+        const DevMethodInfo& requireDevMethod( const hashed_string& methodName, uint64 signatureKey ) const;
 
         /**
          * @brief 프로퍼티를 순회합니다. bIncludeBase 가 true 이면 상속 체인을 포함합니다.

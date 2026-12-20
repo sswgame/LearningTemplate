@@ -3,6 +3,10 @@
 // EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
 // EXPECT-GEN: offsetof( Self, _hidden )
 // EXPECT-GEN: .withDevProperties( kDevProperties )
+// EXPECT-GEN: static constexpr DevMethodDesc kDevMethods[] =
+// EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::addHidden )>::kKey
+// EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::readFixed )>::invoke( ppArgument, pResult, []
+// EXPECT-GEN: .withDevMethods( kDevMethods )
 // EXPECT-TYPE: sw::fixture::DevOnlyType
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -18,6 +22,12 @@ namespace sw::fixture
         REFLECT_DEV_BODY();
 
     private:
+        // 개발 메서드(`FUNCTION( DevOnly )`)는 비공개여도 된다 — 서명은 선언에서 읽고 인자 · 반환 형식은 반사 형식이 아니어도 된다.
+        FUNCTION( DevOnly )
+        void addHidden( uint32 amount, const DevOnlyType& other ) { _hidden += amount + other._hidden; }
+        FUNCTION( DevOnly )
+        static uint32 readFixed() { return 7u; }
+
         PROPERTY( Transient )
         uint32 _hidden{ 0 };
     };

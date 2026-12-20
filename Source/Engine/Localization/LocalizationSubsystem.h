@@ -29,6 +29,8 @@
 #include "Engine/Localization/TimeZoneInfo.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class LocalizedTextArena;
@@ -80,11 +82,12 @@ namespace sw
      *          의사 문화권(`qps_ploc`, `qps_plocm`, 문화권 테이블의 `pseudo`)은 원문을 변환해 만든 테이블이고 Dev 빌드에서만 고를 수 있습니다.
      *          조회가 돌려주는 `const utf8*` 는 이 관리자가 든 추가 전용 저장소(`LocalizedTextArena`)에 있어 다시 읽기와 언어 변경 뒤에도 유효합니다.
      */
+    REFLECT( DevOnly )
     class SW_API LocalizationSubsystem : public Subsystem
     {
-        friend struct LocalizationManagerTestAccess;
-
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 서브시스템 이름입니다. 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)은 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "Localization" );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 표시 글
@@ -251,8 +254,7 @@ namespace sw
          */
         [[nodiscard]] Subscription registerLanguageChangedCallback( const LanguageChangedCallback& callback );
 
-    private:
-        /** @brief 로드한 프로젝트 하나입니다. 읽은 문서와 그 파일 경로를 가집니다. */
+        /** @brief 로드한 프로젝트 하나입니다. 읽은 문서와 그 파일 경로를 가집니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_listProject` 의 원소 형식을 이름으로 쓴다. */
         struct MountedProject
         {
             LocalizationProject                  _project;
@@ -265,6 +267,7 @@ namespace sw
             map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
         };
 
+    private:
         /**
          * @brief 프로젝트 파일 하나를 읽어 @p outProject 의 프로젝트 · 경로를 채웁니다(두 읽기 길의 머리). 읽지 못하면 오류를 남기고 false 입니다.
          * @details 프로젝트 · 표는 id 없이 글로 읽는다(`AssetComposer` 의 덮어쓰기 층을 얹지 않는다). 글의 덮어쓰기는 키 단위로 프로젝트 차례와 낱개 표(`rebuildTablesLocked`)가,
@@ -276,6 +279,7 @@ namespace sw
         /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
+        FUNCTION( DevOnly )
         [[nodiscard]] bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
         /**
          * @brief 쿠킹본으로 올린 프로젝트의 이진 표를 지금 조회 사슬에 맞춥니다 — 사슬에 든 것은 읽고 빠진 것은 내린 뒤 실행 테이블을 다시 채운다.
@@ -308,6 +312,7 @@ namespace sw
         [[nodiscard]] bool syncModuleProjectsInternal();
 
     private:
+        PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
         mutable shared_mutex         _mutex;
         string _currentLanguage      SW_GUARDED_BY( _mutex );
         string _fallbackLanguage     SW_GUARDED_BY( _mutex );
@@ -315,7 +320,8 @@ namespace sw
         CultureTable _cultureTable   SW_GUARDED_BY( _mutex );
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
         /// @brief 지금 문화권의 형식 데이터입니다. 사슬을 다시 셀 때만 새 스냅숏으로 바꾸고, 포맷은 포인터만 복사해 잠금 밖에서 읽는다(ICU `Locale` 처럼 불변 공유).
-        shared_ptr<const CultureInfo> _currentCulture  SW_GUARDED_BY( _mutex );
+        shared_ptr<const CultureInfo> _currentCulture SW_GUARDED_BY( _mutex );
+        PROPERTY( Transient )
         vector<MountedProject> _listProject            SW_GUARDED_BY( _mutex );
         map<string, TranslationTable> _mapLooseTable   SW_GUARDED_BY( _mutex );
         unique_ptr<LocalizedTextArena>                 _pTextArena; ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
@@ -323,6 +329,7 @@ namespace sw
         vector<string> _listLookupCulture              SW_GUARDED_BY( _mutex );
         /// @brief 충돌 검사(`validateKeyHashesLocked`)의 키 해시입니다. 실행은 늘 `LocalizationKeyIndex::computeHash` 이고, 실제 64 비트 충돌은 만들 수 없어
         ///        테스트(`LocalizationManagerTestAccess`)만 바꿔 검사가 지는 길을 지나간다. 실행 표의 해시는 이것과 상관없다.
+        PROPERTY( Transient )
         LocalizationKeyIndex::KeyHashFunction _pCheckKeyHash;
 
         mutable mutex                         _missingMutex;

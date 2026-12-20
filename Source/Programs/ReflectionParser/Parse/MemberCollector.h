@@ -69,6 +69,13 @@ namespace sw
         void collectConstructor( CXCursor cursor, const string& functionSpelling );
         /** @brief FUNCTION 이 붙은 메서드를 수집합니다. */
         void collectMethod( CXCursor cursor, const string& functionSpelling );
+        /**
+         * @brief `FUNCTION( DevOnly )` 메서드를 개발 구성 목록(`ParsedTypeInfo::_listDevMethod`)에 모읍니다. 인자 · 반환 형식은 읽지 않는다(반사하지 않는다).
+         * @details 비공개여도 된다 — 생성 코드는 `REFLECT_BODY()` 가 연 `Registrar` 안에서 `&Self::이름` 으로 서명을 읽고 부른다.
+         */
+        void collectDevMethod( CXCursor cursor );
+        /** @brief 개발 메서드의 이름이 이 타입의 다른 메서드와 겹치지 않는지 봅니다(이름 하나로 찾는다). */
+        [[nodiscard]] bool validateDevMethods() const;
         /** @brief 메서드의 이름 · 인자 타입을 적어 둡니다. FUNCTION 이 없어도 — `RepNotify` 처럼 애노테이션이 이름으로 가리킬 수 있다. */
         void recordMethodSignature( CXCursor cursor, const string& name );
         /** @brief `REFLECT_INTERFACE` 표식 함수의 애노테이션(`REFLECT_INTERFACE;I,_port`)을 내보내기 한 줄로 모읍니다. */

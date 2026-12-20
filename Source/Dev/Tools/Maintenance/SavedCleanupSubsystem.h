@@ -74,18 +74,17 @@ namespace sw
             void validate( ValidationContext& context ) const;
         };
 
-    private:
-        friend struct SavedCleanupTestAccess; // private 정적 함수 · 상수(`removeEndedTrashPiles` · `kTrashRecordFileName`)를 테스트가 부른다
-
-        /** @brief 파일 세션 폴더 안의 버릴 더미 기록입니다 — 더미 경로 한 줄. 남아 있으면 그 세션 폴더도 남아 다음 기동이 더미를 거둔다. */
+        /** @brief 파일 세션 폴더 안의 버릴 더미 기록입니다 — 더미 경로 한 줄. 남아 있으면 그 세션 폴더도 남아 다음 기동이 더미를 거둔다. 값 상수라 공개한다(테스트가 같은 이름의 기록을 쓴다). */
         static constexpr const utf8* kTrashRecordFileName = "SavedTrash";
 
+    private:
         /** @brief 규칙대로 오래된 산출물을 이 프로세스의 더미로 옮기고 더미를 비웁니다(일꾼 스레드 본문). */
         static void run( const StopToken& stopToken );
         /**
          * @brief @p sessionsRoot 아래 주인이 끝난 파일 세션의 더미 기록을 그 세션의 잠금을 쥔 채 거둡니다 — 기록에 적힌 @p saved 아래 더미만 지운다.
-         * @details 둘이 한 더미를 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다. 잠금을 잡은 한 프로세스만 지운다. 멈추라 하면 남은 더미를 다음 기동에 둔다.
+         * @details 둘이 한 더미를 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다. 잠금을 잡은 한 프로세스만 지운다. 멈추라 하면 남은 더미를 다음 기동에 둔다. 테스트는 개발 메서드로 부른다.
          */
+        FUNCTION( DevOnly )
         static void removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& saved, const StopToken& stopToken );
 
         thread _worker; ///< 지우는 스레드 — 종료가 멈추라 하고 합류한다

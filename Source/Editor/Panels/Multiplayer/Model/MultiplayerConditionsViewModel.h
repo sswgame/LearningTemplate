@@ -16,6 +16,8 @@
 
 #include "Engine/Config/NetEmulationPresetTable.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /** @brief Conditions 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
@@ -32,9 +34,19 @@ namespace sw::editor
      * @class MultiplayerConditionsViewModel
      * @brief Conditions 탭의 ViewModel 입니다. 파일 머리말 참고. 명령의 @p bApplyToAll 이 참이면 대상 대신 모든 프로세스에 보냅니다.
      */
+    REFLECT( DevOnly )
     class MultiplayerConditionsViewModel
     {
     public:
+        REFLECT_DEV_BODY();
+
+        /** @brief 프로세스 하나의 패널 값입니다. 값 구조체뿐이라 공개하고, 테스트가 `findLink` 의 반환 형식을 이름으로 쓴다. */
+        struct ProcessLink
+        {
+            EditorNetEmulationParams _up{};
+            EditorNetEmulationParams _down{};
+        };
+
         MultiplayerConditionsViewModel();
 
         /** @brief 대상 @p targetIndex 의 패널 값을 채웁니다. 세션이 돌지 않거나 대상이 없으면 패널 값을 지우고 `_bActive` 가 거짓입니다. 프리셋 표는 처음 쓸 때 한 번 읽습니다. */
@@ -53,23 +65,17 @@ namespace sw::editor
         void refreshStats( int32 targetIndex, bool bApplyToAll );
 
     private:
-        /** @brief 프로세스 하나의 패널 값입니다. */
-        struct ProcessLink
-        {
-            EditorNetEmulationParams _up{};
-            EditorNetEmulationParams _down{};
-        };
-
-        friend struct MultiplayerConditionsViewModelTestAccess; ///< 테스트만 패널 값 칸을 세운다 — 세션 없이 모두 적용의 칸 규칙을 본다
-
         /** @brief 대상(또는 모두)에 명령 한 줄을 보냅니다. 끝난 프로세스는 경고로 알립니다. */
         void sendToTargets( int32 targetIndex, bool bApplyToAll, const string& command );
-        /** @brief 모든 프로세스의 @p direction 쪽 패널 값을 @p params 로 둡니다(모두에 보낼 때). */
+        /** @brief 모든 프로세스의 @p direction 쪽 패널 값을 @p params 로 둡니다(모두에 보낼 때). 테스트는 개발 메서드로 세션 없이 부른다. */
+        FUNCTION( DevOnly )
         void spreadLink( NetEmulationDirection direction, const EditorNetEmulationParams& params );
-        /** @brief 대상의 패널 값입니다. 번호가 없으면 nullptr 입니다(gather 가 세션 프로세스 수로 맞춘다). */
+        /** @brief 대상의 패널 값입니다. 번호가 없으면 nullptr 입니다(gather 가 세션 프로세스 수로 맞춘다). 테스트는 개발 메서드로 부른다. */
+        FUNCTION( DevOnly )
         ProcessLink* findLink( int32 targetIndex );
 
     private:
+        PROPERTY( Transient )
         vector<ProcessLink>     _listLink;
         NetEmulationPresetTable _presetTable;
         uint16                  _sessionPort;               ///< `_listLink` 가 맞춰진 세션(포트) — 바뀌면 지운다

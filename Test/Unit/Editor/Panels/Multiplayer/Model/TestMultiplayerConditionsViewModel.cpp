@@ -4,23 +4,32 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerConditionsViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). 세션이 세우는 프로세스 칸을 직접 세운다. */
-    struct MultiplayerConditionsViewModelTestAccess
-    {
-        static void resizeLinks( MultiplayerConditionsViewModel& model, size_t processCount ) { model._listLink.resize( processCount ); }
-        static void spreadLink( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const EditorNetEmulationParams& params ) { model.spreadLink( direction, params ); }
-        static const EditorNetEmulationParams& getSendLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return model.findLink( processIndex )->_up; }
-        static const EditorNetEmulationParams& getReceiveLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return model.findLink( processIndex )->_down; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMultiplayerConditionsViewModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @brief 안을 보는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 세션이 세우는 프로세스 칸을 직접 세운다. */
+    struct MultiplayerConditionsViewModelTestAccess
+    {
+        using ProcessLink = MultiplayerConditionsViewModel::ProcessLink;
+
+        static void resizeLinks( MultiplayerConditionsViewModel& model, size_t processCount ) { test::reflectedField<vector<ProcessLink>>( model, "_listLink" ).resize( processCount ); }
+        static void spreadLink( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const EditorNetEmulationParams& params )
+        {
+            test::ReflectedMethod<void( NetEmulationDirection, const EditorNetEmulationParams& )>::call( model, "spreadLink", direction, params );
+        }
+        static const EditorNetEmulationParams& getSendLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_up; }
+        static const EditorNetEmulationParams& getReceiveLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_down; }
+
+    private:
+        static ProcessLink* findLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return test::ReflectedMethod<ProcessLink*( int32 )>::call( model, "findLink", processIndex ); }
+    };
+} // namespace
 
 /** @brief [MultiplayerConditionsViewModelTest] 모두에 보낸 한 방향 값은 모든 프로세스의 그 방향 패널 값이 된다 — 대상 칸만 바꾸면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다 */
 SW_TEST_CASE( MultiplayerConditionsViewModelTest, ApplyToAllStoresTheValueForEveryProcess )

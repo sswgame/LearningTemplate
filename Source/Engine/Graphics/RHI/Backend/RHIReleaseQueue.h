@@ -15,6 +15,8 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIFrameCompletion.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -33,9 +35,12 @@ namespace sw
      * @details 키는 하나다 — GPU 가 끝낸 시리얼. CPU 프레임 수를 세어 짐작하는 길은 두지 않는다(그 길은 해제 지연과 프레임 인 플라이트 수가 우연히 같아야 안전했다).
      *          프레임 해제의 키는 `RHIFrameFenceRing::getRecordingSerial()`(어느 스레드에서나 원자 읽기)이다. 언리얼 `FRHIResource` 지연 삭제도 펜스 기준이다(기억에 의존한 비교).
      */
+    REFLECT( DevOnly )
     class SW_API RHIReleaseQueue
     {
     public:
+        REFLECT_DEV_BODY();
+
         // ------------------------------------------------------------------------------
         // 1) 수명: 소멸 시 abandonAll
         // ------------------------------------------------------------------------------
@@ -90,8 +95,6 @@ namespace sw
         uint32 getPendingReleaseCount() const;
 
     private:
-        friend struct RHIDeviceTestAccess; ///< 테스트가 통지를 하나씩 부른다 — 배포 공개 API 에 꺼내는 길을 두지 않는다
-
         /** @brief `makeKeepAlive` 의 함수 객체입니다. 부르면 아무것도 하지 않고, 델리게이트가 지워질 때 `_owned` 가 놓인다. */
         template <class Owned>
         struct KeepAlive
@@ -113,13 +116,15 @@ namespace sw
         void runReleases( const vector<ReleaseEntry>& listEntry );
 
     private:
-        RHIRetireList<ReleaseEntry> _listGPUEntry                      SW_GUARDED_BY( _spinLock ); ///< 키 = 지나야 할 GPU 펜스 값
+        RHIRetireList<ReleaseEntry> _listGPUEntry SW_GUARDED_BY( _spinLock );                      ///< 키 = 지나야 할 GPU 펜스 값
+        PROPERTY( Transient )                                                                      ///< 테스트가 통지를 하나씩 꺼낸다(개발 구성 칸)
         RHIRetireList<RHIFrameCompletionDelegate> _listCompletionEntry SW_GUARDED_BY( _spinLock ); ///< 키 = 지나야 할 GPU 펜스 값
         /// @brief tick 이 완료된 콜백을 옮겨 담는 임시 버퍼입니다. 잠금 밖에서 부르려고 옮깁니다. 프레임마다 다시 채워 용량이 남습니다.
         ///        `_spinLock` 안에서만 꺼내고 돌려놓습니다. tick 은 여러 스레드에서 올 수 있습니다(DX12 업로드 펜스 대기).
         vector<ReleaseEntry> _listReadyScratch                    SW_GUARDED_BY( _spinLock );
         vector<RHIFrameCompletionDelegate> _listCompletionScratch SW_GUARDED_BY( _spinLock ); ///< 통지 쪽 같은 용도의 임시 버퍼
-        mutable SpinLock                                          _spinLock;
-        RHIMemoryTracker*                                         _pTracker; ///< `enqueueResource` 가 줄일 추적기(없으면 null)
+        PROPERTY( Transient )
+        mutable SpinLock  _spinLock;
+        RHIMemoryTracker* _pTracker; ///< `enqueueResource` 가 줄일 추적기(없으면 null)
     };
 } // namespace sw
