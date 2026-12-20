@@ -203,12 +203,12 @@ namespace sw
          */
         uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxCount );
         /**
-         * @brief 이번 프레임 텍스처 @p listRelativePath 의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 화면 크기가 0 이하면 알리지 않습니다.
+         * @brief 이번 프레임 텍스처 @p listCacheKey(`AssetIndex::toCacheKey` 를 이미 거친 열쇠 — 프레임마다 다시 정규화하지 않는다)의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 화면 크기가 0 이하면 알리지 않습니다.
          * @details 텍스처 밉 요청 우선순위다(계획 PreloadAndLOD P10 — 언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).
          *          `updateStreaming` 이 위쪽 밉을 기다리는 줄을 우선순위가 급한 것 → 화면 크기의 내림차순(알리지 않은 것은 `Lowest` · 0, 같으면 먼저 읽힌 순)으로 정렬해 쓰고 알림을 비운다 — 한 프레임 안의 값이다.
          *          우선순위는 그대로 밉 구간 읽기의 IO 우선순위다(셀 내용 읽기와 같은 큐 · 같은 규칙).
          */
-        void recordStreamingDemand( const vector<string>& listRelativePath, const TextureStreamingDemand& demand );
+        void recordStreamingDemand( const vector<string_view>& listCacheKey, const TextureStreamingDemand& demand );
         /** @brief 밉 스트리밍 줄의 사본입니다(게임 스레드 · 개발 도구 — 잠금 하나 동안 복사한다). */
         [[nodiscard]] TextureStreamingQueueSnapshot captureStreamingQueue() const;
         /** @brief 위쪽 밉을 기다리는 텍스처가 있으면 true 입니다(게임 스레드가 화면 크기를 알릴 필요가 있는지 싸게 묻는다). */

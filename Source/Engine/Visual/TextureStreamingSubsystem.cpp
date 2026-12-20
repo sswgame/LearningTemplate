@@ -58,9 +58,9 @@ namespace sw
 
     private:
         GameObjectManager&                                     _manager;
-        unordered_map<const Material*, TextureStreamingDemand> _mapMaterialDemand; ///< 머티리얼마다 이번 프레임의 합친 요구(재사용). 같은 머티리얼을 쓰는 메시가 경로 글을 되풀이하지 않는다
-        vector<TextureStreamingDemand>                         _listMeshDemand;    ///< 프리미티브 목록(`PrimitiveRegistry::getAll`)과 같은 순서의 요구(재사용). 워커는 자기 칸에만 쓴다
-        vector<string>                                         _listPathScratch;   ///< 머티리얼 하나의 텍스처 경로(재사용)
+        unordered_map<const Material*, TextureStreamingDemand> _mapMaterialDemand;   ///< 머티리얼마다 이번 프레임의 합친 요구(재사용). 같은 머티리얼을 쓰는 메시가 경로 글을 되풀이하지 않는다
+        vector<TextureStreamingDemand>                         _listMeshDemand;      ///< 프리미티브 목록(`PrimitiveRegistry::getAll`)과 같은 순서의 요구(재사용). 워커는 자기 칸에만 쓴다
+        vector<string_view>                                    _listCacheKeyScratch; ///< 머티리얼 하나의 텍스처 캐시 열쇠 뷰(재사용)
     };
 
     SW_SCENE_SUBSYSTEM( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
@@ -69,7 +69,7 @@ namespace sw
         : _manager{ manager }
         , _mapMaterialDemand{}
         , _listMeshDemand{}
-        , _listPathScratch{}
+        , _listCacheKeyScratch{}
     {
     }
 
@@ -126,9 +126,9 @@ namespace sw
         }
         for ( const auto& [pMaterial, demand] : _mapMaterialDemand )
         {
-            _listPathScratch.clear();
-            pMaterial->collectTexturePaths( _listPathScratch );
-            textures.recordStreamingDemand( _listPathScratch, demand );
+            _listCacheKeyScratch.clear();
+            pMaterial->collectTextureCacheKeys( _listCacheKeyScratch );
+            textures.recordStreamingDemand( _listCacheKeyScratch, demand );
         }
     }
 } // namespace sw

@@ -303,8 +303,10 @@ namespace sw
 
     bool MaterialInstance::syncTextureOverrides( IRHIDevice* pRHI )
     {
+        if ( _listTextureOverride.empty() )
+            return false; // 인스턴스마다 getRenderBinding 이 부르므로 비었으면 캐시 조회 전에 나간다
         TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
-        if ( _listTextureOverride.empty() || pTextures == nullptr )
+        if ( pTextures == nullptr )
             return false;
         TextureCache& textures = *pTextures;
         bool          bChanged{ false };

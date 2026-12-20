@@ -196,8 +196,8 @@ namespace sw
          *          못 읽은 텍스처는 엔진의 누락 텍스처 체커를 빌린다. 체커마저 못 읽으면 오류를 남기고 false 다(흰색으로 대신하지 않는다).
          */
         [[nodiscard]] bool resolveTextureAssets( IRHIDevice* pRHI );
-        /** @brief 이 머티리얼이 쓰는 텍스처의 에셋 경로(경로가 있는 텍스처 프로퍼티)를 @p outListPath 끝에 덧붙입니다. 빌렸는지와 상관없이 데이터가 가리키는 경로다(텍스처 밉 요청 우선순위가 쓴다). */
-        void collectTexturePaths( vector<string>& outListPath ) const;
+        /** @brief 이 머티리얼이 요청한 텍스처의 캐시 열쇠(`AssetIndex::toCacheKey` 를 요청 때 한 번 구한 것)를 @p outListKey 끝에 덧붙입니다(텍스처 밉 요청 우선순위가 프레임마다 쓴다). 뷰는 다음 슬롯 변경까지만 유효하다. */
+        void collectTextureCacheKeys( vector<string_view>& outListKey ) const;
         /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
         void releaseTextureAssets();
         /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialCompletionWatch`)가 묻는다. */
@@ -433,6 +433,7 @@ namespace sw
             string             _acquiredPath{};                 ///< 요청한 경로(프로퍼티의 assetPath). 빈 칸이면 비어 있다
             TextureHandle      _load{};                         ///< 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
             string             _borrowedPath{};                 ///< 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
+            string             _cacheKey{};                     ///< `_acquiredPath` 의 `AssetIndex::toCacheKey`(요청 때 한 번 구한다) — 스트리밍 요구가 프레임마다 다시 정규화하지 않게 쥔다
 
             /** @brief 제 텍스처 로드를 쥔 칸이면(빈 칸도, 대신 빌린 칸도 아니면) true 입니다. */
             bool hasOwnLoad() const { return _load.isValid() && _borrowedPath.empty(); }

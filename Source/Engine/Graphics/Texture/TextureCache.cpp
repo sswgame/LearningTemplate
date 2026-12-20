@@ -1206,14 +1206,14 @@ namespace sw
         }
     }
 
-    void TextureCache::recordStreamingDemand( const vector<string>& listRelativePath, const TextureStreamingDemand& demand )
+    void TextureCache::recordStreamingDemand( const vector<string_view>& listCacheKey, const TextureStreamingDemand& demand )
     {
         if ( demand._screenSize <= 0.0f )
             return;
         ScopedLock<mutex> lock{ _impl->_streamingMutex };
-        for ( const string& relativePath : listRelativePath )
+        for ( const string_view cacheKey : listCacheKey )
         {
-            const auto [it, bInserted] = _impl->_mapStreamingDemand.emplace( AssetIndex::toCacheKey( relativePath ), demand );
+            const auto [it, bInserted] = _impl->_mapStreamingDemand.emplace( string{ cacheKey }, demand );
             if ( bInserted == false )
                 it->second.merge( demand );
         }
