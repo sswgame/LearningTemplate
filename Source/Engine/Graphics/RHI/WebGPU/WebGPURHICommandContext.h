@@ -65,7 +65,6 @@ namespace sw
         WebGPURHICommandContext& operator=( const WebGPURHICommandContext& ) = delete;
 
         void beginCommandList() override;
-        void endCommandListNative() override;
         /** @brief `endCommandList` 가 닫은 커맨드 버퍼를 넘깁니다(소유가 옮겨 간다). 없으면 nullptr 입니다. */
         [[nodiscard]] WGPUCommandBuffer takeFinishedCommandBuffer();
         /** @brief 디바이스가 먼저 내려갔다 — 들고 있는 WebGPU 객체를 놓고 디바이스를 잊습니다(`RHILiveCommandListTracker::detachAll`). */
@@ -80,7 +79,6 @@ namespace sw
          */
         void writeTimestamp( uint32 slotIndex ) override;
 
-        void updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         /**
          * @brief 디버그 그룹을 엽니다. 열린 렌더 패스면 패스 인코더에, 패스 밖이면 명령 인코더에 건다.
          * @details 열어 둔 패스 사이(다음 패스의 구간)는 패스 인코더의 점 표지(insertDebugMarker)로 남긴다. 그룹으로 열면 패스 인코더를 닫기 전에 짝을 맞춰야 해서 이어 그리기가 끊긴다.
@@ -92,6 +90,8 @@ namespace sw
         void writeBreadcrumb( uint32 markerID ) override;
 
     protected:
+        void                     endCommandListNative() override;
+        void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         IRHIDevice&              getContextDevice() const override;
         bool                     hasNativeStream() const override;
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;

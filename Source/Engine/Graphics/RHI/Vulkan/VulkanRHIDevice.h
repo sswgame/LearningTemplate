@@ -187,21 +187,14 @@ namespace sw
         /** @brief Vulkan 파이프라인과 자원을 해제합니다. */
         void shutdownInternal() override;
 
-        /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
-        void detachCommandRecordingInternal() override;
-
-        /** @brief GPU 가 끝날 때까지 기다리고(`waitForQueuesIdle`) 지연 해제 큐를 비웁니다. */
-        bool waitIdleInternal() override;
-
-        /**
-         * @brief `VK_EXT_memory_budget` 으로 이 프로세스의 힙별 사용량과 예산을 채웁니다. 사용량은 모든 힙의 합이고, 예산은 DEVICE_LOCAL 힙의 합입니다.
-         * @details 디바이스가 확장을 지원하지 않으면 false 입니다(드라이버 값은 "모름").
-         */
-        [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
         /** @brief VMA 메모리 힙마다의 통계입니다(`VulkanMemoryAllocator::queryHeaps`). */
         [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const override;
 
         bool isFrameStarted() const override { return _bFrameStarted != SW_FALSE; }
+        /** @brief 버퍼가 놓인 메모리를 나눠 쓰는 · 앞서 쓴 할당을 로그로 남깁니다(개발 진단 `MeshVertexCheck`가 기반 참조로 부른다). */
+        void reportBufferPlacement( RHIBufferHandle buffer ) const override;
+        /** @brief VK_EXT_device_fault 로 디바이스 손실의 결함 정보를 읽어 로그로 남깁니다(손실 보고가 처음 한 번 부른다). 확장이 없으면 없다고 한 줄 남깁니다. */
+        void reportDeviceFaultInternal() override;
         /**
          * @brief 장치를 잃은 상태로 둡니다(개발 명령 `rhi.removeDevice`). Vulkan 에는 장치를 제거하는 API 가 없어, 큐 호출이 `VK_ERROR_DEVICE_LOST` 를 처음 돌려준
          *        뒤와 같은 상태(`isDeviceLost`)를 만든다. 그 뒤로 제출 · 대기 · 표시를 하지 않고 프레임을 건너뛰며, 종료는 기다리지 않고 끝난다.
@@ -215,22 +208,11 @@ namespace sw
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override;
         /** @brief 주 스왑체인이 HDR10 이면 마지막 마스터링 값(`_displayMetadata`)을 `vkSetHdrMetadataEXT` 로 알립니다 — 색 공간을 바꿀 때와 스왑체인을 다시 만들 때마다. */
-        void                         applyHDRMetadata();
-        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
-        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
+        void applyHDRMetadata();
         /** @brief present 모드를 새 VSync 값으로 바꾸도록 스왑체인을 다음 `beginFrame` 에서 다시 만들게 표시합니다. */
         void applyVSyncInternal() override;
         /** @brief 주 창의 SDR 포맷이 바뀌었으면 다른 창의 스왑체인을 그 포맷으로 다시 짓습니다. 주 창을 다시 만든 뒤(GPU 가 쉴 때) 부른다. */
-        void syncWindowSwapChainFormats();
-        /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
-        void beginFrameInternal() override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
-
-        /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
-        void endFrameInternal( bool vsync, bool bPresent ) override;
-
+        void               syncWindowSwapChainFormats();
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
         bool               isGPUClockReadCheap() const override { return false; }
@@ -310,13 +292,8 @@ namespace sw
         /** @brief 독립 커맨드 리스트를 만듭니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
 
-        /** @brief 커맨드 리스트를 프레임 스트림의 제출 순서에 연결합니다. 즉시 모드면 바로 제출합니다. */
-        void executeCommandListInternal( IRHICommandList* pCmdList ) override;
-        void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
         /** @brief 그래픽스 패밀리의 두 번째 큐에 낼 리스트를 만듭니다(패밀리가 같아 일반 리스트와 같은 풀 · 같은 바인딩이다). 그 큐가 없으면 오류를 남기고 nullptr 입니다. */
         unique_ptr<IRHICommandList> createAsyncComputeCommandList() override;
-        /** @brief 그래픽스 일을 큐에 내며 세마포어를 신호하고, 두 번째 큐가 그것을 기다려 리스트를 실행한 뒤 다른 세마포어를 신호합니다. 그 세마포어의 번호를 돌려준다. */
-        RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList ) override;
         /** @brief 그 전 그래픽스 일을 큐에 낸 뒤, 다음 그래픽스 제출이 그 세마포어를 기다리게 합니다. */
         void waitForAsyncCompute( RHIQueueSyncPoint point ) override;
 
@@ -637,10 +614,6 @@ namespace sw
          * @details 이미지 개수가 달라질 수 있어 세마포어와 이미지별 펜스 테이블까지 함께 갱신한다.
          */
         [[nodiscard]] bool recreateSwapChain();
-        /** @brief 표면을 잃었다(Android `APP_CMD_TERM_WINDOW`) — GPU 를 쉬게 하고 스왑체인 · 표면을 놓습니다. */
-        void releaseSurfaceInternal() override;
-        /** @brief 표면이 돌아왔다 — 새 네이티브 창으로 표면을 다시 짓고 다음 프레임에 스왑체인을 다시 만듭니다. */
-        [[nodiscard]] bool restoreSurfaceInternal() override;
         /**
          * @brief 렌더 패스가 고른 스왑체인(`RHIRenderPassInfo::_pSwapChain`)을 이 백엔드의 것으로 풉니다. nullptr 은 메인 창입니다.
          * @details 다른 창은 이 프레임에 처음 쓰일 때 이미지를 획득하고(낡았으면 그 자리에서 다시 만든다) 그 신호를 이 프레임의 첫 제출이 기다리게 하며,
@@ -669,8 +642,6 @@ namespace sw
         void recordSurfaceLost( const utf8* pWhere );
         /** @brief 제출 순서에 들어간 리스트 · 프레임 세그먼트의 마지막 이벤트 마커를 적어 둡니다(디바이스 손실 로그용). 비어 있으면 그대로 둡니다. */
         void recordSubmittedEventMarker( const utf8* pMarker );
-        /** @brief VK_EXT_device_fault 로 디바이스 손실의 결함 정보를 읽어 로그로 남깁니다(손실 보고가 처음 한 번 부른다). 확장이 없으면 없다고 한 줄 남깁니다. */
-        void reportDeviceFaultInternal() override;
 
         /** @brief 파이프라인 캐시를 초기화합니다. */
         [[nodiscard]] bool initializePipelineCache();
@@ -682,7 +653,6 @@ namespace sw
         void savePipelineCacheIfDue();
 
         /** @brief 불투명 버퍼 핸들로 VulkanBufferRecord 를 찾습니다. */
-        void                      reportBufferPlacement( RHIBufferHandle buffer ) const override;
         VulkanBufferRecord*       resolveAllocatedBuffer( RHIBufferHandle handle );
         const VulkanBufferRecord* resolveAllocatedBuffer( RHIBufferHandle handle ) const;
         /**
@@ -956,6 +926,41 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
+        /** @brief 기기 로컬 버퍼 @p handle 에 첫 내용 @p pData 를 스테이징 복사로 올립니다(기다리지 않는다 — 렌더 스레드가 그 버퍼를 읽는 리스트보다 앞에 기록한다). 실패하면 버퍼를 놓고 0 입니다. */
+        RHIBufferHandle              uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
+        [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                         discardTextureReadback( RHITransferTicket ticket ) override;
+
+        // 아래는 기반(`IRHIDevice`)이 protected 로 둔 백엔드 훅이다 — 기반과 같은 가시성이다. 부르는 쪽은 공통 입구(`beginFrame` · `createBuffer` 등)다.
+    protected:
+        /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
+        void detachCommandRecordingInternal() override;
+        /** @brief GPU 가 끝날 때까지 기다리고(`waitForQueuesIdle`) 지연 해제 큐를 비웁니다. */
+        bool waitIdleInternal() override;
+        /**
+         * @brief `VK_EXT_memory_budget` 으로 이 프로세스의 힙별 사용량과 예산을 채웁니다. 사용량은 모든 힙의 합이고, 예산은 DEVICE_LOCAL 힙의 합입니다.
+         * @details 디바이스가 확장을 지원하지 않으면 false 입니다(드라이버 값은 "모름").
+         */
+        [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
+        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
+        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
+        /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
+        void beginFrameInternal() override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
+        void endFrameInternal( bool vsync, bool bPresent ) override;
+        /** @brief 커맨드 리스트를 프레임 스트림의 제출 순서에 연결합니다. 즉시 모드면 바로 제출합니다. */
+        void executeCommandListInternal( IRHICommandList* pCmdList ) override;
+        void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
+        /** @brief 그래픽스 일을 큐에 내며 세마포어를 신호하고, 두 번째 큐가 그것을 기다려 리스트를 실행한 뒤 다른 세마포어를 신호합니다. 그 세마포어의 번호를 돌려준다. */
+        RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList ) override;
+        /** @brief 표면을 잃었다(Android `APP_CMD_TERM_WINDOW`) — GPU 를 쉬게 하고 스왑체인 · 표면을 놓습니다. */
+        void releaseSurfaceInternal() override;
+        /** @brief 표면이 돌아왔다 — 새 네이티브 창으로 표면을 다시 짓고 다음 프레임에 스왑체인을 다시 만듭니다. */
+        [[nodiscard]] bool            restoreSurfaceInternal() override;
         RHIPipelineStateHandle        createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle        createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
         [[nodiscard]] bool            destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
@@ -963,24 +968,19 @@ namespace sw
         [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         [[nodiscard]] RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
-        /** @brief 기기 로컬 버퍼 @p handle 에 첫 내용 @p pData 를 스테이징 복사로 올립니다(기다리지 않는다 — 렌더 스레드가 그 버퍼를 읽는 리스트보다 앞에 기록한다). 실패하면 버퍼를 놓고 0 입니다. */
-        RHIBufferHandle          uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
-        [[nodiscard]] bool       destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
-        [[nodiscard]] bool       readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
-        RHITextureHandle         createTextureNative( const RHITextureDesc& desc ) override;
-        RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
-        RHITransientHeapHandle   createTransientHeapNative( uint64 sizeBytes ) override;
-        [[nodiscard]] bool       destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
-        void                     setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
-        [[nodiscard]] bool       destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] bool            readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
+        RHITextureHandle              createTextureNative( const RHITextureDesc& desc ) override;
+        RHITextureAllocationInfo      getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
+        RHITransientHeapHandle        createTransientHeapNative( uint64 sizeBytes ) override;
+        [[nodiscard]] bool            destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
+        void                          setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
+        [[nodiscard]] bool            destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
         // 전송(RHIAsyncUploads U6): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
         [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
-        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
-        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
-        void                            discardTextureReadback( RHITransferTicket ticket ) override;
         RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
         [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;

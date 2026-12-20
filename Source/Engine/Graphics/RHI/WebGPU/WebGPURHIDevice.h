@@ -328,8 +328,6 @@ namespace sw
         bool                        isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
         const utf8*                 getBackendName() const override { return "WebGPU"; }
         unique_ptr<IRHICommandList> createCommandList() override;
-        void                        executeCommandListInternal( IRHICommandList* pCmdList ) override;
-        void                        executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
 
         /**
          * @brief 켰고 쿼리 세트가 있으면 `kMaxGPUTimestampSlot`, 아니면 0 입니다(`timestamp-query` 가 없는 어댑터는 늘 0). 쿼리 세트는 켠 뒤 첫 프레임 시작에 만든다.
@@ -479,6 +477,15 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
+        [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                         discardTextureReadback( RHITransferTicket ticket ) override;
+
+        // 아래는 기반(`IRHIDevice`)이 protected 로 둔 백엔드 훅이다 — 기반과 같은 가시성이다. 부르는 쪽은 공통 입구(`createBuffer` · `executeCommandList` 등)다.
+    protected:
+        void executeCommandListInternal( IRHICommandList* pCmdList ) override;
+        void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
+
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
         [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
@@ -497,9 +504,6 @@ namespace sw
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
-        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
-        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
-        void                            discardTextureReadback( RHITransferTicket ticket ) override;
 
         RHITextureSRVIndex      registerBindlessTextureNative( RHITextureHandle texture ) override;
         [[nodiscard]] bool      rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
