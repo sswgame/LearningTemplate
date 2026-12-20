@@ -61,7 +61,7 @@ class NetChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "Bin").mkdir()
-            with mock.patch.object(process_session, "get_project_root", return_value=root), mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin"):
+            with mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin"):
                 problems: list[str] = []
                 with process_session.MultiProcessSession("test", "Preset", "Run", budget_seconds=120) as group:
                     telemetry_session._run_once(group, Path(sys.executable), 1, 1, True, {}, problems)

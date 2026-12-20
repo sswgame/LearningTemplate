@@ -122,7 +122,7 @@ namespace sw
     public:
         CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
 
-        /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/Saved/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
+        /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/DerivedData/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
         [[nodiscard]] static expected<CookCache> makeLocal();
 
         /**

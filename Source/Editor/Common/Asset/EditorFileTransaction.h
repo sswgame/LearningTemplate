@@ -64,7 +64,7 @@ namespace sw::editor
         static constexpr const utf8* kJournalFolderName = "FileJournal";
 
         /**
-         * @brief 기본 저널 폴더 `<이 프로세스의 파일 세션 폴더>/FileJournal` 입니다(`FileSession::getDefaultRoot` 는 `<프로젝트>/Saved` 아래라 콘텐츠와 같은 볼륨이고,
+         * @brief 기본 저널 폴더 `<이 프로세스의 파일 세션 폴더>/FileJournal` 입니다(`FileSession::getDefaultRoot` 는 `<프로젝트>/LocalState` 아래라 콘텐츠와 같은 볼륨이고,
          *        백업이 이름 바꾸기로 끝난다).
          */
         [[nodiscard]] static AbsolutePath getDefaultJournalRoot();

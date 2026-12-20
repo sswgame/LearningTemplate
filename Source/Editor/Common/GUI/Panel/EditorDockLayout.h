@@ -34,7 +34,7 @@ namespace sw::editor
     public:
         EditorDockLayout();
 
-        /** @brief Saved/Editor 아래의 imgui.ini 와 windows.json 경로를 정합니다. */
+        /** @brief LocalState/Editor 아래의 imgui.ini 와 windows.json 경로를 정합니다. */
         void initializePersistencePaths();
         /** @brief 정한 imgui.ini 경로를 ImGui IO 에 연결합니다. */
         void applyINIFilename() const;
@@ -57,7 +57,7 @@ namespace sw::editor
 
         /**
          * @brief 현재 도킹 배치와 패널 가시성을 이름 붙인 레이아웃으로 저장합니다(`EditorLayoutStore`).
-         * @param folder 비우면 기본 폴더(`Saved/Editor/Layouts`)를 씁니다.
+         * @param folder 비우면 기본 폴더(`LocalState/Editor/Layouts`)를 씁니다.
          */
         [[nodiscard]] bool saveNamedLayout( string_view name, const AbsolutePath& folder = {} );
         /**

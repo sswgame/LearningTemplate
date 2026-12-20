@@ -97,7 +97,7 @@ namespace sw::editor
         const AbsolutePath windowsPath = EditorPaths::resolveEditorStateFile( EditorPaths::kPanelVisibilityFileName );
         if ( imguiPath.empty() || windowsPath.empty() )
         {
-            SW_LOG_WARNING_ID( "EditorDockLayout.FailedResolveSavedEditor", "Failed to resolve Saved/Editor - layout will not persist." );
+            SW_LOG_WARNING_ID( "EditorDockLayout.FailedResolveSavedEditor", "Failed to resolve LocalState/Editor - layout will not persist." );
             return;
         }
 

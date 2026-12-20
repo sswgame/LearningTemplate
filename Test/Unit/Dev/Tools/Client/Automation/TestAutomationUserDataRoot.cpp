@@ -91,7 +91,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 
 /**
  * @brief [AutomationUserDataRootTest] 상태 자리 변수가 사람의 폴더 자신이거나 그 아래면 거절하고, 자동화 폴더 · 이름만 겹치는 옆 폴더는 받는다. 백엔드별 부모는 상태 자리 인자를 찾아낸다
- * @details 변이: 폴더 자신 판정을 빼면 `Saved/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 `-gv_editorStateDirX` 가 걸려 이 시험이 진다.
+ * @details 변이: 폴더 자신 판정을 빼면 `LocalState/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 `-gv_editorStateDirX` 가 걸려 이 시험이 진다.
  */
 SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolders )
 {
@@ -110,7 +110,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
     path.clear();
     path.appendFormat( "%#/statedir.layout", base );
     SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", path.view(), listPerson ).has_value() );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `Saved/Editor`
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `LocalState/Editor`
 
     const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( { "-unattended", "-gv_editorStateDir=C:/x", "-gv_firstScene=a" } );
     SW_EXPECT_TRUE( shared.has_value() && *shared == "-gv_editorStateDir=C:/x" );

@@ -13,11 +13,11 @@
 
 비밀(토큰 · 비밀번호 · 키)은 묶지 않는다 — 설정의 `*Environment` 칸이 가리키는 환경 변수를 `/etc/swserver/<게임>.env`(운영자가 두는 파일, 0600)가 준다.
 설치(대상 기계, 루트): `tar -xzf <묶음> -C /` → `systemd-sysusers && systemd-tmpfiles --create` → `systemctl enable --now swserver-<게임>`. 가운데 줄이 서비스 사용자와
-쓰기 폴더(`Saved`)를 만든다 — 유닛은 그 폴더만 쓸 수 있고(`ProtectSystem=strict`), 없으면 systemd 가 유닛을 띄우지 못한다.
+쓰기 폴더(그 게임의 데이터 폴더 — 아래에 `Saved` · `DerivedData` · `LocalState` 가 선다)를 만든다 — 유닛은 그 폴더만 쓸 수 있고(`ProtectSystem=strict`), 없으면 systemd 가 유닛을 띄우지 못한다.
 언리얼 전용 서버 패키징(BuildCookRun -server) 뒤 운영이 따로 쓰는 유닛 · 이미지를, 같은 설정 검사를 지난 한 벌로 만든다.
 
 사용법:
-    py -3 -m Scripts server-image --package Saved/Packages/Hub-Server --config Config/Server/Hub.json
+    py -3 -m Scripts server-image --package DerivedData/Packages/Hub-Server --config Config/Server/Hub.json
     py -3 -m Scripts server-image ... --image registry.example.com/hub-server:1.0.0
 
 게임 이름(설치 폴더 · 유닛 이름)은 `project_constants.GAME_NAME` 이다.
@@ -37,7 +37,7 @@ from common.exit_code import ExitCode
 from common.host_platform import is_windows_host
 from common.wsl_path import to_wsl_path
 from common.project_paths import get_project_root
-from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME
+from common.project_constants import DIR_DERIVED_DATA, ENV_SW_USER_DATA_ROOT, GAME_NAME
 from common.run_process import run_process
 
 SERVER_EXECUTABLE = "Server"
@@ -68,7 +68,7 @@ def require_game_name(game: str) -> str:
 
 
 def user_data_folder_name(game: str) -> str:
-    """사용자 데이터 뿌리 아래 게임 폴더 이름 — 엔진 `UserDataPath` 의 `makeFolderName` 과 같이 소문자다. 데이터와 `Saved` 가 함께 든다."""
+    """사용자 데이터 뿌리 아래 게임 폴더 이름 — 엔진 `UserDataPath` 의 `makeFolderName` 과 같이 소문자다. 데이터와 `Saved` · `DerivedData` · `LocalState` 가 함께 든다."""
     return require_game_name(game).lower()
 
 
@@ -96,7 +96,7 @@ WorkingDirectory={install_dir}
 ExecStart={install_dir / SERVER_EXECUTABLE} -server-config={CONFIG_ROOT / (game + '.json')}
 # 비밀(토큰 · 비밀번호)은 운영자가 둔 파일에서만 온다 — 없으면 기동하지 않는다(서버가 빈 토큰으로 뜨지 않는 것과 같은 규칙).
 EnvironmentFile={CONFIG_ROOT / (game + '.env')}
-# 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 `Saved` 를 함께 쓴다(UserDataPath · ProcessRoots::findInstalledSavedFolder). 뿌리를 설치 폴더로 주어 아래 쓰기 폴더가 곧 그 게임 폴더다.
+# 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 `Saved` · `DerivedData` · `LocalState` 를 함께 쓴다(UserDataPath · ProcessRoots::findInstalledDataFolder). 뿌리를 설치 폴더로 주어 아래 쓰기 폴더가 곧 그 게임 폴더다.
 Environment={ENV_SW_USER_DATA_ROOT}={install_dir}
 KillSignal=SIGTERM
 TimeoutStopSec={stop_seconds}
@@ -196,6 +196,6 @@ class ServerImageCommand(Command):
         parser.add_argument("--image", help="docker 이미지 태그 — 주면 deploy/docker/Dockerfile 로 이미지도 짓는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        out_path = make_server_image(args.package, args.config, GAME_NAME, context.root / "Saved" / "ServerImages", args.image)
+        out_path = make_server_image(args.package, args.config, GAME_NAME, context.root / DIR_DERIVED_DATA / "ServerImages", args.image)
         print(f"[server-image] OK: {out_path}")
         return ExitCode.PASSED

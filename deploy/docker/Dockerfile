@@ -1,7 +1,7 @@
 # 전용 서버 컨테이너 이미지 (서버 운영 O6). 빌드 컨텍스트는 `build-package --target Server` 가 만든 패키지 폴더다(리눅스 Shipping 서버).
 #
-#   py -3 -m Scripts build-package --target Server --output Saved/Packages
-#   docker build -f deploy/docker/Dockerfile -t <레지스트리>/<게임>-server:<판> Saved/Packages/<패키지 폴더>
+#   py -3 -m Scripts build-package --target Server --output DerivedData/Packages
+#   docker build -f deploy/docker/Dockerfile -t <레지스트리>/<게임>-server:<판> DerivedData/Packages/<패키지 폴더>
 #
 # 운영 설정(포트 · 접속 문자열)은 이미지에 굽지 않는다 — `/etc/swserver/server.json` 으로 마운트한다(`deploy/kubernetes/server.yaml` 의 ConfigMap).
 # 비밀(DB · 캐시 비밀번호, TLS 개인키 암호)은 환경 변수로, TLS 인증서 · 키 파일은 비밀 저장소 볼륨으로 준다(`deploy/README.md`). 이미지에는 비밀이 없다.
@@ -18,7 +18,7 @@ WORKDIR /srv/game
 COPY --chown=swserver:swserver . /srv/game
 RUN mkdir -p /srv/userdata /etc/swserver && chown -R swserver:swserver /srv/userdata /etc/swserver && chmod +x /srv/game/Server
 USER swserver
-# 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 `Saved`(로그 · 크래시 묶음 · 프레임 이력 덤프)를 쓴다(UserDataPath · ProcessRoots::findInstalledSavedFolder).
+# 배포본은 사용자 데이터 뿌리 아래 게임 폴더(`<뿌리>/<게임 소문자>`)에 데이터와 `Saved`(로그 · 크래시 묶음 · 프레임 이력 덤프)를 쓴다(UserDataPath · ProcessRoots::findInstalledDataFolder).
 # 이미지는 어느 게임인지 모르므로 뿌리 하나를 쓰기 폴더로 둔다.
 ENV SW_USER_DATA_ROOT=/srv/userdata
 

@@ -1489,8 +1489,8 @@ msgstr "{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, �
 
 #: Source/Editor/Common/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.SaveLayout"
-msgid "Save the current dock layout and panel visibility under this name (Saved/Editor/Layouts; letters, digits, spaces, _ and - only)."
-msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (Saved/Editor/Layouts, 영숫자 · 공백 · _ · -)"
+msgid "Save the current dock layout and panel visibility under this name (LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
+msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
 
 #: Source/Editor/Common/Asset/AssetWriter.cpp
 msgctxt "EdCommon.SaveRefusedTitle"
@@ -2331,8 +2331,8 @@ msgstr "선택한 오브젝트: {name}"
 
 #: Source/Editor/Panels/Animation/SpriteClipPanel.cpp
 msgctxt "EdFormat.SeparateFromAnimationGraph"
-msgid "{dirSavedEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
-msgstr "{dirSavedEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
+msgid "{dirLocalStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
+msgstr "{dirLocalStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp
 msgctxt "EdFormat.SessionServerDebugChannel"
@@ -7767,8 +7767,8 @@ msgstr "고른 Net Mode 로 서버와 클라이언트를 시작합니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.Preset"
-msgid "Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
-msgstr "저장한 멀티플레이 구성입니다(Saved/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
+msgid "Saved multiplayer setups (LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+msgstr "저장한 멀티플레이 구성입니다(LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.PresetNameHint"

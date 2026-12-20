@@ -34,8 +34,7 @@ class MultiProcessSessionTest(unittest.TestCase):
         self._folder = tempfile.TemporaryDirectory()
         root = Path(self._folder.name)
         (root / "Bin").mkdir()
-        self._patches = [mock.patch.object(process_session, "get_project_root", return_value=root),
-                         mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin")]
+        self._patches = [mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin")]
         for patch in self._patches:
             patch.start()
 
@@ -71,7 +70,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             child.stop(timeout_seconds=30)
         self.assertEqual(child.return_code, 0)
         self.assertIn("[id:Child.Got] quit", child.text())
-        self.assertEqual(child.log, Path(self._folder.name) / "Saved" / "Run" / "child.log")
+        self.assertEqual(child.log, Path(self._folder.name) / "Bin" / "Saved" / "Run" / "child.log")
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:

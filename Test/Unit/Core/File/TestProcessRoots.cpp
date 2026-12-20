@@ -2,6 +2,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -36,11 +37,11 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeComesFromTheBuildFile )
 }
 
 /**
- * @brief [ProcessRootsTest] 데스크톱 배포본의 쓰기 뿌리는 바이너리 옆이 아니라 그 게임의 사용자 데이터 폴더(`SW_USER_DATA_ROOT/<게임>`) 안 `Saved` 다
- * @details 변이: 배포본도 `<바이너리>/Saved` 를 쓰면 읽기 전용 설치(Program Files)에서 로그 · 파이프라인 캐시 · 스크린샷 쓰기가 진다.
- *          게임 이름을 버리고 뿌리 옆 `Saved` 하나로 모으면 두 게임의 로그 · 캐시가 섞여 두 번째 단언이 진다.
+ * @brief [ProcessRootsTest] 데스크톱 배포본의 쓰기 폴더(`Saved` · `DerivedData` · `LocalState` 의 부모)는 바이너리 옆이 아니라 그 게임의 사용자 데이터 폴더(`SW_USER_DATA_ROOT/<게임>`)다
+ * @details 변이: 배포본도 `<바이너리>` 옆을 쓰면 읽기 전용 설치(Program Files)에서 로그 · 파이프라인 캐시 · 스크린샷 쓰기가 진다.
+ *          게임 이름을 버리고 뿌리 옆 폴더 하나로 모으면 두 게임의 로그 · 캐시가 섞여 두 번째 단언이 진다.
  */
-SW_TEST_CASE( ProcessRootsTest, InstalledSavedFolderIsUnderTheUserDataFolder )
+SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 {
     const AbsolutePath binary = test::makeScratchPath( "install/Bin" );
     string             previous;
@@ -48,10 +49,10 @@ SW_TEST_CASE( ProcessRootsTest, InstalledSavedFolderIsUnderTheUserDataFolder )
     const AbsolutePath userRoot  = test::makeScratchPath( "userdata" );
     SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, userRoot.str() ) );
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
-    SW_EXPECT_TRUE( ProcessRoots::findInstalledSavedFolder( binary, "Hub" ) == userRoot.join( "hub" ).join( constant::path::kSavedFolder ) );
-    SW_EXPECT_FALSE( ProcessRoots::findInstalledSavedFolder( binary, "Hub" ) == ProcessRoots::findInstalledSavedFolder( binary, "Other" ) );
+    SW_EXPECT_TRUE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == userRoot.join( "hub" ) );
+    SW_EXPECT_FALSE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == ProcessRoots::findInstalledDataFolder( binary, "Other" ) );
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-    SW_EXPECT_TRUE( ProcessRoots::findInstalledSavedFolder( binary, "Hub" ) == binary.join( constant::path::kSavedFolder ) );
+    SW_EXPECT_TRUE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == binary );
 #else
     #error "Unsupported platform"
 #endif
@@ -59,6 +60,25 @@ SW_TEST_CASE( ProcessRootsTest, InstalledSavedFolderIsUnderTheUserDataFolder )
         SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
     else
         SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
+}
+
+/**
+ * @brief [ProcessRootsTest] 쓰는 뿌리 셋(`Saved` · `DerivedData` · `LocalState`)은 서로 다르고 어느 것도 다른 것을 품지 않는다
+ * @details 변이: 파생물 뿌리를 `Saved` 아래에 두거나 이름이 같으면 `SavedCleanup` 의 `Saved` 정리가 파생물 · 상태에 닿는다.
+ */
+SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
+{
+    const ProcessRoots&  roots     = ProcessRoots::get();
+    const AbsolutePath   arrRoot[] = { roots._saved, roots._derivedData, roots._localState };
+    constexpr size_t     kRootCount = SW_COUNT_OF( arrRoot );
+    for ( size_t outer = 0; outer < kRootCount; ++outer )
+    {
+        for ( size_t inner = 0; inner < kRootCount; ++inner )
+        {
+            if ( outer != inner )
+                SW_EXPECT_FALSE( PathText::isPathUnderRoot( arrRoot[outer].str(), arrRoot[inner].str(), RootInclusion::IncludeRoot ) );
+        }
+    }
 }
 
 /**

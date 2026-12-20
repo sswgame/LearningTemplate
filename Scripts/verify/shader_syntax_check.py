@@ -23,7 +23,7 @@ Scripts/verify/shader_syntax_check.py
 보지 못하는 것: 계획은 본 트리 바이너리 · 콘텐츠의 것이라 이 트리가 C++ 표(엔진 텍스처 칸 · 인자)나 요청(패스 표 · 머티리얼)을 바꿨으면 그 몫은 통합 쿠킹이 본다.
 머티리얼 그래프가 만드는 소스(디스크에 없는 셰이더)와 GL SPIR-V 패치(바이트 고치기라 실패하지 않는다)는 건너뛴다. 리플렉션 · 바인딩 계약 검사는 쿠킹이 한다.
 
-통과한 변형은 본 트리 `Saved/ShaderSyntaxCache/` 에 읽은 파일 목록과 함께 적고, 다음 실행에서 그 파일이 모두 같으면 돌지 않는다(`CACHE_DIR`). 끝 줄에 적중 수를 낸다.
+통과한 변형은 본 트리 `DerivedData/ShaderSyntaxCache/` 에 읽은 파일 목록과 함께 적고, 다음 실행에서 그 파일이 모두 같으면 돌지 않는다(`CACHE_DIR`). 끝 줄에 적중 수를 낸다.
 
 종료 코드: 컴파일이 진 변형이 있으면 FAILURE.
 """
@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.app_arguments import flag, option
-from common.project_constants import DEV_CONFIG_FILE, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
+from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, ScriptContext
 from common.compile_database import find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
@@ -64,7 +64,7 @@ FXC_SDK_GLOB = "Windows Kits/10/bin/*/x64/fxc.exe"
 PLAN_TIMEOUT_SECONDS = 600
 #: 통과한 변형의 결과 캐시(`common.result_cache`, 본 트리 기준). 키는 도구 판(실행 파일과 옆 DLL 의 해시) · 명령 · Tint 인자, 항목은 읽은 셰이더 파일의 내용 해시다.
 #: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `include_search_folders` 차례로 푼 `IncludeClosure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
-CACHE_DIR = Path("Saved") / "ShaderSyntaxCache"
+CACHE_DIR = Path(DIR_DERIVED_DATA) / "ShaderSyntaxCache"
 TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"
 #: 엔진이 받아 주는 경고 목록(`ShaderWarningPolicy`). 목록 밖 경고는 엔진에서 컴파일 실패라 여기서도 실패다.
 DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)

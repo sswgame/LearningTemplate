@@ -22,8 +22,15 @@ FILE_SEARCH_PATHS_DEFAULTS = "search_paths.defaults.json"
 FILE_RUNTIME_ENGINE_CONFIG = "Config/Engine/EngineConfig.json"
 # 렌더 품질 단계 표 — 단계 이름마다 `EngineConfig._render` 의 덮어쓰기(바탕 → 플랫폼 → 단계 순으로 합친다, `RenderQualityOverride`). 정적 구성은 configure 가 굽는다.
 FILE_RUNTIME_RENDER_QUALITY = "Config/Engine/RenderQuality.json"
-# 에디터가 쓰는 상태(도킹 · 레이아웃 · 캔버스 · 테마 · gv 프리셋) — 사람이 쓰는 설정(Config/)과 폴더를 나눈다. git 무시(/Saved/).
-DIR_SAVED_EDITOR = "Saved/Editor"
+# 프로젝트 루트 아래 쓰는 폴더 둘 — 빌드 구성(Debug · Release)이 함께 쓴다. 둘 다 git 무시. 엔진 `ProcessRoots::_derivedData` · `_localState`, 배포본은 사용자 데이터 폴더 아래 같은 이름이다.
+# `Saved` 는 실행 산출물(`<Bin>/Saved`, `ProcessRoots::_saved`)만 뜻한다. 프로젝트 루트에는 `Saved` 를 두지 않는다(언리얼 Saved · DerivedDataCache 분리, 유니티 Library · UserSettings 분리).
+# 파생물: 지워도 다시 만들어진다(DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서 · 린트 · tidy · 셰이더 구문 · 바이트코드 캐시 · 패키지 산출). 정리는 `clean-dev-caches`.
+DIR_DERIVED_DATA = "DerivedData"
+# 프로젝트 상태: 지우면 잃는다(에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소 · 검증 이력). 에디터 상태는 도킹 · 레이아웃 · 캔버스 · 테마 · gv 프리셋이고 사람이 쓰는 설정(Config/)과 나눈다.
+DIR_LOCAL_STATE = "LocalState"
+# 에디터가 쓰는 상태 폴더(프로젝트 루트 기준). 에디터는 소스 트리에서만 돈다.
+DIR_EDITOR_STATE = "Editor"
+DIR_LOCAL_STATE_EDITOR = DIR_LOCAL_STATE + "/" + DIR_EDITOR_STATE
 # 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). Dev 는 빌드의 활성 게임(`ActiveGame.txt`), Shipping 은 구운 게임의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
 # 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).

@@ -17,10 +17,11 @@ from common.automation_report_keys import ReportKey, ReportKind, StaleReportErro
 from common.config_file import require_table, require_value
 from common.git import run_git_or_raise
 from common.golden_names import SCENARIO_NAME
+from common.project_constants import DIR_LOCAL_STATE
 from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
-DEFAULT_DATABASE = Path("Saved") / "TestHistory" / "history.sqlite"
+DEFAULT_DATABASE = Path(DIR_LOCAL_STATE) / "TestHistory" / "history.sqlite"   # 지우면 잃는 이력이라 파생물 폴더가 아니다
 QUARANTINE_PATH = Path("Config") / "Rules" / "TestSelection" / "Quarantine.json"
 RUN_KINDS = ("verify", "manual", "rerun")
 STAGE_RESULTS = ("passed", "failed", "skipped")

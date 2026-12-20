@@ -165,17 +165,17 @@ SW_TEST_CASE( FileSessionTest, UnopenedSessionNamesTempsWithoutRecording )
 }
 
 /**
- * @brief [FileSessionTest] 세션 뿌리는 소스 트리든 배포본이든 `<_derivedData>/Sessions` 다. 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`ProcessRootsTest.InstalledSavedFolderIsUnderTheUserDataFolder`)
- * @details 변이: 배포본만 따로 사용자 폴더를 다시 셈하면 세션이 ProcessRoots 의 쓰기 뿌리와 다른 곳에 생긴다.
+ * @brief [FileSessionTest] 세션 뿌리는 소스 트리든 배포본이든 `<_localState>/Sessions` 다. 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`ProcessRootsTest.InstalledDataFolderIsUnderTheUserDataFolder`)
+ * @details 변이: 배포본만 따로 사용자 폴더를 다시 셈하면 세션이 ProcessRoots 의 쓰기 뿌리와 다른 곳에 생긴다. 복구 기록이라 파생물 뿌리(`_derivedData`)에 두면 캐시 정리가 지울 수 있다.
  */
-SW_TEST_CASE( FileSessionTest, RootFollowsTheDerivedDataRoot )
+SW_TEST_CASE( FileSessionTest, RootFollowsTheLocalStateRoot )
 {
     ProcessRoots roots{};
-    roots._derivedData = test::makeScratchPath( "project/Saved" );
+    roots._localState  = test::makeScratchPath( "project/LocalState" );
     roots._bSourceTree = 1;
-    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._derivedData.join( "Sessions" ) );
+    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._localState.join( "Sessions" ) );
     roots._bSourceTree = 0;
-    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._derivedData.join( "Sessions" ) );
+    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._localState.join( "Sessions" ) );
 }
 
 /**

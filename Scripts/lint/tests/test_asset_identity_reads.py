@@ -49,7 +49,7 @@ def count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[st
     def counting_open(file, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003 — io.open 과 같은 인자
         if isinstance(file, (str, Path)) and resolved_root in Path(file).resolve().parents:
             relative = Path(file).resolve().relative_to(resolved_root).as_posix()
-            if not relative.startswith(("Config/", "Saved/", ".git/")):
+            if not relative.startswith(("Config/", "DerivedData/", "LocalState/", ".git/")):
                 list_opened.append(relative)
         return original_open(file, *args, **kwargs)
 

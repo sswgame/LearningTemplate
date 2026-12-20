@@ -119,7 +119,7 @@ namespace sw::editor
         if ( config.has_value() == false )
             return unexpected( config.error() );
         if ( config->_root.empty() == false )
-            return ProcessRoots::get()._derivedData.join( config->_root );
+            return ProcessRoots::get()._localState.join( config->_root ); // 받은 원본은 지우면 다시 받아야 하는 상태다(파생물이 아니다)
         string environmentRoot;
         if ( Process::tryReadEnvironmentNonEmpty( config->_rootEnvironment, environmentRoot ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the source store environment variable is not set", config->_rootEnvironment } );

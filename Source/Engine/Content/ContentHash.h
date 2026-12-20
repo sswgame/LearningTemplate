@@ -104,7 +104,7 @@ namespace sw
         [[nodiscard]] expected<uint64> computeFile( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 영속 캐시 파일(`AssetScanCache` 틀)에 싣는 해시 바이트의 판입니다. 해시 규칙을 바꾸면 올린다 — 다른 판의 파일은 빈 캐시로 읽는다. */
         static constexpr uint32 kCacheVersion = 0;
-        /** @brief 로컬 영속 캐시 파일(`<프로젝트>/Saved/ContentHashCacheSubsystem.bin`)입니다. */
+        /** @brief 로컬 영속 캐시 파일(`<프로젝트>/DerivedData/ContentHashCacheSubsystem.bin`)입니다. */
         static AbsolutePath makeLocalCachePath();
         /**
          * @brief @p cachePath 의 항목을 싣고, 이 경로를 `save` 의 대상으로 둡니다. 이미 있는 항목(이 프로세스가 구한 것)은 덮지 않습니다.

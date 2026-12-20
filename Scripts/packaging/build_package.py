@@ -30,12 +30,12 @@ Dev 산출물(`Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테�
 (서버는 Shipping 에서도 운영 설정을 디스크에서 읽는다). 검사 단계는 패키지의 파일이 모두 허용 목록(`is_allowed_package_file`) 안인지 본다 — 게임 데이터 · 설정은
 팩 안에만 있고 날 파일로 드러나지 않는다. `Packs/` 가 없는 Bin 은 실패다(팩 없는 배포본은 뜨지 못한다).
 모드 설치 폴더 `Mods/`(실행 파일 옆, `ModSession::getInstallFolder`)는 늘 만든다. `--mods a,b` 로 고른 모드는 묶은 배포 형태(`mod.xml` + `content.pack`)만 담는다 —
-배포 게임은 소스 모드(`content/`)를 읽지 않는다. 묶은 형태는 개발 빌드의 개발 명령 `mod.pack <id>` 가 `Saved/ModPacks/<id>/` 에 만든다(없으면 실패 — 짐작해 묶지 않는다).
+배포 게임은 소스 모드(`content/`)를 읽지 않는다. 묶은 형태는 개발 빌드의 개발 명령 `mod.pack <id>` 가 `<Bin>/Saved/ModPacks/<id>/` 에 만든다(없으면 실패 — 짐작해 묶지 않는다).
 서버 패키지에도 같은 모드를 담는다 — 서버와 클라이언트의 구성 해시가 같아야 핸드셰이크가 통한다.
 
 사용법:
     py -3 -m Scripts build-package --target Client
-    py -3 -m Scripts build-package --target Server --rhi DirectX12 --output Saved/Packages
+    py -3 -m Scripts build-package --target Server --rhi DirectX12 --output DerivedData/Packages
     py -3 -m Scripts build-package --platform Web --serve
     py -3 -m Scripts build-package --platform Android --skip-build                                         # build/Android-Shipping 을 APK 로 묶기만
     py -3 -m Scripts build-package --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)
@@ -54,7 +54,7 @@ from common.project_paths import get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, HOST  # noqa: E402
-from common.project_constants import ANDROID_SHIPPING_PRESET, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
+from common.project_constants import ANDROID_SHIPPING_PRESET, DIR_DERIVED_DATA, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
 from packaging.pack_files import BUILD_RECORD_FILE_NAME, CHUNK_SIGNATURE_SUFFIX, PACK_FOLDER_NAME, PackageError, is_chunk_manifest, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
@@ -80,6 +80,7 @@ LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
 NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
 MOD_FOLDER_NAME = "Mods"
+#: 개발 명령 `mod.pack` 이 묶는 자리(Bin 기준) — 엔진 `ModSession::getExportFolder` 의 `<Bin>/Saved/ModPacks` 와 같다.
 MOD_EXPORT_FOLDER = Path("Saved") / "ModPacks"
 LIST_MOD_FILE_NAME: tuple[str, ...] = ("mod.xml", "content.pack")
 #: 모드 id 의 형식(`ModManifest::isValidID` — 소문자 · 숫자 · `_`, 64 자까지). 경로를 id 로만 만들므로 형식부터 본다.
@@ -143,13 +144,13 @@ def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
     return list_entry
 
 
-def select_staged_mods(project_root: Path, list_mod_id: list[str]) -> list[tuple[str, list[Path]]]:
+def select_staged_mods(bin_dir: Path, list_mod_id: list[str]) -> list[tuple[str, list[Path]]]:
     """패키지에 담는 모드입니다 — 모드마다 배포 형태(`mod.xml` + `content.pack`)의 파일. 형식이 틀린 id · 묶지 않은 모드는 실패다."""
     list_mod: list[tuple[str, list[Path]]] = []
     for mod_id in list_mod_id:
         if MOD_ID_PATTERN.match(mod_id) is None:
             raise PackageError(f"'{mod_id}' is not a mod id (lowercase letters, digits and _)")
-        folder = project_root / MOD_EXPORT_FOLDER / mod_id
+        folder = bin_dir / MOD_EXPORT_FOLDER / mod_id
         list_file = [folder / name for name in LIST_MOD_FILE_NAME]
         list_missing = [path.name for path in list_file if path.is_file() is False]
         if list_missing:
@@ -220,7 +221,7 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
         stage_platform_package(request, project_root, bin_dir, staging_dir)
         return
     # 멈출 까닭은 옛 패키지를 지우기 전에 모두 본다 — 틀린 모드 id · 빠진 서버 설정으로 멈춰도 앞 패키지는 남는다.
-    list_mod = select_staged_mods(project_root, request.list_mod_id)
+    list_mod = select_staged_mods(bin_dir, request.list_mod_id)
     server_config = project_root / make_server_config_path()
     if request.target == "Server" and server_config.is_file() is False:
         raise PackageError(f"{server_config} is missing - the server reads its operations config from disk even in Shipping")
@@ -341,11 +342,11 @@ class PackageCommand(Command):
         parser.add_argument("--platform", choices=list(MAP_PLATFORM_PRESET), default=DESKTOP_PLATFORM, help="패키지를 돌릴 플랫폼(Desktop 은 이 호스트)")
         parser.add_argument("--target", choices=sorted(MAP_TARGET_PRESET), default="Client", help="빌드 타깃(Client · Server)")
         parser.add_argument("--rhi", default="", help="Shipping 이 정적으로 링크할 백엔드(쿠킹 표 이름 — DirectX12 · DirectX11 · Vulkan · OpenGL)")
-        parser.add_argument("--output", default="Saved/Packages", help="산출 폴더(저장소 기준 상대 경로 가능). 패키지는 <산출 폴더>/<게임>-<타깃>")
+        parser.add_argument("--output", default=f"{DIR_DERIVED_DATA}/Packages", help="산출 폴더(저장소 기준 상대 경로 가능). 패키지는 <산출 폴더>/<게임>-<타깃>")
         parser.add_argument("--bin-dir", default="", help="스테이징할 빌드의 Bin(기본: 타깃 프리셋의 build/<프리셋>/Bin)")
         parser.add_argument("--skip-build", action="store_true", help="구성 · 빌드를 건너뛴다(이미 빌드된 Bin 을 쓴다)")
         parser.add_argument("--skip-cook", action="store_true", help="쿠킹을 건너뛴다(Bin/Packs 를 그대로 쓴다). 빌드를 하면 빌드가 쿠킹한다")
-        parser.add_argument("--mods", default="", help="담을 모드 id(쉼표로 가른다). 개발 명령 `mod.pack <id>` 로 Saved/ModPacks/<id> 에 묶어 둔 것을 Mods/<id> 로 담는다")
+        parser.add_argument("--mods", default="", help="담을 모드 id(쉼표로 가른다). 개발 명령 `mod.pack <id>` 로 <Bin>/Saved/ModPacks/<id> 에 묶어 둔 것을 Mods/<id> 로 담는다")
         parser.add_argument("--serve", action="store_true", help="웹 패키지를 묶은 뒤 교차 출처 격리 헤더를 주는 로컬 서버로 띄운다(--platform Web 만)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

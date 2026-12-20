@@ -18,7 +18,7 @@ from pathlib import Path
 from common.config_file import read_json
 from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
-from common.project_constants import PUSHED_BASE
+from common.project_constants import DIR_DERIVED_DATA, PUSHED_BASE
 from common.shared_file_update import replace_text_atomically
 
 #: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
@@ -224,10 +224,10 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
 INCLUDE_CACHE_RACY_NS = 2_000_000_000
 #: 역 포함 표 캐시 항목 꼴의 판. 항목 칸 · include 글 다루기를 바꾸면 올린다.
 INCLUDE_CACHE_FORMAT = "1"
-#: 도구 캐시 폴더(`Saved/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
+#: 도구 캐시 폴더(`DerivedData/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
 INCLUDE_INDEX_FOLDER_NAME = "include-index"
 #: 결과 캐시가 없는 도구(`merge-branch`)의 역 포함 표 캐시(본 트리 기준, `clean-dev-caches` 가 `DevConfig._cacheEviction` 으로 정리한다).
-INCLUDE_INDEX_CACHE_DIR = Path("Saved") / "IncludeIndexCache"
+INCLUDE_INDEX_CACHE_DIR = Path(DIR_DERIVED_DATA) / "IncludeIndexCache"
 
 
 def iterate_files(folder: Path, set_extension: set[str]) -> Iterator[os.DirEntry[str]]:

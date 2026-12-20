@@ -7,7 +7,7 @@ Scripts/lint/index_cache.py
 두고, 해시가 바뀐 파일만 다시 뽑는다. 판정은 늘 저장소 전체 사실로 내리므로 커밋 훅과 `--all` 의 결과가 같다. 언리얼 UBT 의 makefile 캐시(바뀐
 것만 다시 훑는다)와 같은 방식이다.
 
-저장은 메인 작업 폴더의 `Saved/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
+저장은 메인 작업 폴더의 `DerivedData/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 스테이지 파일 수에 비례해 읽게 나눈다:
 - `manifest-<작업 폴더 해시>.marshal`(`get_manifest_name`): 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다.
   요약이 큰 규칙(header-include-limits 5.3 MB)은 JSON 이면 커밋 훅마다 읽고 쓰는 데 약 110 ms, marshal 이면 약 35 ms 다. 지금 키로 낸
@@ -46,10 +46,11 @@ from typing import Any, Callable, Iterable, Sequence
 
 from common.config_file import read_json
 from common.git import get_main_working_tree, read_blobs, run_git_bytes
+from common.project_constants import DIR_DERIVED_DATA
 from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
 from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
 
-CACHE_FOLDER = "Saved/Lint"   # 메인 작업 폴더 기준
+CACHE_FOLDER = f"{DIR_DERIVED_DATA}/Lint"   # 메인 작업 폴더 기준
 # 판에 파일만 넣고 import 는 따라가지 않는 기반 모듈 — 범위 · 캐시 · git 을 다루고 뽑기(글 → 사실)는 부르지 않는다. 따라가면 기반이 쓰는 표 형식
 # (`rule_tables.py`) · 프로세스 풀(`parallel.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
 FRAMEWORK_MODULES = frozenset({"lint.index_cache", "lint.lint_rule", "lint.lint_scope", "common.git"})
@@ -61,7 +62,7 @@ MANIFEST_ERRORS = (OSError, ValueError, EOFError, TypeError, KeyError)
 
 @functools.cache
 def get_cache_root(project_root: Path) -> Path:
-    """사실 캐시 뿌리 — 메인 작업 폴더의 `Saved/Lint`. 워크트리들이 함께 쓴다(조각이 내용 주소라 겹쳐 써도 어긋나지 않는다)."""
+    """사실 캐시 뿌리 — 메인 작업 폴더의 `DerivedData/Lint`. 워크트리들이 함께 쓴다(조각이 내용 주소라 겹쳐 써도 어긋나지 않는다)."""
     return get_main_working_tree(project_root) / CACHE_FOLDER
 
 
@@ -390,7 +391,7 @@ class ResultStore:
     """
     파일마다 낸 결과(규칙의 `inspect`)를 내용 키(블롭 id)로 두는 저장 — 저장소 전체 실행(`lint --all`)이 바뀐 파일만 다시 본다(ESLint `--cache`,
     언리얼 UBT 의 makefile 캐시와 같은 방식). 판(@p version)은 결과를 정하는 입력 모두의 해시라 입력이 바뀌면 새 파일에서 처음부터 짓는다.
-    `Saved/Lint/<이름>/<판>.pickle` 하나를 통째로 읽고 쓰므로 파일 몇 개만 보는 커밋 훅은 쓰지 않는다. 저장은 이번 실행이 물은 파일만 남긴다.
+    `DerivedData/Lint/<이름>/<판>.pickle` 하나를 통째로 읽고 쓰므로 파일 몇 개만 보는 커밋 훅은 쓰지 않는다. 저장은 이번 실행이 물은 파일만 남긴다.
     결과가 없는 파일(거짓 값)도 둔다. 다시 볼 일이 없다는 것도 결과다.
     `common.result_cache.ResultCache`(키마다 파일)와 따로 둔 까닭: 결과 약 3 만 4 천 개를 하나씩 열면 한 번에 약 4 ms 라 얻은 시간을 되잃는다.
     """

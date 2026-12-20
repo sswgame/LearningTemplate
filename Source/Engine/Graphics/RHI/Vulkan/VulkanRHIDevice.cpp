@@ -590,7 +590,7 @@ namespace sw
         {
             VkPhysicalDeviceProperties properties{};
             vkGetPhysicalDeviceProperties( physicalDevice, &properties );
-            return ProcessRoots::get()._saved.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
+            return ProcessRoots::get()._derivedData.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
         }
 
         /** @brief 공용 오프스크린 렌더패스의 컬러 형식(VkFormat)입니다. 이 형식의 렌더 타깃만 공용 패스를 쓴다. */
