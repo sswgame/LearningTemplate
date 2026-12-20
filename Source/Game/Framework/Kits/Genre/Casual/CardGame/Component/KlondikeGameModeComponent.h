@@ -56,15 +56,27 @@ namespace sw
         const KlondikeGame& getGame() const { return requireGame(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "Klondike.Stock", Tooltip = "Cards left in the stock" )
-        optional<int32> findStockCount() const { return _game.has_value() ? optional<int32>( _game->getState()._stock.getCount() ) : nullopt; }
+        optional<int32> findStockCount() const
+        {
+            return _game.transform( []( const KlondikeGame& game )
+            { return game.getState()._stock.getCount(); } );
+        }
         FUNCTION( Watch = "Klondike.Waste", Tooltip = "Cards in the waste" )
-        optional<int32> findWasteCount() const { return _game.has_value() ? optional<int32>( _game->getState()._waste.getCount() ) : nullopt; }
+        optional<int32> findWasteCount() const
+        {
+            return _game.transform( []( const KlondikeGame& game )
+            { return game.getState()._waste.getCount(); } );
+        }
         FUNCTION( Watch = "Klondike.Foundation", Tooltip = "Cards on the four foundations (52 wins)" )
-        optional<int32> findFoundationCount() const { return _game.has_value() ? optional<int32>( _game->getFoundationCardCount() ) : nullopt; }
+        optional<int32> findFoundationCount() const { return _game.transform( &KlondikeGame::getFoundationCardCount ); }
         FUNCTION( Watch = "Klondike.Moves", Tooltip = "Moves made in this deal" )
-        optional<int32> findMoveCount() const { return _game.has_value() ? optional<int32>( _game->getState()._moveCount ) : nullopt; }
+        optional<int32> findMoveCount() const
+        {
+            return _game.transform( []( const KlondikeGame& game )
+            { return game.getState()._moveCount; } );
+        }
         FUNCTION( Watch = "Klondike.Undo", Tooltip = "Moves that can be undone" )
-        optional<int32> findUndoCount() const { return _game.has_value() ? optional<int32>( _game->getUndoCount() ) : nullopt; }
+        optional<int32> findUndoCount() const { return _game.transform( &KlondikeGame::getUndoCount ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

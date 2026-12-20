@@ -91,10 +91,14 @@ namespace sw
         uint32 getTownRevision() const { return _townRevision; }
         /** @brief 지은 집 수입니다. 판이 열리기 전이면 값이 없습니다. */
         FUNCTION( Watch = "CreatureTown.HouseCount", Tooltip = "Houses built in the creature town" )
-        optional<int32> findHouseCount() const { return _town.has_value() ? optional<int32>( static_cast<int32>( _town->getHouses().size() ) ) : nullopt; }
+        optional<int32> findHouseCount() const
+        {
+            return _town.transform( []( const CreatureTown& town )
+            { return static_cast<int32>( town.getHouses().size() ); } );
+        }
         /** @brief 마을 매력도 단계 번호입니다(단계가 없으면 -1). 판이 열리기 전이면 값이 없습니다. */
         FUNCTION( Watch = "CreatureTown.AppealTier", Tooltip = "Appeal tier index of the creature town (-1: no tier reached)" )
-        optional<int32> findAppealTierIndex() const { return _town.has_value() ? optional<int32>( _town->getAppealTierIndex() ) : nullopt; }
+        optional<int32> findAppealTierIndex() const { return _town.transform( &CreatureTown::getAppealTierIndex ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
