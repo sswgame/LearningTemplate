@@ -26,66 +26,68 @@ namespace sw
                 return ::sw::internal::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
             }
         };
+
+        /** @brief 어트리뷰트 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `get` 하나). */
+        struct CombatAttributeNames
+        {
+            hashed_string _setClassName{ "Combat" };
+            hashed_string _health{ "Health" };
+            hashed_string _maxHealth{ "MaxHealth" };
+            hashed_string _mana{ "Mana" };
+            hashed_string _maxMana{ "MaxMana" };
+            hashed_string _attackPower{ "AttackPower" };
+            hashed_string _armor{ "Armor" };
+            hashed_string _moveSpeed{ "MoveSpeed" };
+            hashed_string _incomingDamage{ "IncomingDamage" };
+            hashed_string _incomingHealing{ "IncomingHealing" };
+
+            static const CombatAttributeNames& get()
+            {
+                static const CombatAttributeNames s_names{};
+                return s_names;
+            }
+        };
     } // namespace
 
     const hashed_string& CombatAttributes::attributeSetClassName()
     {
-        static const hashed_string kName{ "Combat" };
-        return kName;
+        return CombatAttributeNames::get()._setClassName;
     }
-
     const hashed_string& CombatAttributes::health()
     {
-        static const hashed_string kName{ "Health" };
-        return kName;
+        return CombatAttributeNames::get()._health;
     }
-
     const hashed_string& CombatAttributes::maxHealth()
     {
-        static const hashed_string kName{ "MaxHealth" };
-        return kName;
+        return CombatAttributeNames::get()._maxHealth;
     }
-
     const hashed_string& CombatAttributes::mana()
     {
-        static const hashed_string kName{ "Mana" };
-        return kName;
+        return CombatAttributeNames::get()._mana;
     }
-
     const hashed_string& CombatAttributes::maxMana()
     {
-        static const hashed_string kName{ "MaxMana" };
-        return kName;
+        return CombatAttributeNames::get()._maxMana;
     }
-
     const hashed_string& CombatAttributes::attackPower()
     {
-        static const hashed_string kName{ "AttackPower" };
-        return kName;
+        return CombatAttributeNames::get()._attackPower;
     }
-
     const hashed_string& CombatAttributes::armor()
     {
-        static const hashed_string kName{ "Armor" };
-        return kName;
+        return CombatAttributeNames::get()._armor;
     }
-
     const hashed_string& CombatAttributes::moveSpeed()
     {
-        static const hashed_string kName{ "MoveSpeed" };
-        return kName;
+        return CombatAttributeNames::get()._moveSpeed;
     }
-
     const hashed_string& CombatAttributes::incomingDamage()
     {
-        static const hashed_string kName{ "IncomingDamage" };
-        return kName;
+        return CombatAttributeNames::get()._incomingDamage;
     }
-
     const hashed_string& CombatAttributes::incomingHealing()
     {
-        static const hashed_string kName{ "IncomingHealing" };
-        return kName;
+        return CombatAttributeNames::get()._incomingHealing;
     }
 
     CombatAttributeSet::CombatAttributeSet()

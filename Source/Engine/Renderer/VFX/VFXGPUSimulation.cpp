@@ -34,35 +34,33 @@ namespace sw
          */
         struct VFXFrameResource
         {
-            static hashed_string state()
+            static const hashed_string&        state() { return names()._state; }
+            static const hashed_string&        particles() { return names()._particles; }
+            static const hashed_string&        args() { return names()._args; }
+            static const hashed_string&        idleParticles() { return names()._idleParticles; }
+            static const hashed_string&        idleArgs() { return names()._idleArgs; }
+            static const hashed_string&        order() { return names()._order; }
+            static const RenderGraphBufferUAV& lightBuffer() { return names()._lightBuffer; }
+            static const RenderGraphBufferUAV& instanceBuffer() { return names()._instanceBuffer; }
+
+        private:
+            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
+            struct Names
             {
-                static const hashed_string kName( "ParticleState" );
-                return kName;
-            }
-            static hashed_string particles()
+                hashed_string        _state{ "ParticleState" };
+                hashed_string        _particles{ "Particles" };
+                hashed_string        _args{ "ParticleArgs" };
+                hashed_string        _idleParticles{ "IdleParticles" };
+                hashed_string        _idleArgs{ "IdleParticleArgs" };
+                hashed_string        _order{ "ParticleOrder" };
+                RenderGraphBufferUAV _lightBuffer{ hashed_string( "LightBuffer" ) };
+                RenderGraphBufferUAV _instanceBuffer{ hashed_string( "InstanceBuffer" ) };
+            };
+
+            static const Names& names()
             {
-                static const hashed_string kName( "Particles" );
-                return kName;
-            }
-            static hashed_string args()
-            {
-                static const hashed_string kName( "ParticleArgs" );
-                return kName;
-            }
-            static hashed_string idleParticles()
-            {
-                static const hashed_string kName( "IdleParticles" );
-                return kName;
-            }
-            static hashed_string idleArgs()
-            {
-                static const hashed_string kName( "IdleParticleArgs" );
-                return kName;
-            }
-            static hashed_string order()
-            {
-                static const hashed_string kName( "ParticleOrder" );
-                return kName;
+                static const Names s_names{};
+                return s_names;
             }
         };
 
@@ -726,14 +724,12 @@ namespace sw
 
     RenderGraphBufferUAV VFXGPUSimulation::getLightBufferUAV()
     {
-        static const hashed_string kName( "LightBuffer" );
-        return RenderGraphBufferUAV{ kName };
+        return VFXFrameResource::lightBuffer();
     }
 
     RenderGraphBufferUAV VFXGPUSimulation::getInstanceBufferUAV()
     {
-        static const hashed_string kName( "InstanceBuffer" );
-        return RenderGraphBufferUAV{ kName };
+        return VFXFrameResource::instanceBuffer();
     }
 
     bool VFXGPUSimulation::writesParticleLights() const

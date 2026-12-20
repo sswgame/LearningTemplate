@@ -105,47 +105,35 @@ namespace sw
             /// @brief 뷰 그래프 `OccludedOrders` 의 칸 1 — 뒤 단계 간접 디스패치 인자(`_lateCullDispatchArgs`). 칸 0 은 차례 목록이다.
             static constexpr uint32 kLateDispatchArgsSlot = 1;
 
-            static hashed_string deformVertices()
-            {
-                static const hashed_string kName( "DeformVertices" );
-                return kName;
-            }
-            static hashed_string lightGrid()
-            {
-                static const hashed_string kName( "LightGrid" );
-                return kName;
-            }
-            static hashed_string sceneVoxelBuffer()
-            {
-                static const hashed_string kName( "SceneVoxels" );
-                return kName;
-            }
-            static hashed_string probeIrradiance()
-            {
-                static const hashed_string kName( "ProbeIrradiance" );
-                return kName;
-            }
-            static hashed_string probeHistory()
-            {
-                static const hashed_string kName( "ProbeHistory" );
-                return kName;
-            }
-            static hashed_string canvasMarkers()
-            {
-                static const hashed_string kName( "CanvasMarkers" );
-                return kName;
-            }
+            static const hashed_string& deformVertices() { return names()._deformVertices; }
+            static const hashed_string& lightGrid() { return names()._lightGrid; }
+            static const hashed_string& sceneVoxelBuffer() { return names()._sceneVoxelBuffer; }
+            static const hashed_string& probeIrradiance() { return names()._probeIrradiance; }
+            static const hashed_string& probeHistory() { return names()._probeHistory; }
+            static const hashed_string& canvasMarkers() { return names()._canvasMarkers; }
             /** @brief 뷰마다 지난 프레임 장면 깊이(첨부) — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. */
-            static RenderGraphTextureSRV previousSceneDepth()
-            {
-                static const hashed_string kName( "PreviousSceneDepth" );
-                return RenderGraphTextureSRV{ kName };
-            }
+            static const RenderGraphTextureSRV& previousSceneDepth() { return names()._previousSceneDepth; }
             /** @brief 지난 프레임의 비 가림 맵 깊이 — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. 셰이더 읽기에서 시작해 장면 깊이(깊이 쓰기)와 이름을 나눈다(그래프는 이름마다 상태 하나). */
-            static RenderGraphTextureSRV rainOcclusionDepth()
+            static const RenderGraphTextureSRV& rainOcclusionDepth() { return names()._rainOcclusionDepth; }
+
+        private:
+            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
+            struct Names
             {
-                static const hashed_string kName( "RainOcclusionDepth" );
-                return RenderGraphTextureSRV{ kName };
+                hashed_string         _deformVertices{ "DeformVertices" };
+                hashed_string         _lightGrid{ "LightGrid" };
+                hashed_string         _sceneVoxelBuffer{ "SceneVoxels" };
+                hashed_string         _probeIrradiance{ "ProbeIrradiance" };
+                hashed_string         _probeHistory{ "ProbeHistory" };
+                hashed_string         _canvasMarkers{ "CanvasMarkers" };
+                RenderGraphTextureSRV _previousSceneDepth{ hashed_string( "PreviousSceneDepth" ) };
+                RenderGraphTextureSRV _rainOcclusionDepth{ hashed_string( "RainOcclusionDepth" ) };
+            };
+
+            static const Names& names()
+            {
+                static const Names s_names{};
+                return s_names;
             }
         };
     } // namespace
