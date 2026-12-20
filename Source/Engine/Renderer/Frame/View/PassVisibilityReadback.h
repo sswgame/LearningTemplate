@@ -20,6 +20,8 @@
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHICommandList;
@@ -29,9 +31,11 @@ namespace sw
      * @class PassVisibilityReadback
      * @brief 파일 머리말 참고. 요청 · 가져오기 · 판정은 렌더 스레드, 통계 읽기(`getCullStats`)는 어느 스레드든 된다.
      */
+    REFLECT( DevOnly )
     class SW_API PassVisibilityReadback
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 주 시점 컬링 통계입니다(되읽은 프레임의 값). 렌더 디버거가 띄운다. */
         struct CullStats
         {
@@ -42,6 +46,18 @@ namespace sw
             uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
             uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
             uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
+        };
+
+        /** @brief 요청 때의 값입니다. 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다(값 구조체라 공개다 — 테스트가 `applyReadback` 의 인자로 만든다). */
+        struct ReadbackMeta
+        {
+            vector<GPUScene::ScreenEffectBatch> _listBatch;
+            uint64                              _frameNumber{ 0 };
+            uint32                              _candidateInstances{ 0 };
+            uint32                              _batchCount{ 0 };
+            uint32                              _statsArgumentIndex{ 0 };  ///< 통계 원소 번호(`GPUScene::getCullStatsArgumentIndex`)
+            uint8                               _hiddenMask{ 0 };          ///< 그 프레임에 뺀 종류(`computeHiddenMask` 가 낸 값)
+            uint8                               _bCullReasons{ SW_FALSE }; ///< 그 프레임 컬링이 빠진 수를 셌다
         };
 
         PassVisibilityReadback()                                           = default;
@@ -81,25 +97,13 @@ namespace sw
         }
 
     private:
-        /** @brief 요청 때의 값입니다. 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다. */
-        struct ReadbackMeta
-        {
-            vector<GPUScene::ScreenEffectBatch> _listBatch;
-            uint64                              _frameNumber{ 0 };
-            uint32                              _candidateInstances{ 0 };
-            uint32                              _batchCount{ 0 };
-            uint32                              _statsArgumentIndex{ 0 };  ///< 통계 원소 번호(`GPUScene::getCullStatsArgumentIndex`)
-            uint8                               _hiddenMask{ 0 };          ///< 그 프레임에 뺀 종류(`computeHiddenMask` 가 낸 값)
-            uint8                               _bCullReasons{ SW_FALSE }; ///< 그 프레임 컬링이 빠진 수를 셌다
-        };
         static constexpr uint32 kCullReasonHoldFrames = 60; ///< 요청이 끊긴 뒤에도 세는 프레임(읽는 쪽이 매 프레임 묻지 않아도 수가 끊기지 않는다)
         static constexpr uint32 kKindCount            = static_cast<uint32>( RenderPassVisibility::Count );
 
         void publishStats( const CullStats& stats );
         /** @brief 되읽은 바이트 @p bytes 를 그 요청 때 적은 값 @p meta 로 풀어 판정 · 통계를 고칩니다(`poll` 이 고리에서 받은 뒤 부른다). */
+        FUNCTION( DevOnly )
         void applyReadback( const vector<uint8>& bytes, const ReadbackMeta& meta );
-
-        friend struct PassVisibilityReadbackTestAccess; ///< 테스트가 장치 없이 `applyReadback` 을 부른다
 
     private:
         AsyncBufferReadbackWithMeta<ReadbackMeta>        _readback{};

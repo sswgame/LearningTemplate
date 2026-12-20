@@ -8,30 +8,31 @@
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    struct PassVisibilityReadbackTestAccess
-    {
-        /** @brief 배치 하나 · 후보 @p candidates 로 적은 요청의 인자(그린 인스턴스 @p instanceCount)를 고리를 거치지 않고 넘깁니다. */
-        static void apply( PassVisibilityReadback& readback, uint64 frameNumber, uint32 candidates, uint32 instanceCount )
-        {
-            PassVisibilityReadback::ReadbackMeta meta{};
-            meta._frameNumber        = frameNumber;
-            meta._batchCount         = 1;
-            meta._candidateInstances = candidates;
-            RHIDrawIndexedIndirectCommand command{};
-            command._instanceCount = instanceCount;
-            vector<uint8> bytes( sizeof( command ) );
-            Memory::copy( bytes.data(), &command, sizeof( command ) );
-            readback.applyReadback( bytes, meta );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPassVisibilityReadback )
 
 using namespace sw;
+
+/** @brief 되읽은 값 적용을 장치 없이 부르는 테스트 창구입니다(`applyReadback` 의 `FUNCTION( DevOnly )` 를 부른다). */
+struct PassVisibilityReadbackTestAccess
+{
+    static constexpr const utf8* kApplyReadback = "applyReadback";
+
+    /** @brief 배치 하나 · 후보 @p candidates 로 적은 요청의 인자(그린 인스턴스 @p instanceCount)를 고리를 거치지 않고 넘깁니다. */
+    static void apply( PassVisibilityReadback& readback, uint64 frameNumber, uint32 candidates, uint32 instanceCount )
+    {
+        PassVisibilityReadback::ReadbackMeta meta{};
+        meta._frameNumber        = frameNumber;
+        meta._batchCount         = 1;
+        meta._candidateInstances = candidates;
+        RHIDrawIndexedIndirectCommand command{};
+        command._instanceCount = instanceCount;
+        vector<uint8> bytes( sizeof( command ) );
+        Memory::copy( bytes.data(), &command, sizeof( command ) );
+        test::ReflectedMethod<void( const vector<uint8>&, const PassVisibilityReadback::ReadbackMeta& )>::call( readback, kApplyReadback, bytes, meta );
+    }
+};
 
 /**
  * @brief [PassVisibilityReadbackTest] 되읽은 인자의 그린 수와 요청 때 적은 후보 수 · 배치 수로 통계를 낸다

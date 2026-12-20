@@ -15,21 +15,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
-
-namespace sw
-{
-    /** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`TextureCache` 의 friend). */
-    struct TextureCacheTestAccess
-    {
-        /** @brief 남은 렌더 타깃 선언 수입니다. 이 테스트 스레드만 선언을 고쳐 잠금 없이 읽는다(로드 스레드는 읽기만 한다). */
-        static size_t getRenderTargetDeclarationCount( const TextureCache& cache ) { return cache._mapRenderTargetDeclaration.size(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )
 
 using namespace sw;
 using namespace sw::editor;
+
+/** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
+struct TextureCacheTestAccess
+{
+    static constexpr const utf8* kRenderTargetDeclarationField = "_mapRenderTargetDeclaration";
+
+    /** @brief 남은 렌더 타깃 선언 수입니다. 이 테스트 스레드만 선언을 고쳐 잠금 없이 읽는다(로드 스레드는 읽기만 한다). */
+    static size_t getRenderTargetDeclarationCount( const TextureCache& cache )
+    {
+        return test::ReflectedFieldRead::readReference<unordered_map<string, TextureCache::RenderTargetDeclaration>>( cache, kRenderTargetDeclarationField ).size();
+    }
+};
 
 /**
  * @brief [EditorUIFrameOutputTest] UI 프레임이 쓴 그린 뷰 · 자리 · 초점 · 다시 그릴 까닭은 넘긴 뒤에만 게임 쪽에 보이고, 다음 UI 프레임의 쓰기는 다음 넘김까지 숨는다

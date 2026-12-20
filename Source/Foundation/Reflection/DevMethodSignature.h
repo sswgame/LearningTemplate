@@ -5,6 +5,7 @@
  *          생성 코드가 개발 구성(`#if !defined( SW_SHIPPING )`)에서만 이 틀을 쓰므로 배포에는 호출 함수 · 이름 · 키가 없다.
  */
 #pragma once
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 

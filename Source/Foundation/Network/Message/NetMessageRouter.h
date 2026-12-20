@@ -24,6 +24,7 @@
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Replication/NetClock.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -60,9 +61,11 @@ namespace sw
      *     router.poll( host, &listUnhandled );                                    // 매 틱 host.update 뒤
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_API NetMessageRouter
     {
     public:
+        REFLECT_DEV_BODY();
         static constexpr int32 kKindCount = NetMessageKindStatsTable::kKindCount;
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
         static constexpr int32 kMaxHeldMessages = 64;
@@ -158,8 +161,6 @@ namespace sw
         const NetMessageKindStatsTable& getKindStats() const { return _kindStats; }
 
     private:
-        friend struct NetMessageRouterTestAccess;
-
         /** @brief 처리기의 등록 구독이 풀렸습니다. 그 처리기(같은 처리기가 여럿 올랐으면 먼저 것 하나)를 빼고 종류 표를 다시 짓습니다. */
         void releaseHandler( INetMessageHandler* pHandler );
         void rebuildKindTable();
@@ -193,7 +194,8 @@ namespace sw
             Return    ///< NotMine 으로 돌려준다(부르는 쪽이 처리하지 못한 목록을 받는다)
         };
 
-        /** @brief 보류 중인 메시지 하나입니다. */
+    public:
+        /** @brief 보류 중인 메시지 하나입니다(값 구조체라 공개다 — 테스트가 보류 줄 칸의 형식 이름을 쓴다). */
         struct HeldMessage
         {
             SecretBuffer         _buffer{}; ///< 처리기를 기다리는 복호한 메시지(로그인 요청일 수 있다) — 사라질 때 지운다
@@ -205,6 +207,7 @@ namespace sw
             uint8                _rangeBase{ 0 };
         };
 
+    private:
         /** @brief 보류한 메시지를 온 순서대로 다시 줍니다. 앞의 같은 열쇠가 남아 있으면 건너뛰고, 시한이 지난 것은 버립니다. */
         void retryHeldMessages( INetPeers& peers, NetPeerRole role );
         /** @brief 연결 @p connectionIndex 의 줄에서 떼어 낸 @p listRetry 를 다시 줍니다. 아직이면 그 연결 줄에 다시 세웁니다. */
@@ -293,33 +296,38 @@ namespace sw
         };
 
     private:
-        vector<INetMessageHandler*>                   _listHandler;       ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
-        vector<INetMessageHandler*>                   _listNewHandler;    ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
-        uint32                                        _handlerVisitDepth; ///< 겹친 `forEachHandler` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
-        KindEntry                                     _arrKind[kKindCount];
-        vector<uint16>                                _listPollCount;    ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
-        int32                                         _limitedKindCount; ///< 상한이 있는 종류 수
-        NetMessageKindStatsTable                      _kindStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
-        NetInbound                                    _inbound;          ///< `poll` 가 다시 쓰는 버퍼.
-        DevCounter                                    _malformedCount;
-        DevCounter                                    _overLimitCount;      ///< 수신 상한을 넘어 버린 비신뢰 메시지 수
-        DevCounter                                    _otherWorldCount;     ///< 앞 월드의 것이라 버린 메시지 수
+        vector<INetMessageHandler*> _listHandler;       ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
+        vector<INetMessageHandler*> _listNewHandler;    ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
+        uint32                      _handlerVisitDepth; ///< 겹친 `forEachHandler` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
+        KindEntry                   _arrKind[kKindCount];
+        vector<uint16>              _listPollCount;    ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
+        int32                       _limitedKindCount; ///< 상한이 있는 종류 수
+        NetMessageKindStatsTable    _kindStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
+        NetInbound                  _inbound;          ///< `poll` 가 다시 쓰는 버퍼.
+        PROPERTY( Transient )
+        DevCounter _malformedCount;
+        PROPERTY( Transient )
+        DevCounter _overLimitCount; ///< 수신 상한을 넘어 버린 비신뢰 메시지 수
+        PROPERTY( Transient )
+        DevCounter _otherWorldCount; ///< 앞 월드의 것이라 버린 메시지 수
+        PROPERTY( Transient )
         DevCounter                                    _deliveryFailedCount; ///< 보류했다가 전하지 못한 메시지 수
         uint64                                        _unclaimedNotificationCount;
         unordered_map<int32, vector<PeerWireVersion>> _mapPeerWireVersion;     ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
         unordered_map<int32, PresenceCount>           _mapPresenceCount;       ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
         vector<int32>                                 _listRejectedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
-        vector<vector<HeldMessage>>                   _listHeldByConnection;   ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
-        ClockFunction                                 _pClock;                 ///< 보류 시한의 시계
-        uint32                                        _sessionSerial;          ///< 지금 세션의 번호(`closeSession` 이 올린다)
-        NetClock                                      _worldClock;             ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)
-        uint32                                        _worldLinkSerial;        ///< 월드를 올린 횟수(`getWorldLinkSerial`)
-        uint32                                        _sentClock;              ///< 서버 — 마지막으로 알린 시계(`kClockSendTicks` 단위)
-        uint64                                        _worldSceneID;           ///< 서버가 연 월드의 씬(서버는 연 것, 클라이언트는 알림)
-        optional<uint64>                              _localSceneID;           ///< 클라이언트: 이쪽에 선 씬(`setLocalScene`). 아직 없으면 비어 있어 문서 없는 월드의 씬 번호(0)와 가른다
-        uint8                                         _announcedGeneration;    ///< 서버가 연 월드의 세대(서버는 연 것, 클라이언트는 알림). 0 이면 아직 없다
-        uint8                                         _worldGeneration;        ///< 이쪽 월드의 세대. 클라이언트의 씬이 다르면 0
-        uint8                                         _bWireVersionsChanged;   ///< 등록이 바뀌었다 — 다음 `poll` 이 상대 모두에게 알리고 들고 있는 상대 판과 견준다
+        PROPERTY( Transient )
+        vector<vector<HeldMessage>> _listHeldByConnection; ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
+        ClockFunction               _pClock;               ///< 보류 시한의 시계
+        uint32                      _sessionSerial;        ///< 지금 세션의 번호(`closeSession` 이 올린다)
+        NetClock                    _worldClock;           ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)
+        uint32                      _worldLinkSerial;      ///< 월드를 올린 횟수(`getWorldLinkSerial`)
+        uint32                      _sentClock;            ///< 서버 — 마지막으로 알린 시계(`kClockSendTicks` 단위)
+        uint64                      _worldSceneID;         ///< 서버가 연 월드의 씬(서버는 연 것, 클라이언트는 알림)
+        optional<uint64>            _localSceneID;         ///< 클라이언트: 이쪽에 선 씬(`setLocalScene`). 아직 없으면 비어 있어 문서 없는 월드의 씬 번호(0)와 가른다
+        uint8                       _announcedGeneration;  ///< 서버가 연 월드의 세대(서버는 연 것, 클라이언트는 알림). 0 이면 아직 없다
+        uint8                       _worldGeneration;      ///< 이쪽 월드의 세대. 클라이언트의 씬이 다르면 0
+        uint8                       _bWireVersionsChanged; ///< 등록이 바뀌었다 — 다음 `poll` 이 상대 모두에게 알리고 들고 있는 상대 판과 견준다
         /** @brief 이 객체가 내준 처리기 등록 구독입니다. 풀리면 `releaseHandler` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<INetMessageHandler*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<INetMessageHandler*>::ReleaseFunction, &NetMessageRouter::releaseHandler, this ) };
     };

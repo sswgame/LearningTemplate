@@ -30,6 +30,8 @@
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Scene/GPUMeshBatchBinding.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct CanvasDrawList;
@@ -91,9 +93,11 @@ namespace sw
      *          정의는 세 TU 다 — 그래프 짓기 · 제출 `FrameRecorder.cpp`, 패스 라이브러리(`execute*Pass` · 확장 패스) `FrameRecorderPasses.cpp`,
      *          렌더 패스 열기 · 바인딩 · 드로우 `FrameRecorderDraw.cpp`.
      */
+    REFLECT( DevOnly )
     class SW_API FrameRecorder
     {
     public:
+        REFLECT_DEV_BODY();
         /** @brief 개발 검사 셋입니다(렌더 타깃 목록 공개 · 렌더 스레드 프레임 끝). 개발 도구가 없는 구성은 nullptr 입니다. */
         [[nodiscard]] IRenderDebugChecks* findDebugChecks() const { return _pDebugChecks.get(); }
 
@@ -214,7 +218,6 @@ namespace sw
 
     private:
         friend class ExtensionPassContext;
-        friend struct PassKindExecutorTestAccess; ///< 테스트만 종류 → 실행 함수 표의 칸 유무를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
 
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상입니다. 지금 뷰가 정하며 `resolvePresentTarget` 이 구합니다. */
         struct PresentTarget
@@ -338,9 +341,14 @@ namespace sw
          *          컬러 타깃은 서술의 `_listResolvedColorOutput` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::kDrawsDeclaredColor`).
          */
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
-        /** @brief 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
+
+    public:
+        /** @brief 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). 형식 이름만 공개다 — 테스트가 개발 메서드(`findPassExecutor`)의 반환 형식으로 쓴다. */
         using PassExecutor = void ( FrameRecorder::* )( const PassExecuteInput& );
+
+    private:
         /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 뷰 패스 종류가 아니면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         static PassExecutor findPassExecutor( RenderPassKind type );
         /** @brief 그림자 패스입니다. 깊이 첨부의 역할이 그릴 타일을 고른다(ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일). */
         void executeShadowPass( const PassExecuteInput& input );
