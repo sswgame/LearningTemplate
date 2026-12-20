@@ -7,11 +7,11 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
@@ -129,7 +129,7 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
     const AbsolutePath    modPack       = files._folder.join( "mod.pack" );
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePem } } ) );
 
-    PackManager& packs = engine::getSubsystem<AssetManager>().getPackManager();
+    PackManager& packs = game::getSubsystem<AssetManager>().getPackManager();
     SW_REQUIRE_TRUE( packs.mountPatchPack( modPack, packs.getTopPriority() + 1000, {} ) );
     struct UnmountOnExit
     {

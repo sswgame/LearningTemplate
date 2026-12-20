@@ -2,6 +2,9 @@
 
 #include "Engine/Config/NetSendThrottleSettings.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineConfig.h"
+
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -12,6 +15,11 @@ namespace sw
     {
         inoutSettings._maxBytesPerSecond = _maxBytesPerSecond;
         inoutSettings._sendThrottle      = makeThrottleConfig();
+    }
+
+    void NetSendThrottleSettings::applyEngineConfigTo( NetEndpointDesc& inoutSettings )
+    {
+        engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( inoutSettings );
     }
 
     void NetSendThrottleSettings::validate( ValidationContext& context ) const

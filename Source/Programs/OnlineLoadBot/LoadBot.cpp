@@ -9,8 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 
@@ -23,8 +22,8 @@ namespace sw
     bool LoadBotGameSession::start( const NetAddress& serverAddress )
     {
         stop();
-        NetEndpointDesc settings;                                                  // 게임 번호 · 선로 버전은 서버의 기본 설정(`NetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
-        engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( settings ); // 게임 클라이언트와 같은 송신 속도 조절(봇도 HostLaunch 로 엔진 설정을 읽었다)
+        NetEndpointDesc settings;                                 // 게임 번호 · 선로 버전은 서버의 기본 설정(`NetSessionSubsystem::makeServerParams`)과 같다 — 맞아야 붙는다
+        NetSendThrottleSettings::applyEngineConfigTo( settings ); // 게임 클라이언트와 같은 송신 속도 조절(봇도 HostLaunch 로 엔진 설정을 읽었다)
         // 서버가 루프백이면 루프백 소켓, 아니면 모든 인터페이스(`NetSessionSubsystem::createShard` 와 같은 규칙).
         const bool bLoopbackOnly = serverAddress.isLoopback();
         if ( _transport.open( 0, bLoopbackOnly ) == false )

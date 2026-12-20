@@ -1,7 +1,7 @@
 /**
  * @file NetSendThrottleSettings.h
  * @brief 연결 송신 속도 조절(`NetSendThrottle`, AIMD)의 설정 모양입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_netSendThrottle`)에 있습니다.
- * @details `NetEndpoint` 를 세우는 쪽(게임 세션 · 넷 시뮬레이션 하니스 · 부하 봇)이 읽어 둔 엔진 설정(`engine::getSubsystem<EngineConfig>()._netSendThrottle`)의 `applyTo` 로
+ * @details `NetEndpoint` 를 세우는 쪽(게임 세션 · 넷 시뮬레이션 하니스 · 부하 봇)이 읽어 둔 엔진 설정의 `_netSendThrottle` 을 `applyEngineConfigTo` 로
  *          `NetEndpointDesc::_maxBytesPerSecond` 와 `_sendThrottle` 에 옮긴다.
  */
 #pragma once
@@ -43,6 +43,9 @@ namespace sw
 
         /** @brief @p inoutSettings 의 송신 상한과 계수를 이 값으로 채웁니다. 값은 엔진 설정을 읽을 때 검사했다(`EngineConfig::validate`). */
         void applyTo( NetEndpointDesc& inoutSettings ) const;
+
+        /** @brief 읽어 둔 엔진 설정의 `_netSendThrottle` 을 @p inoutSettings 에 옮깁니다. 게임 세션 · 넷 시뮬레이션 하니스 · 부하 봇이 같은 길로 부른다(엔진 서브시스템 창구는 엔진 안쪽 전용이다). */
+        static void applyEngineConfigTo( NetEndpointDesc& inoutSettings );
 
         /** @brief 상한 · 계수의 규칙을 봅니다(`NetSendThrottle::validate` — `EngineConfig::validate` 가 부른다). */
         void validate( ValidationContext& context ) const;

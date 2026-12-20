@@ -9,7 +9,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -212,7 +211,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the trust PEM asset", trustAsset.get() } );
         // 앵커는 설치된 팩 폴더(기본 팩 · 서명된 패치 · 청크)나 소스 트리의 낱개 파일에서만 받는다. 모드 팩(`Mods/<id>/content.pack`)은 패치 팩으로 붙어 같은 id 를 덮을 수 있고,
         // 덮인 앵커는 서버 사칭을 연다. 덮어쓰기 정책(`ModSupportSettings <Overridable>`)이 넓어져도 여기서 닫힌다. 언리얼은 CA 묶음을 엔진 pak 에만 둔다.
-        if ( origin.isPackEntry() && origin.getFilePath().getParent().isSamePath( engine::getSubsystem<AssetManager>().getPackManager().getPacksFolder() ) == false )
+        if ( origin.isPackEntry() && origin.getFilePath().getParent().isSamePath( game::getSubsystem<AssetManager>().getPackManager().getPacksFolder() ) == false )
             return unexpected( Error{ ErrorKind::AccessDenied, "the trust PEM asset must come from the installed packs, not a mod pack", origin.toString() } );
         return NetSecurityInternal::makeClientContext( provider, pem, trustAsset.get(), false, serverName, {} );
     }

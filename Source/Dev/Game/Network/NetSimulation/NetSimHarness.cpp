@@ -7,9 +7,8 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
+#include "Engine/Config/NetSendThrottleSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -250,7 +249,7 @@ namespace sw
             return false;
         }
         _settings = settings;
-        engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( _settings._hostSettings ); // 게임 세션과 같은 송신 속도 조절(읽어 둔 엔진 설정, 플랫폼 · 품질 층 포함)
+        NetSendThrottleSettings::applyEngineConfigTo( _settings._hostSettings ); // 게임 세션과 같은 송신 속도 조절(읽어 둔 엔진 설정, 플랫폼 · 품질 층 포함)
         _services       = services;
         _pGame          = pGame;
         _time           = MonotonicNanoseconds{};
