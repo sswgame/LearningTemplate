@@ -40,8 +40,7 @@ namespace sw
     {
         struct Entry
         {
-            shared_ptr<Material> _material; ///< shared 인 이유는 Material.h 머리 주석에 있습니다(렌더 패킷이 소유를 빌립니다)
-            string               _path;
+            shared_ptr<Material> _material;         ///< shared 인 이유는 Material.h 머리 주석에 있습니다(렌더 패킷이 소유를 빌립니다)
             uint64               _loadedBytes{ 0 }; ///< 초기화하며 남긴 바이트(프로퍼티 표 · 변형 · 글 — `ScopedAllocationMeter`, 배포본은 0)
 
             /** @brief CPU 쪽 크기입니다. 상수 버퍼 · 텍스처는 그것을 쥔 GPU 자원 표와 텍스처 캐시 줄에 있다(언리얼 `EResourceSizeMode::Exclusive`). */
@@ -206,7 +205,6 @@ namespace sw
         if ( bCreated )
         {
             entry._material = Material::create();
-            entry._path     = key;
             stats.recordMiss();
         }
         else
