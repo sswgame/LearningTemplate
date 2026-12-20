@@ -20,6 +20,8 @@
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
+#include "Engine/Base/Module/EditorAPI.h"
+
 namespace sw
 {
     class CommandStack;
@@ -122,14 +124,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 현지화 도구 — App 의 헤드리스 작업(`--gather-text` · `--check-text` · `--export-po` · `--import-po`)을 프로세스로 띄운다(소스 트리 전체를 읽어 UI 를 멈춘다).
         // ------------------------------------------------------------------------------
-        /** @brief 도구 종류입니다. */
-        enum class LocalizationTool : uint8
-        {
-            GatherText, ///< 소스 · 에셋에서 원문을 모아 표를 고친다
-            CheckText,  ///< 표가 최신인지, 빠지거나 낡은 번역이 없는지 본다(고치지 않는다)
-            ExportPo,   ///< 문화권마다 `po/<문화권>.po` 를 쓴다
-            ImportPo,   ///< `po/<문화권>.po` 를 번역 표로 읽어 들인다
-        };
+        /** @brief 도구 종류입니다. 헤드리스 진입점(`EditorAPI::runLocalizationTask`)과 같은 네 작업이라 그 열거형을 쓴다. */
+        using LocalizationTool = EditorLocalizationTask;
         /** @brief 도구가 끝났을 때 표를 어떻게 할지입니다(`decideToolFinish`). */
         enum class LocalizationToolFinish : uint8
         {
