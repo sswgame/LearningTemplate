@@ -1965,6 +1965,9 @@ namespace sw
                     ++count;
                 }
                 break;
+            case RTSCommandKind::CancelTrain:
+                count = cancelTrain( listOwned.front() ) ? 1 : 0;
+                break;
             case RTSCommandKind::Count:
                 break;
         }

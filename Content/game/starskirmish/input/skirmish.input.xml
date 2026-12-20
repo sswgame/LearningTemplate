@@ -48,6 +48,10 @@
 		<bind source="Key" code="H"/>
 	</action>
 
+	<action name="Skirmish.CancelTrain" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="Delete"/>
+	</action>
+
 	<action name="Skirmish.Command1" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Q"/>
 	</action>

@@ -27,13 +27,14 @@ namespace sw
     ENUM()
     enum class RTSCommandKind : uint8
     {
-        Smart = 0, ///< 오른쪽 클릭 — 유닛마다 `issueSmart`(목표 유닛이 있으면 그것)
-        GroupMove, ///< 무리 이동 · 공격 이동(`issueGroupMove`)
-        Hold,      ///< 유닛마다 `issueHold`
-        Stop,      ///< 유닛마다 `issueStop`
-        Build,     ///< 첫 유닛(일꾼)이 `_cell` 에 `_defID` 를 짓는다
-        Train,     ///< 첫 유닛(건물)이 `_defID` 를 생산 대기열에 넣는다
-        Rally,     ///< 건물마다 집결지를 `_target` 으로 둔다
+        Smart = 0,   ///< 오른쪽 클릭 — 유닛마다 `issueSmart`(목표 유닛이 있으면 그것)
+        GroupMove,   ///< 무리 이동 · 공격 이동(`issueGroupMove`)
+        Hold,        ///< 유닛마다 `issueHold`
+        Stop,        ///< 유닛마다 `issueStop`
+        Build,       ///< 첫 유닛(일꾼)이 `_cell` 에 `_defID` 를 짓는다
+        Train,       ///< 첫 유닛(건물)이 `_defID` 를 생산 대기열에 넣는다
+        Rally,       ///< 건물마다 집결지를 `_target` 으로 둔다
+        CancelTrain, ///< 첫 유닛(건물)이 생산 대기열의 마지막 한 줄을 취소하고 비용을 돌려받는다
         Count,
     };
 
@@ -43,7 +44,7 @@ namespace sw
      */
     struct SW_KIT_API RTSCommand
     {
-        static constexpr FormatDesc kFormat{ "RTSC" };
+        static constexpr FormatDesc kFormat{ "RTSC", 1 };
         static constexpr int32      kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
         vector<RTSUnitID> _listUnit{};
