@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import HOST  # noqa: E402
 from packaging.build_package import (  # noqa: E402
-    ANDROID_PLATFORM, CLIENT_ONLY_TYPE_TABLE, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, NOTICE_FILE_NAME, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
+    ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, NOTICE_FILE_NAME, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
     find_preset, make_server_config_path, make_staging_dir, stage_package, verify_package,
 )
 
@@ -80,9 +80,9 @@ class PackagePlatformTest(unittest.TestCase):
         map_case = {
             "Client": ([MAP_TARGET_EXECUTABLE["Client"], NOTICE_FILE_NAME, f"engine{HOST.shared_library_suffix}", "Packs/engine.pack", "Packs/game_hub.0.pack",
                         "Packs/packchunks.engine.xml", "Packs/packchunks.engine.xml.sig", "Mods/demo_lantern/mod.xml", "Mods/demo_lantern/content.pack"],
-                       ["Config/Engine/EngineConfig.json", CLIENT_ONLY_TYPE_TABLE, server_config, MAP_TARGET_EXECUTABLE["Server"], f"dxcompiler{HOST.shared_library_suffix}",
+                       ["Config/Engine/EngineConfig.json", "ClientOnlyTypes.json", server_config, MAP_TARGET_EXECUTABLE["Server"], f"dxcompiler{HOST.shared_library_suffix}",
                         "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Content/game/hub/data/gamesettings.xml"]),
-            "Server": ([MAP_TARGET_EXECUTABLE["Server"], CLIENT_ONLY_TYPE_TABLE, server_config, "Packs/engine.pack"],
+            "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine.pack"],
                        ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"]]),
         }
         for target, (list_allowed, list_leaked) in map_case.items():

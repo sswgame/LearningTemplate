@@ -23,7 +23,7 @@
 Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있다. `--target Server` · `--rhi` 는 실패다. 쿠킹은 데스크톱과 같은 길(호스트 개발 빌드)이다.
 `--serve` 는 웹 패키지를 교차 출처 격리 헤더를 주는 로컬 서버(http://localhost:8080)로 띄운다. 다른 플랫폼에 주면 실패다.
 
-스테이징은 빌드 폴더 `Bin` 의 맨 위 DLL(쿠킹 전용 셰이더 컴파일러는 뺀다)과 그 타깃의 실행 파일, `THIRD_PARTY_NOTICES.txt`, 서버면 `ClientOnlyTypes.json`, 그리고 `Packs/` 가운데 공용 팩과 그 게임의 팩만 베낀다
+스테이징은 빌드 폴더 `Bin` 의 맨 위 DLL(쿠킹 전용 셰이더 컴파일러는 뺀다)과 그 타깃의 실행 파일, `THIRD_PARTY_NOTICES.txt`, 그리고 `Packs/` 가운데 공용 팩과 그 게임의 팩만 베낀다
 (`Bin/Packs` 에는 모든 게임의 팩이 구워져 있다 — 이름은 `list_pack_name_of_game` 이 게임 프리셋의 `_packRoot` 로 정한다). 쿠킹은 빌드의 `CookAssets`
 타깃이 호스트 개발 빌드의 `--cook-all` 로 한다(DevTools 의 `PackCooker`, 팩 파일 이름 규칙 `PackCooker::makePackFileName`). 이름이 어긋나면 스테이징이 빠진 팩을 알리고 멈춘다.
 Dev 산출물(`Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테스트 · 부하 봇)은 들이지 않는다. 서버는 `Config/Server/<게임>.json` 을 함께 둔다
@@ -78,8 +78,6 @@ LIST_LIBRARY_SUFFIX: tuple[str, ...] = (HOST.shared_library_suffix,)
 LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
 #: Bin 에서 베끼는 파일.
 NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
-#: 서버 구성 빌드가 실행 파일 옆에 쓰는 클라이언트 전용 형식 이름 표(`ClientOnlyTypeTable::kTableFile`, `Scripts/generators/client_only_types.py`) — 서버 패키지에 반드시 든다.
-CLIENT_ONLY_TYPE_TABLE = "ClientOnlyTypes.json"
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
 MOD_FOLDER_NAME = "Mods"
 MOD_EXPORT_FOLDER = Path("Saved") / "ModPacks"
@@ -142,9 +140,6 @@ def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
     notice = bin_dir / NOTICE_FILE_NAME
     if notice.exists():
         list_entry.append(notice)
-    client_only_table = bin_dir / CLIENT_ONLY_TYPE_TABLE
-    if target == "Server" and client_only_table.is_file():
-        list_entry.append(client_only_table)
     return list_entry
 
 
@@ -269,14 +264,13 @@ def is_allowed_package_file(relative: Path, target: str) -> bool:
     """데스크톱 패키지의 파일 @p relative(패키지 상대)가 허용 목록에 들면 True 입니다.
 
     허용: 그 타깃의 실행 파일 · 쿠킹 전용이 아닌 맨 위 공유 라이브러리 · 서드파티 고지, `Packs/` 의 팩, `Mods/<id>/` 의 배포 형태 두 파일,
-    서버면 클라이언트 전용 형식 표와 운영 설정 하나. 그 밖의 JSON · 설정 · 데이터 파일은 팩 밖에 드러난 것이라 실패다(언리얼 Staging 의 허용 목록 자리).
+    서버면 운영 설정 하나(클라이언트 전용 형식 표는 Engine 이미지에 구워져 파일이 없다). 그 밖의 JSON · 설정 · 데이터 파일은 팩 밖에 드러난 것이라 실패다(언리얼 Staging 의 허용 목록 자리).
     """
     parts = relative.parts
     if len(parts) == 1:
         name = parts[0]
         is_library = relative.suffix.lower() in LIST_LIBRARY_SUFFIX and is_cook_only_library(relative) is False
-        is_server_file = target == "Server" and name == CLIENT_ONLY_TYPE_TABLE
-        return name == MAP_TARGET_EXECUTABLE[target] or name == NOTICE_FILE_NAME or is_library or is_server_file
+        return name == MAP_TARGET_EXECUTABLE[target] or name == NOTICE_FILE_NAME or is_library
     if len(parts) == 2 and parts[0] == PACK_FOLDER_NAME:
         # shortcut: 청크 목록 · 분리 서명은 아직 팩 폴더의 평문 파일이다(AssetLoading "배포 팩 폴더에 평문 메타 파일을 두지 않는다" 의 NEXT 줄이 팩 안 · 바이너리로 옮긴다).
         unsigned = Path(relative.name.removesuffix(CHUNK_SIGNATURE_SUFFIX))
@@ -302,9 +296,6 @@ def verify_package(request: PackageRequest, staging_dir: Path) -> None:
         return
     if (staging_dir / MAP_TARGET_EXECUTABLE[request.target]).is_file() is False:
         raise PackageError(f"{MAP_TARGET_EXECUTABLE[request.target]} is missing from the package")
-    # 표가 없는 서버는 씬의 클라이언트 전용 컴포넌트마다 모르는 형식 오류를 낸다 — 서버 구성 빌드(Source/Host/Server/CMakeLists.txt)가 쓴다.
-    if request.target == "Server" and (staging_dir / CLIENT_ONLY_TYPE_TABLE).is_file() is False:
-        raise PackageError(f"{CLIENT_ONLY_TYPE_TABLE} is missing from the server package - build the Server target type (it writes Bin/{CLIENT_ONLY_TYPE_TABLE})")
     list_unlisted = find_unlisted_package_files(staging_dir, request.target)
     if list_unlisted:
         raise PackageError(f"files outside the {request.target} package allowlist (data belongs in packs): {', '.join(list_unlisted)}")
