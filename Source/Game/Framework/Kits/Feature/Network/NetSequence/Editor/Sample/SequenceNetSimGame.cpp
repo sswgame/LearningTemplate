@@ -31,11 +31,20 @@ namespace sw
         constexpr const utf8* kNetSessionName = "NetSession";
         constexpr const utf8* kLocalName      = "LocalController";
 
-        string makeControllerName( int32 playerNumber )
+        /** @brief 폰 오브젝트 이름(`Pawn<n>`)입니다. */
+        hashed_string makePawnName( int32 playerNumber )
         {
-            StringBuilder<constant::buffer::kMax32> name;
-            name.appendFormat( "Controller%#", playerNumber );
-            return string( name.view() );
+            fixed_string<constant::buffer::kMax32> name;
+            name.assignFormat( "Pawn%#", playerNumber );
+            return hashed_string( name.view() );
+        }
+
+        /** @brief 원격 조종자 오브젝트 이름(`Controller<n>`)입니다. */
+        hashed_string makeControllerName( int32 playerNumber )
+        {
+            fixed_string<constant::buffer::kMax32> name;
+            name.assignFormat( "Controller%#", playerNumber );
+            return hashed_string( name.view() );
         }
 
         void addDirector( GameObjectManager& manager, const utf8* name, int32 frameCount )
@@ -109,13 +118,13 @@ namespace sw
                 const SequencePlayerComponent* pEveryone = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kEveryoneDirector );
                 const SequencePlayerComponent* pPlayer   = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kPlayerDirector );
                 if ( key == "EveryonePlaying" && pEveryone != nullptr )
-                    outValue.setNumber( pEveryone->isPlaying() ? 1.0 : 0.0 );
+                    outValue.setNumber( pEveryone->isPlaying() );
                 else if ( key == "PlayerPlaying" && pPlayer != nullptr )
-                    outValue.setNumber( pPlayer->isPlaying() ? 1.0 : 0.0 );
+                    outValue.setNumber( pPlayer->isPlaying() );
                 else if ( key == "EveryoneFrame" && pEveryone != nullptr )
-                    outValue.setNumber( static_cast<float64>( pEveryone->getCurrentFrame() ) );
+                    outValue.setNumber( pEveryone->getCurrentFrame() );
                 else if ( key == "PlayerStarts" && pPlayer != nullptr )
-                    outValue.setNumber( static_cast<float64>( pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) ) );
+                    outValue.setNumber( pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
                 else
                     return readServerValue( key, outValue );
                 return true;
@@ -129,12 +138,12 @@ namespace sw
                 const SequenceNetSessionComponent* pNet = SequenceNetSimGame::findNetSession( *_pWorld );
                 if ( key == "SkipRejected" && pNet != nullptr )
                 {
-                    outValue.setNumber( static_cast<float64>( pNet->getServer().getStats()._skipRejectedCount ) );
+                    outValue.setNumber( pNet->getServer().getStats()._skipRejectedCount );
                     return true;
                 }
                 if ( key == "SkipAccepted" && pNet != nullptr )
                 {
-                    outValue.setNumber( static_cast<float64>( pNet->getServer().getStats()._skipAcceptedCount ) );
+                    outValue.setNumber( pNet->getServer().getStats()._skipAcceptedCount );
                     return true;
                 }
                 if ( key == "EveryoneSeen" )
@@ -144,7 +153,7 @@ namespace sw
                     const optional<FlagName>  everyoneFlag   = FlagRegistry::find( SequenceNetSimGame::kEveryoneFlag );
                     if ( pSession == nullptr || everyoneFlag.has_value() == false )
                         return false;
-                    outValue.setNumber( static_cast<float64>( pSession->getFlags().getFlag( *everyoneFlag ) ) );
+                    outValue.setNumber( pSession->getFlags().getFlag( *everyoneFlag ) );
                     return true;
                 }
                 for ( int32 playerNumber = 1; playerNumber <= SequenceNetSimGame::kMaxPlayerCount; ++playerNumber )
@@ -157,7 +166,7 @@ namespace sw
                     const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimGame::kPlayerFlag );
                     if ( pState == nullptr || playerFlag.has_value() == false )
                         return false;
-                    outValue.setNumber( static_cast<float64>( pState->getProgressFlags().getFlag( *playerFlag ) ) );
+                    outValue.setNumber( pState->getProgressFlags().getFlag( *playerFlag ) );
                     return true;
                 }
                 return false;
@@ -198,13 +207,6 @@ namespace sw
         return false;
     }
 
-    string SequenceNetSimGame::makePawnName( int32 playerNumber )
-    {
-        StringBuilder<constant::buffer::kMax32> name;
-        name.appendFormat( "Pawn%#", playerNumber );
-        return string( name.view() );
-    }
-
     unique_ptr<INetSimSession> SequenceNetSimGame::createSession( NetSimWorld& world )
     {
         GameObjectManager& manager        = world.getObjectManager();
@@ -221,7 +223,7 @@ namespace sw
         addTrigger( manager, kPlayerTrigger, kPlayerDirector, kPlayerFlag, SequenceTriggerAudience::Activator );
         for ( int32 playerNumber = 1; playerNumber <= kMaxPlayerCount; ++playerNumber )
         {
-            GameObject*    pPawnObject = manager.createGameObject( hashed_string( makePawnName( playerNumber ) ) );
+            GameObject*    pPawnObject = manager.createGameObject( makePawnName( playerNumber ) );
             PawnComponent* pPawn       = pPawnObject != nullptr ? pPawnObject->addComponent<PawnComponent>() : nullptr;
             if ( pPawn != nullptr )
             {
@@ -232,7 +234,7 @@ namespace sw
             if ( pPawn == nullptr || world.isServer() == false )
                 continue;
             // 언리얼 서버가 접속마다 PlayerController 를 세우는 자리 — 원격 조종자가 플레이어 상태를 들고 그 연결의 폰을 쥔다.
-            RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( manager, hashed_string( makeControllerName( playerNumber ) ), playerNumber - 1, *pPawn );
+            RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( manager, makeControllerName( playerNumber ), playerNumber - 1, *pPawn );
             if ( pRemote != nullptr )
                 (void)pRemote->getOwner()->addComponent<PlayerStateComponent>();
         }
@@ -240,7 +242,7 @@ namespace sw
         {
             GameObject*                pLocal  = manager.createGameObject( hashed_string( kLocalName ) );
             PlayerControllerComponent* pPlayer = pLocal != nullptr ? pLocal->addComponent<PlayerControllerComponent>() : nullptr;
-            GameObject*                pOwn    = manager.findGameObjectByName( hashed_string( makePawnName( world.getWorldIndex() ) ) );
+            GameObject*                pOwn    = manager.findGameObjectByName( makePawnName( world.getWorldIndex() ) );
             PawnComponent*             pPawn   = pOwn != nullptr ? pOwn->getComponent<PawnComponent>() : nullptr;
             if ( pPlayer != nullptr && pPawn != nullptr )
             {
@@ -259,7 +261,7 @@ namespace sw
         GameObjectManager&        manager        = world.getObjectManager();
         GameObject*               pTriggerObject = manager.findGameObjectByName( hashed_string( triggerName ) );
         SequenceTriggerComponent* pTrigger       = pTriggerObject != nullptr ? pTriggerObject->getComponent<SequenceTriggerComponent>() : nullptr;
-        const GameObject*         pPawn          = manager.findGameObjectByName( hashed_string( makePawnName( playerNumber ) ) );
+        const GameObject*         pPawn          = manager.findGameObjectByName( makePawnName( playerNumber ) );
         return pTrigger != nullptr && pTrigger->activate( pPawn );
     }
 
@@ -277,7 +279,7 @@ namespace sw
 
     PlayerStateComponent* SequenceNetSimGame::findPlayerState( NetSimWorld& world, int32 playerNumber )
     {
-        GameObject* pController = world.getObjectManager().findGameObjectByName( hashed_string( makeControllerName( playerNumber ) ) );
+        GameObject* pController = world.getObjectManager().findGameObjectByName( makeControllerName( playerNumber ) );
         return pController != nullptr ? pController->getComponent<PlayerStateComponent>() : nullptr;
     }
 } // namespace sw

@@ -66,15 +66,15 @@ namespace sw
                 if ( pPlot == nullptr )
                     return false;
                 if ( key == "PlacementCount" )
-                    outValue.setNumber( static_cast<float64>( pPlot->getLayout().getPlacements().size() ) );
+                    outValue.setNumber( pPlot->getLayout().getPlacements().size() );
                 else if ( key == "ViewCount" )
-                    outValue.setNumber( static_cast<float64>( pPlot->getViewCount() ) );
+                    outValue.setNumber( pPlot->getViewCount() );
                 else if ( key == "Funds" )
-                    outValue.setNumber( static_cast<float64>( pPlot->getFunds() ) );
+                    outValue.setNumber( pPlot->getFunds() );
                 else if ( key == "Owned" )
-                    outValue.setNumber( pPlot->isOwnedLocally() ? 1.0 : 0.0 );
+                    outValue.setNumber( pPlot->isOwnedLocally() );
                 else if ( key == "PendingRequests" )
-                    outValue.setNumber( static_cast<float64>( pPlot->getPendingRequestCount() ) );
+                    outValue.setNumber( pPlot->getPendingRequestCount() );
                 else if ( key == "LastResult" )
                     outValue.setEnum( pPlot->getLastResult() );
                 else

@@ -38,6 +38,12 @@ namespace sw
             _number = number;
             _bText  = false;
         }
+        /** @brief 정수 · bool 은 부르는 쪽이 `float64` 로 바꾸지 않고 그대로 넘긴다(`setNumber( count )`, `setNumber( bPlaying )`). */
+        template <typename T, std::enable_if_t<std::is_integral_v<T>, int> = 0>
+        void setNumber( T number )
+        {
+            setNumber( static_cast<float64>( number ) );
+        }
         template <typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
         void setNumber( E ) = delete; // 열거는 setEnum — 번호는 열거자가 끼면 밀린다
         void setText( string_view text )
