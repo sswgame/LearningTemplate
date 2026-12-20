@@ -55,7 +55,7 @@ namespace sw
     {
         _hashSubscription.reset();
         _session.shutdown();
-        Component::onEndPlay();
+        NetSessionComponent::onEndPlay();
     }
 
     void DestructionNetSessionComponent::onTick( TickContext& context )
