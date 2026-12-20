@@ -23,6 +23,7 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
 #include "Engine/Config/GameConfig.h"
@@ -297,6 +298,11 @@ namespace sw::editor
         // 활성 팩이 없는 에디터만 game/ 의 팩을 모두 루트로 둔다.
         const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _listGamePackRoot         = EditorPaths::collectGamePackRoots();
+        _listFavoriteFolder.clear();
+        for ( const ContentBrowserFavorite& favorite : ContentBrowserFavorite::getFavorites() )
+        {
+            _listFavoriteFolder.push_back( favorite.findFolder( _listGamePackRoot ) );
+        }
         vector<string> listPackDomain;
         if ( bHasActiveGame )
             listPackDomain = _listGamePackRoot;

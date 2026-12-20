@@ -229,6 +229,8 @@ namespace sw::editor
         uint32 getGameRootCount() const { return _gameRootCount; }
         /** @brief 활성 게임이 싣는 팩 루트(`EditorPaths::collectGamePackRoots`, 게임 팩이 먼저)입니다. 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
         const vector<string>& getGamePackRoots() const { return _listGamePackRoot; }
+        /** @brief 즐겨찾기(`ContentBrowserFavorite::getFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
+        const vector<AbsolutePath>& getFavoriteFolders() const { return _listFavoriteFolder; }
         /** @brief 그 표시 이름(`game/hub`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
 
@@ -379,6 +381,7 @@ namespace sw::editor
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
         vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
+        vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`ContentBrowserFavorite::getFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
         uint32                                                                          _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                                                                           _bRootsDirty         : 1;
         uint8                                                                           _bFolderDirty        : 1;
