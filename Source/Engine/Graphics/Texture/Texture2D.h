@@ -159,6 +159,8 @@ namespace sw
         uint32 getStreamedMipCount() const { return _streamedMipCount; }
         /** @brief GPU 에 있는 밉 수입니다(가장 큰 밉부터 끝 밉까지). 파일의 밉 수에서 빼면 지금 가장 큰 밉의 번호다(`TextureCache` 의 올리기 · 내리기). */
         uint32 getMipCount() const { return _mipCount; }
+        /** @brief 지금 GPU 에 있는 가장 큰 밉의 번호입니다(파일의 밉 수 - `getMipCount`). 올라간 밉 수가 @p layout 의 밉 수 이하일 때만 부른다. */
+        uint32 getFirstResidentMip( const TextureMipLayout& layout ) const;
         /**
          * @brief 그리고 읽는 렌더 타깃으로 만듭니다(렌더 텍스처: CCTV 모니터, 백미러). 경로는 이름입니다(`rendertarget/<이름>`, 파일이 아닙니다).
          * @details 렌더러가 카메라의 이미지를 여기에 그리고, 머티리얼은 DDS 텍스처와 같은 SRV 로 읽습니다. 디바이스가 바뀌면 같은 크기로 다시 만듭니다(내용은 비어 있습니다).
