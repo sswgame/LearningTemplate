@@ -1,15 +1,26 @@
-// CommandLine — 기본값 · 인자마다 철자 하나 · RHI 플래그 · 커스텀 인자 · "적혔는가" 와 "읽히는가" · 열거형 조회 = 문자열 조회 · 값 빠진 인자 · initialize 의 표 비우기 · 목록 인자 · 다음 인자 값 · 응답 파일.
+// CommandLine — 기본값 · 인자마다 철자 하나 · RHI 플래그 · 커스텀 인자 · "적혔는가" 와 "읽히는가" · 열거형 조회 = 문자열 조회 · 값 빠진 인자 · initialize 의 표 비우기 · 목록 인자 · 다음 인자 값 · 응답 파일 · 층이 올린 인자(`CommandLineOption`).
 // 틀린 인자(모르는 이름 · 빠진 값)는 경고 없이 `getParseErrors` 에 모인다(호스트가 기동을 멈춘다) — 케이스는 그 수를 본다.
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestCommandLine )
+
+// 층이 올리는 인자의 견본이다. Core 는 개발 도구의 인자를 모르므로(`-scenario` · `-EnableEditor` 같은 철자는 읽는 층의 표에 있다) 이 파일이 제 인자를 선언해 등록한다.
+// 철자는 어느 층의 표와도 겹치지 않는다(등록은 철자가 겹치면 단언으로 멈춘다).
+constexpr sw::CommandLineOption kLayerFlag{ "layer-test-flag" };
+constexpr sw::CommandLineOption kLayerCheck{ "layer-test-check" };
+constexpr sw::CommandLineOption kLayerPath{ "layer-test-dir" };
+constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
+constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunKind::Unattended };
+
+const sw::CommandLineOptionRegistrar s_arrLayerRegistrar[] = {
+    { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" },
+};
 
 /**
  * @brief Width 기본값 존재
@@ -54,7 +65,7 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
 /**
  * @brief 좁은 정수 형식으로 읽을 때 범위 밖 값은 거절한다
  * @details 잘라 넣으면 300 이 uint8 에서 44 가 되고 읽는 쪽은 성공으로 본다. 음수는 부호 없는 형식에 들지 않는다.
- *          음수는 범위 표가 -1 을 받는 `-scenario-backend-split-offset` 으로 본다(`-H` 는 1 부터라 `parse` 가 먼저 거절한다).
+ *          음수는 범위가 -1 을 받는 층 인자(`kLayerOffset`)로 본다(`-H` 는 1 부터라 `parse` 가 먼저 거절한다).
  */
 SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
 {
@@ -63,7 +74,7 @@ SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
     utf8* argv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
         const_cast<utf8*>( "W=300" ),
-        const_cast<utf8*>( "-scenario-backend-split-offset=-1" ),
+        const_cast<utf8*>( "-layer-test-offset=-1" ),
     };
     commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
@@ -76,9 +87,9 @@ SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
     SW_EXPECT_EQUAL( uint16{ 300 }, width );
 
     uint32 unsignedOffset{ 7 };
-    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, unsignedOffset ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( kLayerOffset, unsignedOffset ) );
     int16 offset{ 0 };
-    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, offset ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( kLayerOffset, offset ) );
     SW_EXPECT_EQUAL( int16{ -1 }, offset );
 }
 
@@ -125,8 +136,8 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-LANGUAGE=ko_kr" ),
         const_cast<utf8*>( "-language=ko_kr" ),
         const_cast<utf8*>( "-VSYNC" ),
-        const_cast<utf8*>( "-ENABLE_EDITOR" ),
-        const_cast<utf8*>( "-COOK_SHADERS" ),
+        const_cast<utf8*>( "-LAYER_TEST_FLAG" ),
+        const_cast<utf8*>( "-LayerTestFlag" ),
     };
     commandManager.parse( 7, argv, sw::test::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 6 ), commandManager.getParseErrors().size() ); // 프로그램 이름 밖의 여섯 모두 모르는 이름이다
@@ -134,16 +145,15 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) );
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::LANGUAGE ) );
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::ENABLE_EDITOR ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerFlag ) );
 
     utf8* spellingArgv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
         const_cast<utf8*>( "-W=800" ),
         const_cast<utf8*>( "-lang=ko_kr" ),
         const_cast<utf8*>( "-vsync" ),
-        const_cast<utf8*>( "-EnableEditor" ),
-        const_cast<utf8*>( "--cook-shaders" ),
+        const_cast<utf8*>( "-layer-test-flag" ),
+        const_cast<utf8*>( "--layer-test-check" ),
     };
     commandManager.parse( 6, spellingArgv, sw::test::makeScratchPath( "base" ) );
 
@@ -154,8 +164,8 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::LANGUAGE, language ) );
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), language );
     SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ) );
-    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::ENABLE_EDITOR ) );
-    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerFlag ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerCheck ) );
 }
 
 /** @brief `readText` · `isTextGiven` 은 빈 글(`-key=`)을 적지 않은 것과 같게 본다. `getArgument` 는 빈 글도 읽는다. */
@@ -188,7 +198,7 @@ SW_TEST_CASE( CommandLineTest, GetArgumentNotFoundReturnsFalse )
     commandManager.initialize();
 
     sw::string cookedDir;
-    bool       hasCookedDir = commandManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir );
+    bool       hasCookedDir = commandManager.getArgument( kLayerPath, cookedDir );
     SW_EXPECT_FALSE( hasCookedDir );
 }
 
@@ -202,43 +212,39 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
 
     utf8* argv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
-        const_cast<utf8*>( "--cookshaders" ),
-        const_cast<utf8*>( "--cookscenes" ),
-        const_cast<utf8*>( "--cookeddir=out" ),
-        const_cast<utf8*>( "--importtextures" ),
-        const_cast<utf8*>( "--checktextures" ),
+        const_cast<utf8*>( "--layertestflag" ),
+        const_cast<utf8*>( "--layertestcheck" ),
+        const_cast<utf8*>( "--layertestdir=out" ),
         const_cast<utf8*>( "-IP=127.0.0.1" ),
         const_cast<utf8*>( "-PORT=7777" ),
     };
-    commandManager.parse( 8, argv, sw::test::makeScratchPath( "base" ) );
-    SW_EXPECT_EQUAL( size_t( 7 ), commandManager.getParseErrors().size() );
+    commandManager.parse( 6, argv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_EQUAL( size_t( 5 ), commandManager.getParseErrors().size() );
 
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SCENES ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOKED_DIR ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::IMPORT_TEXTURES ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerFlag ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerCheck ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerPath ) );
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( "IP" ) );
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( "PORT" ) );
 
     utf8* hyphenArgv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
-        const_cast<utf8*>( "--cook-shaders" ),
-        const_cast<utf8*>( "--cooked-dir=out" ),
-        const_cast<utf8*>( "--check-textures" ),
+        const_cast<utf8*>( "--layer-test-flag" ),
+        const_cast<utf8*>( "--layer-test-dir=out" ),
+        const_cast<utf8*>( "--layer-test-check" ),
     };
     commandManager.parse( 4, hyphenArgv, sw::test::makeScratchPath( "base" ) );
 
-    bool bCookShaders{ false };
-    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::COOK_SHADERS, bCookShaders ) );
-    SW_EXPECT_TRUE( bCookShaders );
+    bool bFlag{ false };
+    SW_EXPECT_TRUE( commandManager.getArgument( kLayerFlag, bFlag ) );
+    SW_EXPECT_TRUE( bFlag );
     sw::string cookedDir;
-    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( kLayerPath, cookedDir ) );
     // 디스크 경로 인자는 받을 때 기준 폴더 아래 절대 경로로 푼다.
     const sw::optional<sw::AbsolutePath> expectedCookedDir = sw::AbsolutePath::tryResolve( "out", sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( expectedCookedDir.has_value() );
     SW_EXPECT_EQUAL( expectedCookedDir->str(), cookedDir );
-    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerCheck ) );
 }
 
 /**
@@ -376,7 +382,7 @@ SW_TEST_CASE( CommandLineTest, UnprovidedFlagIsNotReadable )
     SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bFlag ) );
     SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::VULKAN, bFlag ) );
     SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::OPENGL, bFlag ) );
-    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( kLayerFlag, bFlag ) );
     SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::VSYNC, bFlag ) );
 
     // 준 것만 읽힌다.
@@ -543,7 +549,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
 /**
  * @brief bool 인자는 값이 있어도 없어도 읽힌다
  * @details 위 검사가 "값 없는 인자를 전부 막는다" 로 과하게 굳는 것을 막는다 — 단독 플래그는
- *          엔진 전체가 쓰는 형식이다(`-dx12`, `-EnableEditor`).
+ *          엔진 전체가 쓰는 형식이다(`-dx12`, 층 인자 `-layer-test-flag`).
  */
 SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
 {
@@ -552,14 +558,14 @@ SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
-        const_cast<utf8*>( "-EnableEditor" ), // 단독 플래그
-        const_cast<utf8*>( "-vsync=0" ),      // 명시적 false
+        const_cast<utf8*>( "-layer-test-flag" ), // 단독 플래그
+        const_cast<utf8*>( "-vsync=0" ),         // 명시적 false
     };
     commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
 
-    bool bEditor{ false };
-    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bEditor ) );
-    SW_EXPECT_TRUE( bEditor );
+    bool bLayerFlag{ false };
+    SW_EXPECT_TRUE( commandManager.getArgument( kLayerFlag, bLayerFlag ) );
+    SW_EXPECT_TRUE( bLayerFlag );
 
     bool bVsync{ true };
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::VSYNC, bVsync ) );
@@ -610,38 +616,39 @@ SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
 }
 
 /**
- * @brief 교착 탐지 인자(`-deadlock-detection`)는 명령줄 표가 서기 전에 읽는다 — 값 없이 적으면 켬, `=0` 이면 끔, 없으면 끔이다.
+ * @brief 엔진 전 플래그 읽기(`isFlagGivenBeforeParse`, 교착 탐지 `-deadlock-detection` 이 쓴다)는 명령줄 표가 서기 전에 읽는다 — 값 없이 적으면 켬, `=0` 이면 끔, 없으면 끔이다.
  * @details 코어 범위의 첫 서브시스템(`DiagnosticsSubsystem`)이 잠금 추적을 켜는지 이 판정으로 정한다. 하이픈 수는 `parse` 와 같이 가리지 않는다.
  */
-SW_TEST_CASE( CommandLineTest, DeadlockDetectionFlagIsReadBeforeParse )
+SW_TEST_CASE( CommandLineTest, FlagIsReadBeforeParse )
 {
-    utf8* argvOn[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-W=800" ), const_cast<utf8*>( "-deadlock-detection" ) };
-    SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 3, argvOn, sw::CommandLineArgument::DEADLOCK_DETECTION ) );
+    utf8* argvOn[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-W=800" ), const_cast<utf8*>( "-layer-test-flag" ) };
+    SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 3, argvOn, kLayerFlag ) );
 
-    utf8* argvDashes[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "--deadlock-detection=true" ) };
-    SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvDashes, sw::CommandLineArgument::DEADLOCK_DETECTION ) );
+    utf8* argvDashes[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "--layer-test-flag=true" ) };
+    SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvDashes, kLayerFlag ) );
 
-    utf8* argvOff[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-deadlock-detection=0" ) };
-    SW_EXPECT_FALSE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvOff, sw::CommandLineArgument::DEADLOCK_DETECTION ) );
+    utf8* argvOff[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-layer-test-flag=0" ) };
+    SW_EXPECT_FALSE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvOff, kLayerFlag ) );
 
-    utf8* argvNone[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-rhi-validation" ) };
-    SW_EXPECT_FALSE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvNone, sw::CommandLineArgument::DEADLOCK_DETECTION ) );
+    utf8* argvNone[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-layer-test-check" ) };
+    SW_EXPECT_FALSE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvNone, kLayerFlag ) );
 }
 
-/** @brief 엔진 전 값 읽기(`findValueBeforeParse`)는 플래그 읽기와 같은 찾기를 쓴다 — 철자 · 하이픈 · `=값`, 값 없이 적으면 빈 글로 true. */
+/** @brief 엔진 전 값 읽기(`findValueBeforeParse`)는 플래그 읽기와 같은 찾기를 쓴다 — 철자 · 하이픈 · `=값`, 값 없이 적으면 빈 글. */
 SW_TEST_CASE( CommandLineTest, ValueIsReadBeforeParse )
 {
-    sw::string value       = "stale";
-    utf8*      argvValue[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-W=800" ), const_cast<utf8*>( " --scenario=a/b.xml " ) };
-    SW_EXPECT_TRUE( sw::CommandLine::findValueBeforeParse( 3, argvValue, sw::CommandLineArgument::SCENARIO, value ) );
-    SW_EXPECT_TRUE( value == "a/b.xml" );
+    utf8*                          argvValue[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-W=800" ), const_cast<utf8*>( " --layer-test-run=a/b.xml " ) };
+    const sw::optional<sw::string> given       = sw::CommandLine::findValueBeforeParse( 3, argvValue, kLayerRun );
+    SW_EXPECT_TRUE( given.has_value() );
+    SW_EXPECT_TRUE( *given == "a/b.xml" );
 
-    utf8* argvBare[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-scenario" ) };
-    SW_EXPECT_TRUE( sw::CommandLine::findValueBeforeParse( 2, argvBare, sw::CommandLineArgument::SCENARIO, value ) );
-    SW_EXPECT_TRUE( value.empty() );
+    utf8*                          argvBare[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-layer-test-run" ) };
+    const sw::optional<sw::string> bare       = sw::CommandLine::findValueBeforeParse( 2, argvBare, kLayerRun );
+    SW_EXPECT_TRUE( bare.has_value() );
+    SW_EXPECT_TRUE( bare->empty() );
 
-    utf8* argvNone[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-scenario-report=x" ) };
-    SW_EXPECT_FALSE( sw::CommandLine::findValueBeforeParse( 2, argvNone, sw::CommandLineArgument::SCENARIO, value ) );
+    utf8* argvNone[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-layer-test-run-report=x" ) };
+    SW_EXPECT_FALSE( sw::CommandLine::findValueBeforeParse( 2, argvNone, kLayerRun ).has_value() );
 }
 
 /**
@@ -851,86 +858,111 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
 }
 
 /**
- * @brief 쓰는 구성 칸(`ArgumentList.xxx` 줄의 둘째 칸)이 열거값마다 읽힌다 — 표 크기가 열거 수와 같고, 대표 줄의 칸이 적은 값이다.
+ * @brief 층이 올린 인자는 철자로 등록되어 핸들(`CommandLineOption`)로 읽힌다 — 값 형식은 등록자의 견본이 정하고, 안 적은 인자는 읽기가 false 다.
  */
-SW_TEST_CASE( CommandLineTest, UsageColumnIsReadPerArgument )
+SW_TEST_CASE( CommandLineTest, LayerOptionIsReadByHandle )
 {
-    SW_EXPECT_EQUAL( sw::kEnumCount<sw::CommandLineArgument>, sizeof( sw::kArrCommandLineArgumentUsage ) / sizeof( sw::kArrCommandLineArgumentUsage[0] ) );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::LOG_FILE ) == sw::CommandLineArgumentUsage::All );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::COOK_ALL ) == sw::CommandLineArgumentUsage::Dev ); // 배포 팩은 호스트 개발 빌드가 굽는다 — 배포 실행 파일은 쿠킹 인자를 모른다
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::ENABLE_EDITOR ) == sw::CommandLineArgumentUsage::Dev );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::TEST ) == sw::CommandLineArgumentUsage::Test );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::SCENARIO ) == sw::CommandLineArgumentUsage::Test );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::SERVER_CONFIG ) == sw::CommandLineArgumentUsage::Server );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::FILESERVE ) == sw::CommandLineArgumentUsage::AndroidDev );
-}
-
-/**
- * @brief 정책 판정 — 배포는 Dev · Test 를, 클라이언트 전용 타깃은 Server 를, Android 가 아닌 개발 구성은 AndroidDev 를 받지 않는다.
- */
-SW_TEST_CASE( CommandLineTest, BuildPolicyAcceptsOnlyItsUsages )
-{
-    sw::CommandLineBuildPolicy shipping{};
-    shipping._bShipping       = SW_TRUE;
-    shipping._bWithServerCode = SW_TRUE;
-    SW_EXPECT_TRUE( shipping.isUsageAccepted( sw::CommandLineArgumentUsage::All ) );
-    SW_EXPECT_TRUE( shipping.isUsageAccepted( sw::CommandLineArgumentUsage::Server ) );
-    SW_EXPECT_FALSE( shipping.isUsageAccepted( sw::CommandLineArgumentUsage::Dev ) );
-    SW_EXPECT_FALSE( shipping.isUsageAccepted( sw::CommandLineArgumentUsage::Test ) );
-
-    sw::CommandLineBuildPolicy androidShipping = shipping;
-    androidShipping._bAndroid                  = SW_TRUE;
-    SW_EXPECT_FALSE( androidShipping.isUsageAccepted( sw::CommandLineArgumentUsage::AndroidDev ) );
-
-    sw::CommandLineBuildPolicy desktopClient{};
-    SW_EXPECT_TRUE( desktopClient.isUsageAccepted( sw::CommandLineArgumentUsage::Dev ) );
-    SW_EXPECT_TRUE( desktopClient.isUsageAccepted( sw::CommandLineArgumentUsage::Test ) );
-    SW_EXPECT_FALSE( desktopClient.isUsageAccepted( sw::CommandLineArgumentUsage::Server ) );
-    SW_EXPECT_FALSE( desktopClient.isUsageAccepted( sw::CommandLineArgumentUsage::AndroidDev ) );
-
-    sw::CommandLineBuildPolicy androidDev = desktopClient;
-    androidDev._bAndroid                  = SW_TRUE;
-    SW_EXPECT_TRUE( androidDev.isUsageAccepted( sw::CommandLineArgumentUsage::AndroidDev ) );
-
-    // 이 테스트를 돌리는 빌드는 배포가 아니다(배포는 테스트를 짓지 않는다).
-    SW_EXPECT_TRUE( sw::CommandLineBuildPolicy::current().isUsageAccepted( sw::CommandLineArgumentUsage::Test ) );
-}
-
-/**
- * @brief 배포 정책의 표는 Dev · Test 철자를 등록하지 않는다 — 주면 모르는 인자로 거절되고(기동이 멈춘다), 열거값은 남아 "주지 않음" 으로 읽힌다. 도움말에도 없다.
- * @details 예전에는 배포가 `-test` 를 받아 아무 일도 하지 않고 넘어갔다(테스트 작업이 배포에서 접혀 있었다).
- */
-SW_TEST_CASE( CommandLineTest, ShippingPolicyRejectsDevArguments )
-{
-    sw::CommandLineBuildPolicy shipping = sw::CommandLineBuildPolicy::current();
-    shipping._bShipping                 = SW_TRUE;
     sw::CommandLine commandManager;
-    commandManager.initialize( shipping );
+    commandManager.initialize();
+
+    bool bFlag{ true };
+    SW_EXPECT_FALSE( commandManager.getArgument( kLayerFlag, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.isFlagGiven( kLayerFlag ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerFlag ) );
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
-        const_cast<utf8*>( "-test" ),
-        const_cast<utf8*>( "-EnableEditor" ),
-        const_cast<utf8*>( "-scenario=a.scenario.xml" ),
-        const_cast<utf8*>( "-unattended" ),
-        const_cast<utf8*>( "-log-file=App.log" ),
+        const_cast<utf8*>( "-layer-test-flag" ),
+        const_cast<utf8*>( "-layer-test-dir=out" ),
+        const_cast<utf8*>( "-layer-test-run=a.xml" ),
     };
-    commandManager.parse( 6, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 4, argv, sw::test::makeScratchPath( "base" ) );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
-    SW_EXPECT_EQUAL( size_t( 3 ), commandManager.getParseErrors().size() );
-    for ( const sw::string& error : commandManager.getParseErrors() )
+    SW_EXPECT_TRUE( commandManager.isFlagGiven( kLayerFlag ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerFlag ) );
+    SW_EXPECT_FALSE( commandManager.isFlagGiven( kLayerCheck ) );
+
+    sw::AbsolutePath outPath;
+    SW_EXPECT_TRUE( commandManager.getArgument( kLayerPath, outPath ) );
+    const sw::optional<sw::AbsolutePath> expectedPath = sw::AbsolutePath::tryResolve( "out", sw::test::makeScratchPath( "base" ) );
+    SW_REQUIRE_TRUE( expectedPath.has_value() );
+    SW_EXPECT_EQUAL( expectedPath->str(), outPath.str() );
+
+    sw::string runText;
+    SW_EXPECT_TRUE( commandManager.readText( kLayerRun, runText ) );
+    SW_EXPECT_EQUAL( sw::string( "a.xml" ), runText );
+    SW_EXPECT_TRUE( commandManager.isTextGiven( kLayerRun ) );
+}
+
+/** @brief 층 인자의 범위(`CommandLineOption` 의 Min · Max)는 `parse` 가 거절하고 양 끝 값은 받는다. */
+SW_TEST_CASE( CommandLineTest, LayerOptionRangeRefusesValueOutsideMinMax )
+{
+    for ( const utf8* pRefused : { "-layer-test-offset=-2", "-layer-test-offset=101" } )
     {
-        SW_EXPECT_TRUE_MSG( sw::StringUtil::startsWith( error, "No argument matches" ), "Dev · Test 인자가 모르는 인자가 아닌 다른 이유로 거절됐다" );
+        sw::CommandLine commandManager;
+        commandManager.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( pRefused ) };
+        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        SW_EXPECT_EQUAL( size_t( 1 ), commandManager.getParseErrors().size() );
+        SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerOffset ) );
     }
-    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::UNATTENDED ) );
-    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::LOG_FILE ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::TEST ) );
-    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::SCENARIO ) );
 
-    const sw::string usage = commandManager.makeUsageText();
-    SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-unattended" ) );
-    SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-EnableEditor" ) );
-    SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-scenario" ) );
+    for ( const utf8* pAccepted : { "-layer-test-offset=-1", "-layer-test-offset=100" } )
+    {
+        sw::CommandLine commandManager;
+        commandManager.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( pAccepted ) };
+        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        SW_EXPECT_TRUE( commandManager.getParseErrors().empty() );
+        SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerOffset ) );
+    }
+}
+
+/**
+ * @brief `RunKind::Unattended` 인자는 적으면 자동화 실행이 된다(`isAutomatedRun`) — 핵심은 개발 인자(`-scenario`)의 이름을 모르고도 같은 판정을 한다.
+ */
+SW_TEST_CASE( CommandLineTest, UnattendedRunKindMakesAutomatedRun )
+{
+    sw::CommandLine plain;
+    plain.initialize();
+    utf8* plainArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-flag" ) };
+    plain.parse( 2, plainArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_FALSE( plain.isAutomatedRun() );
+
+    sw::CommandLine kindRun;
+    kindRun.initialize();
+    utf8* kindRunArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-run=a.xml" ) };
+    kindRun.parse( 2, kindRunArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_TRUE( kindRun.isAutomatedRun() );
+
+    sw::CommandLine unattended;
+    unattended.initialize();
+    utf8* unattendedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-unattended" ) };
+    unattended.parse( 2, unattendedArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_TRUE( unattended.isAutomatedRun() );
+}
+
+/**
+ * @brief 도움말은 층이 올린 인자도 철자순으로 찍고, `initialize` 를 다시 불러도 같은 표다(사슬은 읽기만 한다).
+ * @details 정적 초기화 순서는 이미지마다 달라 사슬의 순서가 정해져 있지 않다 — 찍는 순서를 철자로 고정해야 `-help` 글이 빌드마다 같다.
+ */
+SW_TEST_CASE( CommandLineTest, UsageListsLayerArgumentsSortedAndInitializeIsRepeatable )
+{
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    const sw::string first = commandManager.makeUsageText();
+    commandManager.initialize();
+    SW_EXPECT_EQUAL( first, commandManager.makeUsageText() );
+
+    const size_t check  = first.find( "-layer-test-check" );
+    const size_t path   = first.find( "-layer-test-dir=<path>" );
+    const size_t flag   = first.find( "-layer-test-flag" );
+    const size_t offset = first.find( "-layer-test-offset=<int>" );
+    const size_t run    = first.find( "-layer-test-run=<text>" );
+    SW_REQUIRE_TRUE( check != sw::string::npos && path != sw::string::npos && flag != sw::string::npos && offset != sw::string::npos && run != sw::string::npos );
+    SW_EXPECT_TRUE( check < path && path < flag && flag < offset && offset < run );
+    SW_EXPECT_TRUE( sw::StringUtil::contains( first, "-unattended" ) ); // 핵심 표의 인자는 그대로 있다
 }
 
 // LoadBot 오류 경로는 `initialize` 전에 도움말을 찍는다. 빈 표에서 범위 밖을 읽지 않고 인자 줄 없이 머리 · 꼬리만 낸다.

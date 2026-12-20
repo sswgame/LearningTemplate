@@ -1283,7 +1283,6 @@
     "CombatHealthDamageResult": "HealthDamageResult",
     "getCombatHealth": "getHealthMachine",
     "getCommandLineArgumentSpelling": "CommandLine::getArgumentSpelling — 인자 표를 가진 형식의 정적 함수",
-    "getCommandLineArgumentUsage": "CommandLine::getArgumentUsage — 인자 표를 가진 형식의 정적 함수",
     "_combatHealth": "_healthMachine",
     "_compute_fingerprint": "_compute_digest — 쿠커 소스 내용 해시를 낸다",
     "_compute_stamp": "_compute_digest — 헤더 내용 해시를 낸다",

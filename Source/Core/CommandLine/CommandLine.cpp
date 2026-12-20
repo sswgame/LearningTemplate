@@ -42,19 +42,10 @@ namespace sw
         };
     } // namespace
 
-    CommandLineBuildPolicy CommandLineBuildPolicy::current()
-    {
-        CommandLineBuildPolicy policy{};
-        policy._bShipping       = build::kShipping ? SW_TRUE : SW_FALSE;
-        policy._bWithServerCode = build::kWithServerCode ? SW_TRUE : SW_FALSE;
-        policy._bAndroid        = build::kAndroid ? SW_TRUE : SW_FALSE;
-        return policy;
-    }
-
     // ============================================================================
     // initialize
     // 미리 정의된 커맨드라인 인자 표(ArgumentList.xxx)를 읽어, 모든 인자의 초기 정보와 명령줄 철자를 _mapArgument 에 등록한다.
-    // 열거자 이름(WIDTH · COOK_SHADERS …)은 등록하지 않는다 — 명령줄 철자는 표의 줄마다 적은 것 하나다.
+    // 열거자 이름(WIDTH · WORKERS …)은 등록하지 않는다 — 명령줄 철자는 표의 줄마다 적은 것 하나다.
     //
     // 줄마다 "지금 넣는 위치 == 그 줄의 열거값" 인지 확인한다. 이 일치 덕분에 findArgument(enum) 이 이름 없이 O(1)
     // 인덱싱으로 끝난다. 이 일치가 깨지는 경우는 하나뿐이다. initialize 를 두 번 부르거나, 그 전에 addArgument 를
@@ -64,11 +55,10 @@ namespace sw
     // 다른 인자의 값을 돌려준다. `getArgument(WIDTH)` 가 VSYNC 를 읽는 식이다. 비우고 시작하면 최악의 경우라도
     // "먼저 넣은 커스텀 인자가 사라진다" 로 끝나고, initialize 는 몇 번을 불러도 같은 표가 된다.
     //
-    // 정책이 받지 않는 줄(배포의 Dev · Test 인자)은 자리만 두고 철자를 넣지 않는다 — 열거값 = 인덱스가 구성마다 같고, 그 철자를 주면 parse 가 모르는 인자로 거절한다.
+    // 개발 도구 · 테스트 · 서버의 인자는 이 표에 없다. 그 층이 `CommandLineOptionRegistrar` 로 올린 것을 핵심 표 뒤에 붙인다 — 그 이미지가 없는 구성(배포)에서 그 철자를 주면 parse 가 모르는 인자로 거절한다.
     // ============================================================================
-    void CommandLine::initialize( const CommandLineBuildPolicy& policy )
+    void CommandLine::initialize()
     {
-        _buildPolicy = policy;
         _listArgument.clear();
         _mapArgument.clear();
         _mapPendingGlobal.clear();
@@ -79,10 +69,9 @@ namespace sw
 
 // 줄마다 단언을 펼치지 않고 함수 하나(`assertRegistrationOrder`)를 부른다 — 단언은 서식 버퍼를 지역에 두고, 최적화하지 않는 Debug 는 펼친 줄마다 따로 자리를 잡아
 // 이 함수의 스택 틀이 인자 수에 비례해 자랐다(인자 여섯을 더하자 주 스레드 스택 1 MB 를 넘어 기동 전에 0xC00000FD 로 죽었다).
-#define SW_REGISTER_ARGUMENT( name, usage, valueSample, ... )                                                                                                          \
-    assertRegistrationOrder( CommandLineArgument::name, #name );                                                                                                       \
-    addArgument( policy.isUsageAccepted( CommandLineArgumentUsage::usage ) ? std::initializer_list<string_view>{ __VA_ARGS__ } : std::initializer_list<string_view>{}, \
-                 valueSample );
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... )           \
+    assertRegistrationOrder( CommandLineArgument::name, #name ); \
+    addArgument( std::initializer_list<string_view>{ __VA_ARGS__ }, valueSample );
 #include "Core/Predefined/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
@@ -95,7 +84,44 @@ namespace sw
             argument._minValue = range._minValue;
             argument._maxValue = range._maxValue;
         }
+
+        // 층이 선언한 인자는 핵심 표 뒤에 붙는다(사슬은 읽기만 한다 — 다시 불러도 같은 표).
+        for ( const CommandLineOptionRegistrar* pRegistrar = CommandLineOptionRegistrar::getChain().getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        {
+            addOption( *pRegistrar );
+        }
     }
+
+    void CommandLine::addOption( const CommandLineOptionRegistrar& registrar )
+    {
+        const CommandLineOption& option = registrar._option;
+        SW_LOG_ASSERT( option._minValue <= option._maxValue, "A range needs Min <= Max: %#", option._pSpelling );
+        if ( ContainerUtil::find( _mapArgument, string_view{ option._pSpelling } ) != _mapArgument.end() )
+        {
+            SW_LOG_ASSERT( false, "%# is already in use", option._pSpelling );
+            return;
+        }
+
+        ArgumentRecord argument{};
+        argument._valueSample    = registrar._valueSample;
+        argument._pSpelling      = option._pSpelling;
+        argument._minValue       = option._minValue;
+        argument._maxValue       = option._maxValue;
+        argument._bUnattendedRun = option._runKind == CommandLineRunKind::Unattended ? SW_TRUE : SW_FALSE;
+
+        const uint32 newArgumentIndex = static_cast<uint32>( _listArgument.size() );
+        _listArgument.push_back( std::move( argument ) );
+        _mapArgument.emplace( string{ option._pSpelling }, newArgumentIndex );
+    }
+
+    CommandLineOptionRegistrar::CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
+        : _option{ option }
+        , _valueSample{ std::move( valueSample ) }
+        , _pNext{ getChain().pushFront( this ) }
+    {
+    }
+
+    SW_DEFINE_REGISTRATION_CHAIN( CommandLineOptionRegistrar::getChain, CommandLineOptionRegistrar )
 
     void CommandLine::assertRegistrationOrder( const CommandLineArgument expected, const utf8* pName ) const
     {
@@ -106,13 +132,27 @@ namespace sw
     {
         // 표는 범위를 보는 `findArgument` 로 읽는다. `initialize` 전(빈 표)에 불러도 줄을 건너뛸 뿐 범위 밖을 읽지 않는다(LoadBot 의 오류 경로가 그렇게 부른다).
         string text{ "Usage: <executable> [-argument | -argument=value] ...\n" };
-#define SW_REGISTER_ARGUMENT( name, usage, valueSample, ... )                                      \
-    if ( const ArgumentRecord* pArgument = findArgument( CommandLineArgument::name );              \
-         pArgument != nullptr && _buildPolicy.isUsageAccepted( CommandLineArgumentUsage::usage ) ) \
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... )                                                       \
+    if ( const ArgumentRecord* pArgument = findArgument( CommandLineArgument::name ); pArgument != nullptr ) \
         appendUsageLine( text, { __VA_ARGS__ }, *pArgument );
 #include "Core/Predefined/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
+
+        // 층이 선언한 인자는 정적 초기화 순서로 올라오므로 철자순으로 찍는다.
+        vector<const ArgumentRecord*> listOption;
+        for ( const ArgumentRecord& argument : _listArgument )
+        {
+            if ( argument._pSpelling != nullptr )
+                listOption.push_back( &argument );
+        }
+        VectorUtil::sort( listOption, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
+        { return string_view{ pLeft->_pSpelling } < string_view{ pRight->_pSpelling }; } );
+        for ( const ArgumentRecord* pOption : listOption )
+        {
+            appendUsageLine( text, { string_view{ pOption->_pSpelling } }, *pOption );
+        }
+
         text += "  -gv_<name>=<value>  (global variable)\n";
         return text;
     }
@@ -214,11 +254,9 @@ namespace sw
         }
     }
 
-    optional<string_view> CommandLine::findLineBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineArgument argument )
+    optional<string_view> CommandLine::findLineBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
     {
-        if ( CommandLineBuildPolicy::current().isUsageAccepted( CommandLine::getArgumentUsage( argument ) ) == false )
-            return nullopt; // 이 빌드가 받지 않는 인자다 — parse 가 그 줄을 모르는 인자로 거절한다
-        const string_view spelling = CommandLine::getArgumentSpelling( argument );
+        const string_view spelling = option._pSpelling;
         for ( int32 tokenIndex = 1; tokenIndex < argc && pPpArgv != nullptr; ++tokenIndex )
         {
             if ( pPpArgv[tokenIndex] == nullptr )
@@ -230,9 +268,9 @@ namespace sw
         return nullopt;
     }
 
-    bool CommandLine::isFlagGivenBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineArgument argument )
+    bool CommandLine::isFlagGivenBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
     {
-        const optional<string_view> line = findLineBeforeParse( argc, pPpArgv, argument );
+        const optional<string_view> line = findLineBeforeParse( argc, pPpArgv, option );
         if ( line.has_value() == false )
             return false;
         string_view key;
@@ -242,17 +280,16 @@ namespace sw
         return bHasValue == false || ( StringUtil::tryParseBool( value, bValue ) && bValue );
     }
 
-    bool CommandLine::findValueBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineArgument argument, string& outValue )
+    optional<string> CommandLine::findValueBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
     {
-        const optional<string_view> line = findLineBeforeParse( argc, pPpArgv, argument );
+        const optional<string_view> line = findLineBeforeParse( argc, pPpArgv, option );
         if ( line.has_value() == false )
-            return false;
+            return nullopt;
         string_view key;
         string_view value;
-        outValue.clear();
         if ( StringUtil::trySplitKeyValue( *line, key, value ) )
-            outValue.assign( value.data(), value.size() );
-        return true;
+            return string{ value };
+        return string{};
     }
 
     string_view CommandLine::getArgumentName( string_view argumentLine )
@@ -409,7 +446,10 @@ namespace sw
 
     bool CommandLine::isAutomatedRun() const
     {
-        return isArgumentProvided( CommandLineArgument::UNATTENDED ) || isArgumentProvided( CommandLineArgument::SCENARIO );
+        if ( isArgumentProvided( CommandLineArgument::UNATTENDED ) )
+            return true;
+        return VectorUtil::containsIf( _listArgument, []( const ArgumentRecord& argument )
+        { return argument._bUnattendedRun != SW_FALSE && argument._bParsed != SW_FALSE; } );
     }
 
     bool CommandLine::findPendingGlobalValue( string_view name, string& outValue ) const

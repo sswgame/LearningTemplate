@@ -53,7 +53,7 @@ class CollectAbsentNamesTest(unittest.TestCase):
         names = self.collect({"Source/Game/Samples/Hub/Dev/DevThings.cpp": SOURCE,
                               "Source/Engine/Actions.cpp": 'SW_GAME_ACTION( Clear, "dev.clearScene", Params, &run );',
                               "Source/Engine/Screen.cpp": 'label = SW_LOCALIZED_MESSAGE( "Player", "Health" ).str();',
-                              "Source/Core/Arguments.xxx": 'SW_REGISTER_ARGUMENT( NET, Dev, "", "Net" )',
+                              "Source/Core/Arguments.xxx": 'SW_REGISTER_ARGUMENT( NET, "", "Net" )',
                               "Source/Game/Samples/Hub/Editor/Panel.cpp": 'draw( "RHI.Backend" );'})
         # 번역 키(`Player` · `Health` → `Player.Health`)도 런타임 글이다. 에디터 소스의 같은 글은 런타임이 아니라 이름을 지우지 않는다.
         self.assertEqual(names.dev_registrations, ["RHI.Backend", "dev.spawnCrate"])
