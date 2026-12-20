@@ -915,11 +915,12 @@ namespace sw::editor
         const EditorChildScope sources = EditorChrome::beginSection( sourcesDesc );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Favorites" ) );
-        const vector<ContentBrowserFavorite>& listFavorite = ContentBrowserFavorite::getFavorites();
-        for ( size_t favoriteIndex = 0; favoriteIndex < listFavorite.size(); ++favoriteIndex )
+        const vector<ContentBrowserFavorite>& listFavorite       = ContentBrowserFavorite::getFavorites();
+        const vector<AbsolutePath>&           listFavoriteFolder = _model.getFavoriteFolders(); // 루트를 읽을 때 한 번 푼다(그릴 때마다 디스크를 찾지 않는다)
+        for ( size_t favoriteIndex = 0; favoriteIndex < listFavorite.size() && favoriteIndex < listFavoriteFolder.size(); ++favoriteIndex )
         {
             const ContentBrowserFavorite& favorite     = listFavorite[favoriteIndex];
-            const AbsolutePath            favoritePath = favorite.findFolder( _model.getGamePackRoots() );
+            const AbsolutePath&           favoritePath = listFavoriteFolder[favoriteIndex];
             const bool                    bSelected    = favoritePath.isSamePath( _model.getSelectedFolderPath() );
 
             const EditorIDScope idScope( static_cast<int32>( favoriteIndex ) );
@@ -946,8 +947,8 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawFolderTreeNode( const AbsolutePath& folderPath, string_view label, int32 depth )
     {
-        const AbsolutePath absPath  = folderPath;
-        const bool         selected = absPath.isSamePath( _model.getSelectedFolderPath() );
+        const AbsolutePath& absPath  = folderPath;
+        const bool          selected = absPath.isSamePath( _model.getSelectedFolderPath() );
 
         const bool bDefaultOpen = depth == 0;
 
