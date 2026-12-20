@@ -614,7 +614,7 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, AverageCountsOnlyTheSamplesTaken
     SW_EXPECT_NEAR( 2.0f, second._minMs, 1e-3f );
     SW_EXPECT_NEAR( 3.0f, second._averageMs, 1e-3f ); // 빈 칸은 세지 않는다 — 118 칸을 0 으로 세면 0.05 ms 다
     SW_EXPECT_NEAR( 4.0f, second._maxMs, 1e-3f );
-    SW_EXPECT_EQUAL( 2u, pModel->getHistoryOffset() );
+    SW_EXPECT_EQUAL( 2u, pModel->getHistory().size() );
 }
 
 // 끝이 시작보다 앞인 사건(불러온 트레이스)의 길이는 0 이다 — 툴팁이 부호 없는 뺄셈으로 수백만 초를 보였다.
@@ -638,14 +638,14 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, LongGapIsNotASample )
     clock.advance( sw::Duration::fromSeconds( 120 ) ); // 다른 탭을 보았다
     const ProfilerFrameTimeStats afterGap = pModel->sampleFrame();
     SW_EXPECT_NEAR( 16.0f, afterGap._maxMs, 1e-3f );
-    SW_EXPECT_EQUAL( 1u, pModel->getHistoryOffset() );
+    SW_EXPECT_EQUAL( 1u, pModel->getHistory().size() );
     clock.advance( sw::Duration::fromMilliseconds( 20 ) ); // 기준 시각은 돌아온 때다
     const ProfilerFrameTimeStats next = pModel->sampleFrame();
     SW_EXPECT_NEAR( 20.0f, next._currentMs, 1e-3f );
     SW_EXPECT_NEAR( 20.0f, next._maxMs, 1e-3f );
 }
 
-// 창이 차면 가장 오래된 표본이 나간다(오프셋은 처음으로 돈다).
+// 창이 차면 가장 오래된 표본이 나가고 담은 수는 창 크기에서 멈춘다.
 SW_TEST_CASE( ProfilerPerformanceViewModelTest, HistoryWrapsAround )
 {
     unique_ptr<ProfilerPerformanceViewModel> pModel = make_unique<ProfilerPerformanceViewModel>();
@@ -653,7 +653,7 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, HistoryWrapsAround )
     {
         (void)pModel->sampleFrame();
     }
-    SW_EXPECT_EQUAL( 3u, pModel->getHistoryOffset() );
+    SW_EXPECT_EQUAL( ProfilerPerformanceViewModel::kHistoryCount, pModel->getHistory().size() );
 }
 
 // 녹화를 켜면 수집도 켜지고 지난 사건이 비워진다. 끄면 녹화만 멈추고 수집은 남는다(다른 탭이 쓴다).

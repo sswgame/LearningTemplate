@@ -746,22 +746,31 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const InputMapPlotSamples& plot        = _document.getPlotSamples();
-        const int32                sampleCount = static_cast<int32>( InputMapPlotSamples::kSampleCount );
-        const int32                plotOffset  = static_cast<int32>( plot._offset );
+        // ImGui 는 이어진 배열을 받으므로 채널마다 링을 오래된 것부터 한 줄로 펴서 그린다.
+        const InputMapPlotSamples& plot = _document.getPlotSamples();
+        float32                    arrValue[InputMapViewModel::kPlotSampleCount];
+        const auto                 plotChannel = [&]( const utf8* pLabel, float32 InputMapPlotSample::* pChannel, const utf8* pOverlay, float32 minValue, float32 maxValue, float32 heightLines )
+        {
+            uint32 count{ 0 };
+            for ( const InputMapPlotSample& sample : plot )
+            {
+                arrValue[count++] = sample.*pChannel;
+            }
+            EditorWidgets::plotLines( pLabel, arrValue, static_cast<int32>( count ), 0, pOverlay, minValue, maxValue, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, heightLines ) ) ) );
+        };
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GamepadLeftStickXY" ) );
-        EditorWidgets::plotLines( "Stick X", plot._arrLeftStickX, sampleCount, plotOffset, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.5f ) ) ) );
-        EditorWidgets::plotLines( "Stick Y", plot._arrLeftStickY, sampleCount, plotOffset, "Y [-1.0 ~ +1.0]", -1.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.5f ) ) ) );
+        plotChannel( "Stick X", &InputMapPlotSample::_leftStickX, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, 3.5f );
+        plotChannel( "Stick Y", &InputMapPlotSample::_leftStickY, "Y [-1.0 ~ +1.0]", -1.0f, 1.0f, 3.5f );
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AnalogTriggersLTRT" ) );
-        EditorWidgets::plotLines( "LT", plot._arrTriggerL, sampleCount, plotOffset, "Left [0.0 ~ 1.0]", 0.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
-        EditorWidgets::plotLines( "RT", plot._arrTriggerR, sampleCount, plotOffset, "Right [0.0 ~ 1.0]", 0.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
+        plotChannel( "LT", &InputMapPlotSample::_triggerL, "Left [0.0 ~ 1.0]", 0.0f, 1.0f, 3.0f );
+        plotChannel( "RT", &InputMapPlotSample::_triggerR, "Right [0.0 ~ 1.0]", 0.0f, 1.0f, 3.0f );
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MouseDeltaSpeedDXDY" ) );
-        EditorWidgets::plotLines( "dX", plot._arrMouseDeltaX, sampleCount, plotOffset, "Delta X", -100.0f, 100.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
-        EditorWidgets::plotLines( "dY", plot._arrMouseDeltaY, sampleCount, plotOffset, "Delta Y", -100.0f, 100.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
+        plotChannel( "dX", &InputMapPlotSample::_mouseDeltaX, "Delta X", -100.0f, 100.0f, 3.0f );
+        plotChannel( "dY", &InputMapPlotSample::_mouseDeltaY, "Delta Y", -100.0f, 100.0f, 3.0f );
     }
 
     void InputMapPanel::drawInputSimulatorTab()
