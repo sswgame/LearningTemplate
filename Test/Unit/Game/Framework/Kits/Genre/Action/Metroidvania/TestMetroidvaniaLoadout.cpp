@@ -16,7 +16,7 @@
 SW_TEST_FILE_BEGIN( TestMetroidvaniaLoadout )
 
 // MetroidvaniaCatalogTest — 카탈로그: 규칙을 기반 설정으로 옮기기, 패리 창 필수, 원소별 거절.
-// MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원, 왕복. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
+// MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
 // MetroidvaniaTrinketLoadoutTest — 부적(아이템 조각): 슬롯 비용, 넘겨 끼기 조건과 배율, 능력치 합, 왕복, 조각 없는 부적을 주는 줍는 것 거절. 키트 Game_Metroidvania(nogpu).
 
 namespace
@@ -76,12 +76,6 @@ namespace
         static void writeHeader( sw::Archive& outArchive, const TState& state )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, state );
-        }
-
-        static void writeAbilityBytes( sw::Archive& outArchive, const sw::MetroidvaniaAbilitySet& state, const sw::vector<sw::hashed_string>& listName )
-        {
-            writeHeader( outArchive, state );
-            writeNames( outArchive, listName );
         }
 
         static void writeLoadoutBytes( sw::Archive& outArchive, const sw::MetroidvaniaTrinketLoadout& state, const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped,
@@ -299,49 +293,6 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
     SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "runSpeed" ) ) );
     SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "airDashCount" ) ) );
     SW_EXPECT_FALSE( sw::MetroidvaniaAbilitySet::isMotorSettingName( sw::hashed_string( "fly" ) ) );
-}
-
-/**
- * @brief [MetroidvaniaAbilitySetTest] 쓰고 읽으면 얻은 순서까지 이어지고, 모르는 능력 · 겹친 능력 · 잘린 바이트는 거절해 그대로 둔다
- */
-SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
-{
-    sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
-    sw::MetroidvaniaAbilitySet original{ catalog };
-    sw::GameFlags              flags;
-    SW_REQUIRE_TRUE( original.grantAbility( kJump, flags ) );
-    SW_REQUIRE_TRUE( original.grantAbility( kDash, flags ) );
-    sw::Archive written;
-    original.writeState( written );
-
-    sw::MetroidvaniaAbilitySet restored{ catalog };
-    SW_REQUIRE_TRUE( restored.grantAbility( kWall, flags ) );
-
-    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listName )
-    {
-        sw::Archive bytes;
-        MetroidvaniaLoadoutTestUtil::writeAbilityBytes( bytes, restored, listName );
-        sw::Archive reading( bytes.getData(), bytes.getSize() );
-        SW_EXPECT_FALSE( restored.readState( reading ) );
-        SW_EXPECT_TRUE( restored.hasAbility( kWall ) );
-    };
-    expectRejected( { sw::hashed_string( "ghost" ) } );
-    expectRejected( { kDash, kDash } );
-    // 대조: 같은 도우미로 짠 맞는 목록은 읽힌다(위 거절이 바이트 모양 탓이 아님을 본다).
-    sw::MetroidvaniaAbilitySet control{ catalog };
-    sw::Archive                controlBytes;
-    MetroidvaniaLoadoutTestUtil::writeAbilityBytes( controlBytes, control, { kDash } );
-    sw::Archive controlReading( controlBytes.getData(), controlBytes.getSize() );
-    SW_EXPECT_TRUE( control.readState( controlReading ) );
-    sw::Archive truncated( written.getData(), written.getSize() - 1 );
-    SW_EXPECT_FALSE( restored.readState( truncated ) );
-
-    sw::Archive reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), restored.getAbilities().size() );
-    SW_EXPECT_EQUAL( kJump, restored.getAbilities()[0] );
-    SW_EXPECT_EQUAL( kDash, restored.getAbilities()[1] );
 }
 
 /**

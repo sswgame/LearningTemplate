@@ -29,6 +29,10 @@ namespace
   <Ability id="wings" name="Wings" flag="ability_wings"><Motor extraJumpCount="1" dash="1"/></Ability>
   <Site id="bench" area="hall" rest="true"/>
   <Pickup id="wings" area="hall" ability="wings"/>
+  <Pickup id="vessel" area="hall" flaskChargeUpgrades="1"/>
+  <Pickup id="notch" area="hall" notches="1"/>
+  <Pickup id="draught" area="hall" flaskPotencyUpgrades="1"/>
+  <Pickup id="edgeCharm" area="hall" charm="edge"/>
   <Enemy id="warden" boss="true" flag="boss_warden" currency="60"/>
 </Metroidvania>)";
 
@@ -53,7 +57,7 @@ namespace
   </_arrEventSound>
   <_listTerrainRow><item>##########</item><item>#........#</item><item>#........#</item><item>##########</item></_listTerrainRow>
   <_listEnemyPlacement><MetroidvaniaEnemyPlacement _enemyID="warden" _position="4,1.5" /></_listEnemyPlacement>
-  <_listPickupPlacement><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /></_listPickupPlacement>
+  <_listPickupPlacement><MetroidvaniaPickupPlacement _pickupID="wings" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="vessel" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="notch" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="draught" _position="2.5,1.5" /><MetroidvaniaPickupPlacement _pickupID="edgeCharm" _position="2.5,1.5" /></_listPickupPlacement>
   <_listSitePlacement><MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" /></_listSitePlacement>
 </MetroidvaniaGameModeComponent>)";
 
@@ -186,6 +190,40 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     test._pGameMode->getOwner()->findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
     SW_REQUIRE_EQUAL( size_t( 1 ), listValue.size() );
     SW_EXPECT_EQUAL( int64{ 60 }, listValue[0]._amount );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 줍는 것이 물약 충전 · 회복량 · 슬롯을 올리고 부적을 끼며, 부적은 쉬는 곳 곁에서만 한 키로 벗고 낀다. 능력은 상태를 되살려도 플래그에서 돌아온다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, PickupsUpgradeTheRunAndCharmsToggleAtTheBench )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    const MetroidvaniaRules& rules = test._catalog.getRules();
+    SW_EXPECT_EQUAL( rules._flaskCharges + 1, *test._pGameMode->findFlaskMaxCharges() );
+    SW_EXPECT_NEAR( rules._flaskHeal + rules._flaskHealPerUpgrade, *test._pGameMode->findFlaskHeal(), 0.01f );
+    SW_EXPECT_EQUAL( rules._charmNotches + 1, *test._pGameMode->findNotchCount() );
+    SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
+    SW_EXPECT_NEAR( 1.0f, *test._pGameMode->findCollectionRatio(), 0.01f ); // 다섯 줍는 것이 모두 시작 자리다
+
+    MetroidvaniaPlayerCommand charm;
+    charm._bCharmPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( charm ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 0, *test._pGameMode->findEquippedCharmCount() );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( charm ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getAbilityCount() ); // 날개는 플래그에서 되살아난다
+    SW_EXPECT_EQUAL( rules._charmNotches + 1, *test._pGameMode->findNotchCount() );
+    SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
     test._manager.endPlay();
 }
 
