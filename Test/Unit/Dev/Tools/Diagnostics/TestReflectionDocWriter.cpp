@@ -40,7 +40,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
     SW_EXPECT_TRUE( page.find( "- `int32 heal(int32 amount, float32 multiplier = 1.5f)`" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "- `_onHpChanged(int32 newHp, string reason)`" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "| `_health` | `int32` |" ) != sw::string::npos );
-    SW_EXPECT_TRUE( page.find( "RepNotify=onHealthReplicated" ) != sw::string::npos );
+    SW_EXPECT_TRUE( page.find( " | Replicated | " ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "## sw::SampleStatus" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "| `Attacking` | 2 |" ) != sw::string::npos );
 

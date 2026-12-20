@@ -42,17 +42,6 @@ namespace sw
                 return false;
             }
 
-            /** @brief 이름이 같은 메서드 중 인자 수가 @p maxParameterCount 이하인 첫 것입니다. 없으면 nullptr 입니다. */
-            static const ParsedMethodSignature* findMethodSignature( const vector<ParsedMethodSignature>& listMethodSignature, const string_view name, const size_t maxParameterCount )
-            {
-                for ( const ParsedMethodSignature& signature : listMethodSignature )
-                {
-                    if ( signature._name == name && signature._listParameterTypeName.size() <= maxParameterCount )
-                        return &signature;
-                }
-                return nullptr;
-            }
-
             /** @brief 칸의 값(컨테이너면 원소)이 시간 길이(`sw::Duration`)인지 형식의 정체로 봅니다. */
             static bool isDurationValue( const ParsedPropertyInfo& prop, const CXType valueType )
             {
@@ -113,35 +102,16 @@ namespace sw
         return false;
     }
 
-    bool DeclarationValidator::validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature )
+    bool DeclarationValidator::validateMemberFunctions( const ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature )
     {
-        bool bValid = true;
         if ( type._readValidate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, type._readValidate ) == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTReadValidateNeeds", type._site,
                                     "REFLECT( ReadValidate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].", type._readValidate,
                                     type._fullyQualifiedName, type._readValidate );
-            bValid = false;
+            return false;
         }
-        for ( ParsedPropertyInfo& prop : type._listProperty )
-        {
-            if ( prop._repNotify.empty() )
-                continue;
-            const string                 owner           = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
-            const ParsedMethodSignature* pSignature      = DeclarationValidatorInternal::findMethodSignature( listMethodSignature, prop._repNotify, 1 );
-            const bool                   bTakesOld       = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
-            const bool                   bOldTypeDiffers = bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName;
-            if ( pSignature == nullptr || bOldTypeDiffers )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepNotifyNeeds", type._site, "PROPERTY( RepNotify = %# ) on '%#' needs a method of the same type named '%#' taking nothing or the old "
-                                                                                              "value (const %#&).",
-                                        prop._repNotify, owner, prop._repNotify, prop._typeName );
-                bValid = false;
-                continue;
-            }
-            prop._bRepNotifyTakesOldValue = bTakesOld ? SW_TRUE : SW_FALSE;
-        }
-        return bValid;
+        return true;
     }
 
     bool DeclarationValidator::validatePropertyFlags( const ParsedTypeInfo& type )

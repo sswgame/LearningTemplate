@@ -231,7 +231,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
     static constexpr sw::PropertyMetadataText kText[] = {
         {sw::PropertyMetadataTextKind::DefaultValue,     "7"},
         {   sw::PropertyMetadataTextKind::AssetType, "Atlas"},
-        {   sw::PropertyMetadataTextKind::RepNotify, "onRep"},
+        {sw::PropertyMetadataTextKind::CatalogKeyTag,  "Item"},
     };
     static constexpr sw::PropertyMetadataDesc kDesc{ sw::PropertyMetadataFlag::kHasMinRange | sw::PropertyMetadataFlag::kReplicated, 2.0f, 1.0f,
                                                      sw::ReflectUnitKind::None, 12u, kText, 3u };
@@ -246,7 +246,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
     SW_EXPECT_EQUAL( 12u, metadata._maxCount );
     SW_EXPECT_EQUAL( sw::string( "7" ), metadata._defaultValue );
     SW_EXPECT_EQUAL( sw::string( "Atlas" ), metadata._assetType );
-    SW_EXPECT_TRUE( metadata._repNotify == sw::hashed_string( "onRep" ) );
+    SW_EXPECT_EQUAL( sw::string( "Item" ), metadata._catalogKeyTag );
     SW_EXPECT_TRUE( metadata._nameSource.empty() );
     SW_EXPECT_TRUE( metadata._pEditCondition == nullptr );
 }

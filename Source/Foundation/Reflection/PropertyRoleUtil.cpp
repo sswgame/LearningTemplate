@@ -102,19 +102,6 @@ namespace sw
         { return metadata.hasFlag( PropertyMetadataFlag::kReplicated ); } );
     }
 
-    bool PropertyRoleUtil::callRepNotify( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress oldValue )
-    {
-        if ( prop._pRepNotify == nullptr || instance.get() == nullptr )
-            return false;
-        prop._pRepNotify( instance.get(), oldValue.get() );
-        return true;
-    }
-
-    bool PropertyRoleUtil::isInterpolatable( const PropertyInfo& prop )
-    {
-        return PropertyRoleUtilInternal::findBlend( prop ) != nullptr;
-    }
-
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )
     {
         const PropertyRoleUtilInternal::BlendFn pBlend            = PropertyRoleUtilInternal::findBlend( prop );

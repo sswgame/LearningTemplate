@@ -69,7 +69,7 @@ namespace sw
         void collectConstructor( CXCursor cursor, const string& functionSpelling );
         /** @brief FUNCTION 이 붙은 메서드를 수집합니다. */
         void collectMethod( CXCursor cursor, const string& functionSpelling );
-        /** @brief 메서드의 이름 · 인자 타입을 적어 둡니다. FUNCTION 이 없어도 — `RepNotify` 처럼 애노테이션이 이름으로 가리킬 수 있다. */
+        /** @brief 메서드의 이름 · 인자 타입을 적어 둡니다. FUNCTION 이 없어도 — `ReadValidate` 처럼 애노테이션이 이름으로 가리킬 수 있다. */
         void recordMethodSignature( CXCursor cursor, const string& name );
         /** @brief `REFLECT_INTERFACE` 표식 함수의 애노테이션(`REFLECT_INTERFACE;I,_port`)을 내보내기 한 줄로 모읍니다. */
         void collectInterfaceExport( CXCursor cursor );

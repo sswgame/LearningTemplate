@@ -33,7 +33,6 @@ namespace sw
         , _pApplyDefault{ nullptr }
         , _assetType{}
         , _catalogKeyTag{}
-        , _repNotify{}
         , _nameSource{}
         , _pReadMinRange{ nullptr }
         , _pReadMaxRange{ nullptr }
@@ -75,9 +74,6 @@ namespace sw
                     break;
                 case PropertyMetadataTextKind::CatalogKeyTag:
                     outMetadata._catalogKeyTag = pText;
-                    break;
-                case PropertyMetadataTextKind::RepNotify:
-                    outMetadata._repNotify = hashed_string{ pText };
                     break;
                 case PropertyMetadataTextKind::NameSource:
                     outMetadata._nameSource = hashed_string{ pText };

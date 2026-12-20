@@ -103,12 +103,7 @@ namespace sw
                 if ( meta.hasFlag( PropertyMetadataFlag::kTransient ) )
                     appendFlag( text, "Transient" );
                 if ( meta.hasFlag( PropertyMetadataFlag::kReplicated ) )
-                {
-                    if ( meta._repNotify.empty() )
-                        appendFlag( text, "Replicated" );
-                    else
-                        appendFlag( text, "RepNotify=%#", meta._repNotify.c_str() );
-                }
+                    appendFlag( text, "Replicated" );
                 if ( meta.hasFlag( PropertyMetadataFlag::kSaveGame ) )
                     appendFlag( text, "SaveGame" );
                 if ( meta.hasFlag( PropertyMetadataFlag::kRuntimeState ) )

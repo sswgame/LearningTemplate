@@ -458,8 +458,6 @@ namespace sw
                             out.appendFormat( "  FileFilter=\"%#\"", prop._fileFilter );
                         if ( prop._watch.empty() == false )
                             out.appendFormat( "  [Watch=%#]", prop._watch );
-                        if ( prop._repNotify.empty() == false )
-                            out.appendFormat( "  RepNotify=%#%#", prop._repNotify, prop._bRepNotifyTakesOldValue == SW_TRUE ? "(old)" : "()" );
                         for ( const string& alias : prop._listAlias )
                         {
                             out.appendFormat( "  alias=%#", alias );

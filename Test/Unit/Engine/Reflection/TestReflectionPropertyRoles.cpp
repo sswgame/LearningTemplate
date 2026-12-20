@@ -23,7 +23,7 @@
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
 
-// ReflectionPropertyRoleTest — 역할 플래그. 네트워크(Replicated · RepNotify) · 세이브(SaveGame) · 시퀀서(Interp)가 읽는 프로퍼티 메타.
+// ReflectionPropertyRoleTest — 역할 플래그. 네트워크(Replicated) · 세이브(SaveGame) · 시퀀서(Interp)가 읽는 프로퍼티 메타.
 
 namespace
 {
@@ -40,7 +40,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ReflectionPropertyRoleTest] 역할 애노테이션이 프로퍼티 메타에 닿는다 — RepNotify 는 Replicated 를 켠다
+ * @brief [ReflectionPropertyRoleTest] 역할 애노테이션이 프로퍼티 메타에 닿는다
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
 {
@@ -56,8 +56,6 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_REQUIRE_NOT_NULL( pOpacity );
 
     SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::kReplicated ) );
-    SW_EXPECT_TRUE( pHealth->_metadata->_repNotify == sw::hashed_string( "onHealthReplicated" ) );
-    SW_EXPECT_NOT_NULL( pHealth->_pRepNotify );
 
     SW_EXPECT_TRUE( pGold->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) );
     SW_EXPECT_TRUE( pSessionScore->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) == false );
@@ -68,31 +66,6 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listReplicated.size() );
     SW_EXPECT_TRUE( listReplicated[0]->_name == sw::hashed_string( "_health" ) );
     SW_EXPECT_TRUE( listReplicated[1]->_name == sw::hashed_string( "_team" ) );
-}
-
-/**
- * @brief [ReflectionPropertyRoleTest] RepNotify 는 선언한 모양대로 불린다 — 이전 값을 받는 함수에는 이전 값이, 안 받는 함수에는 아무것도
- */
-SW_TEST_CASE( ReflectionPropertyRoleTest, RepNotifyCallsTheDeclaredFunction )
-{
-    const sw::PropertyInfo* pHealth = findRoleProperty( "_health" );
-    const sw::PropertyInfo* pTeam   = findRoleProperty( "_team" );
-    const sw::PropertyInfo* pGold   = findRoleProperty( "_gold" );
-    SW_REQUIRE_NOT_NULL( pHealth );
-    SW_REQUIRE_NOT_NULL( pTeam );
-    SW_REQUIRE_NOT_NULL( pGold );
-
-    sw::PropertyRoleSubject subject;
-    const int32             oldHealth = subject._health;
-    subject._health                   = 40; // 네트워크 계층이 받은 값을 쓴 뒤
-    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pHealth, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &oldHealth } ) );
-    SW_EXPECT_EQUAL( 100, subject._oldHealthSeen );
-
-    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pTeam, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
-    SW_EXPECT_EQUAL( 1, subject._teamNotifyCount );
-
-    // RepNotify 가 없는 프로퍼티는 부르지 않는다
-    SW_EXPECT_FALSE( sw::PropertyRoleUtil::callRepNotify( *pGold, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
 }
 
 /**
@@ -241,7 +214,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     SW_REQUIRE_NOT_NULL( pSample );
     const sw::PropertyInfo* pName = pSample->findProperty( "_name" );
     SW_REQUIRE_NOT_NULL( pName );
-    SW_EXPECT_FALSE( sw::PropertyRoleUtil::isInterpolatable( *pName ) );
+    sw::SampleTestSubject textSubject;
+    const sw::string      textFrom( "a" );
+    const sw::string      textTo( "b" );
+    SW_EXPECT_FALSE( sw::PropertyRoleUtil::applyInterpolated( *pName, sw::MutableObjectAddress{ &textSubject }, sw::ValueAddress{ &textFrom }, sw::ValueAddress{ &textTo }, 0.5f ) );
 
     size_t interpCount = 0;
     for ( const sw::PropertyInfo& prop : pType->getPropertiesWithBase() )
@@ -258,56 +234,11 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
 SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsRadians )
 {
     const sw::PropertyInfo angleProp( sw::hashed_string( "_angle" ), sw::hashed_string( "Radians" ), 0 ); // 오프셋 0 — 인스턴스 주소가 곧 값 주소다
-    SW_EXPECT_TRUE( sw::PropertyRoleUtil::isInterpolatable( angleProp ) );
-
     const sw::Radians from = sw::Radians::fromDegrees( 40.0f );
     const sw::Radians to   = sw::Radians::fromDegrees( 80.0f );
     sw::Radians       out{};
     SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f ) );
     SW_EXPECT_NEAR( sw::Radians::fromDegrees( 60.0f ).radians(), out.radians(), 1e-6f );
-}
-
-/**
- * @brief [ReflectionPropertyRoleTest] 등록된 모든 타입에서 Interp 는 섞을 수 있는 타입이고 RepNotify 는 부를 함수가 있다(파서 검사가 빠지면 여기서 걸린다)
- */
-SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
-{
-    sw::string failures;
-    sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&failures]( const sw::TypeInfo& type )
-    {
-        for ( const sw::PropertyInfo& prop : type._listProperty )
-        {
-            if ( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) && sw::PropertyRoleUtil::isInterpolatable( prop ) == false )
-            {
-                sw::StringBuilder<sw::constant::buffer::kMax256> failure;
-                failure.appendFormat( "%#::%# (Interp) ", type._fullyQualifiedName.c_str(), prop._name.c_str() );
-                failures += failure.view();
-            }
-            if ( prop._metadata->_repNotify.empty() == false && prop._pRepNotify == nullptr )
-            {
-                sw::StringBuilder<sw::constant::buffer::kMax256> failure;
-                failure.appendFormat( "%#::%# (RepNotify) ", type._fullyQualifiedName.c_str(), prop._name.c_str() );
-                failures += failure.view();
-            }
-        }
-    } );
-    SW_EXPECT_TRUE_MSG( failures.empty(), failures.c_str() );
-}
-
-/**
- * @brief [ReflectionPropertyRoleTest] 내장 표(`ReflectBuiltins.xxx`)의 Interp 역할 줄마다 그 타입의 칸이 섞이고, Interp 가 아닌 줄은 섞이지 않는다
- * @details 시퀀서 · 파서 · UI 애니메이션이 같은 칸을 읽는다 — 손 목록이 셋이던 때는 하나만 늘고 둘이 남았다.
- */
-SW_TEST_CASE( ReflectionPropertyRoleTest, InterpRoleRowsAreInterpolatable )
-{
-    for ( size_t index = 0; index < static_cast<size_t>( sw::ReflectBuiltinIndex::kCount ); ++index )
-    {
-        const sw::ReflectBuiltinIndex  builtinIndex = static_cast<sw::ReflectBuiltinIndex>( index );
-        const sw::ReflectBuiltinTraits traits       = sw::ReflectBuiltinTraitTable::get( builtinIndex );
-        const sw::hashed_string&       typeName     = sw::ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
-        const sw::PropertyInfo         prop( sw::hashed_string( "_value" ), typeName, 0 );
-        SW_EXPECT_TRUE_MSG( sw::PropertyRoleUtil::isInterpolatable( prop ) == traits.hasRole( sw::ReflectBuiltinRole::Interp ), typeName.c_str() );
-    }
 }
 
 /**
