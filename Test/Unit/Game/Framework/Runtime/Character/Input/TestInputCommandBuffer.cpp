@@ -183,12 +183,18 @@ SW_TEST_CASE( InputCommandBufferTest, FindCompletedPrefersLongerAndSpecific )
 /** @brief [InputCommandBufferTest] 비우기는 쌓인 수와 칸을 모두 중립으로 되돌리고, 용량을 넘는 입력은 오래된 것부터 밀어낸다 */
 SW_TEST_CASE( InputCommandBufferTest, ClearAndRingCapacity )
 {
-    InputCommandBuffer buffer( 4 );
-    Util::pushAll( buffer, { Util::makeFrame( 1 ), Util::makeFrame( 2 ), Util::makeFrame( 3 ), Util::makeFrame( 4 ), Util::makeFrame( 6, Util::kButton1 ) } );
-    SW_EXPECT_EQUAL( 4, buffer.getFrameCount() );
+    const int32        capacity = static_cast<int32>( InputCommandBuffer::kFrameCapacity );
+    InputCommandBuffer buffer;
+    for ( int32 tick = 0; tick < capacity; ++tick )
+    {
+        buffer.push( Util::makeFrame( 4 ) );
+    }
+    Util::pushAll( buffer, { Util::makeFrame( 1 ), Util::makeFrame( 6, Util::kButton1 ) } );
+    SW_EXPECT_EQUAL( capacity, buffer.getFrameCount() );
     SW_EXPECT_EQUAL( uint8{ 6 }, buffer.getFrame( 0 )._direction );
-    SW_EXPECT_EQUAL( uint8{ 2 }, buffer.getFrame( 3 )._direction ); // 1 은 밀려났다
-    SW_EXPECT_EQUAL( uint8{ 5 }, buffer.getFrame( 4 )._direction ); // 쌓인 수 밖은 중립
+    SW_EXPECT_EQUAL( uint8{ 1 }, buffer.getFrame( 1 )._direction );
+    SW_EXPECT_EQUAL( uint8{ 4 }, buffer.getFrame( capacity - 1 )._direction ); // 가장 오래된 둘(4)은 밀려났고 나머지는 남았다
+    SW_EXPECT_EQUAL( uint8{ 5 }, buffer.getFrame( capacity )._direction );     // 쌓인 수 밖은 중립
 
     buffer.clear();
     SW_EXPECT_EQUAL( 0, buffer.getFrameCount() );

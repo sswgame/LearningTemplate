@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -17,8 +18,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-
     /** @brief 한 틱의 입력입니다. 방향은 넘패드 표기이며 5 가 가운데, 6 이 오른쪽, 8 이 위입니다. */
     REFLECT()
     struct SW_GAME_API InputFrame
@@ -88,22 +87,20 @@ namespace sw
     /**
      * @class InputCommandBuffer
      * @brief 지난 몇십 틱의 입력을 쌓아 둔 버퍼입니다. 매 고정 틱 `push` 한 뒤 `findCompleted` 로 이번 틱에 끝난 커맨드를 고릅니다.
-     * @details 링 버퍼(`_listFrame`, `_head`, `_count`)가 리플렉션 프로퍼티라서 롤백 키트는 스키마 결합형(`LayoutSerializer`)으로 그대로 싣습니다.
-     *          용량은 생성할 때 정하는 설정이라 싣지 않고, 읽은 고리 버퍼의 길이가 용량과 다르면 `validateState` 가 거절합니다.
-     *          `clear` 는 슬롯을 중립 입력으로 되돌리므로, 쌓인 수 밖의 슬롯에 지난 입력이 남아 같은 버퍼가 다른 바이트가 되는 일이 없습니다.
+     * @details Core 의 링(`RingBuffer`)이 리플렉션 프로퍼티라서 롤백 키트는 스키마 결합형(`LayoutSerializer`)으로 그대로 싣습니다.
+     *          링은 쌓인 값만 오래된 것부터 싣고(시작 위치 · 지난 슬롯 값은 싣지 않는다), 용량보다 많이 담은 입력은 읽기에서 거절된다.
+     *          같은 입력 내력이면 `clear` 와 덮어쓰기를 거쳐도 같은 바이트다.
      */
-    REFLECT( ReadValidate = validateState )
+    REFLECT()
     class SW_GAME_API InputCommandBuffer
     {
     public:
         REFLECT_BODY();
-        static constexpr int32  kSimultaneousFrames = 2;   ///< 버튼 둘을 이 틱 안에 누르면 동시
-        static constexpr uint32 kMaxFrameCount      = 240; ///< 스키마 결합형이 싣는 고리 버퍼 용량의 상한
+        static constexpr int32  kSimultaneousFrames = 2;  ///< 버튼 둘을 이 틱 안에 누르면 동시
+        static constexpr uint32 kFrameCapacity      = 64; ///< 쌓아 두는 틱 수(링 용량, 2 의 거듭제곱). 스키마 결합형의 `MaxCount` 도 이 값이다
 
-        explicit InputCommandBuffer( int32 capacity = 60 );
-
-        void push( const InputFrame& frame );
-        void clear();
+        void push( const InputFrame& frame ) { _ring.push( frame ); }
+        void clear() { _ring.clear(); }
         /** @brief 이번 틱에 완성됐으면 true 입니다. @p facing 이 -1 이면 왼쪽을 보며 앞이 4 입니다. */
         bool isCompleted( const InputCommand& command, int32 facing ) const;
         /** @brief 이번 틱에 완성된 커맨드 가운데 우선도가 가장 높은 것을 반환합니다. 없으면 nullptr 입니다. */
@@ -112,24 +109,17 @@ namespace sw
         static bool isHigherPriority( const InputCommand& candidate, const InputCommand& best );
 
         /** @brief 지금 쌓인 프레임 수입니다. `push` 한 수이며 용량에서 멈춥니다. */
-        int32             getFrameCount() const { return _count; }
-        int32             getCapacity() const { return _capacity; }
+        int32 getFrameCount() const { return static_cast<int32>( _ring.size() ); }
+        /** @brief @p framesAgo 틱 전의 입력입니다(0 이 이번 틱). 쌓인 수 밖이면 중립 입력입니다. */
         const InputFrame& getFrame( int32 framesAgo ) const;
         /** @brief 바라보는 쪽에 맞춰 뒤집은 방향입니다. */
         static uint8 mirrorDirection( uint8 direction, int32 facing );
-        /** @brief 읽은 링 버퍼가 이 버퍼의 용량과 맞는지 봅니다(`REFLECT( ReadValidate )`). 길이, 다음 위치, 쌓인 수를 봅니다. */
-        void validateState( ValidationContext& context ) const;
 
     private:
         bool matchesStep( const InputCommandStep& step, int32 framesAgo, int32 facing ) const;
 
     private:
-        PROPERTY( MaxCount = kMaxFrameCount )
-        vector<InputFrame> _listFrame{}; ///< 고리 버퍼. 길이는 늘 용량이다
-        int32              _capacity;
-        PROPERTY( Min = 0 )
-        int32 _head{ 0 }; ///< 다음에 쓸 위치
-        PROPERTY( Min = 0 )
-        int32 _count{ 0 };
+        PROPERTY( MaxCount = kFrameCapacity )
+        RingBuffer<InputFrame, kFrameCapacity> _ring{}; ///< 오래된 틱부터 새 틱 순서
     };
 } // namespace sw

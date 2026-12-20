@@ -13,7 +13,7 @@ namespace sw
         , _activeMarkerCount{ 0 }
         , _pGPUManager{ nullptr }
         , _listCanvasAnchor{}
-        , _listFreeAnchor{}
+        , _freeAnchor{}
         , _screen{}
     {
     }
@@ -22,17 +22,11 @@ namespace sw
 
     uint32 UIScreenMarkers::allocateAnchor()
     {
-        uint32 anchor = static_cast<uint32>( _listAnchor.size() );
-        if ( _listFreeAnchor.empty() == false )
-        {
-            anchor = _listFreeAnchor.back();
-            _listFreeAnchor.pop_back();
+        const uint32 anchor = _freeAnchor.reserve( _listAnchor );
+        if ( anchor < _listAnchor.size() )
             _listAnchor[anchor] = CanvasAnchor{};
-        }
         else
-        {
             _listAnchor.emplace_back();
-        }
         return anchor;
     }
 
@@ -91,7 +85,7 @@ namespace sw
         _listAnchor.clear();
         _listMarker.clear();
         _activeMarkerCount = 0;
-        _listFreeAnchor.clear();
+        _freeAnchor.clear();
     }
 
     void UIScreenMarkers::clear()

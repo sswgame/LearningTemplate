@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Time/IClock.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
@@ -44,9 +45,8 @@ namespace sw::editor
 
         /** @brief 지난 호출 뒤의 벽시계 경과를 한 칸 기록하고 통계를 돌려줍니다. Performance 탭을 그릴 때마다 부릅니다. 경과가 `kMaxSampleGap` 을 넘으면 기록하지 않습니다. */
         ProfilerFrameTimeStats sampleFrame();
-        /** @brief 프레임 시간 링 버퍼(ms)와 다음에 쓸 칸입니다. 그래프가 읽습니다. */
-        const float32* getHistory() const { return _arrFrameTimeHistory; }
-        uint32         getHistoryOffset() const { return _historyOffset; }
+        /** @brief 프레임 시간(ms)을 오래된 것부터 새것 순서로 담은 링입니다. 담은 수가 표본 수입니다(그래프가 읽는다). */
+        const RingBuffer<float32, kRingDynamicCapacity>& getHistory() const { return _ringFrameTime; }
 
         /** @brief 카탈로그 잡의 결과를 받고, 다시 셀 차례면 잡을 띄웁니다. 카탈로그 구역을 그릴 때 부릅니다. */
         void pollCatalog();
@@ -56,12 +56,11 @@ namespace sw::editor
         const EditorAssetKindCounts& getKindCounts() const { return _kindCounts; }
 
     private:
-        float32                 _arrFrameTimeHistory[kHistoryCount];
-        uint32                  _historyOffset;
-        const IClock*           _pClock;         ///< 프레임 비용을 재는 시계. 빌려 쓴다
-        MonotonicNanoseconds    _lastSampleTime; ///< 성능 탭을 마지막으로 그린 시각(`_pClock`)
-        EditorAssetKindCountJob _kindCountJob;
-        EditorAssetKindCounts   _kindCounts;
-        uint8                   _bCatalogDirty : 1;
+        RingBuffer<float32, kRingDynamicCapacity> _ringFrameTime;
+        const IClock*                             _pClock;         ///< 프레임 비용을 재는 시계. 빌려 쓴다
+        MonotonicNanoseconds                      _lastSampleTime; ///< 성능 탭을 마지막으로 그린 시각(`_pClock`)
+        EditorAssetKindCountJob                   _kindCountJob;
+        EditorAssetKindCounts                     _kindCounts;
+        uint8                                     _bCatalogDirty : 1;
     };
 } // namespace sw::editor

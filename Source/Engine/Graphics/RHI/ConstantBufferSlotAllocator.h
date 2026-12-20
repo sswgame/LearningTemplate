@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 
 namespace sw
@@ -62,10 +63,10 @@ namespace sw
         /** @brief 페이지 하나입니다. 닫힌 페이지는 `_slotBytes` 0 이다. */
         struct Page
         {
-            vector<uint32> _listFreeOffset;                                 ///< 빈 칸 오프셋(뒤에서 꺼낸다)
-            uint64         _arrUsedMask[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
-            uint32         _slotBytes{ 0 };
-            uint32         _usedCount{ 0 };
+            IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;                                       ///< 빈 칸 번호(오프셋 / 등급). 낮은 번호가 먼저 나간다
+            uint64                               _arrUsedMask[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
+            uint32                               _slotBytes{ 0 };
+            uint32                               _usedCount{ 0 };
 
             bool isUsed( const uint32 slotIndex ) const { return ( _arrUsedMask[slotIndex / kBitsPerMask] & ( uint64{ 1 } << ( slotIndex % kBitsPerMask ) ) ) != 0; }
             void markUsed( const uint32 slotIndex, const bool bUsed )

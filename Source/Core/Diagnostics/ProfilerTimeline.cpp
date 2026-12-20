@@ -27,7 +27,7 @@ namespace sw
         struct ThreadBufferCache
         {
             const void* _pOwner{ nullptr };
-            uint32      _slot{ 0 }; ///< `_arrThreadBuffer` 의 칸. 슬롯이 모자라 기록하지 않는 스레드면 `kMaxThread`
+            uint32      _slot{ 0 }; ///< `_threadTable` 의 칸. 슬롯이 모자라 기록하지 않는 스레드면 `kMaxThread`
             void*       _pBuffer{ nullptr };
         };
         thread_local ThreadBufferCache t_threadBufferCache{};
@@ -76,7 +76,7 @@ namespace sw
     };
 
     ProfilerTimeline::ProfilerTimeline()
-        : _arrThreadBuffer{}
+        : _threadTable{}
         , _frameBeginRing{}
         , _threadCount{ 0 }
         , _bRecording{ SW_FALSE }
@@ -92,11 +92,7 @@ namespace sw
 
     ProfilerTimeline::~ProfilerTimeline()
     {
-        setRecording( false ); // 흐름 링의 기록 수를 되돌린다
-        for ( atomic<ThreadBuffer*>& slot : _arrThreadBuffer )
-        {
-            sw_delete( slot.exchange( nullptr, std::memory_order_acq_rel ) );
-        }
+        setRecording( false ); // 흐름 링의 기록 수를 되돌린다. 스레드 버퍼는 `_threadTable` 이 푼다
     }
 
     uint32 ProfilerTimeline::getRegisteredThreadCount() const
@@ -112,7 +108,7 @@ namespace sw
         {
             if ( cache._slot < kMaxThread )
             {
-                ThreadBuffer* pCached     = _arrThreadBuffer[cache._slot].load( std::memory_order_acquire );
+                ThreadBuffer* pCached     = _threadTable.find( cache._slot );
                 const bool    bSameBuffer = pCached != nullptr && pCached == cache._pBuffer;
                 if ( bSameBuffer && pCached->_ownerThread == currentThread )
                     return pCached;
@@ -130,7 +126,7 @@ namespace sw
         const uint32 registered = getRegisteredThreadCount();
         for ( uint32 bufferIndex = 0; bufferIndex < registered; ++bufferIndex )
         {
-            ThreadBuffer* pExisting = _arrThreadBuffer[bufferIndex].load( std::memory_order_acquire );
+            ThreadBuffer* pExisting = _threadTable.find( bufferIndex );
             if ( pExisting != nullptr && pExisting->_ownerThread == currentThread )
             {
                 cache._slot    = bufferIndex;
@@ -146,22 +142,24 @@ namespace sw
             _threadCount.store( kMaxThread, std::memory_order_release );
             return nullptr;
         }
-        ThreadBuffer* pBuffer = make_unique<ThreadBuffer>().release(); // 락 없이 읽는 표(`_arrThreadBuffer`)에 올린다. 해제는 타임라인이 한다
-        pBuffer->_ownerThread = currentThread;
-        utf8 arrName[constant::buffer::kMax64]{};
-        if ( ThreadName::tryGetCurrentThreadName( arrName, constant::buffer::kMax64 ) )
+        // 락 없이 읽는 표(`_threadTable`)에 올리기 전에 주인 스레드와 이름을 채운다(읽는 쪽이 `_ownerThread` 를 바로 견준다). 해제는 표가 한다
+        ThreadBuffer* pBuffer = _threadTable.getOrCreate( index, [&]( ThreadBuffer& buffer )
         {
-            pBuffer->_name = arrName;
-        }
-        else
-        {
-            StringBuilder<constant::buffer::kMax32> nameBuilder;
-            nameBuilder.appendFormat( "Thread %#", index );
-            pBuffer->_name = nameBuilder.toString();
-        }
-        _arrThreadBuffer[index].store( pBuffer, std::memory_order_release );
-        cache._slot    = index;
-        cache._pBuffer = pBuffer;
+            buffer._ownerThread = currentThread;
+            utf8 arrName[constant::buffer::kMax64]{};
+            if ( ThreadName::tryGetCurrentThreadName( arrName, constant::buffer::kMax64 ) )
+            {
+                buffer._name = arrName;
+            }
+            else
+            {
+                StringBuilder<constant::buffer::kMax32> nameBuilder;
+                nameBuilder.appendFormat( "Thread %#", index );
+                buffer._name = nameBuilder.toString();
+            }
+        } );
+        cache._slot           = index;
+        cache._pBuffer        = pBuffer;
         return pBuffer;
     }
 
@@ -249,7 +247,7 @@ namespace sw
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
-            ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
+            ThreadBuffer* pBuffer = _threadTable.find( threadIndex );
             while ( pBuffer != nullptr && pBuffer->_bLongBusy.load( std::memory_order_acquire ) )
             {
                 ThreadUtil::yield();
@@ -272,7 +270,7 @@ namespace sw
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
-            const ThreadBuffer* pBuffer           = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
+            const ThreadBuffer* pBuffer           = _threadTable.find( threadIndex );
             const bool          bSkipThreadBuffer = pBuffer == nullptr || pBuffer->_longEpoch != epoch || pBuffer->_listLong.empty();
             if ( bSkipThreadBuffer )
                 continue;
@@ -321,7 +319,7 @@ namespace sw
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
-            const ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
+            const ThreadBuffer* pBuffer = _threadTable.find( threadIndex );
             if ( pBuffer == nullptr )
                 continue;
             ProfilerTimelineThread thread;
@@ -359,7 +357,7 @@ namespace sw
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
-            const ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
+            const ThreadBuffer* pBuffer = _threadTable.find( threadIndex );
             if ( pBuffer == nullptr )
                 continue;
             bool bOverlaps = false;
@@ -375,7 +373,7 @@ namespace sw
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
-            ThreadBuffer* pBuffer = _arrThreadBuffer[threadIndex].load( std::memory_order_acquire );
+            ThreadBuffer* pBuffer = _threadTable.find( threadIndex );
             if ( pBuffer != nullptr )
                 pBuffer->_ring.clear();
         }

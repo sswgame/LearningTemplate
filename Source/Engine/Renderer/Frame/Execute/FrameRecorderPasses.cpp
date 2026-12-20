@@ -49,6 +49,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"

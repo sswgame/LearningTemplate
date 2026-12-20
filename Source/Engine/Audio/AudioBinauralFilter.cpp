@@ -29,14 +29,13 @@ namespace sw
                 return difference;
             }
 
-            /** @brief 지연선에서 @p delayFrames 앞의 값을 선형 보간으로 읽습니다. */
-            static float32 readDelayed( const float32 ( &arrHistory )[AudioBinauralFilter::kDelayLineLength], uint32 writeIndex, float32 delayFrames )
+            /** @brief 지연선(가득 찬 링, 끝이 이번 입력)에서 @p delayFrames 앞의 값을 선형 보간으로 읽습니다. 지연은 `kDelayLineLength - 2` 프레임 이하입니다(가장 큰 ITD 는 약 33). */
+            static float32 readDelayed( const RingBuffer<float32, AudioBinauralFilter::kDelayLineLength>& ringHistory, float32 delayFrames )
             {
-                constexpr uint32 kMask    = AudioBinauralFilter::kDelayLineLength - 1;
-                const uint32     whole    = static_cast<uint32>( delayFrames );
-                const float32    fraction = delayFrames - static_cast<float32>( whole );
-                const float32    newer    = arrHistory[( writeIndex - whole ) & kMask];
-                const float32    older    = arrHistory[( writeIndex - whole - 1 ) & kMask];
+                const uint32  whole    = static_cast<uint32>( delayFrames );
+                const float32 fraction = delayFrames - static_cast<float32>( whole );
+                const float32 newer    = ringHistory[ringHistory.size() - 1 - whole];
+                const float32 older    = ringHistory[ringHistory.size() - 2 - whole];
                 return newer + ( older - newer ) * fraction;
             }
 
@@ -92,35 +91,33 @@ namespace sw
         computeShadow( leftAngle, _left );
         computeShadow( rightAngle, _right );
         _focus = MathUtil::saturate( MathUtil::sqrt( direction._right * direction._right + direction._front * direction._front ) );
-        if ( _bPrimed == false )
+        if ( _bPrimed == SW_FALSE )
         {
             _left._delayFrames  = _left._targetDelayFrames;
             _right._delayFrames = _right._targetDelayFrames;
-            _bPrimed            = true;
+            _bPrimed            = SW_TRUE;
         }
     }
 
     void AudioBinauralFilter::process( const float32* pSource, uint32 frameCount, float32* pOutLeft, float32* pOutRight )
     {
-        using Internal              = AudioBinauralInternal;
-        constexpr uint32 kMask      = kDelayLineLength - 1;
-        const float32    invFrames  = frameCount > 0 ? 1.0f / static_cast<float32>( frameCount ) : 0.0f;
-        const float32    leftStep   = ( _left._targetDelayFrames - _left._delayFrames ) * invFrames;
-        const float32    rightStep  = ( _right._targetDelayFrames - _right._delayFrames ) * invFrames;
-        const float32    dryWeight  = ( 1.0f - _focus ) * MathUtil::kInvSqrt2;
-        float32          leftDelay  = _left._delayFrames;
-        float32          rightDelay = _right._delayFrames;
+        using Internal           = AudioBinauralInternal;
+        const float32 invFrames  = frameCount > 0 ? 1.0f / static_cast<float32>( frameCount ) : 0.0f;
+        const float32 leftStep   = ( _left._targetDelayFrames - _left._delayFrames ) * invFrames;
+        const float32 rightStep  = ( _right._targetDelayFrames - _right._delayFrames ) * invFrames;
+        const float32 dryWeight  = ( 1.0f - _focus ) * MathUtil::kInvSqrt2;
+        float32       leftDelay  = _left._delayFrames;
+        float32       rightDelay = _right._delayFrames;
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
-            const float32 input      = pSource[frameIndex];
-            _arrHistory[_writeIndex] = input;
+            const float32 input = pSource[frameIndex];
+            _ringHistory.push( input );
             leftDelay += leftStep;
             rightDelay += rightStep;
-            const float32 leftEar  = Internal::processEar( _left, Internal::readDelayed( _arrHistory, _writeIndex, leftDelay ) );
-            const float32 rightEar = Internal::processEar( _right, Internal::readDelayed( _arrHistory, _writeIndex, rightDelay ) );
+            const float32 leftEar  = Internal::processEar( _left, Internal::readDelayed( _ringHistory, leftDelay ) );
+            const float32 rightEar = Internal::processEar( _right, Internal::readDelayed( _ringHistory, rightDelay ) );
             pOutLeft[frameIndex]   = leftEar * _focus + input * dryWeight;
             pOutRight[frameIndex]  = rightEar * _focus + input * dryWeight;
-            _writeIndex            = ( _writeIndex + 1 ) & kMask;
         }
         _left._delayFrames  = _left._targetDelayFrames;
         _right._delayFrames = _right._targetDelayFrames;

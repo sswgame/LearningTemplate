@@ -23,13 +23,13 @@ namespace sw
         for ( uint32 pageIndex = 0; pageIndex < static_cast<uint32>( _listPage.size() ); ++pageIndex )
         {
             Page& page = _listPage[pageIndex];
-            if ( page._slotBytes != slotBytes || page._listFreeOffset.empty() )
+            if ( page._slotBytes != slotBytes || page._freeSlot.empty() )
                 continue;
-            const uint32 offset = page._listFreeOffset.back();
-            page._listFreeOffset.pop_back();
-            page.markUsed( offset / slotBytes, true );
+            uint32 slotIndex{ 0 };
+            (void)page._freeSlot.tryPop( slotIndex ); // 위에서 비지 않음을 봤다
+            page.markUsed( slotIndex, true );
             ++page._usedCount;
-            return ConstantBufferSlot{ pageIndex, offset, slotBytes };
+            return ConstantBufferSlot{ pageIndex, slotIndex * slotBytes, slotBytes };
         }
         // 새 페이지 — 닫힌 번호가 있으면 다시 쓴다.
         uint32 pageIndex = static_cast<uint32>( _listPage.size() );
@@ -46,13 +46,13 @@ namespace sw
         Page& page      = _listPage[pageIndex];
         page._slotBytes = slotBytes;
         page._usedCount = 1;
-        page._listFreeOffset.clear();
+        page._freeSlot.clear();
         const uint32 slotCount = kPageBytes / slotBytes;
         page.markUsed( 0, true ); // 닫힌 페이지는 모든 칸이 돌아온 뒤라 나머지 비트는 이미 꺼져 있다
-        // 0 번 칸을 지금 주고, 나머지는 높은 오프셋부터 쌓아 낮은 오프셋이 먼저 나가게 한다.
+        // 0 번 칸을 지금 주고, 나머지는 높은 번호부터 쌓아 낮은 번호가 먼저 나가게 한다.
         for ( uint32 slot = slotCount; slot > 1; --slot )
         {
-            page._listFreeOffset.push_back( ( slot - 1 ) * slotBytes );
+            page._freeSlot.push( slot - 1 );
         }
         outbNewPage = true;
         return ConstantBufferSlot{ pageIndex, 0, slotBytes };
@@ -72,11 +72,11 @@ namespace sw
         if ( bInUse == false )
             return false;
         page.markUsed( slotIndex, false );
-        page._listFreeOffset.push_back( slot._offset );
+        page._freeSlot.push( slotIndex );
         if ( --page._usedCount > 0 )
             return false;
         page._slotBytes = 0; // 닫는다 — 다음 새 페이지가 이 번호를 다시 쓴다
-        page._listFreeOffset.clear();
+        page._freeSlot.clear();
         return true;
     }
 

@@ -846,7 +846,7 @@ namespace sw
             return;
         const auto stateIt = _mapNameSuffix.find( nameEntry._baseName );
         if ( stateIt != _mapNameSuffix.end() )
-            stateIt->second._listFreeSuffix.push_back( nameEntry._suffix );
+            stateIt->second._freeSuffix.push( nameEntry._suffix );
     }
 
     hashed_string GameObjectRegistry::makeUniqueNameLocked( hashed_string requested, NameEntry& outEntry )
@@ -871,15 +871,8 @@ namespace sw
         for ( ;; )
         {
             uint32 nameSuffix = 0;
-            if ( suffixState._listFreeSuffix.empty() == false )
-            {
-                nameSuffix = suffixState._listFreeSuffix.back();
-                suffixState._listFreeSuffix.pop_back();
-            }
-            else
-            {
+            if ( suffixState._freeSuffix.tryPop( nameSuffix ) == false )
                 nameSuffix = suffixState._nextSuffix++;
-            }
             sb.clear();
             sb.append( baseView ).append( '_' ).append( nameSuffix );
             // 풀이 차면 엔진의 모든 새 이름(에셋 경로 · 태그 · 프로퍼티)이 조용히 None 이 된다. 그 전에 오브젝트 이름 몫에서 멈춘다(언리얼 FNamePool 도 차면 멈춘다).

@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -127,7 +128,7 @@ namespace sw
         [[nodiscard]] bool tryGetRecentSpan( uint32 frameCount, uint64& outBeginNanos, uint64& outEndNanos ) const;
 
     private:
-        atomic<ThreadBuffer*>                                                  _arrThreadBuffer[kMaxThread];
+        PagedArray<ThreadBuffer, PagedArrayIndexed<1, kMaxThread>>             _threadTable;    ///< 스레드 버퍼 표(청크 하나가 버퍼 하나, 락 없는 읽기)
         RingBuffer<uint64, kFrameCapacity, RingThreading::SeqlockSingleWriter> _frameBeginRing; ///< 프레임 시작 시각(단조 시계 나노초)
         atomic<uint32>                                                         _threadCount;
         atomic<bool>                                                           _bRecording;

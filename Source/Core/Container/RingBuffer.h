@@ -148,6 +148,7 @@ namespace sw
         friend class internal::IndexIterator;
 
     public:
+        using value_type = T;
         /** @brief 오래된 것부터 새것 순서로 도는 반복자입니다. */
         using iterator       = internal::IndexIterator<RingBuffer, T>;
         using const_iterator = internal::IndexIterator<const RingBuffer, const T>;
@@ -186,7 +187,7 @@ namespace sw
             // 검사는 배포에서 사라진다. 빈 링에서 `--_count` 가 감기면 size() 가 UINT32_MAX 가 된다(vector::pop_back 과 같은 가드).
             if ( _count == 0 )
                 return;
-            _head = ( _head + 1 ) % getCapacity();
+            _head = wrap( _head + 1 );
             --_count;
         }
 
@@ -197,16 +198,45 @@ namespace sw
             _count = 0;
         }
 
+        /**
+         * @brief 용량 전체를 @p value 로 채워 가득 찬 링으로 만듭니다(지연선의 첫 상태: 읽으면 @p value, 넣으면 가장 오래된 값을 밀어낸다).
+         * @details `clear` 는 슬롯 값을 지우지 않으므로 지연선을 처음 값으로 되돌리는 길은 이것이다.
+         */
+        void fill( const T& value )
+        {
+            for ( uint32 slot = 0; slot < getCapacity(); ++slot )
+            {
+                _arrItem[slot] = value;
+            }
+            _head  = 0;
+            _count = getCapacity();
+        }
+
+        /**
+         * @brief 들어 있는 값의 수를 @p count 로 맞춥니다(`vector::resize` 처럼). 줄이면 가장 새 값부터 버리고, 늘리면 새 자리에 `T{}` 를 넣습니다.
+         * @details 반사 · 레이아웃 직렬화기가 읽은 개수만큼 자리를 만들 때 쓴다. @p count 는 용량을 넘지 않는다.
+         */
+        void resize( uint32 count )
+        {
+            SW_CHECK_INDEX_OR_END( count, getCapacity() );
+            while ( _count < count )
+            {
+                _arrItem[wrap( _head + _count )] = T{};
+                ++_count;
+            }
+            _count = count;
+        }
+
         /** @brief @p index 번째 값입니다. 0 이 가장 오래된 값, `size() - 1` 이 가장 새 값입니다. */
         T& operator[]( uint32 index )
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrItem[( _head + index ) % getCapacity()];
+            return _arrItem[wrap( _head + index )];
         }
         const T& operator[]( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrItem[( _head + index ) % getCapacity()];
+            return _arrItem[wrap( _head + index )];
         }
         T&       front() { return ( *this )[0]; }
         const T& front() const { return ( *this )[0]; }
@@ -241,15 +271,29 @@ namespace sw
         T*       getIteratorSlot( size_t index ) { return &( *this )[static_cast<uint32>( index )]; }
         const T* getIteratorSlot( size_t index ) const { return &( *this )[static_cast<uint32>( index )]; }
 
+        /**
+         * @brief 슬롯 번호를 [0, 용량) 으로 접습니다. 고정 용량은 마스크, 실행 중 용량은 비교와 뺄셈입니다(나눗셈이 없다 — 용량이 2 의 거듭제곱이 아니어도 된다).
+         * @details 넣는 값은 늘 `< 2 * 용량` 이다(시작 `< 용량` 에 `<= 용량` 을 더한다).
+         */
+        uint32 wrap( uint32 index ) const
+        {
+            if constexpr ( kFixed )
+                return index & ( TCapacity - 1 );
+            else
+                return index >= getCapacity() ? index - getCapacity() : index;
+        }
+
         /** @brief 새 값이 들어갈 슬롯을 돌려줍니다. 가득 차 있으면 가장 오래된 슬롯이며 시작을 한 칸 민다. */
         uint32 allocateSlot()
         {
-            const uint32 capacity = getCapacity();
-            const uint32 slot     = ( _head + _count ) % capacity;
-            if ( _count == capacity )
-                _head = ( _head + 1 ) % capacity;
-            else
-                ++_count;
+            if ( _count == getCapacity() )
+            {
+                const uint32 slot = _head;
+                _head             = wrap( _head + 1 );
+                return slot;
+            }
+            const uint32 slot = wrap( _head + _count );
+            ++_count;
             return slot;
         }
 

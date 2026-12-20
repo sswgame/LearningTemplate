@@ -285,6 +285,42 @@ namespace sw
     struct DequeWrapper : IndexedContainerWrapperBase<TContainer, DequeWrapper<TContainer>>
     {
     };
+
+    /**
+     * @brief 링(`RingBuffer`, 한 스레드 모델) 시퀀스 래퍼입니다. 번호 0 이 가장 오래된 값이고, 읽어 넣은 원소는 새것 쪽에 붙는다.
+     * @details 용량은 형식(또는 `initialize`)이 정한다. 가득 찬 링에는 읽어 넣지 않고 거절한다(밀어내면 먼저 읽은 원소가 조용히 사라진다). 원소 중간을 지울 수 없어 맨 앞만 받는다.
+     *          `IndexedContainerWrapperBase` 의 넣기 · 지우기가 쓰는 `emplace_back` · `erase` 가 링에 없어 접근과 수명만 같고 둘은 따로 적는다.
+     */
+    template <typename TContainer>
+    struct RingBufferWrapper : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<RingBufferWrapper<TContainer>>>
+    {
+        size_t      getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
+        void*       getElement( void* pContainer, size_t index ) const override { return &( ( *static_cast<TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
+        const void* getElementConst( const void* pContainer, size_t index ) const override { return &( ( *static_cast<const TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
+        void        clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
+        /** @brief 기본 원소를 새것 쪽에 넣습니다. 가득 찬 링이면 가장 오래된 값을 덮습니다(인스펙터의 추가 버튼). 용량 0 인 링은 아무 일도 하지 않습니다. */
+        void addElementDefault( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->push( typename TContainer::value_type{} ); }
+
+        /** @brief 읽은 원소를 새것 쪽에 붙입니다. 링이 가득 차 있으면(용량 0 포함) 원소가 용량보다 많은 입력이라 거절합니다. */
+        bool appendElement( void* pContainer, size_t, const ElementFillDelegate& fill ) const override
+        {
+            TContainer& ring = *static_cast<TContainer*>( pContainer );
+            if ( ring.full() )
+                return false;
+            ring.resize( ring.size() + 1 );
+            return fill( &ring.back() );
+        }
+
+        /** @brief 가장 오래된 원소(0 번)만 뺄 수 있습니다. */
+        bool eraseAt( void* pContainer, size_t index ) const override
+        {
+            TContainer& ring = *static_cast<TContainer*>( pContainer );
+            if ( index != 0 || ring.empty() )
+                return false;
+            ring.popFront();
+            return true;
+        }
+    };
 } // namespace sw
 
 namespace sw

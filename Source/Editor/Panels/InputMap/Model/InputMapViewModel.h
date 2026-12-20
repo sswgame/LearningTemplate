@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -115,22 +116,19 @@ namespace sw::editor
         bool        _bGamepadConnected{ false }; ///< 0 번 패드가 연결됐다.
     };
 
-    /**
-     * @struct InputMapPlotSamples
-     * @brief Debug 탭 그래프의 최근 표본입니다(고리 버퍼, `_offset` 이 다음에 쓸 칸).
-     */
-    struct InputMapPlotSamples
+    /** @brief Debug 탭 그래프의 한 프레임 표본입니다. */
+    struct InputMapPlotSample
     {
-        static constexpr size_t kSampleCount = 120;
-
-        float32 _arrLeftStickX[kSampleCount]{};
-        float32 _arrLeftStickY[kSampleCount]{};
-        float32 _arrMouseDeltaX[kSampleCount]{};
-        float32 _arrMouseDeltaY[kSampleCount]{};
-        float32 _arrTriggerL[kSampleCount]{};
-        float32 _arrTriggerR[kSampleCount]{};
-        uint32  _offset{ 0 };
+        float32 _leftStickX{ 0.0f };
+        float32 _leftStickY{ 0.0f };
+        float32 _mouseDeltaX{ 0.0f };
+        float32 _mouseDeltaY{ 0.0f };
+        float32 _triggerL{ 0.0f };
+        float32 _triggerR{ 0.0f };
     };
+
+    /** @brief Debug 탭 그래프의 최근 표본입니다(오래된 것부터 새것 순서, 용량은 `InputMapViewModel::kPlotSampleCount`). */
+    using InputMapPlotSamples = RingBuffer<InputMapPlotSample, kRingDynamicCapacity>;
 
     /**
      * @class InputMapViewModel
@@ -288,6 +286,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 그래프 표본
         // ------------------------------------------------------------------------------
+        /** @brief 그래프가 담는 프레임 수입니다. */
+        static constexpr uint32 kPlotSampleCount = 120;
+
         const InputMapPlotSamples& getPlotSamples() const { return _plot; }
         bool                       isPlotPaused() const { return _bPlotPaused == SW_TRUE; }
         void                       setPlotPaused( bool bPaused ) { _bPlotPaused = bPaused ? SW_TRUE : SW_FALSE; }
