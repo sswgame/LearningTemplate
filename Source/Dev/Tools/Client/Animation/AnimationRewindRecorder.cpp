@@ -22,6 +22,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"

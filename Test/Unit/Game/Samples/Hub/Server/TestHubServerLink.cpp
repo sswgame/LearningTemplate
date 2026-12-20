@@ -52,7 +52,7 @@ namespace
         void            addSentKindStats( NetMessageKindStatsTable& outTable ) const override { _inner.addSentKindStats( outTable ); }
 
     protected:
-        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override { return _inner.sendTo( target, channel, pData, size, mode ); }
+        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override { return _inner.send( target, channel, pData, size, mode ); }
 
     private:
         NetEndpoint&                 _inner;
