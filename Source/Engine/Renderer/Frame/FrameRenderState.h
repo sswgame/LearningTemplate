@@ -180,6 +180,7 @@ namespace sw
         vector<RenderView>            _listLocalShadowCullInput{};
         uint32                        _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
         uint32                        _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
+        vector<GPUSortStage>          _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
         vector<GPUCullSlotVisibility> _listScratchCullSlot{};        ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
