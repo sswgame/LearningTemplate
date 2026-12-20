@@ -549,7 +549,7 @@ namespace sw
             const FileChangeEvent& changeEvent = inoutListEvent[eventIndex];
             if ( pLastFolder == nullptr || *pLastFolder != changeEvent._folder )
             {
-                folderPath  = AbsolutePath::tryMake( changeEvent._folder ).value_or( AbsolutePath{} ); // `FileChangeEvent::makePath` 와 같은 규칙
+                folderPath  = changeEvent.makeFolderPath();
                 pLastFolder = &changeEvent._folder;
             }
             const AbsolutePath       eventPath      = folderPath.join( changeEvent._filename );

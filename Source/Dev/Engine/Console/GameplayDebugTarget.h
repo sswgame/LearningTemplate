@@ -72,7 +72,10 @@ namespace sw
                 if ( pComponent != nullptr )
                     return pComponent;
             }
-            const GameObject* const pOwner = findLowestIDOwner( key, manager, *findStaticType<T>() );
+            const TypeInfo* const pType = findStaticType<T>();
+            if ( pType == nullptr )
+                return nullptr; // 형식이 아직 등록되지 않았다 — 원래 찾기도 이 형식을 찾지 못한다
+            const GameObject* const pOwner = findLowestIDOwner( key, manager, *pType );
             return pOwner != nullptr ? pOwner->getComponent<T>() : nullptr;
         }
 
