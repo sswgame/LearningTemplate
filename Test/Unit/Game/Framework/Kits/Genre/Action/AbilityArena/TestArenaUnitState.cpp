@@ -38,7 +38,7 @@ SW_TEST_CASE( ArenaUnitStateTest, RestoredBodyFacesTheSavedWay )
     pRebuiltUnit->assignGameMode( GameObjectHandle{}, float3{ 0.0f, 0.0f, 1.0f } ); // 디렉터가 스폰할 때 주는 중앙 쪽
 
     vector<uint8> bodyBytes;
-    ComponentStateCodec::captureObject( *pSaved, bodyBytes );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSaved, bodyBytes ) );
     SW_REQUIRE_TRUE( bodyBytes.empty() == false );
     ComponentStateCodec::restoreObject( *pRebuilt, bodyBytes );
 

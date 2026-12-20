@@ -76,6 +76,15 @@ namespace
         ActiveEffectHandle _rushHandle{};
     };
 
+    /** @brief 발동 진행을 쓰다 실패하는 어빌리티입니다(작업이 한도를 넘겨 쓰는 경우의 대역). 끝나지 않고 실행 중으로 남는다. */
+    class FailingActivationAbility final : public Ability
+    {
+    public:
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override { (void)pTriggerEvent; }
+
+        void serializeActivation( StateIO& io ) override { io.fail(); }
+    };
+
     /** @brief 같은 카탈로그를 쓰는 전투 어트리뷰트 오브젝트 둘(저장하는 쪽 · 받는 쪽)입니다. */
     struct AbilitySaveFixture
     {
@@ -289,6 +298,23 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsRunningAbilityThatIsNotGranted )
     SW_EXPECT_LOG( "AbilitySystemComponent.SavedAbilityNotGranted" );
     SW_EXPECT_FALSE( rig.roundTrip() );
     SW_EXPECT_NEAR( 100.0f, Rig::base( *rig._pTarget, CombatAttributes::health() ), 1.0e-4f );
+}
+
+/** @brief [AbilitySystemTest] 실행 중 어빌리티가 발동 진행을 쓰지 못하면 잘린 바이트로 세이브하지 않고 쓰기 전체가 실패한다 */
+SW_TEST_CASE( AbilitySystemTest, SaveFailsWhenARunningAbilityCannotWriteItsActivation )
+{
+    Rig        rig;
+    AbilityDef def;
+    def._id = hashed_string( "GA_Unwritable" );
+    unique_ptr<FailingActivationAbility> pAbility = make_unique<FailingActivationAbility>();
+    pAbility->setDef( def );
+    const AbilitySpecHandle handle = rig._pSource->giveAbility( std::move( pAbility ), 1, AbilitySpecHandle::kNoInputID );
+    SW_REQUIRE_TRUE( rig._pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+
+    SW_EXPECT_LOG( "AbilitySystemComponent.ActivationNotCaptured" );
+    vector<uint8> bytes;
+    SW_EXPECT_FALSE( StateIO::writeBytes( *rig._pSource, bytes ) );
+    SW_EXPECT_TRUE( bytes.empty() );
 }
 
 /** @brief [AbilitySystemTest] 이어지지 않는 일(진행 중 상호작용)이 건 효과는 세이브에 싣지 않고 그 태그도 남지 않는다 — 실으면 불러온 뒤 지울 쪽이 없다 */

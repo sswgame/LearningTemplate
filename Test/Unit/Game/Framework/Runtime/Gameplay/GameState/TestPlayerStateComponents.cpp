@@ -283,7 +283,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     findWallet()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
-    streaming.captureSaveState( written );
+    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -382,7 +382,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     find( "Wheel" )->getComponent<WalletComponent>()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
-    streaming.captureSaveState( written );
+    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );

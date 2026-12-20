@@ -719,9 +719,10 @@ namespace sw
         }
     }
 
-    void Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
+    bool Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
     {
         outListNode.clear();
+        bool bEveryStateCaptured = true;
         // 함께 내려가는 것을 모두 씬 오브젝트로 뜬다(중첩 프리팹 부품 · 플레이 중 붙인 것) — 파일 id 가 없으면 준다. 다시 지을 때 부착 · 핸들이 그 id 로 이어진다.
         vector<uint64> listGroup;
         collectCellGroup( listObjectID, listGroup );
@@ -759,7 +760,11 @@ namespace sw
             if ( SceneInternal::writeSceneObjectNode( pGo, _mapPrefabSource, inputs, saveParams, node ) == false )
                 continue;
             // PROPERTY 밖 상태도 함께 뜬다 — 내렸다 올린 셀 · 세이브가 지형 편집 · 시뮬레이션을 잃지 않게.
-            ComponentStateCodec::captureObject( *pGo, node._componentStateBytes );
+            if ( ComponentStateCodec::captureObject( *pGo, node._componentStateBytes ) == false )
+            {
+                node._bStateLost    = true; // 노드는 둔다 — 내리는 쪽은 이 뒤로 오브젝트를 지우므로 노드까지 빼면 오브젝트가 사라진다
+                bEveryStateCaptured = false;
+            }
             if ( nestedParts.isAttachedNestedPart( pGo ) )
             {
                 const PrefabNestedPart& part = *nestedParts.findNestedPart( objectID );
@@ -775,6 +780,7 @@ namespace sw
                 node._instanceAnchorFileID = memberIt->second._anchorFileID; // 앵커에 붙는 자리는 상태의 부착이 이미 들고 있다
             outListNode.push_back( std::move( node ) );
         }
+        return bEveryStateCaptured;
     }
 
     void Scene::captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
@@ -791,7 +797,9 @@ namespace sw
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
                 GameObjectEvents::broadcast( *pObject, &GameObjectEvents::_unloading, info );
         }
-        captureCellNodes( listObjectID, outListNode );
+        // 내림은 막지 않는다. 못 뜬 오브젝트의 노드는 `_bStateLost` 로 남아 세이브에 싣는 쓰기가 거절한다(`SceneDocument::writeSavedNodes`) — 잃은 상태가 세이브 성공으로 새지 않는다.
+        if ( captureCellNodes( listObjectID, outListNode ) == false )
+            SW_LOG_WARNING_ID( "Scene.UnloadStateNotHeld", "Scene '%#': some objects going down could not hold their component state - they come back from their data and the scene cannot be saved until they are rebuilt", _name.c_str() );
         recordHeldFileIDs( outListNode ); // 내린 뒤 그 파일 id 를 가리키는 참조는 지운 것이 아니라 내려간 것이다
     }
 

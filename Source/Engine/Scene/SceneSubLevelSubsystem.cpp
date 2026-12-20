@@ -472,7 +472,7 @@ namespace sw
         io.end();
     }
 
-    void SceneSubLevelSubsystem::captureSaveState( SaveState& outState ) const
+    bool SceneSubLevelSubsystem::captureSaveState( SaveState& outState ) const
     {
         SaveState& state = outState;
         state            = SaveState{};
@@ -488,10 +488,19 @@ namespace sw
             saved._bRead         = pSubLevel->_state != SubLevelState::Loading; // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
             // 다 지었으면 지금 떠서(앵커 포함 — 앵커가 옮겨졌을 수 있다), 짓는 중이면 아직 지을 내용 그대로다(앵커는 다시 세울 때 만든다).
             if ( pSubLevel->_state == SubLevelState::Loaded && _pScene != nullptr )
-                _pScene->captureCellNodes( pSubLevel->_listObjectID, saved._listNode );
+            {
+                if ( _pScene->captureCellNodes( pSubLevel->_listObjectID, saved._listNode ) == false )
+                {
+                    state = SaveState{};
+                    return false;
+                }
+            }
             else
+            {
                 saved._listNode = pSubLevel->_listNode;
+            }
         }
+        return true;
     }
 
     bool SceneSubLevelSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )

@@ -328,7 +328,7 @@ namespace sw
         outState._linkProgress    = agent._linkTraversal._progress;
         outState._linkID          = agent._linkTraversal._linkID;
         if ( pCrowd != nullptr && agent._crowdAgentID != NavCrowdAgentID{} )
-            (void)pCrowd->writeAgentState( agent._crowdAgentID, outState._crowdBytes ); // 군중에 없는 번호면 빈 바이트 — 되돌린 에이전트는 목적지에서 경로를 찾는다
+            (void)pCrowd->writeAgentState( agent._crowdAgentID, outState._crowdBytes ); // 군중에 없는 번호면 빈 바이트(쓰기가 실패하면 군중이 오류를 남긴다) — 되돌린 에이전트는 목적지에서 경로를 찾는다
         // 되돌린 쪽은 같은 슬롯에 넣는다(`INavCrowd::addAgent`). Detour 는 슬롯 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르고, 빈 슬롯은 뒤에 든 에이전트가 채운다.
         if ( outState._crowdBytes.empty() == false )
             outState._crowdSlot = static_cast<uint32>( agent._crowdAgentID.getValue() );

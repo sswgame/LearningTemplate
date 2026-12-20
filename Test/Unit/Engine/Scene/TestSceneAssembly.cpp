@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
@@ -61,6 +62,14 @@ namespace
         {
             SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFile ), text ).has_value() );
         }
+
+        /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
+        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes )
+        {
+            outBytes.clear();
+            return false;
+        }
+        static void restoreNothing( Component& /*component*/, vector<uint8>&& /*bytes*/ ) {}
 
         static string instanceAttribute( const utf8* pFile )
         {
@@ -404,7 +413,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
     const Subscription                     subscription = pState->getOwner()->getOrCreateEvents()._unloading.add( [pUnloaded, snowID]( const GameObjectUnloadInfo& info )
     { pUnloaded->_steps = info.contains( snowID ) ? 3 : 0; } );
     vector<SceneDocument::SceneObjectNode> listSaved;
-    scene.captureCellNodes( vector<uint64>{ snowID }, listSaved );
+    SW_REQUIRE_TRUE( scene.captureCellNodes( vector<uint64>{ snowID }, listSaved ) );
     SW_EXPECT_EQUAL( 2, pState->_steps ); // 세이브에 싣는 뜨기는 알리지 않는다
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
@@ -425,6 +434,73 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
     const StateHashTestComponent* pBackState = pBack->getComponent<StateHashTestComponent>();
     SW_REQUIRE_NOT_NULL( pBackState );
     SW_EXPECT_EQUAL( 3, pBackState->_steps );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 컴포넌트 상태를 못 뜬 오브젝트는 뜨기가 false 이고, 노드는 두되 상태를 잃은 것으로 표시하며, 세이브 쓰기가 그 노드를 거절한다
+ * @details 변이: 못 뜬 오브젝트의 노드를 빼면 내리는 쪽이 그 오브젝트를 잃고, 표시 없이 두면 상태가 빠진 노드가 세이브 성공으로 나간다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, UnwritableComponentStateMarksTheCapturedNodeLost )
+{
+    SW_EXPECT_LOG( "ComponentStateCodec.WriteFailed" );
+    SW_EXPECT_LOG( "SceneDocument.SavedNodeStateLost" );
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "lostlive.scene.xml", Util::makeScene( "LostLive", { Util::makeSceneObject( "1", "Crate", "0,0,0" ) } ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "lostlive.scene.xml" ) ) );
+    Scene scene{ "LostLive" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObject* const pCrate = scene.getObjectManager()->findGameObjectByName( hashed_string( "Crate" ) );
+    SW_REQUIRE_NOT_NULL( pCrate );
+    SW_REQUIRE_NOT_NULL( pCrate->addComponent<StateHashTestComponent>() );
+    const ComponentStateCodec codec{ "StateHashTestComponent", &StateHashTestComponent::StaticType, &Util::writeFailing, &Util::restoreNothing };
+    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    vector<SceneDocument::SceneObjectNode> listNode;
+    SW_EXPECT_FALSE( scene.captureCellNodes( vector<uint64>{ pCrate->getObjectID() }, listNode ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listNode.size() );
+    SW_EXPECT_TRUE( listNode[0]._bStateLost );
+    vector<uint8> bytes{ 1 };
+    SW_EXPECT_FALSE( SceneDocument::writeSavedNodes( listNode, bytes ) );
+    SW_EXPECT_TRUE( bytes.empty() );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 레이어를 끌 때 상태를 못 떠도 묶음은 내려가고, 그 잃은 노드를 든 묶음은 세이브에 싣는 쓰기가 거절한다
+ * @details 내림을 막으면 매 갱신마다 같은 오류로 다시 시도한다. 변이: 잃은 노드를 그대로 싣으면 그 컴포넌트가 데이터의 처음 상태로 선 세이브가 성공으로 나간다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, StateLostWhileUnloadingIsRefusedAtSave )
+{
+    SW_EXPECT_LOG( "ComponentStateCodec.WriteFailed" );
+    SW_EXPECT_LOG( "Scene.UnloadStateNotHeld" );
+    SW_EXPECT_LOG( "SceneDocument.SavedNodeStateLost" );
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "lostheld.scene.xml",
+                 Util::makeScene( "LostHeld", { Util::makeSceneObject( "1", "Always", "0,0,0" ), Util::makeSceneObject( "2", "Snow", "1,0,0", "layers=\"Winter\"" ) },
+                                  "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "lostheld.scene.xml" ) ) );
+    Scene scene{ "LostHeld" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+    GameObject* const        pSnow   = objects.findGameObjectByName( hashed_string( "Snow" ) );
+    SW_REQUIRE_NOT_NULL( pSnow );
+    SW_REQUIRE_NOT_NULL( pSnow->addComponent<StateHashTestComponent>() );
+    const ComponentStateCodec codec{ "StateHashTestComponent", &StateHashTestComponent::StaticType, &Util::writeFailing, &Util::restoreNothing };
+    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
+    layers.update( GameSeconds{ 0.0f } );
+    objects.processDeferredDestruction();
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) == nullptr );
+
+    SceneDataLayerSubsystem::SaveState written;
+    SW_REQUIRE_TRUE( layers.captureSaveState( written ) ); // 내려간 묶음은 떠 둔 노드를 그대로 싣는다
+    vector<uint8> bytes;
+    SW_EXPECT_FALSE( StateIO::writeBytes( written, bytes ) );
 }
 
 /**
@@ -449,7 +525,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
 
     vector<uint8> bytes;
     SceneDataLayerSubsystem::SaveState written;
-    layers.captureSaveState( written );
+    SW_REQUIRE_TRUE( layers.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneDataLayerSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -619,12 +695,12 @@ SW_TEST_CASE( SceneAssemblyTest, FileIDAboveTheLimitIsRejected )
     local._name   = "Local";
 
     vector<uint8> bytes;
-    SceneDocument::writeSavedNodes( { member, local }, bytes );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( { member, local }, bytes ) );
     vector<SceneDocument::SceneObjectNode> listRead;
     SW_EXPECT_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "limit.save" ) );
 
     local._fileID = SceneDocument::kMaxLocalFileID + 1;
-    SceneDocument::writeSavedNodes( { local }, bytes );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( { local }, bytes ) );
     SW_EXPECT_LOG( "SceneDocument.FileIDTooLarge" );
     SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "limit.save" ) );
 }
@@ -746,7 +822,7 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
 
     vector<uint8> bytes;
     SceneDataLayerSubsystem::SaveState written;
-    layers.captureSaveState( written );
+    SW_REQUIRE_TRUE( layers.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneDataLayerSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );

@@ -301,8 +301,8 @@ namespace sw
 
         /** @brief 세이브 봉투 하나를 찍습니다 — 본문(`captureSaveBody`)에 지금 미니게임 칸 스택을 머리로 붙인다. `captureSnapshot( SaveGame )` 과 넷 세션 앞 저장이 쓴다. */
         [[nodiscard]] bool captureSaveEnvelope( SaveEnvelope& outEnvelope );
-        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` 가 본문 쓰기 앞에서 부른다). */
-        void beginStateCapture();
+        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` 가 본문 쓰기 앞에서 부른다). 컴포넌트 상태를 못 떴으면 훅을 부르지 않고 false 입니다(찍기를 거절한다). */
+        [[nodiscard]] bool beginStateCapture();
         /**
          * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다.
          * @details 목적과 상관없이(세이브 · 핫 리로드) 교체 중에 졌으면 세이브 막기(`SaveGameSubsystem::notifySceneBroken`)를 걸고, 성공하면 푼다. 검증에서 진 것은 막기를 바꾸지 않는다(씬이 그대로다).

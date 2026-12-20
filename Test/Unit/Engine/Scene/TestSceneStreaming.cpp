@@ -319,7 +319,7 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     SW_EXPECT_TRUE( saveAndLoad( Util::makeDocument( Util::kWholeBudgetMicroseconds ), "valid.scene.bin" ) ); // 손대지 않은 쿠킹본은 읽힌다
 
     vector<uint8> cellBytes;
-    SceneDocument::writeStreamingCellContent( vector<SceneDocument::SceneObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes );
+    SW_REQUIRE_TRUE( SceneDocument::writeStreamingCellContent( vector<SceneDocument::SceneObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
     vector<SceneDocument::SceneObjectNode> listCellNode;
     SW_EXPECT_FALSE( SceneDocument::readStreamingCellContent( cellBytes.data(), cellBytes.size(), listCellNode, "test" ) );
 
@@ -588,7 +588,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
 
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
-    streaming.captureSaveState( written );
+    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
@@ -639,7 +639,7 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
 
     vector<uint8> bytes;
     SceneStreamingSubsystem::SaveState written;
-    streaming.captureSaveState( written );
+    SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneStreamingSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );

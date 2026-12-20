@@ -134,8 +134,9 @@ namespace sw
         /**
          * @brief 켜진 레이어와 묶음마다의 상태(지어 있으면 지금 떠서, 내려가 있으면 떠 둔 것)를 @p outState 에 채웁니다(비우고 채운다). 씬을 받지 않았으면 빈 목록입니다.
          * @details 바이트로는 세이브 봉투의 씬 몫이 제 선언 안에서 쓴다(`StateIO`).
+         * @return 지어 있는 묶음의 컴포넌트 상태를 모두 떴으면 true 입니다. 못 떴으면 false 이고 @p outState 는 비어 있다 — 일부만 뜬 상태를 내지 않는다.
          */
-        void captureSaveState( SaveState& outState ) const;
+        [[nodiscard]] bool captureSaveState( SaveState& outState ) const;
         /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 켜진 레이어 · 묶음 상태를 얹습니다(매니저를 비운 뒤). 다음 갱신이 켜진 묶음을 그 상태로 짓습니다. 문서에 없는 묶음 · 선언하지 않은 레이어는 오류를 남기고 건너뜁니다. */

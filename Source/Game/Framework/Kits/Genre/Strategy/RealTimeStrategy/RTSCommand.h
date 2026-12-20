@@ -58,8 +58,8 @@ namespace sw
 
         void serializeState( StateIO& io );
 
-        /** @brief 명령 목록을 바이트 하나로 씁니다(판 번호 · 개수 · 명령들). 빈 목록도 판 번호와 개수 0 을 씁니다. */
-        static void writeList( const vector<RTSCommand>& listCommand, vector<uint8>& outBytes );
+        /** @brief 명령 목록을 바이트 하나로 씁니다(판 번호 · 개수 · 명령들). 빈 목록도 판 번호와 개수 0 을 씁니다. 명령 하나가 유닛 상한(`kMaxUnitCount`)을 넘거나 쓰기가 실패하면 false 이고 @p outBytes 는 비어 있습니다. */
+        [[nodiscard]] static bool writeList( const vector<RTSCommand>& listCommand, vector<uint8>& outBytes );
         /** @brief `writeList` 의 바이트를 읽습니다. 빈 바이트는 명령 없음(이탈한 플레이어의 빈 입력)입니다. 판이 다르거나 깨졌으면 false 이고 목록은 비어 있습니다. */
         [[nodiscard]] static bool readList( const vector<uint8>& bytes, vector<RTSCommand>& outListCommand );
     };

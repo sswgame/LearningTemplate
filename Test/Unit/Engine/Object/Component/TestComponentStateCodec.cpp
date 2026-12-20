@@ -33,6 +33,13 @@ namespace
         static void                restore( Component& /*component*/, vector<uint8>&& /*bytes*/ ) {}
         static ComponentStateCodec makeCodec() { return ComponentStateCodec{ kProbeName, &SceneComponent::StaticType, &write, &restore }; }
 
+        /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
+        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes )
+        {
+            outBytes.clear();
+            return false;
+        }
+
         /** @brief `_value` 를 한 바이트로 싣습니다. */
         static bool writeValue( Component& component, vector<uint8>& outBytes )
         {
@@ -115,7 +122,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
     {
         const Subscription registration = ComponentStateCodec::subscribe( &codec );
         SW_EXPECT_TRUE( registration.isActive() );
-        ComponentStateCodec::captureObject( *pSaved, bytes );
+        SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSaved, bytes ) );
         ComponentStateCodec::restoreObject( *pRebuilt, bytes );
     }
 
@@ -144,7 +151,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     pSavedValue->_value = 11;
     DerivedBodyState body;
     body._key = orderKey;
-    ComponentStateCodec::captureObject( *pSavedBody, body._bytes );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSavedBody, body._bytes ) );
     SW_REQUIRE_FALSE( body._bytes.empty() );
 
     GameObjectManager manager;
@@ -170,6 +177,57 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
 
     SW_EXPECT_TRUE( pValue->hasBegunPlay() );
     SW_EXPECT_EQUAL( int32{ 11 }, pValue->_value ); // 시작이 kSpawnValue 로 덮은 뒤 읽은 값으로 돌아왔다
+}
+
+/**
+ * @brief [ComponentStateCodecTest] 코덱 하나가 쓰지 못하면 오브젝트 상태를 뜨지 못한 것이다 — false 이고 일부만 뜬 바이트를 남기지 않는다
+ * @details 변이: 실패한 컴포넌트를 빼고 이어 가면 true 와 나머지 컴포넌트만 실린 바이트가 나가 저장 · 리플레이 키로 새어 나간다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, CaptureObjectFailsWhenACodecCannotWrite )
+{
+    SW_EXPECT_LOG( "ComponentStateCodec.WriteFailed" );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Object" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<HandleTargetTestComponent>() );
+    const ComponentStateCodec codec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeFailing, &Util::restoreValue };
+    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    vector<uint8> bytes{ 1, 2, 3 };
+    SW_EXPECT_FALSE( ComponentStateCodec::captureObject( *pObject, bytes ) );
+    SW_EXPECT_TRUE( bytes.empty() );
+}
+
+/**
+ * @brief [ComponentStateCodecTest] 주인이 세운 몸 하나의 상태를 못 뜨면 주인의 상태도 뜨지 못한 것이다 — 몸을 빼고 주인만 싣지 않는다
+ * @details 변이: 못 뜬 몸을 건너뛰면 주인은 몸 없이 성공으로 실려, 되돌린 쪽의 몸이 데이터의 처음 상태로 선다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, CaptureObjectFailsWhenASpawnedBodyCannotWrite )
+{
+    SW_EXPECT_LOG( "ComponentStateCodec.WriteFailed" );
+    SW_EXPECT_LOG( "ComponentStateCodec.DerivedBodiesNotCaptured" );
+    const ComponentStateCodec ownerCodec{ "HandleTargetTestComponent", &HandleTargetTestComponent::StaticType, &Util::writeValue, &Util::restoreValue };
+    const ComponentStateCodec bodyCodec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeFailing, &Util::restoreSpawnValue };
+    const Subscription        ownerRegistration = ComponentStateCodec::subscribe( &ownerCodec );
+    const Subscription        bodyRegistration  = ComponentStateCodec::subscribe( &bodyCodec );
+    SW_REQUIRE_TRUE( ownerRegistration.isActive() );
+    SW_REQUIRE_TRUE( bodyRegistration.isActive() );
+
+    GameObjectManager manager;
+    GameObject*       pOwner = manager.createGameObject( hashed_string( "Spawner" ) );
+    GameObject*       pBody  = manager.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pOwner );
+    SW_REQUIRE_NOT_NULL( pBody );
+    const HandleTargetTestComponent* pSpawner = pOwner->addComponent<HandleTargetTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSpawner );
+    SW_REQUIRE_NOT_NULL( pBody->addComponent<SpawnInitTestComponent>() );
+    manager.mergePendingAdds();
+    pSpawner->recordDerived( *pBody, DerivedKey::make( 1, 0 ) );
+
+    vector<uint8> bytes{ 9 };
+    SW_EXPECT_FALSE( ComponentStateCodec::captureObject( *pOwner, bytes ) );
+    SW_EXPECT_TRUE( bytes.empty() );
 }
 
 /**

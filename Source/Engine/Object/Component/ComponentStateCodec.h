@@ -131,12 +131,14 @@ namespace sw
          */
         [[nodiscard]] static Subscription subscribe( const ComponentStateCodec* pCodec );
         /**
-         * @brief @p object 의 컴포넌트 가운데 코덱이 있는 것마다 지금 상태를 @p outBytes 에 뜹니다(비우고 채운다). 파생 형식은 올린 기반 코덱으로도 뜬다. 뜰 것이 없으면 빈 바이트입니다.
+         * @brief @p object 의 컴포넌트 가운데 코덱이 있는 것마다 지금 상태를 @p outBytes 에 뜹니다(비우고 채운다). 파생 형식은 올린 기반 코덱으로도 뜬다. 뜰 것이 없으면 빈 바이트와 true 입니다.
+         * @return 코덱 하나라도 쓰지 못했거나(길이 한도) 몸 상태를 못 떴으면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 일부만 뜬 상태를 내지 않는다.
+         *         부르는 쪽이 실패에서 무엇을 멈출지 정한다(세이브 · 리플레이 키는 통째로 거절한다).
          * @details 짝짓기는 (코덱 형식 이름, 지역 id 키 — `ComponentStableKey`)다.
          *          파생을 세운 컴포넌트(`Component::recordDerived` 의 주인)마다 그 몸들의 상태도 (차례 열쇠, 몸을 이 함수로 뜬 바이트)로 함께 싣는다.
          *          주인이 몸의 상태를 손으로 싣지 않아도 디렉터의 적 · 외형 부품 · 절단 조각 · 플레이어 몸이 모두 같은 길로 실린다(언리얼 리플레이가 스폰 액터를 Owner 아래 싣는 자리).
          */
-        static void captureObject( const GameObject& object, vector<uint8>& outBytes );
+        [[nodiscard]] static bool captureObject( const GameObject& object, vector<uint8>& outBytes );
         /** @brief @p type 의 컴포넌트를 뜨는 코덱이 하나라도 있으면 true 입니다 — 큰 씬을 뜨는 쪽이 형식마다 한 번만 묻는다. */
         [[nodiscard]] static bool hasCodecFor( const TypeInfo& type );
         /**

@@ -665,7 +665,8 @@ namespace sw
     {
         if ( purpose != SerializePurpose::SaveGame )
         {
-            beginStateCapture();
+            if ( beginStateCapture() == false )
+                return false;
             return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(),
                                                  vector<uint8>{}, outBytes ); // 같은 실행 안의 스냅숏은 흐름이 살아 있어 미니게임 칸 스택을 담지 않는다
         }
@@ -701,16 +702,22 @@ namespace sw
         }
         // 세이브 찍기만 잰다 — 되감기 · 미니게임 스냅샷(`Snapshot`)은 프레임마다 돌 수 있어 구간을 흐린다.
         SW_PROFILE_SCOPE( GameInstance::kSaveCaptureScopeName );
-        beginStateCapture();
+        if ( beginStateCapture() == false )
+            return false;
         return _stateSnapshot.writeSaveBody( getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), outBody );
     }
 
-    void GameInstance::beginStateCapture()
+    bool GameInstance::beginStateCapture()
     {
         // 순서: 컴포넌트 상태를 뜨고 세운 것을 걷기 → 파생 훅 → 봉투(파생의 리플렉션 상태 포함).
-        _stateSnapshot.beginCapture();
+        if ( _stateSnapshot.beginCapture() == false )
+        {
+            SW_LOG_ERROR_ID( "GameInstance.StateCaptureFailed", "The component state could not be captured - the snapshot is not taken" );
+            return false;
+        }
         SW_PROFILE_SCOPE( "GT.StateCapture.hook" );
         onBeforeStateSerialize();
+        return true;
     }
 
     expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )

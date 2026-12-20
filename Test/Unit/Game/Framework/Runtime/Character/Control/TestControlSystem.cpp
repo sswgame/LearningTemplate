@@ -893,7 +893,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     SW_REQUIRE_NOT_NULL( pAI );
     pAI->setStateName( hashed_string( "Seen" ) ); // 기본 조종자는 블랙보드 키를 선언하지 않아 상태 이름으로 판단 상태를 싣는다
     vector<uint8> bytes;
-    ComponentStateCodec::captureObject( *pKeyed->getOwner(), bytes ); // 조종자는 폰의 파생이라 오브젝트 상태에 함께 실린다
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pKeyed->getOwner(), bytes ) ); // 조종자는 폰의 파생이라 오브젝트 상태에 함께 실린다
     SW_REQUIRE_TRUE( bytes.empty() == false );
     ControlIntentHistory history;
     history.record( 0, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
@@ -1027,7 +1027,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     pAI->moveTo( float3{ 3.0f, 0.0f, 4.0f } );
     pAI->setStateName( hashed_string( "Seen" ) );
     vector<uint8> bytes;
-    ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes ) );
     SW_REQUIRE_TRUE( bytes.empty() == false );
 
     GameObjectManager restoredManager;
@@ -1043,7 +1043,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     SW_EXPECT_NEAR( 3.0f, pRestoredAI->getDestination()._x, 1.0e-3f );
     SW_EXPECT_TRUE( pRestoredAI->getStateName() == hashed_string( "Seen" ) );
     vector<uint8> bytesAgain;
-    ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain ) );
     SW_EXPECT_TRUE( bytesAgain.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
 }
 
@@ -1062,7 +1062,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerKeepsTheRestoredRotation )
     SW_REQUIRE_NOT_NULL( pAI );
     pAI->setControlRotation( 0.75f, -0.25f ); // 의도의 회전과 다르다(다음 조종 프레임 전)
     vector<uint8> bytes;
-    ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes ) );
     SW_REQUIRE_TRUE( bytes.empty() == false );
 
     GameObjectManager restoredManager;
@@ -1076,7 +1076,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerKeepsTheRestoredRotation )
     SW_EXPECT_NEAR( 0.75f, pRestoredAI->getControlYaw(), 1.0e-6f );
     SW_EXPECT_NEAR( -0.25f, pRestoredAI->getControlPitch(), 1.0e-6f );
     vector<uint8> bytesAgain;
-    ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain ) );
     SW_EXPECT_TRUE( bytesAgain == bytes );
 }
 
@@ -1139,7 +1139,7 @@ SW_TEST_CASE( ControlSystemTest, PossessedPawnRestoresTheExactControllerRotation
     pController->possess( *pPawn );
     pController->setControlRotation( 0.123456f, -0.0654321f ); // 의도 격자(0.0001 rad) 밖의 값
     vector<uint8> bytes;
-    ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes ) );
     SW_REQUIRE_TRUE( bytes.empty() == false );
 
     GameObjectManager               restoredManager;
@@ -1151,7 +1151,7 @@ SW_TEST_CASE( ControlSystemTest, PossessedPawnRestoresTheExactControllerRotation
     SW_EXPECT_EQUAL( -0.0654321f, pRestoredController->getControlPitch() );
     SW_EXPECT_TRUE( pRestored->captureControlState()._bRotationRequested == SW_FALSE ); // 다음 조종 프레임이 덮을 요청이 남지 않는다
     vector<uint8> bytesAgain;
-    ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain ) );
     SW_EXPECT_TRUE( bytesAgain == bytes );
 }
 

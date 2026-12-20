@@ -250,8 +250,9 @@ namespace sw
         activateAbility( pTriggerEvent );
     }
 
-    void Ability::captureActivation( vector<uint8>& outBytes )
+    bool Ability::captureActivation( vector<uint8>& outBytes )
     {
+        outBytes.clear();
         Archive archive;
         {
             StateIO          io( archive );
@@ -260,7 +261,10 @@ namespace sw
             serializeTriggerEvent( io, bTriggered, event );
             serializeActivation( io ); // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속)
         }
+        if ( archive.isOk() == false )
+            return false; // 한도를 넘었거나 작업이 쓰다 실패했다 — 잘린 바이트를 싣지 않는다
         archive.writeData( outBytes );
+        return true;
     }
 
     bool Ability::resumeActivation( bool bInputPressed, const vector<uint8>& activationBytes )

@@ -232,7 +232,7 @@ namespace sw
         io.end();
     }
 
-    void SceneDataLayerSubsystem::captureSaveState( SaveState& outState ) const
+    bool SceneDataLayerSubsystem::captureSaveState( SaveState& outState ) const
     {
         SaveState& state = outState;
         state            = SaveState{};
@@ -246,12 +246,16 @@ namespace sw
                 SavedGroup& saved = state._listGroup.emplace_back();
                 saved._listLayer  = group._listLayer;
                 saved._bStateHeld = group._bBuilt || group._bStateHeld;
-                if ( group._bBuilt )
-                    _pScene->captureCellNodes( group._listObjectID, saved._listHeldNode );
-                else if ( group._bStateHeld )
-                    saved._listHeldNode = group._listHeldNode;
+                if ( group._bBuilt && _pScene->captureCellNodes( group._listObjectID, saved._listHeldNode ) == false )
+                {
+                    state = SaveState{};
+                    return false;
+                }
+                if ( group._bBuilt == false && group._bStateHeld )
+                    saved._listHeldNode = group._listHeldNode; // 내릴 때 상태를 잃은 노드는 담겨 오고 쓰기가 거절한다(`SceneDocument::writeSavedNodes`)
             }
         }
+        return true;
     }
 
     bool SceneDataLayerSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )

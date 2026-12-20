@@ -172,6 +172,11 @@ namespace sw
         Archive arch;
         arch.writeFormatHead( kSimulationStateFormat );
         state.writeState( arch );
+        if ( arch.isOk() == false )
+        {
+            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateNotWritten", "The navigation state of %# agents could not be written - the replay key is refused", listAgent.size() );
+            return false;
+        }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
         restartCrowdPathSearches();
         _bFinishTileJobs = SW_TRUE;

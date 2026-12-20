@@ -1031,7 +1031,7 @@ namespace sw
         io.end();
     }
 
-    void SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const
+    bool SceneStreamingSubsystem::captureSaveState( SaveState& outState ) const
     {
         // 문서 내용 그대로인 조각(쿠킹 내용만 들고 들어온 것도 없다)은 싣지 않는다 — 올라 있는 조각은 지금 떠서 싣는다(그동안 바뀌었을 수 있다).
         SaveState& state = outState;
@@ -1048,11 +1048,15 @@ namespace sw
             saved._bContentHeld    = bLoaded || pSlot->_bContentHeld;
             saved._bLoaded         = bLoaded;
             saved._listArrivedNode = pSlot->_listArrivedNode;
-            if ( bLoaded )
-                _pScene->captureCellNodes( pSlot->_listObjectID, saved._listNode );
-            else if ( pSlot->_bContentHeld )
-                saved._listNode = pSlot->_listNode;
+            if ( bLoaded && _pScene->captureCellNodes( pSlot->_listObjectID, saved._listNode ) == false )
+            {
+                state = SaveState{};
+                return false;
+            }
+            if ( bLoaded == false && pSlot->_bContentHeld )
+                saved._listNode = pSlot->_listNode; // 내릴 때 상태를 잃은 노드는 담겨 오고 쓰기가 거절한다(`SceneDocument::writeSavedNodes`)
         }
+        return true;
     }
 
     bool SceneStreamingSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )

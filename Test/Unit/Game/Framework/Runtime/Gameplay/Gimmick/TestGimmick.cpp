@@ -935,7 +935,7 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
     const expected<string> state        = ObjectStateSerializer::save( pRecordOwner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
     SW_REQUIRE_TRUE( state.has_value() );
     vector<uint8> componentState;
-    ComponentStateCodec::captureObject( *pRecordOwner, componentState );
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pRecordOwner, componentState ) );
     SW_REQUIRE_TRUE( componentState.empty() == false );
 
     GimmickCheckpointRig restored( false );
