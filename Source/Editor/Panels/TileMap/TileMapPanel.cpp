@@ -539,7 +539,7 @@ namespace sw::editor
         const utf8* edges[] = { "N", "E", "S", "W" };
         for ( int32 edgeIndex = 0; edgeIndex < TileMapViewModel::kEdgeCount; ++edgeIndex )
         {
-            TileMapViewModel::EdgeWarpPreset& preset = _document.editEdgePreset( edgeIndex );
+            TileMapViewModel::TileWarpTarget& preset = _document.editEdgePreset( edgeIndex );
             const EditorIDScope               idScope( edgeIndex );
             // 한 줄: 가장자리 이름 · 대상 맵(남은 폭) · 칸 X · 칸 Y(단추 없는 숫자 칸) · 적용 — -/+ 단추가 붙은 숫자 칸 둘이 좁은 칸에서 몇 픽셀로 눌렸다.
             const ImGuiStyle& style       = ImGui::GetStyle();

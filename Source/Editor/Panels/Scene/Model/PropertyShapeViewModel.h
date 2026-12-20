@@ -127,12 +127,10 @@ namespace sw::editor
     struct PropertyShapeHandleViewState
     {
         GameObjectHandle            _object{};   ///< 손잡이의 오브젝트
-        vector<PropertyShapeHandle> _listHandle; ///< 선언마다의 손잡이(월드)
-        bool                        _bAvailable{ false };
+        vector<PropertyShapeHandle> _listHandle; ///< 선언마다의 손잡이(월드). 비면 대상이 없거나(플레이 중 포함) 손잡이가 없다
     };
 
-    /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. */
-    using PropertyShapeHandleCommandKind = EditorDragCommandKind;
+    /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. 명령 종류는 `EditorDragCommandKind` 그대로다. */
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 
@@ -158,7 +156,7 @@ namespace sw::editor
 
         /**
          * @brief 손잡이 대상(끄는 중이면 @p dragged, 아니면 메인 선택이 하나일 때 그 오브젝트)의 선언형 모양 손잡이를 @p outState 에 모읍니다.
-         * @details 플레이 중이면 편집이 막혀 대상이 없다(`_bAvailable` false).
+         * @details 플레이 중이면 편집이 막혀 대상이 없다(`_listHandle` 이 빈다).
          */
         static void gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState );
         /**

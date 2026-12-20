@@ -194,7 +194,7 @@ namespace sw::editor
         outState._selectedComponentID = HierarchyViewModelInternal::getWorkspace().getSelectedComponentID();
         outState._visibleRootCount    = _rowModel.getVisibleRootCount();
         outState._bFilterActive       = _rowModel.isFilterActive();
-        if ( _rowModel.isFilterActive() == false && _rowModel.getVisibleRootCount() <= 1 )
+        if ( outState._bFilterActive == false && outState._visibleRootCount <= 1 )
         {
             const Scene* pScene   = editor::getActiveScene();
             outState._bEmptyScene = _rowModel.getRows().empty() || ( pScene != nullptr && isBareGameCamera( *_rowModel.getRows()[0]._pObject, pScene->getActiveGameCamera() ) );
@@ -366,23 +366,16 @@ namespace sw::editor
         // 범위는 시작 행부터 이 행까지(행 순서) 모두 선택한다. 유니티, 언리얼, 윈도 탐색기와 같다.
         vector<uint64>& listRow = _listRowIDScratch;
         _rowModel.collectObjectRowIDs( listRow );
-        size_t anchorIndex = listRow.size();
-        size_t clickIndex  = listRow.size();
-        for ( size_t rowIndex = 0; rowIndex < listRow.size(); ++rowIndex )
-        {
-            if ( listRow[rowIndex] == _anchorObjectID )
-                anchorIndex = rowIndex;
-            if ( listRow[rowIndex] == objectID )
-                clickIndex = rowIndex;
-        }
-        if ( anchorIndex >= listRow.size() || clickIndex >= listRow.size() )
+        const optional<size_t> anchorIndex = VectorUtil::findIndex( listRow, _anchorObjectID );
+        const optional<size_t> clickIndex  = VectorUtil::findIndex( listRow, objectID );
+        if ( anchorIndex.has_value() == false || clickIndex.has_value() == false )
         {
             workspace.selectGameObject( pFound, SelectionMode::Add );
             return;
         }
 
-        const size_t        first = MathUtil::min( anchorIndex, clickIndex );
-        const size_t        last  = MathUtil::max( anchorIndex, clickIndex );
+        const size_t        first = MathUtil::min( *anchorIndex, *clickIndex );
+        const size_t        last  = MathUtil::max( *anchorIndex, *clickIndex );
         vector<GameObject*> listRange;
         editor::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
         // 범위를 한 번에 고른다(알림 한 번). ExtendAdd(Ctrl+Shift)가 아니면 앞 선택을 바꾼다.
@@ -394,15 +387,11 @@ namespace sw::editor
         GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
-        for ( Component* pComp : pFound->getComponents() )
-        {
-            if ( pComp != nullptr && pComp->getComponentID() == componentID )
-            {
-                _bClickedThisFrame = SW_TRUE; // 이 창에서 고른 것이라 따라가기 대상이 아니다
-                HierarchyViewModelInternal::getWorkspace().selectComponent( pFound, pComp );
-                return;
-            }
-        }
+        Component* pComp = pFound->findComponentByID( componentID );
+        if ( pComp == nullptr )
+            return;
+        _bClickedThisFrame = SW_TRUE; // 이 창에서 고른 것이라 따라가기 대상이 아니다
+        HierarchyViewModelInternal::getWorkspace().selectComponent( pFound, pComp );
     }
 
     void HierarchyViewModel::selectAllRows()
@@ -426,14 +415,9 @@ namespace sw::editor
         if ( listRow.empty() )
             return;
         const uint64 primaryID = editor::getMainSceneSelection().getPrimaryObjectID();
-        size_t       current   = listRow.size();
-        for ( size_t rowIndex = 0; primaryID != 0 && rowIndex < listRow.size(); ++rowIndex )
-        {
-            if ( listRow[rowIndex] == primaryID )
-                current = rowIndex;
-        }
-        const size_t next  = current >= listRow.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
-        GameObject*  pNext = pManager->findGameObjectByID( listRow[next] );
+        const size_t current   = primaryID != 0 ? VectorUtil::findIndex( listRow, primaryID ).value_or( listRow.size() ) : listRow.size();
+        const size_t next      = current >= listRow.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
+        GameObject*  pNext     = pManager->findGameObjectByID( listRow[next] );
         if ( pNext == nullptr )
             return;
         HierarchyViewModelInternal::getWorkspace().selectGameObject( pNext, SelectionMode::Replace );

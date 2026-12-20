@@ -80,8 +80,8 @@ namespace sw::editor
         /** @brief 캔버스를 눌렀을 때 하는 일입니다(`TileMapPaintTool`). */
         using PaintTool = TileMapPaintTool;
 
-        /** @brief 엣지 워프 프리셋 하나(N · E · S · W)의 대상 맵과 대상 셀 입력칸입니다. */
-        struct EdgeWarpPreset
+        /** @brief 워프가 가리키는 대상 맵과 대상 셀 입력칸입니다. 워프 붓 하나와 엣지 프리셋(N · E · S · W)마다 한 벌씩 든다. */
+        struct TileWarpTarget
         {
             string _target{};
             int32  _tileX{ 1 };
@@ -151,10 +151,10 @@ namespace sw::editor
         float32*        editTint() { return _arrTint; }
         int32&          editPaintDataValue() { return _paintDataValue; }
         int32&          editBrushIndex() { return _brushIndex; }
-        string&         editWarpTarget() { return _warpTarget; }
-        int32&          editWarpTileX() { return _warpTx; }
-        int32&          editWarpTileY() { return _warpTy; }
-        EdgeWarpPreset& editEdgePreset( int32 edge ) { return _arrEdgePreset[edge]; }
+        string&         editWarpTarget() { return _warpBrush._target; }
+        int32&          editWarpTileX() { return _warpBrush._tileX; }
+        int32&          editWarpTileY() { return _warpBrush._tileY; }
+        TileWarpTarget& editEdgePreset( int32 edge ) { return _arrEdgePreset[edge]; }
 
         // ------------------------------------------------------------------------------
         // 4) 입력칸 · 맵 읽기
@@ -236,13 +236,17 @@ namespace sw::editor
          * @brief 셀 @p listCell 에 워프를 찍고 걸을 수 있게 하거나(@p bErase 면) 그 셀의 워프를 뺍니다. 이미 있으면 그 자리에서 고쳐 순서와 짝 id(`_pairID`)를 지킵니다. 바뀐 것이 없으면 false 입니다.
          * @details 셀마다 워프 목록을 훑으면 칸 수 × 워프 수라(512² 채우기에서 약 3.4e10) 부를 때마다 셀 번호 색인을 한 번 짓고, 빼기는 목록을 한 번 거른다.
          */
-        bool paintWarpCells( const vector<int2>& listCell, const utf8* pTargetMap, int32 targetX, int32 targetY, bool bErase );
+        bool paintWarpCells( const vector<int2>& listCell, const TileWarpTarget& target, bool bErase );
+        /** @brief 데이터 레이어를 골랐고 그 번호가 맵의 데이터 레이어 안이면 true 입니다. */
+        bool isDataLayerSelected() const;
+        /** @brief 고른 데이터 레이어가 사라졌을 때 플래그 레이어로 돌아갑니다. */
+        void fallBackToFlagLayer();
 
     private:
         string         _pathBuffer; ///< 경로 입력칸이자 저장 자리. 고정 버퍼면 긴 경로가 잘려 다른 자리에 저장되므로 길이 상한이 없는 `string` 이다
         string         _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
-        string         _warpTarget;
-        EdgeWarpPreset _arrEdgePreset[kEdgeCount];
+        TileWarpTarget _warpBrush;  ///< 워프 레이어로 칠할 대상
+        TileWarpTarget _arrEdgePreset[kEdgeCount];
         TileMapXMLData _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
         string         _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
         TileSetAsset   _tileSet;        ///< 읽은 타일셋
@@ -258,8 +262,6 @@ namespace sw::editor
         int32          _inputSpawnY;
         int32          _paintHeight;
         int32          _atlasID;
-        int32          _warpTx;
-        int32          _warpTy;
         int2           _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
         int2           _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
         int32          _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
