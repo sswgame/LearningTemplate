@@ -693,9 +693,7 @@ namespace sw
                 ObjectStateBatch single( ObjectIDSpace::Live );
                 single.addLoadedState( pGameObject, savedID, savedName, context.getPurpose(), context._bExternalParentAllowed );
                 single.addComponentKeyTexts( std::move( mapKeyText ) );
-                // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-                [[maybe_unused]] const bool bLinked = single.finish();
-                SW_ASSERT( bLinked );
+                single.finishLive();
             }
         }
         else if ( previousBytes.empty() == false )
@@ -1035,6 +1033,12 @@ namespace sw
                 (void)ObjectValidation::reportGameObject( *entry._pObject, true );
         }
         return _bReferencesResolved;
+    }
+
+    void ObjectStateBatch::finishLive()
+    {
+        SW_ASSERT( _idSpace == ObjectIDSpace::Live );
+        (void)finish();
     }
 
     bool ObjectStateBatch::resolveObjectReferences( const Entry& entry ) const
