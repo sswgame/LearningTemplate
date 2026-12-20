@@ -181,8 +181,7 @@ namespace sw::editor
                         const float2 position = _model.computeNewNodePosition();
                         editAddNode( kind._name, &position );
                     }
-                    if ( EditorAutomationMarks::isEnabled() )
-                        EditorAutomationMarks::recordFormat( "gimmick.kind.%#", kind._name.c_str() );
+                    EditorAutomationMarks::recordFormat( "gimmick.kind.%#", kind._name.c_str() );
                 }
             }
         }
@@ -425,8 +424,7 @@ namespace sw::editor
                     editSetParam( node._graphID, paramInfo._name.c_str(), newValue );
                     return;
                 }
-                if ( EditorAutomationMarks::isEnabled() )
-                    EditorAutomationMarks::recordFormat( "gimmick.param.%#", paramInfo._name.c_str() );
+                EditorAutomationMarks::recordFormat( "gimmick.param.%#", paramInfo._name.c_str() );
             }
         }
 
@@ -535,8 +533,7 @@ namespace sw::editor
                     const string portLabel( labelBuilder.view() );
                     if ( EditorWidgets::drawSelectable( { portLabel.c_str(), portLabel == inoutChoice._label } ) )
                         inoutChoice = PortChoice{ portLabel, port.c_str(), node._graphID };
-                    if ( EditorAutomationMarks::isEnabled() )
-                        EditorAutomationMarks::recordFormat( "%#.%#", pMark, portLabel );
+                    EditorAutomationMarks::recordFormat( "%#.%#", pMark, portLabel );
                 }
             }
         }
