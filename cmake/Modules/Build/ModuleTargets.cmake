@@ -165,6 +165,7 @@ function(sw_add_module_library TARGET_NAME)
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
 		sw_link_engine_dev(sw_game_pch)
+		sw_link_game_framework_dev(sw_game_pch)
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -356,6 +357,14 @@ function(sw_link_engine_dev TARGET_NAME)
 	endif()
 endfunction()
 
+# sw_link_game_framework_dev — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 GameFrameworkDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
+#   게임의 한 프로세스 재생 본보기(`NetSimGame`)가 쓰는 하니스가 거기 있다. 배포 구성은 GameFrameworkDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않는다.
+function(sw_link_game_framework_dev TARGET_NAME)
+	if(TARGET GameFrameworkDev AND TARGET ${TARGET_NAME})
+		target_link_libraries(${TARGET_NAME} PRIVATE GameFrameworkDev)
+	endif()
+endfunction()
+
 # GameFramework 장르 키트 — 폴더의 소스 전부. 리플렉션 헤더는 폴더를 재귀로 훑는다(키트 루트의 *.h 만 모으면 하위 폴더의 REFLECT() 가 조용히 빠진다).
 function(sw_add_game_framework_kit KIT_NAME)
 	# 꺼진 키트(프로젝트가 껐거나 이 플랫폼 · 구성에 없는 것)는 짓지 않는다 — 매니페스트(`<키트>.module.json`)가 정한다.
@@ -440,6 +449,7 @@ function(sw_add_game_module MODULE_NAME)
 		CONTENT_OWNER "game:${game_name}"
 	)
 	sw_link_engine_dev(${target_name})
+	sw_link_game_framework_dev(${target_name})
 
 	set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")

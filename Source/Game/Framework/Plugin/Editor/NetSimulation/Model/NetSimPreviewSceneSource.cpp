@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimPreviewSceneSource.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimPreviewSceneSource.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/fixed_string.h"

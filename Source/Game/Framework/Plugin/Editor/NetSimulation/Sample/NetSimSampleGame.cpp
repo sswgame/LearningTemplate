@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Sample/NetSimSampleGame.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimSampleGame.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -10,7 +10,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
@@ -19,7 +21,6 @@
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"

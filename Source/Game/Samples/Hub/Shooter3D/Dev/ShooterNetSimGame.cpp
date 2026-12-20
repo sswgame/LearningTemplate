@@ -15,14 +15,15 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"

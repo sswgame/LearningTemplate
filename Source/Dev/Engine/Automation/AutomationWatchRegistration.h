@@ -12,8 +12,7 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Dev/Engine/Automation/AutomationReadSource.h"
-
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

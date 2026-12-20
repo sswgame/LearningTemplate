@@ -10,9 +10,9 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/SceneKey.h"
+#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
+#include "Engine/Base/SceneKey.h"
 
 namespace sw
 {

@@ -9,9 +9,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
 
 namespace sw
 {

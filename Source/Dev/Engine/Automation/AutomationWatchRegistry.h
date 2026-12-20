@@ -1,7 +1,7 @@
 /**
  * @file AutomationWatchRegistry.h
  * @brief 감시 값을 읽는 실행기 몫입니다. 질의(`AutomationWatchQuery`) · 대상 고르기(`AutomationTarget`) · 레지스트리 읽기(`AutomationWatchRegistry`)를 둔다.
- * @details 등록 항목 · 매크로는 `AutomationWatchRegistration.h`, 값 형식은 Engine 의 `Engine/Automation/Watch/AutomationWatchValue.h` 에 있다.
+ * @details 등록 항목 · 매크로는 `AutomationWatchRegistration.h`, 값 형식은 Engine 의 `Dev/Engine/Automation/AutomationWatchValue.h` 에 있다.
  *          이 헤더는 실행기와 질의 감시 값을 적는 소스만 include 한다(등록만 하는 소스는 등록 헤더로 충분하다).
  */
 #pragma once

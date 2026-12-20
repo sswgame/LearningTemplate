@@ -1,8 +1,8 @@
 /**
  * @file AutomationWatchValue.h
  * @brief 자동화 감시 값이 내는 값 하나(`AutomationWatchValue`)입니다. 시나리오의 `<Expect watch="…">` 가 이 값을 견줍니다.
- * @details 배포 키트(`NetSimHarness.h` 의 `INetSimSession::readValue`)와 게임 NetSim 세션이 이 형식으로 값을 내므로 Engine 에 둔다.
- *          등록 항목 · 등록 매크로는 `Dev/Engine/Automation/AutomationWatchRegistration.h`, 질의 · 대상 고르기 · 읽기는 `Dev/Engine/Automation/AutomationWatchRegistry.h` 에 있다
+ * @details 한 프로세스 재생의 세션(`NetSimHarness.h` 의 `INetSimSession::readValue`)도 이 형식으로 값을 낸다. 배포는 짓지 않는다.
+ *          등록 항목 · 등록 매크로는 `AutomationWatchRegistration.h`, 질의 · 대상 고르기 · 읽기는 `AutomationWatchRegistry.h` 에 있다
  *          (언리얼도 자동화 테스트 실행기는 Developer 모듈에 둔다).
  */
 #pragma once
@@ -88,6 +88,6 @@ namespace sw
             }
         }
 
-        SW_API void setEnumValue( const hashed_string& enumTypeFqn, int64 value );
+        SW_DEV_ENGINE_API void setEnumValue( const hashed_string& enumTypeFqn, int64 value );
     };
 } // namespace sw

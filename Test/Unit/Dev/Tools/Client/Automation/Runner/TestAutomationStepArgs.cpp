@@ -2,9 +2,8 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
-
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -108,12 +107,24 @@ SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute 
             step._listAttribute.push_back( attribute );
         }
         const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
-        return found.has_value() ? optional<pair<Rule, string>>{ pair<Rule, string>{ found->_rule, *found->_pOperand } } : nullopt;
+        return found.has_value() ? optional<pair<Rule, string>>{
+                                       pair<Rule, string>{ found->_rule, *found->_pOperand }
+        }
+                                 : nullopt;
     };
-    SW_EXPECT_TRUE( ( find( { AutomationAttribute{ "isOneOf", "A,B" } } ) == pair<Rule, string>{ Rule::IsOneOf, "A,B" } ) );
-    SW_EXPECT_TRUE( ( find( { AutomationAttribute{ "increaseBy", "3" }, AutomationAttribute{ "increaseFrom", "frames" } } ) == pair<Rule, string>{ Rule::IncreaseBy, "3" } ) );
+    SW_EXPECT_TRUE( ( find( {
+                          AutomationAttribute{ "isOneOf", "A,B" }
+    } ) == pair<Rule, string>{ Rule::IsOneOf, "A,B" } ) );
+    SW_EXPECT_TRUE( ( find( {
+                          AutomationAttribute{  "increaseBy",      "3"},
+                          AutomationAttribute{"increaseFrom", "frames"}
+    } ) == pair<Rule, string>{ Rule::IncreaseBy, "3" } ) );
     SW_EXPECT_FALSE( find( {} ).has_value() );
-    SW_EXPECT_FALSE( find( { AutomationAttribute{ "is", "A" }, AutomationAttribute{ "equals", "1" } } ).has_value() );
+    SW_EXPECT_FALSE( find( {
+                               AutomationAttribute{    "is", "A"},
+                               AutomationAttribute{"equals", "1"}
+    } )
+                         .has_value() );
     SW_EXPECT_TRUE( AutomationStepArgsUtil::isTextComparison( Rule::SameAs ) );
     SW_EXPECT_FALSE( AutomationStepArgsUtil::isTextComparison( Rule::OppositeOf ) );
 }

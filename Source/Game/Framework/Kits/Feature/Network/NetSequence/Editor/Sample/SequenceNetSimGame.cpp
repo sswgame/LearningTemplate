@@ -5,7 +5,9 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -13,7 +15,6 @@
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"

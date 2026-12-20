@@ -12,13 +12,12 @@
 #include "Dev/Engine/Automation/AutomationDeferredValue.h"
 #include "Dev/Engine/Automation/AutomationResult.h"
 #include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationWatchValue.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
-
-#include "Engine/Automation/Watch/AutomationWatchValue.h"
 
 namespace sw
 {

@@ -14,11 +14,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
+#include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
+
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimPreviewSceneSource.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
-#include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
+#include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimPreviewSceneSource.h"
 
 namespace sw::editor
 {
