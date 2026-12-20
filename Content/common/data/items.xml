@@ -78,4 +78,9 @@
   <Item id="bubble" name="Bubble" category="PartyItem"><PartyItem effect="Shield"/></Item>
   <!-- 메트로배니아 미니게임(game/hub data/metroidvania.xml 의 <Pickup charm>)의 부적. 슬롯 비용은 <MetroidvaniaTrinket> 조각, 끼고 있는 동안 더하는 값은 <Stats> 다. 외형이 없다. -->
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
+  <!-- 벨모라 야영지 요리(game/velmora data/cooking.xml · recipes.xml). 불씨 도깨비가 단단이풀을 떨어뜨리고, 단단이풀 둘이 단단이 스튜가 된다(Sturdy 효과 — 받는 피해를 줄인다). 일반 요리 · 수상한 요리는 규칙의 기본 이름이다. -->
+  <Item id="herb_sturdy" name="Sturdy Herb" category="Food" maxStack="20"><AdventureIngredient effect="Sturdy" potency="2" duration="120" hearts="1"/></Item>
+  <Item id="sturdy_stew" name="Sturdy Stew" category="Food" maxStack="10"/>
+  <Item id="simmeredDish" name="Simmered Dish" category="Food" maxStack="10"/>
+  <Item id="dubiousFood" name="Dubious Food" category="Food" maxStack="10"/>
 </ItemCatalog>

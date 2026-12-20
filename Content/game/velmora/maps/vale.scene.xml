@@ -130,7 +130,7 @@
 					                            _playerState="11"
 					                            _startRegion="hearth"
 					                            _moveSpeed="6"
-					                            _useRadius="1.5" _coinSound="AdventureCoin" _questSound="AdventureQuest">
+					                            _useRadius="1.5" _guardEffect="Sturdy" _coinSound="AdventureCoin" _questSound="AdventureQuest">
 						<_arrEventSound>
 							<entry key="Damaged">AdventureHurt</entry>
 							<entry key="ShieldBroken"></entry>
@@ -158,6 +158,7 @@
 					                          _bActive="true"
 					                          _moveAction="Move"
 					                          _useAction="Velmora.Use"
+					                          _cookAction="Velmora.Cook"
 					                          _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                          _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                          _borderColor="0.75,0.8,0.7,1"

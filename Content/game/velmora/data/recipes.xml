@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="e6fd0ef883a440418ebdb0ad74b68089"?>
+<!--
+  벨모라의 레시피(RecipeCatalog). 냄비(data/cooking.xml 의 작업대 CookingPot)에 든 재료가 레시피 재료와 똑같으면 그 이름의 요리가 된다.
+-->
+<RecipeCatalog>
+	<Recipe id="sturdy_stew" station="CookingPot" known="true"><In item="herb_sturdy" count="2"/><Out item="sturdy_stew"/></Recipe>
+</RecipeCatalog>

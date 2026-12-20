@@ -6,5 +6,7 @@
   <Data kind="MonsterCatalog" owner="velmora" asset="c9af8efa8d9ae611e85c423caa3f34e1"/>
   <Data kind="quests" owner="velmora" asset="303ab1f11945fa0218a42f1f1f910801"/>
   <Data kind="adventureregions" owner="velmora" asset="8059e7a6ebaa444e5fba17a13f2ee967"/>
+  <Data kind="AdventureCooking" owner="velmora" asset="52884f4ad51840ba93438715b5d7d3ed"/>
+  <Data kind="RecipeCatalog" owner="velmora" asset="e6fd0ef883a440418ebdb0ad74b68089"/>
   <Data kind="flags" asset="393d0c685305a1e5981595004b71fcd2"/>
 </ContentPack>

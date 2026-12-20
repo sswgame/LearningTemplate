@@ -27,4 +27,9 @@
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<!-- 야영지에서 가방의 재료로 요리해 바로 먹는다 -->
+	<action name="Velmora.Cook" layer="Velmora" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
 </InputMap>

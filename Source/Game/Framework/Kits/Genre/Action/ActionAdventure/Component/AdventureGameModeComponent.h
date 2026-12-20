@@ -23,6 +23,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -30,6 +31,7 @@
 #include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 
@@ -40,6 +42,14 @@ namespace sw
     class GameStateComponent;
     class QuestCatalog;
 
+    /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
+    struct AdventurePlayerCommand
+    {
+        float2 _move{ 0.0f, 0.0f };
+        bool   _bUse{ false };  ///< 봉화 켜기 · 야영지에서 쉬기
+        bool   _bCook{ false }; ///< 야영지 냄비에서 가방의 재료로 요리해 먹기
+    };
+
     /**
      * @class AdventureGameModeComponent
      * @brief 지역을 걷는 액션 어드벤처 한 판입니다. 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞, 깃발)와 플레이어 상태 오브젝트(`_playerState` — 조종자)의 퀘스트 일지(`QuestLogComponent`)를 열고 지갑(`WalletComponent`)을 쓴다.
@@ -47,6 +57,7 @@ namespace sw
      *          - 걷기: 지역 밖으로는 나가지 못한다(지역이 땅이다). 전투가 열린 동안에는 그 지역 경계 안에 묶인다(게이트가 닫힌다).
      *          - 지역 진입: 진행 규칙에 알리고 자동 저장에 지역 이동을 알린다. 깨지 않은 전투가 있으면 기다리는 전투로 둔다.
      *          - 쓰기: 곁의 봉화를 켜거나(퀘스트 `Light`), 곁의 야영지에서 쉰다(체력을 채우고 일어설 지역 · 자동 저장 체크포인트). 전투 중에는 쓰지 못한다.
+     *          - 요리: 야영지 곁에서 요리 명령을 받으면 가방의 재료(`AdventureIngredient`)로 냄비(`AdventureCooking` · 레시피 카탈로그)를 채워 요리하고 바로 먹는다 — 체력이 차고 효과(`_guardEffect` 는 받는 피해를 줄인다)가 시간 동안 남는다.
      *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다.
      *          - 자동 저장 요청은 게임 스레드에서 낸다(틱 뒤 플러시) — 관리자는 게임 스레드 전용이다.
      *          - 불러온 판의 지역이 지금 표에 없으면(확장 팩을 끈 판) 플레이어를 일어설 지역(없으면 시작 지역)으로 옮긴다 — 판은 이어진다.
@@ -70,11 +81,11 @@ namespace sw
 
         // ---- 명령(게임 스레드) ----
         /**
-         * @brief 이번 프레임의 플레이어 입력을 넘깁니다. 다음 규칙 걸음(`updateGame`)이 걷기 · 쓰기로 씁니다.
-         * @details 이동은 마지막 값으로 덮고, 쓰기 누름은 걸음이 쓸 때까지 모은다(한 걸음 사이에 들어온 누름을 잃지 않는다).
+         * @brief 이번 프레임의 플레이어 입력을 넘깁니다. 다음 규칙 걸음(`updateGame`)이 걷기 · 쓰기 · 요리로 씁니다.
+         * @details 이동은 마지막 값으로 덮고, 쓰기 · 요리 누름은 걸음이 쓸 때까지 모은다(한 걸음 사이에 들어온 누름을 잃지 않는다).
          * @return 판이 열렸으면 true 입니다. 아니면 받지 않고 false 입니다.
          */
-        [[nodiscard]] bool submitPlayerInput( const float2& move, bool bUsePressed );
+        [[nodiscard]] bool submitPlayerInput( const AdventurePlayerCommand& command );
 
         // ---- 전투를 도는 쪽의 명령(틱 뒤 게임 스레드) ----
         /** @brief 지금 지역에 들어서며 기다리게 된 전투의 지역입니다(열기 전). 없으면 빈 이름입니다. */
@@ -92,8 +103,8 @@ namespace sw
         /** @brief 깨지 않고 열린 전투를 닫습니다(전투 지역이 다시 읽은 표에서 빠진 때). 다시 들어서면 다시 기다린다. */
         void cancelEncounter() { _encounterRegion = hashed_string{}; }
         /**
-         * @brief 쓰러뜨린 몬스터의 처치 보상 한 줄(`gold` · `heart`)을 줍니다 — 몬스터 표는 전투 키트의 것이라 전투를 도는 쪽이 `<Drop>` 을 한 줄씩 넘긴다.
-         * @param sourceID 경고에 붙일 몬스터 종 id 입니다. 지갑이 없으면(판이 열리지 않음) 주지 않는다.
+         * @brief 쓰러뜨린 몬스터의 처치 보상 한 줄(`gold` · `heart` · 가방의 아이템 id)을 줍니다 — 몬스터 표는 전투 키트의 것이라 전투를 도는 쪽이 `<Drop>` 을 한 줄씩 넘긴다.
+         * @param sourceID 경고에 붙일 몬스터 종 id 입니다. 지갑이 없으면(판이 열리지 않음) 주지 않는다. 아이템은 가방에 다 들어가지 않으면 경고하고 넘치는 몫을 버린다.
          */
         void grantReward( const hashed_string& rewardID, int32 amount, const hashed_string& sourceID );
 
@@ -105,6 +116,8 @@ namespace sw
         /** @brief 마지막 이동 명령의 축입니다(걸음이 이 값으로 걷는다). 전투를 도는 쪽이 주목 입력(옆걸음 · 회피 방향)으로 읽는다. */
         const float2&   getCommandMove() const { return _commandMove; }
         FacingDirection getFacing() const { return _facing; }
+        FUNCTION( Watch = "Adventure.DishTier", Tooltip = "Tier (0 none, 1-3) of the cooked dish effect still working" )
+        int32 getDishTier() const { return _dishTier; }
         FUNCTION( Watch = "Adventure.PlayerX", Tooltip = "Adventure player plane X (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "Adventure.PlayerZ", Tooltip = "Adventure player plane Z (m)" )
@@ -139,6 +152,10 @@ namespace sw
         void updateRegion( const AdventureRegionCatalog& regions, GameStateComponent& state, QuestLog& questLog );
         /** @brief 곁의 봉화를 켜거나 야영지에서 쉽니다. */
         void interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog );
+        /** @brief 곁의 야영지 냄비에서 가방의 재료로 요리하고 바로 먹습니다(회복 + 효과). */
+        void cookAtCamp( const AdventureRegionDef& region );
+        /** @brief 요리 효과의 남은 시간을 줄이고 끝나면 지웁니다. */
+        void updateDish( float32 deltaTime );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
         void applyQuestEvents( QuestLog& questLog, Wallet& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
@@ -157,6 +174,8 @@ namespace sw
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
         AdventureVitalsRules _vitalsSettings{};
+        PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
+        hashed_string _guardEffect{};
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
@@ -165,6 +184,9 @@ namespace sw
         hashed_string _questSound;
 
         BoundAssetRef<AdventureRegionCatalog> _pRegions;
+        BoundAssetRef<AdventureCooking>       _pCooking;
+        BoundAssetRef<RecipeCatalog>          _pRecipes;
+        optional<Crafter>                     _crafter; ///< 냄비의 제작기. 처음부터 아는 레시피(`known`)만 쓰므로 판 상태가 없고 `startGame` 이 새로 둔다
         shared_ptr<const QuestCatalog>        _pQuests; ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
         PROPERTY( RuntimeState )
         AdventureCampaign _campaign{};
@@ -195,8 +217,16 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fallCount{ 0 };
         PROPERTY( RuntimeState )
-        uint8                  _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
-        [[maybe_unused]] uint8 _reserved   : 7;
+        hashed_string _dishEffect{}; ///< 먹은 요리의 효과 id(요리 카탈로그 `<Effect>`)
+        PROPERTY( RuntimeState, Min = 0, Max = 3 )
+        int32 _dishTier{ 0 }; ///< 0 이면 효과가 없다
+        PROPERTY( RuntimeState, Min = 0.0, Units = s )
+        Duration _dishRemaining{}; ///< 효과가 남은 시간
+        PROPERTY( RuntimeState )
+        uint8 _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
+        PROPERTY( RuntimeState )
+        uint8                  _bCookQueued : 1; ///< 다음 걸음이 쓸 요리 누름
+        [[maybe_unused]] uint8 _reserved    : 6;
 
     private:
         /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

@@ -13,6 +13,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
@@ -21,6 +23,9 @@ namespace sw
 {
     AdventureGameModeComponent::AdventureGameModeComponent()
         : _pRegions{}
+        , _pCooking{}
+        , _pRecipes{}
+        , _crafter{}
         , _pQuests{}
         , _pendingArea{}
         , _pendingBoss{}
@@ -29,6 +34,7 @@ namespace sw
         , _listWalletEvent{}
         , _listHealthEvent{}
         , _bUseQueued{ SW_FALSE }
+        , _bCookQueued{ SW_FALSE }
         , _reserved{ 0 }
         , _cameraFocusPort{}
     {
@@ -38,8 +44,11 @@ namespace sw
 
     bool AdventureGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pRegions ) == false )
+        const bool bWorldBound   = acquireBoundCatalog( _pRegions );
+        const bool bCookingBound = bWorldBound && acquireBoundCatalog( _pCooking ) && acquireBoundCatalog( _pRecipes );
+        if ( bCookingBound == false )
             return false;
+        _crafter.emplace( *_pRecipes );
         if ( _pQuests == nullptr )
         {
             BoundAssetRef<QuestCatalog> quests;
@@ -68,7 +77,11 @@ namespace sw
         _pendingEncounter = hashed_string{};
         _encounterRegion  = hashed_string{};
         _fallCount        = 0;
+        _dishEffect       = hashed_string{};
+        _dishTier         = 0;
+        _dishRemaining    = Duration{};
         _bUseQueued       = SW_FALSE;
+        _bCookQueued      = SW_FALSE;
         return true;
     }
 
@@ -77,13 +90,15 @@ namespace sw
         SW_LOG_INFO_ID( "Adventure.Started", "[Adventure] the game opens at (%#, %#) - the player input arrives as commands (move, use)", _playerPosition._x, _playerPosition._y );
     }
 
-    bool AdventureGameModeComponent::submitPlayerInput( const float2& move, bool bUsePressed )
+    bool AdventureGameModeComponent::submitPlayerInput( const AdventurePlayerCommand& command )
     {
         if ( isStarted() == false )
             return false;
-        _commandMove = move;
-        if ( bUsePressed )
+        _commandMove = command._move;
+        if ( command._bUse )
             _bUseQueued = SW_TRUE;
+        if ( command._bCook )
+            _bCookQueued = SW_TRUE;
         return true;
     }
 
@@ -143,7 +158,13 @@ namespace sw
     bool AdventureGameModeComponent::applyPlayerDamage( int32 quarters )
     {
         const AdventureRegionCatalog* const pRegions = findRegions();
-        if ( pRegions == nullptr || _campaign.getVitals().applyDamage( quarters ) == false )
+        if ( pRegions == nullptr )
+            return false;
+        int32      taken    = quarters;
+        const bool bGuarded = quarters > 0 && _dishTier > 0 && _dishEffect == _guardEffect;
+        if ( bGuarded )
+            taken = quarters > _dishTier ? quarters - _dishTier : 1; // 막아도 4분의 1 하트는 든다
+        if ( _campaign.getVitals().applyDamage( taken ) == false )
             return false;
         handlePlayerDowned( *pRegions );
         return true;
@@ -170,7 +191,76 @@ namespace sw
         WalletComponent* const pWallet = findOnPlayerState<WalletComponent>();
         if ( pWallet == nullptr )
             return;
+        InventoryComponent* const pBag     = findOnPlayerState<InventoryComponent>();
+        const bool                bBagOpen = pBag != nullptr && pBag->isOpen();
+        if ( bBagOpen && pBag->requireInventory().getCatalog().find( rewardID ) != nullptr )
+        {
+            const int32 added = pBag->requireInventory().addItem( rewardID, amount );
+            if ( added < amount )
+                SW_LOG_WARNING_ID( "Adventure.BagFull", "'%#' gives %# of '%#', but only %# fit in the bag", sourceID.c_str(), amount, rewardID.c_str(), added );
+            return;
+        }
         _campaign.applyReward( rewardID, amount, pWallet->getWallet(), sourceID.c_str() );
+    }
+
+    void AdventureGameModeComponent::cookAtCamp( const AdventureRegionDef& region )
+    {
+        InventoryComponent* const pBag     = findOnPlayerState<InventoryComponent>();
+        const bool                bAtCamp  = region._camp.isSet() && float2::getDistanceSquared( region._camp._position, _playerPosition ) <= _useRadius * _useRadius;
+        const bool                bBagOpen = pBag != nullptr && pBag->isOpen();
+        const bool                bPotSet  = _pCooking != nullptr && _crafter.has_value();
+        const bool                bReady   = bBagOpen && bPotSet;
+        if ( bAtCamp == false || bReady == false )
+            return;
+        Inventory&              bag     = pBag->requireInventory();
+        const AdventureCooking& cooking = *_pCooking;
+        // 고르는 화면이 없는 입력이라 냄비에는 가방 앞 칸부터 재료를 상한까지 넣는다.
+        vector<hashed_string> listIngredient;
+        for ( int32 slotIndex = 0; slotIndex < bag.getSlotCount(); ++slotIndex )
+        {
+            const InventorySlot& slot           = bag.getSlot( slotIndex );
+            const bool           bIngredient    = slot._count > 0 && bag.getCatalog().findFragment<AdventureIngredientFragment>( slot._itemID ) != nullptr;
+            int32                remainingCount = bIngredient ? slot._count : 0;
+            while ( remainingCount > 0 && static_cast<int32>( listIngredient.size() ) < cooking.getMaxIngredientCount() )
+            {
+                listIngredient.push_back( slot._itemID );
+                --remainingCount;
+            }
+        }
+        AdventureDish             dish;
+        const AdventureCookResult result = cooking.cook( listIngredient, bag, *_crafter, *_pRecipes, 0, dish );
+        if ( result != AdventureCookResult::Ok )
+        {
+            SW_LOG_INFO_ID( "Adventure.CookRefused", "[Adventure] cooking at '%#' did not work (result %#, %# ingredients)", region._camp._id.c_str(), static_cast<int32>( result ),
+                            listIngredient.size() );
+            return;
+        }
+        if ( bag.consumeItem( dish._itemID, 1 ) == false )
+        {
+            SW_LOG_ERROR_ID( "Adventure.DishMissing", "Adventure: the cooked dish '%#' is not in the bag - cook() puts it there", dish._itemID.c_str() );
+            return;
+        }
+        const int32 healed = _campaign.getVitals().heal( dish._heartQuarters );
+        if ( dish._effectTier > 0 )
+        {
+            _dishEffect    = dish._effect;
+            _dishTier      = dish._effectTier;
+            _dishRemaining = dish._duration;
+        }
+        SW_LOG_INFO_ID( "Adventure.Cooked", "[Adventure] ate '%#' at '%#' - healed %# quarters, effect '%#' tier %#", dish._itemID.c_str(), region._camp._id.c_str(), healed, dish._effect.c_str(),
+                        dish._effectTier );
+    }
+
+    void AdventureGameModeComponent::updateDish( float32 deltaTime )
+    {
+        if ( _dishTier <= 0 )
+            return;
+        _dishRemaining -= Duration::fromSeconds( deltaTime );
+        if ( _dishRemaining > Duration{} )
+            return;
+        _dishEffect    = hashed_string{};
+        _dishTier      = 0;
+        _dishRemaining = Duration{};
     }
 
     void AdventureGameModeComponent::interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog )
@@ -242,14 +332,23 @@ namespace sw
         const bool                          bPlayerStateFound = pQuestLog != nullptr && pWallet != nullptr;
         if ( bWorldFound == false || bPlayerStateFound == false )
             return;
-        const bool bUse = _bUseQueued == SW_TRUE;
-        _bUseQueued     = SW_FALSE;
+        const bool bUse  = _bUseQueued == SW_TRUE;
+        const bool bCook = _bCookQueued == SW_TRUE;
+        _bUseQueued      = SW_FALSE;
+        _bCookQueued     = SW_FALSE;
         movePlayer( _commandMove, deltaTime, *pRegions );
         updateRegion( *pRegions, *pState, pQuestLog->requireQuestLog() );
-        if ( bUse && _encounterRegion.empty() )
+        updateDish( deltaTime );
+        const bool bAnyPress = bUse || bCook;
+        if ( bAnyPress && _encounterRegion.empty() )
         {
             if ( const AdventureRegionDef* const pRegion = pRegions->find( _currentRegion ) )
-                interactWithSite( *pRegion, *pState, pQuestLog->requireQuestLog() );
+            {
+                if ( bUse )
+                    interactWithSite( *pRegion, *pState, pQuestLog->requireQuestLog() );
+                if ( bCook )
+                    cookAtCamp( *pRegion );
+            }
         }
 
         // 알림 그릇은 프레임마다 비운다 — 퀘스트 보상은 여기서 주고, 지갑 · 체력 알림은 소리로 알린다.

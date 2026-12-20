@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @class AdventureAvatarComponent
-     * @brief `Move` 축 · 쓰기 액션을 프레임마다 디렉터 입력 명령으로 넘기고 판을 그립니다.
+     * @brief `Move` 축 · 쓰기 · 요리 액션을 프레임마다 디렉터 입력 명령으로 넘기고 판을 그립니다.
      */
     REFLECT( Category = "ActionAdventure", DisplayName = "Adventure Avatar",
              Tooltip = "Client side of an action adventure: sends input commands to the Adventure Game Mode on the same object and draws its regions, beacons, camps and player" )
@@ -61,6 +61,8 @@ namespace sw
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Use Action", Tooltip = "InputMap action that lights a beacon or rests at a camp (required)" )
         hashed_string _useAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Cook Action", Tooltip = "InputMap action that cooks the bag's ingredients at a camp and eats the dish (required)" )
+        hashed_string _cookAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into region borders and beacons" )
         AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
@@ -117,7 +119,8 @@ namespace sw
 
     void AdventureAvatarComponent::submitInput( const GameModeInput& input, AdventureGameModeComponent& director )
     {
-        (void)director.submitPlayerInput( input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ) ); // 열린 판인지는 위에서 보았다
+        const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ) };
+        (void)director.submitPlayerInput( command ); // 열린 판인지는 위에서 보았다
     }
 
     void AdventureAvatarComponent::showWorld( const AdventureGameModeComponent& director, GameObjectManager& manager )
