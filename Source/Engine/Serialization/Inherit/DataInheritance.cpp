@@ -136,7 +136,7 @@ namespace sw
                 /** @brief 있는 열쇠의 원소를 뺍니다. */
                 void erase( string_view key )
                 {
-                    _listEntry.erase( _listEntry.begin() + ( find( key ) - _listEntry.data() ) );
+                    VectorUtil::removeAt( _listEntry, static_cast<size_t>( find( key ) - _listEntry.data() ) );
                     rebuildIndex();
                 }
 
@@ -147,7 +147,7 @@ namespace sw
                     const ptrdiff_t entryIndex  = pEntry - _listEntry.data();
                     const ptrdiff_t anchorIndex = find( anchor ) - _listEntry.data();
                     ListEntry       moved       = *pEntry;
-                    _listEntry.erase( _listEntry.begin() + entryIndex );
+                    VectorUtil::removeAt( _listEntry, static_cast<size_t>( entryIndex ) );
                     const ptrdiff_t shiftedAnchor = anchorIndex > entryIndex ? anchorIndex - 1 : anchorIndex;
                     _listEntry.insert( _listEntry.begin() + shiftedAnchor + ( bAfter ? 1 : 0 ), std::move( moved ) );
                     rebuildIndex();

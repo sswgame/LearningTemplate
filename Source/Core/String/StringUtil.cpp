@@ -1024,6 +1024,14 @@ namespace sw
         return listToken;
     }
 
+    vector<string> StringUtil::splitToStrings( string_view text, string_view separators, StringSplitParams params )
+    {
+        vector<string> listToken;
+        forEachToken( text, separators, params, [&listToken]( string_view token )
+        { listToken.emplace_back( token ); } );
+        return listToken;
+    }
+
     vector<string> StringUtil::splitQuotedTokens( string_view line )
     {
         // 줄에는 비밀 인자(개발 명령의 비밀번호)가 들 수 있다. 목록 · 낱말이 늘며 옮긴 사본은 지울 수 없으므로 크기를 먼저 잡아 늘지 않게 한다.

@@ -101,7 +101,7 @@ namespace sw
                     while ( cursor.isAtEnd() == false )
                     {
                         const utf8 character   = cursor.peek();
-                        const bool bWhitespace = character == '\n' || character == '\r' || isBlank( character );
+                        const bool bWhitespace = CharUtil::isSpace( character );
                         if ( bWhitespace )
                         {
                             bLineStart = bLineStart || character == '\n';
@@ -157,8 +157,7 @@ namespace sw
                     return TokenKind::String;
                 }
 
-                static bool isBlank( utf8 character ) { return character == ' ' || character == '\t'; }
-                static bool isLineTail( utf8 character ) { return character == '\r' || isBlank( character ); }
+                static bool isLineTail( utf8 character ) { return character == '\r' || CharUtil::isBlank( character ); }
 
                 void addDirective( string_view line )
                 {
@@ -167,7 +166,7 @@ namespace sw
                         line.remove_suffix( 1 );
                     }
                     size_t name = 1;
-                    while ( name < line.size() && isBlank( line[name] ) )
+                    while ( name < line.size() && CharUtil::isBlank( line[name] ) )
                     {
                         ++name;
                     }

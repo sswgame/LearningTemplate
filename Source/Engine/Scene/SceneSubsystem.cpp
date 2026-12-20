@@ -956,7 +956,7 @@ namespace sw
             _pFocusedScene = nullptr;
         syncPreviewPlay( *pScene, false ); // 씬이 살아 있는 동안 끝낸다
         pEntry->_scene.reset();            // 정리는 소멸자 한 곳이 한다. 목록을 옮기기 전에 소멸시킨다
-        _listPreviewScene.erase( _listPreviewScene.begin() + ( pEntry - _listPreviewScene.data() ) );
+        VectorUtil::removeAt( _listPreviewScene, static_cast<size_t>( pEntry - _listPreviewScene.data() ) );
         return true;
     }
 

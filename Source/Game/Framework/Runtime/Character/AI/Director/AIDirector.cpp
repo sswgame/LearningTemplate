@@ -117,7 +117,7 @@ namespace sw
 
     float32 AIDirector::getPoolBudget( int32 poolIndex ) const
     {
-        return 0 <= poolIndex && poolIndex < static_cast<int32>( _listPoolState.size() ) ? _listPoolState[static_cast<size_t>( poolIndex )]._budget : 0.0f;
+        return VectorUtil::isValidIndex( _listPoolState, poolIndex ) ? _listPoolState[static_cast<size_t>( poolIndex )]._budget : 0.0f;
     }
 
     optional<int32> AIDirector::findPoolIndex( const hashed_string& poolID ) const
@@ -332,17 +332,17 @@ namespace sw
 
     uint32 AIDirector::computeChanceKey( int32 poolIndex, int32 encounterIndex ) const
     {
-        const uint32 poolKey = RandomMix::mix32( _seed ^ static_cast<uint32>( poolIndex ) * 0x9e3779b1u );
-        return RandomMix::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * 0x85ebca77u ^ _pickSerial * 0xc2b2ae35u );
+        const uint32 poolKey = RandomMix::mix32( _seed ^ static_cast<uint32>( poolIndex ) * RandomMix::kCoordMultiplierX );
+        return RandomMix::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * RandomMix::kCoordMultiplierZ ^ _pickSerial * RandomMix::kCoordMultiplierY );
     }
 
     uint32 AIDirector::computeBlockMask( int32 poolIndex, int32 encounterIndex ) const
     {
-        const bool bInvalidPoolIndex = _pProfile == nullptr || poolIndex < 0 || poolIndex >= static_cast<int32>( _listPoolState.size() );
+        const bool bInvalidPoolIndex = _pProfile == nullptr || VectorUtil::isValidIndex( _listPoolState, poolIndex ) == false;
         if ( bInvalidPoolIndex )
             return AIDirectorBlock::kWeight;
         const AIDirectorPoolDef& pool = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
-        if ( encounterIndex < 0 || encounterIndex >= static_cast<int32>( pool._listEncounter.size() ) )
+        if ( VectorUtil::isValidIndex( pool._listEncounter, encounterIndex ) == false )
             return AIDirectorBlock::kWeight;
         const AIDirectorEncounterDef& encounter = pool._listEncounter[static_cast<size_t>( encounterIndex )];
         const EncounterState&         state     = _listPoolState[static_cast<size_t>( poolIndex )]._listEncounter[static_cast<size_t>( encounterIndex )];

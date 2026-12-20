@@ -123,14 +123,7 @@ namespace sw
             /** @brief 레이어 칸(`Winter,Night`)을 정렬한 이름 목록으로 읽습니다. */
             static void parseDataLayers( string_view text, vector<string>& outListLayer )
             {
-                outListLayer.clear();
-                StringSplitParams splitParams{};
-                splitParams._bTrim      = true;
-                splitParams._bDropEmpty = true;
-                for ( const string_view name : StringUtil::split( text, ",", splitParams ) )
-                {
-                    outListLayer.emplace_back( name );
-                }
+                outListLayer = StringUtil::splitToStrings( text, ",", StringUtil::kSplitTrimDropEmpty );
                 VectorUtil::sortUnique( outListLayer );
             }
 

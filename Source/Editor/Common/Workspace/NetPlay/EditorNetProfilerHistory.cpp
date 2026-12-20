@@ -2,28 +2,13 @@
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerHistory.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include <algorithm>
-
-namespace sw::editor
-{
-    namespace
-    {
-        struct EditorNetProfilerHistoryInternal
-        {
-            static bool isLargerShare( const EditorNetKindShare& left, const EditorNetKindShare& right )
-            {
-                if ( left._byteCount != right._byteCount )
-                    return left._byteCount > right._byteCount;
-                return left._kind < right._kind;
-            }
-        };
-    } // namespace
-} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -102,7 +87,7 @@ namespace sw::editor
         {
             share._share = totalBytes > 0 ? static_cast<float32>( static_cast<float64>( share._byteCount ) / static_cast<float64>( totalBytes ) ) : 0.0f;
         }
-        VectorUtil::sort( outListShare, &EditorNetProfilerHistoryInternal::isLargerShare );
+        VectorUtil::sort( outListShare, Lexicographic<Descending<&EditorNetKindShare::_byteCount>, Ascending<&EditorNetKindShare::_kind>>{} ); // 큰 것부터, 같으면 종류 번호 순
     }
 } // namespace sw::editor
 

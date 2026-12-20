@@ -28,8 +28,6 @@ namespace sw::editor
             /** @brief @p offset 자리의 읽기 오류입니다. 문장은 무엇이 틀렸는지(리터럴), 대상은 `line N, column M` 이다. */
             static Error fail( string_view text, size_t offset, const utf8* pWhat ) { return TextCursor{ text, offset }.makeError( pWhat ); }
 
-            static bool isBlank( utf8 ch ) { return ch == ' ' || ch == '\t'; }
-
             static string_view detectNewline( string_view text ) { return text.find( kCrLf ) != string_view::npos ? kCrLf : string_view( "\n" ); }
 
             static string makeAttributeText( string_view name, string_view value )
@@ -340,7 +338,7 @@ namespace sw::editor
             --lineStart;
         }
         size_t indentEnd = lineStart;
-        while ( indentEnd < text.size() && CatalogXMLTextInternal::isBlank( text[indentEnd] ) )
+        while ( indentEnd < text.size() && CharUtil::isBlank( text[indentEnd] ) )
         {
             ++indentEnd;
         }
@@ -377,7 +375,7 @@ namespace sw::editor
         }
 
         size_t lineStart = parent._closeBegin;
-        while ( lineStart > 0 && CatalogXMLTextInternal::isBlank( text[lineStart - 1] ) )
+        while ( lineStart > 0 && CharUtil::isBlank( text[lineStart - 1] ) )
         {
             --lineStart;
         }
@@ -408,12 +406,12 @@ namespace sw::editor
         if ( element._parent.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element cannot be removed" } );
         size_t begin = element._begin;
-        while ( begin > 0 && CatalogXMLTextInternal::isBlank( text[begin - 1] ) )
+        while ( begin > 0 && CharUtil::isBlank( text[begin - 1] ) )
         {
             --begin;
         }
         size_t end = element._end;
-        while ( end < text.size() && CatalogXMLTextInternal::isBlank( text[end] ) )
+        while ( end < text.size() && CharUtil::isBlank( text[end] ) )
         {
             ++end;
         }

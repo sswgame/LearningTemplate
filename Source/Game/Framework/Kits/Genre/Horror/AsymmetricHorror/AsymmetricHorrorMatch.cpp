@@ -28,17 +28,9 @@ namespace sw
         struct AsymmetricHorrorMatchInternal
         {
             static constexpr Duration kNeverReviveTime = Duration::fromSeconds( 1000000000 ); ///< 빈사 회복은 치료 진행이 정하므로, HealthStateMachine 의 부활 시계는 멈춤용으로만 쓴다
-            static constexpr uint32   kHealSeedMix     = 0x85EBCA6Bu;
-            static constexpr uint32   kGateSeedMix     = 0xC2B2AE35u;
+            static constexpr uint32   kHealSeedMix     = RandomMix::kFinalMixMultiplier0;
+            static constexpr uint32   kGateSeedMix     = RandomMix::kFinalMixMultiplier1;
             static constexpr float32  kTiny            = 1.0e-5f;
-
-            /** @brief XZ 평면에서 길이를 1 이하로 자른 방향을 반환합니다. */
-            static float3 clampDirection( const float3& direction )
-            {
-                const float3  flat   = direction.getHorizontal();
-                const float32 length = flat.getLength();
-                return length > 1.0f ? flat / length : flat;
-            }
 
             /** @brief 창틀 건너편을 반환합니다. 창틀을 사이에 두고 마주 보는 위치입니다. */
             static float3 computeVaultExit( const float3& from, const float3& window )
@@ -355,7 +347,7 @@ namespace sw
             return;
         if ( target._activity == SurvivorActivity::InLocker )
             return;
-        const float3  move   = AsymmetricHorrorMatchInternal::clampDirection( direction );
+        const float3  move   = direction.getHorizontal().clampedToLength( 1.0f );
         const float32 length = move.getLength();
         if ( length <= AsymmetricHorrorMatchInternal::kTiny )
             return;
@@ -617,7 +609,7 @@ namespace sw
         const bool bKillerCannotMove = _killer._pDef == nullptr || _killer.canAct() == false || isMatchEnded();
         if ( bKillerCannotMove )
             return;
-        const float3  move   = AsymmetricHorrorMatchInternal::clampDirection( direction );
+        const float3  move   = direction.getHorizontal().clampedToLength( 1.0f );
         const float32 length = move.getLength();
         if ( length <= AsymmetricHorrorMatchInternal::kTiny )
             return;

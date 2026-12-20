@@ -47,7 +47,7 @@ namespace sw
         {
             if ( entry._listHolder[holderIndex] != pHolder )
                 continue;
-            entry._listHolder.erase( entry._listHolder.begin() + holderIndex );
+            VectorUtil::removeAt( entry._listHolder, static_cast<size_t>( holderIndex ) );
             if ( entry._listHolder.empty() )
                 entry._texture.release( pDevice );
             return;

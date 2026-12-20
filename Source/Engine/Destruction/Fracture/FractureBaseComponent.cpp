@@ -913,7 +913,7 @@ namespace sw
             if ( pBody != nullptr )
             {
                 const float2 linear    = pBody->getLinearVelocity();
-                _intactLinearVelocity  = float3{ linear._x, linear._y, 0.0f };
+                _intactLinearVelocity  = float3{ linear, 0.0f };
                 _intactAngularVelocity = float3{ 0.0f, 0.0f, pBody->getAngularVelocity() };
                 _intactBody            = pBody->getHandle();
                 if ( pBody->getBodyHandle().isValid() )
@@ -951,7 +951,7 @@ namespace sw
                 continue;
             outListRemoved.push_back( *pRuntime );
             releaseGroupRuntime( *pRuntime, outListDestroy );
-            _listRuntime.erase( _listRuntime.begin() + ( pRuntime - _listRuntime.data() ) );
+            VectorUtil::removeAt( _listRuntime, static_cast<size_t>( pRuntime - _listRuntime.data() ) );
         }
     }
 

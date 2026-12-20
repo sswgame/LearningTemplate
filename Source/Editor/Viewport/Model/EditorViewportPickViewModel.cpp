@@ -28,8 +28,6 @@ namespace sw::editor
     {
         struct EditorViewportPickViewModelInternal
         {
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
-
             /** @brief 상자 선택 사각형이 오브젝트에 걸치는지 봅니다(`EditorViewportPickViewModel::selectInRect`). 피벗 한 점만 보면 큰 물체를 반쯤 덮어도 고르지 못한다(감사 E-10). */
             static bool isTouchedByRect( const GameObject& object, const SceneComponent& root, const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition )
             {
@@ -75,7 +73,7 @@ namespace sw::editor
         if ( pManager == nullptr || pRay == nullptr )
             return false;
         pManager->flushSceneTransforms();
-        const EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
+        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
 
         if ( input._pListScreenBillboard != nullptr )
         {
@@ -104,7 +102,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, SelectionMode mode )
     {
-        EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         GameObject*               pObject   = editor::findActiveObject( hit._objectID );
         if ( pObject == nullptr )
         {
@@ -124,7 +122,7 @@ namespace sw::editor
         if ( pManager == nullptr )
             return;
         pManager->flushSceneTransforms();
-        const EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
+        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         vector<GameObject*>             listInside;
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(),
                                      [&]( GameObject* pCandidate )

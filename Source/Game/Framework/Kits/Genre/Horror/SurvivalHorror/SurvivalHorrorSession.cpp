@@ -532,7 +532,7 @@ namespace sw
         {
             if ( _listClueLink[linkIndex].isSame( firstClue, secondClue ) )
             {
-                _listClueLink.erase( _listClueLink.begin() + static_cast<ptrdiff_t>( linkIndex ) );
+                VectorUtil::removeAt( _listClueLink, static_cast<size_t>( linkIndex ) );
                 return true;
             }
         }

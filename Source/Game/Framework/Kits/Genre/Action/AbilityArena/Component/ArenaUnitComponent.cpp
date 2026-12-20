@@ -75,15 +75,6 @@ namespace sw
         _facing = facing;
     }
 
-    float3 ArenaUnitComponent::flattenDirection( const float3& direction, const float3& fallback )
-    {
-        const float3  flat   = float3{ direction._x, 0.0f, direction._z };
-        const float32 length = flat.getLength();
-        if ( length < MathUtil::kLooseEpsilon )
-            return fallback;
-        return float3{ flat._x / length, 0.0f, flat._z / length };
-    }
-
     void ArenaUnitComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
@@ -105,7 +96,7 @@ namespace sw
 
         // (1) 바라보는 쪽 — 어빌리티(투사체 방향)가 이번 틱의 쪽을 보게 버튼보다 먼저.
         const ControlIntent& intent = pPawn->getIntent();
-        const float3         move   = flattenDirection( intent.computeWorldMove(), float3{} );
+        const float3         move   = intent.computeWorldMove().getHorizontal().normalizeOr( float3{}, MathUtil::kLooseEpsilon );
         if ( _facingMode == PawnFacingMode::ControlYaw )
             _facing = float3{ MathUtil::sin( intent._controlYaw ), 0.0f, MathUtil::cos( intent._controlYaw ) };
         else if ( move.getLengthSquared() > 0.0f )

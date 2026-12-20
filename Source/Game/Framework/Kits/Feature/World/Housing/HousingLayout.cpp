@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -411,7 +412,7 @@ namespace sw
         if ( refund > 0 )
             _pWallet->add( _pCatalog->getRoot()._currency, refund );
         occupy( *pPlacement, 0 );
-        _listPlacement.erase( _listPlacement.begin() + ( pPlacement - _listPlacement.data() ) );
+        VectorUtil::removeAt( _listPlacement, static_cast<size_t>( pPlacement - _listPlacement.data() ) );
         ++_revision;
         return HousingPlaceResult::Ok;
     }

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawnProgress.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
@@ -130,7 +131,7 @@ namespace sw
         if ( bestIndex < 0 )
             return false;
         outItem = _listInstance[static_cast<size_t>( bestIndex )];
-        _listInstance.erase( _listInstance.begin() + bestIndex );
+        VectorUtil::removeAt( _listInstance, static_cast<size_t>( bestIndex ) );
         (void)_director.notifyDespawned( outItem._spawnID );
         return true;
     }

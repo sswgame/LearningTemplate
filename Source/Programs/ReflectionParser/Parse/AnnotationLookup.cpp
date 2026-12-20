@@ -672,12 +672,7 @@ namespace sw
         }
 
         // 따옴표 안의 `\"` 는 따옴표를 닫지 않는다. 닫는 것으로 세면 그 뒤의 쉼표에서 토큰이 갈라진다(뒷조각은 "모르는 토큰").
-        vector<string> listToken;
-        for ( const string_view token : StringUtil::split( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } ) )
-        {
-            listToken.emplace_back( token );
-        }
-        return listToken;
+        return StringUtil::splitToStrings( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } );
     }
 
     bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerKind& outKind, string& outWrapperStem )

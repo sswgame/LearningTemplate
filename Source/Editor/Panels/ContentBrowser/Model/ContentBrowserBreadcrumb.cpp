@@ -98,7 +98,7 @@ namespace sw::editor
 
     void ContentBrowserHistory::record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& listBreadcrumb )
     {
-        const bool bSameAsCurrent = 0 <= _currentIndex && _currentIndex < static_cast<int32>( _listEntry.size() ) &&
+        const bool bSameAsCurrent = VectorUtil::isValidIndex( _listEntry, _currentIndex ) &&
                                     _listEntry[static_cast<size_t>( _currentIndex )]._folderPathAbs.isSamePath( folderAbs );
         if ( bSameAsCurrent )
             return;

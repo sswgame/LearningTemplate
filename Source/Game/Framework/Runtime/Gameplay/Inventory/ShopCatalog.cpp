@@ -330,7 +330,7 @@ namespace sw
         ShopState*     pRuntime = findRuntimeMutable( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
-        if ( buybackIndex < 0 || buybackIndex >= static_cast<int32>( pRuntime->_listBuyback.size() ) )
+        if ( VectorUtil::isValidIndex( pRuntime->_listBuyback, buybackIndex ) == false )
             return ShopResult::InvalidCount;
         const ShopBuybackEntry& entry = pRuntime->_listBuyback[static_cast<size_t>( buybackIndex )];
         if ( wallet.canAfford( pShop->_currency, entry._price ) == false )
@@ -345,7 +345,7 @@ namespace sw
         }
         const int64 paid = entry._price;
         _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopInternal::countPieces( entry._listPiece ), ShopEvent::Kind::BoughtBack } );
-        pRuntime->_listBuyback.erase( pRuntime->_listBuyback.begin() + static_cast<std::ptrdiff_t>( buybackIndex ) );
+        VectorUtil::removeAt( pRuntime->_listBuyback, static_cast<size_t>( buybackIndex ) );
         if ( pOutPaid != nullptr )
             *pOutPaid = paid;
         return ShopResult::Ok;

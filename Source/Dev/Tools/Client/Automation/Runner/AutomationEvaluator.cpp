@@ -407,8 +407,7 @@ namespace sw
         else
         {
             // `sequence` 는 쉼표로 가른 값 목록이다(앞뒤 공백을 떼고 빈 항목은 버린다).
-            StringUtil::forEachToken( params._sequence, ",", StringUtil::kSplitTrimDropEmpty, [&listWant]( string_view value )
-            { listWant.emplace_back( value ); } );
+            listWant = StringUtil::splitToStrings( params._sequence, ",", StringUtil::kSplitTrimDropEmpty );
         }
         // `since` 프레임에 이미 들어 있던 값(그 앞의 마지막 바뀜)도 거친 것으로 본다.
         size_t first = 0;

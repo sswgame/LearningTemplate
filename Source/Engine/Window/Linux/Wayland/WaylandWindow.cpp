@@ -793,7 +793,7 @@ namespace sw
                     if ( state._listOutput[index]._registryName != name )
                         continue;
                     wl_output_destroy( state._listOutput[index]._pOutput );
-                    state._listOutput.erase( state._listOutput.begin() + static_cast<ptrdiff_t>( index ) );
+                    VectorUtil::removeAt( state._listOutput, static_cast<size_t>( index ) );
                     state._bOutputsChanged = true;
                     return;
                 }

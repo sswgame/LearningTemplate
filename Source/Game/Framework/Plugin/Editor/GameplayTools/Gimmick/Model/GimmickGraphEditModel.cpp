@@ -34,8 +34,6 @@ namespace sw::editor
             static constexpr float32 kColumnWidth = 260.0f; ///< 층 사이 가로 간격(96 DPI 기준 캔버스 좌표)
             static constexpr float32 kRowHeight   = 150.0f;
 
-            static bool isSamePort( string_view lhs, string_view rhs ) { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
-
             /** @brief 매개변수 이름 목록에서 @p name 의 자리입니다(대소문자 무시). */
             static optional<size_t> findParamIndex( const vector<string>& listName, string_view name )
             {
@@ -353,8 +351,8 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::InvalidArgument, "The second end is not an input port of its node", toPort } );
         for ( const GimmickGraphWire& wire : _listWire )
         {
-            const bool bWireExists = wire._fromNode == fromNode && wire._toNode == toNode && GimmickGraphEditModelInternal::isSamePort( wire._fromPort, fromPort ) &&
-                                     GimmickGraphEditModelInternal::isSamePort( wire._toPort, toPort );
+            const bool bWireExists = wire._fromNode == fromNode && wire._toNode == toNode && StringUtil::equals( wire._fromPort, fromPort, TextCase::IgnoreCase ) &&
+                                     StringUtil::equals( wire._toPort, toPort, TextCase::IgnoreCase );
             if ( bWireExists )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "The wire already exists" } );
         }

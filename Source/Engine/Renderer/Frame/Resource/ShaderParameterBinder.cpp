@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/span.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
@@ -88,7 +89,7 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
             return;
-        _listEntry.erase( _listEntry.begin() + found );
+        VectorUtil::removeAt( _listEntry, static_cast<size_t>( found ) );
         rebuildIndex( _listIndex.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
         ++_version;
     }

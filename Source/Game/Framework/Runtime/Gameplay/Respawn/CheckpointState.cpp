@@ -54,7 +54,7 @@ namespace sw
 
     const CheckpointRecord* CheckpointState::getCurrent() const
     {
-        return 0 <= _currentIndex && _currentIndex < static_cast<int32>( _listActivated.size() ) ? &_listActivated[static_cast<size_t>( _currentIndex )] : nullptr;
+        return VectorUtil::isValidIndex( _listActivated, _currentIndex ) ? &_listActivated[static_cast<size_t>( _currentIndex )] : nullptr;
     }
 
     bool CheckpointState::isConsistent() const

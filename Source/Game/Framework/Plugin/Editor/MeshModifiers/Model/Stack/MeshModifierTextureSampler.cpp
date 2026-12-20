@@ -192,12 +192,6 @@ namespace sw::editor
                 }
             }
 
-            static int32 wrapIndex( int32 index, int32 size )
-            {
-                const int32 wrapped = index % size;
-                return wrapped < 0 ? wrapped + size : wrapped;
-            }
-
             /** @brief 반복 래핑 좌표 하나를 텍셀 두 개와 섞음 비율로 나눕니다. 텍셀 중심은 (i + 0.5) / size 입니다. */
             static void splitCoordinate( float32 coordinate, int32 size, int32& outIndex0, int32& outIndex1, float32& outFraction )
             {
@@ -206,8 +200,8 @@ namespace sw::editor
                 const float32 floorPosition  = MathUtil::floor( texelPosition );
                 const int32   index          = static_cast<int32>( floorPosition );
                 outFraction                  = texelPosition - floorPosition;
-                outIndex0                    = wrapIndex( index, size );
-                outIndex1                    = wrapIndex( index + 1, size );
+                outIndex0                    = MathUtil::wrapIndex( index, size );
+                outIndex1                    = MathUtil::wrapIndex( index + 1, size );
             }
 
             static const float4& texelAt( const DecodedTexture& texture, int32 x, int32 y )

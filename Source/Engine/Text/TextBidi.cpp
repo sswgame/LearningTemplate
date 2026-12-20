@@ -2,6 +2,8 @@
 
 #include "Engine/Text/TextBidi.h"
 
+#include "Core/Base/CharUtil.h"
+
 #include "Engine/Localization/PseudoLocalizer.h"
 #include "Engine/Text/TextItemizer.h"
 
@@ -29,11 +31,6 @@ namespace sw
                 Separator ///< 단락 구분(문단 수준, 앞뒤를 끊는다)
             };
 
-            static bool isDigit( uint32 codepoint )
-            {
-                return ( '0' <= codepoint && codepoint <= '9' ) || TextItemizer::isArabicDigit( codepoint );
-            }
-
             static bool isParagraphSeparator( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r' || codepoint == 0x2029u; }
 
             static BidiClass classify( uint32 codepoint )
@@ -42,7 +39,7 @@ namespace sw
                     return BidiClass::Separator;
                 if ( TextItemizer::isZeroWidth( codepoint ) )
                     return BidiClass::Boundary;
-                if ( isDigit( codepoint ) )
+                if ( CharUtil::isDigit( codepoint ) || TextItemizer::isArabicDigit( codepoint ) )
                     return BidiClass::Number;
                 if ( TextItemizer::isStrongRightToLeft( codepoint ) )
                     return BidiClass::Right;

@@ -41,7 +41,7 @@ namespace sw
             if ( record._owner != owner || record._groupID != groupID )
                 continue;
             _pendingRemovalCount -= record._bRemovalPending ? 1u : 0u;
-            _listRecord.erase( _listRecord.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listRecord, static_cast<size_t>( index ) );
             return;
         }
     }

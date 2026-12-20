@@ -614,6 +614,13 @@ namespace sw
             , _y{ xy._y }
             , _z{ z } {}
 
+        /**
+         * @brief 2D 벡터를 Z 0 인 3D 로 넓힙니다. 2D 물리 · 질의 결과를 3D 이벤트 · 결과로 합칠 때 쓴다(`float3{ xy, 0.0f }`).
+         * @details 3D 판은 그대로 돌려줍니다. 차원이 템플릿 인자라 2D · 3D 값을 같은 이름으로 넘기는 코드가 이 한 쌍을 부른다.
+         */
+        static constexpr float3 fromPlanar( const float2& xy ) noexcept { return float3{ xy, 0.0f }; }
+        static constexpr float3 fromPlanar( const float3& xyz ) noexcept { return xyz; }
+
         /** @brief 높이(y)를 뺀 수평(XZ 평면) 거리를 구합니다. */
         static float32 getHorizontalDistance( const float3& from, const float3& to ) noexcept;
 

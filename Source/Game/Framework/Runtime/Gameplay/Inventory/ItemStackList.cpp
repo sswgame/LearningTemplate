@@ -75,7 +75,7 @@ namespace sw
             return false;
         pStack->_count -= count;
         if ( pStack->_count == 0 )
-            _listStack.erase( _listStack.begin() + ( pStack - _listStack.data() ) );
+            VectorUtil::removeAt( _listStack, static_cast<size_t>( pStack - _listStack.data() ) );
         return true;
     }
 

@@ -22,12 +22,7 @@ namespace sw
         /** @brief `<>` · `()` 밖의 `,` 만 분할하고 각 토큰을 trim 합니다(`map<K, V>` · builtins 의 Layout 칸 `f32(_x,_y)` 가 한 토큰). */
         static vector<string> splitCommaRespectingAngles( string_view inner )
         {
-            vector<string> listResult;
-            for ( const string_view token : StringUtil::split( inner, ",", { ._bTrim = true, ._bDropEmpty = true, ._bracketPairs = "<>()" } ) )
-            {
-                listResult.emplace_back( token );
-            }
-            return listResult;
+            return StringUtil::splitToStrings( inner, ",", { ._bTrim = true, ._bDropEmpty = true, ._bracketPairs = "<>()" } );
         }
 
         /** @brief FQN(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */

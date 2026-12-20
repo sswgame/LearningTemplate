@@ -331,7 +331,7 @@ namespace sw
             span._start += count;
             span._count -= count;
             if ( span._count == 0 )
-                _listFreeEntrySpan.erase( _listFreeEntrySpan.begin() + static_cast<ptrdiff_t>( spanIndex ) );
+                VectorUtil::removeAt( _listFreeEntrySpan, static_cast<size_t>( spanIndex ) );
             return start;
         }
         _listInstanceEntry.resize( static_cast<size_t>( entryTotal ) + count );
@@ -351,13 +351,13 @@ namespace sw
         if ( bMergeNext )
         {
             _listFreeEntrySpan[spanIndex]._count += _listFreeEntrySpan[spanIndex + 1]._count;
-            _listFreeEntrySpan.erase( _listFreeEntrySpan.begin() + static_cast<ptrdiff_t>( spanIndex + 1 ) );
+            VectorUtil::removeAt( _listFreeEntrySpan, static_cast<size_t>( spanIndex + 1 ) );
         }
         const bool bMergePrevious = spanIndex > 0 && _listFreeEntrySpan[spanIndex - 1]._start + _listFreeEntrySpan[spanIndex - 1]._count == start;
         if ( bMergePrevious )
         {
             _listFreeEntrySpan[spanIndex - 1]._count += _listFreeEntrySpan[spanIndex]._count;
-            _listFreeEntrySpan.erase( _listFreeEntrySpan.begin() + static_cast<ptrdiff_t>( spanIndex ) );
+            VectorUtil::removeAt( _listFreeEntrySpan, static_cast<size_t>( spanIndex ) );
         }
     }
 

@@ -404,9 +404,6 @@ namespace sw
         /** @brief @p pItem 이 `addIndexed` 로 목록에 들어 있으면 true 다. */
         template <typename TComponent>
         static bool isIndexed( const vector<TComponent*>& list, const TComponent* pItem );
-        /** @brief 든 @p pItem 을 끝 원소와 자리를 바꿔 O(1) 로 뺀다(`isIndexed` 가 참이어야 한다). */
-        template <typename TComponent>
-        static void removeIndexed( vector<TComponent*>& list, TComponent& item );
         void        unregisterAgent( NavMeshAgentComponent* pAgent );
         void        unregisterSurface( NavMeshSurfaceComponent* pSurface );
         void        unregisterObstacle( NavMeshObstacleComponent* pObstacle );
