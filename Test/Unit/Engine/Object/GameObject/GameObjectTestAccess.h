@@ -6,6 +6,8 @@
 #pragma once
 #include "Engine/Object/GameObject/GameObject.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "GameObjectTestAccess.h is test-only"
 #endif
@@ -15,6 +17,6 @@ namespace sw
     /** @struct GameObjectTestAccess @brief 게임 오브젝트의 private 수명 단계를 테스트에 엽니다. */
     struct GameObjectTestAccess
     {
-        static void endPlay( GameObject& object ) { object.endPlay(); }
+        static void endPlay( GameObject& object ) { test::ReflectedMethod<void()>::call( object, "endPlay" ); }
     };
 } // namespace sw

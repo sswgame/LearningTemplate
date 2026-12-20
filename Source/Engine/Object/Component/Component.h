@@ -302,7 +302,6 @@ namespace sw
         friend class ObjectStateBatch;        ///< 상태 묶음을 다 읽은 뒤 `dispatchPostLoad` 를 부른다
         friend class ComponentRegistry;       ///< 목록 칸(`getRegistryChannel`)과 인터페이스 포트(`findInterfacePort`)를 읽는다
         friend class TickRegistry;            ///< 틱 항목을 지을 때 서브틱 · 선행 조건 · 셀 표시를 읽는다
-        friend struct ComponentTestAccess;    ///< 테스트만 틱 장부를 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
 
     public:
         REFLECT_BODY();
@@ -620,8 +619,10 @@ namespace sw
          *          실행 여부(서브틱 1~63 은 원자 마스크, 64 번부터는 `SubTickRecord::_bRunnable`)는 틱 중에 바꿀 수 있도록 원자값이다. 해제하거나 끄면 이 값을 바로
          *          내려서, 이번 틱의 남은 항목이 곧바로 건너뛴다.
          */
+        FUNCTION( DevOnly )
         SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero() );
         /** @brief 서브틱 하나의 등록을 해제합니다. 있었으면 true 입니다. 틱 중이면 마스크만 바로 내리고 목록은 틱 직후로 미루며, 이때도 true(접수됨)를 반환합니다. */
+        FUNCTION( DevOnly )
         bool unregisterSubTick( uint32 subTickID );
 
     private:
@@ -678,11 +679,13 @@ namespace sw
          */
         bool isStaged() const { return _bStaged == SW_TRUE; }
         /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
+        FUNCTION( DevOnly )
         bool hasTickJobs() const { return canEverTick() || _listSubTick.size() > getMainTickSlotCount(); }
         /**
          * @brief 틱 하나(@p subTickID, 0 이면 주 틱)의 선행 조건 목록입니다. 그 틱이 없거나 주 틱에 선행 조건을 건 적이 없으면 nullptr 입니다.
          * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
          */
+        FUNCTION( DevOnly )
         const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
         /** @brief 등록된 서브틱마다 @p func( const SubTickRecord& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
         template <typename TFunc>

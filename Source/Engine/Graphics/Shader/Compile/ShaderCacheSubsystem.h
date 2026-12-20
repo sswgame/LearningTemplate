@@ -25,11 +25,12 @@
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IShaderBytecodeProvider;
     class ShaderCacheSubsystem;
-    struct ShaderCacheTestAccess;
 
     /**
      * @class ShaderLoadOperation
@@ -98,9 +99,12 @@ namespace sw
      * @brief 컴파일 결과 디스크 캐시 매니저입니다.
      * @details 엔진에서는 서브시스템 `ShaderCacheSubsystem`(모든 호스트)입니다. 서버는 빈 캐시만 만듭니다(씬 쿠킹의 Headless 가 의존합니다).
      */
+    REFLECT( DevOnly )
     class SW_API ShaderCacheSubsystem : public Subsystem
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
         SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem" );
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Shader;
@@ -213,7 +217,6 @@ namespace sw
 
     private:
         friend class ShaderLoadOperation;
-        friend struct ShaderCacheTestAccess; ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`Test/Unit/Engine/Graphics/Shader/Compile/FakeShaderBytecodeScope.h`)
 
         /** @brief 디스크를 읽지 않는 스레드의 요청을 대신 도는 로드 스레드입니다. 완전한 타입은 cpp 에만 있습니다. */
         struct LoadThread;
@@ -243,7 +246,8 @@ namespace sw
         ShaderCompileResult retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed );
         /** @brief 기동 때 고른 공급자입니다. 초기화 전에 부르면 멈춘다. */
         const IShaderBytecodeProvider& getProvider() const;
-        /** @brief 진행 중인 로드를 모두 기다립니다(종료 — 워커의 로드가 사라진 캐시에 쓰지 않게). */
+        /** @brief 진행 중인 로드를 모두 기다립니다(종료 — 워커의 로드가 사라진 캐시에 쓰지 않게). 테스트가 공급자를 바꾸기 전에 개발 메서드로 부른다. */
+        FUNCTION( DevOnly )
         void waitForLoadsInFlight();
         /** @brief 설정 다시 읽기 알림입니다(게임 스레드). 엔진 설정이면 요청에 실을 사본을 다시 뜬다. */
         void onConfigReloaded( const hashed_string& configTypeName );
@@ -251,6 +255,7 @@ namespace sw
         void writeRequestLog();
 
     private:
+        PROPERTY( Transient )                                                                  ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`FakeShaderBytecodeScope.h`, 개발 구성 칸)
         unique_ptr<IShaderBytecodeProvider>                              _pProvider;           ///< 기동 때(`initialize`) 콘텐츠 정책으로 고른 바이트코드 공급자. 로드 워커는 읽기만 한다
         ShaderReflectionManifestCache                                    _reflectionManifests; ///< 읽은 리플렉션 매니페스트(`ShaderReflectionLibrary` 의 조회가 찾는다)
         unordered_map<string, ShaderCacheEntry> _mapCache                SW_GUARDED_BY( _mutexCache );

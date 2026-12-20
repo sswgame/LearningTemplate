@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Localization/LocalizationTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationFormats )
 
@@ -643,18 +644,22 @@ SW_TEST_FILE_END()
 
 namespace sw
 {
-    /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(`LocalizationSubsystem` 의 friend). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
+    /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
     struct LocalizationManagerTestAccess
     {
-        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { manager._pCheckKeyHash = pKeyHash; }
+        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::reflectedField<LocalizationKeyIndex::KeyHashFunction>( manager, "_pCheckKeyHash" ) = pKeyHash; }
         /** @brief 쿠킹본 구성의 올리기 길입니다(실행 구성은 `AssetIO::usesSource` 가 고른다). */
-        [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID ) { return manager.mountProjectFrom( projectID, LocalizationScope::Game, ContentSource::Cooked ); }
+        [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID )
+        {
+            return test::ReflectedMethod<bool( const AssetID&, LocalizationScope, ContentSource )>::call( manager, "mountProjectFrom", projectID, LocalizationScope::Game, ContentSource::Cooked );
+        }
         /** @brief 지금 읽어 둔 쿠킹된 이진 표 수입니다(조회 사슬만큼인지 본다). */
         static size_t countCookedTables( const LocalizationSubsystem& manager )
         {
-            ScopedSharedLock<shared_mutex> lock{ manager._mutex };
+            LocalizationSubsystem& mutableManager = const_cast<LocalizationSubsystem&>( manager );
+            ScopedSharedLock<shared_mutex> lock{ test::reflectedField<shared_mutex>( mutableManager, "_mutex" ) };
             size_t                         count = 0;
-            for ( const LocalizationSubsystem::MountedProject& project : manager._listProject )
+            for ( const LocalizationSubsystem::MountedProject& project : test::reflectedField<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
             {
                 count += project._mapCookedTable.size();
             }

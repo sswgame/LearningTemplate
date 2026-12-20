@@ -14,16 +14,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 namespace sw
 {
-    /** @brief 서브시스템의 private 정적 함수 · 상수를 테스트가 부르는 창구입니다(`Settings` 는 public 중첩 형식의 짧은 이름). */
+    /** @brief 서브시스템의 private 정적 함수를 개발 메서드(`FUNCTION( DevOnly )`)로 부르는 테스트 도우미입니다(friend 가 아니다, `Settings` 는 public 중첩 형식의 짧은 이름). */
     struct SavedCleanupTestAccess
     {
         using Settings = SavedCleanupSubsystem::RetentionSettings;
 
-        static constexpr const utf8* kTrashRecordFileName = SavedCleanupSubsystem::kTrashRecordFileName;
+        static constexpr const utf8* kTrashRecordFileName       = SavedCleanupSubsystem::kTrashRecordFileName;
+        static constexpr const utf8* kRemoveEndedTrashPilesName = "removeEndedTrashPiles";
 
-        static void removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& saved ) { SavedCleanupSubsystem::removeEndedTrashPiles( sessionsRoot, saved, StopToken{} ); }
+        static void removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& saved )
+        {
+            test::ReflectedMethod<void( const AbsolutePath&, const AbsolutePath&, const StopToken& )>::callStatic<SavedCleanupSubsystem>( kRemoveEndedTrashPilesName, sessionsRoot, saved, StopToken{} );
+        }
 
         /** @brief @p pile 에 버린 파일 하나를 두고, @p session 의 더미 기록에 @p listRecordedPile 을 한 줄씩 적습니다. */
         static void writePile( const FileSession& session, const AbsolutePath& pile, const vector<AbsolutePath>& listRecordedPile )

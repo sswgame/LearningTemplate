@@ -28,38 +28,44 @@
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #include <algorithm>
 #include <iterator>
 
 namespace sw
 {
-    /** @brief 장치 안을 보는 테스트 창구입니다(`friend`). */
+    /** @brief 장치 안을 보는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). */
     struct RHIDeviceTestAccess
     {
-        /** @brief 장치의 버퍼 쓰임 기록입니다(`RHIContractValidator` 의 friend — 테스트가 판정을 직접 본다). */
-        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return device.getContractValidator()._bufferUploads; }
+        /** @brief 장치의 버퍼 쓰임 기록입니다(테스트가 판정을 직접 본다). */
+        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return test::reflectedField<RHIUploadLog<RHIBufferHandle>>( device.getContractValidator(), "_bufferUploads" ); }
         /** @brief 장치의 텍스처 쓰임 기록입니다. */
-        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return device.getContractValidator()._textureUploads; }
+        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return test::reflectedField<RHIUploadLog<RHITextureHandle>>( device.getContractValidator(), "_textureUploads" ); }
         /** @brief 백엔드 훅 `createBufferNative` 를 직접 부릅니다(보호 구역이다 — 공용 입구의 검사 없이 백엔드 몸통만 본다). */
-        static RHIBufferHandle createBufferNative( IRHIDevice& device, const RHIBufferDesc& desc ) { return device.createBufferNative( desc ); }
+        static RHIBufferHandle createBufferNative( IRHIDevice& device, const RHIBufferDesc& desc ) { return test::ReflectedMethod<RHIBufferHandle( const RHIBufferDesc& )>::call( device, "createBufferNative", desc ); }
         /** @brief 백엔드 훅 `createTextureNative` 를 직접 부릅니다. */
-        static RHITextureHandle createTextureNative( IRHIDevice& device, const RHITextureDesc& desc ) { return device.createTextureNative( desc ); }
+        static RHITextureHandle createTextureNative( IRHIDevice& device, const RHITextureDesc& desc ) { return test::ReflectedMethod<RHITextureHandle( const RHITextureDesc& )>::call( device, "createTextureNative", desc ); }
         /** @brief 아직 부르지 않은 프레임 완료 통지를 받은 순서로 꺼냅니다 — 테스트가 GPU 의 답을 하나씩 흉내 냅니다. */
         static vector<RHIFrameCompletionDelegate> takeFrameCompletions( IRHIDevice& device )
         {
+            RHIReleaseQueue&                   releaseQueue = test::reflectedField<RHIReleaseQueue>( device, "_releaseQueue" );
             vector<RHIFrameCompletionDelegate> listCompletion;
-            ScopedLock<SpinLock>               lock{ device._releaseQueue._spinLock };
-            device._releaseQueue._listCompletionEntry.extractAll( listCompletion );
+            ScopedLock<SpinLock>               lock{ test::reflectedField<SpinLock>( releaseQueue, "_spinLock" ) };
+            test::reflectedField<RHIRetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
             return listCompletion;
         }
     };
 
-    /** @brief 컴퓨트 레지스터 번호 걸기를 직접 부르는 테스트 창구입니다(`IRHIPassCommandList` 의 friend — 운영 코드는 `ComputeShaderBindings` 만 부른다). */
+    /** @brief 컴퓨트 레지스터 번호 걸기를 직접 부르는 테스트 창구입니다(개발 메서드 — 운영 코드는 `ComputeShaderBindings` 만 부른다). */
     struct RHICommandListTestAccess
     {
-        static void bindComputeUAV( IRHIPassCommandList& commands, RHIUnorderedAccessIndex index, uint32 slot ) { commands.bindComputeUAV( index, slot ); }
-        static void bindComputeConstantBuffer( IRHIPassCommandList& commands, RHIBufferSRVIndex constantBufferIndex, uint32 slot ) { commands.bindComputeConstantBuffer( constantBufferIndex, slot ); }
-        static void bindComputeShaderResource( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { commands.bindComputeShaderResource( index, slot ); }
+        static void bindComputeUAV( IRHIPassCommandList& commands, RHIUnorderedAccessIndex index, uint32 slot ) { test::ReflectedMethod<void( RHIUnorderedAccessIndex, uint32 )>::call( commands, "bindComputeUAV", index, slot ); }
+        static void bindComputeConstantBuffer( IRHIPassCommandList& commands, RHIBufferSRVIndex constantBufferIndex, uint32 slot )
+        {
+            test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeConstantBuffer", constantBufferIndex, slot );
+        }
+        static void bindComputeShaderResource( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeShaderResource", index, slot ); }
     };
 
     /** @brief 테스트가 렌더러의 준비 단계 대신 업로드 구간을 여는 창구입니다(`RHIUploadPhaseKey` 를 낸다). */
