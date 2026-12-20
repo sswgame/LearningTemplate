@@ -699,11 +699,11 @@ namespace sw
         // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionHost::allocateTextures` 가 만든다.
         for ( const ExtensionFramePass& extension : listExtensionPass )
         {
-            for ( const ExtensionPassRead& read : extension._params._listRead )
+            for ( const ExtensionPassRead& read : extension._pParams->_listRead )
             {
                 Internal::markNeeded( pipelineDesc, read._attachment, listNeeded );
             }
-            for ( const hashed_string& write : extension._params._listWrite )
+            for ( const hashed_string& write : extension._pParams->_listWrite )
             {
                 Internal::markNeeded( pipelineDesc, write, listNeeded );
                 Internal::addWritten( write, _listScratchWrittenAttachment );

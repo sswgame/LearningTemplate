@@ -862,21 +862,22 @@ namespace sw
         {
             for ( uint32 moduleIndex = 0; moduleIndex < static_cast<uint32>( _extensionHost.getPasses().size() ); ++moduleIndex )
             {
-                const ExtensionFramePass& modulePass = _extensionHost.getPasses()[moduleIndex];
-                if ( modulePass._params._stage != stage )
+                const ExtensionFramePass&  modulePass = _extensionHost.getPasses()[moduleIndex];
+                const ExtensionPassParams& params     = *modulePass._pParams;
+                if ( params._stage != stage )
                     continue;
                 vector<RenderGraphResourceAccess> listExtensionAccess;
-                for ( const ExtensionPassRead& read : modulePass._params._listRead )
+                for ( const ExtensionPassRead& read : params._listRead )
                 {
                     addAttachmentAccess( listExtensionAccess, read._attachment, RenderGraphAccess::ShaderRead );
                 }
-                for ( const hashed_string& write : modulePass._params._listWrite )
+                for ( const hashed_string& write : params._listWrite )
                 {
                     addAttachmentAccess( listExtensionAccess, write, RenderGraphAccess::RenderTarget );
                 }
                 // 깊이 첨부도 쓰기 선언이다(XML 패스와 같은 규칙 — 레벨 프롤로그가 첨부 전이를 낸다).
-                if ( modulePass._params._depthAttachment.empty() == false )
-                    addAttachmentAccess( listExtensionAccess, modulePass._params._depthAttachment, RenderGraphAccess::DepthWrite );
+                if ( params._depthAttachment.empty() == false )
+                    addAttachmentAccess( listExtensionAccess, params._depthAttachment, RenderGraphAccess::DepthWrite );
                 _state._graph.addPass( modulePass._graphName, std::move( listExtensionAccess ),
                                        SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics, passCount + moduleIndex );
             }

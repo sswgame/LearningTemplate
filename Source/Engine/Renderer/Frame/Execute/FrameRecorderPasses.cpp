@@ -1419,7 +1419,7 @@ namespace sw
         view._width     = activePool().getWidth();
         view._height    = activePool().getHeight();
         ExtensionPassContext moduleContext( *this, &context, &pass, view );
-        pass._execute( moduleContext );
+        ( *pass._pExecute )( moduleContext );
     }
 
     bool FrameRecorder::canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
@@ -1439,7 +1439,7 @@ namespace sw
 
     bool FrameRecorder::beginExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
     {
-        for ( const ExtensionPassRead& read : pass._params._listRead )
+        for ( const ExtensionPassRead& read : pass._pParams->_listRead )
         {
             registerPassTexture( context, inputRoleName( read._role ), read._attachment );
         }

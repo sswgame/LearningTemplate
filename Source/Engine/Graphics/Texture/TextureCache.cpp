@@ -206,6 +206,12 @@ namespace sw
         atomic<int32>                                           _qualityMipDrop{ 0 };                     ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
         vector<string> _listUpgrading                           SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉 업로드를 제출했고 끝남 확인을 기다리는 텍스처의 키(`updateStreaming` 이 폴링한다)
         unordered_map<string, TextureStreamingDemand>           _mapStreamingDemand;                      ///< 이번 프레임에 알린 요구(`recordStreamingDemand`, `_streamingMutex`) — `updateStreaming` 이 꺼내 항목의 필요한 밉에 적고 줄을 정렬한다
+        /// 아래 다섯은 렌더 스레드의 `updateStreaming` 만 쓴다(잠금 없음). 프레임마다 지역으로 만들면 스트리밍 텍스처 수만큼 힙을 잡았다 놓으므로 용량을 남겨 쓴다.
+        unordered_map<string, TextureStreamingDemand> _mapScratchFrameDemand; ///< `_mapStreamingDemand` 와 맞바꿔 꺼낸 요구(버킷 배열을 프레임을 넘어 재사용)
+        vector<TextureStreamingCandidate>             _listScratchCandidate;
+        vector<const string*>                         _listScratchCandidateKey;
+        vector<uint8>                                 _listScratchCandidateDemoted;
+        vector<TextureStreamingDecision>              _listScratchDecision;
 
         /** @brief `submitRegionUpdate` 의 결과: 올림 · 다음 프레임에 다시(`Busy` 이면 이번 차례의 나머지도 미룬다) · 버림. */
         enum class RegionFlushResult : uint8
@@ -859,7 +865,8 @@ namespace sw
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingPoolBytes.c_str(), _impl->_streamingPool.getUsedBytes() );
 
         // 1') 이번 프레임의 요구(화면 크기)를 항목에 적고, 정책(`TextureStreamingPolicy`)이 고른 내리기 · 다시 올리기를 줄 앞에 넣는다(R6-6).
-        unordered_map<string, TextureStreamingDemand> mapFrameDemand;
+        unordered_map<string, TextureStreamingDemand>& mapFrameDemand = _impl->_mapScratchFrameDemand;
+        mapFrameDemand.clear(); // 지난 프레임에 쓴 것
         {
             ScopedLock<mutex> lock{ _impl->_streamingMutex };
             std::swap( mapFrameDemand, _impl->_mapStreamingDemand ); // sw::unordered_map 은 멤버 swap 이 없다 — 이동 생성 · 대입으로 바꾼다
@@ -1073,13 +1080,18 @@ namespace sw
     {
         // 화면 크기 값은 (화면 크기 × UV 밀도 / 반지름) — 화면에서 UV 한 단위가 덮는 높이 비율의 두 배다(`TextureStreamingSubsystem`). 텍스처 가로 한 벌이 UV 한 단위이므로
         // 그 비율 × 뷰 높이가 텍스처 가로에 필요한 텍셀 수다(언리얼 wanted mip 의 화면 텍셀 크기).
-        constexpr float32                 kScreenSizeToUVHeightFraction = 0.5f;
-        const float32                     viewHeight                    = static_cast<float32>( budget._viewHeightPixels );
-        vector<TextureStreamingCandidate> listCandidate;
-        vector<const string*>             listKey;
-        vector<uint8>                     listDemoted;
-        vector<TextureMipRequest>         listRestore; ///< 내렸다가 `NeverStream` 이 된 텍스처의 되올리기
-        uint64                            residentBytes = 0;
+        constexpr float32                  kScreenSizeToUVHeightFraction = 0.5f;
+        const float32                      viewHeight                    = static_cast<float32>( budget._viewHeightPixels );
+        vector<TextureStreamingCandidate>& listCandidate                 = _impl->_listScratchCandidate;
+        vector<const string*>&             listKey                       = _impl->_listScratchCandidateKey;
+        vector<uint8>&                     listDemoted                   = _impl->_listScratchCandidateDemoted;
+        vector<TextureStreamingDecision>&  listDecision                  = _impl->_listScratchDecision;
+        listCandidate.clear();
+        listKey.clear();
+        listDemoted.clear();
+        listDecision.clear();
+        vector<TextureMipRequest> listRestore; ///< 내렸다가 `NeverStream` 이 된 텍스처의 되올리기
+        uint64                    residentBytes = 0;
         // 스트리밍 상태(HUD `streaming` · 렌더 디버거 창): 스트리밍하는 텍스처 수, 원하는 밉보다 거친 밉만 올라온 수와 그 밉 차의 합(요청 밉 대 올라온 밉).
         uint32      streamingTextureCount = 0;
         uint32      belowWantedCount      = 0;
@@ -1140,7 +1152,6 @@ namespace sw
                 listDemoted.push_back( entry._bDemoted ? SW_TRUE : SW_FALSE );
             }
         }
-        vector<TextureStreamingDecision> listDecision;
         TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, residentBytes, budget._poolBytes, budget._settings, listDecision );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingResidentBytes.c_str(), residentBytes );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingTextures.c_str(), streamingTextureCount );

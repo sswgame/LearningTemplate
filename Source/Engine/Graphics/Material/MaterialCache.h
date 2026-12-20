@@ -214,6 +214,16 @@ namespace sw
 
     private:
         struct Impl;
+        /** @brief 확보하면서 초기화 줄에도 넣을지입니다(`acquireByKey`). */
+        enum class InitRequest : uint8
+        {
+            None,
+            Queue,
+        };
+        /** @brief `acquire` 의 몸통입니다. 캐시 키(`AssetIndex::toCacheKey`)를 이미 가진 호출이 키를 다시 만들지 않고, @p request 가 `Queue` 면 같은 잠금에서 `requestInitialize` 몫까지 한다. */
+        Material* acquireByKey( const string& key, InitRequest request );
+        /** @brief 항목이 아직 초기화 전(`Idle`)이면 줄에 넣습니다. `_impl->_mutex` 를 쥔 채 부른다. */
+        void queueInitializeLocked( const string& key, Material& material );
         /** @brief 초기화를 마친 고정 머티리얼의 PSO 미리 만들기 값을 만들어 렌더 스레드가 꺼낼 줄로 옮깁니다(게임 스레드, `initializePending`). */
         void promoteReadyPSOWarmKeys();
         /** @brief 막 초기화한 @p material 의 런타임 스위치 조합(지금 상태 밖)을 PSO 미리 만들기 값으로 올립니다(`takePSOWarmEntries` 가 꺼낸다). 게임 스레드. */

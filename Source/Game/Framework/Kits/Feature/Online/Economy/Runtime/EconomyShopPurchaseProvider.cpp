@@ -240,8 +240,7 @@ namespace sw
         }
         state->_bPending = SW_FALSE;
         ++state->_finishedCount;
-        const ShopPurchaseDelegate onFinished = state->_onFinished;
-        state->_onFinished                    = ShopPurchaseDelegate{};
+        const ShopPurchaseDelegate onFinished = std::move( state->_onFinished ); // 옮기면 칸은 빈 델리게이트다 — 콜백이 새 구매를 시작해 칸을 다시 채워도 안전하다
         if ( onFinished.isBound() )
             onFinished( receipt );
     }
