@@ -734,7 +734,7 @@ SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
 }
 
 /**
- * @brief [FileTest] 없는 부모 폴더를 여는 동안 다른 스레드가 그 폴더를 만들어도 열기는 성공한다 — 병렬 임포트 · 쿠킹이 같은 `_store` 폴더를 함께 만든다
+ * @brief [FileTest] 없는 부모 폴더를 여는 동안 다른 스레드가 그 폴더를 만들어도 열기는 성공한다 — 병렬 임포트 · 쿠킹이 같은 `shared_imports` 폴더를 함께 만든다
  * @details 변이: `FileWriteTarget::open` 에서 열기 실패 뒤 조회가 평범한 폴더를 보면 한 번 더 열지 않고 바로 오류로 돌리면, 다른 스레드가 열기와 조회 사이에 만든 폴더를
  *          열 수 없는 항목으로 오판해 진다(`Import.assets` 의 `File.CreateDirectoryFailed`). 여는 스레드들이 쉬지 않고 열어, 만드는 순간이 판마다 누군가의 열기 안에 떨어진다.
  */

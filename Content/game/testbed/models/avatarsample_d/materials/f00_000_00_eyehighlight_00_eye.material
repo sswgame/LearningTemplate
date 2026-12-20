@@ -1,3 +1,3 @@
 <MaterialDef formatVersion="0"
              name="f00_000_00_eyehighlight_00_eye"
-             _base="game/testbed/_store/materials/a7e6e59b2eae0313.material" />
+             _base="game/testbed/shared_imports/materials/9f0c84e28e58bbf3.material" />

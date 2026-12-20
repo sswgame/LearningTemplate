@@ -209,14 +209,14 @@ namespace sw::editor
         /** @brief 쓰임 @p kind 의 설정입니다. 읽은 설정은 모든 쓰임을 든다(로드가 확인한다). */
         [[nodiscard]] const TextureImportRule& getKindRule( TextureKind kind ) const;
 
-        /** @brief 공유 원본 폴더 이름입니다(`Content_Raw/<x>/textures/_shared/<묶음>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
-        static constexpr string_view kSharedFolderName = "_shared";
+        /** @brief 공유 원본 폴더 이름입니다(`Content_Raw/<x>/textures/extracted/<묶음>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
+        static constexpr string_view kSharedFolderName = "extracted";
         /**
-         * @brief 묶음 @p group 의 공유 원본 경로입니다(원본 쪽 도메인 폴더 `Content_Raw/<x>` → `Content_Raw/<x>/textures/_shared/<소문자 묶음>/<키><확장자>`).
+         * @brief 묶음 @p group 의 공유 원본 경로입니다(원본 쪽 도메인 폴더 `Content_Raw/<x>` → `Content_Raw/<x>/textures/extracted/<소문자 묶음>/<키><확장자>`).
          * @details 묶음은 같은 바이트를 다른 쓰임으로 꺼낼 때 파일을 가르는 폴더일 뿐이고 임포트는 보지 않는다(쓰임은 그 원본 `.meta` 가 선언한다).
          */
         static AbsolutePath makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view group, string_view key, string_view extension );
-        /** @brief @p relativePath 가 공유 원본 폴더(`…/textures/_shared/<묶음>/…`) 아래면 true 입니다. 자리만 보고 쓰임은 보지 않는다. */
+        /** @brief @p relativePath 가 공유 원본 폴더(`…/textures/extracted/<묶음>/…`) 아래면 true 입니다. 자리만 보고 쓰임은 보지 않는다. */
         static bool isSharedSource( string_view relativePath );
 
     private:

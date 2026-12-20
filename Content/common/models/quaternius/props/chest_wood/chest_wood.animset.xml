@@ -1,6 +1,6 @@
 <AnimationSet formatVersion="0">
-	<clip name="chest_close" path="common/_store/clips/chest_close_e33615ff6dd62162.animclip" />
-	<clip name="chest_closed" path="common/_store/clips/chest_closed_84f42fa67883d08d.animclip" />
-	<clip name="chest_open" path="common/_store/clips/chest_open_c126e1e989950641.animclip" />
-	<clip name="chest_opened" path="common/_store/clips/chest_opened_03c67b7f222d04f8.animclip" />
+	<clip name="chest_close" path="common/shared_imports/clips/chest_close_e33615ff6dd62162.animclip" />
+	<clip name="chest_closed" path="common/shared_imports/clips/chest_closed_84f42fa67883d08d.animclip" />
+	<clip name="chest_open" path="common/shared_imports/clips/chest_open_c126e1e989950641.animclip" />
+	<clip name="chest_opened" path="common/shared_imports/clips/chest_opened_03c67b7f222d04f8.animclip" />
 </AnimationSet>

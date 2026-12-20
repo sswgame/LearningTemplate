@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="mi_hair_1" _base="common/_store/materials/a0be955843ca3ef3.material" />
+<MaterialDef formatVersion="0" name="mi_hair_1" _base="common/shared_imports/materials/a0be955843ca3ef3.material" />

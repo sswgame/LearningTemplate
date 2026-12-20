@@ -252,7 +252,7 @@ namespace sw::editor
 
     AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view group, string_view key, string_view extension )
     {
-        // 공유 원본은 커밋하는 원본이라 원본 트리의 도메인 폴더(`Content_Raw/<x>/textures/_shared/…`)에 둔다(`AssetImportDigestUtil::SourceSite::makeSourceDomainFolder`).
+        // 공유 원본은 커밋하는 원본이라 원본 트리의 도메인 폴더(`Content_Raw/<x>/textures/extracted/…`)에 둔다(`AssetImportDigestUtil::SourceSite::makeSourceDomainFolder`).
         return sourceDomainFolder.join( TextureImporter::kImportFolder ).join( kSharedFolderName ).join( StringUtil::toLower( group ) ).join( key ).appendSuffix( extension );
     }
 

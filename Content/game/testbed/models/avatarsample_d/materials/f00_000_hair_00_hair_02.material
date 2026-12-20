@@ -1,3 +1,3 @@
 <MaterialDef formatVersion="0"
              name="f00_000_hair_00_hair_02"
-             _base="game/testbed/_store/materials/c0a5726db27f1d7d.material" />
+             _base="game/testbed/shared_imports/materials/40da63d60e4b0589.material" />

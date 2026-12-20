@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="mi_eyes" _base="common/_store/materials/22ea3520c56c8b91.material" />
+<MaterialDef formatVersion="0" name="mi_eyes" _base="common/shared_imports/materials/22ea3520c56c8b91.material" />

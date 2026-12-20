@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="mi_trim_metal_vertex" _base="common/_store/materials/7b02207ce14039f0.material" />
+<MaterialDef formatVersion="0" name="mi_trim_metal_vertex" _base="common/shared_imports/materials/7b02207ce14039f0.material" />

@@ -1018,7 +1018,7 @@ namespace sw
 
             /**
              * @brief 팩에 담은 소스 파일 하나의 정체성(GUID)을 팩 색인(@p inoutIndex)에 한 줄 더합니다 — 배포본에는 `.meta` 가 없어(PackConfig 가 뺀다) 정체성은 이 색인이 나른다.
-             * @details 원본이 없는 산출물(내용 주소 공유 결과 `_store/` · 공유 스켈레톤 `_skeletons/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
+             * @details 원본이 없는 산출물(내용 주소 공유 결과 `shared_imports/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
              *          그 밖에 정체성이 없는 파일(원본을 잃은 산출물 포함)은 쿠킹 실패다 — 경로로 대신하지 않는다(`py -3 -m Scripts asset-ids --fix`).
              *          정체성은 디스크 입구(`AssetIO::readTextFile`)로 읽는다. 그래야 이 작업의 입력이 되어 GUID 가 바뀌면 팩을 다시 굽는다.
              */

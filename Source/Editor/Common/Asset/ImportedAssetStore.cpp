@@ -21,6 +21,7 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Animation/AnimationSet.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PathRemoval.h"
 #include "Engine/Content/AssetGUID.h"
@@ -36,7 +37,7 @@ namespace sw::editor
         /** @brief 공유 저장소의 TU 로컬 상태 · 도우미입니다. */
         struct ImportedAssetStoreInternal
         {
-            /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/_shared/…`)의 원본이 하나라도 없으면 false 입니다. */
+            /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/extracted/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
                 const AssetIdentityRules&               rules = AssetIdentityRules::getProjectRules();
@@ -70,7 +71,7 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view paramsText )
     {
-        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content_Raw/<x>/textures/_shared/<묶음>/<키>.png`)의 파일 이름이고,
+        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content_Raw/<x>/textures/extracted/<묶음>/<키>.png`)의 파일 이름이고,
         // 그 `.meta` GUID 도 이 경로에서 나온다(`writeSourceIfAbsent`). 식을 바꾸면 같은 이미지가 새 이름 · 새 GUID 로 다시 뽑혀 커밋한 파일이 고아가 된다.
         // 설정 글은 길이를 앞에 두고 잇는다(바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 갈린다).
         Hasher hasher;
@@ -160,8 +161,8 @@ namespace sw::editor
 
     bool ImportedAssetStore::isReferrer( string_view path )
     {
-        // 다른 임포트 결과를 이름으로 가리키는 저작 파일 — 머티리얼 · 애니메이션 셋 · 프리팹 원본(XML). 접미사는 각 종류의 표가 정한다
-        return Material::kAssetType.findSuffix( path ) != nullptr || AnimationSet::kAssetType.findSuffix( path ) != nullptr || PrefabAsset::findFileFormat( path ) == SerializeFormat::XML;
+        // 다른 임포트 결과를 이름으로 가리키는 저작 파일 — 머티리얼 · 애니메이션 셋 · 스켈레톤(공유 스켈레톤을 가리키는 변형) · 프리팹 원본(XML). 접미사는 각 종류의 표가 정한다
+        return Material::kAssetType.findSuffix( path ) != nullptr || AnimationSet::kAssetType.findSuffix( path ) != nullptr || Skeleton::kAssetType.findSuffix( path ) != nullptr || PrefabAsset::findFileFormat( path ) == SerializeFormat::XML;
     }
 
     bool ImportedAssetStore::hasReferencedOutputs( const AbsolutePath& importedPath, string_view text )

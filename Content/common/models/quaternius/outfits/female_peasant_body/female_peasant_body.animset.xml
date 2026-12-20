@@ -1,3 +1,3 @@
 <AnimationSet formatVersion="0">
-	<clip name="jog_fwd_loop" path="common/_store/clips/jog_fwd_loop_2c61b452b94ceb86.animclip" />
+	<clip name="jog_fwd_loop" path="common/shared_imports/clips/jog_fwd_loop_2c61b452b94ceb86.animclip" />
 </AnimationSet>

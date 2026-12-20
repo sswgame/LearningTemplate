@@ -1,0 +1,21 @@
+<MaterialDef _base="guid:c53b70381487d19f77e50269c9f5bab2" formatVersion="0" name="f41a695478aa5cb4" alphaMode="Mask">
+	<_properties>
+		<item defaultValue="1 1 1 1" name="_shadeColor" />
+		<item defaultValue="0 0 0 0" name="_emissiveColor" />
+		<item defaultValue="0.0612461 0.00856812 0.0144438 1" name="_outlineColor" />
+		<item defaultValue="0" name="_shadingToony" />
+		<item defaultValue="1" name="_rimFresnelPower" />
+		<item defaultValue="0" name="_rimLightingMix" />
+		<item defaultValue="0.00165" name="_outlineWidth" />
+		<item defaultValue="0" name="_outlineWidthMode" />
+		<item assetPath="game/testbed/textures/extracted/vrm_character_textures/93ce131ebe381e5c.dds" name="_baseColorMap" />
+		<item assetPath="game/testbed/textures/extracted/vrm_character_textures/93ce131ebe381e5c.dds" name="_shadeMap" />
+		<item assetPath="game/testbed/textures/extracted/vrm_character_textures/f8b18fbe99dfee59.dds" name="_emissiveMap" />
+		<item assetPath="game/testbed/textures/extracted/vrm_character_textures/f8b18fbe99dfee59.dds" name="_matcapMap" />
+	</_properties>
+	<_permutations>
+		<_staticSwitches>
+			<item bShaderFeature="1" name="Outline" />
+		</_staticSwitches>
+	</_permutations>
+</MaterialDef>

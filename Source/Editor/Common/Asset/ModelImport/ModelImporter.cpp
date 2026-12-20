@@ -12,6 +12,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -971,9 +972,10 @@ namespace sw::editor
             }
 
             /**
-             * @brief 스켈레톤을 결과 도메인의 공용 폴더(`Content/<x>/_skeletons/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
-             * @details 언리얼이 임포트 때 기존 USkeleton 을 고르는 일을 내용 대조로 저절로 한다. 공용 폴더는 옆 폴더 밖이라 다시 임포트해도 지워지지 않는다.
-             *          원본이 사라져 아무도 가리키지 않는 파일은 남는다(스켈레톤 하나는 작다). 도메인 폴더는 원본 자리에서 정한다(`ImportedAssetStore::findDomainFolder`).
+             * @brief 스켈레톤을 결과 도메인의 공유 저장소(`Content/<x>/shared_imports/skeletons/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
+             * @details 언리얼이 임포트 때 기존 USkeleton 을 고르는 일을 내용 대조로 저절로 한다. 저장소는 옆 폴더 밖이라 다시 임포트해도 지워지지 않는다.
+             *          이름은 `<루트 본>_<본 수>bones_<지문 16 진>` 이다. 읽을 부분을 스켈레톤 내용에서만 따오므로 임포트 순서가 이름을 정하지 않는다(모델 이름을 쓰면 컴퓨터마다 경로가 갈린다).
+             *          원본이 사라져 아무도 가리키지 않는 파일은 저장소 정리가 지운다(`ImportedAssetStore::removeUnreferenced`). 도메인 폴더는 원본 자리에서 정한다(`ImportedAssetStore::findDomainFolder`).
              */
             [[nodiscard]] static bool writeSharedSkeleton( const Skeleton& skeleton, const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, AbsolutePath& outSharedPath )
             {
@@ -983,11 +985,11 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ImportedMeshOutsideModels", "Model source '%#' is not under a '%#' folder - the shared skeleton has no place", sourcePath.str(), ModelImporter::kImportFolder );
                     return false;
                 }
-                const string                             body = skeleton.toXML();
-                const uint64                             hash = Hash::compute( body.data(), body.size() );
+                const string                             body     = skeleton.toXML();
+                const string                             rootStem = skeleton.getBoneCount() > 0 ? ModelImportUtil::makeFileStem( skeleton.getBone( 0 )._name.view() ) : string( "empty" );
                 StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-                fileNameBuilder.appendFormat( "skeleton_%#%#", hash, Skeleton::kExtension );
-                outSharedPath = domainFolder.join( ModelImportUtil::kSharedSkeletonFolder ).join( fileNameBuilder.view() );
+                fileNameBuilder.appendFormat( "%#_%#bones_%#", rootStem, skeleton.getBoneCount(), HexUtil::encodeUint64( Hash::compute( body.data(), body.size() ) ) );
+                outSharedPath = ImportedAssetStore::makeStorePath( domainFolder, ModelImportUtil::kSkeletonFolder, fileNameBuilder.view(), Skeleton::kExtension );
 
                 // 잠그지 않는다: 이름이 내용 지문이라 워커 둘이 같은 파일을 써도 같은 글이고, `writeFile` 은 저마다의 임시 파일에 쓴 뒤 바꿔 끼운다.
                 string     existing;
@@ -1075,7 +1077,7 @@ namespace sw::editor
             string_view getDigestHeader() const override { return ModelImportUtil::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "메시"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( CookerID::ModelImport ); }
-            /** @brief 결과 글이 `_shared/` · 머티리얼 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */
+            /** @brief 결과 글이 `extracted/` · 머티리얼 에셋 경로를 적으므로 DDC 키에 에셋 경로를 넣는다. */
             bool         isImportedPathEmbedded() const override { return true; }
             void         collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override { ModelImporter::collectImportedFiles( importedPath, outListPath ); }
             bool         isSourceFile( string_view path ) const override { return ModelImportUtil::isSourceModel( path ); }

@@ -27,7 +27,7 @@ namespace
         {
             AssetIdentityRules rules;
             rules._listHeaderSuffix   = { ".xml", ".material" };
-            rules._listSkipPattern    = { "*.md", "*/_store/*", "*/_skeletons/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
+            rules._listSkipPattern    = { "*.md", "*/shared_imports/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
             rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
@@ -95,8 +95,8 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Header ); // 산출물도 접미사로 가른다 — 산출물인지는 머리 · 곁 `.meta` 가 없는 것으로 안다
-    SW_EXPECT_TRUE( rules.classify( "common/_store/materials/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
-    SW_EXPECT_TRUE( rules.classify( "game/x/_skeletons/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
+    SW_EXPECT_TRUE( rules.classify( "common/shared_imports/materials/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
+    SW_EXPECT_TRUE( rules.classify( "game/x/shared_imports/skeletons/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
 }
 
 /** @brief [AssetDatabaseTest] 뿌리는 둘이다 — 원본(`raw/`)과 사람이 적는 뿌리(산출물 포함) */
@@ -170,7 +170,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             { makeID( "", ".mesh" ), {} },
             { makeID( "", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
             { makeID( "", "/mirrors.xml" ), AssetDatabaseTestUtil::makeHeaderText( mirror ) },
-            { "common/_store/materials/00ff.material", "<MaterialDef/>" },
+            { "common/shared_imports/materials/00ff.material", "<MaterialDef/>" },
         };
         return AssetDatabase::build( listFile, rules, outListIssue );
     };
@@ -184,7 +184,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
     SW_EXPECT_EQUAL( string( "common/models/people/hero.mesh" ), moved.findPath( mesh ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findPath( AssetGUID::fromName( source, ".mesh" ) ).has_value() ); // 이름에서 짐작하지 않는다
     SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
-    SW_EXPECT_FALSE( database.findGUID( "common/_store/materials/00ff.material" ).has_value() );
+    SW_EXPECT_FALSE( database.findGUID( "common/shared_imports/materials/00ff.material" ).has_value() );
 }
 
 /**

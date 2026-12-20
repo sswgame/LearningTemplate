@@ -5,13 +5,13 @@
 			               _localID="1"
 			               _bActive="true"
 			               _meshID="common/models/quaternius/nature/twistedtree_1.mesh"
-			               _materialPath="common/_store/materials/c69bd84d01fcf0de.material"
+			               _materialPath="common/shared_imports/materials/c69bd84d01fcf0de.material"
 			               _sectionName="bark_twistedtree" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/_store/materials/ba09eeace72b362a.material"
+			                      _materialPath="common/shared_imports/materials/ba09eeace72b362a.material"
 			                      _sectionName="leaves_twistedtree" />
 		</_listComponent>
 	</GameObject>

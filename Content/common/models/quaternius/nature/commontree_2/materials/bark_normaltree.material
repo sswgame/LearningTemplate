@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="bark_normaltree" _base="common/_store/materials/523489027e6ef7f3.material" />
+<MaterialDef formatVersion="0" name="bark_normaltree" _base="common/shared_imports/materials/523489027e6ef7f3.material" />

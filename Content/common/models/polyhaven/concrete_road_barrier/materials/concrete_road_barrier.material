@@ -1,1 +1,1 @@
-<MaterialDef formatVersion="0" name="concrete_road_barrier" _base="common/_store/materials/7f719d77f0abe09a.material" />
+<MaterialDef formatVersion="0" name="concrete_road_barrier" _base="common/shared_imports/materials/7f719d77f0abe09a.material" />
