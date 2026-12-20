@@ -42,6 +42,16 @@ namespace sw
         [[nodiscard]] static const TValue* find() { return TValue::getDevOnline().get(); }
         /** @brief 값이 등록되었는가 — 개발 전용 값이 들어와도 되는 구성인지 묻는 쪽(배포가 거절할 개발 제공자 검사)이 씁니다. */
         static bool isRegistered() { return find() != nullptr; }
+        /**
+         * @brief @p kind 가 개발 기능 DLL 이 올린 가짜 종류(`TValue::_fake`, `DevFakeProviderKind`)이면 그 종류이고, 아니면 nullptr 입니다.
+         * @details 배포는 DLL 이 없어 늘 nullptr 이라 그 종류는 호출자의 "모르는 종류" 오류가 된다. `_fake` 가 없는 값 타입은 부르지 않는다(반환형 추론이라 부를 때만 맞춰 본다).
+         */
+        [[nodiscard]] static const auto* findFakeKind( string_view kind )
+        {
+            const TValue* const pValue    = find();
+            const bool          bFakeKind = pValue != nullptr && pValue->_fake._pKind != nullptr && kind == pValue->_fake._pKind;
+            return bFakeKind ? &pValue->_fake : nullptr;
+        }
         /** @brief 값을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 값이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription subscribe( const TValue* pValue ) { return TValue::getDevOnline().bind( pValue, "Dev online option" ); }
     };
@@ -59,18 +69,6 @@ namespace sw
         const utf8*    _pKind{ nullptr };   ///< 제공자 파일 항목의 `kind` 로 쓰는 가짜 제공자 이름("fake")
         CreateFunction _pCreate{ nullptr }; ///< 그 종류 항목마다 올리는 가짜 제공자를 만든다
     };
-
-    /**
-     * @brief @p kind 가 개발 기능 DLL 이 올린 가짜 종류(`TExtension::_fake`)이면 그 종류이고, 아니면 nullptr 입니다.
-     * @details 배포는 DLL 이 없어 늘 nullptr 이라 그 종류는 호출자의 "모르는 종류" 오류가 된다.
-     */
-    template <typename TExtension>
-    [[nodiscard]] const decltype( TExtension::_fake )* findDevFakeKind( string_view kind )
-    {
-        const TExtension* const pExtension = DevOnlineExtension<TExtension>::find();
-        const bool              bFakeKind  = pExtension != nullptr && pExtension->_fake._pKind != nullptr && kind == pExtension->_fake._pKind;
-        return bFakeKind ? &pExtension->_fake : nullptr;
-    }
 } // namespace sw
 
 /**

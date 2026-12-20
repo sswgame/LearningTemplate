@@ -90,7 +90,7 @@ namespace sw
     expected<void> PushProviderConfig::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
     {
         outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
-        if ( findDevFakeKind<LiveOpsDevExtension>( outConfig._kind ) != nullptr )
+        if ( DevOnlineExtension<LiveOpsDevExtension>::findFakeKind( outConfig._kind ) != nullptr )
             return OnlineProviderFile::validateKindOnly( entry, outConfig._kind ); // 가짜 제공자는 키가 없다
         // 키 이름 · 오류 칸은 JSONFields 가 로그로 남긴다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다.
         if ( outConfig._kind == FCMPushProvider::kProviderID )
@@ -114,7 +114,7 @@ namespace sw
     expected<unique_ptr<IPushNotificationProvider>> PushProviderConfig::createProvider( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
         using Internal                                                    = PushProviderConfigInternal;
-        const DevFakeProviderKind<IPushNotificationProvider>* const pFake = findDevFakeKind<LiveOpsDevExtension>( config._kind ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
+        const DevFakeProviderKind<IPushNotificationProvider>* const pFake = DevOnlineExtension<LiveOpsDevExtension>::findFakeKind( config._kind ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
         if ( pFake != nullptr )
             return expected<unique_ptr<IPushNotificationProvider>>( pFake->_pCreate() );
         const FCMPushEntry* const pFCM = std::get_if<FCMPushEntry>( &config._entry );
