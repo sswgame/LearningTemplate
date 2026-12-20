@@ -9,6 +9,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Serialization/Layout/LayoutSample.h"
 
@@ -120,7 +121,7 @@ SW_TEST_CASE( NetMessageChannelTest, MessageKindFromTableRoundTrips )
     sent._health = 321;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( channel.writeMessage( kSnapshotKindForTest, sent, writer ) );
-    const vector<uint8>& bytes = writer.getBytes();
+    const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( writer );
     SW_REQUIRE_TRUE( bytes.empty() == false );
     SW_EXPECT_EQUAL( static_cast<uint32>( bytes[0] ), static_cast<uint32>( kSnapshotKindForTest.getValue() ) );
 

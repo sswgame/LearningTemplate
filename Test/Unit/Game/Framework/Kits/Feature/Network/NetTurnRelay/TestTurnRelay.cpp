@@ -8,6 +8,7 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestTurnRelay )
@@ -349,7 +350,7 @@ SW_TEST_CASE_F( TurnRelayTest, SeatsCannotBeStolen )
     stolenJoin._generation = _server.findRoom( 7 )->_generation;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( stolenJoin ) ) );
-    SW_EXPECT_TRUE( _server.handleMessage( 3, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 3, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     poll();
     listEvent = pollAll( thief._relay );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
@@ -378,10 +379,10 @@ SW_TEST_CASE_F( TurnRelayTest, TokenReturnsTheSeatOnlyToItsPrincipal )
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( join ) ) );
     _serverPeers.connect( 5, 33 ); // 다른 계정
-    SW_EXPECT_TRUE( _server.handleMessage( 5, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 5, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( -1, _server.findRoom( 7 )->_listSeat[0]._connectionID );
     _serverPeers.connect( 6, 11 ); // 같은 계정의 새 연결
-    SW_EXPECT_TRUE( _server.handleMessage( 6, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 6, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( 6, _server.findRoom( 7 )->_listSeat[0]._connectionID );
 }
 
@@ -596,7 +597,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
     join._roomID = 7;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( join ) ) );
-    SW_EXPECT_TRUE( server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( server.findRoom( 7 ) == nullptr );
     SW_EXPECT_TRUE( peers._listSent.empty() );
 }
@@ -804,12 +805,12 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LateMessagesOfThePreviousRoomAreIgnored )
     lateAction._action     = makeAction( 9 );
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Action>( lateAction ) ) );
-    SW_EXPECT_TRUE( _server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     TurnRoomBody lateLeave;
     lateLeave._roomID     = 7;
     lateLeave._generation = firstGeneration;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Leave>( lateLeave ) ) );
-    SW_EXPECT_TRUE( _server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     poll();
     SW_EXPECT_TRUE( _server.findRoom( 7 )->_listAction.empty() );
     SW_EXPECT_EQUAL( _server.findRoom( 7 )->_listSeat[0]._connectionID, 0 );
@@ -821,9 +822,9 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LateMessagesOfThePreviousRoomAreIgnored )
     lateApplied._generation = firstGeneration;
     lateApplied._action     = makeAction( 9 );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Applied>( lateApplied ) ) );
-    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Closed>( lateLeave ) ) );
-    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( relay( 0 ).getActions().empty() );
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), 0 );
 

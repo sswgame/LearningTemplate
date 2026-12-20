@@ -12,6 +12,7 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestHousingReplication )
@@ -351,13 +352,13 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         body.writeVarInt( 0 );
         body.writeFloat( 0.0f );
         body.writeBool( false );
-        SW_EXPECT_TRUE( rig._server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+        SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         BitWriter& badOp = writer.begin( NetHousingMessage::kEdit );
         badOp.writeBits( 0, 8 ); // 월드 세대
         badOp.writeVarUint( 2u );
         badOp.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
         badOp.writeBits( 7u, 3 );
-        SW_EXPECT_TRUE( rig._server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+        SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._editCount );
     }
 }
@@ -620,7 +621,7 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     badReply.writeVarUint( 7u );
     badReply.writeBits( 0xFFu, 8 );
     badReply.writeVarUint( 0u );
-    SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 
     HousingPlotSnapshotBody chunk;
     chunk._plotHash  = 7;
@@ -629,11 +630,11 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     chunk._offset    = 2;
     chunk._chunk     = vector<uint8>{ 1, 2, 3 }; // 2 + 3 > 4 — 전체 밖이다
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( chunk ) ) );
-    SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 
     chunk._offset = 0;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( chunk ) ) );
-    const vector<uint8> listTruncated( writer.getBytes().begin(), writer.getBytes().end() - 1 );
+    const vector<uint8> listTruncated( NetMessageWriterTestAccess::getBytes( writer ).begin(), NetMessageWriterTestAccess::getBytes( writer ).end() - 1 );
     SW_EXPECT_TRUE( client.handleMessage( 0, listTruncated.data(), static_cast<int32>( listTruncated.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 }
 
@@ -651,7 +652,7 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
         claim.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
         claim.writeBits( static_cast<uint32>( HousingEditOp::Claim ), 3 );
         claim.writeVarUint( 99u ); // 차지에는 꼬리가 없다
-        SW_EXPECT_TRUE( rig._server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+        SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._editCount );
     }
 
@@ -669,13 +670,13 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
         return delta;
     };
     (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Count ), 0 ).writeVarUint( 0u );
-    SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
     (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Self ), uint64{ 1 } << 30 );
-    SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
     BitWriter& trailing = writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Self ), 0 );
     trailing.writeVarUint( 0u );    // 새로 · 바뀐 배치 수
     trailing.writeBits( 0xFFu, 8 ); // 남는 바이트
-    SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 }
 
 SW_TEST_FILE_END()

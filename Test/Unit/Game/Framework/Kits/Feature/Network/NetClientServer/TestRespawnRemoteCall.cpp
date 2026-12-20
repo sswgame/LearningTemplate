@@ -13,6 +13,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 
 SW_TEST_FILE_BEGIN( TestRespawnRemoteCall )
@@ -184,7 +185,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     writer.writeVarUint( 2u );
     writer.writeVarInt( 99 ); // 등록되지 않은 `RespawnPolicyKind`
     writer.writeVarInt( 0 );
-    const vector<uint8>& bytes = messageWriter.getBytes();
+    const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
     (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered );
     SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._invokedCount );
     SW_EXPECT_EQUAL( 0, rig._serverTarget._resultCount );

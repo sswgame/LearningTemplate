@@ -424,9 +424,9 @@ namespace sw
     {
         // ArgumentList.xxx 한 줄이 열거 멤버 하나와 _listArgument 원소 하나를 같은 순서로 만든다(initialize 가 줄마다
         // 그 일치를 assert 한다). 그래서 이름을 만들어 해시할 필요가 없다. Count 나 initialize 이전의 조회는 여기서
-        // nullptr 로 걸러진다.
+        // nullptr 로 걸러진다. 열거 줄 뒤에는 층이 등록한 인자 · 더한 인자가 이어지므로 Count 이상은 크기만으로 못 거른다.
         const size_t argumentIndex = static_cast<size_t>( argument );
-        if ( _listArgument.size() <= argumentIndex )
+        if ( argumentIndex >= static_cast<size_t>( CommandLineArgument::Count ) || _listArgument.size() <= argumentIndex )
             return nullptr;
 
         return &_listArgument[argumentIndex];
