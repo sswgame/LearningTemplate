@@ -147,29 +147,12 @@ namespace sw
                 packet._canvas._markerView = markers.getGPUMarkerView();
             }
         }
-        // 개발 겹치기(디버그 HUD)는 화면 UI 와 다른 목록이다 — 렌더러가 사진 캡처를 읽은 뒤에 화면에 합친다. 주 출력이 호스트 렌더 타깃(에디터 게임 뷰)이면
-        // 그 타깃(에디터 UI 캡처 · 게임 뷰 사진이 읽는다)에 그리지 않고 자기 렌더 텍스처로 싣는다 — 에디터가 게임 뷰 위에 겹치고, 에디터 UI 캡처는 그 텍스처를 빼고 다시 그린다.
-        const UICanvasOutput* const pDevOverlay       = bUIReady ? &pUISystem->getPaintState().getDevOverlay() : nullptr;
-        const bool                  bSubmitDevOverlay = bSceneMain == false && pDevOverlay != nullptr && pDevOverlay->getCanvas().isEmpty() == false;
-        if ( bSubmitDevOverlay && packet._outputRenderTarget == nullptr )
-        {
-            packet._canvas._pDevOverlay        = pDevOverlay->getSharedCanvas();
-            packet._canvas._devOverlayRevision = pDevOverlay->getRevision();
-        }
-        else if ( bSubmitDevOverlay )
-        {
-            CanvasTargetDrawList& target = packet._canvas._listTarget.emplace_back();
-            target._targetPath           = hashed_string( CanvasFrameData::kDevOverlayTargetPath );
-            target._list                 = pDevOverlay->getCanvas(); // 에디터 게임 뷰에서만 드는 사본(개발 도구가 떠 있을 때)
-            target._clearColor           = float4{};
-            target._contentRevision      = pDevOverlay->getRevision();
-        }
         if ( bUIReady )
         {
             engine::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._listTarget ); // 월드 공간 UI 의 렌더 텍스처
             engine::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._listTarget );     // 화면 스택 밖 화면(에디터 UI 미리보기)
         }
-        // 개발 겹치기(디버그 드로우 · 테스트 그림 — 개발 도구가 `SW_CANVAS_OVERLAY` 로 등록한다)를 등록이 밝힌 층(주 출력 UI 위 · 개발 겹치기 층)에 칠한다. 등록이 없으면(배포본) 값도 만들지 않는다.
+        // 개발 겹치기(디버그 HUD · 디버그 드로우 · 테스트 그림 — 개발 도구가 `SW_CANVAS_OVERLAY` 로 등록한다)를 등록이 밝힌 층(주 출력 UI 위 · 개발 겹치기 층)에 칠한다. 등록이 없으면(배포본) 값도 만들지 않는다.
         // 글리프 캐시의 프레임 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 래스터화 예산이 되살아나지 않는다). 캐시가 없으면 글리프를 그리지 않으므로 값이 쓰이지 않는다.
         const bool bPaintOverlays = bSceneMain == false && CanvasOverlays::getCount() > 0 && pRHI != nullptr && pRHI->hasDevice();
         if ( bPaintOverlays )

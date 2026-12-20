@@ -137,7 +137,7 @@ namespace sw
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_targetPath = targetPath;
-        ++pOffscreen->_revision; // 새 대상은 내용을 처음부터 받아야 한다
+        pOffscreen->_output.bumpRevision(); // 새 대상은 내용을 처음부터 받아야 한다
     }
 
     void UIOffscreenScreensSubsystem::setNavigationMode( UIScreenHandle handle, bool bNavigationMode )
@@ -204,14 +204,10 @@ namespace sw
                 paint._textRevision       = textRevision;
             }
             (void)UILayoutPass::update( tree, layout );
-            offscreen._scratch.clear();
-            offscreen._scratch._targetSize = viewport._physicalSize;
-            CanvasPainter painter( offscreen._scratch, viewport._uiScale );
-            (void)UIPaintContext::paint( tree, paint, painter, offscreen._scratch );
-            if ( offscreen._scratch.isSameContent( offscreen._canvas ) )
-                continue;
-            std::swap( offscreen._canvas, offscreen._scratch );
-            ++offscreen._revision;
+            CanvasDrawList& target = offscreen._output.beginPaint( viewport._physicalSize );
+            CanvasPainter   painter( target, viewport._uiScale );
+            (void)UIPaintContext::paint( tree, paint, painter, target );
+            offscreen._output.endPaint();
         }
     }
 
@@ -224,10 +220,10 @@ namespace sw
                 continue;
             CanvasTargetDrawList& target = inoutListTarget.emplace_back();
             target._targetPath           = offscreen._targetPath;
-            target._list                 = offscreen._canvas;
+            target._list                 = offscreen._output.getCanvas();
             target._list._targetSize     = offscreen._viewport._physicalSize;
             target._clearColor           = float4{ 0.06f, 0.07f, 0.09f, 1.0f };
-            target._contentRevision      = offscreen._revision;
+            target._contentRevision      = offscreen._output.getRevision();
         }
     }
 } // namespace sw

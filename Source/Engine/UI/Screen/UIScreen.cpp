@@ -49,7 +49,7 @@ namespace sw
 
     bool UIScreen::canTakeFocus() const
     {
-        return _desc._bTakesFocus && _desc._layer != UILayer::HUD && _desc._layer != UILayer::Overlay && isDevOverlay() == false;
+        return _desc._bTakesFocus && _desc._layer != UILayer::HUD && _desc._layer != UILayer::Overlay;
     }
 
     const Widget* UIScreen::findFocusedWidget() const

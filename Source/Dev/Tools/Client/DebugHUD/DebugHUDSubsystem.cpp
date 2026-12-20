@@ -357,7 +357,6 @@ namespace sw
                 (void)root->addChild( std::move( panel ) );
 
                 UIScreenDef desc{};
-                desc._layer       = UILayer::DevOverlay; // 사진 · 골든 · 에디터 UI 캡처가 읽는 목록 밖에서 그린다(`UISubsystem` 이 따로 칠하고 렌더러가 캡처 뒤에 합친다)
                 desc._bTakesFocus = false;
                 desc._bShowCursor = false;
                 return sw::make_unique<DebugHUDScreen>( desc, std::move( root ), panelID, columnID );
@@ -663,8 +662,9 @@ namespace sw
 
 namespace sw
 {
-    DebugHUDSubsystem::DebugHUDSubsystem( UISubsystem& ui, UserSettingsSubsystem* pSettings )
+    DebugHUDSubsystem::DebugHUDSubsystem( UISubsystem& ui, DevOverlayScreensSubsystem& overlay, UserSettingsSubsystem* pSettings )
         : _pUI{ &ui }
+        , _pOverlay{ &overlay }
         , _pSettings{ pSettings }
         , _toggleAction{ kToggleActionName }
         , _screen{}
@@ -689,8 +689,8 @@ namespace sw
 
     span<const utf8* const> DebugHUDSubsystem::getSubsystemDependencies() const
     {
-        // UI 화면을 열고 설정을 쓴다 — 둘보다 먼저 내려가야 화면을 닫을 수 있다.
-        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        // UI 화면과 개발 화면을 열고 설정을 쓴다 — 셋보다 먼저 내려가야 화면을 닫을 수 있다.
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, DevOverlayScreensSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -702,6 +702,7 @@ namespace sw
             _profilerRequest.set( engine::getSubsystem<FrameProfilerSubsystem>(), false );
         _profilerRequest = FrameProfilerEnableRequest{}; // 엔진이 먼저 내려갔으면 프로파일러도 없다
         _pUI             = nullptr;
+        _pOverlay        = nullptr;
         _pSettings       = nullptr;
     }
 
@@ -907,7 +908,7 @@ namespace sw
     {
         if ( bShowScreen )
         {
-            _screen = UIOwnedScreen( *_pUI, _pUI->pushScreen( DebugHUDScreen::create() ) );
+            _screen = _pOverlay->open( DebugHUDScreen::create() ); // 사진 · 골든 · 에디터 UI 캡처가 읽는 게임 UI 스택 밖에 둔다
             return;
         }
         _screen.reset();

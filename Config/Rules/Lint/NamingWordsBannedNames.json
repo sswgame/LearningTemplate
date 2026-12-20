@@ -8820,6 +8820,9 @@
     "SharedAssetCacheDecl": "SharedAssetCacheDeclarationInfo — 형식 꼬리 Decl 금지 — 실행 중 읽는 정적 사실은 Info(NamingCpp Type suffixes)",
     "pushQuad": "appendQuad — 순서 있는 목록 끝에 잇기는 append(NamingCpp 동사 표, w-nm-dev 의 WaterSurfaceBuilder appendQuad 선례)",
     "usesBonesForHitDetection": "needsBonesWhenNotRendered — 처리기 기반이 전투 판정 개념을 이름에 담지 않게 한다: 화면 밖에서도 본이 갱신돼야 하는지 묻는 질의다",
+    "isDevOverlay": "DevOverlayScreensSubsystem — 개발 화면은 층 값으로 가르지 않고 게임 UI 스택 밖의 개발 화면 목록이 든다",
+    "paintDevOverlay": "DevOverlayScreensSubsystem::paint — 개발 화면은 스택 밖에서 캔버스 겹치기(SW_CANVAS_OVERLAY)로 칠한다",
+    "countGameScreens": "listScreen.size() — 스택에는 게임 화면뿐이라 따로 세지 않는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

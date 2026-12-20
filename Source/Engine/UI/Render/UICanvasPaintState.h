@@ -17,7 +17,7 @@ namespace sw
     /**
      * @class UICanvasOutput
      * @brief 그리기 목록 하나의 공유 출력입니다 — 칠하는 중인 목록, 낸 불변 목록, 그 전 목록(저장소 재사용), 내용 번호를 듭니다.
-     * @details 화면 UI 목록과 개발 겹치기 목록(`UIScreen::isDevOverlay`)이 같은 모양으로 쓴다. 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다.
+     * @details 화면 UI 목록과 오프스크린 화면 목록(`UIOffscreenScreensSubsystem`)이 같은 모양으로 쓴다. 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다.
      */
     class SW_API UICanvasOutput
     {
@@ -28,6 +28,8 @@ namespace sw
         CanvasDrawList& beginPaint( const float2& targetSize );
         /** @brief 칠한 목록이 낸 목록과 다를 때만 새 공유 목록으로 내고(맞바꾼다) 내용 번호를 올립니다. */
         void endPaint();
+        /** @brief 내용은 그대로 두고 번호만 올립니다. 목록을 받는 대상이 바뀌어 내용을 처음부터 받아야 할 때 씁니다. */
+        void bumpRevision() { ++_revision; }
 
         const CanvasDrawList&                   getCanvas() const { return *_pCanvas; }
         const shared_ptr<const CanvasDrawList>& getSharedCanvas() const { return _pCanvas; }
@@ -71,7 +73,7 @@ namespace sw
 
         // --- 그리기 목록 ---------------------------------------------------------------
         /**
-         * @brief 개발 겹치기 화면을 따로 칠한 뒤 게임 화면을 그리기 순서(@p listScreen)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
+         * @brief 화면을 그리기 순서(@p listScreen)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
          * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
          */
         void paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
@@ -106,23 +108,12 @@ namespace sw
         uint64                                  getCanvasRevision() const { return _canvas.getRevision(); }
         uint32                                  getDeferredGlyphCount() const { return _deferredGlyphCount; }
 
-        // --- 개발 겹치기 목록 ---------------------------------------------------------
-        /**
-         * @brief 개발 겹치기 화면(`UIScreen::isDevOverlay`, 디버그 HUD)의 목록입니다. 화면 UI 목록과 따로 칠하고 따로 싣는다. 렌더러가 사진 캡처를 읽은 뒤에 화면에 합친다.
-         * @details 그래서 사진 · 골든 · 에디터 UI 캡처에 들지 않는다. 겹치기 화면이 있는 프레임마다 다시 칠한다(재사용 판정 없음 — 개발 도구가 떠 있을 때만 드는 비용).
-         */
-        UICanvasOutput&       getDevOverlay() { return _devOverlay; }
-        const UICanvasOutput& getDevOverlay() const { return _devOverlay; }
-
     private:
         /** @brief 레이어마다의 숨김 요청 수에서 `_hiddenLayers` 를 다시 만듭니다. */
         void rebuildHiddenLayers();
-        /** @brief 개발 겹치기 화면(`UIScreen::isDevOverlay`)만 따로 칠해 개발 겹치기 목록을 냅니다. */
-        void paintDevOverlay( const vector<unique_ptr<UIScreen>>& listScreen, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
 
     private:
         UICanvasOutput            _canvas;                           ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)
-        UICanvasOutput            _devOverlay;                       ///< 개발 겹치기 화면의 그리기 목록(사진 캡처 뒤에 화면에 합친다)
         mutable UIPaintScratch    _paintScratch;                     ///< 그리기 순회 스크래치입니다. 칠하기 문맥으로 넘기고, 이 상태와 함께 사라집니다.
         vector<const WidgetTree*> _listPaintedTree;                  ///< 지난 그리기의 화면 트리 순서입니다(같고 모두 재사용이면 이어 붙이기를 건너뛴다).
         uint32                    _deferredGlyphCount;               ///< 지난 그리기가 래스터화 예산 때문에 미룬 글리프 수입니다.

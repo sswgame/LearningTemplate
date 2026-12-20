@@ -634,8 +634,7 @@ namespace sw
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
             const UILayer layer      = screen->getDesc()._layer;
-            const bool    bGameOwned = screen->isDevOverlay() == false && layer != UILayer::Overlay && layer != UILayer::Loading;
-            // 개발 겹치기는 개발 도구가 닫는다(게임 인스턴스 경계와 무관).
+            const bool    bGameOwned = layer != UILayer::Overlay && layer != UILayer::Loading;
             if ( bGameOwned == false && screen->_bClosing == SW_FALSE )
                 continue;
             screen->_bClosing = SW_TRUE;
@@ -650,7 +649,7 @@ namespace sw
     {
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
-            if ( screen->isDevOverlay() == false && screen->isClosing() == false )
+            if ( screen->isClosing() == false )
                 return "an open screen";
         }
         return _paintState.getHiddenLayers() == UILayerMask{} ? nullptr : "a layer hide request";
@@ -834,7 +833,7 @@ namespace sw
         uint32 count = 0;
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
-            count += screen->isDevOverlay() == false && screen->isClosing() == false && screen->canTakeFocus() ? 1u : 0u;
+            count += screen->isClosing() == false && screen->canTakeFocus() ? 1u : 0u;
         }
         return count;
     }

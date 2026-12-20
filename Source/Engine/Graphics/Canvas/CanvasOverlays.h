@@ -27,7 +27,7 @@ namespace sw
     enum class CanvasOverlayLayer : uint8
     {
         MainOutput, ///< 주 출력(UI 위) — 사진 캡처 · `<ExpectImage>` 골든에 든다. 그림 자체가 확인 대상일 때만 쓴다(캔버스 테스트 그림).
-        DevOverlay  ///< 개발 겹치기 층(디버그 HUD 와 같은 목록, `CanvasFrameData::getDevOverlay`). 사진 캡처 뒤에 화면에만 합친다. 개발 그림의 기본 자리다.
+        DevOverlay  ///< 개발 겹치기 층(`CanvasFrameData::getDevOverlay`). 사진 캡처 뒤에 화면에만 합친다. 디버그 HUD · 개발 콘솔 · 디버그 드로우 같은 개발 그림의 자리다.
     };
 
     /** @struct CanvasOverlayContext @brief 겹치기 하나에 넘기는 이번 프레임 값입니다(게임 스레드, 패킷을 채우는 동안만 유효). */
@@ -44,7 +44,7 @@ namespace sw
      * @brief 겹치기가 칠할 목록입니다. 층(`setLayer` — `CanvasOverlays::paintAll` 이 등록마다 맞춘다)마다 처음 `acquire` 할 때 그 층의 목록을 베껴 패킷에 싣고,
      *        같은 프레임의 다음 겹치기는 그 사본에 칠한다.
      * @details UI 목록은 공유 값이라 제자리에 칠하지 않는다. 칠하지 않는 프레임은 베끼지 않는다. 주 출력이 호스트 렌더 타깃(에디터 게임 뷰)이면 개발 겹치기 층은
-     *          그 타깃이 아니라 자기 렌더 텍스처 대상(`CanvasFrameData::kDevOverlayTargetPath`)에 칠한다 — 디버그 HUD 와 같은 길이다.
+     *          그 타깃이 아니라 자기 렌더 텍스처 대상(`CanvasFrameData::kDevOverlayTargetPath`)에 칠한다.
      */
     class SW_API CanvasOverlayTarget
     {
