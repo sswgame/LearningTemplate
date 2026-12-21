@@ -539,7 +539,7 @@ namespace sw
         _mapStream.erase( streamIt );
     }
 
-    void HTTP2Connection::failStream( [[maybe_unused]] uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, SecretBuffer& outBytes )
+    void HTTP2Connection::failStream( uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, SecretBuffer& outBytes )
     {
         const auto streamIt = _mapStream.find( streamID );
         if ( streamIt == _mapStream.end() )

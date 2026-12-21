@@ -345,7 +345,7 @@ namespace sw
 
     int32 JRPGParty::countAlive() const
     {
-        return VectorUtil::countIf( _listMember, []( const JRPGMember& member )
+        return ContainerUtil::countIf( _listMember, []( const JRPGMember& member )
         { return member.isAlive(); } );
     }
 

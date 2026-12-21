@@ -111,7 +111,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         // 실행기 줄은 다른 줄의 글을 옮겨 적을 수 있다(실패 보고) — 그 사건이 남은 것으로 치지 않는다.
-        return VectorUtil::containsIf( _listLogLine, [&]( const AutomationLogLine& line )
+        return ContainerUtil::containsIf( _listLogLine, [&]( const AutomationLogLine& line )
         { return line._bRunnerLine == SW_FALSE && string_view( line._message ).find( needle ) != string_view::npos; } );
     }
 

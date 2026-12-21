@@ -63,8 +63,8 @@ namespace sw
             template <typename TPredicate>
             [[nodiscard]] static bool containsPart( const ItemVisualCatalog& visuals, TPredicate predicate )
             {
-                return VectorUtil::containsIf( visuals.getVisuals(), [&predicate]( const ItemVisualDef& visual )
-                { return VectorUtil::containsIf( visual._listPart, predicate ); } );
+                return ContainerUtil::containsIf( visuals.getVisuals(), [&predicate]( const ItemVisualDef& visual )
+                { return ContainerUtil::containsIf( visual._listPart, predicate ); } );
             }
         };
     } // namespace
@@ -111,7 +111,7 @@ namespace sw
 
     bool AppearanceDatabase::isDataFile( string_view fileName )
     {
-        return VectorUtil::containsIf( AppearanceDatabaseInternal::kArrDataFile, [fileName]( const AppearanceDatabaseInternal::DataFile& file )
+        return ContainerUtil::containsIf( AppearanceDatabaseInternal::kArrDataFile, [fileName]( const AppearanceDatabaseInternal::DataFile& file )
         { return fileName == file._pFileName; } );
     }
 
@@ -318,7 +318,7 @@ namespace sw
 
     bool AppearanceDatabase::isPartDeclared( const hashed_string& part ) const
     {
-        return VectorUtil::containsIf( _content._visuals.getVisuals(), [&part]( const ItemVisualDef& visual )
+        return ContainerUtil::containsIf( _content._visuals.getVisuals(), [&part]( const ItemVisualDef& visual )
         { return visual.findPart( part ) != nullptr; } );
     }
 

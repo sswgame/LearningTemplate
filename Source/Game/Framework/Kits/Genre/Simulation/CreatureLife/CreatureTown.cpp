@@ -752,7 +752,7 @@ namespace sw
             return false;
 
         // 생물: 종마다 하나이고(찾기는 앞의 것만 돌려준다), 서식지와 집은 실제로 있으며, 집은 그 생물을 입주자로 적었다.
-        const bool bUnknownSpecies = VectorUtil::containsIf( _listCreature, [this]( const TownCreature& creature )
+        const bool bUnknownSpecies = ContainerUtil::containsIf( _listCreature, [this]( const TownCreature& creature )
         { return _pCatalog->findSpecies( creature._speciesID ) == nullptr; } );
         if ( bUnknownSpecies || VectorUtil::findDuplicateBy<&TownCreature::_speciesID>( _listCreature ) != nullptr )
             return false;
@@ -775,7 +775,7 @@ namespace sw
             if ( creature._house >= 0 && VectorUtil::contains( _listHouse[static_cast<size_t>( creature._house )]._listResident, creature._speciesID ) == false )
                 return false;
         }
-        const bool bOverCapacity = VectorUtil::containsIf( _listHabitat, [this]( const HabitatInstance& habitat )
+        const bool bOverCapacity = ContainerUtil::containsIf( _listHabitat, [this]( const HabitatInstance& habitat )
         { return countResidents( habitat._id ) > _pCatalog->findHabitat( habitat._habitatID )->_capacity; } );
         if ( bOverCapacity )
             return false;
@@ -786,7 +786,7 @@ namespace sw
             const CreatureHouse& house = _listHouse[static_cast<size_t>( houseIndex )];
             if ( static_cast<int32>( house._listResident.size() ) > house._capacity || VectorUtil::findDuplicate( house._listResident ) != nullptr )
                 return false;
-            const bool bForeignResident = VectorUtil::containsIf( house._listResident, [this, houseIndex]( const hashed_string& resident )
+            const bool bForeignResident = ContainerUtil::containsIf( house._listResident, [this, houseIndex]( const hashed_string& resident )
             {
                 const TownCreature* pCreature = findCreature( resident );
                 return pCreature == nullptr || pCreature->_house != houseIndex;
@@ -795,7 +795,7 @@ namespace sw
                 return false;
         }
 
-        const bool bEmptyRequest = VectorUtil::containsIf( _listOpenRequest, []( const hashed_string& questID )
+        const bool bEmptyRequest = ContainerUtil::containsIf( _listOpenRequest, []( const hashed_string& questID )
         { return questID.empty(); } );
         return bEmptyRequest == false && VectorUtil::findDuplicate( _listOpenRequest ) == nullptr;
     }

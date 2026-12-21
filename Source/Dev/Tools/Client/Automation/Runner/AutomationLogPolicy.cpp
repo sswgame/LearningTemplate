@@ -57,7 +57,7 @@ namespace sw
             if ( string_view( pRunnerID ) == id )
                 return true;
         }
-        return VectorUtil::containsIf( _listExpectedID, [&]( const string& expected )
+        return ContainerUtil::containsIf( _listExpectedID, [&]( const string& expected )
         { return string_view( expected ) == id; } );
     }
 

@@ -89,7 +89,7 @@ namespace sw
         const MonsterHuntMutagenDef* pMutagen  = mutagenID.empty() == false ? _pCatalog->findMutagen( mutagenID ) : nullptr;
         if ( pMutagen == nullptr || pMutagen->_color.empty() )
             return 0;
-        return VectorUtil::countIf( _listGroup[static_cast<size_t>( group )]._listSkill, [this, pMutagen]( const hashed_string& skillID )
+        return ContainerUtil::countIf( _listGroup[static_cast<size_t>( group )]._listSkill, [this, pMutagen]( const hashed_string& skillID )
         { return skillID.empty() == false && _pCatalog->getSkillColor( skillID ) == pMutagen->_color; } );
     }
 

@@ -1599,7 +1599,7 @@ namespace sw
     bool TextureCache::wasLayerBakedAfter( string_view albedoTarget, uint32 serial ) const
     {
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
-        return VectorUtil::containsIf( _impl->_listBakedTarget, [serial, albedoTarget]( const pair<string, uint32>& baked )
+        return ContainerUtil::containsIf( _impl->_listBakedTarget, [serial, albedoTarget]( const pair<string, uint32>& baked )
         { return baked.second > serial && StringUtil::equals( baked.first, albedoTarget ); } );
     }
 

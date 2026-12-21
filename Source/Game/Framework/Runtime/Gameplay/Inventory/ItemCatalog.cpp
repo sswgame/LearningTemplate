@@ -136,7 +136,7 @@ namespace sw
                     }
                     if ( pType == nullptr )
                     {
-                        if ( VectorUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemOpaqueFragment& opaque )
+                        if ( ContainerUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemOpaqueFragment& opaque )
                         { return XMLNode::isSameName( opaque._elementName.c_str(), child.getName() ); } ) )
                         {
                             context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), child.getName() );
@@ -146,7 +146,7 @@ namespace sw
                         outDef._listOpaqueFragment.push_back( ItemOpaqueFragment{ string( child.getName() ), child.toString() } );
                         continue;
                     }
-                    if ( VectorUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
+                    if ( ContainerUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
                     { return slot._pType == pType; } ) )
                     {
                         context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), pType->_pElementName );
@@ -173,7 +173,7 @@ namespace sw
 
     bool ItemDef::hasTagUnder( TagID parentTag ) const
     {
-        return VectorUtil::containsIf( _listTag, [&]( const TagID& ownTag )
+        return ContainerUtil::containsIf( _listTag, [&]( const TagID& ownTag )
         { return ownTag.isSubtagOf( parentTag ); } );
     }
 

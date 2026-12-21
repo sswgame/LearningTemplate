@@ -604,7 +604,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::hasConnectedPlayer() const
     {
-        return VectorUtil::containsIf( _listServerPawn, []( const ServerPawn& pawn )
+        return ContainerUtil::containsIf( _listServerPawn, []( const ServerPawn& pawn )
         { return pawn._connectionID >= 0; } );
     }
 

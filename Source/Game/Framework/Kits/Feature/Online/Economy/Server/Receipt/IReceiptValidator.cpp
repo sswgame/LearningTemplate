@@ -41,13 +41,13 @@ namespace sw
 
     bool ReceiptValidatorRegistry::hasDevelopmentValidator() const
     {
-        return VectorUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
         { return pValidator->isDevelopmentOnly(); } );
     }
 
     bool ReceiptValidatorRegistry::needsExternalLinks() const
     {
-        return VectorUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
         { return pValidator->getBuyerRule()._binding == ReceiptBuyerBinding::LinkedLogin; } );
     }
 
@@ -148,7 +148,7 @@ namespace sw
 
     bool ReceiptValidatorRegistry::usesDeliveryConfirmation() const
     {
-        return VectorUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
         { return pValidator->usesDeliveryConfirmation(); } );
     }
 

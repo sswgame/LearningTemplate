@@ -256,7 +256,7 @@ namespace sw
 
     bool MaterialXML::isRenderStateAttribute( const utf8* pName )
     {
-        return VectorUtil::containsIf( FixedRenderState::StaticType()->getPropertiesWithBase(), [pName]( const PropertyInfo& prop )
+        return ContainerUtil::containsIf( FixedRenderState::StaticType()->getPropertiesWithBase(), [pName]( const PropertyInfo& prop )
         { return XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ); } );
     }
 

@@ -247,7 +247,7 @@ namespace sw
     {
         if ( _meshLoad.isLoading() )
             return true;
-        return VectorUtil::containsIf( _listPartLoad, []( const MeshHandle& load )
+        return ContainerUtil::containsIf( _listPartLoad, []( const MeshHandle& load )
         { return load.isLoading(); } );
     }
 

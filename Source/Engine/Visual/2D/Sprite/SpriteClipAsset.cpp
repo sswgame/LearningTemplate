@@ -190,7 +190,7 @@ namespace sw
 
     bool SpriteClipAsset::usesLibrary() const
     {
-        return VectorUtil::containsIf( _listFrame, []( const SpriteClipFrame& frame )
+        return ContainerUtil::containsIf( _listFrame, []( const SpriteClipFrame& frame )
         { return frame.usesLibrary(); } );
     }
 

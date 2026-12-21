@@ -90,7 +90,7 @@ namespace sw
 
         /**
          * @brief @p predicate 가 true 인 원소가 있으면 true 입니다(언리얼 `TArray::ContainsByPredicate` · C++ `std::any_of`). 순차 컨테이너와 맵 · 집합이 함께 쓴다.
-         * @details 맵의 원소는 키 · 값 쌍이다. 순차 컨테이너의 `VectorUtil::containsIf` 도 이 함수다.
+         * @details 맵의 원소는 키 · 값 쌍이다. 배열 · `vector` 도 이 함수를 쓴다.
          */
         template <typename TContainer, typename TPredicate>
         [[nodiscard]] static bool containsIf( const TContainer& container, TPredicate predicate )
@@ -103,7 +103,7 @@ namespace sw
             return false;
         }
 
-        /** @brief @p predicate 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 맵의 원소는 키 · 값 쌍이다. 순차 컨테이너의 `VectorUtil::countIf` 도 이 함수다. */
+        /** @brief @p predicate 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 맵의 원소는 키 · 값 쌍이다. 멤버 키 하나로 세면 `VectorUtil::countBy`. */
         template <typename TContainer, typename TPredicate>
         [[nodiscard]] static int32 countIf( const TContainer& container, TPredicate predicate )
         {

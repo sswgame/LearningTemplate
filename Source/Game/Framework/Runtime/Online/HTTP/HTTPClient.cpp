@@ -436,7 +436,7 @@ namespace sw
         session._mapDeadline.clear();
     }
 
-    void HTTPClient::removeSessionLocked( [[maybe_unused]] uint64 sessionID )
+    void HTTPClient::removeSessionLocked( uint64 sessionID )
     {
         const auto sessionIt = _mapSession.find( sessionID );
         if ( sessionIt == _mapSession.end() )
@@ -450,7 +450,7 @@ namespace sw
         _mapSession.erase( sessionIt );
     }
 
-    void HTTPClient::failImmediately( [[maybe_unused]] uint64 requestID, const utf8* pFailure )
+    void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )
     {
         addDoneLocked( HTTPClientResponse::makeTransportFailed( requestID, pFailure ) );
     }

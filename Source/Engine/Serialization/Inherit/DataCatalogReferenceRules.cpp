@@ -137,7 +137,7 @@ namespace sw
                     const string_view name    = attribute.getName();
                     const auto        isNamed = [name]( string_view known )
                     { return hashed_string::matchesWrittenName( name, known ); };
-                    if ( VectorUtil::containsIf( listRequired, isNamed ) == false && VectorUtil::containsIf( listOptional, isNamed ) == false )
+                    if ( ContainerUtil::containsIf( listRequired, isNamed ) == false && ContainerUtil::containsIf( listOptional, isNamed ) == false )
                     {
                         issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> has an unknown attribute '%#'", row.getName(), name );
                         bValid = false;
@@ -323,7 +323,7 @@ namespace sw
         {
             if ( Internal::validateKeyRowAttributes( row, listRequired, listOptional, issues ) == false )
                 return false;
-            if ( VectorUtil::containsIf( inoutList, [&made, &isSame]( const TRow& other )
+            if ( ContainerUtil::containsIf( inoutList, [&made, &isSame]( const TRow& other )
             { return isSame( other, made ); } ) )
             {
                 Internal::reportRepeatedRow( row, issues );
@@ -515,25 +515,25 @@ namespace sw
 
     bool DataCatalogReferenceRules::hasRulesFor( string_view rootName ) const
     {
-        return VectorUtil::containsIf( _listRule, [rootName]( const DataCatalogReferenceRule& rule )
+        return ContainerUtil::containsIf( _listRule, [rootName]( const DataCatalogReferenceRule& rule )
         { return rule._rootName == rootName; } );
     }
 
     bool DataCatalogReferenceRules::isCookedRoot( string_view rootName ) const
     {
-        return VectorUtil::containsIf( _listCookedRoot, [rootName]( const string& root )
+        return ContainerUtil::containsIf( _listCookedRoot, [rootName]( const string& root )
         { return root == rootName; } );
     }
 
     bool DataCatalogReferenceRules::isCookedRootMentioned( string_view text ) const
     {
-        return VectorUtil::containsIf( _listCookedRoot, [text]( const string& root )
+        return ContainerUtil::containsIf( _listCookedRoot, [text]( const string& root )
         { return DataCatalogReferencesInternal::isElementMentioned( text, root ); } );
     }
 
     bool DataCatalogReferenceRules::isRootMentioned( string_view text ) const
     {
-        return VectorUtil::containsIf( _listRule, [text]( const DataCatalogReferenceRule& rule )
+        return ContainerUtil::containsIf( _listRule, [text]( const DataCatalogReferenceRule& rule )
         { return DataCatalogReferencesInternal::isElementMentioned( text, rule._rootName ); } );
     }
 
@@ -670,7 +670,7 @@ namespace sw
         // 표마다 이름 칸만 다르다 — 칸 포인터를 받아 한 식으로 훑는다.
         const auto isMentionedIn = [text]( const auto& listRow, const auto pNameField )
         {
-            return VectorUtil::containsIf( listRow, [text, pNameField]( const auto& row )
+            return ContainerUtil::containsIf( listRow, [text, pNameField]( const auto& row )
             { return DataCatalogReferencesInternal::isElementMentioned( text, row.*pNameField ); } );
         };
         return isMentionedIn( _rules.getKeyTargets(), &DataCatalogKeyTarget::_catalog ) || isMentionedIn( _rules.getFieldRows(), &DataCatalogKeyField::_owner ) || isMentionedIn( _rules.getStructRows(), &DataCatalogKeyStruct::_owner ) || isMentionedIn( _rules.getDerivedRows(), &DataCatalogKeyDerived::_type ) || isMentionedIn( _rules.getElementRows(), &DataCatalogKeyElement::_catalog );

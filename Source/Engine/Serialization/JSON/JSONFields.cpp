@@ -133,7 +133,7 @@ namespace sw
         vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
+            if ( ContainerUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
             { return object.matchesKey( key, handRead ); } ) )
                 continue;
             size_t propIndex = 0;
@@ -259,7 +259,7 @@ namespace sw
         for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
         {
             const string& keyName   = listKeyName[propIndex];
-            const bool    bHandRead = listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) || VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
+            const bool    bHandRead = listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) || ContainerUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
                { return hashed_string::matchesWrittenName( keyName, handRead ); } );
             if ( listWritten[propIndex] != 0 || bHandRead )
                 continue;
@@ -305,7 +305,7 @@ namespace sw
         bool bKnown = true;
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::containsIf( listKnownKey, [&object, &key]( string_view known )
+            if ( ContainerUtil::containsIf( listKnownKey, [&object, &key]( string_view known )
             { return object.matchesKey( key, known ); } ) )
                 continue;
             SW_LOG_ERROR_ID( "JSONFields.UnknownKey", "%#: unknown key '%#'", sourceName, key );

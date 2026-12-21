@@ -191,7 +191,7 @@ namespace sw
 
     int32 ActionCombatRoom::getAliveEnemyCount() const
     {
-        return VectorUtil::countIf( _listCombatant, []( const Combatant& combatant )
+        return ContainerUtil::countIf( _listCombatant, []( const Combatant& combatant )
         { return combatant._bAlive == SW_TRUE; } );
     }
 

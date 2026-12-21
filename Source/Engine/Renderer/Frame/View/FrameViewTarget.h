@@ -307,7 +307,7 @@ namespace sw
         /** @brief 기록 첨부 하나라도 이번 프레임에 쌓였으면 true 입니다(시간 누적 — 사진 앞 정착이 기다린다). */
         bool hasWrittenAttachmentHistory() const
         {
-            return VectorUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
+            return ContainerUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
             { return attachmentHistory._history.isWritten(); } );
         }
         /**
@@ -316,7 +316,7 @@ namespace sw
          */
         bool hasRestartedAttachmentHistory() const
         {
-            return VectorUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
+            return ContainerUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
             { return attachmentHistory._history.isWritten() && attachmentHistory._history.isReset(); } );
         }
         /** @brief 이번 프레임에 이 뷰를 그리지 않습니다 — 다음에 그리는 프레임은 시간 누적 기록을 버립니다. */

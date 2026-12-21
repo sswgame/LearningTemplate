@@ -189,13 +189,6 @@ namespace sw
             return nullptr;
         }
 
-        /** @brief `predicate` 가 true 인 원소가 있으면 true 입니다(언리얼 `TArray::ContainsByPredicate`). 몸통은 맵도 받는 `ContainerUtil::containsIf` 다. */
-        template <typename TVector, typename TPredicate>
-        [[nodiscard]] static bool containsIf( const TVector& list, TPredicate predicate )
-        {
-            return ContainerUtil::containsIf( list, predicate );
-        }
-
         /**
          * @brief `value` 와 같은 첫 원소의 인덱스입니다. 없으면 빈 값입니다(언리얼 `TArray::Find`). `findIndexBy` 는 멤버 키로 찾고, 이것은 원소 값 자체로 찾습니다.
          * @details 번호를 `uint32` 로 들고 다니는 표(본 · 채널 번호)는 `findIndex<uint32>( list, value )` 로 그 형식을 바로 받습니다. 호출부마다 손 루프와 `static_cast` 를 두지 않는다.
@@ -374,15 +367,8 @@ namespace sw
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static int32 countBy( const TVector& list, const TValue& value )
         {
-            return countIf( list, [&value]( const auto& element )
+            return ContainerUtil::countIf( list, [&value]( const auto& element )
             { return std::invoke( Member, element ) == value; } ); // 다른 `…By` 와 같이 멤버 함수 키도 받는다
-        }
-
-        /** @brief `predicate` 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 키가 비트 필드라 멤버 포인터로 못 넘기거나 조건이 둘 이상이면 `countBy` 대신 씁니다. */
-        template <typename TVector, typename TPredicate>
-        [[nodiscard]] static int32 countIf( const TVector& list, TPredicate predicate )
-        {
-            return ContainerUtil::countIf( list, std::move( predicate ) );
         }
 
         /**
@@ -564,7 +550,7 @@ namespace sw
         {
             std::reverse( std::begin( list ), std::end( list ) );
         }
-        /** @brief 모든 원소가 `predicate` 를 만족하면 true 입니다. 빈 목록은 true 입니다(`containsIf` 는 빈 목록에서 false). 앞에서부터 보다가 첫 false 에서 멈춥니다. */
+        /** @brief 모든 원소가 `predicate` 를 만족하면 true 입니다. 빈 목록은 true 입니다(`ContainerUtil::containsIf` 는 빈 목록에서 false). 앞에서부터 보다가 첫 false 에서 멈춥니다. */
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static bool allOf( const TVector& list, TPredicate predicate )
         {

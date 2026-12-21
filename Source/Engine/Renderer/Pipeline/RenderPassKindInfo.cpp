@@ -43,7 +43,7 @@ namespace sw
     {
         if ( pTargetDesc == nullptr || RenderPassKindInfo::find( type ).writesVelocity() == false )
             return false;
-        return VectorUtil::containsIf( pTargetDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+        return ContainerUtil::containsIf( pTargetDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
         { return output._role == EngineTextureRole::Velocity; } );
     }
 

@@ -828,7 +828,7 @@ namespace sw
         for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
         {
             // 레이어 슬롯을 적지 않은 주 그래프는 채울 곳이 없다. 빠뜨린 자리를 짐작하지 않고 데이터 오류로 알린다.
-            const bool bSlotDeclared = VectorUtil::containsIf( _graph._listLayer, [&]( const AnimationGraphLayerDef& def )
+            const bool bSlotDeclared = ContainerUtil::containsIf( _graph._listLayer, [&]( const AnimationGraphLayerDef& def )
             { return def._slotName == linked->_slot; } );
             if ( bSlotDeclared == false )
             {
@@ -1203,7 +1203,7 @@ namespace sw
 
     bool SkeletalAnimatorComponent::hasSequencerOverride() const
     {
-        return VectorUtil::containsIf( _listSequencerOverride, []( const SequencerOverride& entry )
+        return ContainerUtil::containsIf( _listSequencerOverride, []( const SequencerOverride& entry )
         { return entry._weight > 0.0f; } );
     }
 

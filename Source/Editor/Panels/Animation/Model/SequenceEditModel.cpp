@@ -26,7 +26,7 @@ namespace sw::editor
             template <typename TEntry>
             [[nodiscard]] static bool isNameTaken( const vector<TEntry>& listEntry, string_view name )
             {
-                return VectorUtil::containsIf( listEntry, [name]( const TEntry& entry )
+                return ContainerUtil::containsIf( listEntry, [name]( const TEntry& entry )
                 { return name == entry._name; } );
             }
 

@@ -281,7 +281,7 @@ namespace sw
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
-                    if ( VectorUtil::containsIf( outListPin, [&pin]( const MaterialGraphInputInfo& existing )
+                    if ( ContainerUtil::containsIf( outListPin, [&pin]( const MaterialGraphInputInfo& existing )
                     { return existing._name == pin._name; } ) )
                         return "two inputs have the same name";
                     outListPin.push_back( pin );
@@ -487,7 +487,7 @@ namespace sw
                         {
                             if ( pKind->getRole() != MaterialGraphNodeRole::Custom )
                                 return pKind->findInputIndex( pin ).has_value();
-                            return bCustomPins == false || VectorUtil::containsIf( listCustomPin, [pin]( const MaterialGraphInputInfo& customPin )
+                            return bCustomPins == false || ContainerUtil::containsIf( listCustomPin, [pin]( const MaterialGraphInputInfo& customPin )
                             { return customPin._name == pin; } );
                         };
                         for ( const MaterialGraphLink& link : node._listLink )

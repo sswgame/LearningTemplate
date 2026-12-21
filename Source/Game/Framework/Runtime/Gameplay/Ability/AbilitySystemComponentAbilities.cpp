@@ -211,7 +211,7 @@ namespace sw
 
     uint32 AbilitySystemComponent::getAbilityCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _abilitySpecs, []( const unique_ptr<AbilitySpec>& pSpec )
+        return static_cast<uint32>( ContainerUtil::countIf( _abilitySpecs, []( const unique_ptr<AbilitySpec>& pSpec )
         { return pSpec->_bPendingRemove == SW_FALSE; } ) );
     }
 

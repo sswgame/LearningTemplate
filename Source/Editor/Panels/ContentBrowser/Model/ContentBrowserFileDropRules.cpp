@@ -20,7 +20,7 @@ namespace sw::editor
 
             static bool hasAcceptedExtension( string_view path, const vector<string>& listExtension )
             {
-                return VectorUtil::containsIf( listExtension, [path]( const string& extension )
+                return ContainerUtil::containsIf( listExtension, [path]( const string& extension )
                 { return PathText::hasExtension( path, extension ); } );
             }
         };

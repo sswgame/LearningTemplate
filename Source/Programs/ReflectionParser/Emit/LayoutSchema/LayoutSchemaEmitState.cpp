@@ -96,7 +96,7 @@ namespace sw
 
     void LayoutSchemaEmitState::addEnum( const ParsedLayoutEnum& enumInfo )
     {
-        const bool bListed = VectorUtil::containsIf( _tables._listEnum, [&enumInfo]( const ParsedLayoutEnum* pEnum )
+        const bool bListed = ContainerUtil::containsIf( _tables._listEnum, [&enumInfo]( const ParsedLayoutEnum* pEnum )
         { return pEnum->_fullyQualifiedName == enumInfo._fullyQualifiedName; } );
         if ( bListed == false )
             _tables._listEnum.push_back( &enumInfo );
@@ -506,7 +506,7 @@ namespace sw
                     return false;
                 if ( VectorUtil::contains( state._listInlineFqn, pNested->_fullyQualifiedName ) )
                     return false;
-                const bool bHasPrivateField = VectorUtil::containsIf( pNested->_listProperty, []( const ParsedPropertyInfo& prop )
+                const bool bHasPrivateField = ContainerUtil::containsIf( pNested->_listProperty, []( const ParsedPropertyInfo& prop )
                 { return prop._bTransient == SW_FALSE && prop._bPublic == SW_FALSE; } );
                 return bHasPrivateField == false;
             }

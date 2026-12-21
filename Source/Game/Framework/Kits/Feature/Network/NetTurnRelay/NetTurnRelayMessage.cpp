@@ -50,7 +50,7 @@ namespace sw
             /** @brief 자리 하나라도 연결이 붙어 있으면 true 입니다. */
             static bool isAnyConnected( const TurnRoom& room )
             {
-                return VectorUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
+                return ContainerUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
                 { return seat._connectionID >= 0; } );
             }
 
@@ -247,7 +247,7 @@ namespace sw
         VectorUtil::removeIf( _listRoom, [this, now]( const TurnRoom& room )
         {
             const bool     bConnected = TurnRelayInternal::isAnyConnected( room );
-            const bool     bHeld      = VectorUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
+            const bool     bHeld      = ContainerUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
                      { return seat._token != 0; } ); // 끊긴 사람이 토큰으로 돌아올 수 있다(스스로 떠난 자리는 토큰이 없다)
             const bool     bFinished  = room._bFinished != SW_FALSE;
             const bool     bUnused    = bConnected == false && ( bFinished || room._bStarted == SW_FALSE || bHeld == false ); // 돌아올 판이 없다

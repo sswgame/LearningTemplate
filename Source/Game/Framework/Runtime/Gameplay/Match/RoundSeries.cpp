@@ -128,7 +128,7 @@ namespace sw
         if ( VectorUtil::isValidIndex( listRoundScore, participant ) == false )
             return 0;
         const int32 score = listRoundScore[static_cast<size_t>( participant )];
-        return 1 + VectorUtil::countIf( listRoundScore, [score]( const int32 other )
+        return 1 + ContainerUtil::countIf( listRoundScore, [score]( const int32 other )
         { return other > score; } );
     }
 

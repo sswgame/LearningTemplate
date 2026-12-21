@@ -448,7 +448,7 @@ namespace sw
     {
         if ( isArgumentProvided( CommandLineArgument::UNATTENDED ) )
             return true;
-        return VectorUtil::containsIf( _listArgument, []( const ArgumentRecord& argument )
+        return ContainerUtil::containsIf( _listArgument, []( const ArgumentRecord& argument )
         { return argument._bUnattendedRun != SW_FALSE && argument._bParsed != SW_FALSE; } );
     }
 

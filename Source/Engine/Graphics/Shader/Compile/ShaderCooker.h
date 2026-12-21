@@ -70,7 +70,7 @@ namespace sw
          */
         [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& setReachedAsset )
         {
-            return VectorUtil::containsIf( listOrigin, [&setReachedAsset]( const OriginAssets& pGroup )
+            return ContainerUtil::containsIf( listOrigin, [&setReachedAsset]( const OriginAssets& pGroup )
             {
                 return VectorUtil::allOf( *pGroup, [&setReachedAsset]( const string& originAsset )
                 { return ContainerUtil::contains( setReachedAsset, originAsset ); } );

@@ -592,7 +592,7 @@ namespace sw
 
     bool UserSettingsSubsystem::hasPendingChanges() const
     {
-        return VectorUtil::containsIf( _listState, [&]( const SettingState& state )
+        return ContainerUtil::containsIf( _listState, [&]( const SettingState& state )
         { return state._bPending; } );
     }
 

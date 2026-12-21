@@ -289,7 +289,7 @@ namespace sw
 
     bool CameraPresetCatalog::isContextPreset( const hashed_string& id ) const
     {
-        return VectorUtil::containsIf( _listContext, [&id]( const CameraContextDef& context )
+        return ContainerUtil::containsIf( _listContext, [&id]( const CameraContextDef& context )
         { return VectorUtil::containsBy<&CameraContextMap::_to>( context._listMap, id ); } );
     }
 

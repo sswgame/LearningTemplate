@@ -233,7 +233,7 @@ namespace sw
 
     bool PairedAnimationSystem::isParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const
     {
-        return VectorUtil::containsIf( _listSession, [&animator]( const unique_ptr<PairedAnimationSession>& session )
+        return ContainerUtil::containsIf( _listSession, [&animator]( const unique_ptr<PairedAnimationSession>& session )
         { return session->isPlaying() && session->hasParticipant( animator ); } );
     }
 } // namespace sw

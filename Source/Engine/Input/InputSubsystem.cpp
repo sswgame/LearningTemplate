@@ -1468,7 +1468,7 @@ namespace sw
 
     bool InputSubsystem::isOSDeviceInputBlocked() const
     {
-        return VectorUtil::containsIf( _listVirtualInput, []( const VirtualInputAttachment& attachment )
+        return ContainerUtil::containsIf( _listVirtualInput, []( const VirtualInputAttachment& attachment )
         { return attachment._bOSDeviceInputBlocked; } );
     }
 

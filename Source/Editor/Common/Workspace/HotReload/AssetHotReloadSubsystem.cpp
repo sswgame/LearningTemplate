@@ -161,7 +161,7 @@ namespace sw::editor
                 listExtension.reserve( listConfigured.size() );
                 for ( const string& extension : listConfigured )
                 {
-                    if ( VectorUtil::containsIf( listHandled, [&extension]( const string& handled )
+                    if ( ContainerUtil::containsIf( listHandled, [&extension]( const string& handled )
                     { return StringUtil::equals( handled, extension, TextCase::IgnoreCase ); } ) )
                     {
                         listExtension.push_back( extension );
@@ -777,7 +777,7 @@ namespace sw::editor
             ++_finishedImportCount;
             // 손 에셋을 덮게 되어 멈춘 원본 — 사람이 있는 실행이면 확인 창이 묻는다. 자동 실행은 잡이 남긴 오류 로그가 실패 보고다.
             const bool bAskOverwrite = itemResult._listOverwriteTarget.empty() == false && index < _runningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
-                                       VectorUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
+                                       ContainerUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
             { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
             {

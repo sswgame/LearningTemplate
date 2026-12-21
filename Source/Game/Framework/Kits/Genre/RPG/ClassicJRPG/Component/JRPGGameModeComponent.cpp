@@ -171,7 +171,7 @@ namespace sw
     {
         if ( isInBattle() == false )
             return 0;
-        return VectorUtil::countIf( getBattle().getEnemies(), []( const JRPGEnemyState& enemy )
+        return ContainerUtil::countIf( getBattle().getEnemies(), []( const JRPGEnemyState& enemy )
         { return enemy.isAlive(); } );
     }
 

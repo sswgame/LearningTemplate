@@ -550,7 +550,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     SW_REQUIRE_TRUE( toon.load( AssetID{ "engine/pipeline/forwardtoonpipeline.xml" }, SerializeFormat::XML ) );
     SW_EXPECT_EQUAL( string( "ForwardToonPipeline" ), toon.getDesc()._name );
     const vector<RenderGraphPassDesc>& listPass = toon.getDesc()._listPass;
-    SW_EXPECT_FALSE( VectorUtil::containsIf( listPass, []( const RenderGraphPassDesc& pass )
+    SW_EXPECT_FALSE( ContainerUtil::containsIf( listPass, []( const RenderGraphPassDesc& pass )
     { return pass._name == hashed_string( "DepthOfField" ); } ) );
     const RenderGraphPassDesc* pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
     { return pass._name == hashed_string( "Present" ); } );
@@ -881,7 +881,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource 
     SW_EXPECT_TRUE( prepass.supportsFeature( RenderPipelineFeature::AmbientOcclusion ) );
     const RenderGraphPassDesc* pOpaque = prepass.findUniquePass<RenderPassKind::ForwardOpaque>();
     SW_REQUIRE_TRUE( pOpaque != nullptr );
-    SW_EXPECT_TRUE( VectorUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassAONormalSource" );
@@ -1623,7 +1623,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
             const bool bReader = pass._type == RenderPassKind::TAA || pass._type == RenderPassKind::MotionBlur;
             if ( bReader == false )
                 continue;
-            const bool bReadsVelocity = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+            const bool bReadsVelocity = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
             { return input._role == EngineTextureRole::Velocity; } );
             SW_EXPECT_TRUE_MSG( bReadsVelocity, pass._name.c_str() );
         }
@@ -1655,7 +1655,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     const size_t presentIndex = static_cast<size_t>( pPresent - listPass.data() );
     SW_REQUIRE_TRUE( presentIndex + 1 < listPass.size() );
     SW_EXPECT_TRUE( listPass[presentIndex + 1]._type == RenderPassKind::Canvas );
-    const bool bReadsBright = VectorUtil::containsIf( pPresent->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+    const bool bReadsBright = ContainerUtil::containsIf( pPresent->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::BloomBright; } );
     SW_EXPECT_TRUE( bReadsBright );
     const RenderPassAttachment* pBright = VectorUtil::findIf( mobile.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
@@ -2370,7 +2370,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
         const RenderGraphPassDesc& pass = listPass[passIndex];
         if ( pass._type == RenderPassKind::SSAO )
             ssaoIndex = passIndex;
-        const bool bReadsAO = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+        const bool bReadsAO = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
         { return input._attachment == hashed_string( "AOColor" ); } );
         if ( pass._type == RenderPassKind::Lighting )
         {

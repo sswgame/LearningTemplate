@@ -1252,9 +1252,9 @@ namespace sw
                 continue;
             if ( unit._pDef->_id == defID )
                 ++count;
-            count += VectorUtil::countIf( unit._listProduction, [&defID]( const hashed_string& queued )
+            count += ContainerUtil::countIf( unit._listProduction, [&defID]( const hashed_string& queued )
             { return queued == defID; } );
-            count += VectorUtil::countIf( unit._listOrder, [&defID]( const RTSOrder& order )
+            count += ContainerUtil::countIf( unit._listOrder, [&defID]( const RTSOrder& order )
             {
                 const bool bBuildDef = order._type == RTSOrderKind::Build && order._buildID == defID;
                 return bBuildDef && order._targetUnit.isValid() == false;

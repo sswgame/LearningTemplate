@@ -432,7 +432,7 @@ namespace sw
              */
             static void appendSectionSourceChunk( vector<uint8>& outBytes, const vector<MeshSection>& listSection )
             {
-                const bool bAnySource = VectorUtil::containsIf( listSection, []( const MeshSection& section )
+                const bool bAnySource = ContainerUtil::containsIf( listSection, []( const MeshSection& section )
                 { return section.hasSourceNames(); } );
                 if ( bAnySource == false )
                     return;

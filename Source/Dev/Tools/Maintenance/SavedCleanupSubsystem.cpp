@@ -148,7 +148,7 @@ namespace sw
         const AbsolutePath saved     = ProcessRoots::get()._saved;
         const auto         isOutside = [&saved]( const string& folder )
         { return SavedCleanupSubsystemInternal::resolveUnderSaved( saved, folder ).has_value() == false; };
-        const bool bOutside = isOutside( _trashFolder ) || VectorUtil::containsIf( _listRule, [&isOutside]( const RetentionRule& rule )
+        const bool bOutside = isOutside( _trashFolder ) || ContainerUtil::containsIf( _listRule, [&isOutside]( const RetentionRule& rule )
         { return isOutside( rule._folder ); } );
         if ( bOutside )
             context.addError( "SavedCleanup.Invalid", "_trashFolder and every _folder must be a non-empty folder below Saved (no absolute path, no '..' out of Saved, not Saved itself)" );

@@ -111,7 +111,7 @@ namespace sw
 
     bool PostProcessBlendable::hasActive( const vector<PostProcessBlendable>& listBlendable, PostProcessBlendableLocation location )
     {
-        return VectorUtil::containsIf( listBlendable, [location]( const PostProcessBlendable& blendable )
+        return ContainerUtil::containsIf( listBlendable, [location]( const PostProcessBlendable& blendable )
         { return blendable._location == location && blendable.isActive(); } );
     }
 
@@ -123,7 +123,7 @@ namespace sw
         {
             for ( PostProcessBlendable& entry : inoutList )
             {
-                const bool bInTarget = VectorUtil::containsIf( target, [&entry]( const PostProcessBlendable& other )
+                const bool bInTarget = ContainerUtil::containsIf( target, [&entry]( const PostProcessBlendable& other )
                 { return entry.isSameSlot( other ); } );
                 if ( bInTarget == false )
                     entry._weight *= 1.0f - clamped;

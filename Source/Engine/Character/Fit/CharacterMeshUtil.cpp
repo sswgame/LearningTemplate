@@ -23,7 +23,7 @@ namespace sw
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
             static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
             {
-                return VectorUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
+                return ContainerUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
                 { return weight._morph == name && weight._weight != 0.0f; } );
             }
 
@@ -511,7 +511,7 @@ namespace sw
         SurfaceBinding::transferSkinWeights( bodyGeometry, listBinding, garment );
 
         const uint32 unboundCount = static_cast<uint32>(
-            VectorUtil::countIf( listBinding, []( const SurfaceBinding& binding )
+            ContainerUtil::countIf( listBinding, []( const SurfaceBinding& binding )
         { return binding._bBound == SW_FALSE; } ) );
         // 묶이지 않은 정점은 장비의 원래 스킨(없으면 첫 본)을 지킨다 — 가중치 0 으로 두면 스키닝이 원점으로 접는다. 그 수는 부르는 쪽이 오류로 알린다.
         vector<MeshSkinVertex> listSkin = inoutGarment.hasSkin() ? inoutGarment.getSkinVertices() : vector<MeshSkinVertex>( garmentVertexCount );

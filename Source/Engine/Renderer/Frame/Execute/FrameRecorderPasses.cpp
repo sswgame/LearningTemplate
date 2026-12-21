@@ -1096,7 +1096,7 @@ namespace sw
         if ( bReplaces == false && activePool().isForwarded( target ) )
             return;
         const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw        = _pActiveView->_listPostProcessMaterialPass;
-        const bool                                              bHasDraw        = VectorUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
+        const bool                                              bHasDraw        = ContainerUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
                                                             { return draw._location == location && draw._pso != nullptr; } );
         const bool                                              bNoMaterialDraw = bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false;
         if ( bReplaces && bNoMaterialDraw )

@@ -949,7 +949,7 @@ namespace sw
     FrameViewResources::ViewPassSceneState FrameRenderer::narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum, uint32 viewLayerMask ) const
     {
         FrameViewResources::ViewPassSceneState viewState = sceneState;
-        if ( viewState._bDecals == SW_TRUE && VectorUtil::containsIf( _state._listFrameDecalDraw, [&frustum, viewLayerMask]( const FrameRenderState::FrameDecalDraw& draw )
+        if ( viewState._bDecals == SW_TRUE && ContainerUtil::containsIf( _state._listFrameDecalDraw, [&frustum, viewLayerMask]( const FrameRenderState::FrameDecalDraw& draw )
         { return draw.isInLayers( viewLayerMask ) && draw._element.overlaps( frustum ); } ) == false )
             viewState._bDecals = SW_FALSE;
         if ( viewState._bContactShadows == SW_TRUE && _state._frameShadow.hasContactShadowsIn( frustum ) == false )

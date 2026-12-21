@@ -102,7 +102,7 @@ namespace sw
             // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다.
             const PathKey key           = PathText::normalizePath( assetID );
             const bool    bInactivePack = listActiveKey.empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) &&
-                                       VectorUtil::containsIf( listActiveKey, [&key]( const PathKey& activeKey )
+                                       ContainerUtil::containsIf( listActiveKey, [&key]( const PathKey& activeKey )
             { return key.isAtOrUnderComponent( activeKey.str() ); } ) == false;
             if ( bInactivePack )
                 continue;

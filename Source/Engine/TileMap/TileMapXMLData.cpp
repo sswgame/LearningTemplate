@@ -65,7 +65,7 @@ namespace sw
             /** @brief 레이어 표가 `<t>` 속성으로 쓰는 이름인지입니다(표 하나가 정본이라 이름을 따로 적지 않는다). */
             static bool isFlagLayerAttribute( const utf8* pName )
             {
-                return VectorUtil::containsIf( kArrTileFlagLayerInfo, [pName]( const TileFlagLayerInfo& info )
+                return ContainerUtil::containsIf( kArrTileFlagLayerInfo, [pName]( const TileFlagLayerInfo& info )
                 { return XMLNode::isSameName( pName, info._pXMLAttribute ); } );
             }
 

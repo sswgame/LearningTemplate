@@ -39,7 +39,7 @@ namespace sw
 
     bool ReplicatedLayout::hasRepNotify( const TypeInfo& type )
     {
-        return VectorUtil::containsIf( type._listProperty, []( const PropertyInfo& prop )
+        return ContainerUtil::containsIf( type._listProperty, []( const PropertyInfo& prop )
         { return prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) && prop._pRepNotify != nullptr; } );
     }
 

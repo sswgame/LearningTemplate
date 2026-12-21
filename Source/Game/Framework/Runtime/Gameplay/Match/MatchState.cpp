@@ -299,7 +299,7 @@ namespace sw
 
     int32 MatchState::countStanding( int32 team ) const
     {
-        return VectorUtil::countIf( _listParticipant, [team]( const MatchParticipant& participant )
+        return ContainerUtil::countIf( _listParticipant, [team]( const MatchParticipant& participant )
         { return participant._team == team && participant._bEliminated == SW_FALSE; } );
     }
 

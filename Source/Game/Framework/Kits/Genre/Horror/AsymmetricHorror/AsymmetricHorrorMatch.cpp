@@ -308,7 +308,7 @@ namespace sw
 
     int32 AsymmetricHorrorMatch::countStandingSurvivors() const
     {
-        return VectorUtil::countIf( _listSurvivor, []( const AsymmetricHorrorSurvivor& survivor )
+        return ContainerUtil::countIf( _listSurvivor, []( const AsymmetricHorrorSurvivor& survivor )
         { return survivor.isStanding(); } );
     }
 

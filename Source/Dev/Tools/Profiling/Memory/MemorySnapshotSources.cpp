@@ -250,7 +250,7 @@ namespace sw
         for ( const AssetCacheBase* pCache : _listAssetCache )
         {
             const utf8* pKindName = pCache != nullptr ? pCache->getAssetKindName() : nullptr;
-            if ( pKindName == nullptr || VectorUtil::containsIf( listRow, [pKindName]( const MemoryCacheRow& row )
+            if ( pKindName == nullptr || ContainerUtil::containsIf( listRow, [pKindName]( const MemoryCacheRow& row )
             { return string_view{ row._name } == pKindName; } ) )
                 continue;
             MemoryCacheRow row{};

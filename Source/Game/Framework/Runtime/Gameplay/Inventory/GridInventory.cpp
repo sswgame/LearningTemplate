@@ -210,7 +210,7 @@ namespace sw
 
     int32 GridInventory::countFreeCells() const
     {
-        return VectorUtil::countIf( _listCell, []( const uint32 occupant )
+        return ContainerUtil::countIf( _listCell, []( const uint32 occupant )
         { return occupant == kNoInstance; } );
     }
 

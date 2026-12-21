@@ -83,7 +83,7 @@ namespace sw
 
     bool ServiceTransaction::isWellFormed() const
     {
-        const int32 conditionCount = VectorUtil::countIf( _listWrite, []( const ServiceWrite& write )
+        const int32 conditionCount = ContainerUtil::countIf( _listWrite, []( const ServiceWrite& write )
         { return write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange; } );
         const int32 writeCount     = static_cast<int32>( _listWrite.size() ) - conditionCount;
         const bool  bHasWrites     = _bMalformed != SW_TRUE && _listWrite.empty() == false;

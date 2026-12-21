@@ -116,7 +116,7 @@ namespace sw::editor
              */
             static bool isPackedSourceFolder( string_view folderName )
             {
-                return VectorUtil::containsIf( AssetIdentityRules::getProjectRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
+                return ContainerUtil::containsIf( AssetIdentityRules::getProjectRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
                 { return imported._bPackedSource && string_view{ imported._folder } == folderName; } );
             }
 

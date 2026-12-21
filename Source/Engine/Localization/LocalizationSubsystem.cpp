@@ -357,7 +357,7 @@ namespace sw
             { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false; } ) > 0;
             for ( const string& path : listRegistered )
             {
-                const bool bMounted = VectorUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
+                const bool bMounted = ContainerUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
                 { return mounted._scope == LocalizationScope::Module && mounted._projectPath == path; } );
                 if ( bMounted == false )
                     listToMount.push_back( path );

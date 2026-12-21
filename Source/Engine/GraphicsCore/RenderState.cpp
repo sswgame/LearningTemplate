@@ -133,7 +133,7 @@ namespace sw
 
     bool RenderState::isAnyBlendEnabled() const noexcept
     {
-        return VectorUtil::containsIf( _arrBlendTarget, []( const BlendTargetState& entry )
+        return ContainerUtil::containsIf( _arrBlendTarget, []( const BlendTargetState& entry )
         { return entry._bEnableBlend != SW_FALSE; } );
     }
 

@@ -776,7 +776,7 @@ namespace sw
 
     bool AnimationSubsystem::isEvaluationReplaced() const
     {
-        return VectorUtil::containsIf( _listFrameObserver, []( const unique_ptr<IAnimationFrameObserver>& pObserver )
+        return ContainerUtil::containsIf( _listFrameObserver, []( const unique_ptr<IAnimationFrameObserver>& pObserver )
         { return pObserver->isReplacingEvaluation(); } );
     }
 

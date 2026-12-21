@@ -389,7 +389,7 @@ namespace sw
             /** @brief 섹션 @p name 의 상자를 그리고 있으면 true 입니다(감시 값). */
             bool hasSectionView( string_view name ) const
             {
-                return VectorUtil::containsIf( _listView, [&]( const SectionView& view )
+                return ContainerUtil::containsIf( _listView, [&]( const SectionView& view )
                 { return StringUtil::equals( view._name, name, TextCase::IgnoreCase ); } );
             }
 

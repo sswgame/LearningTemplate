@@ -258,7 +258,7 @@ namespace sw
         const ComponentRegistry::View<PairedAnimationComponent> listPaired = manager.getComponentRegistry().getAll<PairedAnimationComponent>();
         for ( const PairedAnimationRoleDef& role : _def->getRoles() )
         {
-            const bool bBound = VectorUtil::containsIf( inoutListBinding, [&role]( const PairedAnimationBinding& binding )
+            const bool bBound = ContainerUtil::containsIf( inoutListBinding, [&role]( const PairedAnimationBinding& binding )
             { return binding._role == role._name; } );
             if ( bBound )
                 continue;

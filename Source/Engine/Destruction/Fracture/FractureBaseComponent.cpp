@@ -362,7 +362,7 @@ namespace sw
                 const auto                shape = TAxes::makeQueryShape( asset, leaf, scale );
                 vector<PhysicsBodyHandle> listBody;
                 (void)_scene.overlapShape( shape, TAxes::toVector( position ), TAxes::toRotation( rotation ), PhysicsQueryFilter{}, listBody );
-                return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
+                return ContainerUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
                 { return _scene.getBodyType( body ) == PhysicsBodyType::Static && _scene.getBodyUserData( body ) != ignoreUserData; } );
             }
 

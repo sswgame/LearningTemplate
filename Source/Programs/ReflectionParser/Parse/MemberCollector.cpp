@@ -1105,7 +1105,7 @@ namespace sw
     {
         const auto isStateDeclaration = []( const CollectedField& field )
         { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient; };
-        if ( VectorUtil::containsIf( _listField, isStateDeclaration ) == false )
+        if ( ContainerUtil::containsIf( _listField, isStateDeclaration ) == false )
             return;
         vector<string> listBaseFieldName;
         MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );

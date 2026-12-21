@@ -67,7 +67,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "Material '%#' (%#): %# and %# cannot be drawn together", desc._name, sourceLabel, rule._pDefine, pConflict );
                 bSupported = false;
             }
-            const bool bPropertyMissing = rule._pRequiredProperty != nullptr && VectorUtil::containsIf( listProperty, [&rule]( const MaterialProperty& prop )
+            const bool bPropertyMissing = rule._pRequiredProperty != nullptr && ContainerUtil::containsIf( listProperty, [&rule]( const MaterialProperty& prop )
             { return string_view( prop._name ) == rule._pRequiredProperty; } ) == false;
             if ( bPropertyMissing )
             {
@@ -116,7 +116,7 @@ namespace sw
 
     bool MaterialPermutation::hasDefineName( const vector<string>& listDefine, string_view name )
     {
-        return name.empty() == false && VectorUtil::containsIf( listDefine, [name]( const string& define )
+        return name.empty() == false && ContainerUtil::containsIf( listDefine, [name]( const string& define )
         { return getDefineName( define ) == name; } );
     }
 

@@ -335,7 +335,7 @@ namespace sw
             static const utf8* findSelfTargetRefusal( const AdminCommand& command )
             {
                 const AdminRequest& request   = command._request;
-                const bool          bHasGrant = VectorUtil::containsIf( request._listAttachment, []( const LedgerAssetAmount& attachment )
+                const bool          bHasGrant = ContainerUtil::containsIf( request._listAttachment, []( const LedgerAssetAmount& attachment )
                          { return attachment._amount > 0; } );
                 switch ( command._method )
                 {

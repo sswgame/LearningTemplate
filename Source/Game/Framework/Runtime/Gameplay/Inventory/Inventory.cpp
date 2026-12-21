@@ -425,7 +425,7 @@ namespace sw
 
     int32 Inventory::countEmptySlots() const
     {
-        return VectorUtil::countIf( _listSlot, []( const InventorySlot& slot )
+        return ContainerUtil::countIf( _listSlot, []( const InventorySlot& slot )
         { return slot.isEmpty(); } );
     }
 

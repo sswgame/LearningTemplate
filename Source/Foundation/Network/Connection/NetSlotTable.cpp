@@ -190,14 +190,14 @@ namespace sw
 
     int32 NetSlotTable::countConnected() const
     {
-        return VectorUtil::countIf( _listLiveSlot, [this]( const NetLiveSlot& live )
+        return ContainerUtil::countIf( _listLiveSlot, [this]( const NetLiveSlot& live )
         { return _listSlot[static_cast<size_t>( live._slotIndex )]._state == NetConnectionState::Connected; } );
     }
 
     int32 NetSlotTable::countLiveFromRemote( const NetAddress& remote ) const
     {
         const uint64 limitKey = remote.makeLimitKey();
-        return VectorUtil::countIf( _listLiveSlot, [this, limitKey]( const NetLiveSlot& live )
+        return ContainerUtil::countIf( _listLiveSlot, [this, limitKey]( const NetLiveSlot& live )
         { return _listSlot[static_cast<size_t>( live._slotIndex )]._address.makeLimitKey() == limitKey; } );
     }
 

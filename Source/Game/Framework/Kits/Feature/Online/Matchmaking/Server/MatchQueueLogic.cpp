@@ -450,7 +450,7 @@ namespace sw
     {
         if ( _partyLookupTable.hasOwnedBy( accountID ) )
             return true;
-        const bool bRatingWait = VectorUtil::containsIf( _listRatingWait, [accountID]( const RatingWait& wait )
+        const bool bRatingWait = ContainerUtil::containsIf( _listRatingWait, [accountID]( const RatingWait& wait )
         { return VectorUtil::contains( wait._listAccount, accountID ); } );
         if ( bRatingWait )
             return true;

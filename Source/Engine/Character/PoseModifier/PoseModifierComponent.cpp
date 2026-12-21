@@ -420,7 +420,7 @@ namespace sw
     {
         if ( _asset == nullptr )
             return false;
-        return VectorUtil::containsIf( _asset->getTargets(), []( const RigTargetDef& target )
+        return ContainerUtil::containsIf( _asset->getTargets(), []( const RigTargetDef& target )
         { return target._kind == RigTargetKind::Socket && target.isExternal() == false; } );
     }
 

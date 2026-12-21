@@ -107,7 +107,7 @@ namespace sw
 
     void Wallet::validateRead( ValidationContext& context ) const
     {
-        if ( VectorUtil::containsIf( _listBalance, []( const WalletBalance& balance )
+        if ( ContainerUtil::containsIf( _listBalance, []( const WalletBalance& balance )
         { return balance._currency.empty(); } ) )
             context.addError( "wallet holds a currency without a name" );
         // 잔액을 읽고 바꾸는 길은 같은 이름의 첫 칸만 본다 — 뒤 칸은 화면 · 세이브에만 남는 둘째 잔액이 된다.

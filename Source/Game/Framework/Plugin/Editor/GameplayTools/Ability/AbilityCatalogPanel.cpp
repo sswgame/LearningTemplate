@@ -381,7 +381,7 @@ namespace sw::editor
             const vector<AbilityCatalogReference>& listReference = _model.getReferences();
             for ( const EffectSlotRow& row : kEffectSlots )
             {
-                const bool bHasSlot = VectorUtil::containsIf( _listScratchReference, [&listReference, &row]( int32 reference )
+                const bool bHasSlot = ContainerUtil::containsIf( _listScratchReference, [&listReference, &row]( int32 reference )
                 { return listReference[static_cast<size_t>( reference )]._attribute == row._pAttribute; } );
                 if ( bHasSlot )
                     continue;

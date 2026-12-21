@@ -41,7 +41,7 @@ namespace sw
                 const TypeInfo* const pNested = depth < kScanLimits._maxDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
                 if ( pNested == nullptr )
                     return false;
-                return VectorUtil::containsIf( pNested->getPropertiesWithBase(), [&context, depth]( const PropertyInfo& nestedProp )
+                return ContainerUtil::containsIf( pNested->getPropertiesWithBase(), [&context, depth]( const PropertyInfo& nestedProp )
                 { return hasSecret( nestedProp, context, depth + 1 ); } );
             }
 
@@ -49,7 +49,7 @@ namespace sw
             {
                 if ( prop._bIsContainer == SW_FALSE )
                     return hasSecret( prop._typeName, context, depth );
-                return VectorUtil::containsIf( prop._container.getLevels(), [&context, depth]( const NestedContainerInfo& level )
+                return ContainerUtil::containsIf( prop._container.getLevels(), [&context, depth]( const NestedContainerInfo& level )
                 { return hasSecret( level._elementTypeName, context, depth ) || hasSecret( level._keyTypeName, context, depth ); } );
             }
         };

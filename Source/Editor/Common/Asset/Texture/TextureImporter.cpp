@@ -267,7 +267,7 @@ namespace sw::editor
             };
             vector<float32> listAlpha;
             HRESULT         hr             = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
-            const int32     coveredCount   = VectorUtil::countIf( listAlpha, [alphaRef]( const float32 alpha )
+            const int32     coveredCount   = ContainerUtil::countIf( listAlpha, [alphaRef]( const float32 alpha )
                   { return alpha >= alphaRef; } );
             const float64   targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
             for ( size_t level = 1; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )

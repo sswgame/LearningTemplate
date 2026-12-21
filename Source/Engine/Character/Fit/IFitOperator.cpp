@@ -25,7 +25,7 @@ namespace sw
             template <size_t Count>
             static bool containsName( const hashed_string& name, const utf8* const ( &arrName )[Count] )
             {
-                return VectorUtil::containsIf( arrName, [&name]( const utf8* pName )
+                return ContainerUtil::containsIf( arrName, [&name]( const utf8* pName )
                 { return name == hashed_string( pName ); } );
             }
 

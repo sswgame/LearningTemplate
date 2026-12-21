@@ -675,7 +675,7 @@ namespace sw
             const bool bOff           = bEffectOff || bKindHidden;
             const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
             {
-                return VectorUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                return ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
                 { return Internal::isNeeded( output, listFlag ); } );
             };
             const bool                                           bOutputNeeded          = isOutputNeeded( listNeeded );

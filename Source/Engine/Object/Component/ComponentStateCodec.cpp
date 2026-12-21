@@ -200,7 +200,7 @@ namespace sw
 
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )
     {
-        return VectorUtil::containsIf( getEntries().getItems(), [&type]( const ComponentStateCodec* pCodec )
+        return ContainerUtil::containsIf( getEntries().getItems(), [&type]( const ComponentStateCodec* pCodec )
         { return type.isDerivedFrom( pCodec->_pGetType() ); } );
     }
 

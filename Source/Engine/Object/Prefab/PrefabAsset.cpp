@@ -678,7 +678,7 @@ namespace sw
         for ( const PrefabPartOverride& part : _listVariantPart )
         {
             // 부모에게서 물려받은 부품 덮어쓰기는 부모가 적는다.
-            const bool bInherited = VectorUtil::containsIf( base.getVariantPartOverrides(), [&part]( const PrefabPartOverride& basePart )
+            const bool bInherited = ContainerUtil::containsIf( base.getVariantPartOverrides(), [&part]( const PrefabPartOverride& basePart )
             { return basePart._partPath == part._partPath && basePart._overrideXML == part._overrideXML; } );
             if ( bInherited == false )
                 listPart.push_back( part );
@@ -1087,13 +1087,13 @@ namespace sw
 
     bool PrefabAsset::hasResolvedNestedInstances() const
     {
-        return VectorUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
+        return ContainerUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
         { return node.isResolved(); } );
     }
 
     bool PrefabAsset::hasSourceNestedInstances() const
     {
-        return VectorUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
+        return ContainerUtil::containsIf( _listNestedInstance, [&]( const PrefabInstanceNode& node )
         { return node.isResolved() == false; } );
     }
 

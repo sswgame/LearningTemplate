@@ -333,7 +333,7 @@ namespace sw::editor
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
         const ComparableDiskPath selectedFolder       = PathText::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
-        const bool               bSelectedIsUnderRoot = VectorUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
+        const bool               bSelectedIsUnderRoot = ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
                       { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
             bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
@@ -346,7 +346,7 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
-        return VectorUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
+        return ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
         { return PathText::normalizePath( root._displayName ) == PathText::normalizePath( displayName ); } );
     }
 

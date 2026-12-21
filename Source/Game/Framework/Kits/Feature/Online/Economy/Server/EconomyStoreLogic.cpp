@@ -63,7 +63,7 @@ namespace sw
                 for ( const EconomyReceiptLine& line : record._listLine )
                 {
                     const bool bLineOk = bPending ? line._quantity == 0 && line._refundedQuantity >= 1 : line._quantity >= 1 && line._refundedQuantity <= line._quantity;
-                    if ( bLineOk == false || VectorUtil::containsIf( line._listGrant, []( const LedgerAssetAmount& grant )
+                    if ( bLineOk == false || ContainerUtil::containsIf( line._listGrant, []( const LedgerAssetAmount& grant )
                     { return grant._amount < 1; } ) )
                         return false;
                 }
@@ -868,7 +868,7 @@ namespace sw
             request._instigatorID   = input._accountID;
             request._instigatorKind = LedgerInstigatorKind::Player;
             outReply._listWithdrawn.clear();
-            const bool bOtherPurchaser = VectorUtil::containsIf( redeem._listPosting, [&account]( const LedgerPosting& posting )
+            const bool bOtherPurchaser = ContainerUtil::containsIf( redeem._listPosting, [&account]( const LedgerPosting& posting )
             { return posting._to != account; } );
             if ( bOtherPurchaser )
                 return Internal::finish( outReply, EconomyResult::NotPurchaser );

@@ -140,7 +140,7 @@ namespace sw
 
         static bool hasExtension( const vector<VkExtensionProperties>& listAvailableExt, const utf8* pName )
         {
-            return VectorUtil::containsIf( listAvailableExt, [&]( const VkExtensionProperties& ext )
+            return ContainerUtil::containsIf( listAvailableExt, [&]( const VkExtensionProperties& ext )
             { return StringUtil::equals( ext.extensionName, pName ); } );
         }
 

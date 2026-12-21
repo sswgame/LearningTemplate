@@ -70,7 +70,7 @@ namespace
 
         int32 countOf( const utf8* pReasonCode ) const
         {
-            return VectorUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode )
+            return ContainerUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode )
             { return reasonCode == pReasonCode; } );
         }
     };

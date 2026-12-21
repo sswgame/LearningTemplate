@@ -705,7 +705,7 @@ namespace sw::editor
 
     int32 EditorNetPlaySessionSubsystem::getConnectedClientCount() const
     {
-        return VectorUtil::countIf( _listProcess, []( const unique_ptr<ChildProcess>& pChild )
+        return ContainerUtil::countIf( _listProcess, []( const unique_ptr<ChildProcess>& pChild )
         { return pChild->_status._bConnected; } );
     }
 
