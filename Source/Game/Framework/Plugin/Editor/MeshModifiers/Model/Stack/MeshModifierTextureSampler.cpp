@@ -93,11 +93,10 @@ namespace sw::editor
              * @brief 간격이 지났으면 파일 내용 해시를 다시 보고, 바뀌었으면 true(다시 읽어야 함)입니다. 한 스레드만 검사를 맡습니다.
              * @details 쓰기 시각 같음으로 보면 같은 틱 안의 다시 쓰기를 놓쳤다. 해시 캐시(`ContentHash::computeFile`)는 도장이 그대로인 동안 파일을 열지 않는다.
              */
-            static bool isStale( DecodedTexture& texture )
+            static bool isStale( DecodedTexture& texture, MonotonicMilliseconds now )
             {
-                bool                        bStale    = false;
-                const MonotonicMilliseconds now       = getNow();
-                MonotonicMilliseconds       lastCheck = texture._lastCheck.load( std::memory_order_relaxed );
+                bool                  bStale    = false;
+                MonotonicMilliseconds lastCheck = texture._lastCheck.load( std::memory_order_relaxed );
                 if ( now - lastCheck >= kRecheckInterval && texture._lastCheck.compare_exchange_strong( lastCheck, now, std::memory_order_relaxed ) )
                 {
                     if ( texture._resolvedPath.empty() )
@@ -124,8 +123,10 @@ namespace sw::editor
                         pTexture = iter->second;
                 }
 
-                bool bReload = pTexture == nullptr;
-                if ( bReload == false && isStale( *pTexture ) )
+                // 정점마다 불리는 길이라 시계는 한 번만 읽어 낡음 판정과 사용 시각에 같이 쓴다
+                const MonotonicMilliseconds now     = getNow();
+                bool                        bReload = pTexture == nullptr;
+                if ( bReload == false && isStale( *pTexture, now ) )
                     bReload = true;
 
                 if ( bReload )
@@ -145,14 +146,13 @@ namespace sw::editor
                         evictOverBudget( cache, *pTexture );
                     }
                 }
-                touch( *pTexture );
+                touch( *pTexture, now );
                 return pTexture;
             }
 
             /** @brief 마지막 사용 시각을 적습니다. 같은 밀리초 안에서는 쓰지 않아 여러 작업 스레드가 한 줄을 두고 다투지 않습니다. */
-            static void touch( DecodedTexture& texture )
+            static void touch( DecodedTexture& texture, MonotonicMilliseconds now )
             {
-                const MonotonicMilliseconds now = getNow();
                 if ( texture._lastUse.load( std::memory_order_relaxed ) != now )
                     texture._lastUse.store( now, std::memory_order_relaxed );
             }

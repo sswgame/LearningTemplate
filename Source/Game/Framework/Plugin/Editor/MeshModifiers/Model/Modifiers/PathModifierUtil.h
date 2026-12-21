@@ -22,8 +22,7 @@ namespace sw::editor
     /** @brief 경로 · 표면 투영 도우미입니다. */
     struct PathModifierUtil
     {
-        /** @brief 경로 표본을 모디파이어 공간으로 옮기는 방식입니다. */
-        enum class PathSpace : uint8
+        /** @brief 경로 표본을 모디파이어 공간으로 옮기는 방식입니다. */ enum class PathSpace : uint8
         {
             PathLocal, ///< 경로 오브젝트 자신의 공간 좌표를 모디파이어 공간 좌표로 본다(메시는 제자리에서 경로 모양으로 휜다)
             World,     ///< 월드 좌표를 모디파이어 공간으로 옮긴다(메시가 월드의 경로 위로 간다)
@@ -40,8 +39,18 @@ namespace sw::editor
             return MathUtil::isFinite( outLength ) && outLength > MathUtil::kEpsilon;
         }
 
-        /** @brief 경로를 비율 [0,1] 에서 표본해 모디파이어 공간 위치 · 단위 접선을 냅니다. */
-        [[nodiscard]] static bool trySamplePath( const MeshModifierContext& context, const string& reference, PathSpace space, float32 fraction, float3& outPosition,
+        /** @brief 월드 경로 표본을 @p space 의 좌표로 옮기는 행렬입니다. 경로 자기 공간이면 경로 오브젝트 월드 행렬의 역(못 찾으면 단위)이라, 표본마다 구하지 않고 표 하나에 한 번 구해 쓴다. */
+        [[nodiscard]] static float4x4 findWorldToSpace( const MeshModifierContext& context, const string& reference, PathSpace space )
+        {
+            if ( space == PathSpace::World )
+                return context._worldToModifier;
+            const IMeshModifierInputs* pInputs = context.getInputs();
+            float4x4                   pathWorld{};
+            return pInputs != nullptr && pInputs->tryGetWorldMatrix( reference, pathWorld ) ? pathWorld.inverse() : float4x4{};
+        }
+
+        /** @brief 경로를 비율 [0,1] 에서 표본해 모디파이어 공간 위치 · 단위 접선을 냅니다. @p worldToSpace 는 `findWorldToSpace` 의 값입니다. */
+        [[nodiscard]] static bool trySamplePath( const MeshModifierContext& context, const string& reference, const float4x4& worldToSpace, float32 fraction, float3& outPosition,
                                                  float3& outTangent )
         {
             const IMeshModifierInputs* pInputs = context.getInputs();
@@ -51,12 +60,6 @@ namespace sw::editor
             float3 worldTangent{ 0.0f, 1.0f, 0.0f };
             if ( pInputs->trySampleCurve( reference, MathUtil::saturate( fraction ), worldPosition, worldTangent ) == false )
                 return false;
-            float4x4 worldToSpace = context._worldToModifier;
-            if ( space == PathSpace::PathLocal )
-            {
-                float4x4 pathWorld{};
-                worldToSpace = pInputs->tryGetWorldMatrix( reference, pathWorld ) ? pathWorld.inverse() : float4x4{};
-            }
             outPosition = float3::transform( worldPosition, worldToSpace );
             outTangent  = ( float3::transformVector( worldTangent, worldToSpace ) ).normalizeOr( float3::UnitY, MathUtil::kEpsilon );
             return true;
@@ -138,6 +141,8 @@ namespace sw::editor
             vector<float3> _listTangent;
             vector<float3> _listAxisU;
             vector<float3> _listAxisV;
+            float4x4       _worldToSpace{}; ///< 표본을 만든 `findWorldToSpace`(정점마다 다시 구하지 않는다)
+            float32        _length{ 0.0f }; ///< 표본을 만든 경로 길이(정점마다 다시 묻지 않는다)
 
             bool isEmpty() const { return _listAxisV.empty(); }
 
@@ -153,6 +158,9 @@ namespace sw::editor
             void populate( const MeshModifierContext& context, const string& reference, PathSpace space )
             {
                 clear();
+                if ( tryGetPathLength( context, reference, _length ) == false )
+                    return;
+                _worldToSpace = findWorldToSpace( context, reference, space );
                 _listPosition.reserve( kSegmentCount + 1 );
                 _listTangent.reserve( kSegmentCount + 1 );
                 for ( uint32 index = 0; index <= kSegmentCount; ++index )
@@ -160,7 +168,7 @@ namespace sw::editor
                     float3        position{ 0.0f, 0.0f, 0.0f };
                     float3        tangent{ 0.0f, 1.0f, 0.0f };
                     const float32 fraction = static_cast<float32>( index ) / static_cast<float32>( kSegmentCount );
-                    if ( trySamplePath( context, reference, space, fraction, position, tangent ) == false )
+                    if ( trySamplePath( context, reference, _worldToSpace, fraction, position, tangent ) == false )
                     {
                         clear();
                         return;
@@ -192,7 +200,8 @@ namespace sw::editor
             const float32 clamped = MathUtil::clamp( along, 0.0f, length );
             float3        position{ 0.0f, 0.0f, 0.0f };
             float3        tangent{ 0.0f, 1.0f, 0.0f };
-            if ( trySamplePath( context, reference, space, clamped / length, position, tangent ) == false )
+            const bool    bCached = pFrameCache != nullptr && pFrameCache->isEmpty() == false;
+            if ( trySamplePath( context, reference, bCached ? pFrameCache->_worldToSpace : findWorldToSpace( context, reference, space ), clamped / length, position, tangent ) == false )
                 return false;
             float3 axisU{ 1.0f, 0.0f, 0.0f };
             float3 axisV{ 0.0f, 0.0f, 1.0f };

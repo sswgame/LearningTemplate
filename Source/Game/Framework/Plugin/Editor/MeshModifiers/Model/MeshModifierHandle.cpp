@@ -425,8 +425,6 @@ namespace sw::editor
                 , _frame{}
                 , _pointSet{}
                 , _state{}
-                , _listSegmentPoint{}
-                , _listStagePoint{}
                 , _bFrameValid{ SW_FALSE }
             {
             }
@@ -449,17 +447,10 @@ namespace sw::editor
                 MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
                 if ( hasLiveTarget( pSession ) == false )
                     return;
-                vector<float3>& listPoint = bStage ? _listStagePoint : _listSegmentPoint; // 프레임마다 다시 채우는 재사용 버퍼
-                if ( bStage )
-                {
-                    pSession->makeStagePreviewSegments( listPoint );
-                }
-                else
-                {
+                if ( bStage == false )
                     pSession->refreshPreview();
-                    pSession->makePreviewSegments( listPoint );
-                }
-                EditorVisualizerLine prototype{};
+                const vector<float3>& listPoint = bStage ? pSession->acquireStagePreviewSegments() : pSession->acquirePreviewSegments(); // 세션이 바뀔 때만 다시 만드는 캐시
+                EditorVisualizerLine  prototype{};
                 prototype._thickness = 1.0f;
                 prototype._colorRole = EditorVisualizerColorRole::ThemeToken;
                 prototype._themeKey  = bStage ? SW_THEME_COLOR_KEY( "Viewport", "ModifierStage" ) : SW_THEME_COLOR_KEY( "Viewport", "ModifierPreview" );
@@ -561,12 +552,10 @@ namespace sw::editor
 
         private:
             ModifierHandleDrag          _drag;
-            ModifierViewFrame           _frame;            ///< 지난 모으기의 공간 정보(`_bFrameValid` 일 때만)
-            ModifierPointSet            _pointSet;         ///< 지난 모으기의 제어점 월드 목록
-            MeshModifierHandleViewState _state;            ///< 지난 모으기 값(프레임마다 다시 채우는 버퍼 — 화면 도구가 읽는다)
-            vector<float3>              _listSegmentPoint; ///< 변형 결과 미리보기 선분 끝점
-            vector<float3>              _listStagePoint;   ///< 고른 모디파이어까지의 결과 선분 끝점
-            uint8                       _bFrameValid : 1;  ///< 지난 모으기가 공간 정보를 풀었다
+            ModifierViewFrame           _frame;           ///< 지난 모으기의 공간 정보(`_bFrameValid` 일 때만)
+            ModifierPointSet            _pointSet;        ///< 지난 모으기의 제어점 월드 목록
+            MeshModifierHandleViewState _state;           ///< 지난 모으기 값(프레임마다 다시 채우는 버퍼 — 화면 도구가 읽는다)
+            uint8                       _bFrameValid : 1; ///< 지난 모으기가 공간 정보를 풀었다
         };
     } // namespace
 

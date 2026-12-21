@@ -55,9 +55,14 @@ namespace sw::editor
 
         PathModifierUtil::PathSpace getPathSpace() const { return _space; }
 
-        /** @brief 경로 길이입니다. 경로를 못 얻으면 false 입니다(파생은 원래 점을 둔다). */
+        /** @brief 경로 길이입니다. 경로를 못 얻으면 false 입니다(파생은 원래 점을 둔다). 표가 차 있으면(`applyToMesh` 안) 그 표를 만든 길이라 정점마다 입력을 묻지 않는다. */
         [[nodiscard]] bool tryGetPathLength( const MeshModifierContext& context, float32& outLength ) const
         {
+            if ( _frameCache.isEmpty() == false )
+            {
+                outLength = _frameCache._length;
+                return true;
+            }
             return PathModifierUtil::tryGetPathLength( context, getText( _pathParam ), outLength );
         }
 
