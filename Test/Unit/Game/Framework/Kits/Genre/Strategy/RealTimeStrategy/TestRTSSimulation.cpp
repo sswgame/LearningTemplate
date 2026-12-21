@@ -29,7 +29,7 @@ namespace
 
     sw::RTSStep getStepCount( const sw::RTSSimulation& world )
     {
-        return test::ReflectedFieldRead::readReference<sw::RTSStep>( world, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::RTSStep>( world, kFieldStepCount );
     }
 
     constexpr const utf8* kUnitXML = R"(<RTSCatalog supplyMax="200">

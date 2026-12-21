@@ -27,7 +27,7 @@ namespace
 
     sw::ParkStep getStepCount( const sw::ThemeParkSimulation& park )
     {
-        return test::ReflectedFieldRead::readReference<sw::ParkStep>( park, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::ParkStep>( park, kFieldStepCount );
     }
 
     /** @brief 놀이기구 하나,줄 선 손님 1 번, 타고 있는 손님 2 번인 공원을 꾸밉니다. */

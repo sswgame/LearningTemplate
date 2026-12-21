@@ -34,10 +34,10 @@ namespace
     constexpr const utf8* kRiposteWindowField = "_riposteWindow";  ///< `MetroidvaniaDuelist` 의 칸
     constexpr const utf8* kGuardingField      = "_bGuarding";
 
-    size_t countKills( const MetroidvaniaDeathRestState& state ) { return test::ReflectedFieldRead::readReference<vector<MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
-    int32  getLostCurrency( const MetroidvaniaDeathRestState& state ) { return test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
-    bool   isRiposteReady( const MetroidvaniaDuelist& duelist ) { return test::ReflectedFieldRead::readReference<Countdown>( duelist, kRiposteWindowField ).isActive(); }
-    bool   isGuarding( const MetroidvaniaDuelist& duelist ) { return test::ReflectedFieldRead::read<uint8>( duelist, kGuardingField ) == SW_TRUE; }
+    size_t countKills( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
+    int32  getLostCurrency( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
+    bool   isRiposteReady( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::readReference<sw::Countdown>( duelist, kRiposteWindowField ).isActive(); }
+    bool   isGuarding( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::read<uint8>( duelist, kGuardingField ) == SW_TRUE; }
 
     // 시간은 2 의 거듭제곱 분수라 float 오차가 없다.
     constexpr const utf8* kDuelXML = R"(<Metroidvania currency="geo"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>

@@ -30,7 +30,7 @@ namespace
 
     sw::CityStep getStepCount( const sw::CitySimulation& city )
     {
-        return test::ReflectedFieldRead::readReference<sw::CityStep>( city, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::CityStep>( city, kFieldStepCount );
     }
 
     constexpr int32       kCitySize   = 4;
