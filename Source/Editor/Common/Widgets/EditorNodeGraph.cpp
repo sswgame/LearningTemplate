@@ -68,6 +68,7 @@ namespace sw::editor
         , _listNodeIssue{}
         , _addNodeFilter{}
         , _listAddKind{}
+        , _listAddKindIndex{}
         , _addNodePosition{}
         , _canvasOrigin{}
         , _uniqueFrameNode{}
@@ -767,8 +768,8 @@ namespace sw::editor
             EditorChrome::setNextItemWidthColumns( 29.0f );
             StringBuilder<constant::buffer::kMax256> searchMark;
             searchMark.appendFormat( "%#.addNode.search", _markScope );
-            const bool     bEnter = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
-            vector<uint32> listIndex;
+            const bool      bEnter    = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
+            vector<uint32>& listIndex = _listAddKindIndex;
             EditorNodeGraphRules::filterNodeKinds( listKind, _addNodeFilter.c_str(), listIndex );
             const utf8* pLastCategory = nullptr;
             for ( const uint32 index : listIndex )

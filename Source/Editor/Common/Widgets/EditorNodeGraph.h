@@ -355,6 +355,7 @@ namespace sw::editor
         vector<EditorGraphNodeIssue>           _listNodeIssue;        ///< 이번 프레임의 문제 노드
         fixed_string<constant::buffer::kMax64> _addNodeFilter;        ///< 노드 검색어
         vector<EditorGraphNodeKind>            _listAddKind;          ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
+        vector<uint32>                         _listAddKindIndex;     ///< 검색어에 맞는 `_listAddKind` 자리(팝업이 열린 프레임마다 다시 거른다)
         float2                                 _addNodePosition;      ///< 노드 검색 팝업을 연 위치(캔버스 좌표)
         float2                                 _canvasOrigin;         ///< 이번 프레임 캔버스의 화면 왼쪽 위(beginCanvas 가 잰다)
         unordered_set<uint32>                  _uniqueFrameNode;      ///< 이번 프레임에 연 노드(beginNode). 노드마다 자리를 물어 목록이면 노드 수의 제곱이다
