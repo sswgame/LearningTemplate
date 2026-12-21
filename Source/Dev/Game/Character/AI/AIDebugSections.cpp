@@ -105,10 +105,12 @@ namespace sw
                         writer.addLineFormat( "...", "%# keys", static_cast<uint64>( listKey.size() ) );
                         break;
                     }
-                    const BlackboardValue*                  pValue = pController->getBlackboard().findValue( key );
-                    fixed_string<constant::buffer::kMax128> label;
+                    const BlackboardValue* pValue = pController->getBlackboard().findValue( key );
+                    // 값이 없으면 종류 None 인 빈 값이 "-" 로 서식된다.
+                    const fixed_string<constant::buffer::kMax128> text = ( pValue != nullptr ? *pValue : BlackboardValue{} ).formatText();
+                    fixed_string<constant::buffer::kMax128>       label;
                     label.assignFormatTruncated( "bb %#", key.c_str() );
-                    writer.addLine( label.view(), pValue != nullptr ? pValue->formatText() : string( "-" ) );
+                    writer.addLine( label.view(), text.view() );
                 }
             }
 
