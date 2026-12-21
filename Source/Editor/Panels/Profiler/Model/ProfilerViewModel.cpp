@@ -3,7 +3,7 @@
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/map.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -132,7 +132,8 @@ namespace sw::editor
         outState._bHasScene = SW_TRUE;
 
         // 타입 이름으로 묶으므로 게임 · 키트의 컴포넌트도 표에 나온다. 한 오브젝트에 같은 타입이 여럿이면 그 수만큼 센다("Active Instances").
-        map<string, uint32> mapTypeToCount;
+        // 키는 타입 포인터다 — 컴포넌트마다 이름 글을 만들어 글 키 맵을 찾지 않고 이름은 타입 수만큼만 만든다.
+        unordered_map<const TypeInfo*, uint32> mapTypeToCount;
         pScene->getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
             if ( pObject == nullptr )
@@ -147,14 +148,14 @@ namespace sw::editor
                 ++outState._componentCount;
                 const TypeInfo* pTypeInfo = pComp->getTypeInfo();
                 if ( pTypeInfo != nullptr )
-                    ++mapTypeToCount[string{ pTypeInfo->_name.c_str() }];
+                    ++mapTypeToCount[pTypeInfo];
             } );
         } );
 
         outState._listRow.reserve( mapTypeToCount.size() );
-        for ( const auto& [typeName, count] : mapTypeToCount )
+        for ( const auto& [pTypeInfo, count] : mapTypeToCount )
         {
-            outState._listRow.push_back( ProfilerComponentRow{ typeName, count } );
+            outState._listRow.push_back( ProfilerComponentRow{ string{ pTypeInfo->_name.c_str() }, count } );
         }
         // 많은 것부터 보여 주고, 수가 같으면 이름순으로 둔다.
         VectorUtil::sort( outState._listRow, []( const ProfilerComponentRow& lhs, const ProfilerComponentRow& rhs )

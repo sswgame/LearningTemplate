@@ -310,6 +310,8 @@ namespace sw
         const vector<string>* findSceneObjectDataLayers( uint64 objectID ) const;
         /** @brief 데이터 레이어 @p name 에 붙은, 지금 지어진 오브젝트를 모읍니다(비우고 채웁니다). */
         void collectObjectsOnDataLayer( string_view name, vector<uint64>& outListObjectID ) const;
+        /** @brief 데이터 레이어마다 지금 지어진 오브젝트 수를 한 번 훑어 셉니다(비우고 채웁니다). 레이어 수만큼 `collectObjectsOnDataLayer` 를 부르면 레이어 수 × 오브젝트 수가 든다. */
+        void countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const;
         /** @brief 씬 상속의 부모입니다(루트의 `_base`). 없으면 빈 문자열입니다. */
         const string& getBaseScenePath() const { return _baseScenePath; }
         /**

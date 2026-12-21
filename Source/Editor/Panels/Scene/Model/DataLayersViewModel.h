@@ -72,13 +72,14 @@ namespace sw::editor
 
     private:
         /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
-        void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow ) const;
+        void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow );
         /** @brief 감춘 레이어 가운데 하나라도 @p objectID 를 덮으면 true 입니다. */
         [[nodiscard]] bool isCoveredByHiddenLayer( uint64 objectID ) const;
 
     private:
-        unordered_map<string, vector<uint64>> _mapLayerCovered;   ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
-        vector<uint64>                        _listLayerHiddenID; ///< 레이어가 숨긴 오브젝트 id. 눈으로 먼저 숨긴 오브젝트는 들지 않는다
-        uint64                                _sceneGeneration;   ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
+        unordered_map<string, vector<uint64>> _mapLayerCovered;     ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
+        unordered_map<string, uint32>         _mapLayerObjectCount; ///< 레이어마다 지어진 오브젝트 수(프레임마다 다시 채우는 재사용 저장 공간)
+        vector<uint64>                        _listLayerHiddenID;   ///< 레이어가 숨긴 오브젝트 id. 눈으로 먼저 숨긴 오브젝트는 들지 않는다
+        uint64                                _sceneGeneration;     ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
     };
 } // namespace sw::editor

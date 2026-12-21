@@ -1724,6 +1724,18 @@ namespace sw
         }
     }
 
+    void Scene::countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const
+    {
+        outMapCount.clear();
+        for ( const auto& [objectID, listLayer] : _mapObjectDataLayer )
+        {
+            for ( const string& layer : listLayer )
+            {
+                ++outMapCount[layer];
+            }
+        }
+    }
+
     Scene::AssemblySnapshot Scene::captureAssembly() const
     {
         AssemblySnapshot snapshot{};

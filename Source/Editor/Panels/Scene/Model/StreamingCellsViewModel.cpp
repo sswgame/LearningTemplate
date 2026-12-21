@@ -20,6 +20,8 @@ namespace sw::editor
     StreamingCellsViewModel::StreamingCellsViewModel()
         : _pPreview{ sw::make_unique<StreamingCellPreview>() }
         , _previewSceneGeneration{ 0 }
+        , _previewSerial{ 0 }
+        , _gatheredViolationSerial{ 0 }
         , _bHasPreview{ SW_FALSE }
         , _bLastFailed{ SW_FALSE }
         , _reservedFlag{ 0 }
@@ -30,6 +32,10 @@ namespace sw::editor
 
     void StreamingCellsViewModel::gather( StreamingCellsViewState& outState )
     {
+        // 위반 줄은 미리보기가 같은 동안 그대로다 — 줄마다 오브젝트 이름 글을 프레임마다 다시 만들지 않게 쥐었다가 돌려준다. 위반 상태를 벗어나면 버린다.
+        vector<StreamingCellViolationRow> listKeptViolation = std::move( outState._listViolation );
+        const uint64                      keptSerial        = _gatheredViolationSerial;
+        _gatheredViolationSerial                            = 0;
         outState._listViolation.clear();
         outState._listCell.clear();
         outState._content          = StreamingCellsContent::NoActiveScene;
@@ -74,11 +80,19 @@ namespace sw::editor
         if ( preview._listViolation.empty() == false )
         {
             outState._content = StreamingCellsContent::Violations;
-            outState._listViolation.reserve( preview._listViolation.size() );
-            for ( const StreamingCellReference& violation : preview._listViolation )
+            if ( keptSerial == _previewSerial && listKeptViolation.size() == preview._listViolation.size() ) // 크기까지 같아야 다른 상태 객체에 잘못 돌려주지 않는다
             {
-                outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( violation._fromObjectID ), findObjectName( violation._toObjectID ) } );
+                outState._listViolation = std::move( listKeptViolation );
             }
+            else
+            {
+                outState._listViolation.reserve( preview._listViolation.size() );
+                for ( const StreamingCellReference& violation : preview._listViolation )
+                {
+                    outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( violation._fromObjectID ), findObjectName( violation._toObjectID ) } );
+                }
+            }
+            _gatheredViolationSerial = _previewSerial;
             return;
         }
 
@@ -113,7 +127,8 @@ namespace sw::editor
         if ( bSplit == false )
             return false;
         _previewSceneGeneration = sceneManager.getSceneGeneration();
-        _bHasPreview            = SW_TRUE;
+        ++_previewSerial;
+        _bHasPreview = SW_TRUE;
         return true;
     }
 
