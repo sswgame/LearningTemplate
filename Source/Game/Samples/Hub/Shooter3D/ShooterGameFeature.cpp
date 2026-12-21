@@ -34,7 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool validateImpacts( const WeaponCatalog& weapons, const ProjectileCatalog& projectiles )
             {
-                const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+                const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
                 if ( pTable == nullptr )
                     return false;
                 const hashed_string arrSurface[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };

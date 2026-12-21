@@ -27,22 +27,20 @@ namespace sw
 
 namespace sw
 {
-    bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, SurfaceSample& outSample )
+    bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, const SurfaceKindTable& table, SurfaceSample& outSample )
     {
         GameObjectManager*    pManager = object.getMutableManager();
         const SceneComponent* pScene   = object.getPrimarySceneComponent();
         if ( pManager == nullptr || pScene == nullptr )
             return false;
-        const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
-        if ( pTable == nullptr )
-            return false;
         const float3 feet = pScene->getWorldPosition();
-        return SurfaceSample::sampleBelow( *pManager, pTable, feet + float3{ 0.0f, GroundSurfaceComponentInternal::kProbeLift, 0.0f }, feet - float3{ 0.0f, probeLength, 0.0f }, object.getObjectID(),
+        return SurfaceSample::sampleBelow( *pManager, table, feet + float3{ 0.0f, GroundSurfaceComponentInternal::kProbeLift, 0.0f }, feet - float3{ 0.0f, probeLength, 0.0f }, object.getObjectID(),
                                            false, outSample );
     }
 
     GroundSurfaceComponent::GroundSurfaceComponent()
         : _lastSample{}
+        , _surfaceKinds{}
         , _groundKind{}
         , _bSampledThisFrame{ SW_FALSE }
         , _reserved{ 0 }
@@ -69,12 +67,15 @@ namespace sw
         GameObject* pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
-        SurfaceSample sample;
-        const bool    bSampled                    = sampleUnder( *pOwner, _probeLength, sample );
-        _lastSample                               = bSampled ? sample : SurfaceSample{};
-        _groundKind                               = bSampled ? sample._pKind->_name : hashed_string{};
+        if ( _surfaceKinds == nullptr )
+            _surfaceKinds = SurfaceKindTable::findDefault(); // 읽지 못한 까닭은 findDefault 가 남겼다 — 다음 프레임에 다시 받는다
+        _lastSample = SurfaceSample{};
+        _groundKind = hashed_string{};
+        if ( _surfaceKinds == nullptr || sampleUnder( *pOwner, _probeLength, *_surfaceKinds, _lastSample ) == false )
+            return;
+        _groundKind                               = _lastSample._pKind->_name;
         CharacterControllerComponent* pController = pOwner->getComponent<CharacterControllerComponent>();
-        if ( bSampled && pController != nullptr )
-            pController->applyMoveScale( sample._pKind->_moveScale );
+        if ( pController != nullptr )
+            pController->applyMoveScale( _lastSample._pKind->_moveScale );
     }
 } // namespace sw

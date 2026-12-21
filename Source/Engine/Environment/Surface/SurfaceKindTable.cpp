@@ -118,10 +118,10 @@ namespace sw
         return pValue != nullptr ? MathUtil::clamp( pValue->_x, 0.0f, 1.0f ) : 0.0f;
     }
 
-    shared_ptr<const SurfaceKindTable> SurfaceKindTable::findDefault()
+    SharedAssetRef<SurfaceKindTable> SurfaceKindTable::findDefault()
     {
-        const string&                      path   = engine::getSubsystem<EngineDefaultAssets>()._surfaceKinds.get();
-        shared_ptr<const SurfaceKindTable> pTable = SharedAssetCache<SurfaceKindTable>::acquire( path ).snapshot();
+        const string&                    path   = engine::getSubsystem<EngineDefaultAssets>()._surfaceKinds.get();
+        SharedAssetRef<SurfaceKindTable> pTable = SharedAssetCache<SurfaceKindTable>::acquire( path );
         if ( pTable == nullptr )
             SW_LOG_ERROR_ID( "Surface.DefaultKindsCould", "Default surface kinds '%#' could not be loaded", path.c_str() );
         return pTable;

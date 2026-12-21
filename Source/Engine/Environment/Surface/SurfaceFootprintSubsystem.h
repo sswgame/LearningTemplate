@@ -88,9 +88,10 @@ namespace sw
          * @brief 발걸음 하나를 알립니다. 밟은 표면 @p sample(종류 · 젖음 · 맞은 점)로 반응을 골라 내고(파일 머리말), 종류마다 센 수를 올립니다.
          * @param yaw           발자국 방향(라디안, 몸의 앞)
          * @param ownerObjectID 걸은 오브젝트 — 젖은 발을 센다(0 이면 젖은 자국을 남기지 않는다)
-         * @return 고른 반응입니다(효과는 부르는 쪽이 튼다). 표면 종류 표를 읽지 못했으면 nullptr 입니다.
+         * @param table         표면 종류 표 — @p sample 을 읽은 그 표(젖음 문턱 · 젖은 발 걸음 수). 반환한 반응은 이 표 안에 있다
+         * @return 고른 반응입니다(효과는 부르는 쪽이 튼다). 맞는 줄이 없으면 아무것도 내지 않는 빈 반응입니다.
          */
-        const SurfaceReactionDef* addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID );
+        const SurfaceReactionDef& addFootstep( const SurfaceSample& sample, const SurfaceKindTable& table, float32 yaw, uint64 ownerObjectID );
 
         /** @brief 이 씬에서 찍은 발자국 수입니다(누적). */
         uint32 getPlacedCount() const { return _placedCount; }

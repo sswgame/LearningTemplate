@@ -179,13 +179,13 @@ namespace sw
                     const float3               foot     = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
                     const float32              distance = MathUtil::max( context._entry.getFloatParam( s_distance ), 0.01f );
                     // 발 위 반 거리에서 아래로 쏜다. 발이 바닥에 조금 묻혀 있어도 바닥을 맞힌다.
-                    const float3                             from     = foot + float3{ 0.0f, distance * 0.5f, 0.0f };
-                    const float3                             to       = foot - float3{ 0.0f, distance, 0.0f };
-                    GameObjectManager*                       pManager = context._owner.getMutableManager();
-                    const shared_ptr<const SurfaceKindTable> pTable   = pManager != nullptr ? SurfaceKindTable::findDefault() : nullptr;
-                    CharacterRayHit                          hit;
-                    SurfaceSample                            sample;
-                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, CharacterRayHit::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, pTable, hit, sample );
+                    const float3                           from     = foot + float3{ 0.0f, distance * 0.5f, 0.0f };
+                    const float3                           to       = foot - float3{ 0.0f, distance, 0.0f };
+                    GameObjectManager*                     pManager = context._owner.getMutableManager();
+                    const SharedAssetRef<SurfaceKindTable> pTable   = pManager != nullptr ? SurfaceKindTable::findDefault() : SharedAssetRef<SurfaceKindTable>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
+                    CharacterRayHit                        hit;
+                    SurfaceSample                          sample;
+                    const bool                             bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, CharacterRayHit::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
                     if ( bSampled == false )
                     {
                         record( context, hashed_string{}, foot, 0, AnimationNotifyPhase::Instant );
@@ -194,10 +194,10 @@ namespace sw
                     // 발자국 방향은 몸의 앞(루트의 +Z)이다 — 발 뼈의 축은 리그마다 다르다.
                     float4x4 root;
                     (void)context._component.findSocketWorldTransform( hashed_string{}, root ); // 빈 이름은 루트 변환을 담고 false 다(선언 설명)
-                    const SurfaceReactionDef* pStep = pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, OrientationUtil::computeYawFromWorld( root ), context._owner.getObjectID() );
+                    const SurfaceReactionDef& step = pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, *pTable, OrientationUtil::computeYawFromWorld( root ), context._owner.getObjectID() );
                     // 튀는 효과는 이 층(표면과 VFX 를 함께 본다)이 튼다 — 표면 층은 VFX 를 include 하지 않는다. 효과마다 동시에 트는 수는 표의 데이터다.
-                    if ( pStep != nullptr && pStep->_effect.isSet() )
-                        (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( pStep->_effect.get() ), sample._point, pTable->_stepEffectPoolSize );
+                    if ( step._effect.isSet() )
+                        (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( step._effect.get() ), sample._point, pTable->_stepEffectPoolSize );
                     record( context, sample._pKind->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
                 }
 

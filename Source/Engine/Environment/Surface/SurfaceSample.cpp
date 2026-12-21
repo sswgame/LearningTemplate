@@ -75,7 +75,7 @@ namespace sw
 
 namespace sw
 {
-    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const shared_ptr<const SurfaceKindTable>& pTable, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
+    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceKindTable& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
                                      SurfaceSample& outSample )
     {
         const float3    direction = to - from;
@@ -83,7 +83,7 @@ namespace sw
         CharacterRayHit hit;
         const bool      bHit = bIs2D ? CharacterRayHit::raycast2D( manager, from, direction, distance, CharacterRayHit::kAllLayers, ignoreObjectID, hit )
                                      : CharacterRayHit::raycast3D( manager, from, direction, distance, CharacterRayHit::kAllLayers, ignoreObjectID, hit );
-        return bHit && resolveHit( manager, pTable, hit, outSample );
+        return bHit && resolveHit( manager, table, hit, outSample );
     }
 
     hashed_string SurfaceSample::resolveMaterialName( const GameObjectManager& manager, const hashed_string& material )
@@ -94,11 +94,9 @@ namespace sw
         return pSettings != nullptr ? pSettings->_defaultMaterial : hashed_string{};
     }
 
-    bool SurfaceSample::resolveHit( GameObjectManager& manager, const shared_ptr<const SurfaceKindTable>& pTable, const CharacterRayHit& hit, SurfaceSample& outSample )
+    bool SurfaceSample::resolveHit( GameObjectManager& manager, const SurfaceKindTable& table, const CharacterRayHit& hit, SurfaceSample& outSample )
     {
-        SW_ASSERT( pTable != nullptr );
-        const SurfaceKindTable& table = *pTable;
-        SurfaceSample           sample;
+        SurfaceSample sample;
         sample._point           = hit._point;
         sample._normal          = hit._normal;
         sample._objectID        = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
@@ -120,7 +118,7 @@ namespace sw
                 sample._source     = SurfaceSource::Water;
             }
         }
-        sample._pKind = shared_ptr<const SurfaceKindDef>( pTable, table.findKind( sample._material ) ); // 같은 수명(aliasing) — 표가 결과와 함께 산다
+        sample._pKind = table.findKind( sample._material );
         if ( sample._pKind == nullptr )
         {
             const string_view name( sample._material.c_str() );

@@ -20,7 +20,7 @@ using namespace sw;
  */
 SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
 {
-    const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+    const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     PhysicsSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } ) );
@@ -59,7 +59,7 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
  */
 SW_TEST_CASE( SurfaceKindTest, WetGroundSelectsTheWetResponse )
 {
-    const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+    const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     const TagContainer          noTags;
     const SurfaceKindDef* const pWetKind = pTable->findKind( "Mud" );

@@ -44,6 +44,7 @@ namespace sw
         : _listSurfaceZone{}
         , _listCollision{}
         , _listContactScratch{}
+        , _surfaceKinds{}
     {
     }
 
@@ -169,12 +170,16 @@ namespace sw
 
     void ZoneContactComponent::updateContacts( GameObjectManager& manager, float32 deltaTime )
     {
-        using Internal                                  = ZoneContactComponentInternal;
-        GameObject* const                        pOwner = getOwner();
-        const SceneComponent* const              pScene = findOwnerScene();
-        const shared_ptr<const SurfaceKindTable> pTable = pScene != nullptr ? SurfaceKindTable::findDefault() : nullptr;
-        if ( pTable == nullptr )
+        using Internal                     = ZoneContactComponentInternal;
+        GameObject* const           pOwner = getOwner();
+        const SceneComponent* const pScene = findOwnerScene();
+        if ( pScene == nullptr )
             return;
+        if ( _surfaceKinds == nullptr )
+            _surfaceKinds = SurfaceKindTable::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
+        if ( _surfaceKinds == nullptr )
+            return;
+        const SurfaceKindTable* const       pTable      = _surfaceKinds.get(); // 이 프레임의 판 — 아래 표본 · 지역이 이 표 안을 가리킨다
         const float3                        feet        = pScene->getWorldPosition();
         const float32                       height      = computeBodyHeight();
         CharacterControllerComponent* const pController = pOwner->getComponent<CharacterControllerComponent>();
@@ -188,7 +193,7 @@ namespace sw
         if ( pGround != nullptr )
             pGround->sampleGroundOnce();
         const bool bGround = pGround != nullptr ? pGround->getGroundKind().empty() == false
-                                                : SurfaceSample::sampleBelow( manager, pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
+                                                : SurfaceSample::sampleBelow( manager, *pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
                                                                               pOwner->getObjectID(), false, ground );
         if ( bGround )
         {
@@ -229,7 +234,7 @@ namespace sw
                 CharacterRayHit hit;
                 SurfaceSample   touched;
                 if ( CharacterRayHit::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterRayHit::kAllLayers, pOwner->getObjectID(), hit ) == false ||
-                     SurfaceSample::resolveHit( manager, pTable, hit, touched ) == false )
+                     SurfaceSample::resolveHit( manager, *pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;
                 contact._kind        = touched._pKind->_name;

@@ -11,6 +11,8 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
 #include "Engine/Object/Component/Component.h"
 
@@ -44,8 +46,11 @@ namespace sw
         void sampleGroundOnce();
         /** @brief 표면 서비스의 이번 프레임 차례입니다. 먼저 읽혔으면 깃발만 내리고, 아니면 읽습니다. */
         void finishFrameSample();
-        /** @brief @p object 의 발(주 씬 컴포넌트 자리) 아래 @p probeLength 까지의 표면을 읽습니다 — 이 컴포넌트의 틱과 개발 명령 `surface.probe` 가 같은 규칙으로 본다. 씬 · 표 · 맞은 것이 없으면 false 입니다. */
-        [[nodiscard]] static bool sampleUnder( GameObject& object, float32 probeLength, SurfaceSample& outSample );
+        /**
+         * @brief @p object 의 발(주 씬 컴포넌트 자리) 아래 @p probeLength 까지의 표면을 표 @p table 로 읽습니다 — 이 컴포넌트의 틱과 개발 명령 `surface.probe` 가 같은 규칙으로 본다.
+         *        씬 · 맞은 것이 없으면 false 입니다. 표본의 `_pKind` 는 @p table 안을 가리키므로 부르는 쪽이 표를 쥔 동안만 쓴다.
+         */
+        [[nodiscard]] static bool sampleUnder( GameObject& object, float32 probeLength, const SurfaceKindTable& table, SurfaceSample& outSample );
 
     private:
         /** @brief 발 아래를 읽고 이동 계수를 넘깁니다(틱 뒤 게임 스레드). */
@@ -56,7 +61,8 @@ namespace sw
         float32 _probeLength{ 0.6f };
 
         PROPERTY( Transient )
-        SurfaceSample _lastSample;
+        SurfaceSample                    _lastSample;
+        SharedAssetRef<SurfaceKindTable> _surfaceKinds; ///< 기본 표면 종류 표(처음 읽을 때 한 번 받는다 — 프레임마다 경로를 찾지 않는다. `_lastSample._pKind` 가 이 표 안을 가리킨다)
         PROPERTY( Transient )
         hashed_string _groundKind;
         PROPERTY( Transient )
