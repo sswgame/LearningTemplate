@@ -238,12 +238,10 @@ namespace sw::editor
         /**
          * @brief 빈 곳을 오른쪽 클릭하면 노드 검색 팝업을 엽니다. 캔버스 안(`beginCanvas` 에서 `endCanvas` 사이)에서 프레임마다 호출합니다.
          * @details 팝업은 검색 입력란(열 때 포커스를 받는다)과 그룹별 목록으로 이루어진다. Enter 는 첫 항목을 고른다. 레이블은 캔버스가 `<scope>.canvas`(endCanvas), 검색 입력란이 `<scope>.addNode.search` 이다(`beginCanvas` 의 범위).
+         *          종류 목록은 팝업이 열린 프레임에만 @p collectKinds 로 모은다 — 닫힌 프레임에 목록을 짓지 않는다. 모으는 함수는 받은 목록을 비우고 채운다.
          * @return 골랐으면 true 이며, 고른 종류와 오른쪽 클릭한 위치의 캔버스 좌표를 반환합니다.
          */
-        bool drawAddNodePopup( const vector<EditorGraphNodeKind>& listKind, uint32& outKindID, float2& outCanvasPosition );
-        /** @brief 종류 목록을 모으는 함수 형식입니다(받은 목록을 비우고 채운다). */
         using CollectNodeKindsDelegate = Delegate<void( vector<EditorGraphNodeKind>& )>;
-        /** @brief 위와 같되 종류 목록은 팝업이 열린 프레임에만 @p collectKinds 로 모읍니다 — 목록을 짓는 값이 큰 패널(종류 표를 읽는다)이 닫힌 프레임에 짓지 않는다. */
         bool drawAddNodePopup( const CollectNodeKindsDelegate& collectKinds, uint32& outKindID, float2& outCanvasPosition );
         /**
          * @brief 에셋을 캔버스에 놓으면 표 @p listRule 이 정한 노드 종류를 돌려줍니다(언리얼 머티리얼 그래프의 텍스처 놓기 → Texture Sample). 캔버스 안에서 프레임마다 부릅니다.

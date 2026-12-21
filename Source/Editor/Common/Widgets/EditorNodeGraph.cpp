@@ -741,13 +741,6 @@ namespace sw::editor
         }
     }
 
-    bool EditorNodeGraph::drawAddNodePopup( const vector<EditorGraphNodeKind>& listKind, uint32& outKindID, float2& outCanvasPosition )
-    {
-        return drawAddNodePopup( SW_DELEGATE_LAMBDA( CollectNodeKindsDelegate, [&listKind]( vector<EditorGraphNodeKind>& outListKind )
-        { outListKind = listKind; } ),
-                                 outKindID, outCanvasPosition );
-    }
-
     bool EditorNodeGraph::drawAddNodePopup( const CollectNodeKindsDelegate& collectKinds, uint32& outKindID, float2& outCanvasPosition )
     {
         // 캔버스 안의 마우스 위치는 캔버스 좌표다 — 팝업을 그리려고 멈추기(Suspend) 전에 잡는다.

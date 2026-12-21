@@ -379,6 +379,16 @@ namespace sw::editor
         return true;
     }
 
+    void BehaviorTreePanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    {
+        outListKind.clear();
+        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
+        {
+            const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
+            outListKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
+        }
+    }
+
     void BehaviorTreePanel::handleCanvasInteractions()
     {
         // 새 링크 = 부모 바꾸기. 방향(나가는 핀에서 들어오는 핀)과 타입 판정, 거절 표시는 프레임워크(`EditorNodeGraph::queryNewLink`)가 한다.
@@ -394,16 +404,10 @@ namespace sw::editor
                 _statusText = SW_LOCKEY( "EdPlugin", "BTreeLinkNotAllowed" );
         }
 
-        // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 선택한 노드의 맨 뒤 자식(트리가 비었으면 루트)이다.
-        vector<EditorGraphNodeKind> listKind;
-        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
-        {
-            const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
-            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
-        }
+        // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 선택한 노드의 맨 뒤 자식(트리가 비었으면 루트)이다. 종류 목록은 팝업이 열릴 때만 모은다.
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &BehaviorTreePanel::collectAddKinds ), kindID, canvasPosition ) )
             addNodeFromSelection( static_cast<BehaviorNodeKind>( kindID ) ); // 거절하면 상태 줄이 이유를 알린다
 
         handleEditCommands(); // 잘라내기가 지우므로 아래 지우기 처리보다 먼저

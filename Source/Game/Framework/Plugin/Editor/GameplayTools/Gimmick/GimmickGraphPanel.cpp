@@ -352,18 +352,15 @@ namespace sw::editor
             }
         }
 
-        // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다
-        vector<EditorGraphNodeKind>     listKind;
-        const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
-        for ( size_t kindIndex = 0; kindIndex < listRegistryKind.size(); ++kindIndex )
-        {
-            listKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]->_name.c_str(), getEnumName( listRegistryKind[kindIndex]->_category ),
-                                                     static_cast<uint32>( kindIndex ) } );
-        }
+        // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다. 종류 목록은 팝업이 열릴 때만 모은다.
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) && kindID < listRegistryKind.size() )
-            editAddNode( listRegistryKind[kindID]->_name, &canvasPosition );
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &GimmickGraphPanel::collectAddKinds ), kindID, canvasPosition ) )
+        {
+            const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+            if ( kindID < listRegistryKind.size() )
+                editAddNode( listRegistryKind[kindID]->_name, &canvasPosition );
+        }
 
         handleEditCommands();
 
@@ -372,6 +369,17 @@ namespace sw::editor
         _nodeGraph.collectRemovals( removal );
         if ( removal.isEmpty() == false )
             editRemove( removal );
+    }
+
+    void GimmickGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    {
+        outListKind.clear();
+        const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+        for ( size_t kindIndex = 0; kindIndex < listRegistryKind.size(); ++kindIndex )
+        {
+            outListKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]->_name.c_str(), getEnumName( listRegistryKind[kindIndex]->_category ),
+                                                        static_cast<uint32>( kindIndex ) } );
+        }
     }
 
     void GimmickGraphPanel::drawSidePanel()

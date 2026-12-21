@@ -100,6 +100,8 @@ namespace sw::editor
         void drawOutputPin( uint32 pinID, const utf8* pLabel );
         /** @brief 캔버스의 링크 생성과 삭제 상호작용을 처리합니다. */
         void handleCanvasInteractions();
+        /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. */
+        void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         /** @brief 핀 번호의 연결 정보를 구합니다. 들어오는 핀과 흐름 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 핀에 링크가 닿아 있으면 true 입니다. 핀 원을 채울지 정할 때 씁니다. */
@@ -295,17 +297,10 @@ namespace sw::editor
         if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &DialogueGraphPanel::findGraphPin, this ), fromPin, toPin ) )
             DialogueGraphEditModel::linkPins( _graph, getDocumentEditRecorder(), nextLinkID(), fromPin, toPin );
 
-        // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다.
-        vector<EditorGraphNodeKind> listKind;
-        for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
-        {
-            const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
-            if ( info._bAddable )
-                listKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( kind ) } );
-        }
+        // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다. 종류 목록은 팝업이 열릴 때만 모은다.
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeKindsDelegate, &DialogueGraphPanel::collectAddKinds, this ), kindID, canvasPosition ) )
         {
             placeNewNode( addNode( static_cast<DialogueAssetNodeKind>( kindID ) ), canvasPosition );
             DialogueGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
@@ -326,6 +321,17 @@ namespace sw::editor
                 _selectedNodeID = 0;
         },
             "Delete Dialogue Link", "Delete Dialogue Node" );
+    }
+
+    void DialogueGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    {
+        outListKind.clear();
+        for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
+        {
+            const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
+            if ( info._bAddable )
+                outListKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( kind ) } );
+        }
     }
 
     void DialogueGraphPanel::drawSelectedNodeInspector()

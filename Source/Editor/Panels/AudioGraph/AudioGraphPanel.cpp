@@ -89,6 +89,8 @@ namespace sw::editor
         void handleEditCommands();
         /** @brief 그래프 설정(출력 · 길이)과 고른 노드의 그리드, 처리 순서입니다. */
         void drawInspector();
+        /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. */
+        void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. 모르는 핀이면 false 입니다. */
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다. */
@@ -304,22 +306,26 @@ namespace sw::editor
         if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &AudioGraphPanel::findGraphPin, this ), fromPin, toPin ) )
             (void)_model.connectPins( fromPin, toPin ); // 규칙이 거절한 링크는 그리지 않는다
 
-        // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다.
-        vector<EditorGraphNodeKind> listKind;
-        for ( const AudioGraphNodeKind kind : EnumRange<AudioGraphNodeKind>{} )
-        {
-            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( kind );
-            listKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( kind ) } );
-        }
+        // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다. 종류 목록은 팝업이 열릴 때만 모은다.
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeKindsDelegate, &AudioGraphPanel::collectAddKinds, this ), kindID, canvasPosition ) )
             (void)_model.addNode( static_cast<AudioGraphNodeKind>( kindID ), canvasPosition ); // 노드 수 한도면 넣지 않는다
 
         handleEditCommands();
         applyCanvasDeletions();
         _nodeGraph.syncModelLayout( _model );
         _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
+    }
+
+    void AudioGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    {
+        outListKind.clear();
+        for ( const AudioGraphNodeKind kind : EnumRange<AudioGraphNodeKind>{} )
+        {
+            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( kind );
+            outListKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( kind ) } );
+        }
     }
 
     void AudioGraphPanel::drawInspector()
