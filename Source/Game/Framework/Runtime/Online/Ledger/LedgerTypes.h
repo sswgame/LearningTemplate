@@ -43,7 +43,7 @@ namespace sw
     {
         Currency = 0, ///< `cur.<이름>`. 지갑 화폐
         Item,         ///< `item.<이름>`. 개수로 쌓이는 아이템
-        ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템(`LedgerItemInstance`)
+        ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템. 수량은 1 이다(`LedgerAssetID::isValidAmount`)
         Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
         Count
     };
@@ -136,6 +136,8 @@ namespace sw
         [[nodiscard]] string_view getName() const;
         /** @brief 정의 id 입니다. 인스턴스 아이템은 `item.<정의>`, 그 밖은 자기 자신입니다. */
         [[nodiscard]] LedgerAssetID getDefinitionID() const;
+        /** @brief @p amount 가 이 자산의 이동 수량으로 맞으면 true 입니다. 빈 id 는 false, 인스턴스 아이템은 1 만, 그 밖은 1..`LedgerConstant::kMaxAmount` 입니다. */
+        [[nodiscard]] bool isValidAmount( int64 amount ) const;
 
         bool operator==( const LedgerAssetID& other ) const { return _text == other._text; }
         bool operator!=( const LedgerAssetID& other ) const { return _text != other._text; }

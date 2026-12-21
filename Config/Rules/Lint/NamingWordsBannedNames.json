@@ -7517,6 +7517,7 @@
     "kItemPrefix": "LedgerAssetID::getKind — 자산 종류는 LedgerAssetKind 로 가르고 접두는 LedgerTypes.cpp 의 표 하나에 둔다",
     "isInstanceAssetID": "LedgerAssetID::getKind() == LedgerAssetKind::ItemInstance — 인스턴스 아이템 꼴은 자산 종류 표가 정한다",
     "LedgerItemInstance::makeAssetID": "LedgerAssetID::makeItemInstance — 인스턴스 아이템 id 는 자산 id 형식이 만든다",
+    "LedgerItemInstance::isValidAmount": "LedgerAssetID::isValidAmount — 자산 수량 규칙은 자산 id 형식이 정한다(글을 다시 파싱하지 않는다)",
     "kMaxDefIDSize": "LedgerAssetID::kMaxItemDefIDSize — 인스턴스 아이템 정의 길이 상한",
     "PrefixTradePolicy": "ConfigTradePolicy — 거래 허용은 접두 목록 대신 자산 종류 집합과 정의 id",
     "_listTradablePrefix": "_listTradableKind · _listTradableDefinitionID — 거래 허용은 접두 목록 대신 자산 종류 집합과 정의 id",

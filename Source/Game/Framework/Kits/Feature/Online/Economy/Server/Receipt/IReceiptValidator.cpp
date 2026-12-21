@@ -41,22 +41,14 @@ namespace sw
 
     bool ReceiptValidatorRegistry::hasDevelopmentValidator() const
     {
-        for ( const IReceiptValidator* pValidator : _listValidator )
-        {
-            if ( pValidator->isDevelopmentOnly() )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        { return pValidator->isDevelopmentOnly(); } );
     }
 
     bool ReceiptValidatorRegistry::needsExternalLinks() const
     {
-        for ( const IReceiptValidator* pValidator : _listValidator )
-        {
-            if ( pValidator->getBuyerRule()._binding == ReceiptBuyerBinding::LinkedLogin )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        { return pValidator->getBuyerRule()._binding == ReceiptBuyerBinding::LinkedLogin; } );
     }
 
     ReceiptSubmitStatus ReceiptValidatorRegistry::submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now, uint64& outTicket )
@@ -160,12 +152,8 @@ namespace sw
 
     bool ReceiptValidatorRegistry::usesDeliveryConfirmation() const
     {
-        for ( const IReceiptValidator* pValidator : _listValidator )
-        {
-            if ( pValidator->usesDeliveryConfirmation() )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        { return pValidator->usesDeliveryConfirmation(); } );
     }
 
     bool ReceiptValidatorRegistry::confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) const

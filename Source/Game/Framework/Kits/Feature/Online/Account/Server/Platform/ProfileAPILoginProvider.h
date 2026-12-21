@@ -59,6 +59,8 @@ namespace sw
         string makeRequestURL( string_view ticket ) const;
 
     private:
+        /** @brief 확인 번호 @p verificationID 의 빈 결과를 완료 버퍼에 더하고 그 참조를 돌려줍니다(호출자가 거절 · 쓸 수 없음 · 주체를 채운다). */
+        PlatformLoginVerification& pushVerification( uint64 verificationID );
         /** @brief 응답 하나를 확인 결과로 바꿉니다. `TicketQuery` 는 결과 경로의 글이 성공 값이어야 주체를 읽습니다. */
         void readVerification( const HTTPClientResponse& response, PlatformLoginVerification& outVerification ) const;
 

@@ -15,7 +15,6 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
@@ -1039,7 +1038,7 @@ namespace sw
             {
                 using Internal      = GuildLogicInternal;
                 const bool bDeposit = _request._operation == GuildOperation::Deposit;
-                const bool bValid   = _request._assetID.isEmpty() == false && LedgerItemInstance::isValidAmount( _request._assetID.getText(), _request._amount ) &&
+                const bool bValid   = _request._assetID.isValidAmount( _request._amount ) &&
                                     LedgerJournalKey::isValid( _request._journalKey );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
