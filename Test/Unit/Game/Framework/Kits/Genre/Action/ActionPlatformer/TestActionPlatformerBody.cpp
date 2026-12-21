@@ -77,6 +77,12 @@ namespace
 
     struct ActionPlatformerBodyTestUtil
     {
+        /** @brief 갈고리 줄 길이입니다(`_ropeLength` 는 `PROPERTY( RuntimeState )` 칸). */
+        static float32 getRopeLength( const sw::ActionPlatformerBody& body ) { return sw::test::ReflectedFieldRead::read<float32>( body, "_ropeLength" ); }
+
+        /** @brief 갈고리 지점을 더합니다(운영은 칠한 글에서 채운다. `_listGrapplePoint` 는 `PROPERTY( Transient )` 칸). */
+        static void addGrapplePoint( sw::ActionTerrainGrid& grid, const sw::float2& point ) { sw::test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( grid, "_listGrapplePoint" ).push_back( point ); }
+
         static sw::ActionBodyInput makeDrillInput( float32 moveX, float32 moveY )
         {
             sw::ActionBodyInput input;
@@ -168,9 +174,9 @@ SW_TEST_CASE( ActionTerrainGridTest, FindGrapplePointHonorsRangeBoundsAndTies )
 {
     sw::ActionTerrainGrid grid;
     SW_EXPECT_FALSE( grid.findGrapplePoint( sw::float2{}, 0.0f, 100.0f ).has_value() );
-    grid.addGrapplePoint( sw::float2{ 0.5f, 0.0f } );
-    grid.addGrapplePoint( sw::float2{ 3.0f, 0.0f } );
-    grid.addGrapplePoint( sw::float2{ -3.0f, 0.0f } );
+    ActionPlatformerBodyTestUtil::addGrapplePoint( grid, sw::float2{ 0.5f, 0.0f } );
+    ActionPlatformerBodyTestUtil::addGrapplePoint( grid, sw::float2{ 3.0f, 0.0f } );
+    ActionPlatformerBodyTestUtil::addGrapplePoint( grid, sw::float2{ -3.0f, 0.0f } );
 
     SW_EXPECT_TRUE( grid.findGrapplePoint( sw::float2{}, 0.5f, 5.0f ) == 0 ); // 최소 거리 포함
     SW_EXPECT_TRUE( grid.findGrapplePoint( sw::float2{}, 1.0f, 3.0f ) == 1 ); // 최대 거리 포함, 동률은 앞 번호
@@ -283,7 +289,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleKeepsRopeLengthAndHandsVelocityBa
     SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kGrappleAttached ) );
     SW_EXPECT_NEAR( 6.5f, body.getAnchor()._x, kBodyTolerance );
     SW_EXPECT_NEAR( 9.5f, body.getAnchor()._y, kBodyTolerance );
-    const float32 rope = body.getRopeLength();
+    const float32 rope = ActionPlatformerBodyTestUtil::getRopeLength( body );
     SW_EXPECT_NEAR( 4.2426f, rope, kBodyTolerance );
 
     const sw::ActionBodyInput hold = ActionPlatformerBodyTestUtil::makeGrappleInput( false, true );

@@ -30,9 +30,12 @@ namespace sw
      * @class ActionTerrainGrid
      * @brief 키트의 칸 정보입니다. 흙(드릴로 파는 칸)과 갈고리 지점을 가집니다. 칸 크기와 원점은 기반 칸 지형과 같습니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API ActionTerrainGrid
     {
     public:
+        REFLECT_DEV_BODY();
+
         ActionTerrainGrid();
 
         /**
@@ -40,7 +43,6 @@ namespace sw
          * @param outMap 기반 몸이 쓸 칸 지형(이 글로 함께 채운다)
          */
         [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin, PlatformTileMap& outMap );
-        void               addGrapplePoint( const float2& point ) { _listGrapplePoint.push_back( point ); }
 
         bool isDirt( int32 x, int32 y ) const;
         bool isDirtAt( const float2& worldPosition ) const;
@@ -56,7 +58,8 @@ namespace sw
         int32 computeTileY( float32 worldY ) const;
 
     private:
-        vector<uint8>  _listDirt; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)
+        vector<uint8> _listDirt; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)
+        PROPERTY( Transient )
         vector<float2> _listGrapplePoint;
         float2         _origin;
         float32        _tileSize;
@@ -127,7 +130,6 @@ namespace sw
         float2                   getVelocity() const;
         bool                     hasEvent( uint32 event ) const { return ( _events & event ) != 0; }
         const float2&            getAnchor() const { return _anchor; }
-        float32                  getRopeLength() const { return _ropeLength; }
         const PlatformerMotor2D& getMotor() const { return _motor; }
         PlatformerMotor2D&       getMotor() { return _motor; }
 

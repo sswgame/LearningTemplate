@@ -324,8 +324,6 @@ namespace sw
         int32 getRoundFramesRemaining() const { return _series.getRoundTicksRemaining(); }
         /** @brief 이긴 라운드 수입니다. 무승부 라운드는 둘 다 1승으로 셉니다. */
         int32 getRoundWins( int32 player ) const { return _series.getTotal( player ); }
-        /** @brief 지난 라운드의 결과입니다. 0, 1, `kDraw` 중 하나이고 아직 없으면 −1입니다. */
-        int32 getLastRoundWinner() const { return _lastRoundWinner; }
         /** @brief 대전 결과입니다. 0, 1, `kDraw` 중 하나이고 끝나지 않았으면 −1입니다. */
         int32 getMatchWinner() const;
         /** @brief 두 캐릭터 사이의 바닥 거리입니다. */

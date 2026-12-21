@@ -6,6 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFightingMatch )
 
@@ -17,6 +18,9 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 지난 라운드의 결과입니다. 0, 1, `kDraw` 중 하나이고 아직 없으면 −1입니다(`_lastRoundWinner` 는 `PROPERTY` 칸). */
+    int32 getLastRoundWinner( const FightingMatch& match ) { return test::ReflectedFieldRead::read<int32>( match, "_lastRoundWinner" ); }
+
     constexpr const utf8* kFightingMoveXML = R"(<MoveCatalog>
   <Move id="jab" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="jab2" from="5" to="10"/></Move>
   <Move id="jab2" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
@@ -311,7 +315,7 @@ SW_TEST_CASE_F( FightingRulesTest, KnockoutsDecideRoundsAndTheMatch )
     _settings._roundOverFrames = 3;
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     SW_EXPECT_EQUAL( 1, _match.getRound() );
-    SW_EXPECT_EQUAL( -1, _match.getLastRoundWinner() );
+    SW_EXPECT_EQUAL( -1, getLastRoundWinner( _match ) );
     SW_EXPECT_EQUAL( -1, _match.getMatchWinner() );
 
     SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 5 ) );
@@ -319,7 +323,7 @@ SW_TEST_CASE_F( FightingRulesTest, KnockoutsDecideRoundsAndTheMatch )
     run( 2 );
     SW_EXPECT_EQUAL( 0, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Knockout ) );
-    SW_EXPECT_EQUAL( 0, _match.getLastRoundWinner() );
+    SW_EXPECT_EQUAL( 0, getLastRoundWinner( _match ) );
     SW_EXPECT_EQUAL( 1, _match.getRoundWins( 0 ) );
     SW_EXPECT_EQUAL( 0, _match.getRoundWins( 1 ) );
     SW_EXPECT_TRUE( _match.getPhase() == RoundSeriesPhase::Intermission );
@@ -354,7 +358,7 @@ SW_TEST_CASE_F( FightingRulesTest, DoubleKnockoutIsADrawForBoth )
     SW_REQUIRE_TRUE( _match.setFighterHealth( 0, 0 ) );
     SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 0 ) );
     run( 1 );
-    SW_EXPECT_EQUAL( FightingMatch::kDraw, _match.getLastRoundWinner() );
+    SW_EXPECT_EQUAL( FightingMatch::kDraw, getLastRoundWinner( _match ) );
     SW_EXPECT_EQUAL( 1, _match.getRoundWins( 0 ) );
     SW_EXPECT_EQUAL( 1, _match.getRoundWins( 1 ) );
     SW_EXPECT_EQUAL( FightingMatch::kDraw, _match.getMatchWinner() );
@@ -371,14 +375,14 @@ SW_TEST_CASE_F( FightingRulesTest, TimeOutComparesHealth )
     SW_EXPECT_EQUAL( 4, _match.getRoundFramesRemaining() );
     SW_REQUIRE_TRUE( _match.setFighterHealth( 1, 100 ) );
     run( 3 );
-    SW_EXPECT_EQUAL( -1, _match.getLastRoundWinner() );
+    SW_EXPECT_EQUAL( -1, getLastRoundWinner( _match ) );
     run( 1 );
-    SW_EXPECT_EQUAL( 0, _match.getLastRoundWinner() );
+    SW_EXPECT_EQUAL( 0, getLastRoundWinner( _match ) );
     SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::TimeOut ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     run( 4 );
-    SW_EXPECT_EQUAL( FightingMatch::kDraw, _match.getLastRoundWinner() );
+    SW_EXPECT_EQUAL( FightingMatch::kDraw, getLastRoundWinner( _match ) );
 }
 
 /**
