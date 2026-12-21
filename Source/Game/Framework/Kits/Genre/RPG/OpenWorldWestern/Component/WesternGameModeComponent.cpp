@@ -157,7 +157,8 @@ namespace sw
 
     void WesternGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        requireOutlaw().update( frameTime, findMountedHorse() != nullptr );
+        const WesternHorseComponent* pMount = findMountedHorse();
+        requireOutlaw().update( frameTime, pMount != nullptr );
         reportEvents();
         const PawnComponent* pPlayerPawn = findPlayerPawn();
         GameObjectManager*   pManager    = findMutableManager();
@@ -178,7 +179,7 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.toggleDeadEye(); } );
         }
-        const PawnComponent* pControlledPawn = findControlledPawn(); // 탄 동안은 말 폰이 의도를 받는다
+        const PawnComponent* pControlledPawn = findControlledPawn( pMount ); // 탄 동안은 말 폰이 의도를 받는다
         const bool           bCare           = pControlledPawn != nullptr && pControlledPawn->wasButtonTriggered( pControlledPawn->findButton( _careButton ) );
         if ( bCare )
         {
@@ -214,10 +215,9 @@ namespace sw
         return pSeat != nullptr && pSeat->isDriverSeat() ? pSeat->getOwner()->getComponent<WesternHorseComponent>() : nullptr;
     }
 
-    const PawnComponent* WesternGameModeComponent::findControlledPawn() const
+    const PawnComponent* WesternGameModeComponent::findControlledPawn( const WesternHorseComponent* pMount ) const
     {
-        WesternHorseComponent* pMount     = findMountedHorse();
-        const PawnComponent*   pHorsePawn = pMount != nullptr ? pMount->getOwner()->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* pHorsePawn = pMount != nullptr ? pMount->getOwner()->getComponent<PawnComponent>() : nullptr;
         return pHorsePawn != nullptr ? pHorsePawn : findPlayerPawn();
     }
 
@@ -234,8 +234,10 @@ namespace sw
         {
             pHorse->addGameHours( outlaw.getFrameGameHours() ); // 말도 월드 시계로 산다
         }
+        if ( outlaw.getFrameMountDamage() <= 0.0f )
+            return; // 총상이 없는 프레임(거의 전부)은 탄 말을 찾지 않는다
         WesternHorseComponent* pMount = findMountedHorse();
-        if ( pMount != nullptr && outlaw.getFrameMountDamage() > 0.0f )
+        if ( pMount != nullptr )
             (void)pMount->applyDamage( outlaw.getFrameMountDamage() ); // 쓰러지면 말이 기수를 떨어뜨리는 일은 말 컴포넌트가 한다
     }
 
