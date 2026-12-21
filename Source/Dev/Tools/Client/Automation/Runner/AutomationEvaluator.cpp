@@ -124,15 +124,9 @@ namespace sw
         bool   bMatched = false;
         string message;
         if ( compareWatch<AutomationExpectParams>( context, step, AutomationWatchText::Build, bMatched, message ) == false )
-        {
             context.recordFailure( step, message );
-        }
         else if ( bMatched == false )
-        {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "Expect %#", message );
-            context.recordFailure( step, text.view() );
-        }
+            context.recordFailureFormat( step, "Expect %#", message );
     }
 
     bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, AutomationWatchValue& outValue,
@@ -480,9 +474,7 @@ namespace sw
         string               message;
         if ( readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "Record %#", message );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "Record %#", message );
             return;
         }
         // 읽기가 통과했으니 등록이 있다. 측정값 표지를 칸에 실어 부모(백엔드별 실행)가 등록을 찾지 않고 가른다
@@ -499,9 +491,7 @@ namespace sw
         string               message;
         if ( readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> failure;
-            failure.appendFormat( "Store %#", message );
-            context.recordFailure( step, failure.view() );
+            context.recordFailureFormat( step, "Store %#", message );
             return;
         }
         const string name = step.readValidatedProperties<AutomationStoreParams>()._as;
@@ -526,19 +516,11 @@ namespace sw
         if ( params._count.has_value() )
         {
             if ( matchCount != *params._count )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "ExpectLog id '%#' count == %#, got %#", target, *params._count, matchCount );
-                context.recordFailure( step, textBuilder.view() );
-            }
+                context.recordFailureFormat( step, "ExpectLog id '%#' count == %#, got %#", target, *params._count, matchCount );
             return;
         }
         if ( matchCount < *params._atLeast )
-        {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "ExpectLog id '%#' count >= %#, got %#", target, *params._atLeast, matchCount );
-            context.recordFailure( step, textBuilder.view() );
-        }
+            context.recordFailureFormat( step, "ExpectLog id '%#' count >= %#, got %#", target, *params._atLeast, matchCount );
     }
 
     void AutomationEvaluator::deferExpectImage( IAutomationStepContext& context, const AutomationStep& step )
@@ -564,9 +546,7 @@ namespace sw
         const optional<string_view> backendTag = backend.has_value() ? AutomationGoldenUtil::findBackendTag( static_cast<uint32>( *backend ) ) : nullopt;
         if ( backendTag.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "the RHI backend '%#' is not in the cook table - no golden name for it", backendValue._text );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "the RHI backend '%#' is not in the cook table - no golden name for it", backendValue._text );
             return;
         }
         _listDeferredImage.push_back( DeferredImageCheck{ &step, string( *backendTag ) } );
@@ -582,18 +562,14 @@ namespace sw
         const AutomationExpectImagesDifferParams params = step.readValidatedProperties<AutomationExpectImagesDifferParams>();
         if ( _goldenPolicy.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not compare the images: %#", toString( _goldenPolicy.error() ) );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not compare the images: %#", toString( _goldenPolicy.error() ) );
             return;
         }
         AutomationImageRegion region{};
         if ( params._region.empty() == false && AutomationImage::tryParseRegion( params._region, region ) == false )
         {
             // 검사 뒤 단계가 바뀌었다(핫 리로드)
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not compare the images: the region is not x0,y0,x1,y1 - %#", params._region );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not compare the images: the region is not x0,y0,x1,y1 - %#", params._region );
             return;
         }
         const auto loadReduced = [&]( const string& file, RHISurfaceTransform rotation )
@@ -609,9 +585,7 @@ namespace sw
         { return AutomationImage::compare( *reducedFirst, second, _goldenPolicy->_measure ); } );
         if ( compared.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not compare the images: %#", toString( compared.error() ) );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not compare the images: %#", toString( compared.error() ) );
             return;
         }
         const AutomationImageDifference&         difference = *compared;
@@ -621,17 +595,11 @@ namespace sw
         SW_LOG_INFO_ID( "Automation.ImagesDiffer", "[Scenario] image %#", line.c_str() );
         _listMetricLine.emplace_back( line.view() );
         if ( difference._differingFraction < static_cast<float64>( params._minDiffering ) )
-        {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "the field did not change the picture - %#", line.view() );
-            context.recordFailure( step, text.view() );
-        }
+            context.recordFailureFormat( step, "the field did not change the picture - %#", line.view() );
         if ( difference._differingFraction > static_cast<float64>( params._maxDiffering ) )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "the field changed the picture more than allowed (at most %#%%) - %#", to_string( static_cast<float64>( params._maxDiffering ) * constant::ratio::kPercent<float64> ),
-                               line.view() );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "the field changed the picture more than allowed (at most %#%%) - %#",
+                                         to_string( static_cast<float64>( params._maxDiffering ) * constant::ratio::kPercent<float64> ), line.view() );
         }
     }
 
@@ -682,16 +650,12 @@ namespace sw
         }
         if ( _goldenPolicy.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not judge the image: %#", toString( _goldenPolicy.error() ) );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not judge the image: %#", toString( _goldenPolicy.error() ) );
             return;
         }
         if ( _goldenWriteMode.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not judge the image: %#", toString( _goldenWriteMode.error() ) );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not judge the image: %#", toString( _goldenWriteMode.error() ) );
             return;
         }
         const AutomationGoldenPolicy&                  policy = *_goldenPolicy;
@@ -703,9 +667,7 @@ namespace sw
         { return AutomationImage::reduce( image, args._region, AutomationImage::kGoldenMaxWidth ); } );
         if ( loaded.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not read the image: %#", toString( loaded.error() ) );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not read the image: %#", toString( loaded.error() ) );
             return;
         }
         const AutomationImage& reduced  = *loaded;
@@ -713,9 +675,7 @@ namespace sw
         // 골든은 소스 트리의 픽스처 도메인에만 있다 — 붙지 않은 실행(패키지 · 붙이기 실패)에서 "골든 없음" 으로 지면 기록하라는 엉뚱한 안내가 된다.
         if ( engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( goldenID ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "그림을 판정하지 못했다: 골든은 소스 트리의 '%#' 에 있는데 이 실행은 그 폴더를 붙이지 못했다", kAutomationFixtureFolder );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "그림을 판정하지 못했다: 골든은 소스 트리의 '%#' 에 있는데 이 실행은 그 폴더를 붙이지 못했다", kAutomationFixtureFolder );
             return;
         }
         // 골든은 처음 가리킨 단언의 것이다 — 같은 골든을 허용치를 바꿔 다시 대조하는 단언(업스케일한 장을 배율 1 골든에 견주기)은 대조만 하고 쓰지 않는다.
@@ -731,9 +691,7 @@ namespace sw
         }
         else if ( bRegionDiffers )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "golden %# is the region of an earlier assertion - a second assertion on it must use the same region", goldenID );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "golden %# is the region of an earlier assertion - a second assertion on it must use the same region", goldenID );
             return;
         }
         const test::BaselineWriteMode   recording = bOwnsGolden ? *_goldenWriteMode : test::BaselineWriteMode::Off;
@@ -847,9 +805,7 @@ namespace sw
             const expected<string> commit = AutomationGoldenUtil::findRecordingCommit();
             if ( commit.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "could not write the golden %#: %#", goldenID, toString( commit.error() ) );
-                context.recordFailure( step, text.view() );
+                context.recordFailureFormat( step, "could not write the golden %#: %#", goldenID, toString( commit.error() ) );
                 return;
             }
             _recordingCommit = *commit;
@@ -880,9 +836,7 @@ namespace sw
         }
         if ( bWritten == false )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "could not write the golden %#", goldenID );
-            context.recordFailure( step, text.view() );
+            context.recordFailureFormat( step, "could not write the golden %#", goldenID );
             return;
         }
         SW_LOG_INFO_ID( "Automation.Golden", "[Scenario] golden written (%#) %#", pReason, goldenID.c_str() );

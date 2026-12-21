@@ -6,11 +6,13 @@
  *          실행기(`AutomationRunner`)가 구현하고, 테스트는 가짜 문맥으로 단계 함수를 실행기 없이 부를 수 있다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringBuilder.h"
 
 namespace sw
 {
@@ -82,6 +84,22 @@ namespace sw
         virtual void giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor ) = 0;
         /** @brief 시나리오를 바로 끝냅니다. 이미 끝났으면 무시합니다. */
         virtual void endScenario( AutomationStepEnd end, string_view reason ) = 0;
+        /** @brief `recordFailure` 의 서식판입니다(`%#`). 글을 짓는 StringBuilder 를 단계마다 적지 않는다. */
+        template <typename... Args>
+        void recordFailureFormat( const AutomationStep& step, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            recordFailure( step, text.view() );
+        }
+        /** @brief `endScenario` 의 서식판입니다(`%#`). */
+        template <typename... Args>
+        void endScenarioFormat( AutomationStepEnd end, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            endScenario( end, text.view() );
+        }
         /**
          * @brief 워커가 나중에 내는 값 @p pValue 가 @p limit 이하인지를 `<Pass/>` 에서 판정하도록 미룹니다(`<ExpectImage>` 와 같은 자리).
          * @details 판정이 다음 단계 진행에 쓰이지 않는 값(편집기 UI 캡처의 마젠타 비율)을 위해 프레임을 붙잡지 않는다. 값을 내는 일은 끝 차단 조건(`SW_AUTOMATION_BLOCKER`)으로
