@@ -232,21 +232,18 @@ namespace sw
     void DevToolsHostSubsystem::addStartupSubsystems( SubsystemCollection& startup )
     {
         // 엔진이 방금 넣은 서브시스템은 범위에서 타입으로 찾는다 — 서지 않는 것(전용 서버의 렌더러)은 nullptr 다.
-        IEngineRenderer* const pEngineRenderer = startup.find<IEngineRenderer>();
+        IEngineRenderer* const   pEngineRenderer = startup.find<IEngineRenderer>();
+        const CommandLine* const pCommandLine    = findSubsystemFrom<CommandLine>( &startup );
         // RenderDoc — 그래픽 API 를 만들 때 끼어들므로 RHI 디바이스보다 먼저 올린다(기동 단계는 아직 초기화 전이다). `-renderdoc` 이면 설치 경로에서 로드한다.
         if ( pEngineRenderer != nullptr ) // 엔진 렌더러는 RHI 와 같은 조건으로 선다
-        {
-            const CommandLine* const pCommandLine = findSubsystemFrom<CommandLine>( &startup );
             RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( DevToolsArguments::kRenderdoc ) );
-        }
         // 오래된 실행 산출물(`Saved` — 자동화 실행 · 로그 · 스크린샷 · 트레이스 …)을 자기 스레드에서 지운다.
         (void)startup.emplaceSubsystem<SavedCleanupSubsystem>();
         // 리로드 결과 집계 — 설정 · 셰이더 · 에디터 에셋 리로드가 결과를 적는다(`reload.status`). 리로드 주인보다 먼저 선다(셰이더 라이브 리로드는 클라이언트 부분 `IDevToolsClientPart` 가 세운다).
         (void)startup.emplaceSubsystem<HotReloadTrackerSubsystem>();
         // 설정 파일 리로드는 서버에도 선다. 헤드리스 작업은 프레임을 돌지 않아 리로드할 자리가 없다 — `Config/` 감시를 걸지 않는다.
-        const CommandLine* const pHeadlessCommandLine = findSubsystemFrom<CommandLine>( &startup );
-        const bool               bHeadless            = pHeadlessCommandLine != nullptr && CommandletRegistration::isAnyRequested( *pHeadlessCommandLine );
-        ConfigSubsystem* const   pConfigManager       = startup.find<ConfigSubsystem>();
+        const bool             bHeadless      = pCommandLine != nullptr && CommandletRegistration::isAnyRequested( *pCommandLine );
+        ConfigSubsystem* const pConfigManager = startup.find<ConfigSubsystem>();
         if ( pConfigManager != nullptr && bHeadless == false )
             (void)startup.emplaceSubsystem<ConfigHotReloadSubsystem>( *pConfigManager, _fileWatch );
         // 회선 흉내 — 세션이 열기 전에 샤드 전송 데코레이터를 건다(실행 중 조건은 `net.emulation`).

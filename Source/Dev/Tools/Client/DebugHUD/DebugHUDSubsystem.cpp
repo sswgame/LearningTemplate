@@ -164,13 +164,7 @@ namespace sw
             {
                 const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
                 if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "unknown section '%#' - sections: ", listArgument[0] );
-                    string reason = reply.toString();
-                    reason += makeSectionList();
-                    return DevCommandFailure::make( reason );
-                }
+                    return DevCommandFailure::makeFormat( "unknown section '%#' - sections: %#", listArgument[0], makeSectionList() );
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
                 if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bShown ) == false )
                     return DevCommandFailure::invalidArguments();
