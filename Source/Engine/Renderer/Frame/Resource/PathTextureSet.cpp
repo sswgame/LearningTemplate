@@ -30,17 +30,11 @@ namespace sw
         if ( path.isSet() == false || engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         // 이미 청한 경로는 글로 찾는다 — 해시 · 이름 표 잠금(`hashed_string` 만들기)은 처음 보는 경로에서만 치른다.
-        Entry* pEntry = nullptr;
-        for ( Entry& entry : _listEntry )
-        {
-            if ( hashed_string::isSameNameText( entry._path.view(), path.get() ) )
-            {
-                entry._bUsed = SW_TRUE;
-                pEntry       = &entry;
-                break;
-            }
-        }
-        if ( pEntry == nullptr )
+        Entry* pEntry = VectorUtil::findIf( _listEntry, [&path]( const Entry& entry )
+        { return hashed_string::isSameNameText( entry._path.view(), path.get() ); } );
+        if ( pEntry != nullptr )
+            pEntry->_bUsed = SW_TRUE;
+        else
             pEntry = &getOrCreateEntry( hashed_string( path.get().c_str() ) );
         Entry& entry = *pEntry;
         if ( entry._load.hasFailed() && entry._bFailureReported == SW_FALSE )
@@ -53,12 +47,9 @@ namespace sw
 
     const Texture2D* PathTextureSet::findReady( const DataPath& path ) const
     {
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( hashed_string::isSameNameText( entry._path.view(), path.get() ) )
-                return entry._load.isReady() ? entry._load.getOperation()->getTexture() : nullptr;
-        }
-        return nullptr;
+        const Entry* pEntry = VectorUtil::findIf( _listEntry, [&path]( const Entry& entry )
+        { return hashed_string::isSameNameText( entry._path.view(), path.get() ); } );
+        return pEntry != nullptr && pEntry->_load.isReady() ? pEntry->_load.getOperation()->getTexture() : nullptr;
     }
 
     const Texture2D* PathTextureSet::findReady( const hashed_string& path ) const

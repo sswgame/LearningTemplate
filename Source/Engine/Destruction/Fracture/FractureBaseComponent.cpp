@@ -777,14 +777,8 @@ namespace sw
             if ( pRuntime == nullptr )
             {
                 // 바디를 모르면(이미 빠진 파편이거나 광선이 아닌 요청) 붙은 구조를 기준으로 한다.
-                for ( const FractureGroupState& runtime : _listRuntime )
-                {
-                    if ( runtime._bAnchored == SW_TRUE )
-                    {
-                        pRuntime = &runtime;
-                        break;
-                    }
-                }
+                pRuntime = VectorUtil::findIf( _listRuntime, []( const FractureGroupState& runtime )
+                { return runtime._bAnchored == SW_TRUE; } );
             }
             if ( pRuntime == nullptr )
                 return;

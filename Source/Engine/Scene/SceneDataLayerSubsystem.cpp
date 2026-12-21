@@ -56,15 +56,8 @@ namespace sw
                                  pUndeclared != nullptr ? *pUndeclared : string{} );
                 continue;
             }
-            Group* pGroup = nullptr;
-            for ( Group& group : _listGroup )
-            {
-                if ( group._listLayer == node._listDataLayer )
-                {
-                    pGroup = &group;
-                    break;
-                }
-            }
+            Group* pGroup = VectorUtil::findIf( _listGroup, [&node]( const Group& group )
+            { return group._listLayer == node._listDataLayer; } );
             if ( pGroup == nullptr )
             {
                 pGroup             = &_listGroup.emplace_back();
