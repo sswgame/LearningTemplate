@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketPreviewFrame.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 
 namespace sw::editor
@@ -141,6 +142,10 @@ namespace sw::editor
             return;
         if ( _document.getPaths()._rigPath.empty() == false )
             syncRigPreview( *pBody );
+        // 소켓 축과 기즈모 자리(`syncPreviewGizmo`)가 이 프레임의 같은 포즈를 쓴다.
+        const SkeletalMeshComponent* pUnit = pBody->getComponent<SkeletalMeshComponent>();
+        if ( pUnit != nullptr )
+            _socketFrame->refreshPose( *pUnit );
         gatherBodyPickOutline( *pBody );
         if ( pAppearance != nullptr )
             gatherSocketAxes( *pBody );
@@ -214,24 +219,17 @@ namespace sw::editor
         const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
         if ( pUnit == nullptr || pBodyScene == nullptr )
             return;
-        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹어 자리를 구한다 — 저장하지 않아도 끄는 대로 축이 따라온다.
-        CharacterBoneArray bindBones;
-        CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bindBones );
-        CharacterBoneArray poseBones = bindBones;
-        (void)CharacterPoseUtil::copyUnitPose( *pUnit, poseBones ); // 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상)
-        ResolvedSocketTable table;
-        ValidationContext   resolveIssues;
-        table.beginResolve();
-        const SocketSet& sockets   = _document.getSocketModel().getSockets();
-        const bool       bResolved = table.addUnit( hashed_string{}, 0, sockets, bindBones, nullptr, resolveIssues );
-        table.endResolve();
-        if ( bResolved == false )
+        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈(`gatherPreview` 가 옮겼다)에 얹어 자리를 구한다 — 저장하지 않아도 끄는 대로 축이 따라온다. 표는 소켓 표 세대가 같으면 다시 풀지 않는다.
+        const SocketEditModel& socketModel = _document.getSocketModel();
+        const SocketSet&       sockets     = socketModel.getSockets();
+        if ( _socketFrame->resolve( sockets, socketModel.getRevision() ) == false )
         {
-            const string resolveError = resolveIssues.joinMessages();
-            _document.setStatus( resolveError ); // 모르는 부모 본 같은 편집 오류 — 축을 그리지 않고 알린다
-            _socketResolveError = resolveError;
+            _document.setStatus( _socketFrame->getResolveError() ); // 모르는 부모 본 같은 편집 오류 — 축을 그리지 않고 알린다
+            _socketResolveError = _socketFrame->getResolveError();
             return;
         }
+        const ResolvedSocketTable& table     = _socketFrame->getTable();
+        const CharacterBoneArray&  poseBones = _socketFrame->getPoseBones();
         // 프레임마다 다시 푸는 오류라 풀리면 지운다 — 몸이 외형을 입기 전(뼈 하나짜리 스켈레톤) 프레임의 오류가 상태 줄에 남아 있었다. 다른 일이 남긴 글은 건드리지 않는다.
         if ( _socketResolveError.empty() == false && _document.getStatus() == _socketResolveError )
             _document.setStatus( string_view{} );

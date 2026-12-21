@@ -131,4 +131,32 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( unit, target, 1.0e-3f ) ); // 회전은 파일에 도 단위 글로 적혀 소수 자리만큼 어긋난다
 }
 
+// 표를 풀어 둔 쪽이 세대로 다시 풀지 말지 정한다 — 표를 바꾸는 모든 길(편집 · 되돌리기 · 다시 하기 · 비우기)이 세대를 올리고, 읽기만 하면 올리지 않는다.
+SW_TEST_CASE( SocketEditModelTest, RevisionRisesOnEveryTableChange )
+{
+    CommandStack    modelStack{ kTestLimit };
+    SocketEditModel model{ modelStack };
+    uint32          seen = model.getRevision();
+    Util::addGrip( model );
+    SW_EXPECT_TRUE( model.getRevision() != seen );
+    seen = model.getRevision();
+    (void)model.findSocket( hashed_string( "grip" ) );
+    (void)model.saveToString();
+    SW_EXPECT_EQUAL( seen, model.getRevision() );
+    SW_REQUIRE_TRUE( model.setTranslation( hashed_string( "grip" ), float3{ 1.0f, 0.0f, 0.0f } ).has_value() );
+    SW_EXPECT_TRUE( model.getRevision() != seen );
+    seen = model.getRevision();
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_TRUE( model.getRevision() != seen );
+    seen = model.getRevision();
+    SW_REQUIRE_TRUE( modelStack.redo() );
+    SW_EXPECT_TRUE( model.getRevision() != seen );
+    seen = model.getRevision();
+    SW_REQUIRE_TRUE( model.removeSocket( hashed_string( "grip" ) ).has_value() );
+    SW_EXPECT_TRUE( model.getRevision() != seen );
+    seen = model.getRevision();
+    model.clear();
+    SW_EXPECT_TRUE( model.getRevision() != seen );
+}
+
 SW_TEST_FILE_END()

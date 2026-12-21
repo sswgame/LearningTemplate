@@ -46,5 +46,7 @@ namespace sw::editor
         static string describeProgress();
         /** @brief 마지막(또는 현재) 실행의 결과입니다. 끝난 케이스만 담깁니다. 에디터 범위가 없거나 실행한 적이 없으면 비어 있습니다. */
         static vector_reference<const EditorSelfTestResult> getResults();
+        /** @brief `getResults` 가 바뀔 때마다 오르는 세대입니다(새 실행 · 케이스 판정 · 거둠). 결과로 이름 표를 만든 쪽이 같은 세대면 다시 만들지 않는다. */
+        static uint32 getResultRevision();
     };
 } // namespace sw::editor

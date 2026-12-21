@@ -42,12 +42,14 @@ namespace sw::editor
         , _listBoneName{}
         , _state{ stack, _sockets.saveToString() }
         , _mirrorAxis{ CoordinateAxis::X }
+        , _revision{ 0 }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _sockets; } ),
                              SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const SocketSet& snapshot )
         {
             _sockets = snapshot;
+            ++_revision;
             return true;
         } ),
                              SW_DELEGATE_LAMBDA( MeasureDelegate, []( const SocketSet& snapshot )
@@ -78,12 +80,14 @@ namespace sw::editor
     void SocketEditModel::applyLoaded( SocketSet&& sockets )
     {
         _sockets = std::move( sockets );
+        ++_revision;
         _state.reset( _sockets.saveToString() );
     }
 
     void SocketEditModel::clear()
     {
         _sockets.clear();
+        ++_revision;
         _state.reset( _sockets.saveToString() );
     }
 
@@ -302,6 +306,7 @@ namespace sw::editor
         (void)_state.getEditRecorder().edit( label, [this, &socket]()
         {
             _sockets.addSocket( socket );
+            ++_revision;
             return true;
         } );
     }
@@ -311,6 +316,7 @@ namespace sw::editor
         (void)_state.getEditRecorder().edit( label, [this, &listSocket]()
         {
             replaceSockets( listSocket );
+            ++_revision;
             return true;
         } );
     }
