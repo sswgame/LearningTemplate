@@ -5,6 +5,7 @@
  *          합치는 함수는 `PackCookRules::mergeGameRules` 하나다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -49,12 +50,8 @@ namespace sw
         /** @brief @p assetID 가 @p listPackRoot 가운데 한 팩 아래이면 true 입니다. */
         static bool isUnderAny( string_view assetID, const vector<string>& listPackRoot )
         {
-            for ( const string& packRoot : listPackRoot )
-            {
-                if ( isUnder( assetID, packRoot ) )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsIf( listPackRoot, [assetID]( const string& packRoot )
+            { return isUnder( assetID, packRoot ); } );
         }
     };
 

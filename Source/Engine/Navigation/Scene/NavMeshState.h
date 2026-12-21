@@ -202,12 +202,8 @@ namespace sw
         }
         bool isTileInFlight( const int2& tile ) const
         {
-            for ( const unique_ptr<NavTileBakeJob>& pJob : _listJob )
-            {
-                if ( pJob->_tileX == tile._x && pJob->_tileZ == tile._y )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsIf( _listJob, [&tile]( const unique_ptr<NavTileBakeJob>& pJob )
+            { return pJob->_tileX == tile._x && pJob->_tileZ == tile._y; } );
         }
 
         /** @brief 타일을 재베이크 줄에 넣습니다. 이미 줄에 있으면 넣지 않습니다. */

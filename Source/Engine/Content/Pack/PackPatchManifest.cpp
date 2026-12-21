@@ -53,12 +53,7 @@ namespace sw
                 const bool bPackBreak  = hasBreak( manifest._packFileName ) || hasBreak( manifest._indexSHA256Hex );
                 if ( bBuildBreak || bPackBreak )
                     return true;
-                for ( const string& removedPath : manifest._listRemovedPath )
-                {
-                    if ( hasBreak( removedPath ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( manifest._listRemovedPath, hasBreak );
             }
 
             /**

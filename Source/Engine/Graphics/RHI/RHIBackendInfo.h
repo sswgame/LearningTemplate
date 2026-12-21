@@ -6,6 +6,7 @@
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -382,12 +383,7 @@ namespace sw
         /** @brief 이 OS/빌드에서 해당 백엔드를 만들 수 있으면 true 입니다. */
         static bool isAvailable( RHIBackend backend ) noexcept
         {
-            for ( const RHIBackend candidate : getPlatformBackendOrder() )
-            {
-                if ( candidate == backend )
-                    return true;
-            }
-            return false;
+            return VectorUtil::contains( getPlatformBackendOrder(), backend );
         }
 
         /** @brief 이 OS/빌드에서 @p current 말고 건너갈 백엔드입니다(플랫폼 순서에서 처음 되는 것). 없으면 false 입니다. */
