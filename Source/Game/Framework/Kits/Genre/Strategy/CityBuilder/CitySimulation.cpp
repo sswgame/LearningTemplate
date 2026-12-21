@@ -580,13 +580,15 @@ namespace sw
                     const int32 perGood   = def._listGood.empty() ? 0 : def._capacity / static_cast<int32>( def._listGood.size() );
                     for ( const hashed_string& goodID : def._listGood )
                     {
+                        if ( component < 0 )
+                            break; // 도로망에 닿지 않은 시장은 살 곳이 없다 — 창고를 훑지 않는다
                         int32 want = perGood - building._stock.getItemCount( goodID );
                         for ( CityBuilding& storage : _listBuilding )
                         {
                             if ( want <= 0 )
                                 break;
                             const bool bUnusableStorage = storage._bAlive == SW_FALSE || storage._pDef->_kind != CityBuildingKind::Storage || storage._efficiency <= 0.0f ||
-                                                          getRoadComponent( storage._accessTile ) != component || component < 0;
+                                                          getRoadComponent( storage._accessTile ) != component;
                             if ( bUnusableStorage )
                                 continue;
                             const int32 moved = MathUtil::min( want, storage._stock.getItemCount( goodID ) );

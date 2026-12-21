@@ -364,24 +364,20 @@ namespace sw
         const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
             return nullptr;
-        // 곁의 말 고르기는 행동 자리와 같은 계산(`InteractionView`)이다. 방문 순서를 약속하지 않으므로 같은 거리의 말을 오브젝트 id 로 정해 둔다.
+        // 곁의 말 고르기는 행동 자리와 같은 계산(`InteractionView`)이다. 같은 거리의 말은 `selectBest` 가 오브젝트 id 로 가르므로 모으는 순서를 따로 정하지 않는다.
         vector<WesternHorseComponent*> listHorse;
+        vector<InteractionCandidate>   listCandidate;
         for ( WesternHorseComponent* pHorse : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {
-            if ( pHorse->findOwnerScene() != nullptr )
-                listHorse.push_back( pHorse );
-        }
-        VectorUtil::sort( listHorse, []( const WesternHorseComponent* pLeft, const WesternHorseComponent* pRight )
-        { return pLeft->getOwner()->getObjectID() < pRight->getOwner()->getObjectID(); } );
-        vector<InteractionCandidate> listCandidate;
-        listCandidate.reserve( listHorse.size() );
-        for ( const WesternHorseComponent* pHorse : listHorse )
-        {
+            const SceneComponent* pHorseScene = pHorse->findOwnerScene();
+            if ( pHorseScene == nullptr )
+                continue;
             InteractionCandidate candidate;
-            candidate._position             = pHorse->findOwnerScene()->getWorldPosition();
+            candidate._position             = pHorseScene->getWorldPosition();
             candidate._objectID             = pHorse->getOwner()->getObjectID();
             candidate._maxDistance          = _careRange;
             candidate._bRequiresLineOfSight = SW_FALSE;
+            listHorse.push_back( pHorse );
             listCandidate.push_back( candidate );
         }
         InteractionView viewer;
