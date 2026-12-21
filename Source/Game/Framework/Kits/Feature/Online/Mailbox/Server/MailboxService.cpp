@@ -288,8 +288,8 @@ namespace sw
             if constexpr ( std::is_same_v<typename TMethod::Reply, MailboxClaimReply> )
                 notifyClaimedBalances( accountID, done._serviceResult, done._reply );
             else
-                // 잔액 알림이 있는 메서드만 쓴다
-                (void)finish( call, done._serviceResult, done._reply ); // 모르는 표지는 호출 표가 경고한다
+                (void)accountID;                                    // 잔액 알림이 있는 메서드만 쓴다(캡처에는 [[maybe_unused]] 를 달 수 없다)
+            (void)finish( call, done._serviceResult, done._reply ); // 모르는 표지는 호출 표가 경고한다
         } );
     }
 

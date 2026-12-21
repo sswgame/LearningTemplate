@@ -355,8 +355,7 @@ namespace sw
             {
                 if constexpr ( OnlineReplyHasResult<TReply>::value )
                     outReply._result = result._result;
-                else
-                    return result;
+                return result;
             }
 
             /** @brief 구매 분개를 찾는 요청입니다. 키, 사유, 상품만 담습니다. */

@@ -330,7 +330,8 @@ namespace sw
             unordered_map<uint64, Payload> dropped;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                dropped.swap( _mapPayload );
+                dropped = std::move( _mapPayload );
+                _mapPayload.clear();
             }
         }
 
