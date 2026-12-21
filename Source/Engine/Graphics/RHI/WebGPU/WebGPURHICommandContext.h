@@ -8,14 +8,12 @@
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
+#include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
-    class WebGPURHIDevice;
-    struct WebGPUPipelineRecord;
-    struct WebGPUBoundGroup;
 
     /** @brief 바인드 포인트 하나의 루트 상수 칸입니다 — 지금 루트 상수를 담은 상수 링 칸(같은 값이면 그리기마다 새 칸을 받지 않는다: 바인드 그룹 캐시가 맞으려면 칸이 같아야 한다). */
     struct WebGPURootSlice
@@ -44,10 +42,13 @@ namespace sw
     {
         WebGPURootSlice            _arrRootSlice[RHIRecordingBindings::kBindPointCount]{};
         WebGPUBindGroupMemo        _arrGroupMemo[RHIRecordingBindings::kBindPointCount]{};
-        vector<WGPUBindGroupEntry> _listScratchEntry{};  ///< `findBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
-        RHIPipelineStateHandle     _boundRenderPSO{ 0 }; ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
-        WGPURenderPassEncoder      _renderPass{ nullptr };
-        WGPUComputePassEncoder     _computePass{ nullptr };
+        vector<WGPUBindGroupEntry> _listScratchEntry{};   ///< `findBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
+        RHIPipelineStateHandle     _boundRenderPSO{ 0 };  ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
+        RHIPipelineStateHandle     _boundComputePSO{ 0 }; ///< 열린 계산 패스에 실제로 건 파이프라인(렌더와 같다)
+        /// 열린 패스에 실제로 건 그룹 0 과 동적 오프셋입니다(바인드 포인트마다). 같은 그룹 · 오프셋이면 다시 걸지 않는다 — 브라우저에서 호출 하나는 JS 호출 하나다. 패스가 열리고 닫힐 때 지운다.
+        WebGPUBoundGroup       _arrSetGroup[RHIRecordingBindings::kBindPointCount]{};
+        WGPURenderPassEncoder  _renderPass{ nullptr };
+        WGPUComputePassEncoder _computePass{ nullptr };
     };
 
     /**

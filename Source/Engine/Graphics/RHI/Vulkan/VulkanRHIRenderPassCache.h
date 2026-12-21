@@ -150,6 +150,8 @@ namespace sw
         /** @brief PSO 호환 렌더패스를 키로 찾고, 없으면 passKey 로 만들어 넣습니다. 실패하면 VK_NULL_HANDLE 입니다. */
         VkRenderPass ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey );
 
+        /** @brief 캐시된 합성 프레임버퍼를 키로만 찾습니다(첨부 뷰를 풀지 않는다). 없으면 false 입니다. */
+        [[nodiscard]] bool tryFindComposite( const CompositeKey& key, CompositeRecord& outRecord ) const;
         /**
          * @brief 합성 프레임버퍼를 키로 찾고, 없으면 passKey 와 첨부 뷰로 렌더패스와 프레임버퍼를 만들어 넣습니다.
          * @details 조회와 생성이 한 임계 구역입니다. RenderGraph::executeParallel 이 여러 스레드에서 동시에 beginRenderPass 를

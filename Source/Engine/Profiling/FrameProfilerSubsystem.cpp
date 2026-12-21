@@ -171,6 +171,11 @@ namespace sw
         engine::getSubsystem<FrameProfilerSubsystem>().addCount( slot, count );
     }
 
+    bool FrameProfilerSubsystem::isEngineEnabled()
+    {
+        return engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
+    }
+
     uint32 FrameProfilerSubsystem::getScopeCount() const
     {
         return MathUtil::min( _scopeCount.load( std::memory_order_acquire ), kMaxScope );

@@ -1187,6 +1187,9 @@ namespace sw
         void*                _pGetCheckpointData;    ///< `vkGetQueueCheckpointDataNV` 입니다. 위와 같다
         void*                _pCmdWriteBufferMarker; ///< `vkCmdWriteBufferMarkerAMD` 입니다. AMDBufferMarker 일 때만 읽는다
         void*                _pSetHDRMetadata;       ///< `vkSetHdrMetadataEXT` 입니다(VK_EXT_hdr_metadata 를 켠 장치만). 없으면 HDR10 마스터링 값을 알리지 않는다(표시 엔진의 기본값)
+        void*                _pCmdBeginDebugLabel;   ///< `vkCmdBeginDebugUtilsLabelEXT` 입니다(검증을 켠 인스턴스만 있다 — `createDebugMessenger` 가 한 번 얻는다). 없으면 nullptr
+        void*                _pCmdEndDebugLabel;     ///< `vkCmdEndDebugUtilsLabelEXT` 입니다. 위와 같다
+        void*                _pSetDebugObjectName;   ///< `vkSetDebugUtilsObjectNameEXT` 입니다. 위와 같다
         RHIDisplayMetadata   _displayMetadata{};     ///< 마지막으로 받은 HDR10 마스터링 값 — 스왑체인을 다시 만들 때마다 다시 알린다(`applyHDRMetadata`)
         /// @brief Vulkan 1.2 간접 개수 그리기 함수입니다. 링크하지 않고 장치에서 얻는다 — Android libvulkan 은 1.0 · 1.1 함수만 내보낸다. 얻지 못하면 `_bDrawIndirectCount` 를 끈다.
         void*                  _pCmdDrawIndirectCount;
