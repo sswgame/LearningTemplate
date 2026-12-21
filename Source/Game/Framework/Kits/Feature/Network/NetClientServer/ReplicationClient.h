@@ -165,6 +165,7 @@ namespace sw
         NetRenderClock               _renderClock;   ///< 스냅샷을 그리는 시각
         uint32                       _stride;        ///< 스냅샷 틱 하나가 서버 틱 몇 개인지
         NetMessageWriter             _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        BitWriter                    _intentWriter;  ///< `sendIntent` 가 의도를 쓰는 버퍼. 틱마다 다시 쓰며 용량을 재사용한다
         NetObjectTypeSet             _acceptedTypes; ///< 스냅샷이 싣는 타입 번호 가운데 받는 것(와이어 경계)
         Bracket                      _bracket;       ///< 화면 시각의 구간. 스냅샷을 받을 때 · 화면 시각이 움직일 때 · 기록을 비울 때 다시 찾는다
     };

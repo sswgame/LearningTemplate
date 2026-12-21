@@ -502,6 +502,13 @@ namespace sw
             ClientNetObjectState _state{ ClientNetObjectState::Held };
         };
 
+        /** @brief 받은 갱신 하나입니다. 타입 번호가 없어 복제 객체(`MMONetObject`)를 만들지 않는다. */
+        struct ReceivedUpdate
+        {
+            vector<uint8>            _listState{};
+            MMONetObjectUpdateHeader _header{};
+        };
+
         /** @brief 복제 객체가 보일 수 있으면 true 이고 정적 복제 객체면 묶을 오브젝트를 @p outStaticObjectID 에 줍니다. 다른 복제 객체가 이미 묶은 오브젝트는 묶지 않습니다. */
         bool tryResolve( uint32 netObjectID, const MMONetObject& netObject, uint64& outStaticObjectID ) const;
         /** @brief 보류한 복제 객체를 보이게 하고 `Entered` · `Bound` 를 알립니다. */
@@ -510,9 +517,10 @@ namespace sw
         void collectHeldIDs();
 
     private:
-        unordered_map<uint32, ClientNetObject> _mapNetObject{};    ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
-        unordered_map<uint64, uint32>          _mapBoundObject{};  ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
-        vector<uint32>                         _listScratchHeld{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
+        unordered_map<uint32, ClientNetObject> _mapNetObject{};      ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
+        unordered_map<uint64, uint32>          _mapBoundObject{};    ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
+        vector<uint32>                         _listScratchHeld{};   ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
+        vector<ReceivedUpdate>                 _listScratchUpdate{}; ///< 갱신 메시지를 끝까지 읽어 보는 칸. 메시지 사이에 상태 버퍼 용량을 재사용한다
         MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
         int32                                  _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held` 수
