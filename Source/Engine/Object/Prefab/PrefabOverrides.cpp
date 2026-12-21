@@ -3,6 +3,7 @@
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringUtil.h"
@@ -627,18 +628,25 @@ namespace sw
             (void)outRoot.appendClone( child );
         }
 
-        const XMLNode outList = outRoot.appendChild( PrefabOverridesInternal::kComponentList );
-        const XMLNode list    = PrefabOverridesInternal::findChildElement( stateRoot, PrefabOverridesInternal::kComponentList );
+        const XMLNode                 outList = outRoot.appendChild( PrefabOverridesInternal::kComponentList );
+        const XMLNode                 list    = PrefabOverridesInternal::findChildElement( stateRoot, PrefabOverridesInternal::kComponentList );
+        unordered_map<string, string> mapDefaultText;
         for ( XMLNode component = list.isValid() ? list.findChild() : XMLNode{}; component.isValid(); component = component.findNextSibling() )
         {
             if ( component.isElement() == false )
                 continue;
-            const hashed_string    typeName( component.getName() );
-            XMLDocument            holderDoc;
-            const expected<string> holderState    = PrefabOverridesInternal::saveDefaultText( scratch, typeName );
-            const XMLNode          defaultElement = holderState.has_value() && holderDoc.parse( *holderState )
-                                                      ? PrefabOverridesInternal::findChildElement( PrefabOverridesInternal::findChildElement( holderDoc.getRoot(), PrefabOverridesInternal::kComponentList ), component.getName() )
-                                                      : XMLNode{};
+            const hashed_string typeName( component.getName() );
+            // 같은 타입의 컴포넌트마다 견본 오브젝트를 새로 짓고 저장하지 않는다 — 타입마다 한 번 구한 글(만들지 못한 타입은 빈 글)을 되쓴다.
+            auto holderIt = mapDefaultText.find( string{ component.getName() } );
+            if ( holderIt == mapDefaultText.end() )
+            {
+                expected<string> holderText = PrefabOverridesInternal::saveDefaultText( scratch, typeName );
+                holderIt                    = mapDefaultText.emplace( string{ component.getName() }, holderText.has_value() ? std::move( *holderText ) : string{} ).first;
+            }
+            XMLDocument   holderDoc;
+            const XMLNode defaultElement = holderIt->second.empty() == false && holderDoc.parse( holderIt->second )
+                                             ? PrefabOverridesInternal::findChildElement( PrefabOverridesInternal::findChildElement( holderDoc.getRoot(), PrefabOverridesInternal::kComponentList ), component.getName() )
+                                             : XMLNode{};
             if ( defaultElement.isValid() == false )
             {
                 (void)outList.appendClone( component ); // 만들지 못한 타입 — 기본값을 모른다

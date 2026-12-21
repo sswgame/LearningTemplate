@@ -124,8 +124,22 @@ namespace sw
         inoutPose.computeModelSpace( listParent, _listModel );
 
         // 축에 수직인 면으로 비추기 — 두 번 곱해(S M S) 회전 행렬식이 양으로 남는다.
-        const float3            reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
-        const float4x4          reflect            = float4x4::makeScale( reflectScale );
+        const float3 reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
+        // 대각 ±1 행렬 S 를 양쪽에서 곱하는 S M S 는 성분 (i, j) 의 부호를 s_i * s_j 로 곱하는 것과 같다 — 본마다 행렬 곱 둘을 부호 곱 16 개로 줄인다.
+        const float32 arrReflectSign[4] = { reflectScale._x, reflectScale._y, reflectScale._z, 1.0f };
+        const auto    reflectMatrix     = [&arrReflectSign]( const float4x4& matrix )
+        {
+            float4x4 result = matrix;
+            float32* pData  = result.data();
+            for ( uint32 row = 0; row < 4; ++row )
+            {
+                for ( uint32 column = 0; column < 4; ++column )
+                {
+                    pData[row * 4 + column] *= arrReflectSign[row] * arrReflectSign[column];
+                }
+            }
+            return result;
+        };
         const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
         const bool              bOffsetsFresh      = _cachedSkeletonID == skeleton.getContentID() && _listCachedMirrored == listMirrored;
         if ( bOffsetsFresh == false )
@@ -134,7 +148,7 @@ namespace sw
             _listFrameOffset.resize( boneCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * ( reflect * listReferenceModel[listMirrored[boneIndex]] * reflect ).inverseAffine();
+                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * reflectMatrix( listReferenceModel[listMirrored[boneIndex]] ).inverseAffine();
             }
             _cachedSkeletonID   = skeleton.getContentID();
             _listCachedMirrored = listMirrored;
@@ -143,7 +157,7 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const uint32 sourceIndex      = listMirrored[boneIndex];
-            _listMirroredModel[boneIndex] = _listFrameOffset[boneIndex] * ( reflect * _listModel[sourceIndex] * reflect );
+            _listMirroredModel[boneIndex] = _listFrameOffset[boneIndex] * reflectMatrix( _listModel[sourceIndex] );
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {

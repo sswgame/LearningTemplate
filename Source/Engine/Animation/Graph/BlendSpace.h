@@ -107,9 +107,10 @@ namespace sw
 
     private:
         vector<BlendSpaceSample>   _listSample;
-        vector<BlendSpaceTriangle> _listTriangle; /**< 2D 들로네 삼각분할입니다. */
-        float2                     _axisMinimum;  /**< 축 최솟값(에셋 "min_x" · "min_y")입니다. */
-        float2                     _axisMaximum;  /**< 축 최댓값(에셋 "max_x" · "max_y")입니다. */
+        vector<float2>             _listNormalized; /**< `_listSample` 위치를 축 범위로 정규화한 값입니다(`assign` 이 한 번 구해 프레임마다 나눗셈을 되풀이하지 않는다). */
+        vector<BlendSpaceTriangle> _listTriangle;   /**< 2D 들로네 삼각분할입니다. */
+        float2                     _axisMinimum;    /**< 축 최솟값(에셋 "min_x" · "min_y")입니다. */
+        float2                     _axisMaximum;    /**< 축 최댓값(에셋 "max_x" · "max_y")입니다. */
         uint32                     _axisCount;
     };
 } // namespace sw

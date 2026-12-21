@@ -136,18 +136,19 @@ namespace sw
                 }
             }
 
-            /** @brief @p path 가 목록에 없으면 끝에 더합니다(대소문자 · 구분자를 무시한 캐시 키로 비교한다). */
-            static void appendUniquePath( const string& path, vector<string>& inoutListPath )
+            /** @brief @p path 가 목록에 없으면 끝에 더합니다(대소문자 · 구분자를 무시한 캐시 키로 비교한다). @p inoutListKey 는 @p inoutListPath 와 같은 자리의 캐시 키라 목록 원소마다 키를 다시 만들지 않는다. */
+            static void appendUniquePath( const string& path, vector<string>& inoutListPath, vector<string>& inoutListKey )
             {
                 if ( path.empty() )
                     return;
-                const string key = PrefabCache::makeCacheKey( path );
-                for ( const string& existing : inoutListPath )
+                string key = PrefabCache::makeCacheKey( path );
+                for ( const string& existing : inoutListKey )
                 {
-                    if ( StringUtil::equals( PrefabCache::makeCacheKey( existing ), key, TextCase::IgnoreCase ) )
+                    if ( StringUtil::equals( existing, key, TextCase::IgnoreCase ) )
                         return;
                 }
                 inoutListPath.push_back( path );
+                inoutListKey.push_back( std::move( key ) );
             }
 
             /** @brief 형식을 모르는 본문(쿠킹한 바이너리 · 직접 준 텍스트)의 형식입니다. 읽을 때 한 번만 부릅니다. */
@@ -1062,9 +1063,10 @@ namespace sw
             PrefabAssetInternal::collectPrefabRefsFromXMLText( trimmed, listFound );
         }
 
+        vector<string> listKey;
         for ( const string& path : listFound )
         {
-            PrefabAssetInternal::appendUniquePath( path, outListPath );
+            PrefabAssetInternal::appendUniquePath( path, outListPath, listKey );
         }
     }
 
