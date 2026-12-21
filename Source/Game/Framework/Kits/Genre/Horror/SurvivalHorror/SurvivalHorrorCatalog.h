@@ -286,7 +286,6 @@ namespace sw
         const SurvivalHorrorDeductionDef*        findDeduction( const hashed_string& id ) const { return _deductionCatalog.find( id ); }
         const RecipeCatalog&                     getRecipeCatalog() const { return _recipeCatalog; }
         const SurvivalHorrorRules&               getRules() const { return _rules; }
-        void                                     setRules( const SurvivalHorrorRules& rules ) { _rules = rules; }
 
     private:
         static constexpr const utf8* kXMLRootName = "SurvivalHorrorCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

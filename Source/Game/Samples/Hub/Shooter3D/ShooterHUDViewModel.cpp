@@ -9,7 +9,7 @@ namespace sw
     void ShooterHUDViewModel::setHealth( float32 health, float32 ratio )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _health, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( MathUtil::max( 0.0f, health ) ) ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( ratio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio );
     }
 
     void ShooterHUDViewModel::setAmmo( int32 magazineAmmo, int32 reserveAmmo )
@@ -30,11 +30,11 @@ namespace sw
 
     void ShooterHUDViewModel::setCrosshairShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _crosshairVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _crosshairVisibility, bShown );
     }
 
     void ShooterHUDViewModel::setHitMarkerShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _hitMarkerVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _hitMarkerVisibility, bShown );
     }
 } // namespace sw

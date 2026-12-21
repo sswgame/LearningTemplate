@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Client/RhythmHUDViewModel.h"
 
-#include "Core/Math/MathUtil.h"
-
 namespace sw
 {
     void RhythmHUDViewModel::setScore( int32 score )
@@ -23,16 +21,16 @@ namespace sw
 
     void RhythmHUDViewModel::setLifeRatio( float32 lifeRatio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _lifeRatio, MathUtil::clamp( lifeRatio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _lifeRatio, lifeRatio );
     }
 
     void RhythmHUDViewModel::setClearedShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _clearedVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _clearedVisibility, bShown );
     }
 
     void RhythmHUDViewModel::setFailedShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _failedVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _failedVisibility, bShown );
     }
 } // namespace sw

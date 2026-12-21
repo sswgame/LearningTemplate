@@ -7,11 +7,11 @@ namespace sw
     void MonsterHuntHUDViewModel::setPhase( MonsterHuntPhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;
-        (void)SW_SET_VIEW_MODEL_FIELD( _haggleVisibility, toHUDVisibility( bOngoing && phase == MonsterHuntPhase::Haggle ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _investigateVisibility, toHUDVisibility( bOngoing && phase == MonsterHuntPhase::Investigate ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _huntVisibility, toHUDVisibility( bOngoing && phase == MonsterHuntPhase::Hunt ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( result == MatchResult::Win ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( result == MatchResult::Lose ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _haggleVisibility, bOngoing && phase == MonsterHuntPhase::Haggle );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _investigateVisibility, bOngoing && phase == MonsterHuntPhase::Investigate );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _huntVisibility, bOngoing && phase == MonsterHuntPhase::Hunt );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
     }
 
     void MonsterHuntHUDViewModel::setReward( int32 reward )
@@ -28,7 +28,7 @@ namespace sw
     void MonsterHuntHUDViewModel::setMonster( int32 hp, bool bWeaknessKnown )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _monsterHP, hp );
-        (void)SW_SET_VIEW_MODEL_FIELD( _weaknessVisibility, toHUDVisibility( bWeaknessKnown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _weaknessVisibility, bWeaknessKnown );
     }
 
     void MonsterHuntHUDViewModel::setAlchemy( int32 oilHits, int32 toxicity )
@@ -46,6 +46,6 @@ namespace sw
     void MonsterHuntHUDViewModel::setClues( int32 foundCount, bool bNearby )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _foundClueCount, foundCount );
-        (void)SW_SET_VIEW_MODEL_FIELD( _senseVisibility, toHUDVisibility( bNearby ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _senseVisibility, bNearby );
     }
 } // namespace sw

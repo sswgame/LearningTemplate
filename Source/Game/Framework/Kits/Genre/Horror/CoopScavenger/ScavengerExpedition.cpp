@@ -32,8 +32,6 @@ namespace sw
         /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
         struct ScavengerExpeditionNames
         {
-            hashed_string _shipArea{ "ship" };
-            hashed_string _outsideArea{ "outside" };
             hashed_string _scrapValue{ "scrapValue" };
             hashed_string _threat{ "threat" };
 
@@ -72,16 +70,6 @@ namespace sw
         _quota.initialize( data._catalog.getQuotaSettings() );
         if ( data._catalog.getMoons().empty() == false )
             _pMoon = &data._catalog.getMoons().front();
-    }
-
-    const hashed_string& ScavengerExpedition::getShipAreaID()
-    {
-        return ScavengerExpeditionNames::get()._shipArea;
-    }
-
-    const hashed_string& ScavengerExpedition::getOutsideAreaID()
-    {
-        return ScavengerExpeditionNames::get()._outsideArea;
     }
 
     const hashed_string& ScavengerExpedition::getScrapValueWeatherName()
@@ -247,7 +235,7 @@ namespace sw
         ScavengerScrap scrap;
         if ( pMember->_carry.tryRemove( uid, scrap ) == false )
             return ScavengerActionResult::InvalidItem;
-        if ( pMember->_areaID == getShipAreaID() )
+        if ( pMember->_areaID == ScavengerFacility::getShipAreaID() )
             loadOntoShip( scrap );
         else
             (void)_facility.placeScrap( scrap, pMember->_areaID );
@@ -257,7 +245,7 @@ namespace sw
     int32 ScavengerExpedition::depositToShip( int32 player )
     {
         const ScavengerCrewMember* const pMember = findAliveMember( player );
-        if ( pMember == nullptr || pMember->_areaID != getShipAreaID() )
+        if ( pMember == nullptr || pMember->_areaID != ScavengerFacility::getShipAreaID() )
             return 0;
         int32 count = 0;
         while ( pMember->_carry.getCount() > 0 )
@@ -404,7 +392,7 @@ namespace sw
         // 든 것은 그 자리에 떨어지고 시신이 남는다. 우주선 안에서 죽으면 시신은 이미 실려 있다.
         vector<ScavengerScrap> listDropped;
         member._carry.takeAll( listDropped );
-        const bool bOnShip = member._areaID == getShipAreaID();
+        const bool bOnShip = member._areaID == ScavengerFacility::getShipAreaID();
         for ( const ScavengerScrap& scrap : listDropped )
         {
             if ( bOnShip )
@@ -440,7 +428,7 @@ namespace sw
             ScavengerCrewMember& member = _listCrew[index];
             if ( member.isDead() )
                 continue;
-            if ( member._areaID == getShipAreaID() )
+            if ( member._areaID == ScavengerFacility::getShipAreaID() )
             {
                 vector<ScavengerScrap> listCarried;
                 member._carry.takeAll( listCarried );
@@ -529,7 +517,7 @@ namespace sw
         {
             member._healthMachine.reset(); // 설정(최대 체력)은 `make` 가 이미 범위를 보고 받았다
             member._carry.initialize( _pCatalog->getCarrySettings() );
-            member._areaID         = getShipAreaID();
+            member._areaID         = ScavengerFacility::getShipAreaID();
             member._bBodyRecovered = SW_FALSE;
         }
     }

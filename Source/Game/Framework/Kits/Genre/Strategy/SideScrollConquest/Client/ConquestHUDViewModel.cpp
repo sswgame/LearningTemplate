@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Client/ConquestHUDViewModel.h"
 
-#include "Core/Math/MathUtil.h"
-
 namespace sw
 {
     void ConquestHUDViewModel::setTerritory( int32 territory )
@@ -38,12 +36,12 @@ namespace sw
 
     void ConquestHUDViewModel::setHealthRatio( float32 healthRatio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( healthRatio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, healthRatio );
     }
 
     void ConquestHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _wonVisibility, toHUDVisibility( result == MatchResult::Win ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _lostVisibility, toHUDVisibility( result == MatchResult::Lose ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _wonVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _lostVisibility, result == MatchResult::Lose );
     }
 } // namespace sw

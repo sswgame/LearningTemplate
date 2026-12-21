@@ -149,7 +149,7 @@ namespace sw
         if ( director.getPhase() == MonsterHuntPhase::Investigate )
             director.collectNearbyClues( _listClue );
         updateHUD( director, _listClue.empty() == false );
-        drawFrame( _bodies, _markers, manager, &MonsterHuntAvatarComponent::draw, director, _listClue, manager );
+        drawFrame( std::tie( _bodies, _markers ), manager, &MonsterHuntAvatarComponent::draw, director, _listClue, manager );
     }
 
     void MonsterHuntAvatarComponent::submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const

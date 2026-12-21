@@ -2,8 +2,15 @@
 
 #include "Engine/Presentation/UIViewModel.h"
 
+#include "Core/Math/MathUtil.h"
+
 namespace sw
 {
+    bool UIViewModel::setRatio( float32& inoutField, float32 ratio, const hashed_string& field )
+    {
+        return setField( inoutField, MathUtil::saturate( ratio ), field );
+    }
+
     UIViewModel::UIViewModel()
         : _listFieldChange{}
         , _changeSerial{ 0 }

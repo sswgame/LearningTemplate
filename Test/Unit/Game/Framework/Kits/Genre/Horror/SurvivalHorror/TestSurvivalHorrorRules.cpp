@@ -4,6 +4,8 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorEncounter.h"
@@ -30,8 +32,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kSurvivalHorrorXML = R"(<SurvivalHorrorCatalog>
-  <Rules maxHealth="100" maxSanity="100" darknessDrain="10" sanityRegen="5" sanityRegenDelay="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="10" batteryDrain="2" gridWidth="4" gridHeight="2"/>
+    constexpr const utf8* kSurvivalHorrorRulesXML = R"(<Rules maxHealth="100" maxSanity="100" darknessDrain="10" sanityRegen="5" sanityRegenDelay="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="10" batteryDrain="2" gridWidth="4" gridHeight="2"/>)";
+
+    /** @brief 규칙 줄을 뺀 카탈로그의 나머지입니다(`makeCatalogXML` 이 규칙 줄을 앞에 붙인다). */
+    constexpr const utf8* kSurvivalHorrorBodyXML = R"(
   <Combine id="mixHerbs" a="herb" b="herb" out="mix"/>
   <Combine id="makeBig" a="ammo" b="calm" out="big"/>
   <Combine id="makeHuge" a="calm" b="board" out="big"/>
@@ -55,6 +59,15 @@ namespace
   <Document id="note"/>
   <Deduction id="culprit" answer="butler" links="knife-gloves" flag="solved" wrongSanity="15"/>
 </SurvivalHorrorCatalog>)";
+
+    /** @brief 규칙 줄 @p rulesXML 과 나머지(`kSurvivalHorrorBodyXML`)로 카탈로그 글을 만듭니다. 규칙은 카탈로그를 읽을 때만 들어오므로 바꾼 규칙은 `<Rules>` 로 써서 새 카탈로그로 읽는다. */
+    string makeCatalogXML( const string& rulesXML )
+    {
+        string xml = "<SurvivalHorrorCatalog>\n";
+        xml.append( string_view{ rulesXML } );
+        xml.append( string_view{ kSurvivalHorrorBodyXML } );
+        return xml;
+    }
 
     /** @brief 판의 아이템입니다. 쓰임은 `SurvivalHorrorItem` 조각, 격자 칸은 `GridShape` 조각(없으면 1x1)이다. */
     constexpr const utf8* kSurvivalHorrorItemsXML = R"(<ItemCatalog>
@@ -154,20 +167,22 @@ namespace
     /** @brief 한 판입니다. 지도, 플래그, 격자 가방, 상자는 빌려 줍니다. */
     struct SurvivalHorrorRulesTest
     {
-        SurvivalHorrorCatalog       _catalog{};
-        AreaGraph                   _graph{};
-        GameFlags                   _flags{};
-        GridInventory               _grid{};
-        ItemCatalog                 _items{};
-        Inventory                   _box{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 생성자가 읽는다
-        optional<SurvivalHorrorSession> _session{};
-        vector<SurvivalHorrorEvent>     _listEvent{};
+        SurvivalHorrorCatalog                     _catalog{};
+        vector<unique_ptr<SurvivalHorrorCatalog>> _listRuleCatalog{};     ///< `reopen` 이 규칙마다 읽는 카탈로그다(세션이 주소를 빌리므로 힙에 둔다)
+        SurvivalHorrorCatalog*                    _pCatalog{ &_catalog }; ///< 지금 판의 카탈로그다
+        AreaGraph                                 _graph{};
+        GameFlags                                 _flags{};
+        GridInventory                             _grid{};
+        ItemCatalog                               _items{};
+        Inventory                                 _box{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 생성자가 읽는다
+        optional<SurvivalHorrorSession>           _session{};
+        vector<SurvivalHorrorEvent>               _listEvent{};
 
         SurvivalHorrorRulesTest()
         {
             // 자물쇠 · 추리의 플래그 칸, 순서 퍼즐의 Flag 노드, 그래프 조건이 읽는 플래그
             sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "bellsDone", "solved" } );
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorRulesTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( makeCatalogXML( kSurvivalHorrorRulesXML ).c_str(), "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( open() );
@@ -185,16 +200,22 @@ namespace
 
         optional<SurvivalHorrorSession> makeSession( const hashed_string& startArea = "hall" )
         {
-            return SurvivalHorrorSession::make( _catalog, _graph, startArea, _flags, _grid, _box );
+            return SurvivalHorrorSession::make( *_pCatalog, _graph, startArea, _flags, _grid, _box );
         }
 
-        /** @brief 규칙 하나를 바꿔 새 판을 엽니다. */
+        /** @brief 규칙 하나를 바꿔 새 판을 엽니다. 바꾼 규칙을 `<Rules>` 로 써서 읽은 새 카탈로그로 열므로 앞 판의 카탈로그는 그대로다. */
         template <typename TChange>
         bool reopen( TChange&& change )
         {
-            SurvivalHorrorRules rules = _catalog.getRules();
+            SurvivalHorrorRules rules = _pCatalog->getRules();
             change( rules );
-            _catalog.setRules( rules );
+            XMLDocument document;
+            const XMLNode rulesNode = document.appendRoot( "Rules" );
+            XMLFields::writeEveryField( rulesNode, rules );
+            unique_ptr<SurvivalHorrorCatalog> pCatalog = make_unique<SurvivalHorrorCatalog>();
+            SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( rulesNode.toString() ).c_str(), "SurvivalHorrorRulesTest" ) );
+            _listRuleCatalog.push_back( std::move( pCatalog ) );
+            _pCatalog = _listRuleCatalog.back().get();
             return open();
         }
 
@@ -287,7 +308,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
 {
     sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "bellsDone", "solved" } );
     SurvivalHorrorCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeCatalogXML( kSurvivalHorrorRulesXML ).c_str(), "SurvivalHorrorTest" ) );
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.validateItems( items ) );
@@ -560,28 +581,20 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownStartArea )
 }
 
 /**
- * @brief [SurvivalHorrorRulesTest] 범위 밖 게이지 규칙은 오류이고 세션은 그대로이다
+ * @brief [SurvivalHorrorRulesTest] 범위 밖 게이지 · 격자 규칙은 카탈로그를 읽을 때 거절되어 세션까지 닿지 않는다(규칙은 카탈로그를 읽을 때만 들어온다)
  */
-SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGauge )
+SW_TEST_CASE_F( SurvivalHorrorRulesTest, CatalogRefusesOutOfRangeRules )
 {
-    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     _session->applyDamage( 10.0f );
-    SW_EXPECT_FALSE( reopen( []( SurvivalHorrorRules& rules )
-    { rules._maxSanity = 0.0f; } ) );
+    for ( const utf8* pRulesXML : { R"(<Rules maxSanity="0"/>)", R"(<Rules gridWidth="0"/>)" } )
+    {
+        SurvivalHorrorCatalog refused;
+        SW_EXPECT_FALSE( refused.loadFromDetachedText( makeCatalogXML( pRulesXML ).c_str(), "SurvivalHorrorRulesTest" ) );
+    }
     SW_EXPECT_NEAR( 90.0f, _session->getHealth(), kHorrorTolerance );
-}
-
-/**
- * @brief [SurvivalHorrorRulesTest] 결함: 격자 크기가 거절돼도 빌린 포인터와 카탈로그를 먼저 바꿔 두어 "세션은 그대로" 가 거짓이었다 — 받아들여진 뒤에 바꾼다
- */
-SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGridKeepsSession )
-{
-    SW_EXPECT_LOG( "GridInventory.GridInventoryRefusedXCells" );
-    SurvivalHorrorRules rules = _catalog.getRules();
-    rules._gridWidth          = 0;
-    _catalog.setRules( rules );
-    SW_EXPECT_FALSE( makeSession().has_value() );
-    SW_EXPECT_EQUAL( 4, _grid.getWidth() ); // 거절된 열기는 빌린 가방을 건드리지 않는다
+    SW_EXPECT_EQUAL( 4, _grid.getWidth() );
     static_assert( std::is_default_constructible<SurvivalHorrorSession>::value == false, "세션은 카탈로그 없이 만들 수 없어야 한다" );
 }
 
@@ -898,7 +911,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed 
 {
     GameFlags             otherFlags;
     _flags.setFlag( sw::test::declareTestFlag( "redOpen" ), 1 );
-    optional<SurvivalHorrorSession> session = SurvivalHorrorSession::make( _catalog, _graph, "hall", otherFlags, _grid, _box );
+    optional<SurvivalHorrorSession> session = SurvivalHorrorSession::make( *_pCatalog, _graph, "hall", otherFlags, _grid, _box );
     SW_REQUIRE_TRUE( session.has_value() );
     SW_EXPECT_FALSE( session->tryMoveTo( "cellar" ) );
 }

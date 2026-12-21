@@ -16,6 +16,7 @@
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+#include <tuple>
 #include <type_traits>
 
 namespace sw
@@ -252,17 +253,18 @@ namespace sw
             return *viewModel;
         }
         /**
-         * @brief 몸 · 표지 묶음(`PrefabViewBatch`)을 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
+         * @brief 묶음 @p batches(`PrefabViewBatch` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
          * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.
+         *          묶음은 서로 독립이라 begin 은 모두 먼저, end 는 모두 나중에 한다. 묶음 몇 개든 오버로드는 이 하나다(묶음 쌍이 인자 둘로 갈라져 있으면 오버로드 해석이 모호하다).
          */
-        template <typename TView, typename TBatch, typename... TParams, typename... TArgs>
-        void drawFrame( TBatch& bodies, TBatch& markers, GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
+        template <typename... TBatch, typename TView, typename... TParams, typename... TArgs>
+        void drawFrame( const std::tuple<TBatch&...>& batches, GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
         {
-            bodies.begin();
-            markers.begin();
+            std::apply( []( TBatch&... batch )
+            { ( batch.begin(), ... ); }, batches );
             ( static_cast<TView&>( *this ).*draw )( std::forward<TArgs>( args )... );
-            bodies.end( manager );
-            markers.end( manager );
+            std::apply( [&manager]( TBatch&... batch )
+            { ( batch.end( manager ), ... ); }, batches );
         }
         /**
          * @brief 씬에 둔 몸 @p body 의 메시를 켜고 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다.

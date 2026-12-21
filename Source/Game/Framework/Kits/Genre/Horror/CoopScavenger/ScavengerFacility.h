@@ -79,6 +79,12 @@ namespace sw
         [[nodiscard]] bool createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale );
         void               clear();
 
+        // 자리 id 는 틱마다 비교한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다. 그래프를 짓는 쪽이 id 의 주인이다.
+        /** @brief 우주선 자리 id(`ship`)입니다. */
+        static const hashed_string& getShipAreaID();
+        /** @brief 바깥 자리 id(`outside`)입니다. */
+        static const hashed_string& getOutsideAreaID();
+
         /** @brief 잠긴 문(그 방으로 들어가는 문)을 엽니다. 잠겨 있었으면 true 를 반환합니다. */
         bool unlockDoor( const hashed_string& roomID );
         bool canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;

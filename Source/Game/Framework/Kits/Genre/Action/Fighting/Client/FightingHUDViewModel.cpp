@@ -10,8 +10,8 @@ namespace sw
 {
     void FightingHUDViewModel::setHealth( float32 playerRatio, float32 opponentRatio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _playerHealthRatio, MathUtil::clamp( playerRatio, 0.0f, 1.0f ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _opponentHealthRatio, MathUtil::clamp( opponentRatio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _playerHealthRatio, playerRatio );
+        (void)SW_SET_VIEW_MODEL_RATIO( _opponentHealthRatio, opponentRatio );
     }
 
     void FightingHUDViewModel::setRounds( int32 playerRounds, int32 opponentRounds )
@@ -27,8 +27,8 @@ namespace sw
 
     void FightingHUDViewModel::setMatchWinner( int32 winner )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( winner == FightingGameModeComponent::kPlayer ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( winner == FightingGameModeComponent::kOpponent ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _drawVisibility, toHUDVisibility( winner == FightingMatch::kDraw ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, winner == FightingGameModeComponent::kPlayer );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, winner == FightingGameModeComponent::kOpponent );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _drawVisibility, winner == FightingMatch::kDraw );
     }
 } // namespace sw
