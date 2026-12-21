@@ -28,10 +28,12 @@ namespace sw
     class SW_API AudioSnapshotMixer
     {
     public:
-        /** @brief 켠 스냅샷을 모두 지웁니다(엔진 종료). 버스 사용자 상태는 설정 메뉴의 값이라 남깁니다. */
+        /** @brief 켠 스냅샷과 풀어 둔 센드 · 이펙트 슬롯을 모두 지웁니다(엔진 종료 — 슬롯의 이펙트 포인터는 그래프와 함께 사라진다). 버스 사용자 상태는 설정 메뉴의 값이라 남깁니다. */
         void clearSnapshots()
         {
             _listSnapshot.clear();
+            _listSendSlot.clear();
+            _listEffectSlot.clear();
             _bDirty = true;
         }
 
@@ -53,6 +55,8 @@ namespace sw
 
         /** @brief 새 그래프로 바뀐 뒤 부릅니다. 버스 사용자 상태를 다시 적용하고, 스냅샷 설명자를 이름으로 다시 찾습니다(없어진 이름은 지운다). */
         void applyMixer( AudioMixer& mixer );
+        /** @brief 그래프가 처음 들어올 때(`AudioEngine::initialize`) 부릅니다. 스냅샷이 건드리는 센드 · 이펙트를 그래프 번호 · 포인터로 풉니다(`applyMixer` 도 부른다). `update` 는 이 슬롯만 쓴다. */
+        void resolveSlots( AudioMixer& mixer );
         /** @brief 블록 하나만큼 스냅샷 세기를 옮기고, 버스 오프셋 · 센드 · 이펙트 파라미터에 적용합니다. */
         void update( AudioMixer& mixer );
 

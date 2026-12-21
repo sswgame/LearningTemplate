@@ -65,9 +65,9 @@ namespace sw
         pSnapshot->_bDriven = false;
         _bDirty             = true;
         // 가장 나중에 켠 것이 마지막에 적용된다.
-        const SnapshotState moved = *pSnapshot;
+        SnapshotState moved = std::move( *pSnapshot );
         VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( pSnapshot - _listSnapshot.data() ) );
-        _listSnapshot.push_back( moved );
+        _listSnapshot.push_back( std::move( moved ) );
     }
 
     void AudioSnapshotMixer::stopSnapshot( const hashed_string& name )
@@ -154,8 +154,13 @@ namespace sw
             AudioSnapshotMixerInternal::resolveBusVolumeIndex( mixer, snapshot );
             ++snapshotIndex;
         }
+        resolveSlots( mixer );
+    }
 
+    void AudioSnapshotMixer::resolveSlots( AudioMixer& mixer )
+    {
         // 데이터의 모든 스냅샷이 가리키는 센드와 이펙트 파라미터를 그래프 번호 · 포인터로 한 번 풀어 둔다.
+        _bDirty                   = true;
         const AudioMixerDef& desc = mixer.getDesc();
         _listSendSlot.clear();
         _listEffectSlot.clear();

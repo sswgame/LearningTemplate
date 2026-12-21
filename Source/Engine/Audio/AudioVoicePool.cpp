@@ -127,8 +127,8 @@ namespace sw
         if ( _listOrder.size() <= budget )
             return;
 
-        // 우선순위 → 들림 → 먼저 낸 것 순서로 앞의 budget 개만 섞는다. 기준이 전순서(playingID 가 유일)라 앞 budget 개의 집합만 가르면 되고,
-        // 뒤쪽은 아래에서 하나씩 따로 다룬다. 전체 정렬 O(n log n) 대신 nth_element O(n).
+        // 우선순위 → 들림 → 먼저 낸 것 → 슬롯 번호 순서로 앞의 budget 개만 섞는다. 같은 playingID 를 나눠 가진 슬롯(음악 레이어, 같은 이벤트의 보이스)이 있어
+        // 슬롯 번호까지 보아야 전순서가 되고, 앞 budget 개의 집합이 하나로 정해진다. 뒤쪽은 아래에서 하나씩 따로 다루므로 nth_element O(n) 으로 충분하다.
         std::nth_element( _listOrder.begin(), _listOrder.begin() + budget, _listOrder.end(), [this]( uint32 lhsIndex, uint32 rhsIndex )
         {
             const AudioVoiceSlot& lhs = _listSlot[lhsIndex];
@@ -137,7 +137,9 @@ namespace sw
                 return lhs._priority > rhs._priority;
             if ( lhs._audibility != rhs._audibility )
                 return lhs._audibility > rhs._audibility;
-            return lhs._playingID < rhs._playingID;
+            if ( lhs._playingID != rhs._playingID )
+                return lhs._playingID < rhs._playingID;
+            return lhsIndex < rhsIndex;
         } );
         for ( size_t orderIndex = budget; orderIndex < _listOrder.size(); ++orderIndex )
         {
