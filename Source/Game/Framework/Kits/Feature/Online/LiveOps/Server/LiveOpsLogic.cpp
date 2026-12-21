@@ -77,8 +77,8 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
         _store.linkStore( dependencies._pStore );
-        _reloadJob.setPeriod( LiveOpsBus::kReloadPeriod );        // 첫 틱에 한 번 읽는다
-        _lastOpenHash = computeOpenHash( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다
+        _reloadJob.setPeriod( LiveOpsBus::kReloadPeriod );      // 첫 틱에 한 번 읽는다
+        _lastOpenHash = collectStarts( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다(이벤트 목록이 비어 시작 쌓기도 없다)
     }
 
     void LiveOpsLogic::shutdown()
@@ -136,17 +136,23 @@ namespace sw
         _startedBuffer.moveAllTo( outListStart );
     }
 
-    void LiveOpsLogic::collectStarts( UnixMilliseconds now )
+    uint64 LiveOpsLogic::collectStarts( UnixMilliseconds now )
     {
         vector<OpenWindow> listOpen;
+        Hasher             hasher; // 열린 이벤트의 해시다. 끈 상태는 빈 해시다
         if ( isKillSwitchOff() == false )
         {
-            for ( const LiveEventDef& definition : _listEvent )
+            if ( _dependencies._pRemoteConfig != nullptr )
+                hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
+            for ( size_t index = 0; index < _listEvent.size(); ++index )
             {
-                UnixMilliseconds windowStart{};
-                UnixMilliseconds windowEnd{};
+                const LiveEventDef& definition = _listEvent[index];
+                UnixMilliseconds    windowStart{};
+                UnixMilliseconds    windowEnd{};
                 if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false )
                     continue;
+                hasher.add( _listEventHash[index] );
+                hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
                 listOpen.push_back( OpenWindow{ definition._eventID, windowEnd } );
                 const auto isSameWindow = [&definition, windowEnd]( const OpenWindow& window )
                 { return window._eventID == definition._eventID && window._windowEnd == windowEnd; };
@@ -169,35 +175,16 @@ namespace sw
             }
         }
         _listOpenWindow = std::move( listOpen );
+        return hasher.finish();
     }
 
     void LiveOpsLogic::markIfChanged( UnixMilliseconds now )
     {
-        collectStarts( now );
-        const uint64 hash = computeOpenHash( now );
+        const uint64 hash = collectStarts( now );
         if ( hash == _lastOpenHash )
             return;
         _lastOpenHash  = hash;
         _bStateChanged = SW_TRUE;
-    }
-
-    uint64 LiveOpsLogic::computeOpenHash( UnixMilliseconds now ) const
-    {
-        Hasher hasher;
-        if ( isKillSwitchOff() )
-            return hasher.finish();
-        if ( _dependencies._pRemoteConfig != nullptr )
-            hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
-        for ( size_t index = 0; index < _listEvent.size(); ++index )
-        {
-            UnixMilliseconds windowStart{};
-            UnixMilliseconds windowEnd{};
-            if ( LiveEventRules::findOpenWindow( _listEvent[index], now, windowStart, windowEnd ) == false )
-                continue;
-            hasher.add( _listEventHash[index] );
-            hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
-        }
-        return hasher.finish();
     }
 
     bool LiveOpsLogic::isKillSwitchOff() const

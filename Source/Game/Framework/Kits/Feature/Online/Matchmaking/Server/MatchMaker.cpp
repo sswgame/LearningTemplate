@@ -256,17 +256,23 @@ namespace sw
 
     void MatchMaker::process( UnixMilliseconds now, vector<MatchFormed>& outListMatch, vector<MatchTicket>& outListTimedOut )
     {
-        // 1) 시한을 넘긴 티켓을 넣은 순서대로 돌려준다.
-        vector<MatchTicket> listWaiting;
-        listWaiting.reserve( _listTicket.size() );
-        for ( MatchTicket& ticket : _listTicket )
+        if ( _listTicket.empty() )
+            return; // 틱마다 모드마다 불린다 — 빈 대기열은 벡터 넷을 만들지 않는다
+        // 1) 시한을 넘긴 티켓을 넣은 순서대로 돌려준다. 시한을 넘긴 티켓이 없으면 티켓을 옮기지 않는다(오래 기다린 순이라 가장 앞이 먼저 넘긴다).
+        const bool bAnyTimedOut = now - _listTicket.front()._enqueued > _definition._maxWait;
+        if ( bAnyTimedOut )
         {
-            if ( now - ticket._enqueued > _definition._maxWait )
-                outListTimedOut.push_back( std::move( ticket ) );
-            else
-                listWaiting.push_back( std::move( ticket ) );
+            vector<MatchTicket> listWaiting;
+            listWaiting.reserve( _listTicket.size() );
+            for ( MatchTicket& ticket : _listTicket )
+            {
+                if ( now - ticket._enqueued > _definition._maxWait )
+                    outListTimedOut.push_back( std::move( ticket ) );
+                else
+                    listWaiting.push_back( std::move( ticket ) );
+            }
+            _listTicket.swap( listWaiting );
         }
-        _listTicket.swap( listWaiting );
 
         // 2) 오래 기다린 순(티켓 목록 순서, `addTicket`)으로 앵커를 잡는다. 실력은 티켓마다 한 번 재고 실력 색인을 한 번 만든다
         const size_t  ticketCount = _listTicket.size();
