@@ -63,7 +63,8 @@ namespace
             _pTrigger = pVolumeObject->addComponent<SequenceTriggerComponent>();
             SW_REQUIRE_NOT_NULL( _pTrigger );
             _pTrigger->setSequence( pDirector->getHandle() );
-            _pTrigger->setProximity( _pRider->getHandle(), 2.0f );
+            SW_REQUIRE_TRUE( PropertyTestUtil::write( *_pTrigger, "_activator", _pRider->getHandle() ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *_pTrigger, "_radius", 2.0f ) );
             _pTrigger->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
         }
 
@@ -182,7 +183,8 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsAnActivatorBorn
     SceneComponent* pNewRoot = pNewRider->addComponent<SceneComponent>();
     SW_REQUIRE_NOT_NULL( pNewRoot );
     pNewRoot->setWorldPosition( float3{ 1.0f, 0.0f, 0.0f } );
-    rig._pTrigger->setProximity( pNewRider->getHandle(), 2.0f );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pTrigger, "_activator", pNewRider->getHandle() ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pTrigger, "_radius", 2.0f ) );
     rig.tickFrames( 3 );
     SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
 

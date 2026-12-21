@@ -98,14 +98,10 @@ namespace sw
         bool hasFired() const;
         /** @brief 일을 한 횟수입니다(이 볼륨의 상태 칸, 진행 플래그와 상관없다). */
         int32 getFireCount() const { return _fireCount; }
-        /** @brief 거리 판정의 활성자와 반지름을 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */
-        void setProximity( GameObjectHandle activator, float32 radius );
         /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setOnce( bool bOnce ) { _bOnce = bOnce; }
         /** @brief 발동을 적을 판 상태 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setProgressFlag( const FlagName& progressFlag ) { _progressFlag = progressFlag; }
-        /** @brief 발동한 뒤 다시 걸리기까지의 시간(초, 0 은 바로)을 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setCooldown( Duration seconds );
         /**
          * @brief 진입 동작 글(`;` 로 나눔)을 정하고 읽습니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다.
          * @return 모르는 이름 · 틀린 칸이면 오류 로그(`GameAction.Invalid`)를 남기고 false 다. 그 볼륨은 고칠 때까지 일하지 않는다(반쯤 맞은 동작 목록으로 돌지 않는다).

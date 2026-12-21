@@ -44,5 +44,15 @@ namespace sw
             *pValue = value;
             return true;
         }
+
+        /** @brief `write` 뒤 컴포넌트의 `onPropertyChanged` 까지 부릅니다(씬을 읽을 때와 같다 — 시작 중인 서브틱 · 캐시가 따라 바뀐다). 칸이 없으면 false 이고 알리지 않습니다. */
+        template <typename T, typename TComponent>
+        [[nodiscard]] static bool writeAndNotify( TComponent& component, const utf8* pName, const T& value )
+        {
+            if ( write( component, pName, value ) == false )
+                return false;
+            component.onPropertyChanged( hashed_string( pName ) );
+            return true;
+        }
     };
 } // namespace sw
