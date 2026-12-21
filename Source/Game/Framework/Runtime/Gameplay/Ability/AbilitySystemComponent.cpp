@@ -73,6 +73,7 @@ namespace sw
         , _listLockDepth{ 0 }
         , _blockedHealthDecreaseCount{ 0 }
         , _pExecutingContext{ nullptr }
+        , _listModifierScratch{}
         , _bHasPendingRemoval{ SW_FALSE }
         , _bRefreshingOngoingTags{ SW_FALSE }
         , _bRestoringState{ SW_FALSE }

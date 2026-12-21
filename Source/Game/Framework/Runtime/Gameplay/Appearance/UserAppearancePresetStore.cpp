@@ -55,12 +55,12 @@ namespace sw
 
     UserAppearancePresetRecord* UserAppearancePresetStore::findMutablePreset( string_view name )
     {
-        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, string( name ) );
+        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, name ); // 뷰와 직접 견준다(찾기마다 임시 글을 할당하지 않는다)
     }
 
     const UserAppearancePresetRecord* UserAppearancePresetStore::findPresetByName( string_view name ) const
     {
-        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, string( name ) );
+        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, name );
     }
 
     bool UserAppearancePresetStore::savePreset( string_view name, const AppearanceSelection& selection, const AppearanceDatabase& database )
@@ -68,7 +68,7 @@ namespace sw
         const string cleanName = UserAppearancePresetStoreInternal::sanitizeName( name );
         if ( cleanName.empty() )
             return false;
-        UserAppearancePresetRecord* pPreset = findMutablePreset( string_view( cleanName.c_str(), cleanName.size() ) );
+        UserAppearancePresetRecord* pPreset = findMutablePreset( cleanName );
         if ( pPreset == nullptr )
         {
             _listPreset.push_back( UserAppearancePresetRecord{} );
@@ -89,14 +89,14 @@ namespace sw
 
     bool UserAppearancePresetStore::removePreset( string_view name )
     {
-        return VectorUtil::removeSingleBy<&UserAppearancePresetRecord::_name>( _listPreset, string( name ) ) > 0;
+        return VectorUtil::removeSingleBy<&UserAppearancePresetRecord::_name>( _listPreset, name ) > 0;
     }
 
     bool UserAppearancePresetStore::renamePreset( string_view fromName, string_view toName )
     {
         const string                cleanName     = UserAppearancePresetStoreInternal::sanitizeName( toName );
         UserAppearancePresetRecord* pPreset       = findMutablePreset( fromName );
-        const bool                  bCannotRename = pPreset == nullptr || cleanName.empty() || findPresetByName( string_view( cleanName.c_str(), cleanName.size() ) ) != nullptr;
+        const bool                  bCannotRename = pPreset == nullptr || cleanName.empty() || findPresetByName( cleanName ) != nullptr;
         if ( bCannotRename )
             return false;
         pPreset->_name = cleanName;

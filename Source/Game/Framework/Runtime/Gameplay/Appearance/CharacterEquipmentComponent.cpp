@@ -109,10 +109,8 @@ namespace sw
     void CharacterEquipmentComponent::onEndPlay()
     {
         // 외형이 빌린 장비를 놓게 한다 — 이 컴포넌트가 먼저 사라지면 외형이 해제된 장비를 본다.
-        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
-        if ( pAppearance != nullptr )
-            pAppearance->setEquipment( nullptr );
         _bStarted = SW_FALSE;
+        updateAppearance(); // 시작하지 않은 상태는 장비를 nullptr 로 빌려 준다
         Component::onEndPlay();
     }
 
@@ -150,13 +148,13 @@ namespace sw
     ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return addItemToBag( owner.isStarted() ? &*owner._bag : nullptr, item, count );
+        return addItemToBag( owner.findStartedBag(), item, count );
     }
 
     ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return addStackToBag( owner.isStarted() ? &*owner._bag : nullptr, stack );
+        return addStackToBag( owner.findStartedBag(), stack );
     }
 
     bool CharacterEquipmentComponent::addToBag( const InventorySlot& item )

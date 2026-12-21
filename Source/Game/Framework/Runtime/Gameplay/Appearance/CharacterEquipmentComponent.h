@@ -117,7 +117,7 @@ namespace sw
          * @brief 명령 입구를 지난 바깥 거래(제작 대기열 · 가게 사기)에 가방을 빌려 줍니다. 시작 전이면 nullptr 입니다.
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
          */
-        [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return _bStarted == SW_TRUE ? &*_bag : nullptr; }
+        [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return findStartedBag(); }
         /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
         const string& getPickupPrefab() const { return _pickupPrefab.path(); }
         bool          isStarted() const { return _bStarted == SW_TRUE; }
@@ -139,6 +139,8 @@ namespace sw
         void handleTagsChanged( const TagContainer& tags );
         /** @brief 조건이 볼 캐릭터 정보를 오브젝트 태그와 외형 전개에서 다시 모읍니다. */
         void rebuildCharacter( const TagContainer& ownerTags );
+        /** @brief 시작한 동안의 가방입니다. 시작 전이면 nullptr 입니다(포트 · `getMutableBag` 가 함께 쓴다). */
+        Inventory* findStartedBag() { return _bStarted == SW_TRUE ? &*_bag : nullptr; }
         /** @brief 외형에 장비를 다시 빌려 줍니다 — 장비의 판이 바뀌었으면 다시 해석한다. */
         void updateAppearance();
         /** @brief 입구를 지난 명령을 적용하고 버린 조각을 월드에 놓습니다(`applyCommand` 와 재생이 함께 쓴다). */

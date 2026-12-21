@@ -47,11 +47,7 @@ namespace sw
     void InventoryComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _catalog.isStale() )
-        {
-            context.deferPostTickOnComponent( *this, []( InventoryComponent& bag )
-            { bag.relinkCatalog(); } );
-        }
+        _catalog.deferRelinkWhenStale<&InventoryComponent::relinkCatalog>( context, *this );
     }
 
     void InventoryComponent::relinkCatalog()

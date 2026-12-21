@@ -167,6 +167,8 @@ namespace sw
 
     private:
         QuestProgress* findProgressMutable( const hashed_string& questID );
+        /** @brief 이미 찾은 진행 @p progress 의 지금 단계입니다. 진행 목록을 id 로 다시 찾지 않는다(`update` · `applyNotify` 가 진행마다 부른다). */
+        const QuestStage* findStageOf( const QuestProgress& progress ) const;
         /** @brief 퀘스트 @p questID 를 단계 @p stageID 로 넘깁니다. 진행은 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행 참조가 무효가 된다). */
         void enterStage( hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
         /** @brief 읽은 진행을 지금 데이터의 단계에 맞춥니다. 목표 표를 그 개수만큼 인덱스로 읽는 코드가 믿는 조건입니다. */

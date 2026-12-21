@@ -557,16 +557,22 @@ namespace sw
         makeView( viewer );
         // 쓰러진 몸은 상호작용하지 않는다 — 조종은 그대로라 누른 채 죽으면 쥐고 있던 상호작용이 끝까지 간다.
         const bool bDead = owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
-        if ( bDead )
-            _listCandidate.clear();
+        if ( _session.isActive() )
+        {
+            // 진행 중에는 후보를 쓰지 않는다(격자 질의 · 후보 판정은 초점을 고르는 틱에서만).
+            if ( bDead )
+                _session.cancel();
+            else
+                updateActiveSession( manager, viewer, context.getDeltaTime(), bHeld, bPressed );
+        }
         else
-            gatherCandidates( manager, owner, viewer );
-        if ( _session.isActive() && bDead )
-            _session.cancel();
-        else if ( _session.isActive() )
-            updateActiveSession( manager, viewer, context.getDeltaTime(), bHeld, bPressed );
-        else
+        {
+            if ( bDead )
+                _listCandidate.clear();
+            else
+                gatherCandidates( manager, owner, viewer );
             updateFocusAndBegin( manager, owner, viewer, bPressed );
+        }
         handleSessionEvents( context, owner );
         updatePrompt( manager );
         // 대상의 강조는 남의 컴포넌트라 틱 뒤(같은 프레임)에 맞춘다.

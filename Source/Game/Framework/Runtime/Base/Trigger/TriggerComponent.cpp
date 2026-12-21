@@ -123,7 +123,7 @@ namespace sw
             _bActivatorInside = false; // 활성자가 사라졌거나 꺼졌다(파괴 · 로그아웃 · 비활성) — 나간 것이다. 다시 생겨 안이면 들어오는 순간이 된다
             return;
         }
-        const bool bInside  = float3::getDistance( pSelf->getWorldPosition(), pOther->getWorldPosition() ) <= _radius;
+        const bool bInside  = float3::getDistanceSquared( pSelf->getWorldPosition(), pOther->getWorldPosition() ) <= _radius * _radius; // 틱마다 재므로 제곱근을 피한다
         const bool bEntered = bInside && _bActivatorInside == false;
         _bActivatorInside   = bInside;
         // 나타남의 진입을 받지 않는 볼륨은 안에 있는 것으로만 적는다 — 나갔다 다시 들어올 때 들어온 것이다.

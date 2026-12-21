@@ -83,7 +83,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _penaltyDurabilityRatio{ 0.0f }; ///< 잃는 장비 내구도 비율 — 게임이 적용한다
 
-        /** @brief 정책 종류의 첫 항목 자리입니다. 없으면 −1 입니다. */
+        /** @brief 정책 종류의 첫 항목 자리입니다. 없으면 빈 값입니다. */
         [[nodiscard]] optional<int32> findPolicyIndex( RespawnPolicyKind kind ) const;
         /**
          * @brief 규칙이 틀린 까닭을 "; " 로 이어 반환합니다. 맞으면 빈 글입니다.

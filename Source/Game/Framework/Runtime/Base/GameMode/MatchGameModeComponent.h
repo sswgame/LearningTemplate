@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -97,7 +98,7 @@ namespace sw
         PROPERTY( RuntimeState )
         MatchResult _matchResult{ MatchResult::Ongoing }; ///< 판의 결과(도는 판은 `Ongoing`)
         PROPERTY( RuntimeState )
-        float32 _resultHoldLeft{ 0.0f }; ///< 끝난 뒤 미니게임을 끝내기까지 남은 시간(`Countdown` 의 남은 시간 — 다 된 걸음에 한 번 끝낸다)
+        Countdown _resultHoldLeft{}; ///< 끝난 뒤 미니게임을 끝내기까지 남은 시간(다 된 걸음에 한 번 끝낸다)
 
         /** @brief 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
         struct MinigameResultPort final : IMinigameResultSource

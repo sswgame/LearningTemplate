@@ -80,7 +80,9 @@ namespace sw
         const vector<TimingWindow>& getWindows() const { return _listWindow; }
 
     private:
-        vector<TimingWindow> _listWindow{}; ///< 좁은 것부터
+        vector<TimingWindow> _listWindow{};                    ///< 좁은 것부터
+        Duration             _widestEarly{ Duration::zero() }; ///< 창들의 이른 폭 가운데 가장 넓은 것(`setWindows` 가 채운다 — 리듬 판은 노트마다 프레임마다 묻는다)
+        Duration             _widestLate{ Duration::zero() };  ///< 창들의 늦은 폭 가운데 가장 넓은 것
         float32              _scale{ 1.0f };
         float32              _offset{ 0.0f };
     };

@@ -13,6 +13,7 @@
  *          정렬 비교자는 `CompareUtil.h`(`Ascending<&T::_member>`)에 있습니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/expected.h"
@@ -31,6 +32,16 @@ namespace sw
     {
         Unstable, ///< 순서를 정하지 않는다(`std::sort`)
         Stable,   ///< 원래 순서를 지킨다(`std::stable_sort`). 결정적 순서가 필요한 곳
+    };
+
+    /** @brief `VectorUtil::findMaxIndex` 의 결과입니다. 동점을 어떻게 처리할지는 부르는 쪽 규칙이라 값으로만 알린다. */
+    struct MaxIndexResult
+    {
+        int32 _index{ constant::invalid_index::kInt32 }; ///< 가장 큰 점수를 낸 첫 번호. 후보가 없으면 -1
+        bool  _bTied{ false };                           ///< 같은 최고 점수를 낸 번호가 둘 이상이다
+
+        /** @brief 최고 점수가 하나뿐일 때만 그 번호이고, 후보가 없거나 동점이면 -1 입니다. */
+        [[nodiscard]] int32 getUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
     };
 
     /**
@@ -381,6 +392,34 @@ namespace sw
                 count += predicate( element ) ? 1 : 0;
             }
             return count;
+        }
+
+        /**
+         * @brief 번호 0 ~ @p count - 1 중 @p isCandidate 가 true 인 것에서 @p computeScore 가 가장 큰 번호를 찾습니다. 동점은 `_bTied` 로 알립니다.
+         * @details "후보를 거르고 최고 점수 · 동점을 세는" 손 루프의 공용 몸통이다. 동점일 때 무승부로 둘지 다음 판으로 넘길지는 부르는 쪽이 `_bTied` 로 정한다.
+         */
+        template <typename TComputeScore, typename TIsCandidate>
+        [[nodiscard]] static MaxIndexResult findMaxIndex( int32 count, TComputeScore computeScore, TIsCandidate isCandidate )
+        {
+            MaxIndexResult                              result;
+            std::decay_t<decltype( computeScore( 0 ) )> bestScore{};
+            for ( int32 index = 0; index < count; ++index )
+            {
+                if ( isCandidate( index ) == false )
+                    continue;
+                const auto score = computeScore( index );
+                if ( result._index < 0 || score > bestScore )
+                {
+                    result._index = index;
+                    result._bTied = false;
+                    bestScore     = score;
+                }
+                else if ( score == bestScore )
+                {
+                    result._bTied = true;
+                }
+            }
+            return result;
         }
 
         /** @brief 앞의 원소와 같은 첫 원소입니다. 겹침이 없으면 nullptr 입니다. 목록이 짧은 데이터 검사에 쓴다(제곱 시간). */

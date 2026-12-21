@@ -79,10 +79,10 @@ namespace sw
     {
         Component::onTick( context );
         _step += context.getIntervalCount( *this );
-        const LightComponent* pLight               = findSiblingComponent<LightComponent>();
-        const float32         scale                = computeScaleAtStep( _step );
-        const bool            bNoLightUpdateNeeded = pLight == nullptr || scale == _appliedScale;
-        if ( bNoLightUpdateNeeded )
+        const float32 scale = computeScaleAtStep( _step );
+        if ( scale == _appliedScale ) // 글자가 같은 동안은 형제 조회도 하지 않는다
+            return;
+        if ( findSiblingComponent<LightComponent>() == nullptr )
             return;
         _appliedScale = scale;
         context.deferPostTickOnComponent( *this, []( FlickerLightComponent& flicker )

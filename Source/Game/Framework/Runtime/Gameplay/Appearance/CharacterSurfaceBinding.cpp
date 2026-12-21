@@ -166,9 +166,10 @@ namespace sw
             if ( pEntry == nullptr )
             {
                 MaskTexture created;
-                created._path    = pCache->makeUniqueCPUTexturePath( SurfaceParameterNames::makeMaskTextureStem( ownerKey, part, channel._name ) );
-                created._channel = channel._name;
-                created._part    = part;
+                created._path      = pCache->makeUniqueCPUTexturePath( SurfaceParameterNames::makeMaskTextureStem( ownerKey, part, channel._name ) );
+                created._channel   = channel._name;
+                created._parameter = SurfaceParameterNames::makeMask( channel._name );
+                created._part      = part;
                 makeMaskPixels( *pMask, channel._maxValue, listPixel );
                 if ( pCache->createCPUTexture( created._path, resolution, resolution, listPixel ) == false )
                 {
@@ -185,7 +186,7 @@ namespace sw
                 pCache->requestRegionUpdate( pEntry->_path, 0, 0, resolution, resolution, listPixel );
                 pEntry->_revision = pMask->getRevision();
             }
-            instance.setTextureParameter( SurfaceParameterNames::makeMask( channel._name ), pEntry->_path );
+            instance.setTextureParameter( pEntry->_parameter, pEntry->_path );
         }
     }
 

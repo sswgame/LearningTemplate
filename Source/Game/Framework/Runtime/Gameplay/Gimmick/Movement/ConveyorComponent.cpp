@@ -49,8 +49,15 @@ namespace sw
     void ConveyorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( findSiblingComponent<GimmickTriggerComponent>() == nullptr )
+        const GimmickTriggerComponent* pTrigger = findSiblingComponent<GimmickTriggerComponent>();
+        if ( pTrigger == nullptr )
             return;
+        // 겹친 것이 없으면 틱 뒤 큐에 일을 올리지 않는다(겹침 목록은 게임 스레드의 겹침 사건만 바꾸고 틱은 읽어도 된다 — `kTickReadSafe`). 들어온 프레임은 다음 틱부터 옮긴다.
+        if ( pTrigger->getOccupants().empty() )
+        {
+            _pendingSeconds = 0.0f;
+            return;
+        }
         // 겹친 것이 자기 틱에서 쓴 위치 위에 더한다. 틱 뒤의 게임 스레드에서 처리한다. 같은 틱에서 쓰면 그쪽의 쓰기와 순서가 정해지지 않기 때문이다.
         _pendingSeconds += context.getDeltaTime().count();
         context.deferPostTickOnComponent( *this, []( ConveyorComponent& conveyor, GameObjectManager& manager )

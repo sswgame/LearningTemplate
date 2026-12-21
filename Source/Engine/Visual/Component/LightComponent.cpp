@@ -84,7 +84,10 @@ namespace sw
 
     void LightComponent::setIntensity( float32 intensity )
     {
-        _intensity = MathUtil::max( intensity, 0.0f );
+        const float32 clamped = MathUtil::max( intensity, 0.0f );
+        if ( clamped == _intensity ) // 틱마다 같은 값을 다시 쓰는 호출자(낮 · 깜빡임)가 변경 알림 · 이름 생성을 매번 치르지 않게 한다
+            return;
+        _intensity = clamped;
         onPropertyChanged( hashed_string( "_intensity" ) );
     }
 
