@@ -3,6 +3,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -50,15 +51,17 @@ namespace sw::editor
             {
                 if ( pKey == nullptr )
                     return string();
-                vector<string> listValue;
+                // 행마다 앞 값들을 훑으면 그룹의 행 수의 제곱이다(원문을 고칠 때마다 돈다). 값은 문서가 든 글이라 복사하지 않는다.
+                unordered_set<string_view> setSeen;
+                setSeen.reserve( group._listRow.size() );
                 for ( const int32 rowIndex : group._listRow )
                 {
-                    const string* pValue = document.findCellValue( rowIndex, *pKey );
-                    if ( pValue != nullptr && pValue->empty() == false )
-                        listValue.push_back( *pValue );
+                    const string* pValue    = document.findCellValue( rowIndex, *pKey );
+                    const bool    bHasValue = pValue != nullptr && pValue->empty() == false;
+                    if ( bHasValue && setSeen.insert( string_view{ *pValue } ).second == false )
+                        return *pValue;
                 }
-                const string* pDuplicate = VectorUtil::findDuplicate( listValue );
-                return pDuplicate != nullptr ? *pDuplicate : string();
+                return string();
             }
         };
     } // namespace
