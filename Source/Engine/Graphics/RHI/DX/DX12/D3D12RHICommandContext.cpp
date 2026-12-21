@@ -423,9 +423,10 @@ namespace sw
             ID3D12Resource* const pVb = _pDevice->resolveBuffer( binding._buffer );
             if ( pVb == nullptr )
                 return false;
+            const UINT64             width = pVb->GetDesc().Width; // GetDesc 는 서술 구조체를 값으로 돌려준다 — 드로우마다 한 번만
             D3D12_VERTEX_BUFFER_VIEW vbv{};
             vbv.BufferLocation = pVb->GetGPUVirtualAddress() + binding._offset;
-            vbv.SizeInBytes    = static_cast<UINT>( pVb->GetDesc().Width > binding._offset ? pVb->GetDesc().Width - binding._offset : 0 );
+            vbv.SizeInBytes    = static_cast<UINT>( width > binding._offset ? width - binding._offset : 0 );
             vbv.StrideInBytes  = binding._stride;
             commandListForRecord()->IASetVertexBuffers( slot, 1, &vbv );
             return true;

@@ -647,10 +647,8 @@ namespace sw
             glBindBufferBase( GL_UNIFORM_BUFFER, slot, ubo );
     }
 
-    bool OpenGLRHICommandContext::bindVertexInputsForDraw()
+    bool OpenGLRHICommandContext::bindVertexInputsForDraw( const RHIVertexLayout& input )
     {
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO  = _pDevice->_pipelineStates.find( _bindings._graphicsPSO );
-        const RHIVertexLayout                             input = pPSO != nullptr ? pPSO->_vertexLayout : RHIVertexLayout{}; // 없는 PSO 는 bindDrawPipeline 이 멈췄다
         // GL 은 슬롯마다 버퍼를 걸지 않고 속성마다 포인터를 건다 — 순회는 슬롯의 GL 버퍼만 풀어 두고, 속성은 아래 공용 표로 건다.
         GLuint     arrBuffer[constant::render::kVertexBufferSlotCount]{};
         const bool bResolved = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), input, [this, &arrBuffer]( uint32 slot, const RHIBufferBinding& binding )
@@ -703,7 +701,7 @@ namespace sw
         return true;
     }
 
-    void OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
+    const RHIVertexLayout& OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
     {
         const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
                                                                                   []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
@@ -718,6 +716,7 @@ namespace sw
             _pState->_boundNativeGraphicsPSO = _bindings._graphicsPSO;
         }
         flushBindings( RHIBindPoint::Graphics );
+        return pPSO->_vertexLayout;
     }
 
     uint32 OpenGLRHICommandContext::resolveComputeProgram() const
@@ -734,8 +733,7 @@ namespace sw
         // 인스턴스 자리가 필요한 씬 드로우는 drawIndirect 와 인스턴스 슬롯 스트림을 쓴다.
         (void)startInstance;
         GLenum mode{ GL_TRIANGLES };
-        bindDrawPipeline( mode );
-        if ( bindVertexInputsForDraw() == false )
+        if ( bindVertexInputsForDraw( bindDrawPipeline( mode ) ) == false )
             return;
 
         // 메시 VAO 가 없으면 디바이스 기본 VAO 로 그린다. 인스턴스가 하나면 glDrawArrays(언리얼 OpenGL RHI `RHIDrawPrimitive` 와 같은 분기).
@@ -808,14 +806,9 @@ namespace sw
         GLenum indexType{ GL_UNSIGNED_INT };
         bool   bBound = false;
         if ( bIndexed )
-        {
             bBound = bindIndexedMeshForDraw( mode, indexType );
-        }
         else
-        {
-            bindDrawPipeline( mode );
-            bBound = bindVertexInputsForDraw();
-        }
+            bBound = bindVertexInputsForDraw( bindDrawPipeline( mode ) );
         if ( bBound == false )
             return;
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
@@ -864,9 +857,8 @@ namespace sw
 
     bool OpenGLRHICommandContext::bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType )
     {
-        bindDrawPipeline( outMode );
         // 정점 슬롯은 PSO 가 읽는 것만 건다(다른 드로우 진입점 · 세 백엔드와 같다). 인덱스 버퍼는 VAO 상태라 VAO 를 건 뒤에 건다.
-        if ( bindVertexInputsForDraw() == false )
+        if ( bindVertexInputsForDraw( bindDrawPipeline( outMode ) ) == false )
             return false;
         const bool bIndexBound = _bindings._geometry.bindIndexBufferForDraw( _pDevice->getDrawDiagnostics(), [this]( const RHIBufferBinding& binding )
         {
