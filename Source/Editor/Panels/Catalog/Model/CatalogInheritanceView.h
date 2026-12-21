@@ -44,7 +44,7 @@ namespace sw::editor
         const string* findKeyAttribute( string_view kind ) const;
         /** @brief 행 @p row 가 칸 @p column 을 적지 않으면 물려받을 값입니다. 없으면 nullptr 이고, 포인터는 다음 `rebuild` 까지 유효합니다. */
         const utf8* findInherited( const CatalogXMLElement& row, string_view column ) const;
-        /** @brief 행이 물려받는 칸 이름을 목록에 더합니다(겹치면 더하지 않습니다). 표의 열이 됩니다. */
+        /** @brief 행이 물려받는 칸 이름을 목록 끝에 더합니다(겹침은 거르지 않는다 — 부르는 쪽이 다 모은 뒤 한 번 거른다). 표의 열이 됩니다. */
         void collectInheritedColumns( const CatalogXMLElement& row, vector<string>& inoutListColumn ) const;
         /**
          * @brief 행의 자식 원소를 규칙대로 펼친 표들입니다. 먼저 출력 목록을 비웁니다. 펼치지 못했거나 규칙에 없는 행이면 비어 있습니다.

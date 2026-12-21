@@ -254,12 +254,13 @@ namespace sw::editor
             pGroup->_listRow.push_back( rowIndex );
             for ( const CatalogXMLAttribute& attribute : row._listAttribute )
             {
-                VectorUtil::addUnique( pGroup->_listColumn, attribute._name );
+                pGroup->_listColumn.push_back( attribute._name ); // 겹침은 아래서 한 번에 거른다(행마다 열을 훑으면 행 x 열 제곱이다)
             }
             _inheritance.collectInheritedColumns( row, pGroup->_listColumn ); // 물려받은 칸도 보이고 고칠 수 있어야 한다
         }
         for ( Group& group : _listGroup )
         {
+            (void)VectorUtil::removeRepeated<unordered_set<string>>( group._listColumn );                                                // 처음 나온 순서를 지킨다
             group._duplicateID = CatalogDocumentInternal::findDuplicateID( *this, group, _inheritance.findKeyAttribute( group._name ) ); // 그리기마다 세면 행 수의 제곱이다 — 원문이 바뀔 때만 센다
         }
     }
