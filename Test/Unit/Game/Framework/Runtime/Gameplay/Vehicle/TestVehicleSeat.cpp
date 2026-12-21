@@ -247,7 +247,6 @@ SW_TEST_CASE( VehicleSeatTest, RestoredRiderSitsAgain )
     rig.update();
     rig.update();
     SW_EXPECT_TRUE( pSeat->getOccupant() == rig._pRider->getHandle() );
-    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rig._pRider->getHandle() ) == pSeat ); // 불러온 값은 onBeginPlay 가 색인에 심는다
     SW_EXPECT_TRUE( pPawn->getController() == rig._pController->getHandle() );
     SW_EXPECT_TRUE( rig._pRiderRoot->getParent() == pRestored->getPrimarySceneComponent() );
     SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, false ) );
@@ -335,6 +334,8 @@ SW_TEST_CASE( VehicleSeatTest, SeatFreesWhenTheRiderIsGone )
 
 namespace
 {
+    constexpr const utf8* kOccupantField = "_occupant";
+
     /** @brief 탑승자 쪽 역색인에 적힌 탈것 수입니다. 색인이 없거나 항목이 없으면 0 입니다. */
     size_t countIndexedVehicles( const GameObjectManager& manager, const GameObjectHandle& rider )
     {
@@ -370,6 +371,21 @@ SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsMountDismountAndSeatSwap )
     SW_EXPECT_TRUE( rig._pSeat->isFree() );
 }
 
+/** @brief [VehicleSeatTest] 시작 전에 저장된 탑승자 칸은 onBeginPlay 가 색인에 심는다 — 첫 틱(다시 앉히기) 전에도 탑승자가 찾힌다 */
+SW_TEST_CASE( VehicleSeatTest, SeatIndexIsSeededFromTheSavedOccupantOnBeginPlay )
+{
+    GameObjectManager manager;
+    GameObject*       pRider = manager.createGameObject( hashed_string( "Rider" ) );
+    GameObject*       pCar   = manager.createGameObject( hashed_string( "Car" ) );
+    (void)pCar->addComponent<SceneComponent>();
+    VehicleSeatComponent*  pSeat = pCar->addComponent<VehicleSeatComponent>();
+    const GameObjectHandle rider = pRider->getHandle();
+    test::ReflectedFieldRead::write( *pSeat, kOccupantField, rider ); // 저장 데이터에서 읽힌 값
+    manager.beginPlay();
+    SW_EXPECT_EQUAL( size_t{ 1 }, countIndexedVehicles( manager, rider ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( manager, rider ) == pSeat );
+}
+
 /** @brief [VehicleSeatTest] 시작 뒤에 상태 복원이 탑승자 칸을 덮어써도 색인이 새 칸을 따른다 — 옛 탑승자 항목은 남지 않고, 되살린 탑승자는 앉는 사건 없이도 찾힌다 */
 SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsAStateRestoredOverTheOccupant )
 {
@@ -378,12 +394,12 @@ SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsAStateRestoredOverTheOccupant )
     const GameObjectHandle rider = rig._pRider->getHandle();
     Component&             base  = *rig._pSeat;
 
-    test::ReflectedFieldRead::edit<GameObjectHandle>( *rig._pSeat, "_occupant" ) = GameObjectHandle{}; // 복원이 빈 좌석을 되돌렸다
+    test::ReflectedFieldRead::write( *rig._pSeat, kOccupantField, GameObjectHandle{} ); // 복원이 빈 좌석을 되돌렸다
     base.onStateApplied( true );
     SW_EXPECT_EQUAL( size_t{ 0 }, countIndexedVehicles( rig._manager, rider ) );
     SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == nullptr );
 
-    test::ReflectedFieldRead::edit<GameObjectHandle>( *rig._pSeat, "_occupant" ) = rider; // 복원이 앉은 좌석을 되돌렸다
+    test::ReflectedFieldRead::write( *rig._pSeat, kOccupantField, rider ); // 복원이 앉은 좌석을 되돌렸다
     base.onStateApplied( true );
     SW_EXPECT_EQUAL( size_t{ 1 }, countIndexedVehicles( rig._manager, rider ) );
     SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == rig._pSeat );

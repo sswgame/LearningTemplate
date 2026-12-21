@@ -57,7 +57,8 @@ namespace
 
     struct GrabberTestUtil
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
+        static constexpr float32     kFrame     = 1.0f / 60.0f;
+        static constexpr const utf8* kHeldField = "_held";
 
         /** @brief 씬 컴포넌트를 단 오브젝트를 @p position 에 둡니다. */
         static GameObject* spawnAt( GameObjectManager& manager, const utf8* pName, const float3& position )
@@ -194,7 +195,7 @@ SW_TEST_CASE( GrabberTest, HoldIndexIsSeededFromTheSavedHeldSlotOnBeginPlay )
     GrabberComponent* pGrabber = Util::spawnAt( manager, "Holder", float3{} )->addComponent<GrabberComponent>();
     GameObject*       pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
     const GameObjectHandle crate = pCrate->getHandle();
-    test::ReflectedFieldRead::edit<GameObjectHandle>( *pGrabber, "_held" ) = crate; // 저장 데이터에서 읽힌 값
+    test::ReflectedFieldRead::write( *pGrabber, Util::kHeldField, crate ); // 저장 데이터에서 읽힌 값
     manager.beginPlay();
     SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
     SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
