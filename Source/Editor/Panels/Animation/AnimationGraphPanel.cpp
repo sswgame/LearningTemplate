@@ -541,22 +541,24 @@ namespace sw::editor
         const int32        nodeCount = listNode.empty() ? 0 : ed::GetSelectedNodes( listNode.data(), static_cast<int32>( listNode.size() ) );
         const ed::NodeId*  arrNode   = listNode.data();
         // 고른 순서를 지킨다 — 새로 고른 것을 뒤에 붙이고, 풀린 것을 뺀다.
-        vector<uint32> listNow;
+        vector<uint32>        listNow;
+        unordered_set<uint32> setNow;
         for ( int32 index = 0; index < nodeCount; ++index )
         {
             if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( arrNode[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
+            {
                 listNow.push_back( static_cast<uint32>( arrNode[index].Get() ) );
+                setNow.insert( listNow.back() );
+            }
         }
         vector<uint32> listOrdered;
         for ( const uint32 nodeID : _listSelectionOrder )
         {
-            if ( VectorUtil::contains( listNow, nodeID ) )
+            if ( setNow.count( nodeID ) != 0 )
                 listOrdered.push_back( nodeID );
         }
-        for ( const uint32 nodeID : listNow )
-        {
-            VectorUtil::addUnique( listOrdered, nodeID );
-        }
+        listOrdered.insert( listOrdered.end(), listNow.begin(), listNow.end() );
+        VectorUtil::removeRepeated<unordered_set<uint32>>( listOrdered );
         // 편집 대상은 캔버스 선택이 바뀐 프레임에만 따라간다 — 인스펙터의 전이 목록으로 고른 것을 매 프레임 덮지 않는다.
         const bool bNodesChanged = listOrdered != _listSelectionOrder;
         _listSelectionOrder.swap( listOrdered );
