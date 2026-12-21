@@ -55,14 +55,17 @@ namespace sw
         _tileSize = tileSize;
         _origin   = origin;
         _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), PlatformTile::Empty );
+        _revision = IdentityToken::make();
         return true;
     }
 
     void PlatformTileMap::setTile( int32 x, int32 y, PlatformTile tile )
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
-        if ( cellIndex.has_value() )
-            _listTile[*cellIndex] = tile;
+        if ( cellIndex.has_value() == false || _listTile[*cellIndex] == tile )
+            return;
+        _listTile[*cellIndex] = tile;
+        _revision             = IdentityToken::make();
     }
 
     void PlatformTileMap::fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile )

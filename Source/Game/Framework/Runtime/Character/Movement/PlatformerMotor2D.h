@@ -9,6 +9,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
@@ -58,9 +59,12 @@ namespace sw
         float32      getTileSize() const { return _tileSize; }
         int32        getWidth() const { return _topology._width; }
         int32        getHeight() const { return _topology._height; }
+        /** @brief 칸이 바뀔 때마다 새로 받는 토큰입니다. 칸에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사한 지도는 같은 칸이라 같은 토큰). */
+        const IdentityToken& getRevision() const { return _revision; }
 
     private:
         vector<PlatformTile> _listTile{};
+        IdentityToken        _revision{};
         float2               _origin{};
         float32              _tileSize{ 1.0f };
         GridTopology         _topology{}; ///< 타일 격자의 너비, 높이, 타일 번호

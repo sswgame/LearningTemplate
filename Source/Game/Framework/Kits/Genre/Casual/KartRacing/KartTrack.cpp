@@ -48,6 +48,7 @@ namespace sw
         , _listGate{}
         , _listItemBoxPosition{}
         , _listBoostPad{}
+        , _revision{}
     {
     }
 
@@ -81,6 +82,7 @@ namespace sw
 
     bool KartTrack::rebuildFromSpline()
     {
+        _revision = IdentityToken::make();
         _listGate.clear();
         _listItemBoxPosition.clear();
         _listBoostPad.clear();

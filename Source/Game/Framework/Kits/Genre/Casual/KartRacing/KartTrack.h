@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -274,6 +275,8 @@ namespace sw
         /** @brief 중심선입니다. 길 모습은 호 길이 표(`SplinePath::getTablePoints`)의 꺾은선을 그린다. */
         const SplinePath&   getSpline() const { return _spline; }
         const KartTrackDef& getDef() const { return _def; }
+        /** @brief 길을 (다시) 세울 때마다 새로 받는 토큰입니다. 길에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사한 길은 같은 길이라 같은 토큰). */
+        const IdentityToken& getRevision() const { return _revision; }
 
     private:
         /** @brief `_spline` 을 세운 뒤의 공통 처리(길이 검사, 문, 아이템 상자, 부스트 패드)입니다. */
@@ -288,6 +291,7 @@ namespace sw
         vector<KartTrackGate> _listGate;
         vector<float3>        _listItemBoxPosition;
         vector<KartBoostPad>  _listBoostPad;
+        IdentityToken         _revision;
     };
 } // namespace sw
 

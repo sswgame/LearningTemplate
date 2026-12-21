@@ -57,6 +57,7 @@ namespace sw
         , _grid{ std::move( grid ) }
         , _listGridEvent{}
         , _eventBuffer{}
+        , _revision{ IdentityToken::make() }
     {
         _grid.setTable( _rules._table ); // 격자는 옮기기 전의 표를 가리켰다
     }
@@ -66,6 +67,7 @@ namespace sw
         , _grid{ other._grid }
         , _listGridEvent{}
         , _eventBuffer{ other._eventBuffer }
+        , _revision{ other._revision }
     {
         _grid.setTable( _rules._table );
     }
@@ -77,6 +79,7 @@ namespace sw
         _rules       = other._rules;
         _grid        = other._grid;
         _eventBuffer = other._eventBuffer;
+        _revision    = other._revision;
         _grid.setTable( _rules._table );
         return *this;
     }
@@ -181,6 +184,7 @@ namespace sw
     void AdventureElementGrid::setMaterial( const int2& cell, AdventureMaterial material )
     {
         _grid.setMaterial( cell, static_cast<int32>( material ) );
+        _revision = IdentityToken::make();
     }
 
     AdventureMaterial AdventureElementGrid::getMaterial( const int2& cell ) const
@@ -193,29 +197,41 @@ namespace sw
         _grid.setWind( wind );
     }
 
+    int32 AdventureElementGrid::applyStimulus( const int2& cell, int32 stimulus )
+    {
+        const int32 changedCount = _grid.applyStimulus( cell, stimulus );
+        if ( changedCount > 0 )
+            _revision = IdentityToken::make();
+        return changedCount;
+    }
+
     bool AdventureElementGrid::applyFire( const int2& cell )
     {
-        return _grid.applyStimulus( cell, _rules._fireStimulus ) > 0;
+        return applyStimulus( cell, _rules._fireStimulus ) > 0;
     }
 
     bool AdventureElementGrid::applyIce( const int2& cell )
     {
-        return _grid.applyStimulus( cell, _rules._iceStimulus ) > 0;
+        return applyStimulus( cell, _rules._iceStimulus ) > 0;
     }
 
     int32 AdventureElementGrid::applyElectric( const int2& cell )
     {
-        return _grid.applyStimulus( cell, _rules._electricStimulus );
+        return applyStimulus( cell, _rules._electricStimulus );
     }
 
     void AdventureElementGrid::step()
     {
         _grid.step();
+        _revision = IdentityToken::make();
     }
 
     int32 AdventureElementGrid::update( GameSeconds frameTime )
     {
-        return _grid.update( frameTime );
+        const int32 stepCount = _grid.update( frameTime );
+        if ( stepCount > 0 )
+            _revision = IdentityToken::make();
+        return stepCount;
     }
 
     void AdventureElementGrid::pollEvents( vector<AdventureElementEvent>& outListEvent )
@@ -275,6 +291,7 @@ namespace sw
         io.value( _grid ); // 격자가 크기 불일치와 깨진 데이터를 스스로 거절한다
         if ( io.isReading() )
         {
+            _revision = IdentityToken::make();
             _listGridEvent.clear();
             _eventBuffer.clear();
         }

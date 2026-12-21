@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
+#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -106,12 +108,18 @@ namespace sw
         PrefabViewBatch _cubeViews;
         PROPERTY( Transient )
         PrefabViewBatch _sphereViews;
+        PROPERTY( Transient )
+        IdentityToken _burningRevision; ///< `_listBurningCell` 를 모은 때의 `AdventureElementGrid::getRevision` — 같으면 격자를 다시 훑지 않는다
+        PROPERTY( Transient )
+        vector<int2> _listBurningCell;
     };
 
     AdventureAvatarComponent::AdventureAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&AdventureAvatarComponent::updateAvatar, &AdventureAvatarComponent::submitInput>() )
         , _cubeViews{}
         , _sphereViews{}
+        , _burningRevision{}
+        , _listBurningCell{}
     {
     }
 
@@ -121,6 +129,8 @@ namespace sw
     {
         _cubeViews.destroyAll( manager );
         _sphereViews.destroyAll( manager );
+        _burningRevision.reset();
+        _listBurningCell.clear();
     }
 
     void AdventureAvatarComponent::updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director )
@@ -176,17 +186,26 @@ namespace sw
         const float2  center   = ( grassMin + grassMax ) * 0.5f;
         const float2  extent   = grassMax - grassMin;
         (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( center, _borderWidth ), float3{ extent._x, _borderWidth, extent._y }, 0.0f, _grassColor );
-        const float32 cellSize = director.getElementCellSize();
-        for ( int32 cellY = 0; cellY < pElements->getHeight(); ++cellY )
+        // 타는 칸 목록은 격자가 바뀔 때만 다시 모은다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
+        if ( _burningRevision != pElements->getRevision() )
         {
-            for ( int32 cellX = 0; cellX < pElements->getWidth(); ++cellX )
+            _listBurningCell.clear();
+            for ( int32 cellY = 0; cellY < pElements->getHeight(); ++cellY )
             {
-                if ( pElements->isBurning( int2{ cellX, cellY } ) == false )
-                    continue;
-                const float2  cellCenter{ grassMin._x + ( static_cast<float32>( cellX ) + 0.5f ) * cellSize, grassMin._y + ( static_cast<float32>( cellY ) + 0.5f ) * cellSize };
-                const float32 side = cellSize * _burnFill;
-                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( cellCenter, _burnHeight * 0.5f ), float3{ side, _burnHeight, side }, 0.0f, _burnColor );
+                for ( int32 cellX = 0; cellX < pElements->getWidth(); ++cellX )
+                {
+                    if ( pElements->isBurning( int2{ cellX, cellY } ) )
+                        _listBurningCell.push_back( int2{ cellX, cellY } );
+                }
             }
+            _burningRevision = pElements->getRevision();
+        }
+        const float32 cellSize = director.getElementCellSize();
+        const float32 side     = cellSize * _burnFill;
+        for ( const int2& cell : _listBurningCell )
+        {
+            const float2 cellCenter{ grassMin._x + ( static_cast<float32>( cell._x ) + 0.5f ) * cellSize, grassMin._y + ( static_cast<float32>( cell._y ) + 0.5f ) * cellSize };
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( cellCenter, _burnHeight * 0.5f ), float3{ side, _burnHeight, side }, 0.0f, _burnColor );
         }
     }
 
