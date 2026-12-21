@@ -651,9 +651,11 @@ namespace sw
         constants._width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
         constants._height = _pActiveView->scaleToRect( output, false );
         static_assert( SW_COUNT_OF( ComputePassShader::kArrInputSlot ) == SW_COUNT_OF( constants._arrInputIndex ), "compute pass inputs and RW slots differ" );
+        const TransientAttachmentPool::Attachment* arrSource[SW_COUNT_OF( constants._arrInputIndex )]{};
         for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
         {
-            if ( activePool().find( passDesc._listResolvedInput[inputIndex]._attachment )._uav == kInvalidDescriptorIndex )
+            arrSource[inputIndex] = &activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
+            if ( arrSource[inputIndex]->_uav == kInvalidDescriptorIndex )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassInputNotReady", "Compute pass '%#' input %# has no RW view - it does not run", passDesc._name, inputIndex );
                 return;
@@ -663,8 +665,7 @@ namespace sw
         constants._outputIndex = context._pCmd->bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav );
         for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
         {
-            const TransientAttachmentPool::Attachment& source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
-            constants._arrInputIndex[inputIndex]              = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], source._uav );
+            constants._arrInputIndex[inputIndex] = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], arrSource[inputIndex]->_uav );
         }
         context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
