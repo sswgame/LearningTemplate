@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -99,6 +100,12 @@ namespace sw
         [[nodiscard]] bool findInteger( string_view key, int64& outValue ) const;
         [[nodiscard]] bool findReal( string_view key, float64& outValue ) const;
         [[nodiscard]] bool findText( string_view key, string& outValue ) const;
+        /**
+         * @brief 클라이언트에 보이는 키(`_bClientVisible`)의 글 · 정수 값을 글로 돌려줍니다. 숨은 키 · 다른 종류 · 없는 키는 빈 값입니다.
+         * @details 운영자가 쓴 이름(라이브 운영 매개변수의 '@키')으로 클라이언트에 나가는 값은 이것으로만 푼다 — 서버 전용 설정이 운영자의 다른 권한으로 새지 않고,
+         *          값이 바뀌면 보이는 키의 해시(`getSnapshotHash`)도 바뀌어 클라이언트가 다시 받는다.
+         */
+        [[nodiscard]] optional<string> findClientVisibleText( string_view key ) const;
         /** @brief 플래그가 이 계정에 켜졌는가입니다(없거나 플래그가 아닌 키는 @p bDefault). */
         bool isFeatureEnabled( string_view flag, uint64 accountID, bool bDefault = false ) const;
 

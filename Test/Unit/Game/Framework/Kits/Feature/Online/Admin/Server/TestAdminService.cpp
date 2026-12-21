@@ -248,9 +248,9 @@ namespace
 
         ~AdminFixture() { _service.shutdown(); }
 
-        void send( AccountID adminID, uint16 method, const AdminRequest& request, uint64 keyLow = 0 )
+        void send( AccountID adminID, uint16 method, const AdminRequest& request, uint64 keyLow = 0, uint64 keyHigh = 1 )
         {
-            const NetIdempotencyKey key{ 1, keyLow != 0 ? keyLow : _nextKey++ };
+            const NetIdempotencyKey key{ keyHigh, keyLow != 0 ? keyLow : _nextKey++ };
             _service.submitCall( adminID, method, request, key, kNow, SW_DELEGATE_METHOD( AdminService::ReplyDelegate, &AdminReplySink::onReply, &_sink ) );
             while ( _store.pollCompletions() > 0 )
             {
@@ -273,9 +273,9 @@ namespace
             return reply;
         }
 
-        AdminTestReply call( AccountID adminID, uint16 method, const AdminRequest& request, uint64 keyLow = 0 )
+        AdminTestReply call( AccountID adminID, uint16 method, const AdminRequest& request, uint64 keyLow = 0, uint64 keyHigh = 1 )
         {
-            send( adminID, method, request, keyLow );
+            send( adminID, method, request, keyLow, keyHigh );
             return take();
         }
 
@@ -747,6 +747,21 @@ SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
     bulk._listAttachment[0]._amount = kSuperMaxGrant;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
+}
+
+/**
+ * @brief [AdminServiceTest] GM 우편 키는 멱등 키의 낮은 절반만 쓴다: 같은 키의 재전송은 같은 답이고, 낮은 절반만 같은 다른 명령은 우편 하나로 합쳐지지 않고 InvalidRequest 다
+ * @details 변이: 합침을 거절하지 않으면 두 번째 우편이 Ok 로 답하고 보내지지 않는다.
+ */
+SW_TEST_CASE( AdminServiceTest, MailKeySharedLowHalfIsRejected )
+{
+    AdminFixture rig;
+    AdminRequest mail = makeRequest();
+    mail._accountID   = kPlayer;
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 1 )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 1 )._serviceResult == AdminResult::Ok ); // 같은 키 — 멱등 기록의 답이다
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 2 )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 6, 2 )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 제재 길이 상한을 넘는 거절도 거절 감사 줄을 남긴다(등급 거절은 모두 감사에 남는다) */

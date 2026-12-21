@@ -427,8 +427,11 @@ namespace sw
                         string             key  = keyBuilder.toString();
                         const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
                         staged                  = Ledger::toRequestResult<AdminResult>( sent );
-                        audit._action           = "admin.mail";
-                        audit._after            = mailKey;
+                        // 우편 키는 멱등 키의 낮은 절반만 쓴다(저장 키 형식). 같은 키의 재전송은 위 멱등 기록이 이미 답했으므로 여기서 보낸 기록이 있으면 높은 절반만 다른 다른 명령이다 — 조용히 합치지 않고 거절한다
+                        if ( sent == LedgerResult::Ok && bReplayed )
+                            staged = AdminServiceResult::fail( OnlineError::kInvalidRequest );
+                        audit._action = "admin.mail";
+                        audit._after  = mailKey;
                         break;
                     }
                     case AdminMethod::BulkMail::kID:
