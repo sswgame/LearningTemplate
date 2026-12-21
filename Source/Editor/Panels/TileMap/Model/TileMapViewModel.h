@@ -8,6 +8,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
@@ -177,6 +178,8 @@ namespace sw::editor
         /** @brief 마지막 `refreshBrushIndices` 의 셀별 브러시 번호 + 1 입니다. */
         const vector<uint16>& getBrushIndices() const { return _listBrushIndex; }
 
+        /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
+        const TileMapXMLData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
         /** @brief 좌표가 맵 범위 안이면 true 입니다. */
@@ -237,6 +240,8 @@ namespace sw::editor
          * @details 셀마다 워프 목록을 훑으면 칸 수 × 워프 수라(512² 채우기에서 약 3.4e10) 부를 때마다 셀 번호 색인을 한 번 짓고, 빼기는 목록을 한 번 거른다.
          */
         bool paintWarpCells( const vector<int2>& listCell, const TileWarpTarget& target, bool bErase );
+        /** @brief 워프 셀 색인입니다. 세대가 바뀌었으면 다시 짓습니다. */
+        const unordered_map<uint64, uint32>& getWarpIndex() const;
         /** @brief 데이터 레이어를 골랐고 그 번호가 맵의 데이터 레이어 안이면 true 입니다. */
         bool isDataLayerSelected() const;
         /** @brief 고른 데이터 레이어가 사라졌을 때 플래그 레이어로 돌아갑니다. */
@@ -254,25 +259,29 @@ namespace sw::editor
         vector<uint16> _listBrushIndex; ///< 그릴 때마다 맵에서 옮겨 둔 셀별 브러시 번호 + 1
         vector<int2>   _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
         vector<uint64> _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
-        int32          _brushIndex;     ///< 칠할 브러시(타일셋 순번)
-        float32        _arrTint[3];
-        int32          _inputWidth;
-        int32          _inputHeight;
-        int32          _inputSpawnX;
-        int32          _inputSpawnY;
-        int32          _paintHeight;
-        int32          _atlasID;
-        int2           _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
-        int2           _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
-        int32          _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
-        int32          _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
-        uint32         _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
-        PaintLayer     _layer;
-        TileFlagLayer  _flagLayer;
-        PaintTool      _tool;
-        uint8          _bErase;
-        uint8          _bStrokeActive : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
-        uint8          _bDragActive   : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
-        uint8          _bAwaitRelease : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
+        /// 셀(`packInt32Pair( y, x )`) → `_map._listWarp` 번호. 같은 셀이 둘이면 앞 것이다. 읽을 때 `_warpIndexGeneration` 이 `_warpGeneration` 과 다르면 다시 짓는 캐시라 const 에서도 갱신한다.
+        mutable unordered_map<uint64, uint32> _mapCellWarp;
+        uint64                                _warpGeneration;      ///< 워프 목록의 셀 · 순서가 바뀔 때(맵 교체 · 크기 변경 · 워프 빼기) 올린다. 끝에 덧붙이는 칠하기는 색인을 직접 맞춘다
+        mutable uint64                        _warpIndexGeneration; ///< `_mapCellWarp` 를 지은 때의 `_warpGeneration`
+        int32                                 _brushIndex;          ///< 칠할 브러시(타일셋 순번)
+        float32                               _arrTint[3];
+        int32                                 _inputWidth;
+        int32                                 _inputHeight;
+        int32                                 _inputSpawnX;
+        int32                                 _inputSpawnY;
+        int32                                 _paintHeight;
+        int32                                 _atlasID;
+        int2                                  _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
+        int2                                  _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
+        int32                                 _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
+        int32                                 _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
+        uint32                                _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
+        PaintLayer                            _layer;
+        TileFlagLayer                         _flagLayer;
+        PaintTool                             _tool;
+        uint8                                 _bErase;
+        uint8                                 _bStrokeActive : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
+        uint8                                 _bDragActive   : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
+        uint8                                 _bAwaitRelease : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
     };
 } // namespace sw::editor

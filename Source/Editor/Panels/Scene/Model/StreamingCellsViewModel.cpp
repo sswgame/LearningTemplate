@@ -3,6 +3,7 @@
 #include "Editor/Panels/Scene/Model/StreamingCellsViewModel.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
@@ -20,6 +21,9 @@ namespace sw::editor
     StreamingCellsViewModel::StreamingCellsViewModel()
         : _pPreview{ sw::make_unique<StreamingCellPreview>() }
         , _previewSceneGeneration{ 0 }
+        , _previewSerial{ 0 }
+        , _gatheredViolationSerial{ 0 }
+        , _gatheredViolationEditSerial{ 0 }
         , _bHasPreview{ SW_FALSE }
         , _bLastFailed{ SW_FALSE }
         , _reservedFlag{ 0 }
@@ -30,6 +34,13 @@ namespace sw::editor
 
     void StreamingCellsViewModel::gather( StreamingCellsViewState& outState )
     {
+        // 위반 줄의 오브젝트 이름 글은 (미리보기, 씬 편집) 번호가 같은 동안 그대로다 — 프레임마다 다시 만들지 않게 쥐었다가 돌려준다(이름을 고치거나 오브젝트를 지우면 편집 번호가 올라 다시 만든다). 위반 상태를 벗어나면 버린다.
+        // 창 상태는 패널 멤버 하나다 — 이 모델의 `gather` 는 한 상태 객체에만 부른다.
+        const EditorWorkspaceSubsystem*   pWorkspace        = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const uint32                      editSerial        = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
+        vector<StreamingCellViolationRow> listKeptViolation = std::move( outState._listViolation );
+        const bool                        bViolationCached  = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
+        _gatheredViolationSerial                            = 0;
         outState._listViolation.clear();
         outState._listCell.clear();
         outState._content          = StreamingCellsContent::NoActiveScene;
@@ -74,11 +85,20 @@ namespace sw::editor
         if ( preview._listViolation.empty() == false )
         {
             outState._content = StreamingCellsContent::Violations;
-            outState._listViolation.reserve( preview._listViolation.size() );
-            for ( const StreamingCellReference& violation : preview._listViolation )
+            if ( bViolationCached )
             {
-                outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( violation._fromObjectID ), findObjectName( violation._toObjectID ) } );
+                outState._listViolation = std::move( listKeptViolation );
             }
+            else
+            {
+                outState._listViolation.reserve( preview._listViolation.size() );
+                for ( const StreamingCellReference& violation : preview._listViolation )
+                {
+                    outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( violation._fromObjectID ), findObjectName( violation._toObjectID ) } );
+                }
+            }
+            _gatheredViolationSerial     = _previewSerial;
+            _gatheredViolationEditSerial = editSerial;
             return;
         }
 
@@ -113,7 +133,8 @@ namespace sw::editor
         if ( bSplit == false )
             return false;
         _previewSceneGeneration = sceneManager.getSceneGeneration();
-        _bHasPreview            = SW_TRUE;
+        ++_previewSerial;
+        _bHasPreview = SW_TRUE;
         return true;
     }
 

@@ -48,4 +48,20 @@ SW_TEST_CASE( EditorTextFieldDraftTest, ResetShowsTheValue )
     SW_EXPECT_EQUAL( draft.prepare( 5, "1" ), string( "1" ) );
 }
 
+/**
+ * @brief [EditorTextFieldDraftTest] 값이 없는 "새 키" 칸은 Enter 없이 칸을 떠나도(비활성 프레임) 친 글을 읽을 수 있고, 비활성 뒤에는 빈 글을 보인다
+ * @details 결함: 새 키 칸이 Enter 만 확정으로 봐 포커스를 잃으면 친 글이 버려졌다(`EditorWidgets::drawCommittedHintText` 가 비활성 프레임에 읽는다).
+ */
+SW_TEST_CASE( EditorTextFieldDraftTest, NewKeyFieldReadableOnDeactivation )
+{
+    EditorTextFieldDraft draft;
+    string&              text = draft.prepare( 7, {} );
+    draft.onActivated( 7, text );
+    draft.prepare( 7, {} ) = "NewKey";
+
+    SW_EXPECT_EQUAL( draft.prepare( 7, {} ), string( "NewKey" ) ); // 비활성 프레임: 위젯이 읽는 글
+    draft.onDeactivated( 7 );
+    SW_EXPECT_EQUAL( draft.prepare( 7, {} ), string() );
+}
+
 SW_TEST_FILE_END()

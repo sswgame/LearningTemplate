@@ -118,7 +118,7 @@ namespace sw::editor
     EditorPropertyGrid::EditorPropertyGrid()
         : _propertyFilter{}
         , _mapMethodArgumentSlot{}
-        , _mapContainerAddText{}
+        , _containerAddDraft{}
         , _listMethodArgumentChoice{}
         , _methodArgumentTagCombo{}
         , _model{}
@@ -834,15 +834,8 @@ namespace sw::editor
 
     bool EditorPropertyGrid::drawContainerAddRow( const utf8* pHint, string& outText )
     {
-        const ImGuiID rowID = ImGui::GetID( "##add" );
-        string&       text  = _mapContainerAddText[static_cast<uint32>( rowID )];
         ImGui::SetNextItemWidth( -FLT_MIN );
-        const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##add" ), pHint, text, ImGuiInputTextFlags_EnterReturnsTrue );
-        if ( bEntered == false || text.empty() )
-            return false;
-        outText = std::move( text );
-        text.clear();
-        return true;
+        return EditorWidgets::drawCommittedHintText( SW_WIDGET_ID( "##add" ), pHint, _containerAddDraft, outText );
     }
 
     void EditorPropertyGrid::applyPendingRowEdit()

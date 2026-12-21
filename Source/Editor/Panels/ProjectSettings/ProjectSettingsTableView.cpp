@@ -39,11 +39,13 @@ namespace sw::editor
 {
     ProjectSettingsTableView::ProjectSettingsTableView()
         : _numberDraft{}
+        , _newKeyDraft{}
         , _pendingKey{}
         , _status{}
+        , _path{}
+        , _leafText{}
         , _pendingNode{ kNoNode }
         , _pendingIndex{ 0 }
-        , _mapNewKeyText{}
         , _pendingEdit{ PendingEdit::None }
         , _bEdited{ 0 }
     {
@@ -52,8 +54,8 @@ namespace sw::editor
     void ProjectSettingsTableView::resetDraft()
     {
         _numberDraft.reset();
+        _newKeyDraft.reset();
         _pendingEdit = PendingEdit::None;
-        _mapNewKeyText.clear();
     }
 
     bool ProjectSettingsTableView::draw( ProjectSettingsJSONDocument& document, string& outStatus )
@@ -70,8 +72,9 @@ namespace sw::editor
             {
                 for ( size_t index = 0; index < root._listChild.size(); ++index )
                 {
-                    const uint32 child = root._listChild[index];
-                    drawNode( document, child, document.getNode( child )._key, document.getNode( child )._key, ProjectSettingsJSONDocument::kRootNode, index );
+                    const uint32                   child      = root._listChild[index];
+                    const ProjectSettingsJSONNode& childValue = document.getNode( child );
+                    drawNode( document, child, childValue._key.c_str(), childValue._key, ProjectSettingsJSONDocument::kRootNode, index );
                 }
             }
             else
@@ -85,32 +88,38 @@ namespace sw::editor
         return bApplied || _bEdited != 0;
     }
 
-    void ProjectSettingsTableView::drawNode( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )
+    void ProjectSettingsTableView::drawNode( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, string_view pathPart, uint32 parentNode, size_t childIndex )
     {
         const ProjectSettingsJSONNode& value = document.getNode( node );
         const EditorIDScope            idScope( static_cast<int32>( node ) );
+        const size_t                   outerPathLength = _path.size();
+        if ( outerPathLength != 0 )
+            _path.push_back( '.' );
+        _path.append( pathPart );
         if ( value._type != JSONType::Array && value._type != JSONType::Object )
         {
-            EditorWidgets::drawPropertyRowLabel( label.c_str(), path.c_str() );
-            drawRemoveButton( document, parentNode, childIndex, path );
-            drawLeaf( document, node, path );
-            return;
+            EditorWidgets::drawPropertyRowLabel( pLabel, _path.c_str() );
+            drawRemoveButton( document, parentNode, childIndex );
+            drawLeaf( document, node );
         }
-
-        drawBranch( document, node, label, path, parentNode, childIndex );
+        else
+        {
+            drawBranch( document, node, pLabel, parentNode, childIndex );
+        }
+        _path.resize( outerPathLength );
     }
 
-    void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )
+    void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, uint32 parentNode, size_t childIndex )
     {
         const ProjectSettingsJSONNode& value = document.getNode( node );
-        const EditorTreeNodeScope      tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
-        EditorAutomationMarks::recordFormat( "projectsettings.table.%#", path );
+        const EditorTreeNodeScope      tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
+        EditorAutomationMarks::recordFormat( "projectsettings.table.%#", _path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
         countText.assignFormat( value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
         EditorThemeUtil::textMuted( countText.c_str() );
         ImGui::SameLine();
-        drawRemoveButton( document, parentNode, childIndex, path );
+        drawRemoveButton( document, parentNode, childIndex );
         ImGui::NewLine();
         if ( tree.isOpen() == false )
             return;
@@ -126,43 +135,43 @@ namespace sw::editor
         else
         {
             // 맵 키는 칸에 치고 Enter 로 더한다(프로퍼티 그리드의 맵 더하기 행과 같다). 값은 빈 글이다 — 형식이 다르면 파일을 고친 뒤 되돌리기로 다시 읽는다.
-            string& newKey = _mapNewKeyText[node];
             EditorWidth::fill().applyToNextItem();
-            if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", newKey, ImGuiInputTextFlags_EnterReturnsTrue ) && newKey.empty() == false )
+            if ( EditorWidgets::drawCommittedHintText( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", _newKeyDraft, _pendingKey ) )
             {
                 _pendingEdit = PendingEdit::AddMember;
                 _pendingNode = node;
-                _pendingKey  = std::move( newKey );
-                newKey.clear();
             }
-            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", path );
+            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", _path );
         }
         for ( size_t index = 0; index < value._listChild.size(); ++index )
         {
-            const uint32                            child      = value._listChild[index];
-            const ProjectSettingsJSONNode&          childValue = document.getNode( child );
-            const string                            childPart  = value._type == JSONType::Array ? to_string( static_cast<uint64>( index ) ) : childValue._key;
-            StringBuilder<constant::buffer::kMax64> labelBuilder;
+            const uint32                   child      = value._listChild[index];
+            const ProjectSettingsJSONNode& childValue = document.getNode( child );
             if ( value._type == JSONType::Array )
-                labelBuilder.appendFormat( "[%#]", childPart );
+            {
+                fixed_string<constant::buffer::kMax32> indexText;
+                fixed_string<constant::buffer::kMax32> label;
+                indexText.assignFormat( "%#", index );
+                label.assignFormat( "[%#]", index );
+                drawNode( document, child, label.c_str(), indexText.c_str(), node, index );
+            }
             else
-                labelBuilder.append( childPart );
-            const string childLabel = labelBuilder.toString();
-            drawNode( document, child, childLabel, ProjectSettingsJSONDocument::makeKeyPath( path, childPart ), node, index );
+            {
+                drawNode( document, child, childValue._key.c_str(), childValue._key, node, index );
+            }
         }
     }
 
-    void ProjectSettingsTableView::drawLeaf( ProjectSettingsJSONDocument& document, uint32 node, const string& path )
+    void ProjectSettingsTableView::drawLeaf( ProjectSettingsJSONDocument& document, uint32 node )
     {
-        using Internal                                 = ProjectSettingsTableViewInternal;
-        const ProjectSettingsJSONNode&           value = document.getNode( node );
-        StringBuilder<constant::buffer::kMax512> mark;
-        mark.appendFormat( "projectsettings.table.%#", path );
+        using Internal                       = ProjectSettingsTableViewInternal;
+        const ProjectSettingsJSONNode& value = document.getNode( node );
         switch ( value._type )
         {
             case JSONType::String:
             {
-                string     text      = value._text;
+                string& text         = _leafText;
+                text                 = value._text;
                 const bool bLong     = text.size() > Internal::kSingleLineLimit || StringUtil::contains( text, "\n" );
                 const auto lineCount = MathUtil::clamp( static_cast<uint32>( text.size() / Internal::kCharactersPerLine ) + 1u, Internal::kMinLines, Internal::kMaxLines );
                 const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
@@ -175,7 +184,7 @@ namespace sw::editor
                 // 고치는 동안은 초안에 둔다. 칸을 떠날 때 JSON 수인지 보고 넣는다(위 칸을 눌러 떠나도 떠나는 칸의 글이 남는다).
                 string text;
                 if ( EditorWidgets::drawCommittedText( "##value", _numberDraft, value._text, text ) )
-                    applyDraftResult( document.commitNumberText( node, text, path ) );
+                    applyDraftResult( document.commitNumberText( node, text, _path ) );
                 break;
             }
             case JSONType::Bool:
@@ -193,10 +202,10 @@ namespace sw::editor
                 break;
             }
         }
-        EditorAutomationMarks::record( mark.c_str() );
+        EditorAutomationMarks::recordFormat( "projectsettings.table.%#", _path );
     }
 
-    void ProjectSettingsTableView::drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex, const string& path )
+    void ProjectSettingsTableView::drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex )
     {
         if ( parentNode == kNoNode || document.isReadOnly() )
             return;
@@ -206,7 +215,7 @@ namespace sw::editor
             _pendingNode  = parentNode;
             _pendingIndex = childIndex;
         }
-        EditorAutomationMarks::recordFormat( "projectsettings.table.%#.remove", path );
+        EditorAutomationMarks::recordFormat( "projectsettings.table.%#.remove", _path );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVerb", "Remove" ) );
         ImGui::SameLine();
     }

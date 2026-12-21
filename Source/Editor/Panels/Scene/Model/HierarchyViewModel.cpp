@@ -44,7 +44,18 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> labelBuilder;
                 labelBuilder.appendFormat( format, args... );
-                outLabel = labelBuilder.toString();
+                outLabel.clear(); // 앞 프레임 글의 저장 공간을 다시 쓴다
+                outLabel.append( labelBuilder.c_str() );
+            }
+
+            /** @brief @p inoutListEntry 의 다음 항목을 처음 값으로 되돌려 내줍니다. 목록 끝이면 하나 늘립니다. */
+            static HierarchyRowEntry& takeEntry( vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount )
+            {
+                if ( inoutEntryCount == inoutListEntry.size() )
+                    inoutListEntry.emplace_back();
+                HierarchyRowEntry& entry = inoutListEntry[inoutEntryCount++];
+                entry.reset();
+                return entry;
             }
 
             /**
@@ -147,7 +158,6 @@ namespace sw::editor
 
     void HierarchyViewModel::gather( string_view filterText, const HierarchyRowWindow& window, HierarchyViewState& outState )
     {
-        outState._listEntry.clear();
         outState._listSelectedObjectID.clear();
         outState._renameStartText.clear();
         outState._selectedComponentID = 0;
@@ -158,7 +168,10 @@ namespace sw::editor
         outState._bRenameStarted      = SW_FALSE;
         GameObjectManager* pManager   = editor::getActiveObjectManager();
         if ( pManager == nullptr )
+        {
+            outState._listEntry.clear();
             return;
+        }
         outState._bHasScene = SW_TRUE;
 
         revealExternalSelection(); // 조상을 펼친다 — 아래 refresh 가 따라갈 행까지 편다
@@ -192,15 +205,16 @@ namespace sw::editor
         }
 
         collectDetailRows( window, _listDetailRow );
-        uint32 nextRow = 0;
+        uint32 nextRow    = 0;
+        size_t entryCount = 0; // 앞 프레임의 항목(라벨 글 저장 공간)을 다시 쓴다
         for ( const uint32 row : _listDetailRow )
         {
-            appendSkippedRun( nextRow, row, outState._listEntry );
-            outState._listEntry.emplace_back();
-            fillRowDetail( row, outState._listEntry.back() );
+            appendSkippedRun( nextRow, row, outState._listEntry, entryCount );
+            fillRowDetail( row, HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount ) );
             nextRow = row + 1;
         }
-        appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._listEntry );
+        appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._listEntry, entryCount );
+        outState._listEntry.resize( entryCount );
         _revealObjectID = 0; // 따라갈 행을 넘겼다. 필터 밖이라 행이 없으면 따라갈 것도 없다
     }
 
@@ -267,15 +281,14 @@ namespace sw::editor
         outListRow.erase( std::unique( outListRow.begin(), outListRow.end() ), outListRow.end() );
     }
 
-    void HierarchyViewModel::appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& outListEntry ) const
+    void HierarchyViewModel::appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const
     {
         if ( endRow <= firstRow )
             return;
-        const uint32 objectRows = _rowModel.countObjectRowsBefore( endRow ) - _rowModel.countObjectRowsBefore( firstRow );
-        outListEntry.emplace_back();
-        HierarchyRowEntry& entry    = outListEntry.back();
-        entry._skippedObjectRows    = objectRows;
-        entry._skippedComponentRows = ( endRow - firstRow ) - objectRows;
+        const uint32       objectRows = _rowModel.countObjectRowsBefore( endRow ) - _rowModel.countObjectRowsBefore( firstRow );
+        HierarchyRowEntry& entry      = HierarchyViewModelInternal::takeEntry( inoutListEntry, inoutEntryCount );
+        entry._skippedObjectRows      = objectRows;
+        entry._skippedComponentRows   = ( endRow - firstRow ) - objectRows;
     }
 
     void HierarchyViewModel::fillRowDetail( uint32 row, HierarchyRowEntry& outEntry ) const

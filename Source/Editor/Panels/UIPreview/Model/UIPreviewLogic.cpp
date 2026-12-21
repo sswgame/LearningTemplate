@@ -222,7 +222,7 @@ namespace sw::editor
                 row._label += " #";
                 row._label += pWidget->getName().c_str();
             }
-            outListRow.push_back( row );
+            outListRow.push_back( std::move( row ) );
         }
     }
 
@@ -299,11 +299,11 @@ namespace sw::editor
         return kInvalidWidgetID;
     }
 
-    string UIPreviewLogic::makeTargetPath( const UIViewport& viewport )
+    void UIPreviewLogic::makeTargetPath( const UIViewport& viewport, string& outPath )
     {
         StringBuilder<constant::buffer::kMax64> pathBuilder;
         pathBuilder.appendFormat( "rendertarget/editor_ui_preview_%#x%#", static_cast<uint32>( viewport._physicalSize._x ), static_cast<uint32>( viewport._physicalSize._y ) );
-        return pathBuilder.toString();
+        outPath = pathBuilder.c_str();
     }
 
     bool UIPreviewLogic::isPseudoLanguage( string_view code )

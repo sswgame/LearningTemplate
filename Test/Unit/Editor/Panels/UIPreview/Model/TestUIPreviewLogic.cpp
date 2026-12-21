@@ -78,7 +78,9 @@ SW_TEST_CASE( UIPreviewLogicTest, ImageAndUICoordinatesMapBothWays )
 
 SW_TEST_CASE( UIPreviewLogicTest, TargetPathFollowsThePhysicalSize )
 {
-    SW_EXPECT_TRUE( UIPreviewLogic::makeTargetPath( Util::makeViewport( 100.0f, 50.0f ) ) == "rendertarget/editor_ui_preview_200x100" );
+    string path = "stale";
+    UIPreviewLogic::makeTargetPath( Util::makeViewport( 100.0f, 50.0f ), path );
+    SW_EXPECT_TRUE( path == "rendertarget/editor_ui_preview_200x100" );
 }
 
 // ---------------------------------------------------------------------- 언어

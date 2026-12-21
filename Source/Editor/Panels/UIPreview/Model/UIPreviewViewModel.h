@@ -315,6 +315,8 @@ namespace sw::editor
         hashed_string                     _paletteType;         ///< 팔레트에서 고른 타입(Add 가 붙인다)
         string                            _openedDocument;      ///< 지금 미리보기 화면의 문서
         string                            _targetPath;          ///< 지금 렌더 텍스처 경로
+        string                            _nextTargetPath;      ///< `syncPreview` 가 프레임마다 다시 쓰는 크기 맞춘 경로(칸을 다시 써 프레임 할당이 없다)
+        vector<Widget*>                   _listWatchWidget;     ///< `updateWatchValues` 가 프레임마다 다시 채우는 문서 순서 위젯 목록
         string                            _error;               ///< 마지막으로 열지 못한 까닭
         string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
         hashed_string                     _theme;               ///< 빈 이름 = 게임의 지금 테마

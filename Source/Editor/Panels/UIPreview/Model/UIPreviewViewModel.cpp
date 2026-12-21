@@ -68,6 +68,8 @@ namespace sw::editor
         , _paletteType{}
         , _openedDocument{}
         , _targetPath{}
+        , _nextTargetPath{}
+        , _listWatchWidget{}
         , _error{}
         , _language{}
         , _theme{}
@@ -201,11 +203,13 @@ namespace sw::editor
             _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
             return;
         }
-        const UIResolutionPreset resolution = _bRotated == SW_TRUE ? UIPreviewLogic::rotatePreset( *pResolution ) : *pResolution;
-        _viewport                           = UIPreviewLogic::makeViewport( ui.getScaleSettings(), resolution, _uiScale, _safeZone );
-        const string targetPath             = UIPreviewLogic::makeTargetPath( _viewport );
-        const bool   bReopen                = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || documentPath != string_view{ _openedDocument };
-        const bool   bPreviousOpenFailed    = bReopen && _error.empty() == false && documentPath == string_view{ _openedDocument };
+        // 돌리지 않은 견본은 표의 줄을 그대로 쓴다(이름 글이 든 줄을 프레임마다 복사하지 않는다).
+        const UIResolutionPreset rotated = _bRotated == SW_TRUE ? UIPreviewLogic::rotatePreset( *pResolution ) : UIResolutionPreset{};
+        _viewport                        = UIPreviewLogic::makeViewport( ui.getScaleSettings(), _bRotated == SW_TRUE ? rotated : *pResolution, _uiScale, _safeZone );
+        UIPreviewLogic::makeTargetPath( _viewport, _nextTargetPath );
+        const string& targetPath          = _nextTargetPath;
+        const bool    bReopen             = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || documentPath != string_view{ _openedDocument };
+        const bool    bPreviousOpenFailed = bReopen && _error.empty() == false && documentPath == string_view{ _openedDocument };
         if ( bPreviousOpenFailed )
             return; // 같은 문서가 지난번에 만들지 못했다 — 고칠 때까지(경로를 바꾸거나 다시 열기) 프레임마다 다시 시도하지 않는다
         if ( bReopen )
@@ -893,10 +897,9 @@ namespace sw::editor
         _watchValues._languageIndex      = _languageIndex;
         const Widget* pRoot              = tree.getRoot();
         _watchValues._bRightToLeft       = pRoot != nullptr && pRoot->isRightToLeft();
-        vector<Widget*> listWidget;
-        tree.collectWidgetsInDocumentOrder( listWidget );
-        _watchValues._widgetCount = static_cast<uint32>( listWidget.size() );
-        for ( const Widget* pWidget : listWidget )
+        tree.collectWidgetsInDocumentOrder( _listWatchWidget ); // 멤버라 프레임마다 벡터를 새로 할당하지 않는다
+        _watchValues._widgetCount = static_cast<uint32>( _listWatchWidget.size() );
+        for ( const Widget* pWidget : _listWatchWidget )
         {
             const TextWidget* pText = castTo<const TextWidget>( pWidget );
             if ( pText != nullptr )

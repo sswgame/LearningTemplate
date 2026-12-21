@@ -26,6 +26,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
@@ -864,24 +865,29 @@ namespace sw::editor
         if ( _listTreeRow.empty() )
             EditorWidgets::drawNoSearchResultHint( filter.getText() );
         // 팔레트를 끄는 중일 때만 줄마다 놓을 자리를 연다 — 끌지 않는 프레임에 줄마다 위젯 찾기 · 페이로드 보기를 하지 않는다.
-        string     draggedType;
-        const bool bPaletteDragging = peekPaletteType( draggedType );
-        for ( const uint32 ordinal : _listTreeRow )
+        string            draggedType;
+        const bool        bPaletteDragging = peekPaletteType( draggedType );
+        EditorVirtualList list( static_cast<int32>( _listTreeRow.size() ) ); // 위젯 수만큼 줄이 늘어도 보이는 줄만 그린다
+        while ( list.step() )
         {
-            const UIPreviewWidgetRow& row = listRow[ordinal];
-            const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-            const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
-            if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
-                _model.select( row._widget, ordinal );
-            if ( EditorAutomationMarks::isEnabled() )
+            for ( int32 position = list.getBegin(); position < list.getEnd(); ++position )
             {
-                EditorAutomationMarks::recordFormat( "uipreview.row.%#", ordinal );
-                const Widget* pWidget = screen.getTree().findWidgetByID( row._widget );
-                if ( pWidget != nullptr && pWidget->getName().empty() == false )
-                    EditorAutomationMarks::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
+                const uint32              ordinal = _listTreeRow[static_cast<size_t>( position )];
+                const UIPreviewWidgetRow& row     = listRow[ordinal];
+                const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
+                const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
+                if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
+                    _model.select( row._widget, ordinal );
+                if ( EditorAutomationMarks::isEnabled() )
+                {
+                    EditorAutomationMarks::recordFormat( "uipreview.row.%#", ordinal );
+                    const Widget* pWidget = screen.getTree().findWidgetByID( row._widget );
+                    if ( pWidget != nullptr && pWidget->getName().empty() == false )
+                        EditorAutomationMarks::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
+                }
+                if ( bPaletteDragging )
+                    acceptPaletteDrop( screen, draggedType, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
             }
-            if ( bPaletteDragging )
-                acceptPaletteDrop( screen, draggedType, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
         }
     }
 

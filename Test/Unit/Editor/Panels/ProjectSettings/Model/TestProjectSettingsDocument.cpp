@@ -162,6 +162,40 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, UndoRestoresTheEditedInstanceAndItsSa
 }
 
 /**
+ * @brief [ProjectSettingsDocumentTest] 기본값과 다른 키 수는 캐시해 두되(창이 프레임마다 부른다) 편집 · 되돌리기 · 다시 하기가 값을 바꾸면 바로 다시 센다
+ * @details 결함: 창이 프레임마다 이 수를 세려고 값 전체를 글로 쓰고 다시 읽었다. 캐시를 비우는 자리가 빠지면 이 케이스가 지난 수를 본다.
+ */
+SW_TEST_CASE( ProjectSettingsDocumentTest, NonDefaultKeyCountFollowsEdits )
+{
+    const ProjectSettingsDocumentTestUtil::OverriddenProject project = ProjectSettingsDocumentTestUtil::makeProject( "ProjectSettingsKeyCount" );
+    CommandStack                                             stack{ kTestLimit };
+    ProjectSettingsDocument                                  document{ stack, ProjectSettingsDocumentTestUtil::readCommit() };
+    SW_REQUIRE_TRUE( document.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
+    const uint32 opened = document.countNonDefaultKeys();
+    SW_EXPECT_EQUAL( opened, document.countNonDefaultKeys() ); // 캐시를 거쳐도 같다
+
+    EngineConfig* const pConfig = static_cast<EngineConfig*>( document.getInstance() );
+    SW_REQUIRE_TRUE( document.applyEdit( "Edit _maxFixedStepPerFrame", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pConfig]()
+    {
+        pConfig->_maxFixedStepPerFrame += 1;
+        return true;
+    } ) ) );
+    const uint32 edited = document.countNonDefaultKeys();
+    // 캐시를 거치지 않은 값: 같은 글을 처음 여는 문서가 새로 센다.
+    CommandStack            probeStack{ kTestLimit };
+    ProjectSettingsDocument probe{ probeStack, ProjectSettingsDocumentTestUtil::readCommit() };
+    SW_REQUIRE_TRUE( probe.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
+    const string editedText = document.captureText();
+    SW_REQUIRE_TRUE( probe.applyEdit( "Edit", SW_DELEGATE_LAMBDA( Delegate<bool()>, [&probe, &editedText]()
+    { return probe.applyText( editedText ); } ) ) );
+    SW_EXPECT_EQUAL( probe.countNonDefaultKeys(), edited );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_EQUAL( opened, document.countNonDefaultKeys() );
+    SW_REQUIRE_TRUE( stack.redo() );
+    SW_EXPECT_EQUAL( edited, document.countNonDefaultKeys() );
+}
+
+/**
  * @brief [ProjectSettingsDocumentTest] 덮어쓰기가 있는 엔진 설정을 열면 바탕 값을 보이고, 고쳐 저장하면 바탕 파일에는 고친 키만 바뀌며 덮어쓰기 값은 가지 않고 덮어쓰기 파일은 그대로인지 검증
  */
 SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOverride )

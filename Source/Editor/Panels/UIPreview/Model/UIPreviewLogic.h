@@ -200,8 +200,8 @@ namespace sw::editor
         static void collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outListBounds );
         /** @brief 안전 영역 사각형(UI 단위)입니다. 여백이 없으면 false 입니다. */
         [[nodiscard]] static bool findSafeZoneRect( const UIViewport& viewport, UIRect& outRect );
-        /** @brief 미리보기 렌더 텍스처 경로입니다 — 크기마다 다르다(렌더 텍스처 크기는 처음 만들 때 정해진다). */
-        static string makeTargetPath( const UIViewport& viewport );
+        /** @brief 미리보기 렌더 텍스처 경로를 @p outPath 에 씁니다 — 크기마다 다르다(렌더 텍스처 크기는 처음 만들 때 정해진다). 프레임마다 부르므로 칸을 다시 쓴다. */
+        static void makeTargetPath( const UIViewport& viewport, string& outPath );
 
         // --- 언어 고르기 ---------------------------------------------------------------
         /** @brief 미리보기 언어를 "게임 언어 그대로" 로 두는 값입니다(빈 코드). */

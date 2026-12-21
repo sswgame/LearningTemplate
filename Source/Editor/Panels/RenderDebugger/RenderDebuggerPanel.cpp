@@ -354,15 +354,16 @@ namespace sw::editor
         else if ( state._selectedBuffer.has_value() && rowCount == 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "BufferNotRead" ) );
         // 번호 열 + 4 바이트 칸 — 숫자는 오른쪽 맞춤(표 규칙).
-        vector<EditorTableColumn> listTableColumn;
-        listTableColumn.reserve( layout._columnCount + 1 );
-        listTableColumn.push_back( EditorTableColumn{ "#" } );
-        for ( uint32 column = 0; column < layout._columnCount; ++column )
-        {
-            listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
-        }
         if ( rowCount > 0 )
         {
+            // 열 목록은 줄이 있는 프레임에만 만든다(헤더에 EditorTableColumn 을 끌어오지 않으려 지역으로 둔다 — 열 수는 많아야 5 개다).
+            vector<EditorTableColumn> listTableColumn;
+            listTableColumn.reserve( layout._columnCount + 1 );
+            listTableColumn.push_back( EditorTableColumn{ "#" } );
+            for ( uint32 column = 0; column < layout._columnCount; ++column )
+            {
+                listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
+            }
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
             {
                 EditorVirtualList virtualList( static_cast<int32>( rowCount ) );

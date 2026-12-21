@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 
@@ -39,24 +38,27 @@ namespace sw::editor
             Remove,
         };
 
-        void drawNode( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex );
+        /** @brief 노드 하나를 그립니다. @p pathPart 를 `_path` 에 덧붙여 그리고 돌아오기 전에 되돌린다(행마다 경로 글을 새로 짓지 않는다). */
+        void drawNode( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, string_view pathPart, uint32 parentNode, size_t childIndex );
         /** @brief 배열 · 객체 노드를 트리 노드로 그리고, 열렸으면 자식을 그립니다. 트리 범위가 이 함수 안에서 닫혀 부르는 쪽의 `PopID` 앞에 짝이 맞는다. */
-        void drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex );
-        void drawLeaf( ProjectSettingsJSONDocument& document, uint32 node, const string& path );
-        void drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex, const string& path );
+        void drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, uint32 parentNode, size_t childIndex );
+        void drawLeaf( ProjectSettingsJSONDocument& document, uint32 node );
+        void drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex );
         bool applyPendingEdit( ProjectSettingsJSONDocument& document );
         /** @brief 수 초안을 넣은 결과 @p result 를 이번 그리기에 반영합니다(넣었으면 바뀜, 수가 아니면 상태 글). */
         void applyDraftResult( const expected<bool>& result );
 
     private:
-        EditorTextFieldDraft          _numberDraft;   ///< 고치는 중인 수 칸의 초안(칸 id 는 ImGui id)
-        string                        _pendingKey;    ///< 더할 객체 멤버 키
-        string                        _status;        ///< 이번 그리기의 상태 글(넣지 못한 수)
-        uint32                        _pendingNode;   ///< 더하기 · 빼기의 대상 컨테이너
-        size_t                        _pendingIndex;  ///< 뺄 자식 번호
-        unordered_map<uint32, string> _mapNewKeyText; ///< 객체마다 "새 키" 칸의 글(길이 상한 없음, 키는 객체 노드 번호 — 칸마다 따로다)
-        PendingEdit                   _pendingEdit;
-        uint8                         _bEdited : 1; ///< 이번 그리기에 글 · 불을 바꿨다
+        EditorTextFieldDraft _numberDraft;  ///< 고치는 중인 수 칸의 초안(칸 id 는 ImGui id)
+        EditorTextFieldDraft _newKeyDraft;  ///< 치는 중인 "새 키" 칸의 글(한 번에 하나만 친다 — 객체마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
+        string               _pendingKey;   ///< 더할 객체 멤버 키
+        string               _status;       ///< 이번 그리기의 상태 글(넣지 못한 수)
+        string               _path;         ///< 지금 그리는 노드의 키 경로(점으로 잇는다). 그리는 동안 `drawNode` 가 덧붙이고 되돌린다
+        string               _leafText;     ///< 글 칸이 고치는 사본(프레임마다 새로 할당하지 않고 용량을 다시 쓴다)
+        uint32               _pendingNode;  ///< 더하기 · 빼기의 대상 컨테이너
+        size_t               _pendingIndex; ///< 뺄 자식 번호
+        PendingEdit          _pendingEdit;
+        uint8                _bEdited : 1; ///< 이번 그리기에 글 · 불을 바꿨다
 
         static constexpr uint32 kNoNode = ~0u;
     };

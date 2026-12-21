@@ -126,19 +126,25 @@ namespace sw::editor
 
     void ProfilerScopeHistory::makeRows( const ProfilerRowQuery& query, vector<ProfilerScopeRow>& outListRow ) const
     {
-        outListRow.clear();
         const EditorListFilter filter{ string_view( query._filterText ) };
+        // 줄(이름 글 포함)과 정렬용 표본 저장 공간을 다시 쓴다 — 프로파일러 프레임마다 트랙 수만큼 할당하지 않는다.
+        vector<float32> listSorted;
+        listSorted.reserve( _windowFrame );
+        size_t rowCount = 0;
         for ( const ScopeTrack& track : _listTrack )
         {
             const bool bSkipTrack = track._listValue.empty() || track._kind != query._kind || filter.matches( track._name ) == false;
             if ( bSkipTrack )
                 continue;
-            ProfilerScopeRow row{};
-            fillRow( track, query._frameOffset, row );
+            if ( rowCount == outListRow.size() )
+                outListRow.push_back( ProfilerScopeRow{} );
+            ProfilerScopeRow& row = outListRow[rowCount];
+            fillRow( track, query._frameOffset, listSorted, row );
             if ( row._sampleCount == 0 )
-                continue;
-            outListRow.push_back( row );
+                continue; // 이 자리는 다음 트랙이 덮는다
+            ++rowCount;
         }
+        outListRow.resize( rowCount );
 
         const ProfilerSortColumn column = query._sortColumn;
         const SortOrder          order  = query._sortOrder;
@@ -278,7 +284,7 @@ namespace sw::editor
         return device == ProfileDevice::GPU ? ProfilerScopeKind::GPU : ProfilerScopeKind::CPU;
     }
 
-    void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, ProfilerScopeRow& outRow ) const
+    void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& listSorted, ProfilerScopeRow& outRow ) const
     {
         outRow._name                = track._name;
         outRow._kind                = track._kind;
@@ -294,8 +300,7 @@ namespace sw::editor
         const uint32 lastIndex = ( _writeIndex + _windowFrame * 2 - 1 - offset ) % _windowFrame;
         outRow._last           = static_cast<float64>( track._listValue[lastIndex] );
 
-        vector<float32> listSorted;
-        listSorted.reserve( _windowFrame );
+        listSorted.clear();
         float64 sum{ 0.0 };
         for ( const float32 value : track._listValue )
         {

@@ -608,6 +608,11 @@ namespace sw::editor
          */
         static bool drawCommittedText( const utf8* pID, EditorTextFieldDraft& draft, string_view current, string& outCommitted, EditorWidth width = EditorWidth::fill() );
         /**
+         * @brief 새 항목 이름을 치는 힌트 칸입니다(컨테이너 · 맵의 "추가" 칸). 칸을 떠난 프레임(Enter · 포커스 잃음)에 글이 비어 있지 않으면 @p outCommitted 에 넣고 true 를 돌려준다.
+         * @details Esc 는 ImGui 가 글을 활성 전 값(빈 글)으로 되돌려 확정되지 않는다. 폭은 부르는 쪽이 앞서 정한다. 초안 규칙은 `drawCommittedText` 와 같다.
+         */
+        static bool drawCommittedHintText( EditorWidgetID id, const utf8* pHint, EditorTextFieldDraft& draft, string& outCommitted );
+        /**
          * @brief `drawTextField` 의 여러 줄 버전입니다(`PROPERTY( Multiline )`). 높이는 @p lineCount 줄만큼이고 폭은 남은 폭 전부입니다.
          * @param pHint 비어 있고 치는 중이 아닐 때 칸 안에 흐리게 보일 안내입니다(ImGui 여러 줄 칸에는 힌트가 없어 빈 상자만 남았다). nullptr 이면 없다.
          * @param flags 더할 `ImGuiInputTextFlags` 입니다(원문 편집의 탭 입력).

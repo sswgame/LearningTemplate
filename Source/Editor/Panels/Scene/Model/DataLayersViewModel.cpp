@@ -20,6 +20,7 @@ namespace sw::editor
 {
     DataLayersViewModel::DataLayersViewModel()
         : _mapLayerCovered{}
+        , _mapLayerObjectCount{}
         , _listLayerHiddenID{}
         , _sceneGeneration{ 0 }
     {
@@ -43,17 +44,17 @@ namespace sw::editor
         outState._content = outState._listRow.empty() ? DataLayersContent::NoLayers : DataLayersContent::Layers;
     }
 
-    void DataLayersViewModel::collectRows( const Scene& scene, vector<DataLayerRow>& outListRow ) const
+    void DataLayersViewModel::collectRows( const Scene& scene, vector<DataLayerRow>& outListRow )
     {
         outListRow.clear();
         const SceneDataLayerSubsystem& layers = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
-        vector<uint64>                 listObjectID;
+        scene.countObjectsPerDataLayer( _mapLayerObjectCount ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
         for ( const SceneDataLayerDef& layer : scene.getSceneSettings()._listDataLayer )
         {
-            scene.collectObjectsOnDataLayer( layer._name, listObjectID );
+            const auto   countIter = _mapLayerObjectCount.find( layer._name );
             DataLayerRow row{};
             row._name             = layer._name;
-            row._objectCount      = static_cast<uint32>( listObjectID.size() );
+            row._objectCount      = countIter != _mapLayerObjectCount.end() ? countIter->second : 0u;
             row._bShown           = layers.isLayerActive( layer._name ) && _mapLayerCovered.find( layer._name ) == _mapLayerCovered.end();
             row._bInitiallyActive = layer._bInitiallyActive;
             outListRow.push_back( std::move( row ) );

@@ -3,7 +3,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
@@ -116,6 +115,8 @@ namespace sw::editor
         TileMapViewModel     _document;            ///< 편집 중인 맵과 칠하기 상태 · 명령
         EditorThumbnailCache _atlasThumbnail;      ///< 타일셋 아틀라스 이미지
         TileMapCanvasView    _canvasView;          ///< 캔버스의 확대 · 이동
+        vector<const utf8*>  _listLayerName;       ///< 레이어 콤보 이름(프레임마다 채우는 재사용 저장 공간)
+        vector<int2>         _listLineCell;        ///< Line 도구 미리보기 칸(프레임마다 채우는 재사용 저장 공간)
         string               _hoverText;           ///< 커서 아래 칸의 값(캔버스 머리에 보인다)
         string               _newDataLayerName;    ///< 새 데이터 레이어 이름 입력란
         int32                _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
@@ -138,6 +139,8 @@ namespace sw::editor
         , _document{}
         , _atlasThumbnail{}
         , _canvasView{}
+        , _listLayerName{}
+        , _listLineCell{}
         , _hoverText{}
         , _newDataLayerName{}
         , _newDataLayerDefault{ 0 }
@@ -286,16 +289,6 @@ namespace sw::editor
             pAtlasTexture               = _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
         }
 
-        unordered_set<uint64> uniqueWarpCells;
-        if ( layer == PaintLayer::Warp )
-        {
-            uniqueWarpCells.reserve( map._listWarp.size() );
-            for ( const TileMapXMLData::Warp& warp : map._listWarp )
-            {
-                uniqueWarpCells.insert( MathUtil::packInt32Pair( warp._tileY, warp._tileX ) );
-            }
-        }
-
         for ( int32 tileY = range._min._y; tileY < range._max._y; ++tileY )
         {
             for ( int32 tileX = range._min._x; tileX < range._max._x; ++tileX )
@@ -312,7 +305,7 @@ namespace sw::editor
                     }
                     case PaintLayer::Warp:
                     {
-                        color = uniqueWarpCells.count( MathUtil::packInt32Pair( tileY, tileX ) ) ? dataColor : emptyColor;
+                        color = _document.findWarpAt( tileX, tileY ) != nullptr ? dataColor : emptyColor; // 색인은 워프 목록이 바뀔 때만 다시 짓는다
                         break;
                     }
                     case PaintLayer::Tile:
@@ -356,9 +349,8 @@ namespace sw::editor
         const bool  bDragging = _document.tryGetDragStart( dragStartCell );
         if ( bDragging && _document.getTool() == PaintTool::Line )
         {
-            vector<int2> listLineCell;
-            TileMapViewModel::collectLineCells( dragStartCell, hoverCell, listLineCell );
-            for ( const int2& lineCell : listLineCell )
+            TileMapViewModel::collectLineCells( dragStartCell, hoverCell, _listLineCell );
+            for ( const int2& lineCell : _listLineCell )
             {
                 const ImVec2 p0( origin.x + static_cast<float32>( lineCell._x ) * cell, origin.y + static_cast<float32>( lineCell._y ) * cell );
                 pDl->AddRect( p0, ImVec2( p0.x + cell, p0.y + cell ), previewColor, 0.0f, 0, 2.0f );
@@ -485,7 +477,7 @@ namespace sw::editor
 
     void TileMapPanel::drawLayerControls()
     {
-        vector<const utf8*> listLayerName;
+        vector<const utf8*>& listLayerName = _listLayerName;
         _document.collectPaintLayerNames( listLayerName );
         int32 layerIndex = _document.getPaintLayerIndex();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Layer" ) );

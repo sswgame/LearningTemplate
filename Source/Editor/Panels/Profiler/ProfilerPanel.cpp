@@ -20,6 +20,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
@@ -671,24 +672,29 @@ namespace sw::editor
         }
 
         const vector<ProfilerScopeRow>& listRow = _capture.syncRows( kind, _arrFilter );
-        for ( const ProfilerScopeRow& row : listRow )
+        EditorVirtualList               list( static_cast<int32>( listRow.size() ) ); // 스코프 수만큼 줄이 늘어도 보이는 줄만 그린다
+        while ( list.step() )
         {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted( row._name.c_str() );
-            const float64 arrValue[] = { row._last, row._average, row._p50, row._p99, row._max };
-            for ( const float64 value : arrValue )
+            for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
+                const ProfilerScopeRow& row = listRow[static_cast<size_t>( rowIndex )];
+                ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                if ( value < 0.0 )
-                    ImGui::TextDisabled( "-" );
-                else if ( bCounter )
-                    ImGui::Text( "%.0f", value );
-                else
-                    ImGui::Text( "%.1f", value );
+                ImGui::TextUnformatted( row._name.c_str() );
+                const float64 arrValue[] = { row._last, row._average, row._p50, row._p99, row._max };
+                for ( const float64 value : arrValue )
+                {
+                    ImGui::TableNextColumn();
+                    if ( value < 0.0 )
+                        ImGui::TextDisabled( "-" );
+                    else if ( bCounter )
+                        ImGui::Text( "%.0f", value );
+                    else
+                        ImGui::Text( "%.1f", value );
+                }
+                ImGui::TableNextColumn();
+                ImGui::Text( "%u", row._sampleCount );
             }
-            ImGui::TableNextColumn();
-            ImGui::Text( "%u", row._sampleCount );
         }
         if ( listRow.empty() )
         {
