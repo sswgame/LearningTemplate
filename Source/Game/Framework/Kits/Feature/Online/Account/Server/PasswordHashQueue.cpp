@@ -150,7 +150,7 @@ namespace sw
                 if ( _listRunning[index].get() != pFinished )
                     continue;
                 outListCompletion.push_back( pFinished->_completion );
-                VectorUtil::removeAt( _listRunning, static_cast<size_t>( index ) );
+                VectorUtil::removeAt( _listRunning, index );
                 break;
             }
             --_runningCount;

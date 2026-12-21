@@ -6,6 +6,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -31,7 +32,7 @@ namespace sw
             static constexpr uint32 kStepCompareWrite   = 4;
             static constexpr uint32 kStepCompareExec    = 5;
 
-            static bool isWrongType( const RESPValue& value ) { return value.isError() && value.getText().substr( 0, 9 ) == "WRONGTYPE"; }
+            static bool isWrongType( const RESPValue& value ) { return value.isError() && StringUtil::startsWith( value.getText(), "WRONGTYPE" ); }
 
             /**
              * @brief `PX` · `PEXPIRE` 의 정수 밀리초입니다. 올림한다 — 0 쪽으로 버리면 1 ms 아래 양수 TTL 이 `PX 0`(서버가 거절해 Invalid)이나 `PEXPIRE 0`(키를 바로 지움)이 된다.
@@ -731,7 +732,7 @@ namespace sw
         if ( value._listElement.size() < 3 ) // 연결이 `message` 배열만 넘긴다
             return;
         const string_view channel = value._listElement[1].getText();
-        if ( channel.substr( 0, _settings->_endpoint._keyPrefix.size() ) != _settings->_endpoint._keyPrefix )
+        if ( StringUtil::startsWith( channel, _settings->_endpoint._keyPrefix ) == false )
             return;
         _messageBuffer.push( CacheMessage{} );
         CacheMessage& message    = _messageBuffer.getLast();

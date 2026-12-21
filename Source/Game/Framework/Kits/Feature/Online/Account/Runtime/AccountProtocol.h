@@ -335,7 +335,7 @@ namespace sw
 
         /**
          * @brief @p result 가 같은 멱등 키로 다시 시도할 업무 결과(제공자 일시 장애, 시간이 지나면 풀리는 잠금)인지입니다.
-         * @details 서버는 이 결과를 멱등 응답으로 기억하지 않는다(`NetResponseRetention::Discard`) — 기억하면 같은 키의 재시도가 서비스에 닿지 못하고 같은 답을 받는다. 응답 형식 셋이 함께 쓴다.
+         * @details 서버는 이 결과를 멱등 응답으로 기억하지 않는다(`NetResponseRetention::Discard`) — 기억하면 같은 키의 재시도가 서비스에 닿지 못하고 같은 답을 받는다. 응답 형식 넷(`AccountGrantReply` · `AccountTicketReply` · `AccountNonceReply` · `AccountLinkReply`)이 함께 쓴다.
          *          저장소 장애 · 주소 제한은 공통 범주(`kUnavailable` · `kRateLimited`)로 오고 보존은 그 범주가 정한다 — 이 판정은 업무 결과만 본다.
          */
         [[nodiscard]] static constexpr bool isRetryable( LoginResult result ) { return result == LoginResult::ProviderUnavailable || result == LoginResult::AccountLocked; }
