@@ -182,8 +182,11 @@ namespace sw::editor
                 const bool bOn = GameAutoplay::isOn();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), bOn } ) )
                     (void)GameAutoplay::setOn( bOn == false ); // 등록은 위에서 확인했다
-                const string tooltip = SW_LOCKEYFORMAT( "EdCommon", "AutoplayToggle", TextArgumentList().addText( "game", pActive->_pGameName ).addText( "description", pActive->_pDescription ).addText( "variable", pActive->_pVariableName ) );
-                EditorWidgets::drawTooltip( tooltip.c_str() );
+                if ( EditorWidgets::isTooltipHovered() )       // 글은 머문 프레임에만 짓는다
+                {
+                    const string tooltip = SW_LOCKEYFORMAT( "EdCommon", "AutoplayToggle", TextArgumentList().addText( "game", pActive->_pGameName ).addText( "description", pActive->_pDescription ).addText( "variable", pActive->_pVariableName ) );
+                    EditorWidgets::drawTooltip( tooltip.c_str() );
+                }
                 getState()._bAutoplayOffered = SW_TRUE;
             }
 

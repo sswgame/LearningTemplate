@@ -352,6 +352,7 @@ namespace sw::editor
         }
         appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
         _listOverwriteQuestion.clear();
+        ++_overwriteQuestionGeneration;
         IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, listPendingPath );
