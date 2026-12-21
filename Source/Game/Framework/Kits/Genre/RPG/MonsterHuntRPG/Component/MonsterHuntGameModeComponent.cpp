@@ -49,17 +49,6 @@ namespace sw
 
     MonsterHuntGameModeComponent::~MonsterHuntGameModeComponent() = default;
 
-    // 열리지 않은 판에서 규칙 상태를 부른 것은 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다)
-    const MonsterHuntRun& MonsterHuntGameModeComponent::requireRun() const
-    {
-        return _run.value( SW_FUNCTION_SIGNATURE );
-    }
-
-    MonsterHuntRun& MonsterHuntGameModeComponent::requireRun()
-    {
-        return _run.value( SW_FUNCTION_SIGNATURE );
-    }
-
     optional<MonsterHuntRun> MonsterHuntGameModeComponent::makeRun()
     {
         optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
@@ -352,11 +341,6 @@ namespace sw
         vector<const MonsterHuntWeakness*> listWeakness;
         getBestiary().collectKnownWeaknesses( _monster.key(), listWeakness );
         _bWeaknessKnown = listWeakness.empty() == false ? SW_TRUE : SW_FALSE;
-    }
-
-    bool MonsterHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MonsterHuntGameModeComponent>( *this, offsetof( MonsterHuntGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MonsterHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

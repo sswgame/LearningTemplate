@@ -52,6 +52,17 @@ namespace sw
                 {"headphones", AudioSpeakerMode::Headphones},
             };
 
+            /**
+             * @brief 클립 에셋이 있는지입니다. 클립 캐시가 이미 받았거나 읽는 중인 경로는 있다고 보고 에셋 조회를 건너뛴다 —
+             *        소리를 낼 때마다 디스크 · 팩 조회(경로 문자열 할당 포함)를 되풀이하지 않는다. 처음 요청하는 경로와 실패한 경로만 조회해 없으면 오류로 알린다.
+             */
+            static bool hasClipAsset( const AudioEngine& engine, const AssetID& assetID )
+            {
+                const optional<AsyncLoadState> state  = engine.getClipStore().findLoadState( hashed_string( assetID.view() ) );
+                const bool                     bKnown = state.has_value() && *state != AsyncLoadState::Failed;
+                return bKnown || AssetIO::hasAsset( assetID );
+            }
+
             /** @brief 장치 백엔드 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
             static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, AudioBackendRegistrar )
         };
@@ -67,19 +78,12 @@ namespace sw
     {
     }
 
-    const AudioBackendRegistrar* AudioBackendRegistrar::getHead()
-    {
-        return AudioSubsystemInternal::getRegistrarChain().getHead();
-    }
-
     unique_ptr<AudioSubsystem> AudioSubsystem::create()
     {
         // 플랫폼 클라이언트 빌드는 백엔드 하나를 담는다 — 구성 단계가 먼저 막는다(Source/Engine/CMakeLists.txt). 여기 닿으면 링크가 등록자를 버린 것이다(장치 없는 오디오로 몰래 바꾸지 않는다).
-        const AudioBackendRegistrar* pRegistrar = AudioBackendRegistrar::getHead();
+        const AudioBackendRegistrar* pRegistrar = AudioSubsystemInternal::getRegistrarChain().getSingle( "audio device backends" );
         if ( pRegistrar == nullptr )
             reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
-        if ( pRegistrar->_pNext != nullptr )
-            reportFatalError( "Two audio device backends are registered (%#, %#) - one platform build links one", pRegistrar->_pName, pRegistrar->_pNext->_pName );
         return make_unique<AudioSubsystem>( pRegistrar->_pCreate );
     }
 
@@ -173,17 +177,13 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%#), fewer than the requested speaker mode needs", _device._channelCount,
                              Fmt( _device._channelMask, Format().hex() ) );
-            if ( _bDeviceOpen )
-                closeDevice();
-            _bDeviceOpen = SW_FALSE;
+            discardDevice();
             return false;
         }
         if ( _pEngine->initialize( mixerDesc, layout ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", kDefaultMixerPath, AudioChannelLayoutInfo::getChannelCount( layout ) );
-            if ( _bDeviceOpen )
-                closeDevice();
-            _bDeviceOpen = SW_FALSE;
+            discardDevice();
             return false;
         }
 
@@ -194,11 +194,7 @@ namespace sw
         _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
-        {
-            closeDevice();
-            _bDeviceOpen = SW_FALSE;
-            _device      = AudioOutputDevice{};
-        }
+            discardDevice();
         _bInitialized = SW_TRUE;
         SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", AudioChannelLayoutInfo::getChannelCount( layout ) );
         return true;
@@ -291,9 +287,7 @@ namespace sw
             _bOutputOpen = startOutput( current );
             if ( _bOutputOpen == false )
             {
-                closeDevice();
-                _bDeviceOpen = SW_FALSE;
-                _device      = AudioOutputDevice{};
+                discardDevice();
                 SW_LOG_WARNING_ID( "AudioSubsystem.CouldNotReopenOutput", "Could not reopen the output stream - rendering offline." );
             }
         }
@@ -338,13 +332,18 @@ namespace sw
         _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 다음 렌더 스레드(오프라인 · 종료)가 받는다
     }
 
+    void AudioSubsystem::discardDevice()
+    {
+        if ( _bDeviceOpen )
+            closeDevice();
+        _bDeviceOpen = SW_FALSE;
+        _device      = AudioOutputDevice{};
+    }
+
     void AudioSubsystem::closeOutput()
     {
         stopStream();
-        if ( _bDeviceOpen )
-            closeDevice();
-        _bDeviceOpen      = SW_FALSE;
-        _device           = AudioOutputDevice{};
+        discardDevice();
         _offlineFrameDebt = 0.0;
     }
 
@@ -448,7 +447,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _bInitialized == false || path.empty() )
             return false;
-        if ( AssetIO::hasAsset( assetID ) == false )
+        if ( AudioSubsystemInternal::hasClipAsset( *_pEngine, assetID ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return false;
@@ -472,7 +471,7 @@ namespace sw
         if ( _musicPath == path && _pEngine->isPlaying( _musicPlayingID ) )
             return true;
         // 있는 곡인지 멈추기 전에 확인한다. 없는 곡을 요청했다가 재생 중이던 BGM 만 꺼지면 안 된다.
-        if ( AssetIO::hasAsset( assetID ) == false )
+        if ( AudioSubsystemInternal::hasClipAsset( *_pEngine, assetID ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return false;

@@ -214,10 +214,11 @@ namespace sw
                     const auto it = _mapLastCell.find( makeTileKey( request._lightID, faceIndex ) );
                     bKept         = it != _mapLastCell.end() && it->second._size == _listSize[requestIndex] && isFree( it->second._x / _unit, it->second._y / _unit, units );
                     if ( bKept )
+                    {
                         _listCell[_listOffset[requestIndex] + faceIndex] = it->second;
-                    // 면끼리 겹치지 않게 지금 채운다(못 지키면 아래에서 비운다).
-                    if ( bKept )
+                        // 면끼리 겹치지 않게 지금 채운다(못 지키면 아래에서 비운다).
                         mark( it->second._x / _unit, it->second._y / _unit, units, true );
+                    }
                 }
                 if ( bKept )
                 {

@@ -2,6 +2,7 @@
 
 #include "Editor/Automation/Model/EditorTestSelection.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
@@ -49,10 +50,11 @@ namespace sw::editor
 
     void EditorTestSelection::setSelected( string_view name, bool bSelected )
     {
-        if ( bSelected )
+        const auto selectedIt = ContainerUtil::find( _uniqueSelected, name );
+        if ( bSelected && selectedIt == _uniqueSelected.end() )
             _uniqueSelected.insert( string( name ) );
-        else
-            _uniqueSelected.erase( string( name ) );
+        else if ( bSelected == false && selectedIt != _uniqueSelected.end() )
+            _uniqueSelected.erase( selectedIt );
         rebuildSelectedPattern();
     }
 

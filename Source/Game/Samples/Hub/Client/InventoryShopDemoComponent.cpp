@@ -131,21 +131,20 @@ namespace sw
         return pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
     }
 
-    void InventoryShopDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
+    void InventoryShopDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        InventoryShopDemoComponent&  owner      = getPortOwner<InventoryShopDemoComponent>( *this, offsetof( InventoryShopDemoComponent, _commandReceiverPort ) );
-        CharacterEquipmentComponent* pCharacter = owner.findCharacter();
+        CharacterEquipmentComponent* pCharacter = findCharacter();
         Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
         InventoryCommand             command{};
         const bool                   bBuyRead   = command.read( reader ) && command._kind == InventoryCommandKind::Buy;
-        const bool                   bShopReady = pBag != nullptr && owner.isStarted();
+        const bool                   bShopReady = pBag != nullptr && isStarted();
         if ( bBuyRead == false || bShopReady == false )
         {
-            SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", owner._characterName.c_str() );
+            SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", _characterName.c_str() );
             return;
         }
         // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다.
-        (void)owner.requireShop().buy( owner._shopID, command._itemID, command._count, owner._wallet, *pBag );
+        (void)requireShop().buy( _shopID, command._itemID, command._count, _wallet, *pBag );
     }
 
     bool InventoryShopDemoComponent::openInventory()

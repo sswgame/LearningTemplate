@@ -136,7 +136,9 @@ namespace sw
 {
     RESPParser::RESPParser()
         : _buffer{}
+        , _listFrame{}
         , _pFailureText{ "" }
+        , _openValueBytes{ 0 }
         , _readOffset{ 0 }
         , _bFailed{ SW_FALSE }
     {
@@ -146,6 +148,13 @@ namespace sw
     {
         if ( _bFailed == SW_TRUE || size == 0 )
             return;
+        // 열린 배열이 이미 가져간 바이트도 값 하나가 쥔 바이트에 든다(가져간 바이트는 원소로 옮겨 버퍼에서는 빠진다)
+        const size_t heldBytes = _openValueBytes + ( _buffer.size() - _readOffset );
+        if ( heldBytes > kMaxPendingBytes || size > kMaxPendingBytes - heldBytes )
+        {
+            (void)fail( "RESP reply exceeds the buffered size limit" ); // 다음 `next` 가 Failed 를 돌려주고 연결이 끊긴다
+            return;
+        }
         // 앞쪽에 다 읽은 바이트가 쌓이면 뒤의 바이트를 앞으로 당겨 온다. 버퍼가 끝없이 커지지 않게 하려는 것이다.
         const bool bShouldCompact = _readOffset > 4096 && _readOffset * 2 > _buffer.size();
         if ( bShouldCompact )
@@ -160,10 +169,19 @@ namespace sw
     {
         if ( _bFailed == SW_TRUE )
             return StreamParseResult::Failed;
-        size_t                  offset = _readOffset;
-        const StreamParseResult result = parseValue( offset, 0, outValue );
-        if ( result == StreamParseResult::Complete )
-            _readOffset = offset;
+        StreamParseResult result = StreamParseResult::Complete;
+        for ( ;; )
+        {
+            const size_t startOffset = _readOffset;
+            RESPValue    item;
+            bool         bOpened = false;
+            result               = parseItem( item, bOpened );
+            if ( result != StreamParseResult::Complete )
+                break;
+            _openValueBytes += _readOffset - startOffset;
+            if ( bOpened == false && deliver( std::move( item ), outValue ) )
+                break;
+        }
         if ( _readOffset == _buffer.size() )
         {
             _buffer.secureZero();
@@ -172,21 +190,41 @@ namespace sw
         return result;
     }
 
+    bool RESPParser::deliver( RESPValue&& completed, RESPValue& outValue )
+    {
+        RESPValue value = std::move( completed );
+        while ( _listFrame.empty() == false )
+        {
+            Frame& top = _listFrame.back();
+            top._value._listElement.push_back( std::move( value ) );
+            if ( --top._remainingCount > 0 )
+                return false;
+            value = std::move( top._value );
+            _listFrame.pop_back();
+        }
+        outValue        = std::move( value );
+        _openValueBytes = 0;
+        return true;
+    }
+
     void RESPParser::reset()
     {
         _buffer.secureZero();
-        _pFailureText = "";
-        _readOffset   = 0;
-        _bFailed      = SW_FALSE;
+        _listFrame.clear(); // 읽다 만 원소의 값도 소멸할 때 지워진다
+        _pFailureText   = "";
+        _readOffset     = 0;
+        _openValueBytes = 0;
+        _bFailed        = SW_FALSE;
     }
 
-    StreamParseResult RESPParser::parseValue( size_t& inoutOffset, uint32 depth, RESPValue& outValue )
+    StreamParseResult RESPParser::parseItem( RESPValue& outItem, bool& outbOpened )
     {
-        if ( kValueLimits.allowsDepth( depth ) == false )
+        outbOpened = false;
+        if ( kValueLimits.allowsDepth( static_cast<uint32>( _listFrame.size() ) ) == false )
             return fail( "RESP value nests too deep" );
         size_t                  lineBegin  = 0;
         size_t                  lineEnd    = 0;
-        const StreamParseResult lineResult = findLine( inoutOffset, lineBegin, lineEnd );
+        const StreamParseResult lineResult = findLine( _readOffset, lineBegin, lineEnd );
         if ( lineResult != StreamParseResult::Complete )
             return lineResult;
         const uint8* pBuffer   = _buffer.data();
@@ -194,25 +232,22 @@ namespace sw
         const uint8* pLineBody = pBuffer + lineBegin + 1;
         const uint8* pLineEnd  = pBuffer + lineEnd;
         const size_t afterLine = lineEnd + 2;
-        outValue._bytes.secureZero();
-        outValue._listElement.clear();
-        outValue._integer = 0;
         switch ( marker )
         {
             case '+':
             case '-':
             {
-                outValue._type = marker == '+' ? ResponseType::SimpleString : ResponseType::Error;
-                outValue._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
-                inoutOffset = afterLine;
+                outItem._type = marker == '+' ? ResponseType::SimpleString : ResponseType::Error;
+                outItem._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
+                _readOffset = afterLine;
                 return StreamParseResult::Complete;
             }
             case ':':
             {
-                if ( RESPCodecInternal::parseLineInteger( pLineBody, pLineEnd, outValue._integer ) == false )
+                if ( RESPCodecInternal::parseLineInteger( pLineBody, pLineEnd, outItem._integer ) == false )
                     return fail( "RESP integer is not a number" );
-                outValue._type = ResponseType::Integer;
-                inoutOffset    = afterLine;
+                outItem._type = ResponseType::Integer;
+                _readOffset   = afterLine;
                 return StreamParseResult::Complete;
             }
             case '$':
@@ -222,20 +257,20 @@ namespace sw
                     return fail( "RESP bulk length is malformed" );
                 if ( size == -1 )
                 {
-                    outValue._type = ResponseType::Null;
-                    inoutOffset    = afterLine;
+                    outItem._type = ResponseType::Null;
+                    _readOffset   = afterLine;
                     return StreamParseResult::Complete;
                 }
                 if ( kValueLimits.allowsByteCount( static_cast<uint64>( size ) ) == false ) // 여기서 size 는 0 이상이다
                     return fail( "RESP bulk string exceeds the size limit" );
                 const size_t bodyEnd = afterLine + static_cast<size_t>( size );
                 if ( _buffer.size() < bodyEnd + 2 )
-                    return StreamParseResult::NeedMore;
+                    return StreamParseResult::NeedMore; // 벌크 하나는 다 와야 값이 된다. 다시 읽는 것은 머리 줄뿐이다
                 if ( pBuffer[bodyEnd] != '\r' || pBuffer[bodyEnd + 1] != '\n' )
                     return fail( "RESP bulk string is not terminated by CRLF" );
-                outValue._type = ResponseType::BulkString;
-                outValue._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
-                inoutOffset = bodyEnd + 2;
+                outItem._type = ResponseType::BulkString;
+                outItem._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
+                _readOffset = bodyEnd + 2;
                 return StreamParseResult::Complete;
             }
             case '*':
@@ -245,30 +280,28 @@ namespace sw
                     return fail( "RESP array length is malformed" );
                 if ( count == -1 )
                 {
-                    outValue._type = ResponseType::Null;
-                    inoutOffset    = afterLine;
+                    outItem._type = ResponseType::Null;
+                    _readOffset   = afterLine;
                     return StreamParseResult::Complete;
                 }
                 if ( kValueLimits.allowsCounted( static_cast<uint64>( count ) ) == false ) // 여기서 count 는 0 이상이다
                     return fail( "RESP array exceeds the element limit" );
+                _readOffset = afterLine;
+                if ( count == 0 )
+                {
+                    outItem._type = ResponseType::Array;
+                    return StreamParseResult::Complete;
+                }
                 // 원소 하나는 적어도 표시 + CRLF 3 바이트다. 미리 잡는 수는 받은 바이트가 담을 수 있는 원소 수까지다 — 머리 한 줄 `*1048576` 이
                 // 바이트가 오기 전에 원소 2^20 개를 잡지 않는다. 원소는 읽은 만큼만 늘린다(깨진 원소 · 너무 깊은 중첩은 바이트를 기다리지 않고 오류다).
-                const size_t      availableBytes = _buffer.size() - afterLine;
-                const size_t      reserveCount   = MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPCodecInternal::kMinValueBytes );
-                vector<RESPValue> listElement;
-                listElement.reserve( reserveCount );
-                size_t elementOffset = afterLine;
-                for ( int64 elementIndex = 0; elementIndex < count; ++elementIndex )
-                {
-                    RESPValue               element;
-                    const StreamParseResult elementResult = parseValue( elementOffset, depth + 1, element );
-                    if ( elementResult != StreamParseResult::Complete )
-                        return elementResult;
-                    listElement.push_back( std::move( element ) );
-                }
-                outValue._type        = ResponseType::Array;
-                outValue._listElement = std::move( listElement );
-                inoutOffset           = elementOffset;
+                // 열린 배열은 `_listFrame` 에 남아, 다음 `next` 가 읽던 원소부터 이어 읽는다(처음부터 다시 읽지 않는다).
+                const size_t availableBytes = _buffer.size() - afterLine;
+                Frame        frame;
+                frame._value._type = ResponseType::Array;
+                frame._value._listElement.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPCodecInternal::kMinValueBytes ) );
+                frame._remainingCount = count;
+                _listFrame.push_back( std::move( frame ) );
+                outbOpened = true;
                 return StreamParseResult::Complete;
             }
             default:
@@ -304,8 +337,10 @@ namespace sw
 
     StreamParseResult RESPParser::fail( const utf8* pFailureText )
     {
-        _bFailed      = SW_TRUE;
-        _pFailureText = pFailureText;
+        _bFailed        = SW_TRUE;
+        _pFailureText   = pFailureText;
+        _openValueBytes = 0;
+        _listFrame.clear();
         return StreamParseResult::Failed;
     }
 } // namespace sw

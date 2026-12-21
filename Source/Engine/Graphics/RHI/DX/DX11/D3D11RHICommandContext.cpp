@@ -645,8 +645,7 @@ namespace sw
             setConstantBuffer( kCSStage, slot, pCb, firstConstant, constantCount );
             return;
         }
-        // 변위 머티리얼의 헐 · 도메인도 엔진 상수를 읽는다.
-        for ( const uint32 stage : { kVSStage, kPSStage, kHSStage, kDSStage } )
+        for ( const uint32 stage : kArrGraphicsStage )
         {
             setConstantBuffer( stage, slot, pCb, firstConstant, constantCount );
         }
@@ -666,44 +665,26 @@ namespace sw
         const bool          bRebindSameBuffer = bShadowed == false || shadowBuffer == nullptr || shadowBuffer == pCb;
         ID3D11Buffer* const pNull             = nullptr;
         const bool          bNullFirst        = bWhole == false && _bNullBeforeOffsetRebind != SW_FALSE && bRebindSameBuffer;
-        switch ( stage )
+        // 스테이지마다 같은 모양의 호출 한 쌍(전체 · 구간)이라 멤버 함수 포인터 표로 고른다. 순서는 kVSStage..kDSStage 다.
+        struct StageSetter
         {
-            case kVSStage:
-            {
-                if ( bNullFirst )
-                    _pContext->VSSetConstantBuffers( slot, 1, &pNull );
-                bWhole ? _pContext->VSSetConstantBuffers( slot, 1, &pCb ) : _context1->VSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
-                break;
-            }
-            case kPSStage:
-            {
-                if ( bNullFirst )
-                    _pContext->PSSetConstantBuffers( slot, 1, &pNull );
-                bWhole ? _pContext->PSSetConstantBuffers( slot, 1, &pCb ) : _context1->PSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
-                break;
-            }
-            case kCSStage:
-            {
-                if ( bNullFirst )
-                    _pContext->CSSetConstantBuffers( slot, 1, &pNull );
-                bWhole ? _pContext->CSSetConstantBuffers( slot, 1, &pCb ) : _context1->CSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
-                break;
-            }
-            case kHSStage:
-            {
-                if ( bNullFirst )
-                    _pContext->HSSetConstantBuffers( slot, 1, &pNull );
-                bWhole ? _pContext->HSSetConstantBuffers( slot, 1, &pCb ) : _context1->HSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
-                break;
-            }
-            default:
-            {
-                if ( bNullFirst )
-                    _pContext->DSSetConstantBuffers( slot, 1, &pNull );
-                bWhole ? _pContext->DSSetConstantBuffers( slot, 1, &pCb ) : _context1->DSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
-                break;
-            }
-        }
+            void ( STDMETHODCALLTYPE ID3D11DeviceContext::*_setWhole )( UINT, UINT, ID3D11Buffer* const* );
+            void ( STDMETHODCALLTYPE ID3D11DeviceContext1::*_setRange )( UINT, UINT, ID3D11Buffer* const*, const UINT*, const UINT* );
+        };
+        static const StageSetter arrStageSetter[D3D11ConstantBufferBindings::kStageCount] = {
+            {&ID3D11DeviceContext::VSSetConstantBuffers, &ID3D11DeviceContext1::VSSetConstantBuffers1},
+            {&ID3D11DeviceContext::PSSetConstantBuffers, &ID3D11DeviceContext1::PSSetConstantBuffers1},
+            {&ID3D11DeviceContext::CSSetConstantBuffers, &ID3D11DeviceContext1::CSSetConstantBuffers1},
+            {&ID3D11DeviceContext::HSSetConstantBuffers, &ID3D11DeviceContext1::HSSetConstantBuffers1},
+            {&ID3D11DeviceContext::DSSetConstantBuffers, &ID3D11DeviceContext1::DSSetConstantBuffers1},
+        };
+        const StageSetter& setter = arrStageSetter[stage];
+        if ( bNullFirst )
+            ( _pContext->*setter._setWhole )( slot, 1, &pNull );
+        if ( bWhole )
+            ( _pContext->*setter._setWhole )( slot, 1, &pCb );
+        else
+            ( _context1.Get()->*setter._setRange )( slot, 1, &pCb, &firstConstant, &constantCount );
         if ( bShadowed )
         {
             _pState->_constantBuffers._arrBuffer[stage][slot]        = pCb;
@@ -760,8 +741,7 @@ namespace sw
             setConstantBuffer( kCSStage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11ConstantBufferBindings::kWholeBuffer, 0 );
             return;
         }
-        // 머티리얼 원소 수(SW_MATERIAL 의 클램프)를 헐 · 도메인도 읽는다.
-        for ( const uint32 stage : { kVSStage, kPSStage, kHSStage, kDSStage } )
+        for ( const uint32 stage : kArrGraphicsStage )
         {
             setConstantBuffer( stage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11ConstantBufferBindings::kWholeBuffer, 0 );
         }

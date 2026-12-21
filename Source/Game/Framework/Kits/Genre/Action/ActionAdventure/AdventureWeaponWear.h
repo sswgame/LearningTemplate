@@ -62,8 +62,6 @@ namespace sw
          */
         AdventureStrikeResult strike( Inventory& inventory, int32 slot, float32 baseDamage, bool bThrown = false ) const;
 
-        const AdventureWeaponWearRules& getSettings() const { return _settings; }
-
     private:
         AdventureWeaponWearRules _settings;
     };

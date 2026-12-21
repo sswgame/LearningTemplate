@@ -236,8 +236,6 @@ namespace sw
         CreatureLifeCatalog();
 
         [[nodiscard]] expected<int32> addHabitat( const HabitatDef& habitat );
-        [[nodiscard]] expected<int32> addAbility( const CreatureAbilityDef& ability ) { return _abilityCatalog.tryAdd( ability ); }
-        void                          setAppeal( const TownAppealDef& appeal ) { _appeal = appeal; }
 
         const HabitatDef*                 findHabitat( const hashed_string& id ) const { return _habitatCatalog.find( id ); }
         const CreatureSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
@@ -261,8 +259,6 @@ namespace sw
         [[nodiscard]] bool loadSpecies( const XMLNode& node, ValidationContext& context );
         /** @brief `<Appeal>` 과 `<Tier>` 를 읽습니다. 오류면 지금 매력도를 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool loadAppeal( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
         void               rebuildHabitatOrder();
 
     private:

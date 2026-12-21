@@ -559,7 +559,7 @@ namespace sw
         SceneComponent* const pRoot = pawnObject.getPrimarySceneComponent();
         if ( pRoot != nullptr )
             pRoot->teleportTo( pMount->getState()._position );
-        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( manager, pMount->getOwner() );
+        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( pMount->getOwner() );
         if ( pSeat == nullptr )
             return;
         const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );

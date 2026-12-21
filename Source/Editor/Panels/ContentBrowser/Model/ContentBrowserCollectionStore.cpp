@@ -102,10 +102,9 @@ namespace sw::editor
 
     void ContentBrowserCollectionStore::markChanged( utf8 kind, string_view name, bool bShared )
     {
-        vector<string>& listChanged = bShared ? _listSharedChanged : _listLocalChanged;
-        string          key( 1, kind );
+        string key( 1, kind );
         key.append( name.data(), name.size() );
-        VectorUtil::addUnique( listChanged, key );
+        ( bShared ? _listSharedChanged : _listLocalChanged ).insert( std::move( key ) );
     }
 
     bool ContentBrowserCollectionStore::saveSearch( const ContentBrowserSavedSearch& search )
@@ -288,7 +287,7 @@ namespace sw::editor
             return false; // 밖의 판에 모르는 줄(병합 충돌 표시)이 있다 — 다시 쓰면 그 줄을 잃는다
         ContentBrowserCollectionStore before;
         (void)before.fromText( bShared ? _sharedBaseline : _localBaseline, bShared ); // 다 읽은 글만 기준이 된다(`loadFile`)
-        const vector<string> listChanged = bShared ? _listSharedChanged : _listLocalChanged;
+        const set<string> listChanged = bShared ? _listSharedChanged : _listLocalChanged;
         for ( const string& key : listChanged )
         {
             if ( onDisk.makeItemText( key, bShared ) != before.makeItemText( key, bShared ) )

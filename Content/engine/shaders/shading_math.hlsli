@@ -31,7 +31,7 @@ static const float kPupilShapeCount           = 4.0f;
 static const float kPupilShapeSlitMinWidth    = 0.08f; ///< 틈 · 막대 · W 자가 가장 좁을 때의 반폭(긴 축 반지름 비)
 static const float kPupilShapeCephalopodCurve = 1.6f;  ///< W 자 곡선의 굽음(x² 계수)
 
-// 머리카락 흡수 색 거듭제곱의 0 바닥 · 가짜 노멀을 세울 평평한 시선 길이의 하한(hair_shading.hlsli 와 C++ HairSurface 가 함께 쓴다).
+// 머리카락 흡수 색 거듭제곱의 0 바닥 · 가짜 노멀을 세울 평평한 시선 길이의 하한(hair_shading.hlsli 와 테스트 TestHairShading 이 함께 쓴다).
 static const float kHairAbsorptionFloor = 1e-5f;
 static const float kHairFlatViewEpsilon = 1e-4f;
 
@@ -102,7 +102,7 @@ struct ShadingMath
     static float encodeShadingModel( uint shadingModel, uint lightingChannels ); ///< 번호(아래 비트)와 받는 쪽 조명 채널(위 비트)을 8 비트 UNORM 칸 값으로
     static uint  decodeShadingModel( float encoded );                            ///< 칸 값의 번호(위 채널 비트는 버린다)
     static uint  decodeLightingChannels( float encoded );                        ///< 칸 값의 받는 쪽 조명 채널 비트
-    // --- 머리카락(hair_shading.hlsli HairShading · C++ HairSurface — 언리얼 HairBxDF 근사, Karis 2016) ---
+    // --- 머리카락(hair_shading.hlsli HairShading — 언리얼 HairBxDF 근사, Karis 2016) ---
     static float     computeHairLongitudinal( float width, float offset );                                                         ///< 세로 갈래(넓이 1 인 가우스)
     static float     computeHairCosPhi( float perpendicularDot, float lightPerpendicularSquared, float viewPerpendicularSquared ); ///< 가닥에 수직인 평면에서 빛 · 시선 사이 각의 cos
     static HairLobes computeHairLobes( float sinThetaL, float sinThetaV, float cosPhi, float lightDotView, float roughness, float shift, float specular, float f0,

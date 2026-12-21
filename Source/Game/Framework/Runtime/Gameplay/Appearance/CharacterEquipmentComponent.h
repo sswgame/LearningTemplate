@@ -121,6 +121,12 @@ namespace sw
         /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
         const string& getPickupPrefab() const { return _pickupPrefab.path(); }
         bool          isStarted() const { return _bStarted == SW_TRUE; }
+        /** @brief `IItemReceiver` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 가방이 열리기 전이면 자리가 없습니다(`NoRoom`). */
+        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemReceiver::addItemToBag( findStartedBag(), item, count ); }
+        /** @brief `IItemReceiver` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
+        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemReceiver::addStackToBag( findStartedBag(), stack ); }
+        /** @brief `IGameCommandReceiver` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
+        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
 
@@ -171,20 +177,9 @@ namespace sw
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )
-        uint8 _bStarted;
-        /** @brief 아이템 받기 계약을 가방으로 넘기는 포트입니다(`REFLECT_INTERFACE`). 가방이 열리기 전이면 자리가 없다고 답한다. */
-        struct ItemReceiverPort final : IItemReceiver
-        {
-            [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override;
-            [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) override;
-        };
-        ItemReceiverPort _itemReceiverPort;
-        /** @brief 재생이 기록된 가방 명령을 다시 내는 포트입니다(`REFLECT_INTERFACE`). 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. */
-        struct CommandReceiverPort final : IGameCommandReceiver
-        {
-            void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override;
-        };
-        CommandReceiverPort _commandReceiverPort;
+        uint8                                                _bStarted;
+        ItemReceiverPort<CharacterEquipmentComponent>        _itemReceiverPort;    ///< `REFLECT_INTERFACE` 포트
+        GameCommandReceiverPort<CharacterEquipmentComponent> _commandReceiverPort; ///< `REFLECT_INTERFACE` 포트
         // 컴포넌트 핸들(`TComponentHandle`)은 오브젝트 관리자마다의 id 공간이라 관리자가 새로 서면 같은 id 가 다른 컴포넌트를 가리킬 수 있다 — 관리자보다 오래 사는 빌림은 약한 참조다.
         PROPERTY( Transient )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다

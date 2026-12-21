@@ -135,7 +135,7 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     SW_EXPECT_TRUE( pDirector->findNeighborToward( 0, float2{ -1.0f, 0.0f } ).empty() );
     ScavengerCommand walk;
     walk._moveTo = pDirector->findNeighborToward( 0, float2{ 1.0f, 0.0f } );
-    SW_EXPECT_TRUE( walk._moveTo == ScavengerExpedition::getOutsideAreaID() );
+    SW_EXPECT_TRUE( walk._moveTo == ScavengerFacility::getOutsideAreaID() );
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, walk ) );
     manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_FALSE( pDirector->isPlayerInShip() );

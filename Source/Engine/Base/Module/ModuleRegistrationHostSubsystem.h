@@ -11,6 +11,7 @@
  *          모듈이 오르내리는 단계 알림(`subscribeModulePhase`)도 여기 하나다. 모듈 타입의 인스턴스를 든 쪽(UI · 어빌리티 · 에디터 · 개발 명령 색인)이 단계마다 구독한다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
@@ -92,7 +93,12 @@ namespace sw
          */
         HeadRecord mergeHeads( string_view moduleName, HeadRecord received );
         /** @brief 모듈 @p moduleName 의 머리 캐시를 지웁니다(모듈을 내릴 때). */
-        void removeHeads( string_view moduleName ) { (void)_mapHead.erase( string{ moduleName } ); }
+        void removeHeads( string_view moduleName )
+        {
+            const auto headIt = ContainerUtil::find( _mapHead, moduleName );
+            if ( headIt != _mapHead.end() )
+                _mapHead.erase( headIt );
+        }
         /** @brief 모듈 이름 → 붙인 모듈 객체 등록자(붙인 순서)입니다. 내리기 전에 떼고 지운다. */
         unordered_map<string, vector<ModuleObjectRegistrar*>>& getAttachedObjects() { return _mapAttachedObject; }
 

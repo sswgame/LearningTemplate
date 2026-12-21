@@ -125,9 +125,8 @@ namespace sw
                 if ( bInvalidCommentHeader )
                     return false;
                 // 판매자 글(길이 uint32 + 바이트), 주석 수(uint32), 주석 글들 — `ByteReader::readStringView` 와 같은 꼴이다. 주석 하나는 적어도 길이 4 바이트다.
-                ByteReader  reader( packetBytes.data() + 7, size - 7 );
-                string_view text;
-                text = reader.readStringView();
+                ByteReader reader( packetBytes.data() + 7, size - 7 );
+                (void)reader.readStringView(); // 읽기만 해 길이가 패킷 안인지 본다
                 if ( reader.hasFailed() )
                     return false;
                 const uint32 commentCount = reader.readUint32();
@@ -135,7 +134,7 @@ namespace sw
                     return false;
                 for ( uint32 commentIndex = 0; commentIndex < commentCount; ++commentIndex )
                 {
-                    text = reader.readStringView();
+                    (void)reader.readStringView();
                     if ( reader.hasFailed() )
                         return false;
                 }

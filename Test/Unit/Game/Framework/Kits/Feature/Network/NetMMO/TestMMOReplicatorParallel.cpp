@@ -10,6 +10,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
 SW_TEST_FILE_BEGIN( TestMMOReplicatorParallel )
@@ -18,6 +19,11 @@ SW_TEST_FILE_BEGIN( TestMMOReplicatorParallel )
 // 관찰자가 받은 바이트를 비교한다(관찰자마다 독립이라 보낸 내용이 바이트까지 같아야 한다).
 
 using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kSentUpdateCountField = "_sentUpdateCount"; ///< `MMOReplicator` 의 `PROPERTY( Transient )` 칸
+}
 
 namespace
 {
@@ -95,7 +101,7 @@ namespace
                     }
                 }
             }
-            listHash[kClientCount] = server.getSentUpdateCount();
+            listHash[kClientCount] = test::ReflectedFieldRead::read<uint64>( server, kSentUpdateCountField );
             return listHash;
         }
     };

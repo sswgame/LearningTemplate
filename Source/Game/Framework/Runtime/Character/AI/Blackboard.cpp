@@ -29,40 +29,43 @@ namespace sw
         return 0.0f;
     }
 
-    string BlackboardValue::formatText() const
+    fixed_string<constant::buffer::kMax128> BlackboardValue::formatText() const
     {
+        fixed_string<constant::buffer::kMax128> text;
         switch ( _type )
         {
             case BlackboardValueKind::Float:
             {
-                return to_string( _float );
+                text.assignFormatTruncated( "%#", _float );
+                break;
             }
             case BlackboardValueKind::Int:
             {
-                return to_string( _int );
+                text.assignFormatTruncated( "%#", _int );
+                break;
             }
             case BlackboardValueKind::Bool:
             {
-                return _int != 0 ? string( "true" ) : string( "false" );
+                text.assignFormatTruncated( "%#", _int != 0 ? "true" : "false" );
+                break;
             }
             case BlackboardValueKind::Vector:
             {
-                StringBuilder<constant::buffer::kMax128> text;
-                text.appendFormat( "(%#, %#, %#)", _vector._x, _vector._y, _vector._z );
-                return text.toString();
+                text.assignFormatTruncated( "(%#, %#, %#)", _vector._x, _vector._y, _vector._z );
+                break;
             }
             case BlackboardValueKind::Object:
             {
-                StringBuilder<constant::buffer::kMax32> text;
-                text.appendFormat( "#%#", _object );
-                return text.toString();
+                text.assignFormatTruncated( "#%#", _object );
+                break;
             }
             case BlackboardValueKind::None:
             {
-                return string( "-" );
+                text.assignFormatTruncated( "-" );
+                break;
             }
         }
-        return string( "-" );
+        return text;
     }
 
     Blackboard::Blackboard()

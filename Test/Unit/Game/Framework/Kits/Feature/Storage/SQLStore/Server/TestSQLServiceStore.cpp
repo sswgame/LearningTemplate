@@ -254,8 +254,19 @@ namespace
             noteList( listLine, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
             noteList( listLine, connection, "last two", "k/", "", 2, SortOrder::Descending );
             noteList( listLine, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
+            // 커서가 접두어 범위 밖이어도 읽기는 접두어를 떠나지 않는다(클라이언트가 보낸 커서가 다른 계정 · 채널의 행을 읽는 길이었다). "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
+            noteList( listLine, connection, "cursor above prefix", "k/", "l/1", 5, SortOrder::Descending );
+            noteList( listLine, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
             noteList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
             noteList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
+            // 오름차순도 같다 — 커서가 접두어 범위 아래면 커서가 없는 것과 같고(예전 메모리는 빈 결과였다), 범위 위면 빈 결과다. "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
+            noteList( listLine, connection, "cursor below prefix up", "k/", "a", 5, SortOrder::Ascending );
+            noteList( listLine, connection, "cursor above prefix up", "k/", "l/1", 5, SortOrder::Ascending );
+            noteList( listLine, connection, "cursor just above prefix up", "k/", "k0", 5, SortOrder::Ascending );
+            // 개수 · 키 길이 상한은 읽기 입구에서 거절한다(자르지 않는다)
+            noteList( listLine, connection, "at cap", "k/", "", OnlineLimit::kMaxListPage, SortOrder::Ascending );
+            noteList( listLine, connection, "over cap", "k/", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending );
+            noteList( listLine, connection, "long cursor", "k/", string( static_cast<size_t>( OnlineLimit::kMaxKeySize ) + 1, 'x' ), 5, SortOrder::Descending );
             noteList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
 
             // 키 규칙은 DB 에 닿기 전에 거른다.
@@ -298,6 +309,7 @@ namespace
 
 SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )
 {
+    SW_EXPECT_LOG( "ServiceRecordReader.QueryOutOfLimit" ); // 시나리오의 "over cap" · "long cursor" 가 읽기 입구에서 거절되며 한 번 남긴다
     MemoryServiceDatabase database;
     MemoryServiceStore    memory{ &database };
     vector<string>        listMemoryLine;
@@ -428,6 +440,9 @@ namespace
             digest = listDigest( connection, "q/4", 10, SortOrder::Descending );
             put( connection, "q/5", "5" ); // 커서 뒤
             recordGuardedCommit( listLine, connection, "inserted after cursor", "q/4", 10, SortOrder::Descending, digest, "" );
+
+            // 읽을 수 없는 질의(개수가 상한 위)는 조건으로도 걸 수 없다 — 읽기 입구와 같은 판정이다
+            recordGuardedCommit( listLine, connection, "range over cap", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending, 0, "z/f" );
             return listLine;
         }
     };
@@ -442,9 +457,10 @@ SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeout
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
     { listMemoryLine = ServiceRangeParity::runScenario( connection ); } ) );
     // 어긋난 쓰기 번호(`ServiceCommitResponse::_conflictIndex`)는 먼저 건 범위 조건의 번호 0 이다.
-    const vector<string> listExpected{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
-                                       "past the page: 0 -1", "updated: 2 0", "erased: 2 0", "inserted before cursor: 2 0",
-                                       "inserted after cursor: 0 -1" };
+    vector<string> listExpected{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
+                                 "past the page: 0 -1", "updated: 2 0", "erased: 2 0", "inserted before cursor: 2 0",
+                                 "inserted after cursor: 0 -1" };
+    ServiceStoreParity::addLine( listExpected, "range over cap", ServiceStoreResult::Invalid, -1 ); // 읽을 수 없는 질의는 조건으로도 걸 수 없다
     SW_REQUIRE_EQUAL( listExpected.size(), listMemoryLine.size() );
     for ( size_t index = 0; index < listExpected.size(); ++index )
     {

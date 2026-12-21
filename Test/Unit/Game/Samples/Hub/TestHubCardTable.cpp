@@ -207,12 +207,12 @@ SW_TEST_CASE( HubCardTableTest, SeatViewHidesTheOtherHand )
         SW_REQUIRE_EQUAL( size_t( 7 ), view._listHandCardID.size() );
         for ( const uint16 cardID : view._listHandCardID )
         {
-            SW_EXPECT_TRUE( game.getHand( seat ).containsID( cardID ) );
-            SW_EXPECT_FALSE( game.getHand( 1 - seat ).containsID( cardID ) );
+            SW_EXPECT_TRUE( game.getHand( seat ).findIndexByID( cardID ).has_value() );
+            SW_EXPECT_FALSE( game.getHand( 1 - seat ).findIndexByID( cardID ).has_value() );
         }
         for ( const uint16 cardID : view._listPlayableCardID )
         {
-            SW_EXPECT_TRUE( game.getHand( seat ).containsID( cardID ) );
+            SW_EXPECT_TRUE( game.getHand( seat ).findIndexByID( cardID ).has_value() );
         }
         SW_EXPECT_EQUAL( 7, view._opponentCardCount );
         SW_EXPECT_EQUAL( game.getTopCard()._id, view._topCardID );
@@ -249,7 +249,7 @@ SW_TEST_CASE( HubCardTableTest, MatgoSeatViewHidesTheOtherHand )
         SW_EXPECT_EQUAL( 10, view._opponentCardCount );
         for ( const uint16 cardID : view._listHandCardID )
         {
-            SW_EXPECT_TRUE( game.getPlayer( seat )._hand.containsID( cardID ) );
+            SW_EXPECT_TRUE( game.getPlayer( seat )._hand.findIndexByID( cardID ).has_value() );
             SW_EXPECT_FALSE( Util::containsCardID( view._listTableCardID, cardID ) );
         }
         for ( const Card& card : game.getPlayer( 1 - seat )._hand.getCards() )

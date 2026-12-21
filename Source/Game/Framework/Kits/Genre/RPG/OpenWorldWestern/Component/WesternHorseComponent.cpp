@@ -176,14 +176,14 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        // 좌석 레지스트리에서 이 말의 좌석만 고른다. 내리기는 레지스트리를 바꾸지 않지만, 내린 탑승자를 먼저 모은 뒤에 내린다.
+        // 이 말 오브젝트의 좌석만 훑는다(씬 전체 좌석을 보지 않는다). 내린 탑승자를 먼저 모은 뒤에 내린다.
         vector<GameObjectHandle> listRider;
-        for ( const VehicleSeatComponent* pSeat : pManager->getComponentRegistry().getAll<VehicleSeatComponent>() )
+        pOwner->forEachComponentOfType<VehicleSeatComponent>(
+            [&listRider]( VehicleSeatComponent* pSeat )
         {
-            const bool bOwnerRiderSeat = pSeat != nullptr && pSeat->getOwner() == pOwner && pSeat->isFree() == false;
-            if ( bOwnerRiderSeat )
+            if ( pSeat->isFree() == false )
                 listRider.push_back( pSeat->getOccupant() );
-        }
+        } );
         for ( const GameObjectHandle& rider : listRider )
         {
             GameObject*    pRider     = pManager->resolveGameObject( rider );
@@ -201,8 +201,8 @@ namespace sw
         const VehicleSeatComponent* pSeat = _driverSeat.isValid() ? pManager->resolveComponent( _driverSeat ) : nullptr;
         if ( pSeat == nullptr || pSeat->isDriverSeat() == false )
         {
-            // 좌석 등록부 훑기는 처음 한 번(좌석이 사라지면 다시)이다 — 말마다 매 틱 훑지 않는다.
-            pSeat = VehicleSeatComponent::findDriverSeat( *pManager, getOwner() );
+            // 말 오브젝트의 컴포넌트 훑기는 처음 한 번(좌석이 사라지면 다시)이다 — 매 틱 훑지 않는다.
+            pSeat = VehicleSeatComponent::findDriverSeat( getOwner() );
             if ( pSeat != nullptr )
                 _driverSeat = TComponentHandle<VehicleSeatComponent>{ pSeat };
         }

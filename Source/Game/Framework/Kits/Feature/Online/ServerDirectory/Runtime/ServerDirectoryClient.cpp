@@ -8,23 +8,10 @@
 
 namespace sw
 {
-    ServerDirectoryClient::ServerDirectoryClient()
-        : _lastStatus{}
-        , _statusRevision{ 0 }
-    {
-    }
-
-    void ServerDirectoryClient::onCallSucceeded( ServerDirectoryMethod::GetStatus, const OnlineNoBody& request, const ServerDirectoryStatus& reply )
-    {
-        (void)request;
-        _lastStatus = reply;
-        ++_statusRevision;
-    }
-
     void ServerDirectoryClient::onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body )
     {
-        _lastStatus = body;
-        ++_statusRevision;
+        // 상태는 호출 응답 콜백이 받아 쓴다. 푸시는 보관하지 않는다.
+        (void)body;
     }
 } // namespace sw
 

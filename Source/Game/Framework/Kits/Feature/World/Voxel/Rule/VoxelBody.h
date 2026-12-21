@@ -57,9 +57,12 @@ namespace sw
      *          한 걸음이 `_maxStep` 보다 길면 잘게 나눕니다. 그러면 몸이 한 걸음에 반 블록 넘게 움직이지 않으므로 얇은 블록을 뚫지 않습니다.
      *          물(단단하지 않은 블록 중 `water`)에서는 중력이 약해지고 점프가 헤엄이 됩니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API VoxelBody
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 몸이 설 수 있는 좌표 성분의 절댓값 상한(m)입니다. 블록 좌표의 int32 변환이 정의되고 float 이 블록 안을 가르는 범위다. */
         static constexpr float32 kMaxCoordinate = 1.0e6f;
 
@@ -88,12 +91,10 @@ namespace sw
         /** @brief 몸 위치 @p position 이 단단한 블록과 겹치면 true 입니다. */
         bool isBlockedAt( const VoxelWorld& world, const float3& position ) const;
 
-        const float3&            getPosition() const { return _position; }
-        const float3&            getVelocity() const { return _velocity; }
-        float3                   getEyePosition() const { return float3{ _position._x, _position._y + _settings._eyeHeight, _position._z }; }
-        bool                     isOnGround() const { return _bOnGround != SW_FALSE; }
-        bool                     isInWater() const { return _bInWater != SW_FALSE; }
-        const VoxelBodySettings& getSettings() const { return _settings; }
+        const float3& getPosition() const { return _position; }
+        float3        getEyePosition() const { return float3{ _position._x, _position._y + _settings._eyeHeight, _position._z }; }
+        bool          isOnGround() const { return _bOnGround != SW_FALSE; }
+        bool          isInWater() const { return _bInWater != SW_FALSE; }
 
     private:
         void integrate( const VoxelWorld& world, const float3& wishDirection, bool bJump, bool bSprint, float32 deltaTime );
@@ -101,11 +102,13 @@ namespace sw
         [[nodiscard]] bool moveAxis( const VoxelWorld& world, int32 axis, float32 delta );
 
     private:
+        PROPERTY( Transient )
         VoxelBodySettings _settings;
         float3            _position;
-        float3            _velocity;
-        VoxelBlockIndex   _waterBlock;
-        uint8             _bOnGround;
-        uint8             _bInWater;
+        PROPERTY( Transient )
+        float3          _velocity;
+        VoxelBlockIndex _waterBlock;
+        uint8           _bOnGround;
+        uint8           _bInWater;
     };
 } // namespace sw

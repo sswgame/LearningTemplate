@@ -114,6 +114,18 @@ namespace sw
         uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
         PROPERTY()
         uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 부적을 모두 끼거나 벗는다
+
+        /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
+        void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued )
+        {
+            _bJumpPressed   = static_cast<uint8>( _bJumpPressed | queued._bJumpPressed );
+            _bDashPressed   = static_cast<uint8>( _bDashPressed | queued._bDashPressed );
+            _bAttackPressed = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
+            _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
+            _bUsePressed    = static_cast<uint8>( _bUsePressed | queued._bUsePressed );
+            _bFlaskPressed  = static_cast<uint8>( _bFlaskPressed | queued._bFlaskPressed );
+            _bCharmPressed  = static_cast<uint8>( _bCharmPressed | queued._bCharmPressed );
+        }
     };
 
     /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaDuelist::make`)을 받아 세운다. */
@@ -393,11 +405,6 @@ namespace sw
         MetroidvaniaPhase _phase{ MetroidvaniaPhase::Explore };
 
     private:
-        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CameraFocusPort final : ICameraFocusSource
-        {
-            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
-        };
-        CameraFocusPort _cameraFocusPort;
+        CameraFocusPort<MetroidvaniaGameModeComponent> _cameraFocusPort;
     };
 } // namespace sw

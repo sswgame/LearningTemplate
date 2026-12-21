@@ -20,6 +20,7 @@ namespace sw
 {
     class GameObjectManager;
     class INetMessageHandler;
+    class INetPeers;
     struct NetLinkValue;
     class SceneIterationKey;
 
@@ -67,6 +68,24 @@ namespace sw
          * @details 등록은 이 바탕이 쥐고 `onEndPlay` 에서 푼다. 파생의 처리기 멤버가 먼저 사라져도 `onEndPlay` 가 그보다 앞서 불린다.
          */
         void startSession( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName );
+        /**
+         * @brief 서버 · 클라이언트 처리기 한 쌍을 역할에 맞게 `initialize( pPeers, &manager, key )` 하고 `startSession` 으로 답니다(페어드 애니메이션 · 시퀀스).
+         * @details 두 처리기의 `initialize` 인자가 같아야 컴파일된다. 링크 안의 창구는 @p pPeers 로 받는다(이 헤더는 `NetLinkValue` 를 모른다).
+         */
+        template <class Server, class Client>
+        void startReplicationSession( const NetLinkValue& link, INetPeers* pPeers, GameObjectManager& manager, const SceneIterationKey& key, Server& server, Client& client, const utf8* pSessionName )
+        {
+            if ( isServer() )
+            {
+                server.initialize( pPeers, &manager, key );
+                startSession( link, server, pSessionName );
+            }
+            else
+            {
+                client.initialize( pPeers, &manager, key );
+                startSession( link, client, pSessionName );
+            }
+        }
         /** @brief 누적 셈을 전역 세션의 복제 표(프로파일러의 `replicas=`)에 올립니다. 이 월드의 링크가 전역 세션의 창구가 아니면(가상 서버 하니스의 월드) 올리지 않는다. */
         void reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const;
 

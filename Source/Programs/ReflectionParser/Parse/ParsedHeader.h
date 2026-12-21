@@ -92,11 +92,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief `Min` · `Max` 에 적은 글 그대로입니다. 숫자 하나이거나, 쉼표로 나눈 숫자 · 필드 이름(`-_halfSize`) 목록입니다.
-     * @details 숫자 하나면 인스펙터 범위(`_minRange` 등)로도 쓰입니다. 같은 타입의 필드 하나면 인스펙터가 그 필드를 읽는 함수(`_pReadMinRange`)로 씁니다.
-     *          목록 꼴과 바깥 타입의 필드는 레이아웃 스키마만 씁니다.
-     */
     /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
     enum class RangeTermKind : uint8
     {
@@ -117,6 +112,11 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 7;
     };
 
+    /**
+     * @brief `Min` · `Max` 에 적은 글 그대로입니다. 숫자 하나이거나, 쉼표로 나눈 숫자 · 필드 이름(`-_halfSize`) 목록입니다.
+     * @details 숫자 하나면 인스펙터 범위(`_minRange` 등)로도 쓰입니다. 같은 타입의 필드 하나면 인스펙터가 그 필드를 읽는 함수(`_pReadMinRange`)로 씁니다.
+     *          목록 꼴과 바깥 타입의 필드는 레이아웃 스키마만 씁니다.
+     */
     struct ParsedRangeExpr
     {
         string _text;

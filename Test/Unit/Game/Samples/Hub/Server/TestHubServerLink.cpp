@@ -21,7 +21,7 @@ namespace
     /** @brief 서버가 받은 원격 호출 통계를 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     const RemoteCallStats& readRemoteCallStats( const HubServerLink& server )
     {
-        return test::ReflectedFieldRead::readReference<RemoteCallServer>( server, "_remoteCalls" ).getStats();
+        return test::ReflectedFieldRead::readReference<RemoteCallStats>( test::ReflectedFieldRead::readReference<RemoteCallServer>( server, "_remoteCalls" ), "_stats" );
     }
 } // namespace
 

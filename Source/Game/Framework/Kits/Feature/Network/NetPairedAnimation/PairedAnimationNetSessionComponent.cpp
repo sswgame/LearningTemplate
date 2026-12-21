@@ -58,12 +58,7 @@ namespace sw
 
     void PairedAnimationNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        if ( isServer() )
-            _server.initialize( link._pPeers, &manager, key );
-        else
-            _client.initialize( &manager, key );
-        INetMessageHandler& handler = isServer() ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
-        startSession( link, handler, "Paired animation" );
+        startReplicationSession( link, link._pPeers, manager, key, _server, _client, "Paired animation" );
     }
 
     void PairedAnimationNetSessionComponent::reportPairedAnimationStats()

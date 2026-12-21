@@ -136,7 +136,7 @@ namespace sw
     void AdventureAvatarComponent::updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        showWorld( director, manager );
+        drawFrame( std::tie( _cubeViews, _sphereViews ), manager, &AdventureAvatarComponent::showWorld, director, manager );
     }
 
     void AdventureAvatarComponent::submitInput( const GameModeInput& input, AdventureGameModeComponent& director )
@@ -152,8 +152,6 @@ namespace sw
         const GameStateComponent* const     pState   = GameStateComponent::findOnOwner( director );
         if ( pRegions == nullptr || pState == nullptr )
             return;
-        _cubeViews.begin();
-        _sphereViews.begin();
         for ( const AdventureRegionDef& region : pRegions->getAll() )
         {
             showBorder( region, manager );
@@ -172,8 +170,6 @@ namespace sw
         showElements( director, manager );
         const float2& position = director.getPlayerPosition();
         (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, _playerHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
-        _cubeViews.end( manager );
-        _sphereViews.end( manager );
     }
 
     void AdventureAvatarComponent::showElements( const AdventureGameModeComponent& director, GameObjectManager& manager )

@@ -51,14 +51,14 @@ namespace sw::editor
             {
                 if ( pKey == nullptr )
                     return string();
-                // 한 그룹의 행은 수천이 될 수 있다(원문이 바뀔 때마다 센다) — 집합으로 한 번 훑어 N^2 비교를 피한다. 처음 겹친 값을 돌려준다.
-                unordered_set<string> uniqueValue;
+                // 행마다 앞 값들을 훑으면 그룹의 행 수의 제곱이다(원문을 고칠 때마다 돈다). 값은 문서가 든 글이라 복사하지 않는다.
+                unordered_set<string_view> uniqueValue;
+                uniqueValue.reserve( group._listRow.size() );
                 for ( const int32 rowIndex : group._listRow )
                 {
-                    const string* pValue = document.findCellValue( rowIndex, *pKey );
-                    if ( pValue == nullptr || pValue->empty() )
-                        continue;
-                    if ( uniqueValue.insert( *pValue ).second == false )
+                    const string* pValue    = document.findCellValue( rowIndex, *pKey );
+                    const bool    bHasValue = pValue != nullptr && pValue->empty() == false;
+                    if ( bHasValue && uniqueValue.insert( string_view{ *pValue } ).second == false )
                         return *pValue;
                 }
                 return string();
@@ -196,6 +196,22 @@ namespace sw::editor
         }
     }
 
+    void CatalogVisibleRows::sync( const CatalogDocument& document, string_view filter )
+    {
+        const bool bSame = _pDocument == &document && _generation == document.getGeneration() && string_view{ _filter } == filter;
+        if ( bSame )
+            return;
+        _pDocument                                      = &document;
+        _generation                                     = document.getGeneration();
+        _filter                                         = string{ filter };
+        const vector<CatalogDocument::Group>& listGroup = document.getGroups();
+        _listGroupRow.resize( listGroup.size() );
+        for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
+        {
+            document.collectVisibleRows( listGroup[groupIndex], filter, _listGroupRow[groupIndex] );
+        }
+    }
+
     void CatalogDocument::setError( const Error& error )
     {
         _error = toString( error );
@@ -238,12 +254,13 @@ namespace sw::editor
             pGroup->_listRow.push_back( rowIndex );
             for ( const CatalogXMLAttribute& attribute : row._listAttribute )
             {
-                VectorUtil::addUnique( pGroup->_listColumn, attribute._name );
+                pGroup->_listColumn.push_back( attribute._name ); // 겹침은 아래서 한 번에 거른다(행마다 열을 훑으면 행 x 열 제곱이다)
             }
             _inheritance.collectInheritedColumns( row, pGroup->_listColumn ); // 물려받은 칸도 보이고 고칠 수 있어야 한다
         }
         for ( Group& group : _listGroup )
         {
+            (void)VectorUtil::removeRepeated<unordered_set<string>>( group._listColumn );                                                // 처음 나온 순서를 지킨다
             group._duplicateID = CatalogDocumentInternal::findDuplicateID( *this, group, _inheritance.findKeyAttribute( group._name ) ); // 그리기마다 세면 행 수의 제곱이다 — 원문이 바뀔 때만 센다
         }
     }

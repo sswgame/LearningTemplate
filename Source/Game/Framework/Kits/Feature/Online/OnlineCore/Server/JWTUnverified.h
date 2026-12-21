@@ -76,7 +76,6 @@ namespace sw
         JWTVerified( const JWTVerified& )            = delete;
         JWTVerified& operator=( const JWTVerified& ) = delete;
 
-        const string& getKeyID() const { return _keyID; }
         /**
          * @brief 본문의 뿌리 객체입니다. 이름이 정해진 클레임은 리플렉션 구조체로 읽고(`JSONFields::readExternal`), 설정이 고른 경로(로그인 주체)는 `JSONValue::findPathText` 로 읽는다.
          * @details 값은 이 객체가 쥔 문서를 가리킨다. 이 객체보다 오래 쓰지 않는다.
@@ -91,11 +90,10 @@ namespace sw
 
     private:
         friend class JWTUnverified;
-        JWTVerified( unique_ptr<JSONDocument> payload, string keyID );
+        explicit JWTVerified( unique_ptr<JSONDocument> payload );
 
     private:
         unique_ptr<JSONDocument> _payload;
-        string                   _keyID;
     };
 } // namespace sw
 
@@ -160,7 +158,6 @@ namespace sw
         /** @brief JWKS 문자열(`{"keys":[…]}`)로 키를 교체합니다. RSA(n, e)와 EC P-256(x, y) 서명 키만 읽고 다른 키는 건너뜁니다. 읽은 키가 하나도 없으면 false 를 반환하고 이전 키를 그대로 둡니다. */
         [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, UnixMilliseconds now );
         const NetPublicKey* findKey( string_view keyID ) const;
-        int32               getKeyCount() const { return static_cast<int32>( _listEntry.size() ); }
         UnixMilliseconds    getFetchedAt() const { return _fetchedAt; }
         bool                hasKeys() const { return _listEntry.empty() == false; }
 

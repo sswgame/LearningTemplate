@@ -143,11 +143,6 @@ namespace sw
         uint8 _bRatioResyncPending : 1; ///< 풀 반환 뒤 첫 틱이 비율을 체력 원천에서 다시 읽는다
 
     private:
-        /** @brief 체력 변화 계약을 주인의 `onHealthChanged` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct HealthListenerPort final : IHealthListener
-        {
-            void onHealthChanged( const HealthChangedEvent& event ) override;
-        };
-        HealthListenerPort _healthListenerPort;
+        HealthListenerPort<HealthBarComponent> _healthListenerPort; ///< `REFLECT_INTERFACE` 포트
     };
 } // namespace sw

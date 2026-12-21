@@ -134,12 +134,7 @@ namespace sw
             return;
         // 카메라 이동과 확대는 리그(PostPhysics)가 읽는다. 여기서는 속도, 일시정지, 명령을 처리한다. 키는 입력 맵이 정한다.
         // 거절은 디렉터가 알린다.
-        if ( inputMap.wasActionTriggered( _pauseAction ) )
-            (void)director.submitTimeInput( GameSpeedCommand::TogglePause );
-        if ( inputMap.wasActionTriggered( _fasterAction ) )
-            (void)director.submitTimeInput( GameSpeedCommand::Faster );
-        if ( inputMap.wasActionTriggered( _slowerAction ) )
-            (void)director.submitTimeInput( GameSpeedCommand::Slower );
+        inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.getMatch().logStatus();
         if ( director.isLocalPlayerHuman() && director.isMatchEnded() == false )

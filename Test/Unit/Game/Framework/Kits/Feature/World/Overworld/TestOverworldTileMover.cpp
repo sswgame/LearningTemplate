@@ -9,6 +9,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldTileMover )
 
@@ -16,6 +17,11 @@ using namespace sw;
 
 namespace
 {
+    constexpr const utf8* kSettingsField = "_settings"; ///< `OverworldTileMover::_settings` 의 `PROPERTY( Transient )` 칸
+
+    /** @brief 이동기가 쓰는 설정의 사본입니다. */
+    OverworldTileMoverRules getSettings( const OverworldTileMover& mover ) { return test::ReflectedFieldRead::readReference<OverworldTileMoverRules>( mover, kSettingsField ); }
+
     /** @brief 가운데에 선 폰과 모두 걸을 수 있는 5 x 5 맵입니다. */
     struct OverworldFixture
     {
@@ -177,7 +183,7 @@ SW_TEST_CASE( OverworldTileMoverTest, InteractWinsOverMoveAndIsConsumedOnce )
 SW_TEST_CASE( OverworldTileMoverTest, ZeroStepTimeDoesNotLockTheWalker )
 {
     OverworldFixture        rig;
-    OverworldTileMoverRules settings = rig._mover.getSettings();
+    OverworldTileMoverRules settings = getSettings( rig._mover );
     settings._step            = Duration::zero();
     rig._mover.setSettings( settings );
     rig.push( 1.0f, 0.0f );
@@ -196,7 +202,7 @@ SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
     warp._targetTileY = 8;
     rig._map.setOrUpdateWarp( warp );
     rig._map.setEncounter( 3, 2, true );
-    OverworldTileMoverRules settings = rig._mover.getSettings();
+    OverworldTileMoverRules settings = getSettings( rig._mover );
     settings._encounterRate          = 1.0f;
     rig._mover.setSettings( settings );
 
@@ -226,7 +232,7 @@ SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod 
     SW_EXPECT_FALSE( rig._mover.consumeEncounterRequest() );
 
     OverworldFixture off;
-    OverworldTileMoverRules offRules = off._mover.getSettings();
+    OverworldTileMoverRules offRules = getSettings( off._mover );
     offRules._encounterRate          = 0.0f;
     off._mover.setSettings( offRules );
     off._map.setEncounter( 3, 2, true );

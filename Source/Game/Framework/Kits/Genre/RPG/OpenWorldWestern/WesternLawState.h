@@ -167,7 +167,6 @@ namespace sw
         const WesternPursuitDef* findPursuit( const hashed_string& regionID ) const;
         /** @brief 신고를 기다리는 목격자 수를 반환합니다. */
         int32 countPendingReports() const { return static_cast<int32>( _listPending.size() ); }
-        bool  isDisguised() const { return _bDisguised != SW_FALSE; }
         void  pollEvents( vector<WesternLawEvent>& outListEvent );
         /**
          * @brief 지역 기록(현상금, 수배, 안 보인 시간, 법이 보는지), 신고 대기(남은 시간까지), 다음 사건 번호, 변장을 씁니다. 카탈로그는 싣지 않습니다.

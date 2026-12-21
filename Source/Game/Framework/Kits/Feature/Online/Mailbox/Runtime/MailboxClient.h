@@ -31,7 +31,6 @@ namespace sw
         /** @brief 마지막 첫 페이지 목록에 그 뒤의 상태 변화를 반영한 것입니다. */
         const vector<MailView>& getMails() const { return _listMail; }
         int32                   countUnread() const;
-        uint32                  getRevision() const { return _revision; }
         /** @brief 받은 새 우편 알림을 꺼내는 창구입니다. 표는 클라이언트마다 한 곳만 받을 수 있습니다. */
         NotificationPoller<MailboxNewMail> acquireNewMailPoller() { return NotificationPoller<MailboxNewMail>{ _newMailBuffer }; }
 
@@ -50,6 +49,5 @@ namespace sw
     private:
         vector<MailView>                   _listMail;
         NotificationBuffer<MailboxNewMail> _newMailBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
-        uint32                             _revision;
     };
 } // namespace sw

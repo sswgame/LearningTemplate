@@ -14,6 +14,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -23,6 +24,12 @@ using namespace sw;
 
 namespace
 {
+    constexpr const utf8* kBodyVelocityField = "_velocity"; ///< `VoxelBody` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kBodySettingsField = "_settings"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+
+    const float3&            getVelocity( const VoxelBody& body ) { return test::ReflectedFieldRead::readReference<float3>( body, kBodyVelocityField ); }
+    const VoxelBodySettings& getSettings( const VoxelBody& body ) { return test::ReflectedFieldRead::readReference<VoxelBodySettings>( body, kBodySettingsField ); }
+
     /** @brief 올라온 청크에서 @p block 의 수를 셉니다(올라오지 않은 청크는 공기로 읽힌다). */
     uint32 countWorldBlocks( const VoxelWorld& world, VoxelBlockIndex block )
     {
@@ -643,7 +650,7 @@ SW_TEST_CASE( VoxelBodyTest, FallsOntoTheFloorAndStands )
     VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 2.0f );
     SW_EXPECT_TRUE( body.isOnGround() );
     SW_EXPECT_NEAR( 3.0f, body.getPosition()._y, 0.01f );
-    SW_EXPECT_NEAR( 0.0f, body.getVelocity()._y, 0.5f );
+    SW_EXPECT_NEAR( 0.0f, getVelocity( body )._y, 0.5f );
     SW_EXPECT_FALSE( body.isBlockedAt( rig._world, body.getPosition() ) );
 }
 
@@ -669,7 +676,7 @@ SW_TEST_CASE( VoxelBodyTest, JumpNeedsTheGroundAndClearsOneBlock )
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 5.5f, 3.5f, 5.5f } ); // 공중이다
     body.step( rig._world, float3{}, true, false, 1.0f / 60.0f );
-    SW_EXPECT_TRUE( body.getVelocity()._y <= 0.0f ); // 공중에서는 뛰지 못한다
+    SW_EXPECT_TRUE( getVelocity( body )._y <= 0.0f ); // 공중에서는 뛰지 못한다
 
     VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 1.0f );
     SW_REQUIRE_TRUE( body.isOnGround() );
@@ -695,9 +702,9 @@ SW_TEST_CASE( VoxelBodyTest, WallStopsOneAxisAndSlidesOnTheOther )
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 6.5f, 3.0f, 5.5f } );
     VoxelBodyTestUtil::run( body, rig._world, float3{ 0.7f, 0.0f, 0.7f }, false, 1.5f );
-    SW_EXPECT_TRUE( body.getPosition()._x < 8.0f - body.getSettings()._halfWidth + 0.01f );
+    SW_EXPECT_TRUE( body.getPosition()._x < 8.0f - getSettings( body )._halfWidth + 0.01f );
     SW_EXPECT_TRUE( body.getPosition()._x > 7.5f );
-    SW_EXPECT_NEAR( 0.0f, body.getVelocity()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, getVelocity( body )._x, 1.0e-3f );
     SW_EXPECT_TRUE( body.getPosition()._z > 7.0f ); // 벽을 따라 미끄러졌다
 }
 
@@ -720,7 +727,7 @@ SW_TEST_CASE( VoxelBodyTest, WaterSlowsAndJumpSwimsUp )
     body.setPosition( float3{ 5.5f, 10.0f, 5.5f } );
     VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 0.2f );
     SW_REQUIRE_TRUE( body.isInWater() );
-    SW_EXPECT_TRUE( body.getVelocity()._y >= -body.getSettings()._swimSpeed );
+    SW_EXPECT_TRUE( getVelocity( body )._y >= -getSettings( body )._swimSpeed );
 
     const float32 startY = body.getPosition()._y;
     VoxelBodyTestUtil::run( body, rig._world, float3{}, true, 1.0f );

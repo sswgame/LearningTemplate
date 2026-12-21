@@ -362,6 +362,11 @@ namespace sw
         const bool                  bMemoUsable     = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout;
         const bool                  bReuseResources = bMemoUsable && bSlotsChanged == false && memo._bindlessSerial == bindlessSerial;
         vector<WGPUBindGroupEntry>& listEntry       = _state._listScratchEntry;
+        // 버퍼 전체를 건다. 버퍼가 없으면 빈 버퍼다(안 걸린 자리가 읽는 값 — DX11 · GL 의 빈 뷰와 같다).
+        const auto makeWholeBufferEntry = [this]( uint32 binding, const WebGPUBufferRecord* pBuffer )
+        {
+            return pBuffer != nullptr ? Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes ) : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE );
+        };
         listEntry.clear();
         listEntry.reserve( pipeline._listBinding.size() );
         for ( size_t bindingIndex = 0; bindingIndex < pipeline._listBinding.size(); ++bindingIndex )
@@ -388,15 +393,10 @@ namespace sw
                     }
                 }
                 const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.find( entry._buffer ) : nullptr;
-                if ( pBuffer == nullptr )
-                {
-                    if ( index != kInvalidDescriptorIndex )
-                        diagnostics.reportDescriptorNotRegistered( "u", slot, index );
-                    // 셰이더가 쓰는 쓰기 자리를 엔진이 걸지 않았다 — 빈 버퍼에 쓴다. DX11 · GL 도 안 걸린 UAV 쓰기를 버린다(같은 결과).
-                    listEntry.push_back( Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE ) );
-                    continue;
-                }
-                listEntry.push_back( Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes ) );
+                if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
+                    diagnostics.reportDescriptorNotRegistered( "u", slot, index );
+                // 셰이더가 쓰는 쓰기 자리를 엔진이 걸지 않았으면 빈 버퍼에 쓴다. DX11 · GL 도 안 걸린 UAV 쓰기를 버린다(같은 결과).
+                listEntry.push_back( makeWholeBufferEntry( binding, pBuffer ) );
                 continue;
             }
             if ( binding >= wgpu::kSShift )
@@ -430,12 +430,11 @@ namespace sw
                     pBuffer = nullptr;
                 }
                 // 안 걸린 읽기 버퍼는 빈 버퍼다 — 셰이더는 PassCB 의 인덱스가 무효면 읽지 않는다(DX11 · GL 의 빈 SRV 와 같다).
-                listEntry.push_back( pBuffer != nullptr ? Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes )
-                                                        : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE ) );
+                listEntry.push_back( makeWholeBufferEntry( binding, pBuffer ) );
                 continue;
             }
             const uint32       slot       = binding - wgpu::kBShift;
-            WGPUBindGroupEntry groupEntry = Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE );
+            WGPUBindGroupEntry groupEntry = makeWholeBufferEntry( binding, nullptr );
             if ( slot == shaderslot::kRootConstantEmulationSlot )
             {
                 const bool bNeedSlice = constants.isDirty() || rootSlice._serial != _pDevice->getFrameSerial() || rootSlice._buffer == nullptr;
@@ -466,7 +465,7 @@ namespace sw
                 {
                     const bool bRenamed = pBuffer->_overrideSerial == _pDevice->getFrameSerial() && pBuffer->_overrideBuffer != nullptr;
                     groupEntry          = bRenamed ? Internal::makeBufferEntry( binding, pBuffer->_overrideBuffer, pBuffer->_overrideOffset, pBuffer->_sizeBytes )
-                                                   : Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes );
+                                                   : makeWholeBufferEntry( binding, pBuffer );
                 }
             }
             // 동적 오프셋 칸은 오프셋을 그룹 밖으로 뺀다 — 링 칸만 바뀐 그리기는 같은 그룹이다. 오프셋은 그룹 항목 오프셋과 같은 256 정렬이다(링 · 페이지가 맞춘다).

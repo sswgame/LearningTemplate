@@ -56,11 +56,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 7;
 
     private:
-        /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct HealthSourcePort final : IHealthSource
-        {
-            HealthReading getHealthReading() const override;
-        };
-        HealthSourcePort _healthSourcePort;
+        HealthSourcePort<RuleHealthViewComponent> _healthSourcePort; ///< `REFLECT_INTERFACE` 포트
     };
 } // namespace sw

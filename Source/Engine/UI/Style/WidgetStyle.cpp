@@ -79,18 +79,25 @@ namespace sw
 
             static const FieldRow& getRow( UIStyleField field ) { return kArrRow[field]; }
 
+            /** @brief 수치 줄의 성분을 @p outArr 앞쪽에 읽습니다(성분 수 0 이면 아무것도 읽지 않는다). */
+            static void loadComponents( const WidgetStyle& style, const FieldRow& row, float32 ( &outArr )[WidgetStyle::kComponentCount] )
+            {
+                std::memcpy( outArr, reinterpret_cast<const uint8*>( &style ) + row._offset, row._componentCount * sizeof( float32 ) );
+            }
+
             static bool isSameFont( const FontDesc& lhs, const FontDesc& rhs ) { return lhs._family == rhs._family && lhs._weight == rhs._weight && lhs._slant == rhs._slant; }
 
             /** @brief 필드 하나의 값이 같으면 true 입니다. 수치 필드는 표의 성분을 하나씩 견줍니다(`float4 ==` 와 같은 성분별 `==`). */
             static bool isSameValue( const WidgetStyle& lhs, const WidgetStyle& rhs, UIStyleField field )
             {
-                const uint32 componentCount = getRow( field )._componentCount;
+                const FieldRow& row            = getRow( field );
+                const uint32    componentCount = row._componentCount;
                 if ( componentCount > 0 )
                 {
                     float32 arrLeft[WidgetStyle::kComponentCount]{};
                     float32 arrRight[WidgetStyle::kComponentCount]{};
-                    lhs.readComponents( field, arrLeft );
-                    rhs.readComponents( field, arrRight );
+                    loadComponents( lhs, row, arrLeft );
+                    loadComponents( rhs, row, arrRight );
                     for ( uint32 component = 0; component < componentCount; ++component )
                     {
                         if ( arrLeft[component] != arrRight[component] )
@@ -124,11 +131,8 @@ namespace sw
 
     void WidgetStyle::readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const
     {
-        const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
-        if ( componentCount == 0 )
-            return;
-        const uint8* pBase = reinterpret_cast<const uint8*>( this );
-        std::memcpy( outArr, pBase + WidgetStyleInternal::getRow( field )._offset, componentCount * sizeof( float32 ) );
+        if ( field < UIStyleField::Count )
+            WidgetStyleInternal::loadComponents( *this, WidgetStyleInternal::getRow( field ), outArr );
     }
 
     void WidgetStyle::writeComponents( UIStyleField field, const float32 ( &arr )[kComponentCount] )
@@ -142,11 +146,12 @@ namespace sw
 
     void WidgetStyle::copyFieldFrom( const WidgetStyle& source, UIStyleField field )
     {
-        if ( UIStyleFieldTable::getComponentCount( field ) > 0 )
+        const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
+        if ( componentCount > 0 )
         {
-            float32 arrComponent[kComponentCount]{};
-            source.readComponents( field, arrComponent );
-            writeComponents( field, arrComponent );
+            // 두 값이 같은 형식이라 같은 오프셋이다 — 성분 배열을 거치지 않고 표를 한 번만 읽어 옮긴다.
+            const size_t offset = WidgetStyleInternal::getRow( field )._offset;
+            std::memcpy( reinterpret_cast<uint8*>( this ) + offset, reinterpret_cast<const uint8*>( &source ) + offset, componentCount * sizeof( float32 ) );
         }
         else if ( field == UIStyleField::Font )
         {

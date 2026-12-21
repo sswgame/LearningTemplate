@@ -48,7 +48,7 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                writer.addLine( "interactor", pOwner != nullptr ? string( pOwner->getName().c_str() ) : string( "none (no interactor in the active scene)" ) );
+                writer.addLine( "interactor", pOwner != nullptr ? pOwner->getName().view() : string_view( "none (no interactor in the active scene)" ) );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - 1 ); // 첫 줄(interactor)을 뺀 몫
                 const ComponentRegistry& registry = pManager->getComponentRegistry();
                 for ( const InteractableComponent* pInteractable : registry.getAll<InteractableComponent>() )

@@ -8,8 +8,9 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTurnRelay )
 
@@ -23,6 +24,8 @@ namespace
     {
         static constexpr uint64 kTokenSeed      = 1234;
         static constexpr uint64 kFirstPrincipal = 1000; ///< 클라이언트 순번 n 의 계정은 이 값 + n 이다. 계정 없는 연결은 방을 만들지 못한다
+
+        static constexpr const utf8* kTokenField = "_token";
 
         struct Client
         {
@@ -88,6 +91,8 @@ namespace
         }
 
         [[nodiscard]] TurnRelayClient& relay( int32 index ) { return _listClient[static_cast<size_t>( index )]->_relay; }
+        /** @brief 클라이언트 @p index 가 받아 둔 토큰입니다(`TurnRelayClient::_token` 의 `PROPERTY( Transient )` 칸). */
+        [[nodiscard]] uint64 getToken( int32 index ) { return test::ReflectedFieldRead::read<uint64>( relay( index ), kTokenField ); }
 
         [[nodiscard]] static vector<TurnRelayEvent> pollAll( TurnRelayClient& client )
         {
@@ -146,8 +151,8 @@ SW_TEST_CASE_F( TurnRelayTest, RoomStartsWhenFull )
     SW_EXPECT_EQUAL( relay( 1 ).getSeat(), 1 );
     SW_EXPECT_TRUE( relay( 0 ).isStarted() );
     SW_EXPECT_TRUE( relay( 1 ).isStarted() );
-    SW_EXPECT_NOT_EQUAL( relay( 0 ).getToken(), relay( 1 ).getToken() );
-    SW_EXPECT_NOT_EQUAL( relay( 0 ).getToken(), uint64{ 0 } );
+    SW_EXPECT_NOT_EQUAL( getToken( 0 ), getToken( 1 ) );
+    SW_EXPECT_NOT_EQUAL( getToken( 0 ), uint64{ 0 } );
 
     const vector<TurnRelayEvent> listEvent = pollAll( relay( 0 ) );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 2 } );
@@ -179,11 +184,11 @@ SW_TEST_CASE_F( TurnRelayTest, SeatChoiceAndFullRoom )
 SW_TEST_CASE_F( TurnRelayTest, ConnectionHoldsOneSeat )
 {
     startRoom();
-    const uint64 token = relay( 0 ).getToken();
+    const uint64 token = getToken( 0 );
     relay( 0 ).join( 7 );
     poll();
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), 0 );
-    SW_EXPECT_EQUAL( relay( 0 ).getToken(), token );
+    SW_EXPECT_EQUAL( getToken( 0 ), token );
 
     (void)pollAll( relay( 0 ) );
     relay( 0 ).join( 99 );
@@ -202,7 +207,7 @@ SW_TEST_CASE_F( TurnRelayTest, JoiningAnotherRoomForgetsTheOldRoomsState )
     relay( 0 ).join( 99 );
     SW_EXPECT_FALSE( relay( 0 ).isStarted() );
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), -1 );
-    SW_EXPECT_EQUAL( relay( 0 ).getToken(), uint64{ 0 } );
+    SW_EXPECT_EQUAL( getToken( 0 ), uint64{ 0 } );
     SW_EXPECT_TRUE( relay( 0 ).getActions().empty() );
 }
 
@@ -345,7 +350,7 @@ SW_TEST_CASE_F( TurnRelayTest, SeatsCannotBeStolen )
     _serverPeers.connect( 3, kFirstPrincipal ); // 자리 0(연결 0)과 같은 계정
     TurnJoinBody stolenJoin;
     stolenJoin._roomID = 7;
-    stolenJoin._token  = relay( 0 ).getToken();
+    stolenJoin._token  = getToken( 0 );
 
     stolenJoin._generation = _server.findRoom( 7 )->_generation;
     NetMessageWriter writer;
@@ -367,10 +372,10 @@ SW_TEST_CASE_F( TurnRelayTest, TokenReturnsTheSeatOnlyToItsPrincipal )
     _serverPeers.connect( 1, 22 );
     poll();
     SW_REQUIRE_TRUE( relay( 0 ).isStarted() );
-    SW_EXPECT_TRUE( ( relay( 0 ).getToken() >> 32 ) != 0 || ( relay( 1 ).getToken() >> 32 ) != 0 ); // 64 비트를 다 쓴다
+    SW_EXPECT_TRUE( ( getToken( 0 ) >> 32 ) != 0 || ( getToken( 1 ) >> 32 ) != 0 ); // 64 비트를 다 쓴다
     TurnJoinBody join;
     join._roomID     = 7;
-    join._token      = relay( 0 ).getToken();
+    join._token      = getToken( 0 );
     join._generation = _server.findRoom( 7 )->_generation;
     _serverPeers.drop( 0 );
     _server.onConnectionClosed( 0, NetDisconnectReason::Remote );
@@ -833,7 +838,7 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LateMessagesOfThePreviousRoomAreIgnored )
     poll();
     SW_EXPECT_TRUE( takeLastReason( relay( 1 ) ) == TurnRejectReason::RoomClosed );
     SW_EXPECT_EQUAL( relay( 1 ).getSeat(), -1 );
-    SW_EXPECT_EQUAL( relay( 1 ).getToken(), uint64{ 0 } );
+    SW_EXPECT_EQUAL( getToken( 1 ), uint64{ 0 } );
     relay( 1 ).join( 7 );
     poll();
     SW_EXPECT_TRUE( takeLastReason( relay( 1 ) ) == TurnRejectReason::RoomFull );

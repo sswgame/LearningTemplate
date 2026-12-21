@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -65,6 +66,8 @@ namespace sw::editor
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listIssue{}
+        , _listDrawnWire{}
+        , _uniqueLinkedPin{}
         , _session{}
         , _formFrom{}
         , _formTo{}
@@ -235,6 +238,7 @@ namespace sw::editor
         }
 
         drawComments();
+        resolveWires();
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
         {
             drawNode( node );
@@ -244,19 +248,11 @@ namespace sw::editor
                 node._bPlaced = true;
             }
         }
-        for ( const GimmickGraphWire& wire : _model.getWires() )
+        for ( const DrawnWire& wire : _listDrawnWire )
         {
-            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
-            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( wire._toNode );
-            if ( pFromKind == nullptr || pToKind == nullptr )
-                continue;
-            const optional<uint32> outPort = pFromKind->findOutput( hashed_string( wire._fromPort ) );
-            const optional<uint32> inPort  = pToKind->findInput( hashed_string( wire._toPort ) );
-            if ( outPort.has_value() == false || inPort.has_value() == false )
-                continue;
-            const ImVec4 color = wire._bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            ed::Link( EditorNodeGraphID::toLinkID( wire._graphID ), EditorNodeGraphID::toPinID( GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) ) ),
-                      EditorNodeGraphID::toPinID( GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) ) ), color, wire._bInvert ? 3.0f : 1.0f );
+            const bool   bInvert = wire._bInvert == SW_TRUE;
+            const ImVec4 color   = bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
+            ed::Link( EditorNodeGraphID::toLinkID( wire._graphID ), EditorNodeGraphID::toPinID( wire._fromPin ), EditorNodeGraphID::toPinID( wire._toPin ), color, bInvert ? 3.0f : 1.0f );
         }
 
         _nodeGraph.drawNodeIssues();
@@ -288,7 +284,7 @@ namespace sw::editor
                 {
                     const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
                     _nodeGraph.beginPin( pinID, EditorPinKind::Input );
-                    _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
+                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedPin, pinID ) );
                     ImGui::SameLine();
                     ImGui::TextUnformatted( pKind->_listInput[portIndex].c_str() );
                     _nodeGraph.endPin();
@@ -303,7 +299,7 @@ namespace sw::editor
                     _nodeGraph.beginPin( pinID, EditorPinKind::Output );
                     ImGui::TextUnformatted( pKind->_listOutput[portIndex].c_str() );
                     ImGui::SameLine();
-                    _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
+                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedPin, pinID ) );
                     _nodeGraph.endPin();
                 }
             }
@@ -325,24 +321,29 @@ namespace sw::editor
         return true;
     }
 
-    bool GimmickGraphPanel::isPinLinked( uint32 pinID ) const
+    void GimmickGraphPanel::resolveWires()
     {
-        const uint32 nodeID = GimmickGraphPanelInternal::decodeNode( pinID );
-        const uint32 port   = GimmickGraphPanelInternal::decodePort( pinID );
+        _listDrawnWire.clear();
+        _uniqueLinkedPin.clear();
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
-            const bool   bOutput  = GimmickGraphPanelInternal::isOutputPin( pinID );
-            const uint32 wireNode = bOutput ? wire._fromNode : wire._toNode;
-            if ( wireNode != nodeID )
+            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
+            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( wire._toNode );
+            if ( pFromKind == nullptr || pToKind == nullptr )
                 continue;
-            const GimmickNodeKind* pKind = _model.findKindByGraphID( nodeID );
-            if ( pKind == nullptr )
+            const optional<uint32> outPort = pFromKind->findOutput( hashed_string( wire._fromPort ) );
+            const optional<uint32> inPort  = pToKind->findInput( hashed_string( wire._toPort ) );
+            if ( outPort.has_value() == false || inPort.has_value() == false )
                 continue;
-            const optional<uint32> wirePort = bOutput ? pKind->findOutput( hashed_string( wire._fromPort ) ) : pKind->findInput( hashed_string( wire._toPort ) );
-            if ( wirePort.has_value() && static_cast<uint32>( *wirePort ) == port )
-                return true;
+            DrawnWire drawn{};
+            drawn._graphID = wire._graphID;
+            drawn._fromPin = GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) );
+            drawn._toPin   = GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) );
+            drawn._bInvert = wire._bInvert ? SW_TRUE : SW_FALSE;
+            _uniqueLinkedPin.insert( drawn._fromPin );
+            _uniqueLinkedPin.insert( drawn._toPin );
+            _listDrawnWire.push_back( drawn );
         }
-        return false;
     }
 
     void GimmickGraphPanel::handleCanvasInteractions()

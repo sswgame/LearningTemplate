@@ -47,17 +47,6 @@ namespace sw
         /** @brief 결승 표시를 보이거나 숨깁니다. */
         void setFinishShown( bool bShown );
 
-        int32            getPlace() const { return _place; }
-        int32            getRacerCount() const { return _racerCount; }
-        int32            getLap() const { return _lap; }
-        int32            getLapCount() const { return _lapCount; }
-        int32            getSpeed() const { return _speed; }
-        int32            getCountdown() const { return _countdown; }
-        WidgetVisibility getCountdownVisibility() const { return _countdownVisibility; }
-        WidgetVisibility getItemVisibility() const { return _itemVisibility; }
-        WidgetVisibility getWrongWayVisibility() const { return _wrongWayVisibility; }
-        WidgetVisibility getFinishVisibility() const { return _finishVisibility; }
-
     private:
         PROPERTY( DisplayName = "Place" )
         int32 _place{ 0 };

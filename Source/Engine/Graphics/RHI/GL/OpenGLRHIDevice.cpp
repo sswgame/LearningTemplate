@@ -84,7 +84,6 @@ namespace sw
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return false;
-        outBudget._scope = RHIMemoryScope::Device;
         if ( _bNvxMemoryInfo == SW_TRUE )
         {
             GLint totalKb{ 0 };
@@ -93,14 +92,11 @@ namespace sw
             glGetIntegerv( OpenGLRHIUtil::kGPUMemoryInfoCurrentAvailableNvx, &currentKb );
             if ( totalKb <= 0 )
                 return false;
-            const uint64 totalBytes    = static_cast<uint64>( totalKb ) * constant::memory::kBytesPerKilobyte;
-            const uint64 currentBytes  = currentKb > 0 ? static_cast<uint64>( currentKb ) * constant::memory::kBytesPerKilobyte : 0;
-            outBudget._budgetBytes     = totalBytes;
-            outBudget._availableBytes  = currentBytes;
-            outBudget._usageBytes      = totalBytes > currentBytes ? totalBytes - currentBytes : 0;
-            outBudget._bUsageKnown     = SW_TRUE;
-            outBudget._bBudgetKnown    = SW_TRUE;
-            outBudget._bAvailableKnown = SW_TRUE;
+            // 사용량은 총량에서 남은 양을 뺀 값이라 makeKnown 의 "예산 - 사용량" 이 드라이버가 답한 남은 양과 같다(총량을 넘는 남은 양은 총량으로 자른다).
+            const uint64 totalBytes   = static_cast<uint64>( totalKb ) * constant::memory::kBytesPerKilobyte;
+            const uint64 currentBytes = currentKb > 0 ? MathUtil::min( static_cast<uint64>( currentKb ) * constant::memory::kBytesPerKilobyte, totalBytes ) : 0;
+            const uint64 usedBytes    = totalBytes - currentBytes;
+            outBudget                 = RHIMemoryBudget::makeKnown( RHIMemoryScope::Device, usedBytes, usedBytes, totalBytes );
             return true;
         }
 
@@ -109,6 +105,7 @@ namespace sw
         glGetIntegerv( OpenGLRHIUtil::kTextureFreeMemoryAti, arrTextureFreeKb );
         if ( arrTextureFreeKb[0] <= 0 )
             return false;
+        outBudget._scope           = RHIMemoryScope::Device;
         outBudget._availableBytes  = static_cast<uint64>( arrTextureFreeKb[0] ) * constant::memory::kBytesPerKilobyte;
         outBudget._bAvailableKnown = SW_TRUE;
         return true;
@@ -812,18 +809,14 @@ namespace sw
                 glBindSampler( unit, 0 );
                 glBindTextureUnit( unit, 0 );
             }
-            glDeleteSamplers( 1, &_defaultSampler );
-            _defaultSampler = 0;
         }
-        if ( _materialSampler != 0 )
+        for ( uint32* pSampler : { &_defaultSampler, &_materialSampler, &_engineSampler } )
         {
-            glDeleteSamplers( 1, &_materialSampler );
-            _materialSampler = 0;
-        }
-        if ( _engineSampler != 0 )
-        {
-            glDeleteSamplers( 1, &_engineSampler );
-            _engineSampler = 0;
+            if ( *pSampler != 0 )
+            {
+                glDeleteSamplers( 1, pSampler );
+                *pSampler = 0;
+            }
         }
         if ( _defaultTexture )
         {
@@ -1095,7 +1088,7 @@ namespace sw
 
     uint32 OpenGLRHIDevice::getTimestampSlotCount() const
     {
-        return ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE ) ? constant::render::kMaxGPUTimestampSlot : 0u;
+        return isTimestampActive() ? constant::render::kMaxGPUTimestampSlot : 0u;
     }
 
     bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
@@ -1114,12 +1107,11 @@ namespace sw
 
     void OpenGLRHIDevice::writeTimestampSlot( uint32 slotIndex )
     {
-        const bool bCannotWriteTimestamp = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || slotIndex >= constant::render::kMaxGPUTimestampSlot;
-        if ( bCannotWriteTimestamp )
+        if ( isTimestampActive() == false || slotIndex >= constant::render::kMaxGPUTimestampSlot )
             return;
 
         // glQueryCounter 는 Begin/End 쌍이 아니다. 한 번 부르면 "여기까지 GPU 가 끝낸 시각" 이 찍힌다.
-        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getRecordingSlot() * constant::render::kMaxGPUTimestampSlot + slotIndex], GL_TIMESTAMP );
+        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getTimestampBase() + slotIndex], GL_TIMESTAMP );
         _timestampRing.markWritten( slotIndex );
     }
 
@@ -1143,13 +1135,12 @@ namespace sw
     void OpenGLRHIDevice::collectTimestampsForSlot()
     {
         _timestampFrame._listMicro.clear();
-        const uint32               ringSlot            = _frameFenceRing.getRecordingSlot();
-        const GPUTimestampSlotMask writtenMask         = _timestampRing.getSlotMask( ringSlot );
-        const bool                 bNoTimestampsToRead = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || writtenMask.any() == false;
-        if ( bNoTimestampsToRead )
+        const uint32               ringSlot    = _frameFenceRing.getRecordingSlot();
+        const GPUTimestampSlotMask writtenMask = _timestampRing.getSlotMask( ringSlot );
+        if ( isTimestampActive() == false || writtenMask.any() == false )
             return;
 
-        const uint32         base = ringSlot * constant::render::kMaxGPUTimestampSlot;
+        const uint32         base = _frameFenceRing.getTimestampBase();
         uint64               arrTick[constant::render::kMaxGPUTimestampSlot]{};
         GPUTimestampSlotMask readyMask{};
         for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )

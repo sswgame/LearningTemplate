@@ -52,4 +52,15 @@ namespace sw
         /** @brief 가방 주인 포트의 `receiveStack` 몸통입니다. 가방이 없으면 자리가 없다. */
         [[nodiscard]] static ItemGrantResult addStackToBag( Inventory* pBag, const InventorySlot& stack );
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `receiveItem` · `receiveStack` 으로 아이템 받기 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IItemReceiver, _port )` 와
+     *        `ItemReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 주인의 두 함수는 `addItemToBag` · `addStackToBag` 로 가방에 넣는다.
+     */
+    template <typename TOwner>
+    struct ItemReceiverPort final : IItemReceiver
+    {
+        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override { return getPortOwner<TOwner, IItemReceiver>( *this ).receiveItem( item, count ); }
+        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) override { return getPortOwner<TOwner, IItemReceiver>( *this ).receiveStack( stack ); }
+    };
 } // namespace sw

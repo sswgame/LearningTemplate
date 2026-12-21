@@ -78,26 +78,16 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<ConquestCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&ConquestCatalog::loadRules>( "Rules" ).uncounted().required(),
+            Element::of<&ConquestCatalog::_rules>( "Rules" ).uncounted().required(), // 표 순서로 읽어 규칙이 먼저 들어오고 `<Start>` 가 시작 자원 칸을 채운다(적힌 순서와 상관없게)
             Element::of<&ConquestCatalog::loadStart>( "Start" ).uncounted(),
             Element::of<&ConquestCatalog::loadUnit>( "Unit" ),
             Element::of<&ConquestCatalog::loadBuilding>( "Building" ),
             Element::of<&ConquestCatalog::loadSite>( "Site" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다(반격 병종 `waveUnit` 포함) — 쿠커도 같은 표로 본다.
         return result;
-    }
-
-    bool ConquestCatalog::loadRules( const XMLNode& node, ValidationContext& context )
-    {
-        auto [rules, bRulesRead] = XMLFields::readProperties<ConquestRules>( node, context );
-        if ( bRulesRead == false )
-            return false;
-        rules._startResources = _rules._startResources; // `<Start>` 는 따로 읽는다(적힌 순서와 상관없게)
-        _rules                = rules;
-        return true;
     }
 
     bool ConquestCatalog::loadStart( const XMLNode& node, ValidationContext& context )

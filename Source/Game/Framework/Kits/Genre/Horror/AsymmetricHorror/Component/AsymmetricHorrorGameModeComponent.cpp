@@ -224,11 +224,6 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, static_cast<int64>( countEscaped() ) * _escapeReward );
     }
 
-    bool AsymmetricHorrorGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const AsymmetricHorrorGameModeComponent>( *this, offsetof( AsymmetricHorrorGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool AsymmetricHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         const AsymmetricHorrorSurvivor* pPlayer = _match.has_value() ? _match->findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer ) : nullptr; // 카메라는 판을 열기 전에도 묻는다

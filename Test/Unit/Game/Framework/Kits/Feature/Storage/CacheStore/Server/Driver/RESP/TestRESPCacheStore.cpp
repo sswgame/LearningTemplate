@@ -392,6 +392,28 @@ SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
     SW_EXPECT_EQUAL( takeCommands(), string( "AUTH user pw | GET g:k" ) );
 }
 
+// 사용자 이름만 있고 비밀번호가 없으면 AUTH 가 나가지 않아 인증 없이 붙는다 - 저장소가 시작을 거절한다(공장 조립 없이도 막힌다).
+SW_TEST_CASE_F( RESPStoreTest, UserNameWithoutPasswordIsRejected )
+{
+    RESPStoreDesc config;
+    config._endpoint._address  = NetAddress::makeLoopback( FakeRESPServer::kPort );
+    config._endpoint._userName = "user";
+    StreamTransportDesc settings;
+    settings._ioThreadCount = 0;
+    SW_EXPECT_FALSE( _store.initialize( _network.createTransport(), settings, config, nullptr ).has_value() );
+}
+
+// TLS 를 청한 엔드포인트가 TLS 문맥 없이 오면 평문으로 열지 않고 시작을 거절한다.
+SW_TEST_CASE_F( RESPStoreTest, TLSEndpointWithoutContextIsRejected )
+{
+    RESPStoreDesc config;
+    config._endpoint._address = NetAddress::makeLoopback( FakeRESPServer::kPort );
+    config._endpoint._bTLS    = SW_TRUE;
+    StreamTransportDesc settings;
+    settings._ioThreadCount = 0;
+    SW_EXPECT_FALSE( _store.initialize( _network.createTransport(), settings, config, nullptr ).has_value() );
+}
+
 // 결함: AUTH 가 거절된 연결이 물러섬(최대 5 초)마다 끝없이 다시 접속해 같은 비밀로 거절당하고 오류 로그를 쌓았다. 거절된 연결은 다시 잇지 않는다.
 SW_TEST_CASE_F( RESPStoreTest, RejectedAuthNeverReconnects )
 {

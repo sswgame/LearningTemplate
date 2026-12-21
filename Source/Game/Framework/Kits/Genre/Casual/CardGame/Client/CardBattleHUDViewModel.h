@@ -47,17 +47,6 @@ namespace sw
         /** @brief 판 결과입니다. Win 이면 승리 표시, Lose 이면 패배 표시를 보이고 나머지는 둘 다 숨깁니다. */
         void setResult( MatchResult result );
 
-        int32            getPlayerHP() const { return _playerHP; }
-        int32            getPlayerBlock() const { return _playerBlock; }
-        int32            getEnemyHP() const { return _enemyHP; }
-        int32            getEnemyIntent() const { return _enemyIntent; }
-        int32            getEnergy() const { return _energy; }
-        int32            getTurn() const { return _turn; }
-        int32            getCost() const { return _cost; }
-        int32            getDrawCount() const { return _drawCount; }
-        WidgetVisibility getWonVisibility() const { return _wonVisibility; }
-        WidgetVisibility getLostVisibility() const { return _lostVisibility; }
-
     private:
         PROPERTY( DisplayName = "Player HP" )
         int32 _playerHP{ 0 };

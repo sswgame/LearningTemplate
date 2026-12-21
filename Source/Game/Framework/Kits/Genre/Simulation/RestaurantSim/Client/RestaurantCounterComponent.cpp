@@ -153,7 +153,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( _bodies, _markers, manager, &RestaurantCounterComponent::draw, director, manager );
+        drawFrame( std::tie( _bodies, _markers ), manager, &RestaurantCounterComponent::draw, director, manager );
     }
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )

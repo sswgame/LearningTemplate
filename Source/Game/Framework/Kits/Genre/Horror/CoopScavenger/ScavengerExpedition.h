@@ -142,11 +142,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        // 자리 · 날씨 값 이름은 틱마다 비교 · 조회한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다.
-        /** @brief 우주선 자리 id(`ship`)입니다. */
-        static const hashed_string& getShipAreaID();
-        /** @brief 바깥 자리 id(`outside`)입니다. */
-        static const hashed_string& getOutsideAreaID();
+        // 날씨 값 이름은 틱마다 조회한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다. 자리 id 는 `ScavengerFacility::getShipAreaID` · `getOutsideAreaID`.
         /** @brief 고철 가치 배율 날씨 값 이름(`scrapValue`)입니다. */
         static const hashed_string& getScrapValueWeatherName();
         /** @brief 위협 배율 날씨 값 이름(`threat`)입니다. */
@@ -205,7 +201,6 @@ namespace sw
         const ScavengerQuota&    getQuota() const { return _quota; }
         int64                    getCredits() const;
         const ScavengerFacility& getFacility() const { return _facility; }
-        const Inventory&         getShipInventory() const { return *_pShipStorage; }
         /** @brief 터미널 상점(값 · 재고 · 살 수 있는지)입니다. 가게 id 는 카탈로그의 `getTerminalShopID` 입니다. */
         const ShopManager&            getShop() const { return _shop; }
         const vector<ScavengerScrap>& getShipScrap() const { return _listShipScrap; }

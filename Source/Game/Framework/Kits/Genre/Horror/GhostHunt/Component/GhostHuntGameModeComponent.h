@@ -123,7 +123,6 @@ namespace sw
         optional<int32> findCoins() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getCoins ); }
         FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
         int32   getKeyCount() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
-        float32 getHealth() const { return _health; }
         float32 getHealthRatio() const;
         FUNCTION( Watch = "GhostHunt.PlayerX", Tooltip = "Absolute X of the player (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
@@ -226,11 +225,6 @@ namespace sw
         uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
 
     private:
-        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CameraFocusPort final : ICameraFocusSource
-        {
-            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
-        };
-        CameraFocusPort _cameraFocusPort;
+        CameraFocusPort<GhostHuntGameModeComponent> _cameraFocusPort;
     };
 } // namespace sw

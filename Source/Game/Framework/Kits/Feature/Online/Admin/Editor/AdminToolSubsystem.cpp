@@ -37,7 +37,6 @@ namespace sw::editor
         , _lastResult{ AdminResult::Ok }
         , _lastMethod{ 0 }
         , _bHasLookup{ SW_FALSE }
-        , _bLastReplayed{ SW_FALSE }
     {
     }
 
@@ -108,7 +107,6 @@ namespace sw::editor
         _lastResult      = AdminResult::Ok;
         _lastMethod      = 0;
         _bHasLookup      = SW_FALSE;
-        _bLastReplayed   = SW_FALSE;
         _statusLine.clear();
     }
 
@@ -278,10 +276,9 @@ namespace sw::editor
 
     void AdminToolSubsystem::rejectLocally( uint16 method )
     {
-        _lastResult    = AdminServiceResult::fail( OnlineError::kInvalidRequest );
-        _lastMethod    = method;
-        _bLastReplayed = SW_FALSE;
-        _statusLine    = SW_LOCKEYFORMAT( "EdPlugin", "AdminDurationRejected", TextArgumentList().addText( "method", AdminToolSubsystem::getMethodName( method ) ) );
+        _lastResult = AdminServiceResult::fail( OnlineError::kInvalidRequest );
+        _lastMethod = method;
+        _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminDurationRejected", TextArgumentList().addText( "method", AdminToolSubsystem::getMethodName( method ) ) );
         // 시나리오가 로그에서 세는 "메서드: 결과" 꼴은 번역하지 않는다
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#: InvalidRequest (duration out of range)", AdminToolSubsystem::getMethodName( method ) );
     }
@@ -291,9 +288,8 @@ namespace sw::editor
         if ( _pendingCount > 0 )
             --_pendingCount;
         ++_completedCount;
-        _lastResult    = reply._errorCode != OnlineError::kOk ? AdminServiceResult::fail( reply._errorCode ) : AdminServiceResult{ reply._reply._result };
-        _lastMethod    = reply._method;
-        _bLastReplayed = reply._reply._bReplayed == SW_TRUE;
+        _lastResult = reply._errorCode != OnlineError::kOk ? AdminServiceResult::fail( reply._errorCode ) : AdminServiceResult{ reply._reply._result };
+        _lastMethod = reply._method;
 
         _statusLine = makeReplyLine( reply );
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", _statusLine.c_str() );

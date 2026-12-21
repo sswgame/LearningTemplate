@@ -21,7 +21,7 @@ namespace sw
      * @details 텍스처는 `TextureCache` 가 소유하고 핸들이 참조를 쥔다(놓으면 캐시에 돌려준다). 못 읽은 경로도 실패한 핸들을 쥐어 프레임마다 다시 읽지 않는다.
      *          쓰는 곳: 후처리 값의 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크) · 데칼 · 렌즈 플레어(`FrameRenderState::_pathTextures`), 캔버스의 경로 이미지(`CanvasTextureLeases`),
      *          입자 텍스처(`VFXParticleRenderer`). 몇 개뿐이라 선형 검색이다. 언리얼 Slate 의 브러시도 텍스처가 스트리밍되는 동안 비어 있다.
-     *          청하기(`request` · `requestReady`)는 기록 전에만 한다 — 텍스처 생성과 bindless 등록은 기록 중에 할 수 없다. 기록 중에는 `findReady` · `findReadySRV` 만 부른다.
+     *          청하기(`request` · `requestReady`)는 기록 전에만 한다 — 텍스처 생성과 bindless 등록은 기록 중에 할 수 없다. 기록 중에는 `findReady` 만 부른다.
      */
     class SW_API PathTextureSet
     {
@@ -43,8 +43,6 @@ namespace sw
         const Texture2D* findReady( const hashed_string& path ) const;
         /** @brief `requestReady` 로 청해 둔 @p path 의 읽힌 텍스처입니다(해시를 만들지 않고 글로 찾는다 — 기록 중에 부른다). 청하지 않았거나 읽는 중이거나 못 읽었으면 nullptr 입니다. */
         const Texture2D* findReady( const DataPath& path ) const;
-        /** @brief `findReady` 의 텍스처가 GPU 자원까지 갖췄으면 그 SRV, 아니면 kInvalidDescriptorIndex 입니다. */
-        RHITextureSRVIndex findReadySRV( const hashed_string& path ) const;
         /** @brief 청해 둔 @p path 를 아직 읽는 중이면 true 입니다(못 읽었거나 청하지 않았으면 false — 기다려도 오지 않는다). */
         bool isPending( const hashed_string& path ) const;
         /** @brief 지난 `pruneUnused` 뒤로 청하지 않은 경로의 핸들을 놓고 쓰임 표시를 지웁니다(다음에 다시 쓰이면 다시 읽는다). 부르지 않는 주인은 `release` 까지 모두 쥔다. */

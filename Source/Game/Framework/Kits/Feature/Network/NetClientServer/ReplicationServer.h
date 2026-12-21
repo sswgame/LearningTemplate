@@ -140,9 +140,12 @@ namespace sw
      *     // 시뮬레이션: server.popInput( connectionID, tick, inputBytes ); ... (void)server.setOwnerState( connectionID, tick, pawnStateBytes );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API ReplicationServer : public NetTableHandler<ReplicationServer, NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck, NetClientServerMessage::Input>
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 한 연결이 보낸 깨진 의도가 이만큼이면 끊습니다. 한 번은 경고만 한다(전송 중 손상 · 판 어긋남을 바로 끊지 않는다). */
         static constexpr uint32 kMaxMalformedIntentCount = 3;
 
@@ -157,7 +160,7 @@ namespace sw
         /** @brief 이 틱의 복제 객체를 등록합니다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
         void setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer );
         /**
-         * @brief 이 틱의 복제 객체를 확정하고 id 순으로 정렬합니다. 그 전까지 월드에는 지난 틱의 복제 객체가 남아 있으므로 `sendSnapshots` 와 `getWorldSnapshot` 은 이 함수 뒤에 씁니다.
+         * @brief 이 틱의 복제 객체를 확정하고 id 순으로 정렬합니다. 그 전까지 월드에는 지난 틱의 복제 객체가 남아 있으므로 `sendSnapshots` 는 이 함수 뒤에 씁니다.
          * @details 지난 틱과 종류나 바이트가 다른 복제 객체는 새 판 번호(`NetObjectState::_revision`)를 받는다 — 판을 올리는 자리는 여기 하나다.
          *          값이 A → B → A 로 돌아와도 새 판이다(지난 틱하고만 비교한다). 그만큼 다시 실을 뿐 받는 쪽 상태는 맞다.
          */
@@ -209,9 +212,6 @@ namespace sw
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
         uint32             getAckedTick( int32 connectionID ) const;
-        const NetSnapshot& getWorldSnapshot() const { return _world; }
-        /** @brief 상한을 넘어서 복제하지 않은 `setNetObject` 호출 수입니다. */
-        uint64 getOversizedNetObjectCount() const;
 
     private:
         /** @brief 연결이 지난 스냅샷에서 관련 있다고 본 복제 객체 하나 — 휴면 복제 객체는 다시 묻지 않고 이 판단을 들고 간다. */
@@ -268,7 +268,8 @@ namespace sw
         void prepareCandidates( bool bNeedsAllIndex );
 
     private:
-        NetConnectionTable<ClientState>     _clientTable;
+        NetConnectionTable<ClientState> _clientTable;
+        PROPERTY( Transient )
         NetSnapshot                         _world;                ///< 확정한 월드(id 순, 판 번호 포함)
         vector<NetObjectState>              _listPendingNetObject; ///< 이번 틱에 `setNetObject` 로 받는 복제 객체. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
         ReplicationServerDesc               _settings;

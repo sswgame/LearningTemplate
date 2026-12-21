@@ -90,8 +90,7 @@ namespace sw
         /** @brief 정의를 추가합니다. 테스트와 코드로 정의를 만드는 게임이 씁니다. 같은 id 는 교체합니다. */
         void addCurrency( const CurrencyDef& def );
 
-        const CurrencyDef*         findCurrency( string_view id ) const;
-        const vector<CurrencyDef>& getCurrencies() const { return _listCurrency; }
+        const CurrencyDef* findCurrency( string_view id ) const;
         /** @brief @p assetID 의 계정 잔액 상한입니다. 정의가 없거나 0이면 0(원장 상한만 적용)입니다. */
         int64 getBalanceCap( string_view assetID ) const;
         /** @brief 계정 사이로 옮겨져도 되는 자산이면 true 입니다. 유료 재화(`_bPaid`)는 아니다 — 맡긴 당사자가 허용한 권한 안에서만 옮긴다(감사 O-10). */

@@ -107,7 +107,7 @@ namespace sw
     {
         if ( viewport._size._x <= 0.0f || viewport._size._y <= 0.0f )
             return nullopt;
-        const float32 widthDp = viewport._physicalSize._x / ( viewport._contentScale > 0.0f ? viewport._contentScale : 1.0f );
+        const float32 widthDp = viewport._physicalSize._x / viewport._contentScale; // `makeViewport` 가 0 이하를 1 로 바꿔 둔 값이다
         AssetTagSet   tags;
         tags.add( widthDp < _compactMaxWidth ? "screen.compact" : "screen.regular" );
         tags.add( viewport._size._y > viewport._size._x ? "orientation.portrait" : "orientation.landscape" );
@@ -117,9 +117,10 @@ namespace sw
     UIViewport UIScaleSettings::makeViewport( const UIScaleSettings& settings, const float2& physicalSize, float32 userScale, float32 contentScale, const float4& platformSafeInsets,
                                               float32 safeZoneRatio )
     {
-        float32 scale = settings.computeResolutionScale( physicalSize ) * ( userScale > 0.0f ? userScale : 1.0f );
-        if ( settings._bApplyContentScale && contentScale > 0.0f )
-            scale *= contentScale;
+        const float32 validContentScale = contentScale > 0.0f ? contentScale : 1.0f;
+        float32       scale             = settings.computeResolutionScale( physicalSize ) * ( userScale > 0.0f ? userScale : 1.0f );
+        if ( settings._bApplyContentScale )
+            scale *= validContentScale;
 
         const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, UIScaleInternal::kMaxSafeZoneRatio );
         UIViewport    viewport{};
@@ -127,7 +128,7 @@ namespace sw
         viewport._uiScale         = scale;
         viewport._size            = float2{ physicalSize._x / scale, physicalSize._y / scale };
         viewport._touchTargetSize = settings._minTouchTargetSize;
-        viewport._contentScale    = contentScale > 0.0f ? contentScale : 1.0f;
+        viewport._contentScale    = validContentScale;
         const float32 debugX      = physicalSize._x * ratio;
         const float32 debugY      = physicalSize._y * ratio;
         // 변마다 플랫폼 여백(노치 · 시스템 바)과 흉내 중 큰 것을 UI 단위로 — 노치는 한 변에만 있고 흉내는 네 변 대칭이다.

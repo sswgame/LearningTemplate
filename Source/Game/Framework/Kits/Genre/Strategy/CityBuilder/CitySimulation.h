@@ -106,7 +106,7 @@ namespace sw
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
     struct CityWalker
     {
-        vector<int2>   _listPath{};    ///< 정해 둔 경로이다(수레와 돌아가는 일꾼이 쓴다)
+        vector<int2>   _listPath{};    ///< 정해 둔 경로이다(수레와 돌아가는 일꾼이 쓴다). 맨 뒤가 다음 타일이다
         vector<int2>   _listVisited{}; ///< 돌아다니며 지난 타일이다(되도록 새 길로 가게 하려는 용도)
         hashed_string  _cargoGood{};
         int2           _tile{};
@@ -229,8 +229,6 @@ namespace sw
         float32 computeAverageHouseLevel() const;
         /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
         bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
-        /** @brief 판을 연 뒤 돈 고정 걸음 수입니다. 초는 `getElapsed( 걸음 )` 로 낸다. */
-        CityStep getStepCount() const { return _stepCount; }
 
         /**
          * @brief 타일, 건물, 일꾼, 돈, 달력, 난수를 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다. 읽는 쪽에서 같은 설정과 카탈로그로 `make` 해야 합니다.

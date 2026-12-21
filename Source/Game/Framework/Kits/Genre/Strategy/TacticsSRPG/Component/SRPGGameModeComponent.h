@@ -149,9 +149,8 @@ namespace sw
         optional<int32> findTurn() const { return _field.transform( &SRPGBattlefield::getTurn ); }
         /** @brief 지금 작전의 번호(1 = 첫 작전)입니다. 지도의 층 번호 + 1 이다. */
         FUNCTION( Watch = "SRPG.Mission", Tooltip = "Campaign mission being fought (1 = first)" )
-        optional<int32>     findMission() const;
-        const SRPGCampaign& getCampaign() const { return _campaign; }
-        int32               getSelectedUnit() const { return _selectedUnit; }
+        optional<int32> findMission() const;
+        int32           getSelectedUnit() const { return _selectedUnit; }
         FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
         optional<int32> findEnemiesAlive() const
         {

@@ -7,6 +7,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestMatchMaker )
 
@@ -41,6 +42,10 @@ namespace
         }
         return ticket;
     }
+
+    constexpr const utf8* kBackfillField = "_listBackfill"; ///< `MatchMaker` 의 `PROPERTY( Transient )` 칸
+
+    int32 getBackfillCount( const MatchMaker& maker ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<MatchBackfillRequest>>( maker, kBackfillField ).size() ); }
 
     MatchMaker makeMaker( int32 teamCount, int32 teamSize )
     {
@@ -190,7 +195,7 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() );
     SW_EXPECT_EQUAL( uint64( 2 ), listBackfilled[0]._ticket._ticketID );
     SW_EXPECT_EQUAL( 0, listBackfilled[0]._team );
-    SW_EXPECT_EQUAL( 0, maker.getBackfillCount() );
+    SW_EXPECT_EQUAL( 0, getBackfillCount( maker ) );
     SW_EXPECT_TRUE( maker.hasTicket( 1 ) );
 }
 

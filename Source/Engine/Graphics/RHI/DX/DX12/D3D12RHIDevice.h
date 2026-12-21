@@ -300,7 +300,7 @@ namespace sw
         /** @brief 타임스탬프 쿼리 힙을 반환합니다. 준비되지 않았으면 nullptr 입니다. */
         ID3D12QueryHeap* getTimestampHeap() const { return _timestampHeap.Get(); }
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스를 반환합니다. */
-        uint32 getTimestampBase() const { return _frameFenceRing.getRecordingSlot() * constant::render::kMaxGPUTimestampSlot; }
+        uint32 getTimestampBase() const { return _frameFenceRing.getTimestampBase(); }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
         void               markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
         void               markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }

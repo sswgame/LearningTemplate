@@ -26,6 +26,8 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
 
+#include <cstddef> // `REFLECT_INTERFACE` 가 만드는 `swPortOffset` 의 offsetof
+
 namespace sw
 {
     struct TypeInfo;
@@ -39,16 +41,19 @@ namespace sw
     struct ReflectAccess;
 
     /**
-     * @brief 리플렉션 인터페이스의 포트 멤버(`REFLECT_INTERFACE( I, _port )`)에서 주인 객체로 돌아갑니다. @p portOffset 은 `offsetof( Owner, _port )` 입니다.
-     * @details 포트가 주인 포인터를 들지 않는다 — 오프셋 하나로 되돌린다(리눅스 `container_of` 와 같은 꼴).
-     *          const 포트면 @p TOwner 도 const 로 준다: `getPortOwner<const Owner>( *this, offsetof( Owner, _port ) )`.
+     * @brief 리플렉션 인터페이스 @p TInterface 의 포트(`REFLECT_INTERFACE( TInterface, _port )` 로 내보낸 멤버)에서 주인 객체로 돌아갑니다.
+     * @details 포트는 주인 포인터를 들지 않는다 — 주인이 `REFLECT_INTERFACE` 가 만든 `swPortOffset` 에 멤버 오프셋을 적어 두므로 포트 쪽은 멤버 이름을 모른다
+     *          (리눅스 `container_of` 와 같은 꼴). 인터페이스마다 포트 템플릿 하나(`HealthSourcePort<TOwner>` …)가 이것으로 주인의 같은 이름 함수에 넘긴다.
+     *          const 포트(const 함수 안의 `*this`)면 주인도 const 로 돌려준다. @p TPort 는 포트의 가장 파생된 형식이라 그 주소가 멤버 주소다.
      */
-    template <typename TOwner, typename TPort>
-    TOwner& getPortOwner( TPort& port, size_t portOffset ) noexcept
+    template <typename TOwner, typename TInterface, typename TPort>
+    auto& getPortOwner( TPort& port ) noexcept
     {
-        static_assert( std::is_const_v<TPort> == false || std::is_const_v<TOwner>, "a const port returns a const owner" );
-        using Byte = std::conditional_t<std::is_const_v<TPort>, const uint8, uint8>;
-        return *reinterpret_cast<TOwner*>( reinterpret_cast<Byte*>( &port ) - portOffset );
+        static_assert( std::is_base_of_v<TInterface, std::remove_const_t<TPort>>, "the port must derive from the interface it is exported as" );
+        using Byte              = std::conditional_t<std::is_const_v<TPort>, const uint8, uint8>;
+        using Owner             = std::conditional_t<std::is_const_v<TPort>, const TOwner, TOwner>;
+        const size_t portOffset = TOwner::template swPortOffset<TOwner>( static_cast<const TInterface*>( nullptr ) );
+        return *reinterpret_cast<Owner*>( reinterpret_cast<Byte*>( &port ) - portOffset );
     }
 } // namespace sw
 
@@ -95,10 +100,20 @@ namespace sw::generated
 
     /**
      * @brief 컴포넌트가 리플렉션 인터페이스 @p InterfaceType 을 포트 멤버 @p PortMember 로 내보냅니다(`TypeInfo::_ownInterfaces` 한 칸, `GameObject::findInterface<I>()` 가 찾는다).
-     * @details 언리얼 `UINTERFACE` 다중 상속 대신 포트 멤버다 — 기반은 하나(CppStyle), 포트는 주인에게 넘긴다(`SW_CONTAINER_OF`). 파서 모드에서는 이름 있는 표식 함수로
+     * @details 언리얼 `UINTERFACE` 다중 상속 대신 포트 멤버다 — 기반은 하나(CppStyle), 포트는 주인에게 넘긴다(`getPortOwner`). 파서 모드에서는 이름 있는 표식 함수로
      *          선언해 같은 형식 안의 여러 줄을 멤버 수집이 차례로 읽는다. 생성 코드가 포트가 그 인터페이스를 잇는지(`std::is_base_of_v`) 컴파일에서 본다.
+     *          같은 줄이 포트에서 주인으로 돌아오는 오프셋(`swPortOffset`)도 만든다 — 멤버 이름은 이 줄과 멤버 선언에만 적고, 인터페이스 헤더의 포트 템플릿은 모른다.
+     *          포트 몸통은 인터페이스마다 헤더의 `XxxPort<TOwner>` 하나이고 주인은 `XxxPort<Owner> _port;` 한 줄만 둔다(포트를 주인 안에 다시 쓰지 않는다).
+     *          줄은 공개 구역에 둔다(포트가 `swPortOffset` 을 부른다).
+     * @note 본문에 주석을 넣지 마십시오. 주석 줄에 줄 이음(\)이 빠지면 매크로가 거기서 끊깁니다.
      */
-    #define REFLECT_INTERFACE( InterfaceType, PortMember ) void __sw_reflect_interface_##PortMember() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_INTERFACE #InterfaceType "," #PortMember ) ) )
+    #define REFLECT_INTERFACE( InterfaceType, PortMember )          \
+        template <typename TSwPortOwner>                            \
+        static size_t swPortOffset( const InterfaceType* ) noexcept \
+        {                                                           \
+            return offsetof( TSwPortOwner, PortMember );            \
+        }                                                           \
+        void __sw_reflect_interface_##PortMember() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_INTERFACE #InterfaceType "," #PortMember ) ) )
 
     /**
      * @brief GENERATED_BODY 와 같은 역할입니다. .gen.cpp 에 StaticType() 정의를 요청합니다(파서용 마커).
@@ -124,7 +139,17 @@ namespace sw::generated
     #define PROPERTY( ... )
     #define FUNCTION( ... )
     #define REFLECT_CONTAINER( ... )
-    #define REFLECT_INTERFACE( InterfaceType, PortMember ) static_assert( true, "REFLECT_INTERFACE" )
+    /**
+     * @brief 파서 모드와 같은 `swPortOffset`(포트 → 주인 오프셋)을 만들고, 끝의 `static_assert` 가 쓰는 쪽의 `;` 를 받는다.
+     * @note 본문에 주석을 넣지 마십시오. 주석 줄에 줄 이음(\)이 빠지면 매크로가 거기서 끊깁니다.
+     */
+    #define REFLECT_INTERFACE( InterfaceType, PortMember )          \
+        template <typename TSwPortOwner>                            \
+        static size_t swPortOffset( const InterfaceType* ) noexcept \
+        {                                                           \
+            return offsetof( TSwPortOwner, PortMember );            \
+        }                                                           \
+        static_assert( true, "REFLECT_INTERFACE" )
 
     /**
      * @brief StaticType() 을 인라인으로 정의합니다. 적중 경로는 클래스의 캐시 칸(`swStaticTypeCache`)을 세대 비교 하나로 읽고, 놓치면 `swFindStaticType` 이

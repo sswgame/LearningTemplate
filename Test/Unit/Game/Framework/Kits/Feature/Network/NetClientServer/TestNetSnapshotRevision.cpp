@@ -36,7 +36,7 @@ namespace
 
         static uint64 findRevision( const ReplicationServer& server, uint32 netObjectID )
         {
-            const NetObjectState* pNetObject = server.getWorldSnapshot().findNetObject( netObjectID );
+            const NetObjectState* pNetObject = test::ReplicationTestAccess::readWorld( server ).findNetObject( netObjectID );
             return pNetObject != nullptr ? pNetObject->_revision : 0u;
         }
     };
@@ -112,7 +112,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedNetObjects )
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 2 ) > secondChanged );
 
     setTick( 4, 21, kSecond, false ); // 1 이 사라진다
-    SW_EXPECT_TRUE( server.getWorldSnapshot().findNetObject( 1 ) == nullptr );
+    SW_EXPECT_TRUE( test::ReplicationTestAccess::readWorld( server ).findNetObject( 1 ) == nullptr );
     setTick( 5, 21, kSecond, true ); // 같은 바이트로 다시 만들어도 옛 판과 겹치지 않는다
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 1 ) > first );
 }
@@ -132,7 +132,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, DuplicateNetObjectIDKeepsOneState )
     server.setNetObject( 8, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 30, 8 ) );
     SW_EXPECT_LOG( "ReplicationServer.DuplicateNetObject" );
     server.endTick();
-    SW_EXPECT_EQUAL( size_t{ 2 }, server.getWorldSnapshot()._listNetObject.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, test::ReplicationTestAccess::readWorld( server )._listNetObject.size() );
 }
 
 /** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 복제 객체만 싣고, 기록은 (복제 객체, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
@@ -300,7 +300,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedNetObject 
     NetSnapshotRevisionTestRig rig;
     rig.sendTick( 1, 0, 0 );
     const size_t fullBytes = rig._receivedBytes;
-    SW_REQUIRE_TRUE( rig._client.hasSnapshot() );
+    SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( rig._client ) );
     vector<int32> listConnection;
     rig._cluster.getServer().collectConnected( listConnection );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConnection.size() );

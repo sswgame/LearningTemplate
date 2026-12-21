@@ -22,8 +22,9 @@ namespace sw::editor
             if ( skeleton.findBoneIndex( entry._bone ).has_value() )
                 known._listEntry.push_back( entry );
             else
-                VectorUtil::addUnique( outListMissingBone, entry._bone );
+                outListMissingBone.push_back( entry._bone );
         }
+        VectorUtil::removeRepeated<unordered_set<hashed_string>>( outListMissingBone );
         vector<float32> listWeight;
         (void)known.computeBoneWeights( skeleton, listWeight ); // 없는 본을 뺐으므로 실패하지 않는다
 
