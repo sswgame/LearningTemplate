@@ -106,7 +106,6 @@ namespace sw
 
     expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
     {
-        static_assert( static_cast<uint8>( WatchRule::AtMost ) == static_cast<uint8>( NumberRule::AtMost ), "the first four WatchRule values are the NumberRule values" );
         const expected<WatchComparison> found = findWatchComparison( step );
         if ( found.has_value() == false )
             return unexpected( found.error() );
@@ -114,7 +113,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
         NumberComparison comparison;
         comparison._tolerance = nearTolerance;
-        comparison._rule      = static_cast<NumberRule>( found->_rule );
+        comparison._rule      = found->_rule;
         comparison._text      = *found->_pOperand;
         if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
         {
@@ -129,7 +128,7 @@ namespace sw
 
     void AutomationStepArgsUtil::writeNumberRule( const NumberComparison& comparison, string& outRule )
     {
-        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // NumberRule 차례
+        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // WatchRule 앞 넷의 차례
         StringBuilder<constant::buffer::kMax256> rule;
         rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
         outRule = rule.toString();
@@ -140,14 +139,22 @@ namespace sw
         const float64 expected = comparison._expected;
         switch ( comparison._rule )
         {
-            case NumberRule::Equals:
+            case WatchRule::Equals:
                 return value == expected;
-            case NumberRule::Near:
+            case WatchRule::Near:
                 return MathUtil::abs( value - expected ) <= static_cast<float64>( comparison._tolerance );
-            case NumberRule::AtLeast:
+            case WatchRule::AtLeast:
                 return value >= expected;
-            case NumberRule::AtMost:
+            case WatchRule::AtMost:
                 return value <= expected;
+            case WatchRule::Is:
+            case WatchRule::IsAsset:
+            case WatchRule::IsOneOf:
+            case WatchRule::SameAs:
+            case WatchRule::DiffersFrom:
+            case WatchRule::OppositeOf:
+            case WatchRule::IncreaseBy:
+                return false; // 수 비교가 아니다(parseNumberComparison 이 걸러 여기 오지 않는다)
         }
         return false;
     }
