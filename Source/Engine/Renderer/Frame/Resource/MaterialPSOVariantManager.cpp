@@ -293,6 +293,15 @@ namespace sw
         if ( listOpaqueRequest.empty() && listTransparentRequest.empty() )
             return;
 
+        // 입력(요청 · 패스 PSO · 저장소 변경 번호)이 앞 올림과 같으면 모든 키가 이미 저장소에 있다 — 키마다 잠금 조회(`beginMaterialPSO`)를 되풀이하지 않는다.
+        // 끝에서 접은 키라 이 올림이 새로 올린 항목(변경 번호)까지 들어 있다.
+        collectBatchTableKey( viewModeMask, _listBatchTableKeyScratch );
+        if ( _listBatchTableKeyScratch == _listEnsureKey )
+        {
+            SW_PROFILE_COUNT( "RT.PSO.ensureReused", 1 );
+            return;
+        }
+
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
@@ -304,6 +313,7 @@ namespace sw
                 ensureRequestMaterialPSOs( passPSO, passType, filter, request, passViewModeMask );
             }
         } );
+        collectBatchTableKey( viewModeMask, _listEnsureKey );
     }
 
     void MaterialPSOVariantManager::warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask )
