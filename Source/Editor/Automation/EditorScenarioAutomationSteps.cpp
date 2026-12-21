@@ -59,10 +59,7 @@ namespace sw::editor
             SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem" );
             static constexpr int32 kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
-            static constexpr uint32 kProgressRefreshFrames = 64; ///< 진행 글을 다시 짓는 간격 - 대기 보고(벽시계 상한 · 멈춤 감시)는 이만큼 묵은 글을 본다
-
             const AutomationStep* _pRequestedStep{ nullptr };                                  ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
-            uint32                _heldFrameCount{ 0 };                                        ///< 실행을 청한 뒤 붙잡은 프레임 수(진행 글 갱신 간격을 센다)
             void                  resetToFreshEditor() override { _pRequestedStep = nullptr; } // 앞 시나리오의 단계는 이미 사라졌다
         };
 
@@ -161,14 +158,25 @@ namespace sw::editor
              *          진척을 낼 수 없는 프레임 대기라 시한만 본다. 시한(60)이 정지 시한(`_stallFrames`)보다 짧아 진척을 세도 먼저 닿는 것은 시한이다.
              * @param target 반복 실패 차단의 열쇠 꼬리(레이블 이름 · 받을 곳) — 열쇠는 `<단계 종류> <target>` 이다
              */
+            template <typename TDescribe>
+            static AutomationStepHold holdInputTargetDescribed( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, TDescribe&& describe,
+                                                                string_view target )
+            {
+                // 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)와 시한 실패 문구가 쓸 때만 짓는다 - 나머지 프레임은 앞 글이 남는다.
+                fixed_string<constant::buffer::kMax256> buffer;
+                const AutomationStepHold                hold = runner.holdUntilReady( step, input, bReady, kStabilityWaitFrames, runner.isWaitingForDue() ? describe( buffer ) : string_view{} );
+                if ( hold != AutomationStepHold::Run || bReady )
+                    return hold;
+                runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, target, kStabilityWaitFrames, describe( buffer ) );
+                return AutomationStepHold::Skip;
+            }
+
+            /** @brief 고정 글을 까닭으로 쓰는 `holdInputTargetDescribed` 입니다. */
             static AutomationStepHold holdInputTarget( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input, bool bReady, string_view waitingFor,
                                                        string_view target )
             {
-                const AutomationStepHold hold = runner.holdUntilReady( step, input, bReady, kStabilityWaitFrames, waitingFor );
-                if ( hold != AutomationStepHold::Run || bReady )
-                    return hold;
-                runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, target, kStabilityWaitFrames, waitingFor );
-                return AutomationStepHold::Skip;
+                return holdInputTargetDescribed( runner, step, input, bReady, [waitingFor]( fixed_string<constant::buffer::kMax256>& )
+                { return waitingFor; }, target );
             }
 
             /** @brief 레이블 @p pMark 가 그려졌는지 · 자리 잡았는지 봅니다. 잘려 있으면 그 창을 스크롤해 보이게 하고 자리 잡지 않은 것으로 센다. nullptr(적지 않은 칸)는 둘 다 참입니다. */
@@ -210,10 +218,13 @@ namespace sw::editor
                 bool bStable = true;
                 updateMarkState( pMark, bDrawn, bStable );
                 updateMarkState( step.findAttribute( "toMark" ), bDrawn, bStable );
-                const bool                              bReady = bStable && EditorAutomationInput::hasPendingEvents() == false;
-                fixed_string<constant::buffer::kMax256> waitingFor;
-                waitingFor.assignFormatTruncated( "editor widget '%#%#", *pMark, bDrawn ? "' to settle (same rect two frames in a row, no pending input)" : "' to be drawn" );
-                return holdInputTarget( runner, step, input, bReady, waitingFor, *pMark );
+                const bool bReady   = bStable && EditorAutomationInput::hasPendingEvents() == false;
+                const auto describe = [&]( fixed_string<constant::buffer::kMax256>& waitingFor )
+                {
+                    waitingFor.assignFormatTruncated( "editor widget '%#%#", *pMark, bDrawn ? "' to settle (same rect two frames in a row, no pending input)" : "' to be drawn" );
+                    return waitingFor.view();
+                };
+                return holdInputTargetDescribed( runner, step, input, bReady, describe, *pMark );
             }
 
             /**
@@ -237,12 +248,15 @@ namespace sw::editor
                 updateMarkState( step.findAttribute( "toMark" ), bDrawn, bStable );
                 const bool bInputFlushed = EditorAutomationInput::hasPendingEvents() == false;
                 // 플랫폼이 다음 프레임에 실제 커서를 다시 넣으므로 옮기기 한 번으로는 머물지 않는다 - 입구가 프레임마다 붙잡는다. 단계가 놓는다.
-                string                                  coverName;
-                const EditorMarkHit                     hit    = EditorAutomationInput::hoverMark( params._mark, params._anchor, coverName );
-                const bool                              bReady = bStable && bInputFlushed && hit != EditorMarkHit::Pending && hit != EditorMarkHit::Missing;
-                fixed_string<constant::buffer::kMax256> waitingFor;
-                waitingFor.assignFormatTruncated( "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
-                return holdInputTarget( runner, step, input, bReady, waitingFor, params._mark );
+                string              coverName;
+                const EditorMarkHit hit      = EditorAutomationInput::hoverMark( params._mark, params._anchor, coverName );
+                const bool          bReady   = bStable && bInputFlushed && hit != EditorMarkHit::Pending && hit != EditorMarkHit::Missing;
+                const auto          describe = [&]( fixed_string<constant::buffer::kMax256>& waitingFor )
+                {
+                    waitingFor.assignFormatTruncated( "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
+                    return waitingFor.view();
+                };
+                return holdInputTargetDescribed( runner, step, input, bReady, describe, params._mark );
             }
 
             /** @brief `EditorWaitStable` 가 붙잡은 동안의 상태입니다(`EditorStabilityWait` — 자체 테스트의 정지 대기와 같은 재료 · 판정). */
@@ -273,7 +287,8 @@ namespace sw::editor
                 }
                 // 진행 중인 일에는 시한이 없다(`ScreenStabilityState`) — 끝나지 않으면 시나리오 벽시계 상한이 까닭과 함께 잡는다.
                 // Run 이면 실행기가 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
-                const string waitingFor = pState->_wait.describeWait();
+                // 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)에만 짓는다 - 나머지 프레임은 앞 글이 남는다.
+                const string waitingFor = runner.isWaitingForDue() ? pState->_wait.describeWait() : string{};
                 return runner.holdUntilReady( step, input, readiness.isWaiting() == false, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
@@ -668,19 +683,17 @@ namespace sw::editor
                     if ( EditorSelfTestRunner::requestRun( getSelfTestFilter( step ) ) == false )
                         return AutomationStepHold::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
                     pState->_pRequestedStep = &step;
-                    pState->_heldFrameCount = 0;
                 }
                 const bool bReady = EditorSelfTestRunner::isRunning() == false;
-                // 진행 글은 붙잡기 첫 프레임과 일정 간격에만 짓는다(빈 글이면 실행기가 앞 글을 둔다). 놓이는 프레임은 글을 쓰지 않는다.
+                // 진행 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)에만 짓는다(빈 글이면 실행기가 앞 글을 둔다). 놓이는 프레임은 글을 쓰지 않는다.
                 string waitingFor;
-                if ( bReady == false && pState->_heldFrameCount % EditorSelfTestStepSubsystem::kProgressRefreshFrames == 0 )
+                if ( bReady == false && runner.isWaitingForDue() )
                 {
                     // 진행 글(지금 케이스 · 그 안의 기다림)은 길이에 끝이 없어 고정 버퍼에 서식하면 넘침 멈춤으로 에디터가 죽었다(282 자) — 힙 글로 잇는다
                     waitingFor = "editor self tests (";
                     waitingFor += EditorSelfTestRunner::describeProgress();
                     waitingFor += ")";
                 }
-                ++pState->_heldFrameCount;
                 return runner.holdUntilReady( step, input, bReady, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
