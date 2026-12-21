@@ -129,9 +129,7 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         dispatchInput( manager, director );
-        _markers.begin();
-        drawGame( manager, director );
-        _markers.end( manager );
+        drawFrame( _markers, manager, &AsymmetricHorrorAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }

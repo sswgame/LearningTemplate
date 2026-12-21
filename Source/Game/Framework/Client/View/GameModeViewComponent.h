@@ -247,6 +247,14 @@ namespace sw
             bodies.end( manager );
             markers.end( manager );
         }
+        /** @brief 묶음 하나(`PrefabViewBatch`)만 쓰는 뷰의 `drawFrame` 입니다. 위와 같은 begin · end 짝을 한 곳에 둔다. */
+        template <typename TView, typename TBatch, typename... TParams, typename... TArgs>
+        void drawFrame( TBatch& markers, GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
+        {
+            markers.begin();
+            ( static_cast<TView&>( *this ).*draw )( std::forward<TArgs>( args )... );
+            markers.end( manager );
+        }
         /**
          * @brief 씬에 둔 몸 @p body 의 메시를 켜고 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다.
          * @return 둔 메시(회전 같은 덧칸을 호출자가 더한다). 몸이 없거나 메시가 없으면 nullptr 입니다.
