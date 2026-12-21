@@ -226,10 +226,10 @@ namespace sw
         return it != _mapAttachment.end() ? it->second._texture : nullptr;
     }
 
-    RHITextureHandle TransientAttachmentPool::findOwnTexture( const hashed_string& name ) const
+    const TransientAttachmentPool::Attachment* TransientAttachmentPool::findOwn( const hashed_string& name ) const
     {
         const auto it = _mapAttachment.find( name );
-        return it != _mapAttachment.end() ? it->second._texture : nullptr;
+        return it != _mapAttachment.end() ? &it->second : nullptr;
     }
 
     hashed_string TransientAttachmentPool::resolveName( const hashed_string& name ) const

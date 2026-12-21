@@ -256,7 +256,7 @@ namespace sw
         bool shouldBuildFrameHZB( const FrameViewTarget& view ) const;
         /** @brief 가림 판정을 켰고(프레임 설정 사본) 백엔드에 GPU 컬링이 있는지입니다. 컬링이 없는 백엔드(DX11)는 피라미드를 읽을 쪽이 없다. */
         bool isOcclusionCullingEnabled() const;
-        /** @brief 이번 프레임 2 단계 가림의 뒤 단계가 돌 수 있는지입니다(앞 단계가 차례를 적었다 · PSO · 슬롯 · 차례 표시 · 상수 버퍼 · 장면 깊이 복사). 등록(`registerViewGraphResources`)이 본다. */
+        /** @brief 이번 프레임 2 단계 가림의 뒤 단계가 돌 수 있는지입니다(앞 단계가 차례를 적었다 · PSO · 슬롯 · 차례 표시 · 상수 버퍼). 장면 깊이 복사(`canCopySceneDepth`)는 부르는 등록(`registerViewGraphResources`)이 본다. */
         bool canRunLateOcclusion() const;
         /** @brief 컬링 상수의 앞 칸(장면 크기 · 표의 행 수 @p viewCount)을 채웁니다. 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다. */
         void fillCullHeader( uint32 instanceCount, uint32 viewCount, GPUCullParams& outParams ) const;

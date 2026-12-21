@@ -1383,16 +1383,19 @@ namespace sw
     void FrameRecorder::drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
     {
         // 순서가 계약이다: 사진 캡처(캡처 텍스처에 그리기 · 출력에서 복사)가 끝난 뒤, 화면에 나가는 대상에만 그린다 — 사진 · 골든에 개발 겹치기가 들지 않는다.
-        const CanvasDrawList&  list         = _state._canvasFrame.getDevOverlay();
+        const CanvasDrawList& list = _state._canvasFrame.getDevOverlay();
+        // 화면 대상은 장치에 묻는다(`findTargetTransform` · `getUITargetFormat`). 겹칠 것이 없는 프레임(배포 · 대부분)은 묻지 않도록 값싼 조건을 먼저 본다.
+        const bool bCanOverlay = list.isEmpty() == false && isLastSwapchainWriter( passDesc ) && _pActiveView == _pMainOutputCanvasView && target._bOwnOutput == SW_FALSE &&
+                                 target._width > 0 && target._height > 0;
+        if ( bCanOverlay == false )
+            return;
         const bool             bOnScreen    = target._bCapture == SW_FALSE || target._bCaptureToBack == SW_TRUE; // 크기를 덮어쓴 캡처는 화면에 나가지 않는다
         const PresentTarget    screenTarget = resolveScreenTarget( target );                                     // `kRHIBackBufferTexture` = 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT
         const RHITextureHandle screen       = screenTarget._texture;
         const RHITextureHandle sceneTarget  = _displayEncode.getSceneTarget();
         // 호스트 타깃(에디터 게임 뷰)에는 그리지 않는다. HDR 출력의 Present 는 장면 출력 RT 에 그렸어도 화면에 나가는 대상이다(겹치기는 UI RT 에 그린다).
-        const bool bBackBuffer  = target._bCaptureToBack == SW_TRUE || target._texture == screen || ( sceneTarget != nullptr && target._texture == sceneTarget );
-        const bool bDrawOverlay = list.isEmpty() == false && isLastSwapchainWriter( passDesc ) && _pActiveView == _pMainOutputCanvasView && target._bOwnOutput == SW_FALSE &&
-                                  bOnScreen && bBackBuffer && target._width > 0 && target._height > 0;
-        if ( bDrawOverlay == false )
+        const bool bBackBuffer = target._bCaptureToBack == SW_TRUE || target._texture == screen || ( sceneTarget != nullptr && target._texture == sceneTarget );
+        if ( bOnScreen == false || bBackBuffer == false )
             return;
         // 화면 — 캡처를 낸 뒤이거나 처음부터 화면에 그린 프레임이다. 화면 대상(스왑체인 · HDR UI RT)은 모두 UI 대상 포맷이라 셋업이 그 포맷의 캔버스 PSO 를 만든다.
         drawCanvasTo( context, screenTarget, list, _state._canvasRenderer.getDevOverlayQuadBase(), 0u );

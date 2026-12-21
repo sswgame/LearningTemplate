@@ -153,7 +153,7 @@ namespace sw
             }
             arrColor[colorTargetIndex]._loadOp  = pColorLoad != nullptr ? pColorLoad[colorTargetIndex] : RHIRenderPassLoadOp::Clear;
             arrColor[colorTargetIndex]._storeOp = resolveStoreOp( context, pColorNames[colorTargetIndex], target._ops._storeOp );
-            // 클리어 색은 타깃 첨부의 선언이다(`getTargetClearColor` — 풀에 있는 첨부라 그 선언 그대로).
+            // 클리어 색은 타깃 첨부의 선언이다(풀에 있는 첨부라 그 선언 그대로).
             arrColor[colorTargetIndex]._clearColor = target._ops._clearColor;
         }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, colorCount )
