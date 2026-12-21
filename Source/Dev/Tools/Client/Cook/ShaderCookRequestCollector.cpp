@@ -376,22 +376,24 @@ namespace sw
                         const RenderPassShaderStages passStages =
                             RenderPassKindInfo::enumerateShaderStages( pass._type, &pass, &pass, pipelineResource.getDesc()._listAttachment, engineDefaultAssets );
 
+                        const RenderPassKindInfo& passKindInfo     = RenderPassKindInfo::find( pass._type );
+                        const uint64              readableRoleMask = passKindInfo.getReadableRoleMask( pass );
                         // 씬 메시를 그리는 패스는 머티리얼과의 조합까지 쿠킹해야 한다(5단계).
-                        if ( RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() )
+                        if ( passKindInfo.shouldDrawSceneMeshes() )
                         {
                             outListMeshPass.push_back(
                                 makeMeshPassInfo( pass._type, passShader, passStages, pass._resolvedMaterialFilter, pipelineOrigin, pass._vertexEntryPoint, pass._pixelEntryPoint ) );
                         }
-                        appendPassStages( outListRequest, passStages, pipelineOrigin, RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
+                        appendPassStages( outListRequest, passStages, pipelineOrigin, readableRoleMask );
                         appendInternalSlotMeshPasses( pass, pipelineResource, engineDefaultAssets, pipelineOrigin, outListMeshPass, outListRequest );
                         // 디퍼드 조명의 타일 종류 변형 — 런타임(FramePSOManager::createPassPSOs)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
                         for ( uint32 tileClass = 0; pass._type == RenderPassKind::Lighting && tileClass < kDeferredTileClassCount; ++tileClass )
                         {
                             const RenderPassShaderSelection tileShader = pass.selectDeferredTileShader( tileClass, engineDefaultAssets );
                             outListRequest.appendRequestUnique( tileShader._shaderPath, kDeferredTileVertexEntryPoint, ShaderStage::Vertex, tileShader._listDefine, pipelineOrigin,
-                                                                RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
+                                                                readableRoleMask );
                             outListRequest.appendRequestUnique( tileShader._shaderPath, ShaderStageInfo::resolveEntryPoint( pass._pixelEntryPoint, ShaderStage::Pixel ), ShaderStage::Pixel, tileShader._listDefine,
-                                                                pipelineOrigin, RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
+                                                                pipelineOrigin, readableRoleMask );
                         }
                     }
                     // 모듈 확장 패스의 프로그램(ExtensionRenderPass) — 모듈이 런타임에 고르는 셰이더라 파이프라인 XML 이 `_listExtensionShader` 로 선언한다. 진입점 · define 은 기본 한 벌이다.
@@ -656,7 +658,8 @@ namespace sw
                 }
                 for ( size_t passIndex = 0; passIndex < listUniquePass.size(); ++passIndex )
                 {
-                    const MeshPassInfo& passInfo = *listUniquePass[passIndex];
+                    const MeshPassInfo&       passInfo = *listUniquePass[passIndex];
+                    const RenderPassKindInfo& passKind = RenderPassKindInfo::find( passInfo._passType ); // 변형마다 표를 다시 찾지 않는다
                     // 표의 패스(빈 묶음, 늘 필요)와 같은 패스면 파이프라인 출처를 곱한 묶음은 모두 머티리얼 묶음만 든 것을 품는다. 판정(`isAnyOriginReached`)이 같아 빈 묶음 하나만 곱한다.
                     const bool                   bAlwaysNeeded  = VectorUtil::contains( listPassOrigins[passIndex], vector<string>{} );
                     const vector<vector<string>> listPassOrigin = bAlwaysNeeded ? vector<vector<string>>{ vector<string>{} } : listPassOrigins[passIndex];
@@ -678,12 +681,12 @@ namespace sw
                             continue;
                         // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아탄다. 그림자 · 뎁스는 자기 셰이더에 define 만 얹고, 모양을 머티리얼이 정하는
                         // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더로 그린다(createMaterialPSOVariant 와 같은 판정).
-                        const bool    bMaterialDepthShader = RenderPassKindInfo::find( passInfo._passType ).usesMaterialShaderForDepth( &variant._listDefine );
+                        const bool    bMaterialDepthShader = passKind.usesMaterialShaderForDepth( &variant._listDefine );
                         const string& shaderPath           = ( passInfo._bUsesMaterialShader || bMaterialDepthShader ) ? variant._shaderPath : passInfo._shaderPath;
                         const bool    bHasPixelStage =
-                            bMaterialDepthShader ? RenderPassKindInfo::find( passInfo._passType ).hasMaterialDepthPixelStage( &variant._listDefine )
-                                                    : ( passInfo._bHasPixelStage || RenderPassKindInfo::find( passInfo._passType ).needsAppearanceDitherPixelStage( &variant._listDefine ) );
-                        const bool     bTessellates = RenderPassKindInfo::find( passInfo._passType ).isMaterialTessellated( &variant._listDefine );
+                            bMaterialDepthShader ? passKind.hasMaterialDepthPixelStage( &variant._listDefine )
+                                                    : ( passInfo._bHasPixelStage || passKind.needsAppearanceDitherPixelStage( &variant._listDefine ) );
+                        const bool     bTessellates = passKind.isMaterialTessellated( &variant._listDefine );
                         vector<uint32> listOriginGroup;
                         listOriginGroup.reserve( listPassOrigin.size() * listVariantOrigins[variantIndex].size() );
                         for ( const vector<string>& passOrigin : listPassOrigin )

@@ -743,6 +743,12 @@ namespace sw
             if ( *_goldenWriteMode != test::BaselineWriteMode::All )
                 _listGoldenSample.push_back( AutomationGoldenSample{ goldenID, difference, limits } );
         }
+        const auto addGoldenFailure = [&]( AutomationFailureKind kind, const utf8* pFormat, const auto&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( pFormat, args... );
+            addFailure( step, text.view(), kind );
+        };
         switch ( AutomationGoldenUtil::decide( goldenRead, evaluation, recording ) )
         {
             case GoldenAction::Keep:
@@ -766,16 +772,12 @@ namespace sw
             {
                 // 처음 쓴 골든은 아직 사람이 보지 않았다 — 지고 보고의 `updatedGoldens` 에 남아, 그림을 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다.
                 writeGolden( context, step, reduced, goldenID, backendTag, AutomationGoldenUtil::describeWriteReason( goldenRead, evaluation ), nullptr, limits );
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "no golden %# yet - recorded it now; review the image, commit it and run again without recording", goldenID );
-                addFailure( step, text.view(), AutomationFailureKind::MissingBaseline );
+                addGoldenFailure( AutomationFailureKind::MissingBaseline, "no golden %# yet - recorded it now; review the image, commit it and run again without recording", goldenID );
                 return;
             }
             case GoldenAction::FailMissing:
             {
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "no golden %# yet - run with -scenario-record-missing-golden and review the image", goldenID );
-                addFailure( step, text.view(), AutomationFailureKind::MissingBaseline );
+                addGoldenFailure( AutomationFailureKind::MissingBaseline, "no golden %# yet - run with -scenario-record-missing-golden and review the image", goldenID );
                 return;
             }
             case GoldenAction::FailUnreadable:
@@ -785,9 +787,7 @@ namespace sw
             }
             case GoldenAction::Fail:
             {
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "differs from its golden: %#", line );
-                addFailure( step, text.view(), AutomationFailureKind::GoldenMismatch );
+                addGoldenFailure( AutomationFailureKind::GoldenMismatch, "differs from its golden: %#", line );
                 // 그림이 어긋난 자리에서 GPU 정점을 CPU 정점과 견준다(결과는 로그) — 깨진 정점은 그 메시가 사라질 때까지만 남는다.
                 if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
                     pRenderDebug->getMeshVertexCheckRequest().request();
