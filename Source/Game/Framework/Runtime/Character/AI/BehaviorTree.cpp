@@ -559,14 +559,13 @@ namespace sw
         _context._pBlackboard = &blackboard;
         _context._pOwner      = pOwner;
         _context._deltaTime   = deltaTime;
-        GameplayContext world = _world;
-        world.set<BlackboardSlot>( &blackboard );
-        world.set<BlackboardWriteSlot>( &blackboard );
-        world.setSeed( GameConditions::makeSeed( _tickCount, 0 ) );
+        _actionContext._world = _world;
+        _actionContext._world.set<BlackboardSlot>( &blackboard );
+        _actionContext._world.set<BlackboardWriteSlot>( &blackboard );
+        _actionContext._world.setSeed( GameConditions::makeSeed( _tickCount, 0 ) );
         // 시간이 멈춘 틱을 세면 로딩 · 일시 정지 길이에 따라 확률 조건이 달라진다. 씨앗 재료라 끝에서 0 으로 감는다(int32 넘침 없이).
         if ( deltaTime > 0.0f )
             _tickCount = _tickCount < MathUtil::kMaxInt32 ? _tickCount + 1 : 0;
-        _actionContext._world     = world;
         _actionContext._pOwner    = pOwner;
         _actionContext._deltaTime = deltaTime;
         if ( pollHigherPriorityTrigger() )
@@ -581,7 +580,7 @@ namespace sw
         // 틱이 끝난 뒤 켜져 있는 노드는 도는(Running) 가지뿐이고 번호가 가장 뒤인 것이 그 끝이다.
         // 도는 잎(`_activeLeaf`)으로 보면 바로 끝나는 작업을 되풀이하는 가지(`Repeat`)는 도는 잎이 없어 영영 멈추지 못한다.
         optional<int32> lastActive;
-        for ( int32 index = 0; index < _pTree->getNodeCount(); ++index )
+        for ( int32 index = _pTree->getNodeCount() - 1; index >= 0 && lastActive.has_value() == false; --index )
         {
             if ( _listActive[static_cast<size_t>( index )] != SW_FALSE )
                 lastActive = index;

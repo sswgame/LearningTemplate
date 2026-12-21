@@ -60,6 +60,8 @@ namespace sw
         virtual void makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const = 0;
         /** @brief 이동의 @p fraction(0..1) 지점이 속한 지역입니다. 기본 구현은 반을 넘으면 도착 지역을 반환합니다. */
         virtual hashed_string computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
+        /** @brief 이동의 @p fraction 지점의 위치와 지역입니다. 기본 구현은 `makeRoute` 와 `computeAreaAt` 를 따로 부르고, 둘이 같은 탐색을 쓰는 구현은 한 번에 구한다. */
+        virtual ScheduleLocation computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
         /** @brief @p center 에서 이 경로의 평면 위로 (@p offsetU, @p offsetV) 만큼 옮긴 위치입니다. 돌아다니기 점에 씁니다. */
         float3     offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const;
         WorldPlane getPlane() const { return _plane; }
@@ -127,9 +129,10 @@ namespace sw
     public:
         AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane );
 
-        float32       estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void          makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
-        hashed_string computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
+        float32          estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
+        void             makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
+        hashed_string    computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
+        ScheduleLocation computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
 
     private:
         /** @brief 지나는 방(출발과 도착 포함)과 점을 채웁니다. 같은 방이거나 경로가 없으면 방 두 개, 점 두 개입니다. */

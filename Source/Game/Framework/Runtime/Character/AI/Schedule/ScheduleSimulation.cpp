@@ -932,11 +932,10 @@ namespace sw
     {
         const ScheduleSegment&  segment = npc._listSegment[static_cast<size_t>( segmentIndex )];
         const ScheduleLocation& from    = getStartLocation( npc, segmentIndex );
-        vector<float3>          listPlanningPoint;
         if ( pKnownRoute == nullptr )
-            _services._pPlanning->makeRoute( from, segment._target, listPlanningPoint );
+            return _services._pPlanning->computeLocationAt( from, segment._target, fraction );
         ScheduleLocation location;
-        location._position = ISchedulePathing::computePointAlong( pKnownRoute != nullptr ? *pKnownRoute : listPlanningPoint, fraction );
+        location._position = ISchedulePathing::computePointAlong( *pKnownRoute, fraction );
         location._area     = _services._pPlanning->computeAreaAt( from, segment._target, fraction );
         return location;
     }

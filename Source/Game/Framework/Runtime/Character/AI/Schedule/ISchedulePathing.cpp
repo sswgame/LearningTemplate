@@ -19,6 +19,29 @@ namespace sw
             static constexpr int32   kNearestRadius = 4; ///< 목적지가 막힌 칸이면 이만큼 둘레에서 걸을 칸을 찾는다
 
             static float32 computeMinutes( float32 length, float32 unitsPerMinute ) { return length / MathUtil::max( kMinSpeed, unitsPerMinute ); }
+
+            /** @brief 방 그래프 경로(방 목록과 점 목록, 둘은 같은 자리)에서 @p fraction 지점이 속한 방입니다. */
+            static hashed_string findAreaAlong( const vector<hashed_string>& listArea, const vector<float3>& listPoint, const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction )
+            {
+                if ( fraction <= 0.0f )
+                    return from._area;
+                if ( fraction >= 1.0f || listPoint.size() < 2 )
+                    return to._area;
+                // 점 i 는 방 i 의 가운데(처음 · 끝은 실제 자리)다 — 간 거리가 넘은 점 중 마지막 점의 방이다.
+                const float32 total     = ISchedulePathing::computeLength( listPoint );
+                float32       travelled = 0.0f;
+                size_t        areaIndex = 0;
+                for ( size_t pointIndex = 1; pointIndex < listPoint.size(); ++pointIndex )
+                {
+                    const float32 pieceLength = float3::getDistance( listPoint[pointIndex - 1], listPoint[pointIndex] );
+                    // 조각의 반을 넘으면 다음 방에 들어선 것으로 본다(문은 두 방 가운데 사이에 있다).
+                    if ( travelled + pieceLength * 0.5f > total * fraction )
+                        break;
+                    travelled += pieceLength;
+                    areaIndex = pointIndex;
+                }
+                return listArea[MathUtil::min( areaIndex, listArea.size() - 1 )];
+            }
         };
     } // namespace
 } // namespace sw
@@ -28,6 +51,16 @@ namespace sw
     hashed_string ISchedulePathing::computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const
     {
         return fraction < 0.5f ? from._area : to._area;
+    }
+
+    ScheduleLocation ISchedulePathing::computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const
+    {
+        vector<float3> listPoint;
+        makeRoute( from, to, listPoint );
+        ScheduleLocation location;
+        location._position = computePointAlong( listPoint, fraction );
+        location._area     = computeAreaAt( from, to, fraction );
+        return location;
     }
 
     float3 ISchedulePathing::offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const
@@ -189,24 +222,19 @@ namespace sw
         vector<hashed_string> listArea;
         vector<float3>        listPoint;
         makeAreaRoute( from, to, listArea, listPoint );
-        if ( fraction <= 0.0f )
-            return from._area;
-        if ( fraction >= 1.0f || listPoint.size() < 2 )
-            return to._area;
-        // 점 i 는 방 i 의 가운데(처음 · 끝은 실제 자리)다 — 간 거리가 넘은 점 중 마지막 점의 방이다.
-        const float32 total     = ISchedulePathing::computeLength( listPoint );
-        float32       travelled = 0.0f;
-        size_t        areaIndex = 0;
-        for ( size_t pointIndex = 1; pointIndex < listPoint.size(); ++pointIndex )
-        {
-            const float32 pieceLength = float3::getDistance( listPoint[pointIndex - 1], listPoint[pointIndex] );
-            // 조각의 반을 넘으면 다음 방에 들어선 것으로 본다(문은 두 방 가운데 사이에 있다).
-            if ( travelled + pieceLength * 0.5f > total * fraction )
-                break;
-            travelled += pieceLength;
-            areaIndex = pointIndex;
-        }
-        return listArea[MathUtil::min( areaIndex, listArea.size() - 1 )];
+        return SchedulePathingInternal::findAreaAlong( listArea, listPoint, from, to, fraction );
+    }
+
+    ScheduleLocation AreaGraphSchedulePathing::computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const
+    {
+        // 방 그래프 탐색은 한 번이다 — 위치와 방이 같은 경로를 읽는다.
+        vector<hashed_string> listArea;
+        vector<float3>        listPoint;
+        makeAreaRoute( from, to, listArea, listPoint );
+        ScheduleLocation location;
+        location._position = ISchedulePathing::computePointAlong( listPoint, fraction );
+        location._area     = SchedulePathingInternal::findAreaAlong( listArea, listPoint, from, to, fraction );
+        return location;
     }
 
     void AreaGraphSchedulePathing::makeAreaRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<hashed_string>& outListArea,
