@@ -10,6 +10,8 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitalsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureWorld )
 
@@ -43,6 +45,10 @@ namespace
 
     struct AdventureWorldTestUtil
     {
+        static constexpr const utf8* kRootDefField = "_rootDef"; ///< `AdventureWorldMap` 의 `PROPERTY( Transient )` 칸
+
+        static int32 getOrbsPerExchange( const sw::AdventureWorldMap& world ) { return sw::test::ReflectedFieldRead::readReference<sw::AdventureWorldRootDef>( world, kRootDefField )._orbsPerExchange; }
+
         static bool addArea( sw::AreaGraph& graph, const utf8* pID, const utf8* pRegion )
         {
             sw::AreaDef area;
@@ -74,7 +80,7 @@ SW_TEST_CASE( AdventureWorldMapTest, TowersRevealTheirRegionOnce )
 {
     sw::AdventureWorldMap world;
     SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
-    SW_EXPECT_EQUAL( 2, world.getOrbsPerExchange() );
+    SW_EXPECT_EQUAL( 2, AdventureWorldTestUtil::getOrbsPerExchange( world ) );
     sw::AreaGraph graph;
     SW_REQUIRE_TRUE( AdventureWorldTestUtil::addArea( graph, "a", "Plateau" ) );
     SW_REQUIRE_TRUE( AdventureWorldTestUtil::addArea( graph, "b", "Plateau" ) );
@@ -164,7 +170,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
     SW_EXPECT_EQUAL( 2, second.getOrbCount() );
     SW_EXPECT_TRUE( second.exchangeOrbs( sw::AdventureOrbReward::StaminaVessel, vitals ) == sw::AdventureExchangeResult::Ok );
     SW_EXPECT_EQUAL( 0, second.getOrbCount() );
-    SW_EXPECT_NEAR( 110.0f, vitals.getStamina().getMax(), kWearTolerance );
+    SW_EXPECT_NEAR( 110.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getMax(), kWearTolerance );
 }
 
 /**
@@ -200,7 +206,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ReloadReplacesEverything )
     SW_REQUIRE_TRUE( world.loadFromDetachedText( R"(<AdventureWorld><Shrine id="other"/></AdventureWorld>)", "other" ) );
     SW_EXPECT_EQUAL( 0, world.getOrbCount() );
     SW_EXPECT_FALSE( world.completeShrine( kShrineA ) ); // 앞 파일의 사당이 카탈로그에 남지 않았다
-    SW_EXPECT_EQUAL( 4, world.getOrbsPerExchange() ); // 적지 않으면 기본값이고 앞의 값을 이어받지 않는다
+    SW_EXPECT_EQUAL( 4, AdventureWorldTestUtil::getOrbsPerExchange( world ) ); // 적지 않으면 기본값이고 앞의 값을 이어받지 않는다
     SW_EXPECT_TRUE( world.completeShrine( sw::hashed_string( "other" ) ) );
 }
 

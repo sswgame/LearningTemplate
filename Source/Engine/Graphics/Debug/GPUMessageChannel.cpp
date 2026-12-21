@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Debug/GPUMessageChannel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
@@ -334,15 +335,8 @@ namespace sw
         vector<GPUMessageGroup> listGroup;
         for ( const GPUMessageRecord& record : ring._listRecord )
         {
-            GPUMessageGroup* pGroup = nullptr;
-            for ( GPUMessageGroup& group : listGroup )
-            {
-                if ( group._first._id == record._id )
-                {
-                    pGroup = &group;
-                    break;
-                }
-            }
+            GPUMessageGroup* pGroup = VectorUtil::findIf( listGroup, [&record]( const GPUMessageGroup& group )
+            { return group._first._id == record._id; } );
             if ( pGroup == nullptr )
             {
                 if ( listGroup.size() >= GPUMessageInternal::kMaxDistinctPerPoll )

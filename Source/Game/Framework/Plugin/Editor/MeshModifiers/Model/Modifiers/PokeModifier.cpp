@@ -33,10 +33,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyPoke( MeshModifier::toAxisPoint( point._position, axis ), point._position.getLength(), getFloat( _amountParam ),
-                                                                                         getFloat( _radiusParam ), getFloat( _falloffParam ) ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyPoke( context.toAxisPoint( point._position ), point._position.getLength(), getFloat( _amountParam ),
+                                                                                   getFloat( _radiusParam ), getFloat( _falloffParam ) ) );
         }
 
     protected:
@@ -52,5 +50,5 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface" );
+    SW_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface", SW_MODIFIER_POKE );
 } // namespace sw::editor

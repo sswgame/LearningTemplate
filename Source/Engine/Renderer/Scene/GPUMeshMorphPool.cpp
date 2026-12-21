@@ -570,7 +570,7 @@ namespace sw
         result._arrPosition[1] = vertex._arrPosition[1];
         result._arrPosition[2] = vertex._arrPosition[2];
         result._normal         = OctahedralNormal::fromNormal( vertex.getNormal() );
-        result._tangent        = OctahedralNormal::fromNormal( float3{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] } );
+        result._tangent        = OctahedralNormal::fromNormal( vertex.getTangent() );
         return result;
     }
 

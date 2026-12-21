@@ -305,18 +305,15 @@ namespace sw
             dispatchPush( pBody, bodySize );
     }
 
-    void OnlineServiceClient::handleClosed( StreamCloseReason reason )
+    void OnlineServiceClient::handleClosed( StreamCloseReason /*reason*/ )
     {
-        (void)reason;
         if ( isStopped() == false )
             _state = OnlineClientState::Disconnected;
         failQueuedCalls( NetRequestStatus::ConnectionLost, OnlineError::kUnavailable ); // 공유 모드는 다시 연결하지 않는다
     }
 
-    void OnlineServiceClient::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void OnlineServiceClient::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
-        (void)remote;
-        (void)origin;
         if ( handle != _connection )
             return;
         _state = OnlineClientState::Negotiating;
@@ -331,12 +328,11 @@ namespace sw
             handleFrame( kind, pBody, bodySize );
     }
 
-    void OnlineServiceClient::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )
+    void OnlineServiceClient::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
         _pRequestClient->onConnectionClosed( handle ); // 날아가던 요청은 ConnectionLost
         if ( handle != _connection )
             return;
-        (void)reason;
         _connection = StreamConnectionHandle{};
         if ( isStopped() )
             return; // 다시 연결하지 않는다

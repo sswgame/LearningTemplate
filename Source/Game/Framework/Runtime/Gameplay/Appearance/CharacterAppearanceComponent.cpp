@@ -296,16 +296,12 @@ namespace sw
 
 namespace sw
 {
-    void CharacterAppearanceComponent::runSocketPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
+    void CharacterAppearanceComponent::runSocketPhase( AnimationPhase /*phase*/, SkeletalMeshComponent& /*unit*/, const AnimationFrameContext& /*context*/ )
     {
-        (void)phase;
-        (void)unit;
-        (void)context;
     }
 
-    void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& unit )
+    void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
     {
-        (void)unit;
         _taskUnit = TComponentHandle<SkeletalMeshComponent>{};
     }
 
@@ -314,17 +310,15 @@ namespace sw
         return getBodyProportion().getEntries().empty() ? AnimationPoseAccess::ReadsOnly : AnimationPoseAccess::Writes;
     }
 
-    void CharacterAppearanceComponent::runProportionPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
+    void CharacterAppearanceComponent::runProportionPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& /*context*/ )
     {
-        (void)context;
         if ( phase != AnimationPhase::Attachment || getProportionPoseAccess() == AnimationPoseAccess::ReadsOnly )
             return;
         getBodyProportion().applyToPose( unit.getSkeleton(), unit.getLocalPose() );
     }
 
-    void CharacterAppearanceComponent::onProportionTaskMeshDetached( SkeletalMeshComponent& unit )
+    void CharacterAppearanceComponent::onProportionTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
     {
-        (void)unit;
         _bProportionTask = SW_FALSE;
     }
 

@@ -98,9 +98,9 @@ namespace sw
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Zone, const NetMessageContext& context, BitReader& body )
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Zone, const NetMessageContext& /*context*/, BitReader& body )
     {
-        (void)context; // 서버 → 클라이언트 한 방향이라 보낸 쪽은 서버 하나뿐이다
+        // 서버 → 클라이언트 한 방향이라 보낸 쪽은 서버 하나뿐이다
         if ( _remoteZone.has_value() == false )
             return NetHandleResult::Handled; // 이 판에는 자기장이 없다(본이 없으면 읽을 설정이 없다)
         BattleRoyaleZone zone = *_remoteZone;
@@ -111,23 +111,20 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Mech, const NetMessageContext& context, const MechArenaSnapshot& body )
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Mech, const NetMessageContext& /*context*/, const MechArenaSnapshot& body )
     {
-        (void)context;
         _remoteMech = body;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Horror, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body )
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Horror, const NetMessageContext& /*context*/, const AsymmetricHorrorSnapshot& body )
     {
-        (void)context;
         _remoteHorror = body;
         return NetHandleResult::Handled;
     }
 
-    void HubMatchNetSession::onWorldOpened( uint32 generation )
+    void HubMatchNetSession::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _bZoneReceived = SW_FALSE;
         _remoteMech.reset();
         _remoteHorror.reset();

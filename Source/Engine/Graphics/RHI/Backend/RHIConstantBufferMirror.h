@@ -12,7 +12,6 @@
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -69,11 +68,7 @@ namespace sw
                     if ( pending._staleSlotMask == 0 )
                         shard._listFilledScratch.push_back( key );
                 }
-                // 지우기는 순회가 끝난 뒤에 한다. 이 맵의 erase 는 마지막 원소를 빈 위치로 옮기므로 순회 도중에 지우면 원소를 건너뛴다.
-                for ( const RHIBufferOffsetKey& key : shard._listFilledScratch )
-                {
-                    shard._mapPendingWrite.erase( key );
-                }
+                eraseScratchKeys( shard );
             }
         }
 
@@ -140,6 +135,8 @@ namespace sw
         static void rememberWrite( Shard& shard, const RHIBufferOffsetKey& key, uint32 slot, const void* pData, uint32 size ) SW_REQUIRES_LOCK( shard._mutex );
         /** @brief 칸에서 @p buffer 의 열쇠를 모두 지웁니다. 칸의 잠금 안에서 부릅니다. */
         static void removeKeys( Shard& shard, RHIBufferHandle buffer ) SW_REQUIRES_LOCK( shard._mutex );
+        /** @brief `_listFilledScratch` 에 모은 열쇠를 대기 목록에서 지웁니다. 순회가 끝난 뒤에 부른다(이 맵의 erase 는 마지막 원소를 빈 위치로 옮기므로 순회 도중에 지우면 원소를 건너뛴다). */
+        static void eraseScratchKeys( Shard& shard ) SW_REQUIRES_LOCK( shard._mutex );
 
     private:
         Shard _arrShard[kShardCount];

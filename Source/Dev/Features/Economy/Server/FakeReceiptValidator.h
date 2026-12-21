@@ -25,7 +25,7 @@ namespace sw
         const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
         void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now ) override;
         /** @brief 스토어 통신이 없어 할 일이 없습니다. 결과는 맡길 때 이미 정해진다. */
-        void update( UnixMilliseconds now ) override { (void)now; }
+        void update( UnixMilliseconds /*now*/ ) override {}
         void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override;
         void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override;
         /** @brief 다음 `pollRefunds` 에 환불 알림 하나를 냅니다(테스트와 개발 서버). */

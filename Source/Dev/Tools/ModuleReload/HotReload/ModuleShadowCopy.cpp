@@ -136,7 +136,7 @@ namespace sw
         return false;
     }
 
-    bool ModuleShadowCopy::shouldRejectDelayImports( string_view moduleName, string_view modulePath, const vector<uint8>& bytes )
+    bool ModuleShadowCopy::shouldRejectDelayImports( [[maybe_unused]] string_view moduleName, [[maybe_unused]] string_view modulePath, [[maybe_unused]] const vector<uint8>& bytes )
     {
 #if defined( SW_PLATFORM_WINDOWS )
         // 지연 import 디렉터리가 있으면 서술자를 읽든 못 읽든 올리지 않는다 — 지연 import 가 없다고 말할 수 없다.
@@ -151,9 +151,6 @@ namespace sw
         SW_ASSERT( false && "A module image with delay-loaded imports must not be loaded" );
         return true;
 #else
-        (void)moduleName;
-        (void)modulePath;
-        (void)bytes;
         return false;
 #endif
     }

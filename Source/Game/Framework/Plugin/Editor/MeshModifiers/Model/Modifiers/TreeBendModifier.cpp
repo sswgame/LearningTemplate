@@ -35,14 +35,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            float3       wind = getVector3( _windParam );
-            MeshModifier::setComponent( wind, axis, 0.0f );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTreeBend( MeshModifier::toAxisPoint( point._position, axis ), MeshModifier::toAxisPoint( wind, axis ),
-                                                                                             wind.getLength(), getFloat( _strengthParam ), getFloat( _swayParam ), getFloat( _frequencyParam ),
-                                                                                             getFloat( _rootHeightParam ), MeshModifier::getAxisLowerBound( context ),
-                                                                                             MeshModifier::getAxisLength( context ), context.getTime(), context._bounds.isValid() ),
-                                                axis );
+            float3 wind = getVector3( _windParam );
+            MeshModifier::setComponent( wind, context._axisIndex, 0.0f );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyTreeBend( context.toAxisPoint( point._position ), context.toAxisPoint( wind ), wind.getLength(), getFloat( _strengthParam ),
+                                                                                       getFloat( _swayParam ), getFloat( _frequencyParam ), getFloat( _rootHeightParam ), context.getAxisLowerBound(),
+                                                                                       context.getAxisLength(), context.getTime(), context._bounds.isValid() ) );
         }
 
     private:
@@ -53,5 +50,5 @@ namespace sw::editor
         uint32 _rootHeightParam;
     };
 
-    SW_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave" );
+    SW_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
 } // namespace sw::editor

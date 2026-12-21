@@ -123,15 +123,11 @@ namespace sw
          * @brief 토픽을 구독한 모든 기기에 한 번에 보냅니다(전체 대상 알림 — 계정마다 보내지 않는다). 토픽 이름 규칙은 제공자가 정하며, 틀리면 `Rejected` 로 끝납니다.
          * @details `supportsTopics` 가 true 인 제공자만 구현한다. 결과는 `pollResults` 로 같은 배달 id 에 돌려준다(`InvalidToken` 은 토픽에 없다).
          */
-        virtual void sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
+        virtual void sendToTopic( uint64 /*deliveryID*/, string_view /*topic*/, const PushNotificationMessage& /*message*/, UnixMilliseconds /*now*/ )
         {
-            (void)deliveryID;
-            (void)topic;
-            (void)message;
-            (void)now;
         }
         /** @brief 서비스 틱마다 한 번 불립니다. 제공자의 HTTP 전송과 인증 갱신을 돌립니다. */
-        virtual void update( UnixMilliseconds now ) { (void)now; }
+        virtual void update( UnixMilliseconds /*now*/ ) {}
         /** @brief 끝난 배달의 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 반환합니다. */
         int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return _deliveryQueue.pollResults( outListResult ); }
 

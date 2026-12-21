@@ -397,7 +397,7 @@ namespace sw::editor
         ComponentAssetPathUtil::forEachAssetPath( component, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&mapOldToNew, &outListChanged, &changedCount]( const AssetPathValue& value )
         {
             const string_view path = value.getPath();
-            const auto        it   = path.empty() ? mapOldToNew.end() : mapOldToNew.find( string{ path } );
+            const auto        it   = path.empty() ? mapOldToNew.end() : ContainerUtil::find( mapOldToNew, path );
             if ( it == mapOldToNew.end() || value.assign( it->second ) == false )
                 return;
             ++changedCount;

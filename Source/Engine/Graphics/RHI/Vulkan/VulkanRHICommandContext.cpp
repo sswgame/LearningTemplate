@@ -897,7 +897,7 @@ namespace sw
             {
                 // 시작 표지는 [0] 칸에 TOP_OF_PIPE(앞 명령이 파이프라인에 들어간 뒤), 끝 표지는 [1] 칸에 BOTTOM_OF_PIPE(앞 명령이 모두 끝난 뒤) — DX12 MARKER_IN · MARKER_OUT 과 같은 뜻.
                 // 렌더 패스 안팎 어디서나 기록할 수 있다(명세의 Render Pass Scope: Both).
-                const bool                    bEnd  = ( markerID & GPUBreadcrumbs::kEndMarkerBit ) != 0;
+                const bool                    bEnd  = GPUBreadcrumbs::isEndMarker( markerID );
                 const VkPipelineStageFlagBits stage = bEnd ? VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
                 reinterpret_cast<PFN_vkCmdWriteBufferMarkerAMD>( _pDevice->_pCmdWriteBufferMarker )( cmd, stage, _pDevice->_breadcrumbBuffer,
                                                                                                      ( _breadcrumbSlotBase + ( bEnd ? 1u : 0u ) ) * sizeof( uint32 ), markerID );

@@ -12,6 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
 
 SW_TEST_FILE_BEGIN( TestReplicationParallel )
 
@@ -99,7 +100,7 @@ namespace
             }
             for ( int32 index = 0; index < kClientCount; ++index )
             {
-                if ( listReplication[static_cast<size_t>( index )].hasSnapshot() == false )
+                if ( test::ReplicationTestAccess::hasSnapshot( listReplication[static_cast<size_t>( index )] ) == false )
                     listHash[static_cast<size_t>( index )] = 0; // 받은 것이 없으면 판이 틀렸다
             }
             return listHash;

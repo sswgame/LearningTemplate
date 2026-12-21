@@ -15,6 +15,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceNetSim )
 
@@ -44,6 +45,14 @@ namespace
 
     struct SequenceNetSimTestUtil
     {
+        static constexpr const utf8* kLivePlayField = "_livePlay"; ///< `SequenceReplicationServer` 의 칸
+
+        /** @brief 서버가 시작을 보냈고 끝을 보내지 않은 재생 수입니다. */
+        static uint32 getActivePlayCount( const SequenceReplicationServer& server )
+        {
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<NetLiveItemList<SequenceReplicationServer::Play>>( server, kLivePlayField ).getItems().size() );
+        }
+
         static bool isEveryLoopbackClientConnected( const NetSimHarness& harness, void* pContext )
         {
             (void)pContext;
@@ -68,7 +77,7 @@ namespace
         {
             (void)harness;
             const SequenceNetSessionComponent* pServerNet = SequenceNetSimGame::findNetSession( static_cast<NetSimHarness*>( pContext )->getServer() );
-            return pServerNet != nullptr && pServerNet->getServer().getActivePlayCount() == 0;
+            return pServerNet != nullptr && getActivePlayCount( pServerNet->getServer() ) == 0;
         }
 
         /** @brief 클라이언트 월드의 왕복 시간 평활값이 @p pContext(`RttQuery`)의 값에 닿았으면 참입니다. */
@@ -223,7 +232,7 @@ SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysRunSideBySide, ._timeout = Durat
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimGame::kPlayerDirector, true, 60 ) );
     const SequenceNetSessionComponent* pServerNet = SequenceNetSimGame::findNetSession( harness.getServer() );
     SW_REQUIRE_NOT_NULL( pServerNet );
-    SW_EXPECT_EQUAL( 2u, pServerNet->getServer().getActivePlayCount() );
+    SW_EXPECT_EQUAL( 2u, SequenceNetSimTestUtil::getActivePlayCount( pServerNet->getServer() ) );
 
     NetSimWorld* pSecond = harness.findClient( fixture._secondClient );
     SW_REQUIRE_NOT_NULL( pSecond );
@@ -231,11 +240,11 @@ SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysRunSideBySide, ._timeout = Durat
     SW_REQUIRE_NOT_NULL( pSecondPlayer );
     SW_EXPECT_TRUE( pSecondPlayer->requestSkip() ); // 로컬 건너뛰기 입력과 같은 길 — 서버가 끝을 보내야 끝난다
     SW_EXPECT_TRUE( pSecondPlayer->isPlaying() );
-    for ( uint32 tick = 0; tick < 30 && pServerNet->getServer().getActivePlayCount() > 1u; ++tick )
+    for ( uint32 tick = 0; tick < 30 && SequenceNetSimTestUtil::getActivePlayCount( pServerNet->getServer() ) > 1u; ++tick )
     {
         harness.step();
     }
-    SW_EXPECT_EQUAL( 1u, pServerNet->getServer().getActivePlayCount() ); // 둘째의 재생만 끝났다
+    SW_EXPECT_EQUAL( 1u, SequenceNetSimTestUtil::getActivePlayCount( pServerNet->getServer() ) ); // 둘째의 재생만 끝났다
     NetSimWorld* pFirst = harness.findClient( fixture._firstClient );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_TRUE( SequenceNetSimTestUtil::isPlaying( *pFirst, SequenceNetSimGame::kPlayerDirector ) );

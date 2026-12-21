@@ -72,10 +72,9 @@ namespace sw
 
         void addTo( SubsystemCollection& moduleScope ) const override
         {
-            TSubsystem& subsystem  = moduleScope.addSubsystem( make_unique<TSubsystem>() );
-            const bool  bPublished = ( publishOne<TPublished>( moduleScope, subsystem ) && ... );
+            TSubsystem&                 subsystem  = moduleScope.addSubsystem( make_unique<TSubsystem>() );
+            [[maybe_unused]] const bool bPublished = ( publishOne<TPublished>( moduleScope, subsystem ) && ... );
             SW_ASSERT( bPublished ); // 한 모듈 범위에서 같은 타입을 둘이 공개하면 등록의 잘못이다
-            (void)bPublished;
         }
 
     private:

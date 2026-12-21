@@ -244,7 +244,6 @@ namespace sw
 
         const vector<MetroidvaniaEnemyDef>&   getEnemies() const { return _enemyCatalog.getAll(); }
         const vector<MetroidvaniaAbilityDef>& getAbilities() const { return _abilityCatalog.getAll(); }
-        const vector<MetroidvaniaSiteDef>&    getSites() const { return _siteCatalog.getAll(); }
         const vector<MetroidvaniaPickupDef>&  getPickups() const { return _pickupCatalog.getAll(); }
         const MetroidvaniaRules&              getRules() const { return _rules; }
         MetroidvaniaRules&                    getRules() { return _rules; }

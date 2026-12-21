@@ -113,9 +113,8 @@ namespace sw
         return _oidc.findServerNonce( ticketBytes, outNonce );
     }
 
-    uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
+    uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*now*/ )
     {
-        (void)now;
         const OidcLoginProvider::TicketParts parts   = OidcLoginProvider::splitTicket( ticketBytes.revealText() );
         const uint64                         outerID = _verificationIDAllocator.allocate();
         const uint64                         innerID = _oidc.submitVerificationByParts( parts._idToken, parts._nonce ); // 인가 코드는 이 제공자가 든다

@@ -116,9 +116,8 @@ namespace sw
         return bWritesPose ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    void PoseModifierComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void PoseModifierComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& /*context*/ )
     {
-        (void)context;
         if ( phase == AnimationPhase::PostProcess )
             evaluateFrame( skeletalMesh );
     }

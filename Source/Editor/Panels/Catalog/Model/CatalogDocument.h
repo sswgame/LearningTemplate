@@ -180,4 +180,24 @@ namespace sw::editor
         Delegate<void()>            _onUndoApplied; ///< `registerUndoApplied`
         uint32                      _generation;    ///< `rebuildFromText` 마다 하나 오른다
     };
+
+    /**
+     * @class CatalogVisibleRows
+     * @brief 표마다 행 거르개(`CatalogDocument::collectVisibleRows`)를 지난 행을 들고 있습니다. 문서 세대와 거르개 글이 같으면 다시 거르지 않습니다.
+     * @details 창이 프레임마다 모든 표를 거르면 행 수 × 칸 수가 프레임마다 든다(거르개가 비어도 행 목록을 복사한다).
+     */
+    class SW_EDITOR_API CatalogVisibleRows
+    {
+    public:
+        /** @brief @p document 의 모든 표를 @p filter 로 거릅니다. 문서 · 세대 · 거르개가 지난번과 같으면 아무것도 하지 않습니다. */
+        void sync( const CatalogDocument& document, string_view filter );
+        /** @brief 표 번호 @p groupIndex(`CatalogDocument::getGroups` 의 순서)의 보이는 행입니다. `sync` 뒤에 부릅니다. */
+        const vector<int32>& get( size_t groupIndex ) const { return _listGroupRow[groupIndex]; }
+
+    private:
+        const CatalogDocument* _pDocument{ nullptr }; ///< 주소만 견준다
+        uint32                 _generation{ 0 };
+        string                 _filter;
+        vector<vector<int32>>  _listGroupRow;
+    };
 } // namespace sw::editor

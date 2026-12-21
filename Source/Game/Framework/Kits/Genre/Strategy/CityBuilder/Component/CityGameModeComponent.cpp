@@ -104,9 +104,8 @@ namespace sw
         return true;
     }
 
-    bool CityGameModeComponent::submitTimeInput( GameSpeedCommand command )
+    bool CityGameModeComponent::submitTimeInput( GameSpeedCommand /*command*/ )
     {
-        (void)command;
         return false;
     }
 

@@ -67,10 +67,8 @@ namespace sw
          *          예산이 늘 차 있어도 낮은 우선도가 쌓여 언젠가는 전송된다(`NetPrioritizer`). 복제 객체 × 연결마다 불리므로 두 답을 한 번에 낸다.
          * @return 관련 있으면 true 이고 @p outPriority 를 채웁니다.
          */
-        virtual bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const
+        virtual bool evaluateNetObject( int32 /*connectionID*/, const NetObjectState& /*netObject*/, float32& outPriority ) const
         {
-            (void)connectionID;
-            (void)netObject;
             outPriority = 1.0f;
             return true;
         }
@@ -78,12 +76,12 @@ namespace sw
          * @brief 이번 틱 스냅샷을 보내기 전에 한 번 불립니다(게임 스레드, `ReplicationServer::sendSnapshots` 가 연결을 나눠 돌기 전). 연결이 함께 쓰는 표를 세운다.
          * @param listWorldNetObject 이번 틱 월드 복제 객체(id 오름차순, `ReplicationServer::endTick` 이 정렬했다)
          */
-        virtual void prepareSnapshots( const vector<NetObjectState>& listWorldNetObject ) { (void)listWorldNetObject; }
+        virtual void prepareSnapshots( const vector<NetObjectState>& /*listWorldNetObject*/ ) {}
         /**
          * @brief 복제 객체 상태 밖의 까닭(관찰자 이동 · 자리 지움 등)으로 관련 여부가 바뀐 복제 객체 id 를 @p outListNetObjectID 에 더하고 잊습니다(게임 스레드, `prepareSnapshots` 뒤 한 번).
          * @details 서버는 이 복제 객체를 휴면에서 깨워 연결마다 다시 평가한다. 관련 여부가 복제 객체 상태와 이 알림 말고 다른 것으로 바뀌는 정책은 휴면 복제 객체의 판단이 굳는다.
          */
-        virtual void collectWokenNetObjects( vector<uint32>& outListNetObjectID ) { (void)outListNetObjectID; }
+        virtual void collectWokenNetObjects( vector<uint32>& /*outListNetObjectID*/ ) {}
         /**
          * @brief 연결 하나에 보낼 복제 객체를 @p listCandidate 안에서 골라 월드 목록 차례(번호 오름차순)로 @p outList 에 지우고 채웁니다.
          * @param listCandidate 평가할 복제 객체의 월드 번호(오름차순)입니다. 보통 깨어 있는 복제 객체이고, 새 연결의 첫 스냅샷에는 전부다. 밖의 복제 객체는 묻지 않는다(휴면).
@@ -140,9 +138,12 @@ namespace sw
      *     // 시뮬레이션: server.popInput( connectionID, tick, inputBytes ); ... (void)server.setOwnerState( connectionID, tick, pawnStateBytes );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API ReplicationServer : public NetTableHandler<ReplicationServer, NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck, NetClientServerMessage::Input>
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 한 연결이 보낸 깨진 의도가 이만큼이면 끊습니다. 한 번은 경고만 한다(전송 중 손상 · 판 어긋남을 바로 끊지 않는다). */
         static constexpr uint32 kMaxMalformedIntentCount = 3;
 
@@ -157,7 +158,7 @@ namespace sw
         /** @brief 이 틱의 복제 객체를 등록합니다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
         void setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer );
         /**
-         * @brief 이 틱의 복제 객체를 확정하고 id 순으로 정렬합니다. 그 전까지 월드에는 지난 틱의 복제 객체가 남아 있으므로 `sendSnapshots` 와 `getWorldSnapshot` 은 이 함수 뒤에 씁니다.
+         * @brief 이 틱의 복제 객체를 확정하고 id 순으로 정렬합니다. 그 전까지 월드에는 지난 틱의 복제 객체가 남아 있으므로 `sendSnapshots` 는 이 함수 뒤에 씁니다.
          * @details 지난 틱과 종류나 바이트가 다른 복제 객체는 새 판 번호(`NetObjectState::_revision`)를 받는다 — 판을 올리는 자리는 여기 하나다.
          *          값이 A → B → A 로 돌아와도 새 판이다(지난 틱하고만 비교한다). 그만큼 다시 실을 뿐 받는 쪽 상태는 맞다.
          */
@@ -209,9 +210,6 @@ namespace sw
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
         uint32             getAckedTick( int32 connectionID ) const;
-        const NetSnapshot& getWorldSnapshot() const { return _world; }
-        /** @brief 상한을 넘어서 복제하지 않은 `setNetObject` 호출 수입니다. */
-        uint64 getOversizedNetObjectCount() const;
 
     private:
         /** @brief 연결이 지난 스냅샷에서 관련 있다고 본 복제 객체 하나 — 휴면 복제 객체는 다시 묻지 않고 이 판단을 들고 간다. */
@@ -268,7 +266,8 @@ namespace sw
         void prepareCandidates( bool bNeedsAllIndex );
 
     private:
-        NetConnectionTable<ClientState>     _clientTable;
+        NetConnectionTable<ClientState> _clientTable;
+        PROPERTY( Transient )
         NetSnapshot                         _world;                ///< 확정한 월드(id 순, 판 번호 포함)
         vector<NetObjectState>              _listPendingNetObject; ///< 이번 틱에 `setNetObject` 로 받는 복제 객체. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
         ReplicationServerDesc               _settings;

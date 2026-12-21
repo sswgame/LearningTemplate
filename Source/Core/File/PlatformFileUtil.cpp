@@ -61,11 +61,9 @@ namespace sw
             }
 
             /** @brief @p fileDescriptor 에 배타 잠금을 겁니다(@p bWait 이 거짓이면 쥔 쪽이 있을 때 바로 진다). 웹은 탭 하나가 프로세스 하나라 잠글 상대가 없다. 걸면 true 입니다. */
-            [[nodiscard]] static bool lockFileDescriptor( int32 fileDescriptor, bool bWait )
+            [[nodiscard]] static bool lockFileDescriptor( [[maybe_unused]] int32 fileDescriptor, [[maybe_unused]] bool bWait )
             {
     #if defined( SW_PLATFORM_WEB )
-                (void)fileDescriptor;
-                (void)bWait;
                 return true;
     #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
                 for ( ;; )
@@ -443,7 +441,7 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::markSparse( FILE* pFile )
+    bool PlatformFileUtil::markSparse( [[maybe_unused]] FILE* pFile )
     {
         if ( pFile == nullptr )
             return false;
@@ -455,7 +453,7 @@ namespace sw
         DWORD returnedBytes = 0;
         return DeviceIoControl( handle, FSCTL_SET_SPARSE, nullptr, 0, nullptr, 0, &returnedBytes, nullptr ) != FALSE;
 #elif defined( SW_PLATFORM_POSIX )
-        (void)pFile; // 끝 너머로 건너뛴 구간은 파일 시스템이 저절로 구멍으로 둔다
+        // 끝 너머로 건너뛴 구간은 파일 시스템이 저절로 구멍으로 둔다
         return true;
 #else
     #error "Unsupported platform"

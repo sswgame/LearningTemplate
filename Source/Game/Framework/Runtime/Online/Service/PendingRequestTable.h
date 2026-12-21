@@ -61,7 +61,7 @@ namespace sw
         }
 
         /** @brief 요청 @p key 의 답 @p result 로 완료를 부릅니다. 모르는 열쇠(취소했거나 남의 답)면 false 입니다. */
-        bool answer( const TKey& key, const TResult& result )
+        bool answer( [[maybe_unused]] const TKey& key, const TResult& result )
         {
             const auto entryIt = _mapKeyToEntry.find( key );
             if ( entryIt == _mapKeyToEntry.end() )
@@ -112,7 +112,6 @@ namespace sw
             _mapKeyToEntry.clear();
             for ( auto& [key, entry] : mapAnswered )
             {
-                (void)key;
                 entry._pCompletion->invoke( result, PendingRequestEnd::Answered );
             }
         }
@@ -124,7 +123,6 @@ namespace sw
             listCancelled.reserve( _mapKeyToEntry.size() );
             for ( auto& [key, entry] : _mapKeyToEntry )
             {
-                (void)key;
                 listCancelled.push_back( std::move( entry._pCompletion ) );
             }
             _mapKeyToEntry.clear();

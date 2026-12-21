@@ -206,9 +206,8 @@ namespace sw
         _popupScreen = pUI->pushScreen( std::move( popup ) );
     }
 
-    void ComboBoxWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
+    void ComboBoxWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         using Internal = ComboBoxWidgetInternal;
         // 아래 화살표: 가로 막대 셋을 줄여 쌓은 삼각형이다(오른쪽 끝에 놓으며, 오른쪽에서 왼쪽이면 왼쪽 끝).
         const float2&              size    = getGeometry()._size;

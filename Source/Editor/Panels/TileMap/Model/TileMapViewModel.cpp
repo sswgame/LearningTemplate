@@ -72,6 +72,7 @@ namespace sw::editor
         , _bStrokeActive{ SW_FALSE }
         , _bDragActive{ SW_FALSE }
         , _bAwaitRelease{ SW_FALSE }
+        , _bBrushIndexStale{ SW_TRUE }
     {
         const EditorToolDefaults& editorToolDefaults = editor::getEditorToolDefaults();
         if ( editorToolDefaults._defaultMap.isSet() )
@@ -469,6 +470,7 @@ namespace sw::editor
                 _map._listWarp.push_back( warp );
         }
         ++_warpGeneration;
+        _bBrushIndexStale = SW_TRUE;
         // 맵 밖 스폰은 읽기가 거절한다 - 그대로 두면 저장도 되돌리기(스냅숏 읽기)도 실패한다.
         _map._spawnX = MathUtil::min( _map._spawnX, width - 1 );
         _map._spawnY = MathUtil::min( _map._spawnY, height - 1 );
@@ -496,11 +498,12 @@ namespace sw::editor
     {
         _map = data;
         ++_warpGeneration;
-        _nameBuffer  = data._name.c_str();
-        _inputWidth  = data._width;
-        _inputHeight = data._height;
-        _inputSpawnX = data._spawnX;
-        _inputSpawnY = data._spawnY;
+        _bBrushIndexStale = SW_TRUE;
+        _nameBuffer       = data._name.c_str();
+        _inputWidth       = data._width;
+        _inputHeight      = data._height;
+        _inputSpawnX      = data._spawnX;
+        _inputSpawnY      = data._spawnY;
         // 새 맵에 고른 데이터 레이어가 없으면 플래그 레이어로 돌아간다(옛 번호로 다른 레이어를 칠하지 않는다).
         if ( _layer == PaintLayer::Data && isDataLayerSelected() == false )
             fallBackToFlagLayer();
@@ -522,10 +525,11 @@ namespace sw::editor
     {
         if ( _map._tileSetPath == _loadedTileSet )
             return;
-        _loadedTileSet = _map._tileSetPath;
-        _tileSetBuffer = _map._tileSetPath.c_str();
-        _tileSet       = TileSetAsset{};
-        _brushIndex    = 0;
+        _loadedTileSet    = _map._tileSetPath;
+        _bBrushIndexStale = SW_TRUE;
+        _tileSetBuffer    = _map._tileSetPath.c_str();
+        _tileSet          = TileSetAsset{};
+        _brushIndex       = 0;
         if ( _map._tileSetPath.empty() )
             return;
         // 팔레트는 런타임과 같은 공유 캐시의 한 벌을 사본으로 받는다.
@@ -538,7 +542,11 @@ namespace sw::editor
 
     const vector<uint16>& TileMapViewModel::refreshBrushIndices()
     {
-        (void)_map.mapTileCells( _tileSet, _listBrushIndex ); // 모르는 브러시는 빈 셀로 보인다 — 읽을 때 이미 알렸다
+        if ( _bBrushIndexStale )
+        {
+            (void)_map.mapTileCells( _tileSet, _listBrushIndex ); // 모르는 브러시는 빈 셀로 보인다 — 읽을 때 이미 알렸다
+            _bBrushIndexStale = SW_FALSE;
+        }
         return _listBrushIndex;
     }
 
@@ -598,6 +606,7 @@ namespace sw::editor
                 if ( _map.getTileBrushName( x, y ) == brushName )
                     return false;                           // 끌어 칠할 때 같은 셀을 프레임마다 되돌리기 기록에 넣지 않는다
                 (void)_map.setTileBrush( x, y, brushName ); // 범위는 위에서 봤다
+                _bBrushIndexStale = SW_TRUE;
                 break;
             }
             case PaintLayer::Warp:

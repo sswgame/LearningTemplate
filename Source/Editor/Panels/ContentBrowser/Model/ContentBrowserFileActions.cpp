@@ -83,10 +83,8 @@ namespace sw::editor
         const expected<vector<EditorAssetMove>> listMove = collectMovesToFolder( sourceAbs, folderAbs );
         if ( listMove.has_value() == false )
         {
-            outPlan = EditorAssetMovePlan{};
-            StringBuilder<constant::buffer::kMax256> failureBuilder;
-            failureBuilder.appendFormat( "%#", listMove.error() );
-            outPlan._failure = failureBuilder.toString();
+            outPlan          = EditorAssetMovePlan{};
+            outPlan._failure = toString( listMove.error() );
             return false;
         }
         return EditorAssetFileCommands::planAssetMoves( *listMove, index, outPlan );

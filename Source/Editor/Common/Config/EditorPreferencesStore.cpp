@@ -187,12 +187,8 @@ namespace sw::editor
         {
             for ( const string& sectionID : previous.getRoot().getMemberNames() )
             {
-                bool bRegistered = false;
-                for ( uint32 index = 0; index < PreferencesRegistry::getCount() && bRegistered == false; ++index )
-                {
-                    const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
-                    bRegistered                                       = registration._pfnGetType() != nullptr && sectionID == registration._pID;
-                }
+                const EditorPreferencesRegistration* pRegistration = PreferencesRegistry::find( sectionID ); // 섹션마다 등록 목록을 훑지 않는다(`loadAll` 과 같은 찾기)
+                const bool                           bRegistered   = pRegistration != nullptr && pRegistration->_pfnGetType() != nullptr;
                 if ( bRegistered == false )
                     root.set( sectionID ).assignFrom( previous.getRoot().get( sectionID ) );
             }

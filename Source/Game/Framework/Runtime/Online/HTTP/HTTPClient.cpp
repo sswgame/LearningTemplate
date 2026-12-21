@@ -74,9 +74,8 @@ namespace sw
         }
         ScopedLock<mutex> lock{ _mutex };
         _mapHostToTLSContext.clear(); // 빌린 컨텍스트다. 소유자가 이 뒤에 지우므로 다시 시작하면 새로 등록한다
-        for ( auto& [sessionID, session] : _mapSession )
+        for ( [[maybe_unused]] auto& [sessionID, session] : _mapSession )
         {
-            (void)sessionID;
             failSessionLocked( *session, "client shut down" );
         }
         _mapSession.clear();
@@ -437,7 +436,7 @@ namespace sw
         session._mapDeadline.clear();
     }
 
-    void HTTPClient::removeSessionLocked( uint64 sessionID )
+    void HTTPClient::removeSessionLocked( [[maybe_unused]] uint64 sessionID )
     {
         const auto sessionIt = _mapSession.find( sessionID );
         if ( sessionIt == _mapSession.end() )
@@ -451,7 +450,7 @@ namespace sw
         _mapSession.erase( sessionIt );
     }
 
-    void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )
+    void HTTPClient::failImmediately( [[maybe_unused]] uint64 requestID, const utf8* pFailure )
     {
         addDoneLocked( HTTPClientResponse::makeTransportFailed( requestID, pFailure ) );
     }
@@ -484,7 +483,6 @@ namespace sw
             advanceResolvingLocked();
             for ( auto& [sessionID, session] : _mapSession )
             {
-                (void)sessionID;
                 const bool bKept = expireRequestsLocked( *session, now );
                 if ( bKept && isSpent( *session ) == false )
                     continue;
@@ -574,12 +572,10 @@ namespace sw
             const MonotonicMilliseconds now         = _clock.nowMilliseconds();
             for ( const auto& [sessionID, session] : _mapSession )
             {
-                (void)sessionID;
                 const bool bResolved = session->_state == SessionState::Resolving && session->_resolveState != AsyncLoadState::Pending;
                 bProgressed          = bProgressed || bResolved;
                 for ( const auto& [requestID, deadline] : session->_mapDeadline )
                 {
-                    (void)requestID;
                     waitTime = MathUtil::min( waitTime, deadline - now ); // 시한이 지나면 `update` 가 전송 실패로 끝낸다
                 }
             }
@@ -611,16 +607,13 @@ namespace sw
         int32 count = 0;
         for ( const auto& [sessionID, session] : _mapSession )
         {
-            (void)sessionID;
             count += static_cast<int32>( session->_mapDeadline.size() );
         }
         return count;
     }
 
-    void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
-        (void)remote;
-        (void)origin;
         ScopedLock<mutex> lock{ _mutex };
         Session*          pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )

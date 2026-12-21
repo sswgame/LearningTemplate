@@ -89,7 +89,7 @@ namespace sw
     public:
         REFLECT_DEV_BODY();
 
-        /** @brief 배달 하나입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_mapDelivery` 의 원소 형식을 이름으로 쓴다. */
+        /** @brief 보낸 배달 하나입니다(테스트가 `_mapDelivery` 칸의 형식으로 쓴다). */
         struct Delivery
         {
             PushNotificationMessage    _message{};
@@ -151,8 +151,6 @@ namespace sw
         void unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag );
         void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
-        const PushDispatcherStats& getStats() const { return _stats; }
-
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
@@ -183,18 +181,19 @@ namespace sw
         void                       sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds now );
 
     private:
-        PROPERTY( Transient ) ///< 보내는 중이거나 재시도를 기다리는 배달이다. 테스트만 개발 구성 칸으로 읽는다
+        PROPERTY( Transient )
         unordered_map<uint64, Delivery>    _mapDelivery;
         vector<IPushNotificationProvider*> _listProvider;
         vector<PushDeliveryResult>         _listResultScratch;
         EventBuffer<LiveOpsCompletion>     _completionBuffer;
-        PROPERTY( Transient ) ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다). 테스트만 개발 구성 칸으로 읽는다
-        SharedWindowCounter _accountWindow;
-        LiveOpsKitConfig    _settings; ///< `initialize` 가 받은 운영 값
+        PROPERTY( Transient )
+        SharedWindowCounter _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)
+        LiveOpsKitConfig    _settings;      ///< `initialize` 가 받은 운영 값
+        PROPERTY( Transient )
         PushDispatcherStats _stats;
         IDAllocator<uint64> _deliveryIDAllocator;
-        PROPERTY( Transient ) ///< 저장소에 맡긴 일의 앞이다. 테스트만 개발 구성 칸으로 읽는다
-        ServiceStoreTracker                _store;
+        PROPERTY( Transient )
+        ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다
         mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 배달을 버릴 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithDeliveries`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

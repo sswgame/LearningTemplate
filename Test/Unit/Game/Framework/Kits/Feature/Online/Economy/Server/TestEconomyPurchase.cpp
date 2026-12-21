@@ -187,7 +187,7 @@ SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsAssetIDsOutsideTheLedgerRule )
     SW_EXPECT_LOG( "CurrencyCatalog.FundingAssetInvalid" );
     CurrencyCatalog currencies;
     SW_EXPECT_FALSE( currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gem_paid"/><Currency id="cur.gem"><Funding asset="Cur.Gem_Paid"/></Currency></CurrencyCatalog>)", "test" ) );
-    SW_EXPECT_TRUE( currencies.getCurrencies().empty() );
+    SW_EXPECT_TRUE( currencies.findCurrency( "cur.gem_paid" ) == nullptr && currencies.findCurrency( "cur.gem" ) == nullptr ); // 틀린 행이 있으면 파일째 받지 않는다
 }
 
 /**

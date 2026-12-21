@@ -110,9 +110,13 @@ namespace sw
     protected:
         /** @brief 이 오브젝트가 셀 · 레이어와 함께 내려가는 알림을 구독합니다. */
         void onRegister( GameObjectManager& manager ) override;
+        /** @brief 쥔 것을 색인에서 뺍니다(쥔 값은 저장 상태라 그대로 둔다 — 다시 등록해 시작하면 색인에 다시 심는다). */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         IGrabPhysics& getBackend();
+        /** @brief 쥔 칸(`_held`)을 바꾸는 유일한 길입니다. 쥔 것 쪽 역색인(`OccupantIndex` 의 `Hold`)을 함께 고칩니다. */
+        void setHeld( GameObjectHandle held );
         /** @brief 살아 있는 든 것입니다. 없으면 nullptr 입니다. */
         const GameObject* findHeld() const;
         /** @brief 쥔 @p held 가 손과 함께 지워지지 않게 하고 그것이 내려가는 알림을 듣습니다. */
@@ -121,6 +125,8 @@ namespace sw
         void handleUnloading( const GameObjectUnloadInfo& info );
 
     private:
+        PROPERTY( Transient )
+        GameObjectHandle _indexSource{}; ///< 색인에 적는 이 집는 쪽의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
         float3 _holdOffset{ 0.0f, 1.0f, 0.6f };
         PROPERTY( Category = "Grab", DisplayName = "Held", Tooltip = "Object held now (runtime)" )

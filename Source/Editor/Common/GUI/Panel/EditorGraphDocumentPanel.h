@@ -23,11 +23,13 @@
  * 문서 틀이 다른 그래프 편집기(미리보기 패널인 머티리얼 그래프, 씬 컴포넌트를 고치는 기믹 그래프)는 이 기반 대신 같은 캔버스를 멤버로 든다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/VectorMath.h"
@@ -378,9 +380,15 @@ namespace sw::editor
         AssetType copyGraphNodes( const vector<uint32>& listNodeID, LinkNodesFunction linkNodes ) const
         {
             AssetType copied;
+            // 전체 선택 복사는 노드 · 링크마다 선택 목록을 훑으면 N^2 이다(노드가 수천인 그래프) — 집합으로 한 번씩만 찾는다.
+            unordered_set<uint32> uniqueNodeID;
+            for ( const uint32 nodeID : listNodeID )
+            {
+                uniqueNodeID.insert( nodeID );
+            }
             for ( const NodeType& node : _graph._listNode )
             {
-                if ( VectorUtil::contains( listNodeID, node._id ) )
+                if ( ContainerUtil::contains( uniqueNodeID, node._id ) )
                     copied._listNode.push_back( node );
             }
             for ( const LinkType& link : _graph._listLink )
@@ -388,7 +396,7 @@ namespace sw::editor
                 uint32 fromNode = 0;
                 uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
-                if ( VectorUtil::contains( listNodeID, fromNode ) && VectorUtil::contains( listNodeID, toNode ) )
+                if ( ContainerUtil::contains( uniqueNodeID, fromNode ) && ContainerUtil::contains( uniqueNodeID, toNode ) )
                     copied._listLink.push_back( link );
             }
             fitNodeRules( copied );

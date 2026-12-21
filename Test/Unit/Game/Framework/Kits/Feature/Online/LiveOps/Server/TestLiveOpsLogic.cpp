@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLiveOpsLogic )
@@ -22,6 +23,10 @@ namespace
     constexpr UnixMilliseconds kEnd    = kStart + Duration::fromMilliseconds( 3600000 );
     constexpr AccountID        kGM     = 7;
     constexpr AccountID        kPlayer = 11;
+
+    constexpr const utf8* kRevisionField = "_revision"; ///< `LiveOpsClient::_revision` 의 `PROPERTY( Transient )` 칸
+
+    uint64 getRevision( const LiveOpsClient& client ) { return test::ReflectedFieldRead::read<uint64>( client, kRevisionField ); }
 
     /** @brief 늘 허락하는 가드입니다(등급 확인은 Admin 키트의 테스트가 본다). */
     class AllowGuard final : public IServiceWriteGuard
@@ -361,11 +366,11 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
     stateReply._listEvent.emplace_back()._kind = "double_xp";
     client.onCallSucceeded( LiveOpsMethod::GetLiveState{}, LiveOpsStateRequest{}, stateReply );
     SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
-    const uint64 revision = client.getRevision();
+    const uint64 revision = getRevision( client );
 
     client.onCallSucceeded( LiveOpsMethod::RegisterDevice{}, PushDeviceRegistration{}, LiveOpsDeviceReply{} );
     SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
-    SW_EXPECT_EQUAL( revision, client.getRevision() );
+    SW_EXPECT_EQUAL( revision, getRevision( client ) );
 }
 
 SW_TEST_FILE_END()

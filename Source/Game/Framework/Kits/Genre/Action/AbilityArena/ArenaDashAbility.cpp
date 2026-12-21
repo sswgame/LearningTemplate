@@ -14,9 +14,8 @@
 
 namespace sw
 {
-    void ArenaMeleeStrikeAbility::activateAbility( const AbilityEventData* pTriggerEvent )
+    void ArenaMeleeStrikeAbility::activateAbility( const AbilityEventData* /*pTriggerEvent*/ )
     {
-        (void)pTriggerEvent;
         if ( commitOrCancelAbility() == false )
             return;
 
@@ -60,9 +59,8 @@ namespace sw
         endAbility();
     }
 
-    void ArenaProjectileAbility::activateAbility( const AbilityEventData* pTriggerEvent )
+    void ArenaProjectileAbility::activateAbility( const AbilityEventData* /*pTriggerEvent*/ )
     {
-        (void)pTriggerEvent;
         if ( commitOrCancelAbility() == false )
             return;
 
@@ -93,9 +91,8 @@ namespace sw
         endAbility();
     }
 
-    void ArenaDashAbility::activateAbility( const AbilityEventData* pTriggerEvent )
+    void ArenaDashAbility::activateAbility( const AbilityEventData* /*pTriggerEvent*/ )
     {
-        (void)pTriggerEvent;
         if ( commitOrCancelAbility() == false )
             return;
 

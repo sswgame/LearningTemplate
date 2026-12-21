@@ -45,19 +45,16 @@ namespace sw
          * @param outBytes 상태 바이트. 비어 있으면 저장할 상태가 없다는 뜻이다.
          * @return 지원하고 성공하면 true
          */
-        [[nodiscard]] virtual bool serializeState( vector<uint8>& outBytes )
+        [[nodiscard]] virtual bool serializeState( vector<uint8>& /*outBytes*/ )
         {
-            (void)outBytes;
             return false;
         }
 
         /**
          * @brief 게임의 상태를 버퍼로부터 복원(역직렬화)합니다.
          */
-        [[nodiscard]] virtual bool deserializeState( const void* pInBuffer, uint32 size )
+        [[nodiscard]] virtual bool deserializeState( const void* /*pInBuffer*/, uint32 /*size*/ )
         {
-            (void)pInBuffer;
-            (void)size;
             return false;
         }
     };

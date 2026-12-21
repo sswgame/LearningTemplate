@@ -240,9 +240,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
-            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
                     return false;

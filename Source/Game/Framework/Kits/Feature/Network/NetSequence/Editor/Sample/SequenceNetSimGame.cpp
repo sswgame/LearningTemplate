@@ -87,9 +87,8 @@ namespace sw
             {
             }
 
-            void onTickEnd( NetSimWorld& world, float32 deltaTime ) override
+            void onTickEnd( NetSimWorld& world, float32 /*deltaTime*/ ) override
             {
-                (void)deltaTime;
                 if ( world.isServer() == false || _schedule != SequenceNetSimSchedule::Scheduled )
                     return;
                 if ( _scheduleTick == 0 )

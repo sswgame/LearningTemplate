@@ -588,11 +588,10 @@ namespace sw
 
         static bool runExpectExitWithin( IAutomationStepContext& context, const AutomationStep& step ) { return startExitDeadline( asRunner( context ), step, false ); }
 
-        static bool runPass( IAutomationStepContext& context, const AutomationStep& step )
+        static bool runPass( IAutomationStepContext& context, const AutomationStep& /*step*/ )
         {
             AutomationRunner& runner = asRunner( context );
             runner._evaluator.evaluateDeferred( runner ); // 스크린샷 · 끝 차단 조건의 뒤의 일은 `holdPass` 가 다 끝난 뒤에 놓는다
-            (void)step;
             runner.finish( AutomationRunResult::passed() );
             return true;
         }

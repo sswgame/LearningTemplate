@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -45,6 +46,9 @@ namespace sw
         FrameTimeBudget    _buildBudget{};                   ///< 그 프레임의 생성 예산과 쓴 시간(결정적 실행이면 무제한)
         /// @brief 빌더의 완료 목록과 맞바꾸는 그릇입니다(렌더 스레드). 저장소를 오가며 재사용해 결과가 있는 프레임마다 목록을 새로 잡지 않는다.
         vector<MaterialPSOBuilder::Result> _listResultScratch;
+        /// @brief 머티리얼 변형 표나 레이아웃 표가 바뀔 때마다 오른다. 배치 PSO 표가 이 값이 같으면 조회를 되풀이하지 않는다(`getGeneration`).
+        atomic<uint64> _generation{ 0 };
+        void           markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
 
         /** @brief (패스 << 32 | 대상 포맷) 키입니다. */
         static uint64 makeOutputPSOKey( RenderPassKind passType, RHIFormat targetFormat )
@@ -127,6 +131,7 @@ namespace sw
             previous.release( pDevice ); // 장치가 기록 밖으로, 백엔드 해제 큐가 GPU 완료 뒤로 미룬다(`releasePSOsUsingShader` 와 같은 길)
             {
                 ScopedLock<shared_mutex> lock{ _materialPSOMutex };
+                markChanged();
                 for ( auto it = _mapMaterialPSO.begin(); it != _mapMaterialPSO.end(); )
                 {
                     // 패스 PSO 를 그대로 가리키는(소유하지 않은) 변형은 옛 핸들과 함께 사라진다 — 남기면 놓은 핸들을 그린다.
@@ -144,6 +149,7 @@ namespace sw
         void removeLayouts( vector_reference<const RHIPipelineStateHandle> listReleased )
         {
             ScopedLock<shared_mutex> lock{ _layoutMutex };
+            markChanged();
             for ( const RHIPipelineStateHandle pso : listReleased )
             {
                 _mapPSOLayout.erase( pso );
@@ -174,6 +180,7 @@ namespace sw
         if ( pso == nullptr )
             return;
         ScopedLock<shared_mutex> lock{ _impl->_layoutMutex };
+        _impl->markChanged();
         _impl->_mapPSOLayout[pso] = &layout;
         _impl->_mapPSODesc[pso]   = std::move( desc );
     }
@@ -302,13 +309,22 @@ namespace sw
         if ( hasMaterialPSO( key ) )
             return false;
         ScopedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        return _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::building() ).second;
+        const bool               bInserted = _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::building() ).second;
+        if ( bInserted )
+            _impl->markChanged();
+        return bInserted;
+    }
+
+    uint64 RenderPSOCache::getGeneration() const
+    {
+        return _impl->_generation.load( std::memory_order_relaxed );
     }
 
     void RenderPSOCache::setMaterialPSO( const MaterialPSOKey& key, MaterialPSOEntry&& entry )
     {
         SW_ASSERT( entry._state != MaterialPSOState::Absent );
         ScopedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
+        _impl->markChanged();
         _impl->_mapMaterialPSO.insert_or_assign( key, std::move( entry ) );
     }
 
@@ -387,6 +403,7 @@ namespace sw
         {
             const ScopedDeferredLog  deferredLog;
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            impl.markChanged();
             for ( auto& [key, entry] : impl._mapMaterialPSO )
             {
                 entry._owned.release( pDevice );
@@ -405,6 +422,7 @@ namespace sw
         // 죽은 항목(RHIPipelineStateDesc 통째)이 계속 쌓인다.
         {
             ScopedLock<shared_mutex> lock{ impl._layoutMutex };
+            impl.markChanged();
             impl._mapPSOLayout.clear();
             impl._mapPSODesc.clear();
         }
@@ -448,6 +466,7 @@ namespace sw
         impl._materialPSOBuilder.discardPending();
         {
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            impl.markChanged();
             for ( auto it = impl._mapMaterialPSO.begin(); it != impl._mapMaterialPSO.end(); )
             {
                 MaterialPSOEntry& entry    = it->second;
@@ -477,6 +496,7 @@ namespace sw
         vector<RHIPipelineStateHandle> listReleased;
         {
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            impl.markChanged();
             for ( auto& [key, entry] : impl._mapMaterialPSO )
             {
                 if ( entry._owned.isValid() == false )
@@ -501,10 +521,12 @@ namespace sw
         impl._mapPipelineComputePSO.clear();
         {
             ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            impl.markChanged();
             impl._mapMaterialPSO.clear();
         }
         {
             ScopedLock<shared_mutex> lock{ impl._layoutMutex };
+            impl.markChanged();
             impl._mapPSOLayout.clear();
             impl._mapPSODesc.clear();
         }

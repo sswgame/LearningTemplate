@@ -20,6 +20,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterCollectorGameMode )
@@ -51,6 +52,8 @@ namespace
 </MonsterCollectorCatalog>)";
 
     constexpr const utf8* kCollectorChartXML =R"(<ElementChart><Element id="Moss"/><Element id="Spark"/></ElementChart>)";
+
+    constexpr const utf8* kTrainerWinCountField = "_trainerWinCount"; ///< `PROPERTY( RuntimeState )` 칸(테스트만 부르는 getter 를 두지 않는다)
 
     constexpr float32 kCollectorFrame = 0.125f; ///< 한 프레임에 0.5 m — 걸음(1 m) 하나가 두 프레임이고 float 오차가 없다
 
@@ -208,7 +211,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     SW_EXPECT_FALSE( fixture._pGameMode->submitBall() ); // 트레이너전은 볼을 받지 않는다
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getTrainerWinCount() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTrainerWinCountField ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitChallenge() ); // 이미 이겼다
     fixture._manager.endPlay();
 }

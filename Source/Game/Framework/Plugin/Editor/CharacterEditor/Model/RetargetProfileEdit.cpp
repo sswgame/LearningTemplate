@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEdit.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw::editor
@@ -27,14 +28,7 @@ namespace sw::editor
 
     bool RetargetProfileEdit::canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name )
     {
-        if ( name.empty() )
-            return false;
-        for ( const RetargetChain& chain : listChain )
-        {
-            if ( chain._name == name )
-                return false;
-        }
-        return true;
+        return name.empty() == false && VectorUtil::containsBy<&RetargetChain::_name>( listChain, name ) == false;
     }
 
     bool RetargetProfileEdit::makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText, RetargetChain& outChain )
@@ -60,26 +54,11 @@ namespace sw::editor
 
     bool RetargetProfileEdit::canAddPoseBone( const vector<RetargetPoseBone>& listPose, const hashed_string& bone )
     {
-        if ( bone.empty() )
-            return false;
-        for ( const RetargetPoseBone& poseBone : listPose )
-        {
-            if ( poseBone._bone == bone )
-                return false;
-        }
-        return true;
+        return bone.empty() == false && VectorUtil::containsBy<&RetargetPoseBone::_bone>( listPose, bone ) == false;
     }
 
     bool RetargetProfileEdit::canAddBonePair( const vector<RetargetBonePair>& listPair, const hashed_string& source, const hashed_string& target )
     {
-        if ( source.empty() || target.empty() )
-            return false;
-        for ( const RetargetBonePair& pair : listPair )
-        {
-            if ( pair._target == target )
-                return false;
-        }
-        return true;
+        return source.empty() == false && target.empty() == false && VectorUtil::containsBy<&RetargetBonePair::_target>( listPair, target ) == false;
     }
-
 } // namespace sw::editor

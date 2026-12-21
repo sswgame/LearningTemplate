@@ -35,17 +35,15 @@ namespace sw
         return VectorUtil::containsBy<&LiveEventState::_kind>( _listEvent, kind );
     }
 
-    void LiveOpsClient::onPush( LiveOpsMethod::LiveState, const OnlineNoBody& body )
+    void LiveOpsClient::onPush( LiveOpsMethod::LiveState, const OnlineNoBody& /*body*/ )
     {
-        (void)body;
         if ( _bRequested == SW_FALSE )
             return;
         (void)requestLiveState( _region, _buildVersion, OnlineReplyDelegate<LiveOpsMethod::GetLiveState>{} ); // 알림에는 내용이 없으므로 이 계정의 대상에 맞는 이벤트를 다시 받는다
     }
 
-    void LiveOpsClient::onCallSucceeded( LiveOpsMethod::GetLiveState, const LiveOpsStateRequest& request, const LiveOpsStateReply& reply )
+    void LiveOpsClient::onCallSucceeded( LiveOpsMethod::GetLiveState, const LiveOpsStateRequest& /*request*/, const LiveOpsStateReply& reply )
     {
-        (void)request;
         _listEvent = reply._listEvent;
         ++_revision;
     }

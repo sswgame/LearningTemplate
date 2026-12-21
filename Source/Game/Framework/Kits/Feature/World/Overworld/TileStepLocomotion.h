@@ -67,8 +67,6 @@ namespace sw
         LocomotionState getState() const { return _state; }
         /** @brief 바라보는 방향을 반환합니다. */
         FacingDirection getFacing() const { return _facing; }
-        /** @brief 바라보는 방향을 설정합니다. */
-        void setFacing( FacingDirection dir ) { _facing = dir; }
         /** @brief 이동 델타로부터 바라보는 방향을 설정합니다. */
         void setFacingFromDelta( int32 dx, int32 dy );
         /** @brief 이동 입력을 받을 수 있는지 반환합니다. */

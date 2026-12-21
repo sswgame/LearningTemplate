@@ -12,9 +12,14 @@
  *          스레드: 정적 초기화 · 모듈을 올리고 내리는 스레드만 만진다(잠금 없음).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {
+    /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pKinds 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::getSingle`). */
+    [[noreturn]] SW_API void reportDuplicateRegistrar( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName );
+
     /**
      * @class RegistrationChain
      * @brief 등록자 @p T 의 사슬 머리입니다. 등록자는 생성자에서 `_pNext{ chain.pushFront( this ) }` 로 붙는다(나중에 만든 것이 앞).
@@ -42,6 +47,17 @@ namespace sw
 
         /** @brief 지금 머리입니다(비우지 않습니다). 없으면 nullptr 입니다. */
         T* getHead() const { return _pHead; }
+
+        /**
+         * @brief 한 빌드에 하나만 올라야 하는 사슬(플랫폼 백엔드 · 브리지)의 유일한 등록자입니다. 없으면 nullptr 이고(없음을 어떻게 다룰지는 부른 쪽), 둘 이상이면 멈춥니다.
+         * @details @p T 는 `_pName` · `_pNext` 를 든 등록자다. @p pKinds 는 멈춤 글에 들어가는 복수형 이름이다.
+         */
+        T* getSingle( const utf8* pKinds ) const
+        {
+            if ( _pHead != nullptr && _pHead->_pNext != nullptr )
+                reportDuplicateRegistrar( pKinds, _pHead->_pName, _pHead->_pNext->_pName );
+            return _pHead;
+        }
 
         /** @brief 머리를 돌려주고 사슬을 비웁니다 — 걷어 간 쪽만 그 등록자들을 안다(다음 이미지는 제 것만 단다). */
         [[nodiscard]] T* takeAll()

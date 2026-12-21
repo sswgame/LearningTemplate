@@ -423,10 +423,9 @@ namespace sw
         return changedCount;
     }
 
-    uint32 SceneTransformHierarchy::applyQueuedWriteSlots( GameObjectManager& manager )
+    uint32 SceneTransformHierarchy::applyQueuedWriteSlots( GameObjectManager& /*manager*/ )
     {
         // 틱 큐의 대상은 같은 `tick()` 안에서 쌓이고 적용되므로 건이 든 `_pTarget` 을 믿는다(핸들을 다시 풀지 않는다).
-        (void)manager;
         _listOrderedWrite.clear();
         for ( uint32 slot = 0; slot < _threadScratchCount; ++slot )
         {

@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRestaurantReadState )
 
@@ -27,6 +28,9 @@ SW_TEST_FILE_BEGIN( TestRestaurantReadState )
 
 namespace
 {
+    // RestaurantSimulation 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kMinutesField = "_minutes";
+
     constexpr const utf8* kCatalogXML = R"(<RestaurantCatalog open="11" close="21" window="2">
   <Dish id="ramen" name="Ramen" recipe="ramen" price="40" quality="1,3"/>
   <Dish id="soup" name="Soup" recipe="soup" price="20"/>
@@ -327,7 +331,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
     nextID._nextCustomerID = 0;
     SW_EXPECT_FALSE( read( nextID ) );
 
-    SW_EXPECT_NEAR( 5.0f, _simulation.getMinutes(), 1.0e-5f );
+    SW_EXPECT_NEAR( 5.0f, sw::test::ReflectedFieldRead::read<float32>( _simulation, kMinutesField ), 1.0e-5f );
     SW_EXPECT_EQUAL( int64( 10 ), _simulation.getStaff()[0]._dailyWage );
     SW_EXPECT_EQUAL( int64( 40 ), _simulation.getCustomers()[0]._price );
 }

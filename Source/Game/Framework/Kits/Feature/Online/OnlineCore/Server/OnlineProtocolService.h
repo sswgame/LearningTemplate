@@ -272,9 +272,8 @@ namespace sw
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest ); // 메서드 라벨이 없어 지표에 들지 않는다
         }
         /** @brief 호스트가 내려갑니다. `attachHostOnce` 로 붙은 호스트와 버스 구독을 놓습니다. 파생이 더 할 일이 있으면 재정의하고 `detachHost` 를 부른다. */
-        void onHostShutdown( OnlineServiceHost& host ) override
+        void onHostShutdown( OnlineServiceHost& /*host*/ ) override
         {
-            (void)host;
             detachHost();
         }
 
@@ -376,10 +375,8 @@ namespace sw
         /**
          * @brief 요청마다 본문을 읽기 전에 불립니다. `kOk` 가 아닌 값을 돌려주면 그 공통 오류로 끝납니다(원격 기능 플래그 등). 기본은 모두 받습니다.
          */
-        virtual uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
+        virtual uint16 validateRequest( OnlineServiceHost& /*host*/, const OnlineCallContext& /*context*/ )
         {
-            (void)host;
-            (void)context;
             return OnlineError::kOk;
         }
 
@@ -511,17 +508,12 @@ namespace sw
 
         /** @brief 지표의 결과 번호입니다. 결과 칸이 없는 응답은 끝났으면 언제나 `Ok`(0)입니다. */
         template <typename TReply>
-        static int32 getResultIndex( const TReply& reply )
+        static int32 getResultIndex( [[maybe_unused]] const TReply& reply )
         {
             if constexpr ( OnlineReplyHasResult<TReply>::value )
-            {
                 return static_cast<int32>( reply._result );
-            }
             else
-            {
-                (void)reply;
                 return 0;
-            }
         }
 
     protected:

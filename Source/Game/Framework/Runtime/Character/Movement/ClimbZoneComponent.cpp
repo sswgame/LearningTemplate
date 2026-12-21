@@ -2,24 +2,14 @@
 
 #include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 
 namespace sw
 {
-    bool ClimbZoneComponent::contains( GameObjectHandle object ) const
-    {
-        const GameObject*             pOwner  = getOwner();
-        const IOverlapOccupantSource* pSource = pOwner != nullptr ? pOwner->findTickSafeInterface<IOverlapOccupantSource>() : nullptr;
-        return pSource != nullptr && VectorUtil::contains( pSource->getOccupants(), object );
-    }
-
     void ClimbZoneComponent::onBeginPlay()
     {
         Component::onBeginPlay();
@@ -42,9 +32,16 @@ namespace sw
 
     const ClimbZoneComponent* ClimbZoneComponent::findClimbZone( const GameObjectManager& manager, GameObjectHandle object )
     {
-        for ( const ClimbZoneComponent* pZone : manager.getComponentRegistry().getAll<ClimbZoneComponent>() )
+        // 겹친 것 쪽 색인에서 후보 원천만 받는다 — 구역 수 x 겹친 수를 훑지 않는다. 구역이 둘 이상이면 먼저 겹친 것이 이긴다.
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Overlap, object ) : nullptr;
+        if ( pListSource == nullptr )
+            return nullptr;
+        for ( const GameObjectHandle& source : *pListSource )
         {
-            const bool bUsableClimbZone = pZone->isPendingDestroy() == false && pZone->isActiveInHierarchy() && pZone->contains( object );
+            const GameObject*         pOwner           = manager.resolveGameObject( source );
+            const ClimbZoneComponent* pZone            = pOwner != nullptr ? pOwner->getComponent<ClimbZoneComponent>() : nullptr;
+            const bool                bUsableClimbZone = pZone != nullptr && pZone->isPendingDestroy() == false && pZone->isActiveInHierarchy();
             if ( bUsableClimbZone )
                 return pZone;
         }

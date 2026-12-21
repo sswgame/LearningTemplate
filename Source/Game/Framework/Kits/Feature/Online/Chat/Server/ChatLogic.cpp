@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
@@ -428,9 +429,8 @@ namespace sw
         class ChatHistoryBackfillSource final : public IServiceTTLBackfillSource
         {
         public:
-            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override
+            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
             {
-                (void)connection;
                 ChatHistoryKeyParts parts;
                 if ( parts.tryParse( record._key ) == false )
                     return false;
@@ -552,7 +552,7 @@ namespace sw
 
     int32 ChatLogic::getLocalMemberCount( string_view channelID ) const
     {
-        const auto channelIt = _mapChannelToMember.find( string( channelID ) );
+        const auto channelIt = ContainerUtil::find( _mapChannelToMember, channelID );
         return channelIt != _mapChannelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
     }
 
@@ -1129,9 +1129,8 @@ namespace sw
         return deleteAccount( connection, accountID, now );
     }
 
-    ServiceStoreResult ChatLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
+    ServiceStoreResult ChatLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
-        (void)now;
         using Internal                  = ChatLogicInternal;
         bool                     bReady = false;
         const ServiceStoreResult ready  = ServiceBackfillRecord::readDone( connection, Internal::getBackfillTable(), Internal::kParticipantBackfillKey, kWhisperParticipantBackfillVersion, bReady );

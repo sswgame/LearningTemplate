@@ -63,6 +63,8 @@ namespace sw
          * @param type 사용자 별칭을 벗긴 선언 타입
          */
         static shared_ptr<ParsedLayoutType> classifyLayoutType( CXType type, const ParserSession& session, uint32 depth );
+        /** @brief 인코딩 표 밖의 형식으로 적격이 아니라고 표시합니다(이유 글이 한 곳). */
+        static shared_ptr<ParsedLayoutType> makeOutsideTableType( shared_ptr<ParsedLayoutType> type );
     };
 
     shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::makeIneligibleLayoutType( shared_ptr<ParsedLayoutType> type, const string_view reason )
@@ -144,11 +146,7 @@ namespace sw
         if ( isLayoutPointerKind( kind ) )
             return makeIneligibleLayoutType( result, "pointer or reference" );
         if ( kind != CXType_Record )
-        {
-            StringBuilder<constant::buffer::kMax512> reason;
-            reason.appendFormat( "type '%#' is outside the layout encoding table", result->_typeName );
-            return makeIneligibleLayoutType( result, reason.view() );
-        }
+            return makeOutsideTableType( result );
 
         // 형식의 정체는 선언의 FQN(템플릿이면 기본 템플릿)으로 가른다 — 정규 철자의 머리를 견주면 표준 라이브러리 구현(인라인 이름공간 · 기본 인자)마다 철자가 다르다.
         const string identity = CursorReader::getTypeIdentity( canonical );
@@ -235,9 +233,14 @@ namespace sw
             result->_fullyQualifiedName = CursorReader::makeFullyQualifiedName( declaration );
             return result;
         }
+        return makeOutsideTableType( result );
+    }
+
+    shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::makeOutsideTableType( shared_ptr<ParsedLayoutType> type )
+    {
         StringBuilder<constant::buffer::kMax512> reason;
-        reason.appendFormat( "type '%#' is outside the layout encoding table", result->_typeName );
-        return makeIneligibleLayoutType( result, reason.view() );
+        reason.appendFormat( "type '%#' is outside the layout encoding table", type->_typeName );
+        return makeIneligibleLayoutType( std::move( type ), reason.view() );
     }
 
     void LayoutTypeAnalyzer::fillLayoutSchemaFacts( const CXCursor cursor, const CXType fieldType, ParsedPropertyInfo& prop, const ParserSession& session )
@@ -566,18 +569,18 @@ namespace sw
         clang_visitChildren( recordCursor, memberCollectVisitor, this );
     }
 
-    MemberCollector::StateDeclaration MemberCollector::recordField( const CXCursor cursor )
+    MemberCollector::StateDeclaration MemberCollector::recordField( const CXCursor cursor, string& outSpelling )
     {
         CollectedField field;
-        field._name           = CursorReader::getCursorSpelling( cursor );
-        field._cursor         = cursor;
-        field._type           = clang_getCursorType( cursor );
-        field._bUnusedBits    = clang_Cursor_isBitField( cursor ) != 0 && CursorReader::hasUnusedAttribute( cursor );
-        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
-        if ( spelling.empty() == false )
+        field._name        = CursorReader::getCursorSpelling( cursor );
+        field._cursor      = cursor;
+        field._type        = clang_getCursorType( cursor );
+        field._bUnusedBits = clang_Cursor_isBitField( cursor ) != 0 && CursorReader::hasUnusedAttribute( cursor );
+        outSpelling        = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
+        if ( outSpelling.empty() == false )
         {
             // 인자가 `Transient` · `CustomState` 하나뿐이면 상태 선언이다(`annotation::kTransientKey`). 배포에는 칸이 없고, 개발 구성 칸은 검증 뒤 `collectDevProperties` 가 만든다.
-            const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( spelling, annotation::kProperty._pPrefix ) );
+            const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( outSpelling, annotation::kProperty._pPrefix ) );
             field._declaration          = StateDeclaration::Property;
             if ( arguments == annotation::kTransientKey )
                 field._declaration = StateDeclaration::Transient;
@@ -603,8 +606,9 @@ namespace sw
         }
         else if ( kind == CXCursor_FieldDecl )
         {
-            if ( collector.recordField( cursor ) == StateDeclaration::Property )
-                collector.collectField( cursor );
+            string propertySpelling; // `recordField` 가 찾은 PROPERTY 철자를 `collectField` 가 다시 찾지 않게 넘긴다(필드마다 자식 순회 한 번)
+            if ( collector.recordField( cursor, propertySpelling ) == StateDeclaration::Property )
+                collector.collectField( cursor, propertySpelling );
         }
         else if ( bFunction )
         {
@@ -695,13 +699,8 @@ namespace sw
         _pType->_listEvent.push_back( std::move( event ) );
     }
 
-    void MemberCollector::collectField( const CXCursor cursor )
+    void MemberCollector::collectField( const CXCursor cursor, const string& spelling )
     {
-        // 멤버 앞의 속성은 선언에 붙어 AST 에 남는다(형식 앞 매크로만 표식 선언이다) — 자식 속성만 본다.
-        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
-        if ( spelling.empty() )
-            return;
-
         if ( MemberCollectorInternal::isEventType( clang_getCursorType( cursor ) ) )
         {
             collectEvent( cursor, spelling, clang_getCursorType( cursor ) );
@@ -1050,22 +1049,21 @@ namespace sw
 
     bool MemberCollector::isDerivedFromAny( const CXCursor cursor, const vector<string>& listBaseType )
     {
-        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 열쇠는 (기반 목록, FQN) — 목록마다 답이 다르다.
-        thread_local unordered_map<string, bool> s_mapFqnToDerives;
+        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 FQN 표를 둔다.
+        // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
+        thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> s_mapListToDerives;
 
         const string fqn = CursorReader::makeFullyQualifiedName( cursor );
         if ( VectorUtil::contains( listBaseType, fqn ) )
             return true;
 
-        StringBuilder<constant::buffer::kMax512> cacheKeyText;
-        cacheKeyText.appendFormat( "%#|%#", listBaseType.empty() ? string_view() : string_view( listBaseType.front() ), fqn );
-        const string cacheKey = cacheKeyText.toString();
-        const auto   cacheIt  = s_mapFqnToDerives.find( cacheKey );
-        if ( cacheIt != s_mapFqnToDerives.end() )
+        unordered_map<string, bool>& mapFqnToDerives = s_mapListToDerives[&listBaseType];
+        const auto                   cacheIt         = mapFqnToDerives.find( fqn );
+        if ( cacheIt != mapFqnToDerives.end() )
             return cacheIt->second;
 
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        s_mapFqnToDerives[cacheKey] = false;
+        mapFqnToDerives[fqn] = false;
 
         bool bDerives = false;
         for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
@@ -1076,7 +1074,7 @@ namespace sw
                 break;
             }
         }
-        s_mapFqnToDerives[cacheKey] = bDerives;
+        s_mapListToDerives[&listBaseType][fqn] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
         return bDerives;
     }
 

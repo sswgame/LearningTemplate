@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestActionStageRun )
 
@@ -34,6 +35,9 @@ namespace
     const sw::hashed_string kGradeC{ "C" };
 
     constexpr float32 kStageTolerance = 1.0e-3f;
+
+    /** @brief 이번 판의 경과 시간(초)입니다(`_elapsed` 는 `PROPERTY( RuntimeState )` 칸). */
+    float32 getElapsed( const sw::ActionStageRun& run ) { return sw::test::ReflectedFieldRead::read<float32>( run, "_elapsed" ); }
 
     struct ActionStageRunTestUtil
     {
@@ -140,7 +144,7 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
 
     run.update( 5.0f );
     run.registerHit();
-    SW_EXPECT_NEAR( 10.0f, run.getElapsed(), kStageTolerance );
+    SW_EXPECT_NEAR( 10.0f, getElapsed( run ), kStageTolerance );
     SW_EXPECT_EQUAL( 0, run.computeResult()._hitCount );
     SW_EXPECT_FALSE( run.clearStage() );
     SW_EXPECT_FALSE( run.reachCheckpoint( kCheckpoint1 ) );
@@ -157,7 +161,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
     SW_REQUIRE_TRUE( run.start( kStageBare ) );
     run.update( -5.0f );
     run.update( 0.0f );
-    SW_EXPECT_NEAR( 0.0f, run.getElapsed(), kStageTolerance );
+    SW_EXPECT_NEAR( 0.0f, getElapsed( run ), kStageTolerance );
     run.registerHit();
     run.registerHit();
     run.registerHit();
@@ -236,7 +240,7 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
     SW_EXPECT_EQUAL( 0, run.getLives() );
     SW_EXPECT_EQUAL( 2, run.computeResult()._deathCount );
     run.update( 1.0f );
-    SW_EXPECT_NEAR( 3.0f, run.getElapsed(), kStageTolerance );
+    SW_EXPECT_NEAR( 3.0f, getElapsed( run ), kStageTolerance );
     SW_EXPECT_FALSE( run.collectSecret( kSecret2 ) );
     SW_EXPECT_FALSE( run.clearStage() );
 
@@ -246,7 +250,7 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
     SW_EXPECT_EQUAL( 2, run.getLives() );
     SW_EXPECT_EQUAL( -1, run.getCheckpointIndex() );
     SW_EXPECT_EQUAL( 0, run.getSecretCommittedCount() );
-    SW_EXPECT_NEAR( 0.0f, run.getElapsed(), kStageTolerance );
+    SW_EXPECT_NEAR( 0.0f, getElapsed( run ), kStageTolerance );
     SW_EXPECT_EQUAL( 0, run.computeResult()._deathCount );
 }
 
@@ -271,7 +275,7 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
     SW_REQUIRE_TRUE( run.start( kStage1 ) );
     run.update( 2.0f );
     SW_EXPECT_FALSE( run.start( sw::hashed_string( "nowhere" ) ) );
-    SW_EXPECT_NEAR( 2.0f, run.getElapsed(), kStageTolerance );
+    SW_EXPECT_NEAR( 2.0f, getElapsed( run ), kStageTolerance );
     SW_EXPECT_EQUAL( kStage1, run.getStage()->_id );
 }
 
@@ -362,7 +366,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
     {
         sw::Archive reading( written.getData(), written.getSize() );
         SW_EXPECT_FALSE( target.readState( reading ) );
-        SW_EXPECT_NEAR( 4.0f, target.getElapsed(), kStageTolerance );
+        SW_EXPECT_NEAR( 4.0f, getElapsed( target ), kStageTolerance );
         SW_EXPECT_EQUAL( 0, target.getSecretCommittedCount() );
     };
 

@@ -9,6 +9,7 @@
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
@@ -361,6 +362,8 @@ namespace sw::editor
 
         vector<EditorCommandDesc>         _listCommand;
         vector<EditorMenu>                _listMenu;
+        unordered_map<string, uint32>     _mapCommandIndex;       ///< 명령 id → `_listCommand` 번호(같은 id 가 둘이면 앞 것). `find` 는 툴바 · 메뉴 항목마다 프레임마다 부른다
+        unordered_map<string, uint32>     _mapMenuIndex;          ///< 메뉴 경로 → `_listMenu` 번호(`rebuildMenus` 가 짓는다)
         vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
         uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommands`) 오른다
         uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다

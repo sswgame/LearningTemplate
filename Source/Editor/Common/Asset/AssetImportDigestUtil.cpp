@@ -1588,9 +1588,16 @@ namespace sw::editor
         const auto itDependent = _mapDependent.find( inputKey );
         if ( itDependent == _mapDependent.end() )
             return;
+        // 많은 원본이 한 입력을 쓰면 addUnique 가 제곱이라 집합으로 겹침을 건다(순서는 그대로).
+        unordered_set<string> uniqueSource;
+        for ( const string& source : outListSource )
+        {
+            uniqueSource.insert( source );
+        }
         for ( const string& source : itDependent->second )
         {
-            (void)VectorUtil::addUnique( outListSource, source );
+            if ( uniqueSource.insert( source ).second )
+                outListSource.push_back( source );
         }
     }
 

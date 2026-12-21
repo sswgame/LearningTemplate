@@ -356,11 +356,10 @@ namespace sw::editor
         EditorCurveEditorInternal::drawGrid( drawList, view, state._listGridTick );
         EditorCurveEditorInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
 
-        const ImU32                             keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
-        const ImU32                             selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
-        const float32                           keyRadius    = EditorCurveEditorInternal::kKeyRadius.toScreen();
-        const float32                           handleLength = EditorCurveEditorInternal::kTangentLength.toScreen();
-        StringBuilder<constant::buffer::kMax64> keyMark;
+        const ImU32   keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
+        const ImU32   selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
+        const float32 keyRadius    = EditorCurveEditorInternal::kKeyRadius.toScreen();
+        const float32 handleLength = EditorCurveEditorInternal::kTangentLength.toScreen();
         for ( size_t index = 0; index < state._working._listKey.size(); ++index )
         {
             const FloatCurveKey& key       = state._working._listKey[index];
@@ -376,9 +375,8 @@ namespace sw::editor
                 }
             }
             drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
-            keyMark.clear();
-            keyMark.appendFormat( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
-            EditorAutomationMarks::recordRect( keyMark.c_str(), float2{ center._x - keyRadius, center._y - keyRadius }, float2{ center._x + keyRadius, center._y + keyRadius } );
+            EditorAutomationMarks::recordRectFormat( float2{ center._x - keyRadius, center._y - keyRadius }, float2{ center._x + keyRadius, center._y + keyRadius }, "%#.key.%#", pMarkScope,
+                                                     static_cast<uint32>( index ) );
         }
         drawList.PopClipRect();
         return bFinished;

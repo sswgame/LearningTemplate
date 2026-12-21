@@ -96,9 +96,12 @@ namespace sw
      * @class PasswordHashQueue
      * @brief 서비스 틱 스레드가 주인인 상한 있는 해시 줄입니다(파일 머리말).
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API PasswordHashQueue
     {
     public:
+        REFLECT_DEV_BODY();
+
         PasswordHashQueue();
         ~PasswordHashQueue();
         PasswordHashQueue( const PasswordHashQueue& )            = delete;
@@ -145,6 +148,7 @@ namespace sw
         PasswordHashQueueDesc       _settings;
         IDAllocator<uint64>         _jobIDAllocator;
         int32                       _reservedCount;
-        int32                       _runningCount;
+        PROPERTY( Transient )
+        int32 _runningCount;
     };
 } // namespace sw

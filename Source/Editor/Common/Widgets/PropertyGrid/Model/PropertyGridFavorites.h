@@ -53,6 +53,8 @@ namespace sw::editor
         static string makePropertyKey( const TypeInfo& type, const PropertyInfo& prop );
         /** @brief @p type 에서 보이는 메서드 @p method 의 키입니다. 소유 타입은 그 이름의 메서드를 처음 선언한 타입입니다(`makePropertyKey` 와 같은 규칙). */
         static string makeMethodKey( const TypeInfo& type, const FunctionInfo& method );
+        /** @brief `makeMethodKey( type, method )` 의 키가 집합에 있으면 true 입니다. 키 글을 힙에 짓지 않아 행마다 프레임마다 물어도 된다. */
+        bool containsMethod( const TypeInfo& type, const FunctionInfo& method ) const;
         /** @brief @p type 이나 그 기반 타입의 키가 하나라도 있으면 true 입니다(즐겨찾기 구역에 그릴 것이 있는지). */
         bool hasAnyForTypeOrBase( const TypeInfo& type ) const;
 

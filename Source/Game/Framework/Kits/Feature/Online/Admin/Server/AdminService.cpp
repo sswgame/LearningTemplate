@@ -122,10 +122,9 @@ namespace sw
         _calls.publishPendingCount();
     }
 
-    void AdminService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
+    void AdminService::onServiceTick( OnlineServiceHost& /*host*/, UnixMilliseconds /*now*/ )
     {
-        (void)host;
-        (void)now; // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
+        // 요청마다 시각을 인자로 받으므로 틱 시각을 들고 있지 않는다
         update();
     }
 

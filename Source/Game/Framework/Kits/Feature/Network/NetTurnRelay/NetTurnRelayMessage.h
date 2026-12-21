@@ -299,40 +299,32 @@ namespace sw
          * @details 기본은 계정이 있는 주체만 만든다(0 은 계정 없는 세션). 방 번호는 클라이언트가 고르므로 계정 없는 접속이 방을 마구 열지 못하게 막는다.
          *          Photon `CreateRoom` · Steam 로비처럼 인증된 사용자만 방을 연다. 서버가 방을 미리 정하는 게임은 정해 둔 번호 · 주인만 true 로 둔다.
          */
-        [[nodiscard]] virtual bool canCreateRoom( uint32 roomID, uint64 principalID ) const
+        [[nodiscard]] virtual bool canCreateRoom( uint32 /*roomID*/, uint64 principalID ) const
         {
-            (void)roomID;
             return principalID != 0;
         }
 
-        virtual bool isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
+        virtual bool isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& /*actionBuffer*/ ) const
         {
-            (void)actionBuffer;
             return seat == room._currentSeat;
         }
         /** @brief 행동을 받아들인 뒤의 방 상태를 고칩니다. 다음 차례와 방향이 해당합니다. */
-        virtual void applyAction( TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
+        virtual void applyAction( TurnRoom& room, int32 /*seat*/, const vector<uint8>& /*actionBuffer*/ ) const
         {
-            (void)seat;
-            (void)actionBuffer;
             const int32 count = static_cast<int32>( room._listSeat.size() );
             room._currentSeat = MathUtil::wrapIndex( room._currentSeat + room._direction, count );
         }
         /** @brief 판이 끝났으면 true 입니다. 행동을 적용한 뒤마다 묻고, 끝난 방은 되돌려 다시 씁니다. 끝이 없는 게임이면 false 입니다(기본). */
-        [[nodiscard]] virtual bool isRoomFinished( const TurnRoom& room ) const
+        [[nodiscard]] virtual bool isRoomFinished( const TurnRoom& /*room*/ ) const
         {
-            (void)room;
             return false;
         }
         /**
          * @brief 자리 @p seat 가 볼 판의 모습을 @p outView 에 씁니다. 행동이 적용될 때마다, 그리고 시작 · 다시 들어옴 때 그 자리에만 보냅니다(가장 새 것 하나).
          * @return 모습이 없는 게임이면 false 입니다(기본 — 행동만 보낸다). 모습은 `NetTurnRelayMessage::kMaxActionBytes` 를 넘지 않아야 합니다.
          */
-        [[nodiscard]] virtual bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const
+        [[nodiscard]] virtual bool writeSeatView( const TurnRoom& /*room*/, int32 /*seat*/, vector<uint8>& /*outView*/ ) const
         {
-            (void)room;
-            (void)seat;
-            (void)outView;
             return false;
         }
     };
@@ -477,9 +469,12 @@ namespace sw
 namespace sw
 {
     /** @brief 클라이언트 쪽 중계기입니다. 받은 행동을 번호 순서로 보관하고, 다시 들어올 때 놓친 행동을 받습니다. */
+    REFLECT( DevOnly )
     class SW_KIT_API TurnRelayClient : public NetTableHandler<TurnRelayClient, NetTurnRelayMessage::Table, NetTurnRelayMessage::Joined, NetTurnRelayMessage::Applied, NetTurnRelayMessage::Rejected, NetTurnRelayMessage::Started, NetTurnRelayMessage::Denied, NetTurnRelayMessage::View, NetTurnRelayMessage::Closed>
     {
     public:
+        REFLECT_DEV_BODY();
+
         TurnRelayClient();
 
         void initialize( INetPeers* pHost );
@@ -500,7 +495,6 @@ namespace sw
         void            pollEvents( vector<TurnRelayEvent>& outListEvent );
 
         int32                     getSeat() const { return _seat; }
-        uint64                    getToken() const { return _token; }
         bool                      isStarted() const { return _bStarted != SW_FALSE; }
         const vector<TurnAction>& getActions() const { return _listAction; }
         /** @brief 서버가 마지막으로 보낸 내 자리의 모습입니다(정책이 쓴 바이트). 받지 않았으면 비어 있습니다. */
@@ -519,10 +513,11 @@ namespace sw
         INetPeers*                         _pHost;
         uint32                             _roomID;
         uint32                             _generation; ///< 앉은 방의 세대. 0 이면 앉지 않았다
-        uint64                             _token;
-        int32                              _seat;
-        IDAllocator<uint32>                _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
-        uint8                              _bStarted;
-        NetMessageWriter                   _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        PROPERTY( Transient )
+        uint64              _token;
+        int32               _seat;
+        IDAllocator<uint32> _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
+        uint8               _bStarted;
+        NetMessageWriter    _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

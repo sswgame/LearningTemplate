@@ -67,7 +67,14 @@ namespace sw::editor
 
         AssetImportPathFilter() = default;
 
-        /** @brief @p relativePath(콘텐츠 루트 기준)가 조건에 맞는지 봅니다. */
+        /**
+         * @brief 경로 목록(`includePaths` · `excludePaths`)의 글을 `/마디/` 꼴로 한 번 다듬습니다(앞뒤 공백 · `/` 를 떼고 앞뒤에 `/` 를 붙인다. 되풀이해도 같다).
+         * @details 읽는 경계(`ModelImportConfig::readRuleKeys`)에서 부른다 — `matchesPath` 가 원본마다 규칙마다 다시 다듬지 않고 이 꼴을 그대로 견준다. 목록을 손으로 채우면 먼저 부른다.
+         * @return 마디가 하나도 없는 항목(`""` · `"/"`)이 있으면 false 입니다(그 항목은 무엇에도 맞지 않아 규칙이 조용히 비게 된다).
+         */
+        [[nodiscard]] bool normalizePaths();
+
+        /** @brief @p relativePath(콘텐츠 루트 기준)가 조건에 맞는지 봅니다. 경로 목록은 `normalizePaths` 를 거쳐야 한다. */
         bool matchesPath( string_view relativePath ) const;
 
         /** @brief 네 목록이 모두 비어 무엇에나 맞는지 봅니다. */

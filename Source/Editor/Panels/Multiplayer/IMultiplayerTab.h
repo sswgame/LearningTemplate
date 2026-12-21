@@ -48,7 +48,7 @@ namespace sw::editor
          * @brief 창이 열려 있지만 이 탭이 고른 탭이 아닐 때 프레임마다 불립니다(그리지 않는다). 기본은 아무것도 하지 않습니다.
          * @details 탭 기록을 숨김 중에도 잇고 싶은 탭(Profiler 의 "Record while hidden")이 쓴다. 창을 닫으면 불리지 않는다.
          */
-        virtual void updateWhileHidden( const MultiplayerTabContext& context ) { (void)context; }
+        virtual void updateWhileHidden( const MultiplayerTabContext& /*context*/ ) {}
     };
 } // namespace sw::editor
 

@@ -112,10 +112,10 @@ namespace sw
         return Duration::zero();
     }
 
-    void APNSPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
+    void APNSPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         using Internal = APNSPushProviderInternal;
-        (void)locale; // 문구는 현지화 키라 기기가 푼다
+        // 문구는 현지화 키라 기기가 푼다
         if ( isValidDeviceToken( deviceToken ) == false )
         {
             _deliveryQueue.complete( deliveryID, PushDeliveryStatus::InvalidToken ); // 경로에 넣을 수 없는 토큰이다 — 보내지 않는다

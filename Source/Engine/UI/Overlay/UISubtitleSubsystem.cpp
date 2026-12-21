@@ -337,12 +337,10 @@ namespace sw
 namespace sw
 {
     SW_ENGINE_SUBSYSTEM_SLOT( UISubtitleSubsystem );
-    SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
-        UISubtitleSubsystem& service  = scope.emplaceSubsystem<UISubtitleSubsystem>();
-        const bool           bExposed = scope.exposeMember<ISubtitleSink>( service, service.getSubtitleSink() );
+        UISubtitleSubsystem&        service  = scope.emplaceSubsystem<UISubtitleSubsystem>();
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<ISubtitleSink>( service, service.getSubtitleSink() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

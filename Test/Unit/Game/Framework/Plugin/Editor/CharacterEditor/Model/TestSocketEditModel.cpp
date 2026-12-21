@@ -159,4 +159,21 @@ SW_TEST_CASE( SocketEditModelTest, RevisionRisesOnEveryTableChange )
     SW_EXPECT_TRUE( model.getRevision() != seen );
 }
 
+// 검사 결과는 표 세대 · 본 목록이 바뀔 때만 다시 낸다 — 프레임마다 부르는 소켓 탭이 같은 결과를 받고, 바뀌면 바로 따라온다.
+SW_TEST_CASE( SocketEditModelTest, IssuesFollowTheTableAndTheBoneList )
+{
+    CommandStack    modelStack{ kTestLimit };
+    SocketEditModel model{ modelStack };
+    model.setBoneNames( { hashed_string( "root" ), hashed_string( "hand" ) } );
+    Util::addGrip( model );
+    SW_EXPECT_TRUE( model.pollIssues().empty() );
+    model.setBoneNames( { hashed_string( "root" ) } ); // hand 가 없는 스켈레톤
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.pollIssues().size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.pollIssues().size() ); // 바뀐 것이 없으면 같은 결과
+    SW_REQUIRE_TRUE( modelStack.undo() );                       // 소켓이 사라졌다
+    SW_EXPECT_TRUE( model.pollIssues().empty() );
+    SW_REQUIRE_TRUE( modelStack.redo() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.pollIssues().size() );
+}
+
 SW_TEST_FILE_END()

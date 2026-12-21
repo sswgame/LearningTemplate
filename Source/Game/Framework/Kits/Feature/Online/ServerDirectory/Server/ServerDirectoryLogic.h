@@ -127,9 +127,12 @@ namespace sw
      * @class ServerDirectoryLogic
      * @brief 서버 디렉터리 로직 서비스입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API ServerDirectoryLogic final : public IServerDirectoryControl
     {
     public:
+        REFLECT_DEV_BODY();
+
         static const ServiceRecordTable<MaintenanceWindow>&   getMaintenanceTable();  ///< "sd_maintenance" 이다
         static const ServiceRecordTable<ServiceAnnouncement>& getAnnouncementTable(); ///< "sd_notice" 이다
 
@@ -182,8 +185,7 @@ namespace sw
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
         void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
 
-        uint64 getStatusRevision() const { return _statusRevision; }
-        int32  getPendingCount() const { return _store.getOpenCount(); }
+        int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
         void                   startReload( UnixMilliseconds now );
@@ -202,10 +204,11 @@ namespace sw
         ServerDirectoryLogicDesc                        _settings;
         ServerDirectoryDependencies                     _dependencies;
         uint64                                          _lastVisibleHash;
-        uint64                                          _statusRevision;
-        ServicePeriodicJob                              _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
-        ServiceStoreTracker                             _store;     ///< 저장소에 맡긴 일의 앞이다
-        MaintenanceConnectAdmission                     _connectAdmission;
-        uint8                                           _bStatusChanged;
+        PROPERTY( Transient )
+        uint64                      _statusRevision; ///< 보이는 상태가 바뀔 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)
+        ServicePeriodicJob          _reloadJob;      ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
+        ServiceStoreTracker         _store;          ///< 저장소에 맡긴 일의 앞이다
+        MaintenanceConnectAdmission _connectAdmission;
+        uint8                       _bStatusChanged;
     };
 } // namespace sw

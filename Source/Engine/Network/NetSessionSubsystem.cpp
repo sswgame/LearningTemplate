@@ -949,9 +949,8 @@ namespace sw
         _owner.sendAssetDigest( connectionID );
     }
 
-    void NetSessionSubsystem::EngineMessageHandler::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+    void NetSessionSubsystem::EngineMessageHandler::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        (void)reason;
         if ( _role == NetSessionRole::Client )
             _owner._state._digestServerConnection = constant::invalid_index::kInt32;
         else
@@ -1035,18 +1034,16 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ShutdownNotice, const NetMessageContext& context, const GameShutdownNotice& body )
+    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ShutdownNotice, const NetMessageContext& /*context*/, const GameShutdownNotice& body )
     {
-        (void)context;
         _state._shutdownNotice       = body; // 등록 열거자 밖 사유는 본문 읽기가 거절했다
         _state._bShutdownNoticeKnown = SW_TRUE;
         SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClientNotified", "Net session client was told the server is shutting down (reason %#, grace %# s)", static_cast<uint32>( body._reason ), body._graceSeconds );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ServerTick, const NetMessageContext& context, const GameServerTickBody& body )
+    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ServerTick, const NetMessageContext& /*context*/, const GameServerTickBody& body )
     {
-        (void)context;
         const uint64 tick = body._tick;
         // 순서 있는 비신뢰 채널이라 옛 번호는 이미 걸러졌다. 다시 띄운 서버의 작은 번호도 그대로 받는다(새 연결의 첫 번호다).
         _state._latestServerTick = tick;
@@ -1054,10 +1051,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& context, BitReader& body )
+    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::Traffic, const NetMessageContext& /*context*/, BitReader& /*body*/ )
     {
-        (void)context;
-        (void)body;
         return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다 — 부하 메시지는 받는 쪽 라우터가 버린다
     }
 
@@ -1228,10 +1223,9 @@ namespace sw
 {
     // 게임 네트워크 세션 — 게임 모듈 리로드를 넘어 연결을 지킨다.
     SW_ENGINE_SUBSYSTEM_SLOT( NetSessionSubsystem );
-    SW_ENGINE_SUBSYSTEM( NetSessionSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( NetSessionSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         // 합성 기록은 등록 없이 코어 범위(콘텐츠 루트)에 있다. 받아도 의존을 적지 않는다(범위 수명이 보장한다).
-        (void)build;
         (void)scope.emplaceSubsystem<NetSessionSubsystem>( scope.get<const AssetComposition>() );
     } );
 } // namespace sw

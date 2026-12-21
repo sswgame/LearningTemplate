@@ -141,9 +141,8 @@ namespace sw::editor
          * @brief 이 패널이 @p assetPath(에셋 id)를 문서로 받으면 true 입니다. 기본은 종류만 맞으면 받습니다.
          * @details 한 종류 안의 일부만 다루는 패널이 좁힌다(Data 종류 중 `*.vfx.xml` 만 보는 VFX 미리보기). "Open..." 목록은 이 판정에 더해 파일의 첫 종류가 이 패널의 종류여야 한다 — 포커스는 그보다 넓다(스프라이트 클립은 포커스한 이미지를 아틀라스로 열지만, 이미지를 모두 목록에 넣지는 않는다).
          */
-        virtual bool canAcceptDocumentPath( string_view assetPath ) const
+        virtual bool canAcceptDocumentPath( string_view /*assetPath*/ ) const
         {
-            (void)assetPath;
             return true;
         }
         /**
@@ -334,6 +333,8 @@ namespace sw::editor
         vector<string>                          _listRecentPath;
         vector<string>                          _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
         fixed_string<constant::buffer::kMax128> _openFilter;
+        vector<uint32>                          _listOpenShown;    ///< `_openFilter` 를 통과한 `_listOpenCandidate` 번호(프레임마다 다시 거르지 않는다)
+        optional<string>                        _openShownFilter;  ///< `_listOpenShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
         string                                  _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
         uint64                                  _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
         uint8                                   _bLoaded        : 1;

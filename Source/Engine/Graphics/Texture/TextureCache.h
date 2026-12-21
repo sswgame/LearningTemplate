@@ -229,6 +229,11 @@ namespace sw
          *          밉 올리기 · 내리기는 세지 않는다 — 카메라가 움직일 때마다 바뀌어 캐시가 늘 버려진다(모양은 작은 밉과 같다).
          */
         [[nodiscard]] uint64 getArrivalCount() const;
+        /**
+         * @brief 키가 가리키는 텍스처나 그 GPU 자원(핸들)이 바뀔 때마다 오르는 세대입니다(어느 스레드든). 로드 끝 · 다시 읽기 · 렌더 텍스처 다시 만들기 · 밉 올리기 · 내리기 끝 · 장치 교체 · 비우기에서 오른다.
+         * @details 옛 핸들이 해제 줄로 가는 세 곳(`_retired.add`)이 모두 올린다. `find` 로 찾은 텍스처의 핸들을 쥔 쪽(에디터 썸네일)이 같은 세대면 다시 찾지 않는다.
+         */
+        [[nodiscard]] uint64 getGeneration() const;
         /** @brief 렌더 텍스처 경로(`rendertarget/...`)이면 true 입니다. */
         static bool isRenderTargetPath( string_view relativePath );
         /** @brief CPU 텍스처 경로(`cpu/...`)이면 true 입니다. */

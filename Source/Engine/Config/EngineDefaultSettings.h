@@ -112,9 +112,8 @@ namespace sw
     template <typename T, shared_ptr<const T> ( *kLoad )()>
     struct StartupSettingsLoader final
     {
-        static shared_ptr<const void> load( const EngineDefaultAssets& defaultAssets )
+        static shared_ptr<const void> load( const EngineDefaultAssets& /*defaultAssets*/ )
         {
-            (void)defaultAssets;
             return kLoad();
         }
     };

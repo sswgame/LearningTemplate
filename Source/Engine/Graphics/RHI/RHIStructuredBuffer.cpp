@@ -26,17 +26,21 @@ namespace sw
         };
     } // namespace
 
+    bool RHIStructuredBuffer::hasCapacity( uint32 elementSize, uint32 elementCount, bool bNeedsSRV, bool bNeedsUAV ) const
+    {
+        // 원소 크기가 달라지면 담을 수 있는 개수와 무관하게 다시 만들어야 한다. 구조버퍼의 stride 는
+        // 뷰에 박혀 있고, 셰이더 선언과 다르면 DX11 이 드로우마다 거부한다.
+        const bool bHasViews = ( bNeedsSRV == false || _srv != kInvalidDescriptorIndex ) && ( bNeedsUAV == false || _uav != kInvalidDescriptorIndex );
+        return ( _buffer != nullptr ) && ( _elementSize == elementSize ) && ( _capacityElements >= elementCount ) && bHasViews;
+    }
+
     bool RHIStructuredBuffer::ensureCapacity( IRHIDevice* pDevice, uint32 elementSize, uint32 elementCount, RHIBufferUsage usage,
                                               bool bNeedsSRV, bool bNeedsUAV, const void* pInitialData )
     {
         if ( pDevice == nullptr || elementSize == 0 )
             return false;
 
-        // 원소 크기가 달라지면 담을 수 있는 개수와 무관하게 다시 만들어야 한다. 구조버퍼의 stride 는
-        // 뷰에 박혀 있고, 셰이더 선언과 다르면 DX11 이 드로우마다 거부한다.
-        const bool bHasViews = ( bNeedsSRV == false || _srv != kInvalidDescriptorIndex ) && ( bNeedsUAV == false || _uav != kInvalidDescriptorIndex );
-        const bool bEnough   = ( _buffer != nullptr ) && ( _elementSize == elementSize ) && ( _capacityElements >= elementCount ) && bHasViews;
-        if ( bEnough )
+        if ( hasCapacity( elementSize, elementCount, bNeedsSRV, bNeedsUAV ) )
             return true;
 
         // 같은 원소의 버퍼가 모자라 다시 만들 때는 1.5 배 이상으로 키운다 — 개수가 조금씩 늘 때(라이트 · 인스턴스) 프레임마다 다시 만들지 않는다.

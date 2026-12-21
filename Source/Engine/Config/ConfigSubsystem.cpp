@@ -206,9 +206,8 @@ namespace sw
         return ReadResult::Read;
     }
 
-    void ConfigSubsystem::onRenderQualityChanged( GlobalVariableInfo* pInfo )
+    void ConfigSubsystem::onRenderQualityChanged( GlobalVariableInfo* /*pInfo*/ )
     {
-        (void)pInfo;
         (void)applyRenderQuality( gv_renderQuality.get() );
     }
 
@@ -315,9 +314,8 @@ namespace sw
     ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
     {
         const ComparableDiskPath changedKey = PathText::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
-        for ( const auto& [key, source] : _mapSource )
+        for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
         {
-            (void)key;
             const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
                                           ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
             const bool bSourceChanged = PathText::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
@@ -393,10 +391,9 @@ namespace sw
 namespace sw
 {
     // 설정 표는 Config 서브시스템이다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
-    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         ConfigSubsystem& configManager = scope.emplaceSubsystem<ConfigSubsystem>();
-        (void)build;
         // 호스트 설정 둘은 Config 가 소유한다 - 읽는 것은 Config 의 초기화이고, 서브시스템 칸(`engine::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다.
         (void)scope.exposeMember( configManager, configManager.getHostEngineConfig() );                     // 새 범위 - 겹치지 않는다
         (void)scope.exposeMember( configManager, configManager.getHostGameConfig() );                       // 새 범위 - 겹치지 않는다

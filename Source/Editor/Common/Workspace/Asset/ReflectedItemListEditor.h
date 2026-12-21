@@ -51,8 +51,8 @@ namespace sw::editor
         [[nodiscard]] bool isEditable() const;
         /** @brief 물려받은 부모의 에셋 id 입니다. 부모가 없으면 빈 글입니다. */
         [[nodiscard]] const string& getBaseID() const;
-        /** @brief 고른 원소 @p selected 의 그리드가 감출 칸입니다 — 부모에도 있는 원소의 열쇠는 바꾸면 다른 원소가 된다. */
-        [[nodiscard]] vector<hashed_string> collectHiddenProperties( optional<uint32> selected ) const;
+        /** @brief 고른 원소 @p selected 의 그리드가 감출 칸입니다 — 부모에도 있는 원소의 열쇠는 바꾸면 다른 원소가 된다. 감출 칸이 없으면 빈 이름입니다. */
+        [[nodiscard]] hashed_string findHiddenProperty( optional<uint32> selected ) const;
         /** @brief @p index 번째 원소 @p pItem(형식 @p itemType)의 @p property 를 원문에 씁니다. 원문이 바뀌었으면 true 입니다(같은 글이면 false). */
         bool commitProperty( uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property );
         /** @brief @p index 번째 원소를 복사해 바로 뒤에 놓습니다. 바꿨으면 true 입니다. */

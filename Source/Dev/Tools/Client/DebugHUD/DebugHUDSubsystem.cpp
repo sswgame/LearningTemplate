@@ -248,9 +248,8 @@ namespace sw
             static float64 readSectionCount( const DebugHUDSubsystem& hud ) { return static_cast<float64>( hud.getDrawnSectionCount() ); }
             static float64 readSectionShown( const DebugHUDSubsystem& hud ) { return hud.isSectionDrawn( gv_debugHUDWatchSection.get() ) ? 1.0 : 0.0; }
 
-            [[nodiscard]] static bool readCorner( const GameObjectManager* pManager, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool readCorner( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                (void)pManager;
                 const DebugHUDSubsystem* pHUD   = DebugHUDSubsystemInternal::findEngineHUD();
                 UICorner                 corner = UICorner::TopLeft;
                 if ( pHUD == nullptr || pHUD->tryGetArrangedCorner( corner ) == false )
@@ -283,16 +282,13 @@ namespace sw
             }
 
         protected:
-            float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override
+            float2 computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const override
             {
-                (void)context;
-                (void)availableSize;
                 return float2{ DebugHUDSubsystemInternal::kGraphWidth, DebugHUDSubsystemInternal::kGraphHeight };
             }
 
-            void paint( CanvasPainter& painter, const UIPaintContext& context ) const override
+            void paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const override
             {
-                (void)context;
                 const float2& size = getGeometry()._size;
                 CanvasBrush   background{};
                 background._color = DebugHUDSubsystemInternal::kGraphBackground;
@@ -573,9 +569,8 @@ namespace sw
             {
             }
 
-            void onTick( float32 deltaSeconds ) override
+            void onTick( float32 /*deltaSeconds*/ ) override
             {
-                (void)deltaSeconds;
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 if ( registry.getRevision() != _seenRevision )
                     rebuildCheckBoxes();

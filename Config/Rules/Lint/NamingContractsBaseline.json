@@ -313,7 +313,6 @@
     "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.cpp": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h": {"try-out": 2},
     "Source/Game/Framework/Kits/Feature/Online/Account/Server/NetSecurityLoginCrypto.h": {"mutable-query": 1},
-    "Source/Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.cpp": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h": {"try-out": 1},

@@ -389,9 +389,9 @@ namespace sw
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", endTurn );
     }
 
-    void SRPGGameModeComponent::updateMatch( GameSeconds frameTime )
+    void SRPGGameModeComponent::updateMatch( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime; // 적 페이즈는 한 걸음에 끝난다
+        // 적 페이즈는 한 걸음에 끝난다
         // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다. 디렉터는 적 · 제3세력 페이즈만 스스로 돈다.
         if ( requireField().getPhaseTeam() == kSRPGPlayerTeam )
             return;

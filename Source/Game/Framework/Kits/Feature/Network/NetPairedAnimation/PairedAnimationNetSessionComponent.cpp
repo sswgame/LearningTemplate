@@ -58,12 +58,7 @@ namespace sw
 
     void PairedAnimationNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        if ( isServer() )
-            _server.initialize( link._pPeers, &manager, key );
-        else
-            _client.initialize( &manager, key );
-        INetMessageHandler& handler = isServer() ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
-        startSession( link, handler, "Paired animation" );
+        startReplicationSession( link, link._pPeers, manager, key, _server, _client, "Paired animation" );
     }
 
     void PairedAnimationNetSessionComponent::reportPairedAnimationStats()
@@ -75,9 +70,8 @@ namespace sw
         reportReplicaStats( "paired_animation", updateCount, 0 );
     }
 
-    void PairedAnimationNetSessionComponent::updateNetSession( GameObjectManager& manager )
+    void PairedAnimationNetSessionComponent::updateNetSession( GameObjectManager& /*manager*/ )
     {
-        (void)manager;
         // 보내기는 연결에 쓰고 복제 표는 전역 세션에 쓴다 — 틱 뒤 게임 스레드 일이다.
         if ( isServer() )
             _server.update();

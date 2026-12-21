@@ -46,9 +46,9 @@ namespace sw
         RHIPipelineStateHandle     _boundRenderPSO{ 0 };  ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
         RHIPipelineStateHandle     _boundComputePSO{ 0 }; ///< 열린 계산 패스에 실제로 건 파이프라인(렌더와 같다)
         /// 열린 패스에 실제로 건 그룹 0 과 동적 오프셋입니다(바인드 포인트마다). 같은 그룹 · 오프셋이면 다시 걸지 않는다 — 브라우저에서 호출 하나는 JS 호출 하나다. 패스가 열리고 닫힐 때 지운다.
-        WebGPUBoundGroup       _arrSetGroup[RHIRecordingBindings::kBindPointCount]{};
-        WGPURenderPassEncoder  _renderPass{ nullptr };
-        WGPUComputePassEncoder _computePass{ nullptr };
+        WebGPUBoundGroup                    _arrSetGroup[RHIRecordingBindings::kBindPointCount]{};
+        WebGPUOwned<WGPURenderPassEncoder>  _renderPass{}; ///< 놓으면 닫힌다(`WebGPUHandleRelease`)
+        WebGPUOwned<WGPUComputePassEncoder> _computePass{};
     };
 
     /**
@@ -68,7 +68,7 @@ namespace sw
 
         void beginCommandList() override;
         /** @brief `endCommandList` 가 닫은 커맨드 버퍼를 넘깁니다(소유가 옮겨 간다). 없으면 nullptr 입니다. */
-        [[nodiscard]] WGPUCommandBuffer takeFinishedCommandBuffer();
+        [[nodiscard]] WebGPUOwned<WGPUCommandBuffer> takeFinishedCommandBuffer();
         /** @brief 디바이스가 먼저 내려갔다 — 들고 있는 WebGPU 객체를 놓고 디바이스를 잊습니다(`RHILiveCommandListTracker::detachAll`). */
         void detachFromDevice();
         /** @brief 프레임 스트림이 새 프레임을 기록하기 시작합니다 — 걸린 것이 없다(다른 백엔드의 새 커맨드 버퍼와 같다). */
@@ -116,9 +116,9 @@ namespace sw
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
         /** @brief 같은 패스 안의 디스패치 사이는 구현이 순서를 지킨다 — 배리어가 없다. */
-        void uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override { (void)barrier; }
-        void uavBarrierTextureNative( RHITextureHandle texture ) override { (void)texture; } ///< 패스 경계가 저장 텍스처 쓰기를 동기화한다(버퍼 판과 같다)
-        void fullBarrierNative() override {}                                                 ///< 장벽 API 가 없다. 구현이 패스 경계마다 사용 범위를 동기화해 패스가 이미 직렬이다
+        void uavBarrierNative( const RHICheckedUAVBarrier& /*barrier*/ ) override {}
+        void uavBarrierTextureNative( RHITextureHandle /*texture*/ ) override {} ///< 패스 경계가 저장 텍스처 쓰기를 동기화한다(버퍼 판과 같다)
+        void fullBarrierNative() override {}                                     ///< 장벽 API 가 없다. 구현이 패스 경계마다 사용 범위를 동기화해 패스가 이미 직렬이다
 
     private:
         /** @brief 지금 기록할 인코더입니다(프레임 스트림은 디바이스 것, 리스트는 자기 것). */
@@ -151,15 +151,15 @@ namespace sw
         };
 
     private:
-        WebGPURHIDevice*         _pDevice;
-        WGPUCommandEncoder       _ownEncoder;
-        WGPUCommandBuffer        _finishedCommandBuffer;
-        WebGPURecordingState     _state;
-        vector<DebugGroupTarget> _listDebugGroupTarget;       ///< 연 디버그 그룹의 스택(`beginEventMarker` 가 쌓는다)
-        vector<uint32>           _listDeferredTimestampSlot;  ///< 열어 둔 패스 사이에 온 타임스탬프 칸 — 네이티브 패스를 닫은 뒤 적는다
-        uint32                   _deferredDebugGroupPopCount; ///< 네이티브 패스가 열린 동안 온 명령 인코더 그룹의 닫기 — 패스를 닫은 뒤 닫는다
-        uint8                    _bOwnEncoder : 1;
-        [[maybe_unused]] uint8   _reserved    : 7;
+        WebGPURHIDevice*                _pDevice;
+        WebGPUOwned<WGPUCommandEncoder> _ownEncoder;
+        WebGPUOwned<WGPUCommandBuffer>  _finishedCommandBuffer;
+        WebGPURecordingState            _state;
+        vector<DebugGroupTarget>        _listDebugGroupTarget;       ///< 연 디버그 그룹의 스택(`beginEventMarker` 가 쌓는다)
+        vector<uint32>                  _listDeferredTimestampSlot;  ///< 열어 둔 패스 사이에 온 타임스탬프 칸 — 네이티브 패스를 닫은 뒤 적는다
+        uint32                          _deferredDebugGroupPopCount; ///< 네이티브 패스가 열린 동안 온 명령 인코더 그룹의 닫기 — 패스를 닫은 뒤 닫는다
+        uint8                           _bOwnEncoder : 1;
+        [[maybe_unused]] uint8          _reserved    : 7;
     };
 
 } // namespace sw

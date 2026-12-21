@@ -147,12 +147,8 @@ namespace sw
         vector<size_t> listRuntimeSwitch;
         if ( collectCookedRuntimeSwitches( listRuntimeSwitch ) == false )
             return false;
-        for ( const size_t switchIndex : listRuntimeSwitch )
-        {
-            if ( _listStaticSwitch[switchIndex]._bEnabled != SW_FALSE )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( listRuntimeSwitch, [this]( const size_t switchIndex )
+        { return _listStaticSwitch[switchIndex]._bEnabled != SW_FALSE; } );
     }
 
     const MaterialStaticSwitch* MaterialPermutationDef::findSwitch( hashed_string name, bool bMatchKeyword ) const
@@ -359,12 +355,8 @@ namespace sw
 
     bool Material::hasTextureAwaitingColorSpace() const
     {
-        for ( const TextureSlot& slot : _listTextureSlot )
-        {
-            if ( slot.hasOwnLoad() && Texture2D::isAwaitingColorSpace( slot._acquiredPath, slot._load.getOperation()->getTexture() ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
+        { return slot.hasOwnLoad() && Texture2D::isAwaitingColorSpace( slot._acquiredPath, slot._load.getOperation()->getTexture() ); } );
     }
 
     void Material::syncTextureDisplaySignals()
@@ -708,15 +700,8 @@ namespace sw
             if ( MaterialPacking::isNonBufferType( prop._type ) )
                 continue;
 
-            const ShaderVariableInfo* pVar = nullptr;
-            for ( const ShaderVariableInfo& candidate : schema._listVariable )
-            {
-                if ( candidate._name == prop._name )
-                {
-                    pVar = &candidate;
-                    break;
-                }
-            }
+            const ShaderVariableInfo* pVar = VectorUtil::findIf( schema._listVariable, [&prop]( const ShaderVariableInfo& candidate )
+            { return candidate._name == prop._name; } );
             if ( pVar == nullptr )
             {
                 SW_LOG_ERROR_ID( "Material.PropertyNotInShader", "Material '%#' lists property '%#' that the shader struct does not have - remove it from the .material file (%#)",

@@ -110,9 +110,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Rejected, const NetMessageContext& context, const RemoteCallRejectedBody& body )
+    NetHandleResult RemoteCallClient::receive( NetRemoteCallMessage::Rejected, const NetMessageContext& /*context*/, const RemoteCallRejectedBody& body )
     {
-        (void)context;
         _rejections.push( body ); // 등록 열거자 밖 까닭은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }

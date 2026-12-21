@@ -133,7 +133,7 @@ namespace sw
          * @details 이벤트마다가 아니라 프레임에 모인 결과로 한 번 계산해야 하는 것(마우스 스무딩)을 여기서 한다.
          *          이벤트마다 계산하면 결과가 폴링 레이트에 따라 달라진다.
          */
-        virtual void onEventsDispatched( float32 deltaTime ) { (void)deltaTime; }
+        virtual void onEventsDispatched( float32 /*deltaTime*/ ) {}
         /** @brief 새 프레임을 시작할 때 이번 프레임의 임시 상태(Pressed/Released)를 준비합니다. */
         virtual void onFrameBegin( float32 deltaTime ) = 0;
         /** @brief 프레임을 마칠 때 정리합니다. */

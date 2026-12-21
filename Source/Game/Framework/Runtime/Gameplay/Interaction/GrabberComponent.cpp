@@ -17,6 +17,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw
@@ -39,9 +40,8 @@ namespace sw
         return true;
     }
 
-    void RigidBodyGrabPhysics::release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
+    void RigidBodyGrabPhysics::release( GameObject& /*holder*/, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
     {
-        (void)holder;
         SceneComponent* pTargetScene = target.getPrimarySceneComponent();
         if ( pTargetScene != nullptr )
             pTargetScene->detachFromComponent( AttachRule::KeepWorld );
@@ -82,6 +82,7 @@ namespace sw
         Component::onBeginPlay();
         _grabIndex                  = PawnComponent::findOwnerButton( *this, _grabButton );
         GameObjectManager* pManager = findMutableManager();
+        setHeld( _held ); // 복원 · 핫 리로드가 든 쥠은 쥐는 사건 없이 오므로 색인에 심는다
         if ( GameObject* const pHeld = pManager != nullptr ? pManager->resolveGameObject( _held ) : nullptr )
             watchHeld( *pHeld );                                                                // 쥔 채 되살아났다
         if ( _grabButton.empty() == false && findSiblingComponent<PawnComponent>() == nullptr ) // 폰에 없는 버튼 이름은 `findOwnerButton` 이 알린다
@@ -100,6 +101,12 @@ namespace sw
     void GrabberComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        if ( _held.isValid() && findHeld() == nullptr )
+        {
+            // 쥔 것이 지워졌다 — 놓을 것이 없으니 칸과 색인 항목만 비운다(다음 쥠까지 죽은 핸들이 색인에 남지 않게 한다).
+            setHeld( GameObjectHandle{} );
+            _heldUnloadSubscription.reset();
+        }
         if ( _grabIndex.has_value() == false )
             return;
         const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
@@ -182,7 +189,7 @@ namespace sw
         if ( getBackend().attach( *pOwner, target, _holdOffset ) == false )
             return false;
         _heldBodyType = bodyType;
-        _held         = target.getHandle();
+        setHeld( target.getHandle() );
         watchHeld( target );
         return true;
     }
@@ -205,7 +212,29 @@ namespace sw
     void GrabberComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
+        _indexSource = getOwner()->getHandle();
+        (void)OccupantIndex::acquire( manager );
         _unloadSubscription = GameObjectEvents::listen<&GrabberComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
+    }
+
+    void GrabberComponent::onUnregister( GameObjectManager& manager )
+    {
+        OccupantIndex* pIndex = OccupantIndex::find( manager );
+        if ( pIndex != nullptr && _held.isValid() )
+            pIndex->remove( OccupantRelation::Hold, _held, _indexSource );
+        OccupantIndex::release( manager );
+        Component::onUnregister( manager );
+    }
+
+    void GrabberComponent::setHeld( GameObjectHandle held )
+    {
+        const GameObjectManager* pManager = findManager();
+        OccupantIndex*           pIndex   = pManager != nullptr ? OccupantIndex::find( *pManager ) : nullptr;
+        if ( pIndex != nullptr && _held.isValid() )
+            pIndex->remove( OccupantRelation::Hold, _held, _indexSource );
+        _held = held;
+        if ( pIndex != nullptr && _held.isValid() )
+            pIndex->add( OccupantRelation::Hold, _held, _indexSource );
     }
 
     const GrabberComponent* GrabberComponent::findHolderOf( const GameObject& object )
@@ -213,10 +242,25 @@ namespace sw
         const GameObjectManager* pManager = object.getManager();
         if ( pManager == nullptr )
             return nullptr;
-        for ( const GrabberComponent* pGrabber : pManager->getComponentRegistry().getAll<GrabberComponent>() )
+        // 쥔 것 쪽 역색인에서 집는 쪽 오브젝트만 받는다 — 집는 쪽 수만큼 칸을 견주지 않는다.
+        const OccupantIndex*            pIndex      = OccupantIndex::find( *pManager );
+        const vector<GameObjectHandle>* pListHolder = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Hold, object.getHandle() ) : nullptr;
+        if ( pListHolder == nullptr )
+            return nullptr;
+        const GrabberComponent* pFound = nullptr;
+        for ( const GameObjectHandle& holder : *pListHolder )
         {
-            if ( pGrabber->_held == object.getHandle() )
-                return pGrabber;
+            const GameObject* pHolder = pManager->resolveGameObject( holder );
+            if ( pHolder == nullptr )
+                continue;
+            pHolder->forEachComponentOfType<GrabberComponent>(
+                [&pFound, &object]( const GrabberComponent* pGrabber )
+            {
+                if ( pFound == nullptr && pGrabber->_held == object.getHandle() )
+                    pFound = pGrabber;
+            } );
+            if ( pFound != nullptr )
+                return pFound;
         }
         return nullptr;
     }
@@ -225,7 +269,7 @@ namespace sw
     {
         GameObject* const pOwner = getOwner();
         GameObject* const pHeld  = isHolding() ? pOwner->getMutableManager()->resolveGameObject( _held ) : nullptr;
-        _held                    = GameObjectHandle{};
+        setHeld( GameObjectHandle{} );
         _heldUnloadSubscription.reset();
         if ( pHeld == nullptr )
             return false;

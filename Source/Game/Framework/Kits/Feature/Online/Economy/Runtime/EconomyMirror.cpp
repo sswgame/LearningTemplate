@@ -96,9 +96,8 @@ namespace sw
             {
                 if ( VectorUtil::contains( listListed, itemID ) )
                     continue;
-                const bool bRemoved = inoutInventory.consumeItem( itemID, inoutInventory.getItemCount( itemID ) );
+                [[maybe_unused]] const bool bRemoved = inoutInventory.consumeItem( itemID, inoutInventory.getItemCount( itemID ) );
                 SW_ASSERT( bRemoved ); // 가진 개수를 그대로 빼므로 항상 성공한다
-                (void)bRemoved;
             }
         }
         int32 overflowCount = 0;
@@ -117,9 +116,8 @@ namespace sw
             }
             else if ( target < current )
             {
-                const bool bRemoved = inoutInventory.consumeItem( itemID, static_cast<int32>( current - target ) );
+                [[maybe_unused]] const bool bRemoved = inoutInventory.consumeItem( itemID, static_cast<int32>( current - target ) );
                 SW_ASSERT( bRemoved ); // 가진 개수보다 적게 빼므로 항상 성공한다
-                (void)bRemoved;
             }
         }
         return overflowCount;

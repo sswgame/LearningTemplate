@@ -722,8 +722,7 @@ namespace sw::editor
             _bDrawn = _filter.matches( pLabel );
             if ( _bDrawn == false )
                 return;
-            const string beforeText = UIPreviewLogic::formatWidgetProperty( _widget, _slotProp );
-            _slot                   = _widget.getLayoutSlot();
+            _slot = _widget.getLayoutSlot();
             // 이름표는 행 앞 열에 — 칸에 보이는 이름표를 주면 오른쪽에 붙는다. 칸 id 는 표시 이름(pMark)마다 따로다.
             EditorWidgets::drawPropertyRowLabel( pLabel );
             bool bChanged{};
@@ -731,6 +730,9 @@ namespace sw::editor
                 const EditorIDScope idScope( pMark );
                 bChanged = draw( _slot, SW_WIDGET_ID( "##value" ) );
             }
+            // 고치기 전 슬롯 글은 끌기를 시작한 프레임과 한 번에 끝나는 편집에만 쓴다 — 컨트롤마다 프레임마다 직렬화하지 않는다. 위젯은 아래 `setLayoutSlot` 전이라 아직 옛 값이다.
+            const bool   bNeedBefore = ImGui::IsItemActivated() || ( bChanged && bImmediate );
+            const string beforeText  = bNeedBefore ? UIPreviewLogic::formatWidgetProperty( _widget, _slotProp ) : string{};
             if ( bChanged )
                 _widget.setLayoutSlot( _slot );
             EditorAutomationMarks::recordFormat( "uipreview.slot.%#", pMark );

@@ -55,7 +55,7 @@ namespace
             server.beginTick( 1 );
             SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( server, state, kFirstNetObjectID, typeID ) );
             server.endTick();
-            return server.getWorldSnapshot();
+            return test::ReplicationTestAccess::readWorld( server );
         }
 
         static size_t countNetObjectsInRange( const NetSnapshot& snapshot, uint32 circuitIndex )

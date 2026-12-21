@@ -36,7 +36,7 @@ namespace sw
                     return;
                 }
                 const SequenceAsset& asset = pPlayer->getAsset();
-                writer.addLine( "target", string( pPlayer->getOwner()->getName().c_str() ) );
+                writer.addLine( "target", pPlayer->getOwner()->getName().view() );
                 writer.addLine( "state", pPlayer->isPlaying() ? "playing" : "stopped" );
                 fixed_string<constant::buffer::kMax64> frameText;
                 frameText.assignFormat( "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
@@ -47,7 +47,7 @@ namespace sw
                 asset.collectActiveItems( pPlayer->getCurrentFrame(), listActive );
                 for ( const SequenceTrackItem* pItem : listActive )
                 {
-                    writer.addLine( "item", string( pItem->_name.c_str() ) );
+                    writer.addLine( "item", string_view{ pItem->_name.c_str() } );
                 }
                 uint32 unboundCount = 0;
                 for ( const SequenceBinding& binding : asset._listBinding )

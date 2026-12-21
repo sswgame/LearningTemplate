@@ -416,16 +416,12 @@ namespace sw
                     const HLODGroup& group = listGroup[groupIndex];
                     if ( group._listPosition.size() > maxInstanceCount )
                         continue;
-                    vector<size_t>& listCandidate = mapMaterialBucket[string_view( group._materialText )];
-                    MergeBucket*    pBucket       = nullptr;
-                    for ( const size_t bucketIndex : listCandidate )
-                    {
-                        if ( listGroup[listBucket[bucketIndex]._firstIndex]._renderFlags == group._renderFlags )
-                        {
-                            pBucket = &listBucket[bucketIndex];
-                            break;
-                        }
-                    }
+                    vector<size_t>&     listCandidate = mapMaterialBucket[string_view( group._materialText )];
+                    MergeBucket*        pBucket       = nullptr;
+                    const size_t* const pBucketIndex  = VectorUtil::findIf( listCandidate, [&]( const size_t bucketIndex )
+                     { return listGroup[listBucket[bucketIndex]._firstIndex]._renderFlags == group._renderFlags; } );
+                    if ( pBucketIndex != nullptr )
+                        pBucket = &listBucket[*pBucketIndex];
                     if ( pBucket == nullptr )
                     {
                         listCandidate.push_back( listBucket.size() );

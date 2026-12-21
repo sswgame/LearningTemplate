@@ -61,6 +61,12 @@ namespace sw
         bool isValid() const { return _buffer != nullptr; }
 
         /**
+         * @brief 같은 인자로 `ensureCapacity` 를 부르면 다시 만들지 않고 돌려주는지입니다. 새로 만들 때만 읽는 시작 내용(`pInitialData`)을 매번 짓지 않으려고 부르는 쪽이 묻는다.
+         * @details `ensureCapacity` 의 "충분하다" 판정이 곧 이 함수다(둘이 어긋나지 않게 한 곳에 적는다).
+         */
+        [[nodiscard]] bool hasCapacity( uint32 elementSize, uint32 elementCount, bool bNeedsSRV, bool bNeedsUAV ) const;
+
+        /**
          * @brief 용량을 확보합니다. 모자라면 다시 만들고, 충분하면 그대로 둡니다. 같은 원소의 버퍼를 키울 때는 1.5 배 이상으로 키웁니다(처음은 요청 그대로).
          * @details 요청한 usage 그대로 한 번만 만듭니다. 못 만들면 크기와 usage 를 오류로 남기고 false 이며, UAV 를 뺀 버퍼나 다른 생성 함수로
          *          대신 만들지 않습니다 — 컴퓨트(UAV)를 쓸 수 없는 백엔드는 부르는 쪽이 `RHICapabilities::_bCompute` 로 가려 UAV 를 요청하지 않습니다.

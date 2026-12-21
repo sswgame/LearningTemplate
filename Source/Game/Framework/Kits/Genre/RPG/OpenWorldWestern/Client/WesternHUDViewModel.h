@@ -34,11 +34,6 @@ namespace sw
         /** @brief 명예 · 수배 · 현상금 · 가죽 · 돈 · 허기 한 줄입니다. 아무 일도 없으면 빈 글이라 그려지지 않습니다. 현지화하지 않은 글입니다. */
         void setOutlawStatus( string_view outlawStatus );
 
-        const string& getRideStatus() const { return _rideStatus; }
-        const string& getOutlawStatus() const { return _outlawStatus; }
-        int32         getStamina() const { return _stamina; }
-        float32       getStaminaRatio() const { return _staminaRatio; }
-
     private:
         PROPERTY( DisplayName = "Ride Status", Tooltip = "One line about the ride: on foot, or the horse, its gait and speed" )
         string _rideStatus{};

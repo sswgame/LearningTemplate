@@ -35,12 +35,9 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32  axis     = context._axisIndex;
-            const float32 fraction = MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyCurveDeform( MeshModifier::toAxisPoint( point._position, axis ), evaluateCurve( _scaleCurveParam, fraction ),
-                                                                                                getFloat( _amountParam ) * evaluateCurve( _displaceCurveParam, fraction ),
-                                                                                                getFloat( _directionParam ) ),
-                                                axis );
+            const float32 fraction = MathUtil::saturate( context.getAxisFraction( point._position ) );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyCurveDeform( context.toAxisPoint( point._position ), evaluateCurve( _scaleCurveParam, fraction ),
+                                                                                          getFloat( _amountParam ) * evaluateCurve( _displaceCurveParam, fraction ), getFloat( _directionParam ) ) );
         }
 
     private:
@@ -50,5 +47,5 @@ namespace sw::editor
         uint32 _scaleCurveParam;
     };
 
-    SW_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve" );
+    SW_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve", SW_MODIFIER_CURVEDEFORM );
 } // namespace sw::editor

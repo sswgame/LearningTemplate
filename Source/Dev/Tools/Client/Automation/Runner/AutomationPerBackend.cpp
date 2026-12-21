@@ -74,7 +74,7 @@ namespace sw
              *          (@p dumpPath 는 쓰지 않는다). 웹은 자식이 없어 거절한다. 어느 쪽이든 자식을 죽이는 것은 부른 쪽의 `terminate` 다.
              * @return 남긴 자리(Windows 는 @p dumpPath, POSIX 는 자식의 크래시 보고)를 적은 글입니다. 띄우지 않았거나 쓰지 못하면 그 까닭입니다.
              */
-            [[nodiscard]] static expected<string> requestChildDump( const Process& child, string_view dumpPath )
+            [[nodiscard]] static expected<string> requestChildDump( [[maybe_unused]] const Process& child, [[maybe_unused]] string_view dumpPath )
             {
 #if defined( SW_PLATFORM_WINDOWS )
                 const int32 processID = child.getProcessID();
@@ -100,11 +100,9 @@ namespace sw
                 }
                 return path;
 #elif defined( SW_PLATFORM_WEB )
-                (void)child;
-                (void)dumpPath;
                 return unexpected( Error{ ErrorKind::Unsupported, "the browser has no child processes to dump" } );
 #elif defined( SW_PLATFORM_POSIX )
-                (void)dumpPath; // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다
+                // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다
                 // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다).
                 constexpr Duration kCrashReportWait = Duration::fromSeconds( 15 );
                 const pid_t        childPid         = static_cast<pid_t>( child.getProcessID() );
@@ -891,15 +889,9 @@ namespace sw
                 {
                     const expected<string> dump = Internal::requestChildDump( child._process, child._runRoot.join( Internal::kKillDumpFileName ).str() );
                     if ( dump.has_value() )
-                    {
                         where = *dump;
-                    }
                     else
-                    {
-                        StringBuilder<constant::buffer::kMax1024> text;
-                        text.appendFormat( "%#", dump.error() );
-                        where = text.toString();
-                    }
+                        where = toString( dump.error() );
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
                 const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );

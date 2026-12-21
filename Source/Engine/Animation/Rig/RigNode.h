@@ -363,7 +363,7 @@ namespace sw
         /** @brief 이름을 번호로 바인딩합니다. 모르는 본이나 대상은 오류입니다. */
         [[nodiscard]] virtual bool bind( const RigBindContext& context ) = 0;
         /** @brief 게임 스레드 준비 단계입니다(땅 광선, 거리 LOD). */
-        virtual void prepare( const RigPrepareContext& context ) { (void)context; }
+        virtual void prepare( const RigPrepareContext& /*context*/ ) {}
         /** @brief 워커에서 포즈를 고칩니다. */
         virtual void evaluate( RigEvaluateContext& context ) = 0;
         /** @brief 쓰는 본을 모읍니다(가중치 섞기와 진단에 씁니다). 바인딩한 뒤에 호출합니다. */
@@ -371,7 +371,7 @@ namespace sw
         /** @brief 실행 상태를 버립니다(순간이동이나 다시 켤 때). */
         virtual void reset() {}
         /** @brief 월드 자리로 든 시뮬레이션 상태를 @p delta 만큼 옮깁니다(월드 원점 이동). */
-        virtual void applyWorldOffset( const float3& delta ) { (void)delta; }
+        virtual void applyWorldOffset( const float3& /*delta*/ ) {}
         /** @brief 이름 붙은 조절 값을 받습니다(부모 바꾸기의 활성 부모 등). 모르는 조절이거나 값이 NaN · 무한대면 false 이고 상태는 그대로입니다. */
         bool setControl( const hashed_string& control, float32 value );
         /**
@@ -399,17 +399,13 @@ namespace sw
         /** @brief 이 노드 종류의 출력 핀 표입니다. 출력이 없는 노드는 빈 표다. */
         virtual span<const RigOutputPin> getOutputPins() const { return {}; }
         /** @brief 푼 핀 @p ref 의 값입니다. 번호 핀의 원소가 범위 밖이면 false 입니다. */
-        virtual bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const
+        virtual bool readOutput( const RigOutputPinRef& /*ref*/, float32& /*outValue*/ ) const
         {
-            (void)ref;
-            (void)outValue;
             return false;
         }
         /** @brief 노드가 받는 조절 값입니다. @p value 는 `setControl` 이 유한한 수만 넘긴다. 모르는 조절이면 false 입니다. */
-        virtual bool applyControl( const hashed_string& control, float32 value )
+        virtual bool applyControl( const hashed_string& /*control*/, float32 /*value*/ )
         {
-            (void)control;
-            (void)value;
             return false;
         }
 

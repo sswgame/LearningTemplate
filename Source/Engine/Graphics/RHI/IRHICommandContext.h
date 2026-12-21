@@ -238,7 +238,7 @@ namespace sw
         /** @brief `fullBarrier` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있다). 배포에도 선언되지만 부르는 `fullBarrier` 가 개발 구성에만 있다. */
         virtual void fullBarrierNative() = 0;
         /** @brief `beginTextureAlias` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). 겹쳐 놓기가 없는 백엔드는 할 일이 없다. */
-        virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
+        virtual void beginTextureAliasNative( RHITextureHandle /*texture*/ ) {}
         /**
          * @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다.
          * @details 기본은 오프셋 0 의 구간 쓰기(`IRHIDevice::writeConstantBufferSliceNative`)다. 커맨드 스트림이 버퍼 판을 갖는 백엔드(DX11 · WebGPU)만 재정의한다.
@@ -251,11 +251,7 @@ namespace sw
          * @details DX12 · Vulkan · WebGPU 는 네이티브 패스 안에 배리어 · 복사 · 디스패치를 기록할 수 없어 기본값을 쓴다. 패스 객체가 없는 DX11 · GL 은 걸어 둔 렌더 타깃을
          *          건드리지 않는 종류만 true 로 답해 패스 묶음을 잇는다(언리얼 RHI 도 패스 경계는 백엔드 몫이다).
          */
-        virtual bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const
-        {
-            (void)command;
-            return false;
-        }
+        virtual bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand /*command*/ ) const { return false; }
 
         /** @brief 네이티브 기록 스트림을 새로 열었습니다(리스트 시작 · 프레임 스트림의 새 조각) — 걸린 것이 없다. 백엔드가 스트림을 여는 자리에서 부릅니다. */
         void resetBindings();

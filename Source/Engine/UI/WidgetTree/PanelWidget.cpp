@@ -119,9 +119,8 @@ namespace sw
         invalidate( WidgetDirty::kLayout );
     }
 
-    bool PanelWidget::scrollIntoView( const Widget& widget )
+    bool PanelWidget::scrollIntoView( const Widget& /*widget*/ )
     {
-        (void)widget;
         return false;
     }
 
@@ -152,10 +151,8 @@ namespace sw
         invalidate( WidgetDirty::kPaint );
     }
 
-    void PanelWidget::arrangeChildren( const UILayoutContext& context, const float2& size )
+    void PanelWidget::arrangeChildren( const UILayoutContext& /*context*/, const float2& /*size*/ )
     {
-        (void)context;
-        (void)size;
     }
 
     void PanelWidget::arrangeChild( const UILayoutContext& context, Widget& child, const float2& localPosition, const float2& size )

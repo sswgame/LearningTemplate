@@ -18,6 +18,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/LTCTable.h"
 #include "Engine/Renderer/Lighting/SceneVoxelizer.h"
 #include "Engine/Scene/Scene.h"
@@ -83,8 +84,6 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "GPULightBuffer.LightGridViewView", "Light grid for view %# %# - that view walks every light", viewIndex, pReason );
             }
 
-            /// @brief 빛 고르기(`cullLightsToLimit`)의 카메라 깊이 하한 — 반경의 이 비율이다. 카메라가 빛 구 안이면 값이 끝없이 커지지 않는다(그림자 칸 우선순위와 같은 식).
-            static constexpr float32 kCullMinDepthFraction = 0.1f;
             /// @brief IES 프로필 원본 열쇠의 둘째 단어입니다. 첫 단어가 판의 주소라 컴포넌트 번호와 같아지더라도 판 번호가 이 값일 일은 없다.
             static constexpr uint64 kLightProfileKeyTag = 0x1E5F0000'0000ull;
 
@@ -623,10 +622,11 @@ namespace sw
             else if ( bLightHead )
             {
                 const float3  center{ head._positionRadius._x, head._positionRadius._y, head._positionRadius._z };
-                const float32 radius  = MathUtil::max( head._positionRadius._w, 0.0f );
-                const bool    bProbe  = lightType == shaderslot::kLightTypeProbeVolume || lightType == shaderslot::kLightTypeReflectionProbe;
-                const float32 power   = bProbe ? 1.0f : MathUtil::max( head._colorIntensity._w, 0.0f ) * MathUtil::max( head._colorIntensity._x, MathUtil::max( head._colorIntensity._y, head._colorIntensity._z ) );
-                const float32 minimum = MathUtil::max( radius * GPULightBufferInternal::kCullMinDepthFraction, MathUtil::kEpsilon );
+                const float32 radius = MathUtil::max( head._positionRadius._w, 0.0f );
+                const bool    bProbe = lightType == shaderslot::kLightTypeProbeVolume || lightType == shaderslot::kLightTypeReflectionProbe;
+                const float32 power  = bProbe ? 1.0f : MathUtil::max( head._colorIntensity._w, 0.0f ) * MathUtil::max( head._colorIntensity._x, MathUtil::max( head._colorIntensity._y, head._colorIntensity._z ) );
+                // 카메라 깊이 하한은 그림자 칸 우선순위와 같은 식이다 — 카메라가 빛 구 안이면 값이 끝없이 커지지 않는다.
+                const float32 minimum = MathUtil::max( radius * FrameShadowData::kLocalPriorityMinDepthFraction, MathUtil::kEpsilon );
                 // 뷰가 없으면 깊이 1 이라 세기 × 반경이다. 있으면 닿는 뷰 가운데 가장 가까운 깊이(클립 w: 원근에서 뷰 깊이, 직교에서 1)로 화면 크기를 어림한다.
                 float32 depth = listFrustum.empty() ? 1.0f : -1.0f;
                 for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( listFrustum.size() ); ++viewIndex )

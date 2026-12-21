@@ -78,7 +78,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
             return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
-        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( *pManager, pOwner );
+        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( pOwner );
         if ( pSeat == nullptr || pSeat->isFree() )
             return;
         GameObject*    pRider     = pManager->resolveGameObject( pSeat->getOccupant() );

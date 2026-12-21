@@ -106,8 +106,6 @@ namespace sw
         const UIAccessibilityBridgeRegistrar* _pNext;
 
         UIAccessibilityBridgeRegistrar( const utf8* pName, CreateFunction pCreate );
-        /** @brief 이어 붙은 등록자 목록의 머리입니다. */
-        static const UIAccessibilityBridgeRegistrar* getHead();
     };
 } // namespace sw
 

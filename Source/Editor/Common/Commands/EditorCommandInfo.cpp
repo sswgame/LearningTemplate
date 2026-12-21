@@ -2,8 +2,7 @@
 
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_set.h"
+#include "Core/Algorithm/ContainerUtil.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -16,8 +15,7 @@ namespace sw::editor
 {
     EditorCommandInfoSet EditorCommandInfoSet::loadRegistered()
     {
-        EditorCommandInfoSet  set;
-        unordered_set<string> uniqueMenuPath; // 겹침 검사를 줄마다 목록 전체로 하면 줄 수²다
+        EditorCommandInfoSet set;
         using TextRegistry = NamedEntryRegistry<EditorCommandInfoRegistration>;
         for ( uint32 index = 0; index < TextRegistry::getCount(); ++index )
         {
@@ -39,7 +37,7 @@ namespace sw::editor
             }
             for ( EditorMenuText& menu : table._listMenu )
             {
-                if ( uniqueMenuPath.insert( menu._path ).second == false )
+                if ( set._mapMenuIndex.emplace( menu._path, static_cast<uint32>( set._listMenu.size() ) ).second == false )
                 {
                     SW_LOG_ERROR_ID( "EditorCommand.MenuTextDuplicate", "Editor menu '%#' has a second name row in '%#'", menu._path.c_str(), registration._pAssetPath );
                     continue;
@@ -77,10 +75,10 @@ namespace sw::editor
 
     bool EditorCommandInfoSet::findMenuLabel( string_view menuPath, string& outLabel ) const
     {
-        const EditorMenuText* pMenu = VectorUtil::findBy<&EditorMenuText::_path>( _listMenu, menuPath );
-        if ( pMenu == nullptr )
+        const auto itMenu = ContainerUtil::find( _mapMenuIndex, menuPath );
+        if ( itMenu == _mapMenuIndex.end() )
             return false;
-        outLabel = EditorDataLocalization::localize( pMenu->_label );
+        outLabel = EditorDataLocalization::localize( _listMenu[itMenu->second]._label );
         return true;
     }
 

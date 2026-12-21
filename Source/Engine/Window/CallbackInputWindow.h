@@ -31,7 +31,7 @@ namespace sw
         /** @brief 모은 입력을 창 처리기(`registerCustomMessageHandler` — 입력 관리자 · ImGui)로 넘기고 비웁니다. 닫기를 청했으면 false 입니다. */
         bool processMessages() override;
         /** @brief 콜백 창은 기다릴 것이 없다 — 브라우저 · ALooper 가 다음 프레임을 부른다. */
-        void waitForMessages( uint32 timeoutMilliseconds ) override { (void)timeoutMilliseconds; }
+        void waitForMessages( uint32 /*timeoutMilliseconds*/ ) override {}
         /** @brief 틀이 없다(전체 화면 표면) — 두께 0 입니다. */
         [[nodiscard]] bool tryGetFrameExtents( WindowFrameExtents& outExtents ) const override;
         /** @brief 놓을 자리가 없다(표면은 화면 · 캔버스를 채운다). */
@@ -52,18 +52,16 @@ namespace sw
             outText.clear();
             return false;
         }
-        [[nodiscard]] bool writeClipboardText( string_view text ) override
+        [[nodiscard]] bool writeClipboardText( string_view /*text*/ ) override
         {
-            (void)text;
             return false;
         }
         /** @brief 바꾸지 못한다 — 표면 크기는 페이지(CSS) · 기기가 정한다. */
         bool setDisplayMode( WindowDisplayMode mode, uint32 width, uint32 height ) override;
         /** @brief 최소화는 앱 멈춤(탭 숨김 · onPause)이고 앱이 청하지 못한다. */
         [[nodiscard]] bool canMinimize() const override { return false; }
-        bool               setMinimized( bool bMinimized ) override
+        bool               setMinimized( bool /*bMinimized*/ ) override
         {
-            (void)bMinimized;
             return false;
         }
         /** @brief 포커스 변화를 플랫폼 콜백과 같은 길(`applyPlatformFocus` → 포커스 입력)로 낸다 — 자동화가 웹 · Android 의 포커스 경로를 본다. */

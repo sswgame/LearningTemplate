@@ -898,9 +898,8 @@ namespace sw
 
     void NetEndpoint::update( MonotonicNanoseconds now )
     {
-        const uint32 depth = _updateDepth.fetch_add( 1, std::memory_order_acq_rel );
+        [[maybe_unused]] const uint32 depth = _updateDepth.fetch_add( 1, std::memory_order_acq_rel );
         SW_ASSERT( depth == 0 && "NetEndpoint::update called from two threads at once" );
-        (void)depth;
         _updateThread.assumeHeld(); // 한 번에 한 스레드만 update 를 돈다(위 단언) — 그 스레드가 update 스레드 역할이다
         INetTransport* pTransport = nullptr;
         {

@@ -65,4 +65,14 @@ namespace sw::editor
     {
         return findName( EditorPayloadKind::Asset, id, outAssetID );
     }
+
+    optional<string_view> EditorDragPayload::findAssetIDView( uint64 id )
+    {
+        const EditorDragPayloadInternal::NameState& state = getEditorState<EditorDragPayloadInternal::NameState>();
+        const unordered_map<uint64, string>&        map   = state._arrMapName[EditorPayloadKind::Asset];
+        const auto                                  found = map.find( id );
+        if ( found == map.end() )
+            return {};
+        return string_view{ found->second };
+    }
 } // namespace sw::editor

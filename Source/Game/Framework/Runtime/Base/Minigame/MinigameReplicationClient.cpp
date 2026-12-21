@@ -35,9 +35,8 @@ namespace sw
         (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다 — 서버는 떠난 연결을 기다리지 않는다
     }
 
-    NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& context, BitReader& body )
+    NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& /*context*/, BitReader& body )
     {
-        (void)context;
         const uint32             count = body.readCount( MinigameNetMessage::kMaxEntry );
         vector<MinigameNetEntry> listEntry;
         vector<uint8>            nameBytes;
@@ -65,9 +64,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    void MinigameReplicationClient::onWorldOpened( uint32 generation )
+    void MinigameReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _listEntry.clear();
         _bKnown = SW_FALSE;
     }

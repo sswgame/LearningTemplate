@@ -95,6 +95,7 @@ namespace sw
         , _historyRestartPresentedFrames{}
         , _pHeldStepState{}
         , _pHeldStateStep{ nullptr }
+        , _pRetiredStepState{}
         , _holdFrameCount{ 0 }
         , _holdStart{}
         , _wallStallClock{}
@@ -537,6 +538,7 @@ namespace sw
                 const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
                 const AutomationStepHold          hold          = pRegistration != nullptr && pRegistration->_pHold != nullptr ? pRegistration->_pHold( *this, step, input )
                                                                                                                                : AutomationStepHold::Run;
+                _run._pRetiredStepState.reset(); // 놓이거나 포기한 단계의 상태는 대기 함수가 돌아온 지금 지운다
                 if ( hold == AutomationStepHold::Hold )
                 {
                     // 붙잡은 단계가 지금 자리다 — 시한 초과 줄 · 크래시 문맥이 앞서 돈 단계가 아니라 기다리는 단계를 가리키게 한다.
@@ -1301,8 +1303,9 @@ namespace sw
             return;
         _bEnded       = SW_TRUE;
         _run._wallEnd = SystemMonotonicClock::get().now();
-        _run.clearHeldStepState(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 걷는다
-        (void)restoreFilesNow();   // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다
+        _run._pHeldStepState.reset(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 지운다(대기 함수 밖이라 바로 지운다)
+        _run.clearHeldStepState();
+        (void)restoreFilesNow(); // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다
         releaseWriteFilter();
         _hangWatchdog.stop();  // 정상 끝맺음이 보고를 쓴다 — 감시가 같은 보고를 덮거나 프로세스를 끝내지 못하게 먼저 내린다
         _virtualInput.reset(); // 이 실행이 부른 입력 재생(`bugreport.replay` …)도 함께 떨어진다

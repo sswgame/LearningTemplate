@@ -70,8 +70,7 @@ namespace sw
                 return;
             }
             // 메모리 앞은 맡기는 시점에 답을 큐에 넣지만 꺼내는 것은 다음 poll 다 — 등록이 늦지 않다.
-            const bool bTracked = _replies.track( requestID, ownerID, std::forward<TComplete>( complete ) );
-            (void)bTracked;
+            [[maybe_unused]] const bool bTracked = _replies.track( requestID, ownerID, std::forward<TComplete>( complete ) );
             SW_ASSERT( bTracked ); // 앞이 낸 요청 번호는 겹치지 않는다
         }
         /**

@@ -25,12 +25,11 @@ namespace sw
         return _pPeers != nullptr && _pRouter != nullptr && _pRouter->getSessionSerial() == _sessionSerial;
     }
 
-    SceneNetLinkSubsystem::SceneNetLinkSubsystem( GameObjectManager& manager )
+    SceneNetLinkSubsystem::SceneNetLinkSubsystem( [[maybe_unused]] GameObjectManager& manager )
         : _value{}
         , _worldLinkSerial{ 0 }
         , _bServerWorld{ SW_FALSE }
     {
-        (void)manager;
     }
 
     bool SceneNetLinkSubsystem::link( const NetLinkValue& value, uint64 sceneID )

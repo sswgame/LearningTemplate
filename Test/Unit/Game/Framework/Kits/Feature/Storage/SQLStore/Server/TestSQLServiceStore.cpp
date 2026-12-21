@@ -309,6 +309,7 @@ namespace
 
 SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )
 {
+    SW_EXPECT_LOG( "ServiceRecordReader.QueryOutOfLimit" ); // 시나리오의 "over cap" · "long cursor" 가 읽기 입구에서 거절되며 한 번 남긴다
     MemoryServiceDatabase database;
     MemoryServiceStore    memory{ &database };
     vector<string>        listMemoryLine;
@@ -456,9 +457,10 @@ SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeout
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
     { listMemoryLine = ServiceRangeParity::runScenario( connection ); } ) );
     // 어긋난 쓰기 번호(`ServiceCommitResponse::_conflictIndex`)는 먼저 건 범위 조건의 번호 0 이다.
-    const vector<string> listExpected{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
-                                       "past the page: 0 -1", "updated: 2 0", "erased: 2 0", "inserted before cursor: 2 0",
-                                       "inserted after cursor: 0 -1" };
+    vector<string> listExpected{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
+                                 "past the page: 0 -1", "updated: 2 0", "erased: 2 0", "inserted before cursor: 2 0",
+                                 "inserted after cursor: 0 -1" };
+    ServiceStoreParity::addLine( listExpected, "range over cap", ServiceStoreResult::Invalid, -1 ); // 읽을 수 없는 질의는 조건으로도 걸 수 없다
     SW_REQUIRE_EQUAL( listExpected.size(), listMemoryLine.size() );
     for ( size_t index = 0; index < listExpected.size(); ++index )
     {

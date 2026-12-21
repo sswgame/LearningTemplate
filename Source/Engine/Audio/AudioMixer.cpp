@@ -107,7 +107,6 @@ namespace sw
                     return false;
                 }
                 bus._listEffect.push_back( std::move( pEffect ) );
-                bus._listEffectName.push_back( effectDesc.getEffectName() );
             }
             if ( bus._parentIndex.has_value() == false )
                 _masterIndex = static_cast<uint32>( busIndex );
@@ -152,11 +151,12 @@ namespace sw
 
     AudioEffect* AudioMixer::findEffect( uint32 busIndex, const hashed_string& effectName ) const
     {
-        const Bus& bus = _listBusState[busIndex];
-        for ( size_t effectIndex = 0; effectIndex < bus._listEffect.size(); ++effectIndex )
+        // 이펙트 이름은 데이터가 안다(`_listEffect[i]` 는 `_desc` 의 i 번째 이펙트 정의로 만들었다 — 하나라도 못 만들면 `initialize` 가 실패한다). 이름 사본을 따로 들지 않는다.
+        const vector<AudioEffectDef>& listEffectDesc = _desc._listBus[busIndex]._listEffect;
+        for ( size_t effectIndex = 0; effectIndex < listEffectDesc.size(); ++effectIndex )
         {
-            if ( bus._listEffectName[effectIndex] == effectName )
-                return bus._listEffect[effectIndex].get();
+            if ( listEffectDesc[effectIndex].getEffectName() == effectName )
+                return _listBusState[busIndex]._listEffect[effectIndex].get();
         }
         return nullptr;
     }
@@ -184,15 +184,16 @@ namespace sw
             {
                 _listBusState[*ancestor]._bAudible = SW_TRUE;
             }
-            for ( size_t candidate = 0; candidate < _listBusState.size(); ++candidate )
+        }
+        // 버스마다 부모 사슬을 한 번만 오르며 솔로 조상이 있는지 본다(솔로 수만큼 버스 전체를 다시 훑지 않는다).
+        for ( Bus& candidate : _listBusState )
+        {
+            for ( optional<uint32> visit = candidate._parentIndex; visit.has_value(); visit = _listBusState[*visit]._parentIndex )
             {
-                for ( optional<uint32> visit = _listBusState[candidate]._parentIndex; visit.has_value(); visit = _listBusState[*visit]._parentIndex )
+                if ( _listBusState[*visit]._bSolo == SW_TRUE )
                 {
-                    if ( *visit == static_cast<uint32>( busIndex ) )
-                    {
-                        _listBusState[candidate]._bAudible = SW_TRUE;
-                        break;
-                    }
+                    candidate._bAudible = SW_TRUE;
+                    break;
                 }
             }
         }

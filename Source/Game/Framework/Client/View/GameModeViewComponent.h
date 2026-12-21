@@ -234,7 +234,7 @@ namespace sw
          * @brief 플레이가 끝날 때 이 뷰가 세운 것(뷰 풀 · 표지 · HUD 뷰모델 · 음악)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.
          * @details 오브젝트의 매니저는 붙을 때 정해져 끝날 때까지 바뀌지 않으므로 끝내기(`Component::dispatchEndPlay`)에서는 늘 있다.
          */
-        virtual void destroyViews( GameObjectManager& manager ) { (void)manager; }
+        virtual void destroyViews( GameObjectManager& /*manager*/ ) {}
 
         /** @brief 갱신 함수 안에서 입력을 넘길 자리에 부릅니다. 이번 틱의 시간이 흐르고 디렉터가 입력을 받으면(`GameModeComponent::isAcceptingInput`) 입력 함수를 부릅니다. */
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );

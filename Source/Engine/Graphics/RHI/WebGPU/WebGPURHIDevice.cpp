@@ -47,22 +47,23 @@ namespace sw
 )";
 
             /** @brief 어댑터 요청 결과를 받습니다(WaitAnyOnly — `waitForFuture` 가 기다린다). */
-            static void onAdapter( WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+            static void onAdapter( WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                (void)pUserdata2;
                 if ( status != WGPURequestAdapterStatus_Success )
                     SW_LOG_ERROR_ID( "WebGPU.NoAdapter", "WebGPU: requestAdapter failed: %#", WebGPURHIUtil::fromStringView( message ) );
                 *static_cast<WGPUAdapter*>( pUserdata1 ) = status == WGPURequestAdapterStatus_Success ? adapter : nullptr;
             }
 
             /** @brief 장치 요청 결과를 받습니다. */
-            static void onDevice( WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+            static void onDevice( WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                (void)pUserdata2;
                 if ( status != WGPURequestDeviceStatus_Success )
                     SW_LOG_ERROR_ID( "WebGPU.NoDevice", "WebGPU: requestDevice failed: %#", WebGPURHIUtil::fromStringView( message ) );
                 *static_cast<WGPUDevice*>( pUserdata1 ) = status == WGPURequestDeviceStatus_Success ? device : nullptr;
             }
+
+            /** @brief 바인드 그룹 키가 되는 칸의 나열입니다. 해시와 비교가 이 한 곳을 쓴다(칸을 더하면 둘이 함께 바뀐다). 구조체의 패딩 바이트는 키에 들지 않는다. */
+            static auto tieEntryKey( const WGPUBindGroupEntry& entry ) { return std::tie( entry.binding, entry.buffer, entry.offset, entry.size, entry.sampler, entry.textureView ); }
 
             /** @brief 표면 형식의 RHIFormat 입니다. 엔진이 쓰는 백버퍼 형식(RGBA8 · BGRA8)이 아니면 Unknown 입니다. */
             static RHIFormat toBackBufferFormat( WGPUTextureFormat format )
@@ -132,18 +133,12 @@ namespace sw
 
     uint64 WebGPUBindGroupCache::makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry )
     {
-        // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`combine`). 칸마다 섞어 구조체의 패딩 바이트가 키에 들지 않게 한다.
-        const auto appendHandle = []( uint64 hash, const void* pHandle )
-        { return Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( reinterpret_cast<uintptr_t>( pHandle ) ) ); };
-        uint64 hash = appendHandle( 0, layout );
+        // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`Local` 은 포인터를 키 해시로 접는다). 칸 나열은 `tieEntryKey` 한 곳이다.
+        uint64 hash = Hash::compute<HashAlgorithm::Local>( layout );
         for ( const WGPUBindGroupEntry& entry : listEntry )
         {
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.binding );
-            hash = appendHandle( hash, entry.buffer );
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.offset );
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.size );
-            hash = appendHandle( hash, entry.sampler );
-            hash = appendHandle( hash, entry.textureView );
+            std::apply( [&hash]( const auto&... field )
+            { ( ( hash = Hash::compute<HashAlgorithm::Local>( hash, field ) ), ... ); }, WebGPURHIDeviceInternal::tieEntryKey( entry ) );
         }
         return hash;
     }
@@ -154,11 +149,7 @@ namespace sw
             return false;
         for ( size_t index = 0; index < listA.size(); ++index )
         {
-            const WGPUBindGroupEntry& entryA = listA[index];
-            const WGPUBindGroupEntry& entryB = listB[index];
-            const bool                bSame  = entryA.binding == entryB.binding && entryA.buffer == entryB.buffer && entryA.offset == entryB.offset && entryA.size == entryB.size &&
-                               entryA.sampler == entryB.sampler && entryA.textureView == entryB.textureView;
-            if ( bSame == false )
+            if ( WebGPURHIDeviceInternal::tieEntryKey( listA[index] ) != WebGPURHIDeviceInternal::tieEntryKey( listB[index] ) )
                 return false;
         }
         return true;
@@ -169,49 +160,34 @@ namespace sw
         vector<CachedGroup>& listBucket = _mapGroup[makeKeyHash( layout, listEntry )];
         for ( CachedGroup& cached : listBucket )
         {
-            if ( cached._layout == layout && isSameEntryList( cached._listEntry, listEntry ) )
+            if ( cached._layout.get() == layout && isSameEntryList( cached._listEntry, listEntry ) )
             {
                 ++_hitCount;
                 cached._unusedFrameCount = 0;
-                return cached._group;
+                return cached._group.get();
             }
         }
         WGPUBindGroupDescriptor desc{};
-        desc.layout               = layout;
-        desc.entryCount           = listEntry.size();
-        desc.entries              = listEntry.data();
-        const WGPUBindGroup group = wgpuDeviceCreateBindGroup( device, &desc );
+        desc.layout     = layout;
+        desc.entryCount = listEntry.size();
+        desc.entries    = listEntry.data();
+        WebGPUOwned<WGPUBindGroup> group{ wgpuDeviceCreateBindGroup( device, &desc ) };
         if ( group == nullptr )
             return nullptr;
-        // 키가 된 핸들의 참조를 쥔다 — 캐시에 있는 동안 그 값이 다른 객체로 다시 나가지 않는다.
-        wgpuBindGroupLayoutAddRef( layout );
+        // 키가 된 핸들의 참조를 쥔다 — 캐시에 있는 동안 그 값이 다른 객체로 다시 나가지 않는다. 놓는 것은 소유자의 소멸이다.
+        CachedGroup cached;
+        cached._layout    = WebGPURHIUtil::share( layout );
+        cached._listEntry = listEntry;
+        cached._listRef.reserve( listEntry.size() );
         for ( const WGPUBindGroupEntry& entry : listEntry )
         {
-            if ( entry.buffer != nullptr )
-                wgpuBufferAddRef( entry.buffer );
-            if ( entry.sampler != nullptr )
-                wgpuSamplerAddRef( entry.sampler );
-            if ( entry.textureView != nullptr )
-                wgpuTextureViewAddRef( entry.textureView );
+            cached._listRef.push_back( EntryRef{ WebGPURHIUtil::share( entry.buffer ), WebGPURHIUtil::share( entry.sampler ), WebGPURHIUtil::share( entry.textureView ) } );
         }
-        listBucket.push_back( CachedGroup{ layout, listEntry, group } );
+        const WGPUBindGroup rawGroup = group.get();
+        cached._group                = std::move( group );
+        listBucket.push_back( std::move( cached ) );
         ++_createdCount;
-        return group;
-    }
-
-    void WebGPUBindGroupCache::releaseGroup( const CachedGroup& cached )
-    {
-        wgpuBindGroupRelease( cached._group );
-        for ( const WGPUBindGroupEntry& entry : cached._listEntry )
-        {
-            if ( entry.buffer != nullptr )
-                wgpuBufferRelease( entry.buffer );
-            if ( entry.sampler != nullptr )
-                wgpuSamplerRelease( entry.sampler );
-            if ( entry.textureView != nullptr )
-                wgpuTextureViewRelease( entry.textureView );
-        }
-        wgpuBindGroupLayoutRelease( cached._layout );
+        return rawGroup;
     }
 
     void WebGPUBindGroupCache::beginFrame()
@@ -231,8 +207,7 @@ namespace sw
                     ++index;
                     continue;
                 }
-                releaseGroup( listBucket[index] );
-                VectorUtil::removeAt( listBucket, static_cast<size_t>( index ) );
+                VectorUtil::removeAt( listBucket, static_cast<size_t>( index ) ); // 지워지는 항목의 소멸이 그룹 · 참조를 놓는다
             }
             if ( listBucket.empty() )
                 it = _mapGroup.erase( it );
@@ -243,14 +218,6 @@ namespace sw
 
     void WebGPUBindGroupCache::clear()
     {
-        for ( auto& [hash, listBucket] : _mapGroup )
-        {
-            (void)hash;
-            for ( const CachedGroup& cached : listBucket )
-            {
-                releaseGroup( cached );
-            }
-        }
         _mapGroup.clear();
         _createdCount = 0;
         _hitCount     = 0;
@@ -261,10 +228,10 @@ namespace sw
     // 스왑체인(표면)
     // ------------------------------------------------------------------------------
     WebGPURHISwapChain::WebGPURHISwapChain()
-        : _surface{ nullptr }
+        : _surface{}
         , _adapter{ nullptr }
-        , _currentTexture{ nullptr }
-        , _currentView{ nullptr }
+        , _currentTexture{}
+        , _currentView{}
         , _format{ WGPUTextureFormat_Undefined }
         , _rhiFormat{ RHIFormat::R8G8B8A8_UNORM }
         , _bConfigured{ SW_FALSE }
@@ -295,14 +262,14 @@ namespace sw
         source.chain.sType      = WGPUSType_EmscriptenSurfaceSourceCanvasHTMLSelector;
         source.selector         = WebGPURHIUtil::toStringView( static_cast<const utf8*>( desc._pWindowHandle ) );
         surfaceDesc.nextInChain = &source.chain;
-        _surface                = wgpuInstanceCreateSurface( instance, &surfaceDesc );
+        _surface.reset( wgpuInstanceCreateSurface( instance, &surfaceDesc ) );
 #elif defined( SW_PLATFORM_WINDOWS )
         WGPUSurfaceSourceWindowsHWND source{};
         source.chain.sType      = WGPUSType_SurfaceSourceWindowsHWND;
         source.hinstance        = GetModuleHandleW( nullptr );
         source.hwnd             = desc._pWindowHandle;
         surfaceDesc.nextInChain = &source.chain;
-        _surface                = wgpuInstanceCreateSurface( instance, &surfaceDesc );
+        _surface.reset( wgpuInstanceCreateSurface( instance, &surfaceDesc ) );
 #elif defined( SW_PLATFORM_LINUX )
         if ( desc._surfaceKind == NativeSurfaceKind::Wayland )
         {
@@ -311,7 +278,7 @@ namespace sw
             source.display          = desc._pWindowDisplay;
             source.surface          = desc._pWindowHandle;
             surfaceDesc.nextInChain = &source.chain;
-            _surface                = wgpuInstanceCreateSurface( instance, &surfaceDesc );
+            _surface.reset( wgpuInstanceCreateSurface( instance, &surfaceDesc ) );
         }
         else
         {
@@ -320,14 +287,14 @@ namespace sw
             source.display          = desc._pWindowDisplay;
             source.window           = static_cast<uint64>( reinterpret_cast<uintptr_t>( desc._pWindowHandle ) );
             surfaceDesc.nextInChain = &source.chain;
-            _surface                = wgpuInstanceCreateSurface( instance, &surfaceDesc );
+            _surface.reset( wgpuInstanceCreateSurface( instance, &surfaceDesc ) );
         }
 #elif defined( SW_PLATFORM_ANDROID )
         WGPUSurfaceSourceAndroidNativeWindow source{};
         source.chain.sType      = WGPUSType_SurfaceSourceAndroidNativeWindow;
         source.window           = desc._pWindowHandle;
         surfaceDesc.nextInChain = &source.chain;
-        _surface                = wgpuInstanceCreateSurface( instance, &surfaceDesc );
+        _surface.reset( wgpuInstanceCreateSurface( instance, &surfaceDesc ) );
 #else
     #error "Unsupported platform"
 #endif
@@ -343,7 +310,7 @@ namespace sw
         if ( _surface == nullptr || extent.isEmpty() )
             return extent.isEmpty(); // 최소화는 실패가 아니다 — 다음 크기 변경이 구성한다
         WGPUSurfaceCapabilities capabilities{};
-        if ( wgpuSurfaceGetCapabilities( _surface, _adapter, &capabilities ) != WGPUStatus_Success || capabilities.formatCount == 0 )
+        if ( wgpuSurfaceGetCapabilities( _surface.get(), _adapter, &capabilities ) != WGPUStatus_Success || capabilities.formatCount == 0 )
         {
             SW_LOG_ERROR_ID( "WebGPU.SurfaceCapabilities", "WebGPU: surface capabilities are unavailable" );
             return false;
@@ -378,7 +345,7 @@ namespace sw
         config.height      = getImageExtent()._height;
         config.alphaMode   = WGPUCompositeAlphaMode_Opaque;
         config.presentMode = presentMode;
-        wgpuSurfaceConfigure( _surface, &config );
+        wgpuSurfaceConfigure( _surface.get(), &config );
         _bConfigured = SW_TRUE;
         return true;
     }
@@ -394,35 +361,33 @@ namespace sw
         if ( bNoSurface || getImageExtent().isEmpty() )
             return false;
         WGPUSurfaceTexture surfaceTexture{};
-        wgpuSurfaceGetCurrentTexture( _surface, &surfaceTexture );
-        const bool bUsable = surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal || surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal;
+        wgpuSurfaceGetCurrentTexture( _surface.get(), &surfaceTexture );
+        WebGPUOwned<WGPUTexture> acquired{ surfaceTexture.texture }; // 실패 상태에서도 texture 가 올 수 있어 어느 길이든 소유자가 놓는다
+        const bool               bUsable = surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal || surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal;
         if ( bUsable == false )
         {
-            if ( surfaceTexture.texture != nullptr )
-                wgpuTextureRelease( surfaceTexture.texture );
+            acquired.reset();
             // 낡았거나 잃었다 — 다시 구성하고 이번 프레임은 그리지 않는다(Vulkan 의 OUT_OF_DATE 와 같다).
             if ( surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Outdated || surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Lost )
                 (void)configure( device, _rotation._logicalExtent, _bVSync != SW_FALSE );
             return false;
         }
-        _currentTexture = surfaceTexture.texture;
-        _currentView    = wgpuTextureCreateView( _currentTexture, nullptr );
+        _currentTexture = std::move( acquired );
+        _currentView.reset( wgpuTextureCreateView( _currentTexture.get(), nullptr ) );
         return _currentView != nullptr;
     }
 
-    void WebGPURHISwapChain::endFrame( WGPUDevice device, bool bPresent )
+    void WebGPURHISwapChain::endFrame( [[maybe_unused]] WGPUDevice device, [[maybe_unused]] bool bPresent )
     {
         if ( _currentTexture != nullptr )
         {
 #if defined( SW_PLATFORM_WEB )
             // 브라우저는 프레임 콜백이 돌아가면 받은 캔버스 텍스처를 스스로 표시하고 만료시킨다. 부를 것이 없다(emdawnwebgpu 는 wgpuSurfacePresent 를 받지 않는다, 기억).
-            (void)device;
-            (void)bPresent;
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             // 표시하지 않는 프레임도 표면의 지금 텍스처를 비워야 다음 받기가 Error 가 아니다. webgpu.h 에는 표시 없이 버리는 함수가 없고,
             // 다시 구성이 그 일을 한다(Surfaces.md wgpuSurfaceConfigure: 먼저 Unconfigure 하고 currentFrame 을 부순다).
             if ( bPresent )
-                (void)wgpuSurfacePresent( _surface );
+                (void)wgpuSurfacePresent( _surface.get() );
             else
                 (void)configure( device, _rotation._logicalExtent, _bVSync != SW_FALSE );
 #else
@@ -434,13 +399,9 @@ namespace sw
 
     void WebGPURHISwapChain::releaseCurrent()
     {
-        if ( _currentView != nullptr )
-            wgpuTextureViewRelease( _currentView );
-        if ( _currentTexture != nullptr )
-            wgpuTextureRelease( _currentTexture );
-        _currentView    = nullptr;
-        _currentTexture = nullptr;
-        _bAcquireTried  = SW_FALSE;
+        _currentView.reset();
+        _currentTexture.reset();
+        _bAcquireTried = SW_FALSE;
     }
 
     void WebGPURHISwapChain::destroy()
@@ -449,9 +410,8 @@ namespace sw
         if ( _surface == nullptr )
             return;
         if ( _bConfigured != SW_FALSE )
-            wgpuSurfaceUnconfigure( _surface );
-        wgpuSurfaceRelease( _surface );
-        _surface     = nullptr;
+            wgpuSurfaceUnconfigure( _surface.get() );
+        _surface.reset();
         _bConfigured = SW_FALSE;
     }
 
@@ -460,29 +420,30 @@ namespace sw
     // ------------------------------------------------------------------------------
     WebGPURHIDevice::WebGPURHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
-        , _instance{ nullptr }
-        , _adapter{ nullptr }
-        , _device{ nullptr }
-        , _queue{ nullptr }
+        , _instance{}
+        , _adapter{}
+        , _device{}
+        , _queue{}
         , _limits{}
         , _swapChain{}
         , _windowSwapChains{}
-        , _frameEncoder{ nullptr }
+        , _frameEncoder{}
         , _listPendingCommandBuffer{}
+        , _listSubmitScratch{}
         , _frameStreamContext{}
         , _buffers{ _frameFenceRing }
         , _textures{ _frameFenceRing }
         , _pipelines{ _frameFenceRing }
         , _bindless{}
         , _arrStaticSampler{}
-        , _defaultTexture{ nullptr }
-        , _defaultTextureView{ nullptr }
-        , _defaultBuffer{ nullptr }
-        , _depthCopyPipeline{ nullptr }
-        , _depthCopyGroupLayout{ nullptr }
+        , _defaultTexture{}
+        , _defaultTextureView{}
+        , _defaultBuffer{}
+        , _depthCopyPipeline{}
+        , _depthCopyGroupLayout{}
         , _bindGroupCache{}
-        , _timestampQuerySet{ nullptr }
-        , _timestampResolveBuffer{ nullptr }
+        , _timestampQuerySet{}
+        , _timestampResolveBuffer{}
         , _arrTimestampReadback{}
         , _listConstantRing{}
         , _activeRingIndex{ 0 }
@@ -516,7 +477,7 @@ namespace sw
         {
             WGPUFutureWaitInfo waitInfo{};
             waitInfo.future             = future;
-            const WGPUWaitStatus status = wgpuInstanceWaitAny( _instance, 1, &waitInfo, static_cast<uint64>( slice.toNanoseconds() ) );
+            const WGPUWaitStatus status = wgpuInstanceWaitAny( _instance.get(), 1, &waitInfo, static_cast<uint64>( slice.toNanoseconds() ) );
             if ( status == WGPUWaitStatus_Success )
                 return waitInfo.completed ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
             if ( status == WGPUWaitStatus_TimedOut )
@@ -537,8 +498,11 @@ namespace sw
         WGPURequestAdapterCallbackInfo adapterCallback{};
         adapterCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
         adapterCallback.callback  = &WebGPURHIDeviceInternal::onAdapter;
-        adapterCallback.userdata1 = static_cast<void*>( &_adapter );
-        if ( waitForFuture( wgpuInstanceRequestAdapter( _instance, &adapterParams, adapterCallback ), "requestAdapter" ) == false || _adapter == nullptr )
+        WGPUAdapter adapter       = nullptr; // 콜백이 쓰는 칸은 날 핸들이다(소유자 안쪽 포인터를 직접 쓰지 않는다)
+        adapterCallback.userdata1 = static_cast<void*>( &adapter );
+        const bool bAdapterReady  = waitForFuture( wgpuInstanceRequestAdapter( _instance.get(), &adapterParams, adapterCallback ), "requestAdapter" );
+        _adapter.reset( adapter );
+        if ( bAdapterReady == false || _adapter == nullptr )
         {
             _initResult = RHIInitResult::DriverUnsupported; // 브라우저 · 드라이버가 WebGPU 를 주지 않는다 — 환경 탓이다
             return false;
@@ -621,7 +585,7 @@ namespace sw
             "WebGPU", [&]( RHIDeviceFeature feature )
         {
             WGPUFeatureName name{};
-            return findWebGPUFeature( feature, name ) == false || wgpuAdapterHasFeature( _adapter, name );
+            return findWebGPUFeature( feature, name ) == false || wgpuAdapterHasFeature( _adapter.get(), name );
         }, [&]( RHIDeviceFeature feature )
         {
             WGPUFeatureName name{};
@@ -636,7 +600,7 @@ namespace sw
         // 선택 기능: 있으면 켜고 깃발에 적는다 — 형식 표(`toTextureFormat` · `supportsTextureFormat`)와 깊이 클립이 읽는다.
         const auto enableOptional = [this, &listFeature]( WGPUFeatureName feature ) -> uint8
         {
-            if ( wgpuAdapterHasFeature( _adapter, feature ) == false )
+            if ( wgpuAdapterHasFeature( _adapter.get(), feature ) == false )
                 return SW_FALSE;
             listFeature.push_back( feature );
             return SW_TRUE;
@@ -651,7 +615,7 @@ namespace sw
 
         // 한도는 어댑터가 주는 최대를 그대로 요구한다. 쿠킹한 셰이더는 단계 한도(텍스처 16 · 저장 버퍼 8, https://www.w3.org/TR/webgpu/#limits 의 기본값)를 쿠킹 검사가 지킨다.
         // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u4 가 더해져 컬링이 저장 버퍼 9 개가 된다.
-        if ( wgpuAdapterGetLimits( _adapter, &_limits ) != WGPUStatus_Success )
+        if ( wgpuAdapterGetLimits( _adapter.get(), &_limits ) != WGPUStatus_Success )
         {
             SW_LOG_ERROR_ID( "WebGPU.LimitsUnavailable", "WebGPU: adapter limits are unavailable" );
             return false;
@@ -690,10 +654,13 @@ namespace sw
         WGPURequestDeviceCallbackInfo deviceCallback{};
         deviceCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
         deviceCallback.callback  = &WebGPURHIDeviceInternal::onDevice;
-        deviceCallback.userdata1 = static_cast<void*>( &_device );
-        if ( waitForFuture( wgpuAdapterRequestDevice( _adapter, &deviceDesc, deviceCallback ), "requestDevice" ) == false || _device == nullptr )
+        WGPUDevice device        = nullptr;
+        deviceCallback.userdata1 = static_cast<void*>( &device );
+        const bool bDeviceReady  = waitForFuture( wgpuAdapterRequestDevice( _adapter.get(), &deviceDesc, deviceCallback ), "requestDevice" );
+        _device.reset( device );
+        if ( bDeviceReady == false || _device == nullptr )
             return false;
-        _queue = wgpuDeviceGetQueue( _device );
+        _queue.reset( wgpuDeviceGetQueue( _device.get() ) );
         return _queue != nullptr;
     }
 
@@ -711,16 +678,16 @@ namespace sw
             const RHIStaticSamplerDesc& staticSampler = RHIStaticSamplerDesc::get( samplerIndex );
             const bool                  bPoint        = staticSampler._filter == RHISamplerFilter::Point;
             WGPUSamplerDescriptor       samplerDesc{};
-            samplerDesc.addressModeU        = kArrAddress[staticSampler._address];
-            samplerDesc.addressModeV        = kArrAddress[staticSampler._address];
-            samplerDesc.addressModeW        = kArrAddress[staticSampler._address];
-            samplerDesc.magFilter           = bPoint ? WGPUFilterMode_Nearest : WGPUFilterMode_Linear;
-            samplerDesc.minFilter           = samplerDesc.magFilter;
-            samplerDesc.mipmapFilter        = bPoint ? WGPUMipmapFilterMode_Nearest : WGPUMipmapFilterMode_Linear;
-            samplerDesc.lodMinClamp         = 0.0f;
-            samplerDesc.lodMaxClamp         = 32.0f;
-            samplerDesc.maxAnisotropy       = staticSampler._maxAnisotropy;
-            _arrStaticSampler[samplerIndex] = wgpuDeviceCreateSampler( _device, &samplerDesc );
+            samplerDesc.addressModeU  = kArrAddress[staticSampler._address];
+            samplerDesc.addressModeV  = kArrAddress[staticSampler._address];
+            samplerDesc.addressModeW  = kArrAddress[staticSampler._address];
+            samplerDesc.magFilter     = bPoint ? WGPUFilterMode_Nearest : WGPUFilterMode_Linear;
+            samplerDesc.minFilter     = samplerDesc.magFilter;
+            samplerDesc.mipmapFilter  = bPoint ? WGPUMipmapFilterMode_Nearest : WGPUMipmapFilterMode_Linear;
+            samplerDesc.lodMinClamp   = 0.0f;
+            samplerDesc.lodMaxClamp   = 32.0f;
+            samplerDesc.maxAnisotropy = staticSampler._maxAnisotropy;
+            _arrStaticSampler[samplerIndex].reset( wgpuDeviceCreateSampler( _device.get(), &samplerDesc ) );
             if ( _arrStaticSampler[samplerIndex] == nullptr )
                 return false;
         }
@@ -732,12 +699,13 @@ namespace sw
         textureDesc.format        = WGPUTextureFormat_RGBA8Unorm;
         textureDesc.mipLevelCount = 1;
         textureDesc.sampleCount   = 1;
-        _defaultTexture           = wgpuDeviceCreateTexture( _device, &textureDesc );
-        _defaultTextureView       = _defaultTexture != nullptr ? wgpuTextureCreateView( _defaultTexture, nullptr ) : nullptr;
+        _defaultTexture.reset( wgpuDeviceCreateTexture( _device.get(), &textureDesc ) );
+        if ( _defaultTexture != nullptr )
+            _defaultTextureView.reset( wgpuTextureCreateView( _defaultTexture.get(), nullptr ) );
         WGPUBufferDescriptor bufferDesc{};
         bufferDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst;
         bufferDesc.size  = WebGPURHIDeviceInternal::kDefaultBufferBytes;
-        _defaultBuffer   = wgpuDeviceCreateBuffer( _device, &bufferDesc );
+        _defaultBuffer.reset( wgpuDeviceCreateBuffer( _device.get(), &bufferDesc ) );
         return _defaultTextureView != nullptr && _defaultBuffer != nullptr && createDepthCopyPipeline(); // 새 버퍼 · 텍스처는 0 으로 시작한다(명세)
     }
 
@@ -747,34 +715,33 @@ namespace sw
         source.chain.sType = WGPUSType_ShaderSourceWGSL;
         source.code        = WebGPURHIUtil::toStringView( WebGPURHIDeviceInternal::kDepthCopyWGSL );
         WGPUShaderModuleDescriptor moduleDesc{};
-        moduleDesc.nextInChain        = &source.chain;
-        moduleDesc.label              = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
-        const WGPUShaderModule module = wgpuDeviceCreateShaderModule( _device, &moduleDesc );
+        moduleDesc.nextInChain = &source.chain;
+        moduleDesc.label       = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
+        const WebGPUOwned<WGPUShaderModule> module{ wgpuDeviceCreateShaderModule( _device.get(), &moduleDesc ) };
         if ( module == nullptr )
             return false;
         WGPUColorTargetState target{};
         target.format    = WGPUTextureFormat_R32Float;
         target.writeMask = WGPUColorWriteMask_All;
         WGPUFragmentState fragment{};
-        fragment.module      = module;
+        fragment.module      = module.get();
         fragment.entryPoint  = WebGPURHIUtil::toStringView( "fsMain" );
         fragment.targetCount = 1;
         fragment.targets     = &target;
         WGPURenderPipelineDescriptor pipelineDesc{};
         pipelineDesc.label              = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
         pipelineDesc.layout             = nullptr; // 자동 레이아웃 — 그룹 0 은 깊이 텍스처 하나(sampleType depth)
-        pipelineDesc.vertex.module      = module;
+        pipelineDesc.vertex.module      = module.get();
         pipelineDesc.vertex.entryPoint  = WebGPURHIUtil::toStringView( "vsMain" );
         pipelineDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
         pipelineDesc.primitive.cullMode = WGPUCullMode_None;
         pipelineDesc.multisample.count  = 1;
         pipelineDesc.multisample.mask   = MathUtil::kMaxUInt32;
         pipelineDesc.fragment           = &fragment;
-        _depthCopyPipeline              = wgpuDeviceCreateRenderPipeline( _device, &pipelineDesc );
-        wgpuShaderModuleRelease( module );
+        _depthCopyPipeline.reset( wgpuDeviceCreateRenderPipeline( _device.get(), &pipelineDesc ) );
         if ( _depthCopyPipeline == nullptr )
             return false;
-        _depthCopyGroupLayout = wgpuRenderPipelineGetBindGroupLayout( _depthCopyPipeline, 0 );
+        _depthCopyGroupLayout.reset( wgpuRenderPipelineGetBindGroupLayout( _depthCopyPipeline.get(), 0 ) );
         return _depthCopyGroupLayout != nullptr;
     }
 
@@ -783,29 +750,25 @@ namespace sw
     {
         const uint32          layers = MathUtil::max( record._desc._arraySize, 1u );
         WGPUTextureDescriptor copyDesc{};
-        copyDesc.label             = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
-        copyDesc.usage             = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment;
-        copyDesc.dimension         = WGPUTextureDimension_2D;
-        copyDesc.size              = WGPUExtent3D{ record._desc._width, record._desc._height, layers };
-        copyDesc.format            = WGPUTextureFormat_R32Float;
-        copyDesc.mipLevelCount     = 1; // 깊이 밉은 사본에 옮기지 않는다 — 엔진의 깊이 텍스처는 밉 하나다(HZB 는 따로 만든 실수 텍스처다)
-        copyDesc.sampleCount       = 1;
-        record._depthSampleTexture = wgpuDeviceCreateTexture( _device, &copyDesc );
+        copyDesc.label         = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
+        copyDesc.usage         = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment;
+        copyDesc.dimension     = WGPUTextureDimension_2D;
+        copyDesc.size          = WGPUExtent3D{ record._desc._width, record._desc._height, layers };
+        copyDesc.format        = WGPUTextureFormat_R32Float;
+        copyDesc.mipLevelCount = 1; // 깊이 밉은 사본에 옮기지 않는다 — 엔진의 깊이 텍스처는 밉 하나다(HZB 는 따로 만든 실수 텍스처다)
+        copyDesc.sampleCount   = 1;
+        record._depthSampleTexture.reset( wgpuDeviceCreateTexture( _device.get(), &copyDesc ) );
         if ( record._depthSampleTexture == nullptr )
             return false;
         WGPUTextureViewDescriptor sampleDesc{};
         sampleDesc.format          = WGPUTextureFormat_R32Float;
-        sampleDesc.dimension       = record._desc._dimension == RHITextureDimension::TextureCube ? WGPUTextureViewDimension_Cube
-                                                                                                 : ( record._desc._dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray
-                                                                                                                                                                    : WGPUTextureViewDimension_2D );
+        sampleDesc.dimension       = WebGPURHIUtil::toSampleViewDimension( record._desc._dimension );
         sampleDesc.baseMipLevel    = 0;
         sampleDesc.mipLevelCount   = 1;
         sampleDesc.baseArrayLayer  = 0;
         sampleDesc.arrayLayerCount = layers;
         sampleDesc.aspect          = WGPUTextureAspect_All;
-        if ( record._sampleView != nullptr )
-            wgpuTextureViewRelease( record._sampleView ); // 깊이 측면 샘플 뷰는 셰이더가 실수로 읽을 수 없다 — 사본의 뷰로 바꾼다
-        record._sampleView = wgpuTextureCreateView( record._depthSampleTexture, &sampleDesc );
+        record._sampleView.reset( wgpuTextureCreateView( record._depthSampleTexture.get(), &sampleDesc ) ); // 깊이 측면 샘플 뷰는 셰이더가 실수로 읽을 수 없다 — 사본의 뷰로 바꾼다
         for ( uint32 layer = 0; layer < layers; ++layer )
         {
             WGPUTextureViewDescriptor targetDesc{};
@@ -815,24 +778,23 @@ namespace sw
             targetDesc.baseArrayLayer  = layer;
             targetDesc.arrayLayerCount = 1;
             targetDesc.aspect          = WGPUTextureAspect_All;
-            record._listDepthCopyTarget.push_back( wgpuTextureCreateView( record._depthSampleTexture, &targetDesc ) );
+            record._listDepthCopyTarget.emplace_back( wgpuTextureCreateView( record._depthSampleTexture.get(), &targetDesc ) );
             WGPUTextureViewDescriptor readDesc{};
-            readDesc.format                = record._wgpuFormat;
-            readDesc.dimension             = WGPUTextureViewDimension_2D;
-            readDesc.mipLevelCount         = 1;
-            readDesc.baseArrayLayer        = layer;
-            readDesc.arrayLayerCount       = 1;
-            readDesc.aspect                = WGPUTextureAspect_DepthOnly;
-            const WGPUTextureView readView = wgpuTextureCreateView( record._texture, &readDesc );
-            record._listDepthReadView.push_back( readView );
+            readDesc.format          = record._wgpuFormat;
+            readDesc.dimension       = WGPUTextureViewDimension_2D;
+            readDesc.mipLevelCount   = 1;
+            readDesc.baseArrayLayer  = layer;
+            readDesc.arrayLayerCount = 1;
+            readDesc.aspect          = WGPUTextureAspect_DepthOnly;
+            record._listDepthReadView.emplace_back( wgpuTextureCreateView( record._texture.get(), &readDesc ) );
             WGPUBindGroupEntry entry{};
             entry.binding     = 0;
-            entry.textureView = readView;
+            entry.textureView = record._listDepthReadView.back().get();
             WGPUBindGroupDescriptor groupDesc{};
-            groupDesc.layout     = _depthCopyGroupLayout;
+            groupDesc.layout     = _depthCopyGroupLayout.get();
             groupDesc.entryCount = 1;
             groupDesc.entries    = &entry;
-            record._listDepthCopyGroup.push_back( readView != nullptr ? wgpuDeviceCreateBindGroup( _device, &groupDesc ) : nullptr );
+            record._listDepthCopyGroup.emplace_back( entry.textureView != nullptr ? wgpuDeviceCreateBindGroup( _device.get(), &groupDesc ) : nullptr );
             if ( record._listDepthCopyTarget.back() == nullptr || record._listDepthCopyGroup.back() == nullptr )
                 return false;
         }
@@ -847,65 +809,23 @@ namespace sw
         for ( size_t layer = 0; layer < record._listDepthCopyGroup.size(); ++layer )
         {
             WGPURenderPassColorAttachment color{};
-            color.view       = record._listDepthCopyTarget[layer];
+            color.view       = record._listDepthCopyTarget[layer].get();
             color.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             color.loadOp     = WGPULoadOp_Clear; // 화면 전체를 덮는다 — 앞 내용을 읽지 않는다(타일 GPU 는 불러오기를 건너뛴다)
             color.storeOp    = WGPUStoreOp_Store;
             color.clearValue = WGPUColor{ 0.0, 0.0, 0.0, 0.0 };
             WGPURenderPassDescriptor passDesc{};
-            passDesc.label                   = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
-            passDesc.colorAttachmentCount    = 1;
-            passDesc.colorAttachments        = &color;
-            const WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass( encoder, &passDesc );
+            passDesc.label                = WebGPURHIUtil::toStringView( "SW Depth Sample Copy" );
+            passDesc.colorAttachmentCount = 1;
+            passDesc.colorAttachments     = &color;
+            const WebGPUOwned<WGPURenderPassEncoder> pass{ wgpuCommandEncoderBeginRenderPass( encoder, &passDesc ) }; // 소유자가 끝(End)내고 놓는다
             if ( pass == nullptr )
                 return;
-            wgpuRenderPassEncoderSetPipeline( pass, _depthCopyPipeline );
-            wgpuRenderPassEncoderSetBindGroup( pass, 0, record._listDepthCopyGroup[layer], 0, nullptr );
-            wgpuRenderPassEncoderDraw( pass, 3, 1, 0, 0 );
-            wgpuRenderPassEncoderEnd( pass );
-            wgpuRenderPassEncoderRelease( pass );
+            wgpuRenderPassEncoderSetPipeline( pass.get(), _depthCopyPipeline.get() );
+            wgpuRenderPassEncoderSetBindGroup( pass.get(), 0, record._listDepthCopyGroup[layer].get(), 0, nullptr );
+            wgpuRenderPassEncoderDraw( pass.get(), 3, 1, 0, 0 );
         }
         record._depthCopySourceWriteCount = record._depthWriteCount;
-    }
-
-    void WebGPURHIDevice::releaseDepthSampleCopy( WebGPUTextureRecord& record )
-    {
-        if ( record._depthSampleTexture == nullptr )
-            return;
-        // 목록 둘을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
-        struct DepthCopyRelease
-        {
-            WGPUTexture             _copy;
-            vector<WGPUTextureView> _listView;
-            vector<WGPUBindGroup>   _listGroup;
-        };
-        const shared_ptr<DepthCopyRelease> pRelease = make_shared<DepthCopyRelease>( DepthCopyRelease{ record._depthSampleTexture, std::move( record._listDepthReadView ), std::move( record._listDepthCopyGroup ) } );
-        for ( const WGPUTextureView view : record._listDepthCopyTarget ) // 읽기 뷰 → 복사 대상 뷰 차례로 놓는다
-        {
-            pRelease->_listView.push_back( view );
-        }
-        record._listDepthCopyTarget.clear();
-        record._depthSampleTexture = nullptr;
-        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRelease]()
-        {
-            for ( const WGPUBindGroup group : pRelease->_listGroup )
-            {
-                if ( group != nullptr )
-                    wgpuBindGroupRelease( group );
-            }
-            releaseTextureObjects( pRelease->_copy, pRelease->_listView );
-        } ) );
-    }
-
-    void WebGPURHIDevice::releaseTextureObjects( WGPUTexture texture, const vector<WGPUTextureView>& listView )
-    {
-        for ( const WGPUTextureView view : listView )
-        {
-            if ( view != nullptr )
-                wgpuTextureViewRelease( view );
-        }
-        wgpuTextureDestroy( texture );
-        wgpuTextureRelease( texture );
     }
 
     // ------------------------------------------------------------------------------
@@ -923,22 +843,22 @@ namespace sw
         if ( bNotNeeded )
             return;
         WGPUQuerySetDescriptor queryDesc{};
-        queryDesc.label    = WebGPURHIUtil::toStringView( "SW GPU Timestamps" );
-        queryDesc.type     = WGPUQueryType_Timestamp;
-        queryDesc.count    = constant::render::kMaxGPUTimestampSlot;
-        _timestampQuerySet = wgpuDeviceCreateQuerySet( _device, &queryDesc );
+        queryDesc.label = WebGPURHIUtil::toStringView( "SW GPU Timestamps" );
+        queryDesc.type  = WGPUQueryType_Timestamp;
+        queryDesc.count = constant::render::kMaxGPUTimestampSlot;
+        _timestampQuerySet.reset( wgpuDeviceCreateQuerySet( _device.get(), &queryDesc ) );
         WGPUBufferDescriptor resolveDesc{};
-        resolveDesc.label       = WebGPURHIUtil::toStringView( "SW Timestamp Resolve" );
-        resolveDesc.usage       = WGPUBufferUsage_QueryResolve | WGPUBufferUsage_CopySrc;
-        resolveDesc.size        = WebGPURHIDeviceInternal::kTimestampBytes;
-        _timestampResolveBuffer = wgpuDeviceCreateBuffer( _device, &resolveDesc );
+        resolveDesc.label = WebGPURHIUtil::toStringView( "SW Timestamp Resolve" );
+        resolveDesc.usage = WGPUBufferUsage_QueryResolve | WGPUBufferUsage_CopySrc;
+        resolveDesc.size  = WebGPURHIDeviceInternal::kTimestampBytes;
+        _timestampResolveBuffer.reset( wgpuDeviceCreateBuffer( _device.get(), &resolveDesc ) );
         for ( WebGPUTimestampReadback& readback : _arrTimestampReadback )
         {
             WGPUBufferDescriptor readDesc{};
-            readDesc.label   = WebGPURHIUtil::toStringView( "SW Timestamp Readback" );
-            readDesc.usage   = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
-            readDesc.size    = WebGPURHIDeviceInternal::kTimestampBytes;
-            readback._buffer = wgpuDeviceCreateBuffer( _device, &readDesc );
+            readDesc.label = WebGPURHIUtil::toStringView( "SW Timestamp Readback" );
+            readDesc.usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
+            readDesc.size  = WebGPURHIDeviceInternal::kTimestampBytes;
+            readback._buffer.reset( wgpuDeviceCreateBuffer( _device.get(), &readDesc ) );
         }
         if ( _timestampQuerySet == nullptr || _timestampResolveBuffer == nullptr )
             SW_LOG_ERROR_ID( "WebGPU.TimestampQuerySetFailed", "WebGPU: the timestamp query set or its resolve buffer could not be created - GPU pass times stay empty" );
@@ -953,16 +873,14 @@ namespace sw
         // WebGPU 는 패스 경계에서만 시각을 적는다(인코더의 writeTimestamp 는 명세에서 빠졌다) — 빈 계산 패스의 시작 시각을 이 칸에 적는다.
         // https://www.w3.org/TR/webgpu/#dom-gpucomputepassdescriptor-timestampwrites
         WGPUPassTimestampWrites writes{};
-        writes.querySet                  = _timestampQuerySet;
+        writes.querySet                  = _timestampQuerySet.get();
         writes.beginningOfPassWriteIndex = slotIndex;
         writes.endOfPassWriteIndex       = WGPU_QUERY_SET_INDEX_UNDEFINED;
         WGPUComputePassDescriptor passDesc{};
-        passDesc.timestampWrites          = &writes;
-        const WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass( encoder, &passDesc );
+        passDesc.timestampWrites = &writes;
+        const WebGPUOwned<WGPUComputePassEncoder> pass{ wgpuCommandEncoderBeginComputePass( encoder, &passDesc ) }; // 빈 패스 — 소유자가 끝내고 놓는다
         if ( pass == nullptr )
             return;
-        wgpuComputePassEncoderEnd( pass );
-        wgpuComputePassEncoderRelease( pass );
         _timestampRing.markWritten( slotIndex );
     }
 
@@ -977,8 +895,8 @@ namespace sw
         if ( bNoResolve )
             return;
         // 이 칸의 앞 프레임은 끝났고 그 결과는 beginFrame 이 읽었다(`collectTimestampReadback`) — 버퍼가 비어 있다.
-        wgpuCommandEncoderResolveQuerySet( _frameEncoder, _timestampQuerySet, 0, constant::render::kMaxGPUTimestampSlot, _timestampResolveBuffer, 0 );
-        wgpuCommandEncoderCopyBufferToBuffer( _frameEncoder, _timestampResolveBuffer, 0, readback._buffer, 0, WebGPURHIDeviceInternal::kTimestampBytes );
+        wgpuCommandEncoderResolveQuerySet( _frameEncoder.get(), _timestampQuerySet.get(), 0, constant::render::kMaxGPUTimestampSlot, _timestampResolveBuffer.get(), 0 );
+        wgpuCommandEncoderCopyBufferToBuffer( _frameEncoder.get(), _timestampResolveBuffer.get(), 0, readback._buffer.get(), 0, WebGPURHIDeviceInternal::kTimestampBytes );
         readback._bQueued = SW_TRUE;
     }
 
@@ -995,7 +913,7 @@ namespace sw
         mapInfo.callback  = &WebGPURHIDevice::onTimestampMapped;
         mapInfo.userdata1 = pFence;
         mapInfo.userdata2 = &readback;
-        pFence->_listMapFuture.push_back( wgpuBufferMapAsync( readback._buffer, WGPUMapMode_Read, 0, WebGPURHIDeviceInternal::kTimestampBytes, mapInfo ) );
+        pFence->_listMapFuture.push_back( wgpuBufferMapAsync( readback._buffer.get(), WGPUMapMode_Read, 0, WebGPURHIDeviceInternal::kTimestampBytes, mapInfo ) );
     }
 
     void WebGPURHIDevice::onTimestampMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
@@ -1015,10 +933,10 @@ namespace sw
         if ( readback._bQueued != SW_FALSE && readback._bMapped.load( std::memory_order_acquire ) != SW_FALSE )
         {
             // 값은 나노초다(명세) — 틱 하나 = 1 ns. 적지 않은 칸은 `RHITimestampFrame::resolve` 가 음수로 둔다(마스크).
-            const uint64* const pTick = static_cast<const uint64*>( wgpuBufferGetConstMappedRange( readback._buffer, 0, WebGPURHIDeviceInternal::kTimestampBytes ) );
+            const uint64* const pTick = static_cast<const uint64*>( wgpuBufferGetConstMappedRange( readback._buffer.get(), 0, WebGPURHIDeviceInternal::kTimestampBytes ) );
             if ( pTick != nullptr )
                 (void)RHITimestampFrame::resolve( pTick, _timestampRing.getSlotMask( ringSlot ), _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
-            wgpuBufferUnmap( readback._buffer );
+            wgpuBufferUnmap( readback._buffer.get() );
         }
         readback._bQueued = SW_FALSE;
         readback._bMapped.store( SW_FALSE, std::memory_order_release );
@@ -1032,7 +950,7 @@ namespace sw
         WGPUInstanceDescriptor        instanceDesc{};
         instanceDesc.requiredFeatureCount = SW_COUNT_OF( arrInstanceFeature );
         instanceDesc.requiredFeatures     = arrInstanceFeature;
-        _instance                         = wgpuCreateInstance( &instanceDesc );
+        _instance.reset( wgpuCreateInstance( &instanceDesc ) );
         if ( _instance == nullptr )
         {
             SW_LOG_ERROR_ID( "WebGPU.NoInstance", "WebGPU: wgpuCreateInstance failed (navigator.gpu missing?)" );
@@ -1043,7 +961,7 @@ namespace sw
         if ( createDeviceInternal( deviceDesc ) == false )
             return false;
         markInitPhase( "device" );
-        if ( _swapChain.createSurface( _instance, _adapter, desc ) == false || _swapChain.configure( _device, desc._extent, desc._bVSync ) == false )
+        if ( _swapChain.createSurface( _instance.get(), _adapter.get(), desc ) == false || _swapChain.configure( _device.get(), desc._extent, desc._bVSync ) == false )
             return false;
         markInitPhase( "swapchain" );
         if ( createDefaultResources() == false )
@@ -1073,66 +991,41 @@ namespace sw
         _bindGroupCache.clear();
         for ( WebGPUTimestampReadback& readback : _arrTimestampReadback )
         {
-            if ( readback._buffer != nullptr )
-                wgpuBufferRelease( readback._buffer );
-            readback._buffer  = nullptr;
+            readback._buffer.reset();
             readback._bQueued = SW_FALSE;
             readback._bMapped.store( SW_FALSE, std::memory_order_release );
         }
         _timestampRing.reset();
-        if ( _timestampResolveBuffer != nullptr )
-            wgpuBufferRelease( _timestampResolveBuffer );
-        if ( _timestampQuerySet != nullptr )
-            wgpuQuerySetRelease( _timestampQuerySet );
-        _timestampResolveBuffer = nullptr;
-        _timestampQuerySet      = nullptr;
-        if ( _depthCopyGroupLayout != nullptr )
-            wgpuBindGroupLayoutRelease( _depthCopyGroupLayout );
-        if ( _depthCopyPipeline != nullptr )
-            wgpuRenderPipelineRelease( _depthCopyPipeline );
-        _depthCopyGroupLayout = nullptr;
-        _depthCopyPipeline    = nullptr;
-        for ( ConstantRing& ring : _listConstantRing )
+        _timestampResolveBuffer.reset();
+        _timestampQuerySet.reset();
+        _depthCopyGroupLayout.reset();
+        _depthCopyPipeline.reset();
+        _listConstantRing.clear(); // 링의 버퍼 소유자가 놓는다
+        for ( WebGPUOwned<WGPUSampler>& sampler : _arrStaticSampler )
         {
-            if ( ring._buffer != nullptr )
-                wgpuBufferRelease( ring._buffer );
+            sampler.reset();
         }
-        _listConstantRing.clear();
-        for ( WGPUSampler& sampler : _arrStaticSampler )
-        {
-            if ( sampler != nullptr )
-                wgpuSamplerRelease( sampler );
-            sampler = nullptr;
-        }
-        if ( _defaultTextureView != nullptr )
-            wgpuTextureViewRelease( _defaultTextureView );
-        if ( _defaultTexture != nullptr )
-            wgpuTextureRelease( _defaultTexture );
-        if ( _defaultBuffer != nullptr )
-            wgpuBufferRelease( _defaultBuffer );
-        _defaultTextureView = nullptr;
-        _defaultTexture     = nullptr;
-        _defaultBuffer      = nullptr;
+        _defaultTextureView.reset();
+        _defaultTexture.reset();
+        _defaultBuffer.reset();
         _windowSwapChains.clear();
         _swapChain.destroy();
-        if ( _queue != nullptr )
-            wgpuQueueRelease( _queue );
-        if ( _device != nullptr )
-            wgpuDeviceRelease( _device );
-        if ( _adapter != nullptr )
-            wgpuAdapterRelease( _adapter );
-        if ( _instance != nullptr )
-            wgpuInstanceRelease( _instance );
-        _queue        = nullptr;
-        _device       = nullptr;
-        _adapter      = nullptr;
-        _instance     = nullptr;
+        // 놓는 차례는 큐 → 장치 → 어댑터 → 인스턴스다(소유자 멤버의 소멸 차례에 맡기지 않는다 — 아래 전송 표 정리가 인스턴스를 놓은 뒤여야 한다).
+        _queue.reset();
+        _device.reset();
+        _adapter.reset();
+        _instance.reset();
         _bInitialized = SW_FALSE;
-        // 전송 표지 · 읽기 결과 표는 인스턴스를 놓은 뒤에 비운다. 아직 오지 않은 콜백(AllowSpontaneous)은 인스턴스가 사라질 때 CallbackCancelled 로 오고,
-        // 그 userdata 가 이 표지다. https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html
-        _transferQueue.retireAll( []( unique_ptr<WebGPUTransferFence>& probe )
-        { (void)probe; } );
+        // 전송 표지 · 읽기 결과 표는 인스턴스를 놓은 뒤에 비운다. 아직 오지 않은 콜백(AllowSpontaneous)은 마지막 외부 참조를 놓을 때 CallbackCancelled 로 오고 그 userdata 가 이 표지다.
+        // 출처: https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html — "CallbackCancelled happens when the last (external) reference to the WGPUInstance is dropped".
+        // 해제 호출 안에서 동기로 오는지는 이 문서도 Dawn 공개 문서도 적지 않는다(미확인. Dawn 퍼저가 마지막 참조를 놓아 남은 콜백을 비운다는 커밋 9da9d6cc 뿐).
+        // 그래서 어느 쪽이어도 안전한 차례로 둔다: 동기로 오면 콜백이 아직 살아 있는 표지 · 표를 만지고, 안 오면 부술 것을 아무도 못 본다. 못 받은 표지 수는 로그로 남겨 시나리오가 판정한다.
+        uint32 lostCount = 0;
+        _transferQueue.retireAll( [&lostCount]( unique_ptr<WebGPUTransferFence>& probe )
+        { lostCount += probe->_bDone.load( std::memory_order_acquire ) == SW_FALSE ? 1u : 0u; } );
         _readbackTable.clear();
+        if ( lostCount != 0 )
+            SW_LOG_WARNING_ID( "WebGPU.TransferCallbacksLost", "WebGPU: %# transfer callbacks were not delivered by the instance release", lostCount );
     }
 
     void WebGPURHIDevice::detachCommandRecordingInternal()
@@ -1145,13 +1038,13 @@ namespace sw
     {
         // 표면 구성은 GPU 를 기다리지 않는다. 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
         // shortcut: 구성이 실패해도 참이다 — `configure` 가 실패 전에 새 크기를 적어 되돌릴 옛 상태가 없고, 표면 없는 실행도 거짓을 낸다. 구성이 실패 때 옛 크기를 지키게 되면 그 값을 돌려준다.
-        (void)_swapChain.configure( _device, extent, isVSyncEnabled() );
+        (void)_swapChain.configure( _device.get(), extent, isVSyncEnabled() );
         return true;
     }
 
     void WebGPURHIDevice::applyVSyncInternal()
     {
-        (void)_swapChain.configure( _device, _swapChain.getLogicalExtent(), isVSyncEnabled() );
+        (void)_swapChain.configure( _device.get(), _swapChain.getLogicalExtent(), isVSyncEnabled() );
     }
 
     // ------------------------------------------------------------------------------
@@ -1214,12 +1107,14 @@ namespace sw
     void* WebGPURHIDevice::getNativeTexturePointer( RHITextureHandle texture ) const
     {
         const WebGPUTextureRecord* const pRecord = findTexture( texture );
-        return pRecord != nullptr ? pRecord->_sampleView : nullptr;
+        if ( pRecord == nullptr )
+            return nullptr;
+        return pRecord->_sampleView.get();
     }
 
-    bool WebGPURHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget )
+    bool WebGPURHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& /*outBudget*/ )
     {
-        (void)outBudget; // WebGPU 는 메모리 예산을 알려 주지 않는다(브라우저가 숨긴다) — 모든 칸이 "모름" 이다
+        // WebGPU 는 메모리 예산을 알려 주지 않는다(브라우저가 숨긴다) — 모든 칸이 "모름" 이다
         return false;
     }
 
@@ -1236,8 +1131,8 @@ namespace sw
         if ( _frameEncoder != nullptr || _device == nullptr )
             return;
         WGPUCommandEncoderDescriptor desc{};
-        desc.label         = WebGPURHIUtil::toStringView( "SW Frame" );
-        _frameEncoder      = wgpuDeviceCreateCommandEncoder( _device, &desc );
+        desc.label = WebGPURHIUtil::toStringView( "SW Frame" );
+        _frameEncoder.reset( wgpuDeviceCreateCommandEncoder( _device.get(), &desc ) );
         _bFrameEncoderUsed = SW_FALSE;
     }
 
@@ -1266,9 +1161,8 @@ namespace sw
             _frameStreamContext->endComputePass();
         }
         WGPUCommandBufferDescriptor desc{};
-        _listPendingCommandBuffer.push_back( wgpuCommandEncoderFinish( _frameEncoder, &desc ) );
-        wgpuCommandEncoderRelease( _frameEncoder );
-        _frameEncoder = nullptr;
+        _listPendingCommandBuffer.emplace_back( wgpuCommandEncoderFinish( _frameEncoder.get(), &desc ) );
+        _frameEncoder.reset();
     }
 
     void WebGPURHIDevice::submitPending()
@@ -1279,18 +1173,19 @@ namespace sw
             ConstantRing& ring = _listConstantRing[_activeRingIndex];
             if ( ring._used > ring._uploaded )
             {
-                wgpuQueueWriteBuffer( _queue, ring._buffer, ring._uploaded, ring._staging.data() + ring._uploaded, ring._used - ring._uploaded );
+                wgpuQueueWriteBuffer( _queue.get(), ring._buffer.get(), ring._uploaded, ring._staging.data() + ring._uploaded, ring._used - ring._uploaded );
                 ring._uploaded = ring._used;
             }
         }
         if ( _listPendingCommandBuffer.empty() )
             return;
-        wgpuQueueSubmit( _queue, _listPendingCommandBuffer.size(), _listPendingCommandBuffer.data() );
-        for ( const WGPUCommandBuffer buffer : _listPendingCommandBuffer )
+        _listSubmitScratch.clear();
+        for ( const WebGPUOwned<WGPUCommandBuffer>& buffer : _listPendingCommandBuffer )
         {
-            wgpuCommandBufferRelease( buffer );
+            _listSubmitScratch.push_back( buffer.get() );
         }
-        _listPendingCommandBuffer.clear();
+        wgpuQueueSubmit( _queue.get(), _listSubmitScratch.size(), _listSubmitScratch.data() );
+        _listPendingCommandBuffer.clear(); // 소유자가 제출한 명령 버퍼의 참조를 놓는다
     }
 
     void WebGPURHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
@@ -1300,9 +1195,9 @@ namespace sw
             return;
         // [지금까지의 세그먼트][이 리스트][새 세그먼트] — 같은 큐의 제출 순서가 곧 실행 순서다(DX12 · Vulkan 과 같다).
         closeFrameEncoder();
-        const WGPUCommandBuffer commands = pList->takeFinishedCommandBuffer();
+        WebGPUOwned<WGPUCommandBuffer> commands = pList->takeFinishedCommandBuffer();
         if ( commands != nullptr )
-            _listPendingCommandBuffer.push_back( commands );
+            _listPendingCommandBuffer.push_back( std::move( commands ) );
         else
             reportCommandListDropped( "the list holds no finished command buffer" );
         if ( _bImmediateSubmit != SW_FALSE )
@@ -1312,11 +1207,13 @@ namespace sw
 
     void WebGPURHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
     {
-        WebGPURHICommandContext* const pList    = static_cast<WebGPURHICommandContext*>( pCmdList );
-        const WGPUCommandBuffer        commands = pList != nullptr ? pList->takeFinishedCommandBuffer() : nullptr;
+        WebGPURHICommandContext* const pList = static_cast<WebGPURHICommandContext*>( pCmdList );
+        if ( pList == nullptr )
+            return;
+        WebGPUOwned<WGPUCommandBuffer> commands = pList->takeFinishedCommandBuffer();
         if ( commands == nullptr )
             return;
-        _listPendingCommandBuffer.push_back( commands );
+        _listPendingCommandBuffer.push_back( std::move( commands ) );
         submitPending();
     }
 
@@ -1331,7 +1228,7 @@ namespace sw
         ConstantRing& ring = _listConstantRing[_activeRingIndex];
         Memory::copy( ring._staging.data() + ring._used, pData, size );
         Memory::set( ring._staging.data() + ring._used + size, 0, static_cast<size_t>( stride - size ) ); // 갱신하지 않은 꼬리는 0 — 링의 지난 값이 새지 않는다
-        outBuffer = ring._buffer;
+        outBuffer = ring._buffer.get();
         outOffset = ring._used;
         ring._used += stride;
         ring._retireSerial = getFrameSerial();
@@ -1359,10 +1256,10 @@ namespace sw
     {
         ConstantRing         ring{};
         WGPUBufferDescriptor desc{};
-        desc.label     = WebGPURHIUtil::toStringView( "SW Constant Ring" );
-        desc.usage     = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
-        desc.size      = capacity;
-        ring._buffer   = wgpuDeviceCreateBuffer( _device, &desc );
+        desc.label = WebGPURHIUtil::toStringView( "SW Constant Ring" );
+        desc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+        desc.size  = capacity;
+        ring._buffer.reset( wgpuDeviceCreateBuffer( _device.get(), &desc ) );
         ring._capacity = capacity;
         ring._staging.resize( static_cast<size_t>( capacity ) );
         ring._retireSerial = getFrameSerial();
@@ -1403,18 +1300,13 @@ namespace sw
         openFrameEncoder();
     }
 
-    void WebGPURHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void WebGPURHIDevice::endFrameInternal( bool /*vsync*/, bool bPresent )
     {
-        (void)vsync; // 스왑체인 구성이 정한다(`applyVSyncInternal`)
+        // 스왑체인 구성이 정한다(`applyVSyncInternal`)
         if ( isDeviceLost() )
         {
             // 잃은 장치의 beginFrame 은 칸을 기다리지 않았다 — 칸의 앞 프레임이 남았을 수 있어 내지 않고 버린다(Vulkan 이 시작하지 않은 프레임을 건너뛰는 것과 같다).
             closeFrameEncoder();
-            for ( const WGPUCommandBuffer buffer : _listPendingCommandBuffer )
-            {
-                if ( buffer != nullptr )
-                    wgpuCommandBufferRelease( buffer );
-            }
             _listPendingCommandBuffer.clear();
             endWindowFrames( false );
             return;
@@ -1433,7 +1325,7 @@ namespace sw
         doneInfo.mode          = WGPUCallbackMode_AllowSpontaneous;
         doneInfo.callback      = &WebGPURHIDevice::onFrameJobsDone;
         doneInfo.userdata1     = pFence;
-        pFence->_jobDoneFuture = wgpuQueueOnSubmittedWorkDone( _queue, doneInfo );
+        pFence->_jobDoneFuture = wgpuQueueOnSubmittedWorkDone( _queue.get(), doneInfo );
         mapQueuedReadbacks( _frameFenceRing.getRecordingSerial() );
         mapTimestampReadback( pFence ); // 위 매핑 수 기록 뒤에 더한다(`mapQueuedReadbacks` 는 수를 덮어 적는다)
 
@@ -1445,10 +1337,10 @@ namespace sw
     void WebGPURHIDevice::endWindowFrames( bool bPresent )
     {
         // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 끝낸다(`WebGPURHISwapChain::acquire` 는 프레임에 한 번만 묻는다).
-        _swapChain.endFrame( _device, bPresent );
+        _swapChain.endFrame( _device.get(), bPresent );
         for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
         {
-            pSwapChain->endFrame( _device, bPresent );
+            pSwapChain->endFrame( _device.get(), bPresent );
         }
         _windowSwapChains.clearFrame();
     }
@@ -1474,13 +1366,12 @@ namespace sw
             mapInfo.mode      = WGPUCallbackMode_AllowSpontaneous;
             mapInfo.callback  = &WebGPURHIDevice::onFrameBufferMapped;
             mapInfo.userdata1 = pFence;
-            pFence->_listMapFuture.push_back( wgpuBufferMapAsync( pRecord->_buffer, WGPUMapMode_Read, 0, pRecord->_sizeBytes, mapInfo ) );
+            pFence->_listMapFuture.push_back( wgpuBufferMapAsync( pRecord->_buffer.get(), WGPUMapMode_Read, 0, pRecord->_sizeBytes, mapInfo ) );
         }
     }
 
-    void WebGPURHIDevice::onFrameJobsDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onFrameJobsDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pUserdata2;
         WebGPUFrameFence* const pFence = static_cast<WebGPUFrameFence*>( pUserdata1 );
         // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`, 출처는 그 주석). 전송 표지(`onQueueWorkDone`)처럼 오류로 알리지 않는다.
         if ( status != WGPUQueueWorkDoneStatus_Success && status != WGPUQueueWorkDoneStatus_CallbackCancelled )
@@ -1488,9 +1379,8 @@ namespace sw
         pFence->_bJobDone.store( SW_TRUE, std::memory_order_release );
     }
 
-    void WebGPURHIDevice::onFrameBufferMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onFrameBufferMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pUserdata2;
         WebGPUFrameFence* const pFence = static_cast<WebGPUFrameFence*>( pUserdata1 );
         if ( status != WGPUMapAsyncStatus_Success )
             SW_LOG_ERROR_ID( "WebGPU.FrameMapFailed", "WebGPU: readback buffer mapping failed: %#", WebGPURHIUtil::fromStringView( message ) );
@@ -1499,9 +1389,8 @@ namespace sw
 
     void WebGPURHIDevice::retireFinishedFrames()
     {
-        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 serial )
+        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 /*serial*/ )
         {
-            (void)serial;
             const WebGPUFrameFence& fence = _arrFrameFence[slot];
             if ( fence.isDone() == false )
                 return false;
@@ -1536,12 +1425,11 @@ namespace sw
         if ( _instance == nullptr )
             return;
         // 네이티브(Dawn)는 이벤트를 돌려야 콜백이 온다. 브라우저는 이벤트 루프가 이미 불렀다 — 불러도 해가 없다.
-        wgpuInstanceProcessEvents( _instance );
+        wgpuInstanceProcessEvents( _instance.get() );
         retireFinishedFrames();
         (void)_transferQueue.retireDone( []( const unique_ptr<WebGPUTransferFence>& probe )
         { return probe->_bDone.load( std::memory_order_acquire ) != SW_FALSE; },
-                                         []( unique_ptr<WebGPUTransferFence>& probe )
-        { (void)probe; } );
+                                         []( unique_ptr<WebGPUTransferFence>& /*probe*/ ) {} );
     }
 
     bool WebGPURHIDevice::waitIdleInternal()
@@ -1572,14 +1460,14 @@ namespace sw
     IRHISwapChain* WebGPURHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<WebGPURHISwapChain> swapChain = make_unique<WebGPURHISwapChain>();
-        if ( swapChain->createSurface( _instance, _adapter, desc ) == false || swapChain->configure( _device, desc._extent, isVSyncEnabled() ) == false )
+        if ( swapChain->createSurface( _instance.get(), _adapter.get(), desc ) == false || swapChain->configure( _device.get(), desc._extent, isVSyncEnabled() ) == false )
             return nullptr;
         return _windowSwapChains.add( std::move( swapChain ) );
     }
 
     void WebGPURHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        (void)static_cast<WebGPURHISwapChain&>( swapChain ).configure( _device, extent, isVSyncEnabled() );
+        (void)static_cast<WebGPURHISwapChain&>( swapChain ).configure( _device.get(), extent, isVSyncEnabled() );
     }
 
     void WebGPURHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -1594,7 +1482,7 @@ namespace sw
             const WebGPURHISwapChain* const pWindow = static_cast<const WebGPURHISwapChain*>( pSwapChain );
             return pWindow->getCurrentView() != nullptr ? pWindow : nullptr;
         }
-        if ( _swapChain.acquire( _device ) == false )
+        if ( _swapChain.acquire( _device.get() ) == false )
             return nullptr; // 최소화 · 다시 구성 — 이번 프레임은 메인 창에 그리지 않는다(`acquire` 가 실패도 프레임 끝까지 기억한다)
         return &_swapChain;
     }
@@ -1602,7 +1490,7 @@ namespace sw
     bool WebGPURHIDevice::acquireSwapChainImageInternal( IRHISwapChain& swapChain )
     {
         WebGPURHISwapChain& target = static_cast<WebGPURHISwapChain&>( swapChain );
-        if ( target.acquire( _device ) == false )
+        if ( target.acquire( _device.get() ) == false )
             return false;
         (void)_windowSwapChains.markUsedThisFrame( target );
         return true;
@@ -1611,18 +1499,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 장치 콜백
     // ------------------------------------------------------------------------------
-    void WebGPURHIDevice::onUncapturedError( const WGPUDevice* pDevice, WGPUErrorType type, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onUncapturedError( const WGPUDevice* /*pDevice*/, WGPUErrorType type, WGPUStringView message, void* /*pUserdata1*/, void* /*pUserdata2*/ )
     {
-        (void)pDevice;
-        (void)pUserdata1;
-        (void)pUserdata2;
         SW_LOG_ERROR_ID( "WebGPU.ValidationError", "WebGPU error (type %#): %#", static_cast<uint32>( type ), WebGPURHIUtil::fromStringView( message ) );
     }
 
-    void WebGPURHIDevice::onDeviceLost( const WGPUDevice* pDevice, WGPUDeviceLostReason reason, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onDeviceLost( const WGPUDevice* /*pDevice*/, WGPUDeviceLostReason reason, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pDevice;
-        (void)pUserdata2;
         WebGPURHIDevice* const pThis = static_cast<WebGPURHIDevice*>( pUserdata1 );
         // 종료 중의 장치 파괴(Destroyed)도 여기로 온다 — 그것은 잃은 것이 아니다.
         if ( reason == WGPUDeviceLostReason_Destroyed || pThis == nullptr )

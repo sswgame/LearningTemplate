@@ -6,7 +6,6 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/WorldWarpModifier.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -92,5 +91,5 @@ namespace sw::editor
         return _bLoaded ? &_warpStack : nullptr;
     }
 
-    SW_MESH_MODIFIER( WorldWarpModifier, "worldwarp", "World Warp", "Group" );
+    SW_MESH_MODIFIER( WorldWarpModifier, "worldwarp", "World Warp", "Group", nullopt );
 } // namespace sw::editor

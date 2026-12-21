@@ -37,7 +37,7 @@ namespace sw
         unique_ptr<OpenFileDialog> s_pOpenDialog{};
     } // namespace
 
-    void FileDialog::open( const FileDialogParams& params, FileDialogDelegate onSuccess )
+    void FileDialog::open( [[maybe_unused]] const FileDialogParams& params, FileDialogDelegate onSuccess )
     {
         if ( onSuccess.isBound() == false )
             return;
@@ -60,7 +60,6 @@ namespace sw
 #elif defined( SW_PLATFORM_LINUX )
             bSuccess = LinuxFileDialog::open( params, listResult );
 #else
-            (void)params;
             SW_LOG_WARNING_ID( "FileDialog.FileDialogNotSupported", "The file dialog is not supported on this platform." );
 #endif
             // 저장 자리가 콘텐츠 트리(`Content/`) 아래면 그 아래 이름을 소문자로 접는다 — 에셋 id 는 소문자이고, 쓰기 경로의 이름 규칙(`AssetPaths::validateLowercaseAssetName`)은

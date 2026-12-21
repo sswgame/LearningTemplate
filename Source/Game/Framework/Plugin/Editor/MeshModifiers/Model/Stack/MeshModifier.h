@@ -7,7 +7,7 @@
  *             공용 속성 테스트가 등록된 모든 모디파이어에 대해 확인한다).
  *          3) 정점 하나씩 옮기는 모디파이어는 `deformPoint` 만 구현한다. UV · 색 · 선택 가중치를 바꾸거나 정점 전체를 봐야 하는 모디파이어는
  *             `applyToMesh` 를 재정의한다. 어느 쪽이든 결정적이어야 한다(같은 입력 · 같은 시간 → 같은 출력, 전역 상태 · 시계 · 난수 금지).
- *          4) 파일 끝에 `SW_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리" );` 한 줄을 둔다. 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
+ *          4) 파일 끝에 `SW_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리", GPU 종류 번호 );` 한 줄을 둔다(CPU 전용이면 마지막 인자는 `nullopt`). 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
  *
  *          정점은 먼저 모디파이어 공간(기즈모 중심이 원점, 기즈모 회전을 뺀 공간)으로 옮겨 변형하고 다시 메시 로컬 공간으로 돌려놓는다.
  *          `_bWorldSpace` 면 모디파이어 공간의 기준이 메시 로컬이 아니라 월드(또는 기준 오브젝트의 월드 변환)다 — 월드 공간 워프의 자리.
@@ -47,6 +47,7 @@ namespace sw::editor
     class DeformableModifier;
     class LatticeModifier;
     class MeshModifierStack;
+    class MeshModifierTexture;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -135,8 +136,22 @@ namespace sw::editor
         MeshModifierListColumnKind _kind{ MeshModifierListColumnKind::Float };
         const utf8*                _pComboItems{ nullptr }; ///< Combo 의 이름 목록. ImGui 처럼 '\0' 으로 나누고 빈 이름으로 끝냅니다(예: "Sphere\0Box\0Plane\0")
 
+        static constexpr uint32 kMaxWidth = 3; ///< 열 하나가 차지할 수 있는 가장 많은 원소 수(Vector3)
+
         /** @brief 이 열이 차지하는 원소 수입니다(Vector3 셋, 나머지 하나). */
-        constexpr uint32 getWidth() const { return _kind == MeshModifierListColumnKind::Vector3 ? 3u : 1u; }
+        constexpr uint32 getWidth() const { return _kind == MeshModifierListColumnKind::Vector3 ? kMaxWidth : 1u; }
+
+        /** @brief 열 배열 @p arrColumn 의 항목 하나 원소 수(열 너비의 합)입니다. 모디파이어가 항목을 읽는 걸음(`kStride`)도 이것으로 두어 열과 걸음이 어긋나지 않게 한다. */
+        template <size_t TCount>
+        static constexpr uint32 computeStride( const MeshModifierListColumn ( &arrColumn )[TCount] )
+        {
+            uint32 stride = 0;
+            for ( const MeshModifierListColumn& column : arrColumn )
+            {
+                stride += column.getWidth();
+            }
+            return stride;
+        }
     };
 } // namespace sw::editor
 
@@ -205,6 +220,8 @@ namespace sw::editor
         const utf8*                   _pAssetFilterHint{ nullptr };          ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 없으면 모두 받습니다
         ModifierRangeKind             _rangeKind{ ModifierRangeKind::None }; ///< 뷰포트 범위 시각화(`withRange`)
 
+        /** @brief NumberList 항목 하나의 원소 수입니다. 0 으로 선언했어도 1 로 봅니다(나눗셈 · 자르기가 0 으로 나누지 않는다). 읽는 곳은 `_stride` 대신 이 함수를 쓴다. */
+        uint32 getSafeStride() const { return _stride > 0 ? _stride : 1u; }
         /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_range._max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
         size_t getListLimit() const { return _range._max >= 1.0f ? static_cast<size_t>( _range._max ) : kDefaultListLimit; }
         /** @brief 범위 시각화 종류가 값 종류와 맞으면 true 입니다(Radius · 한계는 Float, Center 는 Vector3, Direction 은 Float 또는 Vector3). `addParam` 이 본다. */
@@ -250,11 +267,7 @@ namespace sw::editor
             MeshModifierParamDef def = *this;
             def._pColumn             = arrColumn;
             def._columnCount         = static_cast<uint32>( TCount );
-            def._stride              = 0;
-            for ( const MeshModifierListColumn& column : arrColumn )
-            {
-                def._stride += column.getWidth();
-            }
+            def._stride              = MeshModifierListColumn::computeStride( arrColumn );
             return def;
         }
         /** @brief Reference 고르기의 컴포넌트 걸러 보기를 넣은 사본을 냅니다. */
@@ -308,8 +321,11 @@ namespace sw::editor
         [[nodiscard]] virtual bool trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const = 0;
         /** @brief 참조가 가리키는 메시 오브젝트의 월드 삼각형 목록입니다(Conform 대상). */
         [[nodiscard]] virtual bool tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const = 0;
-        /** @brief 텍스처 에셋을 UV 에서 표본합니다(RGBA, [0,1]). 베이크에서는 정적 텍스처 파일만 됩니다. */
-        [[nodiscard]] virtual bool trySampleTexture( string_view assetPath, const float2& uv, float4& outColor ) const = 0;
+        /**
+         * @brief 텍스처 에셋의 표본 손잡이입니다(RGBA, [0,1]). 베이크에서는 정적 텍스처 파일만 됩니다. 못 읽으면 nullptr 입니다.
+         * @details 캐시 잠금 · 경로 조회는 이 호출에 한 번 든다 — 정점마다 부르지 말고 적용 한 번에 얻어 `MeshModifierContext::_pTexture` 로 넘긴다.
+         */
+        [[nodiscard]] virtual shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const = 0;
     };
 } // namespace sw::editor
 
@@ -372,10 +388,26 @@ namespace sw::editor
         uint32                        _axisIndex{ 1 };                   ///< 주축 성분 번호(0 = X, 1 = Y, 2 = Z)
         uint32                        _vertexCount{ 0 };                 ///< 이 모디파이어에 들어오는 메시의 정점 수(정점 단위 입력 - 포인트 캐시 - 가 길이를 맞춘다)
         const vector<float3>*         _pListOriginalPosition{ nullptr }; ///< 변형 전 원본 위치(모디파이어 공간). `needsOriginalPosition` 일 때만 채운다
+        /** @brief 이 적용이 읽는 텍스처입니다(Displace Render Target 만 `applyToMesh` 에서 채운다). 못 얻었으면 nullptr 이고 그 효과는 항등이다. */
+        shared_ptr<const MeshModifierTexture> _pTexture{};
 
         float32                    getTime() const { return _pEvaluation != nullptr ? _pEvaluation->_time : 0.0f; }
         TaskSubsystem*             getTaskManager() const { return _pEvaluation != nullptr ? _pEvaluation->_pTaskManager : nullptr; }
         const IMeshModifierInputs* getInputs() const { return _pEvaluation != nullptr ? _pEvaluation->_pInputs : nullptr; }
+
+        // 주축 틀: 점 변형 식(mesh_modifier_math.hlsli)은 주축 · 다음 축 · 그다음 축 성분으로 받는다. 틀로 가는 길과 돌아오는 길이 같은 축 번호를 쓰도록 축을 문맥이 한 번만 든다.
+        /** @brief 점 · 벡터를 이 문맥의 주축 틀로 바꿉니다. */
+        shadermath::ModifierAxisPoint toAxisPoint( const float3& value ) const;
+        /** @brief 이 문맥의 주축 틀의 점을 float3 로 되돌립니다. */
+        float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point ) const;
+        /** @brief 상자의 주축 길이입니다(0 에 가까우면 1). */
+        float32 getAxisLength() const;
+        /** @brief 상자의 주축 최소입니다. */
+        float32 getAxisLowerBound() const;
+        /** @brief 주축 위 비율 t(상자 아래 0 · 위 1)입니다. 자르지 않습니다. */
+        float32 getAxisFraction( const float3& point ) const;
+        /** @brief 주축에 수직인 평면에서 @p offset 의 길이입니다(주축 성분을 뺀 길이). */
+        float32 getRadialDistance( const float3& offset ) const;
         /**
          * @brief 묶음이 하위 스택에 넘길 평가입니다. 하위 스택에게는 이 모디파이어 공간이 메시 로컬이고, 입력 · 시간 · 작업 관리자 · GPU 수집 목록은 그대로 잇는다.
          * @return 깊이가 `MeshModifier::kGroupDepthLimits` 를 넘으면 오류 로그를 남기고 비었다(하위를 걸지 않는다 - 순환 참조한 워프 파일).
@@ -438,8 +470,8 @@ namespace sw::editor
         /** @brief 매개변수 값이 바깥(패널 · 저장 문서)에서 바뀐 뒤 부릅니다. 파생이 값에 묶인 상태를 다시 맞춥니다. */
         virtual void onParamsChanged();
         /**
-         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 종류 id 가 GPU 종류 표(`MeshModifierGPUProgram::findKind`)에 있는지다.
-         * @details 표에 있어도 값에 따라 못 옮기는 모디파이어(Displace Limits 의 변위 자르기)와 기록 없이 하위 스택을 잇는 묶음만 재정의한다.
+         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 등록이 GPU 종류 번호를 준 모디파이어(`getGPUKind`)인지다.
+         * @details 번호가 있어도 값에 따라 못 옮기는 모디파이어(Displace Limits 의 변위 자르기)와 기록 없이 하위 스택을 잇는 묶음만 재정의한다.
          *          CPU 구현이 기준이다 — 베이크 · 테스트는 늘 CPU 로 돈다.
          */
         virtual bool supportsGPU() const;
@@ -532,7 +564,7 @@ namespace sw::editor
         void setVector3( uint32 paramIndex, const float3& value );
         /** @brief 선형 곡선 키를 넣습니다. x 는 [0,1] 로 자르고 x 순서로 정렬합니다(보간 · 접선을 정하려면 `setParamValue`). */
         void setCurveKeys( uint32 paramIndex, const vector<float2>& listKey );
-        /** @brief 수 목록을 넣습니다. 원소는 선언 범위로 자르고, 길이는 `_stride` 의 배수로 자릅니다. */
+        /** @brief 수 목록을 넣습니다. 원소는 선언 범위로 자르고, 길이는 `getSafeStride` 의 배수로 자릅니다. */
         void setNumberList( uint32 paramIndex, const vector<float32>& listNumber );
         /** @brief 참조 · 경로 글을 넣습니다. */
         void setText( uint32 paramIndex, string_view text );
@@ -548,6 +580,12 @@ namespace sw::editor
         void          setTypeID( string_view typeID ) { _typeID = string( typeID ); }
         const string& getName() const { return _name; }
         void          setName( string_view name ) { _name = string( name ); }
+        /**
+         * @brief GPU 프로그램에서 이 모디파이어를 가르는 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용(또는 하위 스택을 잇는 묶음)입니다.
+         * @details 번호는 등록(`SW_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
+         */
+        optional<uint32> getGPUKind() const { return _gpuKind; }
+        void             setGPUKind( optional<uint32> gpuKind ) { _gpuKind = gpuKind; }
         /**
          * @brief 이 인스턴스의 정체성 토큰입니다(`IdentityToken`). 만들 때 정한다 — 기억하는 쪽이 토큰을 들어 같은 주소가 다른 인스턴스에 다시 쓰이지 않는다.
          * @details 되돌리기 · 다시 읽기는 스택을 새 인스턴스로 다시 짓고 지운 자리는 같은 주소에 새 모디파이어가 올 수 있다 — 프레임을 넘어 "그 모디파이어" 를
@@ -585,7 +623,7 @@ namespace sw::editor
         static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
         /**
          * @brief 텍스처 에셋 한 장의 한 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)을 `MeshModifier::kGPUTextureResolution` 제곱 격자로 눌러 GPU 프로그램에 싣습니다.
-         * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 `trySampleTexture` 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
+         * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 표본 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
          *          셰이더가 같은 규약(텍셀 중심 · 반복 감김 · 이중선형)으로 읽으니 원본이 그 해상도 이하면 CPU 표본과 같고, 크면 격자 해상도로 무뎌진다.
          * @return 경로가 비었거나 입력이 없거나 표본에 실패하면 "못 얻었다" 한 칸만 싣고 false 입니다(호출자는 그래도 프로그램을 만들 수 있다 - 셰이더가 항등으로 둔다).
          */
@@ -596,16 +634,13 @@ namespace sw::editor
         static float32 getComponent( const float3& value, uint32 axisIndex );
         /** @brief 성분 번호로 값을 씁니다. */
         static void setComponent( float3& inoutValue, uint32 axisIndex, float32 component );
-        /** @brief 문맥 상자의 주축 길이입니다(0 에 가까우면 1). */
-        static float32 getAxisLength( const MeshModifierContext& context );
-        /** @brief 주축 위 비율 t(상자 아래 0 · 위 1)입니다. 자르지 않습니다. */
-        static float32 getAxisFraction( const float3& point, const MeshModifierContext& context );
-        /** @brief 문맥 상자의 주축 최소입니다. */
-        static float32 getAxisLowerBound( const MeshModifierContext& context );
-        /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 축이 없는 식은 축 0 을 줍니다. */
+        /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 주축이 있는 식은 `MeshModifierContext::toAxisPoint` 를 쓰고 축이 없는 식은 이 함수에 축 0 을 줍니다. */
         static shadermath::ModifierAxisPoint toAxisPoint( const float3& value, uint32 axisIndex );
         /** @brief 주축 틀의 점을 float3 로 되돌립니다. */
         static float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex );
+        /** @brief 주축이 없는 식(구 · 노이즈 · 크기 · 이동)용 틀입니다 — 성분 순서가 그대로(축 0)라 가고 오는 길이 같은 틀임을 이름이 보장한다. */
+        static shadermath::ModifierAxisPoint toFreePoint( const float3& value );
+        static float3                        fromFreePoint( const shadermath::ModifierAxisPoint& point );
         /**
          * @brief 삼각형 목록(정점 3 개씩)의 면 법선으로 법선을 다시 만듭니다. 넓이가 0 인 삼각형은 옛 법선을 둡니다.
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.
@@ -629,6 +664,7 @@ namespace sw::editor
         vector<MeshModifierParamValue> _listParamValue;
         string                         _typeID;
         string                         _name;
+        optional<uint32>               _gpuKind;        ///< `getGPUKind`
         string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
         MeshModifierGizmo              _gizmo;
         IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다

@@ -39,9 +39,8 @@ namespace sw
         _pUI = nullptr;
     }
 
-    void ReplayBarHostSubsystem::update( RealSeconds unscaledDeltaTime )
+    void ReplayBarHostSubsystem::update( RealSeconds /*unscaledDeltaTime*/ )
     {
-        (void)unscaledDeltaTime;
         // 킬캠은 게임 흐름 안의 짧은 다시 보기라 막대를 띄우지 않는다.
         const bool bShowBar = _replay.isPlaying() && _replay.isKillcam() == false;
         if ( bShowBar == false )

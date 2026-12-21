@@ -57,7 +57,7 @@ namespace sw
         DependencyGraph graph{ static_cast<uint32>( listSubgraph.size() ) };
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( listSubgraph.size() ); ++nodeIndex )
         {
-            for ( const string& dependency : mapDependsOn.find( string{ listSubgraph[nodeIndex] } )->second )
+            for ( const string& dependency : ContainerUtil::find( mapDependsOn, listSubgraph[nodeIndex] )->second )
             {
                 const optional<size_t> dependencyIndex = VectorUtil::findIndex( listSubgraph, string_view{ dependency } );
                 if ( dependencyIndex.has_value() )

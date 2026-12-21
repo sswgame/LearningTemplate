@@ -3,6 +3,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -39,7 +40,7 @@ namespace sw::editor
         : _content{}
         , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
-        , _selectedNotify{ kNoNotify }
+        , _selectedNotify{ constant::invalid_index::kInt32 }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
@@ -89,7 +90,7 @@ namespace sw::editor
         _content = std::move( staged );
         _state.reset( saveToString() );
         _scrubTime      = 0.0f;
-        _selectedNotify = kNoNotify;
+        _selectedNotify = constant::invalid_index::kInt32;
     }
 
     expected<void> PairedAnimationEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
@@ -223,18 +224,18 @@ namespace sw::editor
             return check;
         commitEdit( "Remove Notify", [this, notifyIndex]()
         { VectorUtil::removeAt( _content._listNotify, notifyIndex ); } );
-        _selectedNotify = kNoNotify; // 뒤 알림의 번호가 당겨진다
+        _selectedNotify = constant::invalid_index::kInt32; // 뒤 알림의 번호가 당겨진다
         return {};
     }
 
     void PairedAnimationEditModel::selectNotify( int32 notifyIndex )
     {
-        _selectedNotify = notifyIndex >= 0 && static_cast<size_t>( notifyIndex ) < _content._listNotify.size() ? notifyIndex : kNoNotify;
+        _selectedNotify = VectorUtil::isValidIndex( _content._listNotify, notifyIndex ) ? notifyIndex : constant::invalid_index::kInt32;
     }
 
     int32 PairedAnimationEditModel::getSelectedNotify() const
     {
-        return _selectedNotify >= 0 && static_cast<size_t>( _selectedNotify ) < _content._listNotify.size() ? _selectedNotify : kNoNotify;
+        return VectorUtil::isValidIndex( _content._listNotify, _selectedNotify ) ? _selectedNotify : constant::invalid_index::kInt32;
     }
 
     expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )

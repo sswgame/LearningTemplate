@@ -5,6 +5,7 @@
  *          공개 헤더 `SceneNavigationSubsystem.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
@@ -170,15 +171,11 @@ namespace sw
         /** @brief 장애물 하나의 캐시 장애물을 뺍니다(없으면 할 일이 없다). */
         void removeCacheObstacle( const NavMeshObstacleComponent* pObstacle )
         {
-            for ( size_t index = 0; index < _listCacheObstacle.size(); ++index )
-            {
-                if ( _listCacheObstacle[index]._pObstacle != pObstacle )
-                    continue;
-                _pNavMesh->removeCacheObstacle( _listCacheObstacle[index]._ref );
-                _listCacheObstacle[index] = _listCacheObstacle.back();
-                _listCacheObstacle.pop_back();
+            const optional<size_t> index = VectorUtil::findIndexBy<&NavCacheObstacleEntry::_pObstacle>( _listCacheObstacle, pObstacle );
+            if ( index.has_value() == false )
                 return;
-            }
+            _pNavMesh->removeCacheObstacle( _listCacheObstacle[*index]._ref );
+            VectorUtil::removeAtSwap( _listCacheObstacle, *index );
         }
         /** @brief 장애물 하나를 캐시에 넣고, 내비 메시가 받았으면(0 이 아닌 참조) 뺄 때 쓰도록 적는다. */
         void addCacheObstacle( const NavMeshObstacleComponent* pObstacle, const NavCacheObstacleDesc& desc )
@@ -205,12 +202,8 @@ namespace sw
         }
         bool isTileInFlight( const int2& tile ) const
         {
-            for ( const unique_ptr<NavTileBakeJob>& pJob : _listJob )
-            {
-                if ( pJob->_tileX == tile._x && pJob->_tileZ == tile._y )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsIf( _listJob, [&tile]( const unique_ptr<NavTileBakeJob>& pJob )
+            { return pJob->_tileX == tile._x && pJob->_tileZ == tile._y; } );
         }
 
         /** @brief 타일을 재베이크 줄에 넣습니다. 이미 줄에 있으면 넣지 않습니다. */

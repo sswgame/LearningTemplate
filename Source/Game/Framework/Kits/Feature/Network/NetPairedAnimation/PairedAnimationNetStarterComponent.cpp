@@ -90,9 +90,8 @@ namespace sw
         if ( _endedElapsed < _restartDelay.toSecondsFloat32() )
             return;
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
-        context.deferPostTickOnComponent( *this, []( PairedAnimationNetStarterComponent& component, GameObjectManager& manager )
+        context.deferPostTickOnComponent( *this, []( PairedAnimationNetStarterComponent& component, GameObjectManager& /*manager*/ )
         {
-            (void)manager;
             component.startSession();
         } );
     }
