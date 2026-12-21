@@ -75,6 +75,8 @@ namespace sw
         void releaseBusyIf( GameObjectManager& manager, TPredicate&& predicate )
         {
             // 꺼낸 목록을 제자리에서 걸으며 지운다(사본 · 핸들당 해시 조회 없음). 오래 꺼낸 것부터 쌓이므로 쌓인 구간을 뒤집어 늦게 꺼낸 것이 먼저 쉬는 목록에 들게 맞춘다.
+            // 상한은 뒤집은 뒤에 자른다 — 상한을 넘으면 먼저 돌려준 쪽(늦게 꺼낸 것)이 남고 오래 꺼낸 것이 지워진다(늦게 꺼낸 것부터 돌려받던 때와 같다).
+            // 걷는 동안 돌려주기 · 조건이 이 풀의 꺼낸 목록을 건드리면 반복자 세대 단언이 멈춘다(조건은 오브젝트를 읽기만 한다).
             const size_t idleBegin = _listIdle.size();
             for ( auto it = _busyOrder.begin(); it != _busyOrder.end(); )
             {
@@ -92,6 +94,7 @@ namespace sw
             {
                 std::swap( _listIdle[front], _listIdle[back - 1] );
             }
+            trimIdle( manager );
         }
         /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 만든 수를 반환합니다. */
         uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName );
@@ -115,8 +118,10 @@ namespace sw
         [[nodiscard]] static const Component* resetHierarchy( GameObject& object );
         /** @brief 다시 내주기 전에 계층을 스폰 상태로 되돌립니다(돌려받기 · 다시 내주기가 함께 쓴다). 되돌리지 못하면 오류를 남기고 지운 뒤 false 입니다. */
         [[nodiscard]] bool resetForReuse( GameObjectManager& manager, GameObject& object ) const;
-        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록에 넣습니다(상한이면 지웁니다). `release` · `releaseBusyIf` 가 쓴다. */
+        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록 끝에 넣습니다(상한은 `trimIdle` 이 자른다). `release` · `releaseBusyIf` 가 쓴다. */
         void returnToIdle( GameObjectManager& manager, GameObject& object );
+        /** @brief 쉬는 수가 상한을 넘은 만큼 목록 끝에서 지웁니다(나중에 넣은 것부터). */
+        void trimIdle( GameObjectManager& manager );
         /** @brief 살아 있는 오브젝트입니다. 지워졌거나 지워지는 중이면 nullptr 입니다. */
         static GameObject* findLive( GameObjectManager& manager, GameObjectHandle handle );
 

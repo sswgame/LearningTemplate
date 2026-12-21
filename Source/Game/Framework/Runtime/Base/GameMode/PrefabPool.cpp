@@ -156,25 +156,37 @@ namespace sw
     {
         (void)_busyOrder.erase( handle ); // 꺼낸 것이 아니어도(이미 돌려준 핸들) 아래가 거른다
         GameObject* pObject = findLive( manager, handle );
-        if ( pObject != nullptr )
-            returnToIdle( manager, *pObject );
+        if ( pObject == nullptr )
+            return;
+        returnToIdle( manager, *pObject );
+        trimIdle( manager );
     }
 
     void PrefabPool::returnToIdle( GameObjectManager& manager, GameObject& object )
     {
         GameObject* pObject = &object;
-        // 쉬는 수가 상한이라 지울 것도 먼저 되돌린다 — 되돌리기가 남에게 돌려줄 것(외형 부품 → 씬의 부품 풀, AI 조종자)을 돌려준 뒤 지운다.
+        // 상한을 넘어 지울 것도 먼저 되돌린다 — 되돌리기가 남에게 돌려줄 것(외형 부품 → 씬의 부품 풀, AI 조종자)을 돌려준 뒤 지운다(`trimIdle`).
         if ( resetForReuse( manager, *pObject ) == false )
             return;
         // 세대를 올려 앞 생을 겨누던 쪽(잠금 조준 · 킬캠 · 포탑 · 가해자)이 다시 꺼낸 생을 보지 않게 한다. 같은 핸들을 두 번 돌려줘도 두 번 쉬지 않는다.
         // 세대가 끝이면 올리지 못하므로 지운다(감기면 첫 생의 핸들이 새 생으로 풀린다).
-        if ( _listIdle.size() >= _maxIdleCount || pObject->invalidateHandles() == false )
+        if ( pObject->invalidateHandles() == false )
         {
             manager.destroyGameObject( pObject );
             return;
         }
         pObject->setActive( false );
         _listIdle.push_back( pObject->getHandle() );
+    }
+
+    void PrefabPool::trimIdle( GameObjectManager& manager )
+    {
+        while ( _listIdle.size() > _maxIdleCount )
+        {
+            const GameObjectHandle handle = _listIdle.back();
+            _listIdle.pop_back();
+            manager.destroyGameObject( handle );
+        }
     }
 
     uint32 PrefabPool::prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName )
