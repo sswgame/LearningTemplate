@@ -54,8 +54,6 @@ namespace sw
         /** @brief 저장소가 있고 회차를 들었으며 도는 중이 아니면 시작 표시를 하고 true 입니다. 참이면 같은 틱에 `start` 를 부른다. */
         [[nodiscard]] bool tryStart( const ServiceStoreTracker& store, UnixMilliseconds now );
 
-        bool isDone() const { return _bDone == SW_TRUE; }
-
     private:
         void onScheduledRun( const ScheduledRun& run );
         void complete( ServiceStoreResult result, bool bDone, ServiceStoreCompletion completion );

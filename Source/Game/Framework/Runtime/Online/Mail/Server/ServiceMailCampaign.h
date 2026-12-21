@@ -70,7 +70,7 @@ namespace sw
 
         bool isActive( UnixMilliseconds now ) const { return _start <= now && now < _end; }
 
-        // 캠페인 레코드 · 수령 표식입니다(저장소 스레드). */
+        // 캠페인 레코드 · 수령 표식입니다(저장소 스레드).
         static const ServiceRecordTable<ServiceMailCampaign>& getCampaignTable();       ///< "mail_campaign"
         static const ServiceIndexTable&                       getClaimTable();          ///< "mail_campaign_claim"
         static const ServiceIndexTable&                       getCampaignExpiryTable(); ///< "mail_campaign_expiry" — 캠페인의 TTL 색인(`<끝>/<id>`)
