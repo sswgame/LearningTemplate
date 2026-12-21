@@ -7,12 +7,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
-#include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {
-    struct VertexAnimationCookList;
-
     class CookCache;
 
     /** @struct VertexAnimationCooker @brief 파일 머리말 참고. */
@@ -25,7 +22,5 @@ namespace sw
          * @return 쓴 `.vat` 수입니다. 읽지 못한 목록 · 베이크하지 못한 클립은 @p outFailedCount 에 셉니다.
          */
         static uint32 cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookCache& cookCache, uint32& outFailedCount );
-        /** @brief 목록의 클립 하나를 @p outputPath 에 베이크합니다. 메시 · 스켈레톤 · 클립을 읽습니다. 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool cookClip( const VertexAnimationCookList& list, const hashed_string& clipName, const AbsolutePath& outputPath, float32 framesPerSecond );
     };
 } // namespace sw

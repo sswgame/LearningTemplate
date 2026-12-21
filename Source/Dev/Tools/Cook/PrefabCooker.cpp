@@ -12,6 +12,7 @@
 
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetCookPath.h"
+#include "Engine/Content/CookJob.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
@@ -47,6 +48,59 @@ namespace sw
                     return false;
                 }
                 return featureCheck.validate( source.getPath().str(), listFeature );
+            }
+        };
+
+        /**
+         * @brief 프리팹 하나를 읽고 펼친 것을 그 프리팹을 굽는 작업들(프리팹 쿠킹본 · 곁 출력 변환마다 하나)이 나눠 쓰는 묶음입니다 — 작업마다 같은 프리팹을 다시 읽고 펼치던 것을 줄인다.
+         * @details 처음 부르는 작업 안에서 짓는다(캐시가 맞으면 아무도 안 불러 짓지 않는다). 읽은 입력(프리팹 · 중첩 원본)은 안쪽 작업으로 받아 두었다가 부르는 작업마다
+         *          다시 기록한다(`LocalizationCookMount` 와 같다). 중첩 원본 캐시는 이 묶음이 든다. 쿠킹본 작업은 변환이 자산을 고치므로 복사본을 받는다.
+         */
+        struct PrefabSourceMount
+        {
+            PrefabCache       _nestedPrefabs;
+            PrefabAsset       _asset;
+            vector<CookInput> _listInput{};
+            bool              _bFlattened{ false };
+            bool              _bTried{ false };
+
+            /** @brief 펼친 프리팹의 복사본을 @p outAsset 에 받습니다(쿠킹 작업 @p desc 안에서 부른다). 읽지 못했으면 false 입니다(`loadFromDiskFile` 이 까닭을 남겼다). */
+            [[nodiscard]] bool copyFlattened( const CookJobDesc& desc, const AbsolutePath& prefabPath, PrefabAsset& outAsset )
+            {
+                if ( loadFlattened( desc, prefabPath ) == false )
+                    return false;
+                outAsset = _asset;
+                return true;
+            }
+
+            /** @brief 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다(쿠킹 작업 @p desc 안에서 부른다). 읽지 못하면 `Failed` 입니다(프리팹 쿠킹이 같은 읽기로 이미 알렸다). */
+            CookOutputResult write( const CookJobDesc& desc, const AbsolutePath& prefabPath, const SceneCookTransform& transform, const AbsolutePath& outputPath )
+            {
+                if ( loadFlattened( desc, prefabPath ) == false )
+                    return CookOutputResult::Failed;
+                return transform.writePrefabOutput( _asset, outputPath );
+            }
+
+        private:
+            /** @brief 처음 한 번 읽고 펼칩니다. 부르는 작업마다 읽은 입력을 그 작업에 기록합니다. */
+            [[nodiscard]] bool loadFlattened( const CookJobDesc& desc, const AbsolutePath& prefabPath )
+            {
+                if ( _bTried == false )
+                {
+                    _bTried = true;
+                    CookJob buildJob{ desc }; // 안쪽 작업이라 읽기가 지금 작업에도 기록된다
+                    _bFlattened = _asset.loadFromDiskFile( prefabPath ) && _asset.isValid() && _nestedPrefabs.flattenNestedInstances( _asset );
+                    _listInput  = buildJob.getInputs();
+                }
+                CookJob* const pJob = CookJob::findCurrent();
+                if ( pJob != nullptr )
+                {
+                    for ( const CookInput& input : _listInput )
+                    {
+                        pJob->recordInput( input );
+                    }
+                }
+                return _bFlattened;
             }
         };
     } // namespace
@@ -87,16 +141,15 @@ namespace sw
                 return; // 다른 원본이 같은 쿠킹본을 굽는다
             const AbsolutePath outputPath = cookedDir.join( outputID );
 
-            CookJobDesc sourceDesc   = desc;
-            sourceDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, source.getAssetID() );
-            const CookResult result  = cookCache.cookFile( sourceDesc, outputID, outputPath, [&]()
-             {
-                // 중첩 인스턴스의 원본을 읽는 캐시는 작업마다 새로 둔다 — 앞 작업이 읽어 둔 원본을 쓰면 그 읽기가 이 작업의 입력에서 빠진다.
-                PrefabCache nestedPrefabs;
-                PrefabAsset asset;
+            // 쿠킹본과 곁 출력 작업이 같은 프리팹 읽기 · 펼치기를 나눠 쓴다. 읽은 입력은 작업마다 다시 기록돼 중첩 원본이 바뀌어도 모두 다시 굽는다.
+            PrefabSourceMount sourceMount;
+            CookJobDesc       sourceDesc = desc;
+            sourceDesc._settingsHash     = featureCheck.mixSettingsHash( desc._settingsHash, source.getAssetID() );
+            const CookResult result      = cookCache.cookFile( sourceDesc, outputID, outputPath, [&]()
+                 {
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
-                const bool bLoaded    = asset.loadFromDiskFile( normalized );
-                const bool bFlattened = bLoaded && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
+                PrefabAsset asset;
+                const bool  bFlattened = sourceMount.copyFlattened( sourceDesc, normalized, asset );
                 // 펼친 부품은 실행 때 이 쿠킹본에서 스폰된다 — 쿠킹 변환(구운 길 메시 …)을 여기서 건다. 씬 씬 오브젝트로 굽히는 오브젝트는 씬 쿠킹이 건다.
                 const bool bTransformed = bFlattened && SceneCookTransform::applyToPrefab( asset, outputID );
                 if ( bTransformed && PrefabCookerInternal::validateRenderFeatures( asset, source, featureCheck ) == false )
@@ -117,15 +170,9 @@ namespace sw
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_cooker, reflectionDigest ), sideID, sidePath, [&]()
-                  {
-                    PrefabCache nestedPrefabs;
-                    PrefabAsset asset;
-                    const bool  bFlattened = asset.loadFromDiskFile( normalized ) && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
-                    if ( bFlattened == false )
-                        return CookOutputResult::Failed; // 위 프리팹 쿠킹과 같은 읽기다 — 거기서 이미 성공했다
-                    return pTransform->writePrefabOutput( asset, sidePath );
-                } );
+                const CookJobDesc  sideDesc   = CookJobDesc::make( pTransform->_cooker, reflectionDigest );
+                const CookResult   sideResult = cookCache.cookFile( sideDesc, sideID, sidePath, [&]()
+                  { return sourceMount.write( sideDesc, normalized, *pTransform, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }
         } );

@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -22,6 +23,7 @@
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/CookJob.h"
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -53,6 +55,97 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 씬 하나의 원본 읽기와 곁 출력용 짓기를 그 씬을 굽는 작업들(씬 · 프리로드 목록 · HLOD 메시 · 쿠킹 변환 곁 출력)이 나눠 쓰는 묶음입니다.
+         *        작업마다 같은 파일을 다시 읽고 변환마다 같은 씬을 다시 짓던 것을 씬마다 한 번으로 줄인다.
+         * @details 처음 부르는 작업 안에서 읽는다(캐시가 맞으면 아무도 안 불러 읽지 않는다). 읽다가 기록된 입력은 안쪽 작업으로 받아 두었다가 부르는 작업마다 다시 기록한다
+         *          (`LocalizationCookMount` 와 같다) — 첫 작업만 입력을 가지면 나머지 작업은 씬 · 프리팹이 바뀌어도 다시 굽지 않는다. 문서는 고치는 작업이 있어 복사해 준다.
+         */
+        struct SceneSourceMount
+        {
+            SceneDocument     _doc{};
+            vector<CookInput> _listDocInput{};
+            bool              _bDocTried{ false };
+            bool              _bDocRead{ false };
+
+            SceneDocument     _transformDoc{}; ///< 묶은 문서. 곁 출력의 오브젝트가 이것으로 지어졌다
+            unique_ptr<Scene> _pTransformScene{};
+            vector<CookInput> _listTransformInput{};
+            CookOutputResult  _transformResult{ CookOutputResult::Failed };
+            bool              _bTransformTried{ false };
+
+            /**
+             * @brief 훑은 씬 원본 @p scenePath 를 @p outDoc 에 받습니다(처음 한 번만 디스크에서 읽는다). 못 읽으면 오류를 남기고 false 입니다.
+             * @details 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다). @p desc 는 부르는 작업의 값이다.
+             */
+            [[nodiscard]] bool copyDocument( const CookJobDesc& desc, const AbsolutePath& scenePath, SceneDocument& outDoc )
+            {
+                if ( _bDocTried == false )
+                {
+                    _bDocTried = true;
+                    CookJob readJob{ desc }; // 안쪽 작업이라 읽기가 지금 작업에도 기록된다
+                    _bDocRead = _doc.loadFromDiskFile( scenePath );
+                    if ( _bDocRead == false )
+                        SW_LOG_ERROR_ID( "SceneCooker.SceneNotRead", "Scene cook: '%#' 를 읽지 못했다", scenePath.str() );
+                    _listDocInput = readJob.getInputs();
+                }
+                recordInputs( _listDocInput );
+                if ( _bDocRead == false )
+                    return false;
+                outDoc = _doc;
+                return true;
+            }
+
+            /** @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다(쿠킹 작업 @p desc 안에서 부른다). 씬 쿠킹과 같은 길(묶기 → 짓기 → 씬 오브젝트 오브젝트 모으기)이고 쓰기 함수는 읽기만 한다. */
+            CookOutputResult writeTransform( const SceneEngineSubsystems& services, const CookJobDesc& desc, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+            {
+                if ( _bTransformTried == false )
+                {
+                    _bTransformTried = true;
+                    CookJob buildJob{ desc };
+                    _transformResult    = buildTransformScene( services, desc, scenePath );
+                    _listTransformInput = buildJob.getInputs();
+                }
+                recordInputs( _listTransformInput );
+                if ( _transformResult != CookOutputResult::Written )
+                    return _transformResult;
+                vector<SceneCookObject> listObject;
+                SceneCookTransform::collectSceneObjects( *_pTransformScene, _transformDoc, listObject );
+                return transform._pWrite( listObject, outputPath );
+            }
+
+        private:
+            /** @brief @p listInput 을 지금 작업에 기록합니다(같은 입력은 한 번만 남는다). */
+            static void recordInputs( const vector<CookInput>& listInput )
+            {
+                CookJob* const pJob = CookJob::findCurrent();
+                if ( pJob == nullptr )
+                    return;
+                for ( const CookInput& input : listInput )
+                {
+                    pJob->recordInput( input );
+                }
+            }
+
+            /** @brief 곁 출력용 씬을 짓습니다. 짓기까지 마치면 `Written`, 에디터 전용 씬은 `Skipped`, 실패는 `Failed`(까닭은 남겼다)입니다. */
+            CookOutputResult buildTransformScene( const SceneEngineSubsystems& services, const CookJobDesc& desc, const AbsolutePath& scenePath )
+            {
+                if ( copyDocument( desc, scenePath, _transformDoc ) == false )
+                    return CookOutputResult::Failed;
+                if ( _transformDoc._sceneSettings._bEditorOnly )
+                    return CookOutputResult::Skipped;
+                if ( SceneCooker::packStaticMeshes( services, _transformDoc, scenePath.str() ) == false )
+                    return CookOutputResult::Failed;
+                _pTransformScene = make_unique<Scene>( "SceneCooker.TransformOutput", services );
+                if ( _pTransformScene->instantiateAllDataLayers( _transformDoc ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCooker.TransformOutputNotBuilt", "Scene cook transform could not build '%#'.", scenePath.str() );
+                    return CookOutputResult::Failed;
+                }
+                return CookOutputResult::Written;
+            }
+        };
+
         struct SceneCookerInternal
         {
             /**
@@ -177,49 +270,14 @@ namespace sw
                 return bCheckFeatures == false || validateRenderFeatures( placement, source, featureCheck );
             }
 
-            /**
-             * @brief 훑은 씬 원본 @p scenePath 를 읽습니다. 못 읽으면 오류를 남기고 false 입니다(씬 · 곁 출력 쿠킹이 같은 읽기를 쓴다).
-             * @details 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
-             */
-            [[nodiscard]] static bool loadSceneDocument( const AbsolutePath& scenePath, SceneDocument& outDoc )
-            {
-                if ( outDoc.loadFromDiskFile( scenePath ) )
-                    return true;
-                SW_LOG_ERROR_ID( "SceneCooker.SceneNotRead", "Scene cook: '%#' 를 읽지 못했다", scenePath.str() );
-                return false;
-            }
-
-            /**
-             * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 씬 오브젝트 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
-             * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
-             */
-            static CookOutputResult cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
-            {
-                SceneDocument doc{};
-                if ( loadSceneDocument( scenePath, doc ) == false )
-                    return CookOutputResult::Failed;
-                if ( doc._sceneSettings._bEditorOnly )
-                    return CookOutputResult::Skipped;
-                if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
-                    return CookOutputResult::Failed;
-                Scene source{ "SceneCooker.TransformOutput", services };
-                if ( source.instantiateAllDataLayers( doc ) == false )
-                {
-                    SW_LOG_ERROR_ID( "SceneCooker.TransformOutputNotBuilt", "Scene cook transform '%#' could not build '%#'.", transform._name, scenePath.str() );
-                    return CookOutputResult::Failed;
-                }
-                vector<SceneCookObject> listObject;
-                SceneCookTransform::collectSceneObjects( source, doc, listObject );
-                return transform._pWrite( listObject, outputPath );
-            }
-
             /** @brief 씬 하나를 쿠킹해 @p outputPath 에 씁니다. 작업 범위 안에서 부릅니다 — 씬 · 프리팹 · 그 밖의 읽기가 모두 입력이 된다. */
-            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const CookSourceFile& source, const AbsolutePath& outputPath, const ShippedRenderFeatureCheck& featureCheck )
+            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const CookJobDesc& desc, SceneSourceMount& mount, const CookSourceFile& source, const AbsolutePath& outputPath,
+                                               const ShippedRenderFeatureCheck& featureCheck )
             {
                 const AbsolutePath& scenePath     = source.getPath();
                 const string&       relativeScene = source.getAssetID();
                 SceneDocument       doc{};
-                if ( loadSceneDocument( scenePath, doc ) == false )
+                if ( mount.copyDocument( desc, scenePath, doc ) == false )
                     return CookOutputResult::Failed;
                 // 에디터만 여는 씬은 짓지 않는다(`SceneSettings::_bEditorOnly`). 건너뛴 출력은 요청이 아니라 옛 쿠킹본이 치워지고, 프리로드 · HLOD 도 뒤따르지 않는다.
                 if ( doc._sceneSettings._bEditorOnly )
@@ -280,10 +338,10 @@ namespace sw
              * @brief 씬 하나의 합친 HLOD 대리를 메시 하나로 구워 @p outputPath 에 씁니다(`SceneHLODMeshCooker`). 합칠 대리가 없는 씬은 건너뜁니다.
              * @details 대리를 만드는 길은 씬 쿠킹과 같다(묶기 → 셀 나누기) — 입력은 씬이 지어지며 읽은 것과 부품 메시다. 부품 메시를 고치면 이 파일만 다시 굽는다.
              */
-            static CookOutputResult cookHLODMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+            static CookOutputResult cookHLODMesh( const SceneEngineSubsystems& services, const CookJobDesc& desc, SceneSourceMount& mount, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
-                if ( loadSceneDocument( scenePath, doc ) == false )
+                if ( mount.copyDocument( desc, scenePath, doc ) == false )
                     return CookOutputResult::Failed;
                 // 합치기는 펼친 월드 설정이 정한다(부모 씬에서 물려받은 값 포함). 끈 씬은 세우지 않는다.
                 if ( doc._sceneSettings._hlodMergeMaxInstanceCount == 0 )
@@ -309,10 +367,11 @@ namespace sw
              * @brief 씬 하나의 프리로드 목록(`ScenePreloadList`)을 만들어 @p outputPath 에 씁니다. 씬을 런타임과 같은 길로 지어 컴포넌트의 에셋 경로 프로퍼티를 모은다.
              * @details 씬 쿠킹과 따로 도는 작업이다(쿠킹 기록은 작업 하나에 출력 하나). 입력은 씬이 지어지며 읽은 모든 것이라, 프리팹을 고치면 목록도 다시 구워진다.
              */
-            static CookOutputResult cookPreloadList( const SceneIterationKey& key, const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
+            static CookOutputResult cookPreloadList( const SceneIterationKey& key, const SceneEngineSubsystems& services, const CookJobDesc& desc, SceneSourceMount& mount, const AbsolutePath& scenePath,
+                                                     const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
-                if ( loadSceneDocument( scenePath, doc ) == false )
+                if ( mount.copyDocument( desc, scenePath, doc ) == false )
                     return CookOutputResult::Failed;
                 Scene source{ "ScenePreload.Source", services };
                 if ( source.instantiateAllDataLayers( doc ) == false ) // 끈 레이어의 에셋도 쿠킹본이 켜면 쓴다
@@ -493,12 +552,14 @@ namespace sw
 
             // 쿠킹 변환의 곁 출력(구운 길 메시 · 깎은 높이장 …)은 씬마다 작업 하나다. 씬 작업보다 먼저 돈다. 씬 작업의 검증 짓기가 쿠킹본이 가리키는 곁 출력을
             // 쿠킹 폴더에서 읽기 때문이다(`CookSession` 이 덮는 층). 그 읽기가 씬 작업의 입력이 되어 곁 출력이 바뀌면 씬도 다시 굽는다. 바꿀 것이 없는 씬은 건너뛴다.
+            SceneSourceMount mount; // 이 씬을 굽는 작업들이 원본 읽기와 곁 출력용 짓기를 나눠 쓴다
             for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_cooker, reflectionDigest ), sideID, sidePath, [&]()
-                  { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
+                const CookJobDesc  sideDesc   = CookJobDesc::make( pTransform->_cooker, reflectionDigest );
+                const CookResult   sideResult = cookCache.cookFile( sideDesc, sideID, sidePath, [&]()
+                  { return mount.writeTransform( services, sideDesc, *pTransform, scenePath, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }
 
@@ -506,7 +567,7 @@ namespace sw
             sceneDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, relativeScene );
             const Stopwatch  sceneStopwatch;
             const CookResult result = cookCache.cookFile( sceneDesc, outputID, outputPath, [&]()
-            { return SceneCookerInternal::cookScene( services, source, outputPath, featureCheck ); } );
+            { return SceneCookerInternal::cookScene( services, sceneDesc, mount, source, outputPath, featureCheck ); } );
             inoutPass.addOutput( result );
             const int64 sceneNanoseconds = sceneStopwatch.getElapsed().toNanoseconds();
             if ( result == CookResult::Cooked )
@@ -524,12 +585,12 @@ namespace sw
             const string       preloadID   = ScenePreloadList::makeListPath( outputID );
             const AbsolutePath preloadPath = cookedDir.join( preloadID );
             inoutPass.addSideOutput( cookCache.cookFile( preloadDesc, preloadID, preloadPath, [&]()
-            { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, scenePath, preloadPath ); } ) );
+            { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, preloadDesc, mount, scenePath, preloadPath ); } ) );
 
             const string       meshID   = SceneHLODMeshCooker::makeMeshPath( outputID );
             const AbsolutePath meshPath = cookedDir.join( meshID );
             inoutPass.addSideOutput( cookCache.cookFile( meshDesc, meshID, meshPath, [&]()
-            { return SceneCookerInternal::cookHLODMesh( services, scenePath, meshPath ); } ) );
+            { return SceneCookerInternal::cookHLODMesh( services, meshDesc, mount, scenePath, meshPath ); } ) );
         } );
 
         const uint32 writtenCount = pass.report( "Scene cook", sourceRoot, outFailedCount );
