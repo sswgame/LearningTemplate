@@ -197,11 +197,12 @@ namespace sw
             /** @brief (pid, tid) 의 스레드 번호를 찾고, 없으면 `tid N` 이름으로 새로 더합니다. */
             size_t findThread( ProfilerLoadedTrace& inoutTrace, int64 pid, int64 tid )
             {
-                const ThreadKey        key{ pid, tid };
-                const optional<size_t> found = VectorUtil::findIndex( _listKey, key );
-                if ( found.has_value() )
-                    return *found;
-                _listKey.push_back( key );
+                unordered_map<int64, size_t>& mapThreadOfProcess = _mapThreadIndex[pid]; // 사건마다 부르므로 스레드 목록을 선형으로 찾지 않는다
+                const auto                    found              = mapThreadOfProcess.find( tid );
+                if ( found != mapThreadOfProcess.end() )
+                    return found->second;
+                mapThreadOfProcess.emplace( tid, _listKey.size() );
+                _listKey.push_back( ThreadKey{ pid, tid } );
                 ProfilerTimelineThread                   thread;
                 StringBuilder<constant::buffer::kMax256> nameBuilder;
                 nameBuilder.appendFormat( "tid %#", tid );
@@ -256,17 +257,16 @@ namespace sw
             {
                 int64 _pid;
                 int64 _tid;
-
-                bool operator==( const ThreadKey& other ) const { return _pid == other._pid && _tid == other._tid; }
             };
             struct ProcessName
             {
                 int64  _pid;
                 string _name;
             };
-            vector<ThreadKey>             _listKey;
-            vector<ProcessName>           _listProcessName; ///< 합친 파일이면 스레드 줄 앞에 프로세스 이름을 붙인다
-            unordered_map<string, uint32> _mapSlotIndex;    ///< 구간 이름 → `_listSlotName` 번호
+            vector<ThreadKey>                                  _listKey;
+            vector<ProcessName>                                _listProcessName; ///< 합친 파일이면 스레드 줄 앞에 프로세스 이름을 붙인다
+            unordered_map<string, uint32>                      _mapSlotIndex;    ///< 구간 이름 → `_listSlotName` 번호
+            unordered_map<int64, unordered_map<int64, size_t>> _mapThreadIndex;  ///< pid → tid → `_listKey` 번호
         };
 
         struct ProfilerTraceExportInternal
@@ -672,10 +672,13 @@ namespace sw
             return {};
         }
 
+        constexpr const utf8* kRecordUsage = "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]";
+
         /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
         DevCommandResult runTrace( const vector<string>& listArgument )
         {
-            if ( engine::isEveryEngineSubsystemBound() == false )
+            FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+            if ( pProfiler == nullptr )
                 return DevCommandFailure::make( "profile.trace: engine services are not bound" );
             bool       bOn{ false };
             const auto word = ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
@@ -689,13 +692,13 @@ namespace sw
                 // 파일 인자는 모두 절대 경로다(`DevCommandRegistrySubsystem::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
                 const expected<AbsolutePath, DevCommandFailure> outputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( outputPath.has_value() == false )
-                    return DevCommandFailure::make( outputPath.error()._reason );
+                    return DevCommandFailure::make( outputPath.error() );
                 vector<AbsolutePath> listInputPath;
                 for ( size_t index = 2; index < listArgument.size(); ++index )
                 {
                     expected<AbsolutePath, DevCommandFailure> inputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[index] );
                     if ( inputPath.has_value() == false )
-                        return DevCommandFailure::make( inputPath.error()._reason );
+                        return DevCommandFailure::make( inputPath.error() );
                     listInputPath.push_back( std::move( *inputPath ) );
                 }
                 return ProfilerTraceExport::mergeTraceFiles( listInputPath, *outputPath );
@@ -703,17 +706,16 @@ namespace sw
             if ( word == ProfilerTraceExport::CommandWord::Switch )
             {
                 // 링 버퍼 기록을 켜고 끈다(에디터 Timeline 탭의 Record 와 같다) — bugreport 이 최근 프레임을 trace.trace.json 으로 같이 담는다.
-                FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                profiler.getCommandRequests()._timeline.set( bOn );
+                pProfiler->getCommandRequests()._timeline.set( bOn );
                 if ( bOn )
-                    profiler.getTimeline().clear();
-                profiler.getTimeline().setRecording( bOn );
+                    pProfiler->getTimeline().clear();
+                pProfiler->getTimeline().setRecording( bOn );
                 return DevCommandReply::ok( bOn ? "timeline recording on" : "timeline recording off" );
             }
             if ( word == ProfilerTraceExport::CommandWord::Record )
             {
                 if ( listArgument.size() < 2 )
-                    return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
+                    return DevCommandFailure::make( kRecordUsage );
                 AbsolutePath                            recordPath;
                 uint32                                  budget       = 0;
                 const expected<void, DevCommandFailure> recordedRead = readNumberOrPathArguments( listArgument, 2, budget, recordPath );
@@ -723,15 +725,15 @@ namespace sw
                 Duration   length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
                 const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
                 if ( bNoPositiveSeconds || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
-                    return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
-                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, ProfilerTraceExport::getProcessName(), budget );
+                    return DevCommandFailure::make( kRecordUsage );
+                return ProfilerTraceExport::startRecording( *pProfiler, length, recordPath, ProfilerTraceExport::getProcessName(), budget );
             }
             AbsolutePath                            path;
             uint32                                  frameCount = ProfilerTimeline::kFrameCapacity - 1;
             const expected<void, DevCommandFailure> savedRead  = readNumberOrPathArguments( listArgument, 1, frameCount, path );
             if ( savedRead.has_value() == false )
                 return unexpected<DevCommandFailure>( savedRead.error() );
-            return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, ProfilerTraceExport::getProcessName() );
+            return ProfilerTraceExport::saveRecentFrames( *pProfiler, frameCount, path, ProfilerTraceExport::getProcessName() );
         }
     } // namespace
 
@@ -744,9 +746,10 @@ namespace sw
                                                const vector<string>& listSlotName, const ProfilerTraceMeta& meta )
     {
         // 이벤트 하나가 한 줄 100 바이트 안팎이다 — 한 번에 잡아 큰 캡처에서 버퍼를 몇 번씩 옮기지 않는다.
-        constexpr size_t kBytesPerEvent = 128;
-        const size_t     eventCount     = computeEventRange( listThread )._eventCount + listThread.size() + listFrameBegin.size() + meta._listMarker.size() + meta._listFlow.size() * 2 + 2;
-        string           json;
+        constexpr size_t      kBytesPerEvent = 128;
+        const TraceEventRange range          = computeEventRange( listThread ); // 사건 전체를 훑으므로 한 번만 센다
+        const size_t          eventCount     = range._eventCount + listThread.size() + listFrameBegin.size() + meta._listMarker.size() + meta._listFlow.size() * 2 + 2;
+        string                json;
         json.reserve( eventCount * kBytesPerEvent );
         JSONWriter  writer{ json };
         const int64 pid = meta._processID;
@@ -755,7 +758,7 @@ namespace sw
         Internal::writeHeader( writer, meta, pid );
         Internal::writeThreadEvents( writer, listThread, listSlotName, pid );
         if ( meta._bTruncated ) // 예산을 넘어 뒤가 잘렸다 — 뷰어에서도 보이게 전역 표식을 마지막 시각에 둔다
-            writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, computeEventRange( listThread )._endNanos );
+            writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, range._endNanos );
 
         for ( const ProfilerTraceMarker& marker : meta._listMarker )
         {
@@ -851,14 +854,8 @@ namespace sw
             if ( range._beginNanos <= range._endNanos )
                 NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._listFlow );
             if ( FileUtil::writeFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
-            {
-                StringBuilder<constant::buffer::kMax1024> reply;
-                reply.appendFormat( "cannot write %#", path.str() );
-                return DevCommandFailure::make( reply.view() );
-            }
-            StringBuilder<constant::buffer::kMax1024> reply;
-            reply.appendFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
-            return DevCommandReply::ok( reply.toString() );
+                return DevCommandFailure::makeFormat( "cannot write %#", path.str() );
+            return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
         }
 
         /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
@@ -888,12 +885,9 @@ namespace sw
         session._longRecordingPath        = path;
         session._longRecordingProcessName = string( processName );
         session._bLongRecordingActive.store( true, std::memory_order_release );
-        StringBuilder<constant::buffer::kMax128> reply;
         if ( bTimed )
-            reply.appendFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
-        else
-            reply.append( "recording until finished" );
-        return DevCommandReply::ok( reply.toString() );
+            return DevCommandReply::okFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
+        return DevCommandReply::ok( "recording until finished" );
     }
 
     bool ProfilerTraceExport::isRecording( const FrameProfilerSubsystem& profiler )
@@ -1076,28 +1070,20 @@ namespace sw
 
     DevCommandResult ProfilerTraceExport::mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath )
     {
-        vector<ProfilerTraceMergeInput>           listInput;
-        StringBuilder<constant::buffer::kMax1024> reply;
+        vector<ProfilerTraceMergeInput> listInput;
         for ( const AbsolutePath& path : listInputPath )
         {
             ProfilerTraceMergeInput input;
             if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
-            {
-                reply.appendFormat( "cannot read %#", path.str() );
-                return DevCommandFailure::make( reply.view() );
-            }
+                return DevCommandFailure::makeFormat( "cannot read %#", path.str() );
             listInput.push_back( std::move( input ) );
         }
         const expected<ProfilerTraceMerged> merged = mergeTraceJSON( listInput );
         if ( merged.has_value() == false )
             return DevCommandFailure::make( merged.error() );
         if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
-        {
-            reply.appendFormat( "cannot write %#", outputPath.str() );
-            return DevCommandFailure::make( reply.view() );
-        }
-        reply.appendFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
-        return DevCommandReply::ok( reply.toString() );
+            return DevCommandFailure::makeFormat( "cannot write %#", outputPath.str() );
+        return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
     }
 
     ProfilerTraceExport::CommandWord ProfilerTraceExport::parseCommandWord( string_view word, bool& outRecordingOn )

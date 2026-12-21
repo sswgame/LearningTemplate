@@ -25,18 +25,9 @@ namespace sw
      */
     struct AutomationStepArgsUtil
     {
-        /** @brief 수 비교 규칙(`equals` · `near` · `atLeast` · `atMost`)입니다. */
-        enum class NumberRule : uint8
-        {
-            Equals,
-            Near,
-            AtLeast,
-            AtMost,
-        };
-
         /**
          * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kArrWatchRuleAttribute` 의 같은 순번이다.
-         * @details 앞 넷은 `NumberRule` 과 같은 차례다(수 비교). 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
+         * @details 앞 넷(`Equals` ~ `AtMost`)이 수 비교이고 `NumberComparison` 이 그대로 쓴다(`writeNumberRule` 의 접두 표가 이 차례). 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
          *          비교를 더하면 표 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다).
          */
         enum class WatchRule : uint8
@@ -63,13 +54,13 @@ namespace sw
             WatchRule     _rule{ WatchRule::Equals };
         };
 
-        /** @brief 수 비교 하나입니다. */
+        /** @brief 수 비교 하나입니다. `_rule` 은 `Equals` ~ `AtMost` 만 갖는다(`parseNumberComparison` 이 거른다). */
         struct NumberComparison
         {
-            string     _text{};            ///< 데이터에 적힌 기대값 글(실패 메시지)
-            float64    _expected{ 0.0 };   ///< 감시 값(float64)과 같은 정밀도로 읽는다 — float32 로 읽으면 `equals="0.1"` 이 0.1 과 같지 않다
-            float32    _tolerance{ 0.0f }; ///< `near` 의 허용 폭
-            NumberRule _rule{ NumberRule::Equals };
+            string    _text{};            ///< 데이터에 적힌 기대값 글(실패 메시지)
+            float64   _expected{ 0.0 };   ///< 감시 값(float64)과 같은 정밀도로 읽는다 — float32 로 읽으면 `equals="0.1"` 이 0.1 과 같지 않다
+            float32   _tolerance{ 0.0f }; ///< `near` 의 허용 폭
+            WatchRule _rule{ WatchRule::Equals };
         };
 
         /**

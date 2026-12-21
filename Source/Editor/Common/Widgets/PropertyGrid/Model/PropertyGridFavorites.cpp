@@ -123,7 +123,7 @@ namespace sw::editor
     void PropertyGridFavorites::fromText( string_view text )
     {
         _uniqueKey.clear();
-        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             (void)add( line ); // 중복은 add 가 거른다
         }

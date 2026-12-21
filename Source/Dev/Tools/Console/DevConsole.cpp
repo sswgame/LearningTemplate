@@ -92,10 +92,16 @@ namespace sw
                 return listToken.empty() || ( line.empty() == false && CharUtil::isAnyOf( line.back(), " \t" ) );
             }
 
+            /** @brief 전역 변수 표(없을 수 있다)에서 @p name 을 찾습니다. 표가 없거나 모르는 이름이면 nullptr 입니다. */
+            static GlobalVariableInfo* findVariable( GlobalVariableManager* pVariables, string_view name )
+            {
+                return pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
+            }
+
             /** @brief 비밀 값 변수(`GlobalSecret`)면 true 입니다. 모르는 이름이면 false 입니다. */
             static bool isSecretVariable( GlobalVariableManager* pVariables, string_view name )
             {
-                const GlobalVariableInfo* pInfo = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
+                const GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 return pInfo != nullptr && pInfo->_type == GlobalVariableType::Secret;
             }
 
@@ -126,28 +132,29 @@ namespace sw
                 return unexpected<DevConsoleFailure>( DevConsoleFailure{ result, std::move( reason ) } );
             }
 
+            static DevConsoleReply failUnknownVariable( string_view name )
+            {
+                StringBuilder<constant::buffer::kMax256> reply;
+                reply.appendFormat( "unknown variable: %#", name );
+                return fail( DevConsoleResult::Failed, reply.toString() );
+            }
+
             static DevConsoleReply readVariable( GlobalVariableManager* pVariables, string_view name )
             {
-                GlobalVariableInfo*                      pInfo = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
-                StringBuilder<constant::buffer::kMax256> reply;
+                GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
-                {
-                    reply.appendFormat( "unknown variable: %#", name );
-                    return fail( DevConsoleResult::Failed, reply.toString() );
-                }
+                    return failUnknownVariable( name );
+                StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
                 return reply.toString();
             }
 
             static DevConsoleReply writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
             {
-                GlobalVariableInfo*                      pInfo = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
-                StringBuilder<constant::buffer::kMax256> reply;
+                GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
-                {
-                    reply.appendFormat( "unknown variable: %#", name );
-                    return fail( DevConsoleResult::Failed, reply.toString() );
-                }
+                    return failUnknownVariable( name );
+                StringBuilder<constant::buffer::kMax256> reply;
                 if ( pInfo->setValueFromString( value ) == false )
                 {
                     reply.appendFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : value );
@@ -241,7 +248,7 @@ namespace sw
         }
 
         GlobalVariableManager* pVariables = findVariables();
-        if ( pVariables != nullptr && pVariables->findVariable( head ) != nullptr )
+        if ( DevConsoleInternal::findVariable( pVariables, head ) != nullptr )
         {
             if ( listToken.size() == 1 )
                 return DevConsoleInternal::readVariable( pVariables, head );

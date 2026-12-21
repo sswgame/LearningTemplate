@@ -116,9 +116,7 @@ namespace sw::editor
                 if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "content browser at %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "content browser at %#", listArgument[0] );
             }
         };
     } // namespace

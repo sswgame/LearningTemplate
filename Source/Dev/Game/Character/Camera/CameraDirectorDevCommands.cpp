@@ -39,7 +39,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "camera.preset: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const hashed_string id( listArgument[0] );
                 uint32              applied = 0;
                 for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
@@ -52,14 +52,8 @@ namespace sw
                     ++applied;
                 }
                 if ( applied == 0 )
-                {
-                    StringBuilder<constant::buffer::kMax256> failureBuilder;
-                    failureBuilder.appendFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
-                    return DevCommandFailure::make( failureBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
+                return DevCommandReply::okFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
             }
         };
     } // namespace

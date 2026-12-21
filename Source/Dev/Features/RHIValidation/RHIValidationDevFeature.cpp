@@ -53,10 +53,7 @@ namespace sw
                 RHI* const                               pRHI      = findCurrentRHI();
                 if ( pRegistry == nullptr || pRHI == nullptr )
                     return DevCommandFailure::make( "no dev feature registry or RHI" );
-                utf8 arrReply[constant::buffer::kMax256];
-                formatTruncated( arrReply, sizeof( arrReply ), "bindless validator layers %#, held tokens %#", pRHI->getBindlessIndexValidatorSlot().getBuiltCount(),
-                                 pRegistry->getHeldTokenCount() );
-                return DevCommandReply::ok( string( arrReply ) );
+                return DevCommandReply::okFormat( "bindless validator layers %#, held tokens %#", pRHI->getBindlessIndexValidatorSlot().getBuiltCount(), pRegistry->getHeldTokenCount() );
             }
 
         private:

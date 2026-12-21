@@ -55,11 +55,9 @@ namespace sw
                     if ( bArmy && static_cast<int32>( command._listUnit.size() ) < RTSCommand::kMaxUnitCount )
                         command._listUnit.push_back( unit._id );
                 } );
-                const uint32                             unitCount = static_cast<uint32>( command._listUnit.size() );
-                const int32                              applied   = pDirector->submitCommand( std::move( command ) );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "skirmish: player %# attack-moves %# units - %#", player, unitCount, applied < 0 ? "sent with the next lockstep input" : "applied" );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const uint32 unitCount = static_cast<uint32>( command._listUnit.size() );
+                const int32  applied   = pDirector->submitCommand( std::move( command ) );
+                return DevCommandReply::okFormat( "skirmish: player %# attack-moves %# units - %#", player, unitCount, applied < 0 ? "sent with the next lockstep input" : "applied" );
             }
         };
     } // namespace

@@ -48,6 +48,30 @@ namespace sw
                 writer.attribute( name, string_view{ arrDigit, length } );
             }
 
+            /**
+             * @brief 프레임 본문에 쓰는 시나리오 단계 원소 하나입니다. 만들 때 원소를 열고, 범위를 벗어날 때 닫으며 쓴 단계 수에 더합니다.
+             * @details 단계마다 "열기 · 닫기 · 수 세기" 를 따로 적으면 닫거나 세는 것을 빼먹어도 컴파일된다(단계 수 `_writtenStepCount` 가 틀린다). 속성은 `_writer` 로 쓴다.
+             */
+            struct StepElement
+            {
+                XMLWriter&            _writer;
+                ScenarioRecordOutput& _result;
+
+                StepElement( XMLWriter& writer, ScenarioRecordOutput& outResult, string_view name )
+                    : _writer{ writer }
+                    , _result{ outResult }
+                {
+                    _writer.beginElement( name );
+                }
+                StepElement( const StepElement& )            = delete;
+                StepElement& operator=( const StepElement& ) = delete;
+                ~StepElement()
+                {
+                    _writer.endElement();
+                    ++_result._writtenStepCount;
+                }
+            };
+
             /** @brief 슬롯을 시나리오 글로 바꿉니다. 다시 읽을 수 없는 이름(엔진 서비스 없이 `Unknown` 등)이면 false 입니다. */
             [[nodiscard]] static bool tryMakeSlotText( const InputSlot& slot, string& outText )
             {
@@ -160,16 +184,14 @@ namespace sw
             {
                 if ( inoutTrack._bOpen == false )
                     return;
-                inoutTrack._bOpen = false;
-                XMLWriter& writer = *inoutListBody[inoutTrack._runStart];
-                writer.beginElement( "ActionAxis" );
+                inoutTrack._bOpen        = false;
+                XMLWriter&        writer = *inoutListBody[inoutTrack._runStart];
+                const StepElement step{ writer, outResult, "ActionAxis" };
                 writer.attribute( "name", inoutTrack._pAction->view() );
                 writeFloatAttribute( writer, "x", inoutTrack._arrValue[0] );
                 writeFloatAttribute( writer, "y", inoutTrack._arrValue[1] );
                 writer.attributeInt( "frames", endFrame > inoutTrack._runStart ? endFrame - inoutTrack._runStart : 1u );
                 writer.attribute( "device", getEnumName( AutomationActionDevice::Gamepad ) );
-                writer.endElement();
-                ++outResult._writtenStepCount;
             }
 
             /**
@@ -208,11 +230,9 @@ namespace sw
                 const utf8*          pDeviceName = toDeviceName( slot._deviceKind );
                 if ( pAction != nullptr && pDeviceName != nullptr )
                 {
-                    writer.beginElement( bPressed ? "ActionPress" : "ActionRelease" );
+                    const StepElement step{ writer, outResult, bPressed ? "ActionPress" : "ActionRelease" };
                     writer.attribute( "name", pAction->view() );
                     writer.attribute( "device", pDeviceName );
-                    writer.endElement();
-                    ++outResult._writtenStepCount;
                     return;
                 }
                 if ( tryMakeSlotText( slot, slotText ) == false )
@@ -220,10 +240,8 @@ namespace sw
                     ++outResult._skippedEventCount;
                     return;
                 }
-                writer.beginElement( bPressed ? "Press" : "Release" );
+                const StepElement step{ writer, outResult, bPressed ? "Press" : "Release" };
                 writer.attribute( "slot", slotText );
-                writer.endElement();
-                ++outResult._writtenStepCount;
             }
 
             /** @brief 프레임 안에서 이벤트를 모아 프레임 끝에 한 단계로 쓰는 값(마우스 위치 · 휠 · 이동량)입니다. */
@@ -243,22 +261,18 @@ namespace sw
             /** @brief 액션 스틱이 아닌 패드 축 이벤트를 `GamepadAxis` 단계로 씁니다. */
             static void writeGamepadAxisStep( XMLWriter& writer, const RawInputEvent& event, ScenarioRecordOutput& outResult )
             {
-                writer.beginElement( "GamepadAxis" );
+                const StepElement step{ writer, outResult, "GamepadAxis" };
                 writer.attributeInt( "axis", event._payload._gamepadData._axisIndex );
                 writeFloatAttribute( writer, "value", event._payload._gamepadData._axisValue );
                 if ( event._deviceIndex != 0 )
                     writer.attributeInt( "pad", event._deviceIndex );
-                writer.endElement();
-                ++outResult._writtenStepCount;
             }
 
             /** @brief 글자 입력 이벤트를 `Text` 단계로 씁니다. */
             static void writeTextStep( XMLWriter& writer, const RawInputEvent& event, ScenarioRecordOutput& outResult )
             {
-                writer.beginElement( "Text" );
+                const StepElement step{ writer, outResult, "Text" };
                 writer.attribute( "value", event.getText() );
-                writer.endElement();
-                ++outResult._writtenStepCount;
             }
 
             /** @brief 위치와 이동량은 프레임 끝의 값 하나로 씁니다. 눌림보다 뒤에 오지만 같은 프레임이라 실행기는 한 번에 적용한다. */
@@ -266,28 +280,22 @@ namespace sw
             {
                 if ( accumulator._bHasPosition )
                 {
-                    writer.beginElement( "MousePosition" );
+                    const StepElement step{ writer, outResult, "MousePosition" };
                     writeFloatAttribute( writer, "x", toFraction( accumulator._positionX, settings._clientWidth ) );
                     writeFloatAttribute( writer, "y", toFraction( accumulator._positionY, settings._clientHeight ) );
-                    writer.endElement();
-                    ++outResult._writtenStepCount;
                 }
                 if ( accumulator._bHasWheel )
                 {
-                    writer.beginElement( "Wheel" );
+                    const StepElement step{ writer, outResult, "Wheel" };
                     if ( accumulator._wheelX != 0.0f )
                         writeFloatAttribute( writer, "x", accumulator._wheelX );
                     writeFloatAttribute( writer, "y", accumulator._wheelY );
-                    writer.endElement();
-                    ++outResult._writtenStepCount;
                 }
                 if ( accumulator._bHasDelta )
                 {
-                    writer.beginElement( "MouseDelta" );
+                    const StepElement step{ writer, outResult, "MouseDelta" };
                     writeFloatAttribute( writer, "x", accumulator._deltaX );
                     writeFloatAttribute( writer, "y", accumulator._deltaY );
-                    writer.endElement();
-                    ++outResult._writtenStepCount;
                 }
             }
 

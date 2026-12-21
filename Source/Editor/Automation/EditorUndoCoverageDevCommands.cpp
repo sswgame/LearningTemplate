@@ -225,9 +225,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "undo coverage: checked %# skipped %# failed %#", checked, skipped, failed );
                 SW_LOG_INFO_ID( "Editor.UndoCoverageResult", "%#", replyBuilder.view() );
-                if ( failed > 0 || checked == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okOrFailure( failed == 0 && checked > 0, replyBuilder.view() );
             }
 
             // ------------------------------------------------------------------------------
@@ -391,9 +389,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "property undo coverage: checked %# unchanged %# failed %#", count._checked, count._unchanged, count._failed );
                 SW_LOG_INFO_ID( "Editor.UndoCoveragePropertyResult", "%#", replyBuilder.view() );
-                if ( count._failed > 0 || count._checked == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okOrFailure( count._failed == 0 && count._checked > 0, replyBuilder.view() );
             }
 
             /**
@@ -418,12 +414,8 @@ namespace sw::editor
                     if ( pObject != nullptr && pObject->addComponent<SceneComponent>() != nullptr )
                         listObject.push_back( pObject );
                 }
-                const uint32                             selected = EditorSceneCommands::selectObjects( listObject );
-                StringBuilder<constant::buffer::kMax128> replyBuilder;
-                replyBuilder.appendFormat( "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
-                if ( listObject.size() != count )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const uint32 selected = EditorSceneCommands::selectObjects( listObject );
+                return DevCommandReply::okOrFailureFormat( listObject.size() == count, "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
             }
         };
     } // namespace

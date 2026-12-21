@@ -14,6 +14,8 @@
 #include "Dev/Engine/Automation/AutomationReadSource.h"
 #include "Dev/Engine/Automation/AutomationWatchValue.h"
 
+#include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -80,17 +82,15 @@ namespace sw
             return static_cast<float64>( value.get() );
     }
 
-    /**
-     * @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다.
-     * @details @p TManager 는 넘기지 않는다. 이 헤더는 매니저를 앞 선언만 하므로, 본문이 그 정의를 include 한 .cpp 에서 풀리게 매니저 형식을 템플릿 인자로 미룬다.
-     */
+    /** @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다. */
     template <auto kGetter, typename TManager = GameObjectManager>
     [[nodiscard]] bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
     {
-        using TSubsystem = typename AutomationGetterOwner<decltype( kGetter )>::Type;
-        if ( pManager == nullptr )
+        using TSubsystem                   = typename AutomationGetterOwner<decltype( kGetter )>::Type;
+        const TSubsystem* const pSubsystem = findSceneSubsystem<TSubsystem>( pManager );
+        if ( pSubsystem == nullptr )
             return false;
-        outValue = toWatchNumber( ( pManager->template getSubsystem<TSubsystem>().*kGetter )() );
+        outValue = toWatchNumber( ( pSubsystem->*kGetter )() );
         return true;
     }
 } // namespace sw

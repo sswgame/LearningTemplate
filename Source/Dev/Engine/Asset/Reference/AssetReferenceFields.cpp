@@ -525,6 +525,8 @@ namespace sw
             if ( StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listDeclared.push_back( entry._keyPath );
         }
+        // 파일의 JSON 글마다 찾는 반복 안이라(큰 설정 파일은 글이 수만) 정렬해 이진 탐색으로 찾는다.
+        VectorUtil::sortUnique( listDeclared );
         AssetReferenceFieldsInternal::forEachJSONString( text, [this, text, &listDeclared, &listValue]( string_view keyPath, size_t start, size_t end )
         {
             const string_view value = text.substr( start, end - start );
@@ -539,7 +541,7 @@ namespace sw
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || AssetPaths::startsWithDomain( normalized, _listDomain ) || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
-            const bool        bUndeclared = bPathShape && isField( field ) == false && VectorUtil::contains( listDeclared, keyPath ) == false;
+            const bool        bUndeclared = bPathShape && isField( field ) == false && std::binary_search( listDeclared.begin(), listDeclared.end(), keyPath ) == false;
             if ( bUndeclared )
                 listValue.push_back( AssetUndeclaredValue{ string( keyPath ), string( value ) } );
         } );

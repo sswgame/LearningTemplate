@@ -110,4 +110,14 @@ namespace sw
         ISceneSubsystem( const ISceneSubsystem& )            = delete;
         ISceneSubsystem& operator=( const ISceneSubsystem& ) = delete;
     };
+
+    /**
+     * @brief 씬(@p pManager)의 서브시스템 @p TSubsystem 입니다. 씬이 없으면 nullptr 이고, @p pManager 가 const 면 const 서브시스템입니다 — "씬 없음" 검사를 한 곳에 둔다.
+     * @details 매니저 형식은 템플릿 인자로 미룬다. 이 헤더는 매니저를 앞 선언만 하므로, 본문은 `GameObjectManager` 정의를 include 한 .cpp 에서 풀린다.
+     */
+    template <typename TSubsystem, typename TManager>
+    [[nodiscard]] auto* findSceneSubsystem( TManager* pManager )
+    {
+        return pManager != nullptr ? &pManager->template getSubsystem<TSubsystem>() : nullptr;
+    }
 } // namespace sw

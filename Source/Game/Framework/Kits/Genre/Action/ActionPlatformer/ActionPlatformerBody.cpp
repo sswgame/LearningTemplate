@@ -73,7 +73,7 @@ namespace sw
         _listGrapplePoint.clear();
 
         // `PlatformTileMap::loadFromDetachedText` 와 같은 방식으로 줄을 나눈다(빈 줄과 끝의 CR 을 무시한다).
-        const vector<string_view> listLine = StringUtil::split( text, "\r\n", { ._bDropEmpty = true } );
+        const vector<string_view> listLine = StringUtil::split( text, "\r\n", StringUtil::kSplitDropEmpty );
         vector<int2>              listDirtCell;
         for ( size_t row = 0; row < listLine.size(); ++row )
         {

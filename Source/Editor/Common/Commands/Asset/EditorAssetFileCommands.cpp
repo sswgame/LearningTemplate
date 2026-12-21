@@ -19,7 +19,6 @@
 
 #include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -97,7 +96,7 @@ namespace sw::editor
                 if ( bReadArgument == false || pState == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pState->_bDryRun = bDryRun;
-                return DevCommandFormat::ok( "explorer dry run %#", listArgument[0] );
+                return DevCommandReply::okFormat( "explorer dry run %#", listArgument[0] );
             }
 
             /**
@@ -956,7 +955,7 @@ namespace sw::editor
             return DevCommandRegistrySubsystem::readDiskPathArgument( argument );
         const optional<AbsolutePath> diskPath = findOperationPath( argument );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
-            return DevCommandFormat::fail( "no resource '%#'", argument );
+            return DevCommandFailure::makeFormat( "no resource '%#'", argument );
         return *diskPath;
     }
 

@@ -23,6 +23,22 @@
     #include "Core/Base/PlatformOSHeaders.h"
 
     #include <tracy/TracyC.h>
+
+    // 엔진이 부르는 Tracy C API 함수 목록입니다(함수 표의 칸 · 심볼 찾기 · 주소 잇기 · 전부 찼는지 검사가 이 한 목록을 펼친다).
+    #define SW_TRACY_CLIENT_FUNCTION_LIST( X )                    \
+        X( _pfnConnected, ___tracy_connected )                    \
+        X( _pfnZoneBegin, ___tracy_emit_zone_begin )              \
+        X( _pfnZoneEnd, ___tracy_emit_zone_end )                  \
+        X( _pfnFrameMark, ___tracy_emit_frame_mark )              \
+        X( _pfnPlot, ___tracy_emit_plot )                         \
+        X( _pfnMemoryAllocate, ___tracy_emit_memory_alloc_named ) \
+        X( _pfnMemoryFree, ___tracy_emit_memory_free_named )      \
+        X( _pfnGPUNewContext, ___tracy_emit_gpu_new_context )     \
+        X( _pfnGPUContextName, ___tracy_emit_gpu_context_name )   \
+        X( _pfnGPUTimeSync, ___tracy_emit_gpu_time_sync )         \
+        X( _pfnGPUZoneBegin, ___tracy_emit_gpu_zone_begin )       \
+        X( _pfnGPUTime, ___tracy_emit_gpu_time )                  \
+        X( _pfnGPUZoneEnd, ___tracy_emit_gpu_zone_end )
 #endif
 
 namespace sw
@@ -85,27 +101,19 @@ namespace sw
              */
             struct TracyClientAPI
             {
-                bool                                          _bLoaded{ SW_FALSE }; ///< 모든 칸이 찼다
-                decltype( &___tracy_connected )               _pfnConnected{ nullptr };
-                decltype( &___tracy_emit_zone_begin )         _pfnZoneBegin{ nullptr };
-                decltype( &___tracy_emit_zone_end )           _pfnZoneEnd{ nullptr };
-                decltype( &___tracy_emit_frame_mark )         _pfnFrameMark{ nullptr };
-                decltype( &___tracy_emit_plot )               _pfnPlot{ nullptr };
-                decltype( &___tracy_emit_memory_alloc_named ) _pfnMemoryAllocate{ nullptr };
-                decltype( &___tracy_emit_memory_free_named )  _pfnMemoryFree{ nullptr };
-                decltype( &___tracy_emit_gpu_new_context )    _pfnGPUNewContext{ nullptr };
-                decltype( &___tracy_emit_gpu_context_name )   _pfnGPUContextName{ nullptr };
-                decltype( &___tracy_emit_gpu_time_sync )      _pfnGPUTimeSync{ nullptr };
-                decltype( &___tracy_emit_gpu_zone_begin )     _pfnGPUZoneBegin{ nullptr };
-                decltype( &___tracy_emit_gpu_time )           _pfnGPUTime{ nullptr };
-                decltype( &___tracy_emit_gpu_zone_end )       _pfnGPUZoneEnd{ nullptr };
+                bool _bLoaded{ SW_FALSE }; ///< 모든 칸이 찼다
+    #define SW_TRACY_API_FIELD( Field, Symbol ) decltype( &Symbol ) Field{ nullptr };
+                SW_TRACY_CLIENT_FUNCTION_LIST( SW_TRACY_API_FIELD )
+    #undef SW_TRACY_API_FIELD
 
                 /** @brief 모든 칸이 찼는지 봅니다. */
                 bool hasEveryFunction() const
                 {
-                    return _pfnConnected != nullptr && _pfnZoneBegin != nullptr && _pfnZoneEnd != nullptr && _pfnFrameMark != nullptr && _pfnPlot != nullptr &&
-                           _pfnMemoryAllocate != nullptr && _pfnMemoryFree != nullptr && _pfnGPUNewContext != nullptr && _pfnGPUContextName != nullptr &&
-                           _pfnGPUTimeSync != nullptr && _pfnGPUZoneBegin != nullptr && _pfnGPUTime != nullptr && _pfnGPUZoneEnd != nullptr;
+                    bool bAll = true;
+    #define SW_TRACY_API_CHECK( Field, Symbol ) bAll = bAll && Field != nullptr;
+                    SW_TRACY_CLIENT_FUNCTION_LIST( SW_TRACY_API_CHECK )
+    #undef SW_TRACY_API_CHECK
+                    return bAll;
                 }
             };
 
@@ -135,33 +143,13 @@ namespace sw
                 const DynamicLibraryView client = DynamicLibrary::loadAt( clientText ).leakForProcessLifetime(); // 함수 표가 프로세스 끝까지 쓴다
                 if ( client.isValid() == false )
                     return api;
-                findClientFunction( client, "___tracy_connected", api._pfnConnected );
-                findClientFunction( client, "___tracy_emit_zone_begin", api._pfnZoneBegin );
-                findClientFunction( client, "___tracy_emit_zone_end", api._pfnZoneEnd );
-                findClientFunction( client, "___tracy_emit_frame_mark", api._pfnFrameMark );
-                findClientFunction( client, "___tracy_emit_plot", api._pfnPlot );
-                findClientFunction( client, "___tracy_emit_memory_alloc_named", api._pfnMemoryAllocate );
-                findClientFunction( client, "___tracy_emit_memory_free_named", api._pfnMemoryFree );
-                findClientFunction( client, "___tracy_emit_gpu_new_context", api._pfnGPUNewContext );
-                findClientFunction( client, "___tracy_emit_gpu_context_name", api._pfnGPUContextName );
-                findClientFunction( client, "___tracy_emit_gpu_time_sync", api._pfnGPUTimeSync );
-                findClientFunction( client, "___tracy_emit_gpu_zone_begin", api._pfnGPUZoneBegin );
-                findClientFunction( client, "___tracy_emit_gpu_time", api._pfnGPUTime );
-                findClientFunction( client, "___tracy_emit_gpu_zone_end", api._pfnGPUZoneEnd );
+        #define SW_TRACY_API_FIND( Field, Symbol ) findClientFunction( client, #Symbol, api.Field );
+                SW_TRACY_CLIENT_FUNCTION_LIST( SW_TRACY_API_FIND )
+        #undef SW_TRACY_API_FIND
     #elif defined( SW_PLATFORM_POSIX )
-                api._pfnConnected      = &___tracy_connected;
-                api._pfnZoneBegin      = &___tracy_emit_zone_begin;
-                api._pfnZoneEnd        = &___tracy_emit_zone_end;
-                api._pfnFrameMark      = &___tracy_emit_frame_mark;
-                api._pfnPlot           = &___tracy_emit_plot;
-                api._pfnMemoryAllocate = &___tracy_emit_memory_alloc_named;
-                api._pfnMemoryFree     = &___tracy_emit_memory_free_named;
-                api._pfnGPUNewContext  = &___tracy_emit_gpu_new_context;
-                api._pfnGPUContextName = &___tracy_emit_gpu_context_name;
-                api._pfnGPUTimeSync    = &___tracy_emit_gpu_time_sync;
-                api._pfnGPUZoneBegin   = &___tracy_emit_gpu_zone_begin;
-                api._pfnGPUTime        = &___tracy_emit_gpu_time;
-                api._pfnGPUZoneEnd     = &___tracy_emit_gpu_zone_end;
+        #define SW_TRACY_API_LINK( Field, Symbol ) api.Field = &Symbol;
+                SW_TRACY_CLIENT_FUNCTION_LIST( SW_TRACY_API_LINK )
+        #undef SW_TRACY_API_LINK
     #else
         #error "Unsupported platform"
     #endif
@@ -175,6 +163,16 @@ namespace sw
             {
                 static const TracyClientAPI s_api = loadClientAPI();
                 return s_api;
+            }
+
+            /** @brief GPU 쿼리 @p queryID 의 시각을 Tracy 에 넘깁니다(구간 시작 · 끝이 같다). */
+            static void emitGPUTime( uint32 gpuContext, uint16 queryID, int64 gpuNanos )
+            {
+                ___tracy_gpu_time_data timeData{};
+                timeData.gpuTime = gpuNanos;
+                timeData.queryId = queryID;
+                timeData.context = static_cast<uint8_t>( gpuContext );
+                getClientAPI()._pfnGPUTime( timeData );
             }
 #endif
 
@@ -373,12 +371,7 @@ namespace sw
         beginData.queryId = queryID;
         beginData.context = static_cast<uint8_t>( gpuContext );
         TracyProfilerBackendInternal::getClientAPI()._pfnGPUZoneBegin( beginData );
-
-        ___tracy_gpu_time_data timeData{};
-        timeData.gpuTime = gpuBeginNanos;
-        timeData.queryId = queryID;
-        timeData.context = static_cast<uint8_t>( gpuContext );
-        TracyProfilerBackendInternal::getClientAPI()._pfnGPUTime( timeData );
+        TracyProfilerBackendInternal::emitGPUTime( gpuContext, queryID, gpuBeginNanos );
 #endif
     }
 
@@ -392,12 +385,7 @@ namespace sw
         endData.queryId = queryID;
         endData.context = static_cast<uint8_t>( gpuContext );
         TracyProfilerBackendInternal::getClientAPI()._pfnGPUZoneEnd( endData );
-
-        ___tracy_gpu_time_data timeData{};
-        timeData.gpuTime = gpuEndNanos;
-        timeData.queryId = queryID;
-        timeData.context = static_cast<uint8_t>( gpuContext );
-        TracyProfilerBackendInternal::getClientAPI()._pfnGPUTime( timeData );
+        TracyProfilerBackendInternal::emitGPUTime( gpuContext, queryID, gpuEndNanos );
         _gpuZoneCount.fetch_add( 1, std::memory_order_relaxed );
 #endif
     }

@@ -9,7 +9,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -219,7 +218,7 @@ namespace sw::editor
             if ( bInvalidStepArguments )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
-            return DevCommandFormat::ok( "step %#", frameCount );
+            return DevCommandReply::okFormat( "step %#", frameCount );
         }
     };
 

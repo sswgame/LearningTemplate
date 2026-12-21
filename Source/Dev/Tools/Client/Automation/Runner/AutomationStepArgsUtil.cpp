@@ -14,6 +14,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct AutomationStepArgsUtilInternal
+        {
+            /** @brief 단계 속성 @p name 의 값 @p value 가 틀렸다는 오류입니다(대상이 `이름=값` 꼴이다). */
+            static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorKind::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
+        };
+    } // namespace
+
     expected<bool> AutomationStepArgsUtil::matchesIncrease( const AutomationStep& step, float64 value, const string* pStoredText )
     {
         float64 remembered = 0.0;
@@ -37,7 +46,7 @@ namespace sw
             inoutValue = value;
             return {};
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", name }.appendDetail( "=" ).appendDetail( *pValue ) );
+        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", name, *pValue ) );
     }
 
     expected<void> AutomationStepArgsUtil::readDuration( const AutomationStep& step, string_view name, const int64 unitNanoseconds, Duration& inoutValue )
@@ -48,7 +57,7 @@ namespace sw
         float64 value = 0.0;
         if ( StringUtil::parseDouble( string_view{ *pValue }, value ) && Duration::fromKeyUnit( value, unitNanoseconds, inoutValue ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "must be a duration in range", name }.appendDetail( "=" ).appendDetail( *pValue ) );
+        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a duration in range", name, *pValue ) );
     }
 
     expected<void> AutomationStepArgsUtil::readUint( const AutomationStep& step, string_view name, uint32& inoutValue )
@@ -62,7 +71,7 @@ namespace sw
             inoutValue = static_cast<uint32>( value );
             return {};
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "must be a non-negative integer", name }.appendDetail( "=" ).appendDetail( *pValue ) );
+        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a non-negative integer", name, *pValue ) );
     }
 
     expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationStep& step )
@@ -106,7 +115,6 @@ namespace sw
 
     expected<AutomationStepArgsUtil::NumberComparison> AutomationStepArgsUtil::parseNumberComparison( const AutomationStep& step, float32 nearTolerance )
     {
-        static_assert( static_cast<uint8>( WatchRule::AtMost ) == static_cast<uint8>( NumberRule::AtMost ), "the first four WatchRule values are the NumberRule values" );
         const expected<WatchComparison> found = findWatchComparison( step );
         if ( found.has_value() == false )
             return unexpected( found.error() );
@@ -114,13 +122,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "needs one of equals · near · atLeast · atMost" } );
         NumberComparison comparison;
         comparison._tolerance = nearTolerance;
-        comparison._rule      = static_cast<NumberRule>( found->_rule );
+        comparison._rule      = found->_rule;
         comparison._text      = *found->_pOperand;
         if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
-        {
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] }.appendDetail( "=" ).appendDetail(
-                comparison._text ) );
-        }
+            return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )], comparison._text ) );
         const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
         if ( read.has_value() == false )
             return unexpected( read.error() );
@@ -129,7 +134,7 @@ namespace sw
 
     void AutomationStepArgsUtil::writeNumberRule( const NumberComparison& comparison, string& outRule )
     {
-        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // NumberRule 차례
+        static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // WatchRule 앞 넷의 차례
         StringBuilder<constant::buffer::kMax256> rule;
         rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
         outRule = rule.toString();
@@ -140,14 +145,22 @@ namespace sw
         const float64 expected = comparison._expected;
         switch ( comparison._rule )
         {
-            case NumberRule::Equals:
+            case WatchRule::Equals:
                 return value == expected;
-            case NumberRule::Near:
+            case WatchRule::Near:
                 return MathUtil::abs( value - expected ) <= static_cast<float64>( comparison._tolerance );
-            case NumberRule::AtLeast:
+            case WatchRule::AtLeast:
                 return value >= expected;
-            case NumberRule::AtMost:
+            case WatchRule::AtMost:
                 return value <= expected;
+            case WatchRule::Is:
+            case WatchRule::IsAsset:
+            case WatchRule::IsOneOf:
+            case WatchRule::SameAs:
+            case WatchRule::DiffersFrom:
+            case WatchRule::OppositeOf:
+            case WatchRule::IncreaseBy:
+                return false; // 수 비교가 아니다(parseNumberComparison 이 걸러 여기 오지 않는다)
         }
         return false;
     }

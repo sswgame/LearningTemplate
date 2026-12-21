@@ -144,6 +144,14 @@ namespace sw
                 return false;
             }
 
+            /** @brief 쿠킹 스테이징 폴더(`-cooked-dir`)입니다. 주지 않으면 빈 경로입니다. */
+            static AbsolutePath readCookedDir( const CommandLine& commandLine )
+            {
+                AbsolutePath cookedDir;
+                commandLine.overrideIfGiven( DevToolsArguments::kCookedDir, cookedDir );
+                return cookedDir;
+            }
+
             /** @brief 셰이더 쿠킹 창구입니다(렌더러). 렌더러를 짓지 않는 구성(전용 서버)에서 셰이더 작업을 청했으면 오류를 남기고 nullptr 입니다. */
             static IShaderCookProvider* requireShaderCookProvider( const utf8* pTask )
             {
@@ -286,8 +294,7 @@ namespace sw
             static bool runCookShadersTask( CommandletContext& context )
             {
                 const CommandLine& commandLine = context._commandLine;
-                AbsolutePath       cookedDir;
-                commandLine.overrideIfGiven( DevToolsArguments::kCookedDir, cookedDir );
+                const AbsolutePath cookedDir   = readCookedDir( commandLine );
                 // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 지난 실행의 요청 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
                 AbsolutePath requestDir;
                 if ( commandLine.getArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
@@ -326,8 +333,7 @@ namespace sw
             static bool runVerifyShadersTask( CommandletContext& context )
             {
                 const CommandLine& commandLine = context._commandLine;
-                AbsolutePath       cookedDir;
-                commandLine.overrideIfGiven( DevToolsArguments::kCookedDir, cookedDir );
+                const AbsolutePath cookedDir   = readCookedDir( commandLine );
                 // 굽기와 같은 규칙 — 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 모든 백엔드를 본다(그 형식만 구운 폴더를 다른 형식으로 판정하지 않는다).
                 vector<RHIBackend>         listFormat;
                 const bool                 bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
@@ -354,8 +360,7 @@ namespace sw
                 const bool         bCookPacks  = commandLine.isFlagGiven( DevToolsArguments::kCookPacks );
                 const bool         bCookAll    = commandLine.isFlagGiven( DevToolsArguments::kCookAll );
                 const bool         bCookScenes = commandLine.isFlagGiven( DevToolsArguments::kCookScenes );
-                AbsolutePath       cookedDir;
-                commandLine.overrideIfGiven( DevToolsArguments::kCookedDir, cookedDir );
+                const AbsolutePath cookedDir   = readCookedDir( commandLine );
                 if ( cookedDir.empty() )
                 {
                     SW_LOG_ERROR_ID( "Headless.CookingNeedsCookedDir", "Cooking needs -cooked-dir=<folder> (the staging folder of cooked scenes and prefabs)" );

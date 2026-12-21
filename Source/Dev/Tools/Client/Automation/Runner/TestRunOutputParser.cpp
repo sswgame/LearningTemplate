@@ -4,6 +4,7 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Log/ParsedLogLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -54,17 +55,16 @@ namespace sw
             }
 
             /** @brief 같은 반복의 같은 이름 줄을 찾고 없으면 더합니다. */
-            static TestRunCaseResult& getOrCreateResult( vector<TestRunCaseResult>& inoutListResult, const string& name, uint32 iteration )
+            static TestRunCaseResult& getOrCreateResult( vector<TestRunCaseResult>& inoutListResult, unordered_map<string, size_t>& inoutMapIndex, const string& name, uint32 iteration )
             {
-                for ( TestRunCaseResult& result : inoutListResult )
-                {
-                    if ( result._name == name && result._iteration == iteration )
-                        return result;
-                }
+                // 전체 단위 테스트 출력은 케이스가 수천이라 줄마다 결과 목록을 선형으로 찾으면 케이스 수의 제곱이다 — 반복마다 이름 → 자리 표로 찾는다.
+                const auto [itIndex, bAdded] = inoutMapIndex.try_emplace( name, inoutListResult.size() );
+                if ( bAdded == false )
+                    return inoutListResult[itIndex->second];
                 TestRunCaseResult result;
                 result._name      = name;
                 result._iteration = iteration;
-                inoutListResult.push_back( result );
+                inoutListResult.push_back( std::move( result ) );
                 return inoutListResult.back();
             }
         };
@@ -93,6 +93,8 @@ namespace sw
     {
         outListResult.clear();
         uint32 iteration = 1;
+
+        unordered_map<uint32, unordered_map<string, size_t>> mapIndexByIteration;
         for ( const string& rawLine : listLine )
         {
             const string_view line = StringUtil::trim( rawLine );
@@ -138,7 +140,7 @@ namespace sw
             // 요약 블록의 FAILED 줄("[  FAILED  ] 3 tests, listed below:")은 케이스 이름이 아니다.
             if ( TestRunOutputParserInternal::isCaseName( name ) == false )
                 continue;
-            TestRunCaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outListResult, name, iteration );
+            TestRunCaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outListResult, mapIndexByIteration[iteration], name, iteration );
             // 실패가 한 번 적힌 케이스는 뒤의 요약 줄이 OK 로 덮지 않는다(같은 반복 안에서는 끝 줄이 하나다).
             if ( result._state != TestRunCaseState::Failed )
                 result._state = state;
@@ -155,28 +157,16 @@ namespace sw
 
     vector<string> TestRunOutputParser::makeScenarioArguments( string_view scenarioPath, string_view backendFlag )
     {
-        StringBuilder<constant::buffer::kMax256> argumentBuilder;
-        argumentBuilder.appendFormat( "/%#", scenarioPath );
-        const bool     bEditor = argumentBuilder.view().find( "/automation/editor/" ) != string_view::npos;
+        StringBuilder<constant::buffer::kMax256> rooted;
+        rooted.appendFormat( "/%#", scenarioPath );
+        const bool     bEditor = rooted.view().find( "/automation/editor/" ) != string_view::npos;
         vector<string> listArgument;
         if ( backendFlag.empty() == false )
-        {
-            argumentBuilder.clear();
-            argumentBuilder.appendFormat( "-%#", backendFlag );
-            listArgument.push_back( argumentBuilder.toString() );
-        }
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", backendFlag );
         if ( bEditor )
-        {
-            argumentBuilder.clear();
-            argumentBuilder.appendFormat( "-%#", EngineDevArguments::kEnableEditor._pSpelling );
-            listArgument.push_back( argumentBuilder.toString() );
-        }
-        argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
-        listArgument.push_back( argumentBuilder.toString() );
-        argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-        listArgument.push_back( argumentBuilder.toString() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", EngineDevArguments::kEnableEditor._pSpelling );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
         return listArgument;
     }
 

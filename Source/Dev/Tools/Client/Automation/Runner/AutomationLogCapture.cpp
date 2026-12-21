@@ -100,9 +100,7 @@ namespace sw
         if ( _droppedLineCount > 0 )
         {
             // 상한 뒤의 줄은 보지 못했다. 그 안에 처리하지 않은 경고 · 오류가 있을 수 있으니 통과로 치지 않는다.
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
-            result._listUnhandled.emplace_back( line.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( result._listUnhandled, "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
         }
         return result;
     }
@@ -138,18 +136,19 @@ namespace sw
         const bool bWarningOrError = entry._level == LogLevel::Warning || entry._level == LogLevel::Error;
         if ( bRunnerLine == false && bWarningOrError )
             (void)_warningErrorCount.fetch_add( 1, std::memory_order_relaxed ); // 진행 표시용 수 — 판정은 끝의 로그 게이트(`evaluateLines`)가 한다
+        // 글 복사는 잠금 밖에서 한다 — 모든 스레드의 로그가 이 잠금을 지나므로 잠금 안은 순번 조회와 넣기만 둔다.
+        AutomationLogLine line{};
+        line._message     = entry._message;
+        line._id          = entry._pID != nullptr ? entry._pID : "";
+        line._level       = entry._level;
+        line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
         ScopedLock<mutex> lock{ _mutex };
         if ( _listLogLine.size() >= _maxLogLine )
         {
             ++_droppedLineCount; // 버린 줄은 판정하지 못했다 — `evaluateLines` 가 게이트를 지운다
             return;
         }
-        AutomationLogLine line{};
-        line._message     = entry._message;
-        line._id          = entry._pID != nullptr ? entry._pID : "";
-        line._level       = entry._level;
-        line._frameIndex  = findFrameIndex( entry._metadata._sequence );
-        line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
+        line._frameIndex = findFrameIndex( entry._metadata._sequence );
         _listLogLine.push_back( std::move( line ) );
     }
 } // namespace sw

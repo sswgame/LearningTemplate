@@ -7,6 +7,7 @@
  *          쓰는 명령만 그 기능의 `.cpp` 에 남는다 — 명령 하나 때문에 공개 API 를 늘리지 않는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -16,6 +17,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/StaticRegistrar.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -40,8 +42,20 @@ namespace sw
         static unexpected<DevCommandFailure> invalidArguments() { return unexpected<DevCommandFailure>( DevCommandFailure{} ); }
         /** @brief 일을 못 했다. @p reason 이 비면 `invalidArguments` 와 같다(인자 도우미가 까닭을 적지 않은 경우). */
         static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
+        /** @brief 아래 단계가 낸 실패를 그대로 올린다(`make( failure._reason )` 로 풀었다 다시 싸지 않는다). 인자가 잘못됐다는 뜻(빈 까닭)도 그대로 간다. */
+        static unexpected<DevCommandFailure> make( const DevCommandFailure& failure ) { return unexpected<DevCommandFailure>( failure ); }
         /** @brief 일을 못 했다. 까닭은 @p error 의 글(`toString`)이다. 정의는 .cpp(서식 헤더를 이 헤더에 끌어오지 않는다). */
         SW_DEV_ENGINE_API static unexpected<DevCommandFailure> make( const Error& error );
+        /** @brief 활성 씬이 없다. 씬을 읽는 명령이 모두 이 한 문구로 실패한다(어느 명령인지는 호출 쪽 답이 이미 안다). 이 헤더는 서브시스템 접근을 끌어오지 않으므로 찾는 쪽이 `engine::findActiveObjectManager` 로 널을 본다. */
+        static unexpected<DevCommandFailure> noActiveScene() { return make( "no active scene" ); }
+        /** @brief `make` 의 서식판입니다(`%#`). 까닭 글을 짓는 StringBuilder 를 명령마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
+        template <typename... Args>
+        static unexpected<DevCommandFailure> makeFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            return make( text.view() );
+        }
     };
 
     /**
@@ -59,6 +73,32 @@ namespace sw
             DevCommandReply reply;
             reply._text = std::move( text );
             return reply;
+        }
+
+        /** @brief `ok` 의 서식판입니다(`%#`). 답 글을 짓는 StringBuilder 를 명령마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
+        template <typename... Args>
+        [[nodiscard]] static DevCommandReply okFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            return ok( text.toString() );
+        }
+
+        /** @brief 같은 글이 성공 답이거나 실패 까닭인 명령용입니다. @p bSucceeded 면 `ok`, 아니면 `DevCommandFailure::make` 와 같다(글을 로그에도 남기거나 반복으로 지어 서식 한 번으로 못 쓸 때). */
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> okOrFailure( bool bSucceeded, string_view text )
+        {
+            if ( bSucceeded )
+                return ok( string( text ) );
+            return DevCommandFailure::make( text );
+        }
+
+        /** @brief `okOrFailure` 의 서식판입니다(`%#`). */
+        template <typename... Args>
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> okOrFailureFormat( bool bSucceeded, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            return okOrFailure( bSucceeded, text.view() );
         }
 
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */

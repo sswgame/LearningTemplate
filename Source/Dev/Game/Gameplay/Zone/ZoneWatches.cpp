@@ -85,7 +85,7 @@ namespace sw
             [[nodiscard]] static bool tryGetValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
-                if ( pTarget == nullptr || query._pManager == nullptr )
+                if ( pTarget == nullptr ) // 대상을 찾았으면 씬이 있다(`AutomationWatchQuery::make`)
                     return false;
                 float32 probe = 0.0f;
                 if ( tryGetSampleValue( ZoneSample{}, query._key, probe ) == false )
@@ -108,7 +108,7 @@ namespace sw
             [[nodiscard]] static bool tryGetSources( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
-                if ( pTarget == nullptr || query._pManager == nullptr )
+                if ( pTarget == nullptr )
                     return false;
                 vector<string> listName;
                 forEachZone( *query._pManager, *pTarget, [&listName]( const hashed_string& source, const ZoneSample& /*sample*/ )

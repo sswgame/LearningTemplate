@@ -59,10 +59,8 @@ namespace sw::editor
                     history.update( *pSession, MonotonicClock::now() );
                     return false; // 시한까지 모은다
                 } );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "netplay profile has %# sample(s) from %# process(es), peak sent %# B/s", history.computeSampleCount(), history.getTrackCount(),
-                                          static_cast<int64>( history.computePeak( EditorNetProfilerChannel::SentBytesPerSecond ) ) );
-                return DevCommandReply::ok( textBuilder.toString() );
+                return DevCommandReply::okFormat( "netplay profile has %# sample(s) from %# process(es), peak sent %# B/s", history.computeSampleCount(), history.getTrackCount(),
+                                                  static_cast<int64>( history.computePeak( EditorNetProfilerChannel::SentBytesPerSecond ) ) );
             }
         };
     } // namespace

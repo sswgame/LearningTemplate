@@ -136,17 +136,13 @@ namespace sw::editor
                     {
                         if ( pSession->requestObjectHashes( 1, serverTick ) == false )
                             return DevCommandFailure::make( "netplay sync objects client could not ask the client (its process is gone)" );
-                        StringBuilder<constant::buffer::kMax256> reply;
-                        reply.appendFormat( "asked %# for its object hashes at tick %# - wait until Editor.NetPlayObjectHashReports changes, then run this again", status._label, serverTick );
-                        return DevCommandReply::ok( reply.toString() );
+                        return DevCommandReply::okFormat( "asked %# for its object hashes at tick %# - wait until Editor.NetPlayObjectHashReports changes, then run this again", status._label, serverTick );
                     }
                     bDone = compare.compareObjects( serverTick, listServer, status._objectHashTick, status._listObjectHash );
                 }
                 if ( bDone == false )
                     return DevCommandFailure::make( compare.getLastError() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "netplay sync objects tick %#: %# differing object(s)", compare.getObjectTick(), compare.getDifferingObjects().size() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "netplay sync objects tick %#: %# differing object(s)", compare.getObjectTick(), compare.getDifferingObjects().size() );
             }
 
             /**
@@ -162,9 +158,7 @@ namespace sw::editor
                     EditorStateHashCompare& channelCompare = getCompare();
                     if ( channelCompare.setHashChannel( listArgument[1] ) == false )
                         return DevCommandFailure::make( channelCompare.getLastError() );
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
-                    return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::okFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
                 }
                 const bool bSave    = listArgument[0] == "save";
                 const bool bCompare = listArgument[0] == "compare";
@@ -172,7 +166,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readFilePath.has_value() == false )
-                    return DevCommandFailure::make( readFilePath.error()._reason );
+                    return DevCommandFailure::make( readFilePath.error() );
                 const AbsolutePath&     filePath = *readFilePath;
                 EditorStateHashCompare& compare  = getCompare();
                 const expected<void>    loaded   = loadSessionServer( 0 );
@@ -180,20 +174,13 @@ namespace sw::editor
                     return DevCommandFailure::make( loaded.error() );
                 if ( bSave )
                 {
-                    StringBuilder<constant::buffer::kMax512> replyBuilder;
                     if ( compare.saveToFile( 0, filePath ) == false )
-                    {
-                        replyBuilder.appendFormat( "netplay sync could not write %#", filePath.str() );
-                        return DevCommandFailure::make( replyBuilder.view() );
-                    }
-                    replyBuilder.appendFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._listSample.size(), filePath.str() );
-                    return DevCommandReply::ok( replyBuilder.toString() );
+                        return DevCommandFailure::makeFormat( "netplay sync could not write %#", filePath.str() );
+                    return DevCommandReply::okFormat( "netplay sync saved %# tick(s) to %#", compare.getSource( 0 )._listSample.size(), filePath.str() );
                 }
                 if ( compare.loadFromFile( 1, filePath ) == false || compare.compare() == false )
                     return DevCommandFailure::make( compare.getLastError() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "netplay sync %#", describeComparison( compare.getComparison() ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "netplay sync %#", describeComparison( compare.getComparison() ) );
             }
         };
     } // namespace

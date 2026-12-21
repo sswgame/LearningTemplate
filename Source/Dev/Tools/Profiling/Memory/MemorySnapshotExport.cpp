@@ -58,12 +58,8 @@ namespace sw
                     outListHeader.push_back( column._pName );
                     return;
                 }
-                StringBuilder<constant::buffer::kMax128> header;
-                header.appendFormat( "%# (bytes)", column._pName );
-                outListHeader.push_back( header.toString() );
-                header.clear();
-                header.appendFormat( "%# (MB)", column._pName );
-                outListHeader.push_back( header.toString() );
+                StringBuilder<constant::buffer::kMax128>::emplaceFormatTo( outListHeader, "%# (bytes)", column._pName );
+                StringBuilder<constant::buffer::kMax128>::emplaceFormatTo( outListHeader, "%# (MB)", column._pName );
             }
 
             static void appendNamedRow( CSVTable& outTable, string_view name, string value )
@@ -121,11 +117,7 @@ namespace sw
     {
         const bool bBadFolder = _exportFolder.empty() || _exportFolder.find_first_of( "/\\:" ) != string::npos || _exportFolder == ".." || _exportFolder == ".";
         if ( bBadFolder )
-        {
             context.addError( "MemorySnapshotPolicy.Invalid", "_exportFolder must be one folder name" );
-            return;
-        }
-        return;
     }
 
     string MemorySnapshotExport::formatMegabytes( float64 bytes )
@@ -171,17 +163,9 @@ namespace sw
         const string sizeName{ schema._pColumn[schema._sizeColumn]._pName };
         for ( const utf8* pSide : { "Before", "After", "Delta" } )
         {
-            StringBuilder<constant::buffer::kMax128> header;
-            header.appendFormat( "%# %#", sizeName, pSide );
+            StringBuilder<constant::buffer::kMax128>::emplaceFormatTo( table._listHeader, "%# %#%#", sizeName, pSide, bBytes ? " (bytes)" : "" );
             if ( bBytes )
-                header.append( " (bytes)" );
-            table._listHeader.push_back( header.toString() );
-            if ( bBytes )
-            {
-                header.clear();
-                header.appendFormat( "%# %# (MB)", sizeName, pSide );
-                table._listHeader.push_back( header.toString() );
-            }
+                StringBuilder<constant::buffer::kMax128>::emplaceFormatTo( table._listHeader, "%# %# (MB)", sizeName, pSide );
         }
         table._listHeader.push_back( "Status" );
 

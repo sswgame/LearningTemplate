@@ -66,7 +66,12 @@ namespace sw
         result._eventCount = static_cast<uint32>( _listEventQueue.size() );
         if ( result._eventCount > 0 )
         {
-            outListEvent.insert( outListEvent.end(), _listEventQueue.begin(), _listEventQueue.end() );
+            // 큐는 비우므로 사건의 글(폴더 · 이름)을 복사하지 않고 옮긴다.
+            outListEvent.reserve( outListEvent.size() + _listEventQueue.size() );
+            for ( FileChangeEvent& queued : _listEventQueue )
+            {
+                outListEvent.push_back( std::move( queued ) );
+            }
             _listEventQueue.clear();
         }
 

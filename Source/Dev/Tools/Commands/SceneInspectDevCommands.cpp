@@ -3,7 +3,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -43,7 +42,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 vector<GameObject*> listObject;
                 pManager->getAllGameObjects( key, listObject );
                 VectorUtil::sort( listObject, []( const GameObject* pLeft, const GameObject* pRight )
@@ -141,9 +140,7 @@ namespace sw
                     pScene->setLocalPosition( position );
                 else
                     pScene->setWorldPosition( position );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "%# %#", pVerb, listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "%# %#", pVerb, listArgument[0] );
             }
 
             /** @brief `teleport` — 월드 자리로 순간이동합니다. 속도는 잇는다(`TeleportType::TeleportPhysics`). */
@@ -182,13 +179,11 @@ namespace sw
                 const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
                 if ( scene.has_value() == false )
                     return unexpected<DevCommandFailure>( scene.error() );
-                SceneComponent* const                    pScene = *scene;
-                StringBuilder<constant::buffer::kMax256> reply;
-                float3                                   rotation = pScene->getLocalRotation();
+                SceneComponent* const pScene   = *scene;
+                float3                rotation = pScene->getLocalRotation();
                 rotation._y += degrees * MathUtil::kDegreeToRadian;
                 pScene->setLocalRotation( rotation );
-                reply.appendFormat( "turned %#", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "turned %#", listArgument[0] );
             }
 
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
@@ -200,10 +195,8 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                StringBuilder<constant::buffer::kMax256> reply;
                 ( *found )->setActive( bActive );
-                reply.appendFormat( "%#%#", bActive ? "activated " : "deactivated ", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "%#%#", bActive ? "activated " : "deactivated ", listArgument[0] );
             }
 
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
@@ -212,17 +205,12 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                GameObject* const                        pObject  = *found;
-                GameObjectManager* const                 pManager = pObject->getMutableManager();
-                StringBuilder<constant::buffer::kMax256> reply;
+                GameObject* const        pObject  = *found;
+                GameObjectManager* const pManager = pObject->getMutableManager();
                 if ( pManager == nullptr )
-                {
-                    reply.appendFormat( "'%#' has no manager", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "'%#' has no manager", listArgument[0] );
                 pManager->destroyGameObject( pObject );
-                reply.appendFormat( "destroyed %#", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "destroyed %#", listArgument[0] );
             }
         };
     } // namespace

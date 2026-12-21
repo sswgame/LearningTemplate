@@ -334,11 +334,7 @@ namespace sw
              */
             void updateBindlessStorm( IRHIDevice& device )
             {
-                for ( const RHITextureSRVIndex index : _listStormIndex )
-                {
-                    device.unregisterBindlessTexture( index );
-                }
-                _listStormIndex.clear();
+                unregisterStormIndices( &device );
                 if ( gv_stressTestBindlessChurn <= 0 )
                 {
                     _stormTexture.release( &device );
@@ -366,8 +362,8 @@ namespace sw
                 SW_PROFILE_COUNT( "RT.Bindless.stormRegistered", _listStormIndex.size() );
             }
 
-            /** @brief 폭주 번호와 텍스처를 놓습니다. 여러 번 불러도 된다. */
-            void releaseBindlessStorm( IRHIDevice* pDevice )
+            /** @brief 쥔 폭주 번호를 모두 놓고 목록을 비웁니다. @p pDevice 가 없으면 목록만 비운다. */
+            void unregisterStormIndices( IRHIDevice* pDevice )
             {
                 if ( pDevice != nullptr )
                 {
@@ -377,6 +373,12 @@ namespace sw
                     }
                 }
                 _listStormIndex.clear();
+            }
+
+            /** @brief 폭주 번호와 텍스처를 놓습니다. 여러 번 불러도 된다. */
+            void releaseBindlessStorm( IRHIDevice* pDevice )
+            {
+                unregisterStormIndices( pDevice );
                 _stormTexture.release( pDevice ); // 텍스처 해제가 남은 번호도 모두 놓는다
             }
 

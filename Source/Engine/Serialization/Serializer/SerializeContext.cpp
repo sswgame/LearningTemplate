@@ -435,7 +435,7 @@ namespace sw
                 // 칸 수가 정확히 kCount 가 아니면(남거나 모자라면) 거절한다.
                 // 쉼표가 있으면 쉼표로만 가른다 — 빈 칸(`1,2,3,`)은 칸 수 오류다. 쉼표가 없으면 공백으로 가른다.
                 const bool                bComma    = stringView.find( ',' ) != string_view::npos;
-                const vector<string_view> listToken = bComma ? StringUtil::split( stringView, "," ) : StringUtil::split( stringView, " ", { ._bTrim = true, ._bDropEmpty = true } );
+                const vector<string_view> listToken = bComma ? StringUtil::split( stringView, "," ) : StringUtil::split( stringView, " ", StringUtil::kSplitTrimDropEmpty );
                 if ( listToken.size() != static_cast<size_t>( kCount ) )
                     return false;
                 TElement arrParsed[kCount]{};

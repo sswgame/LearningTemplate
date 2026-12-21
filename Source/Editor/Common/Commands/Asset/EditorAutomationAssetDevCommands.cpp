@@ -17,7 +17,6 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationScratch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
@@ -96,14 +95,14 @@ namespace sw::editor
                     return unexpected( absolutePath.error() );
                 expected<FileWriteTarget> target = FileWriteTarget::open( *absolutePath );
                 if ( target.has_value() == false )
-                    return DevCommandFormat::fail( "the temp asset path cannot be written: '%#' - %#", absolutePath->str(), target.error() );
+                    return DevCommandFailure::makeFormat( "the temp asset path cannot be written: '%#' - %#", absolutePath->str(), target.error() );
                 // 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다 — 실제 자리로도 가둔다.
                 if ( target->isUnder( makeAutomationOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
-                    return DevCommandFormat::fail( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
+                    return DevCommandFailure::makeFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
                 // 막는 판정도 실제 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
                 const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
                 if ( contentRoot.empty() == false && target->canReach( contentRoot, RootInclusion::IncludeRoot ) )
-                    return DevCommandFormat::fail( "temp assets must not be in the content tree: '%#'", absolutePath->str() );
+                    return DevCommandFailure::makeFormat( "temp assets must not be in the content tree: '%#'", absolutePath->str() );
                 return std::move( *target );
             }
 
@@ -112,15 +111,15 @@ namespace sw::editor
             {
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( FileUtil::removeFile( *target ).has_value() == false ) // 판정한 그 폴더 핸들 기준으로 지운다
-                    return DevCommandFormat::fail( "could not remove the old temp asset '%#'", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "could not remove the old temp asset '%#'", absolutePath.str() );
                 (void)FileUtil::ensureFolderExists( absolutePath.getParent() ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
                 if ( EditorAssetCommands::openPath( absolutePath.str() ) == false )
-                    return DevCommandFormat::fail( "no editor opens '%#'", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "no editor opens '%#'", absolutePath.str() );
                 getEditorState<TempAssetState>()._lastPath = absolutePath;
-                return DevCommandFormat::ok( "opening %#", absolutePath.str() );
+                return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
             }
 
             /**
@@ -132,15 +131,15 @@ namespace sw::editor
             {
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
-                    return DevCommandFormat::fail( "asset.openScratch takes one asset id under %#/", getScratchDomain() );
+                    return DevCommandFailure::makeFormat( "asset.openScratch takes one asset id under %#/", getScratchDomain() );
                 const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 const string             absolutePath = scratchPath.has_value() ? scratchPath->str() : string{};
                 if ( absolutePath.empty() )
-                    return DevCommandFormat::fail( "no scratch asset '%#' (does the scenario declare <Scratch>?)", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "no scratch asset '%#' (does the scenario declare <Scratch>?)", listArgument[0] );
                 // 콘텐츠 브라우저 · Quick Open 과 같게 에셋 id 로 연다(`openPath` 의 인자는 id 다).
                 if ( EditorAssetCommands::openPath( listArgument[0] ) == false )
-                    return DevCommandFormat::fail( "no editor opens '%#'", listArgument[0] );
-                return DevCommandFormat::ok( "opening %#", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "no editor opens '%#'", listArgument[0] );
+                return DevCommandReply::okFormat( "opening %#", listArgument[0] );
             }
 
             /**
@@ -151,14 +150,14 @@ namespace sw::editor
             {
                 const bool bScratchPair = isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
                 if ( bScratchPair == false )
-                    return DevCommandFormat::fail( "asset.overwriteScratch takes two asset ids under %#/ (source, target)", getScratchDomain() );
+                    return DevCommandFailure::makeFormat( "asset.overwriteScratch takes two asset ids under %#/ (source, target)", getScratchDomain() );
                 const AssetPaths&        assetPaths = editor::getSubsystem<AssetPaths>();
                 const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
                 const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[1] ).str() );
                 string                   text;
                 const bool               bSourceRead = sourcePath.has_value() && targetPath.has_value() && FileUtil::readTextFile( *sourcePath, text ).has_value();
                 if ( bSourceRead == false )
-                    return DevCommandFormat::fail( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
+                    return DevCommandFailure::makeFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
                 // 덮어써도 대상의 정체성은 그대로다(편집 저장처럼) — 원본의 GUID 머리까지 옮기면 대상을 GUID 로 가리키던 참조가 끊긴다.
                 string      targetText;
                 AssetWriter writer;
@@ -167,12 +166,12 @@ namespace sw::editor
                     const AssetGUIDHeader identity     = AssetGUIDHeader::read( targetText );
                     optional<string>      withIdentity = identity._state == AssetGUIDHeaderState::Found ? AssetGUIDHeader::write( text, *identity._guid ) : optional<string>{ text };
                     if ( withIdentity.has_value() == false )
-                        return DevCommandFormat::fail( "'%#' has an unclosed XML declaration - nothing was written", listArgument[0] );
+                        return DevCommandFailure::makeFormat( "'%#' has an unclosed XML declaration - nothing was written", listArgument[0] );
                     text = std::move( *withIdentity );
                 }
                 if ( writer.writeText( *targetPath, text ) != AssetWriteResult::Written )
-                    return DevCommandFormat::fail( "could not write '%#'", targetPath->str() );
-                return DevCommandFormat::ok( "overwrote %# with %#", listArgument[1], listArgument[0] );
+                    return DevCommandFailure::makeFormat( "could not write '%#'", targetPath->str() );
+                return DevCommandReply::okFormat( "overwrote %# with %#", listArgument[1], listArgument[0] );
             }
 
             /** @brief `scratch/` 아래 id 하나를 받아 그 사본 파일의 글을 읽습니다. id 가 틀렸거나 파일이 없으면 그 까닭입니다. */
@@ -195,7 +194,7 @@ namespace sw::editor
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
                 getEditorState<ScratchSnapshotState>()._mapTextByID.insert_or_assign( listArgument[0], std::move( *text ) );
-                return DevCommandFormat::ok( "snapshot of %#", listArgument[0] );
+                return DevCommandReply::okFormat( "snapshot of %#", listArgument[0] );
             }
 
             /**
@@ -210,10 +209,10 @@ namespace sw::editor
                 const unordered_map<string, string>& mapSnapshot = getEditorState<ScratchSnapshotState>()._mapTextByID;
                 const auto                           iter        = mapSnapshot.find( listArgument[0] );
                 if ( iter == mapSnapshot.end() )
-                    return DevCommandFormat::fail( "no snapshot of '%#' - run asset.snapshotScratch first", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "no snapshot of '%#' - run asset.snapshotScratch first", listArgument[0] );
                 if ( iter->second != *text )
-                    return DevCommandFormat::fail( "'%#' changed after save, reload and save again - loading drops or alters what saving wrote", listArgument[0] );
-                return DevCommandFormat::ok( "%# is unchanged", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "'%#' changed after save, reload and save again - loading drops or alters what saving wrote", listArgument[0] );
+                return DevCommandReply::okFormat( "%# is unchanged", listArgument[0] );
             }
 
             /**
@@ -224,11 +223,11 @@ namespace sw::editor
             {
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( listArgument[0] );
                 if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
-                    return DevCommandFormat::fail( "'%#' is not an asset file", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "'%#' is not an asset file", listArgument[0] );
                 EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
                 selection.clearObjectSelection();
                 selection.selectAsset( listArgument[0] );
-                return DevCommandFormat::ok( "selected %#", listArgument[0] );
+                return DevCommandReply::okFormat( "selected %#", listArgument[0] );
             }
 
             /** @brief `scratch/` 아래 id 하나를 받아 그 사본 파일이 없으면 성공입니다 — 옮긴 뒤 저장이 옛 자리에 파일을 되살리지 않았는지 본다(감사 P0-4). */
@@ -236,10 +235,10 @@ namespace sw::editor
             {
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
-                    return DevCommandFormat::fail( "asset.expectScratchMissing takes one asset id under %#/", getScratchDomain() );
+                    return DevCommandFailure::makeFormat( "asset.expectScratchMissing takes one asset id under %#/", getScratchDomain() );
                 if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() ).has_value() )
-                    return DevCommandFormat::fail( "'%#' exists - a save wrote to the old place", listArgument[0] );
-                return DevCommandFormat::ok( "%# is missing", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "'%#' exists - a save wrote to the old place", listArgument[0] );
+                return DevCommandReply::okFormat( "%# is missing", listArgument[0] );
             }
 
             /** @brief `asset.expectScratchContains <scratch/… id> <글>` — 사본 파일에 그 글(공백 없는 한 낱말)이 있으면 성공입니다. 옮긴 문서의 편집이 새 자리에 저장됐는지 본다. */
@@ -249,8 +248,8 @@ namespace sw::editor
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
                 if ( text->find( listArgument[1] ) == string::npos )
-                    return DevCommandFormat::fail( "'%#' does not contain '%#'", listArgument[0], listArgument[1] );
-                return DevCommandFormat::ok( "%# contains %#", listArgument[0], listArgument[1] );
+                    return DevCommandFailure::makeFormat( "'%#' does not contain '%#'", listArgument[0], listArgument[1] );
+                return DevCommandReply::okFormat( "%# contains %#", listArgument[0], listArgument[1] );
             }
 
             /** @brief `scratch/` 아래 id 둘(원본 · 대상)을 디스크 옮기기 하나로 풉니다. 원본은 있는 파일, 대상은 만들 자리다(`AssetPaths::toDiskPath`). */
@@ -285,8 +284,8 @@ namespace sw::editor
                 const bool          bMoved = EditorAssetFileCommands::applyAssetMoves( vector<EditorAssetMove>{ *move }, *pIndex, plan );
                 hotReload.restartPendingReferenceScan();
                 if ( bMoved == false )
-                    return DevCommandFormat::fail( "not moved - %#", plan._failure );
-                return DevCommandFormat::ok( "moved %# to %#", listArgument[0], listArgument[1] );
+                    return DevCommandFailure::makeFormat( "not moved - %#", plan._failure );
+                return DevCommandReply::okFormat( "moved %# to %#", listArgument[0], listArgument[1] );
             }
 
             /**
@@ -303,10 +302,10 @@ namespace sw::editor
                     return DevCommandFailure::make( "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first" );
                 EditorAssetMovePlan plan;
                 if ( EditorAssetFileCommands::planAssetMoves( vector<EditorAssetMove>{ *move }, *pIndex, plan ) )
-                    return DevCommandFormat::fail( "'%#' could move to '%#' - the plan was expected to refuse", listArgument[0], listArgument[1] );
+                    return DevCommandFailure::makeFormat( "'%#' could move to '%#' - the plan was expected to refuse", listArgument[0], listArgument[1] );
                 if ( plan._failure.find( listArgument[2] ) == string::npos )
-                    return DevCommandFormat::fail( "refused for another reason - %#", plan._failure );
-                return DevCommandFormat::ok( "refused - %#", plan._failure );
+                    return DevCommandFailure::makeFormat( "refused for another reason - %#", plan._failure );
+                return DevCommandReply::okFormat( "refused - %#", plan._failure );
             }
 
             /**
@@ -317,11 +316,11 @@ namespace sw::editor
             {
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& folderPath = target->getPath();
                 if ( FileUtil::ensureFolderExists( folderPath ).has_value() == false )
-                    return DevCommandFormat::fail( "could not create '%#'", folderPath.str() );
-                return DevCommandFormat::ok( "ready %#", folderPath.str() );
+                    return DevCommandFailure::makeFormat( "could not create '%#'", folderPath.str() );
+                return DevCommandReply::okFormat( "ready %#", folderPath.str() );
             }
 
             /** @brief 시나리오가 끝날 때 임시 에셋 파일을 지웁니다. 파일이 없으면 할 일이 없으므로 성공입니다. */
@@ -329,11 +328,11 @@ namespace sw::editor
             {
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( FileUtil::removeFile( *target ).has_value() == false ) // 판정한 그 폴더 핸들 기준으로 지운다(없으면 할 일이 없다)
-                    return DevCommandFormat::fail( "could not remove '%#'", absolutePath.str() );
-                return DevCommandFormat::ok( "removed %#", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "could not remove '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "removed %#", absolutePath.str() );
             }
 
             /**
@@ -362,14 +361,14 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
                 if ( readSourcePath.has_value() == false )
-                    return DevCommandFailure::make( readSourcePath.error()._reason );
+                    return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath&          sourcePath = *readSourcePath;
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[1] );
                 if ( folderPath.has_value() == false )
                     return DevCommandFailure::make( folderPath.error() );
                 if ( EditorAssetFileCommands::importFiles( *folderPath, { sourcePath } ) != 1 )
-                    return DevCommandFormat::fail( "could not import '%#' into '%#'", sourcePath.str(), listArgument[1] );
-                return DevCommandFormat::ok( "imported %# into %#", PathText::getFileNamePart( sourcePath.str() ), listArgument[1] );
+                    return DevCommandFailure::makeFormat( "could not import '%#' into '%#'", sourcePath.str(), listArgument[1] );
+                return DevCommandReply::okFormat( "imported %# into %#", PathText::getFileNamePart( sourcePath.str() ), listArgument[1] );
             }
 
             /**
@@ -381,25 +380,25 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[1] );
                 if ( readSourcePath.has_value() == false )
-                    return DevCommandFailure::make( readSourcePath.error()._reason );
+                    return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath& sourcePath = *readSourcePath;
                 const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
                 const string        targetID   = targetKey.str();
                 if ( isImportArgument( targetKey ) == false )
-                    return DevCommandFormat::fail( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
+                    return DevCommandFailure::makeFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
                 const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );
                 AssetIdentityRules           rules;
                 if ( targetPath.has_value() == false || rules.load( ProcessRoots::get()._project ) == false )
-                    return DevCommandFormat::fail( "no asset '%#' or no asset identity rules", targetID );
+                    return DevCommandFailure::makeFormat( "no asset '%#' or no asset identity rules", targetID );
                 const optional<AssetGUID> before = rules.readIdentity( *targetPath, targetID );
                 if ( before.has_value() == false )
-                    return DevCommandFormat::fail( "'%#' has no asset GUID - asset.import gives one", targetID );
+                    return DevCommandFailure::makeFormat( "'%#' has no asset GUID - asset.import gives one", targetID );
                 if ( EditorAssetFileCommands::replaceAssetContent( *targetPath, sourcePath ) == false )
-                    return DevCommandFormat::fail( "could not replace '%#'", targetID );
+                    return DevCommandFailure::makeFormat( "could not replace '%#'", targetID );
                 const optional<AssetGUID> after = rules.readIdentity( *targetPath, targetID );
                 if ( after.has_value() == false || *after != *before )
-                    return DevCommandFormat::fail( "'%#' lost its asset GUID %#", targetID, before->toString() );
-                return DevCommandFormat::ok( "replaced %# and kept guid %#", targetID, before->toString() );
+                    return DevCommandFailure::makeFormat( "'%#' lost its asset GUID %#", targetID, before->toString() );
+                return DevCommandReply::okFormat( "replaced %# and kept guid %#", targetID, before->toString() );
             }
 
             /** @brief 시나리오의 처음과 끝에 임시 에셋 폴더 하나를 통째로 지웁니다. 폴더가 없으면 할 일이 없으므로 성공입니다. */
@@ -409,8 +408,8 @@ namespace sw::editor
                 if ( folderPath.has_value() == false )
                     return DevCommandFailure::make( folderPath.error() );
                 if ( FileUtil::removeFolder( *folderPath ).has_value() == false )
-                    return DevCommandFormat::fail( "could not remove '%#'", folderPath->str() );
-                return DevCommandFormat::ok( "removed %#", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "could not remove '%#'", folderPath->str() );
+                return DevCommandReply::okFormat( "removed %#", listArgument[0] );
             }
 
             /** @brief 마지막 `asset.open` 의 파일이 디스크에 있으면 1 입니다. 연 적이 없으면 0 입니다. */
@@ -434,7 +433,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create prefab" ) == false ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
@@ -447,16 +446,16 @@ namespace sw::editor
                 PrefabAsset asset;
                 asset.setFromGameObject( pObject );
                 if ( asset.saveToFile( absolutePath ) == false )
-                    return DevCommandFormat::fail( "could not write the prefab '%#'", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "could not write the prefab '%#'", absolutePath.str() );
                 // 캐시 · 놓인 프리팹 표는 에셋 id 로 찾는다 — 작업 폴더의 `Saved/` 는 시나리오가 붙인 디스크 도메인이다.
                 const string prefabID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( prefabID.empty() )
-                    return DevCommandFormat::fail( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
                 // 같은 경로를 다시 만들면 캐시의 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽게 한다.
                 (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
                 editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
                 editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
-                return DevCommandFormat::ok( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
+                return DevCommandReply::okFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
             }
 
             /**
@@ -474,16 +473,16 @@ namespace sw::editor
                 {
                     const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                     if ( target.has_value() == false )
-                        return DevCommandFailure::make( target.error()._reason );
+                        return DevCommandFailure::make( target.error() );
                     const AbsolutePath& absolutePath = target->getPath();
                     path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
                     if ( path.empty() )
-                        return DevCommandFormat::fail( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
+                        return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
                 }
                 const GameObject* pSpawned = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), EditorPrefabSpawnDesc{} );
                 if ( pSpawned == nullptr )
-                    return DevCommandFormat::fail( "could not spawn '%#'", path );
-                return DevCommandFormat::ok( "spawned %#", pSpawned->getName().c_str() );
+                    return DevCommandFailure::makeFormat( "could not spawn '%#'", path );
+                return DevCommandReply::okFormat( "spawned %#", pSpawned->getName().c_str() );
             }
         };
     } // namespace

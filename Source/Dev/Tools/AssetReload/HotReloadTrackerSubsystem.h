@@ -8,6 +8,7 @@
  *          플레이 중 리로드 시나리오가 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.LastMs.<길>` 로 본다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
@@ -65,10 +66,13 @@ namespace sw
      */
     struct ModuleReloadPhases
     {
-        float64 _waitMs{ 0.0 };    ///< 빌드 끝 감지(이 프로세스의 빌드 끝 · 바깥 빌드 스탬프) → 연쇄 시작(디바운스 · 리로드 잡음 대기). 모르면 0
-        float64 _prepareMs{ 0.0 }; ///< 섀도 복사 · 새 라이브러리 로드 · 검사(옛 라이브러리가 아직 돈다)
-        float64 _suspendMs{ 0.0 }; ///< 배치 직전 콜백 — 게임 상태 맡기기와 게임 인스턴스 내리기
-        float64 _commitMs{ 0.0 };  ///< 옛 라이브러리 언로드 · 교체 · 리로드 직후 콜백(인스턴스 다시 세우기 · 상태 되찾기)
+        Duration _wait;    ///< 빌드 끝 감지(이 프로세스의 빌드 끝 · 바깥 빌드 스탬프) → 연쇄 시작(디바운스 · 리로드 잡음 대기). 모르면 0
+        Duration _prepare; ///< 섀도 복사 · 새 라이브러리 로드 · 검사(옛 라이브러리가 아직 돈다)
+        Duration _suspend; ///< 배치 직전 콜백 — 게임 상태 맡기기와 게임 인스턴스 내리기
+        Duration _commit;  ///< 옛 라이브러리 언로드 · 교체 · 리로드 직후 콜백(인스턴스 다시 세우기 · 상태 되찾기)
+
+        /** @brief 단계 @p pPhase 의 길이를 밀리초 수(실수)로 셉니다. 감시 값 · 로그가 ms 수로 내는 환산은 여기 하나다. */
+        [[nodiscard]] float64 getPhaseMs( Duration ModuleReloadPhases::* pPhase ) const { return ( this->*pPhase ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ); }
     };
 
     /** @brief `HotReloadTrackerSubsystem::formatReport` 가 줄로 적을 경로입니다. 맨 위 요약 줄은 늘 모든 경로를 셉니다. */
@@ -113,6 +117,8 @@ namespace sw
         [[nodiscard]] vector<HotReloadTrackerEntry> copyEntries() const;
         /** @brief 지금 이전 값으로 돌고 있는(마지막 시도가 실패한) 경로 수입니다. */
         [[nodiscard]] uint32 countStale() const;
+        /** @brief 그 길에서 결과를 적어 둔 경로 수입니다(복사 · 정렬 없이 잠금 안에서 센다 — 감시 값이 기다리는 동안 매 프레임 읽는다). */
+        [[nodiscard]] uint32 countPaths( HotReloadKind source ) const;
         /** @brief 그 길의 그 경로가 지금 이전 값으로 돌고 있으면 true 입니다. */
         [[nodiscard]] bool isStale( HotReloadKind source, string_view path ) const;
 

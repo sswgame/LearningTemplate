@@ -123,26 +123,25 @@ namespace sw
 
     void AutomationReportParams::writeItemTail( JSONWriter& writer, string_view stepLocation ) const
     {
-        const AutomationReportParams& params = *this;
         writer.key( AutomationReportKey::kStep );
         writer.valueString( stepLocation );
         writer.key( AutomationReportKey::kFrames );
-        writer.valueUint( params._frameCount );
+        writer.valueUint( _frameCount );
         writer.key( AutomationReportKey::kLastStep );
-        writer.valueString( params._lastStep );
-        if ( params._pTimeline != nullptr )
-            writeAutomationTimeline( writer, *params._pTimeline );
-        writeAutomationReportList( writer, AutomationReportKey::kUpdatedGoldens, params._pListUpdatedGolden );
-        writeAutomationReportList( writer, AutomationReportKey::kNearLimitGoldens, params._pListNearLimitGolden );
-        writeAutomationGoldenSamples( writer, params._pListGoldenSample );
-        writeAutomationReportList( writer, AutomationReportKey::kUnhandledLogs, params._pListUnhandledLog );
-        writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, params._pListAllowedLog );
-        writeAutomationReportList( writer, AutomationReportKey::kMetrics, params._pListMetric );
+        writer.valueString( _lastStep );
+        if ( _pTimeline != nullptr )
+            writeAutomationTimeline( writer, *_pTimeline );
+        writeAutomationReportList( writer, AutomationReportKey::kUpdatedGoldens, _pListUpdatedGolden );
+        writeAutomationReportList( writer, AutomationReportKey::kNearLimitGoldens, _pListNearLimitGolden );
+        writeAutomationGoldenSamples( writer, _pListGoldenSample );
+        writeAutomationReportList( writer, AutomationReportKey::kUnhandledLogs, _pListUnhandledLog );
+        writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, _pListAllowedLog );
+        writeAutomationReportList( writer, AutomationReportKey::kMetrics, _pListMetric );
         writer.key( AutomationReportKey::kRecords );
         writer.beginArray();
-        for ( size_t index = 0; params._pListRecord != nullptr && index < params._pListRecord->size(); ++index )
+        for ( size_t index = 0; _pListRecord != nullptr && index < _pListRecord->size(); ++index )
         {
-            const AutomationRecord& record = ( *params._pListRecord )[index];
+            const AutomationRecord& record = ( *_pListRecord )[index];
             writer.beginObject();
             writer.key( AutomationReportKey::kFrame );
             writer.valueUint( record._frame );
@@ -161,19 +160,16 @@ namespace sw
     {
         if ( reportPath.empty() )
             return;
-        const AutomationReportParams& params = *this;
         // 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario) — 행 감시 보고(`AutomationHangPayload::format`)와 같은 모양이고 항목은 이 시나리오 하나다.
         string           json;
         JSONWriter       writer{ json, 2 };
         TestReportWriter report{ writer, TestReportKind::Scenario };
-        AutomationReportRun{ params._backendName, params._gameName, params._startedAt, params._reproduce, params._startedUnixMs, params._exitCode, params._wallLimitMilliseconds, false }
-            .write( writer );
+        AutomationReportRun{ _backendName, _gameName, _startedAt, _reproduce, _startedUnixMs, _exitCode, _wallLimitMilliseconds, false }.write( writer );
         report.beginItems();
-        SW_ASSERT( params._pRunResult != nullptr );
-        const AutomationRunResult& runResult = *params._pRunResult;
+        SW_ASSERT( _pRunResult != nullptr );
+        const AutomationRunResult& runResult = *_pRunResult;
         // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
-        report.beginItem( TestReportItem{ params._scenarioName, params._pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(),
-                                          params._wallMilliseconds, params._pListFailure } );
+        report.beginItem( TestReportItem{ _scenarioName, _pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(), _wallMilliseconds, _pListFailure } );
         writeItemTail( writer, runResult.getStepLocation() );
         report.endItem();
         report.finish();

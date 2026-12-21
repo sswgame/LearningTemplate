@@ -100,9 +100,7 @@ namespace sw
 
             static void recordError( IAutomationStepContext& context, const AutomationStep& step, const utf8* pVerb, const Error& error )
             {
-                StringBuilder<constant::buffer::kMax1024> message;
-                message.appendFormat( "could not %#: %#", pVerb, error );
-                context.recordFailure( step, message.view() );
+                context.recordFailureFormat( step, "could not %#: %#", pVerb, error );
             }
 
             static ReplaySubsystem* findReplay( IAutomationStepContext& context, const AutomationStep& step )
@@ -197,9 +195,7 @@ namespace sw
                     }
                     case ReplayPlaybackEnd::Diverged:
                     {
-                        StringBuilder<constant::buffer::kMax1024> message;
-                        message.appendFormat( "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", pReplay->getLastDivergedObjects().c_str() );
-                        context.recordFailure( step, message.view() );
+                        context.recordFailureFormat( step, "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", pReplay->getLastDivergedObjects().c_str() );
                         break;
                     }
                     case ReplayPlaybackEnd::SceneChanged:
@@ -235,11 +231,7 @@ namespace sw
                     return true;
                 }
                 if ( mismatch->has_value() )
-                {
-                    StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( "the records first differ at tick %# (replay.diff names the objects)", **mismatch );
-                    context.recordFailure( step, message.view() );
-                }
+                    context.recordFailureFormat( step, "the records first differ at tick %# (replay.diff names the objects)", **mismatch );
                 return true;
             }
         };

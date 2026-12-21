@@ -624,15 +624,9 @@ namespace sw::editor
         TerrainBrushParams               params = getState()._params;
         const optional<TerrainBrushMode> mode   = tryParseEnum<TerrainBrushMode>( listArgument[0] );
         if ( mode.has_value() )
-        {
             params._mode = *mode;
-        }
         else
-        {
-            StringBuilder<constant::buffer::kMax256> replyBuilder;
-            replyBuilder.appendFormat( "unknown brush mode '%#' (TerrainBrushMode enumerator name, exact spelling)", listArgument[0] );
-            return DevCommandFailure::make( replyBuilder.view() );
-        }
+            return DevCommandFailure::makeFormat( "unknown brush mode '%#' (TerrainBrushMode enumerator name, exact spelling)", listArgument[0] );
         const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], params._radius ) == false;
         const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], params._strength ) == false;
         int32      layer        = static_cast<int32>( params._layerIndex );
@@ -642,9 +636,7 @@ namespace sw::editor
             return DevCommandFailure::invalidArguments();
         params._layerIndex = static_cast<uint32>( layer );
         getState()._params = params;
-        StringBuilder<constant::buffer::kMax256> replyBuilder;
-        replyBuilder.appendFormat( "terrain brush %#", listArgument[0] );
-        return DevCommandReply::ok( replyBuilder.toString() );
+        return DevCommandReply::okFormat( "terrain brush %#", listArgument[0] );
     }
 
     /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형(`findResizeTarget`)을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
@@ -661,15 +653,9 @@ namespace sw::editor
             return DevCommandFailure::make( "no terrain to resize (brush or hover a terrain first)" );
         const uint32 resolution = static_cast<uint32>( value );
         if ( state.resizeTerrain( *pTerrain, resolution ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> replyBuilder;
-            replyBuilder.appendFormat( "terrain resize to %# failed (resolution - 1 must be a multiple of the chunk cells)", listArgument[0] );
-            return DevCommandFailure::make( replyBuilder.view() );
-        }
+            return DevCommandFailure::makeFormat( "terrain resize to %# failed (resolution - 1 must be a multiple of the chunk cells)", listArgument[0] );
         state._resizeResolution = resolution;
-        StringBuilder<constant::buffer::kMax256> replyBuilder;
-        replyBuilder.appendFormat( "terrain resized to %#", listArgument[0] );
-        return DevCommandReply::ok( replyBuilder.toString() );
+        return DevCommandReply::okFormat( "terrain resized to %#", listArgument[0] );
     }
 
     void TerrainBrushViewModel::collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer )

@@ -87,9 +87,7 @@ namespace sw
                         sentCount += trafficWriter.send( pSession->getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() );
                     }
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, listConnection.size() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, listConnection.size() );
             }
 
             /** @brief `net.stats` — 이 프로세스의 연결 · 트래픽 수치 한 줄(`NetStatsReport`)입니다. 에디터 Profiler 탭이 표준 입력으로 주기적으로 묻습니다. */
@@ -104,7 +102,6 @@ namespace sw
             /** @brief `net.status` — 이 프로세스의 게임 네트워크 역할 · 포트 · 연결 수입니다. */
             static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
-                string                     replyText;
                 const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                     return DevCommandReply::ok( kNoSessionReply );
@@ -112,8 +109,7 @@ namespace sw
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
                 if ( pSession->getRole() == NetSessionRole::Server )
                     reply.appendFormat( ", port %#, shards %#", pSession->getListenPort(), pSession->getShardCount() );
-                replyText.assign( reply.view() );
-                return DevCommandReply::ok( replyText );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

@@ -5,7 +5,6 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -21,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 시연 명령이 함께 쓰는 대상 찾기 · 답 글 만들기입니다. */
+        /** @brief 시연 명령이 함께 쓰는 대상 찾기입니다. */
         struct FeatureDemoCommandInternal
         {
             /** @brief 활성 씬에서 이름 @p objectName 의 열린 시연(@p TDemo)입니다. 없으면 까닭을 담은 실패입니다. */
@@ -32,15 +31,6 @@ namespace sw
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return *demo;
-            }
-
-            /** @brief 형식 글로 답 글을 만듭니다. */
-            template <typename... TArgs>
-            [[nodiscard]] static string format( const utf8* pFormat, const TArgs&... args )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( pFormat, args... );
-                return builder.toString();
             }
         };
 
@@ -54,12 +44,12 @@ namespace sw
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false || ( *demo )->hasCombatant( outCombatantID ) )
                     return demo;
-                return DevCommandFailure::make( FeatureDemoCommandInternal::format( "no actor %# in the turn order", outCombatantID ) );
+                return DevCommandFailure::makeFormat( "no actor %# in the turn order", outCombatantID );
             }
 
-            [[nodiscard]] static string describeTurn( const TurnOrderDemoComponent& demo )
+            [[nodiscard]] static DevCommandReply describeTurn( const TurnOrderDemoComponent& demo )
             {
-                return FeatureDemoCommandInternal::format( "turn %#, next %#", demo.getCurrentCombatant(), demo.getOrderText() );
+                return DevCommandReply::okFormat( "turn %#, next %#", demo.getCurrentCombatant(), demo.getOrderText() );
             }
 
             static DevCommandResult runNext( const vector<string>& listArgument )
@@ -68,7 +58,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->advanceTurn();
-                return DevCommandReply::ok( describeTurn( **demo ) );
+                return describeTurn( **demo );
             }
 
             static DevCommandResult runDelay( const vector<string>& listArgument )
@@ -81,7 +71,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->delayCombatant( combatantID, amount );
-                return DevCommandReply::ok( describeTurn( **demo ) );
+                return describeTurn( **demo );
             }
 
             static DevCommandResult runPriority( const vector<string>& listArgument )
@@ -94,7 +84,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->setPriority( combatantID, priority );
-                return DevCommandReply::ok( describeTurn( **demo ) );
+                return describeTurn( **demo );
             }
 
             static DevCommandResult runRemove( const vector<string>& listArgument )
@@ -104,7 +94,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->removeCombatant( combatantID );
-                return DevCommandReply::ok( describeTurn( **demo ) );
+                return describeTurn( **demo );
             }
         };
 
@@ -116,7 +106,7 @@ namespace sw
                 if ( guard.has_value() == false )
                     return unexpected<DevCommandFailure>( guard.error() );
                 (void)( *guard )->lockBest(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "locked %#", ( *guard )->getLockedTarget() ) );
+                return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
             static DevCommandResult runCycle( const vector<string>& listArgument )
@@ -129,7 +119,7 @@ namespace sw
                 if ( guard.has_value() == false )
                     return unexpected<DevCommandFailure>( guard.error() );
                 ( *guard )->cycleLock( bRight ? 1 : -1 );
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "locked %#", ( *guard )->getLockedTarget() ) );
+                return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
             static DevCommandResult runRelease( const vector<string>& listArgument )
@@ -138,7 +128,7 @@ namespace sw
                 if ( guard.has_value() == false )
                     return unexpected<DevCommandFailure>( guard.error() );
                 ( *guard )->releaseLock();
-                return DevCommandReply::ok( string( "released" ) );
+                return DevCommandReply::ok( "released" );
             }
 
             /** @brief `noise.report <object> <radius>` — 자극 원천이 낸 소리 반경(m)을 겁니다. 0 이면 거둡니다. */
@@ -151,7 +141,7 @@ namespace sw
                 if ( source.has_value() == false )
                     return DevCommandFailure::make( source.error() );
                 ( *source )->reportNoise( radius );
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "%# makes noise of radius %#", listArgument[0], radius ) );
+                return DevCommandReply::okFormat( "%# makes noise of radius %#", listArgument[0], radius );
             }
         };
 
@@ -168,7 +158,7 @@ namespace sw
                     return unexpected<DevCommandFailure>( demo.error() );
                 if ( ( *demo )->enqueue( hashed_string( listArgument[1] ), count ).has_value() == false )
                     return DevCommandFailure::make( "the crafting demo has no character with a bag" );
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "craft %# x%#: %#", listArgument[1], count, ( *demo )->getLastResult().c_str() ) ); // 거절도 명령의 답이다
+                return DevCommandReply::okFormat( "craft %# x%#: %#", listArgument[1], count, ( *demo )->getLastResult().c_str() ); // 거절도 명령의 답이다
             }
 
             static DevCommandResult runCancel( const vector<string>& listArgument )
@@ -181,7 +171,7 @@ namespace sw
                     return unexpected<DevCommandFailure>( demo.error() );
                 if ( ( *demo )->cancel( index ) == false )
                     return DevCommandFailure::make( "not cancelled (no such job or no room for its inputs)" );
-                return DevCommandReply::ok( string( "cancelled" ) );
+                return DevCommandReply::ok( "cancelled" );
             }
 
             static DevCommandResult runLearn( const vector<string>& listArgument )
@@ -190,7 +180,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->learn( hashed_string( listArgument[1] ) );
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "learned %#", listArgument[1] ) );
+                return DevCommandReply::okFormat( "learned %#", listArgument[1] );
             }
 
             static DevCommandResult runLevel( const vector<string>& listArgument )
@@ -202,7 +192,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->setLevel( level );
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "crafting level %#", level ) );
+                return DevCommandReply::okFormat( "crafting level %#", level );
             }
         };
 
@@ -220,7 +210,7 @@ namespace sw
                 if ( demo.has_value() == false )
                     return unexpected<DevCommandFailure>( demo.error() );
                 ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( constant::time::kMinutesPerHour ) ) );
-                return DevCommandReply::ok( FeatureDemoCommandInternal::format( "schedule at hour %#", hour ) );
+                return DevCommandReply::okFormat( "schedule at hour %#", hour );
             }
         };
     } // namespace

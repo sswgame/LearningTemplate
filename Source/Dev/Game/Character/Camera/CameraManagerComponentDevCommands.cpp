@@ -41,7 +41,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 pManager->getCameraRegistry().getShakeChannel().broadcast( request );
                 return DevCommandReply::ok( "camera shake requested" );
             }

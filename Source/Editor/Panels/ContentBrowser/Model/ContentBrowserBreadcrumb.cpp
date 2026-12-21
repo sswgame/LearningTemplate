@@ -49,7 +49,7 @@ namespace sw::editor
         const size_t      rootSize = root.str().size();
         if ( folderView.size() <= rootSize + 1 )
             return;
-        for ( const string_view segment : StringUtil::split( folderView.substr( rootSize + 1 ), "/", { ._bDropEmpty = true } ) )
+        for ( const string_view segment : StringUtil::split( folderView.substr( rootSize + 1 ), "/", StringUtil::kSplitDropEmpty ) )
         {
             const size_t segmentEnd = static_cast<size_t>( segment.data() - folderView.data() ) + segment.size();
             outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ segment }, root.join( folderView.substr( rootSize, segmentEnd - rootSize ) ) } );

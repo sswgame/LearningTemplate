@@ -9,7 +9,6 @@
 #include "Core/Base/Macros.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
@@ -45,7 +44,7 @@ namespace sw::editor
 #if defined( SW_DO_CHECKS )
                 ::sw::internal::clearIgnoredAssertSites();
 #endif
-                return DevCommandFormat::ok( "forgot %# ignored assert site(s)", count );
+                return DevCommandReply::okFormat( "forgot %# ignored assert site(s)", count );
             }
 
             /** @brief 감시 값 `Editor.AssertDialogShown` — 걸린 대화상자를 띄우는 설정이면 1 입니다. */

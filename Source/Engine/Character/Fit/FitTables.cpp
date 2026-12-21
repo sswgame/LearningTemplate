@@ -22,7 +22,7 @@ namespace sw
             static void readArguments( const XMLNode& node, CharacterDataReader& reader, vector<FitArgument>& outListArgument )
             {
                 outListArgument.clear();
-                for ( const string_view token : StringUtil::split( node.getAttributeText( "args" ), XMLReadUtil::kListSeparators, { ._bDropEmpty = true } ) )
+                for ( const string_view token : StringUtil::split( node.getAttributeText( "args" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
                 {
                     string_view name;
                     string_view valueText;

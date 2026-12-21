@@ -49,14 +49,8 @@ namespace sw
                 if ( pDatabase == nullptr )
                     return DevCommandFailure::make( "no AppearanceDatabase game service" );
                 if ( FileUtil::writeFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not write %#", path.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "saved %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "could not write %#", path.str() );
+                return DevCommandReply::okFormat( "saved %#", path.str() );
             }
 
             /** @brief `appearance.load <object> <file>` — 공유 코드를 읽어 게임 선택으로 입힌다(저장한 프리셋 불러오기). */
@@ -74,25 +68,16 @@ namespace sw
                 string                              code;
                 if ( pDatabase == nullptr || FileUtil::readTextFile( path, code ).has_value() == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
                     if ( pDatabase == nullptr )
-                        replyBuilder.append( "no AppearanceDatabase game service" );
-                    else
-                        replyBuilder.appendFormat( "could not read %#", path.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                        return DevCommandFailure::make( "no AppearanceDatabase game service" );
+                    return DevCommandFailure::makeFormat( "could not read %#", path.str() );
                 }
                 AppearanceSelection  selection;
                 const expected<void> decoded = AppearanceSelection::decode( StringUtil::trim( code ), *pDatabase, selection );
                 if ( decoded.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "bad appearance code in %#: %#", path.str(), decoded.error() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "bad appearance code in %#: %#", path.str(), decoded.error() );
                 pAppearance->applySelection( selection );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "loaded %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "loaded %#", path.str() );
             }
         };
     } // namespace

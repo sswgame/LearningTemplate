@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -30,73 +31,60 @@ namespace sw
 
             static bool isLaterRequest( const HotReloadTrackerEntry& left, const HotReloadTrackerEntry& right ) { return left._lastRequestSequence > right._lastRequestSequence; }
 
-            /** @brief 감시 값 `DevTools.ReloadAssetCount` — 이 실행에서 결과를 적은 에셋 경로 수입니다(성공 · 실패 모두). */
-            [[nodiscard]] static bool readAssetCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 추적기가 서 있으면 @p read 로 값을 채웁니다. 없으면(리로드 주인이 없는 호스트) 값이 없습니다. 아래 감시 값이 모두 이 한 길로 읽는다. */
+            template <typename TRead>
+            [[nodiscard]] static bool readFromTracker( float64& outValue, TRead read )
             {
                 const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
                     return false;
-                uint32 count = 0;
-                for ( const HotReloadTrackerEntry& entry : pTracker->copyEntries() )
-                {
-                    if ( entry._source == HotReloadKind::Asset )
-                        ++count;
-                }
-                outValue = static_cast<float64>( count );
+                outValue = read( *pTracker );
                 return true;
+            }
+
+            /** @brief 감시 값 `DevTools.ReloadAssetCount` — 이 실행에서 결과를 적은 에셋 경로 수입니다(성공 · 실패 모두). */
+            [[nodiscard]] static bool readAssetCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
+                { return static_cast<float64>( tracker.countPaths( HotReloadKind::Asset ) ); } );
             }
 
             /** @brief 감시 값 `Reload.StaleCount` — 마지막 리로드가 실패해 이전 값으로 도는 경로 수입니다. */
             [[nodiscard]] static bool readStaleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-                if ( pTracker == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pTracker->countStale() );
-                return true;
+                return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
+                { return static_cast<float64>( tracker.countStale() ); } );
             }
 
             /** @brief 감시 값 `Reload.FailedCount` — 이 실행의 리로드 실패 수(모든 길)입니다. */
             [[nodiscard]] static bool readFailedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-                if ( pTracker == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pTracker->getFailedCount() );
-                return true;
+                return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
+                { return static_cast<float64>( tracker.getFailedCount() ); } );
             }
 
             /** @brief 감시 값 `Reload.Count.<길>` — 그 길에서 적은 결과 수(성공 · 실패)입니다. */
             template <HotReloadKind kSource>
             [[nodiscard]] static bool readAttemptCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-                if ( pTracker == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pTracker->getAttemptCount( kSource ) );
-                return true;
+                return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
+                { return static_cast<float64>( tracker.getAttemptCount( kSource ) ); } );
             }
 
             /** @brief 감시 값 `Reload.LastMs.<길>` — 그 길의 마지막 리로드에 걸린 시간(ms)입니다. */
             template <HotReloadKind kSource>
             [[nodiscard]] static bool readLastElapsedMs( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-                if ( pTracker == nullptr )
-                    return false;
-                outValue = pTracker->getLastElapsedMs( kSource );
-                return true;
+                return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
+                { return tracker.getLastElapsedMs( kSource ); } );
             }
 
             /** @brief 감시 값 `Reload.Last<단계>Ms.Module` — 마지막 모듈 연쇄 리로드의 한 단계 시간(ms)입니다. */
-            template <float64 ModuleReloadPhases::* kPhase>
+            template <Duration ModuleReloadPhases::* kPhase>
             [[nodiscard]] static bool readModulePhaseMs( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-                if ( pTracker == nullptr )
-                    return false;
-                outValue = pTracker->getLastModulePhases().*kPhase;
-                return true;
+                return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
+                { return tracker.getLastModulePhases().getPhaseMs( kPhase ); } );
             }
 
             static uint32 toIndex( HotReloadKind source ) { return static_cast<uint32>( source ); }
@@ -184,23 +172,20 @@ namespace sw
     void HotReloadTrackerSubsystem::recordBatch( HotReloadKind source, const vector<ReloadBatchResult>& listResult )
     {
         // 경로마다 가장 나쁜 결과로 접는다(처음 나온 차례를 지킨다 — 표의 차례가 묶음 안 차례다).
-        vector<ReloadBatchResult> listFolded;
+        // 셰이더 묶음은 경로가 수천이라 접힌 목록을 선형으로 찾으면 묶음 크기의 제곱이다 — 경로 → 접힌 자리 표로 찾는다(키는 listResult 의 글을 본다).
+        vector<ReloadBatchResult>          listFolded;
+        unordered_map<string_view, size_t> mapFoldedIndex;
+        listFolded.reserve( listResult.size() );
+        mapFoldedIndex.reserve( listResult.size() );
         for ( const ReloadBatchResult& result : listResult )
         {
-            ReloadBatchResult* pFolded = nullptr;
-            for ( ReloadBatchResult& folded : listFolded )
-            {
-                if ( folded._path == result._path )
-                {
-                    pFolded = &folded;
-                    break;
-                }
-            }
-            if ( pFolded == nullptr )
+            const auto [itFolded, bAdded] = mapFoldedIndex.try_emplace( string_view( result._path ), listFolded.size() );
+            if ( bAdded )
             {
                 listFolded.push_back( result );
                 continue;
             }
+            ReloadBatchResult* const pFolded = &listFolded[itFolded->second];
             if ( result._kind > pFolded->_kind )
             {
                 pFolded->_kind   = result._kind;
@@ -286,6 +271,18 @@ namespace sw
         return count;
     }
 
+    uint32 HotReloadTrackerSubsystem::countPaths( HotReloadKind source ) const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        uint32            count = 0;
+        for ( const HotReloadTrackerEntry& entry : _listEntry )
+        {
+            if ( entry._source == source )
+                ++count;
+        }
+        return count;
+    }
+
     string HotReloadTrackerSubsystem::formatReport( HotReloadReportFilter filter ) const
     {
         const vector<HotReloadTrackerEntry> listEntry = copyEntries();
@@ -342,13 +339,13 @@ namespace sw
     SW_AUTOMATION_WATCH( reloadLastMsShader, "Reload.LastMs.Shader", "Milliseconds the last shader recompile pass took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Shader>, Render );
     SW_AUTOMATION_WATCH( reloadLastMsModule, "Reload.LastMs.Module", "Milliseconds the last module reload cascade took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Module>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastWaitMsModule, "Reload.LastWaitMs.Module", "Milliseconds from the detected build end to the last module cascade start (debounce, reload hold; 0 when unknown)",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_waitMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_wait>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastPrepareMsModule, "Reload.LastPrepareMs.Module", "Milliseconds the last module cascade spent copying and loading the new images",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_prepareMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_prepare>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastSuspendMsModule, "Reload.LastSuspendMs.Module", "Milliseconds the last module cascade spent handing over game state before the swap",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_suspendMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_suspend>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastCommitMsModule, "Reload.LastCommitMs.Module", "Milliseconds the last module cascade spent swapping images and starting the new instances",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_commitMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_commit>, Simulation );
     SW_DEV_COMMAND( ReloadStatus, "reload.status", "reload.status [stale|clear]",
                     "List the last config / asset / shader reload result per file (STALE = the last reload failed and the previous values run)",
                     &HotReloadTrackerSubsystemInternal::runStatus );

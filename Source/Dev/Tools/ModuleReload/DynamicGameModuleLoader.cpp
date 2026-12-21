@@ -176,10 +176,11 @@ namespace sw
 
     void DynamicGameModuleLoader::onAfterKitReload()
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        if ( pSceneManager == nullptr )
             return;
         vector<Scene*> listScene;
-        engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
+        pSceneManager->collectAllScenes( listScene );
         for ( Scene* const pScene : listScene )
         {
             if ( pScene->getObjectManager() != nullptr )

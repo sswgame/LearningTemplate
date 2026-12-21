@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -325,27 +324,27 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                    return DevCommandFailure::make( readAbsolutePath.error() );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
-                    return DevCommandFormat::fail( "could not save the active scene to '%#'", absolutePath.str() );
-                return DevCommandFormat::ok( "saved %#", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "could not save the active scene to '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "saved %#", absolutePath.str() );
             }
 
             static DevCommandResult runOpenScene( const vector<string>& listArgument )
             {
                 const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
                 if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                    return DevCommandFailure::make( readAbsolutePath.error() );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
                 // 씬은 에셋 id 로 연다 - 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없다.
                 const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( sceneID.empty() )
-                    return DevCommandFormat::fail( "'%#' is outside the content root and every mounted disk domain", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "'%#' is outside the content root and every mounted disk domain", absolutePath.str() );
                 // 미저장 씬이 있어도 대화상자를 띄우는 경로(tryOpenScene)를 쓰지 않고 바로 연다. 무인 실행에서는 대화상자를 아무도 닫지 않는다.
                 if ( EditorSceneFileCommands::loadSceneWithoutPrompt( sceneID ) == false )
-                    return DevCommandFormat::fail( "could not open '%#'", absolutePath.str() );
-                return DevCommandFormat::ok( "opening %#", absolutePath.str() );
+                    return DevCommandFailure::makeFormat( "could not open '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
             }
         };
     } // namespace

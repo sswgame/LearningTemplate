@@ -58,11 +58,7 @@ namespace sw
             /** @brief @p prefix 뒤에 결과 · 배치 수 · 자금을 적은 한 줄입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
             static DevCommandResult describe( const HousingPlotComponent& plot, HousingPlaceResult result, string_view prefix )
             {
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
-                if ( result != HousingPlaceResult::Ok )
-                    return DevCommandFailure::make( resultBuilder.view() );
-                return DevCommandReply::ok( resultBuilder.toString() );
+                return DevCommandReply::okOrFailureFormat( result == HousingPlaceResult::Ok, "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
             }
 
             /** @brief 배치 id 인자입니다(1 이상). */
@@ -84,12 +80,10 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot              = *plot;
-                candidate._partID                              = hashed_string( listArgument[1] );
-                const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                HousingPlotComponent* const pPlot = *plot;
+                candidate._partID                 = hashed_string( listArgument[1] );
+                const HousingPlaceCheck check     = pPlot->previewPlacement( candidate );
+                return DevCommandReply::okFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
             }
 
             /** @brief `housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]` */
@@ -127,11 +121,7 @@ namespace sw
                 const HousingPartCatalog&   catalog  = *pPlot->getLayout().getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
                 const HousingPartDef*       pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
                 if ( pPart == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
                 const float32    cellSize = catalog.getRoot()._cellSize;
                 HousingCandidate candidate;
                 candidate._partID           = pPart->_id;
@@ -195,7 +185,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
-                    return DevCommandFailure::make( readPath.error()._reason );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                   path = *readPath;
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
@@ -203,9 +193,7 @@ namespace sw
                 HousingPlotComponent* const pPlot = *plot;
                 if ( saveToFile( *pPlot, path ) == false )
                     return DevCommandFailure::make( "housing: save failed (see the log)" );
-                StringBuilder<constant::buffer::kMax512> replyBuilder;
-                replyBuilder.appendFormat( "housing: saved %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "housing: saved %#", path.str() );
             }
 
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
@@ -213,7 +201,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
-                    return DevCommandFailure::make( readPath.error()._reason );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                   path = *readPath;
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
@@ -221,9 +209,7 @@ namespace sw
                 HousingPlotComponent* const pPlot = *plot;
                 if ( loadFromFile( *pPlot, path ) == false )
                     return DevCommandFailure::make( "housing: load failed (see the log)" );
-                StringBuilder<constant::buffer::kMax512> replyBuilder;
-                replyBuilder.appendFormat( "housing: loaded %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "housing: loaded %#", path.str() );
             }
 
             /**

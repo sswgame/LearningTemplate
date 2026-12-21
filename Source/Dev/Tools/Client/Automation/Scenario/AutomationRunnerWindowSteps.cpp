@@ -14,7 +14,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
@@ -98,9 +97,7 @@ namespace sw
                 if ( swAutomationDispatchDOMEvent( getEnumName( params._kind ), params._value.c_str(), static_cast<double>( params._x ), static_cast<double>( params._y ) ) == 0 )
                     runner.recordFailure( step, "the page has no focused text field (or canvas) to receive the event" );
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-                StringBuilder<constant::buffer::kMax256> reason;
-                reason.appendFormat( "%#: DOM events exist in a browser page only", step.describe() );
-                runner.endScenario( AutomationStepEnd::Skip, reason.view() );
+                runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: DOM events exist in a browser page only", step.describe() );
 #else
     #error "Unsupported platform"
 #endif
@@ -112,15 +109,9 @@ namespace sw
             {
                 GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 if ( pWindow == nullptr )
-                {
                     runner.recordFailure( step, "there is no window to send a message to" );
-                }
                 else if ( pWindow->sendFocusEvent( bFocused ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: this window cannot send itself a focus event", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Skip, reason.view() );
-                }
+                    runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: this window cannot send itself a focus event", step.describe() );
                 return true;
             }
 
@@ -206,9 +197,7 @@ namespace sw
                 const HWND                      hwnd   = findWindowHandle();
                 if ( hwnd == nullptr || GetForegroundWindow() != hwnd )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: SendInput reaches only the foreground window and this window is not it", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Skip, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: SendInput reaches only the foreground window and this window is not it", step.describe() );
                     return true;
                 }
                 vector<INPUT> listInput( params._count );
@@ -222,10 +211,8 @@ namespace sw
                 const UINT sentCount = SendInput( static_cast<UINT>( listInput.size() ), listInput.data(), sizeof( INPUT ) );
                 if ( sentCount != listInput.size() )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: SendInput inserted %# of %# events (error %#) - another thread blocked the input", step.describe().c_str(),
-                                         static_cast<uint32>( sentCount ), static_cast<uint32>( listInput.size() ), static_cast<uint32>( GetLastError() ) );
-                    runner.endScenario( AutomationStepEnd::Skip, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: SendInput inserted %# of %# events (error %#) - another thread blocked the input", step.describe().c_str(),
+                                              static_cast<uint32>( sentCount ), static_cast<uint32>( listInput.size() ), static_cast<uint32>( GetLastError() ) );
                 }
                 return true;
             }
@@ -258,15 +245,11 @@ namespace sw
                 const bool bLostForeground = bWantLocked && GetForegroundWindow() != hwnd;
                 if ( bLostForeground )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: the window lost the foreground while the scenario ran, so the cursor lock cannot be observed", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Skip, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: the window lost the foreground while the scenario ran, so the cursor lock cannot be observed", step.describe() );
                     return true;
                 }
-                StringBuilder<constant::buffer::kMax256> failure;
-                failure.appendFormat( "cursor clip is not %# (clip %#,%#,%#,%#)", bWantLocked ? "inside the client area" : "the whole screen", static_cast<int32>( clip.left ),
-                                      static_cast<int32>( clip.top ), static_cast<int32>( clip.right ), static_cast<int32>( clip.bottom ) );
-                runner.recordFailure( step, failure.view() );
+                runner.recordFailureFormat( step, "cursor clip is not %# (clip %#,%#,%#,%#)", bWantLocked ? "inside the client area" : "the whole screen", static_cast<int32>( clip.left ),
+                                            static_cast<int32>( clip.top ), static_cast<int32>( clip.right ), static_cast<int32>( clip.bottom ) );
                 return true;
             }
 
@@ -311,9 +294,7 @@ namespace sw
                 const bool bCaptureAreaUnavailable = hwnd == nullptr || GetClientRect( hwnd, &clientRect ) == FALSE || ClientToScreen( hwnd, &origin ) == FALSE;
                 if ( bCaptureAreaUnavailable )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: no window to capture", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Fail, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Fail, "%#: no window to capture", step.describe() );
                     return true;
                 }
                 // 팝업을 눌러 팝업이 전경일 수 있다 — 전경 창이 같은 프로세스의 것이면 우리 화면이다.
@@ -325,20 +306,17 @@ namespace sw
                 {
                     // 파일 없이 통과하면 그 파일을 읽는 뒤 단계가 엉뚱한 곳에서 진다. 무인 실행은 창을 숨기고(`showWindow( false )`) 돌아 볼 수 없는 것이므로
                     // `SendInput` 처럼 건너뜀이고, 보이는 창이 가려졌으면 실패다.
-                    const bool                               bHidden = IsWindowVisible( hwnd ) == FALSE;
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: the window is %#, so the screen there shows other windows - declare requireForeground=\"true\" on the scenario", step.describe(),
-                                         bHidden ? "hidden" : "not in front" );
-                    runner.endScenario( bHidden ? AutomationStepEnd::Skip : AutomationStepEnd::Fail, reason.view() );
+                    const bool bHidden = IsWindowVisible( hwnd ) == FALSE;
+                    runner.endScenarioFormat( bHidden ? AutomationStepEnd::Skip : AutomationStepEnd::Fail,
+                                              "%#: the window is %#, so the screen there shows other windows - declare requireForeground=\"true\" on the scenario", step.describe(),
+                                              bHidden ? "hidden" : "not in front" );
                     return true;
                 }
                 const int32 clientWidth  = clientRect.right - clientRect.left;
                 const int32 clientHeight = clientRect.bottom - clientRect.top;
                 if ( clientWidth <= 0 || clientHeight <= 0 )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: the window has an empty client area", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Fail, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Fail, "%#: the window has an empty client area", step.describe() );
                     return true;
                 }
                 // 캡처 영역 = 클라이언트 ∪ 팝업 창들. 화면 좌표의 사각형 목록과 그 경계 상자를 만든다.
@@ -382,9 +360,7 @@ namespace sw
 
                 if ( bCopied == FALSE || lineCount != height )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: BitBlt/GetDIBits failed", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Fail, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Fail, "%#: BitBlt/GetDIBits failed", step.describe() );
                     return true;
                 }
                 for ( size_t offset = 0; offset < bytes.size(); offset += 4 )
@@ -394,8 +370,8 @@ namespace sw
                     bytes[offset + 2] = blue;
                     bytes[offset + 3] = 255;
                 }
-                // 어느 창에도 속하지 않는 픽셀은 다른 프로그램 화면이 찍혔을 수 있어 지운다(알파 0, 색 0).
-                for ( int32 y = 0; y < height; ++y )
+                // 어느 창에도 속하지 않는 픽셀은 다른 프로그램 화면이 찍혔을 수 있어 지운다(알파 0, 색 0). 사각형이 클라이언트 하나면 경계 상자와 같아 지울 픽셀이 없다(픽셀마다 목록을 도는 비용을 건너뛴다).
+                for ( int32 y = 0; context._listRect.size() > 1 && y < height; ++y )
                 {
                     for ( int32 x = 0; x < width; ++x )
                     {
@@ -419,9 +395,7 @@ namespace sw
                 const AbsolutePath path = runner.resolveOutputPath( step.readValidatedProperties<AutomationFileStepParams>()._file );
                 if ( ImageFileWriter::writePNGRGBA8( path, bytes, static_cast<uint32>( width ), static_cast<uint32>( height ) ) == false )
                 {
-                    StringBuilder<constant::buffer::kMax1024> reason;
-                    reason.appendFormat( "%#: could not write %#", step.describe(), path.str() );
-                    runner.endScenario( AutomationStepEnd::Fail, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Fail, "%#: could not write %#", step.describe(), path.str() );
                     return true;
                 }
                 SW_LOG_INFO_ID( "AutomationWindowSteps.WindowCaptureXWindows", "[Scenario] window capture %#x%# (%# windows) -> %#", width, height, static_cast<int32>( context._listRect.size() ), path.c_str() );
@@ -431,9 +405,7 @@ namespace sw
             /** @brief 포커스 밖의 창 메시지 · 커서 클립 · 화면 찍기를 볼 구현이 없는 플랫폼입니다. 시나리오를 건너뜀으로 끝냅니다. */
             static bool runUnsupported( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                StringBuilder<constant::buffer::kMax256> reason;
-                reason.appendFormat( "%#: this window step is implemented for Windows only", step.describe() );
-                runner.endScenario( AutomationStepEnd::Skip, reason.view() );
+                runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: this window step is implemented for Windows only", step.describe() );
                 return true;
             }
             static bool runMessage( IAutomationStepContext& runner, const AutomationStep& step )

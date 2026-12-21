@@ -165,7 +165,7 @@ namespace sw
                 ReflectedValue          returned;
                 const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &returned, first );
                 if ( result != ReflectCallResult::Ok )
-                    return DevCommandFailure::make( makeProblem( "%#: %#", entry._name, getEnumName( result ) ) );
+                    return DevCommandFailure::makeFormat( "%#: %#", entry._name, getEnumName( result ) );
                 return DevCommandReply::fromReflectedReturn( entry._name, returned );
             }
 

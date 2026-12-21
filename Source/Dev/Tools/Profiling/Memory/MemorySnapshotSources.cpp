@@ -42,7 +42,7 @@ namespace sw
             static string foldStackText( string_view stackText )
             {
                 StringBuilder<constant::buffer::kMax1024> folded;
-                for ( const string_view line : StringUtil::split( stackText, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( const string_view line : StringUtil::split( stackText, "\n", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     if ( folded.view().empty() == false )
                         folded.append( " < " );
@@ -290,8 +290,6 @@ namespace sw
         sources._pProfiler           = MemoryProfiler::getActive();
         sources._allocationSiteLimit = allocationSiteLimit;
         CacheStats::collect( sources._listCacheStats );
-        if ( engine::isEveryEngineSubsystemBound() == false )
-            return sources;
         const AssetManager* pAssets = engine::findSubsystem<AssetManager>();
         if ( pAssets != nullptr )
         {
