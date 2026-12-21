@@ -88,7 +88,7 @@ namespace sw
         CharacterBoneArray bones;
         CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bones );
         ValidationContext issues;
-        if ( _socketSet->validateBones( bones, &issues ) == false )
+        if ( _socketSet->validateBones( bones._listName, &issues ) == false )
         {
             for ( const ValidationIssue& issue : issues.getIssues() )
             {

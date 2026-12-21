@@ -138,7 +138,7 @@ namespace sw
         _baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
         readRoot( root, kinds, reader );
         if ( pBones != nullptr )
-            (void)validateBones( *pBones, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+            (void)validateBones( pBones->_listName, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
     }
 
     bool SocketSet::loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
@@ -368,13 +368,13 @@ namespace sw
         return bValid;
     }
 
-    bool SocketSet::validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const
+    bool SocketSet::validateBones( const vector<hashed_string>& listBoneName, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
         for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
         {
-            const bool bFromKnown = bones.findBone( virtualBone._from ).has_value();
-            const bool bToKnown   = bones.findBone( virtualBone._to ).has_value();
+            const bool bFromKnown = VectorUtil::contains( listBoneName, virtualBone._from );
+            const bool bToKnown   = VectorUtil::contains( listBoneName, virtualBone._to );
             if ( bFromKnown && bToKnown )
                 continue;
             bValid = false;
@@ -383,7 +383,7 @@ namespace sw
         }
         for ( const SocketDef& socket : _listSocket )
         {
-            const bool bParentEmptyOrResolved = socket._parent.empty() || bones.findBone( socket._parent ).has_value() || findVirtualBone( socket._parent ) != nullptr;
+            const bool bParentEmptyOrResolved = socket._parent.empty() || VectorUtil::contains( listBoneName, socket._parent ) || findVirtualBone( socket._parent ) != nullptr;
             if ( bParentEmptyOrResolved )
                 continue;
             bValid = false;
