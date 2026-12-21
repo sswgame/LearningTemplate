@@ -42,9 +42,17 @@ namespace sw::editor
         explicit SocketEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         /** @brief 소켓 종류 표를 정합니다. 종류를 고르거나 검증할 때 이 표를 봅니다. 비어 있으면 종류 검증을 하지 않습니다. */
-        void setKindTable( const SocketKindTable& kinds ) { _kinds = kinds; }
+        void setKindTable( const SocketKindTable& kinds )
+        {
+            _kinds       = kinds;
+            _bIssueFresh = SW_FALSE;
+        }
         /** @brief 부모로 쓸 수 있는 본 이름을 정합니다. 비어 있으면 부모 이름을 검증하지 않습니다. 가상 본은 따로 인정합니다. */
-        void setBoneNames( const vector<hashed_string>& listBoneName ) { _listBoneName = listBoneName; }
+        void setBoneNames( const vector<hashed_string>& listBoneName )
+        {
+            _listBoneName = listBoneName;
+            _bIssueFresh  = SW_FALSE;
+        }
         void setMirrorRules( const MirrorNameRules& rules ) { _mirrorRules = rules; }
         void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
@@ -78,10 +86,10 @@ namespace sw::editor
         /** @brief 저장 지점 뒤에 이 파일의 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
         bool isUnsaved() const;
         /**
-         * @brief 문제를 모아 @p outListIssue 에 한 줄씩 추가합니다(영어 문장). 모르는 종류, 없는 부모(본 목록이 있을 때), 없는 후보 이름이 해당합니다.
-         * @return 문제가 없으면 true 입니다.
+         * @brief 문제를 한 줄씩 모은 목록입니다(영어 문장). 모르는 종류, 없는 부모(본 목록이 있을 때), 없는 후보 이름이 해당하며 비면 문제가 없습니다.
+         * @details 표 세대(`getRevision`) · 종류 표 · 본 목록이 바뀐 뒤 첫 호출에만 검사하고 그 밖은 지난 결과를 돌려준다 — 소켓 탭이 프레임마다 부른다(검사는 소켓 수 × 본 수의 선형 탐색이다).
          */
-        bool validate( vector<string>& outListIssue ) const;
+        const vector<string>& pollIssues();
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 실패하면 표를 바꾸지 않고 되돌리기 기록도 남기지 않은 채 이유(`Error`)를 돌려줍니다.
@@ -147,6 +155,9 @@ namespace sw::editor
         vector<hashed_string>          _listBoneName;
         EditorDocumentState<SocketSet> _state; ///< 저장한 글 · 되돌리기
         CoordinateAxis                 _mirrorAxis;
-        uint32                         _revision; ///< `_sockets` 를 바꾸는 곳(편집 · 되돌리기 apply · 읽기 · 비우기)마다 올린다
+        uint32                         _revision;        ///< `_sockets` 를 바꾸는 곳(편집 · 되돌리기 apply · 읽기 · 비우기)마다 올린다
+        uint32                         _issueRevision;   ///< `_listIssue` 를 낸 `_revision`
+        vector<string>                 _listIssue;       ///< `pollIssues` 의 지난 결과
+        uint8                          _bIssueFresh : 1; ///< `_listIssue` 가 지금 종류 표 · 본 목록으로 낸 것이다(둘을 바꾸면 내린다)
     };
 } // namespace sw::editor
