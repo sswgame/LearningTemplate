@@ -107,6 +107,19 @@ namespace sw
         uint8 _bTransform{ SW_FALSE };
         PROPERTY()
         uint8 _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
+
+        /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 사격 · 부유는 이 입력이 이기고, 이 입력에 스킬 슬롯이 없으면 앞 것을 쓴다). */
+        void mergeQueuedPresses( const MechInput& queued )
+        {
+            _bDash      = static_cast<uint8>( _bDash | queued._bDash );
+            _bJump      = static_cast<uint8>( _bJump | queued._bJump );
+            _bMelee     = static_cast<uint8>( _bMelee | queued._bMelee );
+            _bSpecial   = static_cast<uint8>( _bSpecial | queued._bSpecial );
+            _bTransform = static_cast<uint8>( _bTransform | queued._bTransform );
+            _bLockOn    = static_cast<uint8>( _bLockOn | queued._bLockOn );
+            if ( _skillSlot < 0 )
+                _skillSlot = queued._skillSlot;
+        }
     };
 } // namespace sw
 
