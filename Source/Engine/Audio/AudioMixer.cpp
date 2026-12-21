@@ -184,15 +184,16 @@ namespace sw
             {
                 _listBusState[*ancestor]._bAudible = SW_TRUE;
             }
-            for ( size_t candidate = 0; candidate < _listBusState.size(); ++candidate )
+        }
+        // 버스마다 부모 사슬을 한 번만 오르며 솔로 조상이 있는지 본다(솔로 수만큼 버스 전체를 다시 훑지 않는다).
+        for ( Bus& candidate : _listBusState )
+        {
+            for ( optional<uint32> visit = candidate._parentIndex; visit.has_value(); visit = _listBusState[*visit]._parentIndex )
             {
-                for ( optional<uint32> visit = _listBusState[candidate]._parentIndex; visit.has_value(); visit = _listBusState[*visit]._parentIndex )
+                if ( _listBusState[*visit]._bSolo == SW_TRUE )
                 {
-                    if ( *visit == static_cast<uint32>( busIndex ) )
-                    {
-                        _listBusState[candidate]._bAudible = SW_TRUE;
-                        break;
-                    }
+                    candidate._bAudible = SW_TRUE;
+                    break;
                 }
             }
         }

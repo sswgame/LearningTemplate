@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -14,6 +15,7 @@ namespace sw
 {
     struct AudioSnapshotDef;
 
+    class AudioEffect;
     class AudioMixer;
 } // namespace sw
 
@@ -58,11 +60,34 @@ namespace sw
         /** @brief 스냅샷 하나의 실행 상태입니다. 켠 순서대로 목록에 둡니다. */
         struct SnapshotState
         {
-            hashed_string           _name{};
-            const AudioSnapshotDef* _pDesc{ nullptr };
-            float32                 _intensity{ 0.0f };
-            float32                 _target{ 0.0f };
-            bool                    _bDriven{ false }; ///< 게임이 세기를 직접 정한다.
+            hashed_string            _name{};
+            const AudioSnapshotDef*  _pDesc{ nullptr };
+            float32                  _intensity{ 0.0f };
+            float32                  _target{ 0.0f };
+            bool                     _bDriven{ false };     ///< 게임이 세기를 직접 정한다.
+            vector<optional<uint32>> _listBusVolumeIndex{}; ///< `_pDesc->_listBusVolume` 와 같은 순서의 그래프 버스 번호(그래프에 없으면 비어 있다).
+        };
+
+        /** @brief 스냅샷이 건드리는 센드 하나를 그래프 번호로 풀어 둔 것입니다(`applyMixer` 가 만든다). `update` 가 블록마다 이름을 다시 찾지 않게 한다. */
+        struct SendSlot
+        {
+            hashed_string _bus{};
+            hashed_string _target{};
+            uint32        _busIndex{ 0 };
+            uint32        _targetIndex{ 0 };
+            float32       _baseDb{ 0.0f }; ///< 데이터에 적힌 레벨. 스냅샷이 모두 빠지면 이 값으로 돌아온다.
+        };
+
+        /** @brief 스냅샷이 건드리는 이펙트 파라미터 하나를 풀어 둔 것입니다. 이펙트 포인터는 그래프가 바뀌면 `applyMixer` 가 다시 만든다. */
+        struct EffectSlot
+        {
+            hashed_string _bus{};
+            hashed_string _effect{};
+            hashed_string _parameter{};
+            AudioEffect*  _pEffect{ nullptr };
+            uint32        _parameterIndex{ 0 };
+            float32       _baseValue{ 0.0f };
+            bool          _bLogarithmic{ false };
         };
 
         /** @brief 버스 이름에 남는 사용자 상태입니다. 그래프를 바꾸면 다시 적용합니다. */
@@ -84,6 +109,8 @@ namespace sw
     private:
         vector<SnapshotState> _listSnapshot;     /**< 켜 둔 스냅샷입니다. 켠 순서대로 둡니다. */
         vector<BusUserState>  _listBusUserState; /**< 버스 이름의 사용자 상태입니다. */
+        vector<SendSlot>      _listSendSlot;     /**< 그래프 데이터의 모든 스냅샷이 건드리는 센드입니다. */
+        vector<EffectSlot>    _listEffectSlot;   /**< 그래프 데이터의 모든 스냅샷이 건드리는 이펙트 파라미터입니다. */
         bool                  _bDirty{ true };   /**< 스냅샷 · 세기 · 그래프가 바뀌어 `update` 가 버스 오프셋 · 센드 · 이펙트 값을 다시 구해야 하면 true 입니다. 바뀐 것이 없는 블록은 건너뛴다(쓰는 곳은 이 클래스뿐이라 값이 그대로 남는다). */
     };
 } // namespace sw

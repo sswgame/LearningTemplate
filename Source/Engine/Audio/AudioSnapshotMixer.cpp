@@ -29,6 +29,17 @@ namespace sw
                 return typeInfo._pParameter[parameterIndex]._defaultValue;
             }
 
+            /** @brief 스냅샷의 버스 볼륨 항목을 그래프 버스 번호로 풉니다(그래프 validate 가 모르는 버스를 거르므로 없으면 건너뛴다). */
+            template <typename Snapshot>
+            static void resolveBusVolumeIndex( const AudioMixer& mixer, Snapshot& inoutSnapshot )
+            {
+                inoutSnapshot._listBusVolumeIndex.clear();
+                for ( const AudioSnapshotBusDef& busVolume : inoutSnapshot._pDesc->_listBusVolume )
+                {
+                    inoutSnapshot._listBusVolumeIndex.push_back( mixer.findBusIndex( busVolume._bus ) );
+                }
+            }
+
             /** @brief 데이터에 적힌 센드 레벨입니다. 없으면 바닥 값입니다. */
             static float32 findBaseSendLevel( const AudioMixerDef& desc, uint32 busIndex, const hashed_string& target )
             {
@@ -140,7 +151,53 @@ namespace sw
                 VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
                 continue;
             }
+            AudioSnapshotMixerInternal::resolveBusVolumeIndex( mixer, snapshot );
             ++snapshotIndex;
+        }
+
+        // 데이터의 모든 스냅샷이 가리키는 센드와 이펙트 파라미터를 그래프 번호 · 포인터로 한 번 풀어 둔다.
+        const AudioMixerDef& desc = mixer.getDesc();
+        _listSendSlot.clear();
+        _listEffectSlot.clear();
+        for ( const AudioSnapshotDef& anySnapshot : desc._listSnapshot )
+        {
+            for ( const AudioSnapshotSendDef& sendItem : anySnapshot._listSend )
+            {
+                const optional<uint32> busIndex    = mixer.findBusIndex( sendItem._bus );
+                const optional<uint32> targetIndex = mixer.findBusIndex( sendItem._target );
+                if ( busIndex.has_value() == false || targetIndex.has_value() == false )
+                    continue;
+                SendSlot slot;
+                slot._bus         = sendItem._bus;
+                slot._target      = sendItem._target;
+                slot._busIndex    = *busIndex;
+                slot._targetIndex = *targetIndex;
+                slot._baseDb      = AudioSnapshotMixerInternal::findBaseSendLevel( desc, *busIndex, sendItem._target );
+                _listSendSlot.push_back( slot );
+            }
+            for ( const AudioSnapshotEffectDef& effectItem : anySnapshot._listEffectParameter )
+            {
+                const optional<uint32> busIndex = mixer.findBusIndex( effectItem._bus );
+                if ( busIndex.has_value() == false )
+                    continue;
+                AudioEffect*          pEffect     = mixer.findEffect( *busIndex, effectItem._effect );
+                const AudioEffectDef* pEffectDesc = desc.findEffect( *busIndex, effectItem._effect );
+                if ( pEffect == nullptr || pEffectDesc == nullptr )
+                    continue;
+                const optional<uint32> parameterIndex = pEffect->findParameterIndex( effectItem._parameter ); // 그래프 validate 가 모르는 값 이름을 거른다
+                if ( parameterIndex.has_value() == false )
+                    continue;
+                const AudioEffectTypeInfo& typeInfo = pEffect->getTypeInfo();
+                EffectSlot                 slot;
+                slot._bus            = effectItem._bus;
+                slot._effect         = effectItem._effect;
+                slot._parameter      = effectItem._parameter;
+                slot._pEffect        = pEffect;
+                slot._parameterIndex = *parameterIndex;
+                slot._baseValue      = AudioSnapshotMixerInternal::findBaseEffectValue( *pEffectDesc, typeInfo, *parameterIndex );
+                slot._bLogarithmic   = typeInfo._pParameter[*parameterIndex]._bLogarithmic;
+                _listEffectSlot.push_back( slot );
+            }
         }
     }
 
@@ -172,8 +229,6 @@ namespace sw
             return;
         _bDirty = false;
 
-        const AudioMixerDef& desc = mixer.getDesc();
-
         // 버스 오프셋: 세기 × dB 를 더한다.
         for ( uint32 busIndex = 0; busIndex < mixer.getBusCount(); ++busIndex )
         {
@@ -181,63 +236,42 @@ namespace sw
         }
         for ( const SnapshotState& snapshot : _listSnapshot )
         {
-            for ( const AudioSnapshotBusDef& busVolume : snapshot._pDesc->_listBusVolume )
+            for ( size_t volumeIndex = 0; volumeIndex < snapshot._listBusVolumeIndex.size(); ++volumeIndex )
             {
-                const optional<uint32> busIndex = mixer.findBusIndex( busVolume._bus ); // 그래프 validate 가 모르는 버스를 거른다
+                const optional<uint32>& busIndex = snapshot._listBusVolumeIndex[volumeIndex]; // 그래프 validate 가 모르는 버스는 비어 있다
                 if ( busIndex.has_value() )
-                    mixer.setBusVolumeOffsetDb( *busIndex, mixer.getBusVolumeOffsetDb( *busIndex ) + busVolume._volumeDb * snapshot._intensity );
+                    mixer.setBusVolumeOffsetDb( *busIndex, mixer.getBusVolumeOffsetDb( *busIndex ) + snapshot._pDesc->_listBusVolume[volumeIndex]._volumeDb * snapshot._intensity );
             }
         }
 
         // 센드와 이펙트 파라미터: 어느 스냅샷이든 가리키는 슬롯은 데이터 값에서 시작해 켠 순서대로 세기만큼 보간한다(모두 빠지면 데이터 값으로 돌아온다).
-        for ( const AudioSnapshotDef& anySnapshot : desc._listSnapshot )
+        for ( const SendSlot& slot : _listSendSlot )
         {
-            for ( const AudioSnapshotSendDef& sendItem : anySnapshot._listSend )
+            float32 levelDb = slot._baseDb;
+            for ( const SnapshotState& snapshot : _listSnapshot )
             {
-                const optional<uint32> busIndex    = mixer.findBusIndex( sendItem._bus );
-                const optional<uint32> targetIndex = mixer.findBusIndex( sendItem._target );
-                if ( busIndex.has_value() == false || targetIndex.has_value() == false )
-                    continue;
-                float32 levelDb = AudioSnapshotMixerInternal::findBaseSendLevel( desc, *busIndex, sendItem._target );
-                for ( const SnapshotState& snapshot : _listSnapshot )
+                for ( const AudioSnapshotSendDef& activeSend : snapshot._pDesc->_listSend )
                 {
-                    for ( const AudioSnapshotSendDef& activeSend : snapshot._pDesc->_listSend )
-                    {
-                        if ( activeSend._bus == sendItem._bus && activeSend._target == sendItem._target )
-                            levelDb += ( activeSend._levelDb - levelDb ) * snapshot._intensity;
-                    }
+                    if ( activeSend._bus == slot._bus && activeSend._target == slot._target )
+                        levelDb += ( activeSend._levelDb - levelDb ) * snapshot._intensity;
                 }
-                (void)mixer.setSendLevelDb( *busIndex, *targetIndex, levelDb );
             }
-            for ( const AudioSnapshotEffectDef& effectItem : anySnapshot._listEffectParameter )
+            (void)mixer.setSendLevelDb( slot._busIndex, slot._targetIndex, levelDb );
+        }
+        for ( const EffectSlot& slot : _listEffectSlot )
+        {
+            float32 value = slot._baseValue;
+            for ( const SnapshotState& snapshot : _listSnapshot )
             {
-                const optional<uint32> busIndex = mixer.findBusIndex( effectItem._bus );
-                if ( busIndex.has_value() == false )
-                    continue;
-                AudioEffect*          pEffect     = mixer.findEffect( *busIndex, effectItem._effect );
-                const AudioEffectDef* pEffectDesc = desc.findEffect( *busIndex, effectItem._effect );
-                if ( pEffect == nullptr || pEffectDesc == nullptr )
-                    continue;
-                const optional<uint32> parameterIndex = pEffect->findParameterIndex( effectItem._parameter ); // 그래프 validate 가 모르는 값 이름을 거른다
-                if ( parameterIndex.has_value() == false )
-                    continue;
-                const AudioEffectTypeInfo&      typeInfo = pEffect->getTypeInfo();
-                const AudioEffectParameterInfo& info     = typeInfo._pParameter[*parameterIndex];
-                float32                         value    = AudioSnapshotMixerInternal::findBaseEffectValue( *pEffectDesc, typeInfo, *parameterIndex );
-                for ( const SnapshotState& snapshot : _listSnapshot )
+                for ( const AudioSnapshotEffectDef& activeEffect : snapshot._pDesc->_listEffectParameter )
                 {
-                    for ( const AudioSnapshotEffectDef& activeEffect : snapshot._pDesc->_listEffectParameter )
-                    {
-                        const bool bSame = activeEffect._bus == effectItem._bus && activeEffect._effect == effectItem._effect &&
-                                           activeEffect._parameter == effectItem._parameter;
-                        if ( bSame == false )
-                            continue;
-                        value = info._bLogarithmic ? AudioMath::lerpFrequency( value, activeEffect._value, snapshot._intensity )
-                                                   : value + ( activeEffect._value - value ) * snapshot._intensity;
-                    }
+                    const bool bSame = activeEffect._bus == slot._bus && activeEffect._effect == slot._effect && activeEffect._parameter == slot._parameter;
+                    if ( bSame == false )
+                        continue;
+                    value = slot._bLogarithmic ? AudioMath::lerpFrequency( value, activeEffect._value, snapshot._intensity ) : value + ( activeEffect._value - value ) * snapshot._intensity;
                 }
-                pEffect->setParameter( *parameterIndex, value );
             }
+            slot._pEffect->setParameter( slot._parameterIndex, value );
         }
     }
 
@@ -255,6 +289,7 @@ namespace sw
         SnapshotState snapshot;
         snapshot._name  = name;
         snapshot._pDesc = pDesc;
+        AudioSnapshotMixerInternal::resolveBusVolumeIndex( mixer, snapshot );
         _listSnapshot.push_back( snapshot );
         return &_listSnapshot.back();
     }

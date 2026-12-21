@@ -2,7 +2,7 @@
 
 #include "Engine/Audio/AudioVoicePool.h"
 
-#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
@@ -127,8 +127,9 @@ namespace sw
         if ( _listOrder.size() <= budget )
             return;
 
-        // 우선순위 → 들림 → 먼저 낸 것 순서로 앞의 budget 개만 섞는다.
-        VectorUtil::sort( _listOrder, [this]( uint32 lhsIndex, uint32 rhsIndex )
+        // 우선순위 → 들림 → 먼저 낸 것 순서로 앞의 budget 개만 섞는다. 기준이 전순서(playingID 가 유일)라 앞 budget 개의 집합만 가르면 되고,
+        // 뒤쪽은 아래에서 하나씩 따로 다룬다. 전체 정렬 O(n log n) 대신 nth_element O(n).
+        std::nth_element( _listOrder.begin(), _listOrder.begin() + budget, _listOrder.end(), [this]( uint32 lhsIndex, uint32 rhsIndex )
         {
             const AudioVoiceSlot& lhs = _listSlot[lhsIndex];
             const AudioVoiceSlot& rhs = _listSlot[rhsIndex];
