@@ -14,7 +14,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"

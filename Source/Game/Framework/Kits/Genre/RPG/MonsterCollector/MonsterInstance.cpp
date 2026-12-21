@@ -9,7 +9,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -129,7 +129,7 @@ namespace sw
             inoutMonster._hp = MathUtil::clamp( inoutMonster._hp + inoutMonster.getMaxHP() - oldMaxHP, 1, inoutMonster.getMaxHP() );
     }
 
-    MonsterInstance MonsterInstance::createMonster( const MonsterCollectorCatalog& catalog, const hashed_string& speciesID, int32 level, GameRandom& random )
+    MonsterInstance MonsterInstance::createMonster( const MonsterCollectorCatalog& catalog, const hashed_string& speciesID, int32 level, DeterministicRandom32& random )
     {
         MonsterInstance          monster;
         const MonsterSpeciesDef* pSpecies = catalog.findSpecies( speciesID );

@@ -123,7 +123,7 @@ namespace sw
         _world.emplace( std::move( *opened ) );
         requireWorld().start();
         _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
-        _random = GameRandom( GameRandom::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
+        _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
         _listBotHand.assign( static_cast<size_t>( requireWorld().getPilotCount() ), MechArenaBotHand{} );
         _command = MechInput{};
         return true;

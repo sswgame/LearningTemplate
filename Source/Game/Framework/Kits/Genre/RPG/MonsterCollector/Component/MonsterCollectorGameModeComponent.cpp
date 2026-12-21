@@ -56,9 +56,9 @@ namespace sw
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
         _random.setSeed( _seed );
-        hashed_string speciesID;
-        int32         level       = 0;
-        GameRandom    probeRandom = _random; // 조우 표에 이 지역 · 시간대의 줄이 있는지만 본다 — 판의 난수는 쓰지 않는다
+        hashed_string         speciesID;
+        int32                 level       = 0;
+        DeterministicRandom32 probeRandom = _random; // 조우 표에 이 지역 · 시간대의 줄이 있는지만 본다 — 판의 난수는 쓰지 않는다
         if ( _listStarter.empty() || _pCatalog->rollEncounter( _area, _timeOfDay, probeRandom, speciesID, level ) == false )
         {
             SW_LOG_ERROR_ID( "MonsterCollector.SetupIncomplete", "Monster collector game mode: starters (%#) and an encounter table of area '%#' at time '%#' are required - the outing does not open",
@@ -303,7 +303,7 @@ namespace sw
         _stride.reset();
         ++_battleCount;
         MonsterCollectorRun& run = requireRun();
-        run._battle              = MonsterBattle{ *_pCatalog, *_pChart, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle              = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         run._battle.start( run._storage.getParty(), listFoe, bWild );
         _phase = MonsterCollectorPhase::Battle;
         getSoundQueue().queueEvent( _encounterSound );

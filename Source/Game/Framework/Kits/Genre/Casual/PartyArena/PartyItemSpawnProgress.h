@@ -16,7 +16,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 
 namespace sw
@@ -84,6 +84,6 @@ namespace sw
         NotificationBuffer<PartyItemEvent> _eventBuffer;
         float3                             _center;
         float32                            _spawnRadius;     ///< 가운데에서 이 반지름의 원판 안에 고르게 나온다
-        GameRandom                         _placementRandom; ///< 위치만 굴린다(종류 · 간격은 감독의 난수)
+        DeterministicRandom32              _placementRandom; ///< 위치만 굴린다(종류 · 간격은 감독의 난수)
     };
 } // namespace sw

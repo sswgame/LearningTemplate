@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -427,7 +427,7 @@ namespace sw
         _stride.reset();
         ++_battleCount;
         JRPGRun& run = requireRun();
-        run._battle  = JRPGBattle{ *_pCatalog, _judge, _battleSettings, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle  = JRPGBattle{ *_pCatalog, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         if ( run._battle.start( run._party, listEnemyID ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;

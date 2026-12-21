@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -131,7 +131,7 @@ namespace sw
         { return VectorUtil::contains( listOtherType, type ); } );
     }
 
-    bool MonsterCollectorCatalog::rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, GameRandom& random, hashed_string& outSpeciesID,
+    bool MonsterCollectorCatalog::rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, DeterministicRandom32& random, hashed_string& outSpeciesID,
                                                  int32& outLevel ) const
     {
         vector<const MonsterEncounterSlot*> listSlot;

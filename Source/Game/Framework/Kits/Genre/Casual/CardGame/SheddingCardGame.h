@@ -18,7 +18,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -142,7 +142,7 @@ namespace sw
          */
         [[nodiscard]] bool initializeSecret( const SheddingCardRules& settings, const SipHashKey& shuffleKey, uint64 dealID );
         /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
-        [[nodiscard]] bool initializeFromLayout( const SheddingCardRules& settings, const SheddingCardLayout& layout, uint32 seed = GameRandom::kDefaultSeed );
+        [[nodiscard]] bool initializeFromLayout( const SheddingCardRules& settings, const SheddingCardLayout& layout, uint32 seed = DeterministicRandom32::kDefaultSeed );
 
         /** @brief 차례인 @p player 가 낼 수 있는 패 @p cardID 를 냅니다. 와일드는 @p chosenColor 가 네 색 중 하나여야 합니다. */
         [[nodiscard]] bool playCard( int32 player, uint16 cardID, SheddingCardColor chosenColor = SheddingCardColor::Wild, bool bDeclareLastCard = false );
@@ -214,6 +214,6 @@ namespace sw
         PROPERTY( RuntimeState )
         CardPile _discardPile{};
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
     };
 } // namespace sw

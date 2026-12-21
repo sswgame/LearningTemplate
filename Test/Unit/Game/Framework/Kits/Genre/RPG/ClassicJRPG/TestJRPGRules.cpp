@@ -224,7 +224,7 @@ namespace
  */
 SW_TEST_CASE_F( JRPGRulesTest, PhysicalDamageFormula )
 {
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 11 );
     for ( int32 roll = 0; roll < 64; ++roll )
     {
@@ -916,8 +916,8 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
 
     // 정원을 넘는 멤버 수: 정원이 찬 파티가 쓴 바이트에 다른 파티의 멤버 하나(겹치지 않는 id)를 끼운다 — 멤버 칸 · 장비 칸은 저마다 맞아 정원만 넘는다.
     // 바이트는 머리 · 멤버 수 · 멤버 칸들(리플렉션) 뒤에 멤버마다 장비(슬롯 수 + 빈 슬롯들)다.
-    sw::JRPGParty full  = makeParty();
-    sw::JRPGParty extra = makeParty();
+    sw::JRPGParty         full           = makeParty();
+    sw::JRPGParty         extra          = makeParty();
     constexpr const utf8* kArrMemberID[] = { "m0", "m1", "m2", "m3" };
     static_assert( SW_COUNT_OF( kArrMemberID ) == static_cast<size_t>( sw::JRPGParty::kMaxMembers ) );
     for ( int32 member = 0; member < sw::JRPGParty::kMaxMembers; ++member )
@@ -1147,7 +1147,7 @@ SW_TEST_CASE_F( JRPGRulesTest, StepEncounterState )
     }
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( walker, restored ) );
 
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 3 );
     const auto refuses = [&]( int32 stepsSince, int32 total )
     {
@@ -1285,9 +1285,9 @@ namespace
     /** @brief 전투와 빌려 준 파티 · 지갑 · 가방을 한 판으로 묶습니다. 파티는 전투 밖이라 전투 바이트에 없으므로 결정성 테스트가 함께 싣습니다. */
     struct JRPGBattleRun
     {
-        sw::Wallet                       _wallet{};
-        sw::optional<sw::Inventory>      _inventory{}; ///< 아이템 카탈로그를 빌려야 만든다 — setup 에서 채운다
-        sw::optional<sw::JRPGParty>  _party{};  ///< 파티 · 전투는 기본 생성자가 없다 — 결정성 도우미가 기본 생성하는 이 묶음은 setup 에서 채운다
+        sw::Wallet                   _wallet{};
+        sw::optional<sw::Inventory>  _inventory{}; ///< 아이템 카탈로그를 빌려야 만든다 — setup 에서 채운다
+        sw::optional<sw::JRPGParty>  _party{};     ///< 파티 · 전투는 기본 생성자가 없다 — 결정성 도우미가 기본 생성하는 이 묶음은 setup 에서 채운다
         sw::optional<sw::JRPGBattle> _battle{};
 
         /** @brief 지갑 · 파티를 먼저 싣습니다 — 전투 읽기가 연결한 파티의 멤버 수를 본다. */

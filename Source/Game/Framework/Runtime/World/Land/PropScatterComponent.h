@@ -108,7 +108,7 @@ namespace sw
         static constexpr int32 kMaxPlacementCount = 100000;
 
         // 배치 계산입니다. 같은 입력이면 같은 배치가 나옵니다.
-        // 난수는 `GameRandom`(xorshift32)이고 모델은 그 가중치 고르기로 고른다. 시드 0 은 거절한다(단언 오류).
+        // 난수는 `DeterministicRandom32`(xorshift32)이고 모델은 그 가중치 고르기로 고른다. 시드 0 은 거절한다(단언 오류).
         /** @brief 배치를 계산합니다. 높이는 영역의 최소 y 입니다. */
         static void computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outListPlacement );
         /**

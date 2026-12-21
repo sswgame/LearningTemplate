@@ -21,7 +21,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
@@ -286,7 +286,7 @@ namespace sw
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{};
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         CityStep _stepCount{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

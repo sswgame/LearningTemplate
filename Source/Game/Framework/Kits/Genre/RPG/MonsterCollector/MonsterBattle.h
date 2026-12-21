@@ -2,7 +2,7 @@
  * @file MonsterBattle.h
  * @brief 몬스터 1:1 라운드 전투입니다. 우선도, 스피드 순서로 행동하고(기반 TurnOrder 라운드제), 피해 공식(레벨, 공격과 방어, 위력, 자속 1.5, 상성, 급소, 난수 0.85~1),
  *        명중, 상태이상(독, 맹독, 화상, 마비, 수면, 얼음), 능력 변화 단계(−6..+6), 날씨, 교체, 포획(흔들림), 도망, 경험치와 노력치 지급을 다룹니다.
- * @details 모든 난수는 시드 하나로 만든 `GameRandom` 에서 나온다. 시드와 명령이 같으면 같은 전투가 된다(리플레이, 테스트, 넷 턴 릴레이).
+ * @details 모든 난수는 시드 하나로 만든 `DeterministicRandom32` 에서 나온다. 시드와 명령이 같으면 같은 전투가 된다(리플레이, 테스트, 넷 턴 릴레이).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -16,7 +16,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -184,7 +184,7 @@ namespace sw
          * @brief 3, 4세대 포획 공식입니다. a = ⌊(3M − 2H) × 포획률 × 볼 / 3M⌋ × 상태(수면과 얼음은 2, 마비, 독, 화상은 1.5),
          *        b = ⌊(R − 1) × √√R / √√⌊R × 255 / a⌋⌋ 이고(R = 65536), 0..R−1 을 네 번 굴려 모두 b 미만이면 잡힙니다. 수치는 카탈로그의 @p rules 다(적은 값은 초기값).
          */
-        static MonsterCaptureResult computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, GameRandom& random );
+        static MonsterCaptureResult computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random );
         /** @brief 능력 변화 단계의 배율입니다. +n 은 (2+n)/2, −n 은 2/(2+n) 입니다. */
         static float32 computeStageMultiplier( const MonsterBattleRules& rules, int32 stage );
         /** @brief 급소 단계의 확률 분모입니다(`MonsterBattleRules::_listCritDivisor`). 표를 넘는 단계는 1 입니다. */
@@ -269,7 +269,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<MonsterBattleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         MonsterInstance _captured{};
         PROPERTY( RuntimeState )

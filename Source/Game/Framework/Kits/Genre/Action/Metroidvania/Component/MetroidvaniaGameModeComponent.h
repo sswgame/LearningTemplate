@@ -36,7 +36,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -373,7 +373,7 @@ namespace sw
         PROPERTY( CustomState )
         GameFlags _flags; ///< Runtime 형식 GameFlags 는 해시 맵이고 표에 없는 플래그 칸만 버리는 손 본문이라 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )

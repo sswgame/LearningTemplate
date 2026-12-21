@@ -16,14 +16,14 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
     namespace
     {
         /** @brief 자리 하나에 모델 · 크기 · 요를 정해 목록에 넣습니다. 마스크 모양 안이면 모델만 꺼내고 넣지 않는다(뒤 자리의 난수가 밀리지 않게). */
-        void plant( const PropScatterParams& params, const float3& position, GameRandom& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
+        void plant( const PropScatterParams& params, const float3& position, DeterministicRandom32& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
         {
             const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._listModel, []( const PropScatterModel& model )
             { return model._weight; } );
@@ -88,10 +88,10 @@ namespace sw
         const PropScatterSettings& settings = params._settings;
         if ( settings._spacing <= 0.0f || params._listModel.empty() )
             return;
-        GameRandom    random{ settings._seed };
-        const float3  regionMin = settings._regionMin;
-        const float3  regionMax = settings._regionMax;
-        const float32 spacing   = settings._spacing;
+        DeterministicRandom32 random{ settings._seed };
+        const float3          regionMin = settings._regionMin;
+        const float3          regionMax = settings._regionMax;
+        const float32         spacing   = settings._spacing;
         // 두 축 칸 수(끝 포함)를 먼저 세어 상한을 본다. 끝이 거꾸로면 0 칸이라 루프가 돌지 않는다.
         const float64 columnCount = countGridCells( regionMin._x, regionMax._x, spacing );
         const float64 rowCount    = countGridCells( regionMin._z, regionMax._z, spacing );

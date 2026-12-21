@@ -121,7 +121,7 @@ namespace sw
         , _sceneLoadSubscription{}
         , _saveSavedSubscription{}
         , _saveLoadedSubscription{}
-        , _tipRandom{ GameRandom::kDefaultSeed }
+        , _tipRandom{ DeterministicRandom32::kDefaultSeed }
     {
     }
 

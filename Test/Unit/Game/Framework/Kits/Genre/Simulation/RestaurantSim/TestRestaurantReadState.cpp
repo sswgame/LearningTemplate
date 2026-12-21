@@ -102,7 +102,7 @@ namespace
             sw::WorldClock            clock;
             sw::Inventory             pantry{ items, 0 };
             sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
-            const sw::TypeInfo* const pType                                                                                         = sw::RestaurantSimulation::StaticType();
+            const sw::TypeInfo* const pType                                                                                          = sw::RestaurantSimulation::StaticType();
             *pType->findProperty( "_listStaff" )->getValuePointer<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
             *pType->findProperty( "_listCustomer" )->getValuePointer<sw::vector<sw::RestaurantCustomer>>( &reflected )               = _listCustomer;
             *pType->findProperty( "_listOrder" )->getValuePointer<sw::deque<sw::KitchenOrder>>( &reflected )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
@@ -114,9 +114,9 @@ namespace
             *pType->findProperty( "_pendingSpoilageCost" )->getValuePointer<int64>( &reflected )                                     = _pendingSpoilageCost;
             *pType->findProperty( "_nextCustomerID" )->getValuePointer<uint32>( &reflected )                                         = _nextCustomerID;
             *pType->findProperty( "_bOpen" )->getValuePointer<uint8>( &reflected )                                                   = SW_TRUE;
-            *pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )                                         = sw::GameRandom( 9u );
+            *pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )                              = sw::DeterministicRandom32( 9u );
             // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 그 칸을 바꾼다. 걸음 타이머 · 도착 누적은 새 식당의 값이다
-            sw::IngredientStock& stock = *pType->findProperty( "_stock" )->getValuePointer<sw::IngredientStock>( &reflected );
+            sw::IngredientStock& stock                                                                                                   = *pType->findProperty( "_stock" )->getValuePointer<sw::IngredientStock>( &reflected );
             *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePointer<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
             sw::StateIO io( outArchive );
             io.reflected( reflected );
@@ -140,10 +140,10 @@ namespace
     /** @brief 결정성 테스트의 판 하나입니다. 식당과 빌려 준 창고 · 지갑을 함께 싣는다 — 창고와 지갑은 식당 밖이라 식당 바이트에 없다. 창고를 먼저 읽어 재고가 가리킬 물건이 먼저 선다. */
     struct RestaurantRun
     {
-        sw::ItemCatalog                     _items{};
-        sw::Inventory                       _pantry{ _items, 0 };
-        sw::Wallet                          _wallet{};
-        sw::ReputationState                 _reputation{ sw::ReputationCatalog::getEmpty() };
+        sw::ItemCatalog                        _items{};
+        sw::Inventory                          _pantry{ _items, 0 };
+        sw::Wallet                             _wallet{};
+        sw::ReputationState                    _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
 
         SW_DECLARE_STATE_IO_IN_PLACE()
@@ -158,14 +158,14 @@ namespace
     /** @brief 식당이 빌리는 카탈로그와 빌린 것들입니다. 생성자에서 카탈로그를 읽는다. */
     struct RestaurantReadStateBase
     {
-        sw::RestaurantCatalog    _catalog{};
-        sw::RecipeCatalog        _recipes{};
-        sw::ItemCatalog          _items{};
-        sw::ShopCatalog          _shops{};
-        sw::Wallet               _wallet{};
-        sw::ReputationState      _reputation{ sw::ReputationCatalog::getEmpty() };
-        sw::WorldClock           _clock{};
-        sw::Inventory            _pantry{ _items, 0 };
+        sw::RestaurantCatalog _catalog{};
+        sw::RecipeCatalog     _recipes{};
+        sw::ItemCatalog       _items{};
+        sw::ShopCatalog       _shops{};
+        sw::Wallet            _wallet{};
+        sw::ReputationState   _reputation{ sw::ReputationCatalog::getEmpty() };
+        sw::WorldClock        _clock{};
+        sw::Inventory         _pantry{ _items, 0 };
 
         RestaurantReadStateBase()
         {

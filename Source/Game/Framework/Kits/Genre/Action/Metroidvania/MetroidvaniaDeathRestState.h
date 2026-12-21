@@ -3,7 +3,7 @@
  * @brief 2D 소울라이크의 죽음과 휴식을 다룹니다. 화톳불과 기도대(세이브, 회복, 물약 충전, 적 부활, 되살아날 위치), 죽으면 통화를 그 자리의 시체에 떨어뜨리기(되찾기 전에 또 죽으면 영구 손실),
  *        회복 물약 충전 수(쉬면 충전되고 개수와 회복량을 업그레이드할 수 있음), 적 처치(통화와 전리품), 보스 처치 플래그를 관리합니다.
  * @details 할로우 나이트의 그림자, 블라스퍼머스의 죄책감 조각, 다크 소울의 혈흔이 같은 규칙이다. 시간 개념이 없고 호출한 순서로만 바뀐다(결정적이다).
- *          전리품은 기반 `LootCatalog` 를 시드가 있는 `GameRandom` 으로 굴린다.
+ *          전리품은 기반 `LootCatalog` 를 시드가 있는 `DeterministicRandom32` 으로 굴린다.
  *          쉬는 지점은 공통 `CheckpointState`(다시 쓸 수 있는 체크포인트 — 화톳불)에 켠다. 시체 · 적 리셋 · 물약은 소울류 규칙이라 이 키트에 남는다.
  */
 #pragma once
@@ -25,7 +25,7 @@ namespace sw
 
     class Archive;
     class GameFlags;
-    class GameRandom;
+    struct DeterministicRandom32;
     class ItemStackList;
     class LootCatalog;
     class MetroidvaniaCatalog;
@@ -138,7 +138,7 @@ namespace sw
          * @param spawnID 그 적이 놓인 위치(같은 위치는 쉬기 전까지 다시 나오지 않는다)
          * @return 얻은 통화입니다. 모르는 적이거나 이미 쓰러뜨린 위치면 −1 을 반환합니다.
          */
-        int32 recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, GameRandom& random, ItemStackList& outDrops );
+        int32 recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, DeterministicRandom32& random, ItemStackList& outDrops );
         /** @brief 그 위치의 적이 지금 살아 있는지(처치 기록이 없는지) 반환합니다. */
         bool isSpawnAlive( const hashed_string& spawnID ) const;
         /** @brief 쌓인 알림을 꺼내 갑니다. */

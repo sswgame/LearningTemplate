@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -32,7 +32,7 @@ namespace
  */
 SW_TEST_CASE( GameRandomTest, IntWeightsSkipNonPositiveAndFollowRatio )
 {
-    sw::GameRandom                 random( 2024u );
+    sw::DeterministicRandom32      random( 2024u );
     const sw::vector<WeightedItem> listItem   = { { 1 }, { 0 }, { -5 }, { 3 } };
     int32                          arrHit[4]  = {};
     constexpr int32                kDrawCount = 4000;
@@ -60,12 +60,12 @@ SW_TEST_CASE( GameRandomTest, WeightedPickConsumesExactlyOneDraw )
 {
     const sw::vector<WeightedItem> listItem = { { 2 }, { 5 }, { 1 } };
 
-    sw::GameRandom picked( 99u );
-    sw::GameRandom manual( 99u );
-    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getWeight ) == sw::GameRandom::findWeightedIndex( listItem, getWeight, manual.nextInt( 0, 7 ) ) );
+    sw::DeterministicRandom32 picked( 99u );
+    sw::DeterministicRandom32 manual( 99u );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getWeight ) == sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, manual.nextInt( 0, 7 ) ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
-    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getFloatWeight ) == sw::GameRandom::findWeightedIndex( listItem, getFloatWeight, manual.nextFloat() * 8.0f ) );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getFloatWeight ) == sw::DeterministicRandom32::findWeightedIndex( listItem, getFloatWeight, manual.nextFloat() * 8.0f ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
     const uint32                   stateBefore = picked.getState();
@@ -81,7 +81,7 @@ SW_TEST_CASE( GameRandomTest, WeightedPickConsumesExactlyOneDraw )
  */
 SW_TEST_CASE( GameRandomTest, FloatWeightsNeverPickNonPositive )
 {
-    sw::GameRandom                 random( 5u );
+    sw::DeterministicRandom32      random( 5u );
     const sw::vector<WeightedItem> listItem  = { { 0 }, { 4 }, { -2 }, { 1 } };
     int32                          arrHit[4] = {};
     for ( int32 draw = 0; draw < 2000; ++draw )
@@ -106,7 +106,7 @@ SW_TEST_CASE( GameRandomTest, FloatWeightsNeverPickNonPositive )
  */
 SW_TEST_CASE( GameRandomTest, NoneWeightLeavesTheTailEmpty )
 {
-    sw::GameRandom                 random( 77u );
+    sw::DeterministicRandom32      random( 77u );
     const sw::vector<WeightedItem> listItem  = { { 1 }, { 1 } };
     int32                          noneCount = 0;
     for ( int32 draw = 0; draw < 4000; ++draw )
@@ -126,12 +126,12 @@ SW_TEST_CASE( GameRandomTest, NoneWeightLeavesTheTailEmpty )
 SW_TEST_CASE( GameRandomTest, FindWeightedIndexUsesHalfOpenRanges )
 {
     const sw::vector<WeightedItem> listItem = { { 3 }, { 0 }, { 2 } };
-    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
-    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 2 ) == 0 );
-    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 3 ) == 2 );
-    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 4 ) == 2 );
-    SW_EXPECT_FALSE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 5 ).has_value() );
-    SW_EXPECT_EQUAL( 5, sw::GameRandom::sumWeights( listItem, getWeight ) );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 2 ) == 0 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 3 ) == 2 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 4 ) == 2 );
+    SW_EXPECT_FALSE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 5 ).has_value() );
+    SW_EXPECT_EQUAL( 5, sw::DeterministicRandom32::sumWeights( listItem, getWeight ) );
 }
 
 /**
@@ -146,8 +146,8 @@ SW_TEST_CASE( GameRandomTest, ShuffleIsDeterministicPermutation )
     }
     sw::vector<int32> listSecond = listFirst;
 
-    sw::GameRandom randomA( 31337u );
-    sw::GameRandom randomB( 31337u );
+    sw::DeterministicRandom32 randomA( 31337u );
+    sw::DeterministicRandom32 randomB( 31337u );
     randomA.shuffle( listFirst );
     randomB.shuffle( listSecond );
     SW_EXPECT_TRUE( listFirst == listSecond );
@@ -160,7 +160,7 @@ SW_TEST_CASE( GameRandomTest, ShuffleIsDeterministicPermutation )
         arrSeen[value] = true;
     }
 
-    sw::GameRandom manual( 31337u );
+    sw::DeterministicRandom32 manual( 31337u );
     for ( int32 index = 19; index > 0; --index )
     {
         (void)manual.nextInt( 0, index );

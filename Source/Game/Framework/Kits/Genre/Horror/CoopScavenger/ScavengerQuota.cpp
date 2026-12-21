@@ -6,7 +6,7 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -31,7 +31,7 @@ namespace sw
             _fulfilled += value;
     }
 
-    ScavengerDeadlineResult ScavengerQuota::finishDay( GameRandom& random, int32& outOvertimeBonus )
+    ScavengerDeadlineResult ScavengerQuota::finishDay( DeterministicRandom32& random, int32& outOvertimeBonus )
     {
         outOvertimeBonus = 0;
         if ( _result != MatchResult::Ongoing )

@@ -102,7 +102,7 @@ namespace sw
         AsymmetricHorrorSurvivor survivor;
         if ( survivor._healthMachine.initialize( healthMachine ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the survivor health settings are out of range" } );
-        if ( survivor._healing.initialize( heal, &_pCatalog->getJudge(), GameRandom::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kHealSeedMix ) ) == false )
+        if ( survivor._healing.initialize( heal, &_pCatalog->getJudge(), DeterministicRandom32::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kHealSeedMix ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the heal settings are out of range" } );
         survivor._position = position.getHorizontal();
         _listSurvivor.push_back( survivor );
@@ -167,7 +167,7 @@ namespace sw
         AsymmetricHorrorGate gate;
         gate._position    = position.getHorizontal();
         const int32 index = static_cast<int32>( _listGate.size() );
-        if ( gate._progress.initialize( config, nullptr, GameRandom::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kGateSeedMix ) ) == false )
+        if ( gate._progress.initialize( config, nullptr, DeterministicRandom32::deriveSeed( _settings._seed, static_cast<uint32>( index + 1 ) * AsymmetricHorrorMatchInternal::kGateSeedMix ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the gate time is out of range" } ); // 규칙의 문 시간이 범위 밖이다 - 진행 도구가 이유를 남겼다
         _listGate.push_back( gate );
         return index;
@@ -1108,7 +1108,7 @@ namespace sw
         AsymmetricHorrorGenerator& target   = _listGenerator[static_cast<size_t>( generator )];
         const float32              progress = target._progress.getProgress();
         if ( target._progress.initialize( config, &_pCatalog->getJudge(),
-                                          GameRandom::deriveSeed( _settings._seed, ( static_cast<uint32>( generator + 1 ) * AsymmetricHorrorMatchInternal::kGeneratorSeedMix ) ^ _tick ) ) == false )
+                                          DeterministicRandom32::deriveSeed( _settings._seed, ( static_cast<uint32>( generator + 1 ) * AsymmetricHorrorMatchInternal::kGeneratorSeedMix ) ^ _tick ) ) == false )
             return false;
         target._progress.setProgress( progress );
         _listInteractionScratch.clear();

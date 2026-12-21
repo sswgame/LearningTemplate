@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -164,7 +164,7 @@ namespace sw
         return true;
     }
 
-    bool PokerTable::startHand( GameRandom& random )
+    bool PokerTable::startHand( DeterministicRandom32& random )
     {
         if ( _street != PokerStreet::HandOver )
             return false; // 진행 중인 판을 새로 열면 팟의 칩이 사라진다

@@ -61,7 +61,7 @@ namespace sw
         return pAnimal == nullptr || carcass._ageHours >= pAnimal->_decayHours;
     }
 
-    bool WesternCarcass::skin( const WesternCatalog& catalog, WesternCarcass& inoutCarcass, const LootCatalog* pLoot, GameRandom& random, WesternPelt& outPelt,
+    bool WesternCarcass::skin( const WesternCatalog& catalog, WesternCarcass& inoutCarcass, const LootCatalog* pLoot, DeterministicRandom32& random, WesternPelt& outPelt,
                                ItemStackList& outItems )
     {
         if ( inoutCarcass._bSkinned != SW_FALSE || isRotten( catalog, inoutCarcass ) )

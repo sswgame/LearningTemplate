@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -76,7 +76,7 @@ namespace sw
             }
             case InteractionInputMode::Reaction:
             {
-                GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
+                DeterministicRandom32 random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
                 _reactionTime     = 0.0f;
                 _reactionOpenTime = random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() );
                 break;

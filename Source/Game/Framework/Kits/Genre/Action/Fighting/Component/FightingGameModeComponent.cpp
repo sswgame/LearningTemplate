@@ -90,7 +90,7 @@ namespace sw
             return false;
         _match.emplace( std::move( opened ) );
         _timer.reset();
-        _random = GameRandom( _seed );
+        _random = DeterministicRandom32( _seed );
         for ( FightingCPUHand& hand : _arrCPUHand )
         {
             hand = FightingCPUHand{};

@@ -1,12 +1,13 @@
 #include "pch.h"
 
+#include "Core/Hash/SecureUtil.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Hash/SecureUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 SW_TEST_FILE_BEGIN( TestCardDeck )
 
@@ -114,9 +115,9 @@ SW_TEST_CASE( CardDeckTest, ShuffleIsDeterministicPerSeedAndKeepsCards )
     sw::CardPile::makeStandardDeck( first );
     sw::CardPile::makeStandardDeck( second );
     sw::CardPile::makeStandardDeck( other );
-    sw::GameRandom randomA( 1234u );
-    sw::GameRandom randomB( 1234u );
-    sw::GameRandom randomC( 4321u );
+    sw::DeterministicRandom32 randomA( 1234u );
+    sw::DeterministicRandom32 randomB( 1234u );
+    sw::DeterministicRandom32 randomC( 4321u );
     first.shuffle( randomA );
     second.shuffle( randomB );
     other.shuffle( randomC );
@@ -202,7 +203,7 @@ SW_TEST_CASE( CardDeckTest, PileStateRoundTripsAndRejectsTruncation )
 {
     sw::CardPile original;
     sw::CardPile::makeStandardDeck( original, 1 );
-    sw::GameRandom random( 77u );
+    sw::DeterministicRandom32 random( 77u );
     original.shuffle( random );
 
     sw::Archive written;

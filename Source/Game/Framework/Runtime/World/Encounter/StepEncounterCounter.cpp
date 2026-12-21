@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -15,7 +15,7 @@ namespace sw
             ++_stepsSinceEncounter;
     }
 
-    bool StepEncounterCounter::roll( const StepEncounterRule& rule, GameRandom* pRandom ) const
+    bool StepEncounterCounter::roll( const StepEncounterRule& rule, DeterministicRandom32* pRandom ) const
     {
         if ( _stepsSinceEncounter <= rule._graceSteps )
             return false;

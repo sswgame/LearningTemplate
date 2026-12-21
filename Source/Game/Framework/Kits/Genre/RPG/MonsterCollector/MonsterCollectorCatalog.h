@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    class GameRandom;
+    struct DeterministicRandom32;
     class XMLNode;
     struct ItemDef;
 
@@ -414,7 +414,7 @@ namespace sw
          * @brief 지역과 시간대에 맞는 모든 테이블의 슬롯을 모아 가중치로 하나를 뽑고, 레벨을 범위 안에서 굴립니다.
          * @return 맞는 슬롯이 없으면 false 입니다(그 지역은 조우가 없습니다). 시드가 같으면 같은 결과가 나옵니다.
          */
-        [[nodiscard]] bool rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, GameRandom& random, hashed_string& outSpeciesID,
+        [[nodiscard]] bool rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, DeterministicRandom32& random, hashed_string& outSpeciesID,
                                           int32& outLevel ) const;
         /** @brief @p type 이 @p status 에 면역인지 반환합니다(불꽃은 화상, 전기는 마비 등). */
         bool isStatusImmune( MonsterStatus status, const vector<hashed_string>& listType ) const;

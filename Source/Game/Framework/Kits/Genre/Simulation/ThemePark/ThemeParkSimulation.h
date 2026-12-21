@@ -24,7 +24,7 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -427,6 +427,6 @@ namespace sw
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{}; ///< 걸음 · 상한은 `initialize` 가 설정으로 정하고 쌓인 시간만 싣는다
         PROPERTY( RuntimeState )
-        GameRandom _random{ 12345u };
+        DeterministicRandom32 _random{ 12345u };
     };
 } // namespace sw

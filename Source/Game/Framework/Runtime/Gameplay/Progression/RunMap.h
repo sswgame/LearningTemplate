@@ -16,7 +16,7 @@
 namespace sw
 {
     class Archive;
-    class GameRandom;
+    struct DeterministicRandom32;
     class ValidationContext;
 
     /** @brief 노드 종류의 규칙입니다. */
@@ -140,7 +140,7 @@ namespace sw
     private:
         int32         getOrCreateNode( int32 floor, int32 column );
         bool          intersectsExisting( int32 floor, int32 fromColumn, int32 toColumn ) const;
-        hashed_string pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const;
+        hashed_string pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, DeterministicRandom32& random ) const;
 
     private:
         PROPERTY( RuntimeState )

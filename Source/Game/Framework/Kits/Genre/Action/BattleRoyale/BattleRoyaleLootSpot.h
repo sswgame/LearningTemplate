@@ -15,7 +15,7 @@
 namespace sw
 {
     class BattleRoyaleCatalog;
-    class GameRandom;
+    struct DeterministicRandom32;
     class LootCatalog;
 
     /** @brief 맵의 전리품 지점 하나(건물 방, 창고 선반)입니다. */
@@ -50,6 +50,6 @@ namespace sw
                                    vector<BattleRoyaleGroundItem>& outListItem );
         /** @brief 테이블 하나를 굴려 @p position 에 놓을 무더기를 @p outListItem 뒤에 붙입니다(보급 상자). 붙인 수를 반환합니다. */
         static int32 rollTableAt( const LootCatalog& lootCatalog, const hashed_string& tableID, const float2& position, int32 spotIndex, int32 rollCount,
-                                  GameRandom& random, vector<BattleRoyaleGroundItem>& outListItem );
+                                  DeterministicRandom32& random, vector<BattleRoyaleGroundItem>& outListItem );
     };
 } // namespace sw

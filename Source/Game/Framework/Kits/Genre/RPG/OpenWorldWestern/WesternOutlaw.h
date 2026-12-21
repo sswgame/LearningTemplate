@@ -16,7 +16,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -199,7 +199,7 @@ namespace sw
         PROPERTY( Transient )
         WesternPerceptionSight _sight;
         PROPERTY( RuntimeState )
-        GameRandom _random{}; ///< 전리품 난수
+        DeterministicRandom32 _random{}; ///< 전리품 난수
         PROPERTY( RuntimeState )
         vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )

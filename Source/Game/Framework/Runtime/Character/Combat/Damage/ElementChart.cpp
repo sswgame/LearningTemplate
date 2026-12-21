@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -78,7 +78,7 @@ namespace sw
         return multiplier;
     }
 
-    hashed_string ElementChart::rollStatus( const hashed_string& element, GameRandom& random ) const
+    hashed_string ElementChart::rollStatus( const hashed_string& element, DeterministicRandom32& random ) const
     {
         for ( const ElementStatusChance& entry : _listStatusChance )
         {

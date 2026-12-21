@@ -9,7 +9,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -96,8 +96,8 @@ namespace sw
     {
         if ( MatgoGameInternal::acceptSettings( settings ) == false )
             return false;
-        GameRandom  random( seed );
-        MatgoLayout layout;
+        DeterministicRandom32 random( seed );
+        MatgoLayout           layout;
         for ( int32 attempt = 0; attempt < MatgoGameInternal::kDealAttemptCount; ++attempt )
         {
             CardPile deck;

@@ -154,12 +154,12 @@ namespace
     /** @brief 한 판입니다. 지도, 플래그, 격자 가방, 상자는 빌려 줍니다. */
     struct SurvivalHorrorRulesTest
     {
-        SurvivalHorrorCatalog       _catalog{};
-        AreaGraph                   _graph{};
-        GameFlags                   _flags{};
-        GridInventory               _grid{};
-        ItemCatalog                 _items{};
-        Inventory                   _box{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 생성자가 읽는다
+        SurvivalHorrorCatalog           _catalog{};
+        AreaGraph                       _graph{};
+        GameFlags                       _flags{};
+        GridInventory                   _grid{};
+        ItemCatalog                     _items{};
+        Inventory                       _box{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 생성자가 읽는다
         optional<SurvivalHorrorSession> _session{};
         vector<SurvivalHorrorEvent>     _listEvent{};
 
@@ -259,7 +259,7 @@ namespace
             written << toughness;
             written << static_cast<int32>( 0 );
             written << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
-            const GameRandom random;
+            const DeterministicRandom32 random;
             StateIO::writeRandom( written, random );
             sw::StateBytesTestUtil::appendBody( written, order ); // 차례는 리플렉션 칸의 끝이고, 안쪽 반사 구조체라 머리 없이 실린다
             StateIO::writeName( written, monsterID );
@@ -896,7 +896,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed )
 {
-    GameFlags             otherFlags;
+    GameFlags otherFlags;
     _flags.setFlag( sw::test::declareTestFlag( "redOpen" ), 1 );
     optional<SurvivalHorrorSession> session = SurvivalHorrorSession::make( _catalog, _graph, "hall", otherFlags, _grid, _box );
     SW_REQUIRE_TRUE( session.has_value() );
@@ -1490,7 +1490,7 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
         {
             written << combatantID;
         }
-        const GameRandom random; // 칸 차례: 목록 · 대기열 · 난수 · 라운드 · 방식
+        const DeterministicRandom32 random; // 칸 차례: 목록 · 대기열 · 난수 · 라운드 · 방식
         StateIO::writeRandom( written, random );
         written << round;
         written << static_cast<int64>( TurnOrderMode::Rounds ); // 리플렉션 열거는 int64 로 놓인다

@@ -2,7 +2,7 @@
  * @file InteractionProgress.h
  * @brief 진행형 상호작용입니다. 발전기 수리, 동료 부활, 문 따기, 조리, 시체 뒤지기처럼 "붙어 있는 동안 차오르는" 일을 다룹니다.
  * @details 여럿이 붙으면 빨라지고(인원 배율), 끊기면 처음부터 다시 시작하거나 유지하며, 아무도 없으면 줄어든다(데드 바이 데이라이트의 발전기 퇴행).
- *          붙어 있는 동안 가끔 스킬 체크가 뜬다. 판정은 `TimingJudge` 를 참조해서 하고, 간격과 대상은 `GameRandom` 시드로 정하므로 같은 시드에서 같은 결과가 반복된다.
+ *          붙어 있는 동안 가끔 스킬 체크가 뜬다. 판정은 `TimingJudge` 를 참조해서 하고, 간격과 대상은 `DeterministicRandom32` 시드로 정하므로 같은 시드에서 같은 결과가 반복된다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -17,7 +17,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -149,9 +149,9 @@ namespace sw
         NotificationBuffer<InteractionEvent> _eventBuffer;
         const TimingJudge*                   _pJudge;
         PROPERTY( RuntimeState )
-        GameRandom _random;
+        DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
-        uint32 _seed{ GameRandom::kDefaultSeed };
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( RuntimeState )
         uint32 _skillCheckParticipant{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

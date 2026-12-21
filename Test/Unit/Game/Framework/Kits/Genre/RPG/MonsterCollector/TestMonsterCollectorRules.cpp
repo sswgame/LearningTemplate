@@ -8,7 +8,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
@@ -92,7 +92,7 @@ namespace
             pTeam[0]._action                          = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ) };
             pTeam[0]._activeIndex                     = _activeIndex;
             pTeam[1]._listMonster.push_back( _foe );
-            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 3 );
+            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 3 );
             *pType->findProperty( "_captured" )->getValuePointer<sw::MonsterInstance>( &reflected ) = _captured;
             *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected )  = _weatherID;
             *pType->findProperty( "_weatherTurns" )->getValuePointer<int32>( &reflected )           = _weatherTurns;
@@ -285,7 +285,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpGroups )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, CreateMonster )
 {
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 9 );
     const sw::MonsterInstance monster = sw::MonsterInstance::createMonster( _catalog, "normie", 1, random );
     SW_EXPECT_TRUE( monster._arrMove[0]._moveID == sw::hashed_string( "ember" ) );
@@ -305,8 +305,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, CreateMonster )
     SW_EXPECT_TRUE( grown._arrMove[3]._moveID == sw::hashed_string( "tackle" ) );
     SW_EXPECT_EQUAL( 125, grown._exp );
 
-    sw::GameRandom randomA;
-    sw::GameRandom randomB;
+    sw::DeterministicRandom32 randomA;
+    sw::DeterministicRandom32 randomB;
     randomA.setSeed( 4 );
     randomB.setSeed( 4 );
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::hasSameState( sw::MonsterInstance::createMonster( _catalog, "normie", 7, randomA ), sw::MonsterInstance::createMonster( _catalog, "normie", 7, randomB ) ) );
@@ -753,7 +753,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpectedDamage )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, CaptureFormula )
 {
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 3 );
     const auto capture = [&random]( int32 hp, int32 catchRate, float32 ball, sw::MonsterStatus status )
     { return sw::MonsterBattle::computeCapture( sw::MonsterBattleRules{}, 30, hp, catchRate, ball, status, random ); };
@@ -1423,7 +1423,7 @@ SW_TEST_CASE( MonsterCollectorTest, RollEncounter )
 {
     sw::MonsterCollectorCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterXML, "MonsterTest" ) );
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 5 );
     sw::hashed_string speciesID;
     int32             level = 0;
@@ -1550,8 +1550,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleDeterminism )
     const auto step = []( MonsterBattleRun& run, int32 stepIndex )
     {
         sw::MonsterBattle& battle = *run._battle;
-        const int32 player = sw::MonsterBattle::kPlayerTeam;
-        const int32 foe    = sw::MonsterBattle::kFoeTeam;
+        const int32        player = sw::MonsterBattle::kPlayerTeam;
+        const int32        foe    = sw::MonsterBattle::kFoeTeam;
         for ( int32 team = 0; team < sw::MonsterBattle::kTeamCount; ++team )
         {
             if ( battle.needsSwitch( team ) )

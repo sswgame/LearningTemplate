@@ -52,7 +52,7 @@ namespace sw
         _turnCount        = 0;
         _state            = MatchResult::Ongoing;
         _random.setSeed( seed );
-        _turnOrder.initialize( TurnOrderMode::Rounds, GameRandom::deriveSeed( seed, 0x5bd1e995u ) );
+        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, 0x5bd1e995u ) );
         for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
             investigator._bDefeated = SW_FALSE;

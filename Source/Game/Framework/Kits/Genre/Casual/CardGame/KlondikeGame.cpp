@@ -8,7 +8,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -77,8 +77,8 @@ namespace sw
     {
         if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
             return false;
-        GameRandom random( seed );
-        CardPile   deck;
+        DeterministicRandom32 random( seed );
+        CardPile              deck;
         CardPile::makeStandardDeck( deck );
         deck.shuffle( random );
         return initializeWithDeck( settings, deck );

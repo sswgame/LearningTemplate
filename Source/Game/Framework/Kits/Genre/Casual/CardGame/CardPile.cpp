@@ -12,7 +12,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -68,7 +68,7 @@ namespace sw
         return VectorUtil::findIndexBy<&Card::_id, int32>( _listCard, cardID );
     }
 
-    void CardPile::shuffle( GameRandom& random )
+    void CardPile::shuffle( DeterministicRandom32& random )
     {
         random.shuffle( _listCard );
     }

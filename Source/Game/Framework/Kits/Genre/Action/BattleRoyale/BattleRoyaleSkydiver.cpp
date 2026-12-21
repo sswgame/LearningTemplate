@@ -7,7 +7,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -55,15 +55,15 @@ namespace sw
             SW_LOG_ERROR_ID( "BattleRoyaleDrop.BattleRoyaleFlightPathRefusedMapSize", "BattleRoyaleFlightPath: refused map size %# (needs >= 1)", mapSize );
             return false;
         }
-        GameRandom    random{ seed };
-        const float32 size      = mapSize;
-        const float32 half      = size * 0.5f;
-        const float32 angle     = random.nextFloat() * MathUtil::kPi * 2.0f;
-        const float32 offset    = random.nextRange( -1.0f, 1.0f ) * settings._offsetRatio * half;
-        const float2  direction = float2{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
-        const float2  origin    = float2{ half - direction._y * offset, half + direction._x * offset };
-        float32       minT      = -size * 4.0f;
-        float32       maxT      = size * 4.0f;
+        DeterministicRandom32 random{ seed };
+        const float32         size      = mapSize;
+        const float32         half      = size * 0.5f;
+        const float32         angle     = random.nextFloat() * MathUtil::kPi * 2.0f;
+        const float32         offset    = random.nextRange( -1.0f, 1.0f ) * settings._offsetRatio * half;
+        const float2          direction = float2{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
+        const float2          origin    = float2{ half - direction._y * offset, half + direction._x * offset };
+        float32               minT      = -size * 4.0f;
+        float32               maxT      = size * 4.0f;
         BattleRoyaleDropInternal::clipAxis( origin._x, direction._x, size, minT, maxT );
         BattleRoyaleDropInternal::clipAxis( origin._y, direction._y, size, minT, maxT );
 

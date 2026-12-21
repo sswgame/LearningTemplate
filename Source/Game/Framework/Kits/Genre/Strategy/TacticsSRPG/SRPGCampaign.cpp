@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -175,7 +175,7 @@ namespace sw
 
     uint32 SRPGCampaign::getMissionSeed() const
     {
-        return GameRandom::deriveSeed( _seed, RandomMix::mix32( static_cast<uint32>( _runMap.getCurrent() + 1 ) * RandomMix::kCoordMultiplierX ) );
+        return DeterministicRandom32::deriveSeed( _seed, RandomMix::mix32( static_cast<uint32>( _runMap.getCurrent() + 1 ) * RandomMix::kCoordMultiplierX ) );
     }
 
     void SRPGCampaign::serializeState( StateIO& io )

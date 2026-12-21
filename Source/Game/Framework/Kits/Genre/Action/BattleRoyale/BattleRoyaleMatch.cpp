@@ -46,7 +46,7 @@ namespace sw
             return nullopt;
         }
         BattleRoyaleMatch match{ catalog, itemCatalog, pLootCatalog };
-        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), GameRandom::deriveSeed( seed, 0x5a4f4e45u ), terrain ) == false )
+        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), DeterministicRandom32::deriveSeed( seed, 0x5a4f4e45u ), terrain ) == false )
             return nullopt; // 까닭은 자기장이 남겼다
         match._random.setSeed( seed );
 

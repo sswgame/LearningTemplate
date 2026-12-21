@@ -6,7 +6,7 @@
 #include "Core/Hash/RandomMix.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
@@ -24,7 +24,7 @@ namespace sw
             const BattleRoyaleLootSpotDef* pDef = catalog.findLootSpot( spot._kind );
             if ( pDef == nullptr )
                 continue;
-            GameRandom random{ RandomMix::hashCoord( static_cast<int32>( spotIndex ), 0x4252, seed ) };
+            DeterministicRandom32 random{ RandomMix::hashCoord( static_cast<int32>( spotIndex ), 0x4252, seed ) };
             if ( random.nextChance( pDef->_chance ) == false )
                 continue;
             const int32 rollCount = random.nextInt( pDef->_minRolls, pDef->_maxRolls );
@@ -34,7 +34,7 @@ namespace sw
     }
 
     int32 BattleRoyaleGroundItem::rollTableAt( const LootCatalog& lootCatalog, const hashed_string& tableID, const float2& position, int32 spotIndex, int32 rollCount,
-                                               GameRandom& random, vector<BattleRoyaleGroundItem>& outListItem )
+                                               DeterministicRandom32& random, vector<BattleRoyaleGroundItem>& outListItem )
     {
         ItemStackList items;
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )

@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
@@ -49,7 +49,7 @@ namespace sw
             return true;
         }
 
-        /** @brief 뽑기 줄의 가중치입니다. 음수는 고르기 · 확률 계산이 0 으로 친다(`GameRandom::sumWeights`). */
+        /** @brief 뽑기 줄의 가중치입니다. 음수는 고르기 · 확률 계산이 0 으로 친다(`DeterministicRandom32::sumWeights`). */
         float32 getEntryWeight( const LootEntry& entry )
         {
             return entry._weight > 0.0f ? entry._weight : 0.0f;
@@ -105,17 +105,17 @@ namespace sw
         return bEntriesRead && GameDataXML::addUnique( table, context, *this );
     }
 
-    bool LootCatalog::roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const
+    bool LootCatalog::roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const
     {
         return rollInto( tableID, random, outItems, &outWallet, luck );
     }
 
-    bool LootCatalog::roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, float32 luck ) const
+    bool LootCatalog::roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, float32 luck ) const
     {
         return rollInto( tableID, random, outItems, nullptr, luck );
     }
 
-    bool LootCatalog::rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const
+    bool LootCatalog::rollInto( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const
     {
         const LootTableDef* pTable = find( tableID );
         if ( pTable == nullptr )
@@ -127,7 +127,7 @@ namespace sw
         return true;
     }
 
-    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const
+    void LootCatalog::giveEntry( const LootEntry& entry, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const
     {
         if ( entry._tableID.empty() == false )
         {
@@ -150,7 +150,7 @@ namespace sw
         outItems.addItem( entry._itemID, count );
     }
 
-    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const
+    void LootCatalog::rollTable( const LootTableDef& table, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const
     {
         for ( const LootEntry& entry : table._listAlways )
         {
@@ -159,7 +159,7 @@ namespace sw
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
                 giveEntry( entry, random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
-        if ( GameRandom::sumWeights( table._listEntry, getEntryWeight ) <= 0.0f )
+        if ( DeterministicRandom32::sumWeights( table._listEntry, getEntryWeight ) <= 0.0f )
             return; // 줄 것이 없다 — 굴림 수도 굴리지 않는다
         const int32 rollCount = random.nextInt( table._minRolls, table._maxRolls );
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
@@ -189,7 +189,7 @@ namespace sw
         {
             missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth, inoutSteps );
         }
-        const float32 entryWeight = GameRandom::sumWeights( table._listEntry, getEntryWeight );
+        const float32 entryWeight = DeterministicRandom32::sumWeights( table._listEntry, getEntryWeight );
         if ( entryWeight > 0.0f )
         {
             const float32 totalWeight = entryWeight + table._noneWeight;

@@ -69,7 +69,7 @@ namespace
             pType->findProperty( "_guestIDAllocator" )->getValuePointer<sw::IDAllocator<uint32>>( &reflected )->restore( _nextGuestID );
             *pType->findProperty( "_totalVisitorCount" )->getValuePointer<uint32>( &reflected )                  = _totalVisitorCount;
             pType->findProperty( "_runningCost" )->getValuePointer<sw::RateAccumulator>( &reflected )->_fraction = _runningCost;
-            *pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )                     = sw::GameRandom( 9u );
+            *pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )          = sw::DeterministicRandom32( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
             written << _entryFee;

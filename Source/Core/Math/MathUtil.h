@@ -587,7 +587,7 @@ namespace sw
         }
 
         // 전역 난수(스레드마다 다른 씨앗)는 두지 않는다. 어디서나 부를 수 있으면 시뮬레이션이 읽어 리플레이가 갈린다.
-        // 시뮬레이션은 씨앗 난수(`DeterministicRandom32` · `GameRandom`, 씨앗은 `WorldSeed`), 겹치면 안 되는 식별자는 `SecureRandom` 이다(언리얼 `FRandomStream` · 유니티 Netcode 결정성 지침과 같은 갈래).
+        // 시뮬레이션은 씨앗 난수(`DeterministicRandom32` · `DeterministicRandom32`, 씨앗은 `WorldSeed`), 겹치면 안 되는 식별자는 `SecureRandom` 이다(언리얼 `FRandomStream` · 유니티 Netcode 결정성 지침과 같은 갈래).
 
         /** @brief 소수 부분만 반환합니다(x - floor(x)). 정수 타입이면 0 입니다. */
         template <typename T>

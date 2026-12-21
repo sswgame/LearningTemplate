@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -50,7 +50,7 @@ namespace
         sw::BattleRoyaleCatalog _catalog;
         sw::ItemCatalog         _items;
 
-        [[nodiscard]] bool load() { return _catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) && _items.loadFromDetachedText( kGearItemXML, "items" ); }
+        [[nodiscard]] bool                    load() { return _catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) && _items.loadFromDetachedText( kGearItemXML, "items" ); }
         [[nodiscard]] sw::BattleRoyaleLoadout makeLoadout() const { return sw::BattleRoyaleLoadout{ _catalog, _items }; }
     };
 
@@ -232,7 +232,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
     SW_EXPECT_EQUAL( 96, inventory.getItemCount( kAmmo ) ); // 예비 상한 2 만큼만
     SW_EXPECT_EQUAL( 2, capped.getReserveAmmo() );
 
-    sw::Inventory empty{ items, 4 };
+    sw::Inventory   empty{ items, 4 };
     sw::WeaponState dry;
     SW_REQUIRE_TRUE( dry.equip( BattleRoyaleGearTestUtil::makeRifle( 50 ), sw::ProjectileDef{}, 0, sw::WorldSeed::makeFixed( 1u ) ) );
     BattleRoyaleGearTestUtil::shoot( dry, 1 );
@@ -416,7 +416,7 @@ SW_TEST_CASE( BattleRoyaleLootTest, RollTableAppendsSorted )
 {
     sw::LootCatalog loot;
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
-    sw::GameRandom                         random{ 3u };
+    sw::DeterministicRandom32              random{ 3u };
     sw::vector<sw::BattleRoyaleGroundItem> listItem( 1 );
     const sw::float2                       position{ 8.0f, 9.0f };
 

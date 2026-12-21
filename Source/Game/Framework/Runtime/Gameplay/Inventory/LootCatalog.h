@@ -89,7 +89,7 @@ namespace sw
 
 namespace sw
 {
-    class GameRandom;
+    struct DeterministicRandom32;
     class ItemStackList;
     class Wallet;
     class XMLNode;
@@ -155,11 +155,11 @@ namespace sw
          * @brief 테이블을 굴려 아이템은 @p outItems 에, 통화는 @p outWallet 에 더합니다. 테이블이 없으면 false 입니다.
          * @param luck "없음" 가중치를 나누고, 항상 주는 항목의 확률에 곱한다(1 이면 그대로)
          */
-        bool roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet& outWallet, float32 luck = 1.0f ) const;
+        bool roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet& outWallet, float32 luck = 1.0f ) const;
         /**
          * @brief 지갑이 없는 쪽(카트 · 배틀로얄 상자)의 굴리기입니다. 통화 줄이 나오면 오류 로그를 남기고 그 줄은 주지 않습니다(지갑이 필요한 표다).
          */
-        bool roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
+        bool roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
         /** @brief 아이템 하나가 나올 확률의 근삿값입니다. 한 번 굴릴 때를 기준으로 하고, 테이블 안의 테이블과 항상 주는 항목을 포함합니다. 도감과 툴팁에 씁니다. */
         float32 computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const;
 
@@ -184,9 +184,9 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "LootCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTable( const XMLNode& node, ValidationContext& context );
-        bool                         rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
-        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
-        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
+        bool                         rollInto( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
+        void                         rollTable( const LootTableDef& table, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
+        void                         giveEntry( const LootEntry& entry, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
         /** @brief 안쪽 표로 들어갈 때마다 @p inoutSteps 를 하나 쓴다. 굴리기와 같은 까닭(서로 부르는 표가 깊이만큼 거듭제곱으로 분다)이다. */
         float32 computeEntryChance( const LootEntry& entry, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const;
         float32 computeTableChance( const LootTableDef& table, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const;

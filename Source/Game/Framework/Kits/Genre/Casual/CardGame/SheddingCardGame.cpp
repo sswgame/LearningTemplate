@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -106,8 +106,8 @@ namespace sw
     {
         if ( SheddingCardGameInternal::acceptSettings( settings ) == false )
             return false;
-        GameRandom random( seed );
-        CardPile   deck;
+        DeterministicRandom32 random( seed );
+        CardPile              deck;
         makeDeck( deck );
         deck.shuffle( random );
         SheddingCardLayout layout;
@@ -174,7 +174,7 @@ namespace sw
         _listHand       = layout._listHand;
         _drawPile       = layout._drawPile;
         _discardPile    = layout._discardPile;
-        _random         = GameRandom( seed );
+        _random         = DeterministicRandom32( seed );
         _shuffleKey     = nullopt;
         _dealID         = 0;
         _shuffleCount   = 0;

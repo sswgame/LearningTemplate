@@ -34,7 +34,7 @@ namespace sw
         , _pWallet{ &wallet }
         , _seed{ seed }
     {
-        _random.setSeed( GameRandom::deriveSeed( seed, 0xB00B00u ) );
+        _random.setSeed( DeterministicRandom32::deriveSeed( seed, 0xB00B00u ) );
         for ( const HidingGhostDef& boo : catalog.getBoos() )
         {
             HidingGhostInstance instance;
@@ -186,7 +186,7 @@ namespace sw
         if ( furniture._lootTable.empty() == false )
         {
             // 가구마다 따로 시드를 내므로, 어느 가구부터 뒤져도 같은 것이 나온다.
-            GameRandom random( GameRandom::deriveSeed( _seed, static_cast<uint32>( furnitureID.getHash() ) ) );
+            DeterministicRandom32 random( DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( furnitureID.getHash() ) ) );
             (void)_pLoot->roll( furniture._lootTable, random, outLoot, *_pWallet ); // 동전 줄(`currency`)은 빌린 지갑으로 간다
         }
         return GhostSearchResult::Found;

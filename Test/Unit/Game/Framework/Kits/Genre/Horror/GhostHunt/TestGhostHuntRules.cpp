@@ -84,7 +84,7 @@ namespace
             outArchive << _suctionTarget;
             outArchive << _nextID;
             outArchive << _stage;
-            const GameRandom random;
+            const DeterministicRandom32 random;
             StateIO::writeRandom( outArchive, random );
             const uint32 count = _bTwice == SW_TRUE ? 2u : 1u;
             outArchive << count;
@@ -235,7 +235,7 @@ namespace
             written << static_cast<uint32>( 0 ); // 어두운 방에서 잡은 유령
             StateIO::writeName( written, currentRoom );
             written << static_cast<uint32>( 5 ); // 씨앗
-            const GameRandom random;
+            const DeterministicRandom32 random;
             StateIO::writeRandom( written, random );
             written << booCount;
             boo.write( written );
@@ -791,8 +791,8 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionRefusesZeroSeed )
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, DerivedSeedIsNeverZero )
 {
-    SW_EXPECT_EQUAL( GameRandom::kDefaultSeed, GameRandom::deriveSeed( 0xB00B00u, 0xB00B00u ) );
-    SW_EXPECT_TRUE( GameRandom::deriveSeed( 1u, 2u ) != 0u );
+    SW_EXPECT_EQUAL( DeterministicRandom32::kDefaultSeed, DeterministicRandom32::deriveSeed( 0xB00B00u, 0xB00B00u ) );
+    SW_EXPECT_TRUE( DeterministicRandom32::deriveSeed( 1u, 2u ) != 0u );
     SW_EXPECT_TRUE( makeMansion( 0xB00B00u ).has_value() );
 }
 
@@ -1146,7 +1146,7 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterDeterminism )
         if ( holder._value.has_value() == false )
             return false;
         GhostEncounter& encounter = *holder._value;
-        const bool      bSpawned = encounter.spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } ) != 0 && encounter.spawnGhost( "goob", float3{ 1.0f, 0.0f, 3.0f } ) != 0 &&
+        const bool      bSpawned  = encounter.spawnGhost( "goob", float3{ 0.0f, 0.0f, 2.0f } ) != 0 && encounter.spawnGhost( "goob", float3{ 1.0f, 0.0f, 3.0f } ) != 0 &&
                               encounter.spawnGhost( "shy", float3{ -1.0f, 0.0f, 2.0f } ) != 0;
         return bSpawned;
     };

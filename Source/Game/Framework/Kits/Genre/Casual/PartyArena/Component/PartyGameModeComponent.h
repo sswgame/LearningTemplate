@@ -24,7 +24,7 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1, Units = s )
         Duration _intermission{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
-        uint32 _seed{ GameRandom::kDefaultSeed };
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
         TrampolineRules _arenaSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )

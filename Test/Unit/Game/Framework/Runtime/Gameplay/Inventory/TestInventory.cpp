@@ -7,7 +7,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -142,7 +142,7 @@ SW_TEST_CASE( InventoryTest, StateRoundTrips )
     original.writeState( written );
 
     sw::Inventory restored{ catalog, 3 };
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::Archive   reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( original.getMaxWeight(), restored.getMaxWeight() );
     for ( int32 slot = 0; slot < original.getSlotCount(); ++slot )
@@ -153,7 +153,7 @@ SW_TEST_CASE( InventoryTest, StateRoundTrips )
     }
 
     sw::Inventory smaller{ catalog, 2 };
-    sw::Archive again( written.getData(), written.getSize() );
+    sw::Archive   again( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( smaller.readState( again ) ); // 셋째 슬롯이 비어 있어 둘에 다 든다
     SW_EXPECT_EQUAL( 12, smaller.getItemCount( kArrow ) );
     SW_EXPECT_EQUAL( 1, smaller.getItemCount( kSword ) );
@@ -174,7 +174,7 @@ SW_TEST_CASE( InventoryTest, ShrunkSlotCountMovesExtraItemsToOverflow )
     original.writeState( written );
 
     sw::Inventory smaller{ catalog, 8 };
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::Archive   reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( smaller.readState( reading ) );
     SW_EXPECT_EQUAL( 8, smaller.getItemCount( kSword ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, smaller.getOverflow().size() );
@@ -189,7 +189,7 @@ SW_TEST_CASE( InventoryTest, ShrunkSlotCountMovesExtraItemsToOverflow )
     sw::Archive rewritten;
     smaller.writeState( rewritten );
     sw::Inventory reloaded{ catalog, 8 };
-    sw::Archive rereading( rewritten.getData(), rewritten.getSize() );
+    sw::Archive   rereading( rewritten.getData(), rewritten.getSize() );
     SW_REQUIRE_TRUE( reloaded.readState( rereading ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, reloaded.getOverflow().size() );
 
@@ -326,7 +326,7 @@ SW_TEST_CASE( CraftingTest, OutputCountThatOverflowsIsRejected )
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="Quiver"><Out item="arrow" count="1000000"/></Recipe></RecipeCatalog>)", "CraftingTest" ) );
     const sw::hashed_string kRecipe{ "Quiver" };
     sw::Inventory           inventory{ catalog, 4 };
-    sw::Crafter crafter{ recipes };
+    sw::Crafter             crafter{ recipes };
     // 1000000 × 9999 는 int32 를 넘는다 — 결함이면 Ok 로 통과해 음수 개수를 넣으려 했다(아무것도 들어가지 않는다)
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch ) == sw::CraftResult::InvalidCount );
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, 1 ) != sw::CraftResult::InvalidCount );
@@ -636,7 +636,7 @@ SW_TEST_CASE( ShopTest, StockPriceBelowSellPriceIsRefused )
     SW_REQUIRE_TRUE( shop.findRuntime( kFair ) != nullptr );
 
     sw::Inventory inventory{ catalog, 2 };
-    sw::Wallet wallet;
+    sw::Wallet    wallet;
     wallet.setBalance( shop.getCurrency( kLeak ), 100 );
     SW_EXPECT_TRUE( shop.buy( kLeak, kSword, 1, wallet, inventory ) == sw::ShopResult::UnknownShop );
 
@@ -720,9 +720,9 @@ SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
   <Always item="gem"/>
 </Table></LootCatalog>)",
                                                    "LootCatalogTest" ) );
-    sw::GameRandom    random( 7 );
-    sw::ItemStackList items;
-    sw::Wallet        wallet;
+    sw::DeterministicRandom32 random( 7 );
+    sw::ItemStackList         items;
+    sw::Wallet                wallet;
     SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, random, items, wallet ) );
     SW_EXPECT_EQUAL( int64{ 5 }, wallet.getBalance( sw::hashed_string{ "Coins" } ) );
     SW_EXPECT_EQUAL( 1, items.getItemCount( sw::hashed_string{ "gem" } ) );
@@ -760,8 +760,8 @@ SW_TEST_CASE( LootCatalogTest, RollStopsAtTheStepLimit )
     sw::LootCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="loop" rolls="100"><Entry item="gem" weight="1"/><Entry table="loop" weight="1"/></Table></LootCatalog>)",
                                                    "LootCatalogTest" ) );
-    sw::GameRandom    random( 7 );
-    sw::ItemStackList items;
+    sw::DeterministicRandom32 random( 7 );
+    sw::ItemStackList         items;
     SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "loop" }, random, items ) );
     SW_EXPECT_TRUE( items.getItemCount( sw::hashed_string{ "gem" } ) < sw::LootCatalog::kMaxRollSteps );
 }
