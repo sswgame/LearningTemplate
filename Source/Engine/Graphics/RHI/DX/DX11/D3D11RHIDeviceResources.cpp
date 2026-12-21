@@ -24,6 +24,31 @@
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 스테이징 자원 @p pResource 를 CPU 읽기로 Map 합니다(기다리는 Map). 잠금은 이 호출 안에서만 잡고, 행 복사는 부르는 쪽이 잠금 밖에서 한다.
+         * @return 성공한 Map 이 포인터를 주지 않으면 Unmap 으로 짝을 맞추고 `E_POINTER` 를 돌려준다.
+         */
+        HRESULT mapForRead( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource, D3D11_MAPPED_SUBRESOURCE& outMapped )
+        {
+            const D3D11ImmediateContext::ScopedLock context = immediateContext.lock();
+            const HRESULT                           hr      = context->Map( pResource, 0, D3D11_MAP_READ, 0, &outMapped );
+            if ( SUCCEEDED( hr ) && outMapped.pData == nullptr )
+            {
+                context->Unmap( pResource, 0 );
+                return E_POINTER;
+            }
+            return hr;
+        }
+
+        /** @brief `mapForRead` 가 성공한 자원을 Unmap 합니다. */
+        void releaseReadMap( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource )
+        {
+            immediateContext.lock()->Unmap( pResource, 0 );
+        }
+    } // namespace
+
     RHIBufferHandle D3D11RHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
         switch ( desc._kind )
@@ -309,19 +334,10 @@ namespace sw
         // 잠금은 Map 과 Unmap 호출에만 잡고 복사는 밖에서 한다(takeTextureReadback 과 같다). 부르는 쪽(`AsyncBufferReadback`)은 읽기가 끝날 때까지
         // 이 칸을 InFlight 로 두어 다음 복사의 목적지로 내주지 않으므로, 사이에 다른 스레드가 내는 즉시 컨텍스트 명령은 이 버퍼를 건드리지 않는다.
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            if ( isHrSuccess( context->Map( pBuffer, 0, D3D11_MAP_READ, 0, &mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
-                return false;
-            if ( mapped.pData == nullptr ) // 성공한 Map 은 포인터가 없어도 Unmap 으로 짝을 맞춘다
-            {
-                context->Unmap( pBuffer, 0 );
-                return false;
-            }
-        }
+        if ( isHrSuccess( mapForRead( _immediateContext, pBuffer, mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
+            return false;
         Memory::copy( pDestination, mapped.pData, sizeBytes );
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        context->Unmap( pBuffer, 0 );
+        releaseReadMap( _immediateContext, pBuffer );
         return true;
     }
 
@@ -426,16 +442,11 @@ namespace sw
             // 이 읽기만 가지므로 사이에 다른 스레드가 내는 즉시 컨텍스트 명령이 건드리지 않는다. 행 복사(4K RGBA16F 면 60 MiB 남짓)가 잠금 밖이라
             // 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
             D3D11_MAPPED_SUBRESOURCE mapped{};
+            const HRESULT            hr = mapForRead( _immediateContext, readback._staging.Get(), mapped );
+            if ( FAILED( hr ) )
             {
-                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-                const HRESULT                           hr      = context->Map( readback._staging.Get(), 0, D3D11_MAP_READ, 0, &mapped );
-                if ( FAILED( hr ) || mapped.pData == nullptr )
-                {
-                    if ( SUCCEEDED( hr ) )
-                        context->Unmap( readback._staging.Get(), 0 ); // 성공한 Map 은 포인터가 없어도 짝을 맞춘다
-                    SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
-                    return false;
-                }
+                SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
+                return false;
             }
             outBytes.assign( readback._sizeBytes, 0 );
             const uint32 rowCount = readback._sizeBytes / readback._rowBytes;
@@ -444,10 +455,7 @@ namespace sw
                 Memory::copy( outBytes.data() + static_cast<uint64>( row ) * readback._rowBytes,
                               static_cast<const uint8*>( mapped.pData ) + static_cast<uint64>( row ) * mapped.RowPitch, readback._rowBytes );
             }
-            {
-                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-                context->Unmap( readback._staging.Get(), 0 );
-            }
+            releaseReadMap( _immediateContext, readback._staging.Get() );
             if ( readback._bDepth != SW_FALSE )
                 convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
             return true;
