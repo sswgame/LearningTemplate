@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestGameFeature )
 
@@ -270,7 +271,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     const auto                  makeReceiver = [&manager]( const utf8* pName, const utf8* pReceiver )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
-        pObject->addComponent<GameFeatureReceiverComponent>()->setReceiver( hashed_string( pReceiver ) );
+        SW_EXPECT_TRUE( PropertyTestUtil::write( *pObject->addComponent<GameFeatureReceiverComponent>(), "_receiver", hashed_string( pReceiver ) ) );
         return pObject;
     };
     GameObject* pBefore   = makeReceiver( "Before", "Combatant" );
