@@ -367,8 +367,6 @@ namespace sw
         const AudioBackendRegistrar*    _pNext;
 
         AudioBackendRegistrar( const utf8* pName, AudioOutputDeviceCreateFunction pCreate );
-        /** @brief 이어 붙은 등록자 목록의 머리입니다. */
-        static const AudioBackendRegistrar* getHead();
         /** @brief 장치 @p TBackend 를 만드는 함수입니다(`SW_REGISTER_AUDIO_BACKEND` 가 넘긴다). */
         template <typename TBackend>
         static unique_ptr<IAudioOutputDevice> createBackend( AudioSubsystem& service )

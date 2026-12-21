@@ -78,19 +78,12 @@ namespace sw
     {
     }
 
-    const AudioBackendRegistrar* AudioBackendRegistrar::getHead()
-    {
-        return AudioSubsystemInternal::getRegistrarChain().getHead();
-    }
-
     unique_ptr<AudioSubsystem> AudioSubsystem::create()
     {
         // 플랫폼 클라이언트 빌드는 백엔드 하나를 담는다 — 구성 단계가 먼저 막는다(Source/Engine/CMakeLists.txt). 여기 닿으면 링크가 등록자를 버린 것이다(장치 없는 오디오로 몰래 바꾸지 않는다).
-        const AudioBackendRegistrar* pRegistrar = AudioBackendRegistrar::getHead();
+        const AudioBackendRegistrar* pRegistrar = AudioSubsystemInternal::getRegistrarChain().getSingle( "audio device backends" );
         if ( pRegistrar == nullptr )
             reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
-        if ( pRegistrar->_pNext != nullptr )
-            reportFatalError( "Two audio device backends are registered (%#, %#) - one platform build links one", pRegistrar->_pName, pRegistrar->_pNext->_pName );
         return make_unique<AudioSubsystem>( pRegistrar->_pCreate );
     }
 

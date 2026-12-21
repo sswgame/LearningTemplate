@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationChain.h"
 #include "Core/String/StringBuilder.h"
 
 #include <algorithm>
@@ -166,6 +167,11 @@ namespace sw
     void reportDevRegistrationMissing( const utf8* pSlotName )
     {
         reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
+    }
+
+    void reportDuplicateRegistrar( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName )
+    {
+        reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pKinds, pFirstName, pSecondName );
     }
 
     void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
