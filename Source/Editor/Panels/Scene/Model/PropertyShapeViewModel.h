@@ -211,8 +211,8 @@ namespace sw::editor
 
         /** @brief 지금 에디터 범위의 손잡이 도구입니다. */
         static PropertyShapeHandleSession& get();
-        /** @brief 타입 @p type 의 선언을 @p outListDecl 에 모읍니다(먼저 비운다). 틀렸으면 비우고, 그 타입의 첫 오류만 로그로 남긴다. */
-        void collectDeclarations( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl );
+        /** @brief 타입 @p type 의 선언 목록(캐시 참조)입니다. 틀렸으면 빈 목록이고 그 타입의 첫 오류만 로그로 남긴다. 다음 호출 전까지만 쓴다. */
+        const vector<PropertyShapeInfo>& collectDeclarations( const TypeInfo& type );
         /**
          * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
          * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleViewModel::applyDragTo`.

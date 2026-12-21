@@ -286,9 +286,7 @@ namespace sw::editor
             template <typename Visit>
             static void forEachInstanceShape( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, PropertyShapeHandleSession& session, Visit&& visit )
             {
-                vector<PropertyShapeInfo> listDecl;
-                session.collectDeclarations( type, listDecl );
-                visitDeclarations( listDecl, pInstance, frame, PropertyShapeOwner{}, visit );
+                visitDeclarations( session.collectDeclarations( type ), pInstance, frame, PropertyShapeOwner{}, visit );
 
                 const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
@@ -300,7 +298,7 @@ namespace sw::editor
                         const TypeInfo* pFieldType = registry.findType( prop._typeName );
                         if ( pFieldType == nullptr )
                             continue;
-                        session.collectDeclarations( *pFieldType, listDecl );
+                        const vector<PropertyShapeInfo>& listDecl = session.collectDeclarations( *pFieldType );
                         if ( listDecl.empty() == false )
                             visitDeclarations( listDecl, prop.getRawPointer( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
                         continue;
@@ -311,7 +309,7 @@ namespace sw::editor
                     const TypeInfo* pElementType = registry.findType( prop._container._elementTypeName );
                     if ( pElementType == nullptr )
                         continue; // 내장 원소(float3 · 이름)다
-                    session.collectDeclarations( *pElementType, listDecl );
+                    const vector<PropertyShapeInfo>& listDecl = session.collectDeclarations( *pElementType );
                     if ( listDecl.empty() )
                         continue;
                     const size_t count = pSequence->getSize( pList );
@@ -830,7 +828,7 @@ namespace sw::editor
         return getEditorState<PropertyShapeHandleSession>();
     }
 
-    void PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl )
+    const vector<PropertyShapeInfo>& PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type )
     {
         // 선택한 오브젝트 · 컴포넌트마다 프레임마다 부른다 — 메타 글을 다시 풀지 않게 타입마다 모아 둔다. 핫 리로드가 타입을 바꾸면 세대가 올라 비운다.
         // 알린 타입 목록도 주소가 열쇠라 함께 비운다. 다시 읽은 타입이 옛 주소에 놓여도 틀린 선언을 다시 알린다.
@@ -843,22 +841,21 @@ namespace sw::editor
         }
         const auto cached = _mapDeclaration.find( &type );
         if ( cached != _mapDeclaration.end() )
-        {
-            outListDecl = cached->second;
-            return;
-        }
-        outListDecl.clear();
-        const expected<void> result = PropertyShapeInfo::collect( type, outListDecl );
+            return cached->second; // 프레임마다 부르므로 사본 없이 돌려준다. 다음 collectDeclarations 호출 전까지만 쓴다(삽입이 표를 옮길 수 있다)
+
+        vector<PropertyShapeInfo> listDecl;
+        const expected<void>      result = PropertyShapeInfo::collect( type, listDecl );
         if ( result.has_value() )
         {
-            _mapDeclaration[&type] = outListDecl;
-            return;
+            vector<PropertyShapeInfo>& stored = _mapDeclaration[&type];
+            stored                            = std::move( listDecl );
+            return stored;
         }
-        outListDecl.clear();
-        _mapDeclaration[&type] = outListDecl; // 틀린 선언은 빈 목록으로 둔다 — 오류는 아래에서 한 번만 알린다
-        if ( VectorUtil::addUnique( _listReportedType, &type ) == false )
-            return;
-        SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
+        vector<PropertyShapeInfo>& stored = _mapDeclaration[&type]; // 틀린 선언은 빈 목록으로 둔다. 오류는 한 번만 알린다
+        stored.clear();
+        if ( VectorUtil::addUnique( _listReportedType, &type ) )
+            SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
+        return stored;
     }
 
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,
