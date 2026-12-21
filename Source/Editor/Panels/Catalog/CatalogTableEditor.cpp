@@ -63,7 +63,7 @@ namespace sw::editor
         , _cellText{}
         , _listSample{}
         , _listGradientColor{}
-        , _listVisibleRow{}
+        , _visibleRow{}
         , _listChildSection{}
         , _curveOwner{}
         , _childOwner{}
@@ -107,30 +107,32 @@ namespace sw::editor
         bool bFirstCell        = true;
         bool bFirstCurveButton = true;
         bool bFirstVariantRow  = true;
-        for ( const CatalogDocument::Group& group : inoutDocument.getGroups() )
+        _visibleRow.sync( inoutDocument, _rowFilter.c_str() );
+        const vector<CatalogDocument::Group>& listGroup = inoutDocument.getGroups();
+        for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
         {
-            drawGroup( inoutDocument, group, &group == &inoutDocument.getGroups().front(), bFirstCell, bFirstCurveButton, bFirstVariantRow );
+            drawGroup( inoutDocument, listGroup[groupIndex], _visibleRow.get( groupIndex ), groupIndex == 0, bFirstCell, bFirstCurveButton, bFirstVariantRow );
         }
         drawCurvePopup( inoutDocument );
         drawChildPopup( inoutDocument );
         return applyPending( inoutDocument );
     }
 
-    void CatalogTableEditor::drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
+    void CatalogTableEditor::drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& listVisibleRow, bool bFirstGroup, bool& inoutbFirstCell,
+                                        bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
     {
-        const EditorIDScope idScope( group._name.c_str() );
-        document.collectVisibleRows( group, _rowFilter.c_str(), _listVisibleRow );
+        const EditorIDScope                     idScope( group._name.c_str() );
         StringBuilder<constant::buffer::kMax64> subtitle;
-        if ( _listVisibleRow.size() == group._listRow.size() )
+        if ( listVisibleRow.size() == group._listRow.size() )
             subtitle.appendFormat( "%# rows", group._listRow.size() );
         else
-            subtitle.appendFormat( "%# / %# rows", _listVisibleRow.size(), group._listRow.size() );
+            subtitle.appendFormat( "%# / %# rows", listVisibleRow.size(), group._listRow.size() );
         EditorWidgets::drawSectionHeader( group._name.c_str(), subtitle.c_str() );
         if ( group._duplicateID.empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "Two rows share the id '%s' - the loader refuses this", group._duplicateID.c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( _listVisibleRow.size() ) ) };
+        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( listVisibleRow.size() ) ) };
         // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
         // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
         const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
@@ -149,12 +151,12 @@ namespace sw::editor
             ImGui::TableSetupScrollFreeze( 1, 1 );
             ImGui::TableHeadersRow();
 
-            EditorVirtualList virtualList( static_cast<int32>( _listVisibleRow.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( listVisibleRow.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
-                    drawRow( document, group, _listVisibleRow[static_cast<size_t>( rowPosition )], rowPosition, bFirstGroup, inoutbFirstCell, inoutbFirstCurveButton, inoutbFirstVariantButton );
+                    drawRow( document, group, listVisibleRow[static_cast<size_t>( rowPosition )], rowPosition, bFirstGroup, inoutbFirstCell, inoutbFirstCurveButton, inoutbFirstVariantButton );
                 }
             }
         }

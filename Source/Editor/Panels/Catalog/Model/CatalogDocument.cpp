@@ -193,6 +193,22 @@ namespace sw::editor
         }
     }
 
+    void CatalogVisibleRows::sync( const CatalogDocument& document, string_view filter )
+    {
+        const bool bSame = _pDocument == &document && _generation == document.getGeneration() && string_view{ _filter } == filter;
+        if ( bSame )
+            return;
+        _pDocument                                      = &document;
+        _generation                                     = document.getGeneration();
+        _filter                                         = string{ filter };
+        const vector<CatalogDocument::Group>& listGroup = document.getGroups();
+        _listGroupRow.resize( listGroup.size() );
+        for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
+        {
+            document.collectVisibleRows( listGroup[groupIndex], filter, _listGroupRow[groupIndex] );
+        }
+    }
+
     void CatalogDocument::setError( const Error& error )
     {
         _error = toString( error );

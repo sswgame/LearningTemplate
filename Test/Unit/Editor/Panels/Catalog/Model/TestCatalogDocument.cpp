@@ -440,6 +440,29 @@ SW_TEST_CASE( CatalogDocumentTest, RowFilterMatchesCellValues )
     SW_EXPECT_TRUE( listRow.empty() );
 }
 
+// 창이 프레임마다 모든 표를 거르지 않게 거른 행을 들고, 문서 세대나 거르개 글이 바뀔 때만 다시 거른다.
+SW_TEST_CASE( CatalogDocumentTest, VisibleRowsFollowTheDocumentAndTheFilter )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.load( Util::kItems ) );
+    CatalogVisibleRows visibleRows;
+    visibleRows.sync( document, "" );
+    SW_EXPECT_EQUAL( size_t{ 2 }, visibleRows.get( 0 ).size() );
+
+    visibleRows.sync( document, "  X & " );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, visibleRows.get( 0 ).size() );
+    const int32 firstShown = visibleRows.get( 0 )[0];
+
+    visibleRows.sync( document, "  X & " ); // 같은 입력은 그대로다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, visibleRows.get( 0 ).size() );
+    SW_EXPECT_EQUAL( firstShown, visibleRows.get( 0 )[0] );
+
+    SW_REQUIRE_TRUE( document.removeRow( firstShown ) ); // 문서가 바뀌면(세대) 다시 거른다
+    visibleRows.sync( document, "  X & " );
+    SW_EXPECT_TRUE( visibleRows.get( 0 ).empty() );
+}
+
 // 글 상자 입력은 칸을 떠날 때까지(위젯이 활성인 끄는 구간) 되돌리기 한 단계다 — 칸을 떠난 뒤 `flushEdit` 가 올린다.
 SW_TEST_CASE( CatalogDocumentTest, TextBoxEditsAreOneUndoStepPerVisit )
 {
