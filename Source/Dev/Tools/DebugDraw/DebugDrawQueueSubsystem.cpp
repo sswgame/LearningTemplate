@@ -336,11 +336,11 @@ namespace sw
 
     void DebugDrawQueueSubsystem::drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        DebugText         item{};
+        DebugText item{};
         item._position = position;
         item._color    = color;
-        item._text     = string( text );
+        item._text     = string( text ); // 병렬 onTick 이 모두 지나는 잠금 밖에서 복사한다
+        ScopedLock<mutex> lock{ _mutex };
         item._category = registerCategoryLocked( category );
         item._lifetime.start( durationSeconds );
         _listText.push_back( std::move( item ) );
@@ -389,6 +389,7 @@ namespace sw
             return;
         const DebugDrawQueueSubsystemInternal::UnitCircle circle      = DebugDrawQueueSubsystemInternal::makeUnitCircle(); // 부를 때 한 번(구 · 축 · 선분마다가 아니다)
         const uint32                                      circleCount = dimension == ViewDimension::Flat2D ? 1u : 3u;
+        outListLine.reserve( outListLine.size() + _listVisibleSphere.size() * circleCount * kSphereCircleSegmentCount );
         // 대원마다 (cos 축, sin 축) — XY · XZ · YZ 평면. 2D 뷰는 첫 줄만 쓴다.
         const float3 arrBasis[3][2] = {
             {float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }},

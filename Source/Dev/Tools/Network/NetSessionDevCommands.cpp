@@ -105,7 +105,6 @@ namespace sw
             /** @brief `net.status` — 이 프로세스의 게임 네트워크 역할 · 포트 · 연결 수입니다. */
             static DevCommandResult runStatus( const vector<string>& listArgument )
             {
-                string replyText;
                 (void)listArgument;
                 const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
@@ -114,8 +113,7 @@ namespace sw
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
                 if ( pSession->getRole() == NetSessionRole::Server )
                     reply.appendFormat( ", port %#, shards %#", pSession->getListenPort(), pSession->getShardCount() );
-                replyText.assign( reply.view() );
-                return DevCommandReply::ok( replyText );
+                return DevCommandReply::ok( reply.toString() );
             }
         };
     } // namespace

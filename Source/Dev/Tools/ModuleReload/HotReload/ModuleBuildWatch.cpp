@@ -66,8 +66,15 @@ namespace sw
         BuildEvent event;
         {
             ScopedLock<mutex> lock{ _buildMutex };
-            event                         = _buildEvent;
-            _buildEvent._bFinishedPending = false;
+            // 매 프레임 도는 poll 이라 끝난 빌드가 있을 때만 모듈 이름을 옮긴다(복사하지 않는다)
+            event._bInProgress = _buildEvent._bInProgress;
+            if ( _buildEvent._bFinishedPending )
+            {
+                event._bFinishedPending       = true;
+                event._bSucceeded             = _buildEvent._bSucceeded;
+                event._moduleName             = std::move( _buildEvent._moduleName );
+                _buildEvent._bFinishedPending = false;
+            }
         }
 
         ModuleBuildPoll result;
