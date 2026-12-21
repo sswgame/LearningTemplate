@@ -476,7 +476,7 @@ namespace sw
         for ( HeldMaterialPSORequest& request : listDue )
         {
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
-            if ( _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
+            if ( _pCache->findMaterialPSO( request._key )._state == RenderPSOCache::MaterialPSOState::Building )
                 _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._priority, getMaterialPSOBuildPlacement() );
         }
     }
@@ -505,13 +505,13 @@ namespace sw
 
         // `Ready` 가 아닌 변형(만드는 중 · 실패 · 없음)은 그리지 않는다 — 패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다. ensureMaterialPSOs 가 기록 전에
         // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Building` 은 빌더 스레드(U12)가 아직 못 끝낸 배치다.
-        MaterialPSOKey                         key{ passPSO, permutationHash, viewMode, request._vertexFormat, request._bReverseCulling };
-        const RenderPSOCache::MaterialPSOState state = _pCache->findMaterialPSOState( key );
-        if ( state != RenderPSOCache::MaterialPSOState::Building )
-            return makeBatchPSO( _pCache->findMaterialPSO( key ), state );
+        MaterialPSOKey                          key{ passPSO, permutationHash, viewMode, request._vertexFormat, request._bReverseCulling };
+        const RenderPSOCache::MaterialPSOLookup found = _pCache->findMaterialPSO( key );
+        if ( found._state != RenderPSOCache::MaterialPSOState::Building )
+            return makeBatchPSO( found._pso, found._state );
         // 런타임 스위치로 새 변형이 막 생긴 배치는 빌더가 끝낼 때까지 직전 변형으로 그린다(사라짐 대신 늦은 전환). 직전 변형도 `Ready` 가 아니면 그리지 않는다.
         key._permutationHash                     = fallbackHash;
-        const RHIPipelineStateHandle fallbackPSO = fallbackHash != 0 ? _pCache->findMaterialPSO( key ) : RHIPipelineStateHandle{ 0 };
+        const RHIPipelineStateHandle fallbackPSO = fallbackHash != 0 ? _pCache->findMaterialPSO( key )._pso : RHIPipelineStateHandle{ 0 };
         if ( fallbackPSO != nullptr )
         {
             SW_PROFILE_COUNT( "RT.PSO.fallbackVariants", 1 );
@@ -521,7 +521,7 @@ namespace sw
         // 직전 변형이 없으면(첫 기동 · 새 머티리얼) 기본 변형으로 그린다. 기본 변형도 준비 전이면 이번 프레임은 건너뛴다.
         const GPUShaderPermutation* pBase    = pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
         key._permutationHash                 = pBase != nullptr ? pBase->_hash : 0;
-        const RHIPipelineStateHandle basePSO = pBase != nullptr ? _pCache->findMaterialPSO( key ) : RHIPipelineStateHandle{ 0 };
+        const RHIPipelineStateHandle basePSO = pBase != nullptr ? _pCache->findMaterialPSO( key )._pso : RHIPipelineStateHandle{ 0 };
         GPUMeshBatchPSO              result  = makeBatchPSO( basePSO, RenderPSOCache::MaterialPSOState::Building );
         result._bBaseFallback                = basePSO != nullptr ? SW_TRUE : SW_FALSE;
         return result;
@@ -554,7 +554,7 @@ namespace sw
                 }
             } );
         } );
-        SW_PROFILE_COUNT( "RT.PSO.batchTableEntries", _listBatchPSO.size() ); // 칸마다 캐시 공유 잠금 조회가 두 번 붙는다(`resolveBatchPSO`)
+        SW_PROFILE_COUNT( "RT.PSO.batchTableEntries", _listBatchPSO.size() ); // 칸마다 캐시 공유 잠금 조회가 하나(변형 항목)에 레이아웃 하나 붙는다(`resolveBatchPSO`)
     }
 
     bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
