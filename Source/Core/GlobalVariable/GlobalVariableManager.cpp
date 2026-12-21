@@ -127,7 +127,7 @@ namespace sw
 
         /**
          * @brief 타입 하나의 처리를 모은 처리 테이블의 행입니다. 모든 함수는 `_pData != nullptr` 인 변수만 받고, 변경 콜백은 부르지 않습니다(부르는 쪽이 부른다).
-         * @details 프레임 경로가 아니다. 명령줄 적용 · 에디터 · 프리셋 · 기본값 되돌리기만 이 테이블을 거친다(변수 값은 C++ 변수로 직접 읽는다).
+         * @details 게임 코드의 프레임 경로가 아니다(변수 값은 C++ 변수로 직접 읽는다). 명령줄 적용 · 프리셋 · 기본값 되돌리기와, 에디터 변수 줄이 보이는 줄마다 프레임마다 부르는 `isAtDefault` 가 거친다.
          */
         struct GlobalVariableTypeOps
         {
@@ -451,11 +451,11 @@ namespace sw
             _defaultValue );
     }
 
-    string GlobalVariableInfo::getTypeName() const
+    const utf8* GlobalVariableInfo::getTypeName() const
     {
         // enum 타입 이름은 enum 변수에만 있다(`GlobalVariableRegistrar` 가 다른 타입에는 비워 둔다).
         if ( _enumType.empty() == false )
-            return _enumType;
+            return _enumType.c_str();
         return GlobalVariableTypeTable::getRow( _type )._pName;
     }
 

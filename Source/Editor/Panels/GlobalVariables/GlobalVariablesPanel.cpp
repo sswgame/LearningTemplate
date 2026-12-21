@@ -422,7 +422,7 @@ namespace sw::editor
 
         // Type 컬럼
         ImGui::TableNextColumn();
-        ImGui::TextDisabled( "%s", info.getTypeName().c_str() );
+        ImGui::TextDisabled( "%s", info.getTypeName() );
 
         // Value / Widget 컬럼
         ImGui::TableNextColumn();
@@ -430,7 +430,8 @@ namespace sw::editor
         EditorChromeScope resetGroup    = EditorWidgets::beginResetToDefaultGroup();
         const bool        bValueChanged = GlobalVariablesPanelInternal::drawVariableWidget( _model, info );
         bool              bHovered      = false;
-        const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( info.isAtDefault() == false, bHovered );
+        const bool        bAtDefault    = info.isAtDefault(); // 값 글 둘을 짓고 견주므로 줄마다 한 번만 묻는다(Reset 칸도 쓴다)
+        const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( bAtDefault == false, bHovered );
         if ( bValueChanged )
         {
             _model.recordEdited();
@@ -440,7 +441,7 @@ namespace sw::editor
 
         // Reset 컬럼 — 기본값과 다른 줄에만 단추를 둔다(언리얼 디테일의 "기본값으로" 화살표). 모든 줄의 단추는 바뀐 줄을 찾기 어렵게 했다(uiaudit 10).
         ImGui::TableNextColumn();
-        if ( info.isAtDefault() == false )
+        if ( bAtDefault == false )
         {
             const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } );
             if ( bResetPressed || bResetByWheel )

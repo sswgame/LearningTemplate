@@ -545,9 +545,9 @@ namespace sw
         bool isAtDefault() const { return getValueAsString() == getDefaultValueAsString(); }
         /**
          * @brief 타입을 표시 · 프리셋용 이름으로 반환합니다(`Bool` · `Int32` · `Float` · `String`). enum 변수는 enum 타입 이름입니다.
-         * @details 에디터 패널과 프리셋 저장이 같은 이름을 쓰도록 여기 한 곳에서 정합니다.
+         * @details 에디터 패널과 프리셋 저장이 같은 이름을 쓰도록 여기 한 곳에서 정합니다. 변수(`_enumType`)나 처리 테이블이 쥔 글을 가리키니 변수가 살아 있는 동안만 쓴다 — 변수 줄이 프레임마다 부르므로 사본을 짓지 않는다.
          */
-        string getTypeName() const;
+        const utf8* getTypeName() const;
 
         /** @brief `setValue` 가 받는 값 형식입니다. bool(Boolean) · int32(Int32 · Enum) · float32(Float) · string_view(글 형식 — 경로는 받을 때 절대화)입니다. */
         template <typename T>

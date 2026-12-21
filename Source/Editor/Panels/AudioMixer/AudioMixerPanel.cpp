@@ -134,7 +134,7 @@ namespace sw::editor
     void AudioMixerPanel::drawBusStrip( uint32 busIndex )
     {
         const AudioBusStatus& status = _model.getBusStatuses()[busIndex];
-        const string          name   = status._name.c_str();
+        const utf8*           name   = status._name.c_str(); // 사본을 짓지 않는다 — 버스 이름은 `status` 가 쥔다
 
         const float32 heldDb = _model.getHeldPeakDecibel( busIndex );
 
@@ -142,7 +142,7 @@ namespace sw::editor
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
             // 띠는 앞 띠 옆(SameLine)에 놓여 그 줄의 글자 기준선(단추 높이)을 물려받는다 — 첫 띠만 기준선이 없어 6px 위에 그려졌다(uiaudit 26). 모든 띠를 단추 기준선에 맞춘다.
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted( name.c_str() );
+            ImGui::TextUnformatted( name );
             if ( heldDb < AudioMixerViewModel::kMeterFloorDb )
                 ImGui::TextDisabled( "-inf dB" );
             else
