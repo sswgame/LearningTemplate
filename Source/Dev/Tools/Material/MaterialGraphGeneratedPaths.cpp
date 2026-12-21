@@ -195,7 +195,7 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, Client, Direct, Source, &MaterialGraphGeneratedPathsInternal::isCommandletRequested, &MaterialGraphGeneratedPathsInternal::runCommandlet );
+    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, EngineSubsystemHost::kClient, Direct, Source, &MaterialGraphGeneratedPathsInternal::isCommandletRequested, &MaterialGraphGeneratedPathsInternal::runCommandlet );
 
     bool MaterialGraphGeneratedPaths::makeGeneratedPaths( string_view graphID, MaterialGraphGeneratedPaths& outPaths )
     {

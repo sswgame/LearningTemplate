@@ -42,8 +42,8 @@ SW_TEST_CASE( EditorModuleCommandletsTest, FailureRunsTheRestAndFails )
 {
     using Util                                  = EditorModuleCommandletsTestUtil;
     constexpr EditorModuleCommandlet kArrTask[] = {
-        {&Util::isRequested<true>,    CommandletHost::Any, &Util::countAndReturn<false>},
-        {&Util::isRequested<true>, CommandletHost::Client,  &Util::countAndReturn<true>},
+        {&Util::isRequested<true>,       SubsystemHostMask::All, &Util::countAndReturn<false>},
+        {&Util::isRequested<true>, EngineSubsystemHost::kClient,  &Util::countAndReturn<true>},
     };
 
     Util::reset();
@@ -58,9 +58,9 @@ SW_TEST_CASE( EditorModuleCommandletsTest, RunsOnlyRequestedRows )
 {
     using Util                                  = EditorModuleCommandletsTestUtil;
     constexpr EditorModuleCommandlet kArrTask[] = {
-        {&Util::isRequested<false>,    CommandletHost::Any, &Util::countAndReturn<false>},
-        { &Util::isRequested<true>,    CommandletHost::Any,  &Util::countAndReturn<true>},
-        {&Util::isRequested<false>, CommandletHost::Client, &Util::countAndReturn<false>},
+        {&Util::isRequested<false>,       SubsystemHostMask::All, &Util::countAndReturn<false>},
+        { &Util::isRequested<true>,       SubsystemHostMask::All,  &Util::countAndReturn<true>},
+        {&Util::isRequested<false>, EngineSubsystemHost::kClient, &Util::countAndReturn<false>},
     };
 
     Util::reset();

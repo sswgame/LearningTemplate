@@ -397,7 +397,7 @@ namespace sw
                         return false;
                     if ( readPackConfig( packConfig ) == false )
                         return false;
-                    packParams          = makePackCookParams( commandLine, context._host == CommandletHost::DedicatedServer, cookedDir );
+                    packParams          = makePackCookParams( commandLine, context._host == EngineSubsystemHost::kServer, cookedDir );
                     packParams._pSigner = chunkSigner.findValue();
                 }
                 // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 씬 · 프리팹 · 데이터 파일의 렌더 기능 대조가 함께 쓴다.
@@ -442,11 +442,11 @@ namespace sw
         };
     } // namespace
 
-    // 서버가 돌지 않는 작업(셰이더 쿠킹 · 판정)도 여기서 올린다 — 서버에 주면 조용히 넘어가지 않고 거절된다(`CommandletHost::Client`).
+    // 서버가 돌지 않는 작업(셰이더 쿠킹 · 판정)도 여기서 올린다 — 서버에 주면 조용히 넘어가지 않고 거절된다(`EngineSubsystemHost::kClient`).
     // 쿠킹 · 셰이더 판정은 소스를 읽는다(팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다). 패치 만들기는 구운 팩끼리만 본다.
-    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, Client, Direct, Source, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
-    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, Client, Direct, Source, &CookCommandletsInternal::isVerifyShadersRequested,
+    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, EngineSubsystemHost::kClient, Direct, Source, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
+    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, EngineSubsystemHost::kClient, Direct, Source, &CookCommandletsInternal::isVerifyShadersRequested,
                    &CookCommandletsInternal::runVerifyShadersTask );
-    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, Any, Direct, Any, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
-    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, Any, Direct, Source, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
+    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, SubsystemHostMask::All, Direct, Any, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
+    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, SubsystemHostMask::All, Direct, Source, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
 } // namespace sw

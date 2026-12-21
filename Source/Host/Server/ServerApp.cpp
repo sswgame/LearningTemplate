@@ -5,7 +5,7 @@
  *          모듈 호스트와 매니페스트 해석, 부팅 열(`HostLaunch`: 호스트 범위 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 순서), 개발 계층(`IHostDevLayer`: 핫 리로드 · 개발 명령 `module.reload` 와
  *          감시 값 `Module.*` 도 따라온다), 표준 입력 명령 채널(`StandardInputCommands` — 종료 낱말 `quit` · `stop`)입니다.
  *
- *          기동 순서는 다음과 같다. 호스트 범위(모듈 라이브러리 창구 · 종료 신호 처리기), 엔진(`EngineHostRole::DedicatedServer`, 기동 테이블의 Client 단계를 건너뛴다), 서버 설정,
+ *          기동 순서는 다음과 같다. 호스트 범위(모듈 라이브러리 창구 · 종료 신호 처리기), 엔진(`EngineSubsystemHost::kServer`, 기동 테이블의 Client 단계를 건너뛴다), 서버 설정,
  *          호스트 서비스(각 서비스 형식의 의존 선언 순서 — 관측, 크래시 묶음, 서버 문맥, 게임 인스턴스(창과 디바이스는 nullptr), 개발 콘솔, 디버그 채널, 표준 입력), 서버 서비스,
  *          "Dedicated server ready" 로그, 고정 틱 루프, 종료 요청, 서버 서비스 멈춤, 호스트 서비스 역순 종료, "Dedicated server shutdown complete" 로그, 엔진 종료, 호스트 범위 종료다.
  *          한 틱은 게임 고정 스텝 하나이며, 델타는 항상 `1 / _tickRateHz` 다. 그래서 서버 시뮬레이션이 실제 시계의 흔들림을 받지 않는다.
@@ -40,6 +40,7 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IHostDevLayer.h"
 #include "Engine/Base/Module/IServerDebugControl.h"
@@ -371,7 +372,7 @@ namespace sw
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevLayer ) ) == false )
             return false;
         // 헤드리스 작업(서버 팩의 씬 쿠킹)은 엔진 기동 안에서 끝났다. 실패는 종료 코드로 알린다. 빌드(CookAssets 타깃) · `build_package.py` 가 이 코드를 본다.
-        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineHostRole::DedicatedServer );
+        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kServer );
         if ( engineStart != HostEngineStart::Ready )
             return engineStart == HostEngineStart::Headless;
 

@@ -89,7 +89,7 @@ namespace sw
         using RunFunction = bool ( * )( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
 
         CommandletRequestFunction _pIsRequested; ///< 이 명령줄이 작업을 청했는가 — 엔진의 헤드리스 기동 판정과 실행 판정이 같은 함수다
-        CommandletHost            _host;         ///< 도는 호스트 — 그 밖의 호스트에 청해지면 기동이 실패한다(`CommandletRegistration::selectAndRun`)
+        SubsystemHostMask         _host;         ///< 도는 호스트 마스크(`kClient` · `kServer` · `All` 셋 중 하나) — 그 밖의 호스트에 청해지면 기동이 실패한다(`CommandletRegistration::selectAndRun`)
         RunFunction               _pRun;
 
         /** @brief 표에서 청해진 작업을 차례로 돌립니다(세션 하나를 같이 쓴다). 실패한 작업이 없으면 true 입니다. */

@@ -25,6 +25,7 @@
 
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/IHostDevLayer.h"
@@ -303,7 +304,7 @@ namespace sw
         markStartupPhase( "hostScope" );
 
         // 1. 코어 매니저는 모두 Engine 가 초기화한다(헤드리스 작업 처리 포함).
-        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineHostRole::Client );
+        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kClient );
         if ( engineStart == HostEngineStart::Failed )
             return false;
         markStartupPhase( "engine" );
