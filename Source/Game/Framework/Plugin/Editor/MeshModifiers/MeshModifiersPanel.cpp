@@ -543,9 +543,8 @@ namespace sw::editor
     void MeshModifiersPanel::drawParams( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
     {
         const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
-        vector<string_view>                 listGroup;
-        MeshModifierParamEdit::makeGroupOrder( listDef, listGroup );
-        for ( const string_view group : listGroup )
+        MeshModifierParamEdit::makeGroupOrder( listDef, _listParamGroup );
+        for ( const string_view group : _listParamGroup )
         {
             // 구역 없는 매개변수는 머리 없이 맨 위에 둔다(구역을 하나도 선언하지 않은 모디파이어는 예전 모양 그대로다)
             if ( group.empty() == false )
