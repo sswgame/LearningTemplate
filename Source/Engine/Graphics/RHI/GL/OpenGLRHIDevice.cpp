@@ -84,7 +84,6 @@ namespace sw
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return false;
-        outBudget._scope = RHIMemoryScope::Device;
         if ( _bNvxMemoryInfo == SW_TRUE )
         {
             GLint totalKb{ 0 };
@@ -93,14 +92,11 @@ namespace sw
             glGetIntegerv( OpenGLRHIUtil::kGPUMemoryInfoCurrentAvailableNvx, &currentKb );
             if ( totalKb <= 0 )
                 return false;
-            const uint64 totalBytes    = static_cast<uint64>( totalKb ) * constant::memory::kBytesPerKilobyte;
-            const uint64 currentBytes  = currentKb > 0 ? static_cast<uint64>( currentKb ) * constant::memory::kBytesPerKilobyte : 0;
-            outBudget._budgetBytes     = totalBytes;
-            outBudget._availableBytes  = currentBytes;
-            outBudget._usageBytes      = totalBytes > currentBytes ? totalBytes - currentBytes : 0;
-            outBudget._bUsageKnown     = SW_TRUE;
-            outBudget._bBudgetKnown    = SW_TRUE;
-            outBudget._bAvailableKnown = SW_TRUE;
+            // 사용량은 총량에서 남은 양을 뺀 값이라 makeKnown 의 "예산 - 사용량" 이 드라이버가 답한 남은 양과 같다(총량을 넘는 남은 양은 총량으로 자른다).
+            const uint64 totalBytes   = static_cast<uint64>( totalKb ) * constant::memory::kBytesPerKilobyte;
+            const uint64 currentBytes = currentKb > 0 ? MathUtil::min( static_cast<uint64>( currentKb ) * constant::memory::kBytesPerKilobyte, totalBytes ) : 0;
+            const uint64 usedBytes    = totalBytes - currentBytes;
+            outBudget                 = RHIMemoryBudget::makeKnown( RHIMemoryScope::Device, usedBytes, usedBytes, totalBytes );
             return true;
         }
 
@@ -109,6 +105,7 @@ namespace sw
         glGetIntegerv( OpenGLRHIUtil::kTextureFreeMemoryAti, arrTextureFreeKb );
         if ( arrTextureFreeKb[0] <= 0 )
             return false;
+        outBudget._scope           = RHIMemoryScope::Device;
         outBudget._availableBytes  = static_cast<uint64>( arrTextureFreeKb[0] ) * constant::memory::kBytesPerKilobyte;
         outBudget._bAvailableKnown = SW_TRUE;
         return true;

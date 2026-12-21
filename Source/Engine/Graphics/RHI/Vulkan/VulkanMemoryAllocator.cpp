@@ -271,7 +271,7 @@ namespace sw
             localUsageBytes += arrBudget[heapIndex].usage;
             localBudgetBytes += arrBudget[heapIndex].budget;
         }
-        outBudget = RHIMemoryBudget::makeProcessScope( usageBytes, localUsageBytes, localBudgetBytes );
+        outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, usageBytes, localUsageBytes, localBudgetBytes );
         return true;
     }
 

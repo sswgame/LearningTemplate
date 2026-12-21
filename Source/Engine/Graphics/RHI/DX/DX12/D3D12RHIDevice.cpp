@@ -718,7 +718,7 @@ namespace sw
         D3D12MA::Budget nonLocalBudget{};
         _allocator->GetBudget( &localBudget, &nonLocalBudget );
         // 사용량은 로컬(비디오 메모리)과 비로컬(업로드 · 되읽기 힙)의 합이다 — 추적기가 업로드 힙 버퍼도 센다. 예산 · 남은 양은 로컬만 본다.
-        outBudget = RHIMemoryBudget::makeProcessScope( localBudget.UsageBytes + nonLocalBudget.UsageBytes, localBudget.UsageBytes, localBudget.BudgetBytes );
+        outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, localBudget.UsageBytes + nonLocalBudget.UsageBytes, localBudget.UsageBytes, localBudget.BudgetBytes );
         return true;
     }
 

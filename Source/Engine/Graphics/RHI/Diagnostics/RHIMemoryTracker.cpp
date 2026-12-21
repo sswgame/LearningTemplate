@@ -84,13 +84,13 @@ namespace sw
     {
     }
 
-    RHIMemoryBudget RHIMemoryBudget::makeProcessScope( uint64 usageBytes, uint64 localUsageBytes, uint64 localBudgetBytes ) noexcept
+    RHIMemoryBudget RHIMemoryBudget::makeKnown( RHIMemoryScope scope, uint64 usageBytes, uint64 localUsageBytes, uint64 localBudgetBytes ) noexcept
     {
         RHIMemoryBudget budget;
         budget._usageBytes      = usageBytes;
         budget._budgetBytes     = localBudgetBytes;
         budget._availableBytes  = localBudgetBytes > localUsageBytes ? localBudgetBytes - localUsageBytes : 0;
-        budget._scope           = RHIMemoryScope::Process;
+        budget._scope           = scope;
         budget._bUsageKnown     = SW_TRUE;
         budget._bBudgetKnown    = SW_TRUE;
         budget._bAvailableKnown = SW_TRUE;
