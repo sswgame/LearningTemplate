@@ -263,8 +263,16 @@ namespace sw
         /** @brief 거점을 잃어 일꾼이 모자라면 뒤에 지은 건물부터 모자란 만큼 일꾼을 뺍니다. */
         void releaseExcessWorkers();
         /** @brief 읽은 상태 전체가 서로 맞는지입니다(건물 슬롯 · 일꾼 · 병사 번호 · 음수 자원 · 지휘관). 칸 하나로 볼 수 없는 것을 여기서 봅니다. */
-        [[nodiscard]] bool            isStateConsistent() const;
-        void                          refreshResult();
+        [[nodiscard]] bool isStateConsistent() const;
+        void               refreshResult();
+        /** @brief 걸음 머리와 죽은 병사를 지운 뒤에 병사 색인(`_listOrderX` · `_listLadder`)을 다시 짓습니다. 병사 번호가 밀리거나 늘면 색인이 낡는다. */
+        void rebuildUnitIndex();
+        /** @brief 병사의 x 를 바꾸고 색인의 자리를 이웃과 맞바꿔 바로잡습니다(걸음이 작아 몇 칸만 움직인다). 병사의 x 를 쓰는 곳은 이 함수 하나다. */
+        void moveUnitX( int32 unitIndex, float32 x );
+        /** @brief (팀, x, 번호) 순으로 @p first 가 @p second 보다 앞인지입니다. */
+        bool isOrderedBefore( int32 first, int32 second ) const;
+        /** @brief 적대 팀 병사 중 @p x 에서 가장 가까운 산 병사의 번호입니다. 거리가 같으면 번호가 작은 쪽이고, @p maxDistance 밖이면 비어 있다(목록을 번호 순으로 훑던 때와 같은 결과). */
+        [[nodiscard]] optional<int32> findNearestUnitIndex( int32 team, float32 x, float32 maxDistance ) const;
         Target                        findNearestTarget( int32 team, float32 x, float32 maxDistance, bool bUnits, bool bStructures ) const;
         float32                       computeGateX( const ConquestSite& site, int32 attacker ) const;
         bool                          isLaddered( int32 siteIndex, int32 attacker ) const;
@@ -284,7 +292,13 @@ namespace sw
         vector<ConquestUnit> _listUnit;
         PROPERTY( Transient )
         NotificationBuffer<ConquestEvent> _eventBuffer;
-        const ConquestCatalog*            _pCatalog;
+        PROPERTY( Transient )
+        vector<int32> _listOrderX; ///< 걸음 머리에 산 병사 번호를 (팀, x, 번호) 순으로 놓은 색인. `findNearestUnitIndex` 가 이분 탐색한다
+        PROPERTY( Transient )
+        vector<int32> _listOrderSlot; ///< 병사 번호 → `_listOrderX` 의 자리(색인에 없으면 -1)
+        PROPERTY( Transient )
+        vector<int32>          _listLadder; ///< 산 사다리 병사 번호(`isLaddered` 가 병사 전체 대신 이것만 훑는다)
+        const ConquestCatalog* _pCatalog;
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )

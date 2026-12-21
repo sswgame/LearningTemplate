@@ -77,6 +77,7 @@ namespace sw
         if ( pTerrain == nullptr || cellIndex.has_value() == false )
             return false;
         _listTerrain[*cellIndex] = pTerrain;
+        ++_revision;
         return true;
     }
 
@@ -115,6 +116,7 @@ namespace sw
         unit._morale = _settings._moraleStart;
         refillUnit( unit );
         _listUnit.push_back( unit );
+        ++_revision;
         return static_cast<int32>( _listUnit.size() ) - 1;
     }
 
@@ -188,7 +190,10 @@ namespace sw
         if ( pUnit == nullptr || _turn <= 0 )
             return;
         if ( canAct( unitIndex ) )
+        {
             _listUnit[static_cast<size_t>( unitIndex )]._bActed = SW_TRUE;
+            ++_revision;
+        }
         // 반격에 격파된 유닛도 차례는 넘긴다. 죽은 유닛은 canAct 가 false 라 위에서 걸러진다.
         if ( _settings._turnMode == SRPGTurnMode::Individual )
         {
@@ -213,12 +218,14 @@ namespace sw
             if ( unit._team == _phaseTeam )
                 unit._bActed = SW_TRUE;
         }
+        ++_revision;
         advancePhase();
     }
 
     void SRPGBattlefield::startPhase( int32 team )
     {
         _phaseTeam = team;
+        ++_revision;
         for ( SRPGUnit& unit : _listUnit )
         {
             if ( unit._team == team && unit._bAlive == SW_TRUE )
@@ -384,6 +391,7 @@ namespace sw
         const int32 steps = static_cast<int32>( listPath.size() ) - 1;
         unit._cell        = cell;
         unit._bMoved      = SW_TRUE;
+        ++_revision;
         if ( _settings._bMoveDodge )
             unit._dodge = MathUtil::min( _settings._dodgeMax, steps * _settings._dodgePerCell );
         pushEvent( SRPGEvent{ unitIndex, nullopt, steps, SRPGEvent::Kind::Moved, unit._team } );
@@ -538,6 +546,7 @@ namespace sw
 
     void SRPGBattlefield::serializeState( StateIO& io )
     {
+        ++_revision;           // 읽으면 유닛 · 지형이 통째로 바뀐다
         io.reflected( *this ); // 난수 · 턴 · 차례 유닛 · 국면 팀 · 턴 순서 — 나머지는 리플렉션 밖 값(지형 · 기체 · 파일럿 포인터, 셀)이다
         io.expect( _topology._width );
         io.expect( _topology._height );
@@ -613,7 +622,8 @@ namespace sw
         if ( VectorUtil::contains( listOption, targetUnitID ) == false )
             return false;
         SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
-        unit._pDef     = _pCatalog->findUnit( targetUnitID );
+        ++_revision;
+        unit._pDef = _pCatalog->findUnit( targetUnitID );
         unit._unitLevel.setLevel( _pCatalog->getUnitCurve(), 1 );
         refillUnit( unit );
         pushEvent( SRPGEvent{ unitIndex, nullopt, 0, SRPGEvent::Kind::Developed, unit._team } );
@@ -660,6 +670,7 @@ namespace sw
 
     SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex )
     {
+        ++_revision; // 비 const 포인터는 고치려고 받는 것이다 — 고치는 쪽마다 올리지 않고 여기서 한 번에 올린다
         return VectorUtil::findAt( _listUnit, unitIndex );
     }
 

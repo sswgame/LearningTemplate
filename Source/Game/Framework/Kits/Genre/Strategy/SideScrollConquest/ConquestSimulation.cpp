@@ -49,6 +49,9 @@ namespace sw
         , _listBuilding{}
         , _listUnit{}
         , _eventBuffer{}
+        , _listOrderX{}
+        , _listOrderSlot{}
+        , _listLadder{}
         , _pCatalog{ &catalog }
     {
     }
@@ -505,6 +508,7 @@ namespace sw
         if ( _result != MatchResult::Ongoing )
             return;
         _elapsed += deltaTime;
+        rebuildUnitIndex(); // 지난 걸음 뒤 · 읽기 · 생성으로 병사 목록이 바뀌었다
         stepCommander( step );
         for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _listUnit.size() ); ++unitIndex )
         {
@@ -512,6 +516,7 @@ namespace sw
         }
         VectorUtil::removeIf( _listUnit, []( const ConquestUnit& unit )
         { return unit._bAlive == SW_FALSE; } );
+        rebuildUnitIndex(); // 지운 만큼 병사 번호가 밀렸다 - 점령이 `isLaddered` 를 부른다
         refreshSquadSlots();
         stepCapture( deltaTime );
         stepEconomy( deltaTime );
@@ -580,7 +585,7 @@ namespace sw
         const auto moveToward = [&]( float32 goalX )
         {
             const float32 delta = MathUtil::clamp( goalX - unit._x, -stepSize, stepSize );
-            unit._x             = clampMove( unit._team, unit._x, unit._x + delta );
+            moveUnitX( unitIndex, clampMove( unit._team, unit._x, unit._x + delta ) );
         };
 
         if ( def._siegeRole == ConquestSiegeRole::Ladder )
@@ -854,14 +859,12 @@ namespace sw
         };
         if ( bUnits )
         {
-            for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _listUnit.size() ); ++unitIndex )
+            const optional<int32> nearestUnit = findNearestUnitIndex( team, x, maxDistance );
+            if ( nearestUnit.has_value() )
             {
-                const ConquestUnit& other = _listUnit[static_cast<size_t>( unitIndex )];
-                if ( other._bAlive == SW_FALSE || isHostileTeam( team, other._team ) == false )
-                    continue;
                 Target candidate;
-                candidate._unitIndex = unitIndex;
-                candidate._x         = other._x;
+                candidate._unitIndex = *nearestUnit;
+                candidate._x         = _listUnit[static_cast<size_t>( *nearestUnit )]._x;
                 offerTarget( candidate );
             }
             if ( team == kConquestEnemyTeam && _commander._bAlive == SW_TRUE )
@@ -904,13 +907,135 @@ namespace sw
             return false;
         const float32 direction = ConquestSimulationInternal::computeDirection( attacker );
         const float32 plantX    = computeGateX( _listSite[static_cast<size_t>( siteIndex )], attacker ) - direction * ConquestSimulationInternal::kGateStandOff;
-        for ( const ConquestUnit& unit : _listUnit )
+        for ( const int32 unitIndex : _listLadder )
         {
-            const bool bLadderReaches = unit._bAlive == SW_TRUE && unit._team == attacker && unit._bPlanted == SW_TRUE && unit._pDef->_siegeRole == ConquestSiegeRole::Ladder && MathUtil::abs( unit._x - plantX ) <= ConquestSimulationInternal::kLadderReach;
+            const ConquestUnit& unit           = _listUnit[static_cast<size_t>( unitIndex )];
+            const bool          bLadderReaches = unit._bAlive == SW_TRUE && unit._team == attacker && unit._bPlanted == SW_TRUE && MathUtil::abs( unit._x - plantX ) <= ConquestSimulationInternal::kLadderReach;
             if ( bLadderReaches )
                 return true;
         }
         return false;
+    }
+
+    void ConquestSimulation::rebuildUnitIndex()
+    {
+        _listOrderX.clear();
+        _listLadder.clear();
+        _listOrderSlot.assign( _listUnit.size(), constant::invalid_index::kInt32 );
+        for ( int32 unitIndex = 0; unitIndex < static_cast<int32>( _listUnit.size() ); ++unitIndex )
+        {
+            const ConquestUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+            if ( unit._bAlive == SW_FALSE )
+                continue;
+            _listOrderX.push_back( unitIndex );
+            if ( unit._pDef->_siegeRole == ConquestSiegeRole::Ladder )
+                _listLadder.push_back( unitIndex );
+        }
+        VectorUtil::sort( _listOrderX, [this]( int32 first, int32 second )
+        { return isOrderedBefore( first, second ); } );
+        for ( int32 position = 0; position < static_cast<int32>( _listOrderX.size() ); ++position )
+        {
+            _listOrderSlot[static_cast<size_t>( _listOrderX[static_cast<size_t>( position )] )] = position;
+        }
+    }
+
+    bool ConquestSimulation::isOrderedBefore( int32 first, int32 second ) const
+    {
+        const ConquestUnit& a = _listUnit[static_cast<size_t>( first )];
+        const ConquestUnit& b = _listUnit[static_cast<size_t>( second )];
+        if ( a._team != b._team )
+            return a._team < b._team;
+        if ( a._x != b._x )
+            return a._x < b._x;
+        return first < second;
+    }
+
+    void ConquestSimulation::moveUnitX( int32 unitIndex, float32 x )
+    {
+        _listUnit[static_cast<size_t>( unitIndex )]._x = x;
+        int32 position                                 = _listOrderSlot[static_cast<size_t>( unitIndex )];
+        while ( position > 0 && isOrderedBefore( unitIndex, _listOrderX[static_cast<size_t>( position - 1 )] ) )
+        {
+            const int32 neighbor                            = _listOrderX[static_cast<size_t>( position - 1 )];
+            _listOrderX[static_cast<size_t>( position )]    = neighbor;
+            _listOrderSlot[static_cast<size_t>( neighbor )] = position;
+            --position;
+        }
+        while ( position + 1 < static_cast<int32>( _listOrderX.size() ) && isOrderedBefore( _listOrderX[static_cast<size_t>( position + 1 )], unitIndex ) )
+        {
+            const int32 neighbor                            = _listOrderX[static_cast<size_t>( position + 1 )];
+            _listOrderX[static_cast<size_t>( position )]    = neighbor;
+            _listOrderSlot[static_cast<size_t>( neighbor )] = position;
+            ++position;
+        }
+        _listOrderX[static_cast<size_t>( position )]     = unitIndex;
+        _listOrderSlot[static_cast<size_t>( unitIndex )] = position;
+    }
+
+    optional<int32> ConquestSimulation::findNearestUnitIndex( int32 team, float32 x, float32 maxDistance ) const
+    {
+        optional<int32> best;
+        float32         bestDistance = maxDistance;
+        const int32     count        = static_cast<int32>( _listOrderX.size() );
+        // (팀, x) 가 (@p enemyTeam, @p key) 이상인 첫 자리다.
+        const auto firstAtLeast = [&]( int32 enemyTeam, float32 key )
+        {
+            int32 low  = 0;
+            int32 high = count;
+            while ( low < high )
+            {
+                const int32         mid     = low + ( high - low ) / 2;
+                const ConquestUnit& unit    = _listUnit[static_cast<size_t>( _listOrderX[static_cast<size_t>( mid )] )];
+                const bool          bBefore = unit._team < enemyTeam || ( unit._team == enemyTeam && unit._x < key );
+                if ( bBefore )
+                    low = mid + 1;
+                else
+                    high = mid;
+            }
+            return low;
+        };
+        // 거리가 같으면 번호가 작은 쪽이 이긴다 - 병사 목록을 번호 순으로 훑으며 더 가까울 때만 바꾸던 것과 같다.
+        const auto offerUnit = [&]( int32 unitIndex ) -> bool
+        {
+            const ConquestUnit& unit     = _listUnit[static_cast<size_t>( unitIndex )];
+            const float32       distance = MathUtil::abs( unit._x - x );
+            if ( distance > bestDistance )
+                return false; // x 에서 멀어지는 쪽으로 훑으므로 뒤는 더 멀다
+            const bool bBetter = best.has_value() == false || distance < bestDistance || unitIndex < *best;
+            if ( bBetter )
+            {
+                best         = unitIndex;
+                bestDistance = distance;
+            }
+            return true;
+        };
+        for ( int32 enemyTeam = 0; enemyTeam < kConquestTeamCount; ++enemyTeam )
+        {
+            if ( isHostileTeam( team, enemyTeam ) == false )
+                continue;
+            const int32 right = firstAtLeast( enemyTeam, x ); // 이 팀에서 x 이상인 첫 병사
+            const int32 end   = firstAtLeast( enemyTeam + 1, -ConquestSimulationInternal::kFarAway );
+            for ( int32 position = right; position < end; ++position )
+            {
+                const int32 unitIndex = _listOrderX[static_cast<size_t>( position )];
+                if ( _listUnit[static_cast<size_t>( unitIndex )]._bAlive == SW_FALSE )
+                    continue;
+                if ( offerUnit( unitIndex ) == false )
+                    break;
+            }
+            for ( int32 position = right - 1; position >= 0; --position )
+            {
+                const int32         unitIndex = _listOrderX[static_cast<size_t>( position )];
+                const ConquestUnit& unit      = _listUnit[static_cast<size_t>( unitIndex )];
+                if ( unit._team != enemyTeam )
+                    break;
+                if ( unit._bAlive == SW_FALSE )
+                    continue;
+                if ( offerUnit( unitIndex ) == false )
+                    break;
+            }
+        }
+        return best;
     }
 
     float32 ConquestSimulation::clampMove( int32 team, float32 fromX, float32 toX ) const

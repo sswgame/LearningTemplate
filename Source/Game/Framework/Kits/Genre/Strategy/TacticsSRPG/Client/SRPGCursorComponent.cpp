@@ -33,6 +33,7 @@ namespace sw
         , _cursorEdgeX{}
         , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
+        , _bThreatFresh{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -43,6 +44,7 @@ namespace sw
     {
         GameModeViewComponent::onBeginPlay();
         _bCursorPlaced = SW_FALSE;
+        _bThreatFresh  = SW_FALSE; // 새 판의 전장은 개정 번호가 처음부터 다시 센다
         _cursorEdgeX.reset();
         _cursorEdgeY.reset();
     }
@@ -100,18 +102,26 @@ namespace sw
         // 칸 (x, y) 를 절대 자리 (x, 0, y) 에 둔다 — 위에서 내려다본다.
         const float3 tileScale = _tileHalfExtent * 2.0f;
         // 커서 밑 유닛의 위협 범위(빨간 칸)다. 살아 있는 유닛이 아니면 비어 있다.
-        const optional<int32> cursorUnit = field.findUnitAt( _cursor );
-        _listThreat.clear();
-        if ( cursorUnit.has_value() )
-            field.collectThreatCells( *cursorUnit, _listThreat );
-        // 칸마다 위협 목록을 훑으면 칸 수 × 위협 수다 — 표를 한 번 칠하고 칸당 한 번 읽는다.
-        const int32 width = field.getWidth();
-        _listThreatMark.assign( MathUtil::multiplySize( width, field.getHeight() ), SW_FALSE );
-        for ( const int2& threatCell : _listThreat )
+        // 위협 범위는 전장이 바뀌거나 커서가 다른 유닛 위로 갈 때만 다시 구한다(이동 범위 탐색 + 무기 사거리라 프레임마다 돌리기엔 비싸다).
+        const optional<int32> cursorUnit   = field.findUnitAt( _cursor );
+        const bool            bThreatStale = _bThreatFresh == SW_FALSE || _threatUnit != cursorUnit || _threatRevision != field.getRevision();
+        if ( bThreatStale )
         {
-            if ( field.isInside( threatCell ) )
-                _listThreatMark[static_cast<size_t>( threatCell._y * width + threatCell._x )] = SW_TRUE;
+            _listThreat.clear();
+            if ( cursorUnit.has_value() )
+                field.collectThreatCells( *cursorUnit, _listThreat );
+            // 칸마다 위협 목록을 훑으면 칸 수 x 위협 수다 - 표를 한 번 칠하고 칸당 한 번 읽는다.
+            _listThreatMark.assign( MathUtil::multiplySize( field.getWidth(), field.getHeight() ), SW_FALSE );
+            for ( const int2& threatCell : _listThreat )
+            {
+                if ( field.isInside( threatCell ) )
+                    _listThreatMark[static_cast<size_t>( threatCell._y * field.getWidth() + threatCell._x )] = SW_TRUE;
+            }
+            _threatUnit     = cursorUnit;
+            _threatRevision = field.getRevision();
+            _bThreatFresh   = SW_TRUE;
         }
+        const int32 width = field.getWidth();
         _cubeViews.begin();
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
