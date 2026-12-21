@@ -762,9 +762,7 @@ namespace sw
             return false;
         WGPUTextureViewDescriptor sampleDesc{};
         sampleDesc.format          = WGPUTextureFormat_R32Float;
-        sampleDesc.dimension       = record._desc._dimension == RHITextureDimension::TextureCube ? WGPUTextureViewDimension_Cube
-                                                                                                 : ( record._desc._dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray
-                                                                                                                                                                    : WGPUTextureViewDimension_2D );
+        sampleDesc.dimension       = WebGPURHIUtil::toSampleViewDimension( record._desc._dimension );
         sampleDesc.baseMipLevel    = 0;
         sampleDesc.mipLevelCount   = 1;
         sampleDesc.baseArrayLayer  = 0;

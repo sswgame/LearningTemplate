@@ -691,8 +691,7 @@ namespace sw
 
         WGPUTextureViewDescriptor sampleDesc{};
         sampleDesc.format          = format;
-        sampleDesc.dimension       = desc._dimension == RHITextureDimension::TextureCube ? WGPUTextureViewDimension_Cube
-                                                                                         : ( desc._dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray : WGPUTextureViewDimension_2D );
+        sampleDesc.dimension       = WebGPURHIUtil::toSampleViewDimension( desc._dimension );
         sampleDesc.baseMipLevel    = 0;
         sampleDesc.mipLevelCount   = mipLevels;
         sampleDesc.baseArrayLayer  = 0;

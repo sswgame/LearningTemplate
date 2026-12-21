@@ -214,6 +214,14 @@ namespace sw
 
         static WGPUStoreOp toStoreOp( RHIRenderPassStoreOp op ) { return op == RHIRenderPassStoreOp::Store ? WGPUStoreOp_Store : WGPUStoreOp_Discard; }
 
+        /** @brief 텍스처의 셰이더 샘플 뷰 차원입니다(큐브 · 2D 배열 · 2D). 깊이 사본의 샘플 뷰와 일반 텍스처의 샘플 뷰가 같은 규칙을 쓴다. */
+        [[nodiscard]] static WGPUTextureViewDimension toSampleViewDimension( RHITextureDimension dimension )
+        {
+            if ( dimension == RHITextureDimension::TextureCube )
+                return WGPUTextureViewDimension_Cube;
+            return dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray : WGPUTextureViewDimension_2D;
+        }
+
         static void addRef( WGPUBindGroupLayout handle ) { wgpuBindGroupLayoutAddRef( handle ); }
         static void addRef( WGPUBuffer handle ) { wgpuBufferAddRef( handle ); }
         static void addRef( WGPUSampler handle ) { wgpuSamplerAddRef( handle ); }
