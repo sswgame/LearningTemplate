@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
@@ -30,6 +31,13 @@ namespace sw
         optional<uint32> _parent{};                   ///< 가장 가까운 노드 조상의 목록 번호입니다(비어 있으면 접근성 루트 바로 아래).
         float4           _bounds{};                   ///< 화면 사각형입니다(x, y, 너비, 높이, UI 단위·뷰포트 원점 기준).
         AccessibleInfo   _info{};
+
+        // 아래 다섯 칸은 `UIAccessibilitySnapshot::appendNode` 가 채운다(읽는 쪽이 목록을 훑지 않고 이웃으로 바로 간다). 손으로 쓰지 않는다.
+        optional<uint32> _firstChild{};       ///< 첫째 자식의 목록 번호입니다.
+        optional<uint32> _lastChild{};        ///< 마지막 자식의 목록 번호입니다.
+        optional<uint32> _previousSibling{};  ///< 같은 부모의 앞 형제입니다.
+        optional<uint32> _nextSibling{};      ///< 같은 부모의 뒤 형제입니다.
+        uint32           _indexInParent{ 0 }; ///< 부모의 자식 가운데 몇째인지(0 부터)입니다.
     };
 } // namespace sw
 
@@ -40,12 +48,21 @@ namespace sw
     {
         vector<AccessibleNode> _listNode{};
         optional<uint32>       _focusedNode{}; ///< 포커스 위젯의 노드 번호입니다(없으면 비어 있다).
+        optional<uint32>       _firstRoot{};   ///< 접근성 루트 바로 아래 첫 노드입니다(화면마다 `appendTree` 가 이어 붙여 루트 형제는 화면을 건넌다).
+        optional<uint32>       _lastRoot{};    ///< 접근성 루트 바로 아래 마지막 노드입니다.
+        /// 위젯 토큰 키(`WidgetID::getKey`) → 노드 번호입니다. 노드가 토큰을 들고 있어 키는 스냅샷 동안 고유하다.
+        unordered_map<uint64, uint32> _mapWidgetKeyToNode{};
 
         void clear()
         {
             _listNode.clear();
             _focusedNode.reset();
+            _firstRoot.reset();
+            _lastRoot.reset();
+            _mapWidgetKeyToNode.clear();
         }
+        /** @brief @p node 를 목록 끝에 더하고 부모 · 형제 이음과 위젯 색인을 맺습니다. 노드의 이음 칸은 덮어 쓰며, @p node 의 `_parent` 는 이미 더한 노드여야 합니다. 새 노드 번호를 돌려줍니다. */
+        uint32 appendNode( AccessibleNode node );
         /** @brief (화면, 위젯)의 노드 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findNode( uint32 screen, const WidgetID& widget ) const;
         /** @brief (화면, 위젯 토큰 키 `WidgetID::getKey`)의 노드 번호입니다 — 글자 경로에서 읽은 키로 찾는 쪽(AT-SPI)이 쓴다. 없으면 비어 있습니다. */
