@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Scene/Model/DataLayersViewModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
@@ -130,12 +131,8 @@ namespace sw::editor
 
     bool DataLayersViewModel::isCoveredByHiddenLayer( uint64 objectID ) const
     {
-        for ( const auto& [layerName, listCoveredID] : _mapLayerCovered )
-        {
-            if ( VectorUtil::contains( listCoveredID, objectID ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _mapLayerCovered, [objectID]( const auto& entry )
+        { return VectorUtil::contains( entry.second, objectID ); } );
     }
 
     void DataLayersViewModel::setLayerInitiallyActive( const string& name, const bool bInitiallyActive )

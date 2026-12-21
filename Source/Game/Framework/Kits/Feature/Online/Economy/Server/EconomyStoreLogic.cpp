@@ -53,7 +53,7 @@ namespace sw
                 return record;
             }
 
-            /** @brief 상태에 맞는 줄이 있으면 true 입니다. 지급한 줄은 산 수가 1 이상이고 돌려준 수가 그 안이며, 지급 전 부분 환불의 줄은 돌려준 수만 있다. */
+            /** @brief 상태에 맞는 줄이 있으면 true 입니다. 지급한 줄은 산 수가 1 이상이고 돌려준 수가 그 안이며, 지급 전 부분 환불의 줄은 돌려준 수만 있다. 줄이 준 양은 모두 1 이상이다. */
             [[nodiscard]] static bool hasValidLines( const EconomyReceiptRecord& record )
             {
                 const bool bPending    = record._state == ReceiptState::PartialRefundFirst;
@@ -63,7 +63,8 @@ namespace sw
                 for ( const EconomyReceiptLine& line : record._listLine )
                 {
                     const bool bLineOk = bPending ? line._quantity == 0 && line._refundedQuantity >= 1 : line._quantity >= 1 && line._refundedQuantity <= line._quantity;
-                    if ( bLineOk == false )
+                    if ( bLineOk == false || VectorUtil::containsIf( line._listGrant, []( const LedgerAssetAmount& grant )
+                    { return grant._amount < 1; } ) )
                         return false;
                 }
                 return true;
@@ -113,9 +114,9 @@ namespace sw
             {
                 for ( size_t index = 0; index < record._listLine.size(); ++index )
                 {
-                    for ( const EconomyReceiptGrant& grant : record._listLine[index]._listGrant )
+                    for ( const LedgerAssetAmount& grant : record._listLine[index]._listGrant )
                     {
-                        const int64 amount = grant._amountPerUnit * listDelta[index]; // 지급할 때 한 개마다 양 × 산 수가 상한 안인지 봤고, 거두는 수는 산 수 이하다
+                        const int64 amount = grant._amount * listDelta[index]; // 지급할 때 한 개마다 양 × 산 수가 상한 안인지 봤고, 거두는 수는 산 수 이하다
                         if ( amount <= 0 )
                             continue;
                         if ( grant._assetID.isEmpty() )
@@ -246,14 +247,14 @@ namespace sw
                         line._refundedQuantity = line._quantity; // 스토어가 산 수보다 많이 돌려줬다고 했다 — 줄 수 이상은 거두지 않는다
                     const int64 grantedQuantity = line._quantity - line._refundedQuantity;
                     grantedUnitCount += grantedQuantity;
-                    for ( const OfferGrant& grant : pOffer->_listGrant )
+                    for ( const LedgerAssetAmount& grant : pOffer->_listGrant )
                     {
                         if ( grant._amount > LedgerConstant::kMaxAmount / item._quantity )
                         {
                             bFits = false;
                             continue;
                         }
-                        line._listGrant.push_back( EconomyReceiptGrant{ grant._assetID, grant._amount } );
+                        line._listGrant.push_back( grant );
                         const int64 amount = grant._amount * grantedQuantity;
                         if ( amount <= 0 )
                             continue;
@@ -371,13 +372,13 @@ namespace sw
             }
 
             /** @brief 가격 항목을 붙입니다. 가상 화폐이면 재원 잔액을 순서대로 씁니다. 모자라거나 재원에 빚이 있으면 `OnlineError::kInsufficientFunds` 입니다. */
-            static EconomyServiceResult appendPriceLegs( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferPrice& price, int64 totalAmount,
+            static EconomyServiceResult appendPriceLegs( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const LedgerAssetAmount& price, int64 totalAmount,
                                                          const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
             {
-                const CurrencyDef* pCurrency = currencies.findCurrency( price._currencyID.getText() );
+                const CurrencyDef* pCurrency = currencies.findCurrency( price._assetID.getText() );
                 if ( pCurrency == nullptr || pCurrency->isVirtual() == false )
                 {
-                    inoutRequest.addPosting( account, LedgerHolder::makeSink(), price._currencyID, totalAmount );
+                    inoutRequest.addPosting( account, LedgerHolder::makeSink(), price._assetID, totalAmount );
                     return EconomyResult::Ok;
                 }
                 int64 remaining = totalAmount;
@@ -435,7 +436,7 @@ namespace sw
                 outRequest._time           = input._now;
                 outRequest._instigatorID   = input._accountID;
                 outRequest._instigatorKind = LedgerInstigatorKind::Player;
-                for ( const OfferPrice& price : offer._listPrice )
+                for ( const LedgerAssetAmount& price : offer._listPrice )
                 {
                     if ( price._amount > LedgerConstant::kMaxAmount / count )
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
@@ -446,7 +447,7 @@ namespace sw
                         return replayed;
                     return priced;
                 }
-                for ( const OfferGrant& grant : offer._listGrant )
+                for ( const LedgerAssetAmount& grant : offer._listGrant )
                 {
                     if ( grant._amount > LedgerConstant::kMaxAmount / count )
                         return EconomyServiceResult::fail( OnlineError::kInvalidRequest );

@@ -13,6 +13,7 @@
  *          정렬 비교자는 `CompareUtil.h`(`Ascending<&T::_member>`)에 있습니다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
@@ -188,16 +189,11 @@ namespace sw
             return nullptr;
         }
 
-        /** @brief `predicate` 가 true 인 원소가 있으면 true 입니다(언리얼 `TArray::ContainsByPredicate`). */
+        /** @brief `predicate` 가 true 인 원소가 있으면 true 입니다(언리얼 `TArray::ContainsByPredicate`). 몸통은 맵도 받는 `ContainerUtil::containsIf` 다. */
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static bool containsIf( const TVector& list, TPredicate predicate )
         {
-            for ( const auto& element : list )
-            {
-                if ( predicate( element ) )
-                    return true;
-            }
-            return false;
+            return ContainerUtil::containsIf( list, predicate );
         }
 
         /**
