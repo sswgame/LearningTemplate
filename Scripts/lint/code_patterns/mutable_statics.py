@@ -40,6 +40,7 @@ ENUM_HEAD = re.compile(r"\benum\b[^;{}()]*$")
 FUNCTION_HEAD = re.compile(r"(\)|\bconst|\bnoexcept|\boverride|\bfinal|\bmutable|->\s*[\w:<>*&, ]+|\btry)\s*$")
 INIT_LIST_HEAD = re.compile(r"\)\s*:\s*[\w:]+\s*[({]")
 LEADING_MACRO = re.compile(r"^(?:[A-Z][A-Z0-9_]+\s*\((?:[^()]|\([^()]*\))*\)\s*)+")
+LEADING_ATTRIBUTE = re.compile(r"^(?:\[\[[^\[\]]*\]\]\s*)+")  # `[[maybe_unused]] static …` 도 같은 선언이다. 떼지 않으면 `static` · `const` 로 시작하는 꼴만 보는 검사를 비켜 간다
 SKIP_HEAD = re.compile(r"^(using|typedef|template|friend|extern|namespace|class|struct|union|enum|return|operator)\b")
 WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화", "dynamic": "이름공간 범위 · 클래스 정적 멤버 동적 초기화"}
 
@@ -113,7 +114,7 @@ def is_deferred_static(statement: str) -> bool:
 
 def is_dynamic_namespace_constant(statement: str) -> bool:
     """이름공간 범위의 `const T g = f()` 꼴이면 true 입니다. 동적 초기화라 정적 초기화 차례에 다른 TU 의 값이나 설정 파일을 읽는다."""
-    s = LEADING_MACRO.sub("", " ".join(statement.split()))
+    s = LEADING_ATTRIBUTE.sub("", LEADING_MACRO.sub("", " ".join(statement.split())))
     if s == "" or SKIP_HEAD.match(s):
         return False
     s = re.sub(r"^(?:(?:static|inline)\s+)+", "", s)
@@ -122,7 +123,7 @@ def is_dynamic_namespace_constant(statement: str) -> bool:
 
 def is_mutable_namespace_variable(statement: str) -> bool:
     """이름공간 범위의 문장 하나가 가변 변수 정의면 true 입니다(`static` 이 없어도 — 익명 이름공간 · 이름 있는 이름공간의 전역)."""
-    s = LEADING_MACRO.sub("", " ".join(statement.split()))
+    s = LEADING_ATTRIBUTE.sub("", LEADING_MACRO.sub("", " ".join(statement.split())))
     if s == "" or SKIP_HEAD.match(s) or s.startswith(("static_assert", "static_cast")):
         return False
     s = re.sub(r"^(?:(?:static|inline)\s+)+", "", s)
@@ -152,9 +153,7 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
         in_function = any(kind == "function" for kind, _ in stack)
         at_scope = not in_function and all(kind in ("namespace", "class") for kind, _ in stack)
         if in_function:
-            statement = segment.strip()
-            if ch == "{":
-                statement = head.strip()
+            statement = LEADING_ATTRIBUTE.sub("", (head if ch == "{" else segment).strip())
             where = ""
             if statement.startswith("static"):
                 deferred_text = statement
@@ -276,6 +275,7 @@ class MutableStaticsPart(RulePart):
         assert statics("void f() { static const vector<T*> s_empty; }") == []
         assert statics("void f() { static_assert( true ); int x = static_cast<int>( 1.0 ); }") == []
         assert statics("#define M() static int s_hidden;\nvoid f() {}") == []
+        assert statics("void f() { [[maybe_unused]] static int s_x = 0; }") == ["static int s_x = 0"]
         # 함수 정적 지연 초기화(const 지만 처음 부르는 스레드가 호출로 짓는다)
         def deferred(code: str) -> list[str]:
             return [name for _, where, name, _ in find_mutable_statics(strip_code(code)) if where == "deferred"]
@@ -287,6 +287,7 @@ class MutableStaticsPart(RulePart):
         assert deferred("void f() { static const int s_x = 3; static const T s_y{ 1, 2 }; static constexpr int kZ = g(); }") == []
         assert deferred("struct A { static const T& get( int x ); };") == []
         assert deferred("void f() { static const auto s_f = []( int x ) { return g( x ); }; }") == []
+        assert deferred("void f() { [[maybe_unused]] static const bool s_b = []() { return true; }(); }") == ["s_b"]
         # 이름공간 범위 동적 초기화(`const T g = f()` — 정적 초기화 차례에 값을 짓는다)
         def dynamic(code: str) -> list[str]:
             return [name for _, where, name, _ in find_mutable_statics(strip_code(code)) if where == "dynamic"]
@@ -302,6 +303,7 @@ class MutableStaticsPart(RulePart):
         assert dynamic("const int A::kX = 3; constexpr T A::kY = make(); const T A::kZ{ 1, 2 }; int A::s_n = f();") == []
         assert dynamic("struct A { inline static const int kX = 3; static const int kY; static constexpr T kZ = make(); inline static const T kW{ 1 }; };") == []
         assert dynamic("void f() { const T x = load(); }") == []
+        assert dynamic("namespace n { [[maybe_unused]] const bool g_b = []() { return true; }(); }") == ["g_b"]
         # 이름공간 범위 · 클래스 정적 데이터 멤버
         assert scoped("namespace n { static int s_file = 0; }") == [("namespace", "s_file")]
         assert scoped("namespace { atomic<uint64> s_next{ 1 }; }") == [("namespace", "s_next")]
