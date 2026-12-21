@@ -15,6 +15,8 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
+
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -72,6 +74,7 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( GimmickTriggerComponent );
+        REFLECT_INTERFACE( IOverlapOccupantSource, _occupantSourcePort );
 
         /**
          * @brief 병렬 틱 중 남(회로)이 읽어도 됩니다 — 겹침 목록은 게임 스레드의 겹침 사건만 바꾸고, 충격 · 신호는 원자 값입니다.
