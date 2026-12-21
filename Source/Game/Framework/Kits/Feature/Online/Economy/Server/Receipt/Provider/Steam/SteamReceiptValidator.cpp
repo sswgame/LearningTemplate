@@ -101,6 +101,12 @@ namespace sw
         {
             static constexpr const utf8* kMalformedText = "steam answered a body with missing or malformed fields";
 
+            /** @brief 조회 · 보고서 주소가 같이 쓰는 인터페이스 이름입니다. */
+            static const utf8* getInterfaceName( uint8 bSandbox )
+            {
+                return bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
+            }
+
             /** @brief 답의 머리를 읽습니다. 뿌리 · `response` 가 객체가 아니거나 `result` 가 없으면 nullopt 입니다(오류 글은 `JSONFields` 가 남겼다). */
             static optional<SteamAnswerHead> readHead( const JSONValue& root )
             {
@@ -193,7 +199,7 @@ namespace sw
 
     string SteamReceiptValidator::makeQueryURL( string_view orderID ) const
     {
-        const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
+        const utf8*                              pInterface = SteamReceiptValidatorInternal::getInterfaceName( _settings._bSandbox );
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/QueryTxn/v3/?key=%#&appid=%#&orderid=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID, orderID );
         string result = url.toString();
@@ -203,7 +209,7 @@ namespace sw
 
     string SteamReceiptValidator::makeReportURL( UnixMilliseconds since ) const
     {
-        const utf8*                              pInterface = _settings._bSandbox == SW_TRUE ? "ISteamMicroTxnSandbox" : "ISteamMicroTxn";
+        const utf8*                              pInterface = SteamReceiptValidatorInternal::getInterfaceName( _settings._bSandbox );
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#/%#/GetReport/v4/?key=%#&appid=%#&type=STANDARD&time=%#&maxresults=%#", _settings._baseURL.str(), pInterface, _settings._key.reveal(), _settings._appID,
                           formatTime( since ), kReportMaxResults );

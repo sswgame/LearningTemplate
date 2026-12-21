@@ -66,6 +66,14 @@ namespace sw
                 return true;
             }
 
+            /** @brief 서버에 보내지 않고 @p status 로 바로 답합니다(중복 누름 · 검사 실패). */
+            static void refuse( ShopPurchaseReceipt& inoutRefused, ShopPurchaseStatus status, const ShopPurchaseDelegate& onFinished )
+            {
+                inoutRefused._status = status;
+                if ( onFinished.isBound() )
+                    onFinished( inoutRefused );
+            }
+
             static ShopPurchaseStatus toStatus( EconomyResult result )
             {
                 // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
@@ -150,9 +158,7 @@ namespace sw
         refused._count   = count;
         if ( _state->_bPending == SW_TRUE )
         {
-            refused._status = ShopPurchaseStatus::Busy;
-            if ( onFinished.isBound() )
-                onFinished( refused );
+            Internal::refuse( refused, ShopPurchaseStatus::Busy, onFinished );
             return;
         }
         // 화면이 넘긴 줄이 아니라 카탈로그의 정의로 다시 셈한다 — 줄의 값 · 최대 수를 믿지 않는다.
@@ -163,9 +169,7 @@ namespace sw
         const bool            bValid = pDef != nullptr && makeOffer( *pDef, checked ) && checked.computeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, listChange );
         if ( bValid == false )
         {
-            refused._status = ShopPurchaseStatus::Rejected;
-            if ( onFinished.isBound() )
-                onFinished( refused );
+            Internal::refuse( refused, ShopPurchaseStatus::Rejected, onFinished );
             return;
         }
         _state->_listBefore.clear();

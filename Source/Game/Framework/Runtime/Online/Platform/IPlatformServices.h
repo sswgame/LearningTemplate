@@ -18,8 +18,10 @@ namespace sw
     /** @brief 스토어 이름 상수입니다. 서버의 영수증 검증 제공자(`IReceiptValidator::getStoreName`)와 같은 값이어야 합니다. */
     struct PlatformStoreName
     {
-        static constexpr const utf8* kSteam = "steam";
-        static constexpr const utf8* kLocal = "local"; ///< SDK 없는 로컬 구현(`LocalPlatformServices`). 서버에 이 이름의 영수증 검증기는 없다 - 결제를 보내면 모르는 스토어로 거절된다
+        static constexpr const utf8* kSteam  = "steam";
+        static constexpr const utf8* kGoogle = "google"; ///< 서버 영수증 설정(`ReceiptProviderConfig`)의 종류 이름도 이 값이다
+        static constexpr const utf8* kApple  = "apple";  ///< 서버 영수증 설정(`ReceiptProviderConfig`)의 종류 이름도 이 값이다
+        static constexpr const utf8* kLocal  = "local";  ///< SDK 없는 로컬 구현(`LocalPlatformServices`). 서버에 이 이름의 영수증 검증기는 없다 - 결제를 보내면 모르는 스토어로 거절된다
     };
 
     /**
