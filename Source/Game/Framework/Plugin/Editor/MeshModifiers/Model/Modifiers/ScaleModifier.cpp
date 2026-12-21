@@ -40,5 +40,5 @@ namespace sw::editor
         uint32 _axisScaleParam;
     };
 
-    SW_MESH_MODIFIER( ScaleModifier, "scale", "Scale", "Deform" );
+    SW_MESH_MODIFIER( ScaleModifier, "scale", "Scale", "Deform", SW_MODIFIER_SCALE );
 } // namespace sw::editor

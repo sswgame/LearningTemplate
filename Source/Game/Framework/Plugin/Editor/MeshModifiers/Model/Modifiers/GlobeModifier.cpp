@@ -40,5 +40,5 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform" );
+    SW_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform", SW_MODIFIER_GLOBE );
 } // namespace sw::editor

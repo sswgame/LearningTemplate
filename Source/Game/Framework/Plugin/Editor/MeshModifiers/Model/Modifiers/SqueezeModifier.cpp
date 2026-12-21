@@ -40,5 +40,5 @@ namespace sw::editor
         uint32 _preserveParam;
     };
 
-    SW_MESH_MODIFIER( SqueezeModifier, "squeeze", "Squeeze", "Deform" );
+    SW_MESH_MODIFIER( SqueezeModifier, "squeeze", "Squeeze", "Deform", SW_MODIFIER_SQUEEZE );
 } // namespace sw::editor

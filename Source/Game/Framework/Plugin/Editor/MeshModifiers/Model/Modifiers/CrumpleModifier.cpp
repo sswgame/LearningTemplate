@@ -51,5 +51,5 @@ namespace sw::editor
         uint32 _normalBlendParam;
     };
 
-    SW_MESH_MODIFIER( CrumpleModifier, "crumple", "Crumple", "Noise" );
+    SW_MESH_MODIFIER( CrumpleModifier, "crumple", "Crumple", "Noise", SW_MODIFIER_CRUMPLE );
 } // namespace sw::editor

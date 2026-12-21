@@ -40,5 +40,5 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( TwistModifier, "twist", "Twist", "Deform" );
+    SW_MESH_MODIFIER( TwistModifier, "twist", "Twist", "Deform", SW_MODIFIER_TWIST );
 } // namespace sw::editor

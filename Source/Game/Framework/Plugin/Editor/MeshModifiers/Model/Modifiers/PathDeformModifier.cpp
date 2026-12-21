@@ -88,6 +88,6 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path" );
-    SW_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform );
+    SW_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path", SW_MODIFIER_PATHDEFORM );
+    SW_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLDPATHDEFORM );
 } // namespace sw::editor

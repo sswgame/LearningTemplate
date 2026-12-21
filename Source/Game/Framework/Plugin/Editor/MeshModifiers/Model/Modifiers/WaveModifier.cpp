@@ -45,5 +45,5 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave" );
+    SW_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave", SW_MODIFIER_WAVE );
 } // namespace sw::editor

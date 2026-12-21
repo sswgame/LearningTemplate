@@ -57,11 +57,22 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    MeshModifierRegistration::MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn )
+    MeshModifierRegistration::MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, uint32 gpuKind )
         : _pID{ pID }
         , _pDisplayName{ pDisplayName }
         , _pCategory{ pCategory }
         , _pCreateFn{ pCreateFn }
+        , _gpuKind{ gpuKind }
+        , _subscription{}
+    {
+    }
+
+    MeshModifierRegistration::MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, nullopt_t )
+        : _pID{ pID }
+        , _pDisplayName{ pDisplayName }
+        , _pCategory{ pCategory }
+        , _pCreateFn{ pCreateFn }
+        , _gpuKind{ nullopt }
         , _subscription{}
     {
     }
@@ -106,6 +117,7 @@ namespace sw::editor
         {
             modifier->setTypeID( pRegistration->_pID );
             modifier->setName( pRegistration->_pDisplayName );
+            modifier->setGPUKind( pRegistration->_gpuKind );
         }
         return modifier;
     }

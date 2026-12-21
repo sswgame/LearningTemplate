@@ -50,5 +50,5 @@ namespace sw::editor
         uint32 _scaleCurveParam;
     };
 
-    SW_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve" );
+    SW_MESH_MODIFIER( CurveDeformModifier, "curvedeform", "Curve Deform", "Curve", SW_MODIFIER_CURVEDEFORM );
 } // namespace sw::editor

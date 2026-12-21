@@ -54,5 +54,5 @@ namespace sw::editor
         uint32 _endParam;
     };
 
-    SW_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path" );
+    SW_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path", SW_MODIFIER_ROPEDEFORM );
 } // namespace sw::editor

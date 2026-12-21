@@ -957,12 +957,6 @@ namespace sw::editor
         return true;
     }
 
-    bool MeshModifierEditorSubsystem::trySampleTexture( string_view assetPath, const float2& uv, float4& outColor ) const
-    {
-        // CPU 표본기가 이미지를 읽어 캐시한다(파일 시간으로 갱신하므로 여기서 캐시를 비우지 않는다). 못 읽으면 false 라 모디파이어가 항등이 된다
-        return _textureSampler.trySample( assetPath, uv, outColor );
-    }
-
     void MeshModifierEditorSubsystem::makeSourceMesh( MeshModifierMesh& outMesh ) const
     {
         const size_t count = _sourceData._listVertex.size();

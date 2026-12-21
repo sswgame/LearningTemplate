@@ -42,5 +42,5 @@ namespace sw::editor
         uint32 _centerParam;
     };
 
-    SW_MESH_MODIFIER( HumpModifier, "hump", "Hump", "Deform" );
+    SW_MESH_MODIFIER( HumpModifier, "hump", "Hump", "Deform", SW_MODIFIER_HUMP );
 } // namespace sw::editor

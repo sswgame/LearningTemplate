@@ -39,5 +39,5 @@ namespace sw::editor
         uint32 _spreadParam;
     };
 
-    SW_MESH_MODIFIER( MeltModifier, "melt", "Melt", "Deform" );
+    SW_MESH_MODIFIER( MeltModifier, "melt", "Melt", "Deform", SW_MODIFIER_MELT );
 } // namespace sw::editor

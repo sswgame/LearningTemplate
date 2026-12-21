@@ -55,5 +55,5 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( BezierAttractorModifier, "bezierattractor", "Bezier Attractor", "Curve" );
+    SW_MESH_MODIFIER( BezierAttractorModifier, "bezierattractor", "Bezier Attractor", "Curve", SW_MODIFIER_BEZIERATTRACTOR );
 } // namespace sw::editor

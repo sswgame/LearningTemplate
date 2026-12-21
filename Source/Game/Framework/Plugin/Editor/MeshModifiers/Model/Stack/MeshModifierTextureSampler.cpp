@@ -28,7 +28,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 디코드한 이미지 한 장입니다. 픽셀은 만든 뒤 바뀌지 않고, 다시 읽으면 새 항목으로 바꿔 끼웁니다. */
-        struct DecodedTexture
+        struct DecodedTexture final : MeshModifierTexture
         {
             DiskPath                      _resolvedPath;    ///< 실제로 읽은 파일 경로(못 찾았으면 빈 문자열)
             uint64                        _contentHash = 0; ///< 디코드한 바이트의 내용 해시(`ContentHash`) — 다시 읽기는 쓰기 시각이 아니라 내용으로 판정한다
@@ -40,6 +40,7 @@ namespace sw::editor
 
             bool   isValid() const { return _width > 0 && _height > 0 && _listTexel.empty() == false; }
             size_t getByteSize() const { return _listTexel.size() * sizeof( float4 ); }
+            float4 sample( const float2& uv ) const override;
         };
 
         struct MeshModifierTextureSamplerInternal
@@ -220,6 +221,11 @@ namespace sw::editor
                 return float4::lerpDelta( top, bottom, fy );
             }
         };
+
+        float4 DecodedTexture::sample( const float2& uv ) const
+        {
+            return MeshModifierTextureSamplerInternal::sampleBilinear( *this, uv );
+        }
     } // namespace
 
     /** @brief 표본기가 소유하는 캐시와 그 잠금입니다. 여러 작업 스레드가 같이 부르므로 잠금이 캐시를 지킨다. */
@@ -244,19 +250,12 @@ namespace sw::editor
 
     MeshModifierTextureSampler::~MeshModifierTextureSampler() = default;
 
-    bool MeshModifierTextureSampler::trySample( string_view assetPath, float2 uv, float4& outRGBA ) const
+    shared_ptr<const MeshModifierTexture> MeshModifierTextureSampler::acquire( string_view assetPath ) const
     {
-        bool bSampled = false;
-        if ( assetPath.empty() == false )
-        {
-            const shared_ptr<DecodedTexture> pTexture = MeshModifierTextureSamplerInternal::acquire( _pState->_assetPaths, _pState->_mutex, _pState->_cache, assetPath );
-            if ( pTexture != nullptr && pTexture->isValid() )
-            {
-                outRGBA  = MeshModifierTextureSamplerInternal::sampleBilinear( *pTexture, uv );
-                bSampled = true;
-            }
-        }
-        return bSampled;
+        if ( assetPath.empty() )
+            return nullptr;
+        shared_ptr<DecodedTexture> pTexture = MeshModifierTextureSamplerInternal::acquire( _pState->_assetPaths, _pState->_mutex, _pState->_cache, assetPath );
+        return pTexture != nullptr && pTexture->isValid() ? shared_ptr<const MeshModifierTexture>{ std::move( pTexture ) } : nullptr;
     }
 
     void MeshModifierTextureSampler::clearCache()

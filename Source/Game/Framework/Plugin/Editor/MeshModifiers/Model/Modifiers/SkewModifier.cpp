@@ -44,5 +44,5 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform" );
+    SW_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform", SW_MODIFIER_SKEW );
 } // namespace sw::editor

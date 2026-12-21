@@ -52,5 +52,5 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface" );
+    SW_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface", SW_MODIFIER_POKE );
 } // namespace sw::editor

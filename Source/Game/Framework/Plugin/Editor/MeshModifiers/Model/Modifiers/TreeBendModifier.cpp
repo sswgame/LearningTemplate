@@ -53,5 +53,5 @@ namespace sw::editor
         uint32 _rootHeightParam;
     };
 
-    SW_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave" );
+    SW_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
 } // namespace sw::editor

@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
 
@@ -225,6 +225,7 @@ namespace sw::editor
         , _listParamValue{}
         , _typeID{}
         , _name{}
+        , _gpuKind{}
         , _spaceReference{}
         , _gizmo{}
         , _instanceID{ IdentityToken::make() }
@@ -346,7 +347,7 @@ namespace sw::editor
 
     bool MeshModifier::supportsGPU() const
     {
-        return MeshModifierGPUProgram::findKind( getTypeID() ).has_value();
+        return _gpuKind.has_value();
     }
 
     bool MeshModifier::packGPUParams( vector<float4>& outListValue ) const
@@ -643,7 +644,10 @@ namespace sw::editor
         const IMeshModifierInputs* pInputs = context.getInputs();
         const size_t               start   = outListValue.size();
         outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        if ( pInputs == nullptr || assetPath.empty() )
+        if ( pInputs == nullptr )
+            return false;
+        const shared_ptr<const MeshModifierTexture> pTexture = pInputs->acquireTexture( assetPath );
+        if ( pTexture == nullptr ) // 경로가 비었거나 에셋을 못 읽었다 - 헤더만 남긴다
             return false;
         constexpr uint32 kTexelCount = MeshModifier::kGPUTextureResolution * MeshModifier::kGPUTextureResolution;
         vector<float32>  listHeight;
@@ -654,13 +658,7 @@ namespace sw::editor
             {
                 const float2 uv{ ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ),
                                  ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ) };
-                float4       color{ 0.0f, 0.0f, 0.0f, 0.0f };
-                if ( pInputs->trySampleTexture( assetPath, uv, color ) == false )
-                {
-                    outListValue.resize( start + 1 ); // 첫 표본 실패 = 에셋을 못 읽었다 - 헤더만 남긴다
-                    return false;
-                }
-                listHeight.push_back( pickTextureChannel( color, channel ) );
+                listHeight.push_back( pickTextureChannel( pTexture->sample( uv ), channel ) );
             }
         }
         outListValue[start]._x = 1.0f;

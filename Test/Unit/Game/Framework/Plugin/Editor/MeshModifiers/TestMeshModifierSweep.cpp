@@ -286,23 +286,34 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
     }
 }
 
-// GPU 종류 표와 등록이 맞물린다: supportsGPU 기본값은 표에서 나오고, 재정의한 모디파이어(Displace Limits)도 표에 있으며(없으면 make 가 조용히 CPU 로 떨어진다), 표의 id 는 모두 등록돼 있다(오타).
-// 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 표에 없다. 번호와 표 위치는 MeshModifierGPUProgram.cpp 의 static_assert 가 본다.
-SW_TEST_CASE( MeshModifierSweepTest, GPUKindTableMatchesTheRegistrations )
+// GPU 종류 번호는 등록이 정한다: 번호마다 등록이 정확히 하나이고(셰이더 switch 가 번호로 가른다), 만든 모디파이어가 그 번호를 들며,
+// supportsGPU 를 재정의한 모디파이어(Displace Limits)도 번호가 있다(없으면 make 가 조용히 CPU 로 떨어진다).
+// 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 번호가 없다.
+SW_TEST_CASE( MeshModifierSweepTest, GPUKindsAreClaimedOncePerRegistration )
 {
     vector<const MeshModifierRegistration*> listRegistration;
     MeshModifierRegistry::getRegistrations( listRegistration );
+    vector<uint32> listClaimCount( MeshModifierGPUProgram::getKindCount(), 0u );
     for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
         SW_REQUIRE_TRUE( modifier != nullptr );
+        const optional<uint32> kind = modifier->getGPUKind();
+        SW_EXPECT_TRUE_MSG( kind.has_value() == pRegistration->_gpuKind.has_value(), pRegistration->_pID );
         const bool bGroup = string_view( pRegistration->_pCategory ) == "Group";
         if ( modifier->supportsGPU() && bGroup == false )
-            SW_EXPECT_TRUE_MSG( MeshModifierGPUProgram::findKind( pRegistration->_pID ).has_value(), pRegistration->_pID );
+            SW_EXPECT_TRUE_MSG( kind.has_value(), pRegistration->_pID );
+        if ( pRegistration->_gpuKind.has_value() )
+        {
+            const bool bInRange = *pRegistration->_gpuKind < listClaimCount.size();
+            SW_EXPECT_TRUE_MSG( bInRange, pRegistration->_pID );
+            if ( bInRange )
+                ++listClaimCount[*pRegistration->_gpuKind];
+        }
     }
-    for ( uint32 kind = 0; kind < MeshModifierGPUProgram::getKindCount(); ++kind )
+    for ( const uint32 claimCount : listClaimCount )
     {
-        SW_EXPECT_TRUE( MeshModifierRegistry::findRegistration( MeshModifierGPUProgram::getKindTypeID( kind ) ) != nullptr );
+        SW_EXPECT_EQUAL( 1u, claimCount );
     }
 }
 

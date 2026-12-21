@@ -46,5 +46,5 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( BulgeModifier, "bulge", "Bulge", "Deform" );
+    SW_MESH_MODIFIER( BulgeModifier, "bulge", "Bulge", "Deform", SW_MODIFIER_BULGE );
 } // namespace sw::editor

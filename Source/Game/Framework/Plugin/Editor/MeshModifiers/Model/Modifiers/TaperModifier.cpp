@@ -38,5 +38,5 @@ namespace sw::editor
         uint32 _curveParam;
     };
 
-    SW_MESH_MODIFIER( TaperModifier, "taper", "Taper", "Deform" );
+    SW_MESH_MODIFIER( TaperModifier, "taper", "Taper", "Deform", SW_MODIFIER_TAPER );
 } // namespace sw::editor

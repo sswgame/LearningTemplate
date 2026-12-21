@@ -44,5 +44,5 @@ namespace sw::editor
         uint32 _strengthParam;
     };
 
-    SW_MESH_MODIFIER( CurveSculptModifier, "curvesculpt", "Curve Sculpt", "Curve" );
+    SW_MESH_MODIFIER( CurveSculptModifier, "curvesculpt", "Curve Sculpt", "Curve", SW_MODIFIER_CURVESCULPT );
 } // namespace sw::editor

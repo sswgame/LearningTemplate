@@ -92,5 +92,5 @@ namespace sw::editor
         return _bLoaded ? &_warpStack : nullptr;
     }
 
-    SW_MESH_MODIFIER( WorldWarpModifier, "worldwarp", "World Warp", "Group" );
+    SW_MESH_MODIFIER( WorldWarpModifier, "worldwarp", "World Warp", "Group", nullopt );
 } // namespace sw::editor

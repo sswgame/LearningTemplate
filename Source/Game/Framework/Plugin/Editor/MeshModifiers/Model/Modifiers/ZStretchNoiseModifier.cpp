@@ -54,5 +54,5 @@ namespace sw::editor
         uint32 _stretchAxisParam;
     };
 
-    SW_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise" );
+    SW_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise", SW_MODIFIER_ZSTRETCHNOISE );
 } // namespace sw::editor

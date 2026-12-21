@@ -70,5 +70,5 @@ namespace sw::editor
         uint32 _clampDisplacementParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceLimitsModifier, "displacelimits", "Displace Limits", "Surface" );
+    SW_MESH_MODIFIER( DisplaceLimitsModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACELIMITS );
 } // namespace sw::editor

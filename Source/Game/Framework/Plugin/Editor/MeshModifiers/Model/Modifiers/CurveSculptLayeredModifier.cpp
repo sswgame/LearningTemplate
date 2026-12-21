@@ -100,5 +100,5 @@ namespace sw::editor
         uint32 _layerCurveParam;
     };
 
-    SW_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve" );
+    SW_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve", SW_MODIFIER_CURVESCULPTLAYERED );
 } // namespace sw::editor

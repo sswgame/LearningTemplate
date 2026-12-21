@@ -49,5 +49,5 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( VertNoiseModifier, "vertnoise", "Vert Noise", "Noise" );
+    SW_MESH_MODIFIER( VertNoiseModifier, "vertnoise", "Vert Noise", "Noise", SW_MODIFIER_VERTNOISE );
 } // namespace sw::editor

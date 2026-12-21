@@ -7,7 +7,7 @@
  *             공용 속성 테스트가 등록된 모든 모디파이어에 대해 확인한다).
  *          3) 정점 하나씩 옮기는 모디파이어는 `deformPoint` 만 구현한다. UV · 색 · 선택 가중치를 바꾸거나 정점 전체를 봐야 하는 모디파이어는
  *             `applyToMesh` 를 재정의한다. 어느 쪽이든 결정적이어야 한다(같은 입력 · 같은 시간 → 같은 출력, 전역 상태 · 시계 · 난수 금지).
- *          4) 파일 끝에 `SW_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리" );` 한 줄을 둔다. 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
+ *          4) 파일 끝에 `SW_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리", GPU 종류 번호 );` 한 줄을 둔다(CPU 전용이면 마지막 인자는 `nullopt`). 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
  *
  *          정점은 먼저 모디파이어 공간(기즈모 중심이 원점, 기즈모 회전을 뺀 공간)으로 옮겨 변형하고 다시 메시 로컬 공간으로 돌려놓는다.
  *          `_bWorldSpace` 면 모디파이어 공간의 기준이 메시 로컬이 아니라 월드(또는 기준 오브젝트의 월드 변환)다 — 월드 공간 워프의 자리.
@@ -47,6 +47,7 @@ namespace sw::editor
     class DeformableModifier;
     class LatticeModifier;
     class MeshModifierStack;
+    class MeshModifierTexture;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -308,8 +309,11 @@ namespace sw::editor
         [[nodiscard]] virtual bool trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const = 0;
         /** @brief 참조가 가리키는 메시 오브젝트의 월드 삼각형 목록입니다(Conform 대상). */
         [[nodiscard]] virtual bool tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const = 0;
-        /** @brief 텍스처 에셋을 UV 에서 표본합니다(RGBA, [0,1]). 베이크에서는 정적 텍스처 파일만 됩니다. */
-        [[nodiscard]] virtual bool trySampleTexture( string_view assetPath, const float2& uv, float4& outColor ) const = 0;
+        /**
+         * @brief 텍스처 에셋의 표본 손잡이입니다(RGBA, [0,1]). 베이크에서는 정적 텍스처 파일만 됩니다. 못 읽으면 nullptr 입니다.
+         * @details 캐시 잠금 · 경로 조회는 이 호출에 한 번 든다 — 정점마다 부르지 말고 적용 한 번에 얻어 `MeshModifierContext::_pTexture` 로 넘긴다.
+         */
+        [[nodiscard]] virtual shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const = 0;
     };
 } // namespace sw::editor
 
@@ -372,6 +376,8 @@ namespace sw::editor
         uint32                        _axisIndex{ 1 };                   ///< 주축 성분 번호(0 = X, 1 = Y, 2 = Z)
         uint32                        _vertexCount{ 0 };                 ///< 이 모디파이어에 들어오는 메시의 정점 수(정점 단위 입력 - 포인트 캐시 - 가 길이를 맞춘다)
         const vector<float3>*         _pListOriginalPosition{ nullptr }; ///< 변형 전 원본 위치(모디파이어 공간). `needsOriginalPosition` 일 때만 채운다
+        /** @brief 이 적용이 읽는 텍스처입니다(Displace Render Target 만 `applyToMesh` 에서 채운다). 못 얻었으면 nullptr 이고 그 효과는 항등이다. */
+        shared_ptr<const MeshModifierTexture> _pTexture{};
 
         float32                    getTime() const { return _pEvaluation != nullptr ? _pEvaluation->_time : 0.0f; }
         TaskSubsystem*             getTaskManager() const { return _pEvaluation != nullptr ? _pEvaluation->_pTaskManager : nullptr; }
@@ -438,8 +444,8 @@ namespace sw::editor
         /** @brief 매개변수 값이 바깥(패널 · 저장 문서)에서 바뀐 뒤 부릅니다. 파생이 값에 묶인 상태를 다시 맞춥니다. */
         virtual void onParamsChanged();
         /**
-         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 종류 id 가 GPU 종류 표(`MeshModifierGPUProgram::findKind`)에 있는지다.
-         * @details 표에 있어도 값에 따라 못 옮기는 모디파이어(Displace Limits 의 변위 자르기)와 기록 없이 하위 스택을 잇는 묶음만 재정의한다.
+         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 등록이 GPU 종류 번호를 준 모디파이어(`getGPUKind`)인지다.
+         * @details 번호가 있어도 값에 따라 못 옮기는 모디파이어(Displace Limits 의 변위 자르기)와 기록 없이 하위 스택을 잇는 묶음만 재정의한다.
          *          CPU 구현이 기준이다 — 베이크 · 테스트는 늘 CPU 로 돈다.
          */
         virtual bool supportsGPU() const;
@@ -549,6 +555,12 @@ namespace sw::editor
         const string& getName() const { return _name; }
         void          setName( string_view name ) { _name = string( name ); }
         /**
+         * @brief GPU 프로그램에서 이 모디파이어를 가르는 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용(또는 하위 스택을 잇는 묶음)입니다.
+         * @details 번호는 등록(`SW_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
+         */
+        optional<uint32> getGPUKind() const { return _gpuKind; }
+        void             setGPUKind( optional<uint32> gpuKind ) { _gpuKind = gpuKind; }
+        /**
          * @brief 이 인스턴스의 정체성 토큰입니다(`IdentityToken`). 만들 때 정한다 — 기억하는 쪽이 토큰을 들어 같은 주소가 다른 인스턴스에 다시 쓰이지 않는다.
          * @details 되돌리기 · 다시 읽기는 스택을 새 인스턴스로 다시 짓고 지운 자리는 같은 주소에 새 모디파이어가 올 수 있다 — 프레임을 넘어 "그 모디파이어" 를
          *          기억하는 쪽(패널의 곡선 팝업 · 하위 스택 경로)은 주소가 아니라 이 토큰으로 비교한다(프로세스 번호 발급기를 두지 않는다).
@@ -585,7 +597,7 @@ namespace sw::editor
         static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
         /**
          * @brief 텍스처 에셋 한 장의 한 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)을 `MeshModifier::kGPUTextureResolution` 제곱 격자로 눌러 GPU 프로그램에 싣습니다.
-         * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 `trySampleTexture` 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
+         * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 표본 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
          *          셰이더가 같은 규약(텍셀 중심 · 반복 감김 · 이중선형)으로 읽으니 원본이 그 해상도 이하면 CPU 표본과 같고, 크면 격자 해상도로 무뎌진다.
          * @return 경로가 비었거나 입력이 없거나 표본에 실패하면 "못 얻었다" 한 칸만 싣고 false 입니다(호출자는 그래도 프로그램을 만들 수 있다 - 셰이더가 항등으로 둔다).
          */
@@ -629,6 +641,7 @@ namespace sw::editor
         vector<MeshModifierParamValue> _listParamValue;
         string                         _typeID;
         string                         _name;
+        optional<uint32>               _gpuKind;        ///< `getGPUKind`
         string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
         MeshModifierGizmo              _gizmo;
         IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다

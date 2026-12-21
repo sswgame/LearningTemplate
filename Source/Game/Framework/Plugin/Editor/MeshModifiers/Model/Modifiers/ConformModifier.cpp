@@ -131,6 +131,6 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface" );
-    SW_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti );
+    SW_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
+    SW_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORMMULTI );
 } // namespace sw::editor

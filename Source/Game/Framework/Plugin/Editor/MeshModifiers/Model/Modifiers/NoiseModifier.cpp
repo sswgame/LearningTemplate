@@ -55,5 +55,5 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( NoiseModifier, "noise", "Noise", "Noise" );
+    SW_MESH_MODIFIER( NoiseModifier, "noise", "Noise", "Noise", SW_MODIFIER_NOISE );
 } // namespace sw::editor

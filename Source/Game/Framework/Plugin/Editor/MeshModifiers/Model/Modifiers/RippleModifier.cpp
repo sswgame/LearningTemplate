@@ -45,5 +45,5 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave" );
+    SW_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave", SW_MODIFIER_RIPPLE );
 } // namespace sw::editor

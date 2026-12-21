@@ -38,5 +38,5 @@ namespace sw::editor
         uint32 _volumeParam;
     };
 
-    SW_MESH_MODIFIER( StretchModifier, "stretch", "Stretch", "Deform" );
+    SW_MESH_MODIFIER( StretchModifier, "stretch", "Stretch", "Deform", SW_MODIFIER_STRETCH );
 } // namespace sw::editor

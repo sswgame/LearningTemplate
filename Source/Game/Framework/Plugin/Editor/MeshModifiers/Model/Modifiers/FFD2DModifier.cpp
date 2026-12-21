@@ -148,5 +148,5 @@ namespace sw::editor
         uint32 _offsetsParam;
     };
 
-    SW_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice" );
+    SW_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
 } // namespace sw::editor

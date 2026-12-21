@@ -5,7 +5,7 @@
  *          f = lerp(1, smoothstep(1 - d / 반경), saturate(감쇠)). 브러시는 목록 순서대로 쌓인다.
  *          대상 0 = 정점 색: rgb 를 `Color` 쪽으로 a 만큼 섞는다(세기 < 0 이면 흰색 쪽). 색 채널이 없으면 흰색으로 만든 뒤 칠한다.
  *          대상 1 = 선택 가중치: 세기 ≥ 0 이면 1 쪽, < 0 이면 0 쪽으로 a 만큼 섞는다. 가중치 채널이 없으면 0 으로 만든 뒤 칠한다(칠한 곳만 선택).
- *          브러시 목록이 비면 아무 채널도 만들지 않는다(항등). 전체 채널을 다루므로 `applyToMesh` 를 재정의하고 GPU 미리보기는 없다.
+ *          브러시 목록이 비면 아무 채널도 만들지 않는다(항등). 전체 채널을 다루므로 `applyToMesh` 를 재정의하고 GPU 는 항등 기록만 둔다(`isVertexColorModifier`).
  */
 #include "pch.h"
 
@@ -14,9 +14,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-namespace sw::editor
-{
-} // namespace sw::editor
+#include "mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_PAINT(등록 인자)
 
 namespace sw::editor
 {
@@ -117,5 +115,5 @@ namespace sw::editor
         uint32 _brushesParam;
     };
 
-    SW_MESH_MODIFIER( PaintModifier, "paint", "Paint", "Selection" );
+    SW_MESH_MODIFIER( PaintModifier, "paint", "Paint", "Selection", SW_MODIFIER_PAINT );
 } // namespace sw::editor

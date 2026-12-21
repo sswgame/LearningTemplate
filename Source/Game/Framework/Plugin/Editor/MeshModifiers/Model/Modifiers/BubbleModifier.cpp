@@ -41,5 +41,5 @@ namespace sw::editor
         uint32 _centerParam;
     };
 
-    SW_MESH_MODIFIER( BubbleModifier, "bubble", "Bubble", "Deform" );
+    SW_MESH_MODIFIER( BubbleModifier, "bubble", "Bubble", "Deform", SW_MODIFIER_BUBBLE );
 } // namespace sw::editor

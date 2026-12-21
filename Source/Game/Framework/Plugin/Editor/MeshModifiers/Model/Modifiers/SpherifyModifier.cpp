@@ -42,5 +42,5 @@ namespace sw::editor
         uint32 _percentParam;
     };
 
-    SW_MESH_MODIFIER( SpherifyModifier, "spherify", "Spherify", "Deform" );
+    SW_MESH_MODIFIER( SpherifyModifier, "spherify", "Spherify", "Deform", SW_MODIFIER_SPHERIFY );
 } // namespace sw::editor

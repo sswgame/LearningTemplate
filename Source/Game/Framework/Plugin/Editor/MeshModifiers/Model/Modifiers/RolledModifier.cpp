@@ -48,5 +48,5 @@ namespace sw::editor
         uint32 _directionParam;
     };
 
-    SW_MESH_MODIFIER( RolledModifier, "rolled", "Rolled", "Deform" );
+    SW_MESH_MODIFIER( RolledModifier, "rolled", "Rolled", "Deform", SW_MODIFIER_ROLLED );
 } // namespace sw::editor

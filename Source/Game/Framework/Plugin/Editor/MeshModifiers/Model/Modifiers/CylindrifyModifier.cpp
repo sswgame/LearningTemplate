@@ -43,5 +43,5 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( CylindrifyModifier, "cylindrify", "Cylindrify", "Deform" );
+    SW_MESH_MODIFIER( CylindrifyModifier, "cylindrify", "Cylindrify", "Deform", SW_MODIFIER_CYLINDRIFY );
 } // namespace sw::editor

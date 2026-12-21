@@ -37,5 +37,5 @@ namespace sw::editor
         uint32 _amountParam;
     };
 
-    SW_MESH_MODIFIER( PushModifier, "push", "Push", "Surface" );
+    SW_MESH_MODIFIER( PushModifier, "push", "Push", "Surface", SW_MODIFIER_PUSH );
 } // namespace sw::editor

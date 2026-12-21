@@ -43,5 +43,5 @@ namespace sw::editor
         uint32 _quadraticParam;
     };
 
-    SW_MESH_MODIFIER( SimpleModModifier, "simplemod", "Simple Mod", "Deform" );
+    SW_MESH_MODIFIER( SimpleModModifier, "simplemod", "Simple Mod", "Deform", SW_MODIFIER_SIMPLEMOD );
 } // namespace sw::editor
