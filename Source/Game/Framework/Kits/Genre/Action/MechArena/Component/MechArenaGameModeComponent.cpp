@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/Component/MechArenaGameModeComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
@@ -209,21 +210,15 @@ namespace sw
 
     optional<int32> MechArenaGameModeComponent::findNearestEnemy( int32 pilot ) const
     {
-        const MechPilot& self        = *requireWorld().findPilot( pilot );
-        float32          bestSquared = 0.0f;
-        optional<int32>  best{};
+        const MechPilot&                         self = *requireWorld().findPilot( pilot );
+        NearestTracker<int32, NearestTie::First> nearest; // 같은 거리면 번호가 작은 쪽
         for ( int32 other = 0; other < requireWorld().getPilotCount(); ++other )
         {
             if ( requireWorld().isEnemyTarget( self._team, other ) == false )
                 continue;
-            const MechPilot& candidate       = *requireWorld().findPilot( other );
-            const float32    distanceSquared = float3::getDistanceSquared( self._position, candidate._position );
-            if ( best.has_value() && distanceSquared >= bestSquared )
-                continue;
-            bestSquared = distanceSquared;
-            best        = other;
+            nearest.offer( float3::getDistanceSquared( self._position, requireWorld().findPilot( other )->_position ), other );
         }
-        return best;
+        return nearest.getBest();
     }
 
     MechInput MechArenaGameModeComponent::makeBotInput( int32 pilot, StepSeconds step )

@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Base/Constants.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -252,26 +252,18 @@ namespace sw
         if ( static_cast<int32>( listIdle.size() ) < self._settings._attackArmySize )
             return ActionResult::Failed;
         // 가장 가까운 적 플레이어의 시작 지점으로 간다.
-        const RTSPlayer* pSelf        = world.findPlayer( self._player );
-        float32          bestDistance = MathUtil::kMaxFloat;
-        float3           target{};
-        bool             bFound = false;
+        const RTSPlayer*                          pSelf = world.findPlayer( self._player );
+        NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 플레이어 번호가 작은 쪽
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
             const RTSPlayer* pOther = world.findPlayer( player );
             if ( pOther->_bDefeated || world.isEnemy( self._player, player ) == false )
                 continue;
-            const float32 distance = float3::getHorizontalDistance( pSelf->_startPosition, pOther->_startPosition );
-            if ( distance < bestDistance )
-            {
-                bestDistance = distance;
-                target       = pOther->_startPosition;
-                bFound       = true;
-            }
+            nearest.offer( float3::getHorizontalDistance( pSelf->_startPosition, pOther->_startPosition ), pOther->_startPosition );
         }
-        if ( bFound == false )
+        if ( nearest.getBest().has_value() == false )
             return ActionResult::Failed;
-        (void)world.issueGroupMove( listIdle, target, true );
+        (void)world.issueGroupMove( listIdle, *nearest.getBest(), true );
         ++self._attackWaveCount;
         return ActionResult::Succeeded;
     }
