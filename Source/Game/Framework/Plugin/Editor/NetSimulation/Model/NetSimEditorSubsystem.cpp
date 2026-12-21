@@ -161,13 +161,7 @@ namespace sw::editor
         outListWorldIndex.clear();
         if ( _pHarness == nullptr )
             return;
-        outListWorldIndex.push_back( 0 );
-        vector<NetSimWorld*> listClient;
-        _pHarness->collectClients( listClient );
-        for ( const NetSimWorld* pWorld : listClient )
-        {
-            outListWorldIndex.push_back( pWorld->getWorldIndex() );
-        }
+        _pHarness->collectWorldIndices( outListWorldIndex );
     }
 
     EditorPreviewViewport* NetSimEditorSubsystem::findViewport( int32 worldIndex )

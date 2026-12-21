@@ -430,6 +430,16 @@ namespace sw
         }
     }
 
+    void NetSimHarness::collectWorldIndices( vector<int32>& outListWorldIndex ) const
+    {
+        outListWorldIndex.clear();
+        outListWorldIndex.push_back( 0 );
+        for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )
+        {
+            outListWorldIndex.push_back( pWorld->getWorldIndex() );
+        }
+    }
+
     bool NetSimHarness::isEveryClientConnected() const
     {
         for ( const unique_ptr<NetSimWorld>& pWorld : _listClient )

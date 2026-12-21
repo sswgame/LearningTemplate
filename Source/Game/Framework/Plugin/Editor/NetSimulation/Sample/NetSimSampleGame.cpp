@@ -129,6 +129,8 @@ namespace sw
                 : _settings{ settings }
                 , _listAvatar{}
                 , _listPendingMove{}
+                , _listConnectionScratch{}
+                , _stateBody{}
                 , _stateWriter{}
                 , _messageHandler{ *this }
                 , _routerSubscription{}
@@ -169,18 +171,26 @@ namespace sw
                 {
                     const PendingMove* pPending = findPendingMove( avatar._connectionID );
                     const float2       move     = pPending != nullptr ? pPending->_move : float2{ 0.0f, 0.0f }; // 입력이 한 번도 오지 않은 연결은 서 있다
-                    avatar._x                   = MathUtil::clamp( avatar._x + move._x * _settings._avatarSpeed * deltaTime, -limit, limit );
-                    avatar._z                   = MathUtil::clamp( avatar._z + move._y * _settings._avatarSpeed * deltaTime, -limit, limit );
-                    NetSimSampleGameInternal::placeAvatar( world.getObjectManager(), avatar._netObjectID, avatar._x, avatar._z );
+                    const float32      nextX    = MathUtil::clamp( avatar._x + move._x * _settings._avatarSpeed * deltaTime, -limit, limit );
+                    const float32      nextZ    = MathUtil::clamp( avatar._z + move._y * _settings._avatarSpeed * deltaTime, -limit, limit );
+                    // 서 있는 아바타는 이름 짓기 · 오브젝트 찾기 · 위치 쓰기를 틱마다 되풀이하지 않는다. 처음 한 번과 움직인 틱에만 놓는다.
+                    const bool bNeedsPlace = avatar._bPlaced == false || nextX != avatar._x || nextZ != avatar._z;
+                    avatar._x              = nextX;
+                    avatar._z              = nextZ;
+                    if ( bNeedsPlace )
+                    {
+                        NetSimSampleGameInternal::placeAvatar( world.getObjectManager(), avatar._netObjectID, avatar._x, avatar._z );
+                        avatar._bPlaced = true;
+                    }
                 }
             }
 
             void onTickEnd( NetSimWorld& world, float32 deltaTime ) override
             {
-                (void)deltaTime; // 이동은 onTickBegin 에서 끝났다
-                NetSimSampleStateBody body;
-                body._serverTick = world.getLocalTick();
-                body._listAvatar.reserve( _listAvatar.size() );
+                (void)deltaTime;                          // 이동은 onTickBegin 에서 끝났다
+                NetSimSampleStateBody& body = _stateBody; // 틱마다 새 벡터를 짓지 않고 저장 공간을 다시 쓴다
+                body._serverTick            = world.getLocalTick();
+                body._listAvatar.clear();
                 for ( const Avatar& avatar : _listAvatar )
                 {
                     NetSimSampleAvatarState state;
@@ -234,6 +244,7 @@ namespace sw
                 uint32  _netObjectID{ 0 };
                 float32 _x{ 0.0f };
                 float32 _z{ 0.0f };
+                bool    _bPlaced{ false }; ///< 씬 오브젝트에 위치를 한 번 놓았으면 true
             };
 
             /** @brief 연결 하나가 마지막으로 보낸 이동 입력입니다. */
@@ -269,7 +280,7 @@ namespace sw
             /** @brief 연결된 클라이언트마다 아바타 하나를 두고, 떠난 연결의 아바타는 지웁니다. */
             void syncAvatars( NetSimWorld& world )
             {
-                vector<int32> listConnection;
+                vector<int32>& listConnection = _listConnectionScratch; // 틱마다 부르므로 저장 공간을 다시 쓴다
                 world.getPeers().collectConnected( listConnection );
                 GameObjectManager& manager = world.getObjectManager();
                 VectorUtil::removeIf( _listAvatar, [&manager, &listConnection]( const Avatar& avatar )
@@ -293,12 +304,14 @@ namespace sw
             }
 
         private:
-            NetSimSampleSettings _settings;
-            vector<Avatar>       _listAvatar;
-            vector<PendingMove>  _listPendingMove;
-            NetMessageWriter     _stateWriter;
-            MessageHandler       _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
-            Subscription         _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
+            NetSimSampleSettings  _settings;
+            vector<Avatar>        _listAvatar;
+            vector<PendingMove>   _listPendingMove;
+            vector<int32>         _listConnectionScratch; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
+            NetSimSampleStateBody _stateBody;             ///< `onTickEnd` 가 틱마다 채워 보내는 상태 본문
+            NetMessageWriter      _stateWriter;
+            MessageHandler        _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
+            Subscription          _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
 
         /** @brief 클라이언트 월드의 세션입니다 — 이동 입력을 보내고 받은 아바타 목록으로 자기 씬의 아바타를 옮깁니다. */
@@ -379,15 +392,20 @@ namespace sw
                 GameObjectManager& manager = world.getObjectManager();
                 for ( const NetSimSampleAvatarState& target : _listTarget )
                 {
-                    NetSimSampleAvatarState* pShown = findShown( target._netObjectID );
+                    NetSimSampleAvatarState* pShown   = findShown( target._netObjectID );
+                    bool                     bChanged = pShown == nullptr; // 처음 보이면 씬에 놓아야 한다
                     if ( pShown == nullptr )
                     {
                         _listShown.push_back( target ); // 처음 보이면 그 위치에 선다
                         pShown = &_listShown.back();
                     }
-                    pShown->_x = approach( pShown->_x, target._x );
-                    pShown->_z = approach( pShown->_z, target._z );
-                    NetSimSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
+                    const float32 nextX = approach( pShown->_x, target._x );
+                    const float32 nextZ = approach( pShown->_z, target._z );
+                    bChanged            = bChanged || nextX != pShown->_x || nextZ != pShown->_z;
+                    pShown->_x          = nextX;
+                    pShown->_z          = nextZ;
+                    if ( bChanged ) // 멈춘 아바타는 이름 짓기 · 오브젝트 찾기 · 위치 쓰기를 틱마다 되풀이하지 않는다
+                        NetSimSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
                 }
                 VectorUtil::removeIf( _listShown, [this, &manager]( const NetSimSampleAvatarState& shown )
                 {
