@@ -191,7 +191,7 @@ namespace sw::editor
         desc._target._pInstance = _model.editSelectedBody();
         desc._target._pType     = RagdollPreviewViewModel::getBodyType();
         desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &RagdollPreviewPanel::onBodyPropertyEdited, this );
-        desc._listHidden        = _model.collectHiddenProperties();
+        desc._hiddenProperty    = _model.findHiddenProperty();
         switch ( _grid.drawItemEditor( desc ) )
         {
             case EditorItemEdit::Duplicate:

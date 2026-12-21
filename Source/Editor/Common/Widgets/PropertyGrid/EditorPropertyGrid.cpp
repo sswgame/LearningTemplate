@@ -125,6 +125,7 @@ namespace sw::editor
         , _viewState{}
         , _invokeResultText{}
         , _inheritsText{}
+        , _listItemHidden{}
         , _listOpenScope{}
         , _listOpenNode{}
         , _listRowIDScope{}
@@ -237,7 +238,10 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( desc._pRemoveMark );
         drawSearchBar( desc._pSearchMark );
-        drawProperties( desc._target, nullptr, desc._listHidden );
+        _listItemHidden.clear();
+        if ( desc._hiddenProperty.empty() == false )
+            _listItemHidden.push_back( desc._hiddenProperty );
+        drawProperties( desc._target, nullptr, _listItemHidden );
         if ( bDuplicate )
             return EditorItemEdit::Duplicate;
         return bRemove ? EditorItemEdit::Remove : EditorItemEdit::None;

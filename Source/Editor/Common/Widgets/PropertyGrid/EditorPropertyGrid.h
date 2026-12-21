@@ -59,7 +59,7 @@ namespace sw::editor
     struct EditorItemEditorDesc
     {
         EditorPropertyGridTarget _target{};            ///< 고른 원소입니다. `_pInstance` 가 nullptr 이면 고른 원소가 없는 것이다
-        vector<hashed_string>    _listHidden{};        ///< 그리드가 감출 칸
+        hashed_string            _hiddenProperty{};    ///< 그리드가 감출 칸(빈 이름이면 없다)
         const utf8*              _pBaseID{ "" };       ///< 물려받은 부모의 에셋 id(빈 글이면 안내를 그리지 않는다)
         const utf8*              _pNotEditableText{};  ///< 고칠 수 없는 문서일 때의 까닭
         const utf8*              _pSelectText{};       ///< 고른 원소가 없을 때의 안내
@@ -275,6 +275,7 @@ namespace sw::editor
         PropertyGridViewState                      _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
         LocalizedFormatCache<uint64>               _invokeResultText;         ///< 마지막 호출 결과 글(키는 `PropertyGridInvokeResult::_version`)
         LocalizedFormatCache<string>               _inheritsText;             ///< 목록 원소 편집 칸의 "부모에서 물려받음" 글(키는 부모 에셋 id)
+        vector<hashed_string>                      _listItemHidden;           ///< `drawItemEditor` 가 프레임마다 채우는 감출 칸(저장 공간을 다시 쓴다)
         vector<OpenRowScope>                       _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
         vector<EditorTreeNodeScope>                _listOpenNode;             ///< 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나, 프레임 사이에 저장 공간을 다시 쓴다)
         vector<EditorIDScope>                      _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)

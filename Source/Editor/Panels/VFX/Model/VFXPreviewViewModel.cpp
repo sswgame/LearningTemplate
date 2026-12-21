@@ -102,9 +102,9 @@ namespace sw::editor
         return true;
     }
 
-    vector<hashed_string> VFXPreviewViewModel::collectHiddenProperties() const
+    hashed_string VFXPreviewViewModel::findHiddenProperty() const
     {
-        return _items.collectHiddenProperties( getSelectedEmitter() );
+        return _items.findHiddenProperty( getSelectedEmitter() );
     }
 
     optional<uint32> VFXPreviewViewModel::getSelectedEmitter() const
