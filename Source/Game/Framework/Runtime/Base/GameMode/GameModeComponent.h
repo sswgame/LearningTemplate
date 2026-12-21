@@ -22,6 +22,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -85,6 +86,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
         SW_REGISTERED_COMPONENT( GameModeComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 규칙은 앞 그룹 — 뷰 · 컨트롤러 · 카메라 리그(뒤 그룹)가 같은 프레임에 이 결과를 읽는다.
@@ -131,6 +133,12 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
+
+        /**
+         * @brief 한 판 임시 상태(번 돈 · 점수)를 결과 값으로 @p outListValue 뒤에 더합니다(`IMinigameResultSource` 포트의 몸체, 비우지 않는다). 기본은 없음입니다.
+         * @details 포트는 이 베이스에 하나다 — 파생은 이 함수만 덮고 포트 · `REFLECT_INTERFACE` 를 다시 적지 않는다. 승리 보상을 먼저 내는 판은 `MatchGameModeComponent`.
+         */
+        virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
 
         /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
@@ -364,5 +372,12 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8                  _bAutoPlay : 1;
         [[maybe_unused]] uint8 _reserved  : 3;
+
+        /** @brief 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
+        struct MinigameResultPort final : IMinigameResultSource
+        {
+            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
+        };
+        MinigameResultPort _minigameResultPort;
     };
 } // namespace sw

@@ -96,7 +96,6 @@ namespace sw
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
         , _hourOfDayPort{}
-        , _minigameResultPort{}
     {
     }
 
@@ -111,11 +110,6 @@ namespace sw
     bool FarmGameModeComponent::HourOfDayPort::readHourOfDay( float32& outHourOfDay ) const
     {
         return getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
-    }
-
-    void FarmGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
