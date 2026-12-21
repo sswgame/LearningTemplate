@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -72,9 +73,8 @@ namespace sw
                 for ( const ParsedLayoutEnum* pEnum : tables._listEnum )
                 {
                     const string tableName = LayoutSchemaEmitState::makeEnumValueTableName( *pEnum );
-                    if ( std::find( listEmittedEnum.begin(), listEmittedEnum.end(), tableName ) != listEmittedEnum.end() )
+                    if ( VectorUtil::addUnique( listEmittedEnum, tableName ) == false )
                         continue;
-                    listEmittedEnum.push_back( tableName );
                     emit.linef( "static constexpr int64 %#[] =", tableName );
                     emit.line( "{" ).push();
                     for ( const ParsedEnumeratorInfo* pEnumerator : pEnum->collectDistinctValues() )
@@ -171,7 +171,7 @@ namespace sw
             const ParsedTypeInfo& type = _header._listType[typeIndex];
             if ( plan._unresolvedName.empty() )
                 continue;
-            if ( std::find( listResolvedFqn.begin(), listResolvedFqn.end(), type._fullyQualifiedName ) != listResolvedFqn.end() )
+            if ( VectorUtil::contains( listResolvedFqn, type._fullyQualifiedName ) )
             {
                 plan._bResolvedByParent = SW_TRUE;
                 continue;
