@@ -1304,7 +1304,7 @@ namespace sw
         constexpr VkDynamicState         kArrDynamicState[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};
         dynamicState.sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dynamicState.dynamicStateCount = static_cast<uint32>( std::size( kArrDynamicState ) );
+        dynamicState.dynamicStateCount = static_cast<uint32>( SW_COUNT_OF( kArrDynamicState ) );
         dynamicState.pDynamicStates    = kArrDynamicState;
 
         VkGraphicsPipelineCreateInfo pipelineInfo{};
