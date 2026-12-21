@@ -28,6 +28,11 @@ namespace sw
         CanvasDrawList& beginPaint( const float2& targetSize );
         /** @brief 칠한 목록이 낸 목록과 다를 때만 새 공유 목록으로 내고(맞바꾼다) 내용 번호를 올립니다. */
         void endPaint();
+        /**
+         * @brief 트리 하나를 칠해 @p targetSize 크기의 목록으로 냅니다(`beginPaint` · `UIPaintContext::paint` · `endPaint`). 칠하기 배율은 @p context 의 것입니다.
+         * @details 방금 다시 잰 위젯이 없고(@p measuredCount 0) 트리가 지난 출력을 그대로 낼 수 있으면 이어 붙이기와 같은 내용 비교를 건너뛴다. 그때 낸 목록은 지난 것 그대로다.
+         */
+        void paintTree( WidgetTree& tree, uint32 measuredCount, const UIPaintContext& context, const float2& targetSize );
         /** @brief 내용은 그대로 두고 번호만 올립니다. 목록을 받는 대상이 바뀌어 내용을 처음부터 받아야 할 때 씁니다. */
         void bumpRevision() { ++_revision; }
 
