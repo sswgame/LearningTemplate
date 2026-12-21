@@ -67,6 +67,32 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RemoveNodeDropsLinksReadingIt )
     SW_EXPECT_TRUE( model.getGraph()._listNode[1]._listLink.empty() );
 }
 
+/** @brief [MaterialGraphViewModelTest] 캔버스 링크 표는 잇기 · 끊기 · 노드 지우기를 따라간다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, CanvasLinksFollowEdits )
+{
+    MaterialGraphViewModel model;
+    MaterialGraphViewModelTestUtil::addThreeNodes( model );
+    const uint32 outFirst = model.makeOutputPinID( 0, 0 );
+    const uint32 inOutput = model.makeInputPinID( 2, 0 );
+    model.beginCanvasFrame();
+    SW_EXPECT_TRUE( model.getCanvasLinks().empty() );
+
+    SW_REQUIRE_TRUE( model.connectPins( outFirst, inOutput ) );
+    model.beginCanvasFrame();
+    SW_REQUIRE_TRUE( model.getCanvasLinks().size() == 1 );
+    SW_EXPECT_EQUAL( inOutput, model.getCanvasLinks()[0]._inputPin );
+    SW_EXPECT_EQUAL( outFirst, model.getCanvasLinks()[0]._outputPin );
+
+    SW_EXPECT_TRUE( model.disconnectInputPin( inOutput ) );
+    model.beginCanvasFrame();
+    SW_EXPECT_TRUE( model.getCanvasLinks().empty() );
+
+    SW_REQUIRE_TRUE( model.connectPins( outFirst, inOutput ) );
+    model.removeNodes( { model.makeNodeID( 0 ) } );
+    model.beginCanvasFrame();
+    SW_EXPECT_TRUE( model.getCanvasLinks().empty() );
+}
+
 /** @brief [MaterialGraphViewModelTest] 앞 노드를 지워도 남은 노드의 캔버스 id 는 그대로이고, 지운 id 는 다른 노드를 가리키지 않는다 */
 SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
 {
