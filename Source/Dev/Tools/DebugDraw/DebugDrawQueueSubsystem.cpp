@@ -148,6 +148,7 @@ namespace sw
         , _listVisibleSphere{}
         , _listVisibleText{}
         , _setCategory{}
+        , _defaultCategory{ kDefaultCategoryName }
         , _carriedLineCount{ 0 }
         , _carriedSphereCount{ 0 }
         , _carriedTextCount{ 0 }
@@ -362,7 +363,7 @@ namespace sw
     bool DebugDrawQueueSubsystem::isCategoryEnabled( const hashed_string& category ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return isCategoryEnabledLocked( category.empty() ? hashed_string( kDefaultCategoryName ) : category );
+        return isCategoryEnabledLocked( category.empty() ? _defaultCategory : category );
     }
 
     void DebugDrawQueueSubsystem::collectCategories( vector<hashed_string>& outListCategory ) const
@@ -416,9 +417,8 @@ namespace sw
 
     hashed_string DebugDrawQueueSubsystem::registerCategoryLocked( const hashed_string& category )
     {
-        const hashed_string resolved = category.empty() ? hashed_string( kDefaultCategoryName ) : category;
-        if ( _setCategory.find( resolved ) == _setCategory.end() )
-            _setCategory.insert( resolved );
+        const hashed_string& resolved = category.empty() ? _defaultCategory : category;
+        _setCategory.insert( resolved ); // 이미 있으면 아무 일도 하지 않는다(그리기 호출마다 찾기 둘을 치르지 않는다)
         return resolved;
     }
 
