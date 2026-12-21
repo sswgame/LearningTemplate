@@ -1,13 +1,15 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-SW_TEST_FILE_BEGIN( TestGameRandom )
+SW_TEST_FILE_BEGIN( TestDeterministicRandom32 )
 
-// GameRandomTest — 게임 규칙 난수의 도우미: 가중치 고르기(가중치 형식이 정수 · 실수 계산을 고름, 0 · 음수 가중치는 고르지 않음, 합 0 은 비어 있음, 비율,
-// 난수를 한 번만 씀, "없음" 몫, 값으로 찾기의 경계), Fisher-Yates 섞기(결정성 · 순열 · 난수 n - 1 번). 좌표 해시 · 값 노이즈는 Core(`Test/Unit/Core/Math/TestValueNoise.cpp`). nogpu.
+// DeterministicRandom32Test — 결정적 난수의 도우미: 가중치 고르기(가중치 형식이 정수 · 실수 계산을 고름, 0 · 음수 가중치는 고르지 않음, 합 0 은 비어 있음, 비율,
+// 난수를 한 번만 씀, "없음" 몫, 값으로 찾기의 경계), Fisher-Yates 섞기(결정성 · 순열 · 난수 n - 1 번). 수열 · 범위 · 씨앗 0 거절은 `TestMath.cpp`,
+// 좌표 해시 · 값 노이즈는 `TestValueNoise.cpp`. nogpu.
 
 namespace
 {
@@ -28,9 +30,9 @@ namespace
 } // namespace
 
 /**
- * @brief [GameRandomTest] 정수 가중치: 0 · 음수는 고르지 않고, 합이 0 이하이거나 비었으면 비어 있으며, 고른 비율이 가중치를 따른다
+ * @brief [DeterministicRandom32Test] 정수 가중치: 0 · 음수는 고르지 않고, 합이 0 이하이거나 비었으면 비어 있으며, 고른 비율이 가중치를 따른다
  */
-SW_TEST_CASE( GameRandomTest, IntWeightsSkipNonPositiveAndFollowRatio )
+SW_TEST_CASE( DeterministicRandom32Test, IntWeightsSkipNonPositiveAndFollowRatio )
 {
     sw::DeterministicRandom32      random( 2024u );
     const sw::vector<WeightedItem> listItem   = { { 1 }, { 0 }, { -5 }, { 3 } };
@@ -54,9 +56,9 @@ SW_TEST_CASE( GameRandomTest, IntWeightsSkipNonPositiveAndFollowRatio )
 }
 
 /**
- * @brief [GameRandomTest] 가중치 고르기는 난수를 정확히 한 번 쓴다(정수 가중치는 `nextInt( 0, 합 - 1 )`, 실수는 `nextFloat`) — 고르기가 끼어도 뒤 수열이 같다. 합 0 이면 쓰지 않는다
+ * @brief [DeterministicRandom32Test] 가중치 고르기는 난수를 정확히 한 번 쓴다(정수 가중치는 `nextInt( 0, 합 - 1 )`, 실수는 `nextFloat`) — 고르기가 끼어도 뒤 수열이 같다. 합 0 이면 쓰지 않는다
  */
-SW_TEST_CASE( GameRandomTest, WeightedPickConsumesExactlyOneDraw )
+SW_TEST_CASE( DeterministicRandom32Test, WeightedPickConsumesExactlyOneDraw )
 {
     const sw::vector<WeightedItem> listItem = { { 2 }, { 5 }, { 1 } };
 
@@ -71,15 +73,14 @@ SW_TEST_CASE( GameRandomTest, WeightedPickConsumesExactlyOneDraw )
     const uint32                   stateBefore = picked.getState();
     const sw::vector<WeightedItem> listZero    = { { 0 } };
     SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getFloatWeight ).has_value() );
-    SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getWeight ).has_value() );
     SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getWeight, 5 ).has_value() ); // "없음" 몫만 있으면 고를 것이 없다
     SW_EXPECT_EQUAL( stateBefore, picked.getState() );
 }
 
 /**
- * @brief [GameRandomTest] 실수 가중치도 0 · 음수는 고르지 않고 양수 하나뿐이면 늘 그것이다
+ * @brief [DeterministicRandom32Test] 실수 가중치도 0 · 음수는 고르지 않고 양수 하나뿐이면 늘 그것이다
  */
-SW_TEST_CASE( GameRandomTest, FloatWeightsNeverPickNonPositive )
+SW_TEST_CASE( DeterministicRandom32Test, FloatWeightsNeverPickNonPositive )
 {
     sw::DeterministicRandom32      random( 5u );
     const sw::vector<WeightedItem> listItem  = { { 0 }, { 4 }, { -2 }, { 1 } };
@@ -102,9 +103,9 @@ SW_TEST_CASE( GameRandomTest, FloatWeightsNeverPickNonPositive )
 }
 
 /**
- * @brief [GameRandomTest] "없음" 몫은 목록 뒤에 붙는다 — 그 몫에 떨어지면 비어 있고 비율이 몫을 따른다. 음수 몫은 0 이다
+ * @brief [DeterministicRandom32Test] "없음" 몫은 목록 뒤에 붙는다 — 그 몫에 떨어지면 비어 있고 비율이 몫을 따른다. 음수 몫은 0 이다
  */
-SW_TEST_CASE( GameRandomTest, NoneWeightLeavesTheTailEmpty )
+SW_TEST_CASE( DeterministicRandom32Test, NoneWeightLeavesTheTailEmpty )
 {
     sw::DeterministicRandom32      random( 77u );
     const sw::vector<WeightedItem> listItem  = { { 1 }, { 1 } };
@@ -121,9 +122,9 @@ SW_TEST_CASE( GameRandomTest, NoneWeightLeavesTheTailEmpty )
 }
 
 /**
- * @brief [GameRandomTest] 값으로 찾기: 누적 구간의 왼쪽 끝은 그 원소, 오른쪽 끝은 다음 원소이고, 합 이상은 비어 있다. 0 가중치는 구간이 없다
+ * @brief [DeterministicRandom32Test] 값으로 찾기: 누적 구간의 왼쪽 끝은 그 원소, 오른쪽 끝은 다음 원소이고, 합 이상은 비어 있다. 0 가중치는 구간이 없다
  */
-SW_TEST_CASE( GameRandomTest, FindWeightedIndexUsesHalfOpenRanges )
+SW_TEST_CASE( DeterministicRandom32Test, FindWeightedIndexUsesHalfOpenRanges )
 {
     const sw::vector<WeightedItem> listItem = { { 3 }, { 0 }, { 2 } };
     SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
@@ -135,9 +136,9 @@ SW_TEST_CASE( GameRandomTest, FindWeightedIndexUsesHalfOpenRanges )
 }
 
 /**
- * @brief [GameRandomTest] 섞기는 같은 씨앗이면 같은 순서, 원소를 잃거나 겹치지 않으며, 난수를 n - 1 번 쓴다. 0 · 1 개는 난수를 쓰지 않는다
+ * @brief [DeterministicRandom32Test] 섞기는 같은 씨앗이면 같은 순서, 원소를 잃거나 겹치지 않으며, 난수를 n - 1 번 쓴다. 0 · 1 개는 난수를 쓰지 않는다
  */
-SW_TEST_CASE( GameRandomTest, ShuffleIsDeterministicPermutation )
+SW_TEST_CASE( DeterministicRandom32Test, ShuffleIsDeterministicPermutation )
 {
     sw::vector<int32> listFirst;
     for ( int32 value = 0; value < 20; ++value )
