@@ -23,7 +23,11 @@ namespace sw::editor
             bool            bDuplicateType = false;
             for ( const EditorMultiEditGroup& common : outListCommon )
             {
-                bDuplicateType = bDuplicateType || common._pType == pType;
+                if ( common._pType == pType )
+                {
+                    bDuplicateType = true;
+                    break;
+                }
             }
             if ( bDuplicateType )
                 continue; // 같은 타입이 둘이면 첫 것만 — 짝을 고를 근거가 없다
@@ -36,9 +40,11 @@ namespace sw::editor
                 {
                     for ( Component* pComponent : pObject->getComponents() )
                     {
-                        const bool bFirstMatchingComponent = pMatch == nullptr && pComponent != nullptr && pComponent->getTypeInfo() == pType;
-                        if ( bFirstMatchingComponent )
+                        if ( pComponent != nullptr && pComponent->getTypeInfo() == pType )
+                        {
                             pMatch = pComponent;
+                            break; // 같은 타입이 둘이면 첫 것만
+                        }
                     }
                 }
                 if ( pMatch == nullptr )
