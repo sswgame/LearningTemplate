@@ -68,8 +68,14 @@ namespace sw
         /** @brief 잠금 안에서 부릅니다. 설정해 둔 실패가 @p fault 이고 차례가 됐으면 해제하고 true 입니다. */
         bool         consumeFault( ServiceStoreFault fault ) SW_REQUIRES_LOCK( _mutex );
         const Entry* findEntry( const hashed_string& table, string_view key ) const;
+        /** @brief 목록 읽기가 레코드에 담는 것입니다. 범위 조건 재검증의 다이제스트는 키 · 버전만 쓰므로 바이트를 복사하지 않는다. */
+        enum class ListContent : uint8
+        {
+            Full = 0,
+            KeyVersion
+        };
         /** @brief 잠금 안에서 부르는 목록 읽기입니다(`listRecords` 와 커밋의 범위 조건 재검증이 함께 쓴다). */
-        void               listLocked( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) const;
+        void               listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const;
         ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResponse& outInfo ) const;
 
     private:
