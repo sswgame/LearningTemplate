@@ -77,7 +77,7 @@ namespace sw::editor
 
     InspectorImportEditModel::SourceKind InspectorImportEditModel::findSourceKind( string_view assetID )
     {
-        if ( StringUtil::endsWith( assetID, AssetMeta::kExtension ) )
+        if ( AssetMeta::isSidecarPath( assetID ) )
             return SourceKind::None;
         // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
         if ( AssetImportDigestUtil::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
