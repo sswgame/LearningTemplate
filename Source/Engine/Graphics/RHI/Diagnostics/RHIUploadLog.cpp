@@ -2,6 +2,8 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIUploadLog.h"
 
+#include "Core/Log/Logger.h"
+
 namespace sw
 {
     template <typename THandle>
@@ -10,7 +12,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         ++_frameNumber;
         _frameThreadID = std::this_thread::get_id();
-        _setUsedThisFrame.clear();
+        _usedThisFrame.clear();
     }
 
     template <typename THandle>
@@ -34,8 +36,8 @@ namespace sw
     {
         if ( handle == nullptr )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        _setUsedThisFrame.insert( handle );
+        if ( _usedThisFrame.insert( handle.getPacked() ) == false )
+            SW_LOG_ERROR_ONCE_ID( "RHI.UsedHandleSetOverflow", "a frame used more resources than the use table holds - every readback and cross-thread update of a resource is rejected until the frame ends" );
     }
 
     template <typename THandle>
@@ -43,7 +45,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _mapContentFrame.erase( handle );
-        _setUsedThisFrame.erase( handle );
+        _usedThisFrame.erase( handle.getPacked() );
     }
 
     template <typename THandle>
@@ -72,7 +74,7 @@ namespace sw
     template <typename THandle>
     bool RHIUploadLog<THandle>::hasRecordedUseLocked( THandle handle ) const
     {
-        return _frameThreadID != std::thread::id{} && _setUsedThisFrame.count( handle ) != 0;
+        return _frameThreadID != std::thread::id{} && _usedThisFrame.contains( handle.getPacked() );
     }
 
     template <typename THandle>
