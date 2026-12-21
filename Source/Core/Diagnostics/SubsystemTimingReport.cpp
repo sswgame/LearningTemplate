@@ -13,7 +13,6 @@ namespace sw
     {
         if constexpr ( build::kShipping == false )
             collection.setTimingEnabled( true );
-        else
     }
 
     string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> listTiming )
