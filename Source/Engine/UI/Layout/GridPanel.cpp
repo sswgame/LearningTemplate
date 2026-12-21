@@ -302,20 +302,17 @@ namespace sw
             listExtentX.push_back( desired._x + padding._x + padding._z );
             listExtentY.push_back( desired._y + padding._y + padding._w );
         }
-        vector<float32> listColumnSize;
-        vector<float32> listRowSize;
-        GridPanelInternal::resolveTracks( listColumnTrack, size._x, _cellSpacing._x, listPlacement, listExtentX, true, true, listColumnSize );
-        GridPanelInternal::resolveTracks( listRowTrack, size._y, _cellSpacing._y, listPlacement, listExtentY, false, true, listRowSize );
+        // 결과는 멤버에 바로 받아 배치마다 용량을 버리고 다시 잡지 않는다(편집기 미리보기가 마지막 배치 값으로 읽는다).
+        GridPanelInternal::resolveTracks( listColumnTrack, size._x, _cellSpacing._x, listPlacement, listExtentX, true, true, _listArrangedColumnSize );
+        GridPanelInternal::resolveTracks( listRowTrack, size._y, _cellSpacing._y, listPlacement, listExtentY, false, true, _listArrangedRowSize );
 
         for ( const GridPlacement& placement : listPlacement )
         {
-            const float32 x      = GridPanelInternal::computeTrackOffset( listColumnSize, placement._column, _cellSpacing._x );
-            const float32 y      = GridPanelInternal::computeTrackOffset( listRowSize, placement._row, _cellSpacing._y );
-            const float32 width  = GridPanelInternal::sumSpan( listColumnSize, placement._column, placement._columnSpan, _cellSpacing._x );
-            const float32 height = GridPanelInternal::sumSpan( listRowSize, placement._row, placement._rowSpan, _cellSpacing._y );
+            const float32 x      = GridPanelInternal::computeTrackOffset( _listArrangedColumnSize, placement._column, _cellSpacing._x );
+            const float32 y      = GridPanelInternal::computeTrackOffset( _listArrangedRowSize, placement._row, _cellSpacing._y );
+            const float32 width  = GridPanelInternal::sumSpan( _listArrangedColumnSize, placement._column, placement._columnSpan, _cellSpacing._x );
+            const float32 height = GridPanelInternal::sumSpan( _listArrangedRowSize, placement._row, placement._rowSpan, _cellSpacing._y );
             arrangeChild( context, *placement._pChild, float2{ x, y }, float2{ width, height } );
         }
-        _listArrangedColumnSize = std::move( listColumnSize );
-        _listArrangedRowSize    = std::move( listRowSize );
     }
 } // namespace sw

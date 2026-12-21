@@ -295,7 +295,9 @@ namespace sw
         /** @brief 입력 방식을 바꿉니다. 탐색으로 바뀌는 순간 활성 화면에 포커스가 없으면 기본 포커스로 옮깁니다. */
         void setInputMode( UIInputMode mode );
 
-        InputSubsystem*   getInputManager() const;
+        InputSubsystem* getInputManager() const;
+        /** @brief 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치). 글리프를 코드로 쓰는 화면이 바뀐 때만 다시 쓰려고 견줍니다. */
+        uint32            getGlyphRevision() const { return _glyphRevision; }
         FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }
         const UIViewport& getViewport() const { return _viewport; }
 

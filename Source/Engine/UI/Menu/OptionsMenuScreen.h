@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -17,6 +18,7 @@ namespace sw
 
     struct EngineDefaultAssets;
     struct UserSettingDef;
+    struct UserSettingEvent;
 
     class PanelWidget;
     class UserSettingsSubsystem;
@@ -91,8 +93,10 @@ namespace sw
         void populateRows();
         /** @brief 설정 하나의 행을 만들어 @p rows 에 붙입니다. 템플릿을 만들지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool createRow( PanelWidget& rows, const UserSettingDef& setting );
-        /** @brief 키 바인딩 행의 글리프를 지금 입력 방식으로 다시 씁니다(바뀐 것만). */
+        /** @brief 키 바인딩 행의 글리프와 행의 사용 가능 여부를 다시 씁니다(바뀐 것만). 행을 지었거나 설정 통보 · 입력 글리프 번호가 바뀐 틱에만 해석한다. */
         void refreshGlyphs();
+        /** @brief 설정 값이 바뀌었다는 통보입니다(보류 · 적용 · 되돌리기 · 읽기). 행의 글리프와 사용 가능 여부는 다른 설정에 기대므로 어느 설정이든 다시 읽는다. */
+        void onSettingEvent( const UserSettingEvent& event );
         /** @brief 다시 시작 알림 줄을 `isRestartRequired` 에 맞춥니다. */
         void refreshRestartNotification();
         /** @brief 확인 창을 엽니다(이미 열려 있으면 그대로 둡니다). 무효 핸들이면 열지 못한 것입니다. */
@@ -101,12 +105,15 @@ namespace sw
         bool isPromptOpen() const;
 
     private:
-        vector<hashed_string>  _listCategory;      ///< 탭 순서의 카테고리 id 입니다.
-        vector<WidgetID>       _listTabButton;     ///< 탭 버튼입니다(같은 순서).
-        vector<RowEntry>       _listRow;           ///< 지금 탭의 행
-        UserSettingsSubsystem* _pSettings;         ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
-        UIScreenHandle         _promptScreen;      ///< 이 메뉴가 연 확인 창입니다.
-        vector<Subscription>   _listPromptCommand; ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
+        vector<hashed_string>  _listCategory;         ///< 탭 순서의 카테고리 id 입니다.
+        vector<WidgetID>       _listTabButton;        ///< 탭 버튼입니다(같은 순서).
+        vector<RowEntry>       _listRow;              ///< 지금 탭의 행
+        UserSettingsSubsystem* _pSettings;            ///< 설정 출처입니다(엔진 서비스나 테스트의 것이며, 메뉴보다 오래 삽니다).
+        UIScreenHandle         _promptScreen;         ///< 이 메뉴가 연 확인 창입니다.
+        vector<Subscription>   _listPromptCommand;    ///< 확인 창 단추(적용 · 버리기 · 취소) 명령 구독. 처리 함수가 이 메뉴의 일이라 메뉴가 든다
+        Subscription           _settingsSubscription; ///< 설정 변경 통보 구독입니다(`open` 이 건다).
         uint32                 _selectedTab;
+        uint32                 _seenGlyphRevision; ///< 행을 마지막으로 해석한 때의 `UISubsystem::getGlyphRevision` 입니다.
+        uint8                  _bRowsDirty : 1;    ///< 행을 지었거나 설정이 바뀌어 글리프 · 사용 가능 여부를 다시 읽어야 합니다.
     };
 } // namespace sw
