@@ -167,7 +167,8 @@ namespace sw
         _pState->_constantBuffers.invalidate();
         _pState->_boundNativeGraphicsPSO = nullptr;
         _pState->_boundNativeComputePSO  = nullptr;
-        _pState->_pixelSRVMask           = 0;
+        _pState->_geometry.invalidate();
+        _pState->_pixelSRVMask = 0;
         Memory::set( _pState->_arrPixelSRVTexture, 0, sizeof( _pState->_arrPixelSRVTexture ) );
         Memory::set( _pState->_arrComputeUAVBuffer, 0, sizeof( _pState->_arrComputeUAVBuffer ) );
     }
@@ -531,6 +532,7 @@ namespace sw
                                                                                 []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
         { return record._vs != nullptr; } );
 
+        syncNativeState(); // 바깥 코드가 컨텍스트를 만졌으면 IA 그림자도 그 안에서 비워지므로 버퍼 걸기 앞에 부른다
         // PSO 가 읽는 슬롯에만 버퍼를 건다(정점 입력이 없는 셰이더는 레이아웃이 비어 아무 슬롯도 읽지 않는다). 건 버퍼가 부서졌으면(세대가 달라 풀리지 않는다)
         // 드로우를 버린다 — IASetVertexBuffers 를 건너뛰면 직전 드로우의 버퍼로 그린다.
         const bool bBound = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), pPSO->_vertexLayout, [this]( uint32 slot, const RHIBufferBinding& binding )
@@ -538,6 +540,8 @@ namespace sw
             ID3D11Buffer* const pVb = _pDevice->resolveBuffer( binding._buffer );
             if ( pVb == nullptr )
                 return false;
+            if ( _pState->_geometry.updateVertexSlot( slot, binding, pVb ) == false )
+                return true; // 이 컨텍스트에 이미 건 같은 버퍼다(네이티브 상태가 지워질 때까지 남는다)
             UINT stride = binding._stride;
             UINT offset = binding._offset;
             _pContext->IASetVertexBuffers( slot, 1, &pVb, &stride, &offset );
@@ -546,7 +550,6 @@ namespace sw
         if ( bBound == false )
             return false;
 
-        syncNativeState();
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
         {
             // PS · 선택 스테이지는 없는 PSO 에서 비운다 — 남겨 두면 다음 드로우가 앞 PSO 의 스테이지를 지난다(깊이 전용 PSO 는 픽셀 스테이지가 없다).
@@ -796,6 +799,8 @@ namespace sw
             ID3D11Buffer* const pIb = _pDevice->resolveBuffer( binding._buffer );
             if ( pIb == nullptr )
                 return false;
+            if ( _pState->_geometry.updateIndex( binding, pIb ) == false )
+                return true;
             _pContext->IASetIndexBuffer( pIb, ( binding._stride == 2 ) ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT, binding._offset );
             return true;
         } );
@@ -818,20 +823,32 @@ namespace sw
 
     void D3D11RHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
+        // 읽기 전이는 컨텍스트 전체의 SRV · CS UAV 를 한 번에 떼므로 묶음당 한 번이면 된다(렌더 타깃 전이는 PS SRV 만 보고, 뗀 뒤에는 할 일이 없다).
+        bool bUnboundForShaderRead{ false };
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHITextureTransition& transition = pTransition[index];
             switch ( transition._state )
             {
                 case RHITextureState::ShaderResource:
-                    unbindForShaderRead();
+                {
+                    if ( bUnboundForShaderRead == false )
+                    {
+                        unbindForShaderRead();
+                        bUnboundForShaderRead = true;
+                    }
                     break;
+                }
                 case RHITextureState::RenderTarget:
+                {
                     unbindForRenderTarget( transition._texture );
                     break;
+                }
                 case RHITextureState::UnorderedAccess: // 런타임이 UAV 해저드를 푼다
                 case RHITextureState::Count:           // 끝 표식이라 상태가 아니다
+                {
                     break;
+                }
             }
         }
     }

@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 디바이스의 프레임 스트림 (리스트, 기록 상태) 쌍에 기록하는 컨텍스트입니다. */
-        D3D12RHICommandContext( D3D12RHIDevice* pDevice, ID3D12GraphicsCommandList* pCmdList, D3D12RecordingState* pState )
+        D3D12RHICommandContext( D3D12RHIDevice* pDevice, ID3D12GraphicsCommandList4* pCmdList, D3D12RecordingState* pState )
             : _pDevice{ pDevice }
             , _pCommandList{ pCmdList }
             , _pState{ pState }
@@ -65,15 +65,15 @@ namespace sw
         /** @brief 아직 기록 시작 전이면 얼로케이터와 리스트를 Reset 하고 기록 상태로 표시합니다. */
         void ensureRecording();
         /** @brief 이 컨텍스트가 기록 중인 네이티브 커맨드 리스트를 반환합니다. */
-        ID3D12GraphicsCommandList* getNativeCommandList() const { return _pCommandList; }
+        ID3D12GraphicsCommandList4* getNativeCommandList() const { return _pCommandList; }
         /** @brief 프레임 스트림의 기록 대상 네이티브 리스트를 교체합니다(디바이스가 프레임 조각을 자를 때). */
-        void rebindCommandList( ID3D12GraphicsCommandList* pCmdList ) { _pCommandList = pCmdList; }
+        void rebindCommandList( ID3D12GraphicsCommandList4* pCmdList ) { _pCommandList = pCmdList; }
         /**
          * @brief 명령을 기록할 네이티브 리스트를 반환합니다. 부르는 것 자체가 "이 리스트에 뭔가 적었다" 는 표시입니다.
          * @details 모든 기록 호출이 이 함수를 지납니다(`_pCommandList` 직접 접근은 `hasNativeStream` · 루트 상태 바인딩 · PIX 표지뿐입니다). 프레임 스트림
          *          조각이 비어 있는지를 디바이스가 이 표시로 압니다. 빈 조각은 잘라 내보내지 않습니다(D3D12RecordingState).
          */
-        ID3D12GraphicsCommandList* commandListForRecord();
+        ID3D12GraphicsCommandList4* commandListForRecord();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         /** @brief 앨리어싱 배리어(앞 리소스를 특정하지 않는다)를 기록합니다 — 힙에 겹쳐 놓은 텍스처의 프레임 첫 쓰기 앞. */
@@ -152,7 +152,7 @@ namespace sw
 
     private:
         D3D12RHIDevice*                _pDevice;
-        ID3D12GraphicsCommandList*     _pCommandList;
+        ID3D12GraphicsCommandList4*    _pCommandList;
         D3D12RecordingState*           _pState;
         uint8                          _bComputeQueueList;  ///< COMPUTE 리스트에 기록하는가. 그 리스트의 배리어는 컴퓨트가 아는 상태만 쓴다(toQueueState)
         vector<D3D12_RESOURCE_BARRIER> _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)

@@ -104,7 +104,7 @@ namespace sw
 
         /**
          * @brief 프레임 시작에 컨텍스트를 되찾습니다. 기본은 아무것도 하지 않습니다.
-         * @details WGL 은 다른 창(ImGui 멀티 뷰포트)이 DC 를 바꿔 놓을 수 있어 매 프레임 되찾는다. GLX 는 그럴 일이 없고, Wayland 에디터(EGL)는 멀티 뷰포트를 끈다.
+         * @details WGL 만 프레임 시작에 되찾는다(`wglMakeCurrent` 는 현재 DC 를 적어 두지 않아 다른 스레드가 쥐었다 놓은 뒤를 이쪽에서 맞춘다). GLX 는 그럴 일이 없고, Wayland 에디터(EGL)는 멀티 뷰포트를 끈다.
          */
         virtual void reacquireForFrame() {}
 

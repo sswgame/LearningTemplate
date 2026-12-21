@@ -97,10 +97,14 @@ namespace sw
         /** @brief _pCommandList 에 실제로 SetPipelineState 가 나간 PSO 핸들입니다(그래픽스든 컴퓨트든 리스트에 하나다). 드로우 · 디스패치가 같은 PSO 면 다시 설정하지 않습니다.
          *  Reset() 직후에는 0 으로 되돌려야 합니다(그 리스트에는 아직 아무 PSO 도 설정되지 않아 캐시가 무효입니다). */
         RHIPipelineStateHandle _boundNativePSO;
-        RHITextureHandle       _arrActiveColorTarget[kMaxColorAttachments];
-        RHITextureHandle       _activeDepthTarget;
-        uint8                  _bActiveSwapchainRT : 1;
-        uint8                  _bRecording         : 1;
+        /** @brief 이 리스트에 실제로 건 정점 · 인덱스 버퍼입니다. IA 바인딩은 리스트 Reset 까지 남으므로(PSO 를 바꿔도 그대로) 같은 버퍼를 다시 걸지 않습니다. Reset 때 `_boundNativePSO` 와 함께 비웁니다.
+         *  출처: "Resource bindings that are set within a command list or bundle do persist" 와 직접 커맨드 리스트가 상태를 물려받지 않는다는 절 —
+         *  https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12 ("Graphics pipeline state inheritance"). 간접 드로우 시그니처는 DRAW · DRAW_INDEXED · DISPATCH 인자뿐이라 IA 를 바꾸지 않는다. */
+        RHINativeGeometryShadow _geometry;
+        RHITextureHandle        _arrActiveColorTarget[kMaxColorAttachments];
+        RHITextureHandle        _activeDepthTarget;
+        uint8                   _bActiveSwapchainRT : 1;
+        uint8                   _bRecording         : 1;
         /**
          * @brief 이 리스트에 명령이 하나라도 기록되었는지 나타냅니다(컨텍스트의 `commandListForRecord` 가 설정합니다).
          * @details 프레임 스트림 조각이 비어 있으면 `executeCommandList` 가 자르지 않는다. 레벨 배리어는 패스 리스트에
@@ -116,6 +120,7 @@ namespace sw
             , _onlineCursor{ 0 }
             , _onlineEnd{ 0 }
             , _boundNativePSO{ 0 }
+            , _geometry{}
             , _arrActiveColorTarget{}
             , _activeDepthTarget{ 0 }
             , _bActiveSwapchainRT{ SW_FALSE }
@@ -150,8 +155,9 @@ namespace sw
      */
     struct D3D12CommandListEntry
     {
-        Microsoft::WRL::ComPtr<ID3D12CommandAllocator>    _allocator;
-        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _list;
+        Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _allocator;
+        /// 네이티브 렌더 패스(`BeginRenderPass`)를 부르는 인터페이스로 만든다(Windows 10 1809 런타임부터 늘 있다). 패스마다 QueryInterface 하지 않는다.
+        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> _list;
         /// @brief 쌍의 종류입니다. DIRECT 는 그래픽스 큐, COMPUTE 는 비동기 컴퓨트 큐에 낸다 — 반납할 풀이 다르다(한 큐의 리스트는 다른 큐에 낼 수 없다).
         D3D12_COMMAND_LIST_TYPE _type{ D3D12_COMMAND_LIST_TYPE_DIRECT };
     };
@@ -322,7 +328,7 @@ namespace sw
          * @brief 프레임 스트림의 다음 세그먼트를 열고 기록 대상으로 만듭니다.
          * @details 커맨드 리스트가 제출될 때마다 스트림을 여기서 자른다(executeCommandList 참고).
          */
-        ID3D12GraphicsCommandList* beginNextFrameSegment();
+        ID3D12GraphicsCommandList4* beginNextFrameSegment();
 
         /**
          * @brief 병렬 기록용 커맨드 리스트와 전용 얼로케이터 한 쌍을 풀에서 빌립니다.
@@ -335,7 +341,7 @@ namespace sw
          * @details 제출 직후 파괴되더라도 GPU 는 아직 그 얼로케이터의 커맨드 메모리를 읽고 있다.
          *          그래서 해제 큐에 실어 현재 펜스가 통과한 다음에 재사용 풀로 되돌린다.
          */
-        void recycleCommandListEntryDeferred( const D3D12CommandListEntry& entry );
+        void recycleCommandListEntryDeferred( D3D12CommandListEntry&& entry );
 
     private:
         struct OffscreenTargetView;
@@ -403,6 +409,8 @@ namespace sw
             /// @brief 링 상수 버퍼의 매핑 주소 · 프레임 칸 크기입니다(다른 버퍼는 null · 0). 만들 때 정하고 바뀌지 않는다 — 쓰기(`updateConstantBuffer`)가 등록표 잠금 없이 읽는다.
             void*  _pConstantMapped{ nullptr };
             uint32 _constantAlignedSize{ 0 };
+            /// @brief 칸 크기 @p alignedSize 인 링 상수 버퍼 리소스의 전체 바이트(칸 × 프레임 수)입니다. 만들 때와 쓰기 검사가 같은 식을 쓴다 — 쓸 때마다 `GetDesc` 를 부르지 않는다.
+            [[nodiscard]] static constexpr uint64 findConstantRingBytes( uint32 alignedSize ) { return static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight; }
             /// @brief 스테이징 업로드(`updateBufferRegions`)가 끝낸 뒤 둘 읽기 상태입니다 — 구조 버퍼는 셰이더 읽기, 정점 버퍼는 정점 + 셰이더 읽기, 인덱스 버퍼는 인덱스 읽기.
             D3D12_RESOURCE_STATES _uploadReadState{ D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
         };
@@ -549,7 +557,11 @@ namespace sw
          *          잡을 잠금이 없다. _commandList 는 '첫 세그먼트' 일 뿐이고 커맨드 리스트가 제출될 때마다 닫힌다. 주의: 그것을 그대로 반환하면 닫힌 리스트에
          *          기록하게 되어 UI 가 통째로 사라진다.
          */
-        void* getNativeContext() const override { return _pActiveFrameList != nullptr ? _pActiveFrameList : _commandList.Get(); }
+        void* getNativeContext() const override
+        {
+            ID3D12GraphicsCommandList* const pList = _pActiveFrameList != nullptr ? _pActiveFrameList : _commandList.Get(); // 밖은 ID3D12GraphicsCommandList* 로 읽는다
+            return pList;
+        }
 
     private:
         /** @brief 쿼리 힙과 읽기 버퍼를 한 번만 만듭니다. */
@@ -968,31 +980,31 @@ namespace sw
         /// @brief 복사 큐(COPY)입니다. 처음 올리는 텍스처의 업로드를 낸다(`shouldUploadOnCopyQueue`). 만들지 못하면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
         Microsoft::WRL::ComPtr<ID3D12CommandQueue> _copyQueue;
         /// @brief 복사 큐가 작업마다 신호하는 펜스입니다. 전송 펜스와 따로다 — 두 큐가 한 펜스를 신호하면 늦게 낸 쪽의 값이 먼저 올라 앞선 제출이 끝난 것처럼 보인다.
-        Microsoft::WRL::ComPtr<ID3D12Fence>               _copyFence;
-        atomic<uint64>                                    _copyFenceValue;  ///< 마지막으로 신호한 복사 펜스 값(`_transferSubmitMutex` 안에서 올리고 아무 데서나 읽는다)
-        atomic<uint64>                                    _copyWaitedValue; ///< 그래픽스 큐가 이미 기다린 복사 펜스 값(`waitForCopyQueue`)
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      _rtvHeap;         ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      _cbvHeap;
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      _offlineViewHeap;         ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
-        Microsoft::WRL::ComPtr<ID3D12RootSignature>       _rootSignature;           ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
-        uint64                                            _rootSignatureHash{ 0 };  ///< 루트 시그니처 블롭의 해시 — 파이프라인 라이브러리의 이름에 든다
-        Microsoft::WRL::ComPtr<ID3D12PipelineLibrary>     _pipelineLibrary;         ///< 디스크 파이프라인 라이브러리. 없으면 파이프라인을 늘 새로 만든다
-        vector<uint8>                                     _listPipelineLibraryBlob; ///< 라이브러리를 만든 바이트 — 라이브러리가 사본 없이 가리키므로 라이브러리보다 오래 산다
-        RHIPipelineCacheFile                              _pipelineCacheFile;
-        mutex                                             _pipelineLibraryMutex; ///< 라이브러리에서 꺼내기를 줄 세운다(같은 이름을 두 스레드가 함께 꺼내면 안 된다 — D3D12 문서). 잎 락
-        Microsoft::WRL::ComPtr<ID3D12Resource>            _nullConstantBuffer;   ///< 걸지 않은 b 슬롯이 읽는 0 버퍼(루트 CBV 는 null 을 읽을 수 없다)
-        Microsoft::WRL::ComPtr<ID3D12CommandSignature>    _drawCommandSignature;
-        Microsoft::WRL::ComPtr<ID3D12CommandSignature>    _drawIndexedCommandSignature;
-        Microsoft::WRL::ComPtr<ID3D12CommandSignature>    _dispatchCommandSignature;
-        Microsoft::WRL::ComPtr<ID3D12CommandAllocator>    _arrCommandAllocator[constant::render::kMaxFrameCountInFlight];
-        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _commandList;
+        Microsoft::WRL::ComPtr<ID3D12Fence>                _copyFence;
+        atomic<uint64>                                     _copyFenceValue;  ///< 마지막으로 신호한 복사 펜스 값(`_transferSubmitMutex` 안에서 올리고 아무 데서나 읽는다)
+        atomic<uint64>                                     _copyWaitedValue; ///< 그래픽스 큐가 이미 기다린 복사 펜스 값(`waitForCopyQueue`)
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _rtvHeap;         ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _cbvHeap;
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _offlineViewHeap;         ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
+        Microsoft::WRL::ComPtr<ID3D12RootSignature>        _rootSignature;           ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
+        uint64                                             _rootSignatureHash{ 0 };  ///< 루트 시그니처 블롭의 해시 — 파이프라인 라이브러리의 이름에 든다
+        Microsoft::WRL::ComPtr<ID3D12PipelineLibrary>      _pipelineLibrary;         ///< 디스크 파이프라인 라이브러리. 없으면 파이프라인을 늘 새로 만든다
+        vector<uint8>                                      _listPipelineLibraryBlob; ///< 라이브러리를 만든 바이트 — 라이브러리가 사본 없이 가리키므로 라이브러리보다 오래 산다
+        RHIPipelineCacheFile                               _pipelineCacheFile;
+        mutex                                              _pipelineLibraryMutex; ///< 라이브러리에서 꺼내기를 줄 세운다(같은 이름을 두 스레드가 함께 꺼내면 안 된다 — D3D12 문서). 잎 락
+        Microsoft::WRL::ComPtr<ID3D12Resource>             _nullConstantBuffer;   ///< 걸지 않은 b 슬롯이 읽는 0 버퍼(루트 CBV 는 null 을 읽을 수 없다)
+        Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _drawCommandSignature;
+        Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _drawIndexedCommandSignature;
+        Microsoft::WRL::ComPtr<ID3D12CommandSignature>     _dispatchCommandSignature;
+        Microsoft::WRL::ComPtr<ID3D12CommandAllocator>     _arrCommandAllocator[constant::render::kMaxFrameCountInFlight];
+        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> _commandList;
 
         /// @brief 이번 프레임에 큐로 넘길 커맨드 리스트들입니다. 기록 순서가 곧 실행 순서입니다.
         vector<ID3D12CommandList*> _listPendingSubmit;
         /// @brief 프레임 스트림을 자를 때마다 풀에서 빌린 추가 세그먼트들입니다(프레임 끝에 반납합니다).
         vector<D3D12CommandListEntry> _listFrameSegment;
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 _commandList 로 시작합니다.
-        ID3D12GraphicsCommandList* _pActiveFrameList;
+        ID3D12GraphicsCommandList4* _pActiveFrameList;
         /// @brief 병렬 기록용 리스트와 얼로케이터의 재사용 풀입니다. 태스크 스레드가 동시에 빌려 가므로 잠급니다.
         mutex                                               _commandListPoolMutex;
         vector<D3D12CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );

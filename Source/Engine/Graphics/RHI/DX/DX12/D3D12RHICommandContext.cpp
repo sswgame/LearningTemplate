@@ -54,7 +54,7 @@ namespace sw
             return;
         _pDevice->_liveCommandLists.remove( this );
         _pDevice->releaseOnlineBlocksDeferred( _ownState );
-        _pDevice->recycleCommandListEntryDeferred( _entry );
+        _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
     }
 
     void D3D12RHICommandContext::writeTimestamp( uint32 slotIndex )
@@ -97,7 +97,7 @@ namespace sw
         // 새 쌍은 이미 펜스를 통과한 것만 들어 있는 풀에서 빌린다. 풀은 in-flight 깊이만큼만 늘어난다.
         if ( _bEntryDirty != SW_FALSE )
         {
-            _pDevice->recycleCommandListEntryDeferred( _entry );
+            _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
             _entry        = _pDevice->acquireCommandListEntry( _type );
             _pCommandList = _entry._list.Get();
             _bEntryDirty  = SW_FALSE;
@@ -137,14 +137,6 @@ namespace sw
     {
         struct D3D12RHICommandContextInternal
         {
-            /** @brief 네이티브 렌더 패스 API(`ID3D12GraphicsCommandList4`)입니다. Windows 10 1809 런타임부터 늘 있다 — 없으면 기록할 수 없어 멈춘다(대신하는 길을 두지 않는다). */
-            static Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> asRenderPassList( ID3D12GraphicsCommandList* pList )
-            {
-                Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> list4;
-                requireHr( pList->QueryInterface( IID_PPV_ARGS( list4.GetAddressOf() ) ), "QueryInterface(ID3D12GraphicsCommandList4)" );
-                return list4;
-            }
-
             /** @brief 엔진 load op 을 네이티브 패스의 시작 접근으로 옮깁니다. */
             static constexpr auto kArrBeginningAccess = makeKeyedEnumTable<RHIRenderPassLoadOp, D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE>( {
                 {   RHIRenderPassLoadOp::Clear,    D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR},
@@ -181,7 +173,7 @@ namespace sw
 
 namespace sw
 {
-    ID3D12GraphicsCommandList* D3D12RHICommandContext::commandListForRecord()
+    ID3D12GraphicsCommandList4* D3D12RHICommandContext::commandListForRecord()
     {
         if ( _pState != nullptr )
             _pState->_bRecordedAny = SW_TRUE;
@@ -201,6 +193,7 @@ namespace sw
         requireHr( commandListForRecord()->Reset( pAllocator, nullptr ), "ID3D12GraphicsCommandList::Reset" );
         _pState->_bRecording     = SW_TRUE;
         _pState->_boundNativePSO = nullptr; // 새 리스트에는 아직 아무 PSO 도 안 걸렸다. 캐시를 무효로 한다.
+        _pState->_geometry.invalidate();    // 정점 · 인덱스 버퍼도 Reset 으로 풀렸다
         for ( D3D12SlotTableState& slotState : _pState->_arrSlotState )
         {
             slotState = D3D12SlotTableState{}; // 새 리스트에는 슬롯 테이블도 없다. 첫 드로우가 다시 굳힌다.
@@ -423,9 +416,13 @@ namespace sw
             ID3D12Resource* const pVb = _pDevice->resolveBuffer( binding._buffer );
             if ( pVb == nullptr )
                 return false;
+            // IA 바인딩은 리스트 Reset 까지 남는다(PSO 를 바꿔도 그대로) — 이 리스트에 이미 건 같은 버퍼는 다시 걸지 않는다.
+            if ( _pState->_geometry.updateVertexSlot( slot, binding, pVb ) == false )
+                return true;
+            const UINT64             width = pVb->GetDesc().Width; // GetDesc 는 서술 구조체를 값으로 돌려준다 — 걸 때 한 번만
             D3D12_VERTEX_BUFFER_VIEW vbv{};
             vbv.BufferLocation = pVb->GetGPUVirtualAddress() + binding._offset;
-            vbv.SizeInBytes    = static_cast<UINT>( pVb->GetDesc().Width > binding._offset ? pVb->GetDesc().Width - binding._offset : 0 );
+            vbv.SizeInBytes    = static_cast<UINT>( width > binding._offset ? width - binding._offset : 0 );
             vbv.StrideInBytes  = binding._stride;
             commandListForRecord()->IASetVertexBuffers( slot, 1, &vbv );
             return true;
@@ -439,6 +436,8 @@ namespace sw
             ID3D12Resource* const pIb = _pDevice->resolveBuffer( binding._buffer );
             if ( pIb == nullptr )
                 return false;
+            if ( _pState->_geometry.updateIndex( binding, pIb ) == false )
+                return true;
             const UINT64            width = pIb->GetDesc().Width;
             D3D12_INDEX_BUFFER_VIEW ibv{};
             ibv.BufferLocation = pIb->GetGPUVirtualAddress() + binding._offset;
@@ -675,17 +674,14 @@ namespace sw
         const D3D12_GPU_VIRTUAL_ADDRESS address = _pDevice->getBreadcrumbAddress( _bComputeQueueList != SW_FALSE ); // 큐마다 제 버퍼 — 큐 사이 경합이 없다
         if ( address == 0 )
             return;
-        // WriteBufferImmediate 는 ID3D12GraphicsCommandList2 다 - 없는 런타임은 표지를 쓰지 않는다.
-        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList2> list2;
-        if ( FAILED( commandListForRecord()->QueryInterface( IID_PPV_ARGS( list2.GetAddressOf() ) ) ) )
-            return;
+        // WriteBufferImmediate 는 ID3D12GraphicsCommandList2 의 것이고, 리스트는 그것을 잇는 List4 로 만들어 따로 QueryInterface 하지 않는다.
         // 시작 표지는 [0] 칸에 MARKER_IN(앞선 명령이 모두 시작한 뒤), 끝 표지(GPUBreadcrumbs::kEndMarkerBit)는 [1] 칸에 MARKER_OUT(앞선 명령이 모두 끝난 뒤)으로 쓴다.
         // 소실 뒤 [0] 은 GPU 가 시작한 마지막 패스, [1] 은 끝낸 마지막 패스다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_writebufferimmediate_mode
         const bool                                 bEnd = ( markerID & GPUBreadcrumbs::kEndMarkerBit ) != 0;
         const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER param{ address + ( bEnd ? sizeof( uint32 ) : 0u ), markerID };
         const D3D12_WRITEBUFFERIMMEDIATE_MODE      mode = bEnd ? D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT : D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_IN;
-        list2->WriteBufferImmediate( 1, &param, &mode );
+        commandListForRecord()->WriteBufferImmediate( 1, &param, &mode );
     }
 
     void D3D12RHICommandContext::beginEventMarker( const utf8* pName )
@@ -826,15 +822,14 @@ namespace sw
         if ( rtCount == 0 && bDepthBound == false )
             return RHIRenderPassBeginResult::Failed;
 
-        D3D12RHICommandContextInternal::asRenderPassList( commandListForRecord() )
-            ->BeginRenderPass( rtCount, rtCount > 0 ? arrColorDesc : nullptr, bDepthBound ? &depthDesc : nullptr, D3D12_RENDER_PASS_FLAG_NONE );
+        commandListForRecord()->BeginRenderPass( rtCount, rtCount > 0 ? arrColorDesc : nullptr, bDepthBound ? &depthDesc : nullptr, D3D12_RENDER_PASS_FLAG_NONE );
 
         return RHIRenderPassBeginResult::Begun;
     }
 
     void D3D12RHICommandContext::endRenderPassNative()
     {
-        D3D12RHICommandContextInternal::asRenderPassList( commandListForRecord() )->EndRenderPass();
+        commandListForRecord()->EndRenderPass();
         _pState->_activeDepthTarget  = nullptr;
         _pState->_bActiveSwapchainRT = SW_FALSE;
     }

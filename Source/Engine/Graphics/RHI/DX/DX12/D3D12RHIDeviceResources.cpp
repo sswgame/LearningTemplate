@@ -122,7 +122,7 @@ namespace sw
         const UINT                             alignedSize = MathUtil::align( size, constant::render::kConstantBufferAlignment );
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         void*                                  pMapped{ nullptr };
-        if ( createMappedUploadBuffer( static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight, L"ConstantBuffer", buffer, pMapped ) == false )
+        if ( createMappedUploadBuffer( D3D12RHIDevice::BufferRecord::findConstantRingBytes( alignedSize ), L"ConstantBuffer", buffer, pMapped ) == false )
             return nullptr;
 
         const RHIBufferHandle handle = storeBuffer( buffer );
@@ -447,8 +447,11 @@ namespace sw
         const RHISubmitResult             allocateResult = allocateStagingSpan( ring, totalBytes, "submitTextureUpload", span );
         if ( allocateResult != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocateResult );
-        // 링 안의 실제 위치로 풋프린트를 다시 받는다(BaseOffset). 구간 시작이 배치 오프셋 정렬(512)의 배수라 서브리소스 오프셋도 규칙을 지킨다.
-        _device->GetCopyableFootprints( &resourceDesc, firstSubresource, mipCount, span.getOffsetBytes(), arrFootprint, arrRowCount, arrRowSize, &totalBytes );
+        // 링 안의 실제 위치로 옮긴다. 구간 시작이 배치 오프셋 정렬(512)의 배수라 BaseOffset 을 준 두 번째 질의와 같은 값이다(드라이버 호출 하나를 줄인다).
+        for ( uint32 mip = 0; mip < mipCount; ++mip )
+        {
+            arrFootprint[mip].Offset += span.getOffsetBytes();
+        }
 
         // 소스를 스테이징으로 복사한다(계약 1). 이 뒤로 호출자는 버퍼를 재사용해도 된다. 큐 락 밖의 일이다.
         uint8* const pRingBase = ring.getSpanBuffer( span )._pMapped;
@@ -644,8 +647,7 @@ namespace sw
         const RHISubmitResult             allocateResult = allocateStagingSpan( ring, totalBytes, "submitTextureReadback", span );
         if ( allocateResult != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocateResult );
-        // 링 안의 실제 위치로 풋프린트를 다시 받는다(BaseOffset).
-        _device->GetCopyableFootprints( &resourceDesc, subresource, 1, span.getOffsetBytes(), &footprint, &rowCount, &rowSize, &totalBytes );
+        footprint.Offset += span.getOffsetBytes(); // 링 안의 실제 위치(구간 시작이 512 의 배수라 BaseOffset 질의와 같은 값이다)
 
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
         return RHITextureTransferUtil::runReadbackJob<D3D12RHIDevice::D3D12TransferJob>(

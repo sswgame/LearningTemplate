@@ -88,10 +88,11 @@ namespace sw
          */
         Microsoft::WRL::ComPtr<ID3D11Buffer> _arrRootConstantCb[RHIRecordingBindings::kBindPointCount];
 
-        RHIPipelineStateHandle _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
-        RHIPipelineStateHandle _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
-        uint64                 _pixelSRVMask{ 0 };            ///< PS 에 무언가 걸린 t 슬롯 비트
-        uint32                 _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
+        RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
+        RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
+        RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
+        uint64                  _pixelSRVMask{ 0 };            ///< PS 에 무언가 걸린 t 슬롯 비트
+        uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
         /**
          * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
          * @details D3D11 은 같은 리소스를 출력(UAV)과 입력(SRV)에 동시에 바인딩할 수 없다. UAV 를 해제하지 않으면

@@ -72,23 +72,31 @@ namespace sw
          * @brief 건 PSO 가 읽는 정점 슬롯만 VAO 로 겁니다(정점 입력이 없으면 빈 VAO). 읽는 슬롯에 버퍼가 없거나 건 버퍼가 부서졌으면 알리고 false 이며, 드로우를 버립니다(다섯 백엔드가 같다).
          * @details 모든 드로우 진입점이 이것을 씁니다. draw 뒤의 언바인드는 부르는 쪽이 각자 맡습니다.
          */
-        [[nodiscard]] bool bindVertexInputsForDraw();
+        [[nodiscard]] bool bindVertexInputsForDraw( const RHIVertexLayout& input );
         /**
          * @brief 건 PSO 의 프로그램 · 렌더 상태 · 셰이더 슬롯을 걸고 토폴로지를 고릅니다. 등록된 PSO 가 없으면 오류로 멈춥니다(기본 프로그램 없음).
          * @details 드로우 진입점이 모두 이것을 씁니다. 따로 고르는 진입점은 PSO 토폴로지를 놓쳐 GL_TRIANGLES 로 굳기 쉽습니다.
+         * @return 건 PSO 의 정점 형식입니다. 드로우가 끝날 때까지 유효하고 `bindVertexInputsForDraw` 에 그대로 넘깁니다(PSO 표를 한 번 더 찾지 않는다).
          */
-        void bindDrawPipeline( uint32& outMode );
+        const RHIVertexLayout& bindDrawPipeline( uint32& outMode );
         /**
          * @brief 디스패치가 쓸 프로그램을 `setComputePipelineState` 로 건 컴퓨트 PSO 에서 고릅니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다).
          */
         [[nodiscard]] uint32 resolveComputeProgram() const;
+        /** @brief 현재 프로그램이 @p program 이 아닐 때만 `glUseProgram` 을 부릅니다(언리얼 OpenGLDrv 의 `ContextState.Program` 비교 자리). 프로그램을 거는 곳은 이것뿐이다.
+         *        출처: 프로그램의 실행 파일은 다음 `glUseProgram` 까지 현재 상태에 남는다 — https://registry.khronos.org/OpenGL-Refpages/gl4/html/glUseProgram.xhtml */
+        void useProgram( uint32 program );
         /**
          * @brief 인덱스 드로우(`drawIndexedInstanced` · `drawIndexedIndirect`)가 함께 쓰는 준비 — 프로그램 · 메시 VAO · 인덱스 버퍼를 건다.
          * @return 메시 정점이나 인덱스 버퍼가 없으면(부서졌으면 진단을 남기고) false 이고 그리지 않는다.
          */
         [[nodiscard]] bool bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType );
-        /** @brief `bindIndexedMeshForDraw` 가 건 VAO · 버퍼를 뗍니다. */
-        void unbindIndexedMesh();
+        /**
+         * @brief 현재 VAO 가 @p vao 가 아닐 때만 `glBindVertexArray` 를 부릅니다. 드로우 뒤에 VAO · 버퍼를 떼지 않습니다.
+         * @details `GL_ARRAY_BUFFER` 는 속성 포인터를 거는 호출 때만 읽혀 그 앞에서 늘 걸고(`bindVertexInputsForDraw`), `GL_ELEMENT_ARRAY_BUFFER` 는 VAO 상태라 인덱스 드로우가 늘 새로 건다.
+         *          다른 코드는 두 대상을 걸지 않는다(버퍼 만들기 · 갱신은 `GL_COPY_WRITE_BUFFER`). 예전에는 VAO 를 뗀 뒤 두 대상을 0 으로 걸어 뒤쪽 호출이 아무 상태도 못 바꿨다.
+         */
+        void bindVertexArray( uint32 vao );
 
     private:
         OpenGLRHIDevice* const _pDevice; ///< 생성자에서 받는다

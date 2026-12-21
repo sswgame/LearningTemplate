@@ -1545,7 +1545,7 @@ namespace sw
         return list;
     }
 
-    ID3D12GraphicsCommandList* D3D12RHIDevice::beginNextFrameSegment()
+    ID3D12GraphicsCommandList4* D3D12RHIDevice::beginNextFrameSegment()
     {
         D3D12CommandListEntry entry = acquireCommandListEntry();
         if ( entry._list == nullptr || entry._allocator == nullptr )
@@ -1557,7 +1557,7 @@ namespace sw
 
         bindBindlessRootState( entry._list.Get() );
 
-        ID3D12GraphicsCommandList* pList = entry._list.Get();
+        ID3D12GraphicsCommandList4* pList = entry._list.Get();
         _listFrameSegment.push_back( std::move( entry ) );
         return pList;
     }
@@ -1627,7 +1627,7 @@ namespace sw
 
     void D3D12RHIDevice::openNextFrameSegment()
     {
-        ID3D12GraphicsCommandList* pNextSegment = beginNextFrameSegment();
+        ID3D12GraphicsCommandList4* pNextSegment = beginNextFrameSegment();
         // 못 열면 멈춘다 — 프레임 스트림 컨텍스트가 닫은 앞 세그먼트를 계속 가리켜 다음 기록이 그 리스트를 Reset 하거나 닫힌 리스트에 쓰고, 백버퍼를 PRESENT 로 옮기지 못한다.
         requireFrameSegment( pNextSegment != nullptr, "D3D12" );
         _pActiveFrameList = pNextSegment;
@@ -2001,7 +2001,7 @@ namespace sw
         return entry;
     }
 
-    void D3D12RHIDevice::recycleCommandListEntryDeferred( const D3D12CommandListEntry& entry )
+    void D3D12RHIDevice::recycleCommandListEntryDeferred( D3D12CommandListEntry&& entry )
     {
         if ( entry._list == nullptr || entry._allocator == nullptr )
             return;
@@ -2010,15 +2010,15 @@ namespace sw
         // 해제 큐에 실어 현재 펜스가 통과한 뒤에야 재사용 풀로 돌려보낸다. 그래야 다음 사용자가
         // Reset 해도 안전하다.
         // 컴퓨트 큐 쌍도 같은 프레임 펜스를 기다린다 — 프레임 끝이 컴퓨트 큐의 일을 모두 기다린 뒤 프레임 펜스를 신호한다(`endFrameInternal`).
-        auto recycleCb = [this, entry]()
+        // 람다는 인라인 버퍼에 담겨 힙 할당이 없다. 쌍은 이동으로 넘겨 ComPtr 의 AddRef · Release 를 줄이고, 콜백은 한 번만 불리므로 풀에도 이동으로 넣는다.
+        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, entry = std::move( entry )]() mutable
         {
             ScopedLock<mutex> lock{ _commandListPoolMutex };
             if ( entry._type == D3D12_COMMAND_LIST_TYPE_COMPUTE )
-                _listFreeComputeCmdListEntry.push_back( entry );
+                _listFreeComputeCmdListEntry.push_back( std::move( entry ) );
             else
-                _listFreeCmdListEntry.push_back( entry );
-        };
-        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, recycleCb ) );
+                _listFreeCmdListEntry.push_back( std::move( entry ) );
+        } ) );
     }
 
     uint32 D3D12RHIDevice::getTimestampSlotCount() const
@@ -2302,7 +2302,7 @@ namespace sw
         // 빌려 쓴 추가 세그먼트는 이번 프레임 펜스를 통과한 뒤 풀로 돌아간다.
         for ( D3D12CommandListEntry& segment : _listFrameSegment )
         {
-            recycleCommandListEntryDeferred( segment );
+            recycleCommandListEntryDeferred( std::move( segment ) );
         }
         _listFrameSegment.clear();
 
@@ -2398,7 +2398,7 @@ namespace sw
             return;
         // 칸 밖 쓰기는 자르지 않고 거절한다(Vulkan 과 같은 검사). 잘라 쓰면 상수 일부만 갱신된 채 그려진다.
         uint64 writeOffset{ 0 };
-        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, pRecord->_resource->GetDesc().Width, writeOffset ) == false )
+        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, BufferRecord::findConstantRingBytes( pRecord->_constantAlignedSize ), writeOffset ) == false )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.ConstantSlotWriteOutside", "Constant buffer write outside its ring slot (slot %#, offset %#, %# bytes, slot %# bytes)", slot, offset, size,
                              pRecord->_constantAlignedSize );

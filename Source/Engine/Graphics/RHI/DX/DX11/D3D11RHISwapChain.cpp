@@ -53,9 +53,10 @@ namespace sw
         _pHWnd = nullptr;
     }
 
-    void D3D11RHISwapChain::acquireNextImage( ID3D11Device* pDevice )
+    void D3D11RHISwapChain::ensureBackBufferRTV( ID3D11Device* pDevice )
     {
-        releaseBackBufferRTV();
+        if ( _backBufferRTV != nullptr )
+            return; // 잡아 둔 뷰를 쓴다. 크기 · 색 공간 변경은 먼저 `releaseBackBufferRTV` 로 놓는다
         if ( isValid() == false || pDevice == nullptr )
             return;
 
