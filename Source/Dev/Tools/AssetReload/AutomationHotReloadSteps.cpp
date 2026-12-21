@@ -103,7 +103,6 @@ namespace sw
                 return;
             }
         }
-        return;
     }
 
     expected<ModuleRebuildVariant> ModuleRebuildVariantTable::find( string_view variantName ) const

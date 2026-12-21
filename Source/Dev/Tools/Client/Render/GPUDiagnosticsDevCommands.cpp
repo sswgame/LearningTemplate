@@ -37,11 +37,21 @@ namespace sw
                 return true;
             }
 
-            static DevCommandResult runInspect( const vector<string>& listArgument )
+            /** @brief 픽셀 검사기 서브시스템입니다. 이 프로세스에 없으면 명령이 돌려줄 실패를 담는다(`gpu.inspect` · `gpu.thread` · `gpu.show` 가 함께 쓴다). */
+            static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspectorOrFailure()
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                     return DevCommandFailure::make( "no GPU pixel inspector in this process" );
+                return pInspector;
+            }
+
+            static DevCommandResult runInspect( const vector<string>& listArgument )
+            {
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                if ( inspector.has_value() == false )
+                    return DevCommandFailure::make( inspector.error()._reason );
+                GPUPixelInspectorSubsystem* const pInspector = *inspector;
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     pInspector->clearSelection();
@@ -59,10 +69,11 @@ namespace sw
 
             static DevCommandResult runThread( const vector<string>& listArgument )
             {
-                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                if ( pInspector == nullptr )
-                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
-                uint32 thread = 0;
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                if ( inspector.has_value() == false )
+                    return DevCommandFailure::make( inspector.error()._reason );
+                GPUPixelInspectorSubsystem* const pInspector = *inspector;
+                uint32                            thread     = 0;
                 if ( parseCoordinate( listArgument[0], thread ) == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
@@ -71,10 +82,11 @@ namespace sw
 
             static DevCommandResult runShow( const vector<string>& listArgument )
             {
-                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                if ( pInspector == nullptr )
-                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
-                const bool bOff = listArgument[0] == "off";
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                if ( inspector.has_value() == false )
+                    return DevCommandFailure::make( inspector.error()._reason );
+                GPUPixelInspectorSubsystem* const pInspector = *inspector;
+                const bool                        bOff       = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
                 if ( bOff )
                     return DevCommandReply::ok( "showing the normal output" );
