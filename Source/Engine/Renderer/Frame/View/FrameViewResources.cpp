@@ -335,14 +335,9 @@ namespace sw
     float32 FrameViewResources::getTemporalUpscaleRenderScale() const
     {
         // 출력 공간 첨부가 없는 파이프라인(2D)은 두 공간이 늘 같다.
-        bool bHasOutputSpace = false;
-        for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
-        {
-            bHasOutputSpace = bHasOutputSpace || attachment._resolutionSpace == RenderResolutionSpace::Output;
-        }
         // 키우는 패스는 TAA 다. TAA 패스가 없는 파이프라인(모바일 — 첨부 묶음의 출력 공간 첨부는 쓰는 패스가 없다)과 TAA 를 끈 프레임은 1 이다.
-        // 꺼지면 렌더 공간 원본이 출력 공간 첨부 자리로 그대로 이어진다.
-        if ( bHasOutputSpace == false || _frameSettings.resolveAntiAliasing( _pipeline.findTemporalJitterPass() != nullptr ) != AntiAliasingMethod::TAA )
+        // 꺼지면 렌더 공간 원본이 출력 공간 첨부 자리로 그대로 이어진다. 출력 공간 첨부 유무는 파이프라인이 한 번 센 값이다(뷰 · 프레임마다 첨부 목록을 훑지 않는다).
+        if ( _pipeline.hasOutputSpaceAttachment() == false || _frameSettings.resolveAntiAliasing( _pipeline.findTemporalJitterPass() != nullptr ) != AntiAliasingMethod::TAA )
             return 1.0f;
         // 폴백 없음 — 설정에 값이 없거나(0) 범위 밖이면 멈춘다(PROPERTY 범위와 같은 값).
         const float32 renderScale = engine::getSubsystem<EngineConfig>()._render._temporalUpscaleRenderScale;

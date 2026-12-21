@@ -649,15 +649,12 @@ namespace sw
 
     RenderResolutionSpace FrameRecorder::findPassResolutionSpace( RenderPassKind type ) const
     {
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
-        {
-            if ( pass._type != type || pass._listResolvedColorOutput.empty() )
-                continue;
-            const RenderPassAttachment* pAttachment = _pipelineResource.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
-            if ( pAttachment != nullptr )
-                return pAttachment->_resolutionSpace;
-        }
-        return RenderResolutionSpace::Render;
+        // 종류 칸 조회다(부르는 DepthOfField 는 한 번만 두는 종류). 뷰마다 패스 목록을 훑지 않는다.
+        const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
+        if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
+            return RenderResolutionSpace::Render;
+        const RenderPassAttachment* pAttachment = _pipelineResource.getDesc().findAttachment( pPass->_listResolvedColorOutput[0]._attachment );
+        return pAttachment != nullptr ? pAttachment->_resolutionSpace : RenderResolutionSpace::Render;
     }
 
     void FrameRecorder::applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj )

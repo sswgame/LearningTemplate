@@ -1015,13 +1015,12 @@ namespace sw
 
     bool FrameRecorder::isPassKindEnabledInView( RenderPassKind type ) const
     {
-        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
-        for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( listPass.size() ); ++passIndex )
-        {
-            if ( listPass[passIndex]._type == type && isPassDisabledInView( passIndex ) == false )
-                return true;
-        }
-        return false;
+        // 종류 칸 조회 한 번이다(목록 훑기 없음). 부르는 종류(SSR · Lighting · VolumetricFogIntegrate)는 모두 한 번만 두는 종류라 패스가 하나다.
+        const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
+        if ( pPass == nullptr )
+            return false;
+        const uint32 passIndex = static_cast<uint32>( pPass - _pipelineResource.getDesc()._listPass.data() );
+        return isPassDisabledInView( passIndex ) == false;
     }
 
     void FrameRecorder::executeDistortionPass( const PassExecuteInput& input )

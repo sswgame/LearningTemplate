@@ -80,10 +80,17 @@ namespace sw
             const uint32               kindIndex = static_cast<uint32>( pass._type );
             if ( kindIndex < kRenderPassKindCount )
                 _lookup._arrKindSlot[kindIndex].add( passIndex );
+            const uint32 locationIndex = static_cast<uint32>( pass._blendableLocation );
+            if ( pass._type == RenderPassKind::PostProcessMaterial && locationIndex < kPostProcessBlendableLocationCount )
+                _lookup._arrBlendableSlot[locationIndex].add( passIndex );
             if ( pass.usesTonemap() )
                 _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
                 _lookup._temporalJitterSlot.add( passIndex );
+        }
+        for ( const RenderPassAttachment& attachment : _desc._listAttachment )
+        {
+            _lookup._bHasOutputSpaceAttachment = _lookup._bHasOutputSpaceAttachment || attachment._resolutionSpace == RenderResolutionSpace::Output;
         }
         for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
         {
@@ -260,6 +267,12 @@ namespace sw
                 slot.add( passIndex );
         }
         return findSlotPass( slot, "pass of one type and depth role" );
+    }
+
+    const RenderGraphPassDesc* RenderPipelineAsset::findPostProcessMaterialPass( PostProcessBlendableLocation location ) const
+    {
+        const uint32 locationIndex = static_cast<uint32>( location );
+        return locationIndex < kPostProcessBlendableLocationCount ? findSlotPass( _lookup._arrBlendableSlot[locationIndex], "post process material pass at one location" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const

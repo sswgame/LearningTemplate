@@ -226,6 +226,10 @@ namespace sw
          *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 여러 번 둘 수 있는 종류에서 패스 하나를 서술로 고르는 자리다.
          */
         const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const;
+        /** @brief 출력 해상도 공간 첨부가 하나라도 있으면 true 입니다(없는 파이프라인 · 2D 는 렌더 공간과 출력 공간이 늘 같다). 서술이 바뀔 때 한 번 센다. */
+        bool hasOutputSpaceAttachment() const { return _lookup._bHasOutputSpaceAttachment; }
+        /** @brief 자리 @p location 을 맡는 후처리 머티리얼 패스 하나입니다(자리마다 패스는 하나 — 검증 3-8). 없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. */
+        const RenderGraphPassDesc* findPostProcessMaterialPass( PostProcessBlendableLocation location ) const;
         /**
          * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
          * @details 자동 노출 기록을 읽고 쓰는 패스 · 업스케일 자리가 이 답 하나를 본다.
@@ -271,10 +275,12 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            PassSlot _arrKindSlot[kRenderPassKindCount]{};      ///< 뷰 패스 종류마다(`RenderPassKind` 값이 번호, `_listPass`)
-            PassSlot _arrFrameKindSlot[kRenderPassKindCount]{}; ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
-            PassSlot _tonemapSlot;                              ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
-            PassSlot _temporalJitterSlot;                       ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+            PassSlot _arrKindSlot[kRenderPassKindCount]{};                    ///< 뷰 패스 종류마다(`RenderPassKind` 값이 번호, `_listPass`)
+            PassSlot _arrFrameKindSlot[kRenderPassKindCount]{};               ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
+            PassSlot _arrBlendableSlot[kPostProcessBlendableLocationCount]{}; ///< 후처리 머티리얼 패스(`RenderPassKind::PostProcessMaterial`)를 자리(`_blendableLocation`)마다
+            bool     _bHasOutputSpaceAttachment{ false };                     ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
+            PassSlot _tonemapSlot;                                            ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
+            PassSlot _temporalJitterSlot;                                     ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
         };
         /** @brief @p slot 의 패스 하나입니다. 없으면 nullptr 이고, 둘 이상이면 오류를 남기고 nullptr 입니다(로드 검증의 차례에 기대지 않는다). @p pWhat 은 오류 글의 패스 설명입니다. */
         const RenderGraphPassDesc* findSlotPass( const PassSlot& slot, const utf8* pWhat ) const;

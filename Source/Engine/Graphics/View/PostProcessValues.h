@@ -32,6 +32,9 @@ namespace sw
         ReplacingTonemap, ///< 톤맵 결과를 무게만큼 덮는다 — HDR 원본을 읽어 자기 곡선으로 낸다(언리얼 Replacing the Tonemapper)
     };
 
+    /** @brief `PostProcessBlendableLocation` 열거자 수입니다(번호로 칸을 두는 표의 길이). 열거자를 끝에 더하면 이 값도 함께 고친다. */
+    inline constexpr uint32 kPostProcessBlendableLocationCount = static_cast<uint32>( PostProcessBlendableLocation::ReplacingTonemap ) + 1u;
+
     /**
      * @enum ToneCurve
      * @brief 톤맵 곡선입니다(유니티 HDRP Tonemapping 볼륨의 Mode, Godot Environment 의 Tonemap Mode 자리). 값은 셰이더 `g_DisplayOutput.y` 로 가고 binding_slots.hlsli `SW_TONE_CURVE_*` 와 같다(FrameRecorder.cpp 가 static_assert 로 맞춘다).
