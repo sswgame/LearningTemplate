@@ -18,6 +18,35 @@
 
 namespace sw
 {
+    /** @brief 푸시 알림 하나입니다. 문구는 로컬라이제이션 키와 인자로 이루어지며, 제공자가 키와 인자를 지원하면 그대로 보내고 아니면 게임이 풀어서 넣습니다. */
+    struct PushNotificationMessage
+    {
+        static constexpr int32 kArgumentCount  = 4;
+        static constexpr int32 kBadgeUnchanged = -1; ///< `_badgeCount` 가 이 값이면 배지를 건드리지 않는다
+
+        string _titleKey{};
+        string _bodyKey{};
+        string _deepLink{};                    ///< 앱이 열 화면이다(예: "mailbox", "event/halloween")
+        string _arrArgument[kArgumentCount]{}; ///< 본문에 들어갈 인자이다
+        int32  _badgeCount{ kBadgeUnchanged };
+
+        /** @brief 문구(제목 · 본문 키)가 있어 보이는 알림이면 true 입니다. 없으면 조용한 알림(데이터만)입니다. */
+        bool hasAlert() const { return _titleKey.empty() == false || _bodyKey.empty() == false; }
+        /** @brief 앞쪽에서 비지 않은 인자 수입니다(첫 빈 인자에서 멈춘다). */
+        int32 countArguments() const
+        {
+            int32 count = 0;
+            while ( count < kArgumentCount && _arrArgument[count].empty() == false )
+            {
+                ++count;
+            }
+            return count;
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 배달 하나의 결과입니다. */
     enum class PushDeliveryStatus : uint8
     {
