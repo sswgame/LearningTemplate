@@ -40,14 +40,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @struct RHIVertexAttribute
-     * @brief 정점 속성 하나의 선언입니다. 다섯 백엔드가 같은 테이블을 읽어 각자의 입력 레이아웃을 만듭니다.
-     * @details 백엔드마다 테이블을 손으로 적으면 속성을 추가할 때 한 곳을 빠뜨린 백엔드만 조용히 다른 이미지를 낸다.
-     *          테이블을 하나로 두면 이런 문제가 생기지 않는다.
-     * @note `_location` 은 HLSL 선언 순서와 같아야 한다(Vulkan location, GL 정점 속성 번호).
-     *       DX 는 시맨틱 이름으로 연결하므로 `_pSemanticName` 이 그 역할을 한다.
-     */
     /** @brief 정점 속성 하나의 메모리 형식입니다. 백엔드가 자기 포맷 enum 으로 옮긴다(DXGI · VkFormat · GL 크기 · 형 · 정규화). */
     enum class RHIVertexAttributeFormat : uint8
     {
@@ -60,6 +52,14 @@ namespace sw
         Count,    ///< 형식 수(백엔드 변환 표의 크기)
     };
 
+    /**
+     * @struct RHIVertexAttribute
+     * @brief 정점 속성 하나의 선언입니다. 다섯 백엔드가 같은 테이블을 읽어 각자의 입력 레이아웃을 만듭니다.
+     * @details 백엔드마다 테이블을 손으로 적으면 속성을 추가할 때 한 곳을 빠뜨린 백엔드만 조용히 다른 이미지를 낸다.
+     *          테이블을 하나로 두면 이런 문제가 생기지 않는다.
+     * @note `_location` 은 HLSL 선언 순서와 같아야 한다(Vulkan location, GL 정점 속성 번호).
+     *       DX 는 시맨틱 이름으로 연결하므로 `_pSemanticName` 이 그 역할을 한다.
+     */
     struct RHIVertexAttribute
     {
         const utf8*              _pSemanticName{};          ///< DX 시맨틱 이름. HLSL 의 `: POSITION` 등과 같아야 한다.

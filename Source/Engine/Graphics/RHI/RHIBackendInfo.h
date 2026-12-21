@@ -233,11 +233,6 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
-    // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다.
-    static_assert( RHIStaticCapabilities::makeDirectX11Capabilities()._limits.findBelowFloor() == nullptr && RHIStaticCapabilities::makeDirectX12Capabilities()._limits.findBelowFloor() == nullptr &&
-                       RHIStaticCapabilities::makeVulkanCapabilities()._limits.findBelowFloor() == nullptr && RHIStaticCapabilities::makeWebGPUCapabilities()._limits.findBelowFloor() == nullptr &&
-                       RHIStaticCapabilities::makeOpenGLCapabilities()._limits.findBelowFloor() == nullptr,
-                   "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 } // namespace sw
 
 namespace sw
@@ -302,8 +297,21 @@ namespace sw
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
+
+        /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
+        static constexpr bool isEveryLimitAboveFloor()
+        {
+            for ( const RHIBackendInfo& info : kArrInfo )
+            {
+                if ( info._capabilities._limits.findBelowFloor() != nullptr )
+                    return false;
+            }
+            return true;
+        }
     };
     static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
+    // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
+    static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 } // namespace sw
 
 namespace sw
