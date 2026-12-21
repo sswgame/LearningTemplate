@@ -75,7 +75,7 @@ namespace sw
                 }
                 if ( move._stance.empty() == false )
                 {
-                    move._postureMask = static_cast<uint8>( 1u << static_cast<uint32>( FighterPosture::Stance ) );
+                    move._postureMask = EnumUtil::bit<uint8>( FighterPosture::Stance );
                 }
                 else if ( move._listFrom.empty() == false )
                 {

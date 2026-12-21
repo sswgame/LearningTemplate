@@ -10,6 +10,7 @@
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
@@ -1438,7 +1439,7 @@ namespace sw
 
     void FrameRecorder::setInputRoleEnabled( EngineTextureRole role, bool bEnabled )
     {
-        const uint32 bit = 1u << static_cast<uint32>( role );
+        const uint32 bit = EnumUtil::bit<uint32>( role );
         if ( bEnabled )
             _disabledInputRoleMask &= ~bit;
         else
@@ -1456,7 +1457,7 @@ namespace sw
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
             const EngineTextureRole role = input._role;
-            if ( ( _disabledInputRoleMask & ( 1u << static_cast<uint32>( role ) ) ) != 0 )
+            if ( ( _disabledInputRoleMask & EnumUtil::bit<uint32>( role ) ) != 0 )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, resolveInputRole( role ), input._attachment );

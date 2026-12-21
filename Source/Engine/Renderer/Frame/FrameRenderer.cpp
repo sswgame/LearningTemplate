@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Frustum.h"
@@ -1774,8 +1775,8 @@ namespace sw
         // 겹침 모드(ShadedWireframe)는 배치를 Lit 으로 한 번 더 그리므로 Lit 변형도 모은다.
         auto viewModeBits = []( RenderViewMode viewMode ) -> uint32
         {
-            const uint32 bit = 1u << static_cast<uint32>( RenderViewModeInfo::getPipelineMode( viewMode ) );
-            return RenderViewModeInfo::find( viewMode )._bOverlay ? ( bit | ( 1u << static_cast<uint32>( RenderViewMode::Lit ) ) ) : bit;
+            const uint32 bit = EnumUtil::bit<uint32>( RenderViewModeInfo::getPipelineMode( viewMode ) );
+            return RenderViewModeInfo::find( viewMode )._bOverlay ? ( bit | EnumUtil::bit<uint32>( RenderViewMode::Lit ) ) : bit;
         };
         uint32 viewModeMask = viewModeBits( _state.getMainView()._settings._viewMode );
         for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
@@ -1792,7 +1793,7 @@ namespace sw
         const bool bNeedsWireframe = RenderViewModeInfo::find( viewMode )._bWireframe;
         const bool bDeviceDraws    = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
         // 파이프라인 쪽 답은 파이프라인을 고칠 때 모아 둔다(`rebuildPipeline`). 에디터 콤보가 메인 스레드에서 프레임마다 묻는다.
-        const bool bPipelineDraws = ( _supportedViewModeMask.load( std::memory_order_relaxed ) & ( 1u << static_cast<uint32>( viewMode ) ) ) != 0u;
+        const bool bPipelineDraws = ( _supportedViewModeMask.load( std::memory_order_relaxed ) & EnumUtil::bit<uint32>( viewMode ) ) != 0u;
         return bDeviceDraws && bPipelineDraws;
     }
 

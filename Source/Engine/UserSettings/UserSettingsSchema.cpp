@@ -3,9 +3,9 @@
 #include "Engine/UserSettings/UserSettingsSchema.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/NamedValue.h"
 #include "Core/String/StringUtil.h"
@@ -40,11 +40,11 @@ namespace sw
             /** @brief 키 바인딩 설정이 대상을 적지 않았을 때 쓰는 핸들러입니다(입력 맵 리바인딩). */
             static constexpr utf8 kKeyBindingHandler[] = "input.keyBinding";
 
-            static constexpr uint32 kBooleanVariable = BitUtil::bit( static_cast<uint32>( GlobalVariableType::Boolean ) );
-            static constexpr uint32 kInt32Variable   = BitUtil::bit( static_cast<uint32>( GlobalVariableType::Int32 ) );
-            static constexpr uint32 kFloatVariable   = BitUtil::bit( static_cast<uint32>( GlobalVariableType::Float ) );
-            static constexpr uint32 kStringVariable  = BitUtil::bit( static_cast<uint32>( GlobalVariableType::String ) );
-            static constexpr uint32 kEnumVariable    = BitUtil::bit( static_cast<uint32>( GlobalVariableType::Enum ) );
+            static constexpr uint32 kBooleanVariable = EnumUtil::bit<uint32>( GlobalVariableType::Boolean );
+            static constexpr uint32 kInt32Variable   = EnumUtil::bit<uint32>( GlobalVariableType::Int32 );
+            static constexpr uint32 kFloatVariable   = EnumUtil::bit<uint32>( GlobalVariableType::Float );
+            static constexpr uint32 kStringVariable  = EnumUtil::bit<uint32>( GlobalVariableType::String );
+            static constexpr uint32 kEnumVariable    = EnumUtil::bit<uint32>( GlobalVariableType::Enum );
 
             /** @brief 설정 종류의 성질 표입니다. 열거자 순서대로 한 줄씩 둡니다 — 아래 static_assert 가 순서와 줄 수를 지킵니다. */
             static constexpr UserSettingKindTraits kArrTypeTraits[] = {
@@ -307,7 +307,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingTargetsUnknownGlobal", "setting '%#' targets an unknown global variable '%#'", pID, def._targetName.c_str() );
                     return false;
                 }
-                if ( ( UserSettingsSchema::getTypeTraits( def._type )._globalVariableTypeMask & BitUtil::bit( static_cast<uint32>( pVariable->_type ) ) ) == 0 )
+                if ( ( UserSettingsSchema::getTypeTraits( def._type )._globalVariableTypeMask & EnumUtil::bit<uint32>( pVariable->_type ) ) == 0 )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingCannotDriveGlobal", "setting '%#' cannot drive global variable '%#' (type mismatch)", pID, def._targetName.c_str() );
                     return false;

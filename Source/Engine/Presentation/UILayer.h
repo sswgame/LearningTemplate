@@ -49,7 +49,7 @@ namespace sw
     /** @brief 레이어 하나만 든 집합입니다(`UILayerMask` 열거자 값과 같은 식). */
     constexpr UILayerMask toUILayerMask( UILayer layer )
     {
-        return static_cast<UILayerMask>( 1u << static_cast<uint32>( layer ) );
+        return static_cast<UILayerMask>( EnumUtil::bit<uint8>( layer ) );
     }
     /** @brief @p mask 에 @p layer 가 들어 있으면 true 입니다. */
     constexpr bool hasUILayer( UILayerMask mask, UILayer layer )
