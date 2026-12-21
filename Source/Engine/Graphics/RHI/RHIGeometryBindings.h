@@ -44,7 +44,10 @@ namespace sw
     struct SW_API RHIGeometryBindings
     {
         RHIBufferBinding _arrVertexSlot[constant::render::kVertexBufferSlotCount];
-        RHIBufferBinding _index{ nullptr, 4, 0 };
+        RHIBufferBinding _index{ makeEmptyIndex() };
+
+        /** @brief 비운 인덱스 바인딩입니다. 초기값 · 잘못된 폭 · 버퍼 제거가 같은 값을 쓴다(셋이 따로 적혀 있었다). */
+        static RHIBufferBinding makeEmptyIndex() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0 }; }
 
         /** @brief 정점 슬롯에 겁니다. 범위 밖 슬롯은 오류를 남기고 무시합니다. */
         void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset );

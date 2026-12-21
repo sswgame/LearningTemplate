@@ -77,7 +77,12 @@ namespace sw
             }
         };
 
+        /** @brief 등급 수입니다(256 · 512 · 1024 · 2048 · 4096). `.cpp` 의 `static_assert` 가 최소 · 최대 등급과 맞는지 본다. */
+        static constexpr uint32 kClassCount = 5;
+
     private:
         vector<Page> _listPage;
+        /// 등급마다 "빈 칸이 있는 그 등급 페이지는 모두 이 번호 이상이다" 의 하한. 같은 등급 페이지를 매번 처음부터 훑지 않게 한다.
+        uint32 _arrFreeHint[kClassCount]{};
     };
 } // namespace sw
