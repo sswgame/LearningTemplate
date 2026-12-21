@@ -4,6 +4,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -63,6 +64,8 @@ namespace
                 _manager.update( GameSeconds{ kPartyFrame } );
             }
         }
+
+        float32 getPlayerX() const { return _pGameMode->getPlayerPosition( PartyGameModeComponent::kLocalPlayer )._value._x; }
     };
 } // namespace
 
@@ -82,7 +85,7 @@ SW_TEST_CASE_F( PartyGameModeTest, PlayerCommandsMoveAndTheStateRoundTrips )
 {
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
-    const float32   startX = _pGameMode->getPlayerX();
+    const float32   startX = getPlayerX();
     TrampolineInput input;
     input._moveX = -1.0f;
     for ( int32 frame = 0; frame < 30; ++frame )
@@ -90,13 +93,13 @@ SW_TEST_CASE_F( PartyGameModeTest, PlayerCommandsMoveAndTheStateRoundTrips )
         SW_EXPECT_TRUE( _pGameMode->submitPlayerInput( input ) );
         advance( 1 );
     }
-    const float32 movedX = _pGameMode->getPlayerX();
+    const float32 movedX = getPlayerX();
     SW_EXPECT_TRUE( movedX < startX - 0.5f );
 
     vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
     advance( 30 );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
-    SW_EXPECT_NEAR( movedX, _pGameMode->getPlayerX(), 1.0e-4f );
+    SW_EXPECT_NEAR( movedX, getPlayerX(), 1.0e-4f );
     SW_EXPECT_EQUAL( 0, _pGameMode->getRound() );
     _manager.endPlay();
 }
@@ -111,13 +114,13 @@ SW_TEST_CASE_F( PartyGameModeTest, EncodedInputTakesTheSameWayAndBrokenBytesAreD
     BitWriter writer;
     TrampolineArena::writeInput( writer, input );
     writer.alignToByte();
-    const float32 startX = _pGameMode->getPlayerX();
+    const float32 startX = getPlayerX();
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         SW_EXPECT_TRUE( _pGameMode->submitEncodedInput( PartyGameModeComponent::kLocalPlayer, writer.getBytes() ) );
         advance( 1 );
     }
-    SW_EXPECT_TRUE( _pGameMode->getPlayerX() < startX - 0.5f );
+    SW_EXPECT_TRUE( getPlayerX() < startX - 0.5f );
 
     SW_EXPECT_LOG( "PartyArena.InputUnreadable" );
     vector<uint8> tooShort( 1, uint8{ 0xFF } );

@@ -116,11 +116,6 @@ namespace sw
         return AbsolutePosition{ pPlayer != nullptr ? pPlayer->_position : float3{} };
     }
 
-    float32 PartyGameModeComponent::getPlayerX() const
-    {
-        return getPlayerPosition( kLocalPlayer )._value._x;
-    }
-
     int32 PartyGameModeComponent::getPlayerRoundScore() const
     {
         const MatchTeam* const pTeam = _arena.getMatch().findTeam( kLocalPlayer ); // 사람마다 팀 하나(`TrampolineArena::initialize`)
