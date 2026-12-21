@@ -621,7 +621,7 @@ namespace sw
         {
             if ( RTSSelectionInternal::isInRect( unit, minCorner, maxCorner ) == false )
                 return;
-            const bool bFirstVisibleOtherUnit = unit._owner != _player && otherUnit.isValid() == false && world.isVisibleTo( _player, unit._id );
+            const bool bFirstVisibleOtherUnit = unit._owner != _player && otherUnit.isValid() == false && world.isVisibleTo( _player, unit );
             if ( unit._owner == _player && unit.isMobile() )
                 listMobile.push_back( unit._id );
             else if ( unit._owner == _player && ownBuilding.isValid() == false )

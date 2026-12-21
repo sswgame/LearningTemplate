@@ -13,12 +13,6 @@ namespace sw
     {
         struct CommandletInternal
         {
-            /** @brief @p host 가 @p thisHost 를 포함하면 true 입니다. */
-            static constexpr bool includesHost( CommandletHost host, CommandletHost thisHost )
-            {
-                return ( static_cast<uint8>( host ) & static_cast<uint8>( thisHost ) ) != 0;
-            }
-
             /** @brief @p commandLine 이 청한 등록 작업 가운데 우선순위가 가장 앞선 것입니다(`selectAndRun` 이 고를 것). 없으면 nullptr 입니다. */
             static const CommandletRegistration* findFirstRequested( const CommandLine& commandLine )
             {
@@ -34,7 +28,7 @@ namespace sw
 
     CommandletState::CommandletState()
         : _bFailed{ SW_FALSE }
-        , _failureExitCode{ kNoExitCode }
+        , _failureExitCode{}
         , _bHeadless{ SW_FALSE }
     {
     }
@@ -53,17 +47,17 @@ namespace sw
             else
                 context._state.markHeadless();
         };
-        const CommandletHost          thisHost = context._host;
+        const SubsystemHostMask       thisHost = context._host;
         const CommandletRegistration* pChosen  = nullptr;
         for ( const CommandletRegistration* pTask : listRegistration )
         {
             if ( pTask->_pIsRequested( context._commandLine ) == false )
                 continue;
             // 이 호스트에서 돌지 않는 작업이 하나라도 청해졌으면 다른 작업도 돌리지 않는다 — 우선순위가 앞선 작업만 돌고 나머지가 조용히 버려지지 않게.
-            if ( CommandletInternal::includesHost( pTask->_host, thisHost ) == false )
+            if ( overlapsHostMask( pTask->_host, thisHost ) == false )
             {
                 SW_LOG_ERROR_ID( "Headless.CommandletWrongHost", "Headless task '%#' runs in the %#, not in this host", pTask->_pName,
-                                 thisHost == CommandletHost::DedicatedServer ? "client build (App)" : "dedicated server" );
+                                 thisHost == EngineSubsystemHost::kServer ? "client build (App)" : "dedicated server" );
                 enterHeadless();
                 context._state._bFailed = SW_TRUE;
                 return CommandletResult::Rejected;

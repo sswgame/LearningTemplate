@@ -310,14 +310,22 @@ namespace sw
         /** @brief 작업 스레드 하나가 관찰자를 계산하는 데 쓰는 스크래치 버퍼입니다. 틱마다 다시 사용합니다. */
         struct ObserverScratch
         {
-            vector<uint32>                _listLeave{};
-            vector<SlotHandle>            _listNear{};  ///< 들어오는 반경 안의 복제 객체와 항상 보이는 복제 객체. 격자 키이며 복제 객체 id 를 담은 SlotHandle 이다
-            vector<pair<float32, uint32>> _listRank{};  ///< (거리, id)
-            vector<uint32>                _listOrder{}; ///< 쌓인 우선도 순서
-            vector<uint32>                _listSent{};
-            vector<uint32>                _listEnter{}; ///< 이번 틱의 새로 보임 메시지에 실은 복제 객체. 전송이 받아들여져야 보이는 목록에 넣는다
-            NetMessageWriter              _messageWriter{};
-            uint64                        _sentUpdateCount{ 0 }; ///< 이번 update 에서 이 스크래치를 쓴 스레드가 보낸 갱신 수. update 가 끝나면 합산한다
+            /** @brief 새로 보일 후보입니다. 복제 객체 테이블은 병렬 본문 동안 읽기만 하므로 찾은 포인터를 이 틱 안에서 다시 찾지 않고 쓴다. */
+            struct EnterCandidate
+            {
+                float32             _distance{ 0.0f };
+                uint32              _netObjectID{ 0 };
+                const MMONetObject* _pNetObject{ nullptr };
+            };
+
+            vector<uint32>              _listLeave{};
+            vector<SlotHandle>          _listNear{};  ///< 들어오는 반경 안의 복제 객체와 항상 보이는 복제 객체. 격자 키이며 복제 객체 id 를 담은 SlotHandle 이다
+            vector<EnterCandidate>      _listRank{};  ///< (거리, id) 순
+            vector<uint32>              _listOrder{}; ///< 쌓인 우선도 순서
+            vector<const MMONetObject*> _listSent{};  ///< 이번 갱신 메시지에 실은 복제 객체
+            vector<const MMONetObject*> _listEnter{}; ///< 이번 틱의 새로 보임 메시지에 실은 복제 객체. 전송이 받아들여져야 보이는 목록에 넣는다
+            NetMessageWriter            _messageWriter{};
+            uint64                      _sentUpdateCount{ 0 }; ///< 이번 update 에서 이 스크래치를 쓴 스레드가 보낸 갱신 수. update 가 끝나면 합산한다
         };
 
         void updateObserverRange( uint32 start, uint32 end );
@@ -502,6 +510,13 @@ namespace sw
             ClientNetObjectState _state{ ClientNetObjectState::Held };
         };
 
+        /** @brief 받은 갱신 하나입니다. 타입 번호가 없어 복제 객체(`MMONetObject`)를 만들지 않는다. */
+        struct ReceivedUpdate
+        {
+            vector<uint8>            _listState{};
+            MMONetObjectUpdateHeader _header{};
+        };
+
         /** @brief 복제 객체가 보일 수 있으면 true 이고 정적 복제 객체면 묶을 오브젝트를 @p outStaticObjectID 에 줍니다. 다른 복제 객체가 이미 묶은 오브젝트는 묶지 않습니다. */
         bool tryResolve( uint32 netObjectID, const MMONetObject& netObject, uint64& outStaticObjectID ) const;
         /** @brief 보류한 복제 객체를 보이게 하고 `Entered` · `Bound` 를 알립니다. */
@@ -510,9 +525,10 @@ namespace sw
         void collectHeldIDs();
 
     private:
-        unordered_map<uint32, ClientNetObject> _mapNetObject{};    ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
-        unordered_map<uint64, uint32>          _mapBoundObject{};  ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
-        vector<uint32>                         _listScratchHeld{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
+        unordered_map<uint32, ClientNetObject> _mapNetObject{};      ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
+        unordered_map<uint64, uint32>          _mapBoundObject{};    ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
+        vector<uint32>                         _listScratchHeld{};   ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
+        vector<ReceivedUpdate>                 _listScratchUpdate{}; ///< 갱신 메시지를 끝까지 읽어 보는 칸. 메시지 사이에 상태 버퍼 용량을 재사용한다
         MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
         int32                                  _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held` 수

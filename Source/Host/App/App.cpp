@@ -25,6 +25,7 @@
 
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/IHostDevLayer.h"
@@ -303,7 +304,7 @@ namespace sw
         markStartupPhase( "hostScope" );
 
         // 1. 코어 매니저는 모두 Engine 가 초기화한다(헤드리스 작업 처리 포함).
-        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineHostRole::Client );
+        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kClient );
         if ( engineStart == HostEngineStart::Failed )
             return false;
         markStartupPhase( "engine" );
@@ -669,9 +670,10 @@ namespace sw
     int32 App::getInitFailureExitCode() const
     {
         // 헤드리스 작업이 정한 코드(시나리오 행렬의 시나리오 결과)가 먼저다.
-        const bool bHeadlessFailed = _launch.getEngine().isHeadless() && _launch.getEngine().hasCommandletFailed();
-        if ( bHeadlessFailed && _launch.getEngine().getHeadlessFailureExitCode() != -1 )
-            return _launch.getEngine().getHeadlessFailureExitCode();
+        const bool            bHeadlessFailed  = _launch.getEngine().isHeadless() && _launch.getEngine().hasCommandletFailed();
+        const optional<int32> headlessExitCode = _launch.getEngine().getHeadlessFailureExitCode();
+        if ( bHeadlessFailed && headlessExitCode.has_value() )
+            return *headlessExitCode;
         // 기동 단계가 실패하면서 종료 코드를 골랐으면 그 코드다(시나리오 실행의 사용자 데이터 뿌리 거절 — 로드 오류 11, `AutomationUserDataSubsystem`).
         if ( _launch.getEngine().isQuitRequested() && _launch.getEngine().getExitCode() != ProcessExitCode::Passed )
             return static_cast<int32>( _launch.getEngine().getExitCode() );

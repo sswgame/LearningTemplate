@@ -170,11 +170,13 @@ namespace sw
         vector<RTSUnitID> listIdle;
         world.collectUnits( [&]( const RTSUnit& unit )
         { return unit._owner == self._player && unit._pDef->_bWorker == SW_TRUE && unit.isIdle(); }, listIdle );
+        if ( listIdle.empty() )
+            return ActionResult::Succeeded;
+        const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, RTSResourceKind::Minerals, self._settings._resourceSearchRadius ); // 일꾼마다 같은 물음이다
+        if ( mineralID.isValid() == false )
+            return ActionResult::Failed;
         for ( const RTSUnitID workerID : listIdle )
         {
-            const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, RTSResourceKind::Minerals, self._settings._resourceSearchRadius );
-            if ( mineralID.isValid() == false )
-                return ActionResult::Failed;
             (void)world.issueGather( workerID, mineralID );
         }
         return ActionResult::Succeeded;

@@ -88,8 +88,8 @@ namespace sw
                 {
                     for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
                     {
-                        const TransientAttachmentPool::Attachment attachment = pool.find( output._attachment );
-                        const bool                                bScannable = attachment._texture != nullptr && attachment._srv != kInvalidDescriptorIndex && RHIFormatInfo::isFloatTexel( attachment._format );
+                        const TransientAttachmentPool::Attachment& attachment = pool.find( output._attachment );
+                        const bool                                 bScannable = attachment._texture != nullptr && attachment._srv != kInvalidDescriptorIndex && RHIFormatInfo::isFloatTexel( attachment._format );
                         if ( bScannable == false || VectorUtil::addUnique( _listScannedTexture, attachment._texture ) == false )
                             continue;
 

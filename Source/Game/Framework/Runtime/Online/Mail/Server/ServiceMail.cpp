@@ -128,8 +128,7 @@ namespace sw
 
     bool ServiceMail::addAttachmentLegs( const vector<LedgerAssetAmount>& listAttachment, const LedgerHolder& from, const LedgerHolder& to, LedgerTransferRequest& inoutRequest )
     {
-        vector<LedgerPosting> listPosting;
-        listPosting.reserve( listAttachment.size() );
+        // 첨부를 먼저 모두 검사한다 — 빈 자산 id 가 있으면 다리를 하나도 붙이지 않는다
         for ( const LedgerAssetAmount& attachment : listAttachment )
         {
             if ( attachment._assetID.isEmpty() )
@@ -137,11 +136,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "ServiceMail.AttachmentAssetInvalid", "A mail attachment has an empty asset id - the mail is not moved" );
                 return false;
             }
-            listPosting.push_back( LedgerPosting{ from, to, attachment._assetID, attachment._amount } );
         }
-        for ( const LedgerPosting& posting : listPosting )
+        for ( const LedgerAssetAmount& attachment : listAttachment )
         {
-            inoutRequest.addPosting( posting._from, posting._to, posting._assetID, posting._amount );
+            inoutRequest.addPosting( from, to, attachment._assetID, attachment._amount );
         }
         return true;
     }
@@ -194,10 +192,10 @@ namespace sw
             }
         }
 
-        ServiceMailRecord record;
-        record._message = message;
-        record._state   = ServiceMailState::Unread;
-        pending.put( getMailTable(), mailKey, encodeRecord( record ), ServiceRecord::kAbsentVersion );
+        ServiceMailStoreRecord stored; // 새 우편이라 모르는 칸이 없다 — `encodeRecord` 를 거치며 본문 · 첨부를 한 번 더 복사하지 않는다
+        stored._message = message;
+        stored._state   = ServiceMailState::Unread;
+        pending.put( getMailTable(), mailKey, stored, ServiceRecord::kAbsentVersion );
         pending.put( getSentTable(), sentKey.view(), ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
         pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created, sentKey.view() ), ServiceRecord::kAnyVersion );
         if ( message._expires.count() > 0 )
@@ -208,7 +206,7 @@ namespace sw
         const size_t totalWriteCount = inoutTransaction.getWrites().size() + pending.getWrites().size();
         if ( totalWriteCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
             return LedgerResult::Invalid;
-        inoutTransaction.append( pending );
+        inoutTransaction.append( std::move( pending ) );
         outMailKey = mailKey;
         return LedgerResult::Ok;
     }

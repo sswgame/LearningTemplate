@@ -115,15 +115,13 @@ namespace sw
         , _pDebugKeyActions{ nullptr }
         , _frameHooks{}
         , _startupExtension{}
-        , _hostRole{ EngineHostRole::Client }
         , _headlessState{}
-        , _bQuitRequested{ SW_FALSE }
+        , _quitOutsideSubsystem{ nullopt }
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _sceneDeltaSeconds{}
         , _bGamePaused{ SW_FALSE }
         , _frameDeltaTime{}
         , _frameUnscaledDeltaTime{}
-        , _exitCode{ ProcessExitCode::Passed }
         , _pQuitRequest{ nullptr }
         , _pMemoryBudget{ nullptr }
         , _startup{}
@@ -147,7 +145,7 @@ namespace sw
     // 길이를 나누지 않는다: 기동 순서(코어 → 역할 → 공용 범위 → 기동 단계 구성 → 서브시스템 칸 표 → 기동 → 관찰자)가 곧 뜻인 기동 열이다. 단계 사이를 지역값
     // (`hostMask` · `startupParts` · `bDedicatedServer`)이 이어 주고 단계마다 실패하면 바로 나가므로, 함수로 가르면 같은 값을 넘기는 매개변수 묶음만 늘고
     // 순서가 호출자 한 곳에서 안 보인다. 공용 · 기동 단계에 무엇이 서는지는 서브시스템마다 제 .cpp 의 등록 줄이 말한다(`EngineSubsystemRegistration.h`).
-    bool Engine::initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope )
+    bool Engine::initialize( int32 argc, utf8* pArgv[], SubsystemHostMask hostMask, SubsystemCollection* pHostScope )
     {
         // 범위는 호스트 아래 셋이다. 호스트(엔진을 띄운 쪽이 들고, 엔진보다 먼저 서서 나중에 사라진다 — 모듈 라이브러리 창구 · 자동화 실행기) 아래로
         // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 콘텐츠 루트) → 공용(엔진 범위의 모든 것보다 오래 사는
@@ -185,15 +183,19 @@ namespace sw
         // 이 모드에서는 크래시 핸들러(죽으면 보고 프로세스를 또 띄운다) · 콘텐츠 루트를 세우지 않았다.
         if ( crashHandler.isCrashReporterProcess() )
         {
-            _hostRole = role;
             _headlessState.enterHeadless();
             return true;
         }
         // 파일 세션을 연다 — 끝난 프로세스가 남긴 임시를 시나리오 쓰기 게이트 · 첫 저장보다 먼저 거둔다. 앱 · 서버 · 도구 · Android 가 모두 여기를 지난다.
         (void)FileSession::get();
-        // 역할은 공용 서브시스템을 만들기 전에 정한다 — 오디오 장치 · 기동 표 대상 · 읽지 않는 에셋 종류가 이것을 본다. 빌드에 없는 역할로는 서지 않는다.
-        _hostRole                     = role;
-        const bool bDedicatedServer   = role == EngineHostRole::DedicatedServer;
+        // 호스트는 공용 서브시스템을 만들기 전에 정한다 — 오디오 장치 · 기동 표 대상 · 읽지 않는 에셋 종류가 이것을 본다. 빌드에 없는 호스트로는 서지 않는다.
+        // 하나만 받는다(`kClient` · `kServer`) — 비트 여럿이나 `kTestHarness` 는 엔진이 띄우는 호스트가 아니다.
+        if ( hostMask != EngineSubsystemHost::kClient && hostMask != EngineSubsystemHost::kServer )
+        {
+            SW_LOG_ERROR_ID( "Engine.NotAnEngineHost", "The engine starts as the client or the dedicated server host only (host mask %#)", static_cast<uint32>( hostMask ) );
+            return false;
+        }
+        const bool bDedicatedServer   = hostMask == EngineSubsystemHost::kServer;
         const bool bServerCodeMissing = bDedicatedServer && build::kWithServerCode == false;
         const bool bClientCodeMissing = bDedicatedServer == false && build::kWithClientCode == false;
         if ( bServerCodeMissing || bClientCodeMissing )
@@ -201,7 +203,6 @@ namespace sw
             SW_LOG_ERROR_ID( "Engine.BuildCannotHostRole", "The %# build cannot host the %# role", build::kTargetName, bDedicatedServer ? "dedicated server" : "client" );
             return false;
         }
-        const SubsystemHostMask hostMask = bDedicatedServer ? EngineSubsystemHost::kServer : EngineSubsystemHost::kClient;
         // 서버 패키지에 없는 에셋 종류(텍스처 · 셰이더 바이너리 · 오디오 — 쿠킹 표의 target_excluded_asset_kinds)는 서버가 읽지 않는다.
         // 서브시스템 칸 표가 서기 전이라 경로 상태의 주인(코어 범위의 콘텐츠 루트)에게 직접 건넨다.
         contentRoot.getAssetPaths().setHostTarget( bDedicatedServer ? BuildTarget::Server : BuildTarget::Client );
@@ -361,11 +362,8 @@ namespace sw
         _configReloadedSubscription.reset();
         // 종료 코드는 서브시스템이 내려간 뒤에도 읽는다 — 요청을 엔진 칸으로 옮기고 빌린 포인터를 놓는다.
         const bool bRequestPending = _pQuitRequest != nullptr && _pQuitRequest->isRequested();
-        if ( _bQuitRequested == false && bRequestPending )
-        {
-            _bQuitRequested = SW_TRUE;
-            _exitCode       = _pQuitRequest->getExitCode();
-        }
+        if ( _quitOutsideSubsystem.has_value() == false && bRequestPending )
+            _quitOutsideSubsystem = _pQuitRequest->getExitCode();
         _pQuitRequest = nullptr;
         _startup.destroyAll();
         _pEngineRenderer = nullptr;
@@ -419,10 +417,9 @@ namespace sw
             return;
         }
         // 서브시스템이 서기 전(기동 실패 경로)이다.
-        if ( _bQuitRequested )
+        if ( _quitOutsideSubsystem.has_value() )
             return;
-        _bQuitRequested = SW_TRUE;
-        _exitCode       = exitCode;
+        _quitOutsideSubsystem = exitCode;
     }
 
     EngineFrameContext Engine::makeFrameContext() const
@@ -445,8 +442,7 @@ namespace sw
         const EngineFrameExit observerExitCode = _frameHooks.notifyWindowClosed( makeFrameContext() );
         if ( observerExitCode.has_value() == false )
             return;
-        _exitCode       = *observerExitCode;
-        _bQuitRequested = SW_TRUE;
+        _quitOutsideSubsystem = *observerExitCode;
     }
 
     void Engine::beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime )

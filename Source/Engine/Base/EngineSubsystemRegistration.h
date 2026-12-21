@@ -88,7 +88,7 @@ namespace sw::engine
 
     /**
      * @struct EngineSubsystemLinkResult
-     * @brief 서브시스템 칸 바인딩의 결과입니다. `_kind` 가 `Bound` 가 아니면 호스트는 서지 않는다.
+     * @brief 서브시스템 칸 바인딩의 결과입니다. `_kind` 가 `Linked` 가 아니면 호스트는 서지 않는다.
      */
     struct EngineSubsystemLinkResult
     {

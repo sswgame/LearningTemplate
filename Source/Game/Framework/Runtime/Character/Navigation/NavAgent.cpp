@@ -79,7 +79,7 @@ namespace sw
         const GridPathResult result = planPath( grid, pathfinder, _position, target, listPoint );
         if ( result != GridPathResult::Found && result != GridPathResult::Partial )
             return false;
-        followPath( listPoint );
+        followPath( std::move( listPoint ) );
         return true;
     }
 
@@ -112,11 +112,22 @@ namespace sw
     void NavAgent::followPath( const vector<float3>& listPoint )
     {
         _listPathPoint = listPoint;
+        beginFollowingPath();
+    }
+
+    void NavAgent::followPath( vector<float3>&& listPoint )
+    {
+        _listPathPoint = std::move( listPoint );
+        beginFollowingPath();
+    }
+
+    void NavAgent::beginFollowingPath()
+    {
         _pFlowField    = nullptr;
         _waypointIndex = 0;
         _stuckTimer    = 0.0f;
-        _target        = listPoint.empty() ? _position : listPoint.back();
-        _state         = listPoint.empty() ? NavAgentState::Idle : NavAgentState::FollowingPath;
+        _target        = _listPathPoint.empty() ? _position : _listPathPoint.back();
+        _state         = _listPathPoint.empty() ? NavAgentState::Idle : NavAgentState::FollowingPath;
     }
 
     void NavAgent::followFlowField( const FlowField* pFlowField, const float3& target )

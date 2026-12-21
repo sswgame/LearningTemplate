@@ -36,6 +36,7 @@ namespace sw
     {
         uint32        notSent = 0;
         vector<uint8> chunk;
+        BitWriter     writer; // 회로마다 비우고 다시 쓴다 — 틱마다 회로 수만큼 버퍼를 만들지 않는다
         for ( size_t circuitIndex = 0; circuitIndex < state._listEntry.size(); ++circuitIndex )
         {
             const GimmickStateEntry& entry = state._listEntry[circuitIndex];
@@ -44,24 +45,25 @@ namespace sw
                 ++notSent;
                 continue;
             }
-            BitWriter           writer;
-            const bool          bWritten = LayoutSerializer::write( entry, writer ); // 상태와 체크포인트를 함께 싣는다(키는 조각 머리와 같다)
-            const vector<uint8> bytes( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
-            if ( bWritten == false || bytes.size() > kMaxCircuitBytes )
+            writer.clear();
+            const bool   bWritten  = LayoutSerializer::write( entry, writer ); // 상태와 체크포인트를 함께 싣는다(키는 조각 머리와 같다)
+            const size_t byteCount = static_cast<size_t>( writer.getByteCount() );
+            if ( bWritten == false || byteCount > kMaxCircuitBytes )
             {
                 ++notSent;
                 continue;
             }
-            const uint32 chunkCount = MathUtil::max( 1u, static_cast<uint32>( ( bytes.size() + kChunkPayloadBytes - 1 ) / kChunkPayloadBytes ) );
+            const uint8* const pBytes     = writer.getBytes().data();
+            const uint32       chunkCount = MathUtil::max( 1u, static_cast<uint32>( ( byteCount + kChunkPayloadBytes - 1 ) / kChunkPayloadBytes ) );
             for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
             {
                 const size_t offset  = static_cast<size_t>( chunkIndex ) * kChunkPayloadBytes;
-                const size_t payload = MathUtil::min( static_cast<size_t>( kChunkPayloadBytes ), bytes.size() - offset );
+                const size_t payload = MathUtil::min( static_cast<size_t>( kChunkPayloadBytes ), byteCount - offset );
                 chunk.clear();
                 ByteOrderCodec::appendUint64( chunk, entry._ownerKey );
                 chunk.push_back( static_cast<uint8>( chunkIndex ) );
                 chunk.push_back( static_cast<uint8>( chunkCount ) );
-                chunk.insert( chunk.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
+                chunk.insert( chunk.end(), pBytes + offset, pBytes + offset + payload );
                 server.setNetObject( firstNetObjectID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
             }
         }
@@ -95,7 +97,8 @@ namespace sw
         VectorUtil::sort( listChunk, []( const GimmickChunk& lhs, const GimmickChunk& rhs )
         { return lhs._ownerKey != rhs._ownerKey ? lhs._ownerKey < rhs._ownerKey : lhs._index < rhs._index; } );
 
-        uint32 skipped = 0;
+        uint32        skipped = 0;
+        vector<uint8> bytes; // 회로마다 비우고 다시 이어 붙인다
         for ( size_t begin = 0; begin < listChunk.size(); )
         {
             size_t end = begin;
@@ -113,7 +116,7 @@ namespace sw
             bool bRead = false;
             if ( bComplete )
             {
-                vector<uint8> bytes;
+                bytes.clear();
                 for ( size_t index = begin; index < end; ++index )
                 {
                     const vector<uint8>& buffer = listChunk[index]._pNetObject->_buffer;

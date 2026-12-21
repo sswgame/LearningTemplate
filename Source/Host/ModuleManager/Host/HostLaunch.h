@@ -76,8 +76,8 @@ namespace sw
          * @return 서지 못하면 false 입니다.
          */
         [[nodiscard]] bool initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IHostDevLayer> pDevLayer );
-        /** @brief 엔진을 @p role 로 세우고 개발 도구의 프레임 훅을 붙입니다. 헤드리스 작업은 이 안에서 끝납니다. */
-        [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], EngineHostRole role );
+        /** @brief 엔진을 호스트 @p host(`EngineSubsystemHost::kClient` · `kServer`)로 세우고 개발 도구의 프레임 훅을 붙입니다. 헤드리스 작업은 이 안에서 끝납니다. */
+        [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], SubsystemHostMask host );
         /**
          * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 핫 리로드 컨트롤러를 세우고(개발 구성만), 게임 호스트 루프를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
          * @details 루프가 들 적재기 · 호스트 모듈은 구성이 정한다(`makeHostLoop`): 배포 · 정적 모듈 구성은 `StaticGameModuleLoader`, 동적 구성은 개발 계층이 만든

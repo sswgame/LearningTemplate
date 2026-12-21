@@ -145,7 +145,7 @@ namespace sw::editor
         void drawOptionRows();
         void drawChainRows();
         /** @brief 사슬 본 목록 칸 하나입니다. 칸을 떠날 때 목록을 바꾸면 true 이고, 비어 있으면 받지 않고 글을 되돌립니다. */
-        [[nodiscard]] bool drawChainBoneField( const utf8* pID, string& inoutText, vector<hashed_string>& inoutListBone );
+        [[nodiscard]] bool drawChainBoneField( const utf8* pID, string& inoutText, const vector<hashed_string>& listCurrentBone, vector<hashed_string>& outListBone );
         void               drawTargetPoseRows();
         void               drawBonePairRows();
         void               drawInspection();
@@ -466,7 +466,7 @@ namespace sw::editor
         }
     }
 
-    bool RetargetPanel::drawChainBoneField( const utf8* pID, string& inoutText, vector<hashed_string>& inoutListBone )
+    bool RetargetPanel::drawChainBoneField( const utf8* pID, string& inoutText, const vector<hashed_string>& listCurrentBone, vector<hashed_string>& outListBone )
     {
         (void)EditorWidgets::drawTextField( pID, inoutText, EditorWidth::fill() );
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
@@ -478,23 +478,35 @@ namespace sw::editor
         {
             // 본 목록이 빈 사슬은 다시 읽을 때 오류다 — 되돌리기가 그 글로 돌아오면 프로필이 비어 버린다. 사슬을 지우는 길은 Remove 다.
             _status   = SW_LOCKEY( "EdPlugin", "RetargetChainNeedsBones" );
-            inoutText = RetargetProfileEdit::joinNames( inoutListBone );
+            inoutText = RetargetProfileEdit::joinNames( listCurrentBone );
             return false;
         }
-        inoutListBone = std::move( listBone );
+        outListBone = std::move( listBone );
         return true;
     }
 
     void RetargetPanel::drawChainRows()
     {
-        vector<RetargetChain> listChain   = _model.getProfile().getChains(); // 사본을 고쳐 바뀌었을 때 넣는다
-        uint32                removeIndex = constant::invalid_index::kUint32;
-        bool                  bChanged    = false;
-        for ( uint32 chainIndex = 0; chainIndex < static_cast<uint32>( listChain.size() ) && chainIndex < _listChainText.size(); ++chainIndex )
+        // 프로필의 표를 그대로 읽어 그리고, 고치는 순간에만 사본을 만든다(그리기마다 모든 사슬의 본 목록을 복사하지 않는다).
+        const vector<RetargetChain>& listShown = _model.getProfile().getChains();
+        vector<RetargetChain>        listEdit;
+        bool                         bEditing = false;
+        const auto                   editList = [&]() -> vector<RetargetChain>&
         {
-            RetargetChain&      chain = listChain[chainIndex];
-            ChainText&          text  = _listChainText[chainIndex];
-            const EditorIDScope idScope( static_cast<int32>( chainIndex ) );
+            if ( bEditing == false )
+            {
+                listEdit = listShown;
+                bEditing = true;
+            }
+            return listEdit;
+        };
+        uint32 removeIndex = constant::invalid_index::kUint32;
+        bool   bChanged    = false;
+        for ( uint32 chainIndex = 0; chainIndex < static_cast<uint32>( listShown.size() ) && chainIndex < _listChainText.size(); ++chainIndex )
+        {
+            const RetargetChain& chain = listShown[chainIndex];
+            ChainText&           text  = _listChainText[chainIndex];
+            const EditorIDScope  idScope( static_cast<int32>( chainIndex ) );
             ImGui::SeparatorText( chain._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
             (void)EditorWidgets::drawTextField( "##ChainName", text._name, EditorWidth::fill() );
@@ -502,7 +514,7 @@ namespace sw::editor
             {
                 // 빈 이름 · 겹친 이름은 다시 읽을 때 오류다 — 받지 않고 칸을 되돌린다.
                 const hashed_string newChainName( string_view( text._name ) );
-                if ( RetargetProfileEdit::renameChain( listChain, chainIndex, newChainName ) )
+                if ( RetargetProfileEdit::renameChain( editList(), chainIndex, newChainName ) )
                 {
                     bChanged = true;
                 }
@@ -512,19 +524,32 @@ namespace sw::editor
                     text._name = chain._name.c_str();
                 }
             }
+            vector<hashed_string> listParsedBone;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
-            bChanged = drawChainBoneField( "##SourceBones", text._source, chain._listSourceBone ) || bChanged;
+            if ( drawChainBoneField( "##SourceBones", text._source, chain._listSourceBone, listParsedBone ) )
+            {
+                editList()[chainIndex]._listSourceBone = std::move( listParsedBone );
+                bChanged                               = true;
+            }
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
-            bChanged = drawChainBoneField( "##TargetBones", text._target, chain._listTargetBone ) || bChanged;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &chain._bIKGoal } ) )
-                bChanged = true;
+            if ( drawChainBoneField( "##TargetBones", text._target, chain._listTargetBone, listParsedBone ) )
+            {
+                editList()[chainIndex]._listTargetBone = std::move( listParsedBone );
+                bChanged                               = true;
+            }
+            bool bIKGoal = chain._bIKGoal;
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
+            {
+                editList()[chainIndex]._bIKGoal = bIKGoal;
+                bChanged                        = true;
+            }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            VectorUtil::removeAt( listChain, removeIndex );
+            VectorUtil::removeAt( editList(), removeIndex );
             bChanged = true;
         }
 
@@ -540,12 +565,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( kBoneListHint );
         RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
-        const bool bNewChainValid = RetargetProfileEdit::makeChain( listChain, _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
+        const bool bNewChainValid = RetargetProfileEdit::makeChain( bEditing ? listEdit : listShown, _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNewChainValid == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
             {
-                listChain.push_back( std::move( newChain ) );
+                editList().push_back( std::move( newChain ) );
                 _newChainSource.clear();
                 _newChainTarget.clear();
                 bChanged = true;
@@ -554,24 +579,36 @@ namespace sw::editor
         EditorAutomationMarks::record( "retarget.addChain" );
         if ( bChanged )
         {
-            _model.setChains( std::move( listChain ) );
+            _model.setChains( std::move( listEdit ) );
             refreshAfterEdit();
         }
     }
 
     void RetargetPanel::drawTargetPoseRows()
     {
-        vector<RetargetPoseBone> listPose         = _model.getProfile().getTargetPose(); // 사본을 고쳐 바뀌었을 때 넣는다
-        uint32                   removeIndex      = constant::invalid_index::kUint32;
-        bool                     bChanged         = false;
-        bool                     bDragged         = false;
-        constexpr float32        kFieldColumns    = 31.0f; ///< 각도 칸의 글자 칸 수
-        constexpr float32        kBoneNameColumns = 28.0f; ///< 뼈 이름 열의 글자 칸 수
-        const float32            fieldWidth       = EditorChrome::measureColumns( kFieldColumns );
-        for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listPose.size() ); ++poseIndex )
+        // 프로필의 표를 그대로 읽어 그리고, 고치는 순간에만 사본을 만든다(그리기마다 표를 복사하지 않는다).
+        const vector<RetargetPoseBone>& listShown = _model.getProfile().getTargetPose();
+        vector<RetargetPoseBone>        listEdit;
+        bool                            bEditing = false;
+        const auto                      editList = [&]() -> vector<RetargetPoseBone>&
         {
-            RetargetPoseBone&   poseBone = listPose[poseIndex];
-            const EditorIDScope idScope( static_cast<int32>( poseIndex ) );
+            if ( bEditing == false )
+            {
+                listEdit = listShown;
+                bEditing = true;
+            }
+            return listEdit;
+        };
+        uint32            removeIndex      = constant::invalid_index::kUint32;
+        bool              bChanged         = false;
+        bool              bDragged         = false;
+        constexpr float32 kFieldColumns    = 31.0f; ///< 각도 칸의 글자 칸 수
+        constexpr float32 kBoneNameColumns = 28.0f; ///< 뼈 이름 열의 글자 칸 수
+        const float32     fieldWidth       = EditorChrome::measureColumns( kFieldColumns );
+        for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listShown.size() ); ++poseIndex )
+        {
+            const RetargetPoseBone& poseBone = listShown[poseIndex];
+            const EditorIDScope     idScope( static_cast<int32>( poseIndex ) );
             ImGui::Text( "%s", poseBone._bone.c_str() );
             ImGui::SameLine( EditorChrome::measureColumns( kBoneNameColumns ) );
             const float3 degrees      = poseBone._rotation.degrees();
@@ -579,8 +616,8 @@ namespace sw::editor
             EditorWidth::measured( fieldWidth ).applyToNextItem();
             if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), arrDegree, kPoseDragSpeed, -kPoseDegreeLimit, kPoseDegreeLimit, "%.1f" ) )
             {
-                poseBone._rotation = EulerAngles::fromDegrees( float3{ arrDegree[0], arrDegree[1], arrDegree[2] } );
-                bDragged           = true; // 끄는 동안 미리보기가 바로 바뀐다 — 되돌리기 단계는 놓을 때 한 번
+                editList()[poseIndex]._rotation = EulerAngles::fromDegrees( float3{ arrDegree[0], arrDegree[1], arrDegree[2] } );
+                bDragged                        = true; // 끄는 동안 미리보기가 바로 바뀐다 — 되돌리기 단계는 놓을 때 한 번
             }
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 bChanged = true;
@@ -590,7 +627,7 @@ namespace sw::editor
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            VectorUtil::removeAt( listPose, removeIndex );
+            VectorUtil::removeAt( editList(), removeIndex );
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 21.0f );
@@ -598,12 +635,12 @@ namespace sw::editor
         EditorAutomationMarks::record( "retarget.targetPose.newBone" );
         ImGui::SameLine();
         const hashed_string newBone( _newPoseBone.c_str() );
-        const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEdit::canAddPoseBone( listPose, newBone ); // 대상 스켈레톤에 있는 본만 받는다
+        const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEdit::canAddPoseBone( bEditing ? listEdit : listShown, newBone ); // 대상 스켈레톤에 있는 본만 받는다
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBoneUsable == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
             {
-                listPose.push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
+                editList().push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
                 bChanged = true;
             }
         }
@@ -612,7 +649,7 @@ namespace sw::editor
         // 끄는 값도 프로필에 넣는다 — 사본만 고치면 다음 프레임이 프로필에서 다시 복사해 끌기가 사라지고 미리보기도 앞 값을 그린다. 되돌리기 단계는 놓을 때 한 번(기준 글은 끌기 전 그대로다).
         // 끄는 동안의 알림은 상호작용 구간 하나로 묶인다 — 되돌리기 한 단계는 놓을 때다(모델이 알린다)
         if ( bChanged || bDragged )
-            _model.setTargetPose( std::move( listPose ) );
+            _model.setTargetPose( std::move( editList() ) ); // 놓은 프레임은 값이 그대로여도 모델이 상호작용 구간을 닫으려 부른다
         if ( bChanged )
             refreshAfterEdit();
         else if ( bDragged )
@@ -621,19 +658,31 @@ namespace sw::editor
 
     void RetargetPanel::drawBonePairRows()
     {
-        vector<RetargetBonePair> listPair    = _model.getProfile().getBonePairs(); // 사본을 고쳐 바뀌었을 때 넣는다
-        uint32                   removeIndex = constant::invalid_index::kUint32;
-        for ( uint32 pairIndex = 0; pairIndex < static_cast<uint32>( listPair.size() ); ++pairIndex )
+        // 프로필의 표를 그대로 읽어 그리고, 고치는 순간에만 사본을 만든다(뼈 대응표는 본 수만큼 길 수 있어 그리기마다 복사하지 않는다).
+        const vector<RetargetBonePair>& listShown = _model.getProfile().getBonePairs();
+        vector<RetargetBonePair>        listEdit;
+        bool                            bEditing = false;
+        const auto                      editList = [&]() -> vector<RetargetBonePair>&
+        {
+            if ( bEditing == false )
+            {
+                listEdit = listShown;
+                bEditing = true;
+            }
+            return listEdit;
+        };
+        uint32 removeIndex = constant::invalid_index::kUint32;
+        for ( uint32 pairIndex = 0; pairIndex < static_cast<uint32>( listShown.size() ); ++pairIndex )
         {
             const EditorIDScope idScope( static_cast<int32>( pairIndex ) );
-            ImGui::Text( "%s -> %s", listPair[pairIndex]._source.c_str(), listPair[pairIndex]._target.c_str() );
+            ImGui::Text( "%s -> %s", listShown[pairIndex]._source.c_str(), listShown[pairIndex]._target.c_str() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = pairIndex;
         }
         bool bChanged = false;
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            VectorUtil::removeAt( listPair, removeIndex );
+            VectorUtil::removeAt( editList(), removeIndex );
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 19.0f );
@@ -645,19 +694,19 @@ namespace sw::editor
         const hashed_string newSource( _newPairSource.c_str() );
         const hashed_string newTarget( _newPairTarget.c_str() );
         // 두 스켈레톤에 있는 본만 받는다. 없는 이름을 적어 두면 프로필이 묶이지 않아 저장되지 않는다.
-        const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEdit::canAddBonePair( listPair, newSource, newTarget );
+        const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEdit::canAddBonePair( bEditing ? listEdit : listShown, newSource, newTarget );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPairUsable == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
             {
-                listPair.push_back( RetargetBonePair{ newSource, newTarget } );
+                editList().push_back( RetargetBonePair{ newSource, newTarget } );
                 bChanged = true;
             }
         }
         EditorAutomationMarks::record( "retarget.addPair" );
         if ( bChanged )
         {
-            _model.setBonePairs( std::move( listPair ) );
+            _model.setBonePairs( std::move( listEdit ) );
             refreshAfterEdit();
         }
     }

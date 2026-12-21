@@ -182,7 +182,32 @@ namespace sw
 
     bool CharacterSurfaceState::addRegionValue( uint32 region, const hashed_string& channel, float32 amount )
     {
-        return setRegionValue( region, channel, getRegionValue( region, channel ) + amount );
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( channelIndex.has_value() == false || region >= _regionCount )
+            return false;
+        addToSlot( region, *channelIndex, amount );
+        return true;
+    }
+
+    bool CharacterSurfaceState::addAllRegionsValue( const hashed_string& channel, float32 amount )
+    {
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( channelIndex.has_value() == false )
+            return false;
+        for ( uint32 region = 0; region < _regionCount; ++region )
+        {
+            addToSlot( region, *channelIndex, amount );
+        }
+        return true;
+    }
+
+    void CharacterSurfaceState::addToSlot( uint32 region, size_t channelIndex, float32 amount )
+    {
+        float32&      slot    = _listRegionValue[region * _listChannel.size() + channelIndex];
+        const float32 clamped = MathUtil::clamp( slot + amount, 0.0f, _listChannel[channelIndex]._maxValue );
+        if ( slot != clamped )
+            ++_revision;
+        slot = clamped;
     }
 
     float32 CharacterSurfaceState::getRegionValue( uint32 region, const hashed_string& channel ) const
@@ -284,10 +309,13 @@ namespace sw
 
     float32 CharacterSurfaceState::computeMaxValue( const hashed_string& channel ) const
     {
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( channelIndex.has_value() == false )
+            return 0.0f;
         float32 maxValue = 0.0f;
         for ( uint32 region = 0; region < _regionCount; ++region )
         {
-            maxValue = MathUtil::max( maxValue, getRegionValue( region, channel ) );
+            maxValue = MathUtil::max( maxValue, _listRegionValue[region * _listChannel.size() + *channelIndex] );
         }
         return maxValue;
     }

@@ -86,19 +86,18 @@ namespace sw
 
             /** @brief @p component 의 몸(@p listShape)을 아래로 @p distance 쓸어 받쳐 줄 충돌(위를 보는 면)이 닿으면 true 입니다. */
             [[nodiscard]] static bool hasFloorBelow( const PhysicsComponent& component, const vector<PhysicsShapeDesc3D>& listShape, const float3& position, const quaternion& rotation,
-                                                     const IPhysicsScene3D& scene, uint32 layerMask, float32 distance )
+                                                     const IPhysicsScene3D& scene, uint32 layerMask, float32 distance, vector<PhysicsCastHit3D>& inoutListHit )
             {
                 PhysicsQueryFilter filter{};
                 filter._ignoreUserData = component.getOwner() != nullptr ? component.getOwner()->getObjectID() : 0; // 제 몸(바디 · 히트 박스)은 바닥이 아니다
                 filter._layerMask      = layerMask;
-                vector<PhysicsCastHit3D> listHit;
                 for ( PhysicsShapeDesc3D shape : listShape )
                 {
                     shrinkForFloorSweep( shape );
-                    listHit.clear();
+                    inoutListHit.clear();
                     // 처음 닿는 것 하나가 아니라 바디마다 본다 — 옆 벽에 먼저 닿아도 그 아래 바닥을 찾는다.
-                    (void)scene.shapeCastAll( shape, position, rotation, float3{ 0.0f, -1.0f, 0.0f }, distance + kFloorSweepSkin, filter, listHit );
-                    for ( const PhysicsCastHit3D& hit : listHit )
+                    (void)scene.shapeCastAll( shape, position, rotation, float3{ 0.0f, -1.0f, 0.0f }, distance + kFloorSweepSkin, filter, inoutListHit );
+                    for ( const PhysicsCastHit3D& hit : inoutListHit )
                     {
                         if ( hit._normal._y >= kFloorSupportMinNormalY )
                             return true;
@@ -201,6 +200,8 @@ namespace sw
         , _listCollider2D{}
         , _listMovedCollider2D{}
         , _listSweptOverlap2D{}
+        , _listCastScratch3D{}
+        , _listCastScratch2D{}
         , _pScene3D{}
         , _pScene2D{}
         , _stepTimer{}
@@ -323,7 +324,7 @@ namespace sw
                     listShape.clear();
                     pComponent->collectStreamingFloorShapes( bodyScale, listShape );
                     bSupported = ScenePhysicsInternal::hasFloorBelow( *pComponent, listShape, bodyPosition, bodyRotation, *pQuery, pSettings->makeGroundQueryLayerMask(),
-                                                                      pSettings->_streamingFloorProbeDistance );
+                                                                      pSettings->_streamingFloorProbeDistance, _listCastScratch3D );
                 }
             }
             pComponent->_bStreamingHeld = bCandidate && bSupported == false;

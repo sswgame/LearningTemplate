@@ -192,15 +192,19 @@ namespace sw
 
     void SequenceReplicationServer::sendNewPlays()
     {
+        size_t seenCursor = 0; // 트리거는 레지스트리 순서로 쌓이므로 앞 항목의 다음 칸부터 본다 — 갱신마다 트리거 수의 제곱을 훑지 않는다
         for ( SequenceTriggerComponent* pTrigger : _pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {
             const TComponentHandle<SequenceTriggerComponent> handle( pTrigger );
-            SeenTrigger*                                     pSeen = VectorUtil::findBy<&SeenTrigger::_trigger>( _listSeenTrigger, handle );
+            SeenTrigger*                                     pSeen = seenCursor < _listSeenTrigger.size() && _listSeenTrigger[seenCursor]._trigger == handle
+                                                                       ? &_listSeenTrigger[seenCursor]
+                                                                       : VectorUtil::findBy<&SeenTrigger::_trigger>( _listSeenTrigger, handle );
             if ( pSeen == nullptr )
             {
                 _listSeenTrigger.push_back( SeenTrigger{ handle, 0 } ); // 시작 뒤에 생긴 트리거(스트리밍 셀) — 0 부터 센다
                 pSeen = &_listSeenTrigger.back();
             }
+            seenCursor = static_cast<size_t>( pSeen - _listSeenTrigger.data() ) + 1;
             if ( pTrigger->getActivationCount() == pSeen->_activationCount )
                 continue;
             // 한 갱신 사이에 여러 플레이어가 들어올 수 있다 — 본 번호 뒤의 재생을 모두 보낸다(이미 거둔 재생은 끝난 것이라 보낼 것이 없다).

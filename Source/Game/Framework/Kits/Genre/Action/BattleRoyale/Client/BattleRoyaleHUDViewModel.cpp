@@ -13,7 +13,7 @@ namespace sw
 
     void BattleRoyaleHUDViewModel::setWeapon( string_view name, int32 magazine, int32 spareAmmo )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _weaponName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _weaponName, name );
         (void)SW_SET_VIEW_MODEL_FIELD( _magazine, magazine );
         (void)SW_SET_VIEW_MODEL_FIELD( _spareAmmo, spareAmmo );
     }

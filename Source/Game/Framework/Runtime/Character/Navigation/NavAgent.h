@@ -94,8 +94,9 @@ namespace sw
          * @details 첫 점(지금 칸 가운데)은 빼고, 닿았으면 끝점은 칸 가운데가 아니라 실제 목표다. 갈 수 없으면(`NoPath` · `InvalidStart`) @p outListPoint 는 비어 있다.
          */
         static GridPathResult planPath( const NavGrid& grid, GridPathfinder& pathfinder, const float3& from, const float3& target, vector<float3>& outListPoint );
-        /** @brief 이미 구한 월드 경로를 따라갑니다. */
+        /** @brief 이미 구한 월드 경로를 따라갑니다. 오른값은 옮겨 받아 점 목록을 다시 할당하지 않습니다. */
         void followPath( const vector<float3>& listPoint );
+        void followPath( vector<float3>&& listPoint );
         /** @brief 흐름장을 따라 @p target(흐름장의 목적지 근처)까지 갑니다. */
         void followFlowField( const FlowField* pFlowField, const float3& target );
         void stop();
@@ -114,7 +115,9 @@ namespace sw
 
     private:
         /** @brief 가까이 간 중간 경로점을 넘깁니다. `computeDesiredVelocity` 앞에 부릅니다. */
-        void   advanceWaypointIndex();
+        void advanceWaypointIndex();
+        /** @brief `_listPathPoint` 를 채운 뒤 그 경로를 따르는 상태로 바꿉니다. */
+        void   beginFollowingPath();
         float3 computeDesiredVelocity( const NavGrid& grid ) const;
         void   moveWithCollision( const NavGrid& grid, const float3& delta );
 

@@ -340,8 +340,9 @@ namespace sw
                     missingReply.appendFormat( "surface.probe: %#", found.error() );
                     return DevCommandFailure::make( missingReply.view() );
                 }
-                SurfaceSample sample;
-                if ( GroundSurfaceComponent::sampleUnder( **found, length, sample ) == false )
+                const SharedAssetRef<SurfaceKindTable> table = SurfaceKindTable::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
+                SurfaceSample                          sample;
+                if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> missingReply;
                     missingReply.appendFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );

@@ -109,13 +109,20 @@ namespace sw
         PROPERTY( Transient )
         int2 _cursor;
         PROPERTY( Transient )
-        vector<int2> _listThreat; ///< 커서 밑 유닛의 위협 범위(`showField` 가 프레임마다 다시 모은다)
+        vector<int2> _listThreat; ///< 커서 밑 유닛의 위협 범위(전장 개정 · 커서 밑 유닛이 바뀔 때만 `showField` 가 다시 모은다)
+        PROPERTY( Transient )
+        vector<uint8> _listThreatMark; ///< 칸마다 위협 범위 안인지(`_listThreat` 와 함께 다시 칠한다)
+        PROPERTY( Transient )
+        optional<int32> _threatUnit; ///<`_listThreat` 를 모은 유닛
+        PROPERTY( Transient )
+        uint32 _threatRevision{ 0 }; ///< `_listThreat` 를 모은 때의 `SRPGBattlefield::getRevision`
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeY;
         PROPERTY( Transient )
         uint8                  _bCursorPlaced : 1; ///< 판이 열린 뒤 커서를 첫 아군 칸에 놓았다
-        [[maybe_unused]] uint8 _reserved      : 7;
+        uint8                  _bThreatFresh  : 1; ///< `_listThreat` 가 `_threatUnit` · `_threatRevision` 의 결과다(판이 열리면 꺼진다)
+        [[maybe_unused]] uint8 _reserved      : 6;
     };
 } // namespace sw

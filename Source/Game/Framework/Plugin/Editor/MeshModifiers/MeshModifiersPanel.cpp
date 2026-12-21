@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -63,14 +64,15 @@ namespace sw::editor
                 return column < static_cast<uint32>( sizeof( kArrName ) / sizeof( kArrName[0] ) ) ? kArrName[column] : "";
             }
 
-            /** @brief 단위가 있으면 "%.3f deg" 처럼 값 서식 뒤에 붙입니다. 단위 글의 '%' 는 쓰지 않습니다(영문 단위 이름만). */
-            static string makeFormat( const utf8* pBaseFormat, const utf8* pUnit )
+            /** @brief 단위가 있으면 "%.3f deg" 처럼 값 서식 뒤에 붙입니다. 단위 글의 '%' 는 쓰지 않습니다(영문 단위 이름만). 그리기마다 매개변수마다 부르므로 힙 글을 만들지 않는다. */
+            static fixed_string<constant::buffer::kMax64> makeFormat( const utf8* pBaseFormat, const utf8* pUnit )
             {
-                StringBuilder<constant::buffer::kMax64> format;
-                format.append( pBaseFormat );
+                fixed_string<constant::buffer::kMax64> format;
                 if ( pUnit != nullptr && pUnit[0] != '\0' )
-                    format.appendFormat( " %#", pUnit );
-                return format.toString();
+                    format.assignFormatTruncated( "%# %#", pBaseFormat, pUnit );
+                else
+                    format.assignFormatTruncated( "%#", pBaseFormat );
+                return format;
             }
 
             /** @brief 자동화가 켜졌을 때만 `<접두>.<꼬리>` 키를 만들어 직전 위젯을 기록합니다(키 글 만드는 비용을 평소에는 내지 않는다). */
@@ -541,14 +543,14 @@ namespace sw::editor
     void MeshModifiersPanel::drawParams( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
     {
         const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
-        vector<string>                      listGroup;
+        vector<string_view>                 listGroup;
         MeshModifierParamEdit::makeGroupOrder( listDef, listGroup );
-        for ( const string& group : listGroup )
+        for ( const string_view group : listGroup )
         {
             // 구역 없는 매개변수는 머리 없이 맨 위에 둔다(구역을 하나도 선언하지 않은 모디파이어는 예전 모양 그대로다)
             if ( group.empty() == false )
             {
-                const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, group.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, group.data(), EditorTreeNodeFlags::DefaultOpen } ); // 정적 글이라 끝이 '\0' 이다
                 if ( section.isOpen() == false )
                     continue;
             }
@@ -570,8 +572,8 @@ namespace sw::editor
         {
             case MeshModifierParamKind::Float:
             {
-                float32      value  = modifier.getFloat( paramIndex );
-                const string format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
+                float32    value  = modifier.getFloat( paramIndex );
+                const auto format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._range._max - def._range._min ) * 0.001f, 0.0001f ), def._range._min, def._range._max,
                                                format.c_str() ) )
@@ -587,8 +589,8 @@ namespace sw::editor
             }
             case MeshModifierParamKind::Int:
             {
-                int32        value  = modifier.getInt( paramIndex );
-                const string format = MeshModifiersPanelInternal::makeFormat( "%d", def._pUnit );
+                int32      value  = modifier.getInt( paramIndex );
+                const auto format = MeshModifiersPanelInternal::makeFormat( "%d", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, 0.1f, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ), format.c_str() ) )
                 {
@@ -632,8 +634,8 @@ namespace sw::editor
             }
             case MeshModifierParamKind::Vector3:
             {
-                float3       value  = modifier.getVector3( paramIndex );
-                const string format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
+                float3     value  = modifier.getVector3( paramIndex );
+                const auto format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), &value._x, 0.01f, def._range._min, def._range._max, format.c_str() ) )
                 {
@@ -852,26 +854,26 @@ namespace sw::editor
             ImGui::TextDisabled( "(%s)", def._pHint );
         }
 
-        vector<float32>           listNumber  = modifier.getNumberList( paramIndex );
-        const uint32              stride      = MathUtil::max<uint32>( def._stride, 1 );
-        const bool                bHasColumns = MeshModifierParamEdit::isColumnLayoutValid( def );
-        const uint32              columnCount = bHasColumns ? def._columnCount : stride;
-        const size_t              rowCount    = MeshModifierParamEdit::getRowCount( listNumber, stride );
-        bool                      bChanged    = false;
-        MeshModifierListAction    rowAction{};
-        const ImGuiTableFlags     tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        vector<EditorTableColumn> listTableColumn;
-        listTableColumn.reserve( columnCount + 2 );
-        listTableColumn.push_back( EditorTableColumn{ "#", ImGuiTableColumnFlags_WidthFixed } );
-        for ( uint32 column = 0; column < columnCount; ++column )
-        {
-            const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
-            const bool  bWide       = bHasColumns && def._pColumn[column]._kind == MeshModifierListColumnKind::Vector3;
-            listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? 3.0f : 1.0f ) );
-        }
-        listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
+        vector<float32>        listNumber  = modifier.getNumberList( paramIndex );
+        const uint32           stride      = MathUtil::max<uint32>( def._stride, 1 );
+        const bool             bHasColumns = MeshModifierParamEdit::isColumnLayoutValid( def );
+        const uint32           columnCount = bHasColumns ? def._columnCount : stride;
+        const size_t           rowCount    = MeshModifierParamEdit::getRowCount( listNumber, stride );
+        bool                   bChanged    = false;
+        MeshModifierListAction rowAction{};
+        const ImGuiTableFlags  tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
         if ( rowCount > 0 )
         {
+            vector<EditorTableColumn> listTableColumn; // 행이 있을 때만 짓는다(빈 표는 그리기마다 할당하지 않는다)
+            listTableColumn.reserve( columnCount + 2 );
+            listTableColumn.push_back( EditorTableColumn{ "#", ImGuiTableColumnFlags_WidthFixed } );
+            for ( uint32 column = 0; column < columnCount; ++column )
+            {
+                const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
+                const bool  bWide       = bHasColumns && def._pColumn[column]._kind == MeshModifierListColumnKind::Vector3;
+                listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? 3.0f : 1.0f ) );
+            }
+            listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
             {
 

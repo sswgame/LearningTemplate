@@ -340,9 +340,9 @@ namespace sw
         if ( pHistory == nullptr )
             return;
         // 표본 번호는 렌더러 하나의 지터 위상이다(`FrameRenderState::_temporalJitter`). 늦게 생긴 뷰도 주 시점과 같은 표본을 쓰고, 사진 앞 정착이 기다리는 바퀴 처음과 맞는다.
-        const TransientAttachmentPool::Attachment target  = findTransientAttachment( output._attachment );
-        const float3                              sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
-        const float32                             divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
+        const TransientAttachmentPool::Attachment& target  = findTransientAttachment( output._attachment );
+        const float3                               sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
+        const float32                              divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
 
         const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
@@ -496,8 +496,8 @@ namespace sw
         const bool bTileBuffersRegistered = graphPass.isRegistered( ViewGraphResource::deferredTileArgs() ) && graphPass.isRegistered( ViewGraphResource::deferredTileList() );
         if ( bTileBuffersRegistered == false || pAlbedoInput == nullptr )
             return false;
-        const TransientAttachmentPool::Attachment albedo = activePool().find( pAlbedoInput->_attachment );
-        shadermath::DeferredTileRootConstants     constants{};
+        const TransientAttachmentPool::Attachment& albedo = activePool().find( pAlbedoInput->_attachment );
+        shadermath::DeferredTileRootConstants      constants{};
         constants._width     = view.scaleToRect( albedo, true );
         constants._height    = view.scaleToRect( albedo, false );
         constants._capacity  = view._deferredTileCapacity;
@@ -561,13 +561,14 @@ namespace sw
         };
         static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "compute implementation root constants exceed the root block" );
 
-        FramePassContext&                   context  = input._context;
-        const RenderGraphPassDesc&          passDesc = input._passDesc;
-        const hashed_string&                target   = input._declaredColor[0]._attachment;
-        ComputePipeline                     pipeline;
-        TransientAttachmentPool::Attachment output;
-        if ( tryFindComputeOutput( input, pipeline, output ) == false )
+        FramePassContext&                          context  = input._context;
+        const RenderGraphPassDesc&                 passDesc = input._passDesc;
+        const hashed_string&                       target   = input._declaredColor[0]._attachment;
+        ComputePipeline                            pipeline;
+        const TransientAttachmentPool::Attachment* pOutput = nullptr;
+        if ( tryFindComputeOutput( input, pipeline, pOutput ) == false )
             return;
+        const TransientAttachmentPool::Attachment& output = *pOutput;
         // 입력은 레벨 콜백이 셰이더 읽기로, 출력은 이 패스의 UAV 선언으로 RW 텍스처 상태로 옮겼다(`registerPassCallbacks`). 칸은 PSO 뒤에 건다.
         IRHIPassCommandList& cmd = *context._pCmd;
         cmd.setComputePipelineState( pipeline._pso );
@@ -579,8 +580,8 @@ namespace sw
         // 입력은 역할로 고른다(로드가 계약을 검사했다). 원본 · 깊이는 SRV 로 읽는다 — 깊이 형식은 RW 로 묶을 수 없다.
         for ( const RenderGraphPassDesc::ResolvedAttachment& resolved : passDesc._listResolvedInput )
         {
-            const TransientAttachmentPool::Attachment source = activePool().find( resolved._attachment );
-            const EngineTextureRole                   role   = resolved._role;
+            const TransientAttachmentPool::Attachment& source = activePool().find( resolved._attachment );
+            const EngineTextureRole                    role   = resolved._role;
             if ( source._srv == kInvalidDescriptorIndex )
                 continue;
             if ( role == EngineTextureRole::SourceColor )
@@ -631,13 +632,14 @@ namespace sw
             uint32 _width{ 0 };
             uint32 _height{ 0 };
         };
-        FramePassContext&                   context  = input._context;
-        const RenderGraphPassDesc&          passDesc = input._passDesc;
-        const hashed_string&                target   = input._declaredColor[0]._attachment;
-        ComputePipeline                     pipeline;
-        TransientAttachmentPool::Attachment output;
-        if ( tryFindComputeOutput( input, pipeline, output ) == false )
+        FramePassContext&                          context  = input._context;
+        const RenderGraphPassDesc&                 passDesc = input._passDesc;
+        const hashed_string&                       target   = input._declaredColor[0]._attachment;
+        ComputePipeline                            pipeline;
+        const TransientAttachmentPool::Attachment* pOutput = nullptr;
+        if ( tryFindComputeOutput( input, pipeline, pOutput ) == false )
             return;
+        const TransientAttachmentPool::Attachment& output = *pOutput;
         if ( passDesc._inputBinding == RenderPassInputBinding::Name )
         {
             executeNamedComputePass( input, pipeline, output );
@@ -661,8 +663,8 @@ namespace sw
         constants._outputIndex = context._pCmd->bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav );
         for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
         {
-            const TransientAttachmentPool::Attachment source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
-            constants._arrInputIndex[inputIndex]             = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], source._uav );
+            const TransientAttachmentPool::Attachment& source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
+            constants._arrInputIndex[inputIndex]              = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], source._uav );
         }
         context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
@@ -670,11 +672,11 @@ namespace sw
         (void)markAttachmentCleared( target );
     }
 
-    bool FrameRecorder::tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, TransientAttachmentPool::Attachment& outOutput )
+    bool FrameRecorder::tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput )
     {
         outPipeline = _psoManager.findPipelineComputePSO( input._passDesc._name );
-        outOutput   = activePool().find( input._declaredColor[0]._attachment );
-        if ( outPipeline.isValid() && outOutput._uav != kInvalidDescriptorIndex )
+        outOutput   = &activePool().find( input._declaredColor[0]._attachment );
+        if ( outPipeline.isValid() && outOutput->_uav != kInvalidDescriptorIndex )
             return true;
         SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassNotReady", "Compute pass '%#' has no PSO or no RW output - it does not run", input._passDesc._name );
         return false;
@@ -726,7 +728,7 @@ namespace sw
         }
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
         {
-            const TransientAttachmentPool::Attachment source = activePool().find( sourceInput._attachment );
+            const TransientAttachmentPool::Attachment& source = activePool().find( sourceInput._attachment );
             pushNamed( source._texture != nullptr, source._srv );
         }
         for ( const RenderPassValue& value : passDesc._listValue )
@@ -769,7 +771,7 @@ namespace sw
         };
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
         {
-            const TransientAttachmentPool::Attachment source = findTransientAttachment( sourceInput._attachment );
+            const TransientAttachmentPool::Attachment& source = findTransientAttachment( sourceInput._attachment );
             bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
         }
         if ( target._historyResource.empty() == false )
@@ -1055,8 +1057,7 @@ namespace sw
         // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
         const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::FogVolume );
-        const TransientAttachmentPool::Attachment      volume       = pVolumeInput != nullptr ? findTransientAttachment( pVolumeInput->_attachment ) : TransientAttachmentPool::Attachment{};
-        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && volume._texture != nullptr;
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && findTransient( pVolumeInput->_attachment ) != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeParams ), volumeParams );

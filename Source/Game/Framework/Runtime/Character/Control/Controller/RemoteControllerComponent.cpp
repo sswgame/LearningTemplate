@@ -105,8 +105,8 @@ namespace sw
                 _lastIntent     = merged;
                 _bHasLastIntent = true;
                 merged.appendTriggers( triggers );
-                outIntent = merged;
                 setControlRotation( merged._controlYaw, merged._controlPitch );
+                outIntent = std::move( merged ); // 발동 목록 사본을 한 번 줄인다(원격 조종자마다 프레임마다)
                 return;
             }
         }

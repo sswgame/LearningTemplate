@@ -17,6 +17,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
@@ -108,8 +110,9 @@ namespace sw
         PROPERTY( Transient )
         vector<ContactRecord> _listCollision; ///< 지난 갱신 뒤 강체 접촉 사건이 적은 것
         PROPERTY( Transient )
-        vector<ContactRecord> _listContactScratch;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
-        Subscription          _collisionSubscription; ///< 막는 접촉 시작 구독(`recordCollision`)
-        Subscription          _staySubscription;      ///< 막는 접촉 유지 구독(`receiveCollisionStay`)
+        vector<ContactRecord>            _listContactScratch;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
+        SharedAssetRef<SurfaceKindTable> _surfaceKinds;          ///< 기본 표면 종류 표(처음 갱신에서 한 번 받는다 — 프레임마다 경로를 찾지 않는다)
+        Subscription                     _collisionSubscription; ///< 막는 접촉 시작 구독(`recordCollision`)
+        Subscription                     _staySubscription;      ///< 막는 접촉 유지 구독(`receiveCollisionStay`)
     };
 } // namespace sw

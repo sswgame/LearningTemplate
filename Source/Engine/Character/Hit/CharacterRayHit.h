@@ -12,6 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
@@ -20,6 +21,16 @@ namespace sw
 
     class GameObject;
     class GameObjectManager;
+
+    /**
+     * @brief `CharacterRayHit::sweepAll` 가 물리 질의(`raycastAll` · `shapeCastAll`)의 결과를 받는 그릇입니다.
+     * @details 호출마다 지역 벡터를 만들면 닿음이 있을 때마다 할당한다. 틱마다 부르는 쪽(근접 판정)은 이것을 멤버로 쥐고 넘겨 용량을 잇는다. `sweepAll` 이 쓰기 전에 지우므로 호출자는 지우지 않는다.
+     */
+    struct CharacterSweepScratch
+    {
+        vector<PhysicsCastHit3D> _listCast3D{};
+        vector<PhysicsCastHit2D> _listCast2D{};
+    };
 
     /** @brief 광선이 처음 맞은 것입니다. 2D 면 Z = 0 입니다. */
     struct SW_API CharacterRayHit
@@ -57,9 +68,10 @@ namespace sw
          * @brief @p from 에서 @p to 까지 구(2D 는 원, @p radius 가 0 이면 광선)를 쓸어 닿은 바디를 모두 @p outListHit 끝에 붙이고 그 수를 반환합니다.
          * @details 바디마다 가장 가까운 닿음 하나이고 가까운 순서다. 출발점에서 이미 겹친 바디도 들어온다(`shapeCastAll`). 근접 판정(`MeleeHit`)이
          *          칼날 한 토막에 걸린 것을 모두 찾는 데 쓴다 — 처음 닿은 것에서 멈추면 이미 맞힌 오브젝트가 뒤의 표적을 가린다. 길이가 거의 0 이거나 씬이 없으면 0 입니다.
+         *          물리 질의 결과는 @p inoutScratch 에 받는다(호출마다 새로 할당하지 않는다).
          */
         static uint32 sweepAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, uint32 layerMask, uint64 ignoreObjectID, bool bIs2D,
-                                vector<CharacterRayHit>& outListHit );
+                                CharacterSweepScratch& inoutScratch, vector<CharacterRayHit>& outListHit );
         /**
          * @brief 맞은 바디의 히트 존을 @p inoutHit 에 채웁니다(`_zone`, `_damageMultiplier`, `_bodyIndex`). 존이 없으면 이름은 비고 배율은 1 입니다.
          * @details 래그돌과 히트박스(`RagdollComponent`, 물리 에셋 바디의 `_hitZone`)가 먼저이고, 다음은 그 바디를 가진 강체 컴포넌트의 `_hitZone` 이다.

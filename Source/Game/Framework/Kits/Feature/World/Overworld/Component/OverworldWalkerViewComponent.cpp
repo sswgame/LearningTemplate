@@ -34,6 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 디렉터(PrePhysics)가 이 프레임의 걸음을 끝낸 뒤에 읽는다.
+        static constexpr int32     kNoPlayingKey{ -1 };                ///< 아직 튼 애니메이션이 없다
 
         OverworldWalkerViewComponent();
         ~OverworldWalkerViewComponent() override = default;
@@ -48,18 +49,18 @@ namespace sw
         float32 _depthPerUnitY{ 0.01f };
 
         PROPERTY( Transient )
-        string _playingAnimation; ///< 마지막으로 튼 애니메이션 이름(같으면 다시 틀지 않는다)
+        int32 _playingKey; ///< 마지막으로 튼 애니메이션의 `방향 * 2 + 걷는 중`(같으면 다시 틀지 않는다). `kNoPlayingKey` 면 아직 튼 것이 없다
     };
 
     OverworldWalkerViewComponent::OverworldWalkerViewComponent()
-        : _playingAnimation{}
+        : _playingKey{ kNoPlayingKey }
     {
     }
 
     void OverworldWalkerViewComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _playingAnimation.clear();
+        _playingKey = kNoPlayingKey;
     }
 
     void OverworldWalkerViewComponent::onTick( TickContext& context )
@@ -78,13 +79,17 @@ namespace sw
         SpriteAnimatorComponent* pAnimator = pOwner->getComponent<SpriteAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
-        // 애니메이션 이름은 `walk_` · `idle_` 뒤에 방향의 열거자 이름이다(`walk_Down`).
-        string animation = pGameMode->isHeroWalking() ? "walk_" : "idle_";
-        animation += getEnumName( pGameMode->getHeroFacing() );
-        if ( animation == _playingAnimation )
+        // 걷는 중 · 방향이 같으면 프레임마다 이름을 짓고 비교하지 않는다.
+        const bool            bWalking   = pGameMode->isHeroWalking();
+        const FacingDirection facing     = pGameMode->getHeroFacing();
+        const int32           playingKey = static_cast<int32>( facing ) * 2 + ( bWalking ? 1 : 0 );
+        if ( playingKey == _playingKey )
             return;
+        // 애니메이션 이름은 `walk_` · `idle_` 뒤에 방향의 열거자 이름이다(`walk_Down`).
+        string animation = bWalking ? "walk_" : "idle_";
+        animation += getEnumName( facing );
         pAnimator->play( animation );
-        _playingAnimation = std::move( animation );
+        _playingKey = playingKey;
     }
 } // namespace sw
 

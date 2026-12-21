@@ -139,9 +139,14 @@ namespace sw
         _targetCenter = AbsolutePosition{
             float3{ static_cast<float32>( block._x ) + 0.5f, static_cast<float32>( block._y ) + 0.5f, static_cast<float32>( block._z ) + 0.5f }
         };
-        _bTargeted = bHasTarget ? SW_TRUE : SW_FALSE;
-        context.deferPostTickOnComponent( *this, []( VoxelHighlightComponent& highlight, GameObjectManager& manager )
-        { highlight.showOutline( manager ); } );
+        const bool bWasTargeted = _bTargeted == SW_TRUE;
+        _bTargeted              = bHasTarget ? SW_TRUE : SW_FALSE;
+        // 겨눈 블록이 없던 틱이 이어지면 테두리는 이미 꺼져 있다 — 틱 뒤 일을 잡지 않는다.
+        if ( bHasTarget || bWasTargeted )
+        {
+            context.deferPostTickOnComponent( *this, []( VoxelHighlightComponent& highlight, GameObjectManager& manager )
+            { highlight.showOutline( manager ); } );
+        }
         if ( bHasTarget == false )
             return;
         pMesh->setZeroOriginPosition( _targetCenter._value );

@@ -69,16 +69,13 @@ namespace sw
         }
     }
 
-    const SurfaceReactionDef* SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID )
+    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceKindTable& table, float32 yaw, uint64 ownerObjectID )
     {
         SW_ASSERT( sample._pKind != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
-        const SurfaceKindDef&                    kind   = *sample._pKind;
-        const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
-        if ( pTable == nullptr )
-            return nullptr;                            // 표를 읽지 못한 까닭은 findDefault 가 남겼다
+        const SurfaceKindDef&           kind = *sample._pKind;
         static const SurfaceReactionDef kNoReaction{}; // 맞는 줄이 없는 발걸음 — 세기만 오르고 아무것도 내지 않는다
         static const TagContainer       kNoTags{};
-        const bool                      bGroundWet = sample._wetness >= pTable->_wetThreshold;
+        const bool                      bGroundWet = sample._wetness >= table._wetThreshold;
         const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags );
         const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
         const bool                      bWet       = step._bWet;
@@ -93,10 +90,10 @@ namespace sw
         if ( deform.getStampCount() != stampedBy )
             ++_placedCount;
         // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다.
-        updateWetFeet( *pTable, step, sample._wetness >= pTable->_wetThreshold, sample._point, yaw, ownerObjectID );
+        updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
         if ( build::kWithClientCode && step._sound.empty() == false )
             playSound( step._sound, sample._point ); // 소리는 들리는 것뿐이다
-        return &step;                                // 반응은 공유 캐시의 표 안에 있다 — 표는 표본(sample._pKind)이 함께 쥐므로 부르는 쪽이 표본을 쥔 동안 살아 있다
+        return step;                                 // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
     }
 
     const SurfaceFootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const

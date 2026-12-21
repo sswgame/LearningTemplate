@@ -73,7 +73,7 @@ namespace sw
                         ++skipped;
                         continue;
                     }
-                    pTrack->play( *pPawn, listIntent, bReturnWhenDone );
+                    pTrack->play( *pPawn, std::move( listIntent ), bReturnWhenDone );
                     ++started;
                 }
                 if ( pOutSkippedCount != nullptr )

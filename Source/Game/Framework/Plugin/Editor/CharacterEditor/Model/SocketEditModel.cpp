@@ -110,11 +110,7 @@ namespace sw::editor
         if ( _kinds.getKinds().empty() == false )
             (void)_sockets.validateReferences( _kinds, &issues );
         if ( _listBoneName.empty() == false )
-        {
-            CharacterBoneArray bones;
-            bones._listName = _listBoneName; // 이름만 본다(`CharacterBoneArray::findBone`)
-            (void)_sockets.validateBones( bones, &issues );
-        }
+            (void)_sockets.validateBones( _listBoneName, &issues );
         for ( const ValidationIssue& issue : issues.getIssues() )
         {
             outListIssue.push_back( issue._message );

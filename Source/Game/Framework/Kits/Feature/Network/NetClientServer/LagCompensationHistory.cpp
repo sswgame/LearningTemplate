@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
@@ -136,28 +135,29 @@ namespace sw
         if ( found.has_value() == false )
             return;
         const FramePair& frames = *found;
-        // 앞뒤 프레임을 한 번 색인한다. 몸마다 두 프레임을 훑으면 몸 수의 제곱이다.
-        unordered_map<uint32, const LagRecord*> mapLow;
-        unordered_map<uint32, const LagRecord*> mapHigh;
-        for ( size_t frameIndex = 0; frameIndex < 2; ++frameIndex )
-        {
-            const vector<LagRecord>*                 pFrame = frameIndex == 0 ? frames._pLow : frames._pHigh;
-            unordered_map<uint32, const LagRecord*>& map    = frameIndex == 0 ? mapLow : mapHigh;
-            for ( size_t recordIndex = 0; pFrame != nullptr && recordIndex < pFrame->size(); ++recordIndex )
-            {
-                (void)map.emplace( ( *pFrame )[recordIndex]._netObjectID, &( *pFrame )[recordIndex] ); // 같은 id 가 둘이면 첫째다(`findRecord` 와 같다)
-            }
-        }
+        // 몸은 틱마다 같은 순서로 쌓이므로 앞 몸의 다음 칸부터 찾는다(할당 없이 몸 수에 비례). 순서가 깨지면(몸이 생기거나 쓰러짐) 그 자리만 findRecord 로 처음부터 찾는다.
+        size_t lowCursor  = 0;
+        size_t highCursor = 0;
         for ( const LagRecord& current : *pNewest )
         {
             if ( current._netObjectID == ignoreNetObjectID )
                 continue;
-            const auto lowIt  = mapLow.find( current._netObjectID );
-            const auto highIt = mapHigh.find( current._netObjectID );
-            LagRecord  past;
-            if ( tryInterpolate( frames, lowIt != mapLow.end() ? lowIt->second : nullptr, highIt != mapHigh.end() ? highIt->second : nullptr, past ) )
+            const LagRecord* pLowRecord  = findRecordFrom( frames._pLow, lowCursor, current._netObjectID );
+            const LagRecord* pHighRecord = findRecordFrom( frames._pHigh, highCursor, current._netObjectID );
+            LagRecord        past;
+            if ( tryInterpolate( frames, pLowRecord, pHighRecord, past ) )
                 outListRecord.push_back( std::move( past ) );
         }
+    }
+
+    const LagRecord* LagCompensationHistory::findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID )
+    {
+        if ( pFrame == nullptr )
+            return nullptr;
+        const LagRecord* pFound = inoutCursor < pFrame->size() && ( *pFrame )[inoutCursor]._netObjectID == netObjectID ? &( *pFrame )[inoutCursor] : findRecord( *pFrame, netObjectID );
+        if ( pFound != nullptr )
+            inoutCursor = static_cast<size_t>( pFound - pFrame->data() ) + 1;
+        return pFound;
     }
 
     bool LagCompensationHistory::intersectBody( const LagRecord& body, const Ray& ray, float32& outDistance )
@@ -172,35 +172,6 @@ namespace sw
             return false; // Ray 는 출발점이 몸 안이면 거리 0 으로 맞았다고 한다 — 몸 안에서 쏜 광선은 그 몸을 맞히지 않는다
         outDistance = distance;
         return true;
-    }
-
-    uint32 LagCompensationHistory::raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID,
-                                              float32& outDistance ) const
-    {
-        outDistance                    = maxDistance;
-        uint32            bestID       = 0;
-        float32           bestDistance = maxDistance;
-        vector<LagRecord> listPast; // 지금 있는 몸을 그 시각으로 되감는다
-        collectAt( tick, ignoreNetObjectID, listPast );
-        const Ray ray{ origin, direction };
-        for ( const LagRecord& past : listPast )
-        {
-            float32 hitDistance = 0.0f;
-            if ( intersectBody( past, ray, hitDistance ) && hitDistance < bestDistance )
-            {
-                bestDistance = hitDistance;
-                bestID       = past._netObjectID;
-            }
-        }
-        outDistance = bestDistance;
-        return bestID;
-    }
-
-    void LagCompensationHistory::collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreNetObjectID, vector<uint32>& outListNetObjectID ) const
-    {
-        vector<LagRecord> listPast;
-        collectAt( tick, ignoreNetObjectID, listPast );
-        collectTouched( listPast, start, end, radius, outListNetObjectID );
     }
 
     void LagCompensationHistory::collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID )

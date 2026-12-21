@@ -153,7 +153,7 @@ namespace sw::editor
          * @brief 매개변수 선언 목록의 구역 이름을 처음 나온 순서로 모읍니다. 구역 없는 매개변수가 있으면 빈 글이 맨 앞입니다.
          * @details 패널은 이 순서로 구역을 그리고, 구역마다 선언 순서대로 매개변수를 그린다.
          */
-        static void makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string>& outListGroup );
+        static void makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string_view>& outListGroup );
         /** @brief 매개변수가 구역 @p group(빈 글은 구역 없음)에 속하면 true 입니다. */
         static bool isInGroup( const MeshModifierParamDef& def, string_view group );
     };

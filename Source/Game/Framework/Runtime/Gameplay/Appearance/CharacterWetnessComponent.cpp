@@ -86,12 +86,7 @@ namespace sw
         const float32 wetGain = ( _rainExposure * _rainWetPerSecond + _submersion * _immersionWetPerSecond ) * seconds;
         if ( wetGain > 0.0f )
         {
-            bool bKnownChannel = true;
-            for ( uint32 region = 0; region < state.getRegionCount(); ++region )
-            {
-                bKnownChannel = state.addRegionValue( region, _wetChannel, wetGain ) && bKnownChannel;
-            }
-            if ( bKnownChannel == false )
+            if ( state.addAllRegionsValue( _wetChannel, wetGain ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "CharacterWetness.WetChannelUnknown", "'%#': wet channel '%#' is not in the appearance surface channels - nothing gets wet", pOwner->getName().c_str(),
                                       _wetChannel.c_str() );

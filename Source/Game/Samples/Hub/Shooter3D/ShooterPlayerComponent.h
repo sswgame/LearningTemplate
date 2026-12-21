@@ -18,9 +18,11 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -396,6 +398,10 @@ namespace sw
         vector<float3> _listMeleePrevious{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
         PROPERTY( Transient )
         vector<float3> _listMeleeCurrent; ///< 이번 프레임의 칼날
+        PROPERTY( Transient )
+        MeleeSweepScratch _meleeScratch; ///< 근접 스윕의 물리 질의 · 맞음 그릇 — 프레임마다 할당하지 않는다
+        PROPERTY( Transient )
+        vector<PhysicsCastHit3D> _listDecalCastScratch; ///< 몸에 맞은 탄의 데칼 면 찾기(`HitDecalComponent::findSurface`)의 질의 그릇
         // 맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
         PROPERTY( Transient )
         vector<GameObjectHandle> _listMeleeHitTarget; ///< 이번 근접 창에서 이미 맞힌 오브젝트

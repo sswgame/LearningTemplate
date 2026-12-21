@@ -41,8 +41,8 @@ namespace sw
         [[nodiscard]] virtual bool unlockAchievement( string_view achievementID ) = 0;
         /** @brief 통계 값을 정합니다(플랫폼의 업적 진행이 통계에 묶인 경우). */
         [[nodiscard]] virtual bool setStat( string_view statID, int64 value ) = 0;
-        /** @brief 클라우드 저장 파일을 씁니다(같은 이름은 덮어쓴다). */
-        [[nodiscard]] virtual bool writeCloudFile( string_view fileName, const vector<uint8>& bytes ) = 0;
+        /** @brief 클라우드 저장 파일을 씁니다(같은 이름은 덮어쓴다). 바이트는 값으로 받아 구현이 저장소에 그대로 넘긴다(호출자는 옮겨 준다). */
+        [[nodiscard]] virtual bool writeCloudFile( string_view fileName, vector<uint8> bytes ) = 0;
         /** @brief 클라우드 저장 파일을 읽습니다. 없으면 false 이고 @p outBytes 는 비어 있습니다. */
         [[nodiscard]] virtual bool readCloudFile( string_view fileName, vector<uint8>& outBytes ) = 0;
         /** @brief 프레임마다 부릅니다(SDK 콜백 펌프). */

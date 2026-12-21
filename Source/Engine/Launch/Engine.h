@@ -54,13 +54,6 @@ namespace sw
     class TypeRegistry;
     class IEngineUI;
 
-    /** @brief 엔진을 띄우는 호스트의 역할입니다 — 기동 표의 대상(`SubsystemHostMask`) · 오디오 장치 · 허용하는 헤드리스 작업을 가릅니다. */
-    enum class EngineHostRole : uint8
-    {
-        Client,          ///< App — 창 · 렌더러 · 플레이어 설정(에디터 포함)
-        DedicatedServer, ///< Server — 창 · GPU · 오디오 장치 · 플레이어 설정 없음
-    };
-
     /** @brief 이번 프레임에 활성 씬의 GameObject 를 틱하는지입니다(`Engine::update`). 맨 bool 인자는 부르는 자리에서 뜻이 안 보인다. */
     enum class SceneTick : uint8
     {
@@ -83,14 +76,14 @@ namespace sw
 
         /**
          * @brief 서브시스템(창, RHI 포함)을 초기화합니다.
-         * @details @p role 이 `DedicatedServer` 면 기동 표의 `Client` 단계(창 · RHI · 렌더러 · 플레이어 설정)를 돌리지 않고 장치 없는 오디오를 씁니다.
-         *          이 빌드에 없는 역할이면(Client 빌드의 전용 서버, Server 빌드의 클라이언트) 실패합니다.
+         * @details @p host 는 `EngineSubsystemHost::kClient`(App · 에디터) 나 `kServer`(전용 서버) 하나입니다. `kServer` 면 기동 표의 `Client` 단계(창 · RHI · 렌더러 · 플레이어 설정)를 돌리지 않고
+         *          장치 없는 오디오를 씁니다. 이 빌드에 없는 호스트면(Client 빌드의 전용 서버, Server 빌드의 클라이언트) 실패합니다.
          * @param pHostScope 호스트 범위입니다 — 코어 범위의 부모이고, 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 단계가 여기서 `ModuleLoaderSubsystem` 를 찾습니다.
          *                   범위 객체는 엔진보다 오래 살아야 합니다. 그 안의 서브시스템은 `shutdown` 이 내립니다. nullptr 이면 호스트가 내준 것이 없습니다(테스트 하네스).
          *                   이 범위가 프로세스 범위(범위 사슬의 뿌리)라, 모듈 서브시스템(`SW_MODULE_SUBSYSTEM( Process, … )`)이 여기에 모듈 이름의 자식 범위로 선다 —
          *                   그래서 쓰기 가능한 범위로 받는다. 없으면 코어 범위가 뿌리다.
          */
-        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope );
+        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], SubsystemHostMask host, SubsystemCollection* pHostScope );
         /**
          * @brief 매니저들을 종료하고 정리합니다.
          * @param hostScope `initialize` 에 넘긴 호스트 범위입니다. 엔진 범위(기동 · 공용)를 내린 뒤, 코어 범위보다 먼저 비웁니다(`destroyAll`).
@@ -135,11 +128,16 @@ namespace sw
          * @brief 엔진이 스스로 종료를 원하면 true 입니다(`requestQuit` 이 불렸거나 프레임 관찰자가 종료 코드를 냈다).
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
-        bool isQuitRequested() const { return _bQuitRequested || ( _pQuitRequest != nullptr && _pQuitRequest->isRequested() ); }
+        bool isQuitRequested() const { return _quitOutsideSubsystem.has_value() || ( _pQuitRequest != nullptr && _pQuitRequest->isRequested() ); }
         /** @brief 이번 프레임이 끝나면 루프를 끝내라고 요청합니다(호스트). 모듈은 서브시스템 `QuitRequestSubsystem` 에 직접 건다 — 이것도 그리로 간다. 여럿이면 처음 것의 코드를 씁니다. */
         void requestQuit( ProcessExitCode exitCode );
         /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). */
-        ProcessExitCode getExitCode() const { return _bQuitRequested == false && _pQuitRequest != nullptr && _pQuitRequest->isRequested() ? _pQuitRequest->getExitCode() : _exitCode; }
+        ProcessExitCode getExitCode() const
+        {
+            if ( _quitOutsideSubsystem.has_value() )
+                return *_quitOutsideSubsystem;
+            return _pQuitRequest != nullptr && _pQuitRequest->isRequested() ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed;
+        }
         /**
          * @brief 창이 닫혀 루프가 끝났다고 알립니다(App 이 루프 뒤에 부른다). 프레임 관찰자가 종료 코드를 내면 그 코드로 정합니다
          *        (관찰자의 결과가 프로파일 세션의 종료보다 이긴다).
@@ -164,12 +162,10 @@ namespace sw
          */
         [[nodiscard]] string describeSubsystemInitTimings() const;
         bool                 isHeadless() const { return _headlessState.isHeadless(); }
-        /** @brief 이 엔진을 띄운 호스트의 역할입니다(`initialize` 의 인자). */
-        EngineHostRole getHostRole() const { return _hostRole; }
         /** @brief 헤드리스 작업(셰이더 쿠킹 · 씬 쿠킹)이 실패했는지 반환합니다. 부르는 쪽은 이것을 종료 코드로 내보냅니다. */
         bool hasCommandletFailed() const { return _headlessState._bFailed; }
-        /** @brief 실패한 헤드리스 작업이 정한 종료 코드입니다(정하지 않았으면 -1). */
-        int32 getHeadlessFailureExitCode() const { return _headlessState._failureExitCode; }
+        /** @brief 실패한 헤드리스 작업이 정한 종료 코드입니다(정하지 않았으면 비어 있다). */
+        optional<int32> getHeadlessFailureExitCode() const { return _headlessState._failureExitCode; }
         /** @brief RHI 기동 단계의 결과입니다. 그 단계가 돌지 않았으면(헤드리스 · 앞 단계 실패) `NotStarted` 입니다. App 이 기동 실패의 종료 코드를 고를 때 읽습니다. */
         RHIInitResult getRHIInitResult() const { return _rhiInitResult; }
 
@@ -217,11 +213,13 @@ namespace sw
         /** @brief 클라이언트 호스트의 넷 세션 훅 구독입니다(`NetSessionSubsystem::makeClientHostFrameHooks`). 텔레메트리 구독처럼 `shutdown` 이 목록을 비울 때 끝난다. */
         Subscription _netFrameSubscription;
 
-        /** @brief 이 엔진을 띄운 호스트의 역할입니다. 공용 서브시스템을 만들기 전에 정한다(오디오 장치 · 기동 표 대상). */
-        EngineHostRole _hostRole;
         /** @brief 헤드리스 작업의 결과입니다(서브시스템 `Headless` 가 적는다 · 크래시 보고 프로세스도 헤드리스다). */
         CommandletState _headlessState;
-        uint8           _bQuitRequested : 1; ///< 창 닫힘 관찰자 · 종료 뒤로 옮겨 둔 요청(`shutdown`)이 정한 끝이다. 그 밖의 요청은 `_pQuitRequest`
+        /**
+         * @brief 종료 요청 서브시스템 밖에 둔 종료 코드입니다(요청 · 코드가 한 값이라 둘이 어긋날 수 없다). 서브시스템이 서기 전의 요청(`requestQuit`) · 창 닫힘 관찰자(`onWindowClosed`) ·
+         *        서브시스템이 사라질 때 옮겨 둔 요청(`shutdown`)이 적고, 있으면 `_pQuitRequest` 보다 이긴다. 그 밖의 요청은 `_pQuitRequest` 가 쥔다.
+         */
+        optional<ProcessExitCode> _quitOutsideSubsystem;
         /** @brief RHI 기동 단계의 결과입니다(getRHIInitResult 참고). */
         RHIInitResult _rhiInitResult;
         /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
@@ -231,8 +229,6 @@ namespace sw
         GameSeconds _frameDeltaTime;
         /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */
         RealSeconds _frameUnscaledDeltaTime;
-        /** @brief `requestQuit` 이 정한 종료 코드입니다. */
-        ProcessExitCode _exitCode;
         /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 코드를 위 칸으로 옮기고 비운다. */
         QuitRequestSubsystem* _pQuitRequest;
 

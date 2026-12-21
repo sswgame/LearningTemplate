@@ -141,29 +141,24 @@ namespace sw
 
     WesternDeedComponent* WesternDeedComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID )
     {
+        // 같은 거리의 자리는 `selectBest` 가 오브젝트 id 로 가르므로 모으는 순서를 따로 정하지 않는다.
         vector<WesternDeedComponent*> listDeed;
+        vector<InteractionCandidate>  listCandidate;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
         {
-            const GameObject* pOwner  = pDeed->getOwner();
-            const bool        bPlaced = pOwner != nullptr && pOwner->isActiveInHierarchy() && pOwner->getPrimarySceneComponent() != nullptr;
-            if ( bPlaced == false || pDeed->canUse() == false )
+            const GameObject*     pOwner = pDeed->getOwner();
+            const SceneComponent* pScene = pOwner != nullptr && pOwner->isActiveInHierarchy() ? pOwner->getPrimarySceneComponent() : nullptr;
+            if ( pScene == nullptr || pDeed->canUse() == false )
                 continue;
             const bool bSkipped = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, pOwner->getObjectID() ) );
-            if ( bSkipped == false )
-                listDeed.push_back( pDeed );
-        }
-        // 방문 순서를 약속하지 않으므로 같은 거리의 자리를 id 로 정해 둔다.
-        VectorUtil::sort( listDeed, []( const WesternDeedComponent* pLeft, const WesternDeedComponent* pRight )
-        { return pLeft->getOwner()->getObjectID() < pRight->getOwner()->getObjectID(); } );
-        vector<InteractionCandidate> listCandidate;
-        listCandidate.reserve( listDeed.size() );
-        for ( const WesternDeedComponent* pDeed : listDeed )
-        {
+            if ( bSkipped )
+                continue;
             InteractionCandidate candidate;
-            candidate._position             = pDeed->getOwner()->getPrimarySceneComponent()->getWorldPosition();
-            candidate._objectID             = pDeed->getOwner()->getObjectID();
+            candidate._position             = pScene->getWorldPosition();
+            candidate._objectID             = pOwner->getObjectID();
             candidate._maxDistance          = pDeed->_reach;
             candidate._bRequiresLineOfSight = SW_FALSE;
+            listDeed.push_back( pDeed );
             listCandidate.push_back( candidate );
         }
         InteractionView viewer;

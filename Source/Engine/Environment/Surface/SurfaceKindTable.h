@@ -45,6 +45,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Environment/Surface/SurfaceStampDef.h"
@@ -193,10 +194,11 @@ namespace sw
         float32 readGroundWetness() const;
 
         /**
-         * @brief 엔진 기본 에셋 표(`EngineDefaultAssets::_surfaceKinds`)의 표입니다. 기본 에셋 표가 없거나 읽지 못하면 오류를 남기고 nullptr 입니다.
-         * @details 공유 캐시가 경로마다 한 벌을 나눠 주므로 발걸음마다 다시 읽지 않는다. 파일을 고치면 제자리에서 다시 읽힌다.
+         * @brief 엔진 기본 에셋 표(`EngineDefaultAssets::_surfaceKinds`)의 표를 쥔 참조입니다. 기본 에셋 표가 없거나 읽지 못하면 오류를 남기고 빈 참조입니다.
+         * @details 공유 캐시는 쥔 쪽이 없으면 표를 놓으므로(약한 표) 표를 읽는 동안 이 참조를 쥔다. 프레임마다 읽는 쪽은 한 번 받아 멤버로 쥐고 `get()` 으로 읽는다(받을 때마다
+         *          경로 조회 · 잠금이 든다). `SharedAssetRef` 라 파일을 고쳐 다시 읽히면 쥔 참조가 새 판을 따라간다. `SurfaceSample::_pKind` 는 이 참조가 쥔 표 안을 가리킨다.
          */
-        static shared_ptr<const SurfaceKindTable> findDefault();
+        [[nodiscard]] static SharedAssetRef<SurfaceKindTable> findDefault();
 
     private:
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */

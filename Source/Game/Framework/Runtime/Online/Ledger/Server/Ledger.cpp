@@ -469,7 +469,7 @@ namespace sw
                     outResult._listHolderBalance.clear();
                     return finish( outResult, LedgerResult::Invalid );
                 }
-                inoutTransaction.append( pending );
+                inoutTransaction.append( std::move( pending ) );
                 return finish( outResult, LedgerResult::Ok );
             }
 

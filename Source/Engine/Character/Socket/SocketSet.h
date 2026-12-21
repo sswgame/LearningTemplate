@@ -239,9 +239,10 @@ namespace sw
          */
         void applyOverride( const SocketSet& upper );
         /**
-         * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p bones 에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
+         * @brief 부모 이름(본 또는 이 에셋의 가상 본)과 가상 본의 두 본이 @p listBoneName(`CharacterBoneArray::_listName`)에 있는지 검사합니다. 없으면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다.
+         * @details 이름만 받는다 — 본 이름 표만 든 에디터가 변환까지 든 `CharacterBoneArray` 를 검사 때마다 지어 복사하지 않게 한다.
          */
-        bool validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const;
+        bool validateBones( const vector<hashed_string>& listBoneName, ValidationContext* pOutIssues ) const;
         /**
          * @brief 소켓의 종류가 @p kinds 에 있고 대체 소켓(`_listFallback`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          * @details 소켓 검사는 이 함수와 `validateBones` 두 개가 전부다 — 에디터(캐릭터 에디터 Sockets 탭)도 이것을 부른다.

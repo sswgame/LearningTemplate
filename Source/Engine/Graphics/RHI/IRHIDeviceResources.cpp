@@ -615,7 +615,8 @@ namespace sw
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
         if ( validateBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
             return;
-        const uint64 pageBytes = findConstantPageBytes( slice._buffer );
+        // 위 검사가 상수 버퍼임을 확인했으니 종류 표를 다시 찾지 않고(공유 잠금 + 맵 조회) 크기만 묻는다.
+        const uint64 pageBytes = findBufferAccessBytesNative( slice._buffer );
         const uint64 sliceEnd  = static_cast<uint64>( slice._offset ) + slice._size;
         if ( pageBytes != 0 && sliceEnd > pageBytes )
         {
@@ -677,7 +678,8 @@ namespace sw
 
     void IRHIDevice::flushQueuedBufferUploads()
     {
-        vector<QueuedBufferUpload> listUpload;
+        // 지난 비움이 clear 로 남긴 용량이 큐로 돌아가, 프레임마다 큐가 빈 벡터에서 다시 자라지 않는다.
+        vector<QueuedBufferUpload>& listUpload = _listFlushingUpload;
         {
             ScopedLock<mutex> lock{ _queuedUploadMutex };
             if ( _listQueuedUpload.empty() )
@@ -704,6 +706,7 @@ namespace sw
             if ( submitBufferRegions( regions ) == RHISubmitResult::Busy )
                 listKept.push_back( std::move( upload ) );
         }
+        listUpload.clear(); // 용량은 남긴다
         if ( listKept.empty() )
             return;
         // 남긴 것은 비우는 동안 새로 들어온 것보다 앞이다(넣은 순서).

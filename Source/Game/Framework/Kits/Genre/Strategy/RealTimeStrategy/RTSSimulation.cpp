@@ -180,6 +180,7 @@ namespace sw
         , _buckets{}
         , _listNeighborScratch{}
         , _listQueryScratch{}
+        , _listBuildingCountScratch{}
         , _flowParams{}
         , _pCatalog{ &catalog }
         , _settings{ catalog.getRules() }
@@ -635,18 +636,24 @@ namespace sw
 
     bool RTSSimulation::isVisibleTo( int32 player, RTSUnitID unitID ) const
     {
-        const RTSUnit*   pUnit   = findUnit( unitID );
+        const RTSUnit* pUnit = findUnit( unitID );
+        return pUnit != nullptr && isVisibleTo( player, *pUnit );
+    }
+
+    bool RTSSimulation::isVisibleTo( int32 player, const RTSUnit& unit ) const
+    {
         const RTSPlayer* pPlayer = findPlayer( player );
-        if ( pUnit == nullptr || pPlayer == nullptr )
+        if ( pPlayer == nullptr )
             return false;
-        if ( pUnit->_owner != kNoOwner && isFriendlyTeam( _listPlayer[static_cast<size_t>( pUnit->_owner )]._team, pPlayer->_team ) )
+        if ( unit._owner != kNoOwner && isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
             return true;
-        if ( pUnit->isMobile() )
-            return getVisibility( player, _grid.computeCell( pUnit->_position ) ) == RTSVisibility::Visible;
-        const int32 footprint = pUnit->_pDef->_footprint;
+        const int32 team = pPlayer->_team; // 칸마다 플레이어를 다시 찾지 않는다
+        if ( unit.isMobile() )
+            return _vision.get( team, _grid.computeCell( unit._position ) ) == RTSVisibility::Visible;
+        const int32 footprint = unit._pDef->_footprint;
         const auto  isHidden  = [&]( int32 x, int32 y )
-        { return getVisibility( player, int2{ x, y } ) != RTSVisibility::Visible; };
-        return GridTopology::isEveryCellInRect( pUnit->_cell, int2{ footprint, footprint }, isHidden ) == false;
+        { return _vision.get( team, int2{ x, y } ) != RTSVisibility::Visible; };
+        return GridTopology::isEveryCellInRect( unit._cell, int2{ footprint, footprint }, isHidden ) == false;
     }
 
     void RTSSimulation::pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value, RTSUnitID otherID )
@@ -1387,12 +1394,14 @@ namespace sw
     {
         RTSUnitID bestID{};
         float32   bestDistance = MathUtil::kMaxFloat;
-        for ( const RTSUnit& unit : _listUnit )
+        // 걸음마다 `computeSupply` 가 모은 그 플레이어의 본진 후보만 본다(걸음 중에 죽거나 건설이 덜 끝난 것은 여기서 거른다). 일꾼마다 전체 유닛을 훑지 않는다.
+        for ( const RTSUnitID depotID : _listPlayer[static_cast<size_t>( player )]._listDepot )
         {
-            const bool bNotUsableDepot = unit._bAlive == SW_FALSE || unit._owner != player || unit._pDef->_bDepot == SW_FALSE || unit.isConstructed() == false;
-            if ( bNotUsableDepot )
+            const RTSUnit* pDepot = findUnit( depotID );
+            if ( pDepot == nullptr || pDepot->isConstructed() == false )
                 continue;
-            const float32 distance = float3::getHorizontalDistance( position, unit._position );
+            const RTSUnit& unit     = *pDepot;
+            const float32  distance = float3::getHorizontalDistance( position, unit._position );
             if ( distance < bestDistance )
             {
                 bestDistance = distance;
@@ -1411,12 +1420,15 @@ namespace sw
         {
             player._supplyUsed = 0;
             player._supplyCap  = 0;
+            player._listDepot.clear();
         }
         for ( const RTSUnit& unit : _listUnit )
         {
             if ( unit._bAlive == SW_FALSE || unit._owner == kNoOwner )
                 continue;
             RTSPlayer& player = _listPlayer[static_cast<size_t>( unit._owner )];
+            if ( unit._pDef->_bDepot )
+                player._listDepot.push_back( unit._id );
             if ( unit.isConstructed() )
                 player._supplyCap += unit._pDef->_supplyProvided;
             player._supplyUsed += unit._pDef->_supplyCost + unit._supplyReserved;
@@ -1513,7 +1525,7 @@ namespace sw
             if ( state != PathRequestState::Ready || unit._bAlive == SW_FALSE )
                 continue;
             if ( job._result == GridPathResult::Found || job._result == GridPathResult::Partial )
-                unit._agent.followPath( job._listPoint );
+                unit._agent.followPath( std::move( job._listPoint ) ); // 작업은 이 반복 안의 지역이다
             else
                 snapToWalkable( unit );
         }
@@ -1728,7 +1740,8 @@ namespace sw
     {
         if ( _bMatchOver != SW_FALSE )
             return;
-        vector<int32> listBuildingCount( _listPlayer.size(), 0 );
+        vector<int32>& listBuildingCount = _listBuildingCountScratch; // 걸음마다 불려 지역 목록이면 그만큼 할당한다
+        listBuildingCount.assign( _listPlayer.size(), 0 );
         for ( const RTSUnit& unit : _listUnit )
         {
             const bool bCountsAsBuilding = unit._bAlive && unit._owner != kNoOwner && unit.isBuilding();

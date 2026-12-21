@@ -40,6 +40,7 @@ namespace sw
         {
             array<const VoxelBlockDef*, 256> _arrDef{};
             array<uint8, 256>                _arrOpaque{};
+            array<float4, 256>               _arrLinearColor{}; ///< 블록 색의 선형 값 — 면마다 `toLinear` 를 부르지 않는다
         };
 
         struct VoxelMesherInternal
@@ -127,8 +128,9 @@ namespace sw
                 const vector<VoxelBlockDef>& listBlock = catalog.getBlocks();
                 for ( size_t index = 0; index < listBlock.size() && index + 1 < outTable._arrDef.size(); ++index )
                 {
-                    outTable._arrDef[index + 1]    = &listBlock[index];
-                    outTable._arrOpaque[index + 1] = listBlock[index]._bOpaque != SW_FALSE ? 1 : 0;
+                    outTable._arrDef[index + 1]         = &listBlock[index];
+                    outTable._arrOpaque[index + 1]      = listBlock[index]._bOpaque != SW_FALSE ? 1 : 0;
+                    outTable._arrLinearColor[index + 1] = listBlock[index]._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
                 }
             }
 
@@ -192,7 +194,7 @@ namespace sw
             }
 
             /** @brief 사각형 하나(원점 셀 @p base 에서 u 축으로 @p width, v 축으로 @p height 블록)를 삼각형 둘로 냅니다. 좌표는 청크 지역 좌표입니다. */
-            static void appendQuad( const VoxelBlockCatalog& catalog, const VoxelBlockDef& block, VoxelFace face, const VoxelCoord& base, int32 width, int32 height,
+            static void appendQuad( const VoxelBlockCatalog& catalog, const VoxelBlockDef& block, const float4& linear, VoxelFace face, const VoxelCoord& base, int32 width, int32 height,
                                     uint32 occlusionBits, vector<MeshBuildVertex>& outList )
             {
                 const VoxelFaceFrame& frame     = kArrFaceFrame[static_cast<int32>( face )];
@@ -203,7 +205,6 @@ namespace sw
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
                                                 static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
                 const float32         faceShade = VoxelMesher::getFaceShade( face );
-                const float4          linear    = block._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
 
                 MeshBuildVertex arrVertex[4];
                 int32           arrOcclusion[4];
@@ -301,7 +302,7 @@ namespace sw
                             const VoxelBlockDef&     block      = *table._arrDef[blockIndex];
                             vector<MeshBuildVertex>& outList    = block._color._a < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
                             const VoxelCoord         base       = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
-                            appendQuad( catalog, block, face, base, width, height, ( cell >> 8 ) & kByteMask, outList );
+                            appendQuad( catalog, block, table._arrLinearColor[blockIndex], face, base, width, height, ( cell >> 8 ) & kByteMask, outList );
                         }
                     }
                 }

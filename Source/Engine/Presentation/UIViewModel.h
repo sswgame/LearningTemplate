@@ -79,6 +79,18 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 글 필드를 @p value 로 바꿉니다. 같으면 `string` 을 만들지 않는다(프레임마다 부르는 HUD 세터가 임시 `string` 을 할당하지 않게 한다).
+         */
+        bool setField( string& inoutField, string_view value, const hashed_string& field )
+        {
+            if ( string_view{ inoutField } == value )
+                return false;
+            inoutField = string( value ); // 바뀔 때만 만든다
+            notifyFieldChanged( field );
+            return true;
+        }
+
         /** @brief 마지막 알림의 번호입니다(알린 적 없으면 0). 알릴 때마다 오릅니다. */
         uint64 getChangeSerial() const { return _changeSerial; }
         /** @brief 필드 @p field 가 마지막으로 알려진 번호입니다(알린 적 없으면 0). */

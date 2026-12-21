@@ -87,9 +87,8 @@ namespace sw
     bool TransientAttachmentPool::allocate( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,
                                             uint32 resolutionDivisor, bool bUnorderedAccess, bool bLeased )
     {
-        // 셋업이 프레임마다 모든 첨부에 부르므로(이미 있으면 그대로) 이름을 한 번만 찾는다.
-        Attachment* pAttachment = ensureSized( pDevice, name, format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
-                                               computeScaledExtent( getExtent( space, false ), resolutionDivisor ), bUnorderedAccess, bLeased );
+        Attachment* const pAttachment = createSized( pDevice, name, format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
+                                                     computeScaledExtent( getExtent( space, false ), resolutionDivisor ), bUnorderedAccess, bLeased );
         if ( pAttachment == nullptr )
             return false;
         pAttachment->_bViewSized = 1;
@@ -100,15 +99,15 @@ namespace sw
     bool TransientAttachmentPool::allocateSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width,
                                                  uint32 height, bool bUnorderedAccess, bool bLeased )
     {
-        return ensureSized( pDevice, name, format, bDepth, ops, width, height, bUnorderedAccess, bLeased ) != nullptr;
+        return createSized( pDevice, name, format, bDepth, ops, width, height, bUnorderedAccess, bLeased ) != nullptr;
     }
 
-    TransientAttachmentPool::Attachment* TransientAttachmentPool::ensureSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops,
+    TransientAttachmentPool::Attachment* TransientAttachmentPool::createSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops,
                                                                                uint32 width, uint32 height, bool bUnorderedAccess, bool bLeased )
     {
         if ( pDevice == nullptr )
             return nullptr;
-        auto existing = _mapAttachment.find( name );
+        const auto existing = _mapAttachment.find( name );
         if ( existing != _mapAttachment.end() )
             return &existing->second;
 
@@ -214,10 +213,11 @@ namespace sw
         return true;
     }
 
-    TransientAttachmentPool::Attachment TransientAttachmentPool::find( const hashed_string& name ) const
+    const TransientAttachmentPool::Attachment& TransientAttachmentPool::find( const hashed_string& name ) const
     {
-        const auto it = _mapAttachment.find( resolveName( name ) );
-        return it != _mapAttachment.end() ? it->second : Attachment{};
+        static const Attachment kEmpty{};
+        const auto              it = _mapAttachment.find( resolveName( name ) );
+        return it != _mapAttachment.end() ? it->second : kEmpty;
     }
 
     RHITextureHandle TransientAttachmentPool::findTexture( const hashed_string& name ) const

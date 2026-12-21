@@ -110,9 +110,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
     SW_EXPECT_FALSE( cache.findPipelineComputePSO( computePassName, found ) );
     SW_EXPECT_EQUAL( kForwardPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
-    SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( makeVariantKey( 100 ) ) );
-    SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 101 ) ) == RenderPSOCache::MaterialPSOState::Absent );
-    SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 102 ) ) == RenderPSOCache::MaterialPSOState::Absent );
+    SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( makeVariantKey( 100 ) )._pso );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 101 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 102 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
 
     // 포워드 셰이더 — 그 패스 PSO 를 놓고, 변형 키에 패스 PSO 핸들이 들어 있으니 만든 변형도 놓는다. 그림자 패스 PSO 는 그대로다.
     device._listDestroyedPipelineState.clear();
@@ -121,7 +121,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
     SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kVariantPSO ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
-    SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 100 ) ) == RenderPSOCache::MaterialPSOState::Absent );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 100 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     RHIPipelineStateDesc desc{};
     SW_EXPECT_FALSE( cache.findDesc( kForwardPSO, desc ) );
     SW_EXPECT_TRUE( cache.findDesc( kShadowPSO, desc ) );
@@ -215,7 +215,7 @@ SW_TEST_CASE( RenderPSOCacheTest, MaterialVariantKeyComparesEveryAxis )
     SW_EXPECT_TRUE( cache.beginMaterialPSO( passPSO ) );
     for ( const MaterialPSOKey& key : { makeVariantKey( 7 ), viewMode, vertex, culling, passPSO } )
     {
-        SW_EXPECT_TRUE( cache.findMaterialPSOState( key ) == RenderPSOCache::MaterialPSOState::Building );
+        SW_EXPECT_TRUE( cache.findMaterialPSO( key )._state == RenderPSOCache::MaterialPSOState::Building );
     }
 }
 
@@ -231,15 +231,18 @@ SW_TEST_CASE( RenderPSOCacheTest, FindMaterialPSOReturnsHandleAndStateInOneLooku
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
     cache.setMaterialPSO( makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::failed() );
 
-    RenderPSOCache::MaterialPSOState state = RenderPSOCache::MaterialPSOState::Ready;
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findMaterialPSO( makeVariantKey( 1 ), state ) );
-    SW_EXPECT_TRUE( state == RenderPSOCache::MaterialPSOState::Absent );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findMaterialPSO( makeVariantKey( 2 ), state ) );
-    SW_EXPECT_TRUE( state == RenderPSOCache::MaterialPSOState::Building );
-    SW_EXPECT_EQUAL( kReadyPSO, cache.findMaterialPSO( makeVariantKey( 3 ), state ) );
-    SW_EXPECT_TRUE( state == RenderPSOCache::MaterialPSOState::Ready );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findMaterialPSO( makeVariantKey( 4 ), state ) );
-    SW_EXPECT_TRUE( state == RenderPSOCache::MaterialPSOState::Failed );
+    const RenderPSOCache::MaterialPSOLookup absent = cache.findMaterialPSO( makeVariantKey( 1 ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, absent._pso );
+    SW_EXPECT_TRUE( absent._state == RenderPSOCache::MaterialPSOState::Absent );
+    const RenderPSOCache::MaterialPSOLookup building = cache.findMaterialPSO( makeVariantKey( 2 ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, building._pso );
+    SW_EXPECT_TRUE( building._state == RenderPSOCache::MaterialPSOState::Building );
+    const RenderPSOCache::MaterialPSOLookup ready = cache.findMaterialPSO( makeVariantKey( 3 ) );
+    SW_EXPECT_EQUAL( kReadyPSO, ready._pso );
+    SW_EXPECT_TRUE( ready._state == RenderPSOCache::MaterialPSOState::Ready );
+    const RenderPSOCache::MaterialPSOLookup failed = cache.findMaterialPSO( makeVariantKey( 4 ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, failed._pso );
+    SW_EXPECT_TRUE( failed._state == RenderPSOCache::MaterialPSOState::Failed );
 }
 
 /**
@@ -256,9 +259,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
     SW_EXPECT_EQUAL( 1u, cache.getPendingMaterialPSOBuilds() );
     SW_EXPECT_EQUAL( 0u, cache.releasePSOsUsingShader( &device, "shaders/forward.hlsl" ) );
     SW_EXPECT_EQUAL( 0u, cache.getPendingMaterialPSOBuilds() );
-    SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 7 ) ) == RenderPSOCache::MaterialPSOState::Absent );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, ExecutionPlacement::CallingThread, 0u ) );
-    SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 7 ) ) == RenderPSOCache::MaterialPSOState::Absent );
+    SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
 }
 

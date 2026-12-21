@@ -169,7 +169,7 @@ namespace sw
     {
         // 틱 사이(think 밖)에 부른 pressButton · setAnalog 도 이번 의도에 싣는다 — 낸 뒤에 비운다.
         think( context, pawn );
-        outIntent           = _pending;
+        outIntent           = std::move( _pending );
         outIntent._viewTick = context._viewTick;
         _pending            = ControlIntent{};
         outIntent._buttonDown |= _heldButtonMask | _pressedButtonMask;

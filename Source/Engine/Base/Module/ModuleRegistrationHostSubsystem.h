@@ -29,6 +29,7 @@ namespace sw
 {
     class ModuleObjectRegistrar;
     class ModuleSubsystemRegistrar;
+    enum class ModuleSubsystemScope : uint8;
 
     /**
      * @brief 모듈 하나가 오르내리며 지나는 단계입니다. 알림은 모듈을 올리고 내리는 길(`engine::registerModuleTypes` · `engine::unregisterModuleTypes`)이 보낸다.
@@ -155,7 +156,7 @@ namespace sw
 
     private:
         /** @brief @p scope 의 범위입니다. */
-        SubsystemCollection& resolveScope( uint8 scope ) const;
+        SubsystemCollection& resolveScope( ModuleSubsystemScope scope ) const;
         /**
          * @brief @p kind 창구의 모듈이 보는 칸에서 @p typeHash 를 찾습니다 — 매단 자식이 공개한 칸(프로세스 범위의 자식이 먼저), 호스트 모듈이면 이어서
          *        엔진 범위부터 상위로 호스트 모듈에 보인다고 선언한 서브시스템. 없으면 nullptr 입니다.

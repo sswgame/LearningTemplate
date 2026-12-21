@@ -14,9 +14,9 @@ namespace sw
     namespace
     {
         /** @brief 사용자 설정 변수 하나를 찾습니다. 엔진이 등록하는 변수라 없으면 등록이 빠진 결함입니다. */
-        const GlobalVariableInfo& findCameraUserSettingVariable( GlobalVariableManager& variables, string_view name )
+        const GlobalVariableInfo& findCameraUserSettingVariable( GlobalVariableManager& variables, const utf8* pName )
         {
-            return ::sw::internal::requireNonNull( variables.findVariable( name ), string( name ).c_str() ); // 등록이 빠진 결함 — Release 에서도 멈춘다
+            return ::sw::internal::requireNonNull( variables.findVariable( string_view( pName ) ), pName ); // 등록이 빠진 결함 — Release 에서도 멈춘다. 이름은 리터럴이라 프레임마다 string 을 만들지 않는다
         }
     } // namespace
 } // namespace sw

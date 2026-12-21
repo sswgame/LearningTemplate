@@ -228,6 +228,11 @@ namespace sw
         GameRandom&             getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }
+        /**
+         * @brief 유닛 · 지형 · 차례가 바뀔 때마다 오르는 개정 번호입니다. 같으면 `collectThreatCells` 같은 조회의 입력이 그대로라 결과를 다시 쓸 수 있습니다.
+         * @details 유닛을 고치는 길은 비 const `findUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
+         */
+        uint32 getRevision() const { return _revision; }
 
         static constexpr int32 kFullDamagePercent = 100; ///< 깎지 않은 피해 비율(지원 방어 · 동기 공격만 낮춘다)
         // ---- 전투 계산(구현은 `SRPGCombatResult.cpp`, 결과 형식은 `SRPGCombatResult.h`). 모두 정수 계산이며 나눗셈은 버림이다 ----
@@ -287,5 +292,6 @@ namespace sw
         int32 _phaseTeam{ kSRPGPlayerTeam };
         PROPERTY( RuntimeState )
         TurnOrder _turnOrder{};
+        uint32    _revision{ 0 }; ///< `getRevision`. 저장하지 않는다(읽은 뒤에도 올라 캐시가 다시 구한다)
     };
 } // namespace sw

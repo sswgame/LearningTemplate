@@ -173,15 +173,18 @@ namespace sw
         [[nodiscard]] bool beginMaterialPSO( const MaterialPSOKey& key );
         /** @brief 변형을 둡니다(있으면 덮어씁니다). `Absent` 항목은 둘 수 없습니다(assert) — 만드는 중이면 `building()`, 끝났으면 `ready` · `failed` 를 넘깁니다. */
         void setMaterialPSO( const MaterialPSOKey& key, MaterialPSOEntry&& entry );
-        /** @brief 그 키의 준비 상태입니다. 항목이 없으면 `Absent` 입니다. */
-        MaterialPSOState findMaterialPSOState( const MaterialPSOKey& key ) const;
         /**
-         * @brief 그 키의 변형 PSO 입니다. `Ready` 가 아니면(없음 · 만드는 중 · 실패) 0 이고, 부르는 쪽은 그 배치를 그리지 않습니다(패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다).
-         * @details 0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `findMaterialPSOState` 가 답합니다(`Building` 이면 `RT.PSO.pendingBatches` 로 센다).
+         * @brief 그 키의 준비 상태와 변형 PSO 입니다. 항목이 없으면 `_state` 가 `Absent` 입니다.
+         * @details `_pso` 는 `Ready` 일 때만 값이 있고 그 밖(없음 · 만드는 중 · 실패)은 0 이며, 부르는 쪽은 그 배치를 그리지 않습니다(패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다).
+         *          0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `_state` 가 답합니다(`Building` 이면 `RT.PSO.pendingBatches` 로 센다). 상태와 핸들을 한 잠금 · 한 조회로 같이 준다 —
+         *          배치 표가 칸마다 부르므로 둘을 따로 물으면 공유 잠금과 해시 조회가 둘이고, 그 사이에 상태가 바뀔 수도 있다.
          */
-        RHIPipelineStateHandle findMaterialPSO( const MaterialPSOKey& key ) const;
-        /** @brief `findMaterialPSO` 와 같고 준비 상태도 @p outState 에 돌려줍니다 — 표를 한 번만 찾는다(배치 PSO 표가 칸마다 핸들과 상태를 함께 묻는다). */
-        RHIPipelineStateHandle findMaterialPSO( const MaterialPSOKey& key, MaterialPSOState& outState ) const;
+        struct MaterialPSOLookup
+        {
+            MaterialPSOState       _state{ MaterialPSOState::Absent };
+            RHIPipelineStateHandle _pso{ 0 };
+        };
+        [[nodiscard]] MaterialPSOLookup findMaterialPSO( const MaterialPSOKey& key ) const;
         /**
          * @brief `Building` 키 하나의 생성을 빌더 줄에 넣습니다(`beginMaterialPSO` 가 true 를 준 쪽이 부릅니다). 렌더 스레드만 부릅니다.
          * @param priority 이번 프레임 배치가 필요한 키면 `High`, 미리 만들기면 `Low` 입니다.

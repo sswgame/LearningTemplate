@@ -426,10 +426,10 @@ namespace sw
                 completeStream( _headerStreamID, outBytes );
             return {};
         }
-        bool               bStatusValid = false;
-        int32              statusCount  = 0;
-        int32              status       = 0;
-        vector<HTTPHeader> listRegular;
+        bool   bStatusValid = false;
+        int32  statusCount  = 0;
+        int32  status       = 0;
+        size_t regularCount = 0; // 일반 머리를 앞으로 모은다(둘째 목록을 만들지 않는다)
         for ( HTTPHeader& entry : listHeader )
         {
             if ( entry._name == ":status" )
@@ -439,9 +439,12 @@ namespace sw
             }
             else if ( entry._name.empty() == false && entry._name[0] != ':' )
             {
-                listRegular.push_back( HTTPHeader{ std::move( entry._name ), std::move( entry._value ) } );
+                if ( &listHeader[regularCount] != &entry )
+                    listHeader[regularCount] = std::move( entry );
+                ++regularCount;
             }
         }
+        listHeader.resize( regularCount );
         // 세 자리 100 ~ 599 만 받는다(RFC 9113 8.3.2) — "0" 이면 응답이 전송 실패(`HTTPClientResponse::getKind`)로 읽히고, 음수 · 큰 수는 갈래를 속인다
         if ( statusCount != 1 || bStatusValid == false )
         {
@@ -451,7 +454,7 @@ namespace sw
         if ( HTTP2ConnectionInternal::kStatusInformationalBegin <= status && status < HTTP2ConnectionInternal::kStatusInformationalEnd )
             return {}; // 1xx — 최종 응답이 아니다
         stream._statusCode = status;
-        stream._listHeader = std::move( listRegular );
+        stream._listHeader = std::move( listHeader );
         stream._bHeadDone  = SW_TRUE;
         if ( _bHeaderEndStream == SW_TRUE )
             completeStream( _headerStreamID, outBytes );

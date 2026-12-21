@@ -164,7 +164,8 @@ namespace sw
     private:
         GameObjectManager&                           _manager;
         unique_ptr<RigidBodyReactionResolver>        _pResolver;         ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
-        shared_ptr<const SurfaceKindTable>           _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(바뀌면 소리를 모두 놓는다)
+        SharedAssetRef<SurfaceKindTable>             _tableRef;          ///< 기본 표면 종류 표를 따라가는 참조(처음 받는다 — 프레임마다 경로를 찾지 않는다)
+        shared_ptr<const SurfaceKindTable>           _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(`_tableRef` 가 새 판으로 옮기면 소리를 모두 놓고 바꾼다)
         unordered_map<PhysicsBodyPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
         vector<SurfaceReactionRequest>               _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
         vector<GameObjectHandle>                     _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
