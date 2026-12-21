@@ -54,7 +54,7 @@ namespace sw
             return it != _mapEntry.end() ? &it->second : nullptr;
         }
         TEntry&            getOrCreateEntry( string_view key ) { return _mapEntry[string( key )]; }
-        [[nodiscard]] bool removeEntry( string_view key ) { return _mapEntry.erase( string( key ) ) > 0; }
+        [[nodiscard]] bool removeEntry( string_view key ) { return _mapEntry.erase( key ) > 0; }
 
         const string&              getCulture() const { return _culture; }
         const map<string, TEntry>& getEntries() const { return _mapEntry; }

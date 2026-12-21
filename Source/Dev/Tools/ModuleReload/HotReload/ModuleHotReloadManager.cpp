@@ -325,7 +325,9 @@ namespace sw
             unloadModule( moduleRecord, nullptr ); // 등록 실패의 정리라 시간을 남기지 않는다
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
-        _mapModule.erase( string( moduleName ) );
+        const auto recordIt = ContainerUtil::find( _mapModule, moduleName );
+        if ( recordIt != _mapModule.end() )
+            _mapModule.erase( recordIt );
         return false;
     }
 
