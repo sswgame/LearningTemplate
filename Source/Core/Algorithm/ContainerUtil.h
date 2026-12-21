@@ -103,6 +103,18 @@ namespace sw
             return false;
         }
 
+        /** @brief @p predicate 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 맵의 원소는 키 · 값 쌍이다. 순차 컨테이너의 `VectorUtil::countIf` 도 이 함수다. */
+        template <typename TContainer, typename TPredicate>
+        [[nodiscard]] static int32 countIf( const TContainer& container, TPredicate predicate )
+        {
+            int32 count = 0;
+            for ( const auto& element : container )
+            {
+                count += predicate( element ) ? 1 : 0;
+            }
+            return count;
+        }
+
 #if !defined( SW_ENABLE_STL_CONTAINER )
         /** @brief 자체 해시 컨테이너의 남는 용량을 놓습니다. std 해시 컨테이너에는 없는 연산입니다. */
         template <typename TContainer>

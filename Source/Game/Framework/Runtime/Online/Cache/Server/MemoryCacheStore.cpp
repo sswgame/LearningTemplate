@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -334,11 +335,8 @@ namespace sw
                 if ( targetIt == pScoreSet->_mapMemberToScore.end() )
                     break;
                 // 순위는 `isRankedBefore` 순서에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
-                int64 rank = 0;
-                for ( const auto& item : pScoreSet->_mapMemberToScore )
-                {
-                    rank += MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ) ? 1 : 0;
-                }
+                const int64 rank  = ContainerUtil::countIf( pScoreSet->_mapMemberToScore, [&targetIt]( const MemoryCacheStoreInternal::ScoreItem& item )
+                 { return MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ); } );
                 outReply._result  = ServiceStoreResult::Ok;
                 outReply._integer = rank;
                 outReply._score   = targetIt->second;

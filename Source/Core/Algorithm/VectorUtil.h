@@ -382,12 +382,7 @@ namespace sw
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static int32 countIf( const TVector& list, TPredicate predicate )
         {
-            int32 count = 0;
-            for ( const auto& element : list )
-            {
-                count += predicate( element ) ? 1 : 0;
-            }
-            return count;
+            return ContainerUtil::countIf( list, std::move( predicate ) );
         }
 
         /**

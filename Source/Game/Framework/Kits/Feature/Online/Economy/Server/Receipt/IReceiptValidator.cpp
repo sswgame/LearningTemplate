@@ -57,11 +57,7 @@ namespace sw
         IReceiptValidator* pValidator = findValidator( storeName );
         if ( pValidator == nullptr )
             return ReceiptSubmitStatus::UnknownStore;
-        int32 accountPending = 0;
-        for ( const PendingTicket& pending : _listPending )
-        {
-            accountPending += pending._accountID == accountID ? 1 : 0;
-        }
+        const int32 accountPending = VectorUtil::countBy<&PendingTicket::_accountID>( _listPending, accountID );
         if ( accountPending >= kMaxPendingPerAccount || static_cast<int32>( _listPending.size() ) >= kMaxPending )
             return ReceiptSubmitStatus::Busy;
         ReceiptValidationRequest request;
