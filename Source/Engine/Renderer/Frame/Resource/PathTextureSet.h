@@ -5,7 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -20,7 +22,7 @@ namespace sw
      * @brief 경로 → 텍스처 로드 핸들 목록입니다(렌더 스레드). 렌더 스레드는 디스크를 기다리지 않는다 — 읽는 동안 그 그리기는 빠진다(하늘 HDRI · 2D 빛 쿠키와 같은 규칙).
      * @details 텍스처는 `TextureCache` 가 소유하고 핸들이 참조를 쥔다(놓으면 캐시에 돌려준다). 못 읽은 경로도 실패한 핸들을 쥐어 프레임마다 다시 읽지 않는다.
      *          쓰는 곳: 후처리 값의 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크) · 데칼 · 렌즈 플레어(`FrameRenderState::_pathTextures`), 캔버스의 경로 이미지(`CanvasTextureLeases`),
-     *          입자 텍스처(`VFXParticleRenderer`). 몇 개뿐이라 선형 검색이다. 언리얼 Slate 의 브러시도 텍스처가 스트리밍되는 동안 비어 있다.
+     *          입자 텍스처(`VFXParticleRenderer`). 캔버스 그림이 늘면 항목도 느니 글 해시 색인으로 찾는다. 언리얼 Slate 의 브러시도 텍스처가 스트리밍되는 동안 비어 있다.
      *          청하기(`request` · `requestReady`)는 기록 전에만 한다 — 텍스처 생성과 bindless 등록은 기록 중에 할 수 없다. 기록 중에는 `findReady` · `findReadySRV` 만 부른다.
      */
     class SW_API PathTextureSet
@@ -64,8 +66,18 @@ namespace sw
         /** @brief @p path 의 항목을 찾고, 없으면 로드를 청해 더합니다. 쓰임 표시를 켭니다. */
         Entry&       getOrCreateEntry( const hashed_string& path );
         const Entry* findEntry( const hashed_string& path ) const;
+        /** @brief @p path 의 항목 인덱스입니다(글 해시 색인). 없으면 비어 있습니다. */
+        optional<size_t> findIndex( const hashed_string& path ) const;
+        /** @brief 글 @p text(대소문자 무시)의 항목 인덱스입니다. 이름을 intern 하지 않고(잠금 없이) 글 해시 색인으로 찾습니다. 없으면 비어 있습니다. */
+        optional<size_t> findIndexByText( string_view text ) const;
+        /** @brief 항목 순서가 바뀐 뒤(`pruneUnused`) 글 해시 색인을 다시 짓습니다. */
+        void rebuildHashIndex();
+        /** @brief `_listEntry[index]` 를 색인에 올립니다. 해시가 겹친 항목은 올리지 않고 겹침 표시만 켭니다. */
+        void addToHashIndex( size_t index );
 
     private:
-        vector<Entry> _listEntry;
+        vector<Entry>                   _listEntry;
+        NameHashIndex<NameHash, uint32> _hashIndex;                  ///< 글 해시에서 `_listEntry` 인덱스로 가는 색인(해시가 겹친 항목은 색인에 못 올리고 선형으로 찾는다)
+        uint8                           _bHashCollision{ SW_FALSE }; ///< 색인에 못 오른 항목이 있다 — 못 찾았을 때만 선형으로 한 번 더 본다
     };
 } // namespace sw
