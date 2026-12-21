@@ -886,6 +886,48 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
     SW_EXPECT_EQUAL( kGuestCount - SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill )._limit, rateLimitedCount );
 }
 
+/** @brief [LoginLogicTest] 비밀번호 없는 계정의 외부 연동도 외부 로그인처럼 주소의 짧은 창을 쓴다 — 한 주소의 연동이 한도를 넘으면 제공자에 묻기 전에 kRateLimited 이다 */
+SW_TEST_CASE( LoginLogicTest, GuestPlatformLinksAreLimitedPerAddress )
+{
+    MemoryServiceDatabase database;
+    LoginLogicDesc        settings = makeLoginLogicSettings();
+    settings._attemptBurst         = 4; // 창 하나에 두 번
+    LoginFixture     rig( database, settings );
+    constexpr uint64 kAttackerKey = kClientKey + 99;
+    constexpr int32  kGuestCount  = 3;
+
+    vector<LoginSessionToken> listGuestToken;
+    for ( int32 index = 0; index < kGuestCount; ++index )
+    {
+        const uint8  arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 50, static_cast<uint8>( index + 1 ) };
+        const uint64 tag = 500 + static_cast<uint64>( index );
+        rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), kNow, tag ); // 게스트마다 다른 주소라 이 셈은 따로다
+        const LoginCompletion guest = rig.take( tag );
+        SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
+        listGuestToken.push_back( guest._grant._token );
+    }
+    for ( int32 index = 0; index < kGuestCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> ticket;
+        ticket.appendFormat( "subject:linksub%#:Guest%#", index, index );
+        rig._service.linkPlatform( listGuestToken[static_cast<size_t>( index )], "fake", SecretBytes( ticket.view().data(), ticket.view().size() ), SecretText{}, kAttackerKey, kNow,
+                                   600 + static_cast<uint64>( index ) );
+    }
+    rig.poll();
+    vector<LoginCompletion> listDone;
+    rig._service.takeCompletions( listDone );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kGuestCount ), listDone.size() );
+    int32 rateLimitedCount = 0;
+    for ( const LoginCompletion& done : listDone )
+    {
+        if ( done._result.hasError( OnlineError::kRateLimited ) )
+            ++rateLimitedCount;
+        else
+            SW_EXPECT_TRUE( done._result == LoginResult::Ok );
+    }
+    SW_EXPECT_EQUAL( kGuestCount - SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill )._limit, rateLimitedCount );
+}
+
 /** @brief [LoginLogicTest] 주소 단위 시도 창은 휘발 저장소에서 서버 사이에 나눈다 — 짧은 시도 창이 넉넉해도 두 서버 합이 상한을 넘으면 kRateLimited 다(감사 O-14). 다른 주소는 따로다 */
 SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
 {
