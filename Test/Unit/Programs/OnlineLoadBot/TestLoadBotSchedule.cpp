@@ -3,6 +3,7 @@
 // `pick` 의 비율은 자식마다 `_weight` 로 적는다. 봇 모듈(`OnlineLoadBotCore`)에 들어 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
@@ -193,10 +194,13 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
     clock.setMilliseconds( MonotonicMilliseconds{ 999 } );
     (void)runner.update();
     SW_EXPECT_EQUAL( 4, runner.getLaunchedCount() );                             // 풀이 넷이다
-    SW_EXPECT_EQUAL( int64( 6 ), runner.getMetrics().getDroppedArrivalCount() ); // 도착 열 가운데 여섯은 버렸다
+    const string droppedLine = "dropped arrivals 6\n";
+    const string table       = runner.getMetrics().formatTable( Duration::zero() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( table, droppedLine ), table ); // 도착 열 가운데 여섯은 버렸다
     clock.setMilliseconds( MonotonicMilliseconds{ 5000 } );
     (void)runner.update();
-    SW_EXPECT_EQUAL( int64( 6 ), runner.getMetrics().getDroppedArrivalCount() ); // 길이가 지나면 더 오지 않는다
+    const string tableAfter = runner.getMetrics().formatTable( Duration::zero() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( tableAfter, droppedLine ), tableAfter ); // 길이가 지나면 더 오지 않는다
     runner.shutdown();
 }
 
