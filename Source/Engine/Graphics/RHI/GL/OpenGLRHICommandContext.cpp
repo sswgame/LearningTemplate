@@ -709,7 +709,7 @@ namespace sw
         outMode                                                = kArrGlPrimitive[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
-        glUseProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾼다 — 드로우마다 건다
+        useProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾸므로 `useProgram` 이 현재 프로그램과 비교해 건다
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
         {
             OpenGLRenderStateInternal::apply( pPSO->_renderState );
@@ -746,12 +746,20 @@ namespace sw
         glBindBuffer( GL_ARRAY_BUFFER, 0 );
     }
 
+    void OpenGLRHICommandContext::useProgram( uint32 program )
+    {
+        if ( _pState->_currentProgram == program )
+            return;
+        glUseProgram( program );
+        _pState->_currentProgram = program;
+    }
+
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
         // 컴퓨트는 컴퓨트 PSO 의 프로그램으로 디스패치해야 한다. 그래픽스 PSO(또는 디바이스 기본 프로그램)로
         // 디스패치하면 GL_INVALID_OPERATION("no active compute program") 이 나는데, 컬링 결과가 CPU 가 채운
         // 인자 그대로 남아 화면에는 드러나지 않는다.
-        glUseProgram( resolveComputeProgram() );
+        useProgram( resolveComputeProgram() );
         flushBindings( RHIBindPoint::Compute );
         glDispatchCompute( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
         glMemoryBarrier( kAfterDispatchBarrierBits );
@@ -906,7 +914,7 @@ namespace sw
             return;
         // dispatchCompute 와 같다 — 간접 디스패치도 컴퓨트 PSO 의 프로그램으로 한다. 앞서 그래픽스 PSO 가 건 프로그램이 남아 있으면
         // GL_INVALID_OPERATION("no active compute program")이 난다(D3D · Vulkan 은 컴퓨트 PSO 를 따로 걸어 이 차이가 없다).
-        glUseProgram( resolveComputeProgram() );
+        useProgram( resolveComputeProgram() );
         flushBindings( RHIBindPoint::Compute );
         glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, argumentBuffer );
         if ( glad_glDispatchComputeIndirect != nullptr )

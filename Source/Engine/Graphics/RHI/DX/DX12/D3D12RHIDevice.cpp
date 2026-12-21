@@ -1545,7 +1545,7 @@ namespace sw
         return list;
     }
 
-    ID3D12GraphicsCommandList* D3D12RHIDevice::beginNextFrameSegment()
+    ID3D12GraphicsCommandList4* D3D12RHIDevice::beginNextFrameSegment()
     {
         D3D12CommandListEntry entry = acquireCommandListEntry();
         if ( entry._list == nullptr || entry._allocator == nullptr )
@@ -1557,7 +1557,7 @@ namespace sw
 
         bindBindlessRootState( entry._list.Get() );
 
-        ID3D12GraphicsCommandList* pList = entry._list.Get();
+        ID3D12GraphicsCommandList4* pList = entry._list.Get();
         _listFrameSegment.push_back( std::move( entry ) );
         return pList;
     }
@@ -1627,7 +1627,7 @@ namespace sw
 
     void D3D12RHIDevice::openNextFrameSegment()
     {
-        ID3D12GraphicsCommandList* pNextSegment = beginNextFrameSegment();
+        ID3D12GraphicsCommandList4* pNextSegment = beginNextFrameSegment();
         // 못 열면 멈춘다 — 프레임 스트림 컨텍스트가 닫은 앞 세그먼트를 계속 가리켜 다음 기록이 그 리스트를 Reset 하거나 닫힌 리스트에 쓰고, 백버퍼를 PRESENT 로 옮기지 못한다.
         requireFrameSegment( pNextSegment != nullptr, "D3D12" );
         _pActiveFrameList = pNextSegment;

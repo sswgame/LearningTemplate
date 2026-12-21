@@ -83,6 +83,9 @@ namespace sw
          * @brief 디스패치가 쓸 프로그램을 `setComputePipelineState` 로 건 컴퓨트 PSO 에서 고릅니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다).
          */
         [[nodiscard]] uint32 resolveComputeProgram() const;
+        /** @brief 현재 프로그램이 @p program 이 아닐 때만 `glUseProgram` 을 부릅니다(언리얼 OpenGLDrv 의 `ContextState.Program` 비교 자리). 프로그램을 거는 곳은 이것뿐이다.
+         *        출처: 프로그램의 실행 파일은 다음 `glUseProgram` 까지 현재 상태에 남는다 — https://registry.khronos.org/OpenGL-Refpages/gl4/html/glUseProgram.xhtml */
+        void useProgram( uint32 program );
         /**
          * @brief 인덱스 드로우(`drawIndexedInstanced` · `drawIndexedIndirect`)가 함께 쓰는 준비 — 프로그램 · 메시 VAO · 인덱스 버퍼를 건다.
          * @return 메시 정점이나 인덱스 버퍼가 없으면(부서졌으면 진단을 남기고) false 이고 그리지 않는다.
