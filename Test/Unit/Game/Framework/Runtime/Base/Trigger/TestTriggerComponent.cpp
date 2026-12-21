@@ -7,7 +7,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
@@ -16,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/Component/ComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestTriggerComponent )
@@ -40,7 +40,7 @@ namespace
         TriggerComponent*               _pVolume{ nullptr };
 
         AutosaveVolumeRig()
-            : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
+            : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<test::ImmediateLocalStore>( &_database, LocalSealContext{} ) ) }
         {
             AutosaveRules settings;
             settings._interval = Duration::zero();

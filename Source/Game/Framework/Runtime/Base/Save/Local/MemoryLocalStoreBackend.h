@@ -1,6 +1,6 @@
 /**
  * @file MemoryLocalStoreBackend.h
- * @brief 메모리 로컬 저장 백엔드입니다(테스트용). 슬롯별 봉투 바이트를 들고 "쓰기 도중 꺼짐" 을 주입합니다. 앞면은 `MemoryLocalStore` 입니다.
+ * @brief 메모리 로컬 저장 백엔드입니다(테스트용). 슬롯별 봉투 바이트를 들고 "쓰기 도중 꺼짐" 을 주입합니다. 앞면은 운영에서 `ThreadedLocalStore`, 테스트에서 `test::ImmediateLocalStore` 입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

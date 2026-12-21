@@ -35,7 +35,7 @@ namespace sw
         using CompletionFunction = Delegate<void( const LocalStoreCompletion& )>;
 
         LocalStoreChannel();
-        /** @brief 이미 연 프런트(테스트의 `MemoryLocalStore`)를 받습니다. */
+        /** @brief 이미 연 프런트(테스트의 `test::ImmediateLocalStore`)를 받습니다. */
         explicit LocalStoreChannel( unique_ptr<ILocalStore> store );
         ~LocalStoreChannel();
 

@@ -121,9 +121,7 @@ namespace sw
     /**
      * @class ILocalStore
      * @brief 로컬 저장의 프런트입니다. 게임 스레드 하나가 작업을 요청하고 회수하며, 완료는 요청한 순서대로 옵니다.
-     * @details 구현은 두 가지가 있다.
-     *          `MemoryLocalStore` 는 테스트용이며 즉시 실행한다.
-     *          `ThreadedLocalStore` 는 전용 스레드 하나와 슬롯 저장소(파일, SQLite)를 쓴다.
+     * @details 운영 구현은 `ThreadedLocalStore` 하나다(전용 스레드 하나와 슬롯 저장소: 파일, SQLite, 메모리). 테스트는 즉시 실행하는 `test::ImmediateLocalStore` 를 쓴다.
      */
     class SW_GAME_API ILocalStore
     {

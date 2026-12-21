@@ -9,12 +9,12 @@
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 SW_TEST_FILE_BEGIN( TestLocalStore )
@@ -29,16 +29,16 @@ namespace
 {
     struct MemoryLocalFixture
     {
-        test::LocalStoreSealParts    _seal{};
-        MemoryLocalStoreBackend      _database{};
-        unique_ptr<MemoryLocalStore> _store{};
+        test::LocalStoreSealParts             _seal{};
+        MemoryLocalStoreBackend               _database{};
+        unique_ptr<test::ImmediateLocalStore> _store{};
 
         MemoryLocalFixture() { restart(); }
 
         ILocalStore&             getStore() const { return *_store; }
         ILocalStoreBackend&      getStorage() { return _database; }
         test::LocalStoreTestKey& getKey() { return _seal._key; }
-        void                     restart() { _store = make_unique<MemoryLocalStore>( &_database, _seal.makeSealContext() ); }
+        void                     restart() { _store = make_unique<test::ImmediateLocalStore>( &_database, _seal.makeSealContext() ); }
     };
 
     struct FileLocalFixture

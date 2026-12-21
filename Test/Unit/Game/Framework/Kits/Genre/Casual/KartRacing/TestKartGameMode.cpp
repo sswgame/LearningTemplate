@@ -14,7 +14,6 @@
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Component/KartGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -24,6 +23,7 @@
 #include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
 SW_TEST_FILE_BEGIN( TestKartGameMode )
 
@@ -81,7 +81,7 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         KartGameModeTest()
         {
             SW_REQUIRE_TRUE( _tracks.loadFromDetachedText( kKartTrackXML, "KartGameModeTest" ) );
-            _pStore = make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ); // 고스트 기록이 앉는 게임의 로컬 저장소
+            _pStore = make_unique<LocalStoreSubsystem>( make_unique<test::ImmediateLocalStore>( &_database, LocalSealContext{} ) ); // 고스트 기록이 앉는 게임의 로컬 저장소
             SW_REQUIRE_TRUE( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const KartTrackCatalog>( &_tracks ) && _scope.registerBorrowed( _pStore.get() ) );
             SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "kart.vehicle.xml" ), kKartVehicleXML ).has_value() );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
