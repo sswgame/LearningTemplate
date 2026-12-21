@@ -6,8 +6,6 @@
 
 namespace sw
 {
-    static_assert( ( ConstantBufferSlotAllocator::kMinSlotBytes << ( ConstantBufferSlotAllocator::kClassCount - 1 ) ) == ConstantBufferSlotAllocator::kMaxSlotBytes, "kClassCount 가 최소 · 최대 등급과 다르다" );
-
     uint32 ConstantBufferSlotAllocator::findSlotBytes( const uint32 sizeBytes )
     {
         if ( sizeBytes == 0 || sizeBytes > kMaxSlotBytes )

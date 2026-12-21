@@ -77,8 +77,9 @@ namespace sw
             }
         };
 
-        /** @brief 등급 수입니다(256 · 512 · 1024 · 2048 · 4096). `.cpp` 의 `static_assert` 가 최소 · 최대 등급과 맞는지 본다. */
+        /** @brief 등급 수입니다(256 · 512 · 1024 · 2048 · 4096). */
         static constexpr uint32 kClassCount = 5;
+        static_assert( ( kMinSlotBytes << ( kClassCount - 1 ) ) == kMaxSlotBytes, "kClassCount 가 최소 · 최대 등급과 다르다" );
 
     private:
         vector<Page> _listPage;
