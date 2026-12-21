@@ -43,6 +43,11 @@ namespace sw
             if ( key._buffer == buffer )
                 shard._listFilledScratch.push_back( key );
         }
+        eraseScratchKeys( shard );
+    }
+
+    void RHIConstantBufferMirror::eraseScratchKeys( Shard& shard )
+    {
         for ( const RHIBufferOffsetKey& key : shard._listFilledScratch )
         {
             shard._mapPendingWrite.erase( key );

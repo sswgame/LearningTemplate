@@ -9,6 +9,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
+#include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
@@ -468,13 +469,8 @@ namespace sw
         ID3D12Resource* const pResource = pRecord->_resource.Get();
         return pRecord->_state.transitionTo( range, newState, [this, pResource, newState]( uint32 subresource, D3D12_RESOURCE_STATES stateBefore )
         {
-            D3D12_RESOURCE_BARRIER& barrier = _listBarrierScratch.emplace_back();
-            barrier                         = D3D12_RESOURCE_BARRIER{};
-            barrier.Type                    = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            barrier.Transition.pResource    = pResource;
-            barrier.Transition.StateBefore  = stateBefore;
-            barrier.Transition.StateAfter   = newState;
-            barrier.Transition.Subresource  = subresource; // kWholeResource == D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES
+            // kWholeResource == D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES
+            _listBarrierScratch.push_back( D3D12RHIResourcePreset::transitionBarrier( pResource, stateBefore, newState, subresource ) );
         } );
     }
 
@@ -581,14 +577,8 @@ namespace sw
 
         // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
-        D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
-        sourceLocation.pResource        = pSourceResource;
-        sourceLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-        sourceLocation.SubresourceIndex = 0;
-        D3D12_TEXTURE_COPY_LOCATION destinationLocation{};
-        destinationLocation.pResource        = pDestination;
-        destinationLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-        destinationLocation.SubresourceIndex = 0;
+        const D3D12_TEXTURE_COPY_LOCATION sourceLocation      = D3D12RHIResourcePreset::subresourceLocation( pSourceResource, 0 );
+        const D3D12_TEXTURE_COPY_LOCATION destinationLocation = D3D12RHIResourcePreset::subresourceLocation( pDestination, 0 );
         commandListForRecord()->CopyTextureRegion( &destinationLocation, 0, 0, 0, &sourceLocation, nullptr );
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 앞 상태), 대상은 렌더 타깃(백버퍼는 PRESENT)으로 남는다(`IRHIPassCommandList::blitTexture`).
@@ -678,7 +668,7 @@ namespace sw
         // 시작 표지는 [0] 칸에 MARKER_IN(앞선 명령이 모두 시작한 뒤), 끝 표지(GPUBreadcrumbs::kEndMarkerBit)는 [1] 칸에 MARKER_OUT(앞선 명령이 모두 끝난 뒤)으로 쓴다.
         // 소실 뒤 [0] 은 GPU 가 시작한 마지막 패스, [1] 은 끝낸 마지막 패스다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_writebufferimmediate_mode
-        const bool                                 bEnd = ( markerID & GPUBreadcrumbs::kEndMarkerBit ) != 0;
+        const bool                                 bEnd = GPUBreadcrumbs::isEndMarker( markerID );
         const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER param{ address + ( bEnd ? sizeof( uint32 ) : 0u ), markerID };
         const D3D12_WRITEBUFFERIMMEDIATE_MODE      mode = bEnd ? D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT : D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_IN;
         commandListForRecord()->WriteBufferImmediate( 1, &param, &mode );
@@ -885,9 +875,6 @@ namespace sw
     {
         // 모은 전이를 ResourceBarrier 한 번에 낸다 — 배리어마다 부르면 드라이버가 그때마다 캐시 플러시 · 대기를 따로 푼다.
         // https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12 (배리어는 묶어 내라)
-        constexpr uint32       kMaxBarrierPerCall = 16;
-        D3D12_RESOURCE_BARRIER arrBarrier[kMaxBarrierPerCall]{};
-        uint32                 barrierCount = 0;
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHIBufferHandle               buffer      = pTransition[index]._buffer;
@@ -906,21 +893,9 @@ namespace sw
                 stateBefore = D3D12_RESOURCE_STATE_COMMON;
             if ( stateBefore == stateAfter )
                 continue;
-            D3D12_RESOURCE_BARRIER& barrier = arrBarrier[barrierCount++];
-            barrier.Type                    = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            barrier.Flags                   = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-            barrier.Transition.pResource    = pResource;
-            barrier.Transition.StateBefore  = stateBefore;
-            barrier.Transition.StateAfter   = stateAfter;
-            barrier.Transition.Subresource  = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-            if ( barrierCount == kMaxBarrierPerCall )
-            {
-                commandListForRecord()->ResourceBarrier( barrierCount, arrBarrier );
-                barrierCount = 0;
-            }
+            _listBarrierScratch.push_back( D3D12RHIResourcePreset::transitionBarrier( pResource, stateBefore, stateAfter ) );
         }
-        if ( barrierCount > 0 )
-            commandListForRecord()->ResourceBarrier( barrierCount, arrBarrier );
+        flushBarrierScratch();
     }
 
     uint64 D3D12RHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const

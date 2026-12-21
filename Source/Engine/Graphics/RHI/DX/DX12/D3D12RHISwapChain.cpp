@@ -5,6 +5,7 @@
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
+    #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
     #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/RHI/DX/DXGITearing.h"
 
@@ -174,12 +175,7 @@ namespace sw
         if ( _pBarrierWatcher != nullptr )
             _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
 
-        D3D12_RESOURCE_BARRIER barrier{};
-        barrier.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        barrier.Transition.pResource   = _listBackBuffer[_backBufferIndex].Get();
-        barrier.Transition.StateBefore = stateBefore;
-        barrier.Transition.StateAfter  = stateAfter;
-        barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
         pCmdList->ResourceBarrier( 1, &barrier );
     }
 

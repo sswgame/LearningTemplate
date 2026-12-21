@@ -173,12 +173,8 @@ namespace sw
         {
             if ( tracked == detourState )
                 return;
-            D3D12_RESOURCE_BARRIER barrier{};
-            barrier.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            barrier.Transition.pResource   = pResource;
-            barrier.Transition.Subresource = subresource; // kWholeResource 는 D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES 와 같은 값이다
-            barrier.Transition.StateBefore = bLeave ? tracked : detourState;
-            barrier.Transition.StateAfter  = bLeave ? detourState : tracked;
+            // kWholeResource 는 D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES 와 같은 값이다
+            const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( pResource, bLeave ? tracked : detourState, bLeave ? detourState : tracked, subresource );
             pList->ResourceBarrier( 1, &barrier );
         };
         const TextureRecord* const pRecord = _gpuTextures.find( texture );

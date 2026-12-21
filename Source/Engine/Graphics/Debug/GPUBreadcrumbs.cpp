@@ -71,14 +71,14 @@ namespace sw
         for ( uint32 index = 0; pMarker != nullptr && index < markerCount; ++index )
         {
             const uint32 marker = pMarker[index];
-            if ( ( marker & kEndMarkerBit ) != 0 && report._lastCompletedID == 0 )
+            if ( isEndMarker( marker ) && report._lastCompletedID == 0 )
                 report._lastCompletedID = marker & ~kEndMarkerBit;
         }
         for ( uint32 index = 0; pMarker != nullptr && index < markerCount; ++index )
         {
             const uint32 marker = pMarker[index];
             // 0 은 표지가 아니다. 끝난 패스의 시작 표지는 원인 후보가 아니다. 같은 id 는 한 번만 싣는다(Vulkan 은 단계마다 같은 값이 온다).
-            const bool bSkip = marker == 0 || ( marker & kEndMarkerBit ) != 0 || marker == report._lastCompletedID;
+            const bool bSkip = marker == 0 || isEndMarker( marker ) || marker == report._lastCompletedID;
             if ( bSkip )
                 continue;
             bool bKnown = false;
