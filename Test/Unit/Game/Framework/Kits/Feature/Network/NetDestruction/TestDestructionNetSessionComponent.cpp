@@ -135,7 +135,9 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     SW_REQUIRE_NOT_NULL( pWall->addComponent<FractureComponent>() );
     DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     manager.beginPlay();
-    SW_REQUIRE_EQUAL( uint32{ 1 }, pComponent->getSession().getObjectCount() );
+    vector<NetObjectID> listNetID;
+    pComponent->getSession().collectObjectIDs( listNetID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listNetID.size() );
 
     const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
     manager.update( deltaTime );

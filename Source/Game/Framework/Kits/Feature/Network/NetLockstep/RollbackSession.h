@@ -88,9 +88,12 @@ namespace sw
      * @details 플레이어 번호는 서버가 0이고, 클라이언트는 연결 id + 1이다.
      *          망은 스타 토폴로지이다. 서버가 클라이언트의 메시지를 다른 클라이언트에 그대로 다시 보내며, 확인과 이점도 함께 전달된다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetLockstepMessage::RollbackInput>
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr int32 kHistorySize = 128;
         /** @brief 받는 입력 프레임 창 [지금 − 창, 지금 + 창) 이자 메시지 하나에 싣는 입력의 상한입니다. 창 밖 입력은 링 버퍼 슬롯을 덮어쓰지 않게 버립니다. */
         static constexpr int32 kFrameWindow   = kHistorySize / 2;
@@ -119,9 +122,8 @@ namespace sw
         /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
         void onWorldOpened( uint32 generation ) override;
 
-        uint32            getMatchID() const { return _settings._matchID; }
-        int32             getFrame() const { return _frame; }
-        const DevCounter& getRollbackCount() const { return _rollbackCount; }
+        uint32 getMatchID() const { return _settings._matchID; }
+        int32  getFrame() const { return _frame; }
         /** @brief 확인된 상대 입력보다 너무 앞서 멈춘 횟수입니다. */
         int32 getStallCount() const { return _stallCount; }
         /** @brief 모든 플레이어의 입력이 확인된 마지막 프레임입니다. 그 이전 프레임은 다시 바뀌지 않습니다. */
@@ -192,9 +194,10 @@ namespace sw
         int32                         _localPlayer;
         int32                         _frame;
         int32                         _pendingRollbackFrame; ///< 예측이 틀린 가장 이른 프레임. 없으면 -1이다
-        DevCounter                    _rollbackCount;
-        int32                         _stallCount;
-        NetMessageWriter              _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
-        StateHashChannel              _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
+        PROPERTY( Transient )
+        DevCounter       _rollbackCount;
+        int32            _stallCount;
+        NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
+        StateHashChannel _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
     };
 } // namespace sw

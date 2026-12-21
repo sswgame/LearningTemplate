@@ -18,8 +18,14 @@
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
+
+namespace
+{
+    constexpr const sw::utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
+}
 
 namespace sw
 {
@@ -470,7 +476,7 @@ SW_TEST_CASE( RemoteCallTest, ServerCallsTheOwnerClientFunction )
     SW_EXPECT_FALSE( rig._server.callClient( kAvatarID, "attackTarget", { ReflectedValue::make( int32{ 1 } ), ReflectedValue::make( int32{ 1 } ) } ) );
     rig.pollUntilDelivered();
     SW_EXPECT_EQUAL( 42, rig._clientAvatar._shownHealth );
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._client.getInvokedCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, sw::test::ReflectedFieldRead::read<uint64>( rig._client, kClientInvokedCountField ) );
 }
 
 /**

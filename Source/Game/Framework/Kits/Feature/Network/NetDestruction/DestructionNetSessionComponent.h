@@ -88,7 +88,6 @@ namespace sw
         /** @brief 서버가 마지막으로 보낸 서버 틱입니다. 클라이언트는 0 입니다. */
         uint32      getServerTick() const { return _serverTick; }
         NetPeerRole getSide() const { return _side; }
-        uint32      getObjectCount() const { return static_cast<uint32>( _listEntry.size() ); }
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
         void collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
         /** @brief 해시 로그 줄들입니다. 줄 하나는 서버가 보내는 해시 본문과 같은 (번호, 사건 수, 해시)다. */

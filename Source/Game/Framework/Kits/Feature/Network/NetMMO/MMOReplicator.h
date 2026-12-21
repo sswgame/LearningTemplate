@@ -204,9 +204,12 @@ namespace sw
      * @details 받는 메시지는 없다. 갱신(`kUpdate`)의 전달 판정을 라우터에서 받는다(`getNotifiedKindMask` · `onDeliveryNotification`).
      *          라우터에 등록하면 연결이 닫힐 때 그 관찰자를 스스로 지운다(`onConnectionClosed`).
      */
+    REFLECT( DevOnly )
     class SW_KIT_API MMOReplicator : public INetMessageHandler
     {
     public:
+        REFLECT_DEV_BODY();
+
         MMOReplicator();
 
         uint8                   getMessageRangeBase() const override { return NetMMOMessage::Table::kRangeBase; }
@@ -275,12 +278,9 @@ namespace sw
         void updateAndFeedStreaming( float32 deltaTime, SceneStreamingSubsystem& streaming );
 
         /** @brief 그 관찰자에게 지금 보이는 복제 객체 수를 반환합니다. */
-        int32  getVisibleCount( int32 connectionID ) const;
-        uint64 getSentUpdateCount() const { return _sentUpdateCount; }
+        int32 getVisibleCount( int32 connectionID ) const;
         /** @brief 상한을 넘어서 받지 않은 `setNetObject` 호출 수를 반환합니다. */
         uint64 getOversizedNetObjectCount() const { return _oversizedNetObjectCount; }
-        /** @brief 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이라(자리 NaN · 무한대 · 범위 밖) 받지 않은 `setNetObject` 호출 수를 반환합니다. */
-        uint64 getOutOfRangeNetObjectCount() const { return _outOfRangeNetObjectCount; }
 
     protected:
         /** @brief 받는 종류가 없으므로 라우터는 부르지 않는다. 직접 전달하면 NotMine 이다. */
@@ -355,10 +355,12 @@ namespace sw
         IInterestPolicy                     _defaultPolicy;
         INetPeers*                          _pHost;
         const IInterestPolicy*              _pPolicy;
-        uint64                              _sentUpdateCount;
-        uint64                              _oversizedNetObjectCount;
-        uint64                              _outOfRangeNetObjectCount;
-        BitWriter                           _headerScratch; ///< `setNetObject` 가 머리를 써 보는 자리(틱마다 다시 쓴다)
+        PROPERTY( Transient )
+        uint64 _sentUpdateCount;
+        uint64 _oversizedNetObjectCount;
+        PROPERTY( Transient )
+        uint64                              _outOfRangeNetObjectCount; ///< 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이라(자리 NaN · 무한대 · 범위 밖) 받지 않은 `setNetObject` 호출 수
+        BitWriter                           _headerScratch;            ///< `setNetObject` 가 머리를 써 보는 자리(틱마다 다시 쓴다)
         NetParallelFor                      _parallel;
         NetParallelScratch<ObserverScratch> _observerScratch;   ///< 스레드마다 하나씩 둔다
         float32                             _tickDeltaTime;     ///< 이번 update 의 시간. 나눠 실행하는 본문이 읽는다
@@ -453,9 +455,12 @@ namespace sw
      * @brief 클라이언트 쪽에서 보이는 복제 객체의 마지막 상태입니다.
      * @details 새로 보임의 타입 번호는 만들 때 받은 모음(@p acceptedTypes)에 든 것만 받는다. 없는 번호는 오류 로그와 함께 그 메시지를 깨진 것으로 버린다(언리얼이 모르는 NetGUID 묶음을 버리는 자리).
      */
+    REFLECT( DevOnly )
     class SW_KIT_API MMOClientView : public NetTableHandler<MMOClientView, NetMMOMessage::Table, NetMMOMessage::Enter, NetMMOMessage::Leave, NetMMOMessage::Update>
     {
     public:
+        REFLECT_DEV_BODY();
+
         explicit MMOClientView( const NetObjectTypeSet& acceptedTypes )
             : _acceptedTypes{ acceptedTypes }
         {
@@ -483,15 +488,11 @@ namespace sw
          * @details 보류 시간(`MMOClientViewDesc::_cellHoldTimeout`)을 넘긴 동적 복제 객체는 경고한 뒤 보이고, 정적 복제 객체는 경고만 하고 사라짐이 올 때까지 보류한다(중복 스폰보다 안 보임).
          */
         void update( float32 deltaSeconds );
-        /** @brief 셀을 기다리며 보류 중인 복제 객체 수입니다. */
-        int32 getHeldNetObjectCount() const { return _heldCount; }
 
         /** @brief 보이는 복제 객체를 찾습니다. 보류 중이면 nullptr 입니다. */
         const MMONetObject* findNetObject( uint32 netObjectID ) const;
         /** @brief 보이는 복제 객체 수입니다(보류 제외). */
         int32 getNetObjectCount() const { return static_cast<int32>( _mapNetObject.size() ) - _heldCount; }
-        /** @brief 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수입니다. */
-        const DevCounter& getStaleUpdateCount() const { return _staleUpdateCount; }
 
     private:
         /** @brief 클라이언트 복제 객체의 단계 — 한 id 는 둘 중 하나다(한 표에 들어 두 단계에 동시에 있을 수 없다). */
@@ -531,9 +532,11 @@ namespace sw
         vector<ReceivedUpdate>                 _listScratchUpdate{}; ///< 갱신 메시지를 끝까지 읽어 보는 칸. 메시지 사이에 상태 버퍼 용량을 재사용한다
         MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
-        int32                                  _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held` 수
-        NotificationBuffer<MMOClientEvent>     _eventBuffer{};  ///< 갱신마다 객체당 하나씩 쌓이므로 꺼내지 않는 게임에도 상한이 있어야 한다
-        DevCounter                             _staleUpdateCount;
-        NetObjectTypeSet                       _acceptedTypes; ///< 새로 보임이 받는 타입 번호(와이어 경계)
+        PROPERTY( Transient )
+        int32                              _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held`(셀을 기다리며 보류 중인) 수
+        NotificationBuffer<MMOClientEvent> _eventBuffer{};  ///< 갱신마다 객체당 하나씩 쌓이므로 꺼내지 않는 게임에도 상한이 있어야 한다
+        PROPERTY( Transient )
+        DevCounter       _staleUpdateCount; ///< 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수
+        NetObjectTypeSet _acceptedTypes;    ///< 새로 보임이 받는 타입 번호(와이어 경계)
     };
 } // namespace sw
