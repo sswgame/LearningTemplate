@@ -74,6 +74,6 @@ namespace sw
         FramePSOManager&                            _psoManager;
         unordered_map<hashed_string, ElementBuffer> _mapElementBuffer;
         uint64                                      _frame;
-        vector<RHIPipelineStateDesc>                _listScratchWarmDesc; ///< `prepareView` 가 뷰마다 모으는 데울 서술(프레임마다 다시 채우고 용량이 남는다)
+        vector<RHIPipelineStateDesc>                _listScratchWarmDesc; ///< `prepareView` 가 뷰마다 모으는 PSO 서술(데우기와 PSO 만들기가 함께 쓴다. 프레임마다 다시 채우고 용량이 남는다)
     };
 } // namespace sw
