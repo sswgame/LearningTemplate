@@ -2398,7 +2398,7 @@ namespace sw
             return;
         // 칸 밖 쓰기는 자르지 않고 거절한다(Vulkan 과 같은 검사). 잘라 쓰면 상수 일부만 갱신된 채 그려진다.
         uint64 writeOffset{ 0 };
-        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, pRecord->_resource->GetDesc().Width, writeOffset ) == false )
+        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, BufferRecord::findConstantRingBytes( pRecord->_constantAlignedSize ), writeOffset ) == false )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.ConstantSlotWriteOutside", "Constant buffer write outside its ring slot (slot %#, offset %#, %# bytes, slot %# bytes)", slot, offset, size,
                              pRecord->_constantAlignedSize );

@@ -409,6 +409,8 @@ namespace sw
             /// @brief 링 상수 버퍼의 매핑 주소 · 프레임 칸 크기입니다(다른 버퍼는 null · 0). 만들 때 정하고 바뀌지 않는다 — 쓰기(`updateConstantBuffer`)가 등록표 잠금 없이 읽는다.
             void*  _pConstantMapped{ nullptr };
             uint32 _constantAlignedSize{ 0 };
+            /// @brief 칸 크기 @p alignedSize 인 링 상수 버퍼 리소스의 전체 바이트(칸 × 프레임 수)입니다. 만들 때와 쓰기 검사가 같은 식을 쓴다 — 쓸 때마다 `GetDesc` 를 부르지 않는다.
+            [[nodiscard]] static constexpr uint64 findConstantRingBytes( uint32 alignedSize ) { return static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight; }
             /// @brief 스테이징 업로드(`updateBufferRegions`)가 끝낸 뒤 둘 읽기 상태입니다 — 구조 버퍼는 셰이더 읽기, 정점 버퍼는 정점 + 셰이더 읽기, 인덱스 버퍼는 인덱스 읽기.
             D3D12_RESOURCE_STATES _uploadReadState{ D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
         };
