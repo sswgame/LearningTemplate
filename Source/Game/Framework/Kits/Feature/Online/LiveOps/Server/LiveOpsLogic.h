@@ -138,10 +138,10 @@ namespace sw
             UnixMilliseconds _windowEnd{};
         };
 
-        void                startReload( UnixMilliseconds now );
-        void                markIfChanged( UnixMilliseconds now );
-        void                collectStarts( UnixMilliseconds now );
-        uint64              computeOpenHash( UnixMilliseconds now ) const;
+        void startReload( UnixMilliseconds now );
+        void markIfChanged( UnixMilliseconds now );
+        /** @brief 열린 창을 한 번 훑어 새로 시작한 이벤트를 쌓고, 같은 훑기에서 열린 이벤트 목록의 해시를 돌려줍니다. */
+        uint64              collectStarts( UnixMilliseconds now );
         string              resolveValue( const string& value ) const;
         bool                isKillSwitchOff() const;
         const LiveEventDef* findEvent( string_view eventID ) const;

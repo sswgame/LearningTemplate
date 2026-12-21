@@ -31,15 +31,18 @@ namespace sw
                 return hashed_string( assetID.getName() );
             }
 
-            static bool isListed( const vector<LedgerBalance>& listBalance, optional<hashed_string> ( *findName )( const LedgerAssetID& ), const hashed_string& name )
+            /** @brief 원장 잔액 가운데 @p findName 이 이름을 내는 것의 이름들입니다. 이름을 한 번만 만들어(hashed_string 은 만들 때마다 이름 표를 찾는다) 보유 항목마다 견준다. */
+            static vector<hashed_string> collectNames( const vector<LedgerBalance>& listBalance, optional<hashed_string> ( *findName )( const LedgerAssetID& ) )
             {
+                vector<hashed_string> listName;
+                listName.reserve( listBalance.size() );
                 for ( const LedgerBalance& balance : listBalance )
                 {
                     const optional<hashed_string> listedName = findName( balance._assetID );
-                    if ( listedName.has_value() && *listedName == name )
-                        return true;
+                    if ( listedName.has_value() )
+                        listName.push_back( *listedName );
                 }
-                return false;
+                return listName;
             }
 
             static void setWalletBalance( Wallet& inoutWallet, const hashed_string& currency, int64 target )
@@ -67,9 +70,10 @@ namespace sw
         if ( bSnapshot == false )
             return;
         const vector<WalletBalance> listWallet = inoutWallet.getBalances(); // 아래에서 바꾸므로 복사한다
+        const vector<hashed_string> listListed = EconomyMirrorInternal::collectNames( listBalance, &EconomyMirrorInternal::findCurrencyName );
         for ( const WalletBalance& walletBalance : listWallet )
         {
-            const bool bListed = EconomyMirrorInternal::isListed( listBalance, &EconomyMirrorInternal::findCurrencyName, walletBalance._currency );
+            const bool bListed = VectorUtil::contains( listListed, walletBalance._currency );
             if ( bListed == false && walletBalance._amount != 0 )
                 EconomyMirrorInternal::setWalletBalance( inoutWallet, walletBalance._currency, 0 );
         }
@@ -87,9 +91,10 @@ namespace sw
                 if ( held.isEmpty() == false )
                     VectorUtil::addUnique( listHeld, held._itemID );
             }
+            const vector<hashed_string> listListed = EconomyMirrorInternal::collectNames( listBalance, &EconomyMirrorInternal::findItemName );
             for ( const hashed_string& itemID : listHeld )
             {
-                if ( EconomyMirrorInternal::isListed( listBalance, &EconomyMirrorInternal::findItemName, itemID ) )
+                if ( VectorUtil::contains( listListed, itemID ) )
                     continue;
                 const bool bRemoved = inoutInventory.consumeItem( itemID, inoutInventory.getItemCount( itemID ) );
                 SW_ASSERT( bRemoved ); // 가진 개수를 그대로 빼므로 항상 성공한다

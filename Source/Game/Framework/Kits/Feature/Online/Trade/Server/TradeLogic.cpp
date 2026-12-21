@@ -220,10 +220,12 @@ namespace sw
         const ILedgerPolicy*     pLedgerPolicy = _pLedgerPolicy;
         const IAccountBlockList* pBlockList    = _pBlockList;
         const uint64             serverID      = _serverID;
+        const uint64             tradeID       = input._tradeID; // 인자 평가 순서가 정해져 있지 않아 이동 전에 꺼낸다
+        const UnixMilliseconds   now           = input._now;
         SW_ASSERT( pPolicy != nullptr && pLedgerPolicy != nullptr ); // `initialize` 앞의 요청이다
-        _store.submit( [pPolicy, pLedgerPolicy, pBlockList, serverID, settings = _settings, input]( IServiceStoreConnection& connection )
+        _store.submit( [pPolicy, pLedgerPolicy, pBlockList, serverID, settings = _settings, input = std::move( input )]( IServiceStoreConnection& connection )
         { return TradeStoreRun::runCall( connection, *pPolicy, *pLedgerPolicy, pBlockList, serverID, settings, input ); },
-                       [this, tradeID = input._tradeID, now = input._now]( TradeCallResult& done )
+                       [this, tradeID, now]( TradeCallResult& done )
         {
             const bool bRetryLater = OnlineError::isRetryable( done._completion._result._errorCode ); // 저장소에 닿지 못했거나(kUnavailable) 충돌에 거듭 졌다(kBusy)
             if ( bRetryLater && done._completion._operation == TradeOperation::Expire )

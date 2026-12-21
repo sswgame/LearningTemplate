@@ -425,18 +425,18 @@ namespace sw
 
     void HousingReplicationServer::sendTransfers()
     {
+        HousingPlotSnapshotBody body; // 조각마다 새로 만들지 않고 _chunk 용량을 이어 쓴다
         for ( Transfer& transfer : _listTransfer )
         {
             const int32 totalSize = static_cast<int32>( transfer._bytes.size() );
             do
             {
-                const int32             chunkSize = MathUtil::min( NetHousingMessage::kSnapshotChunkBytes, totalSize - transfer._offset );
-                HousingPlotSnapshotBody body;
-                body._plotHash  = transfer._plotHash;
-                body._owner     = transfer._owner;
-                body._funds     = transfer._funds;
-                body._totalSize = totalSize;
-                body._offset    = transfer._offset;
+                const int32 chunkSize = MathUtil::min( NetHousingMessage::kSnapshotChunkBytes, totalSize - transfer._offset );
+                body._plotHash        = transfer._plotHash;
+                body._owner           = transfer._owner;
+                body._funds           = transfer._funds;
+                body._totalSize       = totalSize;
+                body._offset          = transfer._offset;
                 body._chunk.assign( transfer._bytes.begin() + transfer._offset, transfer._bytes.begin() + transfer._offset + chunkSize );
                 if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( body ) == false )
                     break; // 상태가 비었거나 주인 값이 틀렸다 — 오류 로그가 남았다
