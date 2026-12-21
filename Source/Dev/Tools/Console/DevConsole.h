@@ -98,7 +98,13 @@ namespace sw
         const vector<string>&         getHistory() const { return _listHistory; }
         const vector<DevConsoleLine>& getOutput() const { return _listOutput; }
         /** @brief 출력 줄을 비웁니다(내장 명령 `clear` 가 부른다). 기록은 그대로입니다. */
-        void clearOutput() { _listOutput.clear(); }
+        void clearOutput()
+        {
+            _listOutput.clear();
+            ++_outputRevision;
+        }
+        /** @brief 출력 줄이 바뀔 때마다 오르는 수입니다. 그리는 쪽이 줄을 다시 지을 때를 안다(`DevConsoleController::update`). */
+        uint64 getOutputRevision() const { return _outputRevision; }
         /** @brief 실행 결과가 아닌 안내(자동완성 후보 등)를 출력 줄에 더합니다. */
         void appendNote( string_view text ) { appendOutput( text, false ); }
 
@@ -113,5 +119,6 @@ namespace sw
         vector<string>         _listHistory;
         vector<DevConsoleLine> _listOutput;
         uint32                 _historyCursor;
+        uint64                 _outputRevision;
     };
 } // namespace sw

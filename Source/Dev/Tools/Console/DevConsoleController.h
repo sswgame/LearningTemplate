@@ -107,11 +107,13 @@ namespace sw
         InputSubsystem*             _pInput;
         Subscription                _textInputSubscription;       ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
         Subscription                _keyboardFocus;               ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
+        uint64                      _shownOutputRevision;         ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
         hashed_string               _arrActionName[kActionCount]; ///< 콘솔 액션 이름(`hasConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
         hashed_string               _layerName;                   ///< 콘솔 레이어 이름(같은 때 채운다)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */
         uint8                       _bShellMapComplete : 1; /**< 검사한 디버그 키 맵에 콘솔 레이어와 액션이 모두 있었는지 나타냅니다. */
-        [[maybe_unused]] uint8      _reserved          : 5;
+        uint8                       _bLinesDirty       : 1; /**< 입력 줄이나 열림이 바뀌어 그릴 줄을 다시 지어 넘겨야 합니다(출력 줄은 판 번호로 안다). */
+        [[maybe_unused]] uint8      _reserved          : 4;
     };
 } // namespace sw

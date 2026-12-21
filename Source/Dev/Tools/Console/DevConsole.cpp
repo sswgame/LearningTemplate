@@ -189,6 +189,7 @@ namespace sw
         , _listHistory{}
         , _listOutput{}
         , _historyCursor{ 0 }
+        , _outputRevision{ 0 }
     {
     }
 
@@ -316,6 +317,7 @@ namespace sw
         {
             _listOutput.erase( _listOutput.begin() );
         }
+        ++_outputRevision;
     }
 
     void DevConsole::collectCompletions( string_view line, vector<string>& outListCandidate ) const
