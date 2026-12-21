@@ -201,7 +201,7 @@ SW_TEST_CASE( GrabberTest, HoldIndexIsSeededFromTheSavedHeldSlotOnBeginPlay )
     SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
 }
 
-/** @brief [GrabberTest] 쥔 것이 지워지면 칸은 남아도 빈손이고, 놓으면 색인 항목이 정리된다 */
+/** @brief [GrabberTest] 쥔 것이 지워지면 집는 쪽의 틱이 칸과 색인 항목을 비운다(놓기를 기다리지 않는다) */
 SW_TEST_CASE( GrabberTest, HoldIndexClearsWhenTheDestroyedHeldIsDropped )
 {
     GameObjectManager manager;
@@ -211,9 +211,10 @@ SW_TEST_CASE( GrabberTest, HoldIndexClearsWhenTheDestroyedHeldIsDropped )
     SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
     manager.destroyGameObject( pCrate );
     manager.update( GameSeconds{ Util::kFrame } );
+    manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_FALSE( pGrabber->isHolding() );
-    SW_EXPECT_FALSE( pGrabber->dropHeld() );
     SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_FALSE( pGrabber->dropHeld() );
 }
 
 /** @brief [GrabberTest] 강체는 손에 든 동안 키네마틱이고, 던지면 동적으로 돌아와 그 속도로 난다 */

@@ -98,6 +98,9 @@ namespace sw
     void VehicleSeatComponent::onStateApplied( bool bRestored )
     {
         Component::onStateApplied( bRestored );
+        // 시작 뒤 복원(`dispatchPendingBeginPlay`)과 틱 중 제자리 복원은 `onBeginPlay` 의 판정 뒤에 탑승자 칸을 덮으므로 여기서 다시 앉힐 것으로 적는다.
+        if ( bRestored && _occupant.isValid() )
+            _bRestorePending = SW_TRUE;
         syncOccupantIndex( findMutableManager() ); // 등록 전이면 매니저가 없어 건너뛴다 — 시작이 심는다
     }
 

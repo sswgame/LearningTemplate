@@ -405,6 +405,24 @@ SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsAStateRestoredOverTheOccupant )
     SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == rig._pSeat );
 }
 
+/** @brief [VehicleSeatTest] 시작 뒤 복원이 탑승자 칸을 되돌리면 첫 틱 뒤에 다시 앉힌다(`onStateApplied` 가 대기를 올린다) */
+SW_TEST_CASE( VehicleSeatTest, StateRestoredOverTheOccupantSeatsTheRiderAgain )
+{
+    VehicleFixture rig;
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+    const GameObjectHandle rider = rig._pRider->getHandle();
+    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, false ) );
+    SW_REQUIRE_TRUE( rig._pSeat->isFree() );
+
+    test::ReflectedFieldRead::write( *rig._pSeat, kOccupantField, rider ); // 복원이 앉은 좌석을 되돌렸다
+    Component& base = *rig._pSeat;
+    base.onStateApplied( true );
+    rig.update();
+    rig.update();
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == rig._pSeat );
+    SW_EXPECT_TRUE( rig._pSeat->getOccupant() == rider );
+}
+
 /** @brief [VehicleSeatTest] 탈것이 사라지거나 탑승자가 사라지면 색인 항목이 함께 정리된다 */
 SW_TEST_CASE( VehicleSeatTest, SeatIndexDropsEntriesWhenVehicleOrRiderIsDestroyed )
 {

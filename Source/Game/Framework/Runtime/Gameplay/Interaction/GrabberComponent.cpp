@@ -102,6 +102,12 @@ namespace sw
     void GrabberComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        if ( _held.isValid() && findHeld() == nullptr )
+        {
+            // 쥔 것이 지워졌다 — 놓을 것이 없으니 칸과 색인 항목만 비운다(다음 쥠까지 죽은 핸들이 색인에 남지 않게 한다).
+            setHeld( GameObjectHandle{} );
+            _heldUnloadSubscription.reset();
+        }
         if ( _grabIndex.has_value() == false )
             return;
         const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
