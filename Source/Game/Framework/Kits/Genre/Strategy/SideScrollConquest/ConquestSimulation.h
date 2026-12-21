@@ -273,6 +273,10 @@ namespace sw
         bool isOrderedBefore( int32 first, int32 second ) const;
         /** @brief 적대 팀 병사 중 @p x 에서 가장 가까운 산 병사의 번호입니다. 거리가 같으면 번호가 작은 쪽이고, @p maxDistance 밖이면 비어 있다(목록을 번호 순으로 훑던 때와 같은 결과). */
         [[nodiscard]] optional<int32> findNearestUnitIndex( int32 team, float32 x, float32 maxDistance ) const;
+        /** @brief 색인에서 (팀, x) 가 (@p team, @p key) 이상인 첫 자리입니다. */
+        [[nodiscard]] int32 findOrderPosition( int32 team, float32 key ) const;
+        /** @brief @p team 의 병사가 @p x 에서 @p radius 이내에 하나라도 있는지입니다(색인 이분 탐색, 병사 목록을 훑지 않는다). */
+        [[nodiscard]] bool            hasUnitWithin( int32 team, float32 x, float32 radius ) const;
         Target                        findNearestTarget( int32 team, float32 x, float32 maxDistance, bool bUnits, bool bStructures ) const;
         float32                       computeGateX( const ConquestSite& site, int32 attacker ) const;
         bool                          isLaddered( int32 siteIndex, int32 attacker ) const;
