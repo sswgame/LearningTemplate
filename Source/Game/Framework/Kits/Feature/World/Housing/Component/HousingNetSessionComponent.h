@@ -37,7 +37,6 @@ namespace sw
         ~HousingNetSessionComponent() override;
 
         void onEndPlay() override;
-        void onTick( TickContext& context ) override;
 
         /** @brief 서버가 요청자의 자리를 얻는 길입니다(서버의 아바타). `_maxReach` 가 0 보다 큰 부지가 있으면 게임이 줘야 한다. */
         void setCallerLocator( const HousingCallerLocator& locator );
@@ -45,9 +44,9 @@ namespace sw
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
-    private:
-        /** @brief 틱 뒤(게임 스레드): 열린 부지를 모아 서버는 판정 · 방송하고, 클라이언트는 쌓인 요청을 보내고 받은 상태 · 판정 · 주인을 부지에 돌려준다. */
-        void poll( GameObjectManager& manager );
+        /** @brief 열린 부지를 모아 서버는 판정 · 방송하고, 클라이언트는 쌓인 요청을 보내고 받은 상태 · 판정 · 주인을 부지에 돌려준다(틱 뒤, 게임 스레드). */
+        void updateNetSession( GameObjectManager& manager ) override;
+        bool isNetSessionActive() const override;
 
     private:
         PROPERTY( Category = "Housing", DisplayName = "Max Requests Per Tick", Min = 1, Tooltip = "Edit requests one connection may queue per server tick; the rest are answered RateLimited" )

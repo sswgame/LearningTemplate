@@ -29,21 +29,13 @@ namespace sw
         startSession( link, handler, "Sequence" );
     }
 
-    void SequenceNetSessionComponent::onTick( TickContext& context )
+    void SequenceNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
-        Component::onTick( context );
-        if ( isStarted() == false )
-            return;
-        // 보내기는 디렉터(다른 오브젝트)의 재생 상태를 읽고 서버에서는 건너뛰기로 바꾼다 — 틱 뒤 게임 스레드에서 한다.
-        context.deferPostTickOnComponent( *this, []( SequenceNetSessionComponent& component, GameObjectManager& manager )
-        {
-            (void)manager;
-            if ( component.isStarted() == false )
-                return; // 틱과 틱 뒤 사이에 세션이 닫혔다
-            if ( component.isServer() )
-                component._server.update();
-            else
-                component._client.update();
-        } );
+        (void)manager;
+        // 보내기는 디렉터(다른 오브젝트)의 재생 상태를 읽고 서버에서는 건너뛰기로 바꾼다 — 틱 뒤 게임 스레드 일이다.
+        if ( isServer() )
+            _server.update();
+        else
+            _client.update();
     }
 } // namespace sw

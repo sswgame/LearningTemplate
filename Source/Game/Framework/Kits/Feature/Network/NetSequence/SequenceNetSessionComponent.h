@@ -35,13 +35,12 @@ namespace sw
         SequenceNetSessionComponent();
         ~SequenceNetSessionComponent() override = default;
 
-        void onTick( TickContext& context ) override;
-
         const SequenceReplicationServer& getServer() const { return _server; }
         const SequenceReplicationClient& getClient() const { return _client; }
 
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void updateNetSession( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Transient )

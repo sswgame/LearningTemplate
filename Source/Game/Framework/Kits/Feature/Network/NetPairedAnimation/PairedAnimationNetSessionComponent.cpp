@@ -32,13 +32,12 @@ namespace sw
         PairedAnimationNetSessionComponent();
         ~PairedAnimationNetSessionComponent() override = default;
 
-        void onTick( TickContext& context ) override;
-
         const PairedAnimationReplicationServer& getServer() const { return _server; }
         const PairedAnimationReplicationClient& getClient() const { return _client; }
 
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void updateNetSession( GameObjectManager& manager ) override;
 
     private:
         /** @brief 누적 셈을 `paired_animation` 줄로 올립니다(`reportReplicaStats`, Profiler 탭의 `replicas=` 표). */
@@ -76,21 +75,13 @@ namespace sw
         reportReplicaStats( "paired_animation", updateCount, 0 );
     }
 
-    void PairedAnimationNetSessionComponent::onTick( TickContext& context )
+    void PairedAnimationNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
-        Component::onTick( context );
-        if ( isStarted() == false )
-            return;
-        // 보내기는 연결에 쓰고 복제 표는 전역 세션에 쓴다 — 틱은 자기 오브젝트만 쓰므로 틱 뒤 게임 스레드에서 한다(형제 세션 컴포넌트와 같다).
-        context.deferPostTickOnComponent( *this, []( PairedAnimationNetSessionComponent& component, GameObjectManager& manager )
-        {
-            (void)manager;
-            if ( component.isStarted() == false )
-                return; // 틱과 틱 뒤 사이에 세션이 닫혔다
-            if ( component.isServer() )
-                component._server.update();
-            component.reportPairedAnimationStats();
-        } );
+        (void)manager;
+        // 보내기는 연결에 쓰고 복제 표는 전역 세션에 쓴다 — 틱 뒤 게임 스레드 일이다.
+        if ( isServer() )
+            _server.update();
+        reportPairedAnimationStats();
     }
 } // namespace sw
 

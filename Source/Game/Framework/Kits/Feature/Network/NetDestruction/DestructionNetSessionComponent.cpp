@@ -58,23 +58,14 @@ namespace sw
         NetSessionComponent::onEndPlay();
     }
 
-    void DestructionNetSessionComponent::onTick( TickContext& context )
+    bool DestructionNetSessionComponent::isNetSessionActive() const
     {
-        Component::onTick( context );
-        if ( _session.isActive() == false )
-            return;
-        // 복제는 남의 파괴 컴포넌트를 쓴다 — 틱 뒤에 돈다.
-        context.deferPostTickOnComponent( *this, []( DestructionNetSessionComponent& component, GameObjectManager& manager )
-        {
-            (void)manager;
-            component.updateSession();
-        } );
+        return _session.isActive(); // 이 세션이 라우터 등록을 직접 쥔다(`startSession` 을 쓰지 않는다)
     }
 
-    void DestructionNetSessionComponent::updateSession()
+    void DestructionNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
-        if ( _session.isActive() == false )
-            return;
+        (void)manager;
         _session.update();
         // 누적 셈을 틱마다 올린다(같은 이름은 덮는다). 서버는 보낸 양, 클라이언트는 받아 적용한 자세 · 사건 수가 갱신 수이다.
         const DestructionReplicationStats& stats       = _session.getStats();

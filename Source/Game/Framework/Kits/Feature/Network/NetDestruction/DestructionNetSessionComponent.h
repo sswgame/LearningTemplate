@@ -152,16 +152,15 @@ namespace sw
         ~DestructionNetSessionComponent() override = default;
 
         void onEndPlay() override;
-        void onTick( TickContext& context ) override;
 
         const DestructionNetSession& getSession() const { return _session; }
 
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
-    private:
-        /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 누적 셈을 `destruction` 줄로 올립니다(`reportReplicaStats`). */
-        void updateSession();
+        /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 누적 셈을 `destruction` 줄로 올립니다(`reportReplicaStats`). 파괴 컴포넌트는 남의 오브젝트라 틱 뒤에 돈다. */
+        void updateNetSession( GameObjectManager& manager ) override;
+        bool isNetSessionActive() const override;
 
     private:
         PROPERTY( Category = "Network", DisplayName = "Hash Interval", Min = 0.1, Tooltip = "How often the server sends its structure hash for the clients to compare", Units = s )
