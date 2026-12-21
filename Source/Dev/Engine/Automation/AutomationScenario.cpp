@@ -334,7 +334,7 @@ namespace sw
             const Duration timeout  = *attributes._wallTimeout;
             const bool     bInRange = Duration::zero() < timeout && timeout < AutomationTimeLimits::kClockHoldTimeout;
             if ( bInRange == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "wallTimeoutSeconds must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)" } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "wallTimeout must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)" } );
             _wallTimeout = timeout;
         }
         _startCondition = attributes._startCondition.value_or( _startCondition );

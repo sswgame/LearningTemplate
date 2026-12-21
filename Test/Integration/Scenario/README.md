@@ -44,7 +44,7 @@
 - `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeout`(게임 초) · `timeoutWall`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
 - 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 — `Scene.Transitioning` · `Assets.Pending`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다. 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWall` 가 아니면 로드 오류다.
 - 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `gv_scenarioWallScale` 로 늘어난다.
-- `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeoutSeconds` 가 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.
+- `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeout` 이 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.
 - `<WaitUntil>` 이 기다리지 않고 지나가면 로그에 `was already true` 가 남는다. 고정 대기를 조건 대기로 바꿀 때 부정형 단언을 가려내는 표지다.
 - 게임 시간이 드는 구간(메워짐 · 젖음 · 노출 적응)은 목표 값 조건 대기로 기다리고, 그 구간만 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다. 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
 

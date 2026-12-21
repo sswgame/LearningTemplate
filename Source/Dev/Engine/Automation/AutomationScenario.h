@@ -213,7 +213,7 @@ namespace sw
         optional<uint32> _timeoutFrames{};
         PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
         optional<uint32> _startTimeoutFrames{};
-        PROPERTY( Name = "wallTimeoutSeconds", Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
+        PROPERTY( Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
         optional<Duration> _wallTimeout{};
         PROPERTY( Name = "startAfter" )
         optional<AutomationStartCondition> _startCondition{};
@@ -303,7 +303,7 @@ namespace sw
         uint32 getTimeoutFrames() const { return _timeoutFrames; }
         uint32 getStartTimeoutFrames() const { return _startTimeoutFrames; }
         /**
-         * @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간입니다(`wallTimeoutSeconds`, 없으면 `AutomationTimeLimits::kDefaultWallTimeout`). 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다.
+         * @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간입니다(`wallTimeout`, 없으면 `AutomationTimeLimits::kDefaultWallTimeout`). 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다.
          * @details 프레임 시한(`timeoutFrames`)은 시계를 붙잡은 프레임(`WaitUntil` · 시계 잡기 조건)을 세지 않아 붙잡힌 채로는 영영 끝나지 않는다. 이 값은 그 틈을 막는 실시간 총량이다.
          */
         Duration                      getWallTimeout() const { return _wallTimeout; }
