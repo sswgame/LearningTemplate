@@ -121,11 +121,7 @@ namespace sw
     {
         const bool bBadFolder = _exportFolder.empty() || _exportFolder.find_first_of( "/\\:" ) != string::npos || _exportFolder == ".." || _exportFolder == ".";
         if ( bBadFolder )
-        {
             context.addError( "MemorySnapshotPolicy.Invalid", "_exportFolder must be one folder name" );
-            return;
-        }
-        return;
     }
 
     string MemorySnapshotExport::formatMegabytes( float64 bytes )

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -171,23 +172,20 @@ namespace sw
     void HotReloadTrackerSubsystem::recordBatch( HotReloadKind source, const vector<ReloadBatchResult>& listResult )
     {
         // 경로마다 가장 나쁜 결과로 접는다(처음 나온 차례를 지킨다 — 표의 차례가 묶음 안 차례다).
-        vector<ReloadBatchResult> listFolded;
+        // 셰이더 묶음은 경로가 수천이라 접힌 목록을 선형으로 찾으면 묶음 크기의 제곱이다 — 경로 → 접힌 자리 표로 찾는다(키는 listResult 의 글을 본다).
+        vector<ReloadBatchResult>          listFolded;
+        unordered_map<string_view, size_t> mapFoldedIndex;
+        listFolded.reserve( listResult.size() );
+        mapFoldedIndex.reserve( listResult.size() );
         for ( const ReloadBatchResult& result : listResult )
         {
-            ReloadBatchResult* pFolded = nullptr;
-            for ( ReloadBatchResult& folded : listFolded )
-            {
-                if ( folded._path == result._path )
-                {
-                    pFolded = &folded;
-                    break;
-                }
-            }
-            if ( pFolded == nullptr )
+            const auto [itFolded, bAdded] = mapFoldedIndex.try_emplace( string_view( result._path ), listFolded.size() );
+            if ( bAdded )
             {
                 listFolded.push_back( result );
                 continue;
             }
+            ReloadBatchResult* const pFolded = &listFolded[itFolded->second];
             if ( result._kind > pFolded->_kind )
             {
                 pFolded->_kind   = result._kind;
