@@ -21,16 +21,17 @@ namespace sw
         struct EquipmentSetCatalogInternal
         {
 
-            [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
+            /** @brief `<Piece>` 하나를 읽어 @p inoutListPiece 에 더합니다(세트 · 체형 변형이 함께 쓴다). 한 목록의 같은 슬롯 둘은 오류로 남는다(뒤 것이 말없이 이기지 않게). */
+            static void readPieceInto( const XMLNode& node, vector<EquipmentSetPieceDef>& inoutListPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
-                outPiece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
-                AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
-                if ( outPiece._slot.empty() || outPiece._listItem.empty() )
+                EquipmentSetPieceDef piece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                AppearanceXMLUtil::readNameList( node, "items", piece._listItem, context );
+                if ( piece._slot.empty() || piece._listItem.empty() )
                 {
                     context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
-                    return false;
+                    return;
                 }
-                return true;
+                (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, source, context, inoutListPiece, setID.c_str() );
             }
 
             static bool hasPieceSlot( const vector<EquipmentSetPieceDef>& listPiece, const hashed_string& slot )
@@ -47,10 +48,7 @@ namespace sw
 
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source, _setID ) == false )
-                        return true;
-                    (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _variant._listPiece, _setID.c_str() ); // 한 변형의 같은 슬롯 둘은 오류다(뒤 것이 말없이 이기지 않게)
+                    EquipmentSetCatalogInternal::readPieceInto( node, _variant._listPiece, context, _source, _setID );
                     return true;
                 }
             };
@@ -63,10 +61,7 @@ namespace sw
 
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _source, _set._id ) == false )
-                        return true;
-                    (void)GameDataXML::addUnique<&EquipmentSetPieceDef::_slot>( piece, node, _source, context, _set._listPiece, _set._id.c_str() ); // 한 슬롯의 두 조각은 오류로 남는다
+                    EquipmentSetCatalogInternal::readPieceInto( node, _set._listPiece, context, _source, _set._id );
                     return true;
                 }
                 bool readVariant( const XMLNode& node, ValidationContext& context )

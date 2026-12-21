@@ -44,6 +44,9 @@ namespace sw
         void clear() { _listEntry.clear(); }
 
     private:
+        /** @brief `acquireLinear` 의 몸통입니다. 든 인스턴스의 자리를 돌려주며 다음 `getOrCreate` 전까지만 유효합니다(사본 없이 비교하려는 `applyLinear` 가 쓴다). */
+        const shared_ptr<MaterialInstance>* getOrCreate( Material* pMaterial, const float4& linearColor );
+
         /** @brief 색 하나의 인스턴스입니다. */
         struct Entry
         {
@@ -51,6 +54,7 @@ namespace sw
             float4                       _linearColor{};
         };
 
+    private:
         vector<Entry> _listEntry;
     };
 } // namespace sw
