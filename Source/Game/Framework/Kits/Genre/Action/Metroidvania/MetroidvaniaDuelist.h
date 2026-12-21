@@ -91,8 +91,6 @@ namespace sw
          */
         float32 applyRiposteMultiplier( float32 baseDamage, const MetroidvaniaDuelist& target );
 
-        bool                      isRiposteReady() const { return _riposteWindow.isActive(); }
-        bool                      isGuarding() const { return _bGuarding == SW_TRUE; }
         const HealthStateMachine& getHealthMachine() const { return _healthMachine; }
         HealthStateMachine&       getHealthMachine() { return _healthMachine; }
         const RegenGauge&         getStamina() const { return _stamina; }

@@ -138,8 +138,6 @@ namespace sw
 
         /** @brief 부품을 더합니다. 겹친 id 는 거절합니다(false). 테스트와 코드로 짓는 쪽이 씁니다. 스냅 지점 검사는 `loadRoot` 가 모두 읽은 뒤에 합니다. */
         [[nodiscard]] bool addPart( const HousingPartDef& part );
-        /** @brief 루트 값을 정합니다(코드로 짓는 쪽과 테스트). */
-        void setRoot( const HousingPartCatalogRootDef& root ) { _root = root; }
 
         const HousingPartDef* findPart( const hashed_string& partID ) const { return _catalog.find( partID ); }
         /** @brief @p removedID 를 `replaces` 로 이어받은 부품입니다. 없으면 nullptr 입니다. */

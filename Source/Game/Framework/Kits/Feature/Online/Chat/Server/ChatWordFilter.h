@@ -88,9 +88,6 @@ namespace sw
         /** @brief @p text 를 거릅니다. Masked 이면 @p outText 가 가린 글이고, Clean 이면 원문 그대로이며, Rejected 나 InvalidText 이면 건드리지 않습니다. */
         ChatFilterResult apply( string_view text, string& outText ) const;
 
-        int32          getWordCount() const { return _wordCount; }
-        ChatFilterMode getMode() const { return _mode; }
-
     private:
         /** @brief 자동자 노드입니다. 0번이 루트입니다. */
         struct Node

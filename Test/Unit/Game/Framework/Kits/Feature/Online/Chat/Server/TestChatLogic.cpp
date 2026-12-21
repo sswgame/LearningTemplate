@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
@@ -299,6 +300,11 @@ namespace
     /** @brief 제재 레코드를 씁니다. */
     struct ChatTestUtil
     {
+        static constexpr const utf8* kHistoryQueueField = "_listHistoryQueue"; ///< `ChatLogic` 의 `PROPERTY( Transient )` 칸
+
+        /** @brief 저장소에 쓰려고 쌓아 둔 기록 수입니다. */
+        static int32 getQueuedHistoryCount( const ChatLogic& service ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<deque<ChatMessage>>( service, kHistoryQueueField ).size() ); }
+
         static void muteUntil( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
         {
             ServiceSanctionState state;
@@ -761,11 +767,11 @@ SW_TEST_CASE( ChatLogicTest, HistoryPagesNewestFirst )
         text.assignFormat( "m%#", index );
         SW_REQUIRE_TRUE( rig.send( kAlice, text.view(), kWorld, kNow + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
-    SW_EXPECT_EQUAL( 5, rig._service.getQueuedHistoryCount() );
+    SW_EXPECT_EQUAL( 5, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
     SW_EXPECT_TRUE( rig.history( kAlice )._listHistory.empty() ); // 아직 쓰지 않았다
 
     rig.flush();
-    SW_EXPECT_EQUAL( 0, rig._service.getQueuedHistoryCount() );
+    SW_EXPECT_EQUAL( 0, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
     const ChatCompletion first = rig.history( kAlice, kWorld, "", 3 );
     SW_REQUIRE_EQUAL( size_t( 3 ), first._listHistory.size() );
     SW_EXPECT_EQUAL( string( "m4" ), first._listHistory[0]._text );
@@ -820,7 +826,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
         text.assignFormat( "q%#", index );
         SW_EXPECT_TRUE( rig.send( kAlice, text.view(), kWorld, later + Duration::fromMilliseconds( index ) )._result == ChatResult::Ok );
     }
-    SW_EXPECT_EQUAL( 2, rig._service.getQueuedHistoryCount() );
+    SW_EXPECT_EQUAL( 2, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
 }
 
 /** @brief [ChatLogicTest] 신고: 기록에 있는 메시지와 앞 메시지를 레코드로 남긴다. 아직 쓰지 않았으면 NotFound, 자기 메시지 · 틀린 사유는 Invalid, 들어가지 않은 채널은 NotMember, 많이 내면 RateLimited 다 */
@@ -1050,12 +1056,12 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionDropsQueuedHistory )
     SW_REQUIRE_TRUE( rig.send( kBob, "from bob" )._result == ChatResult::Ok );
     SW_REQUIRE_TRUE( rig.whisper( kBob, kAlice, "to alice" )._result == ChatResult::Ok );
     SW_REQUIRE_TRUE( rig.whisper( kCarol, kBob, "to bob" )._result == ChatResult::Ok );
-    SW_REQUIRE_EQUAL( 4, rig._service.getQueuedHistoryCount() );
+    SW_REQUIRE_EQUAL( 4, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
 
     ChatTestUtil::finishParticipantBackfill( database );
     SW_REQUIRE_TRUE( rig._service.deleteAccountWithQueue( database, kAlice, kNow ) == ServiceStoreResult::Ok );
     rig.flush();
-    SW_EXPECT_EQUAL( 0, rig._service.getQueuedHistoryCount() );
+    SW_EXPECT_EQUAL( 0, ChatTestUtil::getQueuedHistoryCount( rig._service ) );
     SW_EXPECT_EQUAL( 2, database.countRecords( ChatLogic::getHistoryTable().getName() ) );
     const ChatCompletion world = rig.history( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), world._listHistory.size() );

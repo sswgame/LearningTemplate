@@ -11,10 +11,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
 namespace sw::test
 {
+    /** @brief 서버 · 클라이언트의 `PROPERTY( Transient )` 칸을 읽는 도우미입니다. */
+    struct ReplicationTestAccess
+    {
+        static constexpr const utf8* kWorldField    = "_world";        ///< `ReplicationServer` 의 칸
+        static constexpr const utf8* kSnapshotField = "_listSnapshot"; ///< `ReplicationClient` 의 칸
+
+        /** @brief 서버가 이번 틱에 모은 월드 스냅샷입니다. */
+        static const NetSnapshot& readWorld( const ReplicationServer& server ) { return ReflectedFieldRead::readReference<NetSnapshot>( server, kWorldField ); }
+
+        /** @brief 클라이언트가 스냅샷을 하나라도 받았으면 true 입니다. */
+        static bool hasSnapshot( const ReplicationClient& client ) { return ReflectedFieldRead::readReference<KeyedRingBuffer<NetSnapshot>>( client, kSnapshotField ).hasNewest(); }
+    };
+
     struct ReplicationTestRig
     {
         LoopbackCluster   _cluster;

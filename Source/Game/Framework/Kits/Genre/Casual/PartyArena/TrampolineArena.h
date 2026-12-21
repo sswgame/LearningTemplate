@@ -266,11 +266,9 @@ namespace sw
         const TrampolinePlayer* findPlayer( int32 player ) const;
         int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
-        TrampolineInput   computeBotInput( int32 player ) const;
-        const MatchState& getMatch() const { return _match; }
-        bool              isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
-        /** @brief 판이 돈 걸음 수입니다. 초는 `getStepCount().getElapsed( 걸음 )` 으로 낸다. */
-        TrampolineStep         getStepCount() const { return _stepCount; }
+        TrampolineInput        computeBotInput( int32 player ) const;
+        const MatchState&      getMatch() const { return _match; }
+        bool                   isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
         const TrampolineRules& getSettings() const { return _settings; }
         void                   pollEvents( vector<TrampolineEvent>& outListEvent );
 

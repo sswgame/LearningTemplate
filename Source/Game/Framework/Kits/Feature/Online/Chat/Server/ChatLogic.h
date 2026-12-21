@@ -130,9 +130,12 @@ namespace sw
      * @class ChatLogic
      * @brief 채팅 로직 서비스입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API ChatLogic
     {
     public:
+        REFLECT_DEV_BODY();
+
         static const ServiceRecordTable<ChatMessage>& getHistoryTable();                 ///< "chat_history" 이다
         static const ServiceIndexTable&               getHistoryIndexTable();            ///< "chat_history_expiry" 이다
         static const ServiceIndexTable&               getSenderTable();                  ///< "chat_history_sender" 이다. 보낸 사람 색인 `<보낸 계정 16진>/<보낸 시각 16진>/<기록 키>`(값 없음)입니다. 탈퇴 정리가 계정의 기록을 찾는다. 접두어 아래가 시각 순서다.
@@ -215,7 +218,6 @@ namespace sw
         int32 getLocalMemberCount( string_view channelID ) const;
         /** @brief 맡겨 두고 끝나지 않은 작업(저장, 접속 상태 찾기)의 수입니다. */
         int32 getPendingCount() const { return _store.getOpenCount() + _presenceFinds.getOpenCount() + _rateWindow.getPendingCount(); }
-        int32 getQueuedHistoryCount() const { return static_cast<int32>( _listHistoryQueue.size() ); }
 
     private:
         /** @brief 저장 일의 완료입니다. */
@@ -280,24 +282,25 @@ namespace sw
     private:
         unordered_map<AccountID, Member>         _mapAccountToMember;
         unordered_map<string, vector<AccountID>> _mapChannelToMember;
-        deque<ChatMessage>                       _listHistoryQueue; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
-        EventBuffer<ChatCompletion>              _completionBuffer;
-        EventBuffer<ChatDelivery>                _deliveryBuffer;
-        EventBuffer<ServerBusTopicChange>        _busTopicBuffer;
-        ChatWordFilter                           _wordFilter;
-        ChatSpamGuard                            _spamGuard;
-        SharedWindowCounter                      _rateWindow; ///< 말하기 · 신고 한도의 서버 전체 셈이다(`initialize` 가 붙이고 `shutdown` 이 뗀다)
-        ChatLogicDesc                            _settings;
-        ChatLogicDependencies                    _dependencies;
-        AccountPresenceTracker                   _presenceFinds; ///< 다른 서버 귓속말의 상대 찾기(`initialize` 가 묶고 `shutdown` 이 푼다)
-        string                                   _serverTopic;
-        uint32                                   _sequence;
-        uint32                                   _reportSequence;         ///< 신고 키의 고유 값(서버 id 와 섞는다)
-        ServiceStoreTracker                      _store;                  ///< 저장소에 맡긴 일의 앞이다(기록 · 제재 · 신고)
-        ServiceBackfillJob                       _participantBackfill;    ///< 귓속말 참여자 색인 백필(`backfillWhisperParticipants`)
-        unordered_set<string>                    _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
-        UnixMilliseconds                         _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
-        uint8                                    _bHistoryWriting;
-        mutable LockedSwapQueue<AccountID>       _deletedAccountQueue; ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
+        PROPERTY( Transient )
+        deque<ChatMessage>                 _listHistoryQueue; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
+        EventBuffer<ChatCompletion>        _completionBuffer;
+        EventBuffer<ChatDelivery>          _deliveryBuffer;
+        EventBuffer<ServerBusTopicChange>  _busTopicBuffer;
+        ChatWordFilter                     _wordFilter;
+        ChatSpamGuard                      _spamGuard;
+        SharedWindowCounter                _rateWindow; ///< 말하기 · 신고 한도의 서버 전체 셈이다(`initialize` 가 붙이고 `shutdown` 이 뗀다)
+        ChatLogicDesc                      _settings;
+        ChatLogicDependencies              _dependencies;
+        AccountPresenceTracker             _presenceFinds; ///< 다른 서버 귓속말의 상대 찾기(`initialize` 가 묶고 `shutdown` 이 푼다)
+        string                             _serverTopic;
+        uint32                             _sequence;
+        uint32                             _reportSequence;         ///< 신고 키의 고유 값(서버 id 와 섞는다)
+        ServiceStoreTracker                _store;                  ///< 저장소에 맡긴 일의 앞이다(기록 · 제재 · 신고)
+        ServiceBackfillJob                 _participantBackfill;    ///< 귓속말 참여자 색인 백필(`backfillWhisperParticipants`)
+        unordered_set<string>              _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
+        UnixMilliseconds                   _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
+        uint8                              _bHistoryWriting;
+        mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

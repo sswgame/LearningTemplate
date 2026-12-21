@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 
@@ -50,6 +51,13 @@ namespace
         query._region = sw::string( region );
         return query;
     }
+
+    constexpr const sw::utf8* kRefreshCountField = "_refreshCount";     ///< `ServerDirectoryReader` 의 `PROPERTY( Transient )` 칸
+    constexpr const sw::utf8* kOutstandingField  = "_outstandingCount"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+
+    /** @brief 읽는 중(답을 기다리는 요청이 있음)이면 true 입니다. */
+    bool isRefreshing( const sw::ServerDirectoryReader& reader ) { return sw::test::ReflectedFieldRead::read<int32>( reader, kOutstandingField ) > 0; }
+    uint64 getRefreshCount( const sw::ServerDirectoryReader& reader ) { return sw::test::ReflectedFieldRead::readReference<sw::DevCounter>( reader, kRefreshCountField ).get(); }
 
     /** @brief 메모리 캐시 + 라우터입니다. 등록(쓰기)과 읽는 쪽(읽기)이 같은 라우터를 쓴다. */
     struct DirectoryFixture : sw::test::MemoryCacheRig
@@ -364,10 +372,10 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     sw::ServerDirectoryReader reader;
     reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now );
-    SW_EXPECT_TRUE( reader.isRefreshing() );
+    SW_EXPECT_TRUE( isRefreshing( reader ) );
     rig.pollAll();
-    SW_EXPECT_FALSE( reader.isRefreshing() );
-    SW_EXPECT_EQUAL( uint64( 1 ), reader.getRefreshCount().get() );
+    SW_EXPECT_FALSE( isRefreshing( reader ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), getRefreshCount( reader ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), reader.getSnapshot().size() );
 
     sw::ServerStatus picked;
@@ -381,13 +389,13 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
 
     // 주기 전에는 다시 읽지 않는다
     reader.update( now + sw::Duration::fromMilliseconds( 1999 ) );
-    SW_EXPECT_FALSE( reader.isRefreshing() );
+    SW_EXPECT_FALSE( isRefreshing( reader ) );
 
     second.shutdown();
     reader.requestRefresh();
     reader.update( now + sw::Duration::fromMilliseconds( 2000 ) );
     rig.pollAll();
-    SW_EXPECT_EQUAL( uint64( 2 ), reader.getRefreshCount().get() );
+    SW_EXPECT_EQUAL( uint64( 2 ), getRefreshCount( reader ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
     SW_EXPECT_EQUAL( 2, reader.getSnapshot()[0]._load ); // 새 스냅숏은 기록의 부하에 서버 사이의 좌석 예약(1 에 고른 둘)을 더한다
@@ -448,7 +456,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderShutdownCancelsPendingReads )
         reader.shutdown();
         SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
         SW_EXPECT_TRUE( reader.getSnapshot().empty() );
-        SW_EXPECT_FALSE( reader.isRefreshing() );
+        SW_EXPECT_FALSE( isRefreshing( reader ) );
         reader.update( now + sw::Duration::fromMilliseconds( 10000 ) ); // 내린 뒤에는 읽지 않는다
         SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
     }

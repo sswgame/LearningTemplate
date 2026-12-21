@@ -477,9 +477,12 @@ namespace sw
 namespace sw
 {
     /** @brief 클라이언트 쪽 중계기입니다. 받은 행동을 번호 순서로 보관하고, 다시 들어올 때 놓친 행동을 받습니다. */
+    REFLECT( DevOnly )
     class SW_KIT_API TurnRelayClient : public NetTableHandler<TurnRelayClient, NetTurnRelayMessage::Table, NetTurnRelayMessage::Joined, NetTurnRelayMessage::Applied, NetTurnRelayMessage::Rejected, NetTurnRelayMessage::Started, NetTurnRelayMessage::Denied, NetTurnRelayMessage::View, NetTurnRelayMessage::Closed>
     {
     public:
+        REFLECT_DEV_BODY();
+
         TurnRelayClient();
 
         void initialize( INetPeers* pHost );
@@ -500,7 +503,6 @@ namespace sw
         void            pollEvents( vector<TurnRelayEvent>& outListEvent );
 
         int32                     getSeat() const { return _seat; }
-        uint64                    getToken() const { return _token; }
         bool                      isStarted() const { return _bStarted != SW_FALSE; }
         const vector<TurnAction>& getActions() const { return _listAction; }
         /** @brief 서버가 마지막으로 보낸 내 자리의 모습입니다(정책이 쓴 바이트). 받지 않았으면 비어 있습니다. */
@@ -519,10 +521,11 @@ namespace sw
         INetPeers*                         _pHost;
         uint32                             _roomID;
         uint32                             _generation; ///< 앉은 방의 세대. 0 이면 앉지 않았다
-        uint64                             _token;
-        int32                              _seat;
-        IDAllocator<uint32>                _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
-        uint8                              _bStarted;
-        NetMessageWriter                   _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        PROPERTY( Transient )
+        uint64              _token;
+        int32               _seat;
+        IDAllocator<uint32> _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
+        uint8               _bStarted;
+        NetMessageWriter    _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

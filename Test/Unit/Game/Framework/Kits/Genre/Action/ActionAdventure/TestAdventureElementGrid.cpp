@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureElementGrid )
 
@@ -16,6 +17,12 @@ SW_TEST_FILE_BEGIN( TestAdventureElementGrid )
 
 namespace
 {
+    constexpr const utf8* kGridField = "_grid"; ///< `AdventureElementGrid::_grid` 의 `PROPERTY( Transient )` 칸
+
+    const sw::ElementGrid& getBaseGrid( const sw::AdventureElementGrid& grid ) { return sw::test::ReflectedFieldRead::readReference<sw::ElementGrid>( grid, kGridField ); }
+    const sw::int2&        getWind( const sw::AdventureElementGrid& grid ) { return getBaseGrid( grid ).getWind(); }
+    uint32                 getStepCount( const sw::AdventureElementGrid& grid ) { return getBaseGrid( grid ).getStepCount(); }
+
     struct AdventureElementGridTestUtil
     {
         static void fill( sw::AdventureElementGrid& grid, sw::AdventureMaterial material )
@@ -88,8 +95,8 @@ SW_TEST_CASE( AdventureElementGridTest, WindDecidesTheSpreadDirection )
     sw::AdventureElementGrid row = requireGrid( 5, 1 );
     AdventureElementGridTestUtil::fill( row, sw::AdventureMaterial::Grass );
     row.setWind( sw::int2{ 5, -9 } );
-    SW_EXPECT_EQUAL( 1, row.getWind()._x );
-    SW_EXPECT_EQUAL( -1, row.getWind()._y );
+    SW_EXPECT_EQUAL( 1, getWind( row )._x );
+    SW_EXPECT_EQUAL( -1, getWind( row )._y );
     row.setWind( sw::int2{ 1, 0 } );
     SW_REQUIRE_TRUE( row.applyFire( sw::int2{ 2, 0 } ) );
     row.step();
@@ -320,7 +327,7 @@ SW_TEST_CASE( AdventureElementGridTest, UpdateConsumesFixedSteps )
     SW_EXPECT_EQUAL( 0, grid.update( sw::GameSeconds{ 0.0f } ) );
     SW_EXPECT_EQUAL( 0, grid.update( sw::GameSeconds{ -5.0f } ) );
     SW_EXPECT_EQUAL( 4, grid.update( sw::GameSeconds{ 100.0f } ) );
-    SW_EXPECT_EQUAL( 6u, grid.getStepCount() );
+    SW_EXPECT_EQUAL( 6u, getStepCount( grid ) );
 }
 
 /**
@@ -352,8 +359,8 @@ SW_TEST_CASE( AdventureElementGridTest, StateRoundTripIsDeterministic )
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( original.computeStateHash(), restored.computeStateHash() );
-    SW_EXPECT_EQUAL( original.getStepCount(), restored.getStepCount() );
-    SW_EXPECT_EQUAL( 1, restored.getWind()._x );
+    SW_EXPECT_EQUAL( getStepCount( original ), getStepCount( restored ) );
+    SW_EXPECT_EQUAL( 1, getWind( restored )._x );
     sw::vector<sw::AdventureElementEvent> listEvent;
     restored.pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );

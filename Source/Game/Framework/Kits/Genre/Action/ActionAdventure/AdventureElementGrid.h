@@ -95,9 +95,12 @@ namespace sw
      * @class AdventureElementGrid
      * @brief 가로 × 세로 셀로 이루어진 격자입니다. 칸 좌표는 (x, y) 이고, 바람도 같은 축의 (−1..1, −1..1) 값입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API AdventureElementGrid
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 격자는 규칙 테이블을 가리키므로, 복사하면 새 규칙 테이블을 가리키도록 다시 연결합니다. */
         AdventureElementGrid( const AdventureElementGrid& other );
         AdventureElementGrid& operator=( const AdventureElementGrid& other );
@@ -108,8 +111,7 @@ namespace sw
         void              setMaterial( const int2& cell, AdventureMaterial material );
         AdventureMaterial getMaterial( const int2& cell ) const;
         /** @brief 바람 방향입니다. 성분은 −1..1 로 자르며, (0, 0) 은 바람 없음입니다. */
-        void        setWind( const int2& wind );
-        const int2& getWind() const { return _grid.getWind(); }
+        void setWind( const int2& wind );
 
         /** @brief 불을 붙입니다(불화살, 부싯돌). 풀과 나무는 붙고 얼음은 녹습니다. 무언가 바뀌었으면 true 를 반환합니다. */
         [[nodiscard]] bool applyFire( const int2& cell );
@@ -125,7 +127,6 @@ namespace sw
         /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */
         void pollEvents( vector<AdventureElementEvent>& outListEvent );
 
-        bool isInside( const int2& cell ) const { return _grid.isInside( cell ); }
         bool isBurning( const int2& cell ) const;
         bool isCharged( const int2& cell ) const;
         /** @brief 위로 오르는 기류가 있는지(타는 풀이 있는지) 반환합니다. */
@@ -137,7 +138,6 @@ namespace sw
         uint64 computeStateHash() const;
         int32  getWidth() const { return _grid.getWidth(); }
         int32  getHeight() const { return _grid.getHeight(); }
-        uint32 getStepCount() const { return _grid.getStepCount(); }
         /** @brief 셀 · 상태가 바뀔 때마다(조작 · 스텝 · 읽기) 새로 받는 토큰입니다. 셀에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사본은 같은 셀이라 같은 토큰). */
         const IdentityToken& getRevision() const { return _revision; }
 
@@ -171,8 +171,9 @@ namespace sw
         int32 applyStimulus( const int2& cell, int32 stimulus );
 
     private:
-        RuleSet                                   _rules;
-        ElementGrid                               _grid;
+        RuleSet _rules;
+        PROPERTY( Transient )
+        ElementGrid                               _grid;          ///< 바람 · 스텝 수는 테스트가 이 반사 칸으로 읽는다
         vector<ElementEvent>                      _listGridEvent; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)
         NotificationBuffer<AdventureElementEvent> _eventBuffer;
         IdentityToken                             _revision;

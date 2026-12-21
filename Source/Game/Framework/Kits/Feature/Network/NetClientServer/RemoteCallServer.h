@@ -191,9 +191,12 @@ namespace sw
      *     (void)server.callSession( connectionID, "receiveProfile", { ReflectedValue::make( level ) } );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API RemoteCallServer : public NetTableHandler<RemoteCallServer, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 호출률 버킷이 읽는 단조 시계입니다. */
         using ClockFunction = MonotonicNanoseconds ( * )();
 
@@ -233,9 +236,7 @@ namespace sw
         /** @brief 그 연결이 주인인 대상과 그 연결의 세션을 지웁니다(같은 연결 ID 를 다음 연결이 다시 쓴다). */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
-        const RemoteCallStats& getStats() const { return _stats; }
-        bool                   hasTarget( uint32 targetID ) const { return _targets.findTarget( targetID ) != nullptr; }
-        bool                   hasSessionTarget( int32 connectionID ) const { return _mapSession.find( connectionID ) != _mapSession.end(); }
+        bool hasSessionTarget( int32 connectionID ) const { return _mapSession.find( connectionID ) != _mapSession.end(); }
 
     private:
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */
@@ -255,18 +256,20 @@ namespace sw
         void releaseSessionTarget( uint64 registrationID );
 
     private:
+        PROPERTY( Transient )
         RemoteCallTargets                               _targets;
         unordered_map<int32, RemoteCallTargets::Target> _mapSession;            ///< 연결마다 세션 대상(id 0)
         unordered_map<int32, CallBucket>                _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
         unordered_map<int32, CallBucket>                _mapRejectBucket;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
         unordered_map<uint64, CallBucket>               _mapFunctionCallBucket; ///< (연결 << 32 | 함수 번호)마다 함수 호출률 버킷. 연결이 닫히면 지운다
         RemoteCallServerDesc                            _config;
-        RemoteCallStats                                 _stats;
-        NetMessageWriter                                _messageWriter;
-        INetPeers*                                      _pPeers;
-        const NetMessageRouter*                         _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
-        ClockFunction                                   _pClock;
-        SubscriptionList<>                              _sessionSubscriptions; ///< 세션 대상의 구독
-        SubscriptionList<>                              _targetSubscriptions;  ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        PROPERTY( Transient )
+        RemoteCallStats         _stats;
+        NetMessageWriter        _messageWriter;
+        INetPeers*              _pPeers;
+        const NetMessageRouter* _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
+        ClockFunction           _pClock;
+        SubscriptionList<>      _sessionSubscriptions; ///< 세션 대상의 구독
+        SubscriptionList<>      _targetSubscriptions;  ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

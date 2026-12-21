@@ -85,9 +85,12 @@ namespace sw
      * @class KartAIDriver
      * @brief 차 하나의 운전수입니다. 상태로는 드리프트 중인 쪽만 가집니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API KartAIDriver
     {
     public:
+        REFLECT_DEV_BODY();
+
         KartAIDriver();
 
         void setSettings( const KartAIRules& settings ) { _settings = settings; }
@@ -100,10 +103,10 @@ namespace sw
         /** @brief 지금 아이템을 써야 하는지 반환합니다. */
         bool shouldUseItem( const KartAIContext& context ) const;
 
-        const KartAIRules& getSettings() const { return _settings; }
-        int32              getDriftSide() const { return _driftSide; }
+        int32 getDriftSide() const { return _driftSide; }
 
     private:
+        PROPERTY( Transient )
         KartAIRules _settings;
         int32       _driftSide; ///< 드리프트 중인 쪽이다(-1 또는 1, 드리프트 중이 아니면 0)
     };

@@ -25,9 +25,12 @@ namespace sw
      * @class MatchMaker
      * @brief 모드 하나의 대기열입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API MatchMaker
     {
     public:
+        REFLECT_DEV_BODY();
+
         MatchMaker();
 
         /**
@@ -48,7 +51,6 @@ namespace sw
         MatchmakingServiceResult addBackfill( const MatchBackfillRequest& request );
         /** @brief @p request 가 모드 @p mode 의 모양(모드 id, 팀 수, 팀마다 0 ~ 팀 인원의 빈 슬롯, 경기 id)에 맞으면 true 입니다. 권한 서버의 `addBackfill` 과 버스로 보내기 전의 확인이 같은 규칙을 쓴다. */
         [[nodiscard]] static bool isBackfillShapeValid( const MatchModeDef& mode, const MatchBackfillRequest& request );
-        int32                     getBackfillCount() const { return static_cast<int32>( _listBackfill.size() ); }
 
         /** @brief 티켓을 넣습니다. 인원이 0이거나 팀 인원을 넘으면 PartyTooLarge, 같은 id 가 있으면 AlreadyQueued 를 반환합니다. */
         MatchmakingServiceResult addTicket( const MatchTicket& ticket );
@@ -73,7 +75,8 @@ namespace sw
         [[nodiscard]] bool partitionIntoTeams( const vector<int32>& listTicketIndex, MatchFormed& outMatch ) const;
 
     private:
-        vector<MatchTicket>          _listTicket;   ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
+        vector<MatchTicket> _listTicket; ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
+        PROPERTY( Transient )
         vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
         MatchModeDef                 _definition;
     };

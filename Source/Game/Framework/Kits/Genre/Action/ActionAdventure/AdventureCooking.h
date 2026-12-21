@@ -160,9 +160,7 @@ namespace sw
         AdventureCookResult cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes, int32 level,
                                   AdventureDish& outDish ) const;
 
-        const AdventureCookEffectDef* findEffect( const hashed_string& id ) const { return _effectCatalog.find( id ); }
-        const hashed_string&          getStation() const { return _rules._station; }
-        int32                         getMaxIngredientCount() const { return _rules._maxIngredientCount; }
+        int32 getMaxIngredientCount() const { return _rules._maxIngredientCount; }
 
     private:
         static constexpr const utf8* kXMLRootName = "AdventureCooking"; ///< 루트 원소(`XMLCatalog`)

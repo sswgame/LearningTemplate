@@ -24,6 +24,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -34,7 +35,22 @@ SW_TEST_FILE_BEGIN( TestMonsterHuntRules )
 
 namespace
 {
-    constexpr const utf8* kMonsterHuntXML = R"(<MonsterHuntCatalog>
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
+    constexpr const utf8* kEffectListField = "_listEffect";
+    constexpr const utf8* kStepIndexField  = "_stepIndex";
+
+    /** @brief 지금 돌고 있는 효과 목록입니다(`_listEffect`). */
+    const sw::vector<sw::MonsterHuntActiveEffect>& getActiveEffects( const sw::MonsterHuntAlchemy& alchemy )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MonsterHuntActiveEffect>>( alchemy, kEffectListField );
+    }
+
+    int32 getStepIndex( const sw::MonsterHuntInvestigation& investigation )
+    {
+        return sw::test::ReflectedFieldRead::read<int32>( investigation, kStepIndexField );
+    }
+
+    constexpr const utf8* kMonsterHuntXML =R"(<MonsterHuntCatalog>
   <Alchemy maxToxicity="100" toxicityDecay="2" alcohol="spirit,gull"/>
   <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
   <Monster id="ghoul" category="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="2" killCap="2" investigateLevel="1">
@@ -102,6 +118,13 @@ namespace
 </Tree></SkillTreeCatalog>)";
 
     constexpr float32 kMonsterHuntTolerance = 1.0e-3f;
+
+    // MonsterHuntCombat · MonsterHuntInvestigation 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kAdrenalineField = "_adrenaline";
+    constexpr const utf8* kAngerField      = "_anger";
+
+    float32 readAdrenaline( const sw::MonsterHuntCombat& combat ) { return sw::test::ReflectedFieldRead::read<float32>( combat, kAdrenalineField ); }
+    float32 readAnger( const sw::MonsterHuntInvestigation& investigation ) { return sw::test::ReflectedFieldRead::read<float32>( investigation, kAngerField ); }
 
     /** @brief 카탈로그 · 인벤토리 · 연금술을 갖춘 판입니다. 재료는 넉넉합니다. */
     struct MonsterHuntAlchemyTest
@@ -319,7 +342,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, DecoctionLocksToxicityUntilItEnds )
 
     _alchemy.update( sw::GameSeconds{ 25.0f } );
     SW_EXPECT_NEAR( 0.0f, _alchemy.getToxicity(), kMonsterHuntTolerance ); // 바닥 아래로 내려가지 않는다
-    SW_EXPECT_TRUE( _alchemy.getActiveEffects().empty() );
+    SW_EXPECT_TRUE( getActiveEffects( _alchemy ).empty() );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "decoct", _inventory ) );
 }
 
@@ -332,8 +355,8 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, RedrinkingPotionRestartsItsEffect )
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "swallow", _inventory ) );
     _alchemy.update( sw::GameSeconds{ 4.0f } );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "swallow", _inventory ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), _alchemy.getActiveEffects().size() );
-    SW_EXPECT_NEAR( 10.0f, _alchemy.getActiveEffects()[0]._remaining.getRemaining(), kMonsterHuntTolerance );
+    SW_REQUIRE_EQUAL( size_t( 1 ), getActiveEffects( _alchemy ).size() );
+    SW_EXPECT_NEAR( 10.0f, getActiveEffects( _alchemy )[0]._remaining.getRemaining(), kMonsterHuntTolerance );
     SW_EXPECT_NEAR( 32.0f, _alchemy.getToxicity(), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::NoCharges, _alchemy.drink( "swallow", _inventory ) );
 }
@@ -430,7 +453,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, StateRoundTrips )
     SW_EXPECT_EQUAL( _alchemy.getCharges( "swallow" ), restored.getCharges( "swallow" ) );
     SW_EXPECT_EQUAL( _alchemy.getOilHits(), restored.getOilHits() );
     SW_EXPECT_EQUAL( _alchemy.getOilElement(), restored.getOilElement() );
-    SW_EXPECT_EQUAL( _alchemy.getActiveEffects().size(), restored.getActiveEffects().size() );
+    SW_EXPECT_EQUAL( getActiveEffects( _alchemy ).size(), getActiveEffects( restored ).size() );
 }
 
 /**
@@ -676,17 +699,17 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, AdrenalinePointsAccumulateAndClamp )
         _combat->registerHitLanded();
     }
     SW_EXPECT_EQUAL( 1, _combat->consumeAdrenalinePoints() );
-    SW_EXPECT_NEAR( 0.5f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.5f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 0, _combat->consumeAdrenalinePoints() );
 
     _combat->registerHitTaken();
-    SW_EXPECT_NEAR( 0.0f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 50; ++hit )
     {
         _combat->registerHitLanded();
     }
-    SW_EXPECT_NEAR( 3.0f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 3.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 3, _combat->getAdrenalinePoints() );
 }
 
@@ -766,7 +789,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps
         SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::StepCompleted, listEvent[1]._kind );
         SW_EXPECT_EQUAL( sw::hashed_string( "tracks" ), listEvent[1]._stepID );
     }
-    SW_EXPECT_EQUAL( 1, investigation.getStepIndex() );
+    SW_EXPECT_EQUAL( 1, getStepIndex( investigation ) );
     SW_EXPECT_TRUE( investigation.isClueFound( "blood" ) ); // 지난 단계의 단서는 찾은 것이다
     SW_EXPECT_FALSE( investigation.isSolved() );
 
@@ -885,7 +908,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationReadStateChecksFoundClues 
     SW_EXPECT_FALSE( readFixtureInvestigation( investigation, "griffin", 3, {} ) );                     // 단계 밖
     SW_EXPECT_FALSE( readFixtureInvestigation( investigation, "griffin", -1, {} ) );
     SW_EXPECT_FALSE( readFixtureInvestigation( investigation, "nothing", 0, {} ) );
-    SW_EXPECT_EQUAL( 0, investigation.getStepIndex() );
+    SW_EXPECT_EQUAL( 0, getStepIndex( investigation ) );
     SW_EXPECT_TRUE( investigation.isClueFound( "blood" ) ); // 거절은 상태를 바꾸지 않는다
 
     SW_REQUIRE_TRUE( readFixtureInvestigation( investigation, "griffin", 2, {} ) );
@@ -904,7 +927,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleCountersUpToLimit )
 
     SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, haggle.propose( 151 ) ); // 한도(150)를 1 넘는다
     SW_EXPECT_EQUAL( 125, haggle.getOffer() );
-    SW_EXPECT_NEAR( 0.11f, haggle.getAnger(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.11f, readAnger( haggle ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 0, haggle.getFinalReward() );
     SW_EXPECT_FALSE( haggle.isClosed() );
 
@@ -992,7 +1015,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleReadStateChecksRange )
     sw::Archive            reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 125, restored.getOffer() );
-    SW_EXPECT_NEAR( haggle.getAnger(), restored.getAnger(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( readAnger( haggle ), readAnger( restored ), kMonsterHuntTolerance );
 
     SW_EXPECT_FALSE( readFixtureHaggle( restored, "griffin", 0.0f, -1, 0, 0 ) );
     SW_EXPECT_FALSE( readFixtureHaggle( restored, "griffin", 0.0f, 100, -1, 1 ) );

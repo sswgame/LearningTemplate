@@ -32,8 +32,6 @@ namespace sw
         NotificationPoller<PartyInvite>     acquireInvitePoller() { return NotificationPoller<PartyInvite>{ _inviteBuffer }; }
         NotificationPoller<LobbySnapshot>   acquireLobbyPoller() { return NotificationPoller<LobbySnapshot>{ _lobbyBuffer }; }
         NotificationPoller<MatchAssignment> acquireMatchPoller() { return NotificationPoller<MatchAssignment>{ _matchBuffer }; }
-        /** @brief 마지막으로 받은 내 파티입니다. 멤버가 비어 있으면 파티가 없는 것입니다. */
-        const PartySnapshot& getParty() const { return _party; }
 
         // OnlineProtocolClient 의 훅
         void onPush( MatchmakingMethod::Party, const PartySnapshot& body );
@@ -42,11 +40,10 @@ namespace sw
         void onPush( MatchmakingMethod::Match, const MatchAssignment& body );
 
     private:
-        // 넷 다 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다(내 파티는 `_party` 가 따로 든다).
+        // 넷 다 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다.
         NotificationBuffer<PartySnapshot>   _partyBuffer;
         NotificationBuffer<PartyInvite>     _inviteBuffer;
         NotificationBuffer<LobbySnapshot>   _lobbyBuffer;
         NotificationBuffer<MatchAssignment> _matchBuffer;
-        PartySnapshot                       _party;
     };
 } // namespace sw

@@ -131,18 +131,13 @@ namespace sw
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         /** @brief 스폰한 유닛 전부입니다(쓰러져 정리를 기다리는 것 포함). 이번 프레임에 스폰한 것도 있다 — 뷰가 처음 보는 유닛에 색을 입힙니다(틱 밖). */
         const vector<ArenaUnit>& getUnits() const { return _listUnit; }
-        /** @brief 이번 프레임의 플레이어 자리(틱 전, 월드 원점 기준 로컬 — 카메라가 쓴다)를 반환합니다. 없으면 아레나 중앙입니다. */
-        const float3& getPlayerFocus() const { return _playerFocus; }
-        /** @brief 이번 프레임 스냅샷의 플레이어 오브젝트를 반환합니다(없으면 빈 핸들). PostPhysics 이후 단계는 이것의 트랜스폼으로 이번 프레임 위치를 읽습니다. */
-        GameObjectHandle   getPlayerObject() const { return _playerObject; }
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+        [[nodiscard]] bool       readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             outFocusObject   = _playerObject;
             outFocusPosition = _playerFocus;
             return true;
         }
         float32 getArenaHalfSize() const { return _arenaHalfSize; }
-        uint32  getWave() const { return _wave; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpan; }
         /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */

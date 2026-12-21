@@ -320,7 +320,6 @@ namespace sw
         int32 getTeamGauge( int32 team ) const;
         /** @brief 켜진 스킬들의 배율 곱입니다("attack", "defense", "speed", "boostRegen", "downResist"). */
         float32 computeModifier( int32 pilot, const hashed_string& name ) const;
-        uint32  getTick() const { return _tick; }
         bool    isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `MechPilot::_listWeaponState` 의 자리)입니다. 없으면 비어 있습니다. */
         optional<int32> findSlot( const MechPilot& pilot, MechWeaponKind kind ) const;

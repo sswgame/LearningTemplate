@@ -81,7 +81,6 @@ namespace sw
 
         bool          isClueFound( const hashed_string& clueID ) const;
         bool          isSolved() const;
-        int32         getStepIndex() const { return _stepIndex; }
         hashed_string getStepID() const;
         void          pollEvents( vector<MonsterHuntInvestigationEvent>& outListEvent );
         /**
@@ -142,8 +141,7 @@ namespace sw
         /** @brief 지금 제안을 그대로 받습니다. */
         int32 acceptOffer();
 
-        int32   getOffer() const { return _offer; }
-        float32 getAnger() const { return _anger; }
+        int32 getOffer() const { return _offer; }
         /** @brief 끝났으면 받을 보상을 반환합니다(끝나지 않았으면 0). */
         int32 getFinalReward() const { return _finalReward; }
         bool  isClosed() const { return _bClosed != SW_FALSE; }

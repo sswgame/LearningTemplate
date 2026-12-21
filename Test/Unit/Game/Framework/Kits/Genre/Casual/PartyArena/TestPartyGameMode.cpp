@@ -17,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestPartyGameMode )
@@ -27,6 +28,9 @@ namespace
 {
     constexpr float32 kPartyFrame     = 1.0f / 60.0f;
     constexpr int32   kMaxPartyFrames = 60 * 60; ///< 라운드 상한까지 하고도 남는 시뮬레이션 시간(프레임) — 벽시계와 무관하다
+
+    /** @brief 우승자 번호입니다(`_winner` 는 `PROPERTY( RuntimeState )` 칸). */
+    int32 getWinner( const PartyGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, "_winner" ); }
 
     constexpr const utf8* kPartyRoundXML = R"(<PartySeries winScore="100" placementPoints="3,2,1"><Round id="trampoline" timeLimit="3"/></PartySeries>)";
 
@@ -77,7 +81,7 @@ SW_TEST_CASE( PartyGameModeTest, CommandsBeforeTheSeriesOpensAreRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( TrampolineInput{} ) );
-    SW_EXPECT_EQUAL( PartyGameModeComponent::kNoWinner, pGameMode->getWinner() );
+    SW_EXPECT_EQUAL( PartyGameModeComponent::kNoWinner, getWinner( *pGameMode ) );
 }
 
 /** @brief [PartyGameModeTest] 사람은 명령으로 움직이고, 쓴 상태를 되살리면 같은 자리로 이어진다 */
@@ -148,7 +152,7 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() );
     vector<MinigameResultValue> listValue;
     _pGameMode->collectMinigameResult( listValue );
-    SW_EXPECT_EQUAL( _pGameMode->getWinner() == PartyGameModeComponent::kLocalPlayer ? size_t{ 1 } : size_t{ 0 }, listValue.size() );
+    SW_EXPECT_EQUAL( getWinner( *_pGameMode ) == PartyGameModeComponent::kLocalPlayer ? size_t{ 1 } : size_t{ 0 }, listValue.size() );
     advance( 60 ); // 결과 0.5 초를 넘긴다
     _manager.endPlay();
 }

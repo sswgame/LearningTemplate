@@ -256,8 +256,5 @@ namespace sw
         uint8 _bHasCredential{ SW_FALSE }; ///< 이름과 비밀번호가 있다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bGuest{ SW_FALSE }; ///< 아직 게스트이다. 이름과 외부 계정이 없다
-
-        /** @brief 남은 로그인 수단의 수입니다. 이름과 외부 계정을 세고, 게스트 장치는 재설치로 잃을 수 있으므로 세지 않습니다. */
-        int32 getLoginMethodCount() const { return static_cast<int32>( _listProvider.size() ) + ( _bHasCredential == SW_TRUE ? 1 : 0 ); }
     };
 } // namespace sw
