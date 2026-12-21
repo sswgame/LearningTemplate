@@ -4,6 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
@@ -115,19 +116,24 @@ namespace sw
 
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
-                const SequencePlayerComponent* pEveryone = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kEveryoneDirector );
-                const SequencePlayerComponent* pPlayer   = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kPlayerDirector );
-                if ( key == "EveryonePlaying" && pEveryone != nullptr )
-                    outValue.setNumber( pEveryone->isPlaying() );
-                else if ( key == "PlayerPlaying" && pPlayer != nullptr )
-                    outValue.setNumber( pPlayer->isPlaying() );
-                else if ( key == "EveryoneFrame" && pEveryone != nullptr )
-                    outValue.setNumber( pEveryone->getCurrentFrame() );
-                else if ( key == "PlayerStarts" && pPlayer != nullptr )
-                    outValue.setNumber( pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
-                else
-                    return readServerValue( key, outValue );
-                return true;
+                // 키가 가리키는 디렉터만 찾는다(키마다 이름 조회 둘을 하지 않는다)
+                if ( key == "EveryonePlaying" || key == "EveryoneFrame" )
+                {
+                    const SequencePlayerComponent* pEveryone = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kEveryoneDirector );
+                    if ( pEveryone == nullptr )
+                        return false;
+                    outValue.setNumber( key == "EveryonePlaying" ? pEveryone->isPlaying() : pEveryone->getCurrentFrame() );
+                    return true;
+                }
+                if ( key == "PlayerPlaying" || key == "PlayerStarts" )
+                {
+                    const SequencePlayerComponent* pPlayer = SequenceNetSimGame::findDirector( *_pWorld, SequenceNetSimGame::kPlayerDirector );
+                    if ( pPlayer == nullptr )
+                        return false;
+                    outValue.setNumber( key == "PlayerPlaying" ? pPlayer->isPlaying() : pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+                    return true;
+                }
+                return readServerValue( key, outValue );
             }
 
         private:
@@ -156,20 +162,20 @@ namespace sw
                     outValue.setNumber( pSession->getFlags().getFlag( *everyoneFlag ) );
                     return true;
                 }
-                for ( int32 playerNumber = 1; playerNumber <= SequenceNetSimGame::kMaxPlayerCount; ++playerNumber )
-                {
-                    fixed_string<constant::buffer::kMax32> seenKey;
-                    seenKey.assignFormat( "PlayerSeen%#", playerNumber );
-                    if ( key != seenKey.view() )
-                        continue;
-                    const PlayerStateComponent* pState     = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
-                    const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimGame::kPlayerFlag );
-                    if ( pState == nullptr || playerFlag.has_value() == false )
-                        return false;
-                    outValue.setNumber( pState->getProgressFlags().getFlag( *playerFlag ) );
-                    return true;
-                }
-                return false;
+                // "PlayerSeen<번호>" — 번호를 키에서 읽는다(번호마다 키 글을 서식해 견주지 않는다)
+                constexpr string_view kSeenPrefix = "PlayerSeen";
+                if ( StringUtil::startsWith( key, kSeenPrefix ) == false )
+                    return false;
+                int32      playerNumber = 0;
+                const bool bNumberValid = StringUtil::parseInt( key.substr( kSeenPrefix.size() ), playerNumber ) && 1 <= playerNumber && playerNumber <= SequenceNetSimGame::kMaxPlayerCount;
+                if ( bNumberValid == false )
+                    return false;
+                const PlayerStateComponent* pState     = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
+                const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimGame::kPlayerFlag );
+                if ( pState == nullptr || playerFlag.has_value() == false )
+                    return false;
+                outValue.setNumber( pState->getProgressFlags().getFlag( *playerFlag ) );
+                return true;
             }
 
         private:

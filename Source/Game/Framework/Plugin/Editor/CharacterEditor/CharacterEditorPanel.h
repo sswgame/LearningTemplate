@@ -25,6 +25,7 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -230,7 +231,7 @@ namespace sw::editor
          */
         void dropStalePickLayer();
         /** @brief 집기 오브젝트 — 몸(첫 것)과 외형 조립이 스폰한 부품 오브젝트(옷 · 머리카락 · 소켓 부품)입니다. */
-        void collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject ) const;
+        void collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject );
         void drawAppearanceDataRow();
         void drawSelectionHeader( const AppearanceSelection& selection );
         void drawSlotRows( const AppearanceSelection& selection );
@@ -283,6 +284,9 @@ namespace sw::editor
         hashed_string              _bodyPickLayerID;          ///< 그 층의 이름. 번호가 다른 층을 가리키게 되면 집기를 끝낸다(`dropStalePickLayer`)
         float3                     _bodyPickMarker;           ///< 마지막으로 집은 월드 자리
         float32                    _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간(초)
+        vector<const GameObject*>  _pickObjectScratch;        ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
+        vector<GameObjectHandle>   _pickPartScratch;          ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
+        vector<BodySurfacePick>    _pickSurfaceScratch;       ///< 집기 표면(정점 목록이 표면마다 크다) — 윤곽을 긋는 프레임마다 저장 공간을 다시 쓴다
         string                     _socketResolveError;       ///< 미리보기가 지난 프레임에 상태 줄에 올린 소켓 풀기 오류(풀리면 지운다)
         string                     _thumbnailCapturePreset;   ///< 그 캡처를 붙일 프리셋 이름
         uint32                     _thumbnailCaptureTicket;   ///< 그 캡처 요청의 표(`EditorPreviewViewport::requestImagePNGBytes`), 요청이 없으면 0

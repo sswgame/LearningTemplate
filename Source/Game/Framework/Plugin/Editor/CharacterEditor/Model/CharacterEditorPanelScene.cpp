@@ -107,6 +107,9 @@ namespace sw::editor
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
         , _bodyStepTimer{ 0.0f }
+        , _pickObjectScratch{}
+        , _pickPartScratch{}
+        , _pickSurfaceScratch{}
         , _thumbnailCapturePreset{}
         , _thumbnailCaptureTicket{ 0 }
     {
@@ -352,7 +355,7 @@ namespace sw::editor
         _document.revert();
     }
 
-    void CharacterEditorPanel::collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject ) const
+    void CharacterEditorPanel::collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject )
     {
         outListObject.clear();
         outListObject.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
@@ -360,9 +363,8 @@ namespace sw::editor
         const GameObjectManager*            pManager    = findPreviewManager();
         if ( pAppearance == nullptr || pManager == nullptr )
             return;
-        vector<GameObjectHandle> listPart;
-        pAppearance->collectPartObjects( listPart );
-        for ( const GameObjectHandle& handle : listPart )
+        pAppearance->collectPartObjects( _pickPartScratch );
+        for ( const GameObjectHandle& handle : _pickPartScratch )
         {
             const GameObject* pPart = pManager->resolveGameObject( handle );
             if ( pPart != nullptr )
