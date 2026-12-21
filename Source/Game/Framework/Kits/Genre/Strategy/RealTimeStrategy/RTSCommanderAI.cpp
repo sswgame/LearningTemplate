@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -75,13 +76,14 @@ namespace sw
 
     void RTSCommanderAI::serializeState( StateIO& io )
     {
-        const int32     attackWaveCountBefore = _attackWaveCount;
-        const Countdown thinkTimerBefore      = _thinkTimer;
+        // 끝까지 맞을 때만 바꾼다
+        ScopedRollback<int32>     attackWaveRollback{ _attackWaveCount };
+        ScopedRollback<Countdown> thinkTimerRollback{ _thinkTimer };
         io.reflected( *this ); // 공격 횟수의 범위는 `PROPERTY( Min )` 이 지킨다
-        if ( io.isOk() == false )
+        if ( io.isOk() )
         {
-            _attackWaveCount = attackWaveCountBefore; // 끝까지 맞을 때만 바꾼다
-            _thinkTimer      = thinkTimerBefore;
+            attackWaveRollback.commit();
+            thinkTimerRollback.commit();
         }
     }
 
