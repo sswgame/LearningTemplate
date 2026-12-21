@@ -83,7 +83,7 @@ namespace sw
 
     bool ModuleStateTable::take( string_view key, vector<uint8>& outBytes )
     {
-        const auto it = _mapStored.find( string{ key } );
+        const auto it = _mapStored.find( key );
         if ( it == _mapStored.end() )
             return false;
         outBytes = std::move( it->second );

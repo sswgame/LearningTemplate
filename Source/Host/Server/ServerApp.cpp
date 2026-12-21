@@ -601,11 +601,13 @@ namespace sw
                 continue;
             }
 
-            const Scene* const         pSceneBefore = engine::getSubsystem<SceneSubsystem>().getActiveScene();
-            const MonotonicNanoseconds tickStart    = MonotonicClock::now();
+            // 씬을 연 틱은 세대(`applyScene` 이 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓치고, 틱마다 서브시스템을 두 번 찾았다.
+            const SceneSubsystem&      sceneSubsystem        = engine::getSubsystem<SceneSubsystem>();
+            const uint64               sceneGenerationBefore = sceneSubsystem.getSceneGeneration();
+            const MonotonicNanoseconds tickStart             = MonotonicClock::now();
             updateOnce( tickStep );
             const Duration tickTime     = MonotonicClock::now() - tickStart;
-            const bool     bSceneOpened = engine::getSubsystem<SceneSubsystem>().getActiveScene() != pSceneBefore;
+            const bool     bSceneOpened = sceneSubsystem.getSceneGeneration() != sceneGenerationBefore;
             _statusTickSum += tickTime;
             _statusTickMax = tickTime > _statusTickMax ? tickTime : _statusTickMax;
             ++_statusTickSampleCount;
