@@ -29,7 +29,7 @@ namespace sw
                 else if ( listArgument.empty() == false )
                 {
                     if ( pManager == nullptr )
-                        return DevCommandFailure::make( "debug.target: no active scene" );
+                        return DevCommandFailure::noActiveScene();
                     const expected<GameObjectHandle> target = GameplayDebugTarget::resolveTargetArgument( *pManager, listArgument[0] );
                     if ( target.has_value() == false )
                         return DevCommandFailure::makeFormat( "debug.target: %#", target.error() );

@@ -42,7 +42,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 vector<GameObject*> listObject;
                 pManager->getAllGameObjects( key, listObject );
                 VectorUtil::sort( listObject, []( const GameObject* pLeft, const GameObject* pRight )

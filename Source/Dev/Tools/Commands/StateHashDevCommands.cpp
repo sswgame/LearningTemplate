@@ -34,7 +34,7 @@ namespace sw
                 string             reply;
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 vector<StateHashSample> listSample;
                 listSample.push_back( StateHashSample{ 0, SceneObjectHash::compute( key, *pManager ) } );
                 StateHashHistorySubsystem::writeReport( listSample, reply );

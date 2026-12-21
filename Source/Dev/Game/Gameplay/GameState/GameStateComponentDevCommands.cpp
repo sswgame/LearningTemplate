@@ -30,7 +30,7 @@ namespace sw
             {
                 const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "cheat: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 GameStateComponent* const pFound = GameStateComponent::findOpen( pManager );
                 if ( pFound == nullptr )
                     return DevCommandFailure::make( "cheat: no initialized GameStateComponent in the active scene" );

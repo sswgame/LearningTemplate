@@ -39,7 +39,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "camera.preset: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const hashed_string id( listArgument[0] );
                 uint32              applied = 0;
                 for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )

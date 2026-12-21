@@ -32,7 +32,7 @@ namespace sw
             {
                 const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "cheat: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 T* const pFound = PlayerComponentUtil::findOpen<T>( pManager );
                 if ( pFound == nullptr )
                     return DevCommandFailure::makeFormat( "cheat: no single open %# in the active scene", T::StaticType()->_name.c_str() );

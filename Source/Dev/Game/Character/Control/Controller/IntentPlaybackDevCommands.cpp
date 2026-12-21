@@ -27,7 +27,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "intent: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( readPath.has_value() == false )
                     return DevCommandFailure::make( readPath.error()._reason );

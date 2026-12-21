@@ -54,7 +54,7 @@ namespace sw
             {
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
                 if ( listArgument.empty() )
                 {
@@ -77,7 +77,7 @@ namespace sw
             {
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
                 if ( listArgument.empty() )
                 {
@@ -118,7 +118,7 @@ namespace sw
                 string reply;
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 float32 x{ 0.0f };
                 float32 z{ 0.0f };
                 if ( listArgument.empty() == false )
@@ -160,7 +160,7 @@ namespace sw
             {
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 if ( streaming.isStreaming() )
                     return DevCommandReply::okFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
@@ -224,7 +224,7 @@ namespace sw
                 constexpr uint32 kMaxListedEntries = 16;
                 Scene*           pScene            = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
                 streaming.collectLoadQueue( listCell );

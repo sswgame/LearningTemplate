@@ -117,7 +117,7 @@ namespace sw
                 string             reply;
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 vector<AuthorityPose> listPose;
                 ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
                 ServerPoseOverlaySubsystem::writePoses( listPose, reply );

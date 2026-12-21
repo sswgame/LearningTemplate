@@ -149,7 +149,7 @@ namespace sw
             {
                 AnimationSubsystem* pSystem = findActiveAnimationSystem();
                 if ( pSystem == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 AnimationRewindRecorder* const pRewind = AnimationRewindRecorder::find( *pSystem );
                 if ( pRewind == nullptr )
                     return DevCommandFailure::make( "the active scene's animation system has no rewind observer" );

@@ -130,7 +130,7 @@ namespace sw
                     return DevCommandFailure::make( "vlog: no debug draw queue" );
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "vlog: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const uint32 count = pLogger->replayFrame( *pQueue, pManager->getWorldOrigin(), static_cast<uint64>( frame ), 0, hashed_string{} );
                 return DevCommandReply::okFormat( "vlog: replayed %# entries of frame %#", count, static_cast<uint64>( frame ) );
             }

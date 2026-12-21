@@ -30,7 +30,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "killcam.play: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 uint32 playedCount  = 0;
                 uint32 killcamCount = 0;
                 for ( KillcamComponent* pKillcam : pManager->getComponentRegistry().getAll<KillcamComponent>() )
