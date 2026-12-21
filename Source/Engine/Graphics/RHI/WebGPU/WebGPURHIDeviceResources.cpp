@@ -249,21 +249,21 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 셰이더 · 파이프라인
     // ------------------------------------------------------------------------------
-    WGPUShaderModule WebGPURHIDevice::createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& ioListLayoutEntry )
+    WebGPUOwned<WGPUShaderModule> WebGPURHIDevice::createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& ioListLayoutEntry )
     {
         using Internal = WebGPURHIDeviceResourcesInternal;
         string_view wgsl;
         if ( WebGPUShaderContainer::findWgsl( bytecode, wgsl ) == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.NotShaderContainer", "WebGPU: '%#' is not a WebGPU shader container (cook the shaders for the WebGPU backend)", pLabel );
-            return nullptr;
+            return {};
         }
         vector<WebGPUShaderBinding> listBinding;
         const expected<void>        collected = WebGPUShaderContainer::collectBindings( wgsl, listBinding );
         if ( collected.has_value() == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.ShaderBindingUnreadable", "WebGPU: '%#' - %#", pLabel, collected.error() );
-            return nullptr;
+            return {};
         }
         for ( const WebGPUShaderBinding& binding : listBinding )
         {
@@ -271,7 +271,7 @@ namespace sw
             if ( Internal::fillLayoutEntry( binding, stage, entry ) == false )
             {
                 SW_LOG_ERROR_ID( "WebGPU.StorageTexelFormatUnknown", "WebGPU: '%#' binding %# uses the storage texel format '%#' the backend does not map", pLabel, binding._binding, binding._texelFormat );
-                return nullptr;
+                return {};
             }
             WGPUBindGroupLayoutEntry* const pSame = VectorUtil::findIf( ioListLayoutEntry, [&entry]( const WGPUBindGroupLayoutEntry& other )
             { return other.binding == entry.binding; } );
@@ -284,7 +284,7 @@ namespace sw
             if ( Internal::isSameBindingType( *pSame, entry ) == false )
             {
                 SW_LOG_ERROR_ID( "WebGPU.StageBindingMismatch", "WebGPU: '%#' declares binding %# differently from the other stage of the pipeline", pLabel, binding._binding );
-                return nullptr;
+                return {};
             }
             pSame->visibility |= stage;
         }
@@ -297,13 +297,13 @@ namespace sw
         WGPUShaderModuleDescriptor desc{};
         desc.nextInChain = &source.chain;
         desc.label       = WebGPURHIUtil::toStringView( pLabel );
-        return wgpuDeviceCreateShaderModule( _device, &desc );
+        return WebGPUOwned<WGPUShaderModule>{ wgpuDeviceCreateShaderModule( _device.get(), &desc ) };
     }
 
-    WGPUPipelineLayout WebGPURHIDevice::createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& ioRecord )
+    WebGPUOwned<WGPUPipelineLayout> WebGPURHIDevice::createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& ioRecord )
     {
         if ( listLayoutEntry.empty() )
-            return nullptr;
+            return {};
         // 루트 상수 칸은 그리기마다 링 칸이 바뀐다 — 한도 안에 먼저 든다. 나머지 상수 버퍼(이름 바꾼 칸 · 페이지 구간)는 번호 차례로 남은 자리까지 둔다.
         uint32     dynamicCount = 0;
         const auto markDynamic  = [&dynamicCount]( WGPUBindGroupLayoutEntry& entry )
@@ -325,20 +325,21 @@ namespace sw
         }
 
         WGPUBindGroupLayoutDescriptor groupDesc{};
-        groupDesc.label       = WebGPURHIUtil::toStringView( pLabel );
-        groupDesc.entryCount  = listLayoutEntry.size();
-        groupDesc.entries     = listLayoutEntry.data();
-        ioRecord._groupLayout = wgpuDeviceCreateBindGroupLayout( _device, &groupDesc );
+        groupDesc.label      = WebGPURHIUtil::toStringView( pLabel );
+        groupDesc.entryCount = listLayoutEntry.size();
+        groupDesc.entries    = listLayoutEntry.data();
+        ioRecord._groupLayout.reset( wgpuDeviceCreateBindGroupLayout( _device.get(), &groupDesc ) );
         ioRecord._listBinding.reserve( listLayoutEntry.size() );
         for ( const WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
         {
             ioRecord._listBinding.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
         }
+        const WGPUBindGroupLayout    groupLayout = ioRecord._groupLayout.get(); // 배열 인자라 날 핸들의 주소가 필요하다
         WGPUPipelineLayoutDescriptor layoutDesc{};
         layoutDesc.label                = WebGPURHIUtil::toStringView( pLabel );
         layoutDesc.bindGroupLayoutCount = 1;
-        layoutDesc.bindGroupLayouts     = &ioRecord._groupLayout;
-        return wgpuDeviceCreatePipelineLayout( _device, &layoutDesc );
+        layoutDesc.bindGroupLayouts     = &groupLayout;
+        return WebGPUOwned<WGPUPipelineLayout>{ wgpuDeviceCreatePipelineLayout( _device.get(), &layoutDesc ) };
     }
 
     // 길이 유지(긴 함수 정리 기준): 셰이더 · 정점 입력 · 래스터 · 깊이 · 블렌드 · 생성의 순서가 곧 파이프라인 서술이라 나누지 않는다.
@@ -354,20 +355,16 @@ namespace sw
             return nullptr;
         }
 
-        WebGPUPipelineRecord             record{};
-        vector<WGPUBindGroupLayoutEntry> listLayoutEntry;
-        const WGPUShaderModule           vsModule      = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, listLayoutEntry );
-        const bool                       bPixel        = stages._pixel.isPresent();
-        const WGPUShaderModule           psModule      = bPixel && vsModule != nullptr ? createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, listLayoutEntry ) : nullptr;
-        const bool                       bPixelMissing = bPixel && psModule == nullptr;
+        WebGPUPipelineRecord                record{};
+        vector<WGPUBindGroupLayoutEntry>    listLayoutEntry;
+        const WebGPUOwned<WGPUShaderModule> vsModule = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, listLayoutEntry );
+        const bool                          bPixel   = stages._pixel.isPresent();
+        WebGPUOwned<WGPUShaderModule>       psModule;
+        if ( bPixel && vsModule != nullptr )
+            psModule = createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, listLayoutEntry );
+        const bool bPixelMissing = bPixel && psModule == nullptr;
         if ( vsModule == nullptr || bPixelMissing )
-        {
-            if ( vsModule != nullptr )
-                wgpuShaderModuleRelease( vsModule );
-            if ( psModule != nullptr )
-                wgpuShaderModuleRelease( psModule );
-            return nullptr;
-        }
+            return nullptr; // 만든 모듈은 소유자가 놓는다
 
         // 정점 입력: 셰이더가 읽는 속성만, 슬롯마다 한 레이아웃(슬롯 번호 = 버퍼 자리). 원소 크기는 슬롯이 정한다 — WebGPU 는 보폭이 파이프라인에 박힌다.
         const uint32              attributeMask = stages._consumedAttributeMask;
@@ -406,16 +403,16 @@ namespace sw
 
         const RenderState&           state = desc._renderState;
         WGPURenderPipelineDescriptor pipelineDesc{};
-        pipelineDesc.label                      = WebGPURHIUtil::toStringView( desc._vertexShaderPath.c_str() );
-        const WGPUPipelineLayout pipelineLayout = createPipelineLayout( listLayoutEntry, desc._vertexShaderPath.c_str(), record );
-        pipelineDesc.layout                     = pipelineLayout; // 바인딩이 없으면 nullptr(자동 레이아웃, 빈 그룹)
-        pipelineDesc.vertex.module              = vsModule;
-        pipelineDesc.vertex.entryPoint          = WebGPURHIUtil::toStringView( stages._vertex._entryPoint.c_str() );
-        pipelineDesc.vertex.bufferCount         = bufferLayoutCount;
-        pipelineDesc.vertex.buffers             = bufferLayoutCount > 0 ? arrBufferLayout : nullptr;
-        pipelineDesc.primitive.topology         = WebGPURHIUtil::toTopology( desc._topology );
-        pipelineDesc.primitive.cullMode         = WebGPURHIUtil::toCullMode( state._cullMode );
-        pipelineDesc.primitive.frontFace        = WebGPURHIUtil::toFrontFace( state._frontFace );
+        pipelineDesc.label                                   = WebGPURHIUtil::toStringView( desc._vertexShaderPath.c_str() );
+        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( listLayoutEntry, desc._vertexShaderPath.c_str(), record ); // 파이프라인이 붙든다(명세) — 범위를 나가며 놓는다
+        pipelineDesc.layout                                  = pipelineLayout.get();                                                            // 바인딩이 없으면 nullptr(자동 레이아웃, 빈 그룹)
+        pipelineDesc.vertex.module                           = vsModule.get();
+        pipelineDesc.vertex.entryPoint                       = WebGPURHIUtil::toStringView( stages._vertex._entryPoint.c_str() );
+        pipelineDesc.vertex.bufferCount                      = bufferLayoutCount;
+        pipelineDesc.vertex.buffers                          = bufferLayoutCount > 0 ? arrBufferLayout : nullptr;
+        pipelineDesc.primitive.topology                      = WebGPURHIUtil::toTopology( desc._topology );
+        pipelineDesc.primitive.cullMode                      = WebGPURHIUtil::toCullMode( state._cullMode );
+        pipelineDesc.primitive.frontFace                     = WebGPURHIUtil::toFrontFace( state._frontFace );
         // 깊이 클립을 끄는 상태는 `depth-clip-control` 기능이 있어야 한다 — 없으면 클립한 채 그린다(그림자 팬케이크가 가까운 평면에서 잘린다, 로그 한 번).
         pipelineDesc.primitive.unclippedDepth = state._bEnableDepthClip == SW_FALSE && _bDepthClipControl != SW_FALSE;
         if ( state._bEnableDepthClip == SW_FALSE && _bDepthClipControl == SW_FALSE )
@@ -470,25 +467,16 @@ namespace sw
                     target.blend                = &arrBlend[targetIndex];
                 }
             }
-            fragment.module       = psModule;
+            fragment.module       = psModule.get();
             fragment.entryPoint   = WebGPURHIUtil::toStringView( stages._pixel._entryPoint.c_str() );
             fragment.targetCount  = targetCount;
             fragment.targets      = arrTarget;
             pipelineDesc.fragment = &fragment;
         }
 
-        record._renderPipeline = wgpuDeviceCreateRenderPipeline( _device, &pipelineDesc );
-        wgpuShaderModuleRelease( vsModule );
-        if ( psModule != nullptr )
-            wgpuShaderModuleRelease( psModule );
-        if ( pipelineLayout != nullptr )
-            wgpuPipelineLayoutRelease( pipelineLayout ); // 파이프라인이 붙든다(명세)
+        record._renderPipeline.reset( wgpuDeviceCreateRenderPipeline( _device.get(), &pipelineDesc ) );
         if ( record._renderPipeline == nullptr )
-        {
-            if ( record._groupLayout != nullptr )
-                wgpuBindGroupLayoutRelease( record._groupLayout );
-            return nullptr;
-        }
+            return nullptr; // 레코드의 소멸이 그룹 레이아웃을 놓는다
         record._stencilRef = state._stencilRef;
         return _pipelines.insert( std::move( record ) );
     }
@@ -497,28 +485,21 @@ namespace sw
     {
         if ( _bInitialized == SW_FALSE )
             return nullptr;
-        WebGPUPipelineRecord             record{};
-        vector<WGPUBindGroupLayoutEntry> listLayoutEntry;
-        const string                     label    = string( shaderPath );
-        const WGPUShaderModule           csModule = createShaderModule( computeStage._bytecode, label.c_str(), WGPUShaderStage_Compute, listLayoutEntry );
+        WebGPUPipelineRecord                record{};
+        vector<WGPUBindGroupLayoutEntry>    listLayoutEntry;
+        const string                        label    = string( shaderPath );
+        const WebGPUOwned<WGPUShaderModule> csModule = createShaderModule( computeStage._bytecode, label.c_str(), WGPUShaderStage_Compute, listLayoutEntry );
         if ( csModule == nullptr )
             return nullptr;
-        const WGPUPipelineLayout      pipelineLayout = createPipelineLayout( listLayoutEntry, label.c_str(), record );
-        WGPUComputePipelineDescriptor desc{};
+        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( listLayoutEntry, label.c_str(), record );
+        WGPUComputePipelineDescriptor         desc{};
         desc.label              = WebGPURHIUtil::toStringView( label.c_str() );
-        desc.layout             = pipelineLayout;
-        desc.compute.module     = csModule;
+        desc.layout             = pipelineLayout.get();
+        desc.compute.module     = csModule.get();
         desc.compute.entryPoint = WebGPURHIUtil::toStringView( computeStage._entryPoint.c_str() );
-        record._computePipeline = wgpuDeviceCreateComputePipeline( _device, &desc );
-        wgpuShaderModuleRelease( csModule );
-        if ( pipelineLayout != nullptr )
-            wgpuPipelineLayoutRelease( pipelineLayout );
+        record._computePipeline.reset( wgpuDeviceCreateComputePipeline( _device.get(), &desc ) );
         if ( record._computePipeline == nullptr )
-        {
-            if ( record._groupLayout != nullptr )
-                wgpuBindGroupLayoutRelease( record._groupLayout );
             return nullptr;
-        }
         return _pipelines.insert( std::move( record ) );
     }
 
@@ -527,18 +508,8 @@ namespace sw
         WebGPUPipelineRecord record{};
         if ( _pipelines.take( pso, record ) == false )
             return false;
-        WGPURenderPipeline  renderPipeline  = record._renderPipeline;
-        WGPUComputePipeline computePipeline = record._computePipeline;
-        WGPUBindGroupLayout layout          = record._groupLayout;
-        outReleased._release                = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [renderPipeline, computePipeline, layout]()
-                       {
-            if ( layout != nullptr )
-                wgpuBindGroupLayoutRelease( layout );
-            if ( renderPipeline != nullptr )
-                wgpuRenderPipelineRelease( renderPipeline );
-            if ( computePipeline != nullptr )
-                wgpuComputePipelineRelease( computePipeline );
-        } );
+        // 레코드가 핸들 소유자라 델리게이트가 지워질 때 놓인다. 델리게이트는 복사되는 함수 객체만 받아 공유 상태 하나로 감싼다(Vulkan 과 같다).
+        outReleased._release = RHIReleaseQueue::makeKeepAlive( make_shared<WebGPUPipelineRecord>( std::move( record ) ) );
         return true;
     }
 
@@ -550,19 +521,19 @@ namespace sw
         using Internal                   = WebGPURHIDeviceResourcesInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
         WGPUBufferDescriptor desc{};
-        desc.label              = WebGPURHIUtil::toStringView( pLabel );
-        desc.usage              = WebGPUBufferRecord::findUsage( kind );
-        desc.size               = alignedSize;
-        const WGPUBuffer buffer = wgpuDeviceCreateBuffer( _device, &desc );
+        desc.label = WebGPURHIUtil::toStringView( pLabel );
+        desc.usage = WebGPUBufferRecord::findUsage( kind );
+        desc.size  = alignedSize;
+        WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &desc ) };
         if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ID( "WebGPU.CreateBufferFailed", "WebGPU: wgpuDeviceCreateBuffer failed (%# bytes, %#)", alignedSize, pLabel );
             return nullptr;
         }
         if ( pData != nullptr && sizeBytes > 0 )
-            Internal::writeQueueBuffer( _queue, buffer, 0, pData, sizeBytes, alignedSize );
+            Internal::writeQueueBuffer( _queue.get(), buffer.get(), 0, pData, sizeBytes, alignedSize );
         WebGPUBufferRecord record{};
-        record._buffer      = buffer;
+        record._buffer      = std::move( buffer );
         record._sizeBytes   = alignedSize;
         record._elementSize = elementSize;
         record._kind        = kind;
@@ -622,7 +593,7 @@ namespace sw
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)는 구간 오프셋이 256 배수라 구간 안에서만 쓴다.
-        WebGPURHIDeviceResourcesInternal::writeQueueBuffer( _queue, pRecord->_buffer, offset, pData, write.getSize(), write.getCapacity() );
+        WebGPURHIDeviceResourcesInternal::writeQueueBuffer( _queue.get(), pRecord->_buffer.get(), offset, pData, write.getSize(), write.getCapacity() );
     }
 
     RHISubmitResult WebGPURHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
@@ -637,7 +608,7 @@ namespace sw
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes > 0 )
-                wgpuQueueWriteBuffer( _queue, pRecord->_buffer, region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
+                wgpuQueueWriteBuffer( _queue.get(), pRecord->_buffer.get(), region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
         return RHISubmitResult::Accepted;
     }
@@ -649,11 +620,12 @@ namespace sw
             return false;
         _bindless.releaseOwnedBy( buffer, [this]()
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
-        const WGPUBuffer native = record._buffer;
+        // 소유자는 날 핸들로 꺼내 람다 안에서 다시 감싼다(델리게이트는 복사되는 함수 객체만 받는다). Destroy 는 명시한다 — 놓기만으로는 GPU 메모리가 바로 돌아오지 않는다.
+        const WGPUBuffer native = record._buffer.release();
         outReleased._release    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native]()
            {
+            const WebGPUOwned<WGPUBuffer> owned{ native };
             wgpuBufferDestroy( native );
-            wgpuBufferRelease( native );
         } );
         return true;
     }
@@ -670,7 +642,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WebGPU.ReadbackNotMapped", "WebGPU: readReadbackBuffer before the copy frame's mapping finished (%#)", readback.getPacked() );
             return false;
         }
-        const void* const pMapped = wgpuBufferGetConstMappedRange( pRecord->_buffer, 0, pRecord->_sizeBytes );
+        const void* const pMapped = wgpuBufferGetConstMappedRange( pRecord->_buffer.get(), 0, pRecord->_sizeBytes );
         if ( pMapped == nullptr )
             return false;
         Memory::copy( pDestination, pMapped, sizeBytes );
@@ -710,7 +682,7 @@ namespace sw
         textureDesc.mipLevelCount = mipLevels;
         textureDesc.sampleCount   = 1;
         WebGPUTextureRecord record{};
-        record._texture = wgpuDeviceCreateTexture( _device, &textureDesc );
+        record._texture.reset( wgpuDeviceCreateTexture( _device.get(), &textureDesc ) );
         if ( record._texture == nullptr )
             return nullptr;
         record._desc           = desc;
@@ -718,15 +690,15 @@ namespace sw
         record._pUploadSerials = make_unique<RHITextureTransferSerials>();
 
         WGPUTextureViewDescriptor sampleDesc{};
-        sampleDesc.format           = format;
-        sampleDesc.dimension        = desc._dimension == RHITextureDimension::TextureCube ? WGPUTextureViewDimension_Cube
-                                                                                          : ( desc._dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray : WGPUTextureViewDimension_2D );
-        sampleDesc.baseMipLevel     = 0;
-        sampleDesc.mipLevelCount    = mipLevels;
-        sampleDesc.baseArrayLayer   = 0;
-        sampleDesc.arrayLayerCount  = layers;
-        sampleDesc.aspect           = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All; // 깊이를 샘플할 때는 깊이 측면만(스텐실과 함께 뷰할 수 없다)
-        record._sampleView          = wgpuTextureCreateView( record._texture, &sampleDesc );
+        sampleDesc.format          = format;
+        sampleDesc.dimension       = desc._dimension == RHITextureDimension::TextureCube ? WGPUTextureViewDimension_Cube
+                                                                                         : ( desc._dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray : WGPUTextureViewDimension_2D );
+        sampleDesc.baseMipLevel    = 0;
+        sampleDesc.mipLevelCount   = mipLevels;
+        sampleDesc.baseArrayLayer  = 0;
+        sampleDesc.arrayLayerCount = layers;
+        sampleDesc.aspect          = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All; // 깊이를 샘플할 때는 깊이 측면만(스텐실과 함께 뷰할 수 없다)
+        record._sampleView.reset( wgpuTextureCreateView( record._texture.get(), &sampleDesc ) );
         const uint32 attachmentMips = ( desc._bIsRenderTarget != SW_FALSE || bDepth ) ? mipLevels : 1u;
         for ( uint32 viewIndex = 0; viewIndex < attachmentMips * layers; ++viewIndex )
         {
@@ -739,17 +711,14 @@ namespace sw
             sliceDesc.baseArrayLayer  = layer;
             sliceDesc.arrayLayerCount = 1;
             sliceDesc.aspect          = WGPUTextureAspect_All;
-            record._listSliceView.push_back( wgpuTextureCreateView( record._texture, &sliceDesc ) );
+            record._listSliceView.emplace_back( wgpuTextureCreateView( record._texture.get(), &sliceDesc ) );
         }
         // 셰이더가 읽는 깊이는 R32 실수 사본으로 읽는다 — WGSL 은 깊이 텍스처를 `texture_depth_*` 로만 받는데 엔진 셰이더는 실수 텍스처로 읽는다(`createDepthSampleCopy`).
         const bool bSampledDepth = bDepth && desc._bIsShaderResource != SW_FALSE;
         if ( bSampledDepth && createDepthSampleCopy( record ) == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.DepthSampleCopyFailed", "WebGPU: the R32 float copy of a %#x%# depth texture could not be created", desc._width, desc._height );
-            WebGPUTextureRecord failed = std::move( record );
-            releaseDepthSampleCopy( failed );
-            failed._listSliceView.push_back( failed._sampleView );
-            releaseTextureObjects( failed._texture, failed._listSliceView );
+            record.destroyObjects(); // 아직 GPU 에 낸 일이 없어 지연 없이 바로 놓는다
             return nullptr;
         }
         return _textures.insert( std::move( record ) );
@@ -762,17 +731,10 @@ namespace sw
             return false;
         _bindless.releaseOwnedBy( texture, [this]()
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
-        releaseDepthSampleCopy( record );
-        // 뷰 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 텍스처와 한 묶음으로 공유한다.
-        struct TextureRelease
-        {
-            WGPUTexture             _native;
-            vector<WGPUTextureView> _listView;
-        };
-        const shared_ptr<TextureRelease> pRelease = make_shared<TextureRelease>( TextureRelease{ record._texture, std::move( record._listSliceView ) } ); // 면 뷰 → 샘플 뷰 차례로 놓는다
-        pRelease->_listView.push_back( record._sampleView );
-        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRelease]()
-        { releaseTextureObjects( pRelease->_native, pRelease->_listView ); } );
+        // 레코드 하나를 공유 상태로 감싸 델리게이트(복사되는 함수 객체만 받는다 · 인라인 40 B)에 싣는다. 놓는 차례는 `destroyObjects` 가 정한다(뷰 → 텍스처 · 사본).
+        const shared_ptr<WebGPUTextureRecord> pRecord = make_shared<WebGPUTextureRecord>( std::move( record ) );
+        outReleased._release                          = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRecord]()
+                                 { pRecord->destroyObjects(); } );
         return true;
     }
 
@@ -788,7 +750,7 @@ namespace sw
         info.mode      = WGPUCallbackMode_AllowSpontaneous;
         info.callback  = &WebGPURHIDeviceResourcesInternal::onQueueWorkDone;
         info.userdata1 = pProbe;
-        (void)wgpuQueueOnSubmittedWorkDone( _queue, info );
+        (void)wgpuQueueOnSubmittedWorkDone( _queue.get(), info );
         return serial;
     }
 
@@ -803,7 +765,7 @@ namespace sw
         {
             const RHITextureMipSpan& span = upload.getMip( spanIndex );
             WGPUTexelCopyTextureInfo target{};
-            target.texture  = pRecord->_texture;
+            target.texture  = pRecord->_texture.get();
             target.mipLevel = span._mip;
             target.origin   = WGPUOrigin3D{ 0, 0, upload.getArraySlice() };
             target.aspect   = WGPUTextureAspect_All;
@@ -813,7 +775,7 @@ namespace sw
             const WGPUExtent3D extent{ WebGPURHIDeviceResourcesInternal::toPhysicalExtent( span._width, block._blockWidth ),
                                        WebGPURHIDeviceResourcesInternal::toPhysicalExtent( span._height, block._blockHeight ), 1 };
             // 큐 쓰기는 데이터를 그 자리에서 복사한다(전송 계약 1) — 행 정렬(256)은 버퍼 복사의 규칙이라 여기에는 없다.
-            wgpuQueueWriteTexture( _queue, &target, span._pData, span._sizeBytes, &layout, &extent );
+            wgpuQueueWriteTexture( _queue.get(), &target, span._pData, span._sizeBytes, &layout, &extent );
         }
         const uint64 serial = enqueueQueueFence();
         pRecord->_pUploadSerials->recordWrite( serial );
@@ -828,7 +790,7 @@ namespace sw
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHITextureRegionUploadDesc& desc = upload.getRegion();
         WGPUTexelCopyTextureInfo          target{};
-        target.texture  = pRecord->_texture;
+        target.texture  = pRecord->_texture.get();
         target.mipLevel = desc._mip;
         target.origin   = WGPUOrigin3D{ desc._x, desc._y, desc._arraySlice };
         target.aspect   = WGPUTextureAspect_All;
@@ -836,7 +798,7 @@ namespace sw
         layout.bytesPerRow  = upload.getRowBytes();
         layout.rowsPerImage = desc._height;
         const WGPUExtent3D extent{ desc._width, desc._height, 1 };
-        wgpuQueueWriteTexture( _queue, &target, desc._pData, upload.getSizeBytes(), &layout, &extent );
+        wgpuQueueWriteTexture( _queue.get(), &target, desc._pData, upload.getSizeBytes(), &layout, &extent );
         const uint64 serial = enqueueQueueFence();
         pRecord->_pUploadSerials->recordWrite( serial );
         return _transferSerials.makeAccepted( serial );
@@ -864,36 +826,36 @@ namespace sw
         const uint32 paddedRowBytes = static_cast<uint32>( MathUtil::align( static_cast<uint64>( outLayout._rowBytes ), Internal::kRowPitchAlignment ) );
 
         WGPUBufferDescriptor bufferDesc{};
-        bufferDesc.label        = WebGPURHIUtil::toStringView( "SW Texture Readback" );
-        bufferDesc.usage        = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
-        bufferDesc.size         = static_cast<uint64>( paddedRowBytes ) * rowCount;
-        const WGPUBuffer buffer = wgpuDeviceCreateBuffer( _device, &bufferDesc );
+        bufferDesc.label = WebGPURHIUtil::toStringView( "SW Texture Readback" );
+        bufferDesc.usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
+        bufferDesc.size  = static_cast<uint64>( paddedRowBytes ) * rowCount;
+        WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &bufferDesc ) };
         if ( buffer == nullptr )
             return RHITransferSubmit::rejected();
 
-        WGPUCommandEncoderDescriptor encoderDesc{};
-        const WGPUCommandEncoder     encoder = wgpuDeviceCreateCommandEncoder( _device, &encoderDesc );
-        WGPUTexelCopyTextureInfo     source{};
-        source.texture  = pRecord->_texture;
+        WGPUCommandEncoderDescriptor          encoderDesc{};
+        const WebGPUOwned<WGPUCommandEncoder> encoder{ wgpuDeviceCreateCommandEncoder( _device.get(), &encoderDesc ) };
+        WGPUTexelCopyTextureInfo              source{};
+        source.texture  = pRecord->_texture.get();
         source.mipLevel = checked.getMip();
         source.origin   = WGPUOrigin3D{ 0, 0, checked.getArraySlice() };
         source.aspect   = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All;
         WGPUTexelCopyBufferInfo target{};
         target.layout.bytesPerRow      = paddedRowBytes;
         target.layout.rowsPerImage     = rowCount;
-        target.buffer                  = buffer;
+        target.buffer                  = buffer.get();
         const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( textureDesc._format );
         const WGPUExtent3D       extent{ Internal::toPhysicalExtent( outLayout._width, block._blockWidth ), Internal::toPhysicalExtent( outLayout._height, block._blockHeight ), 1 };
-        wgpuCommandEncoderCopyTextureToBuffer( encoder, &source, &target, &extent );
-        WGPUCommandBufferDescriptor commandDesc{};
-        WGPUCommandBuffer           commands = wgpuCommandEncoderFinish( encoder, &commandDesc );
+        wgpuCommandEncoderCopyTextureToBuffer( encoder.get(), &source, &target, &extent );
+        WGPUCommandBufferDescriptor          commandDesc{};
+        const WebGPUOwned<WGPUCommandBuffer> commands{ wgpuCommandEncoderFinish( encoder.get(), &commandDesc ) };
         // 따로 제출한다 — 앞서 제출된 프레임 뒤에 실행되고(순서 규칙 3d) 지금 기록 중인 프레임은 아직 큐에 없다.
-        wgpuQueueSubmit( _queue, 1, &commands );
-        wgpuCommandBufferRelease( commands );
-        wgpuCommandEncoderRelease( encoder );
+        const WGPUCommandBuffer rawCommands = commands.get();
+        wgpuQueueSubmit( _queue.get(), 1, &rawCommands );
 
+        const WGPUBuffer      rawBuffer = buffer.get(); // 매핑 요청은 소유자를 표로 옮긴 뒤에도 같은 핸들을 쓴다
         WebGPUTextureReadback payload{};
-        payload._buffer                        = buffer;
+        payload._buffer                        = std::move( buffer );
         payload._layout                        = outLayout;
         payload._paddedRowBytes                = paddedRowBytes;
         payload._bDepth                        = bDepth ? SW_TRUE : SW_FALSE;
@@ -908,7 +870,7 @@ namespace sw
         mapInfo.mode      = WGPUCallbackMode_AllowSpontaneous;
         mapInfo.callback  = &WebGPURHIDevice::onReadbackMapped;
         mapInfo.userdata1 = pProbe;
-        (void)wgpuBufferMapAsync( buffer, WGPUMapMode_Read, 0, bufferDesc.size, mapInfo );
+        (void)wgpuBufferMapAsync( rawBuffer, WGPUMapMode_Read, 0, bufferDesc.size, mapInfo );
         return _transferSerials.makeAccepted( serial );
     }
 
@@ -926,7 +888,7 @@ namespace sw
         {
             const RHITextureMipSpan& layout   = payload._layout;
             const uint32             rowCount = layout._sizeBytes / MathUtil::max( layout._rowBytes, 1u );
-            const uint8* const       pMapped  = static_cast<const uint8*>( wgpuBufferGetConstMappedRange( payload._buffer, 0, static_cast<size_t>( payload._paddedRowBytes ) * rowCount ) );
+            const uint8* const       pMapped  = static_cast<const uint8*>( wgpuBufferGetConstMappedRange( payload._buffer.get(), 0, static_cast<size_t>( payload._paddedRowBytes ) * rowCount ) );
             if ( pMapped != nullptr )
             {
                 payload._bytes.resize( layout._sizeBytes );
@@ -941,7 +903,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "WebGPU.ReadbackRangeMissing", "WebGPU: readback mapping succeeded but the mapped range is null" );
                 bFailed = true;
             }
-            wgpuBufferUnmap( payload._buffer );
+            wgpuBufferUnmap( payload._buffer.get() );
         }
         else if ( bLiveMapFailed ) // 취소는 종료가 인스턴스를 놓은 것이다(`shutdownInternal`)
         {
@@ -949,9 +911,8 @@ namespace sw
         }
         if ( payload._buffer != nullptr )
         {
-            wgpuBufferDestroy( payload._buffer );
-            wgpuBufferRelease( payload._buffer );
-            payload._buffer = nullptr;
+            wgpuBufferDestroy( payload._buffer.get() );
+            payload._buffer.reset();
         }
         if ( bLive )
             pDevice->_readbackTable.add( serial, std::move( payload ) ); // 버퍼는 놓았다 — 남은 것은 바이트뿐이다(`takeTextureReadback`)

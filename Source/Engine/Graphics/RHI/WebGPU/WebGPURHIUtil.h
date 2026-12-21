@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
@@ -18,6 +19,51 @@
 
 namespace sw
 {
+    /**
+     * @brief WebGPU 핸들 하나의 참조를 놓습니다(`WebGPUOwned` 의 해제자). 핸들 종류마다 놓는 함수가 달라 오버로드 한 벌로 모았다 — `unique_ptr` 는 널을 해제자에 넘기지 않으므로 널 검사가 없다.
+     * @details 참조 세기 규칙(AddRef · Release)과 "장치의 마지막 참조를 놓으면 `wgpuDeviceDestroy` 도 한다" 는 webgpu.h 의 `WGPUDevice` 주석을 따른다
+     *          (https://raw.githubusercontent.com/webgpu-native/webgpu-headers/main/webgpu.h). 패스 인코더는 닫지 않고 놓으면 명령 인코더가 무효가 되므로(https://www.w3.org/TR/webgpu/#dom-gpurenderpassencoder-end)
+     *          놓기가 닫기를 겸한다 — 열린 채 놓는 길이 없다. 버퍼 · 텍스처의 `Destroy`(메모리를 바로 돌려줌)는 쓰는 자리가 다르므로 부르는 쪽이 놓기 앞에서 한다.
+     */
+    struct WebGPUHandleRelease
+    {
+        void operator()( WGPUAdapter handle ) const { wgpuAdapterRelease( handle ); }
+        void operator()( WGPUBindGroup handle ) const { wgpuBindGroupRelease( handle ); }
+        void operator()( WGPUBindGroupLayout handle ) const { wgpuBindGroupLayoutRelease( handle ); }
+        void operator()( WGPUBuffer handle ) const { wgpuBufferRelease( handle ); }
+        void operator()( WGPUCommandBuffer handle ) const { wgpuCommandBufferRelease( handle ); }
+        void operator()( WGPUCommandEncoder handle ) const { wgpuCommandEncoderRelease( handle ); }
+        void operator()( WGPUComputePassEncoder handle ) const
+        {
+            wgpuComputePassEncoderEnd( handle );
+            wgpuComputePassEncoderRelease( handle );
+        }
+        void operator()( WGPUComputePipeline handle ) const { wgpuComputePipelineRelease( handle ); }
+        void operator()( WGPUDevice handle ) const { wgpuDeviceRelease( handle ); }
+        void operator()( WGPUInstance handle ) const { wgpuInstanceRelease( handle ); }
+        void operator()( WGPUPipelineLayout handle ) const { wgpuPipelineLayoutRelease( handle ); }
+        void operator()( WGPUQuerySet handle ) const { wgpuQuerySetRelease( handle ); }
+        void operator()( WGPUQueue handle ) const { wgpuQueueRelease( handle ); }
+        void operator()( WGPURenderPassEncoder handle ) const
+        {
+            wgpuRenderPassEncoderEnd( handle );
+            wgpuRenderPassEncoderRelease( handle );
+        }
+        void operator()( WGPURenderPipeline handle ) const { wgpuRenderPipelineRelease( handle ); }
+        void operator()( WGPUSampler handle ) const { wgpuSamplerRelease( handle ); }
+        void operator()( WGPUShaderModule handle ) const { wgpuShaderModuleRelease( handle ); }
+        void operator()( WGPUSurface handle ) const { wgpuSurfaceRelease( handle ); }
+        void operator()( WGPUTexture handle ) const { wgpuTextureRelease( handle ); }
+        void operator()( WGPUTextureView handle ) const { wgpuTextureViewRelease( handle ); }
+    };
+
+    /**
+     * @brief 참조 하나를 쥔 WebGPU 핸들입니다(이동만 된다). 놓기는 소멸 · `reset` · 대입이 한다. 네이티브 호출에는 `.get()` 으로 넘기고, 남에게 소유를 넘길 때만 `release()` 를 쓴다.
+     * @details 지연 해제 델리게이트(`RHIResourceReleaseDelegate`)는 복사할 수 있는 함수 객체만 받는다 — 소유 핸들은 `shared_ptr` 묶음이나 `release()` 로 꺼낸 핸들을 람다 안에서 다시 감싸 넘긴다.
+     */
+    template <typename THandle>
+    using WebGPUOwned = unique_ptr<std::remove_pointer_t<THandle>, WebGPUHandleRelease>;
+
     /** @brief WebGPU 백엔드의 순수 변환입니다. 장치 상태를 모른다 — 장치가 고르는 대체(R16G16_SNORM · 깊이)는 `WebGPURHIDevice::toTextureFormat` 이 한다. */
     struct WebGPURHIUtil
     {
@@ -167,5 +213,19 @@ namespace sw
         }
 
         static WGPUStoreOp toStoreOp( RHIRenderPassStoreOp op ) { return op == RHIRenderPassStoreOp::Store ? WGPUStoreOp_Store : WGPUStoreOp_Discard; }
+
+        static void addRef( WGPUBindGroupLayout handle ) { wgpuBindGroupLayoutAddRef( handle ); }
+        static void addRef( WGPUBuffer handle ) { wgpuBufferAddRef( handle ); }
+        static void addRef( WGPUSampler handle ) { wgpuSamplerAddRef( handle ); }
+        static void addRef( WGPUTextureView handle ) { wgpuTextureViewAddRef( handle ); }
+
+        /** @brief @p handle 의 참조를 하나 더 쥔 소유 핸들입니다(캐시가 키 핸들을 붙든다). 널이면 빈 소유 핸들입니다. */
+        template <typename THandle>
+        [[nodiscard]] static WebGPUOwned<THandle> share( THandle handle )
+        {
+            if ( handle != nullptr )
+                addRef( handle );
+            return WebGPUOwned<THandle>{ handle };
+        }
     };
 } // namespace sw
