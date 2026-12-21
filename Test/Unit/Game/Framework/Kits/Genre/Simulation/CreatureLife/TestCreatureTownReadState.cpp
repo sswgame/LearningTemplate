@@ -307,7 +307,6 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHousesAndRequests )
 SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
 {
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
-    SW_EXPECT_LOG( "CreatureLifeCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     // 빠진 필수 섹션이 이미 까닭을 말하므로 항목이 없어도 빈 표 경고(XMLCatalog.NoEntries)는 내지 않는다(XMLCatalogLoader::finishRoot)
     sw::CreatureLifeCatalog bare;

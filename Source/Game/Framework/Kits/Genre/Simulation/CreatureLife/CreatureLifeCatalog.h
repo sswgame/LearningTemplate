@@ -261,8 +261,6 @@ namespace sw
         [[nodiscard]] bool loadSpecies( const XMLNode& node, ValidationContext& context );
         /** @brief `<Appeal>` 과 `<Tier>` 를 읽습니다. 오류면 지금 매력도를 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool loadAppeal( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
         void               rebuildHabitatOrder();
 
     private:

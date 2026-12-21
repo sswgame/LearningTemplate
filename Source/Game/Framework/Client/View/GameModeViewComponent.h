@@ -11,6 +11,8 @@
 
 #include "Engine/Object/Component/Component.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
+
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -56,6 +58,21 @@ namespace sw
         bool    isActionDown( const hashed_string& action ) const;
         float32 getAxis1D( const hashed_string& action ) const;
         float2  getVector2D( const hashed_string& action ) const;
+
+        /**
+         * @brief 일시정지 · 빠르게 · 느리게 액션이 발동했으면 디렉터의 `submitTimeInput` 으로 넘깁니다(읽는 차례는 이 순서로 고정이라 기록과 재생이 같은 칸을 읽는다). 거절은 디렉터가 알린다.
+         * @tparam TDirector `bool submitTimeInput( GameSpeedCommand )` 를 가진 디렉터
+         */
+        template <class TDirector>
+        void submitSpeedActions( TDirector& director, const hashed_string& pauseAction, const hashed_string& fasterAction, const hashed_string& slowerAction ) const
+        {
+            if ( wasActionTriggered( pauseAction ) )
+                (void)director.submitTimeInput( GameSpeedCommand::TogglePause );
+            if ( wasActionTriggered( fasterAction ) )
+                (void)director.submitTimeInput( GameSpeedCommand::Faster );
+            if ( wasActionTriggered( slowerAction ) )
+                (void)director.submitTimeInput( GameSpeedCommand::Slower );
+        }
 
         /**
          * @brief 포인터 아래 땅(카메라 @p pRig 기준 높이 0 평면)의 월드 절대 점을 @p outPoint 에 적습니다. 가리킨 땅이 없으면 false 입니다.
