@@ -61,6 +61,8 @@ namespace sw
         , _listCurve{}
         , _duration{}
         , _rootMotionTrack{ constant::invalid_index::kInt32 }
+        , _rootMotionStart{}
+        , _rootMotionEnd{}
         , _codecID{ AnimationCodecID::Raw }
         , _loopMode{ LoopMode::Loop }
     {
@@ -81,6 +83,7 @@ namespace sw
         _duration      = rawClip.getDuration();
         _codecID       = codec.getID();
         assignCodecBytes( bytes.data(), bytes.size() );
+        refreshRootMotionEnds();
         if ( pOutStats != nullptr )
             *pOutStats = stats;
         return true;
@@ -131,7 +134,7 @@ namespace sw
             return true;
         const uint32        rootBone = *listTrackToBone[static_cast<size_t>( rootTrack )];
         BoneTransform       anchored = inoutPose.getBoneTransform( rootBone );
-        const BoneTransform anchor   = skeleton.applyClipRule( rootBone, sampleRootMotionTrack( 0.0f ) ); // 루트 모션 트랙의 시각 0 변환에 루트를 고정한다
+        const BoneTransform anchor   = skeleton.applyClipRule( rootBone, _rootMotionStart ); // 루트 모션 트랙의 시각 0 변환에 루트를 고정한다
         anchored._translation        = anchor._translation;
         anchored._rotation           = anchor._rotation;
         inoutPose.setBoneTransform( rootBone, anchored );
@@ -153,12 +156,25 @@ namespace sw
         }
     }
 
-    BoneTransform AnimationClip::sampleRootMotionTrack( float32 time ) const
+    BoneTransform AnimationClip::sampleRootMotionTrack( float32 time, Pose& scratchTrackPose ) const
     {
-        Pose trackPose;
-        if ( _rootMotionTrack < 0 || sampleTracks( time, trackPose ) == false )
+        const bool bTrackInRange = 0 <= _rootMotionTrack && static_cast<size_t>( _rootMotionTrack ) < _listTrackName.size();
+        if ( bTrackInRange == false || sampleTracks( time, scratchTrackPose ) == false )
             return BoneTransform{};
-        return trackPose.getBoneTransform( static_cast<uint32>( _rootMotionTrack ) );
+        return scratchTrackPose.getBoneTransform( static_cast<uint32>( _rootMotionTrack ) );
+    }
+
+    void AnimationClip::refreshRootMotionEnds()
+    {
+        Pose scratch;
+        _rootMotionStart = sampleRootMotionTrack( 0.0f, scratch );
+        _rootMotionEnd   = sampleRootMotionTrack( getPlayLength(), scratch );
+    }
+
+    void AnimationClip::setRootMotionTrack( int32 trackIndex )
+    {
+        _rootMotionTrack = trackIndex;
+        refreshRootMotionEnds();
     }
 
     BoneTransform AnimationClip::computeRootMotionDelta( const AnimationTimeStep& step ) const
@@ -167,8 +183,9 @@ namespace sw
         if ( _rootMotionTrack < 0 )
             return delta;
 
-        const BoneTransform previous = sampleRootMotionTrack( step._previousTime );
-        const BoneTransform current  = sampleRootMotionTrack( step._currentTime );
+        Pose                scratchTrackPose; // 두 번의 샘플이 한 버퍼를 쓴다
+        const BoneTransform previous = sampleRootMotionTrack( step._previousTime, scratchTrackPose );
+        const BoneTransform current  = sampleRootMotionTrack( step._currentTime, scratchTrackPose );
         if ( step._wrapCount == 0 )
         {
             delta._translation = current._translation - previous._translation;
@@ -177,12 +194,12 @@ namespace sw
         }
 
         // 반복 경계를 넘었다. 끝까지 간 구간, 온 바퀴들, 처음부터 현재까지를 이어서 합친다.
-        const BoneTransform start    = sampleRootMotionTrack( 0.0f );
-        const BoneTransform end      = sampleRootMotionTrack( getPlayLength() );
-        const float3        loopMove = end._translation - start._translation;
-        const quaternion    loopTurn = ( start._rotation.inverse() * end._rotation ).normalize();
-        delta._translation           = ( end._translation - previous._translation ) + ( current._translation - start._translation );
-        quaternion rotation          = ( previous._rotation.inverse() * end._rotation ).normalize();
+        const BoneTransform& start    = _rootMotionStart;
+        const BoneTransform& end      = _rootMotionEnd;
+        const float3         loopMove = end._translation - start._translation;
+        const quaternion     loopTurn = ( start._rotation.inverse() * end._rotation ).normalize();
+        delta._translation            = ( end._translation - previous._translation ) + ( current._translation - start._translation );
+        quaternion rotation           = ( previous._rotation.inverse() * end._rotation ).normalize();
         for ( uint32 loopIndex = 1; loopIndex < step._wrapCount; ++loopIndex )
         {
             delta._translation = delta._translation + loopMove;
@@ -298,6 +315,7 @@ namespace sw
                 return false;
             }
             staged._codecID = static_cast<AnimationCodecID>( codecValue );
+            staged.refreshRootMotionEnds();
             return true;
         } );
     }

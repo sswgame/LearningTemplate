@@ -105,7 +105,7 @@ namespace sw
             SW_ASSERT( loopMode != LoopMode::PingPong );
             _loopMode = loopMode;
         }
-        void setRootMotionTrack( int32 trackIndex ) { _rootMotionTrack = trackIndex; }
+        void setRootMotionTrack( int32 trackIndex );
         /** @brief 알림을 하나 추가합니다(임포트와 테스트용). */
         void addNotify( const AnimationNotifyEvent& event ) { _notifyTrack.addEvent( event ); }
         /** @brief 커브를 하나 추가합니다(임포트와 테스트용). */
@@ -163,8 +163,10 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 블롭을 정렬된 저장소에 옮깁니다. */
         void assignCodecBytes( const uint8* pData, size_t byteCount );
-        /** @brief 루트 모션 트랙 하나를 @p time 에서 샘플합니다. */
-        BoneTransform sampleRootMotionTrack( float32 time ) const;
+        /** @brief 루트 모션 트랙 하나를 @p time 에서 샘플합니다. @p scratchTrackPose 는 여러 번 부를 때 재사용하는 버퍼입니다. */
+        BoneTransform sampleRootMotionTrack( float32 time, Pose& scratchTrackPose ) const;
+        /** @brief 루트 모션 트랙의 시작(시각 0)과 끝 변환을 다시 구해 `_rootMotionStart` · `_rootMotionEnd` 에 둡니다. 트랙 · 블롭이 바뀐 뒤에 부릅니다. */
+        void refreshRootMotionEnds();
 
     private:
         hashed_string               _name;
@@ -175,6 +177,8 @@ namespace sw
         vector<AnimationClipCurve>  _listCurve;
         Duration                    _duration;
         int32                       _rootMotionTrack;
+        BoneTransform               _rootMotionStart; ///< 루트 모션 트랙의 시각 0 변환(매 프레임 디코드하지 않으려고 로드 때 한 번 구한다)
+        BoneTransform               _rootMotionEnd;   ///< 같은 트랙의 끝 변환
         AnimationCodecID            _codecID;
         LoopMode                    _loopMode;
     };
