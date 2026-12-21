@@ -98,7 +98,7 @@ namespace sw
                 {
                     if ( _mode == ConnectionMode::Unusable )
                         return ServiceStoreResult::Unavailable;
-                    if ( table.empty() || query._maxCount <= 0 )
+                    if ( table.empty() || query.isWellFormed() == false )
                         return ServiceStoreResult::Invalid;
                     if ( executeList( table, query, outListRecord ) != SQLResult::Ok )
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(`readRecord` 와 같다)
@@ -156,10 +156,10 @@ namespace sw
                     }
                     else
                     {
-                        const string_view upper      = cursorKey.empty() ? string_view{ upperKey } : cursorKey;
-                        const SQLValue    arrParam[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upper ),
-                                                         SQLValue::makeInt64( maxCount ) };
-                        result                       = _connection.execute( kListDescendingSQL, arrParam, 4, &_rowSet );
+                        // 커서는 접두어 범위 안으로 좁힌다 — 그대로 상한이 되면 범위 위의 커서가 다른 접두어(다른 계정 · 채널)의 행까지 읽는다(커서는 클라이언트가 보낼 수 있다)
+                        const string   upper      = ServiceKeyUtil::makeDescendingUpperBound( keyPrefix, cursorKey );
+                        const SQLValue arrParam[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upper ), SQLValue::makeInt64( maxCount ) };
+                        result                    = _connection.execute( kListDescendingSQL, arrParam, 4, &_rowSet );
                     }
                     if ( result != SQLResult::Ok )
                         return result;

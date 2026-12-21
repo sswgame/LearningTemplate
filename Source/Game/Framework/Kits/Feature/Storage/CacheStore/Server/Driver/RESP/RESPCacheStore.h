@@ -142,7 +142,8 @@ namespace sw
         string makeKey( string_view key ) const;
         /** @brief `SET 키 값 [PX 만료]` 입니다(조건 `NX` · `XX` 는 부르는 쪽이 붙인다). */
         static RESPCommand makeSetCommand( const CacheRequest& request, string_view key );
-        RESPCommand        makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 연결 뒤 먼저 보낼 `AUTH` 입니다. 비밀번호가 없으면 없음이다(빈 `AUTH` 를 만들지 않는다). */
+        optional<RESPCommand> makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
 
     private:
         const IClock&                               _clock;

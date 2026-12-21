@@ -34,6 +34,12 @@ namespace sw
          * @details 저장소 구현(메모리 · SQL)과 로컬 SQL 백엔드가 `[prefix, upper)` 범위 조회에 함께 쓴다. 키 규칙이 바뀌면 여기 하나를 고친다.
          */
         static string makePrefixUpperBound( string_view prefix );
+        /**
+         * @brief 내림차순 목록 쪽의 끝(제외)입니다. @p cursorKey 가 접두어 범위 안이면 그 키이고, 비었거나 범위 끝 위면 범위 끝(`makePrefixUpperBound`)입니다.
+         * @details 커서는 클라이언트가 보낼 수 있다(채팅 기록 · 원장 내역). 커서를 그대로 상한으로 쓰면 접두어 위의 커서가 다른 접두어(다른 계정 · 채널)의 키까지 읽는다.
+         *          메모리와 SQL 구현이 같은 상한을 쓰도록 여기 하나에 둔다.
+         */
+        static string makeDescendingUpperBound( string_view prefix, string_view cursorKey );
 
         /** @brief 길이 + UTF-8 바이트를 씁니다. 원장 분개의 내용 해시(`Ledger` 의 멱등 비교) 재료라 꼴을 바꾸지 않는다. */
         static void writeString( BitWriter& outWriter, string_view text );
