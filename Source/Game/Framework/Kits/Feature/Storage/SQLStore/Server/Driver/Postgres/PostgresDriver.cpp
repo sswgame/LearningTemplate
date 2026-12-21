@@ -118,10 +118,11 @@ namespace sw
         {
         public:
             explicit PostgresConnection( PGconn* pConnection )
-                : _mapStatementName{}
+                : _cache{}
                 , _state{}
                 , _pConnection{ pConnection }
                 , _statementIDs{}
+                , _parameters{}
             {
             }
 
@@ -136,17 +137,20 @@ namespace sw
                 const PreparedStatement* pStatement    = getOrPrepare( sql, prepareResult );
                 if ( pStatement == nullptr )
                     return prepareResult;
-                PostgresParameters   parameters;
-                const expected<void> encoded = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
+                // 칸 벡터는 연결 멤버라 호출마다 다시 할당하지 않는다. 비밀 칸 사본은 쓰고 나면 바로 지운다(아래 두 길).
+                PostgresParameters&  parameters = _parameters;
+                const expected<void> encoded    = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
                 if ( encoded.has_value() == false )
                 {
+                    StringUtil::wipeSecret( parameters._listText );
                     StringBuilder<constant::buffer::kMax512> lastError;
                     lastError.appendFormat( "%#", encoded.error() );
                     _state.setError( lastError.view() );
                     return SQLResult::Error;
                 }
-                ScopedResult    result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
-                                                        parameters._listFormat.data(), 1 ) };
+                ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
+                                                     parameters._listFormat.data(), 1 ) };
+                StringUtil::wipeSecret( parameters._listText );
                 const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
                 if ( sqlResult != SQLResult::Ok )
                     return finish( sqlResult, result.get() );
@@ -197,10 +201,9 @@ namespace sw
             /** @brief 준비된 문장을 찾거나 만듭니다. 못 만들면 nullptr 과 까닭(@p outFailure)입니다 - 예전에는 까닭을 버려 끊김 · 직렬화 실패가 호출한 쪽에는 Error 로 보였다. */
             const PreparedStatement* getOrPrepare( string_view sql, SQLResult& outFailure )
             {
-                const string key( sql );
-                const auto   statementIt = _mapStatementName.find( key );
-                if ( statementIt != _mapStatementName.end() )
-                    return &statementIt->second;
+                const PreparedStatement* pCached = _cache.find( sql );
+                if ( pCached != nullptr )
+                    return pCached;
                 PreparedStatement                       statement;
                 const string                            converted = PostgresCodec::convertPlaceholders( sql, statement._paramCount );
                 StringBuilder<constant::buffer::kMax32> name;
@@ -213,7 +216,7 @@ namespace sw
                     outFailure = finish( sqlResult, result.get() );
                     return nullptr;
                 }
-                return &_mapStatementName.emplace( key, statement ).first->second;
+                return &_cache.insert( sql, std::move( statement ) );
             }
 
             /** @brief 결과 행을 읽습니다. 담을 수 없는 칸(모르는 타입 · 틀린 정수 길이)이 있으면 false 와 까닭입니다 - 예전에는 모르는 타입의 이진 표현을 바이트로 그대로 건넸다. */
@@ -249,10 +252,11 @@ namespace sw
             }
 
         private:
-            unordered_map<string, PreparedStatement> _mapStatementName;
-            SQLConnectionState                       _state;
-            PGconn*                                  _pConnection;
-            IDAllocator<uint32>                      _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
+            SQLStatementCache<PreparedStatement> _cache;
+            SQLConnectionState                   _state;
+            PGconn*                              _pConnection;
+            IDAllocator<uint32>                  _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
+            PostgresParameters                   _parameters;   ///< `execute` 가 쓰는 칸 벡터(용량을 재사용한다). 비밀 칸 사본은 호출마다 지운다
         };
 
     public:

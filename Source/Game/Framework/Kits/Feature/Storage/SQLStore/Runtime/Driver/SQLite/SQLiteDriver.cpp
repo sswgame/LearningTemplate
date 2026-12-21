@@ -76,7 +76,7 @@ namespace sw
         {
         public:
             explicit SQLiteConnection( sqlite3* pDatabase )
-                : _mapStatement{}
+                : _cache{}
                 , _state{}
                 , _pDatabase{ pDatabase }
             {
@@ -84,7 +84,7 @@ namespace sw
 
             ~SQLiteConnection() override
             {
-                for ( auto& [sql, pStatement] : _mapStatement )
+                for ( auto& [sql, pStatement] : _cache )
                 {
                     sqlite3_finalize( pStatement );
                 }
@@ -167,13 +167,12 @@ namespace sw
             /** @brief 준비된 문장을 찾거나 만듭니다. 못 만들면 nullptr 과 까닭(@p outFailure)입니다 - 끊김 · 잠금을 문법 오류로 뭉개면 풀이 다시 열지 못한다. */
             sqlite3_stmt* getOrPrepare( string_view sql, SQLResult& outFailure )
             {
-                const string key( sql );
-                const auto   statementIt = _mapStatement.find( key );
-                if ( statementIt != _mapStatement.end() )
-                    return statementIt->second;
+                sqlite3_stmt** const ppCached = _cache.find( sql );
+                if ( ppCached != nullptr )
+                    return *ppCached;
                 sqlite3_stmt* pStatement = nullptr;
                 const utf8*   pTail      = nullptr;
-                const int32   code       = sqlite3_prepare_v3( _pDatabase, key.c_str(), static_cast<int32>( key.size() ), SQLITE_PREPARE_PERSISTENT, &pStatement, &pTail );
+                const int32   code       = sqlite3_prepare_v3( _pDatabase, sql.data(), static_cast<int32>( sql.size() ), SQLITE_PREPARE_PERSISTENT, &pStatement, &pTail );
                 if ( code != SQLITE_OK )
                 {
                     _state.setError( sqlite3_errmsg( _pDatabase ) );
@@ -181,7 +180,7 @@ namespace sw
                     return nullptr;
                 }
                 // 문 하나만 받는다 - 예전에는 첫 문 뒤를 말없이 버려 적은 SQL 과 다른 일을 했다(PostgreSQL 의 PQprepare 는 거절한다). 여러 문은 `executeScript` 다.
-                const bool bSingleStatement = pStatement != nullptr && StringUtil::trim( string_view( pTail ) ).empty();
+                const bool bSingleStatement = pStatement != nullptr && StringUtil::trim( string_view( pTail, static_cast<size_t>( sql.data() + sql.size() - pTail ) ) ).empty(); // `sql` 은 NUL 로 끝나지 않을 수 있다
                 if ( bSingleStatement == false )
                 {
                     sqlite3_finalize( pStatement );
@@ -189,7 +188,7 @@ namespace sw
                     outFailure = SQLResult::Error;
                     return nullptr;
                 }
-                _mapStatement.emplace( key, pStatement );
+                _cache.insert( sql, pStatement );
                 return pStatement;
             }
 
@@ -270,9 +269,9 @@ namespace sw
             SQLResult finish( SQLResult result ) { return _state.finish( result, sqlite3_errmsg( _pDatabase ) ); }
 
         private:
-            unordered_map<string, sqlite3_stmt*> _mapStatement;
-            SQLConnectionState                   _state;
-            sqlite3*                             _pDatabase;
+            SQLStatementCache<sqlite3_stmt*> _cache;
+            SQLConnectionState               _state;
+            sqlite3*                         _pDatabase;
         };
 
     public:
