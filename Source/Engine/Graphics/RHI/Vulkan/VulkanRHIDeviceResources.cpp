@@ -241,8 +241,6 @@ namespace sw
         // 조각을 모두 한 스테이징에 모아 배리어 한 쌍 · 복사 한 번으로 끝낸다. 조각마다 부르면
         // 스테이징 확보와 제출이 그만큼 되풀이된다(DX12 에서 호출당 ~3.3 us).
         // `vkCmdCopyBuffer` 는 영역 배열을 그대로 받으므로 여기서는 나눌 이유가 아예 없다.
-        vector<VkBufferCopy> listRegion;
-        listRegion.reserve( regionCount );
         // 조각 크기는 정렬 단위의 배수다(`RHICheckedBufferRegions::check`). 합은 64 비트다 — 겹친 조각이면 32 비트를 넘을 수 있다.
         const uint64 totalSize = regions.getTotalBytes();
         if ( totalSize == 0 )
@@ -271,6 +269,9 @@ namespace sw
         VkBuffer stagingBuffer{ VK_NULL_HANDLE };
         if ( acquireStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
             return RHISubmitResult::Busy;
+
+        vector<VkBufferCopy> listRegion; // 프레임 스트림에 기록하는 길만 쓴다(다른 길 · 빈 갱신은 할당하지 않는다)
+        listRegion.reserve( regionCount );
 
         const VulkanAllocation& staging = _arrStructuredUploadSlot[getFrameSlot()]._memory;
         regions.packTo( staging._pMapped + stagingOffset );
