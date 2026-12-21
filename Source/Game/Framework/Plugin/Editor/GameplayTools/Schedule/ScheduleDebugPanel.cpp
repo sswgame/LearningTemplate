@@ -76,7 +76,7 @@ namespace sw::editor
             /** @brief 눈금 글을 "HH:MM" 으로 씁니다(`EditorTimelineScale::FormatFn`). */
             static void formatClockTick( float64 minute, utf8* pOut, size_t capacity )
             {
-                const string text = ScheduleTimelineRows::formatClock( MathUtil::roundToInt<int32>( minute ) );
+                const ScheduleTimelineRows::ClockText text = ScheduleTimelineRows::formatClock( MathUtil::roundToInt<int32>( minute ) );
                 formatTruncated( pOut, capacity, "%#", text.c_str() );
             }
         };
