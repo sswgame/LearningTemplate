@@ -148,10 +148,8 @@ namespace sw
         int32                     getFlaskMaxCharges() const { return _flaskMaxCharges; }
         const MetroidvaniaCorpse& getCorpse() const { return _corpse; }
         /** @brief 되살아날 지점(마지막으로 쉰 곳)입니다. 쉰 적이 없으면 빈 이름입니다. */
-        hashed_string                         getRespawnSite() const;
-        const CheckpointState&                getCheckpoints() const { return _checkpoints; }
-        int32                                 getLostCurrency() const { return _lostCurrency; }
-        const vector<MetroidvaniaKillRecord>& getKills() const { return _listKill; }
+        hashed_string          getRespawnSite() const;
+        const CheckpointState& getCheckpoints() const { return _checkpoints; }
 
         /**
          * @brief 처치 기록, 시체, 되살아날 지점, 잃은 통화, 물약(충전, 최대, 회복 단계)을 씁니다. 통화 잔액은 빌려 온 지갑의 것이고 카탈로그는 만들 때 받은 것이라
