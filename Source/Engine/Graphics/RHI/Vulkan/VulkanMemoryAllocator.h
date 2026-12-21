@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/map.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
@@ -98,17 +99,22 @@ namespace sw
         };
         static constexpr size_t kFreedPlacementCount = 4096; ///< 기억하는 놓은 할당 수 — 넘으면 오래된 것부터 잊는다
 
-        void onFrameBeginInternal( uint64 frameSerial );
-        void recordPlacementInternal( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName );
-        void recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation );
-        void reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const;
+        void        onFrameBeginInternal( uint64 frameSerial );
+        void        recordPlacementInternal( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName );
+        void        recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation );
+        void        reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const;
+        static void reportOverlap( const Placement& added, const Placement& live );
+        static void reportUse( const Placement& own, const Placement& other, uint64 currentFrame );
 
     private:
-        mutable mutex                _mutex;
-        uint64 _currentFrame         SW_GUARDED_BY( _mutex ){ 0 };
-        size_t _freedCursor          SW_GUARDED_BY( _mutex ){ 0 };
-        vector<Placement> _listLive  SW_GUARDED_BY( _mutex );
-        vector<Placement> _listFreed SW_GUARDED_BY( _mutex ); ///< 고리(`_freedCursor` 가 다음 자리)
+        /** @brief 메모리 블록 하나의 산 할당입니다(시작 오프셋 순). 겹침 검사는 이웃 둘만 본다(산 구간은 겹치지 않는 것이 불변식이고, 어긴 첫 할당을 오류로 남긴다). */
+        using LiveBlock = map<uint64, Placement>;
+
+        mutable mutex                           _mutex;
+        uint64 _currentFrame                    SW_GUARDED_BY( _mutex ){ 0 };
+        size_t _freedCursor                     SW_GUARDED_BY( _mutex ){ 0 };
+        map<VkDeviceMemory, LiveBlock> _mapLive SW_GUARDED_BY( _mutex ); ///< 산 할당(블록별 — 할당마다 산 목록 전체를 훑지 않는다)
+        vector<Placement> _listFreed            SW_GUARDED_BY( _mutex ); ///< 고리(`_freedCursor` 가 다음 자리)
     };
 
     /**

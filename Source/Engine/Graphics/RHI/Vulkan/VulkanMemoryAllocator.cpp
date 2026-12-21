@@ -2,7 +2,6 @@
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanMemoryAllocator.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
@@ -345,15 +344,22 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         added._createdFrame = _currentFrame;
-        for ( const Placement& live : _listLive )
-        {
-            if ( live.overlaps( added ) )
-            {
-                SW_LOG_ERROR_ID( "Vulkan.MemoryOverlap", "The allocation '%#' ([%#, +%#)) overlaps the live allocation '%#' ([%#, +%#), created in frame %#)", pName, added._offset, added._size,
-                                 live._pName, live._offset, live._size, live._createdFrame );
-            }
-        }
-        _listLive.push_back( added );
+        LiveBlock& block    = _mapLive[added._memory];
+        // 산 구간이 서로 겹치지 않으면 새 구간과 겹칠 수 있는 것은 오프셋 순의 앞뒤 이웃 둘뿐이다.
+        const LiveBlock::const_iterator next = block.lower_bound( added._offset );
+        if ( next != block.end() )
+            reportOverlap( added, next->second );
+        if ( next != block.begin() )
+            reportOverlap( added, std::prev( next )->second );
+        block.try_emplace( added._offset, added );
+    }
+
+    void VulkanPlacementLog::reportOverlap( const Placement& added, const Placement& live )
+    {
+        if ( live.overlaps( added ) == false )
+            return;
+        SW_LOG_ERROR_ID( "Vulkan.MemoryOverlap", "The allocation '%#' ([%#, +%#)) overlaps the live allocation '%#' ([%#, +%#), created in frame %#)", added._pName, added._offset, added._size, live._pName,
+                         live._offset, live._size, live._createdFrame );
     }
 
     void VulkanPlacementLog::recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation )
@@ -363,20 +369,23 @@ namespace sw
         VmaAllocationInfo info{};
         vmaGetAllocationInfo( allocator, allocation._allocation, &info );
         ScopedLock<mutex> lock{ _mutex };
-        for ( size_t index = 0; index < _listLive.size(); ++index )
-        {
-            if ( _listLive[index]._memory != info.deviceMemory || _listLive[index]._offset != info.offset )
-                continue;
-            Placement freed   = _listLive[index];
-            freed._freedFrame = _currentFrame;
-            VectorUtil::removeAtSwap( _listLive, index );
-            if ( _listFreed.size() < kFreedPlacementCount )
-                _listFreed.push_back( freed );
-            else
-                _listFreed[_freedCursor] = freed;
-            _freedCursor = ( _freedCursor + 1u ) % kFreedPlacementCount;
+        const auto        blockIt = _mapLive.find( info.deviceMemory );
+        if ( blockIt == _mapLive.end() )
             return;
-        }
+        LiveBlock& block = blockIt->second;
+        const auto it    = block.find( info.offset );
+        if ( it == block.end() )
+            return;
+        Placement freed   = it->second;
+        freed._freedFrame = _currentFrame;
+        block.erase( it );
+        if ( block.empty() )
+            _mapLive.erase( blockIt );
+        if ( _listFreed.size() < kFreedPlacementCount )
+            _listFreed.push_back( freed );
+        else
+            _listFreed[_freedCursor] = freed;
+        _freedCursor = ( _freedCursor + 1u ) % kFreedPlacementCount;
     }
 
     void VulkanPlacementLog::reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const
@@ -391,16 +400,26 @@ namespace sw
         own._size   = info.size;
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        for ( const vector<Placement>* pList : { &_listLive, &_listFreed } )
+        const auto              blockIt = _mapLive.find( own._memory ); // 겹침은 같은 메모리 블록 안에서만 일어난다
+        if ( blockIt != _mapLive.end() )
         {
-            for ( const Placement& other : *pList )
+            for ( const auto& entry : blockIt->second )
             {
-                if ( other.overlaps( own ) == false )
-                    continue;
-                SW_LOG_INFO_ID( "Vulkan.MemoryPlacement", "The memory [%#, +%#) is or was used by '%#' at byte %# (+%# bytes), created in frame %#, freed in frame %# (0 = live), now frame %#", own._offset,
-                                own._size, other._pName, static_cast<int64>( other._offset ) - static_cast<int64>( own._offset ), other._size, other._createdFrame, other._freedFrame, _currentFrame );
+                reportUse( own, entry.second, _currentFrame );
             }
         }
+        for ( const Placement& other : _listFreed )
+        {
+            reportUse( own, other, _currentFrame );
+        }
+    }
+
+    void VulkanPlacementLog::reportUse( const Placement& own, const Placement& other, uint64 currentFrame )
+    {
+        if ( other.overlaps( own ) == false )
+            return;
+        SW_LOG_INFO_ID( "Vulkan.MemoryPlacement", "The memory [%#, +%#) is or was used by '%#' at byte %# (+%# bytes), created in frame %#, freed in frame %# (0 = live), now frame %#", own._offset, own._size,
+                        other._pName, static_cast<int64>( other._offset ) - static_cast<int64>( own._offset ), other._size, other._createdFrame, other._freedFrame, currentFrame );
     }
 #endif
 } // namespace sw

@@ -172,6 +172,8 @@ namespace sw
         static uint32 registerEngineCounter( const utf8* pName );
         /** @brief 엔진의 FrameProfilerSubsystem 의 카운터에 수를 더합니다(`addCount`). */
         static void addEngineCount( uint32 slot, uint64 count );
+        /** @brief 엔진의 FrameProfilerSubsystem 이 켜져 있는가(`isEnabled`). `SW_PROFILE_COUNT` 가 값 식을 켜져 있을 때만 계산하려고 먼저 묻는다. */
+        static bool isEngineEnabled();
 
         /** @brief 측정 창이 열렸음을 표시합니다. 누적은 지우지 않습니다(endFrame 이 읽으면서 비웁니다). */
         void beginFrame();
@@ -345,13 +347,17 @@ namespace sw
  */
 #define SW_PROFILE_SCOPE( name ) SW_PROFILE_SCOPE_INTERNAL( ::sw::FrameProfilerSubsystem::registerEngineScopeSite, name )
 
-/** @brief name 카운터에 value 를 더합니다(드로우 수 등). 시간이 아닙니다. */
-#define SW_PROFILE_COUNT( name, value )                                                                                       \
-    do                                                                                                                        \
-    {                                                                                                                         \
-        static const uint32 SW_CONCAT( swProfileCount_, __LINE__ ) =                                                          \
-            ::sw::FrameProfilerSubsystem::registerEngineCounter( name );                                                      \
-        ::sw::FrameProfilerSubsystem::addEngineCount( SW_CONCAT( swProfileCount_, __LINE__ ), static_cast<uint64>( value ) ); \
+/**
+ * @brief name 카운터에 value 를 더합니다(드로우 수 등). 시간이 아닙니다.
+ * @details value 식은 계측이 켜져 있을 때만 계산한다(꺼져 있으면 `addCount` 가 버릴 값이라, 힙 예산 질의 같은 식이 프레임마다 헛돌지 않게). 그래서 value 에 부작용을 두지 않는다.
+ */
+#define SW_PROFILE_COUNT( name, value )                                                                                           \
+    do                                                                                                                            \
+    {                                                                                                                             \
+        static const uint32 SW_CONCAT( swProfileCount_, __LINE__ ) =                                                              \
+            ::sw::FrameProfilerSubsystem::registerEngineCounter( name );                                                          \
+        if ( ::sw::FrameProfilerSubsystem::isEngineEnabled() )                                                                    \
+            ::sw::FrameProfilerSubsystem::addEngineCount( SW_CONCAT( swProfileCount_, __LINE__ ), static_cast<uint64>( value ) ); \
     } while ( false )
 
 /**
