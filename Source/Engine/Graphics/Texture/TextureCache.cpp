@@ -1589,12 +1589,8 @@ namespace sw
     bool TextureCache::wasLayerBakedAfter( string_view albedoTarget, uint32 serial ) const
     {
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
-        for ( const pair<string, uint32>& baked : _impl->_listBakedTarget )
-        {
-            if ( baked.second > serial && StringUtil::equals( baked.first, albedoTarget ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _impl->_listBakedTarget, [serial, albedoTarget]( const pair<string, uint32>& baked )
+        { return baked.second > serial && StringUtil::equals( baked.first, albedoTarget ); } );
     }
 
     void TextureCache::release( string_view relativePath )
@@ -1838,13 +1834,8 @@ namespace sw
         ScopedLock<mutex> lock{ cache._awaitingMutex };
         for ( vector<shared_ptr<TextureLoadOperation>>* pList : { &cache._listAwaitingUpload, &cache._listUploading } )
         {
-            for ( size_t index = 0; index < pList->size(); ++index )
-            {
-                if ( ( *pList )[index].get() != this )
-                    continue;
-                pList->erase( pList->begin() + static_cast<ptrdiff_t>( index ) );
-                break;
-            }
+            VectorUtil::removeIf( *pList, [this]( const shared_ptr<TextureLoadOperation>& pOperation )
+            { return pOperation.get() == this; } ); // 두 번 들어가지 않는다(`addUnique`)
         }
     }
 
