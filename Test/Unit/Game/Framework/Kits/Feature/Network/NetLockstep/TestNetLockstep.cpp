@@ -34,12 +34,14 @@ namespace
         static constexpr const utf8* kTickInputField      = "_listTickInput";
         static constexpr const utf8* kTickChecksumField   = "_listTickChecksum";
         static constexpr const utf8* kRollbackCountField  = "_rollbackCount";
+        static constexpr const utf8* kStallCountField      = "_stallCount";
 
         /** @brief 받아 두고 아직 진행하지 않은 틱 수입니다. */
         static int32 getQueuedTickCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<LockstepSession::TickInput>>( session, kTickInputField ).getCount(); }
         /** @brief 모두의 체크섬을 기다리는 틱 수입니다. */
         static int32 getPendingChecksumCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<vector<int64>>>( session, kTickChecksumField ).getCount(); }
         static uint64 getRollbackCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, kRollbackCountField ).get(); }
+        static int32  getStallCount( const RollbackSession\& session ) { return test::ReflectedFieldRead::read<int32>( session, kStallCountField ); }
 
         /** @brief 서버(포트 4000) + 클라이언트 @p clientCount(4001 부터)를 30 프레임 동안 연결하고, 그 뒤 모든 엔드포인트에 @p conditions 를 겁니다. */
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )
@@ -322,7 +324,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
         (void)arrSession[0].advanceFrame( 0 );
     }
     SW_EXPECT_TRUE( arrSession[0].getFrame() - before <= settings._maxPrediction + 2 );
-    SW_EXPECT_TRUE( arrSession[0].getStallCount() > 0 );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getStallCount( arrSession[0] ) > 0 );
 }
 
 /**
