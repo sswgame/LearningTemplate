@@ -58,14 +58,16 @@ namespace sw
         if ( loggingFrames > 0 )
         {
             // 목록은 요청한 프레임에 곧바로, 원소 배치는 기록을 켠 뒤의 디스패치를 보고 다시 공개한다.
-            vector<RenderBufferEntry> listEntry;
-            for ( const RenderGraphImportedResourceTable::Entry& entry : table.getEntries() )
-            {
-                if ( entry._viewable == RenderGraphViewableKind::Buffer )
-                    listEntry.push_back( Internal::makeEntry( entry, *pDevice, psoCache ) );
-            }
             if ( bRequested || loggingFrames == 1 )
+            {
+                vector<RenderBufferEntry> listEntry;
+                for ( const RenderGraphImportedResourceTable::Entry& entry : table.getEntries() )
+                {
+                    if ( entry._viewable == RenderGraphViewableKind::Buffer )
+                        listEntry.push_back( Internal::makeEntry( entry, *pDevice, psoCache ) );
+                }
                 registry.publishBufferList( std::move( listEntry ) );
+            }
             registry.setComputeBindingLogFrames( loggingFrames - 1 ); // 0 이 된 다음 프레임에 장치 기록을 끈다
         }
 
