@@ -238,16 +238,25 @@ namespace sw
         {
             if ( listBody.empty() || _mapPair.empty() )
                 return;
-            unordered_set<uint64> uniqueRemoved;
-            uniqueRemoved.reserve( listBody.size() );
-            for ( const PhysicsBodyHandle& body : listBody )
+            // 바디 하나(`setBodyEnabled` · 캐릭터 속 바디)가 대부분이라 해시 집합 할당 없이 선형 비교한다. 대량 파괴(`destroyBodies`)만 집합을 만든다.
+            const bool            bFew = listBody.size() <= kLinearRemoveLimit;
+            unordered_set<uint64> setRemoved;
+            if ( bFew == false )
             {
-                uniqueRemoved.insert( body.packed() );
+                setRemoved.reserve( listBody.size() );
+                for ( const PhysicsBodyHandle& body : listBody )
+                {
+                    setRemoved.insert( body.packed() );
+                }
             }
+            const auto isRemoved = [&]( PhysicsBodyHandle body )
+            {
+                return bFew ? VectorUtil::contains( listBody, body ) : setRemoved.find( body.packed() ) != setRemoved.end();
+            };
             for ( auto& [key, state] : _mapPair )
             {
-                const bool bFirstGone  = uniqueRemoved.find( state._first._body.packed() ) != uniqueRemoved.end();
-                const bool bSecondGone = uniqueRemoved.find( state._second._body.packed() ) != uniqueRemoved.end();
+                const bool bFirstGone  = isRemoved( state._first._body );
+                const bool bSecondGone = isRemoved( state._second._body );
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -451,6 +460,9 @@ namespace sw
         };
 
         using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
+
+        /** @brief `removeBodies` 가 해시 집합 없이 선형 비교하는 바디 수 상한입니다. 쌍마다 두 번 비교하므로 이 수 이하에서 선형이 집합 조회와 비슷하거나 싸다. */
+        static constexpr size_t kLinearRemoveLimit = 8;
 
         bool isStayListener( const PhysicsContactBody& body ) const { return _setStayUserData.find( body._userData ) != _setStayUserData.end(); }
 

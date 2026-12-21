@@ -3,6 +3,7 @@
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/Hash/Hash.h"
@@ -313,16 +314,16 @@ namespace sw
         if ( digest.size() % kDigestEntryBytes != 0 )
             return false;
         // 두 쪽을 (이름, 해시 아래 32 비트) 목록으로 맞춘 뒤 `findDifferingObjects` 로 견준다. 기록 쪽 이름은 재생 쪽에서 이름 해시가 같은 오브젝트의 이름이다.
-        vector<SceneObjectHash> listReplayed;
-        vector<uint32>          listReplayedNameHash;
+        vector<SceneObjectHash>       listReplayed;
+        unordered_map<uint32, size_t> mapNameHashToIndex; // 이름 해시가 겹치면 먼저 나온 것을 쓴다(`emplace` 가 뒤의 것을 버린다)
         listReplayed.reserve( listObject.size() );
-        listReplayedNameHash.reserve( listObject.size() );
+        mapNameHashToIndex.reserve( listObject.size() );
         for ( const SceneObjectHash& object : listObject )
         {
             SceneObjectHash& replayed = listReplayed.emplace_back();
             replayed._name            = object._name;
             replayed._hash            = static_cast<uint32>( object._hash );
-            listReplayedNameHash.push_back( SceneStateHashInternal::hashDigestName( object._name ) );
+            mapNameHashToIndex.emplace( SceneStateHashInternal::hashDigestName( object._name ), listReplayed.size() - 1 );
         }
         vector<SceneObjectHash> listRecorded;
         listRecorded.reserve( digest.size() / kDigestEntryBytes );
@@ -332,10 +333,10 @@ namespace sw
             const uint32     nameHash = reader.readUint32();
             SceneObjectHash& recorded = listRecorded.emplace_back();
             recorded._hash            = reader.readUint32();
-            const auto found          = std::find( listReplayedNameHash.begin(), listReplayedNameHash.end(), nameHash );
-            if ( found != listReplayedNameHash.end() )
+            const auto found          = mapNameHashToIndex.find( nameHash );
+            if ( found != mapNameHashToIndex.end() )
             {
-                recorded._name = listReplayed[static_cast<size_t>( found - listReplayedNameHash.begin() )]._name;
+                recorded._name = listReplayed[found->second]._name;
             }
             else
             {

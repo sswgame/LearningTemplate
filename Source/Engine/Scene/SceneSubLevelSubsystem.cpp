@@ -357,7 +357,7 @@ namespace sw
 
     void SceneSubLevelSubsystem::includeAnchorObject( SubLevel& subLevel )
     {
-        const bool bListed = std::find( subLevel._listObjectID.begin(), subLevel._listObjectID.end(), subLevel._anchorObjectID ) != subLevel._listObjectID.end();
+        const bool bListed = VectorUtil::contains( subLevel._listObjectID, subLevel._anchorObjectID );
         if ( subLevel._anchorObjectID != 0 && bListed == false )
             subLevel._listObjectID.insert( subLevel._listObjectID.begin(), subLevel._anchorObjectID );
     }
