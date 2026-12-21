@@ -274,7 +274,7 @@ namespace sw::editor
         /** @brief 키 잡기 중 0 번 패드에서 새로 눌린 버튼이 있으면 그것으로 끝냅니다. 패널이 키 잡기 창을 그리는 동안 프레임마다 부릅니다. */
         void pollGamepadCapture();
 
-        /** @brief 바인딩 충돌을 다시 모읍니다. Mappings 탭이 그리기 전에 부릅니다. 맵의 바인딩 번호(`InputMap::getBindingRevision`)가 그대로면 모으지 않는다(모으기는 액션 쌍마다 도는 O(n^2)). */
+        /** @brief 바인딩 충돌을 모읍니다(맵의 바인딩 번호가 바뀐 때만 다시). Mappings 탭이 그리기 전에 부릅니다. */
         void                            refreshConflicts();
         const vector<InputMapConflict>& getConflicts() const { return _listConflict; }
 
@@ -348,22 +348,23 @@ namespace sw::editor
         bool recordCapturedBinding( const hashed_string& action, uint32 bindIndex );
 
     private:
-        const DocumentEditRecorder*          _pRecorder;        ///< 편집 알림 창구(문서 패널이 쥔다)
-        std::unique_ptr<InputMap>            _pInputMap;        ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
-        std::unique_ptr<ReplayRawInputTrack> _pReplay;          ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
-        Subscription                         _replayPlayback;   ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
-        vector<InputMapConflict>             _listConflict;     ///< 바인딩 충돌이다. Mappings 탭이 맵의 바인딩 번호가 바뀐 때만 다시 모은다
-        optional<uint32>                     _conflictRevision; ///< `_listConflict` 를 모은 때의 맵 바인딩 번호. 없으면 아직 모으지 않았거나 맵을 바꿔 끼웠다
-        EditableAssetPath                    _replayFilePath;   ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
+        const DocumentEditRecorder*          _pRecorder;      ///< 편집 알림 창구(문서 패널이 쥔다)
+        std::unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
+        std::unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
+        Subscription                         _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
+        vector<InputMapConflict>             _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
+        EditableAssetPath                    _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
         string                               _selectedAction;
         hashed_string                        _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
         InputMapPlotSamples                  _plot;
         uint32                               _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                               _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
+        uint32                               _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
         Key                                  _pendingCaptureModifier;  ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
         uint8                                _bCapturingKey      : 1;
         uint8                                _bCaptureNewBinding : 1; ///< 키 잡기가 있는 바인딩을 바꾸지 않고 새 바인딩을 더한다
         uint8                                _bPlotPaused        : 1;
-        [[maybe_unused]] uint8               _reserved           : 5;
+        uint8                                _bConflictsFresh    : 1; ///< `_listConflict` 가 `_conflictRevision` 의 맵에서 모은 것이다(맵을 바꿔 끼우면 꺼진다)
+        [[maybe_unused]] uint8               _reserved           : 4;
     };
 } // namespace sw::editor

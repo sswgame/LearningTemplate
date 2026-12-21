@@ -40,17 +40,18 @@ namespace sw::editor
         , _pReplay{ std::make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _listConflict{}
-        , _conflictRevision{}
         , _replayFilePath{ getEditorToolDefaults()._inputReplayFile } // 처음 가리키는 파일 — 원본은 editortooldefaults.json
         , _selectedAction{ "" }
         , _newBindingLayer{}
         , _plot{}
         , _recordedBeginFrameCount{ 0 }
         , _capturingBindIndex{ 0 }
+        , _conflictRevision{ 0 }
         , _pendingCaptureModifier{ Key::Unknown }
         , _bCapturingKey{ SW_FALSE }
         , _bCaptureNewBinding{ SW_FALSE }
         , _bPlotPaused{ SW_FALSE }
+        , _bConflictsFresh{ SW_FALSE }
         , _reserved{ 0 }
     {
         _plot.initialize( kPlotSampleCount );
@@ -164,8 +165,8 @@ namespace sw::editor
 
     void InputMapViewModel::applyDocument( string_view /*path*/, std::unique_ptr<InputMap>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        _pInputMap = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
-        _conflictRevision.reset();        // 새 맵의 번호는 옛 맵의 번호와 같아도 다른 맵이다
+        _pInputMap       = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
+        _bConflictsFresh = SW_FALSE;            // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다
         cancelKeyCapture();
         // 새 맵에 없는 액션을 든 채면 오른쪽 칸이 없는 액션의 "바인딩 없음" 을 보여 준다.
         if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
@@ -610,11 +611,13 @@ namespace sw::editor
 
     void InputMapViewModel::refreshConflicts()
     {
+        // 충돌 찾기는 바인딩 쌍 전체를 도는 O(B²)다. 바인딩이 안 바뀐 프레임은 지난 결과를 쓴다.
         const uint32 revision = _pInputMap->getBindingRevision();
-        if ( _conflictRevision == revision )
+        if ( _bConflictsFresh == SW_TRUE && _conflictRevision == revision )
             return;
         InputMapConflict::collect( *_pInputMap, _listConflict );
         _conflictRevision = revision;
+        _bConflictsFresh  = SW_TRUE;
     }
 
     bool InputMapViewModel::tryGetSelectedBindingCount( uint32& outCount ) const
