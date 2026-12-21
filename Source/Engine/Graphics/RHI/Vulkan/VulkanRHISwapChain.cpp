@@ -657,21 +657,18 @@ namespace sw
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-        for ( VulkanOwned<VkSemaphore>& ownedSemaphore : _listImageAvailableSemaphore )
+        const auto createAll = [&]( vector<VulkanOwned<VkSemaphore>>& listSemaphore )
         {
-            VkSemaphore semaphore{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
-                return false;
-            ownedSemaphore.attach( device, semaphore );
-        }
-        for ( VulkanOwned<VkSemaphore>& ownedSemaphore : _listRenderFinishedSemaphore )
-        {
-            VkSemaphore semaphore{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
-                return false;
-            ownedSemaphore.attach( device, semaphore );
-        }
-        return true;
+            for ( VulkanOwned<VkSemaphore>& ownedSemaphore : listSemaphore )
+            {
+                VkSemaphore semaphore{ VK_NULL_HANDLE };
+                if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
+                    return false;
+                ownedSemaphore.attach( device, semaphore );
+            }
+            return true;
+        };
+        return createAll( _listImageAvailableSemaphore ) && createAll( _listRenderFinishedSemaphore );
     }
 
     void VulkanRHISwapChain::destroySemaphores()

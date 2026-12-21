@@ -23,26 +23,13 @@ namespace sw
         /** @brief `VK_MAKE_API_VERSION( 0, major, minor, 0 )` 과 같은 값입니다. */
         static constexpr uint32 makeAPIVersion( uint32 major, uint32 minor ) { return ( major << 22u ) | ( minor << 12u ); }
 
-        /** @brief 요구 버전을 API 버전 번호로 나타낸 값입니다(`VkApplicationInfo::apiVersion`). `makeAPIVersion` 과 같은 비트 배치입니다. 클래스 안에서는 그 함수를 상수식으로 부를 수 없기 때문입니다. */
-        static constexpr uint32 kRequiredAPIVersion = ( constant::render::kVulkanRequiredMajor << 22u ) | ( constant::render::kVulkanRequiredMinor << 12u );
+        /** @brief 요구 버전을 API 버전 번호로 나타낸 값입니다(`VkApplicationInfo::apiVersion`). */
+        static constexpr uint32 getRequiredAPIVersion() { return makeAPIVersion( constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor ); }
+
+        /** @brief API 버전 번호에서 맨 위 변형(variant) 3비트를 뺀 나머지 비트입니다. */
+        static constexpr uint32 kVersionBitsMask = 0x1FFFFFFFu;
 
         /** @brief 디바이스가 보고한 API 버전(`VkPhysicalDeviceProperties::apiVersion`)이 요구 버전 이상이면 true 입니다. 맨 위 변형(variant) 3비트는 보지 않습니다. */
-        static constexpr bool isAPIVersionSupported( uint32 apiVersion ) { return ( apiVersion & 0x1FFFFFFFu ) >= kRequiredAPIVersion; }
-
-        /**
-         * @brief Vulkan 1.minor 타깃으로 쿠킹된 SPIR-V 의 버전(SPIR-V 헤더의 `0x00MMmm00`)입니다. 그 Vulkan 버전이 받는 가장 높은 SPIR-V 버전이기도 합니다.
-         * @details Vulkan 1.0 → 1.0, 1.1 → 1.3, 1.2 → 1.5, 1.3 → 1.6.
-         */
-        static constexpr uint32 computeSPIRVVersion( uint32 vulkanMinor )
-        {
-            uint32 spirvMinor{ 6u };
-            if ( vulkanMinor == 0u )
-                spirvMinor = 0u;
-            else if ( vulkanMinor == 1u )
-                spirvMinor = 3u;
-            else if ( vulkanMinor == 2u )
-                spirvMinor = 5u;
-            return ( 1u << 16u ) | ( spirvMinor << 8u );
-        }
+        static constexpr bool isAPIVersionSupported( uint32 apiVersion ) { return ( apiVersion & kVersionBitsMask ) >= getRequiredAPIVersion(); }
     };
 } // namespace sw

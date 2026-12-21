@@ -173,12 +173,8 @@ namespace sw
         {
             if ( tracked == detourState )
                 return;
-            D3D12_RESOURCE_BARRIER barrier{};
-            barrier.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            barrier.Transition.pResource   = pResource;
-            barrier.Transition.Subresource = subresource; // kWholeResource 는 D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES 와 같은 값이다
-            barrier.Transition.StateBefore = bLeave ? tracked : detourState;
-            barrier.Transition.StateAfter  = bLeave ? detourState : tracked;
+            // kWholeResource 는 D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES 와 같은 값이다
+            const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( pResource, bLeave ? tracked : detourState, bLeave ? detourState : tracked, subresource );
             pList->ResourceBarrier( 1, &barrier );
         };
         const TextureRecord* const pRecord = _gpuTextures.find( texture );
@@ -206,7 +202,7 @@ namespace sw
             return true;
 
         // (밉 0, 면 0) 은 레코드의 첫 뷰, 나머지는 추가 칸 `mip * 면 수 + slice - 1` 이다.
-        const uint32 viewIndex  = mip * record._arraySize + slice;
+        const uint32 viewIndex  = RHISubresourceRange::getViewIndex( mip, slice, record._arraySize );
         const size_t extraIndex = static_cast<size_t>( viewIndex ) - 1u;
         if ( record._bHasRTV != SW_FALSE )
         {
@@ -286,7 +282,7 @@ namespace sw
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12RHIDevice::shaderVisibleCPUAt( uint32 index ) const
     {
         D3D12_CPU_DESCRIPTOR_HANDLE handle{};
-        if ( _cbvHeap == nullptr || index >= kMaxShaderVisibleDescriptors )
+        if ( _cbvHeap == nullptr || index >= kShaderVisibleHeapDescriptorCount )
             return handle;
         handle = _cbvHeap->GetCPUDescriptorHandleForHeapStart();
         handle.ptr += static_cast<SIZE_T>( index ) * _cbvDescriptorSize;
@@ -296,7 +292,7 @@ namespace sw
     D3D12_GPU_DESCRIPTOR_HANDLE D3D12RHIDevice::shaderVisibleGPUAt( uint32 index ) const
     {
         D3D12_GPU_DESCRIPTOR_HANDLE handle{};
-        if ( _cbvHeap == nullptr || index >= kMaxShaderVisibleDescriptors )
+        if ( _cbvHeap == nullptr || index >= kShaderVisibleHeapDescriptorCount )
             return handle;
         handle = _cbvHeap->GetGPUDescriptorHandleForHeapStart();
         handle.ptr += static_cast<UINT64>( index ) * _cbvDescriptorSize;
@@ -308,9 +304,7 @@ namespace sw
         const bool bCannotCopy = _cbvHeap == nullptr || _offlineViewHeap == nullptr || index >= kBindlessDescriptorCapacity;
         if ( bCannotCopy )
             return;
-        D3D12_CPU_DESCRIPTOR_HANDLE destination = _cbvHeap->GetCPUDescriptorHandleForHeapStart();
-        destination.ptr += static_cast<SIZE_T>( getBindlessRingBase( slot ) + index ) * _cbvDescriptorSize;
-        _device->CopyDescriptorsSimple( 1, destination, offlineDescriptorAt( index ), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
+        _device->CopyDescriptorsSimple( 1, shaderVisibleCPUAt( getBindlessRingBase( slot ) + index ), offlineDescriptorAt( index ), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
     }
 
     void D3D12RHIDevice::copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex index )
@@ -718,13 +712,7 @@ namespace sw
         D3D12MA::Budget nonLocalBudget{};
         _allocator->GetBudget( &localBudget, &nonLocalBudget );
         // 사용량은 로컬(비디오 메모리)과 비로컬(업로드 · 되읽기 힙)의 합이다 — 추적기가 업로드 힙 버퍼도 센다. 예산 · 남은 양은 로컬만 본다.
-        outBudget._usageBytes      = localBudget.UsageBytes + nonLocalBudget.UsageBytes;
-        outBudget._budgetBytes     = localBudget.BudgetBytes;
-        outBudget._availableBytes  = localBudget.BudgetBytes > localBudget.UsageBytes ? localBudget.BudgetBytes - localBudget.UsageBytes : 0;
-        outBudget._scope           = RHIMemoryScope::Process;
-        outBudget._bUsageKnown     = SW_TRUE;
-        outBudget._bBudgetKnown    = SW_TRUE;
-        outBudget._bAvailableKnown = SW_TRUE;
+        outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, localBudget.UsageBytes + nonLocalBudget.UsageBytes, localBudget.UsageBytes, localBudget.BudgetBytes );
         return true;
     }
 
@@ -1000,13 +988,11 @@ namespace sw
             // 레지스트리 0 번 = null Texture2D SRV(kNullTextureBindlessIndex). 등록은 그 다음 칸부터 받는다 — 0 으로 남은 텍스처 인덱스가
             // 상수버퍼 · 구조버퍼 뷰를 Texture2D 로 읽지 않고 0 을 읽는다.
             D3D12_SHADER_RESOURCE_VIEW_DESC nullTexture{};
-            nullTexture.ViewDimension              = D3D12_SRV_DIMENSION_TEXTURE2D;
-            nullTexture.Format                     = DXGI_FORMAT_R8G8B8A8_UNORM;
-            nullTexture.Shader4ComponentMapping    = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-            nullTexture.Texture2D.MipLevels        = 1;
-            D3D12_CPU_DESCRIPTOR_HANDLE onlineNull = _cbvHeap->GetCPUDescriptorHandleForHeapStart();
-            onlineNull.ptr += static_cast<SIZE_T>( kNullTextureBindlessIndex ) * _cbvDescriptorSize;
-            _device->CreateShaderResourceView( nullptr, &nullTexture, onlineNull );
+            nullTexture.ViewDimension           = D3D12_SRV_DIMENSION_TEXTURE2D;
+            nullTexture.Format                  = DXGI_FORMAT_R8G8B8A8_UNORM;
+            nullTexture.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+            nullTexture.Texture2D.MipLevels     = 1;
+            _device->CreateShaderResourceView( nullptr, &nullTexture, shaderVisibleCPUAt( kNullTextureBindlessIndex ) );
             _device->CreateShaderResourceView( nullptr, &nullTexture, offlineDescriptorAt( kNullTextureBindlessIndex ) );
             copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex{ kNullTextureBindlessIndex } );
             _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
@@ -1195,6 +1181,24 @@ namespace sw
             {
                 (void)swprintf_s( outName, L"%016llx", static_cast<unsigned long long>( hash ) );
             }
+
+            /**
+             * @brief 라이브러리에서 @p pName 으로 꺼내고(@p load), 없으면 새로 만들어(@p create) 라이브러리에 넣습니다. 그래픽스 · 컴퓨트가 같이 쓴다.
+             * @details 꺼내기만 락 안이다. 같은 이름을 다른 스레드가 먼저 넣었으면 StorePipeline 이 E_INVALIDARG 인데 같은 파이프라인이라 버린다.
+             */
+            template <class LoadFn, class CreateFn>
+            static HRESULT loadOrCreate( ID3D12PipelineLibrary& library, mutex& libraryMutex, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO, LoadFn&& load, CreateFn&& create )
+            {
+                {
+                    ScopedLock<mutex> lock{ libraryMutex };
+                    if ( SUCCEEDED( load( pName, outPSO.GetAddressOf() ) ) )
+                        return S_OK;
+                }
+                const HRESULT hr = create( outPSO.ReleaseAndGetAddressOf() );
+                if ( SUCCEEDED( hr ) )
+                    (void)library.StorePipeline( pName, outPSO.Get() );
+                return hr;
+            }
         };
     } // namespace
 
@@ -1258,15 +1262,12 @@ namespace sw
             return _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
         utf16 arrName[D3D12PipelineLibraryInternal::kNameLength]{};
         D3D12PipelineLibraryInternal::makeName( D3D12PipelineLibraryInternal::computeHash( desc, _rootSignatureHash ), arrName );
-        {
-            ScopedLock<mutex> lock{ _pipelineLibraryMutex };
-            if ( SUCCEEDED( _pipelineLibrary->LoadGraphicsPipeline( arrName, &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) ) ) )
-                return S_OK;
-        }
-        const HRESULT hr = _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( outPSO.ReleaseAndGetAddressOf() ) );
-        if ( SUCCEEDED( hr ) )
-            (void)_pipelineLibrary->StorePipeline( arrName, outPSO.Get() ); // 같은 이름을 다른 스레드가 먼저 넣었으면 E_INVALIDARG — 같은 파이프라인이다
-        return hr;
+        return D3D12PipelineLibraryInternal::loadOrCreate(
+            *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
+            [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
+        { return _pipelineLibrary->LoadGraphicsPipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
+            [this, &desc]( ID3D12PipelineState** ppPSO )
+        { return _device->CreateGraphicsPipelineState( &desc, IID_PPV_ARGS( ppPSO ) ); } );
     }
 
     HRESULT D3D12RHIDevice::createComputePipeline( const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO )
@@ -1278,15 +1279,12 @@ namespace sw
         computeHasher.add( _rootSignatureHash );
         D3D12PipelineLibraryInternal::appendShader( computeHasher, desc.CS );
         D3D12PipelineLibraryInternal::makeName( computeHasher.finish(), arrName );
-        {
-            ScopedLock<mutex> lock{ _pipelineLibraryMutex };
-            if ( SUCCEEDED( _pipelineLibrary->LoadComputePipeline( arrName, &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) ) ) )
-                return S_OK;
-        }
-        const HRESULT hr = _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( outPSO.ReleaseAndGetAddressOf() ) );
-        if ( SUCCEEDED( hr ) )
-            (void)_pipelineLibrary->StorePipeline( arrName, outPSO.Get() );
-        return hr;
+        return D3D12PipelineLibraryInternal::loadOrCreate(
+            *_pipelineLibrary.Get(), _pipelineLibraryMutex, arrName, outPSO,
+            [this, &desc]( const utf16* pName, ID3D12PipelineState** ppPSO )
+        { return _pipelineLibrary->LoadComputePipeline( pName, &desc, IID_PPV_ARGS( ppPSO ) ); },
+            [this, &desc]( ID3D12PipelineState** ppPSO )
+        { return _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( ppPSO ) ); } );
     }
 
     void D3D12RHIDevice::shutdownInternal()
@@ -2359,8 +2357,7 @@ namespace sw
             return;
         // 유일한 테이블(텍스처 배열)이 이번 링 슬롯의 bindless 사본을 가리킨다(R-6 — 산 번호 다시 쓰기는 슬롯의 차례에만 그 사본에 쓴다). 리스트가 사는 동안 바뀌지 않는다.
         // 같은 루트 시그니처를 그래픽스/컴퓨트 두 바인드 포인트에 건다(루트 인자는 바인드 포인트별로 따로 산다). 상수버퍼는 이후 루트 CBV 로, t/u 는 슬롯 테이블로 건다.
-        D3D12_GPU_DESCRIPTOR_HANDLE heapStart = _cbvHeap->GetGPUDescriptorHandleForHeapStart();
-        heapStart.ptr += static_cast<UINT64>( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ) * _cbvDescriptorSize;
+        const D3D12_GPU_DESCRIPTOR_HANDLE heapStart = shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) );
         pList->SetGraphicsRootSignature( _rootSignature.Get() );
         pList->SetGraphicsRootDescriptorTable( kBindlessTextureTableParam, heapStart );
         pList->SetComputeRootSignature( _rootSignature.Get() );
@@ -2381,8 +2378,7 @@ namespace sw
         if ( _rootSignature == nullptr )
             return;
         pList->SetComputeRootSignature( _rootSignature.Get() );
-        D3D12_GPU_DESCRIPTOR_HANDLE heapStart = _cbvHeap->GetGPUDescriptorHandleForHeapStart();
-        heapStart.ptr += static_cast<UINT64>( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ) * _cbvDescriptorSize; // 이번 링 슬롯의 bindless 사본(R-6)
+        const D3D12_GPU_DESCRIPTOR_HANDLE heapStart = shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ); // 이번 링 슬롯의 bindless 사본(R-6)
         pList->SetComputeRootDescriptorTable( kBindlessTextureTableParam, heapStart );
         for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
         {
@@ -2542,35 +2538,22 @@ namespace sw
         }
         _rootSignatureHash = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
 
-        D3D12_INDIRECT_ARGUMENT_DESC drawArgument{};
-        drawArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
-
-        D3D12_COMMAND_SIGNATURE_DESC drawCommandSigDesc{};
-        drawCommandSigDesc.ByteStride       = sizeof( D3D12_DRAW_ARGUMENTS );
-        drawCommandSigDesc.NumArgumentDescs = 1;
-        drawCommandSigDesc.pArgumentDescs   = &drawArgument;
         // 간접 드로우 · 디스패치 서명은 장치 초기화의 필수 조건이다. 못 만들면 간접 호출이 조용히 빠지지 않게 초기화를 실패시킨다.
-        if ( isHrSuccess( _device->CreateCommandSignature( &drawCommandSigDesc, nullptr, IID_PPV_ARGS( _drawCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (draw)" ) == false )
-            return false;
-
-        D3D12_INDIRECT_ARGUMENT_DESC drawIndexedArgument{};
-        drawIndexedArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
-
-        D3D12_COMMAND_SIGNATURE_DESC drawIndexedCommandSigDesc{};
-        drawIndexedCommandSigDesc.ByteStride       = sizeof( D3D12_DRAW_INDEXED_ARGUMENTS );
-        drawIndexedCommandSigDesc.NumArgumentDescs = 1;
-        drawIndexedCommandSigDesc.pArgumentDescs   = &drawIndexedArgument;
-        if ( isHrSuccess( _device->CreateCommandSignature( &drawIndexedCommandSigDesc, nullptr, IID_PPV_ARGS( _drawIndexedCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (drawIndexed)" ) == false )
-            return false;
-
-        D3D12_INDIRECT_ARGUMENT_DESC dispatchArgument{};
-        dispatchArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH;
-
-        D3D12_COMMAND_SIGNATURE_DESC dispatchCommandSigDesc{};
-        dispatchCommandSigDesc.ByteStride       = sizeof( D3D12_DISPATCH_ARGUMENTS );
-        dispatchCommandSigDesc.NumArgumentDescs = 1;
-        dispatchCommandSigDesc.pArgumentDescs   = &dispatchArgument;
-        if ( isHrSuccess( _device->CreateCommandSignature( &dispatchCommandSigDesc, nullptr, IID_PPV_ARGS( _dispatchCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (dispatch)" ) == false )
+        const auto createSignature = [this]( D3D12_INDIRECT_ARGUMENT_TYPE type, UINT byteStride, Microsoft::WRL::ComPtr<ID3D12CommandSignature>& outSignature, const utf8* pLabel )
+        {
+            D3D12_INDIRECT_ARGUMENT_DESC argument{};
+            argument.Type = type;
+            D3D12_COMMAND_SIGNATURE_DESC signatureDesc{};
+            signatureDesc.ByteStride       = byteStride;
+            signatureDesc.NumArgumentDescs = 1;
+            signatureDesc.pArgumentDescs   = &argument;
+            return isHrSuccess( _device->CreateCommandSignature( &signatureDesc, nullptr, IID_PPV_ARGS( outSignature.GetAddressOf() ) ), pLabel );
+        };
+        const bool bSignaturesReady = createSignature( D3D12_INDIRECT_ARGUMENT_TYPE_DRAW, sizeof( D3D12_DRAW_ARGUMENTS ), _drawCommandSignature, "CreateCommandSignature (draw)" ) &&
+                                      createSignature( D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED, sizeof( D3D12_DRAW_INDEXED_ARGUMENTS ), _drawIndexedCommandSignature,
+                                                       "CreateCommandSignature (drawIndexed)" ) &&
+                                      createSignature( D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH, sizeof( D3D12_DISPATCH_ARGUMENTS ), _dispatchCommandSignature, "CreateCommandSignature (dispatch)" );
+        if ( bSignaturesReady == false )
             return false;
 
         // cbuffer 하나의 상한(64 KB)만큼이라 어떤 선언도 버퍼 밖을 읽지 않는다.
