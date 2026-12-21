@@ -429,7 +429,7 @@ namespace sw
             /**
              * @brief 실행과 무관한 값(띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자 → 머티리얼 에셋 → 메시 에셋 → 구간)으로 @p other 와 견줍니다. 앞이면 음수, 뒤면 양수입니다.
              * @details 0 이면 값으로는 가를 수 없다 — 같은 키이거나, 에셋 해시가 같은 다른 머티리얼 · 메시(절차 생성은 0), 인스턴스만 다른 키다. 그 차례는 순위(그 주소를 처음 쓴 칸)가
-             *          정하고(`SortEntry::isDrawnBefore`), 순위는 구성원이 드나들면 바뀌므로 구성원 고치기는 그 주소를 건드리면 다시 나눈다(`_setRankTieAddress`).
+             *          정하고(`SortEntry::isDrawnBefore`), 순위는 구성원이 드나들면 바뀌므로 구성원 고치기는 그 주소를 건드리면 다시 나눈다(`_uniqueRankTieAddress`).
              *          언리얼 FMeshDrawCommand 정렬 키의 상태 순서 · 유니티 SRP Batcher 의 셰이더 → 머티리얼 순서와 같은 자리이고, 주소 대신 에셋 id 를 써 실행마다 같다.
              */
             int32 compareDrawOrder( const SortKey& other ) const
@@ -620,14 +620,14 @@ namespace sw
         void populateMeshesFromScene( Scene* pScene, const float3& cameraPosition );
         /** @brief 레지스트리 칸 @p slot 의 후보가 실렸는지 반환합니다(후보 번호 = 칸 번호, 실리지 않은 칸은 구멍). */
         bool isCandidateIncluded( uint32 slot ) const { return slot < _listPrimitiveToCandidate.size() && _listPrimitiveToCandidate[slot] != kInvalidCandidateIndex; }
-        /** @brief 키 @p key 의 머티리얼 · 메시 · 인스턴스 중 지난 나누기에서 순위가 차례를 가른 주소가 있으면 true 입니다(`_setRankTieAddress`). */
+        /** @brief 키 @p key 의 머티리얼 · 메시 · 인스턴스 중 지난 나누기에서 순위가 차례를 가른 주소가 있으면 true 입니다(`_uniqueRankTieAddress`). */
         FUNCTION( DevOnly )
         bool isRankTieKey( const SortKey& key ) const
         {
-            return _setRankTieAddress.empty() == false && ( isRankTieAddress( key._pMaterial ) || isRankTieAddress( key._pMesh ) || isRankTieAddress( key._pInstance ) );
+            return _uniqueRankTieAddress.empty() == false && ( isRankTieAddress( key._pMaterial ) || isRankTieAddress( key._pMesh ) || isRankTieAddress( key._pInstance ) );
         }
-        /** @brief 주소 @p pAddress(머티리얼 · 메시 · 인스턴스)가 지난 나누기에서 순위로 차례를 갈랐으면 true 입니다(`_setRankTieAddress`). */
-        bool isRankTieAddress( const void* pAddress ) const { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); }
+        /** @brief 주소 @p pAddress(머티리얼 · 메시 · 인스턴스)가 지난 나누기에서 순위로 차례를 갈랐으면 true 입니다(`_uniqueRankTieAddress`). */
+        bool isRankTieAddress( const void* pAddress ) const { return _uniqueRankTieAddress.find( pAddress ) != _uniqueRankTieAddress.end(); }
         /** @brief 더티 칸만 제자리에서 다시 채웁니다(더하기 · 지우기 · 실릴지 바뀜도 그 칸만 고친다). 칸이 번호 공간 밖이면 되돌리고 `_bPartialDone == false` 입니다. */
         [[nodiscard]] MeshCollectResult collectDirtyCandidatesInPlace( const MeshCollectInput& input );
         /** @brief 모든 슬롯을 다시 채우고(임계값을 넘으면 병렬) 지난 프레임과 칸마다 비교한 뒤 칸 표를 새로 씁니다(후보 번호 = 칸 번호). */
@@ -758,7 +758,7 @@ namespace sw
         /**
          * @brief 정렬 항목 @p entryIndex 의 메시를 후보의 지금 메시로 바꿔도 처음부터 나눈 차례가 지금 차례와 같으면 true 입니다(이웃 항목도 후보의 지금 메시로 본다).
          * @details 메시만 바뀌므로 머티리얼이 다른 이웃과의 차례는 그대로다. 같은 머티리얼 이웃과는 값(`SortKey::compareDrawOrder`)으로 엄격히 갈려야 한다.
-         *          옛 메시 · 새 메시가 순위로 갈린 주소(`_setRankTieAddress`)면 순위가 바뀔 수 있어 false 다.
+         *          옛 메시 · 새 메시가 순위로 갈린 주소(`_uniqueRankTieAddress`)면 순위가 바뀔 수 있어 false 다.
          */
         FUNCTION( DevOnly )
         bool canSwapMeshInPlace( uint32 entryIndex ) const;
@@ -887,7 +887,7 @@ namespace sw
          * @details 순위는 그 주소를 처음 쓴 칸이라 구성원이 드나들면 바뀐다. 구성원 고치기는 배치 차례를 그대로 두므로 이 주소를 쓰는 칸이 드나들면 다시 나눈다.
          *          찾기만 하고 돌지 않는다(주소 순회가 차례에 닿지 않는다).
          */
-        unordered_set<const void*> _setRankTieAddress;
+        unordered_set<const void*> _uniqueRankTieAddress;
         /**
          * @brief 후보 인덱스에서 마지막 방출이 그 후보에 준 머티리얼 원소 인덱스를 찾는 배열입니다.
          * @details 원소 인덱스는 (머티리얼, 인스턴스) 쌍에 영속적이라 배치 키가 그대로인 프레임에는 다시 묻지 않아도 된다.

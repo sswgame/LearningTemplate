@@ -276,7 +276,7 @@ namespace sw::editor
 
         // 자원마다 마지막으로 쓴 패스 — 읽기(쓰기 아닌 접근)는 그 패스에서 잇는다. 한 패스 안에서는 읽기를 먼저 본다(읽고 쓰는 UAV 가 자기 자신을 잇지 않게).
         vector<optional<uint32>> listLastWriter( snapshot._listResource.size() );
-        unordered_set<uint64>    setLinked;
+        unordered_set<uint64>    uniqueLinked;
         for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( snapshot._listPass.size() ); ++passIndex )
         {
             const RenderGraphSnapshotPass& pass = snapshot._listPass[passIndex];
@@ -291,7 +291,7 @@ namespace sw::editor
                     continue;
                 // 같은 (앞 패스, 뒤 패스) 쌍은 첫 자원 하나로 한 줄이다 — 이어진 줄을 훑으면 줄 수의 제곱이다.
                 const uint64 linkKey = ( static_cast<uint64>( fromPass ) << 32u ) | passIndex;
-                if ( setLinked.insert( linkKey ).second )
+                if ( uniqueLinked.insert( linkKey ).second )
                     layout._listLink.push_back( RenderGraphLayoutLink{ fromPass, passIndex, access._resource } );
             }
             for ( const RenderGraphSnapshotAccess& access : pass._listAccess )

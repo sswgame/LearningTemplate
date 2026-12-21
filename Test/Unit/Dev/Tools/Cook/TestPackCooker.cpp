@@ -98,32 +98,32 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     // 바이너리 표는 요청의 묶음을 같이 든다(`ShaderCookRequest::OriginAssets`). 같은 묶음을 두 바이너리가 들어도 판정은 바이너리마다 따로다.
     const auto makeGroup = []( vector<string> listAsset )
     { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
-    const ShaderCookRequest::OriginAssets                                pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" } );
-    const ShaderCookRequest::OriginAssets                                pEmptyGroup  = makeGroup( {} );
-    const PackShaderBinaryMap mapRequested = {
+    const ShaderCookRequest::OriginAssets pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" } );
+    const ShaderCookRequest::OriginAssets pEmptyGroup  = makeGroup( {} );
+    const PackShaderBinaryMap             mapRequested = {
         {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/gtao.hlsl", { makeGroup( { "engine/pipeline/deferredpipeline_gi.xml" } ) } }},
         {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {"engine/shaders/bin/dx12/sprite_ps.dxil",                                              { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}
     };
-    const unordered_set<string> setIncluded = { "engine/pipeline/forward.xml" };
-    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
-    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
-    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
-    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
-    const unordered_set<string> setBoth = { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" };
-    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    const unordered_set<string> uniqueIncluded = { "engine/pipeline/forward.xml" };
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
+    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
+    const unordered_set<string> uniqueBoth = { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" };
+    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
 
     // 스트리핑: 요청에 든 변형만, 출처 묶음이 하나도 다 닿지 않았을 때 뺀다. 요청 밖 바이너리는 원본 규칙에 맡긴다.
     // 음성 대조: `isStrippedShaderVariant` 가 요청 밖(unknown)까지 빼면 넷째 단언이, 닿은 출처를 보지 않으면 셋째 · 다섯째 단언이 진다.
-    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );
-    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) ); // 표 요청은 늘 싣는다
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) );
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) ); // 표 요청은 늘 싣는다
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
     // 같은 묶음을 든 다른 바이너리(lit_vs)도 같은 판정이다.
-    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
 }
 
 /**
@@ -325,10 +325,10 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
-    unordered_set<string> setLedger{ "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "game_testbed.pack" };
-    SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( { "engine", "game/hub" }, packFolder, setLedger ) );
-    SW_EXPECT_EQUAL( size_t{ 2 }, setLedger.size() );
-    SW_EXPECT_TRUE( ContainerUtil::contains( setLedger, "engine.pack" ) && ContainerUtil::contains( setLedger, "game_hub.pack" ) );
+    unordered_set<string> uniqueLedger{ "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "game_testbed.pack" };
+    SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( { "engine", "game/hub" }, packFolder, uniqueLedger ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, uniqueLedger.size() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueLedger, "engine.pack" ) && ContainerUtil::contains( uniqueLedger, "game_hub.pack" ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.scene_empty_a.0.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.packchunks" ) ) );

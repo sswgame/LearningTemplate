@@ -50,7 +50,7 @@ namespace sw
         return name;
     }
 
-    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& setStartup, const vector<PackSceneReach>& listScene )
+    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneReach>& listScene )
     {
         // 씬 이름이 겹치면 두 씬의 에셋이 한 청크에 섞여 한쪽을 열 때 다른 쪽까지 받는다 — 이름을 바꾸게 멈춘다.
         unordered_map<string, string> mapNameScene;
@@ -70,22 +70,22 @@ namespace sw
 
         // 에셋마다 쓰는 씬을 센다(기동 필수는 셈하지 않는다).
         unordered_map<string, string> mapFirstScene;
-        unordered_set<string>         setShared;
+        unordered_set<string>         uniqueShared;
         for ( const PackSceneReach& scene : listScene )
         {
-            for ( const string& assetID : scene._setReached )
+            for ( const string& assetID : scene._uniqueReached )
             {
-                if ( ContainerUtil::contains( setStartup, assetID ) )
+                if ( ContainerUtil::contains( uniqueStartup, assetID ) )
                     continue;
                 const auto [itAsset, bInserted] = mapFirstScene.try_emplace( assetID, scene._sceneID );
                 if ( bInserted == false && itAsset->second != scene._sceneID )
-                    setShared.insert( assetID );
+                    uniqueShared.insert( assetID );
             }
         }
         PackSceneChunkPlan result;
         for ( const auto& [assetID, sceneID] : mapFirstScene )
         {
-            result._mapAssetChunk.emplace( assetID, ContainerUtil::contains( setShared, assetID ) ? string( kSharedChunk ) : mapSceneName.find( sceneID )->second );
+            result._mapAssetChunk.emplace( assetID, ContainerUtil::contains( uniqueShared, assetID ) ? string( kSharedChunk ) : mapSceneName.find( sceneID )->second );
         }
         return result;
     }
@@ -95,16 +95,16 @@ namespace sw
         vector<PackSceneEntry> listResult;
         for ( const PackSceneReach& scene : listScene )
         {
-            unordered_set<string> setChunk;
-            for ( const string& assetID : scene._setReached )
+            unordered_set<string> uniqueChunk;
+            for ( const string& assetID : scene._uniqueReached )
             {
                 const auto itChunk = mapAssetChunk.find( assetID );
                 if ( itChunk != mapAssetChunk.end() && itChunk->second.empty() == false )
-                    setChunk.insert( itChunk->second );
+                    uniqueChunk.insert( itChunk->second );
             }
             PackSceneEntry& entry = listResult.emplace_back();
             entry._sceneID        = scene._sceneID;
-            entry._listChunk.assign( setChunk.begin(), setChunk.end() );
+            entry._listChunk.assign( uniqueChunk.begin(), uniqueChunk.end() );
             VectorUtil::sort( entry._listChunk );
         }
         VectorUtil::sort( listResult, []( const PackSceneEntry& left, const PackSceneEntry& right )
@@ -125,7 +125,7 @@ namespace sw
         {
             const auto                  entryIter = mapSceneEntry.find( scene._sceneID );
             const PackSceneEntry* const pEntry    = entryIter != mapSceneEntry.end() ? entryIter->second : nullptr;
-            for ( const string& assetID : scene._setReached )
+            for ( const string& assetID : scene._uniqueReached )
             {
                 const auto   itChunk  = mapAssetChunk.find( assetID );
                 const bool   bPacked  = itChunk != mapAssetChunk.end();

@@ -235,13 +235,13 @@ namespace sw
         const string lowered = PathText::normalizePath( assetID ).str();
         // 이미 든 폴더에서 멈춘다(그 위 폴더들도 이미 들어 있다)
         PathRules::forEachAncestorFolder( lowered, [this]( string_view folder )
-        { return _setFolder.insert( string( folder ) ).second; } );
-        _setFile.insert( lowered );
+        { return _uniqueFolder.insert( string( folder ) ).second; } );
+        _uniqueFile.insert( lowered );
     }
 
     bool AssetIDSet::contains( string_view assetID ) const
     {
-        return ContainerUtil::contains( _setFile, assetID ) || ContainerUtil::contains( _setFolder, assetID );
+        return ContainerUtil::contains( _uniqueFile, assetID ) || ContainerUtil::contains( _uniqueFolder, assetID );
     }
 
     void AssetReferenceFieldsConfig::validate( ValidationContext& context ) const
@@ -352,7 +352,7 @@ namespace sw
                                      static_cast<uint32>( fieldIndex ) );
                     return false;
                 }
-                _setField.insert( *field );
+                _uniqueField.insert( *field );
             }
             for ( size_t fieldIndex = 0; listWriteTarget.isValid() && fieldIndex < listWriteTarget.size(); ++fieldIndex )
             {
@@ -372,7 +372,7 @@ namespace sw
 
     bool AssetReferenceFields::isField( string_view name ) const
     {
-        return ContainerUtil::find( _setField, name ) != _setField.end();
+        return ContainerUtil::find( _uniqueField, name ) != _uniqueField.end();
     }
 
     bool AssetReferenceFields::isTagAttribute( string_view tag, string_view attribute ) const

@@ -887,9 +887,9 @@ SW_TEST_CASE( VectorTest, InputIteratorRangesKeepEveryElement )
     SW_EXPECT_TRUE( listChunked.size() == 3 && listChunked[0] == 3 && listChunked[2] == 2 );
 
     std::istringstream setStream( "3 1 2 1" );
-    set<int32>         setValue;
-    setValue.insert( makeFirst( setStream ), last );
-    SW_EXPECT_TRUE( setValue.size() == 3 && *setValue.begin() == 1 );
+    set<int32>         uniqueValue;
+    uniqueValue.insert( makeFirst( setStream ), last );
+    SW_EXPECT_TRUE( uniqueValue.size() == 3 && *uniqueValue.begin() == 1 );
 }
 
 /**

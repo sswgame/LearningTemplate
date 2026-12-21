@@ -42,14 +42,14 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( params._set.has_value() )
                 {
-                    outCondition._setID = *params._set;
-                    outCondition._kind  = params._pieces > 0 ? EquipmentConditionKind::SetPieces : EquipmentConditionKind::SetComplete;
-                    if ( outCondition._setID.empty() )
+                    outCondition._uniqueID = *params._set;
+                    outCondition._kind     = params._pieces > 0 ? EquipmentConditionKind::SetPieces : EquipmentConditionKind::SetComplete;
+                    if ( outCondition._uniqueID.empty() )
                         return false;
                     if ( params._pieces > 0 )
-                        text.appendFormat( "setPieces(%#, %#)", outCondition._setID.c_str(), params._pieces );
+                        text.appendFormat( "setPieces(%#, %#)", outCondition._uniqueID.c_str(), params._pieces );
                     else
-                        text.appendFormat( "setComplete(%#)", outCondition._setID.c_str() );
+                        text.appendFormat( "setComplete(%#)", outCondition._uniqueID.c_str() );
                 }
                 else if ( params._equippedTag.has_value() || params._characterTag.has_value() )
                 {

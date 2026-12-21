@@ -456,7 +456,7 @@ namespace sw
         _state._deform._listScratchSkinSlot.clear();
         _state._deform._listScratchSkinLOD.clear();
         _state._deform._listScratchVertexAnimationMesh.clear();
-        _state._deform._setScratchSeenMesh.clear();
+        _state._deform._uniqueScratchSeenMesh.clear();
         const auto& listBatch = _state._gpuScene.getAllBatches();
         for ( const GPUMeshBatch& batch : listBatch )
         {
@@ -465,7 +465,7 @@ namespace sw
                 continue;
             // 같은 메시가 여러 배치에 나올 수 있다(불투명, 투명, 뷰). 메시의 분류(VAT · 스킨 · 모프 · 없음)는 하나뿐이므로
             // 처음 본 배치에서만 분류한다. 목록 순서는 처음 나온 순서 그대로라 풀 배치가 예전과 같다.
-            if ( _state._deform._setScratchSeenMesh.insert( pMesh ).second == false )
+            if ( _state._deform._uniqueScratchSeenMesh.insert( pMesh ).second == false )
                 continue;
             // 정점 애니메이션(VAT) 메시는 컴퓨트 없이 정점 셰이더가 테이블을 읽는다. 테이블 풀로 간다.
             if ( pMesh->findVertexAnimation() != nullptr )
@@ -480,7 +480,7 @@ namespace sw
         collectSkinInstances();
         // 중복 제거의 규모다. 배치 수 대비 고유 메시 수를 보면 이 루프가 무엇에 비례하는지 안다.
         SW_PROFILE_COUNT( "RT.Deform.batches", listBatch.size() );
-        SW_PROFILE_COUNT( "RT.Deform.uniqueMeshes", _state._deform._setScratchSeenMesh.size() );
+        SW_PROFILE_COUNT( "RT.Deform.uniqueMeshes", _state._deform._uniqueScratchSeenMesh.size() );
 
         // 아래 세 구간이 preparePool 안의 무거운 단계다 — 목록이 바뀐 프레임의 풀 재구성(GPU 업로드 포함), 매 프레임의 팔레트 업로드, VAT 테이블 풀.
         {

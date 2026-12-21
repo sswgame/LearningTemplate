@@ -31,10 +31,10 @@ namespace sw::editor
         using Internal = ContentBrowserFileDropInternal;
         outPlan._listImport.clear();
         outPlan._listRejected.clear();
-        unordered_set<string> setImportKey; // 받은 파일을 이 OS 의 경로 비교 규칙으로 접은 글 — 놓은 파일 수의 제곱으로 훑지 않는다
+        unordered_set<string> uniqueImportKey; // 받은 파일을 이 OS 의 경로 비교 규칙으로 접은 글 — 놓은 파일 수의 제곱으로 훑지 않는다
         for ( const ContentBrowserDroppedFile& file : listFile )
         {
-            if ( setImportKey.count( PathText::makeComparableDiskPath( file._path ).str() ) != 0 )
+            if ( uniqueImportKey.count( PathText::makeComparableDiskPath( file._path ).str() ) != 0 )
                 continue; // 같은 파일을 두 번 놓았다 — 한 번만 받는다(받은 쪽은 `/` 로 맞춘 글이고 놓은 글은 OS 표기라 글 그대로는 Windows 에서 영영 맞지 않는다)
             ContentBrowserFileDropRejection reason{ ContentBrowserFileDropRejection::NotRegularFile };
             bool                            bRejected = true;
@@ -59,7 +59,7 @@ namespace sw::editor
             else
             {
                 outPlan._listImport.push_back( FileUtil::toDiskPath( file._path ) );
-                setImportKey.insert( PathText::makeComparableDiskPath( outPlan._listImport.back().str() ).str() );
+                uniqueImportKey.insert( PathText::makeComparableDiskPath( outPlan._listImport.back().str() ).str() );
             }
         }
     }

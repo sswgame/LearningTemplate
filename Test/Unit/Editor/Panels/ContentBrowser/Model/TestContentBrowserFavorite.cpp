@@ -24,12 +24,12 @@ SW_TEST_CASE( ContentBrowserFavoriteTest, ShippedTableIsReadable )
     ContentBrowserFavoriteTable table;
     SW_REQUIRE_TRUE( ReflectedXMLFile::loadDesc( AssetID{ assets._contentBrowserFavorites.get() }, table ) );
     SW_EXPECT_TRUE( table._listFavorite.empty() == false );
-    unordered_set<string> setLabel;
+    unordered_set<string> uniqueLabel;
     bool                  bEngineListed{ false };
     for ( const ContentBrowserFavorite& favorite : table._listFavorite )
     {
         SW_EXPECT_FALSE( favorite._folder.empty() );
-        SW_EXPECT_TRUE( setLabel.insert( favorite._label ).second );
+        SW_EXPECT_TRUE( uniqueLabel.insert( favorite._label ).second );
         bEngineListed = bEngineListed || favorite._pack == ContentBrowserFavoritePack::Engine;
     }
     SW_EXPECT_TRUE( bEngineListed );

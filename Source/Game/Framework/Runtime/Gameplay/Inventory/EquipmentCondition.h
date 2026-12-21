@@ -61,8 +61,8 @@ namespace sw
     struct SW_GAME_API EquipmentCondition
     {
         ConditionExpr          _expr{};
-        hashed_string          _setID{}; ///< SetComplete, SetPieces 에서 쓴다
-        TagID                  _tag{};   ///< EquippedTag 에서 쓴다
+        hashed_string          _uniqueID{}; ///< SetComplete, SetPieces 에서 쓴다
+        TagID                  _tag{};      ///< EquippedTag 에서 쓴다
         EquipmentConditionKind _kind{ EquipmentConditionKind::SetComplete };
 
         /**

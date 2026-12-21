@@ -79,7 +79,7 @@ namespace sw
                     const bool bSetCondition = condition._kind == EquipmentConditionKind::SetComplete || condition._kind == EquipmentConditionKind::SetPieces;
                     listSetItem.clear();
                     if ( bSetCondition && pSetLookup != nullptr )
-                        pSetLookup->collectSetItems( condition._setID, listSetItem );
+                        pSetLookup->collectSetItems( condition._uniqueID, listSetItem );
                     for ( size_t toIndex = 0; toIndex < listItem.size(); ++toIndex )
                     {
                         const ItemDef& to = listItem[toIndex];

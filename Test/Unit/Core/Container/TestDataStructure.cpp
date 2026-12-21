@@ -525,21 +525,21 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
     SW_EXPECT_FALSE( ContainerUtil::contains( mapA, "Alpha" ) );
 
     // 2) sw::set
-    sw::set<int32> setA;
-    setA.insert( 30 );
-    setA.insert( 10 );
-    setA.insert( 20 );
-    setA.insert( 10 ); // 중복 무시
+    sw::set<int32> uniqueA;
+    uniqueA.insert( 30 );
+    uniqueA.insert( 10 );
+    uniqueA.insert( 20 );
+    uniqueA.insert( 10 ); // 중복 무시
 
-    SW_EXPECT_EQUAL( 3u, setA.size() );
-    SW_EXPECT_TRUE( ContainerUtil::contains( setA, 10 ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( setA, 20 ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( setA, 30 ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( setA, 40 ) );
+    SW_EXPECT_EQUAL( 3u, uniqueA.size() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueA, 10 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueA, 20 ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueA, 30 ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uniqueA, 40 ) );
 
     // 정렬 순회 검증
     sw::vector<int32> listSorted;
-    for ( const int32 element : setA )
+    for ( const int32 element : uniqueA )
     {
         listSorted.push_back( element );
     }
@@ -548,9 +548,9 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
     SW_EXPECT_EQUAL( 20, listSorted[1] );
     SW_EXPECT_EQUAL( 30, listSorted[2] );
 
-    setA.erase( 20 );
-    SW_EXPECT_EQUAL( 2u, setA.size() );
-    SW_EXPECT_FALSE( ContainerUtil::contains( setA, 20 ) );
+    uniqueA.erase( 20 );
+    SW_EXPECT_EQUAL( 2u, uniqueA.size() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uniqueA, 20 ) );
 }
 
 #if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성은 std::map 그대로라 겹침을 보지 않는다
@@ -1511,7 +1511,7 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
 SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys )
 {
     const sw::DefaultHash<sw::string> hasher{};
-    sw::unordered_set<uint64>         setHash;
+    sw::unordered_set<uint64>         uniqueHash;
     for ( uint32 length = 0; length < 40; ++length )
     {
         sw::string text;
@@ -1524,9 +1524,9 @@ SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys 
         const size_t fromCString = hasher( text.c_str() );
         SW_EXPECT_EQUAL( fromString, fromView );
         SW_EXPECT_EQUAL( fromString, fromCString );
-        setHash.insert( static_cast<uint64>( fromString ) );
+        uniqueHash.insert( static_cast<uint64>( fromString ) );
     }
-    SW_EXPECT_EQUAL( size_t( 40 ), setHash.size() );
+    SW_EXPECT_EQUAL( size_t( 40 ), uniqueHash.size() );
 
     const utf8 kWithNul[] = { 'a', '\0' };
     SW_EXPECT_TRUE( hasher( sw::string_view( kWithNul, 1 ) ) != hasher( sw::string_view( kWithNul, 2 ) ) );
@@ -1615,9 +1615,9 @@ SW_TEST_CASE( UnorderedMapTest, ReservedInsertsDoNotAllocate )
 {
     static constexpr uint32           kCount = 1000;
     sw::unordered_map<uint32, uint64> mapValue;
-    sw::unordered_set<uint32>         setValue;
+    sw::unordered_set<uint32>         uniqueValue;
     mapValue.reserve( kCount );
-    setValue.reserve( kCount );
+    uniqueValue.reserve( kCount );
 
     uint64 allocationCount = 0;
     {
@@ -1628,12 +1628,12 @@ SW_TEST_CASE( UnorderedMapTest, ReservedInsertsDoNotAllocate )
                 mapValue.emplace( key, static_cast<uint64>( key ) * 3u );
             else
                 mapValue.insert( { key, static_cast<uint64>( key ) * 3u } );
-            setValue.insert( key );
+            uniqueValue.insert( key );
         }
         allocationCount = counter.getCount();
     }
     SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), mapValue.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), setValue.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), uniqueValue.size() );
     if constexpr ( sw::test::ScopedAllocationCount::kCountsAreActive && sw::kUsesStdContainers == false ) // std 색인은 노드마다 할당한다
         SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
@@ -1711,19 +1711,19 @@ SW_TEST_CASE( UnorderedMapTest, EraseByIteratorDoesNotHashTheKey )
         SW_EXPECT_TRUE( found == mapValue.end() || found->second == value );
     }
 
-    sw::unordered_set<int32> setValue;
+    sw::unordered_set<int32> uniqueValue;
     for ( int32 value = 0; value < kKeyCount; ++value )
     {
-        setValue.insert( value );
+        uniqueValue.insert( value );
     }
-    for ( auto it = setValue.begin(); it != setValue.end(); )
+    for ( auto it = uniqueValue.begin(); it != uniqueValue.end(); )
     {
-        it = *it % 2 == 0 ? setValue.erase( it ) : ++it;
+        it = *it % 2 == 0 ? uniqueValue.erase( it ) : ++it;
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( kKeyCount / 2 ), setValue.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kKeyCount / 2 ), uniqueValue.size() );
     for ( int32 value = 0; value < kKeyCount; ++value )
     {
-        SW_EXPECT_EQUAL( value % 2 != 0, ContainerUtil::contains( setValue, value ) );
+        SW_EXPECT_EQUAL( value % 2 != 0, ContainerUtil::contains( uniqueValue, value ) );
     }
 }
 
@@ -1732,28 +1732,28 @@ SW_TEST_CASE( UnorderedMapTest, EraseByIteratorDoesNotHashTheKey )
  */
 SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
 {
-    sw::unordered_set<int32> setValue;
+    sw::unordered_set<int32> uniqueValue;
     for ( int32 value = 0; value < 100; ++value )
     {
-        setValue.insert( value );
+        uniqueValue.insert( value );
     }
     for ( int32 value = 10; value < 100; ++value )
     {
-        setValue.erase( value );
+        uniqueValue.erase( value );
     }
-    ContainerUtil::shrinkToFit( setValue );
-    SW_EXPECT_EQUAL( size_t( 10 ), setValue.size() );
+    ContainerUtil::shrinkToFit( uniqueValue );
+    SW_EXPECT_EQUAL( size_t( 10 ), uniqueValue.size() );
     for ( int32 value = 0; value < 10; ++value )
     {
-        SW_EXPECT_TRUE( ContainerUtil::contains( setValue, value ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( uniqueValue, value ) );
     }
-    SW_EXPECT_FALSE( ContainerUtil::contains( setValue, 50 ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( uniqueValue, 50 ) );
 
-    setValue.clear();
-    ContainerUtil::shrinkToFit( setValue );
-    SW_EXPECT_TRUE( setValue.empty() );
-    SW_EXPECT_TRUE( setValue.insert( 5 ).second );
-    SW_EXPECT_TRUE( ContainerUtil::contains( setValue, 5 ) );
+    uniqueValue.clear();
+    ContainerUtil::shrinkToFit( uniqueValue );
+    SW_EXPECT_TRUE( uniqueValue.empty() );
+    SW_EXPECT_TRUE( uniqueValue.insert( 5 ).second );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueValue, 5 ) );
 }
 #endif
 
@@ -1814,12 +1814,12 @@ SW_TEST_CASE( MapTest, RangeBuildKeepsTheFirstOfEqualKeys )
             SW_EXPECT_EQUAL( index, mapLong.at( ( index * 7 ) % 37 ) ); // 7 과 37 이 서로소라 첫 37 개가 키를 한 번씩 덮는다
     }
 
-    sw::set<int32>          setGrown{ 3, 1, 3 };
+    sw::set<int32>          uniqueGrown{ 3, 1, 3 };
     const sw::vector<int32> listMore{ 4, 0, 1, 4, 2 };
-    setGrown.insert( listMore.begin(), listMore.end() );
-    SW_REQUIRE_EQUAL( 5u, setGrown.size() );
+    uniqueGrown.insert( listMore.begin(), listMore.end() );
+    SW_REQUIRE_EQUAL( 5u, uniqueGrown.size() );
     int32 expected = 0;
-    for ( const int32 value : setGrown )
+    for ( const int32 value : uniqueGrown )
     {
         SW_EXPECT_EQUAL( expected, value );
         ++expected;
@@ -1861,7 +1861,11 @@ SW_TEST_CASE( DataStructureTest, SortedIteratorGenerationCatchesUseAfterChange )
 
     // 바깥 벡터가 다시 할당되거나 맵을 옮기고 맞바꿔도 맵 이터레이터는 산다(std 와 같다). 세대를 맵 객체로 읽으면 ASan 이 해제 뒤 사용으로 멈춘다.
     sw::vector<sw::map<int32, int32>> listOuter;
-    listOuter.emplace_back( sw::map<int32, int32>{ { 1, 10 }, { 2, 20 }, { 3, 30 } } );
+    listOuter.emplace_back( sw::map<int32, int32>{
+        {1, 10},
+        {2, 20},
+        {3, 30}
+    } );
     auto         innerIt       = listOuter[0].begin();
     const size_t outerCapacity = listOuter.capacity();
     while ( listOuter.capacity() == outerCapacity )
@@ -1872,7 +1876,9 @@ SW_TEST_CASE( DataStructureTest, SortedIteratorGenerationCatchesUseAfterChange )
     SW_EXPECT_EQUAL( 20, innerIt->second );
     sw::map<int32, int32> mapMoved = std::move( listOuter[0] );
     SW_EXPECT_EQUAL( 20, innerIt->second );
-    sw::map<int32, int32> mapSwapped{ { 7, 70 } };
+    sw::map<int32, int32> mapSwapped{
+        { 7, 70 }
+    };
     mapMoved.swap( mapSwapped );
     ++innerIt;
     SW_EXPECT_EQUAL( 30, innerIt->second );
@@ -1917,7 +1923,7 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
 
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 옛 이터레이터 역참조 단언은 이 테스트가 보려는 대상이다
-    auto stale = map.find( 7 ); // 밀집 배열 0 번 — 지우면 마지막 원소(3)가 이 자리로 와 범위 안을 읽는다(세대 단언만 센다)
+    auto stale = map.find( 7 );        // 밀집 배열 0 번 — 지우면 마지막 원소(3)가 이 자리로 와 범위 안을 읽는다(세대 단언만 센다)
     SW_REQUIRE_TRUE( stale != map.end() );
     (void)map.erase( 7 );
     [[maybe_unused]] const int32 movedValue = stale->second; // 지운 자리로 옮겨 온 원소를 읽을 수 있어 세대가 달라 단언한다
@@ -1927,7 +1933,7 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     // 새 키 삽입은 밀집 배열 버퍼를 옮길 수 있어 세대를 올린다(범위 for 가 쥔 원소 참조가 놓아 준 버퍼를 가리키는 꼴).
     auto beforeInsert = map.find( 5 );
     SW_REQUIRE_TRUE( beforeInsert != map.end() );
-    map[100] = 1000;
+    map[100]                                   = 1000;
     [[maybe_unused]] const int32 insertedValue = beforeInsert->second;
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, capture.getCount() );
@@ -1938,7 +1944,7 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     set.insert( 1 ); // 같은 번호 자리를 다시 채워 범위 안을 읽게 한다 — 세대 단언만 본다
     set.insert( 2 );
     set.insert( 3 );
-    [[maybe_unused]] const int32 setValue = *setStale;
+    [[maybe_unused]] const int32 uniqueValue = *setStale;
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, capture.getCount() );
 }

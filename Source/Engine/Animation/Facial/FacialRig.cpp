@@ -21,12 +21,12 @@ namespace sw
         bool hasUniquePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
         {
             bool                         bValid = true;
-            unordered_set<hashed_string> setSeen;
-            setSeen.reserve( listPose.size() );
+            unordered_set<hashed_string> uniqueSeen;
+            uniqueSeen.reserve( listPose.size() );
             for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
             {
                 const hashed_string& name = listPose[poseIndex]._name;
-                if ( name.empty() == false && setSeen.insert( name ).second )
+                if ( name.empty() == false && uniqueSeen.insert( name ).second )
                     continue;
                 SW_LOG_ERROR_ID( "FacialRig.FacialRigEntryNeeds", "Facial rig '%#': %# entry %# needs a unique, non-empty _name", sourceLabel, pListName, poseIndex );
                 bValid = false;
@@ -74,14 +74,14 @@ namespace sw
     bool FacialRig::validate( const vector<hashed_string>& listMorphTargetName, const Skeleton& skeleton, string_view sourceLabel ) const
     {
         // 모프 타깃 이름은 한 번 집합으로 만든다 — 포즈 · 타깃마다 목록을 훑지 않는다.
-        unordered_set<hashed_string> setMorphTargetName;
-        setMorphTargetName.reserve( listMorphTargetName.size() );
+        unordered_set<hashed_string> uniqueMorphTargetName;
+        uniqueMorphTargetName.reserve( listMorphTargetName.size() );
         for ( const hashed_string& targetName : listMorphTargetName )
         {
-            setMorphTargetName.insert( targetName );
+            uniqueMorphTargetName.insert( targetName );
         }
-        auto hasTarget = [&setMorphTargetName]( const hashed_string& name )
-        { return setMorphTargetName.find( name ) != setMorphTargetName.end(); };
+        auto hasTarget = [&uniqueMorphTargetName]( const hashed_string& name )
+        { return uniqueMorphTargetName.find( name ) != uniqueMorphTargetName.end(); };
         bool bValid          = true;
         auto validateTargets = [&]( const vector<FacialPose>& listPose )
         {

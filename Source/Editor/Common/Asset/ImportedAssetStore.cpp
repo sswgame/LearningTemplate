@@ -242,7 +242,7 @@ namespace sw::editor
                 inoutListProblem.push_back( problemBuilder.toString() );
                 continue;
             }
-            unordered_set<string> setReferenced;
+            unordered_set<string> uniqueReferenced;
             for ( const AbsolutePath& result : listResult )
             {
                 if ( isReferrer( result.str() ) == false )
@@ -259,14 +259,14 @@ namespace sw::editor
                 collectReferences( text, listReference );
                 for ( const string& reference : listReference )
                 {
-                    setReferenced.insert( string( PathText::getFileNamePart( reference ) ) );
+                    uniqueReferenced.insert( string( PathText::getFileNamePart( reference ) ) );
                 }
             }
             vector<AbsolutePath> listUnreferenced;
             for ( const AbsolutePath& stored : listStored )
             {
                 const string fileName{ PathText::getFileNamePart( stored.str() ) }; // 이름 나누기는 `/` · `\` 를 함께 본다
-                if ( setReferenced.find( fileName ) != setReferenced.end() )
+                if ( uniqueReferenced.find( fileName ) != uniqueReferenced.end() )
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.
                 listUnreferenced.push_back( stored );

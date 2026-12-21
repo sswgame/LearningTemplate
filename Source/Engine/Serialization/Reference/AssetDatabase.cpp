@@ -853,16 +853,16 @@ namespace sw
         using Internal = AssetDatabaseInternal;
         // 순서를 고정한다 — 겹친 GUID 의 어느 쪽이 남는지가 목록 순서에 기대지 않게.
         vector<const AssetIdentityFile*> listSorted;
-        unordered_set<AssetIDKey>        setSourceID;
-        unordered_set<AssetIDKey>        setSidecarID;
+        unordered_set<AssetIDKey>        uniqueSourceID;
+        unordered_set<AssetIDKey>        uniqueSidecarID;
         for ( const AssetIdentityFile& file : listFile )
         {
             listSorted.push_back( &file );
             const AssetIdentityKind kind = rules.classify( file._assetID );
             if ( kind == AssetIdentityKind::Source )
-                setSourceID.insert( AssetIDKey( file._assetID ) );
+                uniqueSourceID.insert( AssetIDKey( file._assetID ) );
             else if ( kind == AssetIdentityKind::Sidecar )
-                setSidecarID.insert( AssetIDKey( file._assetID ) );
+                uniqueSidecarID.insert( AssetIDKey( file._assetID ) );
         }
         VectorUtil::sort( listSorted, []( const AssetIdentityFile* pLeft, const AssetIdentityFile* pRight )
         { return pLeft->_assetID < pRight->_assetID; } );
@@ -911,7 +911,7 @@ namespace sw
                     AssetMeta                          meta;
                     const optional<AssetGUID>          guid    = meta.parseXML( pFile->_text, assetID );
                     const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
-                    const bool                         bBeside = ContainerUtil::contains( setSourceID, AssetIDKey( sourceID ) );
+                    const bool                         bBeside = ContainerUtil::contains( uniqueSourceID, AssetIDKey( sourceID ) );
                     const bool                         bOrphan = guid.has_value() && address->isStored() == false && bBeside == false;
                     if ( bOrphan )
                     {
@@ -957,7 +957,7 @@ namespace sw
                 }
                 case AssetIdentityKind::Source:
                 {
-                    if ( ContainerUtil::contains( setSidecarID, AssetIDKey( AssetMeta::makePath( assetID ) ) ) == false )
+                    if ( ContainerUtil::contains( uniqueSidecarID, AssetIDKey( AssetMeta::makePath( assetID ) ) ) == false )
                         listOutputCandidate.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::MissingMeta, assetID, {} } );
                     break;
                 }

@@ -119,8 +119,8 @@ namespace sw
         PhysicsContactTracker()
             : _mapPair{}
             , _listRestartEnd{}
-            , _setStayUserData{}
-            , _setRemovedScratch{}
+            , _uniqueStayUserData{}
+            , _uniqueRemovedScratch{}
             , _bStayDirty{ SW_FALSE }
         {
         }
@@ -131,7 +131,7 @@ namespace sw
          */
         void setStayListener( uint64 userData, bool bListen )
         {
-            const bool bChanged = bListen ? _setStayUserData.insert( userData ).second : _setStayUserData.erase( userData ) > 0;
+            const bool bChanged = bListen ? _uniqueStayUserData.insert( userData ).second : _uniqueStayUserData.erase( userData ) > 0;
             if ( bChanged )
                 _bStayDirty = SW_TRUE;
         }
@@ -240,15 +240,15 @@ namespace sw
             if ( listBody.empty() || _mapPair.empty() )
                 return;
             // 집합은 멤버 스크래치라 용량을 다시 쓴다(바디 하나짜리 호출도 할당하지 않고, 바디 수에 따른 갈래도 없다).
-            _setRemovedScratch.clear();
+            _uniqueRemovedScratch.clear();
             for ( const PhysicsBodyHandle& body : listBody )
             {
-                _setRemovedScratch.insert( body.packed() );
+                _uniqueRemovedScratch.insert( body.packed() );
             }
             for ( auto& [key, state] : _mapPair )
             {
-                const bool bFirstGone  = _setRemovedScratch.find( state._first._body.packed() ) != _setRemovedScratch.end();
-                const bool bSecondGone = _setRemovedScratch.find( state._second._body.packed() ) != _setRemovedScratch.end();
+                const bool bFirstGone  = _uniqueRemovedScratch.find( state._first._body.packed() ) != _uniqueRemovedScratch.end();
+                const bool bSecondGone = _uniqueRemovedScratch.find( state._second._body.packed() ) != _uniqueRemovedScratch.end();
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -453,7 +453,7 @@ namespace sw
 
         using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
 
-        bool isStayListener( const PhysicsContactBody& body ) const { return _setStayUserData.find( body._userData ) != _setStayUserData.end(); }
+        bool isStayListener( const PhysicsContactBody& body ) const { return _uniqueStayUserData.find( body._userData ) != _uniqueStayUserData.end(); }
 
         static Event makeEvent( const PairState& state, PhysicsContactPhase phase )
         {
@@ -487,9 +487,9 @@ namespace sw
 
     private:
         PairMap               _mapPair;
-        vector<Event>         _listRestartEnd;    ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
-        unordered_set<uint64> _setStayUserData;   ///< 유지를 듣는 사용자 값(`setStayListener`)
-        unordered_set<uint64> _setRemovedScratch; ///< `removeBodies` 스크래치(용량을 다시 쓴다)
-        uint8                 _bStayDirty : 1;    ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
+        vector<Event>         _listRestartEnd;       ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
+        unordered_set<uint64> _uniqueStayUserData;   ///< 유지를 듣는 사용자 값(`setStayListener`)
+        unordered_set<uint64> _uniqueRemovedScratch; ///< `removeBodies` 스크래치(용량을 다시 쓴다)
+        uint8                 _bStayDirty : 1;       ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
     };
 } // namespace sw

@@ -154,8 +154,8 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShaderLODCapsAreTheUniqueLayerValues )
  */
 SW_TEST_CASE( SceneRenderFeatureTest, CheckCoversOnlyReachedSources )
 {
-    const unordered_set<string>     setReached{ "game/hub/maps/hub.scene.xml" };
-    const ShippedRenderFeatureCheck check{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, &setReached };
+    const unordered_set<string>     uniqueReached{ "game/hub/maps/hub.scene.xml" };
+    const ShippedRenderFeatureCheck check{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, &uniqueReached };
     SW_EXPECT_TRUE( check.shouldCheck( "game/hub/maps/hub.scene.xml" ) );
     SW_EXPECT_FALSE( check.shouldCheck( "engine/scenes/preview.scene.xml" ) );
     SW_EXPECT_NOT_EQUAL( check.mixSettingsHash( 7u, "game/hub/maps/hub.scene.xml" ), check.mixSettingsHash( 7u, "engine/scenes/preview.scene.xml" ) );

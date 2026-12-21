@@ -34,9 +34,9 @@ namespace
 {
     struct ThemeKeyScan
     {
-        unordered_set<string> _setColorKey;  ///< 코드의 색 매크로 호출(이름공간 리터럴, 키 리터럴) → `Ns.Key`
-        unordered_set<string> _setMetricKey; ///< 코드의 수치 매크로 호출
-        string                _allText;      ///< 소스 전체 — 매크로 밖에서 키 글자(`"Typography.FontSize"`)로 쓰는 곳을 찾는다
+        unordered_set<string> _uniqueColorKey;  ///< 코드의 색 매크로 호출(이름공간 리터럴, 키 리터럴) → `Ns.Key`
+        unordered_set<string> _uniqueMetricKey; ///< 코드의 수치 매크로 호출
+        string                _allText;         ///< 소스 전체 — 매크로 밖에서 키 글자(`"Typography.FontSize"`)로 쓰는 곳을 찾는다
     };
 
     /** @brief @p text 의 @p position 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
@@ -103,10 +103,10 @@ namespace
             const bool bSkipped = bCode == false || StringUtil::contains( filePath.str(), "graphify-out" );
             if ( bSkipped || FileUtil::readTextFile( filePath, text ).has_value() == false )
                 continue;
-            collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._setColorKey );
-            collectMacroKeys( text, "SW_THEME_COLOR", scan._setColorKey );
-            collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._setMetricKey );
-            collectMacroKeys( text, "SW_THEME_METRIC", scan._setMetricKey );
+            collectMacroKeys( text, "SW_THEME_COLOR_KEY", scan._uniqueColorKey );
+            collectMacroKeys( text, "SW_THEME_COLOR", scan._uniqueColorKey );
+            collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._uniqueMetricKey );
+            collectMacroKeys( text, "SW_THEME_METRIC", scan._uniqueMetricKey );
             if ( StringUtil::endsWith( filePath.str(), "EditorThemeColorKey.h" ) == false ) // 목록에 적힌 것은 쓰임이 아니다
                 scan._allText += text;
         }
@@ -115,16 +115,16 @@ namespace
         EditorDefaultAssets      assets;
         SW_EXPECT_TRUE( EditorDefaultAssets::load( assets ) );
         SW_EXPECT_TRUE( componentTable.loadFromAsset( AssetID{ assets._componentIconTable.get() } ) );
-        scan._setColorKey.insert( EditorComponentIconTable::makeColorKey( componentTable._neutralColor ) );
+        scan._uniqueColorKey.insert( EditorComponentIconTable::makeColorKey( componentTable._neutralColor ) );
         for ( const EditorComponentCategoryIcon& row : componentTable._listCategory )
         {
-            scan._setColorKey.insert( EditorComponentIconTable::makeColorKey( row._color ) );
+            scan._uniqueColorKey.insert( EditorComponentIconTable::makeColorKey( row._color ) );
         }
         editor::getSubsystem<TypeRegistry>().forEachType(
             [&scan]( const TypeInfo& type )
         {
             if ( const string* pColor = type.findCustomMeta( "IconColor" ) )
-                scan._setColorKey.insert( EditorComponentIconTable::makeColorKey( *pColor ) );
+                scan._uniqueColorKey.insert( EditorComponentIconTable::makeColorKey( *pColor ) );
         } );
         // 열거값마다 적은 색(`ENUMERATOR( Color = "Signal.Error" )`)도 데이터가 이름으로 드는 색이다 — 컴파일러가 목록과 대조하지 못한다.
         editor::getSubsystem<TypeRegistry>().forEachEnum(
@@ -134,7 +134,7 @@ namespace
             {
                 const hashed_string& color = info.findEnumeratorEditorMetadata( enumerator._name )._color;
                 if ( color.empty() == false )
-                    scan._setColorKey.insert( string( color.toString() ) );
+                    scan._uniqueColorKey.insert( string( color.toString() ) );
             }
         } );
         return scan;
@@ -164,16 +164,16 @@ SW_TEST_CASE( EditorThemeKeys, EveryCodeKeyIsInEveryTheme )
     const ThemeKeyScan              scan      = scanSource();
     const vector<EditorThemeConfig> listTheme = loadAllThemes();
     SW_REQUIRE_TRUE( listTheme.size() >= 3 );
-    SW_REQUIRE_TRUE( scan._setColorKey.size() > 10 ); // 소스를 못 훑었으면 아래가 아무것도 증명하지 못한다
+    SW_REQUIRE_TRUE( scan._uniqueColorKey.size() > 10 ); // 소스를 못 훑었으면 아래가 아무것도 증명하지 못한다
     for ( const EditorThemeConfig& theme : listTheme )
     {
-        for ( const string& key : scan._setColorKey )
+        for ( const string& key : scan._uniqueColorKey )
         {
             fixed_string<constant::buffer::kMax256> message;
             message.assignFormatTruncated( "%# has no _color %#", theme._name, key );
             SW_EXPECT_TRUE_MSG( theme.findColor( hashed_string( string_view( key ) ) ) != nullptr, message.c_str() );
         }
-        for ( const string& key : scan._setMetricKey )
+        for ( const string& key : scan._uniqueMetricKey )
         {
             fixed_string<constant::buffer::kMax256> message;
             message.assignFormatTruncated( "%# has no _metric %#", theme._name, key );
@@ -196,23 +196,23 @@ SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
         SW_EXPECT_FALSE_MSG( bMismatch, message.c_str() );
     }
     // 남은 키: 매크로로도, 키 글자로도(`"Typography.FontSize"` — 테마 서브시스템보다 먼저 읽는 곳) 쓰지 않는 토큰은 지운다.
-    const auto isUsed = [&scan]( const string& key, const unordered_set<string>& setMacroKey )
+    const auto isUsed = [&scan]( const string& key, const unordered_set<string>& uniqueMacroKey )
     {
         fixed_string<constant::buffer::kMax128> quotedKey;
         quotedKey.assignFormatTruncated( "\"%#\"", key );
-        return setMacroKey.count( key ) > 0 || scan._allText.find( quotedKey.view() ) != string::npos;
+        return uniqueMacroKey.count( key ) > 0 || scan._allText.find( quotedKey.view() ) != string::npos;
     };
     for ( const auto& [key, color] : listTheme.front()._mapColor )
     {
         fixed_string<constant::buffer::kMax256> message;
         message.assignFormatTruncated( "_color %# is in the theme but no code uses it", key.c_str() );
-        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._setColorKey ), message.c_str() );
+        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._uniqueColorKey ), message.c_str() );
     }
     for ( const auto& [key, value] : listTheme.front()._mapMetric )
     {
         fixed_string<constant::buffer::kMax256> message;
         message.assignFormatTruncated( "_metric %# is in the theme but no code uses it", key.c_str() );
-        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._setMetricKey ), message.c_str() );
+        SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._uniqueMetricKey ), message.c_str() );
     }
 }
 

@@ -157,7 +157,7 @@ SW_TEST_CASE( VectorUtilTest, ExtractIfReturnsMatchesInOrderAndKeepsTheRest )
 {
     sw::vector<int32> list{ 1, 2, 3, 4, 5, 6 };
     sw::vector<int32> extracted = sw::VectorUtil::extractIf( list, []( int32 value )
-                                                             { return value % 2 == 0; } );
+    { return value % 2 == 0; } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, extracted.size() );
     SW_EXPECT_EQUAL( 2, extracted[0] );
     SW_EXPECT_EQUAL( 4, extracted[1] );
@@ -167,7 +167,7 @@ SW_TEST_CASE( VectorUtilTest, ExtractIfReturnsMatchesInOrderAndKeepsTheRest )
     SW_EXPECT_EQUAL( 3, list[1] );
     SW_EXPECT_EQUAL( 5, list[2] );
     SW_EXPECT_TRUE( sw::VectorUtil::extractIf( list, []( int32 value )
-                    { return value > 100; } )
+    { return value > 100; } )
                         .empty() );
 }
 
@@ -209,7 +209,7 @@ SW_TEST_CASE( VectorUtilTest, FindAtRejectsOutOfRangeSignedIndex )
     SW_EXPECT_TRUE( sw::VectorUtil::findAt( list, 2 ) == nullptr );
     int32* const pSecond = sw::VectorUtil::findAt( list, 1 );
     SW_REQUIRE_TRUE( pSecond != nullptr );
-    *pSecond = 21;
+    *pSecond                           = 21;
     const sw::vector<int32>& constList = list;
     const int32* const       pConst    = sw::VectorUtil::findAt( constList, 1 );
     SW_REQUIRE_TRUE( pConst != nullptr );
@@ -274,7 +274,7 @@ SW_TEST_CASE( VectorUtilTest, UpsertByReplacesInPlaceOrAppends )
 SW_TEST_CASE( VectorUtilTest, AddUniqueByKeepsTheFirstOfAKey )
 {
     sw::vector<KeyedItem> listItem{
-        {1, 0, 0}
+        { 1, 0, 0 }
     };
     SW_EXPECT_TRUE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( listItem, KeyedItem{ 2, 0, 1 } ) );
     SW_EXPECT_FALSE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( listItem, KeyedItem{ 2, 0, 9 } ) );
@@ -381,16 +381,16 @@ namespace
  */
 SW_TEST_CASE( CompareUtilTest, AscendingFindsByStringViewKey )
 {
-    sw::set<NamedItem, sw::Ascending<&NamedItem::_name>> setItem;
-    setItem.insert( NamedItem{ "c", 3 } );
-    setItem.insert( NamedItem{ "a", 1 } );
-    setItem.insert( NamedItem{ "b", 2 } );
+    sw::set<NamedItem, sw::Ascending<&NamedItem::_name>> uniqueItem;
+    uniqueItem.insert( NamedItem{ "c", 3 } );
+    uniqueItem.insert( NamedItem{ "a", 1 } );
+    uniqueItem.insert( NamedItem{ "b", 2 } );
 
-    const auto found = setItem.find( sw::string_view{ "b" } );
-    SW_REQUIRE_TRUE( found != setItem.end() );
+    const auto found = uniqueItem.find( sw::string_view{ "b" } );
+    SW_REQUIRE_TRUE( found != uniqueItem.end() );
     SW_EXPECT_EQUAL( 2, found->_value );
-    SW_EXPECT_TRUE( setItem.find( sw::string_view{ "z" } ) == setItem.end() );
-    SW_EXPECT_TRUE( setItem.begin()->_name == "a" );
+    SW_EXPECT_TRUE( uniqueItem.find( sw::string_view{ "z" } ) == uniqueItem.end() );
+    SW_EXPECT_TRUE( uniqueItem.begin()->_name == "a" );
 }
 
 SW_TEST_CASE( VectorUtilTest, FindDuplicateReturnsTheLaterElement )
@@ -423,13 +423,20 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
     };
     SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_kind>( listItem, 7 ), 2 );
     SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_kind>( listItem, 9 ), 0 );
-    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._id == 1 && item._kind == 7; } ), 1 );
-    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind > 9; } ), 0 );
+    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item )
+    { return item._id == 1 && item._kind == 7; } ),
+                     1 );
+    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item )
+    { return item._kind > 9; } ),
+                     0 );
 
-    const sw::optional<uint32> kindIndex = sw::VectorUtil::findIndexIf<uint32>( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind == 8; } );
+    const sw::optional<uint32> kindIndex = sw::VectorUtil::findIndexIf<uint32>( listItem, []( const VectorUtilMemberTestItem& item )
+    { return item._kind == 8; } );
     SW_REQUIRE_TRUE( kindIndex.has_value() );
     SW_EXPECT_EQUAL( uint32{ 2 }, *kindIndex );
-    SW_EXPECT_FALSE( sw::VectorUtil::findIndexIf( listItem, []( const VectorUtilMemberTestItem& item ) { return item._kind == 9; } ).has_value() );
+    SW_EXPECT_FALSE( sw::VectorUtil::findIndexIf( listItem, []( const VectorUtilMemberTestItem& item )
+    { return item._kind == 9; } )
+                         .has_value() );
 
     sw::vector<VectorUtilMemberTestItem> listRemove = listItem;
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( listRemove, 1 ) );

@@ -215,8 +215,8 @@ namespace sw
         const ShapeOwner* findShapeOwner( b2ShapeId shapeID ) const;
         /** @brief 이번 스텝의 고체 시작 · 유지 사건에 두 바디의 상대 속도(접점 · 중심)를 채웁니다. */
         void fillContactVelocity();
-        /** @brief 쌍 예외 필터 관절 테이블에서 @p setBody(`PhysicsBodyHandle::packed`)의 바디가 포함된 것을 지웁니다(바디를 지우면 Box2D 가 관절도 지웁니다). 한 번 훑는다. */
-        void removePairJoints( const unordered_set<uint64>& setBody );
+        /** @brief 쌍 예외 필터 관절 테이블에서 @p uniqueBody(`PhysicsBodyHandle::packed`)의 바디가 포함된 것을 지웁니다(바디를 지우면 Box2D 가 관절도 지웁니다). 한 번 훑는다. */
+        void removePairJoints( const unordered_set<uint64>& uniqueBody );
         /** @brief 스텝이 낸 Box2D 이벤트를 추적기에 넣고 충격량을 채웁니다. */
         void flushEvents();
         /** @brief 두 바디 사이 접촉이 이번 스텝에 받은 법선 충격량입니다(마지막 서브 스텝 × 서브 스텝 수). */
@@ -242,7 +242,7 @@ namespace sw
         PhysicsContactTracker<PhysicsDimension2D> _contactTracker;
         vector<PhysicsContactEvent2D>             _listContactEvent;
         vector<PhysicsBodyHandle>                 _listMovedBody;            ///< 마지막 스텝에 풀린 바디(이동 이벤트, `getMovedBodies`, 핸들 순)
-        unordered_set<uint64>                     _setDestroyScratch;        ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
+        unordered_set<uint64>                     _uniqueDestroyScratch;     ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
         vector<PhysicsBodyHandle>                 _listDestroyedScratch;     ///< `destroyBodies` 가 실제로 꺼낸 바디(용량을 다시 쓴다)
         vector<BodyRecord>                        _listDestroyRecordScratch; ///< `destroyBodies` 가 꺼낸 기록 — 끝에서 비운다
     };

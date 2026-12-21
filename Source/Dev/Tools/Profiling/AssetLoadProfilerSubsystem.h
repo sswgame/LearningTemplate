@@ -128,14 +128,14 @@ namespace sw
         };
 
     private:
-        mutable mutex                          _mutex;
-        vector<KindEntry> _listKind            SW_GUARDED_BY( _mutex );
-        vector<AssetLoadRecord> _listSlowest   SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
-        SyncLoadTotal _syncLoadTotal           SW_GUARDED_BY( _mutex );
-        unordered_set<string> _setSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
-        atomic<uint8>                          _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
-        atomic<uint8>                          _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
-        EngineView                             _engineView;
+        mutable mutex                             _mutex;
+        vector<KindEntry> _listKind               SW_GUARDED_BY( _mutex );
+        vector<AssetLoadRecord> _listSlowest      SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
+        SyncLoadTotal _syncLoadTotal              SW_GUARDED_BY( _mutex );
+        unordered_set<string> _uniqueSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
+        atomic<uint8>                             _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
+        atomic<uint8>                             _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
+        EngineView                                _engineView;
 
         SW_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem, Optional, HostOnly );
     };

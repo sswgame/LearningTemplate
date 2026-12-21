@@ -318,7 +318,7 @@ namespace sw
             VectorUtil::sort( _listScratchOpaqueEntry, &SortEntry::isDrawnBefore );
         }
         // 값으로 갈리지 않아 순위가 가른 이웃의 주소를 적는다. 같은 값의 다른 주소는 정렬 뒤 이웃해 있으므로 이웃만 보면 모두 잡힌다.
-        _setRankTieAddress.clear();
+        _uniqueRankTieAddress.clear();
         for ( size_t entryIndex = 1; entryIndex < _listScratchOpaqueEntry.size(); ++entryIndex )
         {
             const SortKey& keyA = _listScratchOpaqueEntry[entryIndex - 1]._key;
@@ -341,8 +341,8 @@ namespace sw
             {
                 continue; // 같은 키(한 배치)
             }
-            _setRankTieAddress.insert( pAddressA );
-            _setRankTieAddress.insert( pAddressB );
+            _uniqueRankTieAddress.insert( pAddressA );
+            _uniqueRankTieAddress.insert( pAddressB );
         }
         // 배치 방출은 불투명과 투명이 같은 함수를 쓰고, 그 함수는 후보 인덱스 배열을 받는다. 그래서 정렬된 항목에서 인덱스만 뽑아 둔다.
         _bPartitionStale = SW_FALSE;
@@ -496,7 +496,7 @@ namespace sw
         // 처음 보는 키는 불투명 배치 끝(투명 꼬리 앞)에 새 배치로 붙인다 — 배치 번호가 밀리지 않아 다른 칸이 그대로다(언리얼 GPUScene 은 바뀐 프리미티브의 드로우 명령만
         // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 끝에 붙이는 것은 다시 나누기도 끝에 놓을 키뿐이다(값으로 끝 배치보다 뒤, `compareDrawOrder`).
         // 값이 같으면 순위가 정해 끝이 아닐 수 있으므로 다시 나눈다. 붙이면 머티리얼이 준비된(비동기 도착) 차례가 배치 차례로 남아 실행마다 그리기 차례가 갈린다. LOD 그룹(단계 배치가 따라붙는다)도 다시 나눈다.
-        // 순위가 가른 주소(`_setRankTieAddress`)를 쓰는 칸이 드나들면 그 순위가 바뀔 수 있어 다시 나눈다(빠지는 칸은 위에서 본다).
+        // 순위가 가른 주소(`_uniqueRankTieAddress`)를 쓰는 칸이 드나들면 그 순위가 바뀔 수 있어 다시 나눈다(빠지는 칸은 위에서 본다).
         const SortKey* pLastHeadKey = _opaqueBatchKey.findLastHeadKey();
         SortKey        tailKey      = pLastHeadKey != nullptr ? *pLastHeadKey : SortKey{};
         bool           bHasTail     = pLastHeadKey != nullptr;

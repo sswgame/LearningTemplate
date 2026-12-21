@@ -146,8 +146,8 @@ namespace
                     {
                         if ( getAxis( normal, axisIndex ) != 0 )
                             continue;
-                        const int32 sign = getAxis( vertex._position, axisIndex ) > getAxis( minPosition, axisIndex ) ? 1 : -1;
-                        VoxelCoord& step = arrSide[sideCount++];
+                        const int32 sign                                                      = getAxis( vertex._position, axisIndex ) > getAxis( minPosition, axisIndex ) ? 1 : -1;
+                        VoxelCoord& step                                                      = arrSide[sideCount++];
                         ( axisIndex == 0 ? step._x : ( axisIndex == 1 ? step._y : step._z ) ) = sign;
                     }
                     const int32   side1      = isOpaqueAt( front + arrSide[0] ) ? 1 : 0;
@@ -166,7 +166,7 @@ namespace
         /** @brief 블록마다 여섯 면을 따로 보던 옛 메셔의 드러난 면 집합입니다(정본 규칙: 공기 옆 · 불투명이 아닌 다른 블록 옆이면 드러난다). */
         static set<VoxelFaceCell> collectExpectedFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ )
         {
-            set<VoxelFaceCell>       setFace;
+            set<VoxelFaceCell>       uniqueFace;
             const VoxelBlockCatalog& catalog = *world.getCatalog();
             for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
             {
@@ -183,12 +183,12 @@ namespace
                             const VoxelBlockIndex neighbor = world.getBlock( coord + getVoxelFaceOffset( static_cast<VoxelFace>( face ) ) );
                             const bool            bShown   = neighbor == kVoxelAirBlock || ( catalog.isOpaque( neighbor ) == false && neighbor != block );
                             if ( bShown )
-                                setFace.insert( VoxelFaceCell{ face, x, y, z } );
+                                uniqueFace.insert( VoxelFaceCell{ face, x, y, z } );
                         }
                     }
                 }
             }
-            return setFace;
+            return uniqueFace;
         }
 
         static bool isSameFaces( const set<VoxelFaceCell>& expected, const set<VoxelFaceCell>& actual )
@@ -289,14 +289,14 @@ SW_TEST_CASE( VoxelMesherTest, GreedyMeshCoversTheSameFacesAsPerBlockFaces )
         {
             VoxelChunkMesh mesh;
             VoxelMesher::fillChunkMesh( rig._world, chunkX, chunkZ, mesh );
-            set<VoxelFaceCell> setMeshFace;
+            set<VoxelFaceCell> uniqueMeshFace;
             uint32             quadCount = 0;
-            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( rig._world, chunkX, chunkZ, mesh._listOpaqueVertex, setMeshFace, quadCount ) );
-            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( rig._world, chunkX, chunkZ, mesh._listTranslucentVertex, setMeshFace, quadCount ) );
-            const set<VoxelFaceCell> setExpected = VoxelMesherTestUtil::collectExpectedFaces( rig._world, chunkX, chunkZ );
-            SW_EXPECT_EQUAL( setExpected.size(), setMeshFace.size() );
-            SW_EXPECT_TRUE( VoxelMesherTestUtil::isSameFaces( setExpected, setMeshFace ) );
-            SW_EXPECT_TRUE( quadCount < setExpected.size() ); // 합친 면이 있다
+            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( rig._world, chunkX, chunkZ, mesh._listOpaqueVertex, uniqueMeshFace, quadCount ) );
+            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( rig._world, chunkX, chunkZ, mesh._listTranslucentVertex, uniqueMeshFace, quadCount ) );
+            const set<VoxelFaceCell> uniqueExpected = VoxelMesherTestUtil::collectExpectedFaces( rig._world, chunkX, chunkZ );
+            SW_EXPECT_EQUAL( uniqueExpected.size(), uniqueMeshFace.size() );
+            SW_EXPECT_TRUE( VoxelMesherTestUtil::isSameFaces( uniqueExpected, uniqueMeshFace ) );
+            SW_EXPECT_TRUE( quadCount < uniqueExpected.size() ); // 합친 면이 있다
         }
     }
 }

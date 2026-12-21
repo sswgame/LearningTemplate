@@ -255,12 +255,12 @@ namespace sw
             context.addError( "LipSync.LipSyncSettingsListViseme", "_listViseme needs at least two visemes (the first one is silence)" );
             return;
         }
-        unordered_set<hashed_string> setSeen;
-        setSeen.reserve( _listViseme.size() );
+        unordered_set<hashed_string> uniqueSeen;
+        uniqueSeen.reserve( _listViseme.size() );
         for ( size_t visemeIndex = 0; visemeIndex < _listViseme.size(); ++visemeIndex )
         {
             const LipSyncViseme& viseme = _listViseme[visemeIndex];
-            if ( viseme._name.empty() || setSeen.insert( viseme._name ).second == false )
+            if ( viseme._name.empty() || uniqueSeen.insert( viseme._name ).second == false )
             {
                 context.addError( "LipSync.LipSyncSettingsViseme", "viseme %# needs a unique, non-empty _name", visemeIndex );
                 return;

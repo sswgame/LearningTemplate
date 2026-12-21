@@ -57,11 +57,11 @@ namespace sw
         struct RequestList
         {
             vector<ShaderCookRequest>&              _list;
-            unordered_map<string, uint32>           _mapIndex;         ///< 요청 열쇠(`makeRequestKey` — 정렬한 퍼뮤테이션 해시) → `_list` 번호
-            unordered_map<string, uint32>           _mapRawIndex;      ///< 정렬 전 원문 열쇠(`makeRawKey`) → `_list` 번호 — 메시 패스 × 머티리얼 조합은 대부분 같은 원문의 중복이라 해시(복사 · 정렬)를 건너뛴다
-            unordered_map<string, uint32>           _mapOriginGroupID; ///< 출처 묶음 열쇠(`makeOriginKey`) → 묶음 번호. 긴 열쇠 글은 묶음을 만들 때 한 번만 해시한다
-            unordered_set<uint64>                   _setRequestOrigin; ///< 이미 단 (요청 번호 << 32 | 묶음 번호). 같은 묶음이 보기 모드 × 스테이지만큼 다시 와서 글 열쇠로 견주면 수집 시간의 1/5 이 든다
-            vector<ShaderCookRequest::OriginAssets> _listOriginGroup;  ///< 묶음 번호 → 묶음. 요청은 이것을 나눠 든다(복사하지 않는다)
+            unordered_map<string, uint32>           _mapIndex;            ///< 요청 열쇠(`makeRequestKey` — 정렬한 퍼뮤테이션 해시) → `_list` 번호
+            unordered_map<string, uint32>           _mapRawIndex;         ///< 정렬 전 원문 열쇠(`makeRawKey`) → `_list` 번호 — 메시 패스 × 머티리얼 조합은 대부분 같은 원문의 중복이라 해시(복사 · 정렬)를 건너뛴다
+            unordered_map<string, uint32>           _mapOriginGroupID;    ///< 출처 묶음 열쇠(`makeOriginKey`) → 묶음 번호. 긴 열쇠 글은 묶음을 만들 때 한 번만 해시한다
+            unordered_set<uint64>                   _uniqueRequestOrigin; ///< 이미 단 (요청 번호 << 32 | 묶음 번호). 같은 묶음이 보기 모드 × 스테이지만큼 다시 와서 글 열쇠로 견주면 수집 시간의 1/5 이 든다
+            vector<ShaderCookRequest::OriginAssets> _listOriginGroup;     ///< 묶음 번호 → 묶음. 요청은 이것을 나눠 든다(복사하지 않는다)
 
             /** @brief 부르는 쪽이 넘긴 요청(`_list` 에 이미 든 것)을 색인합니다. 더하기 전에 한 번 부른다. */
             void indexExistingRequests()
@@ -72,7 +72,7 @@ namespace sw
                     _mapIndex.emplace( makeRequestKey( existing._shaderPath, existing._entryPoint, existing._stage, existing._permutationHash ), index );
                     for ( const ShaderCookRequest::OriginAssets& pOrigin : existing._listOrigin )
                     {
-                        _setRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( *pOrigin ) ) );
+                        _uniqueRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( *pOrigin ) ) );
                     }
                 }
             }
@@ -188,7 +188,7 @@ namespace sw
             void addOrigin( uint32 index, uint32 groupID )
             {
                 // 같은 바이너리를 다른 출처도 요청한다 — 어느 한 출처가 닿으면 필요하다(`ShaderCookRequest::_listOrigin`).
-                if ( _setRequestOrigin.insert( makeRequestOriginKey( index, groupID ) ).second )
+                if ( _uniqueRequestOrigin.insert( makeRequestOriginKey( index, groupID ) ).second )
                     _list[index]._listOrigin.push_back( _listOriginGroup[groupID] );
             }
 
@@ -781,10 +781,10 @@ namespace sw
             [[nodiscard]] static bool collectReferencedShaderRequests( const AbsolutePath& rootDir, RequestList& outListRequest )
             {
                 const AssetReferenceFields& rules = AssetReferenceFields::getProjectRules();
-                unordered_set<string>       setRequestedShader; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
+                unordered_set<string>       uniqueRequestedShader; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
                 for ( const ShaderCookRequest& request : outListRequest._list )
                 {
-                    setRequestedShader.insert( request._shaderPath );
+                    uniqueRequestedShader.insert( request._shaderPath );
                 }
                 bool bAllRead = true;
                 for ( const string& extension : rules.getTextExtensions() )
@@ -810,7 +810,7 @@ namespace sw
                         {
                             // 검사하지 않는 도메인(`scratch/` 의 실행마다 사본)을 가리키는 참조는 쿠킹할 원본이 아니다(팩 쿠커의 참조 따라가기와 같은 거르기).
                             const bool bShader = AssetRefBase::isPathOfTarget( reference._path, ShaderSourceAsset::kAssetType ) && rules.isChecked( reference._path );
-                            if ( bShader == false || ContainerUtil::contains( setRequestedShader, reference._path ) )
+                            if ( bShader == false || ContainerUtil::contains( uniqueRequestedShader, reference._path ) )
                                 continue;
                             outListRequest.appendDefaultGraphics( reference._path, {}, { originID } );
                         }

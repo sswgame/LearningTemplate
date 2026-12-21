@@ -206,21 +206,21 @@ namespace sw
         bool isCategoryEnabledLocked( const hashed_string& category ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                             _mutex;
-        vector<DebugLine> _listLine               SW_GUARDED_BY( _mutex );
-        vector<DebugSphere> _listSphere           SW_GUARDED_BY( _mutex );
-        vector<DebugText> _listText               SW_GUARDED_BY( _mutex );
-        vector<DebugLine>                         _listVisibleLine;
-        vector<DebugSphere>                       _listVisibleSphere;
-        vector<DebugText>                         _listVisibleText;
-        unordered_set<hashed_string> _setCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
-        const hashed_string                       _defaultCategory;        ///< `kDefaultCategoryName` 을 한 번 intern 한 이름이다(그리기 호출마다 intern 표를 찾지 않는다)
-        size_t _carriedLineCount                  SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 선 수 — 그 뒤 항목이 이번 프레임에 넣은 것이다(멈춘 프레임의 한 프레임짜리 교체)
-        size_t _carriedSphereCount                SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 구 수
-        size_t _carriedTextCount                  SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수
+        mutable mutex                                _mutex;
+        vector<DebugLine> _listLine                  SW_GUARDED_BY( _mutex );
+        vector<DebugSphere> _listSphere              SW_GUARDED_BY( _mutex );
+        vector<DebugText> _listText                  SW_GUARDED_BY( _mutex );
+        vector<DebugLine>                            _listVisibleLine;
+        vector<DebugSphere>                          _listVisibleSphere;
+        vector<DebugText>                            _listVisibleText;
+        unordered_set<hashed_string> _uniqueCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
+        const hashed_string                          _defaultCategory;        ///< `kDefaultCategoryName` 을 한 번 intern 한 이름이다(그리기 호출마다 intern 표를 찾지 않는다)
+        size_t _carriedLineCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 선 수 — 그 뒤 항목이 이번 프레임에 넣은 것이다(멈춘 프레임의 한 프레임짜리 교체)
+        size_t _carriedSphereCount                   SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 구 수
+        size_t _carriedTextCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수
         /// @brief 끈 카테고리 — 씬 뷰 창 · `debugdraw.category` 가 끄는 도구 상태다. 처음 보는 카테고리는 켜져 있다.
-        ToolState<unordered_set<hashed_string>> _setDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
-        EngineView                                                   _engineView{ *this };
+        ToolState<unordered_set<hashed_string>> _uniqueDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
+        EngineView                                                      _engineView{ *this };
 
         SW_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem, Required, GameVisible );
     };

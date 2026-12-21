@@ -255,14 +255,14 @@ namespace sw
             _listBonePair.push_back( pair );
         }
 
-        unordered_set<hashed_string> setPoseBone; // 뼈 수만큼 늘 수 있어 목록을 다시 훑지 않고 집합으로 겹침을 본다
+        unordered_set<hashed_string> uniquePoseBone; // 뼈 수만큼 늘 수 있어 목록을 다시 훑지 않고 집합으로 겹침을 본다
         for ( size_t index = 0; targetPose.isValid() && index < targetPose.size(); ++index )
         {
             RigXMLReader entryReader( targetPose.at( index ), issues );
             const auto [poseBone, bPoseRead] = entryReader.readProperties<RetargetPoseBone>();
             if ( ( entryReader.finish() && bPoseRead ) == false )
                 return false;
-            if ( setPoseBone.insert( poseBone._bone ).second == false )
+            if ( uniquePoseBone.insert( poseBone._bone ).second == false )
             {
                 issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
                 return false;
@@ -284,7 +284,7 @@ namespace sw
             *arrTarget[pairIndex] = pair._target;
         }
 
-        unordered_set<hashed_string> setChain;
+        unordered_set<hashed_string> uniqueChain;
         for ( size_t index = 0; index < chains.size(); ++index )
         {
             RigXMLReader chainReader( chains.at( index ), issues );
@@ -293,7 +293,7 @@ namespace sw
             bOk                      = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
             if ( ( chainReader.finish() && bOk ) == false )
                 return false;
-            if ( setChain.insert( chain._name ).second == false )
+            if ( uniqueChain.insert( chain._name ).second == false )
             {
                 issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
                 return false;

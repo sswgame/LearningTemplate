@@ -94,11 +94,11 @@ namespace sw
 {
     void LiveLinkFaceLayout::validate( ValidationContext& context ) const
     {
-        unordered_set<hashed_string> setSeen;
-        setSeen.reserve( _listChannel.size() );
+        unordered_set<hashed_string> uniqueSeen;
+        uniqueSeen.reserve( _listChannel.size() );
         for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
         {
-            if ( _listChannel[channelIndex].empty() || setSeen.insert( _listChannel[channelIndex] ).second == false )
+            if ( _listChannel[channelIndex].empty() || uniqueSeen.insert( _listChannel[channelIndex] ).second == false )
             {
                 context.addError( "LiveLinkFace.LiveLinkFaceLayout", "channel %# needs a unique, non-empty name", channelIndex );
                 return;
@@ -128,10 +128,10 @@ namespace sw
         if ( _layout.loadFromAsset( _layoutPath.id() ) == false )
             return false; // 읽기가 까닭을 알렸다
         const unordered_map<hashed_string, uint32> mapChannelIndex = LiveLinkFaceInternal::makeChannelIndexMap( _layout );
-        unordered_set<hashed_string>               setSeen;
+        unordered_set<hashed_string>               uniqueSeen;
         for ( const LiveLinkFaceExpression& expression : _listExpression )
         {
-            const bool bBadExpression = expression._expression.empty() || expression._listChannel.empty() || setSeen.insert( expression._expression ).second == false;
+            const bool bBadExpression = expression._expression.empty() || expression._listChannel.empty() || uniqueSeen.insert( expression._expression ).second == false;
             if ( bBadExpression )
             {
                 SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceMapping2", "Live Link Face mapping '%#': expression '%#' needs a unique name and at least one channel", sourceLabel, expression._expression.c_str() );

@@ -208,16 +208,16 @@ namespace sw
     {
         vector<ShaderCompileDesc> listPresent;
         listPresent.reserve( inoutList.size() );
-        set<string> setMissing;
+        set<string> uniqueMissing;
         for ( ShaderCompileDesc& desc : inoutList )
         {
             if ( resolver.resolve( desc._source ).has_value() )
                 listPresent.push_back( std::move( desc ) );
             else
-                setMissing.insert( desc._source.str() );
+                uniqueMissing.insert( desc._source.str() );
         }
         inoutList = std::move( listPresent );
-        outListMissing.assign( setMissing.begin(), setMissing.end() );
+        outListMissing.assign( uniqueMissing.begin(), uniqueMissing.end() );
     }
 
     bool ShaderRequestLog::isStale( const ShaderCompileDesc& desc, uint64 currentDependencyKey ) const

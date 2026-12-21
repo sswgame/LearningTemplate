@@ -12,8 +12,8 @@ namespace sw
     const utf8* LocalizedTextArena::store( string_view text )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        it = _setContent.find( text );
-        if ( it != _setContent.end() )
+        const auto        it = _uniqueContent.find( text );
+        if ( it != _uniqueContent.end() )
             return it->data();
 
         const size_t bytes = text.size() + 1;
@@ -30,7 +30,7 @@ namespace sw
         pStored[text.size()] = '\0';
         _pCursor += bytes;
         _remainingBytes -= bytes;
-        _setContent.insert( string_view{ pStored, text.size() } );
+        _uniqueContent.insert( string_view{ pStored, text.size() } );
         return pStored;
     }
 } // namespace sw

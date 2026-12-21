@@ -127,8 +127,8 @@ namespace sw
             /** @brief 고르기 결과입니다 — 담을 원본 id, 닿았지만 제외 규칙이 뺀 원본 id(모두 정규화한 에셋 id), 스테이징 산출물의 고르기입니다. */
             struct PackSelection
             {
-                unordered_set<string>         _setIncluded;
-                unordered_set<string>         _setReferencedExcluded;
+                unordered_set<string>         _uniqueIncluded;
+                unordered_set<string>         _uniqueReferencedExcluded;
                 PackStagedSelection           _staged;
                 vector<PackSceneReach>        _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
                 PackSceneChunkPlan            _scenePlan;         ///< 기동 필수가 아닌 에셋의 청크
@@ -316,7 +316,7 @@ namespace sw
                     vector<string>                        listTarget;
                     for ( const string& root : listRoot )
                     {
-                        for ( const string& assetID : selection._setIncluded )
+                        for ( const string& assetID : selection._uniqueIncluded )
                         {
                             const string_view underRoot = AssetPaths::findUnderDomain( assetID, root );
                             if ( underRoot.empty() )
@@ -379,7 +379,7 @@ namespace sw
                         FileStat candidateStat{};
                         (void)FileUtil::getFileStat( file._absolutePath, candidateStat ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
                         bytes += candidateStat._sizeBytes;
-                        if ( ContainerUtil::contains( reach._setIncluded, file._assetID ) == false )
+                        if ( ContainerUtil::contains( reach._uniqueIncluded, file._assetID ) == false )
                             continue;
                         ++includedCount;
                         includedBytes += candidateStat._sizeBytes;
@@ -524,11 +524,11 @@ namespace sw
                     candidates._domain               = domain;
                     for ( PackSourceFile& source : listSource )
                     {
-                        outInputs._files._setExisting.insert( source._assetID );
+                        outInputs._files._uniqueExisting.insert( source._assetID );
                         candidates._listExisting.push_back( source._assetID );
                         if ( isPackableSource( source._domainPath, config, params ) == false )
                             continue;
-                        outInputs._files._setPackable.insert( source._assetID );
+                        outInputs._files._uniquePackable.insert( source._assetID );
                         outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._absPath );
                         candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
@@ -585,9 +585,9 @@ namespace sw
                     sources._listExistingID    = candidates._listExisting;
                 }
                 outSelection._staged.build( listSources, reach, params._mapRequestedShaderBinary );
-                outSelection._setIncluded           = std::move( reach._setIncluded );
-                outSelection._setReferencedExcluded = std::move( reach._setReferencedExcluded );
-                outSelection._listGameLayerRoot     = inputs._files._listGameLayerRoot; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다
+                outSelection._uniqueIncluded           = std::move( reach._uniqueIncluded );
+                outSelection._uniqueReferencedExcluded = std::move( reach._uniqueReferencedExcluded );
+                outSelection._listGameLayerRoot        = inputs._files._listGameLayerRoot; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다
                 // 셋 다 돈다 — 한 번에 모두 알린다.
                 const bool bLayersValid  = validateLayeredCatalogs( params, source, outSelection );
                 const bool bSourcesValid = validateCookedSources( outSelection, listCandidates );
@@ -606,22 +606,22 @@ namespace sw
             {
                 if ( config._split._listScenePattern.empty() )
                     return true;
-                unordered_set<string> setDeferredRoot;
-                for ( const string& assetID : inoutSelection._setIncluded )
+                unordered_set<string> uniqueDeferredRoot;
+                for ( const string& assetID : inoutSelection._uniqueIncluded )
                 {
                     if ( StringUtil::matchesAnyPathPattern( config._split._listScenePattern, assetID ) )
-                        setDeferredRoot.insert( assetID );
+                        uniqueDeferredRoot.insert( assetID );
                 }
                 PackReachableSet startupReach;
-                if ( PackReachableSet::collect( graph, setDeferredRoot, startupReach ) == false )
+                if ( PackReachableSet::collect( graph, uniqueDeferredRoot, startupReach ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.SceneChunkEssentialFailed", "Pack cook: following references without the deferred scenes failed (reasons above) - no pack is written" );
                     return false;
                 }
                 vector<string> listScene;
-                for ( const string& sceneID : setDeferredRoot )
+                for ( const string& sceneID : uniqueDeferredRoot )
                 {
-                    if ( ContainerUtil::contains( startupReach._setIncluded, sceneID ) == false )
+                    if ( ContainerUtil::contains( startupReach._uniqueIncluded, sceneID ) == false )
                         listScene.push_back( sceneID );
                 }
                 VectorUtil::sort( listScene );
@@ -635,9 +635,9 @@ namespace sw
                     }
                     PackSceneReach& reach = inoutSelection._listSceneReach.emplace_back();
                     reach._sceneID        = sceneID;
-                    reach._setReached     = std::move( sceneReach._setIncluded );
+                    reach._uniqueReached  = std::move( sceneReach._uniqueIncluded );
                 }
-                expected<PackSceneChunkPlan> plan = PackSceneChunkPlan::plan( startupReach._setIncluded, inoutSelection._listSceneReach );
+                expected<PackSceneChunkPlan> plan = PackSceneChunkPlan::plan( startupReach._uniqueIncluded, inoutSelection._listSceneReach );
                 if ( plan.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.SceneChunkPlanInvalid", "Pack cook: scene chunks could not be planned - %#", plan.error() );
@@ -649,7 +649,7 @@ namespace sw
                     inoutSelection._mapStemChunk.try_emplace( PackStagedSelection::makeStemKey( assetID ), chunk );
                 }
                 SW_LOG_INFO_ID( "PackCooker.SceneChunkPlan", "Pack cook: %# scenes deferred to scene chunks, %# assets outside the startup set (%# startup assets)",
-                                static_cast<uint64>( listScene.size() ), static_cast<uint64>( inoutSelection._scenePlan._mapAssetChunk.size() ), static_cast<uint64>( startupReach._setIncluded.size() ) );
+                                static_cast<uint64>( listScene.size() ), static_cast<uint64>( inoutSelection._scenePlan._mapAssetChunk.size() ), static_cast<uint64>( startupReach._uniqueIncluded.size() ) );
                 return true;
             }
 
@@ -691,7 +691,7 @@ namespace sw
             static uint64 computeSelectionHash( uint64 settingsHash, const string& domain, const PackSelection& selection )
             {
                 vector<string> listID;
-                for ( const unordered_set<string>* pSet : { &selection._setIncluded, &selection._setReferencedExcluded } )
+                for ( const unordered_set<string>* pSet : { &selection._uniqueIncluded, &selection._uniqueReferencedExcluded } )
                 {
                     for ( const string& assetID : *pSet )
                     {
@@ -1121,7 +1121,7 @@ namespace sw
                     return false;
                 for ( const PackSourceFile& source : listSource )
                 {
-                    if ( ContainerUtil::contains( selection._setReferencedExcluded, source._assetID ) )
+                    if ( ContainerUtil::contains( selection._uniqueReferencedExcluded, source._assetID ) )
                         outListing._listReferencedExcluded.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                     if ( PackCooker::shouldIncludeFile( source._domainPath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
@@ -1131,7 +1131,7 @@ namespace sw
                         outListing._listStale.push_back( source._pathInPack );
                         continue;
                     }
-                    if ( ContainerUtil::contains( selection._setIncluded, source._assetID ) == false )
+                    if ( ContainerUtil::contains( selection._uniqueIncluded, source._assetID ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
                     outListing._listItem.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                 }
@@ -1152,13 +1152,13 @@ namespace sw
                     {
                         if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
                         {
-                            ( PackCooker::isRequestedByReachedOrigin( params._mapRequestedShaderBinary, selection._setIncluded, assetID ) ? outListing._droppedRequested : outListing._droppedOther )
+                            ( PackCooker::isRequestedByReachedOrigin( params._mapRequestedShaderBinary, selection._uniqueIncluded, assetID ) ? outListing._droppedRequested : outListing._droppedOther )
                                 .add( relativePath );
                         }
                         continue;
                     }
                     // 원본 셰이더가 닿아도 그 변형을 낸 파이프라인 · 머티리얼이 팩에 없으면 싣지 않는다(유니티 variant stripping 자리).
-                    if ( PackCooker::isStrippedShaderVariant( params._mapRequestedShaderBinary, selection._setIncluded, assetID ) )
+                    if ( PackCooker::isStrippedShaderVariant( params._mapRequestedShaderBinary, selection._uniqueIncluded, assetID ) )
                     {
                         outListing._strippedVariant.add( relativePath );
                         continue;
@@ -1309,9 +1309,9 @@ namespace sw
             }
 
             /** @brief 장부를 이름 순으로 씁니다. */
-            [[nodiscard]] static bool writeCookedPackLedger( const AbsolutePath& cookedDir, const unordered_set<string>& setName )
+            [[nodiscard]] static bool writeCookedPackLedger( const AbsolutePath& cookedDir, const unordered_set<string>& uniqueName )
             {
-                vector<string> listName( setName.begin(), setName.end() );
+                vector<string> listName( uniqueName.begin(), uniqueName.end() );
                 VectorUtil::sort( listName );
                 string text;
                 for ( const string& name : listName )
@@ -1528,17 +1528,17 @@ namespace sw
 {
     bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
     {
-        unordered_set<string> setAliveStem;
+        unordered_set<string> uniqueAliveStem;
         for ( const string& domain : listCookedDomain )
         {
-            setAliveStem.insert( PackChunkManifest::makeDomainStem( domain ) );
+            uniqueAliveStem.insert( PackChunkManifest::makeDomainStem( domain ) );
         }
         bool           bAllGone = true;
         vector<string> listOrphan;
         for ( const string& name : inoutSetLedger )
         {
             const string_view stem = string_view( name ).substr( 0, name.find( '.' ) ); // `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
-            if ( ContainerUtil::contains( setAliveStem, string( stem ) ) == false )
+            if ( ContainerUtil::contains( uniqueAliveStem, string( stem ) ) == false )
                 listOrphan.push_back( name );
         }
         VectorUtil::sort( listOrphan );
@@ -1679,15 +1679,15 @@ namespace sw
         return listPart;
     }
 
-    bool PackCooker::isStrippedShaderVariant( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
+    bool PackCooker::isStrippedShaderVariant( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const string& assetID )
     {
-        return mapRequested.find( assetID ) != mapRequested.end() && isRequestedByReachedOrigin( mapRequested, setIncluded, assetID ) == false;
+        return mapRequested.find( assetID ) != mapRequested.end() && isRequestedByReachedOrigin( mapRequested, uniqueIncluded, assetID ) == false;
     }
 
-    bool PackCooker::isRequestedByReachedOrigin( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
+    bool PackCooker::isRequestedByReachedOrigin( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const string& assetID )
     {
         const auto requestIt = mapRequested.find( assetID );
-        return requestIt != mapRequested.end() && ShaderCookRequest::isAnyOriginReached( requestIt->second._listOrigin, setIncluded );
+        return requestIt != mapRequested.end() && ShaderCookRequest::isAnyOriginReached( requestIt->second._listOrigin, uniqueIncluded );
     }
 
     string PackCooker::makeRecordID( string_view target, string_view cookedDir, string_view packName )
@@ -1812,7 +1812,7 @@ namespace sw
         PackReachableSet reach;
         if ( PackCookerInternal::collectReach( graph, reach ) == false )
             return false;
-        outSetReached = std::move( reach._setIncluded );
+        outSetReached = std::move( reach._uniqueIncluded );
         return true;
     }
 
@@ -1853,17 +1853,17 @@ namespace sw
         PackCookerInternal::PackCookTiming timing;
         const Stopwatch                    totalWatch;
         const int64                        outputHashStart = cookCache.getOutputHashNanos(); // 이 쿠킹의 몫만 센다
-        unordered_set<string>              setLedger;                                        // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
-        if ( PackCookerInternal::readCookedPackLedger( params._cookedDir, setLedger ) == false )
+        unordered_set<string>              uniqueLedger;                                     // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
+        if ( PackCookerInternal::readCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._cookedDir.str() );
             return false;
         }
         // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인마다의 목록(`<도메인 줄기>.packchunks`)에 적어 씬을 열 때 마운트한다.
-        unordered_set<string> setStartupChunk{ string{} };
+        unordered_set<string> uniqueStartupChunk{ string{} };
         for ( const PackChunkRule& rule : config._split._listChunkRule )
         {
-            setStartupChunk.insert( rule._name );
+            uniqueStartupChunk.insert( rule._name );
         }
         unordered_map<string, string>         mapPlacedChunk; // 담긴 에셋 id → 놓인 청크(기동 필수는 빈 글, 미룬 청크는 `<도메인 줄기>.<청크>`)
         unordered_map<string, vector<string>> mapChunkPack;   // 미루는 청크(`<도메인 줄기>.<청크>`) → 팩 파일 이름
@@ -1913,7 +1913,7 @@ namespace sw
             vector<string> listPartChunkKey;
             for ( const PackPart& part : *split )
             {
-                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) )
+                if ( ContainerUtil::contains( uniqueStartupChunk, part._chunk ) )
                     listPartChunkKey.emplace_back();
                 else
                     StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPartChunkKey, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
@@ -1953,18 +1953,18 @@ namespace sw
                 else if ( result != CookResult::Skipped )
                 {
                     ++outPackCount;
-                    setLedger.insert( packName );
+                    uniqueLedger.insert( packName );
                 }
             }
             // 지난 쿠킹이 더 잘게 나눴으면 이번에 쓰지 않은 형제 팩이 남는다 — 남으면 마운트가 같은 도메인의 겹침으로 거절하거나 지운 항목을 되살린다.
-            if ( PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenName, setLedger ) == false )
+            if ( PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenName, uniqueLedger ) == false )
                 ++failedCount;
         }
-        if ( removeOrphanDomainPacks( listDomain, params._packOutputDir, setLedger ) == false )
+        if ( removeOrphanDomainPacks( listDomain, params._packOutputDir, uniqueLedger ) == false )
             ++failedCount;
         if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;
-        if ( PackCookerInternal::writeCookedPackLedger( params._cookedDir, setLedger ) == false )
+        if ( PackCookerInternal::writeCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._cookedDir.str() );
             ++failedCount;

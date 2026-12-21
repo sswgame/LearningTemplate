@@ -69,8 +69,8 @@ namespace sw
     void SPIRVOpenGLPatch::nameStructMembers( vector<uint8>& ioBytecode )
     {
         const uint32* const               pWord = reinterpret_cast<const uint32*>( ioBytecode.data() );
-        vector<std::pair<uint32, uint32>> listStruct; // (구조체 번호, 멤버 수)
-        unordered_set<uint64>             setNamed;   // (구조체 번호 << 32) | 멤버
+        vector<std::pair<uint32, uint32>> listStruct;  // (구조체 번호, 멤버 수)
+        unordered_set<uint64>             uniqueNamed; // (구조체 번호 << 32) | 멤버
         size_t                            insertAt = 0;
         const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
                                  {
@@ -79,7 +79,7 @@ namespace sw
             if ( opcode == SPIRVOp::TypeStruct && length >= 2 )
                 listStruct.emplace_back( pInst[1], length - 2u );
             if ( opcode == SPIRVOp::MemberName && length >= 4 )
-                setNamed.insert( ( static_cast<uint64>( pInst[1] ) << 32 ) | pInst[2] );
+                uniqueNamed.insert( ( static_cast<uint64>( pInst[1] ) << 32 ) | pInst[2] );
         } );
         if ( bWhole == false )
             return; // 깨진 모듈은 건드리지 않는다
@@ -88,7 +88,7 @@ namespace sw
         {
             for ( uint32 member = 0; member < memberCount; ++member )
             {
-                if ( setNamed.count( ( static_cast<uint64>( structID ) << 32 ) | member ) != 0 )
+                if ( uniqueNamed.count( ( static_cast<uint64>( structID ) << 32 ) | member ) != 0 )
                     continue;
                 // 문자열은 널로 끝나고 단어 경계까지 0 으로 채운다(SPIR-V 리터럴 문자열).
                 fixed_string<constant::buffer::kMax16> name;

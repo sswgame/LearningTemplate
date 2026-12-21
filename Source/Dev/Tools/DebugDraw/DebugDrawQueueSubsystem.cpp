@@ -73,10 +73,10 @@ namespace sw
              * @brief 도형 한 종류의 프레임을 맺습니다. 멈춘 프레임이면 다시 넣은 한 프레임짜리를 바꿔 끼고, 켜진 카테고리만 보이는 목록에 담고, 시간을 흘려 끝난 것을 빼고 남은 수를 적습니다.
              * @details 선 · 구 · 글자가 같은 차례를 따른다. 지속 시간 0 인 것도 한 번 보이므로 끝난 스텝이 아니라 끝난 상태를 본다. 델타가 0 이면(일시정지) 아무것도 빼지 않아
              *          멈춘 화면에서 마지막 프레임의 도형을 그대로 본다. 보이는 목록은 그리는 쪽이 잠금 없이 읽는 사본이라 남는 것은 복사하되, 이번에 빠지는 것(글자 포함)은 옮긴다.
-             *          @p setDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
+             *          @p uniqueDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
              */
             template <typename T>
-            static void endKindFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& setDisabled )
+            static void endKindFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& uniqueDisabled )
             {
                 const bool bPaused = deltaTime <= GameSeconds{};
                 if ( bPaused )
@@ -90,7 +90,7 @@ namespace sw
                     if ( bPaused == false )
                         (void)item._lifetime.update( deltaTime );
                     const bool bAlive   = bPaused || item._lifetime.isActive();
-                    const bool bVisible = setDisabled.find( item._category ) == setDisabled.end();
+                    const bool bVisible = uniqueDisabled.find( item._category ) == uniqueDisabled.end();
                     if ( bVisible && bAlive )
                         outListVisible.push_back( item );
                     else if ( bVisible )
@@ -140,7 +140,7 @@ namespace sw
         , _listVisibleLine{}
         , _listVisibleSphere{}
         , _listVisibleText{}
-        , _setCategory{}
+        , _uniqueCategory{}
         , _defaultCategory{ kDefaultCategoryName }
         , _carriedLineCount{ 0 }
         , _carriedSphereCount{ 0 }
@@ -178,10 +178,10 @@ namespace sw
     {
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex>                   lock{ _mutex };
-        const unordered_set<hashed_string>& setDisabled = _setDisabledCategory.get();
-        Internal::endKindFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, setDisabled );
-        Internal::endKindFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, setDisabled );
-        Internal::endKindFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, setDisabled );
+        const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
+        Internal::endKindFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, uniqueDisabled );
+        Internal::endKindFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, uniqueDisabled );
+        Internal::endKindFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, uniqueDisabled );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -340,7 +340,7 @@ namespace sw
     {
         ScopedLock<mutex>   lock{ _mutex };
         const hashed_string resolved = registerCategoryLocked( category );
-        _setDisabledCategory.edit(
+        _uniqueDisabledCategory.edit(
             [&]( unordered_set<hashed_string>& inoutSet )
         {
             if ( bEnabled )
@@ -361,8 +361,8 @@ namespace sw
         outListCategory.clear();
         {
             ScopedLock<mutex> lock{ _mutex };
-            outListCategory.reserve( _setCategory.size() );
-            for ( const hashed_string& category : _setCategory )
+            outListCategory.reserve( _uniqueCategory.size() );
+            for ( const hashed_string& category : _uniqueCategory )
             {
                 outListCategory.push_back( category );
             }
@@ -409,7 +409,7 @@ namespace sw
     hashed_string DebugDrawQueueSubsystem::registerCategoryLocked( const hashed_string& category )
     {
         const hashed_string& resolved = category.empty() ? _defaultCategory : category;
-        _setCategory.insert( resolved ); // 이미 있으면 아무 일도 하지 않는다(그리기 호출마다 찾기 둘을 치르지 않는다)
+        _uniqueCategory.insert( resolved ); // 이미 있으면 아무 일도 하지 않는다(그리기 호출마다 찾기 둘을 치르지 않는다)
         return resolved;
     }
 
@@ -428,8 +428,8 @@ namespace sw
 
     bool DebugDrawQueueSubsystem::isCategoryEnabledLocked( const hashed_string& category ) const
     {
-        const unordered_set<hashed_string>& setDisabled = _setDisabledCategory.get();
-        return setDisabled.find( category ) == setDisabled.end();
+        const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
+        return uniqueDisabled.find( category ) == uniqueDisabled.end();
     }
 } // namespace sw
 

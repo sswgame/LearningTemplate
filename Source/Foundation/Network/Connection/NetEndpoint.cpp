@@ -34,21 +34,21 @@ namespace sw
     {
         if ( isServer() == false )
             return connectionID == 0 && getWorldGeneration() != 0;
-        return _setInWorld.find( connectionID ) != _setInWorld.end();
+        return _uniqueInWorld.find( connectionID ) != _uniqueInWorld.end();
     }
 
     void INetPeers::collectInWorld( vector<int32>& outListConnection ) const
     {
-        outListConnection.assign( _setInWorld.begin(), _setInWorld.end() );
+        outListConnection.assign( _uniqueInWorld.begin(), _uniqueInWorld.end() );
         VectorUtil::sort( outListConnection ); // 집합의 차례는 정해져 있지 않다
     }
 
     void INetPeers::setInWorld( int32 connectionID, bool bInWorld )
     {
         if ( bInWorld )
-            _setInWorld.insert( connectionID );
+            _uniqueInWorld.insert( connectionID );
         else
-            _setInWorld.erase( connectionID );
+            _uniqueInWorld.erase( connectionID );
     }
 
     NetSendTarget INetPeers::resolveTarget( NetSendTarget target ) const

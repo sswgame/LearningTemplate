@@ -236,7 +236,7 @@ namespace sw
                 uint64                      _runStartTime;
                 const IncrementalCheck*     _pWriteTimeCache; ///< 경로마다 stat 한 번 — 병렬 번역 단위들이 같은 헤더를 함께 본다
                 vector<ManifestDependency>* _pListDependency;
-                unordered_set<string>       _setSeenPath; ///< `_pListDependency` 에 넣은 경로. include 발생마다 목록을 훑지 않게
+                unordered_set<string>       _uniqueSeenPath; ///< `_pListDependency` 에 넣은 경로. include 발생마다 목록을 훑지 않게
             };
 
             /** @brief include 된 파일 하나를 의존으로 적습니다 — 시스템 헤더 · 출력 폴더 · 디스크에 없는 파일(묶음 TU 의 가상 원본)은 뺍니다. */
@@ -259,7 +259,7 @@ namespace sw
                 if ( bSkipPath )
                     return;
                 const uint64 writeTime = collector._pWriteTimeCache->getDependencyWriteTime( *path );
-                if ( writeTime == 0 || collector._setSeenPath.insert( path->str() ).second == false )
+                if ( writeTime == 0 || collector._uniqueSeenPath.insert( path->str() ).second == false )
                     return;
                 // 이번 실행이 시작된 뒤에 바뀐 것은 0 으로 — 파싱하는 동안 저장한 편집을 다음 실행이 놓치지 않게(`markRunStart`).
                 collector._pListDependency->push_back( ManifestDependency{ std::move( *path ), writeTime >= collector._runStartTime ? 0 : writeTime } );
@@ -331,15 +331,15 @@ namespace sw
             /** @brief @p listExtra 가운데 @p inoutList 에 없는 의존을 더합니다(PCH 를 구울 때 모은 의존을 번역 단위의 의존에 합친다). */
             static void appendDependencies( vector<ManifestDependency>& inoutList, const vector<ManifestDependency>& listExtra )
             {
-                unordered_set<string> setOwnPath;
-                setOwnPath.reserve( inoutList.size() );
+                unordered_set<string> uniqueOwnPath;
+                uniqueOwnPath.reserve( inoutList.size() );
                 for ( const ManifestDependency& own : inoutList )
                 {
-                    setOwnPath.insert( own._path.str() );
+                    uniqueOwnPath.insert( own._path.str() );
                 }
                 for ( const ManifestDependency& extra : listExtra )
                 {
-                    if ( setOwnPath.count( extra._path.str() ) == 0 )
+                    if ( uniqueOwnPath.count( extra._path.str() ) == 0 )
                         inoutList.push_back( extra );
                 }
             }
@@ -544,11 +544,11 @@ namespace sw
         listInput.reserve( _pParams->_listInputFile.size() );
         vector<PendingInput>  listPending;       // 헤더 입력(한 TU 로 묶는다)
         vector<PendingInput>  listPendingSource; // .cpp 입력(하나씩 파싱한다)
-        unordered_set<string> setVisitedInput;
+        unordered_set<string> uniqueVisitedInput;
         for ( const AbsolutePath& inputFile : _pParams->_listInputFile )
         {
             // 같은 헤더가 두 번 오면 한 번만 처리한다. 묶음 TU 에서는 둘째 대상이 선언을 하나도 못 받아 빈 산출물로 첫째를 덮는다.
-            if ( setVisitedInput.insert( inputFile.str() ).second == false )
+            if ( uniqueVisitedInput.insert( inputFile.str() ).second == false )
                 continue;
 
             const GeneratedPaths newPaths = GeneratedPaths::make( _pParams->_outputDir, inputFile );

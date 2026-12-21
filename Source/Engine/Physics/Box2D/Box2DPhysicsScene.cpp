@@ -347,7 +347,7 @@ namespace sw
         , _contactTracker{}
         , _listContactEvent{}
         , _listMovedBody{}
-        , _setDestroyScratch{}
+        , _uniqueDestroyScratch{}
         , _listDestroyedScratch{}
         , _listDestroyRecordScratch{}
     {
@@ -804,11 +804,11 @@ namespace sw
         destroyBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
     }
 
-    void Box2DPhysicsScene::removePairJoints( const unordered_set<uint64>& setBody )
+    void Box2DPhysicsScene::removePairJoints( const unordered_set<uint64>& uniqueBody )
     {
         for ( map<PhysicsBodyPairKey, b2JointId>::iterator iter = _mapPairToJoint.begin(); iter != _mapPairToJoint.end(); )
         {
-            if ( setBody.count( iter->first._first ) != 0 || setBody.count( iter->first._second ) != 0 )
+            if ( uniqueBody.count( iter->first._first ) != 0 || uniqueBody.count( iter->first._second ) != 0 )
                 iter = _mapPairToJoint.erase( iter );
             else
                 ++iter;
@@ -822,7 +822,7 @@ namespace sw
         vector<BodyRecord>&        listRecord    = _listDestroyRecordScratch;
         listDestroyed.clear();
         listRecord.clear();
-        _setDestroyScratch.clear();
+        _uniqueDestroyScratch.clear();
         for ( const PhysicsBodyHandle& body : listBody )
         {
             BodyRecord record;
@@ -830,7 +830,7 @@ namespace sw
                 continue;
             listDestroyed.push_back( body );
             listRecord.push_back( std::move( record ) );
-            _setDestroyScratch.insert( body.packed() );
+            _uniqueDestroyScratch.insert( body.packed() );
         }
         // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다. 관절이 없으면 표를 훑지 않는다(바디 하나씩 지우는 길이 바디 수만큼 부른다).
         if ( _joints.empty() == false )
@@ -838,7 +838,7 @@ namespace sw
             vector<PhysicsJointHandle> listPendingDestroy;
             _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
             {
-                if ( _setDestroyScratch.count( joint._bodyA.packed() ) != 0 || _setDestroyScratch.count( joint._bodyB.packed() ) != 0 )
+                if ( _uniqueDestroyScratch.count( joint._bodyA.packed() ) != 0 || _uniqueDestroyScratch.count( joint._bodyB.packed() ) != 0 )
                     listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
             } );
             for ( const PhysicsJointHandle& joint : listPendingDestroy )
@@ -847,7 +847,7 @@ namespace sw
             }
         }
         if ( _mapPairToJoint.empty() == false )
-            removePairJoints( _setDestroyScratch );
+            removePairJoints( _uniqueDestroyScratch );
         for ( const BodyRecord& record : listRecord )
         {
             for ( const b2ShapeId& shapeID : record._listShapeID )

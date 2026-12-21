@@ -339,7 +339,7 @@ namespace sw
         /** @brief 같은 월드에 있는 연결을 모읍니다(서버). */
         void collectInWorld( vector<int32>& outListConnection ) const;
         /** @brief 같은 월드에 있는 연결 수입니다(서버). */
-        int32 getInWorldCount() const { return static_cast<int32>( _setInWorld.size() ); }
+        int32 getInWorldCount() const { return static_cast<int32>( _uniqueInWorld.size() ); }
         /** @brief 연결 @p connectionID 가 월드에 들어왔습니다 · 나갔습니다. 라우터만 부릅니다. */
         void setInWorld( int32 connectionID, bool bInWorld );
 
@@ -354,7 +354,7 @@ namespace sw
         virtual int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) = 0;
 
     private:
-        unordered_set<int32> _setInWorld{}; ///< 같은 월드에 있는 연결(서버)
+        unordered_set<int32> _uniqueInWorld{}; ///< 같은 월드에 있는 연결(서버)
         atomic<uint8>        _worldGeneration{ 0 };
     };
 } // namespace sw

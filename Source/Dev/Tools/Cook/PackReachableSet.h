@@ -57,8 +57,8 @@ namespace sw
     /** @struct PackReachFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathText::normalizePath`)다. */
     struct PackReachFiles
     {
-        unordered_set<string> _setPackable;                 ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)
-        unordered_set<string> _setExisting;                 ///< 있는 모든 파일(제외 규칙이 뺀 것 포함) — 빠진 참조와 뺀 원본을 가른다
+        unordered_set<string> _uniquePackable;              ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)
+        unordered_set<string> _uniqueExisting;              ///< 있는 모든 파일(제외 규칙이 뺀 것 포함) — 빠진 참조와 뺀 원본을 가른다
         vector<string>        _listDomain;                  ///< 굽는 모든 도메인(정규화). 도메인마다 선언 표(`DeclarationTableSubsystem::kArrTableFile`)가 뿌리다
         vector<string>        _listGameDomain;              ///< 굽는 게임(게임 프리셋의 팩 루트 `game/hub`) — 그 게임이 싣는 팩 목록(`ContentPackList`)의 매니페스트 줄과 게임 설정이 필수 데이터 뿌리를 더한다
         bool                  _bIncludeAutomation{ false }; ///< 자동화 전용 묶음(`PackAlwaysCookRule::_bAutomationOnly`)을 뿌리로 쓰는가. 실행기(`IAutomationRuntime`)가 있는 구성만 참이다(Shipping · 전용 서버는 거짓)
@@ -149,7 +149,7 @@ namespace sw
         /** @brief 폴더 @p path 아래 담을 수 있는 파일입니다. 없으면 nullptr 입니다. */
         const vector<string>* findPackableUnder( const string& path ) const;
         /** @brief 있는 파일이 아래에 있는 폴더면 true 입니다. */
-        bool isExistingFolder( const string& path ) const { return ContainerUtil::contains( _setExistingFolder, path ); }
+        bool isExistingFolder( const string& path ) const { return ContainerUtil::contains( _uniqueExistingFolder, path ); }
         /** @brief @p assetID 가 항목 단위 카탈로그면 그 규칙, 아니면 nullptr 입니다. */
         const PackEntryCatalog* findCatalogRule( string_view assetID ) const;
 
@@ -175,28 +175,28 @@ namespace sw
         const PackCookRules&                                   _rules;
         const PackReachFiles&                                  _files;
         const IPackReachSource&                                _source;
-        unordered_set<string>                                  _setUnfollowedField;
-        unordered_map<string, vector<const PackEntryIDField*>> _mapIDFieldKind;    ///< id 칸 이름 → 그 이름의 칸들(팩마다 닿는 범위가 다를 수 있다 — `PackRuleScope`)
-        unordered_map<string, const string*>                   _mapTagKind;        ///< `CatalogKey` 항목 종류(`ItemDef`) → 그 카탈로그의 이름 공간(`PackEntryCatalog::_kind`)
-        unordered_map<string, vector<string>>                  _mapPackableUnder;  ///< 폴더 → 그 아래 담을 수 있는 파일(`_files._setPackable` 순서)
-        unordered_set<string>                                  _setExistingFolder; ///< 있는 파일이 아래에 있는 폴더
-        unordered_map<string, unique_ptr<PackReachFile>>       _mapFile;           ///< 뽑은 파일의 사실(주소가 고정된다)
+        unordered_set<string>                                  _uniqueUnfollowedField;
+        unordered_map<string, vector<const PackEntryIDField*>> _mapIDFieldKind;       ///< id 칸 이름 → 그 이름의 칸들(팩마다 닿는 범위가 다를 수 있다 — `PackRuleScope`)
+        unordered_map<string, const string*>                   _mapTagKind;           ///< `CatalogKey` 항목 종류(`ItemDef`) → 그 카탈로그의 이름 공간(`PackEntryCatalog::_kind`)
+        unordered_map<string, vector<string>>                  _mapPackableUnder;     ///< 폴더 → 그 아래 담을 수 있는 파일(`_files._uniquePackable` 순서)
+        unordered_set<string>                                  _uniqueExistingFolder; ///< 있는 파일이 아래에 있는 폴더
+        unordered_map<string, unique_ptr<PackReachFile>>       _mapFile;              ///< 뽑은 파일의 사실(주소가 고정된다)
     };
 
     /** @struct PackReachableSet @brief 고르기 결과입니다. */
     struct PackReachableSet
     {
-        unordered_set<string> _setIncluded;           ///< 담을 파일(`_setPackable` 의 부분 집합)
-        unordered_set<string> _setReferencedExcluded; ///< 닿았지만 제외 규칙이 뺀 원본(셰이더 원본) — 그 쿠킹본(스테이징)만 담는다
-        uint32                _rootCount{ 0 };        ///< 뿌리 수(항상 담기 + 필수 데이터)
+        unordered_set<string> _uniqueIncluded;           ///< 담을 파일(`_uniquePackable` 의 부분 집합)
+        unordered_set<string> _uniqueReferencedExcluded; ///< 닿았지만 제외 규칙이 뺀 원본(셰이더 원본) — 그 쿠킹본(스테이징)만 담는다
+        uint32                _rootCount{ 0 };           ///< 뿌리 수(항상 담기 + 필수 데이터)
 
         // 파일 머리말 참고.
         /**
          * @brief 뿌리에서 닿는 파일을 모읍니다.
-         * @param setDeferredRoot 항상 담기에 맞아도 뿌리로 쓰지 않는 파일(씬 청크로 미루는 씬 — 기동 필수 고르기). 다른 뿌리가 참조로 닿으면 담는다
+         * @param uniqueDeferredRoot 항상 담기에 맞아도 뿌리로 쓰지 않는 파일(씬 청크로 미루는 씬 — 기동 필수 고르기). 다른 뿌리가 참조로 닿으면 담는다
          * @return 빠진 참조 · 읽지 못한 글 · 모르는 필수 데이터 종류가 하나라도 있으면(모두 오류로 남긴다) false 입니다. 그때도 끝까지 훑어 문제를 한 번에 알린다.
          */
-        [[nodiscard]] static bool collect( PackReachGraph& graph, const unordered_set<string>& setDeferredRoot, PackReachableSet& outResult );
+        [[nodiscard]] static bool collect( PackReachGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackReachableSet& outResult );
         /**
          * @brief 뿌리 @p listRoot(정규화한 id, 담을 수 있는 파일)에서만 닿는 파일을 모읍니다. 씬 하나의 닿음(씬 청크 나누기, `PackSceneChunkPlan`)에 쓴다.
          * @return `collect` 와 같은 실패 규칙입니다.
@@ -243,7 +243,7 @@ namespace sw
         [[nodiscard]] static string makeStemKey( string_view assetID );
 
     private:
-        unordered_map<string, bool> _mapSourceStem;         ///< `<폴더 id>/<줄기>` → 그 줄기의 원본 가운데 쓰이는 것이 있는가
-        unordered_set<string>       _setUnusedShaderBinary; ///< 원본 셰이더가 쓰이지 않는 요청 바이너리 id
+        unordered_map<string, bool> _mapSourceStem;            ///< `<폴더 id>/<줄기>` → 그 줄기의 원본 가운데 쓰이는 것이 있는가
+        unordered_set<string>       _uniqueUnusedShaderBinary; ///< 원본 셰이더가 쓰이지 않는 요청 바이너리 id
     };
 } // namespace sw

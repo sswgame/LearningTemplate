@@ -124,25 +124,25 @@ namespace sw::editor
         const vector<uint64> listCoveredID = std::move( coveredIter->second );
         _mapLayerCovered.erase( coveredIter );
         // 아직 감춘 다른 레이어에도 드는 오브젝트는 그 레이어를 켤 때 보인다. 오브젝트마다 모든 레이어를 훑지 않고 한 번에 모은다.
-        unordered_set<uint64> setStillCovered;
+        unordered_set<uint64> uniqueStillCovered;
         for ( const auto& [layerName, listOtherID] : _mapLayerCovered )
         {
             for ( const uint64 otherID : listOtherID )
             {
-                setStillCovered.insert( otherID );
+                uniqueStillCovered.insert( otherID );
             }
         }
-        unordered_set<uint64> setReleased;
+        unordered_set<uint64> uniqueReleased;
         for ( const uint64 objectID : listCoveredID )
         {
-            if ( setStillCovered.count( objectID ) == 0 )
-                setReleased.insert( objectID );
+            if ( uniqueStillCovered.count( objectID ) == 0 )
+                uniqueReleased.insert( objectID );
         }
         // 레이어가 숨긴 오브젝트만 되살린다(눈으로 숨긴 것은 `_listLayerHiddenID` 에 없다).
         vector<uint64> listRestoreID;
-        VectorUtil::removeIf( _listLayerHiddenID, [&setReleased, &listRestoreID]( uint64 objectID )
+        VectorUtil::removeIf( _listLayerHiddenID, [&uniqueReleased, &listRestoreID]( uint64 objectID )
         {
-            if ( setReleased.count( objectID ) == 0 )
+            if ( uniqueReleased.count( objectID ) == 0 )
                 return false;
             listRestoreID.push_back( objectID );
             return true;
