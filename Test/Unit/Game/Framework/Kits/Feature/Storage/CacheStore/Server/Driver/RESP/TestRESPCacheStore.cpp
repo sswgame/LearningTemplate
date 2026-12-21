@@ -392,6 +392,17 @@ SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
     SW_EXPECT_EQUAL( takeCommands(), string( "AUTH user pw | GET g:k" ) );
 }
 
+// 비밀번호가 없으면 AUTH 를 만들지 않는다(사용자 이름만 있어도 빈 비밀번호로 `AUTH user` 를 보내지 않는다).
+SW_TEST_CASE_F( RESPStoreTest, NoPasswordSendsNoAuth )
+{
+    RESPStoreDesc config;
+    config._endpoint._userName = "user";
+    start( config );
+    _server.pushAll( { "$-1\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == ServiceStoreResult::NotFound );
+    SW_EXPECT_EQUAL( takeCommands(), string( "GET g:k" ) );
+}
+
 // TLS 를 청한 엔드포인트가 TLS 문맥 없이 오면 평문으로 열지 않고 시작을 거절한다.
 SW_TEST_CASE_F( RESPStoreTest, TLSEndpointWithoutContextIsRejected )
 {

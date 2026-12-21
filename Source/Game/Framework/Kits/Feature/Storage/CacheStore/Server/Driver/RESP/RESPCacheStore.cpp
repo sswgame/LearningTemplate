@@ -790,17 +790,18 @@ namespace sw
     {
         if ( connection.canConnect() == false )
             return false;
-        const RESPCommand authCommand = makeAuthCommand();
-        const bool        bAuth       = _settings->_password.empty() == false;
-        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff );
+        const optional<RESPCommand> authCommand = makeAuthCommand();
+        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), authCommand.has_value() ? &*authCommand : nullptr, _settings->_maxBackoff );
     }
 
-    RESPCommand RESPCacheStore::makeAuthCommand() const
+    optional<RESPCommand> RESPCacheStore::makeAuthCommand() const
     {
+        if ( _settings->_password.empty() )
+            return nullopt;
         RESPCommand command{ "AUTH" };
         if ( _settings->_endpoint._userName.empty() == false )
             command.addText( _settings->_endpoint._userName );
         command.addText( _settings->_password.reveal() );
-        return command;
+        return optional<RESPCommand>{ std::move( command ) };
     }
 } // namespace sw
