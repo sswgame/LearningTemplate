@@ -251,12 +251,9 @@ namespace sw
                 // 정점 하나(32 바이트): 위치 float32 3 · 노멀 옥타헤드럴 4 · 탄젠트 옥타헤드럴 4 · UV unorm16x2 4 · 색 unorm8x4 4 · 플래그 uint32 4.
                 for ( const MeshVertex& vertex : listVertex )
                 {
-                    for ( const float32 value : vertex._arrPosition )
-                    {
-                        ByteOrderCodec::appendFloat32( outBytes, value );
-                    }
+                    ByteWriter{ outBytes }.writeFloat3( vertex.getPosition() );
                     appendOctahedral( outBytes, vertex.getNormal() );
-                    appendOctahedral( outBytes, float3{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] } );
+                    appendOctahedral( outBytes, vertex.getTangent() );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
                         ByteOrderCodec::appendUint16( outBytes, packUV( vertex._arrUV[axis], uvBounds._arrMin[axis], uvBounds._arrMax[axis] ) );
@@ -502,10 +499,7 @@ namespace sw
             {
                 return reader.readList( outListVertex, vertexCount, MeshAssetFormat::kVertexSize, [&]( MeshVertex& vertex ) -> bool
                 {
-                    for ( float32& value : vertex._arrPosition )
-                    {
-                        value = reader.readFloat32();
-                    }
+                    vertex.setPosition( reader.readFloat3() );
                     const float3 normal  = readOctahedral( reader );
                     const float3 tangent = readOctahedral( reader );
                     vertex.setNormal( normal );
@@ -527,9 +521,7 @@ namespace sw
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetUnknownVertex", "Mesh asset has unknown vertex flags %# - re-import the model", flags );
                         return false;
                     }
-                    vertex._arrTangent[0]    = tangent._x;
-                    vertex._arrTangent[1]    = tangent._y;
-                    vertex._arrTangent[2]    = tangent._z;
+                    vertex.setTangent( tangent );
                     const float32 handedness = ( flags & kFlagBitangentNegative ) != 0u ? -1.0f : 1.0f;
                     vertex._arrTangent[3]    = bSeam ? MeshVertex::makeSeamTangentW( handedness, ( flags & kSeamEdgeMaskBits ) >> kSeamEdgeMaskShift ) : handedness;
                     return true;

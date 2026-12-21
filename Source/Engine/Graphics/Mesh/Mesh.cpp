@@ -174,11 +174,9 @@ namespace sw
                     const float3 axis = ( MathUtil::abs( normal._x ) < 0.99f ) ? float3{ 1.0f, 0.0f, 0.0f } : float3{ 0.0f, 0.0f, 1.0f };
                     tangent           = axis - normal * normal.dot( axis );
                 }
-                tangent                    = tangent / MathUtil::sqrt( tangent.getLengthSquared() );
-                const float32 handedness   = ( normal.cross( tangent ).dot( bitangentSum ) < 0.0f ) ? -1.0f : 1.0f;
-                inoutVertex._arrTangent[0] = tangent._x;
-                inoutVertex._arrTangent[1] = tangent._y;
-                inoutVertex._arrTangent[2] = tangent._z;
+                tangent                  = tangent / MathUtil::sqrt( tangent.getLengthSquared() );
+                const float32 handedness = ( normal.cross( tangent ).dot( bitangentSum ) < 0.0f ) ? -1.0f : 1.0f;
+                inoutVertex.setTangent( tangent );
                 inoutVertex._arrTangent[3] = handedness;
             }
 
@@ -708,7 +706,7 @@ namespace sw
                 {
                     const MeshVertex& vertex = inoutListVertex[arrCorner[corner]];
                     arrPosition[corner]      = vertex.getPosition();
-                    arrUV[corner]            = float2{ vertex._arrUV[0], vertex._arrUV[1] };
+                    arrUV[corner]            = vertex.getUV();
                 }
                 const float3  edge1       = arrPosition[1] - arrPosition[0];
                 const float3  edge2       = arrPosition[2] - arrPosition[0];
