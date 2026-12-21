@@ -13,6 +13,8 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Presentation/WidgetVisibility.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 /**
@@ -20,6 +22,10 @@
  * @details 필드 이름을 멤버 토큰에서 만든다. 이름 글자를 따로 적으면 멤버 이름을 바꿀 때 어긋나도 컴파일되고 바인딩만 조용히 멈춘다(언리얼 `UE_MVVM_SET_PROPERTY_VALUE` 와 같은 자리).
  */
 #define SW_SET_VIEW_MODEL_FIELD( member, value ) setField( member, value, #member )
+/** @brief 보임 칸 @p member 를 @p bShown 으로 넣습니다(`UIViewModel::setShown`). 필드 이름은 `SW_SET_VIEW_MODEL_FIELD` 와 같이 멤버 토큰에서 만든다. */
+#define SW_SET_VIEW_MODEL_SHOWN( member, bShown ) setShown( member, bShown, #member )
+/** @brief 비율 칸 @p member 에 @p ratio 를 0 ~ 1 로 잘라 넣습니다(`UIViewModel::setRatio`). */
+#define SW_SET_VIEW_MODEL_RATIO( member, ratio ) setRatio( member, ratio, #member )
 
 namespace sw
 {
@@ -101,6 +107,15 @@ namespace sw
         {
             return _onDestroyed.add( SW_DELEGATE_METHOD( DestroyedFunction, &IUIViewModelObserver::onViewModelDestroyed, &observer ) );
         }
+
+    protected:
+        /** @brief 보임 칸 @p inoutField 를 `toHUDVisibility( bShown )` 으로 바꾸고 바뀌었으면 @p field 를 알립니다. `SW_SET_VIEW_MODEL_SHOWN` 으로 부른다. */
+        bool setShown( WidgetVisibility& inoutField, bool bShown, const hashed_string& field )
+        {
+            return setField( inoutField, toHUDVisibility( bShown ), field );
+        }
+        /** @brief 비율 칸 @p inoutField 를 @p ratio 를 0 ~ 1 로 자른 값으로 바꾸고 바뀌었으면 @p field 를 알립니다. `SW_SET_VIEW_MODEL_RATIO` 로 부른다. */
+        bool setRatio( float32& inoutField, float32 ratio, const hashed_string& field );
 
     private:
         /** @struct FieldChange @brief 필드 하나의 마지막 알림 번호입니다. */

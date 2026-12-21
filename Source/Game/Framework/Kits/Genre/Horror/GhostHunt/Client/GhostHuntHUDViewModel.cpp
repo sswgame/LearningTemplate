@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/Client/GhostHuntHUDViewModel.h"
 
-#include "Core/Math/MathUtil.h"
-
 namespace sw
 {
     void GhostHuntHUDViewModel::setDarkRooms( int32 value )
@@ -23,21 +21,21 @@ namespace sw
 
     void GhostHuntHUDViewModel::setHealthRatio( float32 ratio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::saturate( ratio ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio );
     }
 
     void GhostHuntHUDViewModel::setSurgeRatio( float32 ratio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _surgeRatio, MathUtil::saturate( ratio ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _surgeRatio, ratio );
     }
 
     void GhostHuntHUDViewModel::setWinShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, bShown );
     }
 
     void GhostHuntHUDViewModel::setLoseShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, bShown );
     }
 } // namespace sw

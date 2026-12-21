@@ -36,21 +36,21 @@ namespace sw
 
     void KartHUDViewModel::setCountdownShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _countdownVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _countdownVisibility, bShown );
     }
 
     void KartHUDViewModel::setItemShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _itemVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _itemVisibility, bShown );
     }
 
     void KartHUDViewModel::setWrongWayShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _wrongWayVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _wrongWayVisibility, bShown );
     }
 
     void KartHUDViewModel::setFinishShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _finishVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _finishVisibility, bShown );
     }
 } // namespace sw
