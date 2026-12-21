@@ -116,16 +116,20 @@ namespace sw::editor
     void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName )
     {
         outListName.clear();
-        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outListName]( const GameObject* pObject )
+        // 메뉴가 열린 동안 프레임마다 도는 길이라 컴포넌트마다 글 사본을 만들지 않는다 — 처음 보는 이름만 담는다(오브젝트 수 × 컴포넌트 수 번의 할당을 형식 수 번으로).
+        unordered_set<hashed_string> uniqueName;
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&outListName, &uniqueName]( const GameObject* pObject )
         {
             for ( Component* pComp : pObject->getComponents() )
             {
-                if ( pComp != nullptr )
-                    outListName.emplace_back( pComp->getTypeName().view() );
+                if ( pComp == nullptr )
+                    continue;
+                const hashed_string typeName = pComp->getTypeName();
+                if ( uniqueName.insert( typeName ).second )
+                    outListName.emplace_back( typeName.view() );
             }
         } );
         VectorUtil::sort( outListName );
-        outListName.erase( std::unique( outListName.begin(), outListName.end() ), outListName.end() );
     }
 
     optional<string_view> HierarchyFilter::findTypeFilter( string_view filter )
