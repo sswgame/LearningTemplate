@@ -754,9 +754,11 @@ namespace sw
             view._position = AbsolutePosition{ pManager->getWorldOrigin().toAbsolute( pMesh->getWorldPosition() ) };
             view._kind     = unit._kind;
             view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
-            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Player" ) ) )
+            static constexpr HashedNameLiteral kPlayerTeamTag{ "Team.Player" };
+            static constexpr HashedNameLiteral kEnemyTeamTag{ "Team.Enemy" };
+            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kPlayerTeamTag ) ) )
                 view._team = ArenaUnitView::kPlayerTeam;
-            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Enemy" ) ) )
+            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kEnemyTeamTag ) ) )
                 view._team = ArenaUnitView::kEnemyTeam;
             _listUnitView.push_back( view );
             if ( unit._kind == ArenaUnitKind::Player && bFocusSet == false )

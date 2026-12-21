@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
@@ -35,7 +36,7 @@ namespace sw::editor
         };
 
         /** @brief 폴더 오브젝트에 붙는 태그입니다. */
-        static constexpr const utf8* kFolderTagName = "Editor.Folder";
+        static constexpr HashedNameLiteral kFolderTagName{ "Editor.Folder" };
 
         /** @brief 표시 순서에서 @p pLeft 가 @p pRight 보다 앞이면 true 입니다(형제 번호, 같으면 오브젝트 id). */
         static bool isBefore( const GameObject* pLeft, const GameObject* pRight );

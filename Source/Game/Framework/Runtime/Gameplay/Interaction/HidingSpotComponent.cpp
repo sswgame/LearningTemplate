@@ -25,7 +25,8 @@ namespace sw
         {
             static TagID getHideActivityTag()
             {
-                return TagRegistry::requireNative( "Activity.Hide" );
+                static constexpr HashedNameLiteral kName{ "Activity.Hide" };
+                return TagRegistry::requireNative( kName );
             }
         };
     } // namespace

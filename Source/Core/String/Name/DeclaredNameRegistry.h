@@ -82,6 +82,23 @@ namespace sw
             return DeclaredNameAccess::make<TName>( id, pEntry->_pName );
         }
 
+        /**
+         * @brief 코드가 아는 이름 @p name(리터럴 상수)입니다. 선언돼 있으면 풀이 쥔 값을 돌려주고(잠금 없이 읽는다), 처음 · 풀이 비거나 선언이 빠진 뒤에는 `find` 로 풀어 쥔다.
+         * @details 값을 함수 정적으로 쥐지 않고 풀 안에 쥐는 까닭: 풀을 다시 세우면 표와 글자가 새로 서므로 값의 수명이 표와 같아야 한다(`HashedStringPool::cacheNativeName`).
+         *          shortcut: 칸이 32 비트 이름 해시로 맞는지만 본다(글자는 대조하지 않는다) — 코드가 아는 이름은 수십 개라 겹침은 생기지 않는 규모이고, 수백 개로 늘면 칸에 글자 포인터를 두고 대조한다.
+         */
+        [[nodiscard]] static optional<TName> findNative( const HashedNameLiteral& name )
+        {
+            uint64      id    = 0;
+            const utf8* pName = nullptr;
+            if ( HashedStringPool::tryReadNativeName( kDomainKey, name._hash, id, pName ) )
+                return DeclaredNameAccess::make<TName>( id, pName );
+            const optional<TName> found = find( name._pName );
+            if ( found.has_value() )
+                HashedStringPool::cacheNativeName( kDomainKey, name._hash, found->getID(), found->getString() );
+            return found;
+        }
+
         /** @brief id @p id 의 부모 사슬에 @p ancestorID 가 있으면 true 입니다(자신은 보지 않는다). 판정은 표의 부모 링크로 한다. */
         [[nodiscard]] static bool hasAncestor( uint64 id, uint64 ancestorID )
         {
@@ -176,6 +193,7 @@ namespace sw
                             return unexpected( Error{ ErrorKind::InvalidArgument, "the name still has declared children (remove them first)", name.getString() } );
                     }
                     pTable->_mapEntry.erase( it );
+                    HashedStringPool::clearNativeNames( kDomainKey ); // 뺀 이름을 든 칸이 남지 않게 한다(드문 길이라 칸을 모두 비운다)
                     return {};
                 }
             }

@@ -53,11 +53,11 @@ namespace sw
         return unexpected( Error{ ErrorKind::NotFound, "the tag is not declared", name } );
     }
 
-    TagID TagRegistry::requireNative( string_view name )
+    TagID TagRegistry::requireNative( const HashedNameLiteral& name )
     {
-        const optional<TagID> tag = find( name );
+        const optional<TagID> tag = TagNameTable::findNative( name );
         if ( tag.has_value() == false )
-            reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (<pack>/data/tags.xml) do not declare it", name );
+            reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (<pack>/data/tags.xml) do not declare it", name._pName );
         return *tag;
     }
 

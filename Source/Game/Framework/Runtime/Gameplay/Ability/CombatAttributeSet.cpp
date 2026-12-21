@@ -106,12 +106,14 @@ namespace sw
 
     TagID CombatAttributeSet::getDeathEventTag()
     {
-        return TagRegistry::requireNative( "Event.Death" );
+        static constexpr HashedNameLiteral kName{ "Event.Death" };
+        return TagRegistry::requireNative( kName );
     }
 
     TagID CombatAttributeSet::getHitEventTag()
     {
-        return TagRegistry::requireNative( "Event.Hit" );
+        static constexpr HashedNameLiteral kName{ "Event.Hit" };
+        return TagRegistry::requireNative( kName );
     }
 
     void CombatAttributeSet::preAttributeChange( const hashed_string& name, float32& inoutNewValue )

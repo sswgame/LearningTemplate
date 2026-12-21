@@ -4,6 +4,7 @@
  * @details 이름을 쓰는 곳은 hashed_string.h 만 include 한다. 이 헤더는 표를 직접 세우거나 읽는 곳(hashed_string.cpp · 표 재생성 테스트 · `HashedStringTestAccess`)만 쓴다.
  */
 #pragma once
+#include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/vector.h"
@@ -97,6 +98,17 @@ namespace sw
         HashedStringPool::DeclaredNameTable _arrDeclaredNameTable[HashedStringPool::kMaxDeclaredNameTableCount];       ///< `HashedStringPool::findDeclaredNameTable`
         atomic<uint32>                      _arrDeclaredNameDomainKey[HashedStringPool::kMaxDeclaredNameTableCount]{}; ///< 자리마다 잡은 종류 키(0 은 빈 자리). 풀을 비워도 남아 다시 세운 풀에서 같은 자리다
         atomic<uint32>                      _numberedNameCount{ 0 };                                                   ///< `HashedStringPool::tryClaimNumberedName`
+
+        /** @brief 코드가 아는 이름을 풀어 둔 칸의 값입니다(`HashedStringPool::cacheNativeName`). 칸이 해시를 들어 다른 이름의 값을 내지 않는다. */
+        struct NativeNameSlot
+        {
+            uint32      _hash{ 0 };
+            uint64      _id{ 0 };
+            const utf8* _pName{ nullptr };
+        };
+        using NativeNameCell = SeqlockCell<NativeNameSlot, SeqlockWriters::Multiple>;
+
+        NativeNameCell _arrNativeName[HashedStringPool::kMaxDeclaredNameTableCount][HashedStringPool::kNativeNameSlotCount]; ///< 선언 표 자리마다 칸 배열(`_arrDeclaredNameTable` 와 같은 자리)
 
         /** @brief intern 테이블 생성자입니다(0번 청크와 미리 정의된 이름을 미리 적재합니다). */
         HashedStringPoolStorage();

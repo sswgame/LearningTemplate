@@ -122,9 +122,10 @@ namespace sw
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 const GameObjectManager*              pManager      = engine::findActiveObjectManager();
                 // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
-                const TagID tag         = TagRegistry::requireNative( "State.Invulnerable.Cheat" );
-                int32       playerCount = 0;
-                int32       godCount    = 0;
+                static constexpr HashedNameLiteral kCheatName{ "State.Invulnerable.Cheat" };
+                const TagID                        tag         = TagRegistry::requireNative( kCheatName );
+                int32                              playerCount = 0;
+                int32                              godCount    = 0;
                 for ( AbilitySystemComponent* pComponent : listComponent )
                 {
                     if ( isPlayerControlled( *pManager, *pComponent ) == false )

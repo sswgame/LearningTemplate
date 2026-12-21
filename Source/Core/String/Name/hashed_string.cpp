@@ -76,6 +76,13 @@ namespace sw
             UniqueLock<shared_mutex> tableLock{ table._mutex };
             table._mapEntry = unordered_map<uint64, HashedStringPool::DeclaredNameEntry>{};
         }
+        for ( auto& arrCell : _arrNativeName )
+        {
+            for ( NativeNameCell& cell : arrCell )
+            {
+                cell.reset();
+            }
+        }
         for ( uint32 shardIndex = hashed_string::kNumShards; shardIndex > 0; --shardIndex )
         {
             _arrShard[shardIndex - 1]._mutex.unlock();
@@ -340,19 +347,58 @@ namespace sw
         s_pInstance = nullptr;
     }
 
+    namespace
+    {
+        /** @brief 종류 키 @p domainKey 의 자리 번호입니다. 빈 자리면 잡는다. 이미 잡힌 자리면 그 키가 든다(같은 종류를 두 스레드가 함께 물어도 한 자리다). */
+        size_t claimDeclaredNameSlot( HashedStringPoolStorage& storage, const uint32 domainKey )
+        {
+            SW_ASSERT( domainKey != 0 );
+            for ( size_t slot = 0; slot < HashedStringPool::kMaxDeclaredNameTableCount; ++slot )
+            {
+                uint32 heldKey = 0;
+                if ( storage._arrDeclaredNameDomainKey[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ) || heldKey == domainKey )
+                    return slot;
+            }
+            reportFatalError( "HashedStringPool: more declared-name table kinds than kMaxDeclaredNameTableCount (%#)", HashedStringPool::kMaxDeclaredNameTableCount );
+        }
+    } // namespace
+
     HashedStringPool::DeclaredNameTable* HashedStringPool::findDeclaredNameTable( const uint32 domainKey ) noexcept
     {
-        SW_ASSERT( domainKey != 0 );
         if ( s_pInstance == nullptr )
             return nullptr;
-        for ( size_t slot = 0; slot < kMaxDeclaredNameTableCount; ++slot )
+        return &s_pInstance->_arrDeclaredNameTable[claimDeclaredNameSlot( *s_pInstance, domainKey )];
+    }
+
+    bool HashedStringPool::tryReadNativeName( const uint32 domainKey, const uint32 hash, uint64& outID, const utf8*& outpName ) noexcept
+    {
+        if ( s_pInstance == nullptr )
+            return false;
+        const HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
+        HashedStringPoolStorage::NativeNameSlot        slot;
+        if ( cell.readRetrying( slot ) == false || slot._hash != hash )
+            return false;
+        outID    = slot._id;
+        outpName = slot._pName;
+        return true;
+    }
+
+    void HashedStringPool::cacheNativeName( const uint32 domainKey, const uint32 hash, const uint64 id, const utf8* pName ) noexcept
+    {
+        if ( s_pInstance == nullptr )
+            return;
+        HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
+        (void)cell.tryWriteWithoutWaiting( HashedStringPoolStorage::NativeNameSlot{ hash, id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
+    }
+
+    void HashedStringPool::clearNativeNames( const uint32 domainKey ) noexcept
+    {
+        if ( s_pInstance == nullptr )
+            return;
+        for ( HashedStringPoolStorage::NativeNameCell& cell : s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )] )
         {
-            // 빈 자리면 잡는다. 이미 잡힌 자리면 heldKey 에 그 키가 든다(같은 종류를 두 스레드가 함께 물어도 한 자리다).
-            uint32 heldKey = 0;
-            if ( s_pInstance->_arrDeclaredNameDomainKey[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ) || heldKey == domainKey )
-                return &s_pInstance->_arrDeclaredNameTable[slot];
+            cell.reset();
         }
-        reportFatalError( "HashedStringPool: more declared-name table kinds than kMaxDeclaredNameTableCount (%#)", kMaxDeclaredNameTableCount );
     }
 
     bool HashedStringPool::tryClaimNumberedName() noexcept

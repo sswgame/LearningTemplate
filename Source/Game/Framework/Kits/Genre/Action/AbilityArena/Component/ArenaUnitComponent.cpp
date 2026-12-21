@@ -107,9 +107,10 @@ namespace sw
 
         // (3) 이동 — 이동 속도는 어트리뷰트의 current 다(대시 ×3 · 둔화 이펙트가 그대로 반영된다).
         // 경계 · 유닛 스냅샷은 절대 자리다 — 월드 원점이 옮겨져도 아레나가 따라 밀리지 않는다.
-        const WorldOrigin& worldOrigin = pOwner->getManager()->getWorldOrigin();
-        float3             position    = worldOrigin.toAbsolute( pMesh->getLocalPosition() );
-        const float3       direction   = pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "State.Dashing" ) ) ? _facing : move;
+        const WorldOrigin&                 worldOrigin = pOwner->getManager()->getWorldOrigin();
+        float3                             position    = worldOrigin.toAbsolute( pMesh->getLocalPosition() );
+        static constexpr HashedNameLiteral kDashingTag{ "State.Dashing" };
+        const float3                       direction = pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kDashingTag ) ) ? _facing : move;
         // 이동 속도 어트리뷰트가 없는 유닛은 움직이지 않는다(0 을 지어내지 않고 그 뜻을 여기서 정한다).
         const optional<float32> speed = pAbilitySystem->getAttributeValue( CombatAttributes::moveSpeed() );
         // 속박 · 기절 · 둔화 배율은 공용 이동기와 같은 계약으로 읽는다(`MovementConstraint`).

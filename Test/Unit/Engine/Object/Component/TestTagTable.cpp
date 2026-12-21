@@ -7,6 +7,7 @@
 #include "Engine/Object/Component/TagTable.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 SW_TEST_FILE_BEGIN( TestTagTable )
 
@@ -97,6 +98,19 @@ SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
     SW_EXPECT_FALSE( TagRegistry::remove( listAdded[0] ).has_value() ); // 이미 뺐다
     TagRegistry::collectAll( listAll );
     SW_EXPECT_EQUAL( listAll.size(), findIndex( "TagTableMod.Zeta" ) );
+}
+
+/** @brief [TagTableTest] 코드가 아는 태그(`requireNative`)는 `find` 와 같은 값이고, 두 번째 부름은 풀이 쥔 값에서 오며, 태그를 빼면 쥔 값도 비워 다시 선언한 값을 돌려준다 */
+SW_TEST_CASE( TagTableTest, NativeTagIsCachedAndDroppedWithItsDeclaration )
+{
+    static constexpr HashedNameLiteral kName{ "TagTableNative" };
+    const TagID                        declared = test::declareTestTag( kName._pName );
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == declared );
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == declared );
+    SW_REQUIRE_TRUE( TagRegistry::remove( declared ).has_value() );
+    SW_EXPECT_FALSE( TagRegistry::find( kName._pName ).has_value() );
+    const TagID second = test::declareTestTag( kName._pName );
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == second );
 }
 
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
