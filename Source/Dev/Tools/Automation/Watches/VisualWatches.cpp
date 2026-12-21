@@ -85,18 +85,15 @@ namespace sw
             /** @brief `lod.explain <오브젝트>` — 활성 씬에서 그 이름의 오브젝트를 찾아 메시마다 판정을 답한다. */
             static DevCommandResult runExplain( const vector<string>& listArgument )
             {
-                string                                    replyText;
-                const expected<GameObject*>               found = AutomationTarget::findInActiveScene( listArgument[0] );
-                StringBuilder<constant::buffer::kMax1024> reply;
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::makeFormat( "lod.explain: %#", found.error() );
                 string text;
                 if ( describeObject( **found, text ) == false )
                     return DevCommandFailure::makeFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
-                reply.appendFormat( "%#: %#", listArgument[0], text );
-                replyText = reply.toString();
-                SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
-                return DevCommandReply::ok( replyText );
+                const DevCommandReply reply = DevCommandReply::okFormat( "%#: %#", listArgument[0], text );
+                SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", reply );
+                return reply;
             }
 
             /** @brief 감시 값 `VFX.PoolPlayed` 입니다. 효과 `key`(경로)를 이 씬에서 튼 수(누적)입니다. */
