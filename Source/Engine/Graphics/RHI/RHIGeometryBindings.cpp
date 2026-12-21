@@ -24,7 +24,7 @@ namespace sw
         if ( indexStride != sizeof( uint16 ) && indexStride != sizeof( uint32 ) )
         {
             SW_LOG_ERROR_ONCE_ID( "RHI.IndexStrideInvalid", "setIndexBuffer: index stride %# is not 2 or 4 - the index buffer is unbound", indexStride );
-            _index = RHIBufferBinding{ nullptr, sizeof( uint32 ), 0 };
+            _index = makeEmptyIndex();
             return;
         }
         _index = RHIBufferBinding{ buffer, indexStride, offset };
@@ -46,6 +46,6 @@ namespace sw
                 binding = RHIBufferBinding{};
         }
         if ( _index._buffer == buffer )
-            _index = RHIBufferBinding{ 0, 4, 0 };
+            _index = makeEmptyIndex();
     }
 } // namespace sw
