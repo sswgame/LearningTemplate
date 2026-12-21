@@ -72,6 +72,8 @@ namespace sw::editor
         // --- 조회 ----------------------------------------------------------------------------------------------------
 
         const SocketSet& getSockets() const { return _sockets; }
+        /** @brief 소켓 표가 바뀔 때마다 오르는 세대입니다(편집 · 되돌리기 · 다시 하기 · 읽기 · 비우기). 표를 풀어 둔 쪽이 같은 세대면 다시 풀지 않는다. */
+        uint32           getRevision() const { return _revision; }
         const SocketDef* findSocket( const hashed_string& name ) const { return _sockets.findSocket( name ); }
         /** @brief 저장 지점 뒤에 이 파일의 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
         bool isUnsaved() const;
@@ -145,5 +147,6 @@ namespace sw::editor
         vector<hashed_string>          _listBoneName;
         EditorDocumentState<SocketSet> _state; ///< 저장한 글 · 되돌리기
         CoordinateAxis                 _mirrorAxis;
+        uint32                         _revision; ///< `_sockets` 를 바꾸는 곳(편집 · 되돌리기 apply · 읽기 · 비우기)마다 올린다
     };
 } // namespace sw::editor

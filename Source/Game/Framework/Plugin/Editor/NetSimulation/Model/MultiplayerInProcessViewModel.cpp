@@ -41,7 +41,7 @@ namespace sw::editor
         outState._maxClientCount             = NetSimEditorSubsystem::kMaxClients;
         outState._bRunning                   = session.isRunning() ? SW_TRUE : SW_FALSE;
         outState._tick                       = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
-        gatherWorlds( outState );
+        outState._inputFocus                 = session.getInputFocus(); // 월드 목록은 탭이 진행 뒤에 `gatherWorlds` 로 한 번만 모은다(프레임마다 두 번 모으지 않는다)
     }
 
     void MultiplayerInProcessViewModel::gatherWorlds( MultiplayerInProcessViewState& outState ) const

@@ -296,16 +296,20 @@ namespace sw::editor
             DialogueGraphEditModel::linkPins( _graph, getDocumentEditRecorder(), nextLinkID(), fromPin, toPin );
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다.
-        vector<EditorGraphNodeKind> listKind;
-        for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
-        {
-            const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
-            if ( info._bAddable )
-                listKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( kind ) } );
-        }
+        // 종류 목록은 팝업이 열린 프레임에만 모은다(닫힌 프레임마다 짓지 않는다).
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_LAMBDA( EditorNodeGraph::CollectNodeKindsDelegate, []( vector<EditorGraphNodeKind>& outListKind )
+        {
+            outListKind.clear();
+            for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
+            {
+                const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
+                if ( info._bAddable )
+                    outListKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( kind ) } );
+            }
+        } ),
+                                          kindID, canvasPosition ) )
         {
             placeNewNode( addNode( static_cast<DialogueAssetNodeKind>( kindID ) ), canvasPosition );
             DialogueGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );

@@ -279,13 +279,16 @@ namespace sw::editor
                     else
                     {
                         // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
-                        const EveryPanelTestState::Item&         shown   = probe._listItem[stepIndex - 1];
-                        const ImGuiWindow*                       pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( shown._title.c_str() ).c_str() );
-                        const bool                               bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
-                        StringBuilder<constant::buffer::kMax256> whatBuilder;
-                        whatBuilder.appendFormat( "panel did not draw when brought to the front: %#", shown._id );
-                        const string what( whatBuilder.view() );
-                        (void)context.expect( bDrew, what.c_str() );
+                        const EveryPanelTestState::Item& shown   = probe._listItem[stepIndex - 1];
+                        const ImGuiWindow*               pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( shown._title.c_str() ).c_str() );
+                        const bool                       bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
+                        if ( bDrew == false )
+                        {
+                            // 실패 글은 진 패널에서만 짓는다 - 통과하는 패널마다(수십 개) 서식 · 문자열 할당을 하지 않는다
+                            StringBuilder<constant::buffer::kMax256> whatBuilder;
+                            whatBuilder.appendFormat( "panel did not draw when brought to the front: %#", shown._id );
+                            (void)context.expect( false, string( whatBuilder.view() ).c_str() );
+                        }
                         if ( shown._bWasOpen == false )
                             (void)panels.setPanelOpen( shown._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
                     }
@@ -318,9 +321,12 @@ namespace sw::editor
                     if ( bSkipPanel )
                         continue;
                     const ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( entry._title.c_str() ).c_str() );
-                    string             what{ "panel is not docked by the default layout: " };
-                    what += entry._title;
-                    (void)context.expect( pWindow != nullptr && pWindow->DockId != 0, what.c_str() );
+                    if ( pWindow == nullptr || pWindow->DockId == 0 )
+                    {
+                        string what{ "panel is not docked by the default layout: " };
+                        what += entry._title;
+                        (void)context.expect( false, what.c_str() );
+                    }
                     ++checkedCount;
                 }
                 (void)context.expect( checkedCount > 0, "no docked panel was open" );

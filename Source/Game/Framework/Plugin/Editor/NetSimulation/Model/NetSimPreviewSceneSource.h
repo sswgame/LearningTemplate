@@ -34,8 +34,6 @@ namespace sw
 
         /** @brief @p worldIndex 월드에 빌려 준 씬의 키입니다(`SceneSubsystem::getPreviewSceneKey`). 빌려 준 씬이 없으면 비어 있습니다. */
         optional<SceneKey> findSceneKey( int32 worldIndex ) const;
-        /** @brief 빌려 준 씬 수입니다. */
-        uint32 getBorrowedCount() const { return static_cast<uint32>( _listBorrowed.size() ); }
 
     private:
         struct BorrowedScene

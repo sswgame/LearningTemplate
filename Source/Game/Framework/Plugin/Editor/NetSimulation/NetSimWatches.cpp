@@ -67,33 +67,46 @@ namespace sw::editor
             }
 
             /**
-             * @brief `target` = 월드 번호(0 서버, N 클라이언트), `key` = 오브젝트 이름으로 그 월드 씬의 오브젝트 위치 한 축을 냅니다.
-             * @details 세션이 돌지 않거나 · 월드나 오브젝트가 없거나 · 인자가 맞지 않으면 값을 내지 않고 이유를 글로 적는다(0 으로 지어내지 않는다).
-             *          게임을 가리지 않는다 — 월드마다 같은 이름의 오브젝트가 같은 곳에 있는지 보는 데 쓴다(본보기 게임의 아바타 `Avatar1`).
+             * @brief 질의의 `target`(월드 번호)과 비지 않은 `key` 를 읽어 돌고 있는 세션의 그 월드를 찾습니다. 못 찾으면 이유를 @p outValue 글로 적고 nullptr 입니다.
+             * @param pKeyMeaning 오류 글에 쓸 `key` 의 뜻입니다.
              */
-            [[nodiscard]] static bool tryGetObjectAxis( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bX )
+            static NetSimWorld* findQueryWorld( const AutomationWatchQuery& query, const utf8* pKeyMeaning, AutomationWatchValue& outValue, int32& outWorldIndex )
             {
-                int32 worldIndex = 0;
-                if ( StringUtil::parseInt( query._target, worldIndex ) == false || query._key.empty() )
+                if ( StringUtil::parseInt( query._target, outWorldIndex ) == false || query._key.empty() )
                 {
-                    outValue.setText( "target must be the world number and key the object name" );
-                    return false;
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "target must be the world number and key the %#", pKeyMeaning );
+                    outValue.setText( textBuilder.view() );
+                    return nullptr;
                 }
                 const NetSimEditorSubsystem* pSession = findRunningSession();
                 NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
                 if ( pHarness == nullptr )
                 {
                     outValue.setText( "no one-process play session is running" );
-                    return false;
+                    return nullptr;
                 }
-                NetSimWorld* pWorld = pHarness->findWorld( worldIndex );
+                NetSimWorld* pWorld = pHarness->findWorld( outWorldIndex );
                 if ( pWorld == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "no world %#", worldIndex );
+                    textBuilder.appendFormat( "no world %#", outWorldIndex );
                     outValue.setText( textBuilder.view() );
-                    return false;
                 }
+                return pWorld;
+            }
+
+            /**
+             * @brief `target` = 월드 번호(0 서버, N 클라이언트), `key` = 오브젝트 이름으로 그 월드 씬의 오브젝트 위치 한 축을 냅니다.
+             * @details 세션이 돌지 않거나 · 월드나 오브젝트가 없거나 · 인자가 맞지 않으면 값을 내지 않고 이유를 글로 적는다(0 으로 지어내지 않는다).
+             *          게임을 가리지 않는다 — 월드마다 같은 이름의 오브젝트가 같은 곳에 있는지 보는 데 쓴다(본보기 게임의 아바타 `Avatar1`).
+             */
+            [[nodiscard]] static bool tryGetObjectAxis( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bX )
+            {
+                int32              worldIndex = 0;
+                NetSimWorld* const pWorld     = findQueryWorld( query, "object name", outValue, worldIndex );
+                if ( pWorld == nullptr )
+                    return false;
                 const expected<GameObject*> found = AutomationTarget::find( &pWorld->getObjectManager(), query._key );
                 if ( found.has_value() == false || ( *found )->getPrimarySceneComponent() == nullptr )
                 {
@@ -113,16 +126,11 @@ namespace sw::editor
             /** @brief `target` = 월드 번호, `key` = 게임이 정한 값 이름으로 그 월드 세션의 값을 냅니다(`INetSimSession::readValue`). */
             [[nodiscard]] static bool tryGetSessionValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                int32 worldIndex = 0;
-                if ( StringUtil::parseInt( query._target, worldIndex ) == false || query._key.empty() )
-                {
-                    outValue.setText( "target must be the world number and key the value name" );
+                int32              worldIndex = 0;
+                NetSimWorld* const pWorld     = findQueryWorld( query, "value name", outValue, worldIndex );
+                if ( pWorld == nullptr )
                     return false;
-                }
-                const NetSimEditorSubsystem* pSession = findRunningSession();
-                NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
-                NetSimWorld*                 pWorld   = pHarness != nullptr ? pHarness->findWorld( worldIndex ) : nullptr;
-                const INetSimSession*        pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
+                const INetSimSession* pGame = pWorld->getSession();
                 if ( pGame == nullptr || pGame->readValue( query._key, outValue ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;

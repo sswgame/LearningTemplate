@@ -43,6 +43,7 @@ namespace sw::editor
                 , _passedCount{ 0 }
                 , _failedCount{ 0 }
                 , _skippedCount{ 0 }
+                , _resultRevision{ 0 }
                 , _bMarksWereEnabled{ SW_FALSE }
                 , _bStableForPending{ SW_FALSE }
                 , _bStopping{ SW_FALSE }
@@ -54,6 +55,7 @@ namespace sw::editor
 
             bool                                isRunning() const { return _pRun != nullptr; }
             const vector<EditorSelfTestResult>& getResults() const { return _listResult; }
+            uint32                              getResultRevision() const { return _resultRevision; }
 
             /** @brief 새 실행을 시작합니다. 도는 실행이 있거나 거르개가 비면 false 입니다. */
             bool requestRun( string_view filter )
@@ -61,6 +63,7 @@ namespace sw::editor
                 if ( _pRun != nullptr || filter.empty() )
                     return false;
                 _listResult.clear();
+                ++_resultRevision;
                 _filter            = string( filter );
                 _passedCount       = 0;
                 _failedCount       = 0;
@@ -159,6 +162,7 @@ namespace sw::editor
                     (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 }
                 _listResult.clear();
+                ++_resultRevision;
             }
 
         private:
@@ -178,6 +182,7 @@ namespace sw::editor
                 result._frameCount = caseResult._stepCount;
                 result._bPassed    = caseResult._bPassed;
                 _listResult.push_back( result );
+                ++_resultRevision;
                 if ( caseResult._bPassed )
                 {
                     ++_passedCount;
@@ -220,6 +225,7 @@ namespace sw::editor
             uint32                             _passedCount;
             uint32                             _failedCount;
             uint32                             _skippedCount;
+            uint32                             _resultRevision;        ///< `_listResult` 가 바뀔 때마다 오른다(`EditorSelfTestRunner::getResultRevision`)
             uint8                              _bMarksWereEnabled : 1; ///< 시작 전 레이블 기록 상태(끝나면 되돌린다)
             uint8                              _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
             uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
@@ -255,6 +261,12 @@ namespace sw::editor
         if ( pSession == nullptr )
             return {};
         return pSession->getResults();
+    }
+
+    uint32 EditorSelfTestRunner::getResultRevision()
+    {
+        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        return pSession != nullptr ? pSession->getResultRevision() : 0u;
     }
 
     void EditorSelfTestRunner::runFrame()

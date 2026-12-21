@@ -30,6 +30,7 @@
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketPreviewFrame.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
@@ -107,10 +108,16 @@ namespace sw::editor
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
         , _bodyStepTimer{ 0.0f }
+        , _pickObjectScratch{}
+        , _pickPartScratch{}
+        , _pickSurfaceScratch{}
+        , _socketFrame{ make_unique<SocketPreviewFrame>() }
         , _thumbnailCapturePreset{}
         , _thumbnailCaptureTicket{ 0 }
     {
     }
+
+    CharacterEditorPanel::~CharacterEditorPanel() = default;
 
     bool CharacterEditorPanel::saveDocument( AssetWriter& writer )
     {
@@ -245,7 +252,8 @@ namespace sw::editor
 
     bool CharacterEditorPanel::findSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
     {
-        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹는다 — 소켓 축(`drawSocketAxes`)과 같은 뼈 배열이다. 부모 해석은 런타임의 것(`SocketSet::computeParentTransform`)이다.
+        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹는다 — 소켓 축(`gatherSocketAxes`)과 같은 뼈 배열이다(이 프레임의 `gatherPreview` 가 `_socketFrame` 에 옮겨 둔 것).
+        // 부모 해석은 런타임의 것(`SocketSet::computeParentTransform`)이다.
         const SkeletalMeshComponent* pUnit      = body.getComponent<SkeletalMeshComponent>();
         const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
         const SocketSet&             sockets    = _document.getSocketModel().getSockets();
@@ -253,11 +261,8 @@ namespace sw::editor
         const bool                   bBodyReady = pUnit != nullptr && pBodyScene != nullptr;
         if ( bBodyReady == false || pSocket == nullptr )
             return false;
-        CharacterBoneArray poseBones;
-        CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), poseBones );
-        (void)CharacterPoseUtil::copyUnitPose( *pUnit, poseBones ); // 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상)
         float4x4 parentUnit{};
-        if ( sockets.computeParentTransform( *pSocket, poseBones, parentUnit ) == false )
+        if ( sockets.computeParentTransform( *pSocket, _socketFrame->getPoseBones(), parentUnit ) == false )
             return false; // 모르는 부모 본 — 소켓 축이 상태 줄에 이유를 남긴다
         outParentWorld = parentUnit * pBodyScene->getWorldMatrix();
         outWorld       = pSocket->makeLocalTransform() * outParentWorld;
@@ -352,7 +357,7 @@ namespace sw::editor
         _document.revert();
     }
 
-    void CharacterEditorPanel::collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject ) const
+    void CharacterEditorPanel::collectPickObjects( const GameObject& body, vector<const GameObject*>& outListObject )
     {
         outListObject.clear();
         outListObject.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
@@ -360,9 +365,8 @@ namespace sw::editor
         const GameObjectManager*            pManager    = findPreviewManager();
         if ( pAppearance == nullptr || pManager == nullptr )
             return;
-        vector<GameObjectHandle> listPart;
-        pAppearance->collectPartObjects( listPart );
-        for ( const GameObjectHandle& handle : listPart )
+        pAppearance->collectPartObjects( _pickPartScratch );
+        for ( const GameObjectHandle& handle : _pickPartScratch )
         {
             const GameObject* pPart = pManager->resolveGameObject( handle );
             if ( pPart != nullptr )

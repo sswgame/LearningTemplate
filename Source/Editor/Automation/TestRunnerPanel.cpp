@@ -147,12 +147,13 @@ namespace sw::editor
         EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `engine/automation/…`)
         vector<TestRunCaseResult>          _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
         unordered_map<string_view, uint32> _mapUnitTestResult;  ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
-        unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 이번 프레임 자체 테스트 결과의 이름 → 번호(그릴 때마다 다시 채운다, 용량은 남아 할당하지 않는다)
+        unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
         vector<string>                     _listExternalLine;   ///< 마지막 외부 실행의 출력
         string                             _externalTitle;      ///< 마지막 외부 실행이 무엇이었는지
         utf8                               _arrFilter[constant::buffer::kMax128];
-        optional<int32>                    _externalExitCode;   ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
-        uint32                             _externalErrorCount; ///< 출력의 `[Error]` 줄 수
+        optional<int32>                    _externalExitCode;       ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
+        uint32                             _externalErrorCount;     ///< 출력의 `[Error]` 줄 수
+        uint32                             _selfTestResultRevision; ///< `_mapSelfTestResult` 를 만든 결과 세대(`EditorSelfTestRunner::getResultRevision`)
         ExternalRunKind                    _externalRunKind;
         uint8                              _bScenarioListDirty : 1;
         uint8                              _bUnitTestListDirty : 1;
@@ -177,6 +178,7 @@ namespace sw::editor
         , _arrFilter{}
         , _externalExitCode{}
         , _externalErrorCount{ 0 }
+        , _selfTestResultRevision{ 0 }
         , _externalRunKind{ ExternalRunKind::None }
         , _bScenarioListDirty{ SW_TRUE }
         , _bUnitTestListDirty{ SW_TRUE }
@@ -239,12 +241,17 @@ namespace sw::editor
         else
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( _selfTests.getCases().size() ) ) ).c_str() );
 
-        // 줄마다 결과 목록을 처음부터 훑으면 줄 수 × 결과 수다. 결과는 도는 동안 늘어 프레임마다 이름표를 다시 채운다.
+        // 줄마다 결과 목록을 처음부터 훑으면 줄 수 × 결과 수다. 결과가 바뀐 프레임(도는 동안 판정마다)에만 이름표를 다시 채운다 — 이름표 글은 그 목록을 가리키므로 세대가 같으면 아직 맞다.
         const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
-        _mapSelfTestResult.clear();
-        for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( listResult.size() ); ++resultIndex )
+        const uint32                                       revision   = EditorSelfTestRunner::getResultRevision();
+        if ( revision != _selfTestResultRevision )
         {
-            _mapSelfTestResult[string_view( listResult[resultIndex]._id )] = resultIndex; // 같은 이름이 둘이면 뒤(마지막 실행)가 이긴다
+            _selfTestResultRevision = revision;
+            _mapSelfTestResult.clear();
+            for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( listResult.size() ); ++resultIndex )
+            {
+                _mapSelfTestResult[string_view( listResult[resultIndex]._id )] = resultIndex; // 같은 이름이 둘이면 뒤(마지막 실행)가 이긴다
+            }
         }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {

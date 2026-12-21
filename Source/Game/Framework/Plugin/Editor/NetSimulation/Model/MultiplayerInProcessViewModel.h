@@ -46,9 +46,9 @@ namespace sw::editor
     public:
         MultiplayerInProcessViewModel();
 
-        /** @brief 탭이 그릴 값을 채웁니다. 월드 목록은 `advance` 뒤에 `gatherWorlds` 로 다시 모읍니다. */
+        /** @brief 탭이 그릴 값을 채웁니다. 월드 목록은 채우지 않는다 — `advance` 뒤에 `gatherWorlds` 로 모읍니다. */
         void gather( MultiplayerInProcessViewState& outState ) const;
-        /** @brief 진행한 뒤의 월드 목록과 입력 초점만 다시 모읍니다. */
+        /** @brief 진행한 뒤의 월드 목록과 입력 초점을 모읍니다. */
         void gatherWorlds( MultiplayerInProcessViewState& outState ) const;
 
         /** @brief 게임 @p gameIndex 를 클라이언트 @p clientCount 개로 시작하고 첫 클라이언트에 입력 초점을 줍니다. 실패하면 이유를 `_lastError` 로 보입니다. */

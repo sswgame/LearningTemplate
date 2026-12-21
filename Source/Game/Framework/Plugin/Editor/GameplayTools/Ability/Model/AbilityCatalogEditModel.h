@@ -36,6 +36,7 @@ namespace sw::editor
         string           _id{};    ///< id(큐는 태그)
         int32            _element; ///< 원문의 원소 번호(`CatalogXMLText`). 읽을 때 채운다
         AbilityEntryKind _kind{ AbilityEntryKind::Effect };
+        bool             _bHasIssue{ false }; ///< 이 항목에 문제가 하나라도 있다. 문제를 모을 때 채운다(목록이 프레임마다 문제 표를 훑지 않게)
     };
 
     /** @brief 항목 사이의 참조 하나입니다. 원문의 어느 원소 · 속성에 적혔는지와 가리키는 곳입니다. */

@@ -256,6 +256,10 @@ namespace sw::editor
             if ( findEntry( entry._kind, entry._id ) != entryIndex )
                 _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryListedTwice", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "id", entry._id ) ), entryIndex } );
         }
+        for ( const AbilityCatalogIssue& issue : _listIssue )
+        {
+            _listEntry[static_cast<size_t>( issue._entry )]._bHasIssue = true;
+        }
     }
 
     optional<int32> AbilityCatalogEditModel::findEntry( AbilityEntryKind kind, string_view id ) const

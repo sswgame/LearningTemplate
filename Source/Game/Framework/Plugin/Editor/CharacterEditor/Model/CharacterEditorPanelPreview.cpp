@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketPreviewFrame.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 
 namespace sw::editor
@@ -72,9 +73,10 @@ namespace sw::editor
              * @brief 집기 오브젝트(첫 것이 몸)의 메시를 지금 포즈로 월드에 옮긴 표면을 짓습니다(`BodySurfacePick`). 스켈레탈 유닛이면 그 스킨 팔레트로 스키닝한다.
              * @details 몸 메시가 없으면(조립 전) 첫 표면이 몸이 아니다 — 쓰는 쪽이 `_bSkin` 을 본다.
              */
-            static void buildPickSurfaces( const vector<const GameObject*>& listObject, vector<BodySurfacePick>& outListSurface )
+            static void buildPickSurfaces( const vector<const GameObject*>& listObject, vector<BodySurfacePick>& inoutListSurface )
             {
-                outListSurface.clear();
+                // 앞 프레임의 표면 칸을 다시 쓴다(정점 목록 저장 공간을 비우지 않는다) — 끝에서 쓴 수만 남긴다
+                size_t                 usedCount = 0;
                 const vector<float4x4> listNoPalette{}; // 단단한 부품 — 스키닝하지 않는다
                 const vector<float32>  listNoWeight{};  // 유닛이 없으면 모프 가중치가 없다
                 for ( size_t index = 0; index < listObject.size(); ++index )
@@ -93,13 +95,16 @@ namespace sw::editor
                     const bool bHasMeshAndScene = pMesh != nullptr && pScene != nullptr;
                     if ( bHasMeshAndScene == false || pMesh->getVertexCount() == 0 )
                         continue;
-                    BodySurfacePick& surface = outListSurface.emplace_back();
+                    if ( usedCount == inoutListSurface.size() )
+                        inoutListSurface.emplace_back();
+                    BodySurfacePick& surface = inoutListSurface[usedCount++];
                     BodySurfacePick::build( pMesh->getCPUView().getVertices(), pMesh->getMorphTargets(), pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pMesh->getSkinVertices(),
                                             pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix(), surface );
                     surface._listIndex   = pMesh->getIndices();
                     surface._listSection = pMesh->getSections();
                     surface._bSkin       = index == 0 ? SW_TRUE : SW_FALSE;
                 }
+                inoutListSurface.resize( usedCount );
             }
         };
     } // namespace
@@ -137,6 +142,10 @@ namespace sw::editor
             return;
         if ( _document.getPaths()._rigPath.empty() == false )
             syncRigPreview( *pBody );
+        // 소켓 축과 기즈모 자리(`syncPreviewGizmo`)가 이 프레임의 같은 포즈를 쓴다.
+        const SkeletalMeshComponent* pUnit = pBody->getComponent<SkeletalMeshComponent>();
+        if ( pUnit != nullptr )
+            _socketFrame->refreshPose( *pUnit );
         gatherBodyPickOutline( *pBody );
         if ( pAppearance != nullptr )
             gatherSocketAxes( *pBody );
@@ -210,29 +219,23 @@ namespace sw::editor
         const SceneComponent*        pBodyScene = body.getPrimarySceneComponent();
         if ( pUnit == nullptr || pBodyScene == nullptr )
             return;
-        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈에 얹어 자리를 구한다 — 저장하지 않아도 끄는 대로 축이 따라온다.
-        CharacterBoneArray bindBones;
-        CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bindBones );
-        CharacterBoneArray poseBones = bindBones;
-        (void)CharacterPoseUtil::copyUnitPose( *pUnit, poseBones ); // 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상)
-        ResolvedSocketTable table;
-        ValidationContext   resolveIssues;
-        table.beginResolve();
-        const SocketSet& sockets   = _document.getSocketModel().getSockets();
-        const bool       bResolved = table.addUnit( hashed_string{}, 0, sockets, bindBones, nullptr, resolveIssues );
-        table.endResolve();
-        if ( bResolved == false )
+        // 편집 중(저장 전) 소켓 정의를 몸의 지금 포즈(`gatherPreview` 가 옮겼다)에 얹어 자리를 구한다 — 저장하지 않아도 끄는 대로 축이 따라온다. 표는 소켓 표 세대가 같으면 다시 풀지 않는다.
+        const SocketEditModel& socketModel = _document.getSocketModel();
+        const SocketSet&       sockets     = socketModel.getSockets();
+        if ( _socketFrame->resolve( sockets, socketModel.getRevision() ) == false )
         {
-            const string resolveError = resolveIssues.joinMessages();
-            _document.setStatus( resolveError ); // 모르는 부모 본 같은 편집 오류 — 축을 그리지 않고 알린다
-            _socketResolveError = resolveError;
+            _document.setStatus( _socketFrame->getResolveError() ); // 모르는 부모 본 같은 편집 오류 — 축을 그리지 않고 알린다
+            _socketResolveError = _socketFrame->getResolveError();
             return;
         }
+        const ResolvedSocketTable& table     = _socketFrame->getTable();
+        const CharacterBoneArray&  poseBones = _socketFrame->getPoseBones();
         // 프레임마다 다시 푸는 오류라 풀리면 지운다 — 몸이 외형을 입기 전(뼈 하나짜리 스켈레톤) 프레임의 오류가 상태 줄에 남아 있었다. 다른 일이 남긴 글은 건드리지 않는다.
         if ( _socketResolveError.empty() == false && _document.getStatus() == _socketResolveError )
             _document.setStatus( string_view{} );
         _socketResolveError.clear();
-        const float4x4 bodyWorld = pBodyScene->getWorldMatrix();
+        const float4x4       bodyWorld      = pBodyScene->getWorldMatrix();
+        const hashed_string& selectedSocket = _document.getSelectedSocket();
         for ( const SocketDef& socket : sockets.getSockets() )
         {
             const SocketID socketID = table.findSocket( socket._name );
@@ -240,7 +243,7 @@ namespace sw::editor
             if ( socketID == kInvalidSocketID || table.computeUnitTransform( socketID, poseBones, unitTransform ) == false )
                 continue;
             const float4x4   world     = unitTransform * bodyWorld;
-            const bool       bSelected = socket._name == _document.getSelectedSocket();
+            const bool       bSelected = socket._name == selectedSocket;
             const float32    length    = bSelected ? Internal::kSelectedSocketAxisLength : Internal::kSocketAxisLength;
             const float3     origin    = world.getTranslation();
             const quaternion rotation  = world.getRotationLossy();
@@ -279,9 +282,9 @@ namespace sw::editor
 
     void CharacterEditorPanel::gatherBodyPickOutline( const GameObject& body )
     {
-        using Internal = CharacterEditorPanelPreviewInternal;
-        vector<const GameObject*> listObject;
-        collectPickObjects( body, listObject );
+        using Internal                              = CharacterEditorPanelPreviewInternal;
+        const vector<const GameObject*>& listObject = _pickObjectScratch;
+        collectPickObjects( body, _pickObjectScratch );
         _published._previewPickVertexCount = Internal::countPickVertices( listObject );
         EditorVisualizerLine highlight{};
         highlight._colorRole = EditorVisualizerColorRole::SelectionOutline;
@@ -291,10 +294,11 @@ namespace sw::editor
         {
             bOutline = bOutline || row._bHighlighted == SW_TRUE;
         }
-        vector<BodySurfacePick> listSurface;
         if ( bOutline )
-            Internal::buildPickSurfaces( listObject, listSurface );
-        for ( const BodySurfacePick& surface : listSurface )
+            Internal::buildPickSurfaces( listObject, _pickSurfaceScratch );
+        else
+            _pickSurfaceScratch.clear(); // 윤곽이 없으면 앞 프레임 표면이 남아 그려지지 않게 비운다(저장 공간은 둔다)
+        for ( const BodySurfacePick& surface : _pickSurfaceScratch )
         {
             for ( const MeshSection& section : surface._listSection )
             {
@@ -345,10 +349,9 @@ namespace sw::editor
         const GameObject* pBody = resolvePreviewBody();
         if ( pBody == nullptr )
             return;
-        vector<const GameObject*> listObject;
-        collectPickObjects( *pBody, listObject );
-        vector<BodySurfacePick> listSurface;
-        Internal::buildPickSurfaces( listObject, listSurface );
+        collectPickObjects( *pBody, _pickObjectScratch );
+        vector<BodySurfacePick>& listSurface = _pickSurfaceScratch;
+        Internal::buildPickSurfaces( _pickObjectScratch, listSurface );
         if ( listSurface.empty() || listSurface[0]._bSkin == SW_FALSE )
             return; // 몸 메시가 아직 없다(조립 전)
         // 층 배치는 피부(몸 표면)만 본다 — 옷 아래 피부에도 놓는다(층 UV 는 몸 UV 다). 구간 고르기는 부품까지 가장 가까운 것.

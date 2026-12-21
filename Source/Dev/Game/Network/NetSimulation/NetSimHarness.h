@@ -374,7 +374,9 @@ namespace sw
         /** @brief 월드 번호의 월드입니다(0 = 서버, N = 클라이언트). 없으면 nullptr 입니다. */
         NetSimWorld* findWorld( int32 worldIndex ) const;
         /** @brief 살아 있는 클라이언트 월드를 들어온 순서대로 모읍니다. */
-        void  collectClients( vector<NetSimWorld*>& outListWorld ) const;
+        void collectClients( vector<NetSimWorld*>& outListWorld ) const;
+        /** @brief 서버(0)와 살아 있는 클라이언트의 월드 번호를 들어온 순서대로 모읍니다. 월드 포인터 목록을 따로 짓지 않는다(프레임마다 부른다). */
+        void  collectWorldIndices( vector<int32>& outListWorldIndex ) const;
         int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }
         /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
         bool isEveryClientConnected() const;

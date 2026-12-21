@@ -324,8 +324,8 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const override;
         /** @brief 읽은 표를 넘겨받고 경로 칸 · 연 파일을 @p path 로 맞추며 고른 소켓 · 외부 변경 표시를 비웁니다. */
         void applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. */
-        void openBodyDataFile( BodyDataEditModel& model, string_view assetPath );
+        /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. @p inoutOpenedAsset 은 @p model 이 연 에셋 id 이고, 같은 id 로 열려 있으면 경로를 풀지 않고 돌아옵니다. */
+        void openBodyDataFile( BodyDataEditModel& model, string_view assetPath, string& inoutOpenedAsset );
         /** @brief 클립 폴더를 훑어 클립 이름을 모읍니다. */
         void loadClipNames();
         /** @brief 에디터 쪽 로컬 저장소입니다. 없으면 까닭을 상태 줄에 남기고 nullptr 입니다. */
@@ -342,10 +342,13 @@ namespace sw::editor
         SocketEditModel                         _sockets;
         Skeleton                                _skeleton; ///< 읽은 스켈레톤(읽기 전용 — 본 트리와 소켓 부모 검증)
         AppearanceEditModel                     _appearance;
-        BodyDataEditModel                       _bodyShapes;   ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
-        BodyDataEditModel                       _bodyProfiles; ///< 외형 폴더의 `bodyprofiles.xml`(지글 · 주름 · 체액)
-        BodyDataEditModel                       _visuals;      ///< 외형 폴더의 `itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
-        unique_ptr<AssetReloadWatch<SocketSet>> _pReloadWatch; ///< 소켓 셋이 다시 읽혔는지 본다(`pollExternalChange`)
+        BodyDataEditModel                       _bodyShapes;              ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
+        BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `bodyprofiles.xml`(지글 · 주름 · 체액)
+        BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
+        string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 연 에셋 id — 같은 id 로 다시 불리면 디스크 경로를 풀지 않는다(`openBodyData` 가 그리기마다 불린다)
+        string                                  _bodyProfilesOpenedAsset; ///< `_bodyProfiles` 의 것
+        string                                  _visualsOpenedAsset;      ///< `_visuals` 의 것
+        unique_ptr<AssetReloadWatch<SocketSet>> _pReloadWatch;            ///< 소켓 셋이 다시 읽혔는지 본다(`pollExternalChange`)
         FitCheckSummary                         _fit;
         SharedAssetRef<ItemCatalog>             _pItems; ///< 공유 캐시의 한 벌(게임이 쥔 아이템 카탈로그와 같은 객체)
         AppearanceDatabase                      _database;

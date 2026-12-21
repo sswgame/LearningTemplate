@@ -55,6 +55,9 @@ namespace sw::editor
         , _bodyShapes{ stack, readInteraction }
         , _bodyProfiles{ stack, readInteraction }
         , _visuals{ stack, readInteraction }
+        , _bodyShapesOpenedAsset{}
+        , _bodyProfilesOpenedAsset{}
+        , _visualsOpenedAsset{}
         , _pReloadWatch{ make_unique<AssetReloadWatch<SocketSet>>() }
         , _fit{}
         , _pItems{}
@@ -234,14 +237,19 @@ namespace sw::editor
             _bExternalChange = SW_FALSE;
     }
 
-    void CharacterEditorViewModel::openBodyDataFile( BodyDataEditModel& model, string_view assetPath )
+    void CharacterEditorViewModel::openBodyDataFile( BodyDataEditModel& model, string_view assetPath, string& inoutOpenedAsset )
     {
         if ( assetPath.empty() )
         {
             if ( model.isUnsaved() == false )
+            {
                 model.close();
+                inoutOpenedAsset.clear();
+            }
             return;
         }
+        if ( model.isOpen() && string_view( inoutOpenedAsset ) == assetPath )
+            return; // 이 id 로 연 파일이 열려 있다(고친 것이든 아니든 다시 읽지 않는다) — 그리기마다 디스크 경로를 풀지 않는다
         const auto diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         if ( diskPath.has_value() == false )
         {
@@ -250,19 +258,26 @@ namespace sw::editor
         }
         const bool bSameFileOpen = model.isOpen() && model.getDiskPath() == *diskPath;
         if ( model.isUnsaved() || bSameFileOpen )
-            return; // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
+        {
+            if ( bSameFileOpen )
+                inoutOpenedAsset = assetPath; // 같은 디스크 파일이 다른 id 로 열려 있었다 — 이 id 로 기억한다
+            return;                           // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
+        }
         if ( model.openFile( *diskPath ) == false )
+        {
             _status = model.getError();
-        else
-            _writer.capture( *diskPath );
+            return;
+        }
+        inoutOpenedAsset = assetPath;
+        _writer.capture( *diskPath );
     }
 
     void CharacterEditorViewModel::openBodyData( const hashed_string& bodyShapesAsset )
     {
-        const string folder( _paths._appearanceFolder.c_str() );
-        openBodyDataFile( _bodyShapes, bodyShapesAsset.view() );
-        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "bodyprofiles.xml" ) ) );
-        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "itemvisuals.xml" ) ) );
+        const string_view folder( _paths._appearanceFolder.c_str() );
+        openBodyDataFile( _bodyShapes, bodyShapesAsset.view(), _bodyShapesOpenedAsset );
+        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "bodyprofiles.xml" ) ), _bodyProfilesOpenedAsset );
+        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "itemvisuals.xml" ) ), _visualsOpenedAsset );
     }
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
