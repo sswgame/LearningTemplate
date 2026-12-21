@@ -294,6 +294,7 @@ namespace sw::editor
         _rootBase.clear();
         _listParentFile.clear();
         _flatDoc.clear();
+        _flatTable._listKind.clear(); // 색인의 글은 `_flatDoc` 가 쥐었다
         if ( parsed.isParsed() == false )
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
@@ -348,6 +349,28 @@ namespace sw::editor
         _listParentFile.push_back( std::move( file ) );
     }
 
+    XMLNode CatalogInheritanceView::findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view kind, const string& keyAttribute, string_view id )
+    {
+        KindIndex* pIndex = nullptr;
+        for ( KindIndex& candidate : inoutTable._listKind )
+        {
+            if ( string_view{ candidate._kind } == kind )
+                pIndex = &candidate;
+        }
+        if ( pIndex == nullptr )
+        {
+            // 행마다 항목 수만큼 훑으면 행 수의 제곱이다(칸마다 · 프레임마다 · 원문을 고칠 때마다 `collectInheritedColumns`) — 종류당 한 번 색인한다.
+            inoutTable._listKind.push_back( KindIndex{ string{ kind }, {} } );
+            pIndex = &inoutTable._listKind.back();
+            for ( const XMLNode entry : root.children( pIndex->_kind.c_str() ) )
+            {
+                (void)pIndex->_mapEntry.emplace( entry.getAttributeText( keyAttribute.c_str() ), entry ); // 같은 열쇠는 앞 항목을 남긴다
+            }
+        }
+        const auto found = pIndex->_mapEntry.find( id );
+        return found != pIndex->_mapEntry.end() ? found->second : XMLNode{};
+    }
+
     const string* CatalogInheritanceView::findKeyAttribute( string_view kind ) const
     {
         const DataInheritanceSchema* pKind = _bListed == SW_TRUE ? _schema.findField( kind ) : nullptr;
@@ -380,7 +403,8 @@ namespace sw::editor
             filePart  = _rootBase;
             entryPart = row._listAttribute[*keyIndex]._value;
         }
-        XMLNode root;
+        XMLNode     root;
+        EntryTable* pTable = &_flatTable;
         if ( filePart.empty() )
         {
             root = _flatDoc.getRoot();
@@ -390,15 +414,12 @@ namespace sw::editor
             const ParentFile* pFile = VectorUtil::findIf( _listParentFile, [filePart]( const ParentFile& file )
             { return string_view( file._assetID ) == filePart; } );
             root                    = pFile != nullptr ? pFile->_doc.getRoot() : XMLNode{};
+            if ( pFile != nullptr )
+                pTable = &pFile->_table;
         }
         if ( root.isValid() == false )
             return {};
-        for ( const XMLNode entry : root.children( row._name.c_str() ) )
-        {
-            if ( entry.getAttributeText( pKey->c_str() ) == entryPart )
-                return entry;
-        }
-        return {};
+        return findIndexedEntry( root, *pTable, row._name, *pKey, entryPart );
     }
 
     XMLNode CatalogInheritanceView::findFlatEntry( const CatalogXMLElement& row ) const
@@ -407,13 +428,7 @@ namespace sw::editor
         const optional<uint32> keyIndex = pKey != nullptr ? row.findAttribute( *pKey ) : nullopt;
         if ( keyIndex.has_value() == false || _flatDoc.getRoot().isValid() == false )
             return {};
-        const string_view id = row._listAttribute[*keyIndex]._value;
-        for ( const XMLNode entry : _flatDoc.getRoot().children( row._name.c_str() ) )
-        {
-            if ( entry.getAttributeText( pKey->c_str() ) == id )
-                return entry;
-        }
-        return {};
+        return findIndexedEntry( _flatDoc.getRoot(), _flatTable, row._name, *pKey, row._listAttribute[*keyIndex]._value );
     }
 
     const DataInheritanceSchema* CatalogInheritanceView::findChildSchema( const CatalogXMLElement& row, const CatalogChildPath& path ) const

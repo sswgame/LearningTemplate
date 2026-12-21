@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
@@ -64,17 +65,32 @@ namespace sw::editor
         static XMLNode findByPath( const XMLNode& start, const CatalogChildPath& path );
 
     private:
+        /** @brief 한 문서의 한 종류 항목을 열쇠 값으로 찾는 색인입니다. 같은 열쇠가 둘이면 앞의 항목이 남습니다(옛 선형 탐색과 같다). 글은 문서가 쥔다. */
+        struct KindIndex
+        {
+            string                              _kind;
+            unordered_map<string_view, XMLNode> _mapEntry;
+        };
+        /** @brief 문서마다 종류별 색인을 처음 찾을 때 짓습니다. 문서는 `rebuild` 에서만 바뀌므로 거기서 함께 비웁니다. */
+        struct EntryTable
+        {
+            vector<KindIndex> _listKind;
+        };
         struct ParentFile
         {
-            string      _assetID;
-            XMLDocument _doc;
+            string             _assetID;
+            XMLDocument        _doc;
+            mutable EntryTable _table;
         };
 
         void addParentFile( string_view assetID );
+        /** @brief @p root 아래 @p kind 항목 가운데 열쇠 칸 @p keyAttribute 가 @p id 인 첫 항목입니다. 없으면 무효입니다. 한 행마다 항목 수만큼 훑지 않는다. */
+        static XMLNode findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view kind, const string& keyAttribute, string_view id );
 
     private:
         DataInheritanceSchema  _schema;
         XMLDocument            _flatDoc;        ///< 지금 원문을 펼친 문서
+        mutable EntryTable     _flatTable;      ///< `_flatDoc` 의 색인
         vector<ParentFile>     _listParentFile; ///< 다른 파일의 부모를 펼친 문서
         string                 _rootBase;       ///< 루트의 `_base`
         string                 _error;
