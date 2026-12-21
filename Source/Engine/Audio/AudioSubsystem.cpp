@@ -52,6 +52,17 @@ namespace sw
                 {"headphones", AudioSpeakerMode::Headphones},
             };
 
+            /**
+             * @brief 클립 에셋이 있는지입니다. 클립 캐시가 이미 받았거나 읽는 중인 경로는 있다고 보고 에셋 조회를 건너뛴다 —
+             *        소리를 낼 때마다 디스크 · 팩 조회(경로 문자열 할당 포함)를 되풀이하지 않는다. 처음 요청하는 경로와 실패한 경로만 조회해 없으면 오류로 알린다.
+             */
+            static bool hasClipAsset( const AudioEngine& engine, const AssetID& assetID )
+            {
+                const optional<AsyncLoadState> state  = engine.getClipStore().findLoadState( hashed_string( assetID.view() ) );
+                const bool                     bKnown = state.has_value() && *state != AsyncLoadState::Failed;
+                return bKnown || AssetIO::hasAsset( assetID );
+            }
+
             /** @brief 장치 백엔드 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
             static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, AudioBackendRegistrar )
         };
@@ -448,7 +459,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _bInitialized == false || path.empty() )
             return false;
-        if ( AssetIO::hasAsset( assetID ) == false )
+        if ( AudioSubsystemInternal::hasClipAsset( *_pEngine, assetID ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return false;
@@ -472,7 +483,7 @@ namespace sw
         if ( _musicPath == path && _pEngine->isPlaying( _musicPlayingID ) )
             return true;
         // 있는 곡인지 멈추기 전에 확인한다. 없는 곡을 요청했다가 재생 중이던 BGM 만 꺼지면 안 된다.
-        if ( AssetIO::hasAsset( assetID ) == false )
+        if ( AudioSubsystemInternal::hasClipAsset( *_pEngine, assetID ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
             return false;
