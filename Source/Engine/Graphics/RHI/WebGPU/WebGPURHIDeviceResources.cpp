@@ -40,6 +40,25 @@ namespace sw
                        format == WGPUTextureFormat_Depth24Plus || format == WGPUTextureFormat_Depth16Unorm;
             }
 
+            /**
+             * @brief 큐 쓰기는 크기가 4 의 배수여야 한다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리만 스택의 0 채운 4 B 로 쓴다(원본 뒤를 읽지 않는다).
+             * @details 꼬리는 @p capacity(오프셋부터 버퍼 끝까지의 바이트)를 넘지 않을 때만 쓴다. 구간 오프셋은 정렬 배수다.
+             */
+            static void writeQueueBufferPadded( WGPUQueue queue, WGPUBuffer buffer, uint64 offset, const void* pData, uint64 sizeBytes, uint64 capacity )
+            {
+                constexpr uint32 kCopyBytes = static_cast<uint32>( kCopyAlignment );
+                const uint64     bodyBytes  = sizeBytes - sizeBytes % kCopyBytes;
+                const uint32     tailBytes  = static_cast<uint32>( sizeBytes - bodyBytes );
+                if ( bodyBytes != 0 )
+                    wgpuQueueWriteBuffer( queue, buffer, offset, pData, static_cast<size_t>( bodyBytes ) );
+                if ( tailBytes != 0 && bodyBytes + kCopyBytes <= capacity )
+                {
+                    uint8 arrTail[kCopyBytes]{};
+                    Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
+                    wgpuQueueWriteBuffer( queue, buffer, offset + bodyBytes, arrTail, kCopyBytes );
+                }
+            }
+
             /** @brief 블록 압축의 물리 크기(블록 배수로 올린 밉 크기)입니다. 압축이 아니면 그대로입니다. */
             static uint32 toPhysicalExtent( uint32 extent, uint32 blockSize ) { return MathUtil::align( MathUtil::max( extent, 1u ), blockSize ); }
 
@@ -209,7 +228,10 @@ namespace sw
                         for ( const StorageTexelFormatRow& row : kArrStorageTexelFormat )
                         {
                             if ( row._name == binding._texelFormat )
+                            {
                                 outEntry.storageTexture.format = row._format;
+                                break;
+                            }
                         }
                         return outEntry.storageTexture.format != WGPUTextureFormat_Undefined;
                     }
@@ -542,12 +564,7 @@ namespace sw
             return nullptr;
         }
         if ( pData != nullptr && sizeBytes > 0 )
-        {
-            // 큐 쓰기 크기는 4 의 배수다 — 끝을 0 으로 채운 사본으로 올린다(원본 뒤를 읽지 않는다).
-            vector<uint8> padded( static_cast<size_t>( alignedSize ), 0 );
-            Memory::copy( padded.data(), pData, static_cast<size_t>( sizeBytes ) );
-            wgpuQueueWriteBuffer( _queue, buffer, 0, padded.data(), padded.size() );
-        }
+            Internal::writeQueueBufferPadded( _queue, buffer, 0, pData, sizeBytes, alignedSize );
         WebGPUBufferRecord record{};
         record._buffer      = buffer;
         record._sizeBytes   = alignedSize;
@@ -609,18 +626,7 @@ namespace sw
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 큐 쓰기 크기는 4 의 배수다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 4 B 로 쓴다(구간 오프셋은 256 배수).
-        constexpr uint32 kCopyBytes = static_cast<uint32>( WebGPURHIDeviceResourcesInternal::kCopyAlignment );
-        const uint32     writeBytes = write.getSize();
-        const uint32     bodyBytes  = writeBytes - writeBytes % kCopyBytes;
-        const uint32     tailBytes  = writeBytes - bodyBytes;
-        if ( bodyBytes != 0 )
-            wgpuQueueWriteBuffer( _queue, pRecord->_buffer, offset, pData, bodyBytes );
-        if ( tailBytes != 0 && bodyBytes + kCopyBytes <= write.getCapacity() )
-        {
-            uint8 arrTail[kCopyBytes]{};
-            Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
-            wgpuQueueWriteBuffer( _queue, pRecord->_buffer, static_cast<uint64>( offset ) + bodyBytes, arrTail, kCopyBytes );
-        }
+        WebGPURHIDeviceResourcesInternal::writeQueueBufferPadded( _queue, pRecord->_buffer, offset, pData, write.getSize(), write.getCapacity() );
     }
 
     RHISubmitResult WebGPURHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
