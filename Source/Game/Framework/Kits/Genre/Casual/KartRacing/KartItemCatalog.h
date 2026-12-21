@@ -140,8 +140,6 @@ namespace sw
 
         /** @brief 순위 구간의 테이블을 더하고 전리품 표 인덱스를 돌려줍니다. @p listEntry 는 기반 전리품 항목(아이템과 가중치)입니다. 같은 구간을 다시 적으면 오류입니다(`AlreadyExists`). */
         [[nodiscard]] expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
-        /** @brief 테이블이 기준으로 삼는 인원을 정합니다. 0 이면 순위를 늘리지 않습니다. */
-        void setReferencePlaceCount( int32 placeCount ) { _referencePlaceCount = placeCount; }
 
         /** @brief @p racerCount 명 중 @p place 등이 상자에서 받을 아이템 id 를 반환합니다. 테이블이 없거나 비어 있으면 빈 id 입니다. */
         hashed_string rollItem( int32 place, int32 racerCount, GameRandom& random ) const;

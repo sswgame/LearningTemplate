@@ -372,10 +372,7 @@ namespace sw
         /** @brief 단계입니다. `Waiting` 은 차를 더하는 때, `Warmup` 은 카운트다운(차가 서 있다), `InProgress` 는 경기 중이고 `Ended` 는 끝입니다(장르 공통 `MatchPhase`). */
         MatchPhase getPhase() const { return _phase; }
         float32    getRaceTime() const { return toSeconds( _raceStep ); }
-        KartStep   getRaceStep() const { return _raceStep; }
         float32    getCountdown() const { return _countdown.getRemaining(); }
-        /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
-        optional<float32> getBestLapTime() const { return _bestLapTime; }
         /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
         float32 toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }

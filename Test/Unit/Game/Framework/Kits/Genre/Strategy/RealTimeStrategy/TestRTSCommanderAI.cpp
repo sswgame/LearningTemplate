@@ -27,6 +27,7 @@ namespace
 {
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kPlayerField = "_player";
+    constexpr const utf8* kAttackWaveCountField = "_attackWaveCount";
 
     constexpr const utf8* kCommanderUnitXML = R"(<RTSCatalog supplyMax="200">
   <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
@@ -464,12 +465,12 @@ SW_TEST_CASE( RTSCommanderAITest, AttackWaitsForArmyAndTargetsNearestEnemy )
     const RTSUnitID firstID       = rig.spawnMarine( 12.5f );
     rig.start( "rts.attack" );
     rig.think();
-    SW_EXPECT_EQUAL( 0, rig._ai.getAttackWaveCount() );
+    SW_EXPECT_EQUAL( 0, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
     SW_EXPECT_NULL( rig.findOrder( firstID ) );
 
     const RTSUnitID secondID = rig.spawnMarine( 14.5f );
     rig.think();
-    SW_EXPECT_EQUAL( 1, rig._ai.getAttackWaveCount() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
     const RTSOrder* pOrder = rig.findOrder( secondID );
     SW_REQUIRE_NOT_NULL( pOrder );
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::AttackMove );
@@ -478,7 +479,7 @@ SW_TEST_CASE( RTSCommanderAITest, AttackWaitsForArmyAndTargetsNearestEnemy )
     SW_EXPECT_NOT_NULL( rig.findOrder( firstID ) );
 
     rig.think(); // 이제 노는 병력이 없다
-    SW_EXPECT_EQUAL( 1, rig._ai.getAttackWaveCount() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
 }
 
 /**
@@ -490,7 +491,7 @@ SW_TEST_CASE( RTSCommanderAITest, StateRoundTripKeepsTimerAndWaveCount )
     SW_REQUIRE_TRUE( rig.setUp() );
     rig.start( &Rig::taskCountThink );
     SW_REQUIRE_TRUE( RTSCommanderAITestUtil::readFixture( rig._ai, 0.4f, 3 ) );
-    SW_EXPECT_EQUAL( 3, rig._ai.getAttackWaveCount() );
+    SW_EXPECT_EQUAL( 3, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
 
     Archive written;
     rig._ai.writeState( written );
@@ -533,7 +534,7 @@ SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
     Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( rig._ai.readState( reading ) );
 
-    SW_EXPECT_EQUAL( 2, rig._ai.getAttackWaveCount() );
+    SW_EXPECT_EQUAL( 2, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
     rig.think();
     SW_EXPECT_EQUAL( 1, Rig::s_thinkCount ); // 타이머도 그대로라 바로 생각한다
 }

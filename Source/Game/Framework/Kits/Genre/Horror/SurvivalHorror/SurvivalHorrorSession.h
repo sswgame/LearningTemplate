@@ -182,15 +182,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const RegenGauge&                     getSanity() const { return _sanity; }
-        const RegenGauge&                     getBattery() const { return _battery; }
-        const vector<SurvivalHorrorClueLink>& getClueLinks() const { return _listClueLink; }
-        const hashed_string&                  getCurrentArea() const { return _currentArea; }
-        float32                               getHealth() const { return _health; }
-        bool                                  isFlashlightOn() const { return _bFlashlightOn == SW_TRUE; }
-        bool                                  isDead() const { return _health <= 0.0f; }
-        int32                                 getSaveCount() const { return _saveCount; }
-        int32                                 getWrongDeductionCount() const { return _wrongDeductionCount; }
+        const RegenGauge&    getSanity() const { return _sanity; }
+        const RegenGauge&    getBattery() const { return _battery; }
+        const hashed_string& getCurrentArea() const { return _currentArea; }
+        float32              getHealth() const { return _health; }
+        bool                 isFlashlightOn() const { return _bFlashlightOn == SW_TRUE; }
+        bool                 isDead() const { return _health <= 0.0f; }
+        int32                getSaveCount() const { return _saveCount; }
 
     private:
         SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox );

@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -33,6 +34,9 @@ namespace
 {
     constexpr float32 kPartyStep      = 0.02f;
     constexpr float32 kPartyTolerance = 1.0e-3f;
+
+    // PartyItemSpawnProgress 의 PROPERTY( Transient ) 칸 이름
+    constexpr const char* kFieldDirector = "_director";
 
     // 아이템의 효과 이름은 공통 아이템 카탈로그의 `PartyItem` 조각, 수치는 `<Stats>` 다. 스포너 XML 은 나오는 아이템만 적는다.
     constexpr const utf8* kPartyItemCatalogXML = R"(<ItemCatalog>
@@ -210,6 +214,12 @@ namespace
     /** @brief 스포너를 손으로 쓴 상태 바이트로 읽어 봅니다. */
     struct PartyArenaTestUtil
     {
+        /** @brief 스포너의 다음 아이템까지 남은 시간입니다(감독의 간격 타이머). */
+        static float32 readSpawnTimer( const PartyItemSpawnProgress& spawner )
+        {
+            return test::ReflectedFieldRead::readReference<SpawnDirector>( spawner, kFieldDirector ).getIntervalRemaining();
+        }
+
         /** @brief 놓인 아이템 목록(개수 + 위치 · 이름 · 나이 · 스폰 번호)을 손으로 씁니다. */
         static vector<uint8> writeInstances( const utf8* pItemID, float32 age, uint32 firstSpawnID, uint32 count )
         {
@@ -757,7 +767,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
     spawner.update( GameSeconds{ 0.0f } ); // 시간이 흐르지 않는다
     spawner.update( GameSeconds{ -1.0f } );
     SW_EXPECT_TRUE( spawner.getInstances().empty() );
-    SW_EXPECT_NEAR( 0.5f, spawner.getSpawnTimer(), kPartyTolerance );
+    SW_EXPECT_NEAR( 0.5f, PartyArenaTestUtil::readSpawnTimer( spawner ), kPartyTolerance );
     spawner.update( GameSeconds{ 0.5f } );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
     const PartyItemInstance& first = spawner.getInstances()[0];
@@ -851,7 +861,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     PartyItemSpawnProgress restored{ catalog, float3{}, kPartySpawnRadius, 99u };
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_NEAR( source.getSpawnTimer(), restored.getSpawnTimer(), 0.0f );
+    SW_EXPECT_NEAR( PartyArenaTestUtil::readSpawnTimer( source ), PartyArenaTestUtil::readSpawnTimer( restored ), 0.0f );
 
     source.update( GameSeconds{ 1.0f } );
     restored.update( GameSeconds{ 1.0f } );
@@ -1055,8 +1065,8 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     PartyRoundSeries series;
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" timeLimit="60" scoreLimit="5"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), series.getPlacementPoints().size() );
-    SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), series.getSettings()._listPlacementPoint.size() );
+    SW_EXPECT_EQUAL( 4, series.getSettings()._listPlacementPoint[0] );
     SW_REQUIRE_EQUAL( size_t( 2 ), series.getRounds().size() );
     SW_EXPECT_TRUE( series.getRounds()[0]._timeLimit == Duration::fromSeconds( 60 ) );
     SW_EXPECT_EQUAL( 5, series.getRounds()[0]._scoreLimit );
@@ -1068,7 +1078,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="1,x"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="7"/>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
-    SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
+    SW_EXPECT_EQUAL( 4, series.getSettings()._listPlacementPoint[0] );
     SW_EXPECT_EQUAL( size_t( 2 ), series.getRounds().size() );
 
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );

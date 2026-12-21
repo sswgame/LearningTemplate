@@ -95,8 +95,6 @@ namespace sw
         /** @brief 바닥 고철 가치의 합을 반환합니다(시신은 제외합니다). */
         int32 computeGroundValue() const;
         int32 getRoomCount() const { return _roomCount; }
-        /** @brief 만들 때 정해진 잠긴 문 수를 반환합니다. */
-        int32 getLockedDoorCount() const { return _lockedDoorCount; }
 
         /**
          * @brief 지도를 만든 위성 id 와 시드, 바닥 고철, 빌린 플래그에 둔 잠금 해제 목록, 다음 고유 번호, 방 수, 잠긴 문 수를 씁니다(모두 리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`).

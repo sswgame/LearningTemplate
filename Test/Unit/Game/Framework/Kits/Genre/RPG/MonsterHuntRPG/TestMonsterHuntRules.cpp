@@ -24,6 +24,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -102,6 +103,13 @@ namespace
 </Tree></SkillTreeCatalog>)";
 
     constexpr float32 kMonsterHuntTolerance = 1.0e-3f;
+
+    // MonsterHuntCombat · MonsterHuntInvestigation 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kAdrenalineField = "_adrenaline";
+    constexpr const utf8* kAngerField      = "_anger";
+
+    float32 readAdrenaline( const sw::MonsterHuntCombat& combat ) { return sw::test::ReflectedFieldRead::read<float32>( combat, kAdrenalineField ); }
+    float32 readAnger( const sw::MonsterHuntInvestigation& investigation ) { return sw::test::ReflectedFieldRead::read<float32>( investigation, kAngerField ); }
 
     /** @brief 카탈로그 · 인벤토리 · 연금술을 갖춘 판입니다. 재료는 넉넉합니다. */
     struct MonsterHuntAlchemyTest
@@ -676,17 +684,17 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, AdrenalinePointsAccumulateAndClamp )
         _combat->registerHitLanded();
     }
     SW_EXPECT_EQUAL( 1, _combat->consumeAdrenalinePoints() );
-    SW_EXPECT_NEAR( 0.5f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.5f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 0, _combat->consumeAdrenalinePoints() );
 
     _combat->registerHitTaken();
-    SW_EXPECT_NEAR( 0.0f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 50; ++hit )
     {
         _combat->registerHitLanded();
     }
-    SW_EXPECT_NEAR( 3.0f, _combat->getAdrenaline(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 3.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 3, _combat->getAdrenalinePoints() );
 }
 
@@ -904,7 +912,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleCountersUpToLimit )
 
     SW_EXPECT_EQUAL( sw::MonsterHuntHaggleResult::Countered, haggle.propose( 151 ) ); // 한도(150)를 1 넘는다
     SW_EXPECT_EQUAL( 125, haggle.getOffer() );
-    SW_EXPECT_NEAR( 0.11f, haggle.getAnger(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.11f, readAnger( haggle ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 0, haggle.getFinalReward() );
     SW_EXPECT_FALSE( haggle.isClosed() );
 
@@ -992,7 +1000,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, HaggleReadStateChecksRange )
     sw::Archive            reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 125, restored.getOffer() );
-    SW_EXPECT_NEAR( haggle.getAnger(), restored.getAnger(), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( readAnger( haggle ), readAnger( restored ), kMonsterHuntTolerance );
 
     SW_EXPECT_FALSE( readFixtureHaggle( restored, "griffin", 0.0f, -1, 0, 0 ) );
     SW_EXPECT_FALSE( readFixtureHaggle( restored, "griffin", 0.0f, 100, -1, 1 ) );

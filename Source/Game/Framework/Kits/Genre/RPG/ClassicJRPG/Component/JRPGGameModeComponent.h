@@ -139,8 +139,6 @@ namespace sw
         int32 getTimingStep() const;
         /** @brief 누를 때까지의 비율입니다(1 이면 지금 누른다). */
         float32 computeTimingRatio() const;
-        /** @brief 이 판에서 맞힌 타이밍 공격 · 방어 수입니다. */
-        int32 getTimedCount() const { return _timedCount; }
         /** @brief 맨 앞 멤버의 공격력(힘 + 장비)입니다. 열린 판에서만 부른다. */
         int32 getLeaderAttack() const { return getParty().computeAttack( 0 ); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */

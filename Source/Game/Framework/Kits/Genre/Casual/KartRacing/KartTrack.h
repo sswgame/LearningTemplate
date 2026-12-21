@@ -271,7 +271,6 @@ namespace sw
         const KartTrackGate&         getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
         const vector<KartTrackGate>& getGates() const { return _listGate; }
         const vector<float3>&        getItemBoxPositions() const { return _listItemBoxPosition; }
-        const vector<KartBoostPad>&  getBoostPads() const { return _listBoostPad; }
         /** @brief 중심선입니다. 길 모습은 호 길이 표(`SplinePath::getTablePoints`)의 꺾은선을 그린다. */
         const SplinePath&   getSpline() const { return _spline; }
         const KartTrackDef& getDef() const { return _def; }

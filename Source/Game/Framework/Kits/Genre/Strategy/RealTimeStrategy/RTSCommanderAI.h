@@ -116,7 +116,6 @@ namespace sw
         void notify( const RTSEvent& event );
 
         const utf8*       getActiveTaskName() const { return _runner.getActiveLeafName(); }
-        int32             getAttackWaveCount() const { return _attackWaveCount; }
         const Blackboard& getBlackboard() const { return _blackboard; }
         /** @brief 행동 트리 실행기입니다(행동 트리 창의 활성 노드 표시가 읽는다). */
         const BehaviorTreeRunner& getRunner() const { return _runner; }

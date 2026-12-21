@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <utility>
 
@@ -74,6 +75,23 @@ namespace
   <Link from="hall" to="cellar" requires="redOpen"/></AreaGraph>)";
 
     constexpr float32 kHorrorTolerance = 1.0e-3f;
+
+    // SurvivalHorrorSession · SurvivalHorrorEncounter 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kClueLinkListField          = "_listClueLink";
+    constexpr const utf8* kWrongDeductionCountField   = "_wrongDeductionCount";
+    constexpr const utf8* kMonsterToughnessField      = "_monsterToughness";
+    constexpr const utf8* kInvestigatorListField      = "_listInvestigator";
+
+    const vector<SurvivalHorrorClueLink>& readClueLinks( const SurvivalHorrorSession& session )
+    {
+        return test::ReflectedFieldRead::readReference<vector<SurvivalHorrorClueLink>>( session, kClueLinkListField );
+    }
+    int32 readWrongDeductionCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kWrongDeductionCountField ); }
+    int32 readMonsterToughness( const SurvivalHorrorEncounter& encounter ) { return test::ReflectedFieldRead::read<int32>( encounter, kMonsterToughnessField ); }
+    const vector<SurvivalHorrorInvestigator>& readInvestigators( const SurvivalHorrorEncounter& encounter )
+    {
+        return test::ReflectedFieldRead::readReference<vector<SurvivalHorrorInvestigator>>( encounter, kInvestigatorListField );
+    }
 
     /** @brief 세션의 상태 바이트를 손으로 씁니다. 게이지는 지금 세션의 것을 그대로 싣습니다. 기본값은 정상 상태입니다. */
     struct SurvivalFixtureSession
@@ -974,10 +992,10 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ClueBoardLinks )
     SW_EXPECT_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_FALSE( _session->linkClues( "gloves", "knife" ) );
     SW_EXPECT_TRUE( _session->isLinked( "gloves", "knife" ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, _session->getClueLinks().size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readClueLinks( *_session ).size() );
     SW_EXPECT_TRUE( _session->unlinkClues( "gloves", "knife" ) );
     SW_EXPECT_FALSE( _session->unlinkClues( "gloves", "knife" ) );
-    SW_EXPECT_TRUE( _session->getClueLinks().empty() );
+    SW_EXPECT_TRUE( readClueLinks( *_session ).empty() );
 }
 
 /**
@@ -992,12 +1010,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
     SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Wrong ); // 찍어서 맞히기를 막는다
     SW_EXPECT_NEAR( 85.0f, _session->getSanity().getValue(), kHorrorTolerance );
-    SW_EXPECT_EQUAL( 1, _session->getWrongDeductionCount() );
+    SW_EXPECT_EQUAL( 1, readWrongDeductionCount( *_session ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionFailed ) );
 
     SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_TRUE( _session->getClueLinks().empty() ); // 틀리면 지운다
+    SW_EXPECT_TRUE( readClueLinks( *_session ).empty() ); // 틀리면 지운다
 
     SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Solved );
@@ -1016,7 +1034,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WrongDeductionCanKeepLinks )
     SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
     SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_EQUAL( size_t{ 1 }, _session->getClueLinks().size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readClueLinks( *_session ).size() );
 }
 
 // ── 세션 왕복 ─────────────────────────────────────────────────────────
@@ -1278,17 +1296,17 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterVictory )
     SW_EXPECT_EQUAL( 1, first._combatantID );
     SW_EXPECT_EQUAL( 2, first._horrorSuccesses );
     SW_EXPECT_EQUAL( 2, first._combatSuccesses );
-    SW_EXPECT_EQUAL( 1, encounter.getMonsterToughness() );
+    SW_EXPECT_EQUAL( 1, readMonsterToughness( encounter ) );
 
     const SurvivalHorrorTurnResult second = encounter.playNextTurn();
     SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterCombatantID, second._combatantID );
     SW_EXPECT_EQUAL( 1, second._targetID );
     SW_EXPECT_EQUAL( 1, second._healthLoss );
-    SW_EXPECT_EQUAL( 4, encounter.getInvestigators().front()._health );
+    SW_EXPECT_EQUAL( 4, readInvestigators( encounter ).front()._health );
 
     (void)encounter.playNextTurn();
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Win );
-    SW_EXPECT_EQUAL( 0, encounter.getMonsterToughness() );
+    SW_EXPECT_EQUAL( 0, readMonsterToughness( encounter ) );
     SW_EXPECT_EQUAL( 3, encounter.getTurnCount() );
 
     SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._combatantID );
@@ -1320,7 +1338,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterMonsterTargetsWeakestUntilDefeat )
         ++turnGuard;
     }
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
-    for ( const SurvivalHorrorInvestigator& investigator : encounter.getInvestigators() )
+    for ( const SurvivalHorrorInvestigator& investigator : readInvestigators( encounter ) )
     {
         SW_EXPECT_EQUAL( SW_TRUE, investigator._bDefeated );
         SW_EXPECT_EQUAL( 0, investigator._health );
@@ -1343,7 +1361,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterHorrorBreaksInvestigator )
     SW_EXPECT_EQUAL( 0, result._horrorSuccesses );
     SW_EXPECT_EQUAL( 1, result._sanityLoss );
     SW_EXPECT_EQUAL( 0, result._combatSuccesses );
-    SW_EXPECT_EQUAL( 3, encounter.getMonsterToughness() );
+    SW_EXPECT_EQUAL( 3, readMonsterToughness( encounter ) );
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
 }
 
@@ -1355,7 +1373,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStartsWithBrokenInvestigators )
     SurvivalHorrorEncounter encounter;
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { makeInvestigator( 1, 0 ) }, 7u ) );
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Lose );
-    SW_EXPECT_EQUAL( SW_TRUE, encounter.getInvestigators().front()._bDefeated );
+    SW_EXPECT_EQUAL( SW_TRUE, readInvestigators( encounter ).front()._bDefeated );
     SW_EXPECT_EQUAL( -1, encounter.playNextTurn()._combatantID );
 
     SW_REQUIRE_TRUE( encounter.initialize( _monster, {}, 7u ) );

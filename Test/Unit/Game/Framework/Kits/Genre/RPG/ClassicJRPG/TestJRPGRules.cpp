@@ -18,6 +18,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <algorithm>
 #include <iterator>
@@ -29,6 +30,11 @@ SW_TEST_FILE_BEGIN( TestJRPGRules )
 
 namespace
 {
+    // JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kComboPointsField = "_comboPoints";
+
+    int32 readComboPoints( const sw::JRPGBattle& battle ) { return sw::test::ReflectedFieldRead::read<int32>( battle, kComboPointsField ); }
+
     constexpr const utf8* kJRPGXML = R"(<JRPGCatalog>
   <ExperienceCurve base="100" exponent="0" maxLevel="30"/>
   <Class id="hero" name="Hero" hp="100" mp="10" str="40" agi="50" vit="20" intellect="10" luck="5" attackType="Sword">
@@ -247,7 +253,7 @@ SW_TEST_CASE_F( JRPGRulesTest, AttackRetargetsAndUsesWeakness )
     SW_EXPECT_EQUAL( 1, _battle.getRound() );
     const int32 dealt = 1000 - _battle.getEnemies()[0]._hp;
     SW_EXPECT_TRUE( 17 <= dealt && dealt <= 22 );
-    SW_EXPECT_EQUAL( 1, _battle.getComboPoints() );
+    SW_EXPECT_EQUAL( 1, readComboPoints( _battle ) );
 
     SW_REQUIRE_TRUE( startBattle( "brittle" ) );
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
@@ -303,7 +309,7 @@ SW_TEST_CASE_F( JRPGRulesTest, TimedHitAddsAStrike )
     SW_REQUIRE_EQUAL( 2u, listDamage.size() );
     SW_EXPECT_EQUAL( listDamage[0] / 2, listDamage[1] );
     SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::TimedHit ) );
-    SW_EXPECT_EQUAL( 3, _battle.getComboPoints() );
+    SW_EXPECT_EQUAL( 3, readComboPoints( _battle ) );
 }
 
 /**
@@ -449,10 +455,10 @@ SW_TEST_CASE_F( JRPGRulesTest, ComboUsesPointsAndParticipants )
     SW_EXPECT_FALSE( _battle.setCommand( 1, sw::JRPGCommand::makeCombo( "eclipse", 0 ) ) ); // 포인트가 없다
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 3, _battle.getComboPoints() );
+    SW_EXPECT_EQUAL( 3, readComboPoints( _battle ) );
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 4, _battle.getComboPoints() ); // 상한
+    SW_EXPECT_EQUAL( 4, readComboPoints( _battle ) ); // 상한
 
     _party.getMember( 1 )._hp = 0;
     SW_EXPECT_FALSE( _battle.setCommand( 0, sw::JRPGCommand::makeCombo( "eclipse", 0 ) ) ); // 참여 멤버가 쓰러졌다
@@ -468,7 +474,7 @@ SW_TEST_CASE_F( JRPGRulesTest, ComboUsesPointsAndParticipants )
     SW_REQUIRE_EQUAL( 1u, listDamage.size() );                    // hero 의 공격은 합동기에 쓰였다
     SW_EXPECT_TRUE( 55 <= listDamage[0] && listDamage[0] <= 68 ); // 40 + (40 + 4) / 2 = 62 × 0.9..1.1
     SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::ComboUsed ) );
-    SW_EXPECT_EQUAL( 1, _battle.getComboPoints() );
+    SW_EXPECT_EQUAL( 1, readComboPoints( _battle ) );
 }
 
 /**

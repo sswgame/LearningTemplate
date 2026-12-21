@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -63,6 +64,9 @@ namespace
 </ScavengerCatalog>)";
 
     constexpr float32 kScavengerTolerance = 1.0e-3f;
+
+    // ScavengerFacility 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kLockedDoorCountField = "_lockedDoorCount";
 
     /** @brief 손으로 짠 상태 바이트의 조각입니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다(머리 · 본문은 `StateBytesTestUtil`). */
     struct ScavengerStateBytes
@@ -476,7 +480,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LayoutIsConnectedAndDeterministic )
     SW_REQUIRE_TRUE( _facility.createLayout( *pMoon, 7u, 1.0f ) );
 
     SW_EXPECT_EQUAL( 3, _facility.getRoomCount() );
-    SW_EXPECT_EQUAL( 0, _facility.getLockedDoorCount() );
+    SW_EXPECT_EQUAL( 0, sw::test::ReflectedFieldRead::read<int32>( _facility, kLockedDoorCountField ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "ship", "outside" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "outside", "entrance" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "entrance", "room1" ) ); // 첫 방의 부모는 정문뿐이다
@@ -552,7 +556,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     flags.setFlag( sw::test::declareTestFlag( "story.beat" ) );
     sw::ScavengerFacility facility{ locked, flags };
     SW_REQUIRE_TRUE( facility.createLayout( *locked.findMoon( "rust" ), 7u, 1.0f ) );
-    SW_EXPECT_EQUAL( 2, facility.getLockedDoorCount() );
+    SW_EXPECT_EQUAL( 2, sw::test::ReflectedFieldRead::read<int32>( facility, kLockedDoorCountField ) );
 
     SW_EXPECT_FALSE( facility.canTraverse( "entrance", "room1" ) );
     SW_EXPECT_FALSE( facility.unlockDoor( "entrance" ) ); // 잠기지 않았다

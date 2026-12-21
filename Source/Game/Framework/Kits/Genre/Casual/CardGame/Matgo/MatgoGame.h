@@ -301,10 +301,8 @@ namespace sw
         const CardPile&    getFloor() const { return _floor; }
         const CardPile&    getDrawPile() const { return _drawPile; }
         HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
-        /** @brief 끝난 판에서 사람마다 받은 점수(+)와 낸 점수(-)를 반환합니다. */
-        const vector<int32>& getSettlement() const { return _listSettlement; }
-        const MatgoRules&    getSettings() const { return _settings; }
-        void                 pollEvents( vector<MatgoEvent>& outListEvent );
+        const MatgoRules&  getSettings() const { return _settings; }
+        void               pollEvents( vector<MatgoEvent>& outListEvent );
 
     private:
         void resolveCard( int32 player, const Card& card, uint16 targetID );

@@ -234,7 +234,6 @@ namespace sw
         PokerStreet      getStreet() const { return _street; }
         int32            getCurrentSeat() const { return _currentSeat; }
         int32            getButton() const { return _button; }
-        int32            getCurrentBet() const { return _currentBet; }
         /** @brief 지금 레이즈하려면 최소한 이만큼(레이즈 투)을 걸어야 합니다. */
         int32 getMinRaiseTo() const { return _currentBet + _lastRaiseSize; }
         /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */

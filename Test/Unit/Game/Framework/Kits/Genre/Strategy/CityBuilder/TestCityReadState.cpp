@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -701,8 +702,8 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     SW_EXPECT_EQUAL( 2, static_cast<int32>( restored.findTile( 4, 4 )->_terrain ) );
     const sw::CityBuilding* pHouse = restored.findBuildingAt( 0, 1 );
     SW_REQUIRE_TRUE( pHouse != nullptr );
-    SW_EXPECT_TRUE( restored.isHouseServed( *pHouse, *moved.findServiceIndex( sw::hashed_string( "Shade" ) ) ) );
-    SW_EXPECT_FALSE( restored.isHouseServed( *pHouse, *moved.findServiceIndex( sw::hashed_string( "Water" ) ) ) );
+    SW_EXPECT_TRUE( restored.isHouseServed( *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Shade" ) ) ) );
+    SW_EXPECT_FALSE( restored.isHouseServed( *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Water" ) ) ) );
 
     sw::CityCatalog withoutDirt;
     SW_REQUIRE_TRUE( withoutDirt.loadFromDetachedText( Util::makeXML( R"(

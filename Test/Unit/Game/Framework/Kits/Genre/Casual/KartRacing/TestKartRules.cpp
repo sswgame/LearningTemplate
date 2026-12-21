@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -51,6 +52,10 @@ namespace
 </ProjectileCatalog>)";
 
     constexpr float32 kKartTolerance = 1.0e-3f;
+
+    // KartRace 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const char* kFieldRaceStep    = "_raceStep";
+    constexpr const char* kFieldBestLapTime = "_bestLapTime";
 
     /** @brief 트랙과 고스트 도우미입니다. */
     struct KartTestUtil
@@ -200,6 +205,9 @@ namespace
         }
 
         const sw::KartRacer& racer( int32 index ) const { return *_race.findRacer( index ); }
+
+        /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
+        const sw::optional<float32>& raceBestLapTime() const { return sw::test::ReflectedFieldRead::readReference<sw::optional<float32>>( _race, kFieldBestLapTime ); }
 
         /** @brief 거리 @p distance 의 문을 지나게 합니다. 문 앞(뒤로 지나면 문 뒤)에 세우고 페달을 밟아 0.5 m 넘어갈 때까지 달립니다. */
         bool drive( int32 index, float32 distance, bool bForward )
@@ -624,7 +632,8 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
     SW_REQUIRE_TRUE( track.initialize( *pDef ) );
     SW_EXPECT_EQUAL( 2, track.getCheckpointCount() );
     SW_EXPECT_EQUAL( size_t( 1 ), track.getItemBoxPositions().size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), track.getBoostPads().size() );
+    SW_EXPECT_EQUAL( 0, track.findBoostPadAt( track.sample( track.getLength() * 0.2f )._position ).value_or( -1 ) ); // 부스트 패드가 거리로 바뀌어 하나 선다
+    SW_EXPECT_FALSE( track.findBoostPadAt( track.sample( track.getLength() * 0.7f )._position ).has_value() );
     SW_EXPECT_NEAR( track.getLength() * 0.25f, track.getGate( 1 )._distance, 0.01f );
 }
 
@@ -652,11 +661,17 @@ SW_TEST_CASE( KartItemsTest, RankTableSelection )
     SW_EXPECT_EQUAL( 5, catalog.findRankTable( 99, 0 )->_fromPlace ); // 가장 가까운 표
     SW_EXPECT_EQUAL( 1, catalog.findRankTable( -3, 0 )->_fromPlace );
 
-    catalog.setReferencePlaceCount( 8 );
-    SW_EXPECT_EQUAL( 1, catalog.findRankTable( 1, 4 )->_fromPlace );
-    SW_EXPECT_EQUAL( 5, catalog.findRankTable( 4, 4 )->_fromPlace ); // 넷 중 꼴찌 = 여덟 중 꼴찌
-    SW_EXPECT_EQUAL( 1, catalog.findRankTable( 2, 4 )->_fromPlace ); // 1 + round( 1/3 × 7 ) = 3
-    SW_EXPECT_EQUAL( 1, catalog.findRankTable( 1, 1 )->_fromPlace ); // 혼자면 늘리지 않는다
+    // 기준 인원은 루트 속성 `places` 로만 정한다.
+    sw::KartItemCatalog scaled;
+    SW_REQUIRE_TRUE( scaled.loadFromDetachedText( R"(<KartItemCatalog places="8">
+  <RankTable from="1" to="4"><Entry item="banana"/></RankTable>
+  <RankTable from="5" to="8"><Entry item="red"/></RankTable>
+</KartItemCatalog>)",
+                                                  "KartTest" ) );
+    SW_EXPECT_EQUAL( 1, scaled.findRankTable( 1, 4 )->_fromPlace );
+    SW_EXPECT_EQUAL( 5, scaled.findRankTable( 4, 4 )->_fromPlace ); // 넷 중 꼴찌 = 여덟 중 꼴찌
+    SW_EXPECT_EQUAL( 1, scaled.findRankTable( 2, 4 )->_fromPlace ); // 1 + round( 1/3 × 7 ) = 3
+    SW_EXPECT_EQUAL( 1, scaled.findRankTable( 1, 1 )->_fromPlace ); // 혼자면 늘리지 않는다
 }
 
 /**
@@ -1058,7 +1073,7 @@ SW_TEST_CASE_F( KartRaceTest, LapsRequireEveryCheckpointInOrder )
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::FinalLap ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
     SW_EXPECT_TRUE( racer( 0 )._bestLapTime.has_value() );
-    SW_EXPECT_TRUE( _race.getBestLapTime().has_value() );
+    SW_EXPECT_TRUE( raceBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( driveGate( 0, 1, true ) );
     SW_REQUIRE_TRUE( driveGate( 0, 2, true ) );
@@ -1082,20 +1097,20 @@ SW_TEST_CASE_F( KartRaceTest, RevokedLapLeavesNoBestTime )
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) );
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) );
     SW_REQUIRE_EQUAL( 2, racer( 0 )._lap );
-    SW_EXPECT_TRUE( _race.getBestLapTime().has_value() );
+    SW_EXPECT_TRUE( raceBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_EXPECT_EQUAL( 1, racer( 0 )._lap );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::LapRevoked ) );
     SW_EXPECT_TRUE( racer( 0 )._listLapStepCount.empty() );
     SW_EXPECT_FALSE( racer( 0 )._bestLapTime.has_value() );
-    SW_EXPECT_FALSE( _race.getBestLapTime().has_value() );
+    SW_EXPECT_FALSE( raceBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) ); // 다시 넘으면 그 바퀴의 시작부터 잰다
     SW_EXPECT_EQUAL( 2, racer( 0 )._lap );
     SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
-    SW_REQUIRE_TRUE( _race.getBestLapTime().has_value() );
-    SW_EXPECT_NEAR( _race.toSeconds( racer( 0 )._listLapStepCount[0] ), *_race.getBestLapTime(), kKartTolerance );
+    SW_REQUIRE_TRUE( raceBestLapTime().has_value() );
+    SW_EXPECT_NEAR( _race.toSeconds( racer( 0 )._listLapStepCount[0] ), *raceBestLapTime(), kKartTolerance );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) ); // 1 바퀴를 지우고 출발선 전으로
@@ -1718,7 +1733,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
         return _race.readState( reading );
     };
     const float32 raceTime  = _race.getRaceTime();
-    const uint64  raceTicks = _race.getRaceStep().getTicks();
+    const uint64  raceTicks = sw::test::ReflectedFieldRead::readReference<sw::KartStep>( _race, kFieldRaceStep ).getTicks();
     const float32 nan       = std::numeric_limits<float32>::quiet_NaN();
     const float32 goodLap   = 1.0f;
     const float32 negative  = -1.0f;
