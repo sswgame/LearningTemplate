@@ -137,9 +137,7 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         dispatchInput( manager, director );
-        _markers.begin();
-        drawGame( manager, director );
-        _markers.end( manager );
+        drawFrame( _markers, manager, &ScavengerAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }
@@ -174,8 +172,8 @@ namespace sw
     {
         const ScavengerExpedition& expedition = director.getExpedition();
         const ScavengerFacility&   facility   = expedition.getFacility();
-        const hashed_string&       ship       = ScavengerExpedition::getShipAreaID();
-        const hashed_string&       outside    = ScavengerExpedition::getOutsideAreaID();
+        const hashed_string&       ship       = ScavengerFacility::getShipAreaID();
+        const hashed_string&       outside    = ScavengerFacility::getOutsideAreaID();
         if ( expedition.getPhase() == ScavengerPhase::Landed )
         {
             for ( const AreaDef& area : facility.getGraph().getAreas() )
