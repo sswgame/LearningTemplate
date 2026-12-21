@@ -3,6 +3,7 @@
 #include "Dev/Tools/Diagnostics/TestCaseStateSnapshot.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
@@ -138,11 +139,17 @@ namespace sw
         vector<string> listText;
         listName.reserve( _listVariable.size() );
         listText.reserve( _listVariable.size() );
+        unordered_map<string, size_t> mapPreviousIndex; // 이름마다 찾기를 선형으로 하면 변수 수의 제곱이다
+        mapPreviousIndex.reserve( _listVariableName.size() );
+        for ( size_t index = 0; index < _listVariableName.size(); ++index )
+        {
+            mapPreviousIndex.emplace( _listVariableName[index], index );
+        }
         for ( const GlobalVariableInfo* pInfo : _listVariable )
         {
             listName.push_back( pInfo->_name );
-            const optional<size_t> previous = VectorUtil::findIndex( _listVariableName, pInfo->_name );
-            listText.push_back( previous.has_value() ? _listVariableText[*previous] : pInfo->getValueAsString() );
+            const auto previous = mapPreviousIndex.find( pInfo->_name );
+            listText.push_back( previous != mapPreviousIndex.end() ? _listVariableText[previous->second] : pInfo->getValueAsString() );
         }
         _listVariableName = std::move( listName );
         _listVariableText = std::move( listText );

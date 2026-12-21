@@ -70,45 +70,38 @@ namespace sw
             }
 
             /**
-             * @brief 남은 시간을 흘려 끝난 것을 뺍니다. 지속 시간 0 인 것은 한 번 보인 뒤 빠집니다.
-             * @details 델타가 0 이면(일시정지) 아무것도 빼지 않습니다 — 멈춘 화면에서 마지막 프레임의 디버그 도형을 그대로 본다(다시 넣은 카테고리는 `dropRefreshedOneFrameItems` 가 앞서 뺐다).
+             * @brief 도형 한 종류의 프레임을 맺습니다. 멈춘 프레임이면 다시 넣은 한 프레임짜리를 바꿔 끼고, 켜진 카테고리만 보이는 목록에 담고, 시간을 흘려 끝난 것을 빼고 남은 수를 적습니다.
+             * @details 선 · 구 · 글자가 같은 차례를 따른다. 지속 시간 0 인 것도 한 번 보이므로 끝난 스텝이 아니라 끝난 상태를 본다. 델타가 0 이면(일시정지) 아무것도 빼지 않아
+             *          멈춘 화면에서 마지막 프레임의 도형을 그대로 본다. 보이는 목록은 그리는 쪽이 잠금 없이 읽는 사본이라 남는 것은 복사하되, 이번에 빠지는 것(글자 포함)은 옮긴다.
+             *          @p setDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
              */
             template <typename T>
-            static void age( vector<T>& inoutList, GameSeconds deltaTime )
+            static void endKindFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& setDisabled )
             {
-                if ( deltaTime <= GameSeconds{} )
-                    return;
+                const bool bPaused = deltaTime <= GameSeconds{};
+                if ( bPaused )
+                    dropRefreshedOneFrameItems( inoutList, inoutCarriedCount );
+                outListVisible.clear();
+                outListVisible.reserve( inoutList.size() );
                 size_t keepCount = 0;
                 for ( size_t index = 0; index < inoutList.size(); ++index )
                 {
                     T& item = inoutList[index];
-                    (void)item._lifetime.update( deltaTime ); // 지속 시간 0 인 것도 빼야 하므로 끝난 스텝이 아니라 끝난 상태를 본다
-                    if ( item._lifetime.isActive() == false )
+                    if ( bPaused == false )
+                        (void)item._lifetime.update( deltaTime );
+                    const bool bAlive   = bPaused || item._lifetime.isActive();
+                    const bool bVisible = setDisabled.find( item._category ) == setDisabled.end();
+                    if ( bVisible && bAlive )
+                        outListVisible.push_back( item );
+                    else if ( bVisible )
+                        outListVisible.push_back( std::move( item ) );
+                    if ( bAlive == false )
                         continue;
                     if ( keepCount != index )
                         inoutList[keepCount] = std::move( item );
                     ++keepCount;
                 }
                 inoutList.resize( keepCount );
-            }
-
-            /**
-             * @brief 도형 한 종류의 프레임을 맺습니다. 멈춘 프레임이면 다시 넣은 한 프레임짜리를 바꿔 끼고, 켜진 카테고리만 보이는 목록에 담고, 시간을 흘린 뒤 남은 수를 적습니다.
-             * @details 선 · 구 · 글자가 같은 차례를 따른다. 보이는 목록은 남은 시간을 흘리기 전에 담아야 지속 시간 0 인 것이 한 번 보인다.
-             *          @p setDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
-             */
-            template <typename T>
-            static void endKindFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& setDisabled )
-            {
-                if ( deltaTime <= GameSeconds{} )
-                    dropRefreshedOneFrameItems( inoutList, inoutCarriedCount );
-                outListVisible.clear();
-                for ( const T& item : inoutList )
-                {
-                    if ( setDisabled.find( item._category ) == setDisabled.end() )
-                        outListVisible.push_back( item );
-                }
-                age( inoutList, deltaTime );
                 inoutCarriedCount = inoutList.size();
             }
 
