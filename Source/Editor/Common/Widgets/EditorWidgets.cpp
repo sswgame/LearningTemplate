@@ -843,17 +843,33 @@ namespace sw::editor
         return bChanged;
     }
 
-    EditorMenuScope EditorWidgets::beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags )
+    EditorMenuScope EditorWidgets::beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags, const Color* pTextColor )
     {
+        // 글 색은 콤보 칸에만 입힌다. 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
+        EditorStyleScope::Pushed textColor{};
+        if ( pTextColor != nullptr )
+        {
+            textColor = EditorStyleScope::pushDetached( {
+                EditorStyleColor{ ImGuiCol_Text, *pTextColor }
+            } );
+        }
+        bool bOpen = false;
         // 숨은 id 는 그대로 쓴다(앞에 "##" 를 또 붙이면 id 가 바뀐다).
         if ( pLabel[0] == '#' && pLabel[1] == '#' )
-            return EditorMenuScope{ ImGui::BeginCombo( pLabel, pPreview, static_cast<ImGuiComboFlags>( flags ) ), EditorMenuScope::Kind::Combo };
-        EditorWidgetsInternal::drawLeadingLabel( pLabel );
-        // 보이는 이름표를 감춘 같은 id: "##" 를 앞에 붙인다. `###` 가 있으면 ImGui 가 그 뒤만 해시하므로 언어를 바꿔도 id 가 같다.
-        StringBuilder<constant::buffer::kMax128> hiddenLabel; // 이름표가 곧 id 라 자르지 않는다
-        hiddenLabel.append( "##" );
-        hiddenLabel.append( pLabel );
-        return EditorMenuScope{ ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) ), EditorMenuScope::Kind::Combo };
+        {
+            bOpen = ImGui::BeginCombo( pLabel, pPreview, static_cast<ImGuiComboFlags>( flags ) );
+        }
+        else
+        {
+            EditorWidgetsInternal::drawLeadingLabel( pLabel );
+            // 보이는 이름표를 감춘 같은 id: "##" 를 앞에 붙인다. `###` 가 있으면 ImGui 가 그 뒤만 해시하므로 언어를 바꿔도 id 가 같다.
+            StringBuilder<constant::buffer::kMax128> hiddenLabel; // 이름표가 곧 id 라 자르지 않는다
+            hiddenLabel.append( "##" );
+            hiddenLabel.append( pLabel );
+            bOpen = ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) );
+        }
+        EditorStyleScope::popDetached( textColor );
+        return EditorMenuScope{ bOpen, EditorMenuScope::Kind::Combo };
     }
 
     EditorTableScope::EditorTableScope( EditorTableScope&& other ) noexcept
