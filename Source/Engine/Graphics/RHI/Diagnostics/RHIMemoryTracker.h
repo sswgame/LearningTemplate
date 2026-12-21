@@ -272,6 +272,8 @@ namespace sw
             string         _label{};
         };
 
+        /** @brief 항목 하나를 한 번의 잠금으로 올립니다(`recordAllocation` · `recordTexture` 의 몸통). 모양 @p shape 는 텍스처만 채운다. */
+        void recordEntry( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes, const RHITextureInfo& shape );
         /** @brief 추적기에서 항목 하나를 뺍니다. `_mutex` 를 잡고 부릅니다. */
         void subtractLocked( const LiveEntry& entry ) SW_REQUIRES_LOCK( _mutex );
 
