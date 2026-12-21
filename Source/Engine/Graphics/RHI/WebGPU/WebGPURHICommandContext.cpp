@@ -348,17 +348,18 @@ namespace sw
         _pDevice->assumeRenderThreadRole();
         // 그룹은 슬롯 전부로 짓는다. 걸지 않은 칸은 아래에서 빈 자원이다. 앞 그리기 뒤로 슬롯 비트 · 번호 표 · 자원 파괴가 없었으면 t · s · u 항목은 메모의 것이다
         // (언리얼 RHI state cache 처럼 바뀐 것만 다시 푼다). 시리얼은 항목을 풀기 전에 읽는다 — 그 사이 등록이 끼면 다음 그리기가 다시 푼다.
-        RHIShaderSlots&            slots           = _bindings.getSlots( point );
-        RHIRootConstants&          constants       = _bindings.getRootConstants( point );
-        WebGPURootSlice&           rootSlice       = _state._arrRootSlice[static_cast<uint32>( point )];
-        const RHIDrawDiagnostics&  diagnostics     = _pDevice->getDrawDiagnostics();
-        WebGPUBindGroupCache&      cache           = _pDevice->_bindGroupCache;
-        WebGPUBindGroupMemo&       memo            = _state._arrGroupMemo[static_cast<uint32>( point )];
-        const uint64               bindlessSerial  = _pDevice->findBindlessChangeSerial();
-        const bool                 bSlotsChanged   = slots.consumeDirty();
-        const bool                 bMemoUsable     = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout;
-        const bool                 bReuseResources = bMemoUsable && bSlotsChanged == false && memo._bindlessSerial == bindlessSerial;
-        vector<WGPUBindGroupEntry> listEntry;
+        RHIShaderSlots&             slots           = _bindings.getSlots( point );
+        RHIRootConstants&           constants       = _bindings.getRootConstants( point );
+        WebGPURootSlice&            rootSlice       = _state._arrRootSlice[static_cast<uint32>( point )];
+        const RHIDrawDiagnostics&   diagnostics     = _pDevice->getDrawDiagnostics();
+        WebGPUBindGroupCache&       cache           = _pDevice->_bindGroupCache;
+        WebGPUBindGroupMemo&        memo            = _state._arrGroupMemo[static_cast<uint32>( point )];
+        const uint64                bindlessSerial  = _pDevice->findBindlessChangeSerial();
+        const bool                  bSlotsChanged   = slots.consumeDirty();
+        const bool                  bMemoUsable     = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout;
+        const bool                  bReuseResources = bMemoUsable && bSlotsChanged == false && memo._bindlessSerial == bindlessSerial;
+        vector<WGPUBindGroupEntry>& listEntry       = _state._listScratchEntry;
+        listEntry.clear();
         listEntry.reserve( pipeline._listBinding.size() );
         for ( size_t bindingIndex = 0; bindingIndex < pipeline._listBinding.size(); ++bindingIndex )
         {
