@@ -300,7 +300,7 @@ namespace sw
                         {
                             SW_LOG_ERROR_ID( "PackCooker.RedirectTableExcluded", "Pack cook: the redirect table '%#' is excluded by the pack rules - replaced GUIDs would not resolve at runtime (keep it in the pack)",
                                              assetID );
-                            _bFailed = true;
+                            _bFailed = SW_TRUE;
                             continue;
                         }
                         _setIncluded.insert( assetID );
@@ -331,7 +331,7 @@ namespace sw
                                 if ( file._bRequiredInEnginePack && bEngine )
                                 {
                                     SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack manifest does not list its '%#' table - a shipped build stops at startup", file._pKind );
-                                    _bFailed = true;
+                                    _bFailed = SW_TRUE;
                                 }
                                 continue;
                             }
@@ -342,7 +342,7 @@ namespace sw
                             {
                                 SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
                                                  tableID );
-                                _bFailed = true;
+                                _bFailed = SW_TRUE;
                                 continue;
                             }
                             include( tableID, PackCatalogReach::Whole );
@@ -397,7 +397,7 @@ namespace sw
                     if ( ContainerUtil::contains( _graph.getFiles()._setPackable, manifestID ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.ManifestExcluded", "Pack cook: the pack manifest '%#' is excluded by the pack rules - a shipped build could not find its data (keep it in the pack)", manifestID );
-                        _bFailed = true;
+                        _bFailed = SW_TRUE;
                         return false;
                     }
                     include( manifestID, PackCatalogReach::Whole );
@@ -414,7 +414,7 @@ namespace sw
                     if ( manifest.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.ManifestInvalid", "Pack cook: pack %# - %#", packRoot, manifest.error() );
-                        _bFailed = true;
+                        _bFailed = SW_TRUE;
                         return nullopt;
                     }
                     if ( includeManifest( manifestID ) == false )
@@ -449,7 +449,7 @@ namespace sw
                     if ( assetID.has_value() )
                         return PathText::normalizePath( PathText::trimTrailingSlashes( *assetID ) ).str();
                     SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %#", ContentPackManifest::makeAssetID( packRoot ), assetID.error() );
-                    _bFailed = true;
+                    _bFailed = SW_TRUE;
                     return {};
                 }
 
@@ -468,7 +468,7 @@ namespace sw
                         const optional<ContentPackList> packs = loadPackList( gameDomain );
                         if ( packs.has_value() == false )
                         {
-                            _bFailed = true;
+                            _bFailed = SW_TRUE;
                             continue;
                         }
                         for ( const ContentPackListEntry& pack : packs->getPacks() )
@@ -489,7 +489,7 @@ namespace sw
                         if ( settingsEntry.has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings - %#", gameDomain, settingsEntry.error() );
-                            _bFailed = true;
+                            _bFailed = SW_TRUE;
                             continue;
                         }
                         const string settingsID = makeEntryID( *settingsEntry->_pPackRoot, *settingsEntry->_pEntry );
@@ -499,14 +499,14 @@ namespace sw
                         if ( _graph.getSource().readText( settingsID, text ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsUnreadable", "Pack cook: game settings '%#' could not be read", settingsID );
-                            _bFailed = true;
+                            _bFailed = SW_TRUE;
                             continue;
                         }
                         XMLDocument document;
                         if ( document.parse( text, settingsID ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsInvalid", "Pack cook: game settings '%#' is not valid XML - %#", settingsID, document.getLastError() );
-                            _bFailed = true;
+                            _bFailed = SW_TRUE;
                             continue;
                         }
                         for ( const XMLNode line : document.getRoot().children( kRequiredDataElement ) )
@@ -523,26 +523,26 @@ namespace sw
                     if ( kind.empty() || pack.empty() )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.RequiredDataNeedsBoth", "Pack cook: %#: <RequiredData> needs both kind and pack (kind='%#' pack='%#')", settingsID, kind, pack );
-                        _bFailed = true;
+                        _bFailed = SW_TRUE;
                         return 0;
                     }
                     if ( gamePacks.contains( pack ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.RequiredDataPackNotDependency", "Pack cook: %#: <RequiredData pack=\"%#\"> is not in the game's pack list (game pack and its <Depends>)", settingsID, pack );
-                        _bFailed = true;
+                        _bFailed = SW_TRUE;
                         return 0;
                     }
                     const optional<ContentPackList> packs = loadPackList( pack );
                     if ( packs.has_value() == false )
                     {
-                        _bFailed = true;
+                        _bFailed = SW_TRUE;
                         return 0;
                     }
                     const expected<ContentPackKindMatch> entry = packs->findKind( kind, {} );
                     if ( entry.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.RequiredDataKindUnknown", "Pack cook: %#: <RequiredData kind=\"%#\"> - %#", settingsID, kind, entry.error() );
-                        _bFailed = true;
+                        _bFailed = SW_TRUE;
                         return 0;
                     }
                     if ( includeManifest( makeManifestID( *entry->_pPackRoot ) ) == false )
@@ -674,9 +674,10 @@ namespace sw
     {
         for ( const PackEntryCatalog& rule : _rules._listEntryCatalog )
         {
-            StringBuilder<constant::buffer::kMax256> suffix;
-            suffix.appendFormat( "/%#", rule._path );
-            if ( StringUtil::endsWith( assetID, suffix.view() ) )
+            // `/<경로>` 로 끝나는지 — 규칙마다 글을 지어 붙이지 않고 끝 글과 그 앞의 구분자를 본다(파일마다 · 참조마다 부른다).
+            const size_t pathSize = rule._path.size();
+            const bool   bHasLead = assetID.size() > pathSize && assetID[assetID.size() - pathSize - 1] == '/';
+            if ( bHasLead && StringUtil::endsWith( assetID, rule._path ) )
                 return &rule;
         }
         return nullptr;
