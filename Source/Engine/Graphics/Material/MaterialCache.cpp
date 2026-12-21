@@ -359,12 +359,14 @@ namespace sw
         // 프레임당 상한을 넘는 키는 줄 앞에 되돌려 다음 프레임이 이어 한다(게임 스레드가 한 프레임에 파일을 여럿 읽지 않게 한다).
         const size_t                 processed = MathUtil::min( listKey.size(), static_cast<size_t>( maxCount ) );
         vector<shared_ptr<Material>> listMaterial( processed );
-        for ( size_t index = 0; index < processed; ++index )
         {
             ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-            const auto                     it = _impl->_entryTable.find( listKey[index] );
-            if ( it != _impl->_entryTable.end() && it->second._material->getInitState() != AsyncLoadState::Ready ) // 그 사이 해제됐거나 이미 올랐으면 빈 칸
-                listMaterial[index] = it->second._material;
+            for ( size_t index = 0; index < processed; ++index )
+            {
+                const auto it = _impl->_entryTable.find( listKey[index] );
+                if ( it != _impl->_entryTable.end() && it->second._material->getInitState() != AsyncLoadState::Ready ) // 그 사이 해제됐거나 이미 올랐으면 빈 칸
+                    listMaterial[index] = it->second._material;
+            }
         }
 
         // 파일 글은 워커에서 앞당겨 읽는다 — 머티리얼마다 게임 스레드에서 차례로 읽던 몫이다(씬을 받을 때 수십 개가 한 프레임에 몰린다, `GT.Scene.apply.defaults`).
