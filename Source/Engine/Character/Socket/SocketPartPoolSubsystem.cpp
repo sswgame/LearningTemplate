@@ -22,11 +22,6 @@ namespace sw
     {
     }
 
-    void SocketPartPoolSubsystem::update( GameSeconds deltaTime )
-    {
-        (void)deltaTime;
-    }
-
     void SocketPartPoolSubsystem::onSceneCleared()
     {
         _mapResting.clear();
