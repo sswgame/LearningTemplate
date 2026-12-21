@@ -42,7 +42,7 @@ namespace sw
 
     void RestaurantHUDViewModel::setSelection( string_view dishName, int32 price, int32 ingredientCount )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _dishName, string( dishName ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _dishName, dishName );
         (void)SW_SET_VIEW_MODEL_FIELD( _price, price );
         (void)SW_SET_VIEW_MODEL_FIELD( _ingredientCount, ingredientCount );
     }
