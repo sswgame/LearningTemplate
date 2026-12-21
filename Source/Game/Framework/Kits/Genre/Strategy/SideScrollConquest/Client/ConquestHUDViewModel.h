@@ -45,16 +45,6 @@ namespace sw
         /** @brief 판의 결과에 맞는 승리 · 패배 표시만 보입니다(`Ongoing` 이면 둘 다 숨긴다). */
         void setResult( MatchResult result );
 
-        int32            getTerritory() const { return _territory; }
-        int32            getSiteCount() const { return _siteCount; }
-        int32            getSquad() const { return _squad; }
-        int32            getPopulation() const { return _population; }
-        int32            getPopulationCap() const { return _populationCap; }
-        int32            getResource() const { return _resource; }
-        float32          getHealthRatio() const { return _healthRatio; }
-        WidgetVisibility getWonVisibility() const { return _wonVisibility; }
-        WidgetVisibility getLostVisibility() const { return _lostVisibility; }
-
     private:
         PROPERTY( DisplayName = "Territory" )
         int32 _territory{ 0 };
