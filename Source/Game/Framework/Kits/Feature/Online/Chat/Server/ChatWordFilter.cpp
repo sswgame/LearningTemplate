@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
@@ -291,13 +292,12 @@ namespace sw
     {
         const uint64   hash         = _normalizer.computeTextHash( text );
         History&       history      = _mapAccountToHistory[accountID];
-        int32          repeatCount  = 0;
         const Duration repeatWindow = _settings._repeatWindow;
-        for ( const SentText& sent : history )
-        {
+        const int32    repeatCount  = ContainerUtil::countIf( history, [&]( const SentText& sent )
+            {
             const bool bRecent = now - sent._time < repeatWindow;
-            repeatCount += ( bRecent && sent._hash == hash ) ? 1 : 0;
-        }
+            return bRecent && sent._hash == hash;
+        } );
         if ( repeatCount >= _settings._maxRepeatCount )
             return false;
         SentText sent;

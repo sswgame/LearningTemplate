@@ -167,11 +167,7 @@ namespace sw
             context.addError( "Dialogue.SpeakerIDInvalid", "speaker %# needs a unique _id of 1 or more (has %#)", speakerIndex, speakerID );
         }
         // 시작은 정확히 하나다 — 없으면 첫 노드로 대신하던 폴백이 엉뚱한 줄에서 대화를 열었다(감사 S-12, Yarn Spinner 는 컴파일 오류).
-        int32 startCount = 0;
-        for ( const DialogueAssetNode& node : _listNode )
-        {
-            startCount += node._type == DialogueAssetNodeKind::Start ? 1 : 0;
-        }
+        const int32 startCount = VectorUtil::countBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeKind::Start );
         if ( _listNode.empty() == false && startCount != 1 )
             context.addError( "Dialogue.StartNodeCount", "needs exactly one Start node (has %#)", startCount );
         // 링크 끝점은 있는 노드의 있는 핀이어야 한다 — 끊긴 링크는 러너가 조용히 기본 출력으로 떨어지거나 대화를 끝냈다(감사 S-12, Yarn Spinner 는 컴파일 오류).

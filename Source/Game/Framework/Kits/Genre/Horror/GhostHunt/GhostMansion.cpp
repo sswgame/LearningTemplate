@@ -373,16 +373,10 @@ namespace sw
                 const GhostRoomDef* const pRoom = _pCatalog->findRoom( caught._room );
                 if ( io.check( pRoom != nullptr ) == false )
                     return;
-                int32 recordCount = 0;
-                for ( const CaughtRoomGhost& other : _listCaughtRoomGhost )
-                {
-                    recordCount += other._room == caught._room && other._ghost == caught._ghost ? 1 : 0;
-                }
-                int32 slotCount = 0;
-                for ( const hashed_string& ghostID : pRoom->_listGhost )
-                {
-                    slotCount += ghostID == caught._ghost ? 1 : 0;
-                }
+                const int32 recordCount = VectorUtil::countIf( _listCaughtRoomGhost, [&caught]( const CaughtRoomGhost& other )
+                { return other._room == caught._room && other._ghost == caught._ghost; } );
+                const int32 slotCount   = VectorUtil::countIf( pRoom->_listGhost, [&caught]( const hashed_string& ghostID )
+                  { return ghostID == caught._ghost; } );
                 io.check( recordCount <= slotCount );
             }
             _eventBuffer.clear();

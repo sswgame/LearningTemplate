@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/Component/GhostHuntGameModeComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -333,13 +334,8 @@ namespace sw
 
     int32 GhostHuntGameModeComponent::countLitRooms() const
     {
-        int32 count = 0;
-        for ( const AreaDef& area : _graph.getAreas() )
-        {
-            if ( GhostHuntGameModeComponentInternal::isHaunted( requireCatalog(), area ) )
-                count += requireMansion().isRoomLit( area._id ) ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _graph.getAreas(), [this]( const AreaDef& area )
+        { return GhostHuntGameModeComponentInternal::isHaunted( requireCatalog(), area ) && requireMansion().isRoomLit( area._id ); } );
     }
 
     int32 GhostHuntGameModeComponent::countRooms() const

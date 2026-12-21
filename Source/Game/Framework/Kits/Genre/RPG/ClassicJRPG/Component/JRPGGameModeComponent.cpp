@@ -171,12 +171,8 @@ namespace sw
     {
         if ( isInBattle() == false )
             return 0;
-        int32 aliveCount = 0;
-        for ( const JRPGEnemyState& enemy : getBattle().getEnemies() )
-        {
-            aliveCount += enemy.isAlive() ? 1 : 0;
-        }
-        return aliveCount;
+        return VectorUtil::countIf( getBattle().getEnemies(), []( const JRPGEnemyState& enemy )
+        { return enemy.isAlive(); } );
     }
 
     int32 JRPGGameModeComponent::getGold() const

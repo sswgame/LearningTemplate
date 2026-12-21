@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -265,13 +266,10 @@ namespace sw::editor
                 } );
             };
             vector<float32> listAlpha;
-            HRESULT         hr           = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
-            size_t          coveredCount = 0;
-            for ( const float32 alpha : listAlpha )
-            {
-                coveredCount += alpha >= alphaRef ? 1 : 0;
-            }
-            const float64 targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
+            HRESULT         hr             = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
+            const int32     coveredCount   = VectorUtil::countIf( listAlpha, [alphaRef]( const float32 alpha )
+                  { return alpha >= alphaRef; } );
+            const float64   targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
             for ( size_t level = 1; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
             {
                 const DirectX::Image& mip = *inoutMipChain.GetImage( level, 0, 0 );

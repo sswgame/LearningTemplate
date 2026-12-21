@@ -946,12 +946,7 @@ namespace sw
         bool bValid = true;
         for ( const ParsedFunctionInfo& method : _pType->_listDevMethod )
         {
-            size_t declarationCount = 0;
-            for ( const ParsedMethodSignature& signature : _listMethodSignature )
-            {
-                declarationCount += signature._name == method._name ? 1 : 0;
-            }
-            if ( declarationCount > 1 )
+            if ( VectorUtil::countBy<&ParsedMethodSignature::_name>( _listMethodSignature, method._name ) > 1 )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevOnlyOverloaded", _pType->_site,
                                         "FUNCTION( DevOnly ) '%#' shares its name with another method of '%#' - a dev method is found by name, so give it a unique name.", method._name.c_str(),

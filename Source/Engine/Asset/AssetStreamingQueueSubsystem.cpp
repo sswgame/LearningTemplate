@@ -361,23 +361,15 @@ namespace sw
     size_t AssetStreamingQueueSubsystem::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        size_t            count = 0;
-        for ( const auto& [path, state] : _mapPath )
-        {
-            count += state._bActive ? 1 : 0;
-        }
-        return count;
+        return static_cast<size_t>( ContainerUtil::countIf( _mapPath, []( const auto& entry )
+        { return entry.second._bActive; } ) );
     }
 
     size_t AssetStreamingQueueSubsystem::getCompletedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        size_t            count = 0;
-        for ( const auto& [path, state] : _mapPath )
-        {
-            count += state._bHasResult ? 1 : 0;
-        }
-        return count;
+        return static_cast<size_t>( ContainerUtil::countIf( _mapPath, []( const auto& entry )
+        { return entry.second._bHasResult; } ) );
     }
 
     void AssetStreamingQueueSubsystem::update( const FrameCountLimit maxCompletions )

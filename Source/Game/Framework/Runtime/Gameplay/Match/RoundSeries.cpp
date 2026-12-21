@@ -128,12 +128,8 @@ namespace sw
         if ( VectorUtil::isValidIndex( listRoundScore, participant ) == false )
             return 0;
         const int32 score = listRoundScore[static_cast<size_t>( participant )];
-        int32       rank  = 1;
-        for ( const int32 other : listRoundScore )
-        {
-            rank += other > score ? 1 : 0;
-        }
-        return rank;
+        return 1 + VectorUtil::countIf( listRoundScore, [score]( const int32 other )
+        { return other > score; } );
     }
 
     int32 RoundSeries::getPlacementPoint( int32 rank ) const

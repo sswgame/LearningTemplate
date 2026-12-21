@@ -150,12 +150,8 @@ namespace sw
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        size_t            count = 0;
-        for ( const Attached& attached : _listAttached )
-        {
-            count += attached._bSucceeded == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return static_cast<size_t>( VectorUtil::countIf( _listAttached, []( const Attached& attached )
+        { return attached._bSucceeded == SW_TRUE; } ) );
     }
 
     size_t DevFeatureRegistrySubsystem::getHeldTokenCount() const

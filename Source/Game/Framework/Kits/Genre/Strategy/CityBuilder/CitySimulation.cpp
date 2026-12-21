@@ -115,11 +115,8 @@ namespace sw
                     footprintSum += size * size;
                 }
                 // 발밑이 모두 맞고 건물을 가리키는 타일 수가 발밑의 합이면, 남의 발밑 밖에서 건물을 가리키는 타일은 없다.
-                int32 occupiedCount = 0;
-                for ( const CityTile& tile : listTile )
-                {
-                    occupiedCount += tile._buildingIndex >= 0 ? 1 : 0;
-                }
+                const int32 occupiedCount = VectorUtil::countIf( listTile, []( const CityTile& tile )
+                { return tile._buildingIndex >= 0; } );
                 return occupiedCount == footprintSum;
             }
 

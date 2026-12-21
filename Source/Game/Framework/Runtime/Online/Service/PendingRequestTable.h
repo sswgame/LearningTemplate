@@ -14,6 +14,7 @@
  * @endcode
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
@@ -133,13 +134,8 @@ namespace sw
         /** @brief 주인 @p ownerTag 가 답을 기다리는 요청 수입니다. */
         int32 getOpenCountOf( uint64 ownerTag ) const
         {
-            int32 count = 0;
-            for ( const auto& [key, entry] : _mapKeyToEntry )
-            {
-                (void)key;
-                count += entry._ownerTag == ownerTag ? 1 : 0;
-            }
-            return count;
+            return ContainerUtil::countIf( _mapKeyToEntry, [ownerTag]( const auto& keyAndEntry )
+            { return keyAndEntry.second._ownerTag == ownerTag; } );
         }
         /** @brief 답을 기다리는 요청 수입니다. */
         int32 getOpenCount() const { return static_cast<int32>( _mapKeyToEntry.size() ); }

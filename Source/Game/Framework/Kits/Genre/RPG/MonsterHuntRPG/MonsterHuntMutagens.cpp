@@ -89,12 +89,8 @@ namespace sw
         const MonsterHuntMutagenDef* pMutagen  = mutagenID.empty() == false ? _pCatalog->findMutagen( mutagenID ) : nullptr;
         if ( pMutagen == nullptr || pMutagen->_color.empty() )
             return 0;
-        int32 matches = 0;
-        for ( const hashed_string& skillID : _listGroup[static_cast<size_t>( group )]._listSkill )
-        {
-            matches += skillID.empty() == false && _pCatalog->getSkillColor( skillID ) == pMutagen->_color ? 1 : 0;
-        }
-        return matches;
+        return VectorUtil::countIf( _listGroup[static_cast<size_t>( group )]._listSkill, [this, pMutagen]( const hashed_string& skillID )
+        { return skillID.empty() == false && _pCatalog->getSkillColor( skillID ) == pMutagen->_color; } );
     }
 
     void MonsterHuntMutagens::addStats( StatBlock& inoutStats ) const

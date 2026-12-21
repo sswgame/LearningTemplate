@@ -1262,14 +1262,13 @@ namespace sw
                 continue;
             if ( unit._pDef->_id == defID )
                 ++count;
-            for ( const hashed_string& queued : unit._listProduction )
+            count += VectorUtil::countIf( unit._listProduction, [&defID]( const hashed_string& queued )
+            { return queued == defID; } );
+            count += VectorUtil::countIf( unit._listOrder, [&defID]( const RTSOrder& order )
             {
-                count += queued == defID ? 1 : 0;
-            }
-            for ( const RTSOrder& order : unit._listOrder )
-            {
-                count += order._type == RTSOrderKind::Build && order._buildID == defID && order._targetUnit.isValid() == false ? 1 : 0;
-            }
+                const bool bBuildDef = order._type == RTSOrderKind::Build && order._buildID == defID;
+                return bBuildDef && order._targetUnit.isValid() == false;
+            } );
         }
         return count;
     }

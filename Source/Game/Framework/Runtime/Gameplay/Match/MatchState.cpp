@@ -299,12 +299,8 @@ namespace sw
 
     int32 MatchState::countStanding( int32 team ) const
     {
-        int32 count = 0;
-        for ( const MatchParticipant& participant : _listParticipant )
-        {
-            count += participant._team == team && participant._bEliminated == SW_FALSE ? 1 : 0;
-        }
-        return count;
+        return VectorUtil::countIf( _listParticipant, [team]( const MatchParticipant& participant )
+        { return participant._team == team && participant._bEliminated == SW_FALSE; } );
     }
 
     void MatchState::pushEvent( MatchEvent::Kind kind, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value )
