@@ -14,6 +14,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct AutomationStepArgsUtilInternal
+        {
+            /** @brief 단계 속성 @p name 의 값 @p value 가 틀렸다는 오류입니다(대상이 `이름=값` 꼴이다). */
+            static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorKind::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
+        };
+    } // namespace
+
     expected<bool> AutomationStepArgsUtil::matchesIncrease( const AutomationStep& step, float64 value, const string* pStoredText )
     {
         float64 remembered = 0.0;
@@ -37,7 +46,7 @@ namespace sw
             inoutValue = value;
             return {};
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", name }.appendDetail( "=" ).appendDetail( *pValue ) );
+        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", name, *pValue ) );
     }
 
     expected<void> AutomationStepArgsUtil::readDuration( const AutomationStep& step, string_view name, const int64 unitNanoseconds, Duration& inoutValue )
@@ -48,7 +57,7 @@ namespace sw
         float64 value = 0.0;
         if ( StringUtil::parseDouble( string_view{ *pValue }, value ) && Duration::fromKeyUnit( value, unitNanoseconds, inoutValue ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "must be a duration in range", name }.appendDetail( "=" ).appendDetail( *pValue ) );
+        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a duration in range", name, *pValue ) );
     }
 
     expected<void> AutomationStepArgsUtil::readUint( const AutomationStep& step, string_view name, uint32& inoutValue )
@@ -62,7 +71,7 @@ namespace sw
             inoutValue = static_cast<uint32>( value );
             return {};
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "must be a non-negative integer", name }.appendDetail( "=" ).appendDetail( *pValue ) );
+        return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a non-negative integer", name, *pValue ) );
     }
 
     expected<AutomationStepArgsUtil::WatchComparison> AutomationStepArgsUtil::findWatchComparison( const AutomationStep& step )
@@ -116,10 +125,7 @@ namespace sw
         comparison._rule      = found->_rule;
         comparison._text      = *found->_pOperand;
         if ( StringUtil::parseDouble( string_view{ comparison._text }, comparison._expected ) == false )
-        {
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] }.appendDetail( "=" ).appendDetail(
-                comparison._text ) );
-        }
+            return unexpected( AutomationStepArgsUtilInternal::makeBadAttribute( "must be a number", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )], comparison._text ) );
         const expected<void> read = readFloat( step, "tolerance", comparison._tolerance );
         if ( read.has_value() == false )
             return unexpected( read.error() );
