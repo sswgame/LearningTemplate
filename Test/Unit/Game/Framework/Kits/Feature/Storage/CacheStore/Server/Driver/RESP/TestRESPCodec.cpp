@@ -217,7 +217,8 @@ SW_TEST_CASE( RESPCodecTest, BufferCompactionKeepsTheRest )
     SW_EXPECT_TRUE( value.isText( "partial" ) );
 }
 
-// 결함: 끝나지 않은 배열은 조각이 올 때마다 맨 앞 원소부터 다시 읽었다. 읽은 원소를 쥐고 이어 읽어도 값이 같다.
+// 끝나지 않은 배열을 읽은 원소를 쥐고 이어 읽어도, 조각이 어떻게 와도 한 번에 받은 것과 값이 같다(이어 읽기의 동등 보증).
+// 다시 읽는 비용은 공개로 볼 값이 없고 시간 문턱은 쓰지 않아(Testing.md) 이 테스트가 잡지 못한다.
 SW_TEST_CASE( RESPCodecTest, IncompleteArrayResumesWhereItStopped )
 {
     const string_view text = "*3\r\n*2\r\n:1\r\n$3\r\nabc\r\n*0\r\n+tail\r\n";
@@ -241,7 +242,7 @@ SW_TEST_CASE( RESPCodecTest, IncompleteArrayResumesWhereItStopped )
         SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
     }
 
-    // 원소가 많은 배열을 한 바이트씩 받아도 끝에서 한 번만 완성된다
+    // 원소가 많은 배열을 한 바이트씩 받아도 끝에서 한 번만 완성되고 원소가 빠지지 않는다
     string wire( "*4000\r\n" );
     for ( int32 index = 0; index < 4000; ++index )
     {

@@ -132,9 +132,6 @@ namespace sw
         expected<void> endpointRead = CacheEndpoint::parseEndpoint( endpoint, parsed );
         if ( endpointRead.has_value() == false )
             return unexpected( endpointRead.error() );
-        // 비밀이 없으면 AUTH 를 보내지 않는다 — 사용자 이름만 적은 설정이 인증 없이 붙지 않게 기동에서 멈춘다
-        if ( parsed._userName.empty() == false && secret.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: user= needs the secret (the password), AUTH is not sent without it", driverName } );
         unique_ptr<ITLSContext> tlsContext;
         if ( parsed._bTLS == SW_TRUE )
         {

@@ -84,6 +84,9 @@ namespace sw
         // TLS 는 연결이 받는 문맥(`beginConnect` 의 `pTLSContext`)으로만 켜진다 — TLS 를 청한 엔드포인트가 문맥 없이 오면 AUTH 비밀번호가 평문으로 나갈 수 있어 시작에서 멈춘다
         if ( settings._endpoint._bTLS == SW_TRUE && tlsContext == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store: the endpoint asks for TLS but no TLS context was given" } );
+        // 사용자 이름만 있고 비밀번호가 없으면 AUTH 가 나가지 않아 인증 없이 붙는다 — 설정을 받는 이 자리에서 멈춘다
+        if ( settings._endpoint._userName.empty() == false && settings._password.empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store: user= needs the password, AUTH is not sent without it" } );
         _settings.set( settings );
         _transportSettings.set( transportSettings );
         _transport.set( std::move( transport ) );
