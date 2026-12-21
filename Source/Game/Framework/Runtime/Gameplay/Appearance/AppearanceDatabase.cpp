@@ -575,13 +575,14 @@ namespace sw
     {
         for ( const CharacterAppearanceDef& preset : _content._presets.getPresets() )
         {
-            CharacterAppearanceDef merged;
+            CharacterAppearanceDef                merged;
+            vector<const CharacterAppearanceDef*> listChain;
             if ( preset._parent.empty() == false && _content._presets.findPreset( preset._parent ) == nullptr )
             {
                 _content._loadIssues.addError( "Appearance.PresetParentUnknown", "preset '%#' names unknown parent '%#'", preset._id.c_str(), preset._parent.c_str() );
                 continue;
             }
-            if ( _content._presets.mergeChain( preset._id, merged ) == false )
+            if ( _content._presets.mergeChain( preset._id, merged, listChain ) == false )
             {
                 _content._loadIssues.addError( "Appearance.PresetParentCycle", "preset '%#' parent chain forms a cycle", preset._id.c_str() );
                 continue;

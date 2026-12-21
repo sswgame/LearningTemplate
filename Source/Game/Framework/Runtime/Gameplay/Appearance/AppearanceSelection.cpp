@@ -95,6 +95,14 @@ namespace sw
 
             static void writeVarCount( BitWriter& writer, size_t count ) { writer.writeVarUint( static_cast<uint64>( count ) ); }
 
+            /** @brief 값 @p value 가 스키마 @p schemaID 의 매개변수가 아니라 프리셋에 담을 수 없다는 오류입니다. */
+            static Error makeNotParameterError( const hashed_string& value, const hashed_string& schemaID )
+            {
+                Error error{ ErrorKind::NotFound, "the value is not a parameter of the schema (value, schema)", value.c_str() };
+                error.appendDetail( ", " ).appendDetail( schemaID.c_str() );
+                return error;
+            }
+
             /**
              * @brief 값 묶음을 스키마 @p pSchema 의 지금 판으로 올립니다. 스키마가 없으면 그대로 둡니다(값을 받을 매개변수가 없어 어차피 버려진다). 실패하면(더 새 판) @p inoutValues 는 그대로입니다.
              *        뜻이 없어 뺀 값의 이름은 @p pOutListDropped 에 담깁니다.
@@ -546,20 +554,12 @@ namespace sw
         if ( upgraded.has_value() == false )
             return upgraded;
         if ( listDropped.empty() == false ) // 프리셋이 담지 못하는 값 — 조용히 버리지 않는다
-        {
-            Error error{ ErrorKind::NotFound, "the value is not a parameter of the schema (value, schema)", listDropped.front().c_str() };
-            error.appendDetail( ", " ).appendDetail( selection._schema.c_str() );
-            return unexpected( error );
-        }
+            return unexpected( AppearanceSelectionInternal::makeNotParameterError( listDropped.front(), selection._schema ) );
         for ( const CustomizationValue& value : values.getValues() )
         {
             const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
             if ( pParam == nullptr )
-            {
-                Error error{ ErrorKind::NotFound, "the value is not a parameter of the schema (value, schema)", value._parameter.c_str() };
-                error.appendDetail( ", " ).appendDetail( selection._schema.c_str() );
-                return unexpected( error );
-            }
+                return unexpected( AppearanceSelectionInternal::makeNotParameterError( value._parameter, selection._schema ) );
             CharacterAppearanceValueDef valueDef;
             valueDef._parameter = value._parameter;
             switch ( pParam->_kind )

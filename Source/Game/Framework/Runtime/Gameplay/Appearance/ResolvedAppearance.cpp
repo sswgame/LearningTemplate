@@ -250,9 +250,7 @@ namespace sw
                     const CustomizationSchemaCatalog::Palette* pPalette = pDef->_palette.empty() ? nullptr : database.getSchemas().findPalette( pDef->_palette );
                     if ( pPalette != nullptr )
                     {
-                        CustomizationParamDef swatches; // 견본 맞추기는 색 매개변수와 같은 식이다
-                        swatches._listSwatch = pPalette->_listSwatch;
-                        const float4 snapped = swatches.snapToSwatch( layer._value._color.toEncoded() ); // 견본은 꾸미기 색 매개변수와 같은 sRGB 값이다
+                        const float4 snapped = CustomizationParamDef::snapToSwatch( pPalette->_listSwatch, layer._value._color.toEncoded() ); // 견본은 꾸미기 색 매개변수와 같은 sRGB 값이다
                         layer._value._color  = SRGBColor{ snapped._x, snapped._y, snapped._z, snapped._w };
                     }
                     if ( pDef->_bPlaceable == false )
@@ -899,13 +897,13 @@ namespace sw
             {
                 const vector<Entry>              listSnapshot = inoutListEntry;
                 vector<const AppearanceRuleDef*> listFired;
+                GameplayContext                  world; // 조건은 읽기만 하므로 규칙마다 다시 채우지 않고 한 번 만든다
+                world.set<AppearanceEntriesSlot>( &listSnapshot );
+                world.set<SubjectTagsSlot>( &spec._tags );
+                world.set<BodyShapeSlot>( &spec._bodyShape );
+                world.set<BodyTypeSlot>( &spec._bodyType );
                 for ( const AppearanceRuleDef& rule : database.getRules().getRules() )
                 {
-                    GameplayContext world;
-                    world.set<AppearanceEntriesSlot>( &listSnapshot );
-                    world.set<SubjectTagsSlot>( &spec._tags );
-                    world.set<BodyShapeSlot>( &spec._bodyShape );
-                    world.set<BodyTypeSlot>( &spec._bodyType );
                     bool bFires = true;
                     for ( const AppearanceRuleCondition& condition : rule._listCondition )
                     {
@@ -1091,7 +1089,7 @@ namespace sw
         Internal::emitSkinLayers( database, spec, outResolved );
         (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( outResolved._listHiddenRegion );
         outResolved._meshHash = computeMeshHash( outResolved );
-        outResolved._hash     = computeHash( outResolved );
+        outResolved._hash     = computeHash( outResolved, outResolved._meshHash );
     }
 
     uint64 ResolvedAppearance::computeMeshHash( const ResolvedAppearance& resolved )
@@ -1125,11 +1123,11 @@ namespace sw
         return hasher.finish();
     }
 
-    uint64 ResolvedAppearance::computeHash( const ResolvedAppearance& resolved )
+    uint64 ResolvedAppearance::computeHash( const ResolvedAppearance& resolved, uint64 meshHash )
     {
         using Internal = AppearanceResolverInternal;
         Hasher hasher;
-        hasher.add( computeMeshHash( resolved ) );
+        hasher.add( meshHash );
         for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
         {
             hasher.add( value._owner ).add( value._part ).add( value._section ).add( value._name ).add( value._value ).add( value._channel ).add( value._target ).add( value._shape );

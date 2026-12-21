@@ -565,14 +565,13 @@ namespace sw
         return outListChain.empty() == false;
     }
 
-    bool CharacterAppearanceCatalog::mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged ) const
+    bool CharacterAppearanceCatalog::mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged, vector<const CharacterAppearanceDef*>& outListChain ) const
     {
-        vector<const CharacterAppearanceDef*> listChain;
-        if ( collectChain( id, listChain ) == false )
+        if ( collectChain( id, outListChain ) == false )
             return false;
         outMerged     = CharacterAppearanceDef{};
         outMerged._id = id;
-        for ( const CharacterAppearanceDef* pLevel : listChain )
+        for ( const CharacterAppearanceDef* pLevel : outListChain )
         {
             const CharacterAppearanceDef& level = *pLevel;
             if ( level._schema.empty() == false )
@@ -622,8 +621,9 @@ namespace sw
     bool CharacterAppearanceCatalog::expand( const hashed_string& id, uint32 seed, const SlotCatalog& slotTable, const EquipmentSetCatalog& sets, const CustomizationSchemaCatalog& schemas,
                                              ExpandedAppearance& outSpec ) const
     {
-        CharacterAppearanceDef merged;
-        if ( mergeChain( id, merged ) == false )
+        CharacterAppearanceDef                merged;
+        vector<const CharacterAppearanceDef*> listChain;
+        if ( mergeChain( id, merged, listChain ) == false )
             return false;
         using Internal              = CharacterAppearanceInternal;
         outSpec                     = ExpandedAppearance{};
@@ -647,9 +647,6 @@ namespace sw
             outSpec._listSlot.push_back( request );
         }
         // 장비 구성은 레이어마다 세트, 슬롯 순서로 적용한다. 아래 레이어의 세트가 위 레이어의 슬롯을 덮어쓴다.
-        vector<const CharacterAppearanceDef*> listChain;
-        if ( collectChain( id, listChain ) == false )
-            return false;
         vector<EquipmentSetPieceDef> listPiece;
         for ( const CharacterAppearanceDef* pLevel : listChain )
         {

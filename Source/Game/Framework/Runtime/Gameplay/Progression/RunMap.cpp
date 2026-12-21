@@ -124,8 +124,9 @@ namespace sw
 
     hashed_string RunMap::pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const
     {
-        if ( floor < static_cast<int32>( settings._listForcedFloor.size() ) && settings._listForcedFloor[static_cast<size_t>( floor )].empty() == false )
-            return settings._listForcedFloor[static_cast<size_t>( floor )];
+        const hashed_string forcedKind = settings.getForcedKind( floor );
+        if ( forcedKind.empty() == false )
+            return forcedKind;
         // 연속 금지는 이 층에 다른 종류가 없으면 풀린다. 층을 덮는 종류가 있는지는 `generate` 가 미리 보았다.
         hashed_string blockedKind = previousKind;
         float32       total       = 0.0f;
@@ -164,7 +165,7 @@ namespace sw
         }
         for ( int32 floor = 0; floor < settings._floorCount; ++floor )
         {
-            const bool bForced  = floor < static_cast<int32>( settings._listForcedFloor.size() ) && settings._listForcedFloor[static_cast<size_t>( floor )].empty() == false;
+            const bool bForced  = settings.getForcedKind( floor ).empty() == false;
             const bool bCovered = std::any_of( settings._listRule.begin(), settings._listRule.end(), [floor]( const RunNodeRule& rule )
             { return RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
             if ( bForced || bCovered )

@@ -152,9 +152,9 @@ namespace sw
 
         /**
          * @brief 부모 체인을 루트부터 합칩니다. 값은 이름별, 슬롯은 슬롯별, 소켓은 이름별로 아래쪽이 덮어씁니다. 세트는 쌓이고 태그는 합쳐집니다.
-         * @details 알 수 없는 부모이거나 순환이면 false 이다. 로드 검사가 이런 데이터를 막는다.
+         * @details 알 수 없는 부모이거나 순환이면 false 이다. 로드 검사가 이런 데이터를 막는다. @p outListChain 은 합친 체인(루트부터)이다 — 부르는 쪽이 층마다 다시 도는 데 쓴다(체인을 두 번 모으지 않는다).
          */
-        [[nodiscard]] bool mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged ) const;
+        [[nodiscard]] bool mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged, vector<const CharacterAppearanceDef*>& outListChain ) const;
 
         /**
          * @brief 프리셋을 펼칩니다. 후보를 @p seed 로 뽑고(키마다 따로 섞으므로 매개변수를 하나 더해도 다른 값이 바뀌지 않음), 세트를 슬롯에 풀고,
