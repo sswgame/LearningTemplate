@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Container/map.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
@@ -21,18 +20,39 @@ namespace sw
             static ShaderBindingKind toBindingKind( uint32 sit )
             {
                 // RWTexture2D 등은 RwTexture 다. 계약이 버퍼 UAV 와 구분한다(RWBuffer<T> 는 쓰지 않는다).
-                static const map<uint32, ShaderBindingKind> s_mapBindingKind{
-                    {          static_cast<uint32>( D3D_SIT_TEXTURE ),            ShaderBindingKind::Texture},
-                    {          static_cast<uint32>( D3D_SIT_SAMPLER ),            ShaderBindingKind::Sampler},
-                    {          static_cast<uint32>( D3D_SIT_CBUFFER ),     ShaderBindingKind::ConstantBuffer},
-                    {       static_cast<uint32>( D3D_SIT_STRUCTURED ),   ShaderBindingKind::StructuredBuffer},
-                    {      static_cast<uint32>( D3D_SIT_BYTEADDRESS ),   ShaderBindingKind::StructuredBuffer},
-                    {      static_cast<uint32>( D3D_SIT_UAV_RWTYPED ),          ShaderBindingKind::RwTexture},
-                    { static_cast<uint32>( D3D_SIT_UAV_RWSTRUCTURED ), ShaderBindingKind::RwStructuredBuffer},
-                    {static_cast<uint32>( D3D_SIT_UAV_RWBYTEADDRESS ), ShaderBindingKind::RwStructuredBuffer},
-                };
-                const auto iter = s_mapBindingKind.find( sit );
-                return iter != s_mapBindingKind.end() ? iter->second : ShaderBindingKind::Unknown;
+                switch ( sit )
+                {
+                    case static_cast<uint32>( D3D_SIT_TEXTURE ):
+                    {
+                        return ShaderBindingKind::Texture;
+                    }
+                    case static_cast<uint32>( D3D_SIT_SAMPLER ):
+                    {
+                        return ShaderBindingKind::Sampler;
+                    }
+                    case static_cast<uint32>( D3D_SIT_CBUFFER ):
+                    {
+                        return ShaderBindingKind::ConstantBuffer;
+                    }
+                    case static_cast<uint32>( D3D_SIT_STRUCTURED ):
+                    case static_cast<uint32>( D3D_SIT_BYTEADDRESS ):
+                    {
+                        return ShaderBindingKind::StructuredBuffer;
+                    }
+                    case static_cast<uint32>( D3D_SIT_UAV_RWTYPED ):
+                    {
+                        return ShaderBindingKind::RwTexture;
+                    }
+                    case static_cast<uint32>( D3D_SIT_UAV_RWSTRUCTURED ):
+                    case static_cast<uint32>( D3D_SIT_UAV_RWBYTEADDRESS ):
+                    {
+                        return ShaderBindingKind::RwStructuredBuffer;
+                    }
+                    default:
+                    {
+                        return ShaderBindingKind::Unknown;
+                    }
+                }
             }
 
             /** @brief 성분 형식 @p varType 의 수 종류입니다. 32 비트 float · int · uint · bool 밖(double · min16 · uint8)은 `Unknown` 입니다. */
