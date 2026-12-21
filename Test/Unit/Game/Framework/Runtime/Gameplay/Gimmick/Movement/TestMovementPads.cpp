@@ -27,20 +27,16 @@ namespace sw
         REFLECT_BODY();
         REFLECT_INTERFACE( IBoostReceiver, _boostReceiverPort );
 
-        /** @brief 주인에게 넘기는 포트입니다. */
-        struct BoostReceiverPort final : IBoostReceiver
-        {
-            [[nodiscard]] bool receiveBoost( Duration duration ) override
-            {
-                BoostReceiverTestComponent& owner = getPortOwner<BoostReceiverTestComponent>( *this, offsetof( BoostReceiverTestComponent, _boostReceiverPort ) );
-                owner._lastDuration               = duration;
-                return owner._bAccept == SW_TRUE;
-            }
-        };
+        Duration                                      _lastDuration{};
+        uint8                                         _bAccept{ SW_TRUE };
+        BoostReceiverPort<BoostReceiverTestComponent> _boostReceiverPort;
 
-        Duration          _lastDuration{};
-        uint8             _bAccept{ SW_TRUE };
-        BoostReceiverPort _boostReceiverPort;
+        /** @brief 시간을 남기고 `_bAccept` 로 받을지 정합니다(포트가 넘긴다). */
+        [[nodiscard]] bool receiveBoost( Duration duration )
+        {
+            _lastDuration = duration;
+            return _bAccept == SW_TRUE;
+        }
     };
 } // namespace sw
 

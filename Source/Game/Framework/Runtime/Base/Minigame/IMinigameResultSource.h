@@ -31,29 +31,16 @@ namespace sw
         virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const = 0;
     };
 
-    struct MinigameResultPortAccessTag;
-
-    /** @brief `MinigameResultPort` 가 주인의 private 포트 멤버 · `collectMinigameResult` 에 닿는 통로입니다(`REFLECT_BODY()` 가 `ReflectAccess` 를 친구로 연다). */
-    template <>
-    struct ReflectAccess<MinigameResultPortAccessTag>
-    {
-        template <typename TOwner>
-        static void collectOwnerResult( const IMinigameResultSource& port, vector<MinigameResultValue>& outListValue )
-        {
-            getPortOwner<const TOwner>( port, offsetof( TOwner, _minigameResultPort ) ).collectMinigameResult( outListValue );
-        }
-    };
-
     /**
-     * @brief 주인 @p TOwner 의 `collectMinigameResult` 로 결과 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort )` 와
-     *        `MinigameResultPort<TOwner> _minigameResultPort;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     * @brief 주인 @p TOwner 의 공개 `collectMinigameResult` 로 결과 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IMinigameResultSource, _port )` 와
+     *        `MinigameResultPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct MinigameResultPort final : IMinigameResultSource
     {
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override
         {
-            ReflectAccess<MinigameResultPortAccessTag>::collectOwnerResult<TOwner>( *this, outListValue );
+            getPortOwner<TOwner, IMinigameResultSource>( *this ).collectMinigameResult( outListValue );
         }
     };
 } // namespace sw

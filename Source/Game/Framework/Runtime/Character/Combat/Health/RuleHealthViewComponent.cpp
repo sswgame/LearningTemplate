@@ -35,9 +35,4 @@ namespace sw
         _bHasSnapshot = SW_TRUE;
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), bFirst );
     }
-
-    HealthReading RuleHealthViewComponent::HealthSourcePort::getHealthReading() const
-    {
-        return getPortOwner<const RuleHealthViewComponent>( *this, offsetof( RuleHealthViewComponent, _healthSourcePort ) ).getHealthReading();
-    }
 } // namespace sw

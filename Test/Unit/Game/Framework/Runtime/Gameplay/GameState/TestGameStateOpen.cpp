@@ -24,14 +24,11 @@ namespace sw
         REFLECT_BODY();
         REFLECT_INTERFACE( IGameFlagsOwner, _gameFlagsOwnerPort );
 
-        /** @brief 주인의 `_flags` 를 내는 포트입니다. */
-        struct GameFlagsOwnerPort final : IGameFlagsOwner
-        {
-            GameFlags* findOpenFlags() override { return &getPortOwner<FlagsOwnerTestComponent>( *this, offsetof( FlagsOwnerTestComponent, _gameFlagsOwnerPort ) )._flags; }
-        };
+        GameFlags                                   _flags;
+        GameFlagsOwnerPort<FlagsOwnerTestComponent> _gameFlagsOwnerPort;
 
-        GameFlags          _flags;
-        GameFlagsOwnerPort _gameFlagsOwnerPort;
+        /** @brief 자기 `_flags` 를 냅니다(포트가 넘긴다). */
+        GameFlags* findOpenFlags() { return &_flags; }
     };
 } // namespace sw
 

@@ -123,16 +123,10 @@ namespace sw
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
         void handleOverlapEnd( const OverlapInfo& overlap );
 
-        /** @brief 겹친 것 목록(`getOccupants`)을 오르기 구역처럼 기믹을 모르는 쪽에 내는 포트입니다(`REFLECT_INTERFACE`). */
-        struct OccupantSourcePort final : IOverlapOccupantSource
-        {
-            const vector<GameObjectHandle>& getOccupants() const override;
-        };
-
     private:
-        OccupantSourcePort _occupantSourcePort;
-        Subscription       _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
-        Subscription       _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
+        OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort;       ///< `REFLECT_INTERFACE` 포트(겹친 것 목록을 오르기 구역처럼 기믹을 모르는 쪽에 낸다)
+        Subscription                                       _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
+        Subscription                                       _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
         TagContainer _requiredTags{};
         PROPERTY( Category = "Trigger", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )

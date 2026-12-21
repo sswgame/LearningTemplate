@@ -46,13 +46,8 @@ namespace sw
         void resumeAfterFall();
 
     private:
-        /** @brief 체력 변화 계약을 주인의 `onHealthChanged` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct HealthListenerPort final : IHealthListener
-        {
-            void onHealthChanged( const HealthChangedEvent& event ) override;
-        };
-        HealthListenerPort _healthListenerPort;
-        Subscription       _movementSuspension; ///< 물리로 떨어진 뒤 부활까지 쥔 걷기 멈춤
+        HealthListenerPort<DismountOnDeathComponent> _healthListenerPort; ///< `REFLECT_INTERFACE` 포트
+        Subscription                                 _movementSuspension; ///< 물리로 떨어진 뒤 부활까지 쥔 걷기 멈춤
         PROPERTY( RuntimeState )
         uint8                  _bFallen  : 1; ///< 물리로 떨어져 걷기가 꺼져 있다
         [[maybe_unused]] uint8 _reserved : 7;

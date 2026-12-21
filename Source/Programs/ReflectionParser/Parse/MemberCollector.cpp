@@ -1283,7 +1283,7 @@ namespace sw
             if ( entry._interfaceFQN.empty() )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfacePortBase", _pType->_site,
-                                        "port '%#' of '%#' does not derive from interface '%#' - make the port type a 'struct ...Port final : %#' (a nested struct or a port template of the interface header).", entry._portMember,
+                                        "port '%#' of '%#' does not derive from interface '%#' - make the port type a 'struct ...Port final : %#' (use the port template of the interface header, e.g. 'XxxPort<Owner>').", entry._portMember,
                                         _pType->_fullyQualifiedName, entry._interfaceSpelling, entry._interfaceSpelling );
                 bValid = false;
             }

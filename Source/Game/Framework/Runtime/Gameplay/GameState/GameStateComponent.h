@@ -211,11 +211,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved        : 6;
 
     private:
-        /** @brief 플래그 주인 계약을 주인의 `findOpenFlags` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct GameFlagsOwnerPort final : IGameFlagsOwner
-        {
-            [[nodiscard]] GameFlags* findOpenFlags() override;
-        };
-        GameFlagsOwnerPort _gameFlagsOwnerPort;
+        GameFlagsOwnerPort<GameStateComponent> _gameFlagsOwnerPort; ///< `REFLECT_INTERFACE` 포트
     };
 } // namespace sw

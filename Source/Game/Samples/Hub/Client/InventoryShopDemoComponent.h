@@ -42,6 +42,8 @@ namespace sw
         ~InventoryShopDemoComponent() override;
 
         void onEndPlay() override;
+        /** @brief `IGameCommandReceiver` 포트의 몸통입니다 — 재생이 기록된 구매(`InventoryCommandKind::Buy`)를 다시 냅니다. 화면 · 공급자 없이 가게에서 바로 산다. */
+        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openInventory();
@@ -108,12 +110,7 @@ namespace sw
         PROPERTY( Transient )
         UIOwnedScreen _inventoryScreen;
         PROPERTY( Transient )
-        UIOwnedScreen _shopScreen;
-        /** @brief 재생이 기록된 구매(`InventoryCommandKind::Buy`)를 다시 내는 포트입니다(`REFLECT_INTERFACE`). 화면 · 공급자 없이 가게에서 바로 산다. */
-        struct CommandReceiverPort final : IGameCommandReceiver
-        {
-            void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override;
-        };
-        CommandReceiverPort _commandReceiverPort;
+        UIOwnedScreen                                       _shopScreen;
+        GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort; ///< `REFLECT_INTERFACE` 포트
     };
 } // namespace sw

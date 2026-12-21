@@ -51,4 +51,14 @@ namespace sw
         /** @brief @p owner 에서 이 인터페이스를 내보내는 모든 컴포넌트에 @p event 를 알립니다. 받는 쪽이 없으면 아무것도 하지 않습니다. 힙을 쓰지 않는다(받는 쪽 넷까지). */
         static void broadcast( const GameObject& owner, const HealthChangedEvent& event );
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `onHealthChanged` 로 체력 변화 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHealthListener, _port )` 와
+     *        `HealthListenerPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct HealthListenerPort final : IHealthListener
+    {
+        void onHealthChanged( const HealthChangedEvent& event ) override { getPortOwner<TOwner, IHealthListener>( *this ).onHealthChanged( event ); }
+    };
 } // namespace sw

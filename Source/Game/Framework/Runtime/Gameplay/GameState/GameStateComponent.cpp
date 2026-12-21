@@ -254,9 +254,4 @@ namespace sw
             return nullopt;
         return pState->getWeatherScene().getSkyOpenness();
     }
-
-    GameFlags* GameStateComponent::GameFlagsOwnerPort::findOpenFlags()
-    {
-        return getPortOwner<GameStateComponent>( *this, offsetof( GameStateComponent, _gameFlagsOwnerPort ) ).findOpenFlags();
-    }
 } // namespace sw

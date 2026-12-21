@@ -67,9 +67,4 @@ namespace sw
             pBinding->endPhysics();
         _movementSuspension.reset();
     }
-
-    void DismountOnDeathComponent::HealthListenerPort::onHealthChanged( const HealthChangedEvent& event )
-    {
-        getPortOwner<DismountOnDeathComponent>( *this, offsetof( DismountOnDeathComponent, _healthListenerPort ) ).onHealthChanged( event );
-    }
 } // namespace sw

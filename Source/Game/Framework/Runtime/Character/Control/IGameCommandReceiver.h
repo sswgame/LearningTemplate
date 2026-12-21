@@ -37,4 +37,14 @@ namespace sw
         /** @brief 기록된 명령 하나(`acceptCommand` 에 넘긴 바이트)를 적용합니다. 읽지 못하면 알리고 아무것도 바꾸지 않습니다. */
         virtual void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) = 0;
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `receiveCommand` 로 명령 받기 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IGameCommandReceiver, _port )` 와
+     *        `GameCommandReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 증표는 그대로 넘어가 주인이 쓰기 API 에 건넨다.
+     */
+    template <typename TOwner>
+    struct GameCommandReceiverPort final : IGameCommandReceiver
+    {
+        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override { getPortOwner<TOwner, IGameCommandReceiver>( *this ).receiveCommand( reader, accepted ); }
+    };
 } // namespace sw
