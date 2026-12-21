@@ -139,8 +139,8 @@ namespace sw
         WesternHorseComponent* findNearestHorse();
         /** @brief 기수가 탄 말(운전석의 주인)입니다. 걷고 있으면 nullptr 입니다. */
         WesternHorseComponent* findMountedHorse() const;
-        /** @brief 지금 기수의 의도를 받는 폰입니다 — 탔으면 말의 폰, 걸으면 기수 폰(탄 동안 조종자가 말 폰에 빙의해 기수 폰의 버튼은 눌리지 않는다). 없으면 nullptr 입니다. */
-        const PawnComponent* findControlledPawn() const;
+        /** @brief 지금 기수의 의도를 받는 폰입니다 — 탔으면 말의 폰, 걸으면 기수 폰(탄 동안 조종자가 말 폰에 빙의해 기수 폰의 버튼은 눌리지 않는다). 없으면 nullptr 입니다. @p pMount 는 `findMountedHorse` 의 결과(프레임마다 두 번 찾지 않게 호출자가 넘긴다). */
+        const PawnComponent* findControlledPawn( const WesternHorseComponent* pMount ) const;
         /**
          * @brief 이 프레임에 무법자가 정한 것을 월드에 겁니다 — 월드 시간 배율(데드아이), 말들의 게임 시간, 탄 말의 총상. 틱 뒤에 돕니다.
          * @details 시간 배율은 `GameObjectManager::setTimeDilation` 이라 월드 하나에만 걸린다(씬 · 물리 · 애니메이션이 함께 느려진다). 이 판은 월드에 플레이어가 하나라 데드아이가 곧 월드 배율이다.

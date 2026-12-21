@@ -674,18 +674,12 @@ namespace sw
         const ConquestRules& rules = _pCatalog->getRules();
         for ( int32 siteIndex = 0; siteIndex < static_cast<int32>( _listSite.size() ); ++siteIndex )
         {
-            ConquestSite& site          = _listSite[static_cast<size_t>( siteIndex )];
-            const float32 radius        = site._pDef->_captureRadius;
-            bool          bPlayerInside = _commander._bAlive == SW_TRUE && MathUtil::abs( _commander._x - site._pDef->_x ) <= radius;
-            bool          bEnemyInside  = false;
-            for ( const ConquestUnit& unit : _listUnit )
-            {
-                if ( MathUtil::abs( unit._x - site._pDef->_x ) > radius )
-                    continue;
-                bPlayerInside = bPlayerInside || unit._team == kConquestPlayerTeam;
-                bEnemyInside  = bEnemyInside || unit._team == kConquestEnemyTeam;
-            }
-            int32 contender = kNoTeam;
+            ConquestSite& site             = _listSite[static_cast<size_t>( siteIndex )];
+            const float32 radius           = site._pDef->_captureRadius;
+            const bool    bCommanderInside = _commander._bAlive == SW_TRUE && MathUtil::abs( _commander._x - site._pDef->_x ) <= radius;
+            const bool    bPlayerInside    = bCommanderInside || hasUnitWithin( kConquestPlayerTeam, site._pDef->_x, radius ); // 병사 색인은 `step` 이 방금 다시 지었다
+            const bool    bEnemyInside     = hasUnitWithin( kConquestEnemyTeam, site._pDef->_x, radius );
+            int32         contender        = kNoTeam;
             if ( bPlayerInside && bEnemyInside == false )
                 contender = kConquestPlayerTeam;
             else if ( bEnemyInside && bPlayerInside == false )
@@ -972,28 +966,42 @@ namespace sw
         _listOrderSlot[static_cast<size_t>( unitIndex )] = position;
     }
 
+    int32 ConquestSimulation::findOrderPosition( int32 team, float32 key ) const
+    {
+        int32 low  = 0;
+        int32 high = static_cast<int32>( _listOrderX.size() );
+        while ( low < high )
+        {
+            const int32         mid     = low + ( high - low ) / 2;
+            const ConquestUnit& unit    = _listUnit[static_cast<size_t>( _listOrderX[static_cast<size_t>( mid )] )];
+            const bool          bBefore = unit._team < team || ( unit._team == team && unit._x < key );
+            if ( bBefore )
+                low = mid + 1;
+            else
+                high = mid;
+        }
+        return low;
+    }
+
+    bool ConquestSimulation::hasUnitWithin( int32 team, float32 x, float32 radius ) const
+    {
+        // 경계는 `abs( unit._x - x ) <= radius` 로 다시 판정한다(`x - radius` 의 반올림이 한 칸 어긋나도 점령 판정이 줄 훑기와 같다). 탐색 하한만 한 눈금 넉넉히 잡는다.
+        const int32 count = static_cast<int32>( _listOrderX.size() );
+        for ( int32 position = findOrderPosition( team, x - radius - MathUtil::kLooseEpsilon ); position < count; ++position )
+        {
+            const ConquestUnit& unit = _listUnit[static_cast<size_t>( _listOrderX[static_cast<size_t>( position )] )];
+            if ( unit._team != team || unit._x > x + radius + MathUtil::kLooseEpsilon )
+                break;
+            if ( MathUtil::abs( unit._x - x ) <= radius )
+                return true;
+        }
+        return false;
+    }
+
     optional<int32> ConquestSimulation::findNearestUnitIndex( int32 team, float32 x, float32 maxDistance ) const
     {
         optional<int32> best;
         float32         bestDistance = maxDistance;
-        const int32     count        = static_cast<int32>( _listOrderX.size() );
-        // (팀, x) 가 (@p enemyTeam, @p key) 이상인 첫 자리다.
-        const auto firstAtLeast = [&]( int32 enemyTeam, float32 key )
-        {
-            int32 low  = 0;
-            int32 high = count;
-            while ( low < high )
-            {
-                const int32         mid     = low + ( high - low ) / 2;
-                const ConquestUnit& unit    = _listUnit[static_cast<size_t>( _listOrderX[static_cast<size_t>( mid )] )];
-                const bool          bBefore = unit._team < enemyTeam || ( unit._team == enemyTeam && unit._x < key );
-                if ( bBefore )
-                    low = mid + 1;
-                else
-                    high = mid;
-            }
-            return low;
-        };
         // 거리가 같으면 번호가 작은 쪽이 이긴다 - 병사 목록을 번호 순으로 훑으며 더 가까울 때만 바꾸던 것과 같다.
         const auto offerUnit = [&]( int32 unitIndex ) -> bool
         {
@@ -1013,8 +1021,8 @@ namespace sw
         {
             if ( isHostileTeam( team, enemyTeam ) == false )
                 continue;
-            const int32 right = firstAtLeast( enemyTeam, x ); // 이 팀에서 x 이상인 첫 병사
-            const int32 end   = firstAtLeast( enemyTeam + 1, -ConquestSimulationInternal::kFarAway );
+            const int32 right = findOrderPosition( enemyTeam, x ); // 이 팀에서 x 이상인 첫 병사
+            const int32 end   = findOrderPosition( enemyTeam + 1, -ConquestSimulationInternal::kFarAway );
             for ( int32 position = right; position < end; ++position )
             {
                 const int32 unitIndex = _listOrderX[static_cast<size_t>( position )];

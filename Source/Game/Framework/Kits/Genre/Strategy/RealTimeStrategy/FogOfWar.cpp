@@ -51,9 +51,12 @@ namespace sw
         vector<uint8>& listCell     = _listTeamCell[static_cast<size_t>( team )];
         const int32    radius       = static_cast<int32>( sight );
         const float32  sightSquared = sight * sight;
-        for ( int32 y = MathUtil::max( 0, center._y - radius ); y <= MathUtil::min( _topology._height - 1, center._y + radius ); ++y )
+        const int32    minX         = MathUtil::max( 0, center._x - radius );
+        const int32    maxX         = MathUtil::min( _topology._width - 1, center._x + radius );
+        const int32    maxY         = MathUtil::min( _topology._height - 1, center._y + radius );
+        for ( int32 y = MathUtil::max( 0, center._y - radius ); y <= maxY; ++y )
         {
-            for ( int32 x = MathUtil::max( 0, center._x - radius ); x <= MathUtil::min( _topology._width - 1, center._x + radius ); ++x )
+            for ( int32 x = minX; x <= maxX; ++x )
             {
                 const float32 dx = static_cast<float32>( x - center._x );
                 const float32 dy = static_cast<float32>( y - center._y );
