@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Registry/NamedEntryRegistry.h"
@@ -22,11 +23,8 @@ namespace sw
     /** @brief 헤드리스 작업의 결과입니다(호스트 소유). */
     struct SW_API CommandletState
     {
-        /** @brief 작업이 종료 코드를 정하지 않았다는 값입니다. */
-        static constexpr int32 kNoExitCode = -1;
-
-        uint8 _bFailed : 1;     ///< 그 작업이 실패했다 — 호스트가 종료 코드로 내보낸다
-        int32 _failureExitCode; ///< 실패했을 때의 종료 코드(작업이 정하지 않으면 `kNoExitCode`) — 백엔드마다 실행은 시나리오 종료 코드(10 · 11 · 12 · 13 · 15)를 그대로 낸다
+        uint8           _bFailed : 1;     ///< 그 작업이 실패했다 — 호스트가 종료 코드로 내보낸다
+        optional<int32> _failureExitCode; ///< 실패했을 때 작업이 정한 종료 코드(정하지 않았으면 비어 있다) — 백엔드마다 실행은 시나리오 종료 코드(10 · 11 · 12 · 13 · 15)를 그대로 낸다
 
         CommandletState();
 
