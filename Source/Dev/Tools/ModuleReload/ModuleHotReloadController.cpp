@@ -52,11 +52,9 @@ namespace sw
             {
                 ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
                 const bool                 bQueued     = pController != nullptr && pController->queueReload( listArgument[0].c_str() );
-                utf8                       arrReply[constant::buffer::kMax256];
-                formatTruncated( arrReply, sizeof( arrReply ), bQueued ? "reload of %# queued" : "no loaded module '%#'", listArgument[0].c_str() );
                 if ( bQueued == false )
-                    return DevCommandFailure::make( arrReply );
-                return DevCommandReply::ok( string( arrReply ) );
+                    return DevCommandFailure::makeFormat( "no loaded module '%#'", listArgument[0].c_str() );
+                return DevCommandReply::okFormat( "reload of %# queued", listArgument[0].c_str() );
             }
 
             [[nodiscard]] static bool readReloadCount( const GameObjectManager* /*pManager*/, float64& outValue )

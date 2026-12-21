@@ -85,12 +85,10 @@ namespace sw
             }
 
             /** @brief 보내는 쪽 · 받는 쪽 조건을 한 줄로 씁니다(`net.emulation` 의 답). */
-            static string describeEmulation( const NetEmulationTransport& emulation )
+            static DevCommandReply describeEmulation( const NetEmulationTransport& emulation )
             {
-                StringBuilder<constant::buffer::kMax512> text;
-                text.appendFormat( "net emulation up [%#] down [%#]%#", emulation.getDefaultConditions().makeOverrideText(), emulation.getIncomingConditions().makeOverrideText(),
-                                   emulation.isInOutage() ? " (outage)" : "" );
-                return text.toString();
+                return DevCommandReply::okFormat( "net emulation up [%#] down [%#]%#", emulation.getDefaultConditions().makeOverrideText(), emulation.getIncomingConditions().makeOverrideText(),
+                                                  emulation.isInOutage() ? " (outage)" : "" );
             }
 
             /**
@@ -124,7 +122,7 @@ namespace sw
                     return DevCommandFailure::make( kNotInstalled );
                 }
                 if ( listArgument.empty() )
-                    return DevCommandReply::ok( describeEmulation( *pEmulation ) );
+                    return describeEmulation( *pEmulation );
                 const string& verb = listArgument[0];
                 if ( verb == "stats" )
                     return DevCommandReply::ok( pTool->makeReport( *pSession ).makeLine() );
@@ -173,7 +171,7 @@ namespace sw
                     if ( bDown )
                         shardEmulation.setIncomingConditions( *downConditions );
                 } );
-                return DevCommandReply::ok( describeEmulation( *pEmulation ) );
+                return describeEmulation( *pEmulation );
             }
         };
     } // namespace

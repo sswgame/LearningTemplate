@@ -93,11 +93,9 @@ namespace sw
             }
 
             /** @brief 그 이름의 줄이 없을 때의 답입니다. */
-            [[nodiscard]] static string makeNoChannelReply( string_view channelName )
+            [[nodiscard]] static unexpected<DevCommandFailure> makeNoChannelFailure( string_view channelName )
             {
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "no state hash channel '%#' - state.hashnames lists them", channelName );
-                return reply.toString();
+                return DevCommandFailure::makeFormat( "no state hash channel '%#' - state.hashnames lists them", channelName );
             }
 
             static DevCommandResult runStateHashes( const vector<string>& listArgument )
@@ -115,7 +113,7 @@ namespace sw
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 2 );
                 if ( pHistory->hasChannel( channelName ) == false )
-                    return DevCommandFailure::make( makeNoChannelReply( channelName ) );
+                    return makeNoChannelFailure( channelName );
                 vector<StateHashSample> listSample;
                 pHistory->collectChannel( channelName, fromTick, count, listSample );
                 StateHashHistorySubsystem::writeReport( listSample, reply );
@@ -158,7 +156,7 @@ namespace sw
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 1 );
                 if ( pHistory->hasChannel( channelName ) == false )
-                    return DevCommandFailure::make( makeNoChannelReply( channelName ) );
+                    return makeNoChannelFailure( channelName );
                 vector<StateHashSample> listSample;
                 StateHashSample         latest;
                 if ( pHistory->tryGetLatestChannel( channelName, latest ) )
