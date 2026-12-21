@@ -222,10 +222,9 @@ namespace sw
         bool               isAccountOnline( AccountID accountID ) const override { return _mapAccountToSession.find( accountID ) != _mapAccountToSession.end(); }
 
         /** @brief 맡겨 두고 아직 끝나지 않은 요청 수입니다. 외부 확인 대기 · 캐시 요청 · 해시 줄의 자리도 포함합니다. */
-        int32                       getPendingCount() const;
-        const LoginTicketAuthority& getTicketAuthority() const { return _ticketAuthority; }
-        const LoginLogicDesc&       getSettings() const { return _settings; }
-        int32                       getOnlineCount() const { return static_cast<int32>( _mapAccountToSession.size() ); }
+        int32                 getPendingCount() const;
+        const LoginLogicDesc& getSettings() const { return _settings; }
+        int32                 getOnlineCount() const { return static_cast<int32>( _mapAccountToSession.size() ); }
         /** @brief 이 프로세스에 접속해 있는 계정의 현재 세션 id 입니다. 없으면 0입니다. */
         uint64 findOnlineSessionID( AccountID accountID ) const;
 

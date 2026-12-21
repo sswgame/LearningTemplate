@@ -62,10 +62,8 @@ namespace sw
         ServiceAccountTokenSource& operator=( const ServiceAccountTokenSource& ) = delete;
 
         /** @brief 쓸 수 있는 토큰이 있고 만료 1분 전이 아니면 true 입니다. */
-        bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now + kRefreshMargin < _expires; }
-        string_view   getToken() const { return _accessToken.reveal(); }
-        bool          isRequesting() const { return _requestID != 0; }
-        const string& getProjectID() const { return _credentials._projectID; }
+        bool        hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now + kRefreshMargin < _expires; }
+        string_view getToken() const { return _accessToken.reveal(); }
 
         /**
          * @brief 토큰 요청을 보냅니다. 이미 보냈으면 아무 일도 없습니다. JWT 를 서명하지 못하면 오류 로그와 false 입니다.

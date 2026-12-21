@@ -278,8 +278,6 @@ namespace sw
         }
         /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다. 범주에서 나오므로 키트마다 판정하지 않습니다. */
         [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ); }
-        /** @brief 클라이언트를 업데이트해야 하는 결과인지입니다. 다시 시도해도 소용이 없습니다. */
-        [[nodiscard]] bool isUpdateRequired() const { return _errorCode == OnlineError::kVersionMismatch || _errorCode == OnlineError::kUpdateRequired; }
     };
 
     /** @brief 응답에 재시도 판정 `isRetryable()` 이 있는지입니다. 공통 범주가 아니면서 같은 키로 다시 할 업무 결과(스토어 대기)를 가진 키트만 둡니다. */

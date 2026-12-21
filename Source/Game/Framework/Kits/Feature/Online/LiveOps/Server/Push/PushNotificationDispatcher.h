@@ -136,7 +136,6 @@ namespace sw
         const PushDispatcherStats& getStats() const { return _stats; }
         int32                      getInFlightCount() const { return static_cast<int32>( _mapDelivery.size() ); }
         int32                      getPendingJobCount() const { return _store.getOpenCount() + _accountWindow.getPendingCount(); }
-        bool                       hasProvider( string_view providerID ) const { return findProvider( providerID ) != nullptr; }
 
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
