@@ -109,12 +109,11 @@ namespace sw
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;
         /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
-        float32 getBondExperience() const { return static_cast<float32>( _bond.getTotalXP() ) + _bondXPCarry; }
-        bool    hasAbility( const hashed_string& abilityID ) const;
-        float32 getHealthCore() const { return _healthCore; }
-        float32 getStaminaCore() const { return _staminaCore; }
-        float32 getFear() const { return _fear; }
-        /** @brief 코어에 따른 게이지 회복 배율을 반환합니다. */
+        float32                getBondExperience() const { return static_cast<float32>( _bond.getTotalXP() ) + _bondXPCarry; }
+        bool                   hasAbility( const hashed_string& abilityID ) const;
+        float32                getHealthCore() const { return _healthCore; }
+        float32                getStaminaCore() const { return _staminaCore; }
+        float32                getFear() const { return _fear; }
         const RegenGauge&      getHealth() const { return _health; }
         const RegenGauge&      getStamina() const { return _stamina; }
         const WesternHorseDef* getDef() const { return _pDef; }

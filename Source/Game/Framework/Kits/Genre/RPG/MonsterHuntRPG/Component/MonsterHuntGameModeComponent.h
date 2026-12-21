@@ -210,7 +210,6 @@ namespace sw
         FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
         optional<int32> findSignIntensity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getSignIntensity ); }
         int32           getPlayerHP() const { return _playerHP; }
-        int32           getPlayerMaxHP() const { return _playerMaxHP; }
         int32           getMonsterHP() const { return _monsterHP; }
         int32           getOilHits() const { return getAlchemy().getOilHits(); }
         FUNCTION( Watch = "MonsterHunt.OilHits", Tooltip = "Hits left on the blade oil" )
@@ -246,9 +245,9 @@ namespace sw
     private:
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
-        /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 멈춥니다(`reportContractViolation`). */
-        const MonsterHuntRun& requireRun() const;
-        MonsterHuntRun&       requireRun();
+        /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
+        const MonsterHuntRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MonsterHuntRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그와 씬 데이터로 규칙 상태 여섯을 만듭니다. 계약이 없거나 전투 수치가 범위 밖이면 빈 값입니다(까닭은 각 `make` 가 남긴다). */
         [[nodiscard]] optional<MonsterHuntRun> makeRun();
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
