@@ -97,6 +97,8 @@ namespace sw
         expected<unique_ptr<ISQLConnection>> openConnection() const;
         /** @brief 끝난 작업을 완료 큐에 넣고 `waitCompletions` 로 잠든 스레드를 깨웁니다. 워커 · 거절 · 종료의 세 길이 같은 순서를 지킵니다. */
         void finishJob( unique_ptr<ISQLJob> job );
+        /** @brief 작업을 닫힌 연결로 실행해(`ConnectionLost`) 끝냅니다. @p bCancelled 면 먼저 `cancel` 을 부릅니다(종료 때문에 못 한 일). 거절 · 종료 · 재연결 중의 세 길이 씁니다. */
+        void finishOnClosedConnection( unique_ptr<ISQLJob> job, bool bCancelled );
 
     private:
         vector<sw::thread>                         _listWorker;

@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceTriggerProgress )
 
@@ -155,7 +156,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLoo
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 {
     SequenceTriggerRig rig( 1.0f );
-    rig._pTrigger->setIgnoreSpawnInside( true );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *rig._pTrigger, "_bIgnoreSpawnInside", "true" ) );
     rig._manager.beginPlay();
     rig.tickFrames( 20 ); // 볼륨이 나타난 창(8 프레임)을 지나도록 안에 머문다
     SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
@@ -172,7 +173,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsAnActivatorBornInside )
 {
     SequenceTriggerRig rig( 100.0f );
-    rig._pTrigger->setIgnoreSpawnInside( true );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *rig._pTrigger, "_bIgnoreSpawnInside", "true" ) );
     rig._manager.beginPlay();
     rig.tickFrames( 20 ); // 볼륨의 나타남 창은 지났다
 
@@ -221,7 +222,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
     SequenceTriggerComponent* pTrigger = pVolumeObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setSequence( pDirector->getHandle() );
-    pTrigger->setIgnoreSpawnInside( true );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pTrigger, "_bIgnoreSpawnInside", "true" ) );
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 3; ++frame )
     {

@@ -36,8 +36,7 @@ namespace sw
         ~MinigameTriggerComponent() override = default;
 
         /** @brief 들어갈 미니게임 이름을 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */
-        void                 setMinigame( const hashed_string& minigame ) { _minigame = minigame; }
-        const hashed_string& getMinigame() const { return _minigame; }
+        void setMinigame( const hashed_string& minigame ) { _minigame = minigame; }
         /** @brief 하위 레벨을 얹을 자리를 이 볼륨에서 얼마나 옮길지 정합니다(월드 축, 미터). 입구를 세우는 코드가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */
         void setSubLevelOffset( const float3& offset ) { _subLevelOffset = offset; }
 

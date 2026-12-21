@@ -104,8 +104,6 @@ namespace sw
         void setOnce( bool bOnce ) { _bOnce = bOnce; }
         /** @brief 발동을 적을 판 상태 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setProgressFlag( const FlagName& progressFlag ) { _progressFlag = progressFlag; }
-        /** @brief 이미 안에 있는 채로 나타난 활성자를 세지 않을지(참) 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setIgnoreSpawnInside( bool bIgnore ) { _bIgnoreSpawnInside = bIgnore; }
         /** @brief 발동한 뒤 다시 걸리기까지의 시간(초, 0 은 바로)을 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setCooldown( Duration seconds );
         /**
