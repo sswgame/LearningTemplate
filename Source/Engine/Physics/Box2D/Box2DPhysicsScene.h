@@ -241,7 +241,9 @@ namespace sw
         mutable vector<b2ContactData>             _listContactScratch; ///< 충격량을 읽을 때 쓰는 버퍼다(할당을 재사용한다).
         PhysicsContactTracker<PhysicsDimension2D> _contactTracker;
         vector<PhysicsContactEvent2D>             _listContactEvent;
-        vector<PhysicsBodyHandle>                 _listMovedBody;     ///< 마지막 스텝에 풀린 바디(이동 이벤트, `getMovedBodies`, 핸들 순)
-        unordered_set<uint64>                     _setDestroyScratch; ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
+        vector<PhysicsBodyHandle>                 _listMovedBody;            ///< 마지막 스텝에 풀린 바디(이동 이벤트, `getMovedBodies`, 핸들 순)
+        unordered_set<uint64>                     _setDestroyScratch;        ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
+        vector<PhysicsBodyHandle>                 _listDestroyedScratch;     ///< `destroyBodies` 가 실제로 꺼낸 바디(용량을 다시 쓴다)
+        vector<BodyRecord>                        _listDestroyRecordScratch; ///< `destroyBodies` 가 꺼낸 기록 — 끝에서 비운다
     };
 } // namespace sw

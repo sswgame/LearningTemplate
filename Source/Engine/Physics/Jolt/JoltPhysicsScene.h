@@ -621,8 +621,8 @@ namespace sw
          */
         static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<SavedSimulationCharacter>& inoutListSaved,
                                               vector<uint32>& outListLiveIndex );
-        /** @brief 바디 @p body 에 관절이 걸려 있는지입니다(다시 지으면 구속이 옛 바디를 가리킨다). */
-        bool hasJoint( PhysicsBodyHandle body ) const;
+        /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outSetBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
+        void collectJointedBodies( unordered_set<uint64>& outSetBody ) const;
         /**
          * @brief 바디 @p body 를 같은 설정으로 Jolt 번호 @p bodyID 에 다시 짓습니다(지운 뒤 `CreateBodyWithID`). 핸들 · 사용자 값은 그대로입니다.
          * @details 상태 되돌리기만 부른다. 옛 바디는 먼저 모두 지운 뒤 하나씩 다시 지어야 번호가 서로 겹치지 않는다. 그 번호가 쓰이고 있으면 오류를 남기고 false 입니다.
@@ -691,6 +691,9 @@ namespace sw
         vector<PhysicsBodyHandle>                 _listMovedBody;                ///< 마지막 스텝 앞 · 뒤에 깨어 있던 바디(`getMovedBodies`, 핸들 순)
         JPH::BodyIDVector                         _listActiveBodyID;             ///< `appendActiveBodies` 가 다시 쓰는 버퍼(할당을 재사용한다)
         unordered_set<uint64>                     _setDestroyScratch;            ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
+        vector<JPH::BodyID>                       _listRemoveIDScratch;          ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
+        vector<JPH::BodyID>                       _listDestroyIDScratch;         ///< `destroyBodies` 의 Jolt 에서 지울 번호
+        vector<PhysicsBodyHandle>                 _listDestroyedScratch;         ///< `destroyBodies` 가 실제로 지운 바디(추적기 · 쌍 필터에 알린다)
         uint32                                    _bodyCount;
         uint8                                     _bTempFallbackWarned : 1; ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
     };

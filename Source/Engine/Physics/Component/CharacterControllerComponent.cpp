@@ -606,6 +606,12 @@ namespace sw
 
     bool CharacterControllerComponent::isSpotFree( const float3& feet ) const
     {
+        vector<PhysicsBodyHandle> listBody;
+        return isSpotFree( feet, listBody );
+    }
+
+    bool CharacterControllerComponent::isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& scratch ) const
+    {
         const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
         const IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr )
@@ -614,13 +620,14 @@ namespace sw
         const float3             center{ feet._x, feet._y + kSpotGroundClearance + capsule._radius + capsule._halfHeight, feet._z };
         PhysicsQueryFilter       filter;
         filter._ignoreUserData = getOwner()->getObjectID(); // 제 속 바디
-        vector<PhysicsBodyHandle> listBody;
-        return pScene->overlapShape( capsule, center, quaternion{}, filter, listBody ) == 0;
+        scratch.clear();
+        return pScene->overlapShape( capsule, center, quaternion{}, filter, scratch ) == 0;
     }
 
     optional<float3> CharacterControllerComponent::findFreeSpot( const float3& feet, float32 searchRadius ) const
     {
-        if ( isSpotFree( feet ) )
+        vector<PhysicsBodyHandle> listBody; // 고리 탐색의 자리마다 새로 할당하지 않는다
+        if ( isSpotFree( feet, listBody ) )
             return feet;
         const float32 spacing = 2.0f * ( getScaledCapsule()._radius + kSpotGroundClearance );
         for ( int32 distanceIndex = 0; spacing + static_cast<float32>( distanceIndex ) * spacing <= searchRadius; ++distanceIndex )
@@ -630,7 +637,7 @@ namespace sw
             {
                 const float32 angle = MathUtil::kTwoPi * static_cast<float32>( direction ) / static_cast<float32>( kSpotDirectionCount );
                 const float3  spot{ feet._x + MathUtil::sin( angle ) * distance, feet._y, feet._z + MathUtil::cos( angle ) * distance };
-                if ( isSpotFree( spot ) )
+                if ( isSpotFree( spot, listBody ) )
                     return spot;
             }
         }

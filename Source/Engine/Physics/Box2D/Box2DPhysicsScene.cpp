@@ -348,6 +348,8 @@ namespace sw
         , _listContactEvent{}
         , _listMovedBody{}
         , _setDestroyScratch{}
+        , _listDestroyedScratch{}
+        , _listDestroyRecordScratch{}
     {
         _layers = _settings.makeCollisionLayers();
 
@@ -816,10 +818,10 @@ namespace sw
     void Box2DPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> listBody )
     {
         // 바디를 먼저 모두 꺼내고 관절 표 둘을 한 번씩만 훑는다(바디마다 훑으면 파괴 조각 수 × 관절 수).
-        vector<PhysicsBodyHandle> listDestroyed;
-        vector<BodyRecord>        listRecord;
-        listDestroyed.reserve( listBody.size() );
-        listRecord.reserve( listBody.size() );
+        vector<PhysicsBodyHandle>& listDestroyed = _listDestroyedScratch;
+        vector<BodyRecord>&        listRecord    = _listDestroyRecordScratch;
+        listDestroyed.clear();
+        listRecord.clear();
         _setDestroyScratch.clear();
         for ( const PhysicsBodyHandle& body : listBody )
         {
@@ -830,18 +832,22 @@ namespace sw
             listRecord.push_back( std::move( record ) );
             _setDestroyScratch.insert( body.packed() );
         }
-        // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다.
-        vector<PhysicsJointHandle> listPendingDestroy;
-        _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
+        // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다. 관절이 없으면 표를 훑지 않는다(바디 하나씩 지우는 길이 바디 수만큼 부른다).
+        if ( _joints.empty() == false )
         {
-            if ( _setDestroyScratch.count( joint._bodyA.packed() ) != 0 || _setDestroyScratch.count( joint._bodyB.packed() ) != 0 )
-                listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
-        } );
-        for ( const PhysicsJointHandle& joint : listPendingDestroy )
-        {
-            _joints.erase( joint.getSlot() );
+            vector<PhysicsJointHandle> listPendingDestroy;
+            _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
+            {
+                if ( _setDestroyScratch.count( joint._bodyA.packed() ) != 0 || _setDestroyScratch.count( joint._bodyB.packed() ) != 0 )
+                    listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
+            } );
+            for ( const PhysicsJointHandle& joint : listPendingDestroy )
+            {
+                _joints.erase( joint.getSlot() );
+            }
         }
-        removePairJoints( _setDestroyScratch );
+        if ( _mapPairToJoint.empty() == false )
+            removePairJoints( _setDestroyScratch );
         for ( const BodyRecord& record : listRecord )
         {
             for ( const b2ShapeId& shapeID : record._listShapeID )
@@ -851,6 +857,7 @@ namespace sw
             b2DestroyBody( record._bodyID );
         }
         _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ listDestroyed.data(), listDestroyed.size() } );
+        listRecord.clear(); // 기록이 쥔 목록을 놓는다(용량만 남는다)
     }
 
     bool Box2DPhysicsScene::isBodyValid( PhysicsBodyHandle body ) const

@@ -86,6 +86,15 @@ namespace sw
         bool              _bSelfTrigger{ false };
         bool              _bOtherTrigger{ false };
     };
+
+    /** @brief 연속 콜라이더 쓸기(`BoxCollider2DComponent::sweepPassedBodies`)의 임시 그릇 모음입니다. 씬 하나가 쥐고 콜라이더가 차례로 쓴다(쓰는 쪽이 지운다). */
+    struct SweepScratch2D
+    {
+        vector<PhysicsCastHit2D>  _listHit;       ///< `shapeCastAll` 결과
+        vector<PhysicsBodyHandle> _listAtEnd;     ///< 도착 자리에서 겹친 바디
+        vector<SweptOverlap2D>    _listSwept;     ///< 이번 콜라이더가 모은 쓸린 겹침
+        vector<uint64>            _listMovedBody; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
+    };
 } // namespace sw
 
 namespace sw
@@ -192,8 +201,8 @@ namespace sw
         const vector<BoxCollider2DComponent*>& getColliders2D() const { return _listCollider2D; }
         /** @brief 연속 콜라이더가 쓸고 지나간 겹침을 이번 프레임에 나눠 줄 목록에 더합니다(`sweepContinuousColliders2D` 안, 콜라이더마다 닿은 시점 순서로). */
         void queueSweptOverlap2D( const SweptOverlap2D& overlap ) { _listSweptOverlap2D.push_back( overlap ); }
-        /** @brief 연속 콜라이더의 쓸기 질의가 결과를 받는 그릇입니다(콜라이더마다 하나씩 쥐지 않고 씬 하나가 쥔다 — 쓸기는 게임 스레드에서 차례로 돈다). */
-        vector<PhysicsCastHit2D>& getCastScratch2D() { return _listCastScratch2D; }
+        /** @brief 연속 콜라이더의 쓸기가 쓰는 그릇입니다(콜라이더마다 하나씩 쥐지 않고 씬 하나가 쥔다 — 쓸기는 게임 스레드에서 차례로 돈다). */
+        SweepScratch2D& getSweepScratch2D() { return _sweepScratch2D; }
 
         /** @brief 3D 씬입니다. 처음 부를 때 생성자로 받은 물리 서비스(`PhysicsSubsystem`)로 만듭니다. 서비스가 없으면 nullptr 입니다. */
         IPhysicsScene3D* getScene3D();
@@ -434,7 +443,7 @@ namespace sw
         vector<BoxCollider2DComponent*>    _listMovedCollider2D; ///< 이번 프레임에 움직인 콜라이더(연속 판정의 상대 운동, `sweepContinuousColliders2D` 가 다시 채운다)
         vector<SweptOverlap2D>             _listSweptOverlap2D;  ///< 이번 프레임에 연속 콜라이더가 쓸고 지나간 겹침(`step` 이 비운다)
         vector<PhysicsCastHit3D>           _listCastScratch3D;   ///< 바닥 받침 질의(`hasFloorBelow`)가 `shapeCastAll` 결과를 받는 그릇 — 부르기 전에 쓰는 쪽이 지운다
-        vector<PhysicsCastHit2D>           _listCastScratch2D;   ///< 연속 콜라이더 쓸기(`BoxCollider2DComponent::sweepPassedBodies`)의 `shapeCastAll` 그릇 — 쓰는 쪽이 지운다
+        SweepScratch2D                     _sweepScratch2D;      ///< 연속 콜라이더 쓸기의 임시 그릇들(`getSweepScratch2D`)
         unique_ptr<IPhysicsScene3D>        _pScene3D;
         unique_ptr<IPhysicsScene2D>        _pScene2D;
         FixedStepTimer                     _stepTimer;

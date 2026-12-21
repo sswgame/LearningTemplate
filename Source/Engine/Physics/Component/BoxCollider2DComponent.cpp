@@ -417,21 +417,23 @@ namespace sw
         filter._layerMask        = layers.getLayerMask( _bodyLayer );
         filter._bIncludeTriggers = SW_TRUE;
 
-        vector<SweptOverlap2D> listSwept;
+        SweepScratch2D&         scratch   = physics.getSweepScratch2D();
+        vector<SweptOverlap2D>& listSwept = scratch._listSwept;
+        listSwept.clear();
 
         // 1) 가만히 있던 바디 — 이번 자리 그대로 Box2D 로 쓴다. 움직인 콜라이더의 바디는 2) 가 측정한다(이번 자리에 선 채로 측정하면 틀린다).
         const PhysicsShapeDesc2D  box     = Internal::makeBox( _bodyHalfExtent );
         const float32             angle   = makeBodyShape( _frameFromCenter ).getAngle();
-        vector<PhysicsCastHit2D>& listHit = physics.getCastScratch2D();
+        vector<PhysicsCastHit2D>& listHit = scratch._listHit;
         listHit.clear();
         (void)pScene->shapeCastAll( box, _frameFromCenter, angle, delta * ( 1.0f / length ), length, filter, listHit );
-        vector<PhysicsBodyHandle> listAtEnd;
+        vector<PhysicsBodyHandle>& listAtEnd = scratch._listAtEnd;
+        listAtEnd.clear();
         if ( listHit.empty() == false )
             (void)pScene->overlapShape( box, _bodyCenter, angle, filter, listAtEnd );
         for ( const PhysicsCastHit2D& hit : listHit )
         {
-            const bool bMovedBody     = std::find_if( listMoved.begin(), listMoved.end(), [&hit]( const BoxCollider2DComponent* pOther )
-                { return pOther->_body == hit._body; } ) != listMoved.end();
+            const bool bMovedBody     = std::binary_search( scratch._listMovedBody.begin(), scratch._listMovedBody.end(), hit._body.packed() );
             const bool bStartedInside = hit._fraction <= 0.0f;
             const bool bStillInside   = VectorUtil::contains( listAtEnd, hit._body );
             // 출발점 · 도착점의 겹침은 센서가 낸다. 지나친 것만 남는다.
