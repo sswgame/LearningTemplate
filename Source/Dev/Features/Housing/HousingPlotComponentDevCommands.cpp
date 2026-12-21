@@ -185,7 +185,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
-                    return DevCommandFailure::make( readPath.error()._reason );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                   path = *readPath;
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
@@ -201,7 +201,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
-                    return DevCommandFailure::make( readPath.error()._reason );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                   path = *readPath;
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )

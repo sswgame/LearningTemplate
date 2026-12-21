@@ -42,7 +42,7 @@ namespace sw
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( policy.error()._reason );
+                    return DevCommandFailure::make( policy.error() );
                 return DevCommandReply::ok( MemorySnapshotSources::captureLocal( *policy ).writeText() );
             }
 
@@ -51,13 +51,13 @@ namespace sw
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( policy.error()._reason );
+                    return DevCommandFailure::make( policy.error() );
                 AbsolutePath root = MemorySnapshotExport::getDefaultRoot( *policy );
                 if ( listArgument.size() == 1 )
                 {
                     const expected<AbsolutePath, DevCommandFailure> argumentRoot = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] ); // 절대 경로만 받는다
                     if ( argumentRoot.has_value() == false )
-                        return DevCommandFailure::make( argumentRoot.error()._reason );
+                        return DevCommandFailure::make( argumentRoot.error() );
                     root = *argumentRoot;
                 }
                 MemorySnapshot     snapshot = MemorySnapshotSources::captureLocal( *policy );
@@ -80,7 +80,7 @@ namespace sw
                 const string                                            sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy    = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( policy.error()._reason );
+                    return DevCommandFailure::make( policy.error() );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
                 if ( fileName.tryAssignFormat( "%#.csv", sheetName ).isTruncated() )

@@ -690,13 +690,13 @@ namespace sw
                 // 파일 인자는 모두 절대 경로다(`DevCommandRegistrySubsystem::readDiskPathArgument` - 작업 폴더 상대 경로를 받지 않는다).
                 const expected<AbsolutePath, DevCommandFailure> outputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( outputPath.has_value() == false )
-                    return DevCommandFailure::make( outputPath.error()._reason );
+                    return DevCommandFailure::make( outputPath.error() );
                 vector<AbsolutePath> listInputPath;
                 for ( size_t index = 2; index < listArgument.size(); ++index )
                 {
                     expected<AbsolutePath, DevCommandFailure> inputPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[index] );
                     if ( inputPath.has_value() == false )
-                        return DevCommandFailure::make( inputPath.error()._reason );
+                        return DevCommandFailure::make( inputPath.error() );
                     listInputPath.push_back( std::move( *inputPath ) );
                 }
                 return ProfilerTraceExport::mergeTraceFiles( listInputPath, *outputPath );

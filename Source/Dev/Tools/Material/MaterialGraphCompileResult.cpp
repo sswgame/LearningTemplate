@@ -948,8 +948,8 @@ namespace sw
                         }
                         else
                         {
-                            string message{ "ShadingModel '" };
-                            message.append( shadingModelText ).append( "' - must be one of" );
+                            string message;
+                            StringBuilder<>::appendFormatTo( message, "ShadingModel '%#' - must be one of", shadingModelText );
                             for ( const ShadingModelEntry& entry : kArrShadingModel )
                             {
                                 message.append( " " ).append( entry._name );
@@ -968,11 +968,7 @@ namespace sw
                             const bool bSet  = node.findLink( pin._name ) != nullptr || node.findValue( pin._name ) != nullptr;
                             const bool bRead = ( pUse->_modelBits & modelBit ) != 0;
                             if ( bSet && bRead == false )
-                            {
-                                string message{ "pin '" };
-                                message.append( pin._name ).append( "' is not read by ShadingModel " ).append( _pShadingModel->_name );
-                                report( scope, node._name, "UnusedPin", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "UnusedPin", "pin '%#' is not read by ShadingModel %#", pin._name, _pShadingModel->_name );
                             const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->isLayered();
                             if ( bWrite == false )
                                 continue;
@@ -1003,23 +999,17 @@ namespace sw
                     {
                         if ( node._subgraph != stacked )
                             continue;
-                        string message{ "subgraph cycle through " };
-                        message.append( node._subgraph.path() );
-                        report( scope, node._name, "SubgraphCycle", std::move( message ) );
+                        reportFormat( scope, node._name, "SubgraphCycle", "subgraph cycle through %#", node._subgraph.path() );
                         return false;
                     }
                     if ( outGraph.loadFromAsset( node._subgraph.id() ) == false )
                     {
-                        string message{ "subgraph cannot be read: " };
-                        message.append( node._subgraph.path() );
-                        report( scope, node._name, "SubgraphUnreadable", std::move( message ) );
+                        reportFormat( scope, node._name, "SubgraphUnreadable", "subgraph cannot be read: %#", node._subgraph.path() );
                         return false;
                     }
                     if ( MaterialGraphCompileResult::isSubgraph( outGraph ) == false )
                     {
-                        string message{ node._subgraph.path() };
-                        message.append( " has no GraphOutput node or has an Output node - it is not a subgraph" );
-                        report( scope, node._name, "NotSubgraph", std::move( message ) );
+                        reportFormat( scope, node._name, "NotSubgraph", "%# has no GraphOutput node or has an Output node - it is not a subgraph", node._subgraph.path() );
                         return false;
                     }
                     return true;
@@ -1065,18 +1055,14 @@ namespace sw
                     {
                         if ( hasPin( link._pin ) )
                             continue;
-                        string message{ "subgraph has no input pin '" };
-                        message.append( link._pin ).append( "'" );
-                        report( scope, node._name, "UnknownPin", std::move( message ) );
+                        reportFormat( scope, node._name, "UnknownPin", "subgraph has no input pin '%#'", link._pin );
                         bAllRead = false;
                     }
                     for ( const MaterialGraphValue& value : node._listValue )
                     {
                         if ( hasPin( value._name ) )
                             continue;
-                        string message{ "subgraph has no input named '" };
-                        message.append( value._name ).append( "'" );
-                        report( scope, node._name, "UnknownValue", std::move( message ) );
+                        reportFormat( scope, node._name, "UnknownValue", "subgraph has no input named '%#'", value._name );
                         bAllRead = false;
                     }
                     if ( bAllRead == false )
@@ -1098,9 +1084,7 @@ namespace sw
                 {
                     if ( VectorUtil::findBy<&MaterialGraphField::_name>( _listField, field._name ) != nullptr )
                     {
-                        string message{ "layer field '" };
-                        message.append( field._name ).append( "' is already a field of the material" );
-                        report( scope, node._name, "ParameterConflict", std::move( message ) );
+                        reportFormat( scope, node._name, "ParameterConflict", "layer field '%#' is already a field of the material", field._name );
                         return false;
                     }
                     _listField.push_back( std::move( field ) );
@@ -1124,9 +1108,8 @@ namespace sw
                     const size_t channelIndex = channel.size() == 1 ? kMaskChannels.find( channel.front() ) : string_view::npos;
                     if ( channelIndex == string_view::npos || channelIndex >= _layerLimits._maxMaskChannelCount )
                     {
-                        string message{ "MaskChannel '" };
-                        message.append( channel ).append( "' must be None or one of the first " ).append( kMaskChannels.substr( 0, _layerLimits._maxMaskChannelCount ) ).append( " channels (" ).append( MaterialGraphLayerLimits::kConfigFile.getPath() ).append( ")" );
-                        report( scope, node._name, "BadValue", std::move( message ) );
+                        reportFormat( scope, node._name, "BadValue", "MaskChannel '%#' must be None or one of the first %# channels (%#)", channel, kMaskChannels.substr( 0, _layerLimits._maxMaskChannelCount ),
+                                      MaterialGraphLayerLimits::kConfigFile.getPath() );
                         return {};
                     }
                     if ( _bLayerMaskSampled == false )
@@ -1172,9 +1155,7 @@ namespace sw
                         const LayerAttribute* pAttribute = findLayerAttribute( pinName );
                         if ( pAttribute == nullptr || input._pin._type != pAttribute->_type )
                         {
-                            string message{ "layer input '" };
-                            message.append( pinName ).append( "' must be a surface attribute below the layer with its type (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)" );
-                            report( scope, input._pNode->_name, "BadLayerPin", std::move( message ) );
+                            reportFormat( scope, input._pNode->_name, "BadLayerPin", "layer input '%#' must be a surface attribute below the layer with its type (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)", pinName );
                             bAllRead = false;
                             continue;
                         }
@@ -1224,9 +1205,7 @@ namespace sw
                         string                expression;
                         if ( pAttribute == nullptr || coerce( output._value, pAttribute->_type, expression ) == false )
                         {
-                            string message{ "layer output '" };
-                            message.append( output._name ).append( "' must be a surface attribute (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)" );
-                            report( scope, node._name, "BadLayerPin", std::move( message ) );
+                            reportFormat( scope, node._name, "BadLayerPin", "layer output '%#' must be a surface attribute (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)", output._name );
                             continue;
                         }
                         const string                             field{ pAttribute->_field };
@@ -1253,17 +1232,14 @@ namespace sw
                     const expected<MaterialGraphLayerLimits> limits = ConfigSubsystem::readConfig( MaterialGraphLayerLimits::kConfigFile );
                     if ( limits.has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax1024> message;
-                        message.appendFormat( "%#", limits.error() );
-                        report( scope, "(graph)", "LayerLimitsUnreadable", message.toString() );
+                        reportFormat( scope, "(graph)", "LayerLimitsUnreadable", "%#", limits.error() );
                         return false;
                     }
                     _layerLimits = *limits;
                     if ( listLayer.size() > _layerLimits._maxLayerCount )
                     {
-                        string message{ "the material has more layers than _maxLayerCount in " };
-                        message.append( MaterialGraphLayerLimits::kConfigFile.getPath() );
-                        report( scope, graph._listNode[listLayer[_layerLimits._maxLayerCount]]._name, "TooManyLayers", std::move( message ) );
+                        reportFormat( scope, graph._listNode[listLayer[_layerLimits._maxLayerCount]]._name, "TooManyLayers", "the material has more layers than _maxLayerCount in %#",
+                                      MaterialGraphLayerLimits::kConfigFile.getPath() );
                         return false;
                     }
                     return true;
@@ -1438,11 +1414,7 @@ namespace sw
         const vector<const MaterialGraphVaryingInfo*>          listVarying = session.makeUsedVaryingList();
         // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
         if ( session._bPostProcess && listVarying.empty() == false )
-        {
-            string message{ "a vertex-stage input (context._user." };
-            message.append( listVarying.front()->_name ).append( ") needs a surface graph - a PostProcessOutput graph has no vertex stage" );
-            session.report( {}, {}, "DomainMismatch", std::move( message ) );
-        }
+            session.reportFormat( {}, {}, "DomainMismatch", "a vertex-stage input (context._user.%#) needs a surface graph - a PostProcessOutput graph has no vertex stage", listVarying.front()->_name );
         outResult._listIssue = std::move( session._listIssue );
         outResult._listField = std::move( session._listField );
         if ( bEmitted == false || outResult._listIssue.empty() == false )

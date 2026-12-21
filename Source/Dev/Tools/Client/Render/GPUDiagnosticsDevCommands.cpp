@@ -50,7 +50,7 @@ namespace sw
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
                 if ( inspector.has_value() == false )
-                    return DevCommandFailure::make( inspector.error()._reason );
+                    return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
@@ -71,7 +71,7 @@ namespace sw
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
                 if ( inspector.has_value() == false )
-                    return DevCommandFailure::make( inspector.error()._reason );
+                    return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
                 uint32                            thread     = 0;
                 if ( parseCoordinate( listArgument[0], thread ) == false )
@@ -84,7 +84,7 @@ namespace sw
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
                 if ( inspector.has_value() == false )
-                    return DevCommandFailure::make( inspector.error()._reason );
+                    return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
                 const bool                        bOff       = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );

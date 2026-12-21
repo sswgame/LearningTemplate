@@ -113,7 +113,7 @@ namespace sw::editor
             {
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( FileUtil::removeFile( *target ).has_value() == false ) // 판정한 그 폴더 핸들 기준으로 지운다
                     return DevCommandFailure::makeFormat( "could not remove the old temp asset '%#'", absolutePath.str() );
@@ -318,7 +318,7 @@ namespace sw::editor
             {
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& folderPath = target->getPath();
                 if ( FileUtil::ensureFolderExists( folderPath ).has_value() == false )
                     return DevCommandFailure::makeFormat( "could not create '%#'", folderPath.str() );
@@ -330,7 +330,7 @@ namespace sw::editor
             {
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( FileUtil::removeFile( *target ).has_value() == false ) // 판정한 그 폴더 핸들 기준으로 지운다(없으면 할 일이 없다)
                     return DevCommandFailure::makeFormat( "could not remove '%#'", absolutePath.str() );
@@ -363,7 +363,7 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
                 if ( readSourcePath.has_value() == false )
-                    return DevCommandFailure::make( readSourcePath.error()._reason );
+                    return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath&          sourcePath = *readSourcePath;
                 const expected<AbsolutePath> folderPath = resolveImportFolder( listArgument[1] );
                 if ( folderPath.has_value() == false )
@@ -382,7 +382,7 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[1] );
                 if ( readSourcePath.has_value() == false )
-                    return DevCommandFailure::make( readSourcePath.error()._reason );
+                    return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath& sourcePath = *readSourcePath;
                 const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
                 const string        targetID   = targetKey.str();
@@ -435,7 +435,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                 if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error()._reason );
+                    return DevCommandFailure::make( target.error() );
                 const AbsolutePath& absolutePath = target->getPath();
                 if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create prefab" ) == false ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
@@ -475,7 +475,7 @@ namespace sw::editor
                 {
                     const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                     if ( target.has_value() == false )
-                        return DevCommandFailure::make( target.error()._reason );
+                        return DevCommandFailure::make( target.error() );
                     const AbsolutePath& absolutePath = target->getPath();
                     path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
                     if ( path.empty() )

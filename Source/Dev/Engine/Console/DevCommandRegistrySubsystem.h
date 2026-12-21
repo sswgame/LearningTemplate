@@ -42,6 +42,8 @@ namespace sw
         static unexpected<DevCommandFailure> invalidArguments() { return unexpected<DevCommandFailure>( DevCommandFailure{} ); }
         /** @brief 일을 못 했다. @p reason 이 비면 `invalidArguments` 와 같다(인자 도우미가 까닭을 적지 않은 경우). */
         static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
+        /** @brief 아래 단계가 낸 실패를 그대로 올린다(`make( failure._reason )` 로 풀었다 다시 싸지 않는다). 인자가 잘못됐다는 뜻(빈 까닭)도 그대로 간다. */
+        static unexpected<DevCommandFailure> make( const DevCommandFailure& failure ) { return unexpected<DevCommandFailure>( failure ); }
         /** @brief 일을 못 했다. 까닭은 @p error 의 글(`toString`)이다. 정의는 .cpp(서식 헤더를 이 헤더에 끌어오지 않는다). */
         SW_DEV_ENGINE_API static unexpected<DevCommandFailure> make( const Error& error );
         /** @brief 활성 씬이 없다. 씬을 읽는 명령이 모두 이 한 문구로 실패한다(어느 명령인지는 호출 쪽 답이 이미 안다). 이 헤더는 서브시스템 접근을 끌어오지 않으므로 찾는 쪽이 `engine::findActiveObjectManager` 로 널을 본다. */

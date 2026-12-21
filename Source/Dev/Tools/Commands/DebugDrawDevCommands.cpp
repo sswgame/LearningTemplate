@@ -63,7 +63,7 @@ namespace sw
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = loggerOrFailure();
                 if ( logger.has_value() == false )
-                    return DevCommandFailure::make( logger.error()._reason );
+                    return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const pLogger = *logger;
                 pLogger->setEnabled( true );
                 return DevCommandReply::ok( "vlog: recording" );
@@ -73,7 +73,7 @@ namespace sw
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = loggerOrFailure();
                 if ( logger.has_value() == false )
-                    return DevCommandFailure::make( logger.error()._reason );
+                    return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const pLogger = *logger;
                 pLogger->setEnabled( false );
                 return DevCommandReply::ok( "vlog: stopped (the recorded entries are kept)" );
@@ -83,7 +83,7 @@ namespace sw
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = loggerOrFailure();
                 if ( logger.has_value() == false )
-                    return DevCommandFailure::make( logger.error()._reason );
+                    return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const pLogger = *logger;
                 pLogger->clear();
                 return DevCommandReply::ok( "vlog: cleared" );
@@ -93,7 +93,7 @@ namespace sw
             {
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = loggerOrFailure();
                 if ( logger.has_value() == false )
-                    return DevCommandFailure::make( logger.error()._reason );
+                    return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const pLogger    = *logger;
                 uint64                       firstFrame = 0;
                 uint64                       lastFrame  = 0;
@@ -106,10 +106,10 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> filePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( filePath.has_value() == false )
-                    return DevCommandFailure::make( filePath.error()._reason );
+                    return DevCommandFailure::make( filePath.error() );
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = loggerOrFailure();
                 if ( logger.has_value() == false )
-                    return DevCommandFailure::make( logger.error()._reason );
+                    return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const pLogger = *logger;
                 if ( pLogger->saveToFile( *filePath ) == false )
                     return DevCommandFailure::make( "vlog: could not write the file" );
@@ -123,7 +123,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<VisualLoggerSubsystem*, DevCommandFailure> logger = loggerOrFailure();
                 if ( logger.has_value() == false )
-                    return DevCommandFailure::make( logger.error()._reason );
+                    return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const   pLogger = *logger;
                 DebugDrawQueueSubsystem* const pQueue  = engine::findSubsystem<DebugDrawQueueSubsystem>();
                 if ( pQueue == nullptr )

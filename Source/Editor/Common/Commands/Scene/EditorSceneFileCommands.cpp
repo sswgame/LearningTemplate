@@ -325,7 +325,7 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                    return DevCommandFailure::make( readAbsolutePath.error() );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
                     return DevCommandFailure::makeFormat( "could not save the active scene to '%#'", absolutePath.str() );
@@ -336,7 +336,7 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
                 if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
+                    return DevCommandFailure::make( readAbsolutePath.error() );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
                 // 씬은 에셋 id 로 연다 - 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없다.
                 const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );

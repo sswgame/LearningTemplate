@@ -26,7 +26,7 @@ namespace sw
                 {
                     const expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                     if ( read.has_value() == false )
-                        return DevCommandFailure::make( read.error()._reason );
+                        return DevCommandFailure::make( read.error() );
                     path = *read;
                 }
                 if ( path.empty() )

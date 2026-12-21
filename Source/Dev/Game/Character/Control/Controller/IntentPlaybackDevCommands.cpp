@@ -30,7 +30,7 @@ namespace sw
                     return DevCommandFailure::noActiveScene();
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( readPath.has_value() == false )
-                    return DevCommandFailure::make( readPath.error()._reason );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&  path = *readPath;
                 vector<uint8>        bytes;
                 expected<void>       loaded = FileUtil::readFile( path, bytes );

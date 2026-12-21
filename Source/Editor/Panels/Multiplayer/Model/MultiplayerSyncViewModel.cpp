@@ -166,7 +166,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readFilePath.has_value() == false )
-                    return DevCommandFailure::make( readFilePath.error()._reason );
+                    return DevCommandFailure::make( readFilePath.error() );
                 const AbsolutePath&     filePath = *readFilePath;
                 EditorStateHashCompare& compare  = getCompare();
                 const expected<void>    loaded   = loadSessionServer( 0 );
