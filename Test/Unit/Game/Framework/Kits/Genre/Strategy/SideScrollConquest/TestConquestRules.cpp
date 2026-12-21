@@ -28,6 +28,20 @@ SW_TEST_FILE_BEGIN( TestConquestRules )
 
 namespace
 {
+    // 카탈로그의 병종 · 건물 목록은 개수 · 내용을 반사 칸으로 읽는다(칸 이름은 여기 한 곳에만 적는다).
+    constexpr const utf8* kUnitCatalogField     = "_unitCatalog";
+    constexpr const utf8* kBuildingCatalogField = "_buildingCatalog";
+
+    const sw::vector<sw::ConquestUnitDef>& getUnits( const sw::ConquestCatalog& catalog )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::GameCatalog<sw::ConquestUnitDef>>( catalog, kUnitCatalogField ).getAll();
+    }
+
+    const sw::vector<sw::ConquestBuildingDef>& getBuildings( const sw::ConquestCatalog& catalog )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::GameCatalog<sw::ConquestBuildingDef>>( catalog, kBuildingCatalogField ).getAll();
+    }
+
     constexpr const utf8* kConquestXML = R"(<ConquestCatalog>
   <Rules fixedStep="0.5" incomeInterval="2" captureTime="1" commanderRespawn="1" waveInterval="0" basePopulation="5"/>
   <Start gold="100" wood="10"/>
@@ -991,7 +1005,8 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
     SW_EXPECT_EQUAL( sw::ConquestSiegeRole::Ram, catalog.findUnit( "ram" )->_siegeRole );
     SW_EXPECT_NEAR( 10.0, catalog.findBuilding( "mill" )->_cost.getValue( "gold" ), 1.0e-5 );
     SW_EXPECT_EQUAL( 2u, catalog.findBuilding( "mill" )->_listTrainable.size() );
-    SW_EXPECT_TRUE( catalog.findUnit( "spear" ) != nullptr && catalog.findUnit( "ram" ) != nullptr );
+    SW_EXPECT_EQUAL( 2u, getUnits( catalog ).size() );
+    SW_EXPECT_EQUAL( 1u, getBuildings( catalog ).size() );
     SW_EXPECT_EQUAL( 1u, catalog.getSites().size() );
 }
 
@@ -1043,13 +1058,8 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
   <Rules commanderRange="0.2"/>
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
-    // 실패한 읽기는 앞 값(빈 카탈로그)을 그대로 둔다
-    const sw::hashed_string listUnitID[] = { "good", "typo", "refund", "unknownAttribute", "short" };
-    for ( const sw::hashed_string& unitID : listUnitID )
-    {
-        SW_EXPECT_TRUE( catalog.findUnit( unitID ) == nullptr );
-    }
-    SW_EXPECT_TRUE( catalog.findBuilding( "freeBuilding" ) == nullptr );
+    SW_EXPECT_TRUE( getUnits( catalog ).empty() ); // 실패한 읽기는 앞 값(빈 카탈로그)을 그대로 둔다
+    SW_EXPECT_TRUE( getBuildings( catalog ).empty() );
     SW_EXPECT_TRUE( catalog.getSites().empty() );
 }
 

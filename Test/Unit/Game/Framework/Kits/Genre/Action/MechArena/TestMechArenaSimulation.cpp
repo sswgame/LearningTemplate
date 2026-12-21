@@ -27,7 +27,7 @@ namespace
     /** @brief 지금까지 돈 걸음 수입니다(`_tick` 은 `PROPERTY( RuntimeState )` 칸). */
     uint32 getTick( const MechArenaSimulation& world ) { return test::ReflectedFieldRead::read<uint32>( world, "_tick" ); }
 
-    constexpr const utf8* kMechWeaponXML =R"xml(<WeaponCatalog>
+    constexpr const utf8* kMechWeaponXML = R"xml(<WeaponCatalog>
   <Weapon id="rifle" projectile="beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.1" reloadTime="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
 </WeaponCatalog>)xml";
 

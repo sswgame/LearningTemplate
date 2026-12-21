@@ -220,11 +220,14 @@ namespace sw
      *        <Site id="home" x="0" kind="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
      *        <Site id="keep" x="60" kind="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API ConquestCatalog : public XMLCatalog<ConquestCatalog>
     {
         friend class XMLCatalog<ConquestCatalog>;
 
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `data/conquest.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
         static constexpr const utf8* kDataKind = "ConquestCatalog";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ConquestCatalog>` 가 접미사로 가른다. */
@@ -252,10 +255,12 @@ namespace sw
         [[nodiscard]] bool           loadSite( const XMLNode& node, ValidationContext& context );
 
     private:
+        PROPERTY( Transient )
         GameCatalog<ConquestBuildingDef> _buildingCatalog;
-        GameCatalog<ConquestUnitDef>     _unitCatalog;
-        GameCatalog<ConquestSiteDef>     _siteCatalog;
-        ConquestRules                    _rules;
+        PROPERTY( Transient )
+        GameCatalog<ConquestUnitDef> _unitCatalog;
+        GameCatalog<ConquestSiteDef> _siteCatalog;
+        ConquestRules                _rules;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ConquestCatalog>::acquire` 로 한 벌을 받습니다. */

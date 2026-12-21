@@ -32,6 +32,12 @@ namespace
     constexpr const utf8* kTurnOrderField   = "_turnOrder";
     constexpr const utf8* kWeatherIDField   = "_weatherID";
     constexpr const utf8* kWeatherTurnField = "_weatherTurns";
+    constexpr const utf8* kSpeciesField     = "_speciesCatalog";
+
+    const sw::vector<sw::MonsterSpeciesDef>& getSpecies( const sw::MonsterCollectorCatalog& catalog )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::GameCatalog<sw::MonsterSpeciesDef>>( catalog, kSpeciesField ).getAll();
+    }
 
     int32 getRound( const sw::MonsterBattle& battle )
     {
@@ -1513,11 +1519,7 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
 </MonsterCollectorCatalog>)",
                                                    "MonsterTest" ) );
     SW_EXPECT_TRUE( catalog.findMove( "good" ) == nullptr );
-    const sw::hashed_string listSpeciesID[] = { "typeless", "triple", "statless", "five", "seven", "zero", "negyield", "child" };
-    for ( const sw::hashed_string& speciesID : listSpeciesID )
-    {
-        SW_EXPECT_TRUE( catalog.findSpecies( speciesID ) == nullptr ); // 실패한 읽기는 어느 종도 남기지 않는다
-    }
+    SW_EXPECT_TRUE( getSpecies( catalog ).empty() );
     SW_EXPECT_TRUE( catalog.findMove( "nochance" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMove( "hpstage" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMove( "wide" ) == nullptr );

@@ -386,11 +386,14 @@ namespace sw
      *          `<Learn level="1" move="scratch"/><Evolve to="charmeleon" level="16"/></Species>`
      *          `<Encounter id="route1_night" area="route1" time="Night"><Slot species="hoothoot" min="2" max="4" weight="30"/></Encounter>`
      */
+    REFLECT( DevOnly )
     class SW_KIT_API MonsterCollectorCatalog : public XMLCatalog<MonsterCollectorCatalog>
     {
         friend class XMLCatalog<MonsterCollectorCatalog>;
 
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `data/monstercollector.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
         static constexpr const utf8* kDataKind = "MonsterCollectorCatalog";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCollectorCatalog>` 가 접미사로 가른다. */
@@ -441,6 +444,7 @@ namespace sw
         [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
 
     private:
+        PROPERTY( Transient )
         GameCatalog<MonsterSpeciesDef>   _speciesCatalog;
         GameCatalog<MonsterMoveDef>      _moveCatalog;
         GameCatalog<MonsterNatureDef>    _natureCatalog;
