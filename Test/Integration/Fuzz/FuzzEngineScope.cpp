@@ -13,6 +13,7 @@
 
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
@@ -56,7 +57,7 @@ namespace sw
                 _unloadSubscription = moduleLoader.registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
                 utf8* arrArgument[] = { pProgramName, nullptr };
                 _bEngineStarted     = SW_TRUE;
-                return _engine.initialize( 1, arrArgument, EngineHostRole::DedicatedServer, &_host );
+                return _engine.initialize( 1, arrArgument, EngineSubsystemHost::kServer, &_host );
             }
 
         private:

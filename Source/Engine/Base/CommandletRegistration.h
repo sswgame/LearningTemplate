@@ -14,6 +14,9 @@
 #include "Core/Container/span.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Subsystem/Subsystem.h"
+
+#include "Engine/Base/EngineSubsystemHost.h"
 
 namespace sw
 {
@@ -56,14 +59,6 @@ namespace sw
         uint8 _bHeadless : 1; ///< 헤드리스 작업을 했다(뒤 단계를 세우지 않았다)
     };
 
-    /** @brief 작업이 도는 호스트입니다(비트). */
-    enum class CommandletHost : uint8
-    {
-        Client          = 1u << 0, ///< App
-        DedicatedServer = 1u << 1, ///< Server
-        Any             = Client | DedicatedServer,
-    };
-
     /** @brief 모듈 호스트가 모듈 라이브러리를 여는 방법입니다. 헤드리스 작업은 등록 줄에 적고, 보통 실행은 `ShadowCopy` 입니다(`CommandletRegistration::findModuleOpenMode`). */
     enum class ModuleOpenMode : uint8
     {
@@ -102,9 +97,9 @@ namespace sw
     /** @brief 작업 본문이 받는 문맥입니다. */
     struct CommandletContext
     {
-        CommandLine&     _commandLine;
-        CommandletState& _state; ///< 본문이 실패 종료 코드(`_failureExitCode`)를 정할 때 쓴다. `_bFailed` 는 본문의 반환값이 정한다
-        CommandletHost   _host;  ///< 이 프로세스의 호스트 하나(`Client` · `DedicatedServer`, `Any` 아님). 전용 서버가 굽는 팩은 서버가 읽지 않는 종류를 뺀다.
+        CommandLine&      _commandLine;
+        CommandletState&  _state; ///< 본문이 실패 종료 코드(`_failureExitCode`)를 정할 때 쓴다. `_bFailed` 는 본문의 반환값이 정한다
+        SubsystemHostMask _host;  ///< 이 프로세스의 호스트 하나(`EngineSubsystemHost::kClient` · `kServer`, `All` 아님). 전용 서버가 굽는 팩은 서버가 읽지 않는 종류를 뺀다.
     };
 
     /** @brief 이 명령줄이 작업을 청했으면 true 입니다. 읽기만 합니다. */
@@ -134,9 +129,9 @@ namespace sw
      */
     struct SW_API CommandletRegistration
     {
-        const utf8*    _pName;    ///< 로그 · 중복 검사 이름
-        int32          _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
-        CommandletHost _host;     ///< 도는 호스트 — 그 밖의 호스트에 청해지면 기동이 실패한다
+        const utf8*       _pName;    ///< 로그 · 중복 검사 이름
+        int32             _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
+        SubsystemHostMask _host;     ///< 도는 호스트 마스크 — 이 프로세스의 호스트와 겹치지 않는 호스트에 청해지면 기동이 실패한다
         /** @brief 이 작업이 모듈을 여는 방법입니다. 작업이 띄운 자식 App 이 모듈을 다시 지을 수 있으면 `ShadowCopy` 다(원본을 쥔 부모가 자식의 링크를 막는다). */
         ModuleOpenMode            _moduleOpenMode;
         CommandletContent         _content; ///< 이 작업이 읽는 콘텐츠
@@ -184,10 +179,10 @@ namespace sw
 /**
  * @brief 헤드리스 작업 하나를 올립니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @param priority 작을수록 먼저 고른다(`CommandletPriority`)
- * @param host `CommandletHost` 의 값 이름(`Client` · `DedicatedServer` · `Any`)
+ * @param host 도는 호스트 마스크(`EngineSubsystemHost::kClient` · `EngineSubsystemHost::kServer` · 어디서나는 `SubsystemHostMask::All`)
  * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
  * @param content `CommandletContent` 의 값 이름(`Any` · `Source`)
  */
-#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                                         \
-    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::CommandletHost::host, ::sw::ModuleOpenMode::moduleOpen, \
+#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                         \
+    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
                             ::sw::CommandletContent::content, pIsRequested, pRun )

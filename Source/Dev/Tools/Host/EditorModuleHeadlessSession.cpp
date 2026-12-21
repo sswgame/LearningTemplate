@@ -340,7 +340,7 @@ namespace sw
             template <EditorImportKind kKind, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
             static constexpr EditorModuleCommandlet makeImportTask()
             {
-                return { &isAnyProvided<kImportArgument, kCheckArgument>, CommandletHost::Client, &runEditorImport<kKind, kImportArgument, kCheckArgument> };
+                return { &isAnyProvided<kImportArgument, kCheckArgument>, EngineSubsystemHost::kClient, &runEditorImport<kKind, kImportArgument, kCheckArgument> };
             }
         };
 
@@ -350,10 +350,10 @@ namespace sw
          */
         using CommandletRun                                           = EditorModuleCommandletRun;
         constexpr EditorModuleCommandlet kArrEditorModuleCommandlet[] = {
-            { &CommandletRun::isAnyProvided<DevToolsArguments::kGatherText, DevToolsArguments::kCheckText, DevToolsArguments::kExportPo, DevToolsArguments::kImportPo>, CommandletHost::Any,
+            { &CommandletRun::isAnyProvided<DevToolsArguments::kGatherText, DevToolsArguments::kCheckText, DevToolsArguments::kExportPo, DevToolsArguments::kImportPo>, SubsystemHostMask::All,
              &CommandletRun::runLocalizationTools },
-            { &CommandletRun::isAnyProvided<DevToolsArguments::kCheckAssetRefs>, CommandletHost::Any, &CommandletRun::runAssetReferenceCheck },
-            { &CommandletRun::isAnyProvided<DevToolsArguments::kTestEditor>, CommandletHost::Client, &CommandletRun::runEditorUnitTests },
+            { &CommandletRun::isAnyProvided<DevToolsArguments::kCheckAssetRefs>, SubsystemHostMask::All, &CommandletRun::runAssetReferenceCheck },
+            { &CommandletRun::isAnyProvided<DevToolsArguments::kTestEditor>, EngineSubsystemHost::kClient, &CommandletRun::runEditorUnitTests },
             CommandletRun::makeImportTask<EditorImportKind::Texture, DevToolsArguments::kImportTextures, DevToolsArguments::kCheckTextures>(),
             CommandletRun::makeImportTask<EditorImportKind::TextureVariant, DevToolsArguments::kCookTextureVariants, DevToolsArguments::kCheckTextureVariants>(),
             CommandletRun::makeImportTask<EditorImportKind::Model, DevToolsArguments::kImportModels, DevToolsArguments::kCheckModels>(),
@@ -364,7 +364,7 @@ namespace sw
         struct EditorModuleCommandletEntry
         {
             /** @brief 표에서 호스트가 @p kHost 인 줄이 하나라도 청해졌으면 true 입니다 — 엔진 `Headless` 단계의 등록 줄이 호스트 값마다 하나씩 이것으로 묻는다. */
-            template <CommandletHost kHost>
+            template <SubsystemHostMask kHost>
             static bool isRequestedOnHost( const CommandLine& commandLine )
             {
                 for ( const EditorModuleCommandlet& task : kArrEditorModuleCommandlet )
@@ -387,11 +387,12 @@ namespace sw
     // 엔진의 `Headless` 단계에 올리는 줄 — 호스트 값마다 하나이고 무엇이 청해졌는지는 위 표가 답한다(새 작업은 표에만 더한다).
     using CommandletEntry = EditorModuleCommandletEntry;
     // 표의 작업은 모두 소스를 읽는다(임포트 원본 `raw/…` · 글 수집 · 참조 검사 · 에디터 테스트의 데이터).
-    SW_COMMANDLET( editorModuleTasks, "EditorModuleTasks", CommandletPriority::kEditorTools, Any, Direct, Source, &CommandletEntry::isRequestedOnHost<CommandletHost::Any>, &CommandletEntry::enterHeadless );
-    SW_COMMANDLET( editorModuleClientTasks, "EditorModuleClientTasks", CommandletPriority::kEditorTools, Client, Direct, Source, &CommandletEntry::isRequestedOnHost<CommandletHost::Client>,
+    SW_COMMANDLET( editorModuleTasks, "EditorModuleTasks", CommandletPriority::kEditorTools, SubsystemHostMask::All, Direct, Source, &CommandletEntry::isRequestedOnHost<SubsystemHostMask::All>,
                    &CommandletEntry::enterHeadless );
-    SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, DedicatedServer, Direct, Source, &CommandletEntry::isRequestedOnHost<CommandletHost::DedicatedServer>,
-                   &CommandletEntry::enterHeadless );
+    SW_COMMANDLET( editorModuleClientTasks, "EditorModuleClientTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kClient, Direct, Source,
+                   &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kClient>, &CommandletEntry::enterHeadless );
+    SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kServer, Direct, Source,
+                   &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kServer>, &CommandletEntry::enterHeadless );
 } // namespace sw
 
 namespace sw

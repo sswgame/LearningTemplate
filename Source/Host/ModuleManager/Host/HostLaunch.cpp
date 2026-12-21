@@ -91,9 +91,9 @@ namespace sw
         return true;
     }
 
-    HostEngineStart HostLaunch::initializeEngine( int32 argc, utf8* pArgv[], EngineHostRole role )
+    HostEngineStart HostLaunch::initializeEngine( int32 argc, utf8* pArgv[], SubsystemHostMask host )
     {
-        if ( _engine.initialize( argc, pArgv, role, &_host ) == false )
+        if ( _engine.initialize( argc, pArgv, host, &_host ) == false )
         {
             SW_LOG_ERROR_ID( "HostLaunch.EngineInitializationFailed", "Engine initialization failed" );
             return HostEngineStart::Failed;

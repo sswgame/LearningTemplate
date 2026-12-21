@@ -47,12 +47,12 @@ namespace sw
     // 배포에도 있는 헤드리스 작업. 쿠킹 · 테스트 · 문서 · 에디터 모듈 작업 같은 개발 작업은 DevTools 가 자기 자리에서 올린다(`Dev/Tools/Cook/CookCommandlets.cpp` · `Dev/Tools/Diagnostics/DevCommandlets.cpp` ·
     // `Dev/Tools/Host/EditorModuleHeadlessSession.cpp`).
     using HeadlessInternal = HeadlessSubsystemInternal;
-    SW_COMMANDLET( help, "Help", CommandletPriority::kHelp, Any, Direct, Any, &HeadlessInternal::isHelpRequested, &HeadlessInternal::runHelpTask );
+    SW_COMMANDLET( help, "Help", CommandletPriority::kHelp, SubsystemHostMask::All, Direct, Any, &HeadlessInternal::isHelpRequested, &HeadlessInternal::runHelpTask );
 } // namespace sw
 
 namespace sw
 {
-    HeadlessSubsystem::HeadlessSubsystem( CommandletHost host, CommandletState& outState )
+    HeadlessSubsystem::HeadlessSubsystem( SubsystemHostMask host, CommandletState& outState )
         : _state{ outState }
         , _host{ host }
     {
@@ -89,7 +89,6 @@ namespace sw
     // 헤드리스 작업(셰이더 · 씬 쿠킹, 임포트)이면 그에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다 — 결과는 호스트가 준 상태에 적는다.
     SW_ENGINE_SUBSYSTEM( HeadlessSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
-        const CommandletHost host = overlapsHostMask( build._host, EngineSubsystemHost::kServer ) ? CommandletHost::DedicatedServer : CommandletHost::Client;
-        (void)scope.emplaceSubsystem<HeadlessSubsystem>( host, build._pStartupSetup->_headlessState );
+        (void)scope.emplaceSubsystem<HeadlessSubsystem>( build._host, build._pStartupSetup->_headlessState );
     } );
 } // namespace sw
