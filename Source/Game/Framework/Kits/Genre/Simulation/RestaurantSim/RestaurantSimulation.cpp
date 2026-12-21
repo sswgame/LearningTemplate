@@ -565,15 +565,13 @@ namespace sw
             RestaurantCustomer& customer = _listCustomer[static_cast<size_t>( *customerIndex )];
             if ( customer._bServing != SW_FALSE )
             {
-                customer._bServing = SW_FALSE;
-                for ( auto orderIter = _listOrder.begin(); orderIter != _listOrder.end(); ++orderIter )
+                customer._bServing                = SW_FALSE;
+                const optional<size_t> orderIndex = VectorUtil::findIndexIf( _listOrder, [&customer]( const KitchenOrder& order )
+                { return order._customerID == customer._id && order._bReady != SW_FALSE; } );
+                if ( orderIndex.has_value() )
                 {
-                    if ( orderIter->_customerID == customer._id && orderIter->_bReady != SW_FALSE )
-                    {
-                        customer._quality = orderIter->_quality;
-                        _listOrder.erase( orderIter );
-                        break;
-                    }
+                    customer._quality = _listOrder[*orderIndex]._quality;
+                    VectorUtil::removeAt( _listOrder, *orderIndex );
                 }
                 const CustomerTypeDef* pType = _pCatalog->findCustomerType( customer._typeID );
                 customer._eatRemaining       = pType != nullptr ? pType->_eatMinutes : 0.0f;
@@ -791,13 +789,9 @@ namespace sw
 
     void RestaurantSimulation::leaveCustomer( RestaurantCustomer& customer, bool bWalkout )
     {
-        for ( auto orderIter = _listOrder.begin(); orderIter != _listOrder.end(); )
-        {
-            if ( orderIter->_customerID == customer._id )
-                orderIter = _listOrder.erase( orderIter ); // 꺼낸 재료는 버린다(원가는 이미 반영했다)
-            else
-                ++orderIter;
-        }
+        // 꺼낸 재료는 버린다(원가는 이미 반영했다)
+        VectorUtil::removeIf( _listOrder, [&customer]( const KitchenOrder& order )
+        { return order._customerID == customer._id; } );
         for ( StaffMember& staff : _listStaff )
         {
             if ( staff._taskCustomer == customer._id )
