@@ -76,6 +76,7 @@ namespace sw
         {
             string        _path{};
             hashed_string _channel{};
+            hashed_string _parameter{}; ///< 마스크 파라미터 이름(`SurfaceParameterNames::makeMask`) — 표면이 바뀌는 프레임마다 다시 짓지 않게 만들 때 한 번 짓는다
             uint32        _part{ 0 };
             uint32        _revision{ 0 }; ///< 올린 마스크의 번호(`SurfaceMask::getRevision`)
         };
