@@ -55,6 +55,7 @@ namespace sw
     }
 
     /** @brief 시나리오의 프레임 0 이 언제인가입니다. */
+    ENUM()
     enum class AutomationStartCondition : uint8
     {
         Immediately = 0, ///< 시나리오를 시작한 뒤 첫 프레임입니다. 씬이 플레이 중일 필요는 없지만 시작 차단 조건(로딩 화면 · 감시 울타리)이 풀려야 한다 — 차단된 채 시작하지 않는다.
@@ -168,6 +169,47 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct AutomationScenarioRoot
+     * @brief `<Scenario>` 루트 속성의 스키마입니다 — 받는 속성 · 범위는 `PROPERTY` 가 정한다(`AutomationLoad` · 단계 인자와 같은 읽기).
+     * @details 적었는지가 뜻을 가르거나 기본값이 `AutomationScenario` 에 있는 칸은 optional 이다(기본값을 이 구조체에 또 적지 않는다). 칸 사이 · 상수와의 비교는 읽는 쪽이 본다.
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationScenarioRoot
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Scenario name; names the report and the output folder (required)" )
+        string _name{};
+        PROPERTY( Min = 0, Units = s, Tooltip = "Fixed simulation step in seconds, more than zero; declaring it enables <AdvanceSimulation>" )
+        optional<float32> _fixedDelta{};
+        PROPERTY( Tooltip = "true runs on the wall clock (frames last the real elapsed time)" )
+        optional<bool> _bRealTime{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frame limit of the written frames" )
+        optional<uint32> _timeoutFrames{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
+        optional<uint32> _startTimeoutFrames{};
+        PROPERTY( Name = "wallTimeoutSeconds", Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
+        optional<Duration> _wallTimeout{};
+        PROPERTY( Name = "startAfter" )
+        optional<AutomationStartCondition> _startCondition{};
+        PROPERTY( Name = "input", Tooltip = "exclusive (default) or mixed" )
+        string _inputMode{};
+        PROPERTY( Name = "requireForeground", Tooltip = "Needs the window in the foreground; needs input=\"mixed\"" )
+        optional<bool> _bRequiresForeground{};
+        PROPERTY( Name = "editor", Tooltip = "Runs with the editor enabled" )
+        optional<bool> _bRequiresEditor{};
+        PROPERTY( Name = "present", Tooltip = "Presents the drawn frames on screen even when unattended" )
+        optional<bool> _bPresents{};
+        PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
+        optional<bool> _bKeepsPresentCapture{};
+        PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
+        vector<string> _listRequiredModule{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @struct AutomationTestParams
      * @brief 시나리오 파일이 실행기 · 테스트에게 하는 선언 묶음입니다. 단계 형식(시작 조건 · 시간 · 단계)과 달리 시나리오를 돌리는 쪽만 읽습니다.
      * @details Scratch · Launch · Load · editor · requireForeground · needsModule 이 여기 든다. 이 묶음이 테스트 Automation 폴더로 가는 경계다 — 형식(`AutomationScenario`)은
@@ -265,8 +307,8 @@ namespace sw
         [[nodiscard]] expected<void> parseDocument( string_view xmlText, string_view sourceName );
         /** @brief `<Load>` 요소를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다. */
         [[nodiscard]] expected<void> parseLoad( const XMLNode& node );
-        /** @brief `<Scenario>` 의 속성 하나를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
-        [[nodiscard]] expected<void> parseRootAttribute( string_view name, const utf8* pText );
+        /** @brief `<Scenario>` 의 속성을 `AutomationScenarioRoot` 로 읽어 옮깁니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
+        [[nodiscard]] expected<void> parseRoot( const XMLNode& root );
         /** @brief `<Scenario>` 의 자식(`<Load>` `<Scratch>` `<Launch>` `<Wait>` 와 단계)을 차례로 읽습니다. 틀리면 그 이유입니다. */
         [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
         /** @brief 단계 하나를 지금 프레임(앞의 `<Wait>` 들이 흘린 합)으로 `_listStep` 에 더합니다. 단계 번호를 이어 갱신합니다. */
