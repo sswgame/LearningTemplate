@@ -33,9 +33,8 @@ namespace sw::editor
         const utf8*          _pCategory;    ///< 패널 추가 메뉴의 묶음(영문)
         MeshModifierCreateFn _pCreateFn;
         optional<uint32>     _gpuKind; ///< GPU 프로그램의 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용이거나 하위 스택을 잇는 묶음이다
-        /** @brief @p gpuKind 는 번호(`SW_MODIFIER_*`) 또는 `nullopt` 입니다. 정수 리터럴은 `optional` 로 암묵 변환되지 않아 번호 쪽을 따로 받는다. */
-        MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, uint32 gpuKind );
-        MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, nullopt_t );
+        /** @brief @p gpuKind 는 번호(`SW_MODIFIER_*`) 또는 `nullopt` 입니다(`optional` 이 값을 암묵 변환으로 받는다). */
+        MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, optional<uint32> gpuKind );
         MeshModifierRegistration( const MeshModifierRegistration& )            = delete;
         MeshModifierRegistration& operator=( const MeshModifierRegistration& ) = delete;
 
