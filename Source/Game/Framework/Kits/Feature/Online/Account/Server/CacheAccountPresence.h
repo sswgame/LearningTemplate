@@ -96,7 +96,7 @@ namespace sw
         void recordOnline( const AccountIdentity& identity );
         /** @brief 계정이 이 프로세스에서 떠났을 때 부릅니다. */
         void recordOffline( AccountID accountID );
-        /** @brief 캐시에 다시 기록하는 주기를 처리합니다. */
+        /** @brief 캐시에 다시 기록하는 주기를 처리합니다. 주기가 되면 접속한 계정 전부를 줄 세우고 틱마다 일정 수씩 맡깁니다(연결 상한 4096 이 한 틱에 몰리지 않게). */
         void update( UnixMilliseconds now );
         /** @brief @p bus 에 온 이 서버의 알림 주제(`push.<서버>`) 메시지를 이 빌드의 알림으로 바꿔 접속해 있는 계정에게 넘깁니다. 이 주제가 아니면 false 를 반환합니다. */
         bool handlePushMessage( const ServerBus& bus, const ServerBusMessage& message );
@@ -134,6 +134,7 @@ namespace sw
         PendingRequestTable<uint64, AccountPresenceResult> _lookupTable;          ///< 부른 쪽에 준 번호 → 찾기(주인 몫의 번호가 주인이다)
         unordered_map<AccountID, AccountIdentity>          _mapAccountToIdentity; ///< 이 프로세스에 접속한 계정이다
         vector<AccountPresenceResult>                      _listDeferredLookup;   ///< 캐시 없이 끝난 찾기와 그 답이다. 맡긴 함수 안에서 부르지 않고 다음 `update` 에 알린다
+        vector<AccountID>                                  _listRefreshPending;   ///< 이번 주기에 아직 다시 기록하지 않은 계정이다. `update` 가 틱마다 일정 수만 비운다
         CacheAccountPresenceConfig                         _settings;
         OnlineServiceHost*                                 _pHost;
         const OnlinePushRelayLog*                          _pRelayLog;  ///< `attach` 가 받은 중계 거절 기록이다. 붙은 동안만 쓴다

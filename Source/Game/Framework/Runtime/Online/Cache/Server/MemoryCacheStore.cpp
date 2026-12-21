@@ -2,10 +2,9 @@
 
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 
-#include "Core/Algorithm/CompareUtil.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 
 #include <algorithm>
 #include <charconv>
@@ -35,6 +34,14 @@ namespace sw
                     return false;
                 outValue = bNegative ? static_cast<int64>( 0 - magnitude ) : static_cast<int64>( magnitude );
                 return true;
+            }
+
+            using ScoreItem = map<string, int64>::value_type;
+
+            /** @brief 순위 순서의 한 정의입니다: 점수 내림차순, 같은 점수는 멤버 바이트 내림차순. `ScoreRank` 와 `ScoreRange` 가 함께 쓴다. */
+            [[nodiscard]] static bool isRankedBefore( const ScoreItem& lhs, const ScoreItem& rhs )
+            {
+                return lhs.second > rhs.second || ( lhs.second == rhs.second && lhs.first > rhs.first );
             }
 
             static SecretBytes makeIntegerText( int64 value )
@@ -108,13 +115,6 @@ namespace sw
         return reply;
     }
 
-    void MemoryCacheDatabase::clearData()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _mapValue.clear();
-        _mapScoreSet.clear();
-    }
-
     MemoryCacheDatabase::ValueEntry* MemoryCacheDatabase::findValue( const string& key, MonotonicMilliseconds now )
     {
         const auto valueIt = _mapValue.find( key );
@@ -160,26 +160,6 @@ namespace sw
         }
         const size_t doubledCount = ( _mapValue.size() + _mapScoreSet.size() ) * 2;
         _sweepThreshold           = doubledCount > kMinSweepThreshold ? doubledCount : kMinSweepThreshold;
-    }
-
-    size_t MemoryCacheDatabase::getStoredKeyCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _mapValue.size() + _mapScoreSet.size();
-    }
-
-    vector<CacheScoredMember> MemoryCacheDatabase::makeRanking( const ScoreSetEntry& entry )
-    {
-        vector<CacheScoredMember> listMember;
-        listMember.reserve( entry._mapMemberToScore.size() );
-        for ( const auto& [member, score] : entry._mapMemberToScore )
-        {
-            CacheScoredMember& scored = listMember.emplace_back();
-            scored._member            = member;
-            scored._score             = score;
-        }
-        VectorUtil::sort( listMember, Descending<&CacheScoredMember::_score, &CacheScoredMember::_member>{} );
-        return listMember;
     }
 
     // 연산마다 짧은 분기인 switch 디스패처라 나누지 않는다. 연산 하나의 규칙(RESP 와 같은 동작)을 한곳에서 읽는다.
@@ -353,12 +333,11 @@ namespace sw
                 const auto targetIt = pScoreSet->_mapMemberToScore.find( request._member );
                 if ( targetIt == pScoreSet->_mapMemberToScore.end() )
                     break;
-                // 순위는 `makeRanking` 순서(점수 내림차순, 같은 점수는 멤버 내림차순)에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
+                // 순위는 `isRankedBefore` 순서에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
                 int64 rank = 0;
-                for ( const auto& [member, score] : pScoreSet->_mapMemberToScore )
+                for ( const auto& item : pScoreSet->_mapMemberToScore )
                 {
-                    const bool bAhead = score > targetIt->second || ( score == targetIt->second && member > targetIt->first );
-                    rank += bAhead ? 1 : 0;
+                    rank += MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ) ? 1 : 0;
                 }
                 outReply._result  = ServiceStoreResult::Ok;
                 outReply._integer = rank;
@@ -369,10 +348,28 @@ namespace sw
             {
                 if ( pScoreSet == nullptr )
                     break;
-                const vector<CacheScoredMember> listRanked = makeRanking( *pScoreSet );
-                const size_t                    beginIndex = MathUtil::min( static_cast<size_t>( request._offset ), listRanked.size() );
-                const size_t                    endIndex   = MathUtil::min( beginIndex + static_cast<size_t>( request._count ), listRanked.size() );
-                outReply._listMember.assign( listRanked.begin() + static_cast<ptrdiff_t>( beginIndex ), listRanked.begin() + static_cast<ptrdiff_t>( endIndex ) );
+                const auto&  mapMemberToScore = pScoreSet->_mapMemberToScore;
+                const size_t beginIndex       = MathUtil::min( static_cast<size_t>( request._offset ), mapMemberToScore.size() );
+                const size_t endIndex         = MathUtil::min( beginIndex + static_cast<size_t>( request._count ), mapMemberToScore.size() );
+                if ( beginIndex == endIndex )
+                    break;
+                // 리더보드 상위 N 읽기가 잦아 집합을 다 정렬 · 복사하지 않는다: 포인터만 모아 앞 endIndex 개만 부분 정렬하고 쪽만 복사한다
+                vector<const MemoryCacheStoreInternal::ScoreItem*> listItem;
+                listItem.reserve( mapMemberToScore.size() );
+                for ( const auto& item : mapMemberToScore )
+                {
+                    listItem.push_back( &item );
+                }
+                std::partial_sort( listItem.begin(), listItem.begin() + static_cast<ptrdiff_t>( endIndex ), listItem.end(),
+                                   []( const MemoryCacheStoreInternal::ScoreItem* pLhs, const MemoryCacheStoreInternal::ScoreItem* pRhs )
+                { return MemoryCacheStoreInternal::isRankedBefore( *pLhs, *pRhs ); } );
+                outReply._listMember.reserve( endIndex - beginIndex );
+                for ( size_t index = beginIndex; index < endIndex; ++index )
+                {
+                    CacheScoredMember& scored = outReply._listMember.emplace_back();
+                    scored._member            = listItem[index]->first;
+                    scored._score             = listItem[index]->second;
+                }
                 break;
             }
             default:

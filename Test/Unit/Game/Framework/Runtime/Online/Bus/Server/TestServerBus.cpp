@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerBus )
@@ -27,6 +28,15 @@ namespace
 {
     constexpr uint64 kServerA = 11;
     constexpr uint64 kServerB = 22;
+
+    /** @brief 버스의 반사 개발 칸을 읽습니다. */
+    struct CacheServerBusTestAccess
+    {
+        static constexpr const utf8* kDroppedCountField = "_droppedCount";
+
+        /** @brief 버린 봉투(깨진 것, 버전이 다른 것)의 수입니다. */
+        static uint64 getDroppedCount( const sw::CacheServerBus& bus ) { return sw::test::ReflectedFieldRead::read<uint64>( bus, kDroppedCountField ); }
+    };
 
     constexpr sw::ServerBusTopic<sw::ServiceSanctionChanged>       kTestTopic{ "test.bus.sanction" };
     constexpr sw::ServerBusTopic<sw::ServiceSanctionChanged>       kOtherTopic{ "test.bus.other" };
@@ -337,7 +347,7 @@ SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )
     listWrongVersion[0] = 2;
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "bus:test.cache", listWrongVersion ) );
     (void)routerB.poll();
-    SW_EXPECT_EQUAL( uint64( 2 ), busB.getDroppedCount() );
+    SW_EXPECT_EQUAL( uint64( 2 ), CacheServerBusTestAccess::getDroppedCount( busB ) );
     sw::vector<sw::ServerBusMessage> listAfterDrop;
     SW_EXPECT_EQUAL( 0, busB.pollMessages( listAfterDrop ) );
 
