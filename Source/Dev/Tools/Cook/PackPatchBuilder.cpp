@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -64,7 +63,6 @@ namespace sw
                     if ( StringUtil::endsWith( file.str(), kPackExtension, TextCase::IgnoreCase ) )
                         outListPackPath.push_back( file );
                 }
-                unordered_map<string, size_t> mapFullPathToPack;
                 for ( size_t packIndex = 0; packIndex < outListPackPath.size(); ++packIndex )
                 {
                     PackReader reader;
@@ -95,18 +93,30 @@ namespace sw
                         source._contentHash = Hash::compute( bytes.data(), bytes.size() );
                         source._packIndex   = packIndex;
                         source._pathInPack  = pathInPack;
-                        if ( mapFullPathToPack.emplace( source._fullPath, packIndex ).second == false )
-                        {
-                            SW_LOG_ERROR_ID( "PackPatchBuilder.PathMoreOnePack", "Path '%#' is in more than one pack of '%#' - a build lists each path once", source._fullPath, packsFolder.str() );
-                            return false;
-                        }
                         outListSource.push_back( std::move( source ) );
                     }
                     outListReader.push_back( std::move( reader ) );
                 }
                 VectorUtil::sort( outListSource, []( const Source& left, const Source& right )
                 { return left._fullPath < right._fullPath; } );
+                // 정렬한 뒤라 같은 경로는 이웃한다 — 경로마다 맵을 짓지 않고 이웃끼리 견준다.
+                for ( size_t sourceIndex = 1; sourceIndex < outListSource.size(); ++sourceIndex )
+                {
+                    if ( outListSource[sourceIndex]._fullPath == outListSource[sourceIndex - 1]._fullPath )
+                    {
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PathMoreOnePack", "Path '%#' is in more than one pack of '%#' - a build lists each path once", outListSource[sourceIndex]._fullPath, packsFolder.str() );
+                        return false;
+                    }
+                }
                 return true;
+            }
+
+            /** @brief 전체 경로 순으로 정렬된 @p listSource 에서 @p fullPath 의 원천을 찾습니다. 없으면 nullptr 입니다. */
+            static const Source* findSource( const vector<Source>& listSource, const string& fullPath )
+            {
+                const auto sourceIt = std::lower_bound( listSource.begin(), listSource.end(), fullPath, []( const Source& source, const string& path )
+                { return source._fullPath < path; } );
+                return sourceIt != listSource.end() && sourceIt->_fullPath == fullPath ? &*sourceIt : nullptr;
             }
 
             /** @brief 목록 @p list(`makeBytes` 를 가진 패치 목록 · 빌드 기록)를 @p path 에 바이트로 씁니다. 못 쓰면 false 입니다(로그는 부르는 쪽). */
@@ -183,11 +193,6 @@ namespace sw
             [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<PackReader>& listReader, const vector<Source>& listSource,
                                                          const PackDelta& delta, const AbsolutePath& packPath, PackWriteResult& outResult )
             {
-                unordered_map<string, size_t> mapFullPathToSource;
-                for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
-                {
-                    mapFullPathToSource.emplace( listSource[sourceIndex]._fullPath, sourceIndex );
-                }
                 // 경로 해시는 구분자를 접느라 글을 새로 짓는다 — 비교마다 두 번 구하지 않고 경로마다 한 번만 구해 해시 순으로 세운다.
                 vector<pair<uint64, const string*>> listChangedPath;
                 listChangedPath.reserve( delta._listChangedPath.size() );
@@ -205,13 +210,13 @@ namespace sw
                 for ( size_t index = 0; index < listChangedPath.size() && step.has_value(); ++index )
                 {
                     const string& changedPath = *listChangedPath[index].second;
-                    const auto    sourceIt    = mapFullPathToSource.find( changedPath );
-                    if ( sourceIt == mapFullPathToSource.end() )
+                    const Source* pSource     = findSource( listSource, changedPath );
+                    if ( pSource == nullptr )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.ChangedPathNotPacks", "Changed path '%#' is not in the packs of '%#' (internal mismatch)", changedPath, params._packsFolder.str() );
                         return false;
                     }
-                    const Source& source = listSource[sourceIt->second];
+                    const Source& source = *pSource;
                     vector<uint8> bytes;
                     PackFileEntry sourceEntry;
                     if ( listReader[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || listReader[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
