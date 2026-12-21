@@ -4549,6 +4549,10 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeTooManyColors", "Composite framebuffer has %# color attachments (max %#)", key._colorCount, kMaxColorAttachments );
             return false;
         }
+        // 맞힘 길: 항목은 텍스처를 파괴할 때 떼어 내므로(`destroyCompositeFramebuffersUsing`) 있으면 첨부 뷰가 살아 있다.
+        // 호출한 기록 문맥이 첨부 텍스처를 이미 풀어 전이했으므로 여기서 다시 풀지 않는다.
+        if ( _renderPassCache.tryFindComposite( key, outRecord ) )
+            return true;
         VkImageView                               arrFbAttachment[kMaxColorAttachments + 1]{};
         VulkanRHIRenderPassCache::CompositeExtent extent;
         // beginRenderPass 가 첨부를 미리 COLOR_ATTACHMENT / DEPTH_STENCIL_ATTACHMENT 로 전이해 두므로 그 레이아웃에서 시작·종료한다.
