@@ -264,18 +264,18 @@ namespace sw
          * @details 넘으면 `kRateLimited` 와 기다릴 시간, 캐시가 없거나 세지 못하면 `kUnavailable` 완료를 쌓는다(fail-closed).
          */
         template <typename TContinue>
-        void acceptAttemptRate( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        void acceptAttemptRate( uint64 clientKey, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAllowed );
         /** @brief `acceptAttemptRate` 를 지난 뒤 주소의 긴 시도 창(`login/attempt/`, `_sharedAttemptLimit` · `_sharedAttemptWindow`)도 하나 세고, 허용이면 @p onAllowed 를 부릅니다. */
         template <typename TContinue>
-        void acceptAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
-        /** @brief `acceptAttempt` 를 지나면 해시 줄 증표를 만들어 @p onAccepted( const PasswordHashAdmission& ) 에 넘깁니다. 증표는 허용 완료 안에서만 생긴다. */
+        void acceptAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAllowed );
+        /** @brief `acceptAttempt` 를 지나면 해시 줄 증표를 만들어 @p onAccepted( const PasswordHashAdmission&, LoginGrant&& ) 에 넘깁니다. 증표는 허용 완료 안에서만 생긴다. */
         template <typename TContinue>
-        void acceptPasswordAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAccepted );
+        void acceptPasswordAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAccepted );
         /**
          * @brief 비밀번호 로그인의 마지막 시도 창인 계정 창(`_maxAccountFailedCount` · `_accountLockout`)을 세고, 허용이면 해시를 맡깁니다. 규칙 밖 이름(키가 빈)은 세지 않는다.
          * @details 그 (이름, 주소) 의 낯익은 곳 표지가 있으면 `login/familiar-account/`, 없으면 `login/account/` 를 센다(Microsoft Entra 스마트 잠금). 표지를 읽지 못하면 `kUnavailable` 이다.
          */
-        void acceptAccountAttempt( const PasswordHashAdmission& admission, const LoginGrant& grant, uint64 requestTag, LoginCallInput&& input );
+        void acceptAccountAttempt( const PasswordHashAdmission& admission, LoginGrant&& grant, uint64 requestTag, LoginCallInput&& input );
         /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
         void submitLoginNonce( uint64 requestTag );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
@@ -285,7 +285,7 @@ namespace sw
          * @details 넘으면 `kRateLimited` 와 기다릴 시간(창 길이), 저장소가 세지 못하면 `kUnavailable` 이다. 로그인 성공 · 실패 판정은 이 뒤의 단계가 한다.
          */
         template <typename TContinue>
-        void recordSharedAttempt( const string& key, const SharedWindowLimit& limit, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        void recordSharedAttempt( const string& key, const SharedWindowLimit& limit, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAllowed );
         /** @brief `<접두사><(주소, 이름) 키 해시 32 자>` 시도 키를 만듭니다. 소금은 `_limitSalt` 입니다. 암호 연산이 실패하면 false 입니다. */
         [[nodiscard]] bool tryMakeLimitKey( const utf8* pPrefix, uint64 clientKey, string_view nameKey, string& outKey ) const;
         /** @brief 제공자를 찾아 확인을 맡깁니다. 표 검사와 서버 nonce 소비는 앞 단계 `prepareVerification` 이 끝냈습니다. */
@@ -304,7 +304,8 @@ namespace sw
         void prepareVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                   const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag );
         void finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
-        void removeOfflineIdentities();
+        /** @brief @p accountID 에 세션이 없으면 그 신원(신원 표 · 이름 키 표)을 지웁니다. 세션이 빠진 계정만 부른다. */
+        void removeIdentityIfOffline( AccountID accountID );
         /** @brief 요청 하나의 저장 일을 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
         void submitCall( LoginCallInput&& input );
         /** @brief 세션 토큰만 싣는 요청을 맡깁니다. */

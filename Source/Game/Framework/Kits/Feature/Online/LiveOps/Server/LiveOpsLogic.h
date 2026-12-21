@@ -131,10 +131,10 @@ namespace sw
         void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
 
     private:
-        /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. */
+        /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. 이벤트 id 는 해시로 둔다 — 매 틱 이 목록을 새로 쌓으므로 글을 복사하지 않는다(64 비트 해시, 이벤트는 256 개 이하). */
         struct OpenWindow
         {
-            string           _eventID{};
+            uint64           _eventKey{ 0 };
             UnixMilliseconds _windowEnd{};
         };
 
@@ -149,8 +149,9 @@ namespace sw
 
     private:
         vector<LiveEventDef>                    _listEvent;
-        vector<uint64>                          _listEventHash;  ///< `_listEvent` 와 같은 차례의 정의 전체 해시(레코드 바이트)다. 다시 읽을 때 한 번 만든다
-        vector<OpenWindow>                      _listOpenWindow; ///< 지난번 판정에서 열려 있던 창
+        vector<uint64>                          _listEventHash;   ///< `_listEvent` 와 같은 차례의 정의 전체 해시(레코드 바이트)다. 다시 읽을 때 한 번 만든다
+        vector<OpenWindow>                      _listOpenWindow;  ///< 지난번 판정에서 열려 있던 창
+        vector<OpenWindow>                      _listOpenScratch; ///< `collectStarts` 가 이번 판정을 쌓는 자리다(끝에 `_listOpenWindow` 와 바꿔 용량을 이어 쓴다)
         EventBuffer<LiveEventStart>             _startedBuffer;
         ServiceAuditedWriteQueue<LiveOpsResult> _writeQueue;
         LiveOpsDependencies                     _dependencies;

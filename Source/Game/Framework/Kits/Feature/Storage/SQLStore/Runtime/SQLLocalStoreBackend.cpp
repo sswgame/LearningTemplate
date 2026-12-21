@@ -62,7 +62,7 @@ namespace sw
             return LocalStoreResult::NotFound;
         if ( rowSet._listRow[0][0]._type == SQLValueType::Null )
             return LocalStoreResult::Corrupt;
-        outEnvelopeBytes = rowSet._listRow[0][0]._bytes.reveal(); // 세이브 봉투는 평범한 바이트로 넘긴다. 행의 그릇은 사라지며 지운다
+        outEnvelopeBytes = rowSet._listRow[0][0]._bytes.release(); // 봉투는 이미 봉인된 바이트라 사본 없이 블록째 넘긴다
         return LocalStoreResult::Ok;
     }
 

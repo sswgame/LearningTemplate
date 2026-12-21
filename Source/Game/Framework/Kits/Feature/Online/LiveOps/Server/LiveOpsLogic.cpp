@@ -57,6 +57,7 @@ namespace sw
         : _listEvent{}
         , _listEventHash{}
         , _listOpenWindow{}
+        , _listOpenScratch{}
         , _startedBuffer{}
         , _writeQueue{}
         , _dependencies{}
@@ -138,8 +139,9 @@ namespace sw
 
     uint64 LiveOpsLogic::collectStarts( UnixMilliseconds now )
     {
-        vector<OpenWindow> listOpen;
-        Hasher             hasher; // 열린 이벤트의 해시다. 끈 상태는 빈 해시다
+        vector<OpenWindow>& listOpen = _listOpenScratch;
+        listOpen.clear();
+        Hasher hasher; // 열린 이벤트의 해시다. 끈 상태는 빈 해시다
         if ( isKillSwitchOff() == false )
         {
             if ( _dependencies._pRemoteConfig != nullptr )
@@ -153,9 +155,10 @@ namespace sw
                     continue;
                 hasher.add( _listEventHash[index] );
                 hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
-                listOpen.push_back( OpenWindow{ definition._eventID, windowEnd } );
-                const auto isSameWindow = [&definition, windowEnd]( const OpenWindow& window )
-                { return window._eventID == definition._eventID && window._windowEnd == windowEnd; };
+                const uint64 eventKey = Hash::compute( definition._eventID.data(), definition._eventID.size(), TextCase::Exact );
+                listOpen.push_back( OpenWindow{ eventKey, windowEnd } );
+                const auto isSameWindow = [eventKey, windowEnd]( const OpenWindow& window )
+                { return window._eventKey == eventKey && window._windowEnd == windowEnd; };
                 const bool bKnown      = VectorUtil::containsIf( _listOpenWindow, isSameWindow );
                 const bool bJustOpened = now - windowStart <= LiveOpsPush::kStartGrace;
                 if ( bKnown || bJustOpened == false )
@@ -174,7 +177,7 @@ namespace sw
                 start._windowEnd      = windowEnd;
             }
         }
-        _listOpenWindow = std::move( listOpen );
+        _listOpenWindow.swap( listOpen );
         return hasher.finish();
     }
 

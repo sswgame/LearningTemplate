@@ -108,7 +108,7 @@ namespace sw
         const auto identityIt = _mapAccountToIdentity.find( accountID );
         if ( identityIt == _mapAccountToIdentity.end() )
             return;
-        const AccountIdentity identity = identityIt->second;
+        const AccountIdentity identity = std::move( identityIt->second );
         _mapAccountToIdentity.erase( identityIt );
         if ( _pHost == nullptr )
             return;
