@@ -57,9 +57,12 @@ namespace sw
      * @class RESPCommand
      * @brief 명령 하나(벌크 문자열 배열)를 만듭니다. 인자를 추가한 뒤 `appendTo` 로 전송 바이트를 붙입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API RESPCommand
     {
     public:
+        REFLECT_DEV_BODY();
+
         explicit RESPCommand( string_view name );
 
         RESPCommand& addText( string_view text );
@@ -70,11 +73,10 @@ namespace sw
         /** @brief 인자 수를 알리는 헤더 줄(`*N` + CRLF)과 인자들을 @p outBytes 뒤에 붙입니다. */
         void appendTo( SecretBuffer& outBytes ) const;
 
-        int32 getArgumentCount() const { return _argumentCount; }
-
     private:
         SecretBuffer _argumentBytes; ///< `AUTH` 의 비밀번호 · 캐시 값이 실린다. 명령이 사라질 때 지운다(명령은 옮기기만 한다)
-        int32        _argumentCount;
+        PROPERTY( Transient )
+        int32 _argumentCount;
     };
 } // namespace sw
 

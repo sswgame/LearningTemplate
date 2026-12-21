@@ -27,6 +27,13 @@ namespace
         static bool            trySpendMagic( sw::AdventureVitals& vitals, float32 amount ) { return editGauge( vitals, "_magic" ).trySpend( amount ); }
         static bool            trySpendStamina( sw::AdventureVitals& vitals, float32 amount ) { return editGauge( vitals, "_stamina" ).trySpend( amount ); }
 
+        static constexpr const utf8* kHeartPieceCountField = "_heartPieceCount"; ///< `PROPERTY( RuntimeState )` 칸
+        static constexpr const utf8* kMagicUpgradedField   = "_bMagicUpgraded";  ///< 같은 형식의 `PROPERTY( RuntimeState )` 칸
+
+        static int32                 getHeartPieceCount( const sw::AdventureVitals& vitals ) { return sw::test::ReflectedFieldRead::read<int32>( vitals, kHeartPieceCountField ); }
+        static const sw::RegenGauge& getMagic( const sw::AdventureVitals& vitals ) { return sw::test::ReflectedFieldRead::readReference<sw::RegenGauge>( vitals, "_magic" ); }
+        static bool                  isMagicUpgraded( const sw::AdventureVitals& vitals ) { return sw::test::ReflectedFieldRead::read<uint8>( vitals, kMagicUpgradedField ) == SW_TRUE; }
+
         /** @brief 바이트의 @p offset 을 @p value 로 덮어쓴 상태를 @p target 에 읽고 그 결과를 돌려줍니다. */
         template <typename TValue>
         static bool readPatched( const sw::Archive& written, size_t offset, const TValue& value, sw::AdventureVitals& target )
@@ -107,15 +114,15 @@ SW_TEST_CASE( AdventureVitalsTest, HeartPiecesBecomeContainersUpToTheLimit )
     SW_EXPECT_FALSE( vitals.applyDamage( 5 ) );
 
     SW_EXPECT_FALSE( vitals.addHeartPiece() );
-    SW_EXPECT_EQUAL( 1, vitals.getHeartPieceCount() );
+    SW_EXPECT_EQUAL( 1, AdventureVitalsTestUtil::getHeartPieceCount( vitals ) );
     SW_EXPECT_EQUAL( 3, vitals.computeHealthQuarters() );
     SW_EXPECT_TRUE( vitals.addHeartPiece() );
-    SW_EXPECT_EQUAL( 0, vitals.getHeartPieceCount() );
+    SW_EXPECT_EQUAL( 0, AdventureVitalsTestUtil::getHeartPieceCount( vitals ) );
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
     SW_EXPECT_EQUAL( 12, vitals.computeHealthQuarters() );
 
     SW_EXPECT_FALSE( vitals.addHeartPiece() );
-    SW_EXPECT_EQUAL( 0, vitals.getHeartPieceCount() ); // 최대면 쌓이지 않는다
+    SW_EXPECT_EQUAL( 0, AdventureVitalsTestUtil::getHeartPieceCount( vitals ) ); // 최대면 쌓이지 않는다
     SW_EXPECT_FALSE( vitals.addHeartContainer() );
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
 
@@ -136,19 +143,19 @@ SW_TEST_CASE( AdventureVitalsTest, MagicSpendsAndUpgradesOnce )
     SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendMagic( vitals, 49.0f ) );
     SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendMagic( vitals, -1.0f ) );
     SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendMagic( vitals, 48.0f ) );
-    SW_EXPECT_NEAR( 0.0f, vitals.getMagic().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 0.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 100.0f } );
-    SW_EXPECT_NEAR( 0.0f, vitals.getMagic().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 0.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
 
     SW_EXPECT_TRUE( vitals.upgradeMagic() );
-    SW_EXPECT_TRUE( vitals.isMagicUpgraded() );
-    SW_EXPECT_NEAR( 96.0f, vitals.getMagic().getMax(), kVitalsTolerance );
-    SW_EXPECT_NEAR( 48.0f, vitals.getMagic().getValue(), kVitalsTolerance );
+    SW_EXPECT_TRUE( AdventureVitalsTestUtil::isMagicUpgraded( vitals ) );
+    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( vitals ).getMax(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 48.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
     SW_EXPECT_FALSE( vitals.upgradeMagic() );
-    SW_EXPECT_NEAR( 96.0f, vitals.getMagic().getMax(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( vitals ).getMax(), kVitalsTolerance );
 
     AdventureVitalsTestUtil::editGauge( vitals, "_magic" ).restore( 1000.0f );
-    SW_EXPECT_NEAR( 96.0f, vitals.getMagic().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
 }
 
 /**
@@ -288,13 +295,13 @@ SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_EQUAL( 4, restored.getHeartCount() );
-    SW_EXPECT_EQUAL( 1, restored.getHeartPieceCount() );
+    SW_EXPECT_EQUAL( 1, AdventureVitalsTestUtil::getHeartPieceCount( restored ) );
     SW_EXPECT_EQUAL( 11, restored.computeHealthQuarters() );
     SW_EXPECT_EQUAL( 16, restored.getMaxHealthQuarters() );
     SW_EXPECT_NEAR( 16.0f, restored.getHealth().getSettings()._maxHealth, kVitalsTolerance );
-    SW_EXPECT_TRUE( restored.isMagicUpgraded() );
-    SW_EXPECT_NEAR( 86.0f, restored.getMagic().getValue(), kVitalsTolerance );
-    SW_EXPECT_NEAR( 96.0f, restored.getMagic().getMax(), kVitalsTolerance );
+    SW_EXPECT_TRUE( AdventureVitalsTestUtil::isMagicUpgraded( restored ) );
+    SW_EXPECT_NEAR( 86.0f, AdventureVitalsTestUtil::getMagic( restored ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( restored ).getMax(), kVitalsTolerance );
     SW_EXPECT_TRUE( restored.getStamina().isExhausted() );
     SW_EXPECT_NEAR( 120.0f, restored.getStamina().getMax(), kVitalsTolerance );
     SW_EXPECT_EQUAL( 5, restored.heal( 100 ) );
@@ -312,7 +319,7 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     // 자리는 부분 바이트의 길이에서 센다. 앞: 리플렉션 머리 뒤 하트 수(4) 조각(4) 두 배 마법(1), 다음이 체력(첫 칸이 체력 값). 뒤: 마력, 지구력 게이지 순이고
     // 게이지는 값(4) 보너스(4) 순이다. 체력 · 게이지는 안쪽 구조체라 머리 없이 놓인다 — 따로 쓴 바이트에서 머리를 뺀 길이가 그 칸의 길이다.
     sw::Archive magicBytes;
-    source.getMagic().writeState( magicBytes );
+    AdventureVitalsTestUtil::getMagic( source ).writeState( magicBytes );
     sw::Archive staminaBytes;
     source.getStamina().writeState( staminaBytes );
     const size_t header      = sw::StateIO::kReflectedHeaderBytes;

@@ -14,6 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHousingReplication )
 
@@ -25,6 +26,11 @@ using test::FakeNetPeers;
 
 namespace
 {
+    constexpr const utf8* kTransferListField = "_listTransfer"; ///< `HousingReplicationServer` 의 `PROPERTY( Transient )` 칸
+
+    /** @brief 아직 다 보내지 못한 조각 전송 수입니다(신뢰 창이 차 다음 틱으로 넘긴 것 포함). */
+    size_t getTransferCount( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<vector<HousingReplicationServer::Transfer>>( server, kTransferListField ).size(); }
+
     /** @brief 부지 하나(레이아웃 + 지갑)입니다. 레이아웃이 지갑 주소를 묶으므로 옮기지 않는다. */
     struct HousingNetTestPlotState
     {
@@ -570,14 +576,14 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
     rig._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - 2 * kChunkFragmentCount - kChunkFragmentCount / 2; // 조각 둘 반
     rig.update();
     SW_EXPECT_EQUAL( uint64{ 2 }, rig._server.getStats()._snapshotChunkCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, rig._server.getTransferCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, getTransferCount( rig._server ) );
     SW_EXPECT_TRUE( late._pPlot->_layout.getPlacements().empty() );
     rig._serverPeers._heldFragmentCount = 0;
-    for ( int32 tick = 0; tick < 8 && rig._server.getTransferCount() > 0; ++tick )
+    for ( int32 tick = 0; tick < 8 && getTransferCount( rig._server ) > 0; ++tick )
     {
         rig.update();
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, rig._server.getTransferCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, getTransferCount( rig._server ) );
     SW_EXPECT_TRUE( rig._serverPeers._listDisconnected.empty() );
     SW_EXPECT_TRUE( rig._server.getStats()._snapshotChunkCount > 4 ); // 4096 배치는 64 KB 를 넘는다 — 조각이 여럿이다
     SW_REQUIRE_EQUAL( size_t{ 4096 }, late._pPlot->_layout.getPlacements().size() );

@@ -18,10 +18,20 @@
 #include "Game/Framework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestActionRoomHUD )
 
 using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kGateLockedField = "_gateLockedVisibility"; ///< `ActionCombatRoomHUDViewModel` 의 `PROPERTY` 칸
+    constexpr const utf8* kDefeatedField   = "_defeatedVisibility";   ///< 같은 형식의 `PROPERTY` 칸
+
+    WidgetVisibility getGateLockedVisibility( const ActionCombatRoomHUDViewModel& viewModel ) { return test::ReflectedFieldRead::read<WidgetVisibility>( viewModel, kGateLockedField ); }
+    WidgetVisibility getDefeatedVisibility( const ActionCombatRoomHUDViewModel& viewModel ) { return test::ReflectedFieldRead::read<WidgetVisibility>( viewModel, kDefeatedField ); }
+} // namespace
 
 /** @brief [ActionCombatRoomHUDTest] 문이 잠긴 동안 잠김 표시가, 방을 비우면 알림과 카메라 흔들림(보스는 두 배)이 나고 알림은 시간이 지나면 사라진다 */
 SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
@@ -39,13 +49,13 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     manager.beginPlay();
     const ActionCombatRoomHUDViewModel* pViewModel = pHUD->findViewModel();
     SW_REQUIRE_NOT_NULL( pViewModel );
-    SW_EXPECT_TRUE( pViewModel->getGateLockedVisibility() == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( getGateLockedVisibility( *pViewModel ) == WidgetVisibility::Collapsed );
 
     ClearGateStateChangedEvent gate;
     gate._bLocked = SW_TRUE;
     GameEventUtil::send( gate );
     manager.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_TRUE( pViewModel->getGateLockedVisibility() == WidgetVisibility::HitTestInvisible );
+    SW_EXPECT_TRUE( getGateLockedVisibility( *pViewModel ) == WidgetVisibility::HitTestInvisible );
     SW_EXPECT_TRUE( listShake.empty() );
 
     RoomClearedEvent cleared;
@@ -55,7 +65,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     gate._bLocked = SW_FALSE;
     GameEventUtil::send( gate );
     manager.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_TRUE( pViewModel->getGateLockedVisibility() == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( getGateLockedVisibility( *pViewModel ) == WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( pViewModel->getClearedVisibility() == WidgetVisibility::HitTestInvisible );
     SW_REQUIRE_EQUAL( size_t( 2 ), listShake.size() );
     SW_EXPECT_NEAR( listShake[0] * 2.0f, listShake[1], 1.0e-4f );
@@ -63,9 +73,9 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     GameEventUtil::send( PlayerDefeatedInRoomEvent{} );
     manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( pViewModel->getClearedVisibility() == WidgetVisibility::Collapsed );
-    SW_EXPECT_TRUE( pViewModel->getDefeatedVisibility() == WidgetVisibility::HitTestInvisible );
+    SW_EXPECT_TRUE( getDefeatedVisibility( *pViewModel ) == WidgetVisibility::HitTestInvisible );
     manager.update( GameSeconds{ 10.0f } );
-    SW_EXPECT_TRUE( pViewModel->getDefeatedVisibility() == WidgetVisibility::Collapsed );
+    SW_EXPECT_TRUE( getDefeatedVisibility( *pViewModel ) == WidgetVisibility::Collapsed );
     SW_EXPECT_EQUAL( size_t( 3 ), listShake.size() );
     manager.endPlay();
     SW_EXPECT_TRUE( pHUD->findViewModel() == nullptr );

@@ -5,6 +5,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRESPCodec )
 
@@ -41,7 +42,8 @@ SW_TEST_CASE( RESPCodecTest, CommandIsAnArrayOfBulkStrings )
     RESPCommand         command{ "SET" };
     const vector<uint8> value{ 0, '\r', '\n' };
     command.addText( "k" ).addBytes( value ).addInteger( -15 );
-    SW_EXPECT_EQUAL( command.getArgumentCount(), 4 );
+    constexpr const utf8* kArgumentCountField = "_argumentCount"; // `RESPCommand` 의 `PROPERTY( Transient )` 칸
+    SW_EXPECT_EQUAL( test::ReflectedFieldRead::read<int32>( command, kArgumentCountField ), 4 );
 
     SecretBuffer bytes; // `AUTH` 비밀번호가 실리는 길이라 지우는 버퍼에만 쓴다
     bytes.appendByte( 'x' );

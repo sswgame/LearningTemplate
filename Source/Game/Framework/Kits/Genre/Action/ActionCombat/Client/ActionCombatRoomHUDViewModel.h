@@ -29,9 +29,7 @@ namespace sw
         /** @brief 쓰러졌다는 알림을 보이거나 숨깁니다. */
         void setDefeatedShown( bool bShown );
 
-        WidgetVisibility getGateLockedVisibility() const { return _gateLockedVisibility; }
         WidgetVisibility getClearedVisibility() const { return _clearedVisibility; }
-        WidgetVisibility getDefeatedVisibility() const { return _defeatedVisibility; }
 
     private:
         PROPERTY( DisplayName = "Gate Locked Visibility" )

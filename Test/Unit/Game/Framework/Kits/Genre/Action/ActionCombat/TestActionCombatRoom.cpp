@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -31,6 +32,9 @@ SW_TEST_FILE_BEGIN( TestActionCombatRoom )
 
 namespace
 {
+    /** @brief 이 룸의 적을 다 쓰러뜨렸으면 true 입니다. `_bCleared` 는 `PROPERTY( RuntimeState )` 칸이다. */
+    bool isCleared( const sw::ActionCombatRoom& room ) { return sw::test::ReflectedFieldRead::read<bool>( room, "_bCleared" ); }
+
     // 시간은 0.25 초 스텝이라 float 오차가 없다. 공격 피해 34, 공격 상자는 앞 0.85 중심 반지름 0.45, 몸은 반지름 0.28 이다.
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
   <Monster id="grunt" name="Grunt"><Stats hp="50" maxHP="50" atk="7" def="4" speed="0" radius="0.5"/></Monster>
@@ -158,7 +162,7 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackHitsFacingBoxWithArmorAndCooldown )
     SW_EXPECT_EQUAL( 0, room.getAliveEnemyCount() );
     SW_EXPECT_TRUE( result._bClearedThisFrame == SW_TRUE );
     SW_EXPECT_TRUE( result._bBossDefeated == SW_TRUE );
-    SW_EXPECT_TRUE( room.isCleared() );
+    SW_EXPECT_TRUE( isCleared( room ) );
 }
 
 /** @brief [ActionCombatRoomTest] 공격 상자의 거리 · 크기는 룸 규칙에서 온다. 코드 상수였을 때는 데이터를 바꿔도 판정이 그대로였다(AC-02). */

@@ -132,15 +132,12 @@ namespace sw
 
         const AdventureVitalsRules& getSettings() const { return _settings; }
         int32                       getHeartCount() const { return _heartCount; }
-        int32                       getHeartPieceCount() const { return _heartPieceCount; }
         /** @brief 남은 체력(4분의 1 하트 단위)입니다. */
         int32                     computeHealthQuarters() const;
         int32                     getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
         bool                      isDead() const { return _health.isDead(); }
         const HealthStateMachine& getHealth() const { return _health; }
-        const RegenGauge&         getMagic() const { return _magic; }
         const RegenGauge&         getStamina() const { return _stamina; }
-        bool                      isMagicUpgraded() const { return _bMagicUpgraded == SW_TRUE; }
 
         /**
          * @brief 하트 수, 조각 수, 두 배 마법, 체력(`HealthStateMachine`), 마력과 지구력(`RegenGauge`)을 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다. 체력 최대값은 하트 수로 다시 계산합니다.

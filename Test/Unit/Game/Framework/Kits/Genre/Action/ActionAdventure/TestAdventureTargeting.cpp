@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureTargeting.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -27,6 +28,9 @@ namespace
 
     struct AdventureTargetingTestUtil
     {
+        /** @brief 회피 중인지 봅니다. `_evade` 는 `PROPERTY( RuntimeState )` 칸이다. */
+        static bool isEvading( const sw::AdventureTargeting& targeting ) { return sw::test::ReflectedFieldRead::readReference<sw::Countdown>( targeting, "_evade" ).isActive(); }
+
         /** @brief 회피 0.5 초 · 옆 뛰기 0.25 초 · 무적 0.25 초로 시작합니다. */
         static void setUp( sw::AdventureTargeting& targeting )
         {
@@ -80,7 +84,7 @@ SW_TEST_CASE( AdventureTargetingTest, ParallelModeHasStrafeButNoDodge )
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ -1.0f, 0.0f } ) == sw::AdventureTargetingState::StrafeLeft );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::StrafeRight );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Parallel );
-    SW_EXPECT_FALSE( targeting.isEvading() );
+    SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
 
     targeting.release();
     SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Free );
@@ -137,7 +141,7 @@ SW_TEST_CASE( AdventureTargetingTest, EvadeLocksInputAndInvulnerabilityEndsFirst
     SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listTarget ) );
 
     SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
-    SW_EXPECT_TRUE( targeting.isEvading() );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 
     const sw::float2 sideInput{ 1.0f, 0.0f };
@@ -145,11 +149,11 @@ SW_TEST_CASE( AdventureTargetingTest, EvadeLocksInputAndInvulnerabilityEndsFirst
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.25 — 무적 끝
     SW_EXPECT_FALSE( targeting.isInvulnerable() );
-    SW_EXPECT_TRUE( targeting.isEvading() );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::Backflip ); // 0.375
 
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sideInput, true ) == sw::AdventureTargetingState::SideHopRight ); // 0.5 — 끝난 틱에 다음 회피
-    SW_EXPECT_TRUE( targeting.isEvading() );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 }
 
@@ -168,7 +172,7 @@ SW_TEST_CASE( AdventureTargetingTest, ReleaseDoesNotCancelARunningEvade )
     SW_EXPECT_FALSE( targeting.isHeld() );
     SW_EXPECT_FALSE( targeting.hasTarget() );
     SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Backflip );
-    SW_EXPECT_TRUE( targeting.isEvading() );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Backflip );
@@ -177,7 +181,7 @@ SW_TEST_CASE( AdventureTargetingTest, ReleaseDoesNotCancelARunningEvade )
     SW_EXPECT_FALSE( targeting.isInvulnerable() );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Backflip );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Free );
-    SW_EXPECT_FALSE( targeting.isEvading() );
+    SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
 }
 
 /**
@@ -201,7 +205,7 @@ SW_TEST_CASE( AdventureTargetingTest, PressDuringEvadeKeepsTheEvadeState )
     SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
     AdventureTargetingTestUtil::setUp( targeting );
     SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Free );
-    SW_EXPECT_FALSE( targeting.isEvading() );
+    SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_FALSE( targeting.isInvulnerable() );
 }
 
@@ -316,7 +320,7 @@ SW_TEST_CASE( AdventureTargetingTest, StateRoundTripResumesTheEvade )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( kTargetFront, restored.getTarget() );
     SW_EXPECT_TRUE( restored.isHeld() );
-    SW_EXPECT_TRUE( restored.isEvading() );
+    SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( restored ) );
     SW_EXPECT_NEAR( 10.0f, restored.getTargetPosition()._z, kHoverTolerance );
 
     for ( int32 tick = 0; tick < 6; ++tick )

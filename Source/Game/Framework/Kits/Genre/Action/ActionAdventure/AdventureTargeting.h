@@ -91,7 +91,6 @@ namespace sw
         bool                    hasTarget() const { return _selector.hasTarget(); }
         const float3&           getTargetPosition() const { return _targetPosition; }
         bool                    isHeld() const { return _bHeld == SW_TRUE; }
-        bool                    isEvading() const { return _evade.isActive(); }
         bool                    isInvulnerable() const { return _invulnerable.isActive(); }
 
         /**
