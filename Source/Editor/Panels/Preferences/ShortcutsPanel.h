@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -57,8 +56,6 @@ namespace sw::editor
 
     private:
         fixed_string<constant::buffer::kMax64> _filter;
-        string                                 _label;   ///< 한 줄의 조합 글(프레임마다 다시 쓰는 재사용 저장 공간)
-        vector<const EditorCommandDesc*>       _listRow; ///< 이번 프레임에 거르기를 통과한 명령(재사용 저장 공간)
         ShortcutCaptureViewModel               _capture;
         ShortcutsViewModel                     _viewModel; ///< 입력 맵 · 명령 표를 찾고 조합 받기의 바꾸기를 입력 맵으로 잇는다(MVVM 계약)
     };
