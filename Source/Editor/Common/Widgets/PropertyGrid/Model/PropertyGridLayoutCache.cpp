@@ -4,8 +4,29 @@
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw::editor
 {
+    PropertyGridLayoutCache::PropertyGridLayoutCache()  = default;
+    PropertyGridLayoutCache::~PropertyGridLayoutCache() = default;
+
+    const PropertyInfo& PropertyGridLayoutCache::getOrCreateElementProperty( const PropertyInfo& containerProp )
+    {
+        unique_ptr<PropertyInfo>& pElementProp = _mapElementProp[&containerProp];
+        if ( pElementProp == nullptr )
+            pElementProp = make_unique<PropertyInfo>( PropertyGridLayout::makeElementProperty( containerProp ) );
+        return *pElementProp;
+    }
+
+    const string& PropertyGridLayoutCache::getOrCreateLabel( const PropertyInfo& prop )
+    {
+        string& label = _mapLabel[&prop];
+        if ( label.empty() )
+            label = PropertyGridLayout::getPropertyLabel( prop );
+        return label;
+    }
+
     const vector<PropertyGridGroup>& PropertyGridLayoutCache::getOrCreateGroups( const TypeInfo& type, const vector<hashed_string>& listDrawnName, const EditorListFilter& filter,
                                                                                  string_view filterText, uint32 typeGeneration, bool bMayEvict )
     {
@@ -13,6 +34,8 @@ namespace sw::editor
         if ( typeGeneration != _typeGeneration )
         {
             _listSlot.clear();
+            _mapElementProp.clear();
+            _mapLabel.clear();
             _typeGeneration = typeGeneration;
         }
         for ( const unique_ptr<Slot>& pSlot : _listSlot )

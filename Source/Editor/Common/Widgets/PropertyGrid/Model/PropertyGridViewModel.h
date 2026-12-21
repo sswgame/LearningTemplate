@@ -338,7 +338,7 @@ namespace sw::editor
         struct RowBinding
         {
             MutableObjectAddress _instance{ nullptr };             ///< 프로퍼티를 가진 객체(원소 · 맵 값은 그 값 자리 — 원소 프로퍼티의 오프셋이 0 이다)
-            const PropertyInfo*  _pProp{ nullptr };                ///< 프로퍼티(원소 프로퍼티는 `_listElementProp` 의 것). 카테고리 머리 · 화면 밖 행은 nullptr
+            const PropertyInfo*  _pProp{ nullptr };                ///< 프로퍼티(원소 프로퍼티는 `_layoutCache` 의 것). 카테고리 머리 · 화면 밖 행은 nullptr
             PropertyGridDisplay* _pDisplay{ nullptr };             ///< 묶음 줄의 표시 정보. 깊이 0 값 행만 갖는다(중첩 필드 · 원소 · 맵 값은 nullptr)
             uint64               _key{ 0 };                        ///< `PropertyValueRow::_key`
             uint32               _rootRowID{ 0 };                  ///< 깊이 0 조상 행 — 알림은 그 프로퍼티로 한다
@@ -372,8 +372,6 @@ namespace sw::editor
         void appendChildRows( PropertyGridViewState& outState, uint32 rowID, MutableObjectAddress instance, const PropertyInfo& prop );
         /** @brief 내장 값 행의 사본 · 숫자 범위 · 단위 · 읽기 전용 글을 채웁니다. */
         void fillBuiltinRow( PropertyValueRow& row, MutableObjectAddress instance, const PropertyInfo& prop, const PropertyGridBuiltinValue& builtin, const PropertyGridDisplay* pDisplay );
-        /** @brief 묶음 밖 임시 프로퍼티(컨테이너 원소 · 맵 값)를 하나 더해 @p containerProp 의 원소 프로퍼티로 채웁니다. 다음 `gather` 까지 주소가 그대로다. */
-        const PropertyInfo& appendElementProperty( const PropertyInfo& containerProp );
         /**
          * @brief @p pInstance 의 기본값 비교 대상입니다. 기본값을 고르는 한 함수입니다(표시 · 바뀐 것만 보기 · 되돌리기).
          * @details 묶은 컴포넌트 자신이면 그 오브젝트가 프리팹 인스턴스일 때 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO)입니다.
@@ -432,7 +430,6 @@ namespace sw::editor
         string                                      _scratchUnitFormat;  ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
         vector<PropertyGridGroup>                   _listFilteredGroup;  ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
         vector<RowBinding>                          _listBinding;        ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
-        vector<unique_ptr<PropertyInfo>>            _listElementProp;    ///< 이번 `gather` 의 원소 · 맵 값 프로퍼티(행 표가 주소를 들므로 따로 할당한다)
         unordered_map<uint64, float32>              _mapRowHeight;       ///< 행 키 → 지난번에 잰 높이
         unordered_set<uint64>                       _setFlippedKey;      ///< 펼침 상태가 기본과 다른 행 키
         unordered_set<uint64>                       _setReportedHandle;  ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키

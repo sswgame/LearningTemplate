@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -43,6 +44,11 @@ namespace sw::editor
     class PropertyGridLayoutCache
     {
     public:
+        PropertyGridLayoutCache();
+        ~PropertyGridLayoutCache();
+        PropertyGridLayoutCache( const PropertyGridLayoutCache& )            = delete;
+        PropertyGridLayoutCache& operator=( const PropertyGridLayoutCache& ) = delete;
+
         /**
          * @brief @p type 의 카테고리 묶음입니다(`PropertyGridLayout::collectPropertyGroups`). 같은 키로 지은 것이 있으면 그것을 돌려줍니다.
          * @param filterText @p filter 를 만든 검색 글(키로 쓴다)
@@ -54,6 +60,14 @@ namespace sw::editor
                                                             string_view filterText, uint32 typeGeneration, bool bMayEvict );
         /** @brief 묶음을 새로 지은 횟수입니다(감시 값 `Editor.InspectorLayoutRebuildCount`). */
         uint32 getRebuildCount() const { return _rebuildCount; }
+
+        /**
+         * @brief 컨테이너 프로퍼티 @p containerProp 의 원소 프로퍼티입니다(`PropertyGridLayout::makeElementProperty`). 프레임마다 원소 · 맵 값 행을 낼 때 힙 할당을 되풀이하지 않는다.
+         * @details 같은 `getOrCreateGroups` 호출 뒤(같은 세대)에만 부른다. 주소는 세대가 바뀌기 전까지 그대로다.
+         */
+        const PropertyInfo& getOrCreateElementProperty( const PropertyInfo& containerProp );
+        /** @brief @p prop 의 표시 이름입니다(`PropertyGridLayout::getPropertyLabel`) — 행마다 프레임마다 글을 새로 짓지 않는다. 돌려준 참조는 다음 호출 전까지만 쓴다. */
+        const string& getOrCreateLabel( const PropertyInfo& prop );
 
     private:
         /** @brief 지은 묶음 하나와 그 키입니다. */
@@ -69,8 +83,10 @@ namespace sw::editor
         /** @brief 묶음 수의 상한입니다. 검색 글을 칠 때마다 새 키가 생기므로 넘으면 비우고 다시 쌓는다. */
         static constexpr uint32 kMaxSlotCount = 64;
 
-        vector<unique_ptr<Slot>> _listSlot;
-        uint32                   _typeGeneration{ 0 };
-        uint32                   _rebuildCount{ 0 };
+        vector<unique_ptr<Slot>>                                     _listSlot;
+        unordered_map<const PropertyInfo*, unique_ptr<PropertyInfo>> _mapElementProp; ///< 컨테이너 프로퍼티 → 원소 프로퍼티(행 표가 주소를 든다)
+        unordered_map<const PropertyInfo*, string>                   _mapLabel;       ///< 프로퍼티 → 표시 이름
+        uint32                                                       _typeGeneration{ 0 };
+        uint32                                                       _rebuildCount{ 0 };
     };
 } // namespace sw::editor
