@@ -177,17 +177,13 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%#), fewer than the requested speaker mode needs", _device._channelCount,
                              Fmt( _device._channelMask, Format().hex() ) );
-            if ( _bDeviceOpen )
-                closeDevice();
-            _bDeviceOpen = SW_FALSE;
+            discardDevice();
             return false;
         }
         if ( _pEngine->initialize( mixerDesc, layout ) == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", kDefaultMixerPath, AudioChannelLayoutInfo::getChannelCount( layout ) );
-            if ( _bDeviceOpen )
-                closeDevice();
-            _bDeviceOpen = SW_FALSE;
+            discardDevice();
             return false;
         }
 
@@ -198,11 +194,7 @@ namespace sw
         _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
-        {
-            closeDevice();
-            _bDeviceOpen = SW_FALSE;
-            _device      = AudioOutputDevice{};
-        }
+            discardDevice();
         _bInitialized = SW_TRUE;
         SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", AudioChannelLayoutInfo::getChannelCount( layout ) );
         return true;
@@ -295,9 +287,7 @@ namespace sw
             _bOutputOpen = startOutput( current );
             if ( _bOutputOpen == false )
             {
-                closeDevice();
-                _bDeviceOpen = SW_FALSE;
-                _device      = AudioOutputDevice{};
+                discardDevice();
                 SW_LOG_WARNING_ID( "AudioSubsystem.CouldNotReopenOutput", "Could not reopen the output stream - rendering offline." );
             }
         }
@@ -342,13 +332,18 @@ namespace sw
         _pEngine->releaseAudioThread(); // 장치 스레드가 끝났다 — 다음 렌더 스레드(오프라인 · 종료)가 받는다
     }
 
+    void AudioSubsystem::discardDevice()
+    {
+        if ( _bDeviceOpen )
+            closeDevice();
+        _bDeviceOpen = SW_FALSE;
+        _device      = AudioOutputDevice{};
+    }
+
     void AudioSubsystem::closeOutput()
     {
         stopStream();
-        if ( _bDeviceOpen )
-            closeDevice();
-        _bDeviceOpen      = SW_FALSE;
-        _device           = AudioOutputDevice{};
+        discardDevice();
         _offlineFrameDebt = 0.0;
     }
 

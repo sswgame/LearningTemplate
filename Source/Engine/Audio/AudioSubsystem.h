@@ -286,6 +286,8 @@ namespace sw
             if ( _pOutputDevice != nullptr )
                 _pOutputDevice->closeDevice();
         }
+        /** @brief 열린 장치를 닫고 장치 정보를 비웁니다(열려 있지 않아도 정보는 비운다). */
+        void discardDevice();
         /** @brief 죽은 출력을 닫고 오프라인으로 넘깁니다(게임 스레드, `update`). */
         void closeLostOutput();
         /** @brief 장치가 엔진을 당기지 않는 동안 엔진의 레이아웃을 바꾸고 오프라인 블록을 맞춥니다. 그래프가 거절하면 false 이고 지금 레이아웃 그대로다. */
