@@ -258,7 +258,6 @@
     "Source/Engine/Audio/DSP/AudioBiquadFilter.cpp": {"float": 6},
     "Source/Engine/Audio/DSP/AudioEffect.cpp": {"float": 5, "integer": 1},
     "Source/Engine/Audio/Graph/AudioGraph.cpp": {"float": 1},
-    "Source/Engine/Audio/Scene/PhysicsAudioOcclusionQuery.cpp": {"float": 1},
     "Source/Engine/Audio/Scene/SceneAudioSubsystem.cpp": {"float": 1},
     "Source/Engine/Audio/Windows/XAudio2AudioBackend.cpp": {"integer": 4, "hex": 3},
     "Source/Engine/Behavior/ConditionExpr.cpp": {"minus-one": 1},
