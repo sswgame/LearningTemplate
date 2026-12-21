@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickPlateSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
@@ -355,6 +356,18 @@ namespace sw
         (void)rebuild();
     }
 
+    void GimmickComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        (void)GimmickPlateSystem::getOrCreate( manager );
+    }
+
+    void GimmickComponent::onUnregister( GameObjectManager& manager )
+    {
+        GimmickPlateSystem::releaseIfUnused( manager );
+        Component::onUnregister( manager );
+    }
+
     void GimmickComponent::onBeginPlay()
     {
         Component::onBeginPlay();
@@ -588,6 +601,12 @@ namespace sw
         }
     }
 
+    void GimmickComponent::applyPlateWeights( GameObjectManager& manager )
+    {
+        if ( _circuit.isBuilt() && VectorUtil::contains( _listBinding, Binding::PressurePlate ) )
+            refreshPlateWeights( manager );
+    }
+
     void GimmickComponent::refreshPlateWeights( const GameObjectManager& manager )
     {
         _listPlateWeight.resize( _listBinding.size(), 0.0f );
@@ -784,12 +803,6 @@ namespace sw
         Component::onTick( context );
         if ( _circuit.isBuilt() == false )
             return;
-        // 압력판 무게 사본은 스텝이 없는 틱에도 매 틱 뒤에 받는다 — 스텝 간격이 프레임보다 길어도 사본이 한 프레임 넘게 묵지 않는다.
-        if ( VectorUtil::contains( _listBinding, Binding::PressurePlate ) )
-        {
-            context.deferPostTickOnComponent( *this, []( GimmickComponent& self, GameObjectManager& sceneManager )
-            { self.refreshPlateWeights( sceneManager ); } );
-        }
         const int32 stepCount = _circuit.consumeTime( context.getDeltaTime() );
         if ( stepCount <= 0 )
             return;

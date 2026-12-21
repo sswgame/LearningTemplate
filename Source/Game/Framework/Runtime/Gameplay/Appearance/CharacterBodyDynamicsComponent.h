@@ -41,6 +41,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CharacterBodyDynamicsComponent );
 
         CharacterBodyDynamicsComponent();
         ~CharacterBodyDynamicsComponent() override = default;
@@ -58,6 +59,8 @@ namespace sw
         void triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength );
         /** @brief 씻기 — 화장 번짐을 지운다(체액 자국은 표면 채널의 마르기가 지운다). */
         void clearSmears();
+        /** @brief 쌓인 게임 초만큼 몸 동작을 진행합니다(`CharacterBodyDynamicsSystem` 이 틱 뒤 게임 스레드에서 부른다). */
+        void update( GameObjectManager& manager );
 
         float32 getFootLift() const { return _footLift; }
         float32 getPupilSize() const { return _pupilSize; }
@@ -78,8 +81,10 @@ namespace sw
         const vector<SkinLayerSmearState>& getSmearStates() const { return _listSmear; }
 
     protected:
-        /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */
+        /** @brief 맞음 · 애니메이션 알림 사건을 구독하고, 몸 동작 프레임 시스템(`CharacterBodyDynamicsSystem`)을 붙입니다. */
         void onRegister( GameObjectManager& manager ) override;
+        /** @brief 마지막 컴포넌트면 프레임 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 체액 방출 하나의 실행 상태입니다. */
@@ -105,8 +110,6 @@ namespace sw
         void handleHit( const HitInfo& hit );
         /** @brief 알림 이벤트 `_wipeEvent`(손으로 닦기, `GameObjectEvents::_animationNotify`)가 화장 층을 아래로 끕니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
-        /** @brief 쌓인 게임 초만큼 몸 동작을 진행합니다(틱 뒤 게임 스레드). */
-        void update( GameObjectManager& manager );
         /** @brief 해석이 바뀌었으면 프로필(지글 물성 · 주름 · 번짐 칸 수)을 다시 겁니다. */
         void applyProfile( CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef* pProfile, uint64 resolvedHash );
         /** @brief 눈 위치의 빛 세기를 잽니다(방향광 + 가림 광선 + 점광). */

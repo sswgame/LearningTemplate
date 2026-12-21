@@ -89,6 +89,10 @@ namespace sw
         ~GimmickComponent() override = default;
 
         void onPostLoad() override;
+        /** @brief 압력판 무게 프레임 시스템(`GimmickPlateSystem`)을 붙입니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 마지막 기믹이면 압력판 무게 프레임 시스템을 뗍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
         SW_DECLARE_STATE_IO_OR_REVERT();
@@ -111,6 +115,8 @@ namespace sw
         bool rebuild();
         /** @brief 트리거를 읽고, 한 스텝 진행하고, 액추에이터를 적용합니다. 테스트와 일시정지 중 한 스텝 진행에 씁니다. */
         void stepOnce();
+        /** @brief 압력판 노드가 있는 회로면 겹친 무게 사본을 받습니다(`GimmickPlateSystem` 이 매 프레임 틱 뒤 게임 스레드에서 부른다). 스텝이 없는 틱에도 받아 사본이 한 프레임 넘게 묵지 않는다. */
+        void applyPlateWeights( GameObjectManager& manager );
 
         /** @brief 지금 상태를 체크포인트로 저장합니다. */
         void captureCheckpoint();
