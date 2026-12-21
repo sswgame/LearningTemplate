@@ -132,6 +132,8 @@ namespace sw
         [[nodiscard]] bool advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime, CharacterMotionInput& outInput ) const;
         /** @brief 몸 요 @p facingYaw 를 @p targetYaw 쪽으로 `_turnRate` 만큼 돌린 값입니다. 거의 같으면 그대로입니다. */
         float32 turnToward( float32 facingYaw, float32 targetYaw, float32 deltaTime ) const;
+        /** @brief 이미 찾은 컨트롤러(nullptr 이면 운동 없이)로 지금 이동 상태를 만듭니다. 틱이 형제 컴포넌트를 두 번 찾지 않게 한다. */
+        CharacterMoveState makeState( const CharacterControllerComponent* pController ) const;
         /** @brief 몸 요를 바꾸고 바뀌었으면 트랜스폼에 씁니다. */
         void applyFacingYaw( float32 facingYaw );
         /** @brief 버튼 이름의 번호를 폰 스키마에서 찾아 둡니다. */
