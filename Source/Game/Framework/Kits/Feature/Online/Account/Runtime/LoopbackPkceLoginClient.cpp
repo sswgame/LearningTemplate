@@ -125,7 +125,7 @@ namespace sw
             return requestID;
         }
         pending._deadline = now + pSettings->_timeout;
-        _listPending.push_back( pending );
+        _listPending.push_back( std::move( pending ) );
         return requestID;
     }
 

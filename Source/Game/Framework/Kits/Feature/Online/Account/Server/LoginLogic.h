@@ -304,7 +304,8 @@ namespace sw
         void prepareVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
                                   const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag );
         void finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
-        void removeOfflineIdentities();
+        /** @brief @p accountID 에 세션이 없으면 그 신원(신원 표 · 이름 키 표)을 지웁니다. 세션이 빠진 계정만 부른다. */
+        void removeIdentityIfOffline( AccountID accountID );
         /** @brief 요청 하나의 저장 일을 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
         void submitCall( LoginCallInput&& input );
         /** @brief 세션 토큰만 싣는 요청을 맡깁니다. */

@@ -928,7 +928,7 @@ namespace sw
             return; // 이 프로세스의 세션이 아니다. 이미 새 세션으로 바뀌었다
         _mapAccountToSession.erase( onlineIt );
         _eventBuffer.push( LoginEvent{ accountID, sessionID, reason, LoginEvent::Kind::Revoked } );
-        removeOfflineIdentities();
+        removeIdentityIfOffline( accountID );
     }
 
     bool LoginLogic::findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const
@@ -1017,8 +1017,8 @@ namespace sw
         const auto callIt = _mapPasswordCall.find( callID );
         if ( callIt == _mapPasswordCall.end() )
             return;
-        const string loginName = callIt->second->_input._credential._loginName; // 비밀번호는 저장소 일로 가지 않는다
-        _store.submit( [context = makeStoreContext(), loginName]( IServiceStoreConnection& connection )
+        // 비밀번호는 저장소 일로 가지 않는다 — 이름만 사본으로 싣는다
+        _store.submit( [context = makeStoreContext(), loginName = callIt->second->_input._credential._loginName]( IServiceStoreConnection& connection )
         { return LoginStoreRun::runReadChallenge( connection, context, loginName ); },
                        [this, callID]( LoginChallengeRead& read )
         {
@@ -1268,7 +1268,21 @@ namespace sw
             _mapAccountToIdentity[identity._accountID]                                     = identity;
             _mapNameKeyToAccount[LoginLogicInternal::makeNameKey( identity._displayName )] = identity._accountID;
         }
-        removeOfflineIdentities();
+        // 세션이 빠졌거나 방금 신원을 올린 계정만 본다 — 모든 완료마다 접속 계정 전체를 훑지 않는다(신원 표의 키는 늘 세션 표의 부분집합이다).
+        for ( const LoginSessionRef& revoked : serviceResult._listRevoked )
+        {
+            removeIdentityIfOffline( revoked._accountID );
+        }
+        for ( const LoginSessionRef& offline : serviceResult._listOffline )
+        {
+            removeIdentityIfOffline( offline._accountID );
+        }
+        for ( const LoginSessionRef& disconnected : serviceResult._listDisconnected )
+        {
+            removeIdentityIfOffline( disconnected._accountID );
+        }
+        if ( bRegisterGrant )
+            removeIdentityIfOffline( completion._grant._identity._accountID );
         if ( completion._requestTag != 0 )
         {
             _uniqueSetAbandonedTag.erase( completion._requestTag );
@@ -1399,17 +1413,12 @@ namespace sw
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::removeOfflineIdentities()
+    void LoginLogic::removeIdentityIfOffline( AccountID accountID )
     {
-        for ( auto identityIt = _mapAccountToIdentity.begin(); identityIt != _mapAccountToIdentity.end(); )
-        {
-            if ( _mapAccountToSession.find( identityIt->first ) != _mapAccountToSession.end() )
-            {
-                ++identityIt;
-                continue;
-            }
-            _mapNameKeyToAccount.erase( LoginLogicInternal::makeNameKey( identityIt->second._displayName ) );
-            identityIt = _mapAccountToIdentity.erase( identityIt );
-        }
+        const auto identityIt = _mapAccountToIdentity.find( accountID );
+        if ( identityIt == _mapAccountToIdentity.end() || _mapAccountToSession.find( accountID ) != _mapAccountToSession.end() )
+            return;
+        _mapNameKeyToAccount.erase( LoginLogicInternal::makeNameKey( identityIt->second._displayName ) );
+        _mapAccountToIdentity.erase( identityIt );
     }
 } // namespace sw

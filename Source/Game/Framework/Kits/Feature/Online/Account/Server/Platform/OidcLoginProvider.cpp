@@ -183,7 +183,7 @@ namespace sw
             outVerification._bRejected = SW_TRUE;
             return Decision::Done;
         }
-        outVerification._subject = subject;
+        outVerification._subject = std::move( subject );
         if ( _settings._displayNamePath.empty() == false )
             (void)claims.findPathText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다. 없으면 비워 둔다
         return Decision::Done;
