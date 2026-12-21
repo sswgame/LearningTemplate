@@ -49,15 +49,13 @@ namespace sw
                 return offset;
             }
 
-            /** @brief 트랙 정의가 비었으면 @p count 개의 Fill 트랙을, 아니면 정의를 그대로 씁니다. */
-            static void makeTracks( const vector<UIGridTrack>& listDefined, uint32 count, vector<UIGridTrack>& outListTrack )
+            /** @brief 트랙 정의가 비었으면 @p scratch 에 @p count 개의 Fill 트랙을 채워 돌려주고, 아니면 정의를 복사 없이 그대로 돌려줍니다. */
+            static const vector<UIGridTrack>& selectTracks( const vector<UIGridTrack>& listDefined, uint32 count, vector<UIGridTrack>& scratch )
             {
                 if ( listDefined.empty() == false )
-                {
-                    outListTrack = listDefined;
-                    return;
-                }
-                outListTrack.assign( count, UIGridTrack{} );
+                    return listDefined;
+                scratch.assign( count, UIGridTrack{} );
+                return scratch;
             }
 
             /** @brief 한 축의 칸 시작과 넓이를 트랙 수 안으로 제한합니다. 범위 밖이면 true 를 반환합니다(마지막 트랙으로 옮겼습니다). */
@@ -170,16 +168,10 @@ namespace sw
                 return listSize.empty() ? 0.0f : sumSpan( listSize, 0, static_cast<uint32>( listSize.size() ), spacing );
             }
 
-            /** @brief 열 · 행 트랙을 만들고 보이는 자식의 칸을 트랙 안으로 제한해 모읍니다. 트랙 밖에 있던 자식 수를 반환합니다. */
-            static uint32 collectPlacements( const PanelWidget& panel, const vector<UIGridTrack>& listColumn, const vector<UIGridTrack>& listRow, vector<UIGridTrack>& outListColumnTrack,
-                                             vector<UIGridTrack>& outListRowTrack, vector<GridPlacement>& outListPlacement )
+            /** @brief 보이는 자식의 칸을 트랙 안으로 제한해 모읍니다. 트랙 밖에 있던 자식 수를 반환합니다. */
+            static uint32 collectPlacements( const PanelWidget& panel, const vector<UIGridTrack>& listColumnTrack, const vector<UIGridTrack>& listRowTrack,
+                                             vector<GridPlacement>& outListPlacement )
             {
-                uint32 columnCount = 0;
-                uint32 rowCount    = 0;
-                countTracks( panel, columnCount, rowCount );
-                makeTracks( listColumn, columnCount, outListColumnTrack );
-                makeTracks( listRow, rowCount, outListRowTrack );
-
                 uint32 outOfRangeCount = 0;
                 for ( uint32 index = 0; index < panel.getChildCount(); ++index )
                 {
@@ -188,8 +180,8 @@ namespace sw
                         continue;
                     const WidgetLayoutSlot& slot = pChild->getLayoutSlot();
                     GridPlacement           placement{ pChild, slot._column, slot._row, slot._columnSpan, slot._rowSpan };
-                    const bool              bColumnOut = clampSpan( static_cast<uint32>( outListColumnTrack.size() ), placement._column, placement._columnSpan );
-                    const bool              bRowOut    = clampSpan( static_cast<uint32>( outListRowTrack.size() ), placement._row, placement._rowSpan );
+                    const bool              bColumnOut = clampSpan( static_cast<uint32>( listColumnTrack.size() ), placement._column, placement._columnSpan );
+                    const bool              bRowOut    = clampSpan( static_cast<uint32>( listRowTrack.size() ), placement._row, placement._rowSpan );
                     if ( bColumnOut || bRowOut )
                         ++outOfRangeCount;
                     outListPlacement.push_back( placement );
@@ -235,10 +227,15 @@ namespace sw
 
     float2 GridPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
     {
-        vector<UIGridTrack>   listColumnTrack;
-        vector<UIGridTrack>   listRowTrack;
-        vector<GridPlacement> listPlacement;
-        _outOfRangeCellCount = GridPanelInternal::collectPlacements( *this, _listColumn, _listRow, listColumnTrack, listRowTrack, listPlacement );
+        uint32 columnCount = 0;
+        uint32 rowCount    = 0;
+        GridPanelInternal::countTracks( *this, columnCount, rowCount );
+        vector<UIGridTrack>        columnScratch;
+        vector<UIGridTrack>        rowScratch;
+        const vector<UIGridTrack>& listColumnTrack = GridPanelInternal::selectTracks( _listColumn, columnCount, columnScratch );
+        const vector<UIGridTrack>& listRowTrack    = GridPanelInternal::selectTracks( _listRow, rowCount, rowScratch );
+        vector<GridPlacement>      listPlacement;
+        _outOfRangeCellCount = GridPanelInternal::collectPlacements( *this, listColumnTrack, listRowTrack, listPlacement );
         if ( _outOfRangeCellCount > 0 && _bWarnedOutOfRange == false )
         {
             _bWarnedOutOfRange = true;
@@ -285,10 +282,15 @@ namespace sw
 
     void GridPanel::arrangeChildren( const UILayoutContext& context, const float2& size )
     {
-        vector<UIGridTrack>   listColumnTrack;
-        vector<UIGridTrack>   listRowTrack;
-        vector<GridPlacement> listPlacement;
-        (void)GridPanelInternal::collectPlacements( *this, _listColumn, _listRow, listColumnTrack, listRowTrack, listPlacement );
+        uint32 columnCount = 0;
+        uint32 rowCount    = 0;
+        GridPanelInternal::countTracks( *this, columnCount, rowCount );
+        vector<UIGridTrack>        columnScratch;
+        vector<UIGridTrack>        rowScratch;
+        const vector<UIGridTrack>& listColumnTrack = GridPanelInternal::selectTracks( _listColumn, columnCount, columnScratch );
+        const vector<UIGridTrack>& listRowTrack    = GridPanelInternal::selectTracks( _listRow, rowCount, rowScratch );
+        vector<GridPlacement>      listPlacement;
+        (void)GridPanelInternal::collectPlacements( *this, listColumnTrack, listRowTrack, listPlacement );
         vector<float32> listExtentX;
         vector<float32> listExtentY;
         listExtentX.reserve( listPlacement.size() );
