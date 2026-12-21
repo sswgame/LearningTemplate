@@ -48,17 +48,13 @@ namespace sw
                 // 글 판정(`validateConfigFile`)은 링크를 못 본다 — 설정 폴더 안 링크가 밖을 가리키면 그 파일을 읽고 덮어 되돌리게 된다. 실제 경로로 가둔다.
                 if ( FileUtil::isPathUnderFolder( configRoot, configPath ) == false )
                 {
-                    fixed_string<constant::buffer::kMax2048> message;
-                    message.assignFormatTruncated( "config file '%#' resolves outside Config/", configPath.str() );
-                    context.recordFailure( step, message.view() );
+                    context.recordFailureFormat( step, "config file '%#' resolves outside Config/", configPath.str() );
                     return true;
                 }
                 string original;
                 if ( FileUtil::readTextFile( configPath, original ).has_value() == false )
                 {
-                    fixed_string<constant::buffer::kMax2048> message;
-                    message.assignFormatTruncated( "no config file '%#' to overwrite", configPath.str() );
-                    context.recordFailure( step, message.view() );
+                    context.recordFailureFormat( step, "no config file '%#' to overwrite", configPath.str() );
                     return true;
                 }
                 string text = original; // from 이 비면 바꾸지 않은 저장이다 — 감시가 같은 글을 다시 읽는다
@@ -67,20 +63,14 @@ namespace sw
                     const optional<DiskPath> sourcePath = engine::getSubsystem<AssetPaths>().findLooseFile( params._from.get() );
                     if ( sourcePath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ).has_value() == false )
                     {
-                        fixed_string<constant::buffer::kMax2048> message;
-                        message.assignFormatTruncated( "no resource '%#' to copy over the config", params._from.get() );
-                        context.recordFailure( step, message.view() );
+                        context.recordFailureFormat( step, "no resource '%#' to copy over the config", params._from.get() );
                         return true;
                     }
                 }
                 context.restoreFileAtEnd( configPath, std::move( original ) );
                 // 쓰기 게이트가 허락한 폴더(`Config/Editor`)만 써진다 — 그 밖은 게이트가 까닭을 남기고 쓰기가 진다.
                 if ( FileUtil::writeFile( configPath, text ).has_value() == false )
-                {
-                    fixed_string<constant::buffer::kMax2048> message;
-                    message.assignFormatTruncated( "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );
-                    context.recordFailure( step, message.view() );
-                }
+                    context.recordFailureFormat( step, "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );
                 return true;
             }
 

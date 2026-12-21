@@ -88,9 +88,7 @@ namespace sw
                 GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                 if ( pWindow != nullptr && pWindow->canMinimize() == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> reason;
-                    reason.appendFormat( "%#: this desktop cannot minimize windows (no window manager)", step.describe() );
-                    runner.endScenario( AutomationStepEnd::Skip, reason.view() );
+                    runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: this desktop cannot minimize windows (no window manager)", step.describe() );
                     return true;
                 }
                 if ( pWindow == nullptr || pWindow->setMinimized( bMinimized ) == false )

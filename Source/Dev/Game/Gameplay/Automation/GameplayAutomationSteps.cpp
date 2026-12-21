@@ -147,18 +147,12 @@ namespace sw
                 } );
                 if ( pSeat == nullptr )
                 {
-                    fixed_string<constant::buffer::kMax256> text;
-                    text.assignFormatTruncated( "vehicle '%#' has no free seat", vehicleName );
-                    runner.recordFailure( step, text.view() );
+                    runner.recordFailureFormat( step, "vehicle '%#' has no free seat", vehicleName );
                     return true;
                 }
                 const MountResult result = VehicleSeatComponent::mount( *pRider, *pSeat );
                 if ( result != MountResult::Mounted )
-                {
-                    fixed_string<constant::buffer::kMax256> text;
-                    text.assignFormatTruncated( "'%#' could not mount '%#': %#", riderName, vehicleName, getEnumName( result ) );
-                    runner.recordFailure( step, text.view() );
-                }
+                    runner.recordFailureFormat( step, "'%#' could not mount '%#': %#", riderName, vehicleName, getEnumName( result ) );
                 return true;
             }
 
@@ -167,11 +161,7 @@ namespace sw
                 const string   riderName = step.readValidatedProperties<DismountStepParams>()._rider;
                 PawnComponent* pRider    = AutomationTarget::findComponentForStep<PawnComponent>( runner, step, riderName );
                 if ( pRider != nullptr && VehicleSeatComponent::dismount( *pRider, false ) == false )
-                {
-                    fixed_string<constant::buffer::kMax256> text;
-                    text.assignFormatTruncated( "'%#' is not seated", riderName );
-                    runner.recordFailure( step, text.view() );
-                }
+                    runner.recordFailureFormat( step, "'%#' is not seated", riderName );
                 return true;
             }
         };

@@ -106,9 +106,7 @@ namespace sw::editor
             /** @brief "그런 레이블의 위젯이 없다" 실패를 남깁니다. @p pDetail 은 뒤에 붙일 글(없으면 nullptr)입니다. 레이블을 찾는 단계가 모두 같은 문장을 쓴다. */
             static void recordMissingMark( IAutomationStepContext& runner, const AutomationStep& step, string_view mark, const utf8* pDetail = nullptr )
             {
-                fixed_string<constant::buffer::kMax512> failure;
-                failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?)%#", mark, pDetail != nullptr ? pDetail : "" );
-                runner.recordFailure( step, failure );
+                runner.recordFailureFormat( step, "no editor widget is marked '%#' (was it drawn in the last frame?)%#", mark, pDetail != nullptr ? pDetail : "" );
             }
 
             /** @brief 레이블 @p mark 를 찾아 @p outFound 에 담습니다. 없으면 실패를 남기고 false 입니다. */
@@ -129,9 +127,7 @@ namespace sw::editor
                 EditorAutomationMark found{};
                 if ( EditorAutomationMarks::find( mark, found ) == false || found._bClipped == false )
                     return false;
-                fixed_string<constant::buffer::kMax512> failure;
-                failure.assignFormatTruncated( "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
-                runner.recordFailure( step, failure );
+                runner.recordFailureFormat( step, "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
                 return true;
             }
 
@@ -148,21 +144,11 @@ namespace sw::editor
                     return false;
                 EditorAutomationInput::releaseMouseHold();
                 if ( hit == EditorMarkHit::Missing )
-                {
                     recordMissingMark( runner, step, mark );
-                }
                 else if ( hit == EditorMarkHit::Covered )
-                {
-                    fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "editor widget '%#' is covered by window '%#' at the press point - the press would go there (move the camera/target or the overlay)", mark, coverName );
-                    runner.recordFailure( step, failure );
-                }
+                    runner.recordFailureFormat( step, "editor widget '%#' is covered by window '%#' at the press point - the press would go there (move the camera/target or the overlay)", mark, coverName );
                 else
-                {
-                    fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "the pointer has not reached editor widget '%#' yet (it kept moving) - not pressing at a stale point", mark );
-                    runner.recordFailure( step, failure );
-                }
+                    runner.recordFailureFormat( step, "the pointer has not reached editor widget '%#' yet (it kept moving) - not pressing at a stale point", mark );
                 return true;
             }
 
@@ -597,9 +583,7 @@ namespace sw::editor
                 }
                 if ( foundCount != expectedCount )
                 {
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "found %# object(s), expected %#", foundCount, expectedCount );
-                    runner.recordFailure( step, textBuilder.view() );
+                    runner.recordFailureFormat( step, "found %# object(s), expected %#", foundCount, expectedCount );
                     return true;
                 }
                 if ( bSelected != 0 && pickCount == 0 )
@@ -624,11 +608,7 @@ namespace sw::editor
                 }
                 const bool bAboveMinimum = pWindow->getWidth() >= pWindow->getMinimumClientWidth() && pWindow->getHeight() >= pWindow->getMinimumClientHeight();
                 if ( bAboveMinimum == false )
-                {
-                    fixed_string<constant::buffer::kMax128> failure;
-                    failure.assignFormat( "the window (%#x%#) shrank below the editor minimum size", pWindow->getWidth(), pWindow->getHeight() );
-                    runner.recordFailure( step, failure );
-                }
+                    runner.recordFailureFormat( step, "the window (%#x%#) shrank below the editor minimum size", pWindow->getWidth(), pWindow->getHeight() );
 
                 const ImGuiViewport* pMain         = ImGui::GetMainViewport();
                 const float32        widthDelta    = pMain->Size.x - static_cast<float32>( pWindow->getWidth() );
@@ -654,17 +634,9 @@ namespace sw::editor
                                          pLeaf->Pos.x + pLeaf->Size.x <= workMax.x + kPixelTolerance && pLeaf->Pos.y + pLeaf->Size.y <= workMax.y + kPixelTolerance;
                     const utf8* pWindowName = ( pLeaf->VisibleWindow != nullptr ) ? pLeaf->VisibleWindow->Name : "(empty)";
                     if ( bInside == false )
-                    {
-                        fixed_string<constant::buffer::kMax512> failure;
-                        failure.assignFormatTruncated( "dock node '%#' lies outside the main viewport", pWindowName );
-                        runner.recordFailure( step, failure );
-                    }
+                        runner.recordFailureFormat( step, "dock node '%#' lies outside the main viewport", pWindowName );
                     if ( pLeaf->Size.x < minSide || pLeaf->Size.y < minSide )
-                    {
-                        fixed_string<constant::buffer::kMax256> failure;
-                        failure.assignFormatTruncated( "dock node '%#' is %#x%# px - below the minimum side", pWindowName, pLeaf->Size.x, pLeaf->Size.y );
-                        runner.recordFailure( step, failure );
-                    }
+                        runner.recordFailureFormat( step, "dock node '%#' is %#x%# px - below the minimum side", pWindowName, pLeaf->Size.x, pLeaf->Size.y );
                 }
                 return true;
             }
@@ -723,19 +695,13 @@ namespace sw::editor
                 const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
                 if ( bRequested == false || listResult.empty() )
                 {
-                    fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", getSelfTestFilter( step ) );
-                    runner.recordFailure( step, failure );
+                    runner.recordFailureFormat( step, "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", getSelfTestFilter( step ) );
                     return true;
                 }
                 for ( const EditorSelfTestResult& result : listResult )
                 {
                     if ( result._bPassed == false )
-                    {
-                        fixed_string<constant::buffer::kMax512> failure;
-                        failure.assignFormatTruncated( "self test %#: %#", result._id, result._reason ); // 실패 까닭은 길이에 끝이 없는 보고 글이라 자른다(넘침 멈춤이 실패 보고를 크래시로 바꾸지 않게)
-                        runner.recordFailure( step, failure );
-                    }
+                        runner.recordFailureFormat( step, "self test %#: %#", result._id, result._reason );
                 }
                 return true;
             }

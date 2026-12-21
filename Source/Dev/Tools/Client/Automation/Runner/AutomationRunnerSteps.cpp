@@ -531,11 +531,7 @@ namespace sw
             AutomationRunner&              runner = asRunner( context );
             const AutomationVariableParams params = step.readValidatedProperties<AutomationVariableParams>();
             if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( params._name, params._value ) == false )
-            {
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "could not set %# to '%#'", params._name, params._value );
-                runner.recordFailure( step, text.view() );
-            }
+                runner.recordFailureFormat( step, "could not set %# to '%#'", params._name, params._value );
             return true;
         }
 
@@ -655,9 +651,7 @@ namespace sw
             string               message;
             if ( runner._evaluator.readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false || value._bText )
             {
-                StringBuilder<constant::buffer::kMax256> reason;
-                reason.appendFormat( "<SkipUnless> could not read a number: %#", message );
-                runner.recordFailure( step, reason.view() );
+                runner.recordFailureFormat( step, "<SkipUnless> could not read a number: %#", message );
                 runner.finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, reason.view(), step.describe() ) );
                 return true;
             }

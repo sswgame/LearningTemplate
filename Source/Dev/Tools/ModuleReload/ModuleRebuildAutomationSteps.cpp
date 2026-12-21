@@ -66,19 +66,13 @@ namespace sw
                     const expected<void> applied = applyVariant( context, params._variant );
                     if ( applied.has_value() == false )
                     {
-                        fixed_string<constant::buffer::kMax1024> message;
-                        message.assignFormatTruncated( "%#", applied.error() );
-                        context.recordFailure( step, message.view() );
+                        context.recordFailureFormat( step, "%#", applied.error() );
                         return true;
                     }
                 }
                 // 빌드는 컴파일러 스레드가 돌고, 끝은 `Module.ReloadPending`(벽시계 감시 값)으로 기다린다 — 빌드 시간은 구성 · 기계에 달려 프레임으로 셀 수 없다.
                 if ( pController->queueRebuild( params._name.c_str() ) == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "module '%#' is not loaded, or a module build is already running", params._name );
-                    context.recordFailure( step, message.view() );
-                }
+                    context.recordFailureFormat( step, "module '%#' is not loaded, or a module build is already running", params._name );
                 return true;
             }
         };

@@ -36,9 +36,7 @@ namespace sw
                 const AbsolutePath path = context.resolveOutputPath( step.readValidatedProperties<AutomationFileStepParams>()._file );
                 if ( FileUtil::writeFile( path, AutomationFrameStats::toJSON( summary, path.str() ) ).has_value() == false )
                 {
-                    StringBuilder<constant::buffer::kMax1024> text;
-                    text.appendFormat( "could not write the frame stats to %#", path.str() );
-                    context.recordFailure( step, text.view() );
+                    context.recordFailureFormat( step, "could not write the frame stats to %#", path.str() );
                     return true;
                 }
                 SW_LOG_INFO_ID( "AutomationFrameStats.FrameStatsFramesAvg", "[Scenario] frame stats: %# frames, avg %# ms (%# fps), p95 %# ms, p99 %# ms, max %# ms -> %#", summary._frameCount, summary._averageMilliseconds,
