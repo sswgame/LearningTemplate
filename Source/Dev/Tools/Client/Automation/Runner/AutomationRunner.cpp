@@ -128,6 +128,8 @@ namespace sw
     {
         struct AutomationRunnerInternal
         {
+            static constexpr uint32 kWaitingForRefreshFrames = 64; ///< `WaitUntil` 이 대기 까닭 글(감시 값이 든다)을 다시 짓는 간격 - 대기 보고는 이만큼 묵은 값을 본다
+
             /**
              * @brief 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)입니다 — 사진 · 녹화가 여기 쌓인다.
              * @details 실행마다 새 폴더다 - 만들기가 곧 자리 잡기(`reserveUniquePath`)다. 예전에는 시나리오 이름만이라 나란히 도는 실행(백엔드 넷)이 같은 사진을 덮어썼고,
@@ -1026,7 +1028,10 @@ namespace sw
         if ( _run._holdFrameCount == 0 )
             _run._holdStart = readNowWithoutCompile(); // 대기 보고(`reportOngoingWait`)의 기준 — 벽시계 시한 판(`holdUntilReadyWithin`)은 먼저 같은 값을 적었다
         ++_run._holdFrameCount;
-        _run._waitingFor = waitingFor;
+        if ( waitingFor.empty() == false )
+            _run._waitingFor = waitingFor;
+        else if ( _run._waitingFor.empty() )
+            reportFatalError( "holdUntilReady: the first held frame of '%#' has no waitingFor text", step.describe() );
         // 이 프레임은 시나리오 프레임으로 세지 않는다. 다음 프레임에 낼 입력 이벤트부터 한 프레임씩 밀어 시나리오 프레임과 맞춘다.
         _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         return AutomationStepHold::Hold;
@@ -1104,9 +1109,10 @@ namespace sw
 
     bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input )
     {
+        // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
         bool                                                    bMatched = false;
         string                                                  message;
-        const bool                                              bHasValue     = _evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, bMatched, message );
+        const bool                                              bHasValue     = _evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, AutomationWatchText::Skip, bMatched, message );
         const bool                                              bReady        = bHasValue && bMatched;
         const expected<AutomationStepArgsUtil::WaitTimeoutArgs> parsedTimeout = AutomationStepArgsUtil::parseWaitTimeout( step );
         if ( parsedTimeout.has_value() == false )
@@ -1118,17 +1124,28 @@ namespace sw
         const AutomationStepArgsUtil::WaitTimeoutArgs& timeout        = *parsedTimeout;
         const uint32                                   heldFrameCount = _run._holdFrameCount;
         const uint32                                   timeoutFrames  = timeout._bSeconds ? convertToFrames( timeout._gameTimeout ) : timeout._timeoutFrames;
-        StringBuilder<constant::buffer::kMax256>       waitingForText;
-        waitingForText.appendFormat( "%# (%#)", step.describe(), message );
-        const string_view waitingFor = waitingForText.view();
-        const string*     pWatch     = step.findAttribute( "watch" );
-        const string_view watchName  = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
+        // 대기 까닭 글(단계 글 + 감시 값)은 붙잡는 프레임마다 짓지 않는다 — 시작 프레임과 이후 일정 간격에만 짓고, 놓이는 길(실패 문구)은 그때 지어 쓴다.
+        StringBuilder<constant::buffer::kMax256> waitingForText;
+        const auto                               describeWait = [&]() -> string_view
+        {
+            if ( waitingForText.view().empty() )
+            {
+                bool bBuiltMatched = false;
+                (void)_evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, AutomationWatchText::Build, bBuiltMatched, message ); // 못 읽은 이유도 글로 남는다
+                waitingForText.appendFormat( "%# (%#)", step.describe(), message );
+            }
+            return waitingForText.view();
+        };
+        const bool        bWaitingForDue = heldFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
+        const string_view heldWaitingFor = bWaitingForDue ? describeWait() : string_view{};
+        const string*     pWatch         = step.findAttribute( "watch" );
+        const string_view watchName      = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
         // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(실패 길 전용이라 통과하는 대기는 읽지 않는다).
         const auto readValueText = [&]()
         {
             AutomationWatchValue value{};
             string               reason;
-            return _evaluator.readWatchValue( *this, step, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
+            return _evaluator.readWatchValue( *this, step, AutomationWatchText::Skip, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
         };
         if ( _run._bDrawnProbe )
         {
@@ -1142,19 +1159,19 @@ namespace sw
             }
             else
             {
-                giveUpAfterFrames( step, kind, watchName, heldFrames, waitingFor );
+                giveUpAfterFrames( step, kind, watchName, heldFrames, describeWait() );
             }
             return false;
         }
         const bool               bWasSimulationOnly = _run._bSimulationOnlyWait;
-        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._wallTimeout, waitingFor )
-                                                                            : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
+        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._wallTimeout, heldWaitingFor )
+                                                                            : holdUntilReady( step, input, bReady, timeoutFrames, heldWaitingFor );
         const bool               bTimedOutNoDraw    = hold == AutomationStepHold::Run && bReady == false && bWasSimulationOnly;
         if ( bTimedOutNoDraw )
         {
             // 그리지 않는 프레임만으로 시한에 닿았다. 한 프레임을 그려(패킷을 비운 뒤 읽는다 — `needsRenderedFrame`) 렌더 스레드가 쓰는 값인지 가린다.
             _run.startDrawnProbe( readValueText(), heldFrameCount );
-            (void)holdUntilReady( step, input, false, UINT32_MAX, waitingFor ); // 시한에서 놓인 붙잡기를 한 프레임 더 잇는다
+            (void)holdUntilReady( step, input, false, UINT32_MAX, describeWait() ); // 시한에서 놓인 붙잡기를 한 프레임 더 잇는다
             return true;
         }
         if ( hold == AutomationStepHold::Hold )
@@ -1179,7 +1196,7 @@ namespace sw
         if ( bReady && heldFrameCount == 0 )
             SW_LOG_INFO_ID( "Automation.AlreadyTrue", "[Scenario] %# was already true", step.describe().c_str() );
         if ( bReady == false )
-            giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, watchName, heldFrameCount, waitingFor );
+            giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, watchName, heldFrameCount, describeWait() );
         return false;
     }
 

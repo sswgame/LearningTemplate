@@ -66,7 +66,7 @@ namespace sw
                 const IPhysicsScene3D* const pPhysics = query._pManager->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
                 if ( pPhysics == nullptr || up.getLengthSquared() <= MathUtil::kEpsilon )
                 {
-                    outValue.setText( pPhysics == nullptr ? string( "the scene has no 3D physics" ) : string( "the decal has no up axis" ) );
+                    outValue.setText( pPhysics == nullptr ? "the scene has no 3D physics" : "the decal has no up axis" );
                     return false;
                 }
                 const float3     upUnit = float3{ up }.normalize();
@@ -95,7 +95,7 @@ namespace sw
                 if ( query._pManager == nullptr )
                     return false;
                 const hashed_string& sound = query._pManager->getSubsystem<SurfaceReactionSubsystem>().getLastReactionSound();
-                outValue.setText( sound.empty() ? string( "none" ) : string( sound.c_str() ) );
+                outValue.setText( sound.empty() ? "none" : sound.c_str() );
                 return true;
             }
         };

@@ -214,6 +214,7 @@ namespace sw
         vector<DebugSphere>                       _listVisibleSphere;
         vector<DebugText>                         _listVisibleText;
         unordered_set<hashed_string> _setCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
+        const hashed_string                       _defaultCategory;        ///< `kDefaultCategoryName` 을 한 번 intern 한 이름이다(그리기 호출마다 intern 표를 찾지 않는다)
         size_t _carriedLineCount                  SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 선 수 — 그 뒤 항목이 이번 프레임에 넣은 것이다(멈춘 프레임의 한 프레임짜리 교체)
         size_t _carriedSphereCount                SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 구 수
         size_t _carriedTextCount                  SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수

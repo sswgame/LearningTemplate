@@ -22,6 +22,17 @@
 namespace sw
 {
     /**
+     * @enum AutomationWatchText
+     * @brief 감시 값 읽기 · 비교가 결과 글(주어 · 규칙 · 값 · 실패 이유)을 짓는지입니다.
+     * @details 대기 프레임마다 도는 `WaitUntil` 은 맞았는지만 보고(`Skip`), 놓일 때 · 글이 필요한 때만 `Build` 로 다시 부른다.
+     */
+    enum class AutomationWatchText : uint8
+    {
+        Skip,  ///< 글을 짓지 않는다(출력 글은 그대로 둔다). 거짓이어도 이유 글이 없다
+        Build, ///< 맞았는지와 상관없이 글을 짓는다
+    };
+
+    /**
      * @class AutomationTextStore
      * @brief 이름 붙여 기억한 글의 표입니다. `<Store as="이름">` 이 남긴 감시 값 글을 판정이 든다.
      * @details 한 시나리오에 몇 개뿐이라 선형으로 찾는다. 이름은 하나뿐이다(`set` 이 있으면 바꾼다).
@@ -66,6 +77,8 @@ namespace sw
 
 namespace sw
 {
+    struct AutomationWatchRegistration;
+
     /**
      * @class AutomationEvaluator
      * @brief 단언 단계의 비교와 결과 판정에 필요한 상태를 모두 쥡니다. 시간 · 입력 · 대기는 모릅니다(그것은 `AutomationStepTimeline` 과 실행기의 일).
@@ -110,10 +123,11 @@ namespace sw
 
         /**
          * @brief 감시 값 단계(`Expect`, `WaitUntil`)의 비교를 봅니다. 감시 값에 값이 없으면 false 이고 @p outMessage 에 이유를 씁니다(값이 있으면 `<감시 값> <규칙>, got <값>`).
+         *        @p text 가 `Skip` 이면 @p outMessage 를 쓰지 않는다(맞았는지만 @p outMatched 로 낸다).
          * @tparam TParams 그 단계의 스키마(`AutomationExpectParams` · `AutomationWaitUntilParams`)입니다. 경로 칸 `isAsset` 을 이것으로 읽는다 — 부르는 단계가 제 스키마를 안다.
          */
         template <typename TParams>
-        [[nodiscard]] bool compareWatch( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
+        [[nodiscard]] bool compareWatch( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, bool& outMatched, string& outMessage ) const;
 
         void runExpect( IAutomationStepContext& context, const AutomationStep& step ) const;
         void runExpectVisited( IAutomationStepContext& context, const AutomationStep& step );
@@ -165,7 +179,7 @@ namespace sw
         const expected<AutomationGoldenPolicy>& getGoldenPolicy() const { return _goldenPolicy; }
 
         /** @brief 단계의 감시 값 · 대상 · 키를 읽어 값을 냅니다. 없으면 false 이고(`<SkipUnless>` 같은 단계도 같은 읽기를 쓴다) @p outMessage 에 이유를 씁니다. */
-        [[nodiscard]] bool readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchValue& outValue, string& outMessage ) const;
+        [[nodiscard]] bool readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, AutomationWatchValue& outValue, string& outMessage ) const;
 
     private:
         /**
@@ -207,8 +221,11 @@ namespace sw
         /** @brief 시작할 때 `<ExpectVisited>` 가 보는 감시 값마다 이력을 만듭니다. */
         void prepareWatches( const AutomationScenario& scenario );
         /** @brief 감시 값 @p watchName 을 대상 · 키로 읽습니다(빈 글은 적지 않은 칸). 단계 판(`readWatchValue( context, step, … )`)과 이력 모으기가 함께 쓴다. */
-        [[nodiscard]] bool readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchValue& outValue,
-                                           string& outMessage ) const;
+        [[nodiscard]] bool readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchText text,
+                                           AutomationWatchValue& outValue, string& outMessage ) const;
+        /** @brief 등록된 감시 값 @p registration 을 읽습니다. 글(까닭 · 주어)은 짓지 않는다 — 프레임마다 읽는 이력 모으기가 쓴다. 값이 없으면 false 이고 `outValue._text` 에 이유가 있을 수 있다. */
+        [[nodiscard]] bool readRegistered( const IAutomationStepContext& context, const AutomationWatchRegistration& registration, string_view target, string_view key,
+                                           AutomationWatchValue& outValue ) const;
         /** @brief (감시 값, 대상, 키)의 이력입니다. 없으면 nullptr 입니다. */
         const WatchHistory* findWatchHistory( string_view watch, string_view target, string_view key ) const;
         /** @brief 미룬 `<ExpectImage>` 하나를 판정합니다(@p backendTag 는 단언한 때의 백엔드). 판정은 `AutomationGoldenUtil::evaluate` · `decide` 한 식이다. */

@@ -81,8 +81,7 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
         step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
         step._listAttribute.push_back( AutomationAttribute{ pRule, "0.1" } );
         const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, 0.0f );
-        string                                                   rule;
-        return comparison.has_value() && AutomationStepArgsUtil::matchesNumber( *comparison, value, rule );
+        return comparison.has_value() && AutomationStepArgsUtil::matchesNumber( *comparison, value );
     };
     SW_EXPECT_TRUE( matches( "equals", 0.1 ) );
     SW_EXPECT_TRUE( matches( "atLeast", 0.1 ) );

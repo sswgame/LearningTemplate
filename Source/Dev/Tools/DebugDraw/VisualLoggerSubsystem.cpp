@@ -151,7 +151,7 @@ namespace sw
         if ( isEnabled() == false )
             return;
         if ( entry._category.empty() )
-            entry._category = hashed_string( kDefaultCategoryName );
+            entry._category = hashed_string( DebugDrawQueueSubsystem::kDefaultCategoryName ); // 재생이 같은 큐 카테고리로 들어가야 하므로 이름은 큐의 것 하나다
         ScopedLock<mutex> lock{ _mutex };
         entry._frame = _frame;
         _listEntry.push_back( std::move( entry ) );

@@ -59,7 +59,8 @@ namespace sw
         /**
          * @brief 기다리는 대상이 아직이면(@p bReady 가 false) 시나리오 시계를 한 프레임 붙잡습니다(`WaitUntil` 과 같다).
          * @param waitingFor 지금 무엇을 기다리는지 한 줄(예: "the scene 'x' to become active"). 붙잡는 동안 실행기가 들고 있다가 바깥 그물(벽시계 상한 · 멈춤 감시)에
-         *        걸리면 까닭에 붙인다 — 단계 이름만으로는 무엇이 끝나지 않았는지 모른다. 필수 인자라 까닭 없이 붙잡는 단계를 쓸 수 없다.
+         *        걸리면 까닭에 붙인다 — 단계 이름만으로는 무엇이 끝나지 않았는지 모른다. 붙잡기를 시작하는 프레임(붙잡은 적 없는 첫 호출)에는 필수이고(비면 멈춘다),
+         *        그 뒤 프레임에서 비어 있으면 앞 프레임의 글을 그대로 둔다 — 값이 바뀌는 글을 프레임마다 짓는 대기는 몇십 프레임에 한 번만 지어 넘긴다.
          * @return 붙잡았으면 Hold, 준비됐거나 @p timeoutFrames 를 다 기다렸으면 Run 입니다(그 단계가 돌며 실패를 적는다).
          */
         virtual AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;

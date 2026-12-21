@@ -50,11 +50,13 @@ namespace sw
         , _pInput{ nullptr }
         , _textInputSubscription{}
         , _keyboardFocus{}
+        , _shownOutputRevision{ 0 }
         , _arrActionName{}
         , _layerName{}
         , _bOpen{ SW_FALSE }
         , _bShellMapChecked{ SW_FALSE }
         , _bShellMapComplete{ SW_FALSE }
+        , _bLinesDirty{ SW_TRUE }
         , _reserved{ 0 }
     {
         // 입력 줄에는 비밀 인자(`set gv_… <토큰>`)가 든다. 상한까지 한 번 잡아 두면 치는 동안 늘며 옛 블록을 지우지 않고 놓는 일이 없다.
@@ -76,7 +78,8 @@ namespace sw
             _textInputSubscription =
                 _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
         }
-        _pWindow = std::move( view );
+        _pWindow     = std::move( view );
+        _bLinesDirty = SW_TRUE;
         return _pWindow != nullptr;
     }
 
@@ -112,19 +115,36 @@ namespace sw
             }
             else if ( isOpen() )
             {
-                appendText( text );
+                if ( text.empty() == false )
+                {
+                    appendText( text );
+                    _bLinesDirty = SW_TRUE;
+                }
                 if ( wasTriggered( kDeleteBackward ) )
+                {
                     DevConsoleControllerInternal::removeLastCharacter( _inputLine );
+                    _bLinesDirty = SW_TRUE;
+                }
                 if ( wasTriggered( kHistoryBack ) )
+                {
                     (void)_console.moveHistoryBack( _inputLine ); // 기록이 더 없으면 줄을 그대로 둔다
+                    _bLinesDirty = SW_TRUE;
+                }
                 if ( wasTriggered( kHistoryForward ) )
+                {
                     (void)_console.moveHistoryForward( _inputLine ); // 기록 밖이면 줄을 그대로 둔다
+                    _bLinesDirty = SW_TRUE;
+                }
                 if ( wasTriggered( kComplete ) )
+                {
                     completeInputLine();
+                    _bLinesDirty = SW_TRUE;
+                }
                 if ( wasTriggered( kSubmit ) )
                 {
                     (void)_console.submit( _inputLine ); // 답과 실패는 출력 줄에 남는다
                     StringUtil::wipeSecret( _inputLine );
+                    _bLinesDirty = SW_TRUE;
                 }
             }
             // 편집 액션은 열려 있는 동안만 켠다. 닫혀 있을 때 Enter, Esc, 화살표는 게임이 쓴다.
@@ -134,15 +154,21 @@ namespace sw
 
         if ( _bOpen == SW_FALSE || _pWindow == nullptr )
             return;
-        // 열려 있는 동안 프레임마다 넘긴다(글이 같으면 위젯이 무효화하지 않는다).
+        // 줄을 짓는 일(출력 12 줄 복사 · 입력 줄 가리기)은 입력 · 출력이 바뀐 프레임에만 한다. 그리는 쪽은 받은 줄을 다음 `present` 까지 든다.
+        const uint64 outputRevision = _console.getOutputRevision();
+        if ( _bLinesDirty == SW_FALSE && outputRevision == _shownOutputRevision )
+            return;
         vector<DevConsoleLine> listLine;
         collectVisibleLines( listLine );
         _pWindow->present( listLine );
+        _shownOutputRevision = outputRevision;
+        _bLinesDirty         = SW_FALSE;
     }
 
     void DevConsoleController::setOpen( bool bOpen )
     {
-        _bOpen = bOpen ? SW_TRUE : SW_FALSE;
+        _bOpen       = bOpen ? SW_TRUE : SW_FALSE;
+        _bLinesDirty = SW_TRUE;
         StringUtil::wipeSecret( _pendingText );
         _console.resetHistoryCursor();
         if ( _pInput != nullptr )

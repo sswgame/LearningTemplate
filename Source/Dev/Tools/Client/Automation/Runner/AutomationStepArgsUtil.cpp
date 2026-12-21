@@ -127,12 +127,16 @@ namespace sw
         return comparison;
     }
 
-    bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value, string& outRule )
+    void AutomationStepArgsUtil::writeNumberRule( const NumberComparison& comparison, string& outRule )
     {
         static constexpr const utf8*             kArrRulePrefix[] = { "==", "near", ">=", "<=" }; // NumberRule 차례
         StringBuilder<constant::buffer::kMax256> rule;
         rule.appendFormat( "%# %#", kArrRulePrefix[static_cast<uint32>( comparison._rule )], comparison._text );
-        outRule                = rule.toString();
+        outRule = rule.toString();
+    }
+
+    bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value )
+    {
         const float64 expected = comparison._expected;
         switch ( comparison._rule )
         {
