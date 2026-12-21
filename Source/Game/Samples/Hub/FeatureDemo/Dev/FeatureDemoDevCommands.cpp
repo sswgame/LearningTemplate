@@ -56,7 +56,7 @@ namespace sw
             {
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->advanceTurn();
                 return describeTurn( **demo );
             }
@@ -69,7 +69,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->delayCombatant( combatantID, amount );
                 return describeTurn( **demo );
             }
@@ -82,7 +82,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = findTurnCombatant( listArgument, combatantID );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->setPriority( combatantID, priority );
                 return describeTurn( **demo );
             }
@@ -92,7 +92,7 @@ namespace sw
                 int32                                                      combatantID = 0;
                 const expected<TurnOrderDemoComponent*, DevCommandFailure> demo        = findTurnCombatant( listArgument, combatantID );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->removeCombatant( combatantID );
                 return describeTurn( **demo );
             }
@@ -104,7 +104,7 @@ namespace sw
             {
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
-                    return unexpected<DevCommandFailure>( guard.error() );
+                    return DevCommandFailure::make( guard.error() );
                 (void)( *guard )->lockBest(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
@@ -117,7 +117,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
-                    return unexpected<DevCommandFailure>( guard.error() );
+                    return DevCommandFailure::make( guard.error() );
                 ( *guard )->cycleLock( bRight ? 1 : -1 );
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
@@ -126,7 +126,7 @@ namespace sw
             {
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
-                    return unexpected<DevCommandFailure>( guard.error() );
+                    return DevCommandFailure::make( guard.error() );
                 ( *guard )->releaseLock();
                 return DevCommandReply::ok( "released" );
             }
@@ -155,7 +155,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 if ( ( *demo )->enqueue( hashed_string( listArgument[1] ), count ).has_value() == false )
                     return DevCommandFailure::make( "the crafting demo has no character with a bag" );
                 return DevCommandReply::okFormat( "craft %# x%#: %#", listArgument[1], count, ( *demo )->getLastResult().c_str() ); // 거절도 명령의 답이다
@@ -168,7 +168,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 if ( ( *demo )->cancel( index ) == false )
                     return DevCommandFailure::make( "not cancelled (no such job or no room for its inputs)" );
                 return DevCommandReply::ok( "cancelled" );
@@ -178,7 +178,7 @@ namespace sw
             {
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->learn( hashed_string( listArgument[1] ) );
                 return DevCommandReply::okFormat( "learned %#", listArgument[1] );
             }
@@ -190,7 +190,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->setLevel( level );
                 return DevCommandReply::okFormat( "crafting level %#", level );
             }
@@ -208,7 +208,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )
-                    return unexpected<DevCommandFailure>( demo.error() );
+                    return DevCommandFailure::make( demo.error() );
                 ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( constant::time::kMinutesPerHour ) ) );
                 return DevCommandReply::okFormat( "schedule at hour %#", hour );
             }

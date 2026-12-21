@@ -35,7 +35,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
-                    return unexpected<DevCommandFailure>( readPath.error() );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                           path       = *readPath;
                 const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
                 if ( appearance.has_value() == false )
@@ -58,7 +58,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readPath.has_value() == false )
-                    return unexpected<DevCommandFailure>( readPath.error() );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                           path       = *readPath;
                 const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
                 if ( appearance.has_value() == false )

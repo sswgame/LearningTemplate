@@ -40,7 +40,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
-                    return unexpected<DevCommandFailure>( director.error() );
+                    return DevCommandFailure::make( director.error() );
                 SkirmishGameModeComponent* const pDirector = *director;
                 if ( pDirector->isStarted() == false )
                     return DevCommandFailure::make( "skirmish: the match is not open" );

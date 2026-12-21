@@ -49,7 +49,7 @@ namespace sw
             {
                 const expected<AbsolutePath, DevCommandFailure> path = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
                 if ( path.has_value() == false )
-                    return unexpected<DevCommandFailure>( path.error() );
+                    return DevCommandFailure::make( path.error() );
                 expected<ReplayFile> read = ReplaySubsystem::readFile( *path );
                 if ( read.has_value() == false )
                     return fail( "read", read.error() );
@@ -115,7 +115,7 @@ namespace sw
             {
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
+                    return DevCommandFailure::make( replay.error() );
                 ReplaySubsystem* const    pReplay = *replay;
                 const ReplayPlayer* const pPlayer = pReplay->findPlayer();
                 if ( pPlayer == nullptr )
@@ -136,7 +136,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
+                    return DevCommandFailure::make( replay.error() );
                 const expected<void> set = ( *replay )->setPlaybackTicksPerFrame( ticksPerFrame );
                 if ( set.has_value() == false )
                     return fail( "set the speed", set.error() );
@@ -150,7 +150,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
+                    return DevCommandFailure::make( replay.error() );
                 const expected<void> set = ( *replay )->setFreeCamera( bOn );
                 if ( set.has_value() == false )
                     return fail( "switch the free camera", set.error() );
@@ -166,7 +166,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
+                    return DevCommandFailure::make( replay.error() );
                 ReplaySubsystem* const pReplay = *replay;
                 const expected<void>   started = pReplay->startKillcam( length );
                 if ( started.has_value() == false )
@@ -180,13 +180,13 @@ namespace sw
             {
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
+                    return DevCommandFailure::make( replay.error() );
                 expected<ReplayFile, DevCommandFailure> left = readReplay( listArgument[0] );
                 if ( left.has_value() == false )
-                    return unexpected<DevCommandFailure>( left.error() );
+                    return DevCommandFailure::make( left.error() );
                 expected<ReplayFile, DevCommandFailure> right = readReplay( listArgument[1] );
                 if ( right.has_value() == false )
-                    return unexpected<DevCommandFailure>( right.error() );
+                    return DevCommandFailure::make( right.error() );
                 const expected<optional<uint32>> mismatch = ReplayPlayer::findFirstHashMismatch( *left, *right );
                 if ( mismatch.has_value() == false )
                     return fail( "compare", mismatch.error() );
@@ -195,10 +195,10 @@ namespace sw
                 const uint32                                               tick     = **mismatch;
                 const expected<vector<SceneObjectHash>, DevCommandFailure> listLeft = collectObjectsAt( **replay, std::move( *left ), tick, "play the first record" );
                 if ( listLeft.has_value() == false )
-                    return unexpected<DevCommandFailure>( listLeft.error() );
+                    return DevCommandFailure::make( listLeft.error() );
                 const expected<vector<SceneObjectHash>, DevCommandFailure> listRight = collectObjectsAt( **replay, std::move( *right ), tick, "play the second record" );
                 if ( listRight.has_value() == false )
-                    return unexpected<DevCommandFailure>( listRight.error() );
+                    return DevCommandFailure::make( listRight.error() );
                 vector<string> listName;
                 (void)SceneObjectHash::findDifferingObjects( *listLeft, *listRight, listName );
                 StringBuilder<constant::buffer::kMax1024> replyBuilder;

@@ -124,7 +124,7 @@ namespace sw::editor
             {
                 const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
-                    return unexpected<DevCommandFailure>( document.error() );
+                    return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 if ( pDocument->saveDocumentAndClearDirty() == false )
                     return DevCommandFailure::makeFormat( "could not save the document of '%#'", listArgument[0] );
@@ -136,7 +136,7 @@ namespace sw::editor
             {
                 const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
-                    return unexpected<DevCommandFailure>( document.error() );
+                    return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 pDocument->revertDocumentAndClearDirty();
                 return DevCommandReply::okFormat( "reloaded the document of %#", listArgument[0] );
@@ -147,7 +147,7 @@ namespace sw::editor
             {
                 const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
-                    return unexpected<DevCommandFailure>( document.error() );
+                    return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 const expected<void>           roundTrip = pDocument->validateUndoRoundTrip();
                 if ( roundTrip.has_value() == false )
@@ -164,7 +164,7 @@ namespace sw::editor
             {
                 const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
-                    return unexpected<DevCommandFailure>( document.error() );
+                    return DevCommandFailure::make( document.error() );
                 const EditorDocumentPanelBase* const pDocument = *document;
                 vector<DiskPath>                     listPath;
                 pDocument->collectFilesToSave( listPath );
@@ -181,7 +181,7 @@ namespace sw::editor
             {
                 const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
-                    return unexpected<DevCommandFailure>( document.error() );
+                    return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 if ( pDocument->saveDocumentAndClearDirty() )
                     return DevCommandFailure::makeFormat( "the document of '%#' was saved over locked files", listArgument[0] );
