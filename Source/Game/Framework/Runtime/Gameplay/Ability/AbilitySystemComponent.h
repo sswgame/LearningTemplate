@@ -631,7 +631,8 @@ namespace sw
         PROPERTY( Transient )
         uint32                      _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
         const AbilityEffectContext* _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
-        vector<EvaluatedModifier>   _listModifierScratch;        ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
+        PROPERTY( Transient )
+        vector<EvaluatedModifier> _listModifierScratch; ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
         PROPERTY( Transient )
         uint8 _bHasPendingRemoval;
         PROPERTY( Transient )

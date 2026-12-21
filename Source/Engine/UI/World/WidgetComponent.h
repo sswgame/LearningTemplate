@@ -279,8 +279,9 @@ namespace sw
         PROPERTY( Transient )
         unique_ptr<WidgetTree> _worldTree; ///< World 위젯 트리입니다(루트는 콘텐츠).
         PROPERTY( Transient )
-        unique_ptr<UICanvasOutput> _pWorldOutput;    ///< World 의 그리기 목록 · 내용 번호입니다(텍스처 픽셀). 첫 World 트리를 세울 때 만든다.
-        hashed_string              _worldTargetName; ///< 렌더 텍스처 경로(`getRenderTargetPath`)의 이름입니다. `_pWorldOutput` 을 만들 때 정한다.
+        unique_ptr<UICanvasOutput> _pWorldOutput; ///< World 의 그리기 목록 · 내용 번호입니다(텍스처 픽셀). 첫 World 트리를 세울 때 만든다.
+        PROPERTY( Transient )
+        hashed_string _worldTargetName; ///< 렌더 텍스처 경로(`getRenderTargetPath`)의 이름입니다. `_pWorldOutput` 을 만들 때 정한다.
         PROPERTY( Transient )
         GameObjectHandle _worldQuad; ///< World 의 사각형 자식 오브젝트입니다.
         PROPERTY( Transient )
