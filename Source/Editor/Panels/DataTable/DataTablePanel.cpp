@@ -56,6 +56,8 @@ namespace sw::editor
         , _localizationFilter{}
         , _newKeyBuffer{}
         , _listVisibleLocalizationIndex{}
+        , _listCultureProgress{}
+        , _listCultureHeader{}
         , _gameDataTable{}
         , _gameDataEditError{}
         , _seenGameDataLoadCount{ 0 }
@@ -165,6 +167,7 @@ namespace sw::editor
             return;
         }
 
+        _model.collectCultureProgress( _listCultureProgress ); // 도구 줄과 표 머리가 같은 프레임 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에
         drawLocalizationTools();
         {
             const EditorChromeScope readOnlyScope = EditorChrome::beginDisabled( _model.isLocalizationToolRunning() ); // 도구가 표 파일을 쓰는 동안 칸 편집은 그 결과와 부딪힌다
@@ -210,13 +213,12 @@ namespace sw::editor
         const uint32          totalCount  = static_cast<uint32>( _model.getSheet()._listRecord.size() );
         for ( size_t cultureIndex = 0; cultureIndex < listCulture.size(); ++cultureIndex )
         {
-            const LocalizationCultureProgress        progress = _model.countCultureProgress( cultureIndex );
+            const LocalizationCultureProgress&       progress = _listCultureProgress[cultureIndex];
             const EditorIDScope                      idScope( static_cast<int32>( cultureIndex ) );
             StringBuilder<constant::buffer::kMax256> overlay;
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._currentCount, totalCount );
-            const string  overlayText = overlay.toString();
-            const float32 fraction    = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
-            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlayText.c_str() );
+            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
+            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlay.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
@@ -238,10 +240,11 @@ namespace sw::editor
     {
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
-            const vector<string>& listProject          = _model.getLocalizationProjects();
-            const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
-            const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
-            const string          projectLabel         = bHasProject ? string( PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
+            const vector<string>&                    listProject          = _model.getLocalizationProjects();
+            const int32                              selectedProjectIndex = _model.getSelectedProjectIndex();
+            const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
+            StringBuilder<constant::buffer::kMax256> projectLabel;
+            projectLabel.append( bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
@@ -361,19 +364,19 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> sourceHeader;
         sourceHeader.assignFormatTruncated( "Source (%#)", sheet._sourceCulture );
         // 머리에 진행도를 적는다(유니티 Localization 표의 완료율 자리). 줄마다 세지 않고 문화권마다 한 번 센다. 열 목록이 글을 가리키므로 표를 열 때까지 둔다.
-        vector<string> listCultureHeader;
-        listCultureHeader.reserve( cultureCount );
+        _listCultureHeader.resize( cultureCount ); // 멤버라 문자열 저장 공간을 프레임 사이에 다시 쓴다
         for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
         {
             StringBuilder<constant::buffer::kMax256> cultureHeaderBuilder;
-            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._listCulture[cultureIndex].c_str(), static_cast<uint64>( _model.countCultureProgress( cultureIndex )._currentCount ), static_cast<uint64>( sheet._listRecord.size() ) );
-            listCultureHeader.emplace_back( cultureHeaderBuilder.view() );
+            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._listCulture[cultureIndex].c_str(), static_cast<uint64>( _listCultureProgress[cultureIndex]._currentCount ), static_cast<uint64>( sheet._listRecord.size() ) );
+            const string_view headerText = cultureHeaderBuilder.view();
+            _listCultureHeader[cultureIndex].assign( headerText.data(), headerText.size() );
         }
         vector<EditorTableColumn> listColumn;
         listColumn.reserve( cultureCount + 3 );
         listColumn.push_back( EditorTableColumn::stretch( "Key", 0.22f ) );
         listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), 0.28f ) );
-        for ( const string& cultureHeader : listCultureHeader )
+        for ( const string& cultureHeader : _listCultureHeader )
         {
             listColumn.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }

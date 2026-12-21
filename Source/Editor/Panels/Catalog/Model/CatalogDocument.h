@@ -55,6 +55,8 @@ namespace sw::editor
         void replaceSavedText( string_view text );
 
         const string& getText() const { return _text; }
+        /** @brief 원문을 다시 훑을 때마다 오르는 세대입니다(읽기 · 편집 · 되돌리기 모두). 원문에서 파생한 값을 캐시한 쪽이 견준다. */
+        uint32        getGeneration() const { return _generation; }
         const string& getSavedText() const { return _state.getSaved(); }
         /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditorDocumentState::isUnsaved`). */
         bool                  isUnsaved() const { return _state.isUnsaved(); }
@@ -176,5 +178,6 @@ namespace sw::editor
         vector<Group>               _listGroup;
         CatalogInheritanceView      _inheritance;
         Delegate<void()>            _onUndoApplied; ///< `registerUndoApplied`
+        uint32                      _generation;    ///< `rebuildFromText` 마다 하나 오른다
     };
 } // namespace sw::editor

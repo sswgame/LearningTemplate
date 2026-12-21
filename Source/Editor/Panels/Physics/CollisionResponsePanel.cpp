@@ -188,7 +188,7 @@ namespace sw::editor
     void CollisionResponsePanel::drawPairTable()
     {
         const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
-        const CollisionLayers  layers          = physicsSettings.makeCollisionLayers();
+        const CollisionLayers& layers          = _model.getCollisionLayers();
         const int32            count           = static_cast<int32>( physicsSettings._listProfile.size() );
         const int32            columns         = count + kNameColumnCount;
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "PairsTitle", "Resulting response between profiles" ) );

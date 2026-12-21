@@ -151,7 +151,8 @@ namespace sw::editor
 
                 ImGui::TableNextColumn();
                 fixed_string<constant::buffer::kMax128> disabledReason;
-                disabledReason.assignFormat( "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
+                if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
+                    disabledReason.assignFormat( "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
                 EditorButtonDesc removeDesc{ EditorButtonShape::SmallText, "x" };
                 removeDesc._pTooltip        = "Remove this parameter";
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;

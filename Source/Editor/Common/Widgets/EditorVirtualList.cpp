@@ -7,18 +7,21 @@
 namespace sw::editor
 {
     EditorVirtualList::EditorVirtualList( int32 rowCount, const EditorHeight& rowHeight )
-        : _pClipper{ make_unique<ImGuiListClipper>() }
+        : _pClipper{ nullptr }
         , _rowCount{ rowCount }
         , _begin{ 0 }
         , _end{ 0 }
+        , _clipperStorage{}
     {
+        static_assert( sizeof( ImGuiListClipper ) <= kClipperStorageSize && alignof( ImGuiListClipper ) <= 8, "EditorVirtualList::kClipperStorageSize 를 늘린다" );
+        _pClipper                     = sw_placement_new( _clipperStorage ) ImGuiListClipper();
         const float32 screenRowHeight = rowHeight.toImGui();
         _pClipper->Begin( rowCount, screenRowHeight > 0.0f ? screenRowHeight : -1.0f );
     }
 
     EditorVirtualList::~EditorVirtualList()
     {
-        _pClipper->End();
+        _pClipper->~ImGuiListClipper(); // 소멸자가 End 를 부른다
     }
 
     void EditorVirtualList::includeItemByIndex( int32 rowIndex )

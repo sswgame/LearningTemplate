@@ -47,6 +47,7 @@ namespace sw::editor
     CollisionResponseEditModel::CollisionResponseEditModel()
         : _text{}
         , _physicsSettings{}
+        , _layers{}
     {
     }
 
@@ -78,6 +79,7 @@ namespace sw::editor
     {
         _text            = std::move( staged._text );
         _physicsSettings = std::move( staged._physicsSettings );
+        _layers          = staged._layers;
     }
 
     expected<CollisionResponseDocument> CollisionResponseEditModel::parseText( string text )
@@ -85,7 +87,8 @@ namespace sw::editor
         CollisionResponseDocument document;
         if ( document._physicsSettings.loadFromDetachedText( text ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The physics settings do not read (see the log)" } );
-        document._text = std::move( text );
+        document._text   = std::move( text );
+        document._layers = document._physicsSettings.makeCollisionLayers();
         return document;
     }
 

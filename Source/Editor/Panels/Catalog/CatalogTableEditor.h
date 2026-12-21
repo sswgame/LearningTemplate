@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
@@ -78,14 +79,20 @@ namespace sw::editor
         void drawCurvePopup( const CatalogDocument& document );
         void drawGradientBar( const CatalogGradient& gradient );
         /** @brief 곡선 창 위쪽 그래프입니다 — 미리보기로 고른 곡선(`_graphCurveLabel`)의 키를 끌어 고치고, 놓으면 `SetCurveKeys` 편집 하나를 남깁니다. */
-        void                                 drawCurveGraph();
-        void                                 drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve );
+        void drawCurveGraph();
+        void drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve );
+        /** @brief 행 아래에 곡선이 있으면 true 입니다. 문서가 바뀔 때까지 한 번만 묻는다(그리기마다 곡선 경로 글을 짓지 않는다). */
+        [[nodiscard]] bool                   acquireRowHasCurve( const CatalogDocument& document, int32 elementIndex );
         [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
 
     private:
         vector<CatalogCurve>                    _listCurve;         ///< 곡선 창이 이번 프레임에 그리는 곡선
         vector<CatalogGradient>                 _listGradient;      ///< 그 가운데 네 채널이 갖춰진 묶음
         vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
+        unordered_map<int32, bool>              _mapRowHasCurve;    ///< 원소 번호 → 곡선이 있나. 문서가 바뀌면(`_pProbeDocument` · `_probeGeneration`) 비운다
+        const CatalogDocument*                  _pProbeDocument;    ///< `_mapRowHasCurve` 가 물은 문서(주소만 견준다)
+        uint32                                  _probeGeneration;   ///< `_mapRowHasCurve` 가 물은 문서 세대
+        string                                  _cellText;          ///< 칸 입력 버퍼 재사용(칸마다 사본을 짓지 않는다)
         vector<float32>                         _listSample;        ///< 곡선 표본 재사용 버퍼
         vector<float4>                          _listGradientColor; ///< 그래디언트 표본 재사용 버퍼
         vector<int32>                           _listVisibleRow;    ///< 행 거르개에 맞는 행 재사용 버퍼

@@ -30,7 +30,20 @@ namespace sw::editor
         , _selectedNode{}
         , _pendingPlacedNode{ constant::invalid_index::kInt32 }
         , _placingNode{ constant::invalid_index::kInt32 }
+        , _bOrderStale{ SW_TRUE }
+        , _bOrderSorted{ SW_FALSE }
+        , _reserved{ 0 }
     {
+    }
+
+    bool AudioGraphViewModel::refreshProcessingOrder()
+    {
+        if ( _bOrderStale == SW_TRUE )
+        {
+            _bOrderSorted = _editGraph.makeProcessingOrder( _listOrder ) ? SW_TRUE : SW_FALSE; // 순서 구하기는 이름 찾기 · 위상 정렬이라 고친 뒤 한 번만 한다
+            _bOrderStale  = SW_FALSE;
+        }
+        return _bOrderSorted == SW_TRUE;
     }
 
     void AudioGraphViewModel::clearNodeRefs()
@@ -61,7 +74,8 @@ namespace sw::editor
 
     void AudioGraphViewModel::applyDocument( string_view /*path*/, AudioGraphDef&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        _editGraph = std::move( staged );
+        _editGraph   = std::move( staged );
+        _bOrderStale = SW_TRUE;
         clearNodeRefs();
         _pendingEdit = AudioGraphEdit{};
         _nodeIDs.reset();
@@ -79,6 +93,7 @@ namespace sw::editor
         clearNodeRefs();
         restored._baseID = _editGraph._baseID; // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
         _editGraph       = std::move( restored );
+        _bOrderStale     = SW_TRUE;
         rebuildNodeIDs(); // 되돌린 뒤에도 남은 노드는 이름으로 옛 id 를 이어 받는다
         return true;
     }

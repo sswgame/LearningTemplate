@@ -161,7 +161,7 @@ namespace sw::editor
         }
         for ( const EditorThemeMetricKey key : EditorThemeTokensInternal::kArrPositiveMetric )
         {
-            const float32* pValue = resolved.findMetric( hashed_string( key.c_str() ) );
+            const float32* pValue = resolved.findMetric( key.getInterned() );
             if ( pValue == nullptr || *pValue <= 0.0f )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the _metric must be present and positive", key.c_str() } );
         }

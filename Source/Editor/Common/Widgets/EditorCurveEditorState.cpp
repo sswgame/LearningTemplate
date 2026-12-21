@@ -65,7 +65,7 @@ namespace sw::editor
             }
 
             /** @brief 격자(시간 · 값 눈금)와 눈금 글을 그립니다. */
-            static void drawGrid( ImDrawList& drawList, const EditorCurveView& view )
+            static void drawGrid( ImDrawList& drawList, const EditorCurveView& view, vector<float32>& listTick )
             {
                 const ImU32                            lineColor = ImGui::GetColorU32( ImGuiCol_Border );
                 const ImU32                            textColor = ImGui::GetColorU32( ImGuiCol_TextDisabled );
@@ -75,7 +75,6 @@ namespace sw::editor
                 const float32                          right     = left + view._frameSize._x;
                 const float32                          bottom    = top + view._frameSize._y;
                 fixed_string<constant::buffer::kMax32> label;
-                vector<float32>                        listTick;
 
                 const float32 timeStep = EditorCurveView::computeGridStep( view._timeMax - view._timeMin, view._frameSize._x, gridMin );
                 EditorCurveView::collectGridTicks( view._timeMin, view._timeMax, timeStep, listTick );
@@ -354,7 +353,7 @@ namespace sw::editor
         ImDrawList& drawList = *ImGui::GetWindowDrawList();
         drawList.PushClipRect( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, true );
         drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-        EditorCurveEditorInternal::drawGrid( drawList, view );
+        EditorCurveEditorInternal::drawGrid( drawList, view, state._listGridTick );
         EditorCurveEditorInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
 
         const ImU32                             keyColor     = ImGui::GetColorU32( ImGuiCol_Text );

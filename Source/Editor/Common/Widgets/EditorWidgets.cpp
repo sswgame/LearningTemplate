@@ -69,6 +69,9 @@ namespace sw::editor
             /** @brief 이 글자 뒤에서 줄을 끊어도 되는가(단어 경계)입니다. */
             static bool isBreakAfter( utf8 character ) { return character == ' ' || character == '_' || character == '-' || character == '.'; }
 
+            /** @brief 나눈 줄 목록입니다. 줄 수가 둘 안팎인 타일 이름 · 행 이름이 프레임마다 그려지므로 인라인 버퍼로 힙 할당을 없앤다(넘으면 힙). */
+            using LineList = small_vector<string_view, 4>;
+
             /** @brief 줄 머리의 공백을 건너뜁니다. */
             static string_view skipLeadingSpace( string_view text )
             {
@@ -86,7 +89,7 @@ namespace sw::editor
              *          글자 가운데서 끊긴다. 마지막 줄은 넘쳐도 남은 전부다(말줄임은 `drawClampedLabel` 이 한다). 줄 머리의 공백은 버린다. 빈 글은 빈 줄 하나다.
              *          UTF-8 글자 가운데서 끊지 않는다.
              */
-            static void breakLines( string_view text, float32 width, uint32 maxLineCount, vector<string_view>& outListLine )
+            static void breakLines( string_view text, float32 width, uint32 maxLineCount, LineList& outListLine )
             {
                 outListLine.clear();
                 const bool bCannotWrapLabel = text.empty() || maxLineCount == 0;
@@ -572,8 +575,8 @@ namespace sw::editor
 
     void EditorWidgets::drawClampedLabel( string_view text, const EditorWidth& labelWidth, uint32 maxLineCount )
     {
-        const float32       width = labelWidth.computeScreen();
-        vector<string_view> listLine;
+        const float32                   width = labelWidth.computeScreen();
+        EditorWidgetsInternal::LineList listLine;
         EditorWidgetsInternal::breakLines( text, width, maxLineCount, listLine );
         ImDrawList*   pDrawList  = ImGui::GetWindowDrawList();
         const float32 lineHeight = ImGui::GetTextLineHeight();
@@ -1135,6 +1138,11 @@ namespace sw::editor
         if ( choice != ConfirmChoice::None )
             ImGui::CloseCurrentPopup();
         return choice;
+    }
+
+    bool EditorWidgets::isTooltipHovered()
+    {
+        return EditorWidgetsInternal::isTooltipHovered();
     }
 
     void EditorWidgets::drawTooltip( const utf8* pText )

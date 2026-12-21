@@ -143,8 +143,8 @@ namespace sw::editor
         [[nodiscard]] bool isLocalizationToolRunning() const;
         /** @brief 마지막 도구의 결과 한 줄입니다. 돌린 적이 없으면 비어 있습니다. */
         const string& getLocalizationToolStatus() const { return _localizationToolStatus; }
-        /** @brief 문화권 @p cultureIndex 의 상태별 번역 수입니다(머리의 진행도 줄). */
-        LocalizationCultureProgress countCultureProgress( size_t cultureIndex ) const;
+        /** @brief 문화권마다 상태별 번역 수를 레코드 한 번 훑어 @p outListProgress 에 채웁니다(머리의 진행도 줄 · 문화권 순). 프레임마다 한 번 부른다. */
+        void collectCultureProgress( vector<LocalizationCultureProgress>& outListProgress ) const;
 
         /** @brief 레코드 표입니다. 칸을 고친 쪽은 `markSourceEdited` · `markTranslationEdited` 를 부릅니다. */
         LocalizationSheet&       editSheet() { return _localizationSheet; }

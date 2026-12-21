@@ -20,8 +20,17 @@ namespace sw::editor
             BookmarkRow&          row       = outState._arrBookmark[slot];
             const CameraBookmark* pBookmark = workspace.getCameraBookmark( slot );
             row._bValid                     = pBookmark != nullptr;
-            row._name                       = pBookmark != nullptr ? pBookmark->_name : string{};
-            row._position                   = pBookmark != nullptr ? pBookmark->_position : float3{};
+            // 삼항으로 string 임시값을 만들지 않는다 — 이름 칸의 저장 공간을 다시 쓴다
+            if ( pBookmark != nullptr )
+            {
+                row._name     = pBookmark->_name;
+                row._position = pBookmark->_position;
+            }
+            else
+            {
+                row._name.clear();
+                row._position = float3{};
+            }
         }
         // 렌더러는 호스트 서브시스템다(선택 서브시스템 칸) — 테스트 하네스처럼 렌더러가 없는 호스트에서는 비워 콤보를 막는다.
         const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();

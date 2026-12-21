@@ -20,14 +20,13 @@ namespace sw::editor
 
             static void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
             {
-                vector<const AssetTypeDef*> listKind;
-                vector<string>              listWarning;
+                vector<string> listWarning;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
-                    AssetTypeRegistry::collectPathMatches( assetID, listKind );
-                    if ( listKind.size() != 1 )
+                    const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( assetID );
+                    if ( pKind == nullptr )
                         continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
-                    const bool bLoaded = CatalogValidation::validate( *listKind[0], assetID, listWarning );
+                    const bool bLoaded = CatalogValidation::validate( *pKind, assetID, listWarning );
                     for ( const string& warning : listWarning )
                     {
                         outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );

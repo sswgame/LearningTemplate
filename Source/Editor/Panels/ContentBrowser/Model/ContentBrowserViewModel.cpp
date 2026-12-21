@@ -453,9 +453,8 @@ namespace sw::editor
         for ( const AssetEntry& entry : _listEntry )
         {
             const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
-            const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false &&
-                                 VectorUtil::contains( _listExpandedSourceID, PathText::normalizePath( entry._ownerSourceID ).str() ) == false;
-            const bool bListed = bPassesType && bFolded == false;
+            const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
+            const bool bListed     = bPassesType && bFolded == false;
             if ( bListed && filter.matches( entry._name ) )
                 outListVisible.push_back( &entry );
         }
@@ -477,7 +476,18 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::isSubAssetsExpanded( const AssetEntry& entry ) const
     {
-        return entry._subAssetCount > 0 && VectorUtil::contains( _listExpandedSourceID, PathText::normalizePath( entry._relativePath ).str() );
+        return entry._subAssetCount > 0 && isSourceExpanded( entry._relativePath );
+    }
+
+    bool ContentBrowserViewModel::isSourceExpanded( string_view sourceID ) const
+    {
+        // 펼친 id 는 접은 글로 쥔다 — 견줄 때 글자마다 접어 항목마다 접은 글을 짓지 않는다(보이는 줄을 모으는 반복이 프레임마다 모든 항목에 부른다).
+        for ( const string& expanded : _listExpandedSourceID )
+        {
+            if ( PathText::isSameAssetID( sourceID, expanded ) )
+                return true;
+        }
+        return false;
     }
 
     void ContentBrowserViewModel::expandSubAssets( string_view sourceID )
@@ -813,9 +823,13 @@ namespace sw::editor
         return getInEditorScope<EditorSourceControlSubsystem>().describeStatus( entry._absolutePath, entry._bReadOnly );
     }
 
-    bool ContentBrowserViewModel::isLocked( const AssetEntry& entry )
+    ContentBrowserViewModel::SourceControlBadge ContentBrowserViewModel::getSourceControlBadge( const AssetEntry& entry )
     {
-        return getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr;
+        if ( entry._bIsFolder )
+            return SourceControlBadge::None;
+        if ( getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr )
+            return SourceControlBadge::Locked;
+        return entry._bReadOnly ? SourceControlBadge::ReadOnly : SourceControlBadge::None;
     }
 
     bool ContentBrowserViewModel::openAsset( string_view assetPath )

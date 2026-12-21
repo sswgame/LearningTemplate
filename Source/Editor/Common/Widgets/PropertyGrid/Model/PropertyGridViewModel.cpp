@@ -418,7 +418,6 @@ namespace sw::editor
         , _scratchUnitFormat{}
         , _listFilteredGroup{}
         , _listBinding{}
-        , _listElementProp{}
         , _mapRowHeight{}
         , _setFlippedKey{}
         , _setReportedHandle{}
@@ -481,7 +480,6 @@ namespace sw::editor
         _targetObjectID     = 0;
         _targetComponentID  = 0;
         _listBinding.clear();
-        _listElementProp.clear();
     }
 
     bool PropertyGridViewModel::isTargetInstance( const void* pInstance ) const
@@ -522,7 +520,6 @@ namespace sw::editor
         outState._bNoMatch    = SW_FALSE;
         outState._bHasRows    = SW_FALSE;
         _listBinding.clear();
-        _listElementProp.clear();
         if ( _pInstance == nullptr || _pType == nullptr )
             return;
         const TypeInfo& type = *_pType;
@@ -670,7 +667,7 @@ namespace sw::editor
 
         const bool bReadOnly = prop._metadata->hasFlag( PropertyMetadataFlag::kReadOnly );
         row._child           = child;
-        row._label           = PropertyGridLayout::getPropertyLabel( prop );
+        row._label           = _layoutCache.getOrCreateLabel( prop ); // 같은 프로퍼티는 프레임마다 같은 글이다 — 캐시에서 복사한다(저장 공간을 다시 쓴다)
         row._tooltip         = prop._metadata->getEditor()._tooltip.c_str();
         row._typeName        = prop._typeName;
         row._propName        = prop._name;
@@ -831,7 +828,7 @@ namespace sw::editor
             if ( pMap == nullptr )
                 return;
             // 값은 맵 노드 안에서 바로 고친다(값 프로퍼티는 오프셋 0 이라 값 주소가 곧 객체 주소다). 지우기는 맵 행 번호로 부른다.
-            const PropertyInfo& valueProp = appendElementProperty( prop );
+            const PropertyInfo& valueProp = _layoutCache.getOrCreateElementProperty( prop );
             uint32              ordinal   = 0;
             // 순회는 동기라 본문을 지역 람다로 두고 그 참조 하나만 델리게이트에 넘긴다(참조 캡처가 많아 인라인 버퍼 40 B 를 넘는다).
             const auto visitEntry = [&]( const void* pKey, void* pValue )
@@ -877,7 +874,7 @@ namespace sw::editor
             return;
         }
 
-        const PropertyInfo& elementProp = appendElementProperty( prop );
+        const PropertyInfo& elementProp = _layoutCache.getOrCreateElementProperty( prop );
         for ( size_t elementIndex = 0; elementIndex < count; ++elementIndex )
         {
             void* pElement = pSeq->getElement( pContainer, elementIndex );
@@ -962,12 +959,6 @@ namespace sw::editor
         }
         if ( row._bReadOnly != SW_FALSE )
             PropertyGridViewModelInternal::formatReadOnlyBuiltin( builtin, pValue, row._scale, row._valueText );
-    }
-
-    const PropertyInfo& PropertyGridViewModel::appendElementProperty( const PropertyInfo& containerProp )
-    {
-        _listElementProp.push_back( make_unique<PropertyInfo>( PropertyGridLayout::makeElementProperty( containerProp ) ) );
-        return *_listElementProp.back();
     }
 
     bool PropertyGridViewModel::findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& outProp ) const

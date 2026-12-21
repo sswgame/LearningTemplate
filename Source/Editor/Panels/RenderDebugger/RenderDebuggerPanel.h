@@ -77,5 +77,6 @@ namespace sw::editor
         uint32                     _placedLayoutSerial;  ///< 노드를 마지막으로 놓은 배치 번호(`RenderDebuggerState::_layoutSerial`) — 바뀌면 다시 놓는다
         uint32                     _drawnGraphNodeCount; ///< 지난 프레임에 그린 노드 수
         ListSelection              _selectedEvent;       ///< 자세히 보는 기록 번호
+        vector<string>             _listBufferCell;      ///< 버퍼 표 한 줄의 칸 글(`BufferViewLayout::formatRow`). 프레임 사이에 저장 공간을 다시 쓴다
     };
 } // namespace sw::editor

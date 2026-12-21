@@ -126,8 +126,8 @@ namespace sw::editor
         void setSelectedAsOutput();
         /** @brief 고른 노드 이름이 @p previousName 에서 바뀌었으면 다른 노드의 입력 · 그래프 출력도 따라가게 합니다(이름이 연결의 기준이다). */
         void followSelectedRename( const hashed_string& previousName );
-        /** @brief 처리 순서(노드 번호)를 다시 셉니다. 링크가 깨졌으면 false 입니다. */
-        [[nodiscard]] bool    refreshProcessingOrder() { return _editGraph.makeProcessingOrder( _listOrder ); }
+        /** @brief 처리 순서(노드 번호)를 셉니다. 그래프를 고친 뒤(`recordEdit` · 사본 바꿈)에만 다시 세고 아니면 지난 결과입니다. 링크가 깨졌으면 false 입니다. */
+        [[nodiscard]] bool    refreshProcessingOrder();
         const vector<uint32>& getProcessingOrder() const { return _listOrder; }
 
         // ------------------------------------------------------------------------------
@@ -176,7 +176,11 @@ namespace sw::editor
         /** @brief 읽은 그래프를 사본으로 받고 고른 노드 · 놓을 노드 · 쌓인 편집을 비웁니다. */
         void applyDocument( string_view path, AudioGraphDef&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 고친 일을 쌓습니다. 한 그리기 안의 여러 편집은 마지막 이름 하나로 넘긴다(되돌리기 한 단계). */
-        void recordEdit( const utf8* pLabel ) { _pendingEdit = AudioGraphEdit{ pLabel }; }
+        void recordEdit( const utf8* pLabel )
+        {
+            _pendingEdit = AudioGraphEdit{ pLabel };
+            _bOrderStale = SW_TRUE;
+        }
         /** @brief 노드 번호로 든 고름 · 놓을 노드를 풉니다(그래프를 통째로 바꾸거나 노드를 지웠을 때). */
         void clearNodeRefs();
         /** @brief 노드 목록이 바뀐 사본에 캔버스 id 를 다시 맞춥니다. 같은 이름의 노드는 옛 id 를 이어 받는다. 노드를 넣거나 지우거나 사본을 바꾼 뒤마다 부른다. */
@@ -213,5 +217,8 @@ namespace sw::editor
         ListSelection          _selectedNode;      ///< 고른 노드 번호(-1 = 없음)
         int32                  _pendingPlacedNode; ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
         int32                  _placingNode;       ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다
+        uint8                  _bOrderStale  : 1;  ///< `_listOrder` 가 지금 그래프의 것이 아니다(고치거나 사본을 바꿨다)
+        uint8                  _bOrderSorted : 1;  ///< 마지막으로 센 처리 순서가 성공했다(`_bOrderStale` 이 꺼졌을 때만 의미가 있다)
+        [[maybe_unused]] uint8 _reserved     : 6;
     };
 } // namespace sw::editor

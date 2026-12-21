@@ -109,6 +109,40 @@ namespace sw
                 return result != RegistrationResult::DuplicateName && result != RegistrationResult::EmptyName;
             }
 
+            /**
+             * @brief 경로 규칙이 @p assetID 에 맞는 종류, 이어서 팩 매니페스트가 선언한 종류마다 @p visit 를 부릅니다(`collectPathMatches` · `findSingleMatch` 의 몸통).
+             * @details 팩이 선언하는 종류는 매니페스트가 답한다(잠금 밖 — 칸이 매니페스트를 읽는다). 칸이 없으면 `getSubsystem` 이 멈춘다.
+             *          잠금을 두 번 잡는 대신 중간 목록을 만들지 않는다 — 카탈로그 목록 · 맵 검사가 에셋마다 부른다.
+             */
+            template <typename FVisit>
+            static void forEachPathMatch( string_view assetID, const FVisit& visit )
+            {
+                bool bAnyDeclared = false;
+                getTypes().withLock( [&]( const TypeList& types, const TypeList& )
+                {
+                    for ( const AssetTypeDef* pType : types.getItems() )
+                    {
+                        if ( pType->_bPackDeclared )
+                            bAnyDeclared = true;
+                        else if ( pType->_pathRule.matches( assetID ) )
+                            visit( pType );
+                    }
+                } );
+                if ( bAnyDeclared == false )
+                    return;
+                AssetKindDeclaration declaration;
+                if ( engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( assetID, declaration ) == false )
+                    return;
+                getTypes().withLock( [&]( const TypeList& types, const TypeList& )
+                {
+                    for ( const AssetTypeDef* pType : types.getItems() )
+                    {
+                        if ( pType->_bPackDeclared && StringUtil::equals( pType->_name, declaration._kind, TextCase::IgnoreCase ) )
+                            visit( pType );
+                    }
+                } );
+            }
+
             /** @brief 문제 한 줄입니다. */
             static string makeProblem( string_view what, string_view first, string_view second )
             {
@@ -146,28 +180,21 @@ namespace sw
     void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDef*>& outListType )
     {
         outListType.clear();
-        vector<const AssetTypeDef*> listDeclared;
-        AssetTypeRegistryInternal::getTypes().withLock( [&]( const AssetTypeRegistryInternal::TypeList& types, const AssetTypeRegistryInternal::TypeList& )
+        AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDef* pType )
+        { outListType.push_back( pType ); } );
+    }
+
+    const AssetTypeDef* AssetTypeRegistry::findSingleMatch( string_view assetID )
+    {
+        const AssetTypeDef* pFirst = nullptr;
+        uint32              count  = 0;
+        AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDef* pType )
         {
-            for ( const AssetTypeDef* pType : types.getItems() )
-            {
-                if ( pType->_bPackDeclared )
-                    listDeclared.push_back( pType );
-                else if ( pType->_pathRule.matches( assetID ) )
-                    outListType.push_back( pType );
-            }
+            if ( count == 0 )
+                pFirst = pType;
+            ++count;
         } );
-        if ( listDeclared.empty() )
-            return;
-        // 팩이 선언하는 종류는 매니페스트가 답한다(잠금 밖 — 칸이 매니페스트를 읽는다). 칸이 없으면 `getSubsystem` 이 멈춘다.
-        AssetKindDeclaration declaration;
-        if ( engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( assetID, declaration ) == false )
-            return;
-        for ( const AssetTypeDef* pType : listDeclared )
-        {
-            if ( StringUtil::equals( pType->_name, declaration._kind, TextCase::IgnoreCase ) )
-                outListType.push_back( pType );
-        }
+        return count == 1 ? pFirst : nullptr;
     }
 
     bool AssetTypeRegistry::isDeclaredAs( string_view assetID, const AssetTypeDef& def )

@@ -71,6 +71,7 @@ namespace sw::editor
         , _listGroup{}
         , _inheritance{}
         , _onUndoApplied{}
+        , _generation{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _text; } ),
@@ -204,6 +205,7 @@ namespace sw::editor
 
     void CatalogDocument::rebuildFromText()
     {
+        ++_generation;
         _listGroup.clear();
         _error.clear();
         const expected<void> parsed = _parsed.parse( _text );

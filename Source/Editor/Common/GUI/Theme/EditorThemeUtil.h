@@ -139,7 +139,7 @@ namespace sw::editor
          */
         static const Color& findColor( const hashed_string& key );
         /** @brief 키 형으로 찾습니다(`SW_THEME_COLOR_KEY` — 등록 줄 · 값 목록이 든 키). 빈 키는 없는 색이다(마젠타와 오류). */
-        static const Color& findColor( EditorThemeColorKey key ) { return findColor( key.isEmpty() ? hashed_string{} : hashed_string{ key.c_str() } ); }
+        static const Color& findColor( EditorThemeColorKey key ) { return findColor( key.getInterned() ); }
         /** @brief 열거값의 색(`ENUMERATOR( Color = "Signal.Error" )`)입니다. 값마다 색을 고르는 switch 를 두지 않는다. 적지 않은 값은 빈 키라 오류와 자홍색이다(대조: `EditorThemeKeys` 테스트). */
         template <typename E>
         static const Color& findEnumColor( E value )

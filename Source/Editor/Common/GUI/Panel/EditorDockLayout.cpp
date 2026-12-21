@@ -26,6 +26,9 @@ namespace sw::editor
             /** @brief 기본 배치 뒤에 앞 탭을 고르려고 포커스를 주는 최대 프레임 수입니다. 창이 도킹되고 탭 막대가 만들어지는 데 한두 프레임이 걸립니다. */
             static constexpr uint8 kMaxFrontTabFrames = 8;
 
+            /** @brief 메인 도크스페이스의 이름입니다. 버전 번호는 기본 배치의 창이 바뀔 때 올린다 — 저장된 imgui.ini 의 이전 도크 트리를 버리고 기본 배치를 다시 만든다. */
+            static constexpr const utf8* kDockspaceName = "EditorMainDockSpace_v8";
+
             /** @brief 기본 배치에서 아래 도크의 높이(글자 높이 `GetTextLineHeightWithSpacing` 의 배수)입니다. 탭 줄 · 로그 툴바 · 명령 입력 줄을 빼고도 로그가 8줄 넘게 남는 값입니다. */
             static constexpr float32 kBottomDockTextLines = 16.0f;
 
@@ -197,9 +200,8 @@ namespace sw::editor
         if ( ( io.ConfigFlags & ImGuiConfigFlags_DockingEnable ) == 0 )
             return;
 
-        const ImGuiViewport* pViewport = ImGui::GetMainViewport();
-        // 이름의 버전 번호는 기본 배치의 창이 바뀔 때 올린다. 저장된 imgui.ini 의 이전 도크 트리를 버리고 기본 배치를 다시 만든다.
-        const ImGuiID dockspaceID = ImGui::GetID( "EditorMainDockSpace_v8" );
+        const ImGuiViewport* pViewport   = ImGui::GetMainViewport();
+        const ImGuiID        dockspaceID = ImGui::GetID( EditorDockLayoutInternal::kDockspaceName );
         // 도크스페이스가 이번 프레임 크기를 나누기 전에 기준 크기를 새 뷰포트 비율로 맞춘다.
         scaleDockSizeToViewport( dockspaceID );
         // 도크 노드마다 붙던 창 목록 단추(▼)와 노드 닫기(✕)를 뺀다 — 탭의 ✕ 가 같은 일을 해 닫기가 두 개였다(언리얼 · 유니티 탭도 탭 닫기 하나다).
@@ -221,7 +223,7 @@ namespace sw::editor
             if ( bBuild && applyDefaultDockLayout( dockspaceID ) == false )
                 return; // 작업 영역이 나눌 수 없게 작다(최소화) — 적용을 남겨 다음 프레임에 다시 본다
             if ( bEmpty && _bResetDefault == SW_FALSE )
-                SW_LOG_INFO_ID( "EditorDockLayout.DockTreeEditorMainDockSpaceV8", "Dock tree for 'EditorMainDockSpace_v8' is missing or from an older layout version - building the default layout." );
+                SW_LOG_INFO_ID( "EditorDockLayout.DockTreeEditorMainDockSpaceV8", "Dock tree for '%#' is missing or from an older layout version - building the default layout.", EditorDockLayoutInternal::kDockspaceName );
             _bApplied      = SW_TRUE;
             _bResetDefault = SW_FALSE;
         }

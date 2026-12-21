@@ -213,9 +213,12 @@ namespace sw::editor
     void EditorPreviewViewport::requestScreenshotIfAsked()
     {
         // 다 그려진 그림만 찍는다. 주 화면 캡처와 같은 판정(`CaptureReadiness`: 이 씬의 에셋 일, 이 씬을 그린 하위 렌더러가 PSO 때문에 빠뜨린 배치). 프레임 수를 어림하지 않는다.
-        const bool         bNotReady = _pScene == nullptr || _sceneKey.has_value() == false || CaptureReadiness::countPendingJobs( _pScene->getObjectManager(), *_sceneKey ) != 0;
-        const AbsolutePath path      = gv_editorPreviewScreenshot.getPath();
-        if ( path.empty() || bNotReady )
+        // 프레임마다 오는 길이라 요청이 없으면(경로가 빔) 준비 판정(씬 훑기)을 하지 않는다.
+        const AbsolutePath path = gv_editorPreviewScreenshot.getPath();
+        if ( path.empty() )
+            return;
+        const bool bNotReady = _pScene == nullptr || _sceneKey.has_value() == false || CaptureReadiness::countPendingJobs( _pScene->getObjectManager(), *_sceneKey ) != 0;
+        if ( bNotReady )
             return;
         if ( requestImageFile( path ) == 0 )
             return;

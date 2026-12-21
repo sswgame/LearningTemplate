@@ -254,16 +254,15 @@ namespace sw::editor
             _viewport.setFloorVisible( _bFloorShown );
             _bFloorChanged = SW_FALSE;
         }
-        Scene*          pScene        = _viewport.getScene();
-        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
-        const bool      bOwnScene     = pScene != nullptr && pSceneManager != nullptr && pSceneManager->findPreviewPolicy( pScene ) != nullptr;
-        if ( bOwnScene == false )
+        Scene*                    pScene        = _viewport.getScene();
+        SceneSubsystem*           pSceneManager = findSubsystem<SceneSubsystem>();
+        const ScenePreviewPolicy* pPolicy       = pScene != nullptr && pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
+        if ( pPolicy == nullptr )
             return; // 붙인 씬(넷 재생)은 가진 쪽이 시간을 정한다
         const bool    bStep  = _bPreviewPaused && _stepFramesLeft > 0;
         const float32 wanted = _bPreviewPaused && bStep == false ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
         if ( bStep )
             --_stepFramesLeft;
-        const ScenePreviewPolicy* pPolicy = pSceneManager->findPreviewPolicy( pScene );
         if ( pPolicy->_timeScale == wanted )
             return;
         ScenePreviewPolicy policy = *pPolicy;

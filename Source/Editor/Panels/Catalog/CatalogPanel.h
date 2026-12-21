@@ -83,6 +83,7 @@ namespace sw::editor
         EditorAssetIndexJob                     _indexJob;
         CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
         CatalogTableEditor                      _tableEditor;
+        string                                  _rawText; ///< 원문 글 상자 버퍼(프레임마다 원문 사본을 짓지 않는다 — 문서와 다를 때만 다시 채운다)
         uint8                                   _bIndexLoaded : 1;
         uint8                                   _bRawMode;
     };

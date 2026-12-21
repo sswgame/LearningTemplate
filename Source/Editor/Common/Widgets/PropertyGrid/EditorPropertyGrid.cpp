@@ -124,6 +124,7 @@ namespace sw::editor
         , _model{}
         , _viewState{}
         , _listOpenScope{}
+        , _listOpenNode{}
         , _listRowIDScope{}
         , _listRowDisabledScope{}
         , _pendingEditText{}
@@ -333,9 +334,8 @@ namespace sw::editor
     {
         _listOpenScope.clear();
         _measureRowID = constant::invalid_index::kUint32;
-        EditorTableScope            categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
-        vector<EditorTreeNodeScope> listOpenNode;  // 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나)
-        uint32                      index = 0;
+        EditorTableScope categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
+        uint32           index = 0;
         while ( index < _viewState._rowCount )
         {
             const PropertyValueRow& row = _viewState._listRow[index];
@@ -343,7 +343,7 @@ namespace sw::editor
             {
                 while ( _listOpenScope.empty() == false )
                 {
-                    closeRowScope( listOpenNode );
+                    closeRowScope();
                 }
                 if ( categoryTable.isOpen() )
                     endTable( categoryTable );
@@ -359,7 +359,7 @@ namespace sw::editor
             }
             while ( _listOpenScope.empty() == false && _listOpenScope.back()._depth >= row._depth )
             {
-                closeRowScope( listOpenNode );
+                closeRowScope();
             }
             const bool bParentClosed = _listOpenScope.empty() || _listOpenScope.back()._bTreeOpen == 0;
             if ( row._depth > 0 && bParentClosed )
@@ -380,12 +380,12 @@ namespace sw::editor
                 drawRowNameColumn( row );
                 ImGui::TableNextColumn();
             }
-            openRowScope( row, listOpenNode );
+            openRowScope( row );
             ++index;
         }
         while ( _listOpenScope.empty() == false )
         {
-            closeRowScope( listOpenNode );
+            closeRowScope();
         }
         if ( categoryTable.isOpen() )
             endTable( categoryTable );
@@ -612,7 +612,7 @@ namespace sw::editor
         return label;
     }
 
-    void EditorPropertyGrid::openRowScope( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode )
+    void EditorPropertyGrid::openRowScope( const PropertyValueRow& row )
     {
         // id 는 예전 재귀 그리기와 같다 — 깊이 0 · 구조체 필드는 프로퍼티 이름, 원소 · 맵 항목은 자리(위젯 id 가 되돌리기 키다).
         // 닫기(`closeRowScope`)가 다른 함수라 범위를 쌓아 둔다.
@@ -667,12 +667,12 @@ namespace sw::editor
         bool bTreeOpen = false;
         if ( bNodeRow )
         {
-            bTreeOpen = drawRowWidget( row, inoutListOpenNode );
+            bTreeOpen = drawRowWidget( row );
         }
         else
         {
             EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-            bTreeOpen                    = drawRowWidget( row, inoutListOpenNode );
+            bTreeOpen                    = drawRowWidget( row );
             bool       bHovered          = false;
             const bool bResetRequested   = resetGroup.finishResetToDefaultGroup( canResetRow( row ), bHovered );
             handleRowPointer( row, bResetRequested, bHovered );
@@ -681,7 +681,7 @@ namespace sw::editor
         _listOpenScope.push_back( OpenRowScope{ row._rowID, row._depth, static_cast<uint8>( bTreeOpen ? 1 : 0 ) } );
     }
 
-    void EditorPropertyGrid::closeRowScope( vector<EditorTreeNodeScope>& inoutListOpenNode )
+    void EditorPropertyGrid::closeRowScope()
     {
         const OpenRowScope scope = _listOpenScope.back();
         _listOpenScope.pop_back();
@@ -697,7 +697,7 @@ namespace sw::editor
                 _pendingEditRowID = row._rowID;
                 _pendingEditText  = std::move( addText );
             }
-            inoutListOpenNode.pop_back();
+            _listOpenNode.pop_back();
         }
         _listRowDisabledScope.pop_back();
         // 시나리오가 누를 수 있게 값 입력란에 이름을 남긴다(`inspector.property.<타입>.<프로퍼티>`) — 펴진 노드는 예전처럼 마지막으로 그린 자식 위젯이다.
@@ -706,7 +706,7 @@ namespace sw::editor
         _listRowIDScope.pop_back();
     }
 
-    bool EditorPropertyGrid::drawRowWidget( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode )
+    bool EditorPropertyGrid::drawRowWidget( const PropertyValueRow& row )
     {
         // 그리기 확장(내장 값 위젯 포함)이 먼저 그린다. 맡지 않으면 행 종류대로 그린다.
         IPropertyDrawer* pDrawer = PropertyGridViewModel::getPropertyDrawerSubsystem().find( row._typeName.c_str() );
@@ -725,7 +725,7 @@ namespace sw::editor
             case PropertyRowKind::Map:
             case PropertyRowKind::Struct:
             {
-                return drawNodeHeader( row, inoutListOpenNode );
+                return drawNodeHeader( row );
             }
             default:
             {
@@ -736,7 +736,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorPropertyGrid::drawNodeHeader( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode )
+    bool EditorPropertyGrid::drawNodeHeader( const PropertyValueRow& row )
     {
         const bool bStruct   = row._kind == PropertyRowKind::Struct;
         const bool bExpanded = row._bExpanded != SW_FALSE;
@@ -761,7 +761,7 @@ namespace sw::editor
             EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
             bOpen                    = node.isOpen();
             if ( bOpen )
-                inoutListOpenNode.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
+                _listOpenNode.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
         }
         // 펼침은 모델이 든다 — 펼친 다음 gather 가 자식 행을 낸다.
         if ( bOpen != bExpanded )

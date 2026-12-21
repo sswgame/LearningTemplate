@@ -85,7 +85,7 @@ namespace sw::editor
         static constexpr EditorInputAction kActionPasteValue = EditorInputAction::PropertyPasteValue;
 
         EditorPropertyGrid();
-        ~EditorPropertyGrid(); ///< .cpp 에 둔다 — 멤버 `vector<EditorIDScope>` 의 형식은 거기서만 온전하다
+        ~EditorPropertyGrid(); ///< .cpp 에 둔다 — 멤버 `vector<EditorIDScope>` · `vector<EditorTreeNodeScope>` 의 형식은 거기서만 온전하다
         EditorPropertyGrid( const EditorPropertyGrid& )            = delete;
         EditorPropertyGrid& operator=( const EditorPropertyGrid& ) = delete;
 
@@ -202,15 +202,14 @@ namespace sw::editor
         static string findShortcutLabel( EditorInputAction action );
         /**
          * @brief 행 하나의 범위를 열고(ImGui id · 막기) 자식 행 앞머리와 값 위젯을 그립니다. 노드가 펴져 있으면 범위가 자식 행까지 이어진다.
-         * @param inoutListOpenNode 펴진 노드의 트리 범위입니다. 노드를 펴면 하나 쌓고 `closeRowScope` 가 뺀다.
          */
-        void openRowScope( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode );
-        /** @brief 범위 하나를 닫습니다 — 컨테이너의 "추가" 입력란, 트리 범위 빼기, 막기 끝, 깊이 0 행의 값 표식. */
-        void closeRowScope( vector<EditorTreeNodeScope>& inoutListOpenNode );
-        /** @brief 값 위젯을 그립니다. 그리기 확장이 먼저 그리고, 맡지 않으면 행 종류대로 그립니다. 펴진 노드면 true 이고 그 트리 범위를 @p inoutListOpenNode 에 쌓는다. */
-        bool drawRowWidget( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode );
-        /** @brief 노드(구조체 · 컨테이너) 머리입니다. 펴졌으면 true 이고 그 트리 범위를 @p inoutListOpenNode 에 쌓는다. 상태가 바뀌었으면 모델에 돌려준다. */
-        bool drawNodeHeader( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode );
+        void openRowScope( const PropertyValueRow& row );
+        /** @brief 범위 하나를 닫습니다 — 컨테이너의 "추가" 입력란, 트리 범위 빼기(`_listOpenNode`), 막기 끝, 깊이 0 행의 값 표식. */
+        void closeRowScope();
+        /** @brief 값 위젯을 그립니다. 그리기 확장이 먼저 그리고, 맡지 않으면 행 종류대로 그립니다. 펴진 노드면 true 이고 그 트리 범위를 `_listOpenNode` 에 쌓는다. */
+        bool drawRowWidget( const PropertyValueRow& row );
+        /** @brief 노드(구조체 · 컨테이너) 머리입니다. 펴졌으면 true 이고 그 트리 범위를 `_listOpenNode` 에 쌓는다. 상태가 바뀌었으면 모델에 돌려준다. */
+        bool drawNodeHeader( const PropertyValueRow& row );
         /** @brief 열거형 값 행의 콤보입니다. 고른 값은 모델 명령으로 돌려준다. */
         void drawEnumRow( const PropertyValueRow& row );
         /** @brief 원소가 곧 키인 시퀀스(`set`)의 원소 하나입니다(지우기 단추 · 글 입력란 — Enter 로 고치면 지우고 다시 넣는다). */
@@ -272,6 +271,7 @@ namespace sw::editor
         PropertyGridViewModel                      _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
         PropertyGridViewState                      _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
         vector<OpenRowScope>                       _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
+        vector<EditorTreeNodeScope>                _listOpenNode;             ///< 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나, 프레임 사이에 저장 공간을 다시 쓴다)
         vector<EditorIDScope>                      _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
         vector<EditorChromeScope>                  _listRowDisabledScope;     ///< 열린 행마다 연 막힘 구간(`_listOpenScope` 와 같은 순서)
         string                                     _pendingEditText;          ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)

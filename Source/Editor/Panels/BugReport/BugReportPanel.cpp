@@ -14,6 +14,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/BugReport/Model/BugReportViewModel.h"
 
@@ -106,17 +107,21 @@ namespace sw::editor
                                                                         kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
+        EditorVirtualList virtualList( static_cast<int32>( listRow.size() ) ); // 리포트는 쌓이기만 한다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
         {
-            const BugReportRow& row = listRow[rowIndex];
-            const EditorIDScope idScope( static_cast<int32>( rowIndex ) );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( row._name.c_str() );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::TextUnformatted( row._note.c_str() );
-            ImGui::TableSetColumnIndex( 2 );
-            drawRowActions( row );
+            for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+            {
+                const BugReportRow& row = listRow[static_cast<size_t>( rowIndex )];
+                const EditorIDScope idScope( rowIndex );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                ImGui::TextUnformatted( row._name.c_str() );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::TextUnformatted( row._note.c_str() );
+                ImGui::TableSetColumnIndex( 2 );
+                drawRowActions( row );
+            }
         }
     }
 } // namespace sw::editor

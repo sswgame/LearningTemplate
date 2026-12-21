@@ -45,7 +45,7 @@ namespace sw::editor
         static constexpr EditorListedName makeAt()
         {
             static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table and to the list" );
-            return EditorListedName{ TList::kArrName[kIndex] };
+            return EditorListedName{ kIndex };
         }
 
         /** @brief 목록 @p kIndex 번째 이름의 키입니다. 그릴 때마다 찾는 자리(`SW_THEME_COLOR` · `SW_EDITOR_ICON`)가 이름마다 한 번만 intern 한다. */
@@ -58,16 +58,34 @@ namespace sw::editor
         }
 
         /** @brief 이름 글입니다. 비었으면 nullptr 입니다. */
-        constexpr const utf8* c_str() const { return _pName; }
-        constexpr bool        isEmpty() const { return _pName == nullptr; }
+        constexpr const utf8* c_str() const { return _index < kCount ? TList::kArrName[_index] : nullptr; }
+        constexpr bool        isEmpty() const { return kCount <= _index; }
+
+        /**
+         * @brief 이 이름의 intern 키입니다. 비었으면 빈 키입니다.
+         * @details 목록 전체를 처음 부를 때 한 번 intern 한다. 런타임에 고른 키(등록 줄 · 열거자 · 비주얼라이저)가 부를 때마다 글을 해시하고 intern 표(잠금)를 찾지 않게 한다.
+         */
+        const hashed_string& getInterned() const
+        {
+            static const array<hashed_string, kCount + 1> s_arrKey = []
+            {
+                array<hashed_string, kCount + 1> arrKey{}; // 마지막 칸은 빈 키다
+                for ( uint32 index = 0; index < kCount; ++index )
+                {
+                    arrKey[index] = hashed_string{ TList::kArrName[index] };
+                }
+                return arrKey;
+            }();
+            return s_arrKey[_index];
+        }
 
     private:
-        constexpr explicit EditorListedName( const utf8* pName )
-            : _pName{ pName }
+        constexpr explicit EditorListedName( uint32 index )
+            : _index{ index }
         {
         }
 
     private:
-        const utf8* _pName{ nullptr };
+        uint32 _index{ kCount }; ///< 목록 번호. `kCount` 면 빈 이름이다
     };
 } // namespace sw::editor

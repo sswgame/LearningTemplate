@@ -165,6 +165,9 @@ namespace sw::editor
         const void*                             _pEventNameEngine;        ///< `_listEventName` 을 모은 엔진의 표지(비교만 — 엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
         uint32                                  _eventNameGeneration;     ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
         string                                  _visibleEventFilter;      ///< `_listVisibleEvent` 를 거른 검색 글
+        hashed_string                           _detailEvent;             ///< `_detailDesc` 를 읽은 이벤트. 비면 다시 읽는다(고른 이벤트가 바뀌거나 라이브러리 세대가 바뀔 때 비운다)
+        AudioEventDef                           _detailDesc;              ///< 고른 이벤트의 설명자 사본(클립 목록이 있어 프레임마다 복사하지 않는다)
+        AudioAttenuationDef                     _detailAttenuation;
     };
 
 } // namespace sw::editor
@@ -190,6 +193,9 @@ namespace sw::editor
         , _pEventNameEngine{ nullptr }
         , _eventNameGeneration{ 0 }
         , _visibleEventFilter{}
+        , _detailEvent{}
+        , _detailDesc{}
+        , _detailAttenuation{}
     {
     }
 
@@ -371,15 +377,19 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "SelectEvent" ) );
             return;
         }
-        AudioEventDef       eventDesc;
-        AudioAttenuationDef attenuation;
-        if ( AudioEventEditModel::findEventDesc( _selectedEvent, eventDesc, _selectedLibrary, attenuation ) == false )
+        if ( _detailEvent != _selectedEvent )
         {
-            // 라이브러리가 언로드됐거나 다시 읽혀 이벤트가 사라졌다.
-            _selectedEvent   = hashed_string{};
-            _selectedLibrary = hashed_string{};
-            return;
+            if ( AudioEventEditModel::findEventDesc( _selectedEvent, _detailDesc, _selectedLibrary, _detailAttenuation ) == false )
+            {
+                // 라이브러리가 언로드됐거나 다시 읽혀 이벤트가 사라졌다.
+                _selectedEvent   = hashed_string{};
+                _selectedLibrary = hashed_string{};
+                return;
+            }
+            _detailEvent = _selectedEvent;
         }
+        const AudioEventDef&       eventDesc   = _detailDesc;
+        const AudioAttenuationDef& attenuation = _detailAttenuation;
 
         ImGui::TextUnformatted( _selectedEvent.c_str() );
         ImGui::TextDisabled( "%s", _selectedLibrary.c_str() );
@@ -465,22 +475,27 @@ namespace sw::editor
                                                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
                                                                              flags ) )
         {
-            for ( const AudioInstanceStatus& row : _listInstanceRow )
+            EditorVirtualList virtualList( static_cast<int32>( _listInstanceRow.size() ) ); // 인스턴스 수는 보이스 한도까지 늘 수 있다 — 보이는 줄만 글을 짓는다
+            while ( virtualList.step() )
             {
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex( 0 );
-                if ( row._bStopping )
-                    ImGui::TextDisabled( "%s", row._event.c_str() );
-                else
-                    ImGui::TextUnformatted( row._event.c_str() );
-                ImGui::TableSetColumnIndex( 1 );
-                ImGui::TextUnformatted( row._bus.c_str() );
-                ImGui::TableSetColumnIndex( 2 );
-                ImGui::Text( "%.2f s", static_cast<float64>( row._elapsedSeconds ) );
-                ImGui::TableSetColumnIndex( 3 );
-                ImGui::TextUnformatted( AudioEventEditModel::formatRemainingSeconds( row._remainingSeconds ).c_str() );
-                ImGui::TableSetColumnIndex( 4 );
-                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Virtual", TextArgumentList().addInteger( "voiceCount", static_cast<int64>( row._voiceCount ) ).addInteger( "virtualVoiceCount", static_cast<int64>( row._virtualVoiceCount ) ) ).c_str() );
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    const AudioInstanceStatus& row = _listInstanceRow[static_cast<size_t>( rowIndex )];
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex( 0 );
+                    if ( row._bStopping )
+                        ImGui::TextDisabled( "%s", row._event.c_str() );
+                    else
+                        ImGui::TextUnformatted( row._event.c_str() );
+                    ImGui::TableSetColumnIndex( 1 );
+                    ImGui::TextUnformatted( row._bus.c_str() );
+                    ImGui::TableSetColumnIndex( 2 );
+                    ImGui::Text( "%.2f s", static_cast<float64>( row._elapsedSeconds ) );
+                    ImGui::TableSetColumnIndex( 3 );
+                    ImGui::TextUnformatted( AudioEventEditModel::formatRemainingSeconds( row._remainingSeconds ).c_str() );
+                    ImGui::TableSetColumnIndex( 4 );
+                    ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Virtual", TextArgumentList().addInteger( "voiceCount", static_cast<int64>( row._voiceCount ) ).addInteger( "virtualVoiceCount", static_cast<int64>( row._virtualVoiceCount ) ) ).c_str() );
+                }
             }
         }
     }
@@ -513,7 +528,10 @@ namespace sw::editor
         AudioEngineStats stats;
         const bool       bAudioRunning = AudioEventEditModel::tryGetStats( stats );
         if ( bAudioRunning && AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
+        {
             _bVisibleEventStale = SW_TRUE;
+            _detailEvent        = hashed_string{}; // 라이브러리가 다시 읽혔다 — 고른 이벤트의 설명자도 다시 읽는다
+        }
 
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );

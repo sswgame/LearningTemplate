@@ -187,6 +187,7 @@ namespace sw::editor
 
     HierarchyPanel::HierarchyPanel()
         : _state{}
+        , _listOpenNode{}
         , _lastDrawnRootID{ 0 }
         , _filterBuffer{}
         , _renameBuffer{}
@@ -195,6 +196,8 @@ namespace sw::editor
         , _bSkipOffscreenRows{ SW_TRUE }
     {
     }
+
+    HierarchyPanel::~HierarchyPanel() = default;
 
     void HierarchyPanel::drawContent()
     {
@@ -291,12 +294,11 @@ namespace sw::editor
     {
         // 화면 밖의 행은 그리지 않고 같은 높이의 빈 공간만 둔다. 스크롤 막대와 다음 행의 위치는 그대로다. 모두 그리면 큐브 8000개 씬에서 노드 8000개
         // (버튼, 배지 문자열, 트리 노드, 드래그 앤 드롭)를 프레임마다 그린다. ViewModel 이 화면 밖 행을 묶음으로 넘기고, 이어진 빈 행은 빈 공간 하나로 합친다.
-        const float32               rowSpacing    = ImGui::GetStyle().ItemSpacing.y;
-        float32                     pendingHeight = 0.0f;
-        vector<EditorTreeNodeScope> listOpenNode; ///< 지금 연 트리 노드(깊이만큼). 빼면 그 노드가 닫힌다
-        uint32                      drawnRootCount  = 0;
-        uint64                      lastDrawnRootID = 0;
-        auto                        flushPending    = [&pendingHeight, rowSpacing]()
+        const float32 rowSpacing      = ImGui::GetStyle().ItemSpacing.y;
+        float32       pendingHeight   = 0.0f;
+        uint32        drawnRootCount  = 0;
+        uint64        lastDrawnRootID = 0;
+        auto          flushPending    = [&pendingHeight, rowSpacing]()
         {
             if ( pendingHeight <= 0.0f )
                 return;
@@ -311,11 +313,11 @@ namespace sw::editor
                 continue;
             }
             // 이번 프레임에 접은 행의 자식은 아직 목록에 있지만 그 깊이가 열려 있지 않다 — 다음 gather 에서 빠진다.
-            if ( entry._depth > listOpenNode.size() )
+            if ( entry._depth > _listOpenNode.size() )
                 continue;
-            while ( listOpenNode.size() > entry._depth )
+            while ( _listOpenNode.size() > entry._depth )
             {
-                listOpenNode.pop_back();
+                _listOpenNode.pop_back();
             }
 
             const float32 rowHeight = entry._kind == HierarchyRowKind::Object ? stride._object : stride._component;
@@ -329,7 +331,7 @@ namespace sw::editor
                 pendingHeight += rowHeight;
                 // 화면 밖의 펼친 행(보이는 행의 조상) — 그리지 않고 깊이만 연다. 트리 노드가 열릴 때 넣는 id 와 같다(라벨의 id).
                 if ( bOpenEntry )
-                    listOpenNode.push_back( EditorWidgets::pushHiddenTreeNode( entry._label.c_str() ) );
+                    _listOpenNode.push_back( EditorWidgets::pushHiddenTreeNode( entry._label.c_str() ) );
                 continue;
             }
 
@@ -338,7 +340,7 @@ namespace sw::editor
             {
                 EditorTreeNodeScope node = drawObjectRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
-                    listOpenNode.push_back( std::move( node ) );
+                    _listOpenNode.push_back( std::move( node ) );
                 if ( entry._depth == 0 )
                 {
                     ++drawnRootCount;
@@ -349,7 +351,7 @@ namespace sw::editor
             {
                 EditorTreeNodeScope node = drawSceneComponentRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
-                    listOpenNode.push_back( std::move( node ) );
+                    _listOpenNode.push_back( std::move( node ) );
             }
             else
             {
@@ -357,9 +359,9 @@ namespace sw::editor
             }
         }
         flushPending();
-        while ( listOpenNode.empty() == false )
+        while ( _listOpenNode.empty() == false )
         {
-            listOpenNode.pop_back();
+            _listOpenNode.pop_back();
         }
         _drawnRootCount  = drawnRootCount;
         _lastDrawnRootID = lastDrawnRootID;

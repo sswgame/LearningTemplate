@@ -63,13 +63,14 @@ namespace sw::editor
         values._mutedCount            = 0;
         values._soloCount             = 0;
         values._watchedBusVolume      = -1.0f;
+        const hashed_string watchedBus{ gv_editorWatchBus.get().c_str() }; // 변수 읽기(잠금 · 글 사본)와 해시는 버스마다가 아니라 프레임에 한 번
         for ( size_t busIndex = 0; busIndex < _listBusStatus.size(); ++busIndex )
         {
             const AudioBusStatus& status = _listBusStatus[busIndex];
             _listHeldPeak[busIndex]      = MathUtil::max( status._peak, _listHeldPeak[busIndex] * AudioMixerViewModelInternal::kPeakDecayPerFrame );
             values._mutedCount += status._bMuted ? 1u : 0u;
             values._soloCount += status._bSolo ? 1u : 0u;
-            if ( status._name == hashed_string( gv_editorWatchBus.get().c_str() ) )
+            if ( status._name == watchedBus )
                 values._watchedBusVolume = status._userVolume;
         }
         return true;

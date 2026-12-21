@@ -53,6 +53,7 @@ namespace sw::editor
         , _placedLayoutSerial{ 0 }
         , _drawnGraphNodeCount{ 0 }
         , _selectedEvent{}
+        , _listBufferCell{}
     {
         _selectedEvent.select( 0 ); // 기록이 오기 전에도 첫 기록이다
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ) } );
@@ -364,18 +365,17 @@ namespace sw::editor
         {
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
             {
-                vector<string>    listCell;
                 EditorVirtualList virtualList( static_cast<int32>( rowCount ) );
                 while ( virtualList.step() )
                 {
                     for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                     {
-                        if ( layout.formatRow( state._bufferContent._byte, static_cast<uint32>( row ), listCell ) == false )
+                        if ( layout.formatRow( state._bufferContent._byte, static_cast<uint32>( row ), _listBufferCell ) == false )
                             continue;
                         ImGui::TableNextRow();
                         ImGui::TableNextColumn();
                         ImGui::TextDisabled( "%d", row );
-                        for ( const string& cell : listCell )
+                        for ( const string& cell : _listBufferCell )
                         {
                             ImGui::TableNextColumn();
                             EditorChrome::alignNextRight( ImGui::CalcTextSize( cell.c_str() ).x );

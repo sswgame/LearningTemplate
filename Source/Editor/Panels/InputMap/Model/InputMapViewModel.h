@@ -274,7 +274,7 @@ namespace sw::editor
         /** @brief 키 잡기 중 0 번 패드에서 새로 눌린 버튼이 있으면 그것으로 끝냅니다. 패널이 키 잡기 창을 그리는 동안 프레임마다 부릅니다. */
         void pollGamepadCapture();
 
-        /** @brief 바인딩 충돌을 다시 모읍니다. Mappings 탭이 그리기 전에 부릅니다. */
+        /** @brief 바인딩 충돌을 모읍니다(맵의 바인딩 번호가 바뀐 때만 다시). Mappings 탭이 그리기 전에 부릅니다. */
         void                            refreshConflicts();
         const vector<InputMapConflict>& getConflicts() const { return _listConflict; }
 
@@ -359,10 +359,12 @@ namespace sw::editor
         InputMapPlotSamples                  _plot;
         uint32                               _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                               _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
+        uint32                               _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
         Key                                  _pendingCaptureModifier;  ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
         uint8                                _bCapturingKey      : 1;
         uint8                                _bCaptureNewBinding : 1; ///< 키 잡기가 있는 바인딩을 바꾸지 않고 새 바인딩을 더한다
         uint8                                _bPlotPaused        : 1;
-        [[maybe_unused]] uint8               _reserved           : 5;
+        uint8                                _bConflictsFresh    : 1; ///< `_listConflict` 가 `_conflictRevision` 의 맵에서 모은 것이다(맵을 바꿔 끼우면 꺼진다)
+        [[maybe_unused]] uint8               _reserved           : 4;
     };
 } // namespace sw::editor

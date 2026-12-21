@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/fixed_string.h"
@@ -20,6 +21,8 @@ struct ImDrawList;
 
 namespace sw::editor
 {
+    class IEditorAssetTypeActions;
+
     /** @brief 이번 프레임에 그린 폴더 타일 · 줄 하나의 화면 사각형입니다 — OS 에서 놓은 파일이 그 위에 떨어지면 그 폴더로 임포트한다. */
     struct ContentBrowserFolderDropRect
     {
@@ -218,11 +221,15 @@ namespace sw::editor
         /** @brief 애셋 항목의 썸네일이나 아이콘을 그립니다. */
         void drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,
                                  const AssetEntry& entry );
+        /** @brief 항목의 이미지 미리보기 경로입니다. 종류 동작이 지은 값을 캐시에서 돌려주고(없는 종류 · 미리보기 없음은 빈 문자열), 캐시는 종류 등록이 바뀌면 비웁니다. */
+        const string& acquirePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry );
 
         /** @brief 폴더 카드 아이콘을 그립니다. */
         void drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
         /** @brief 잠긴 파일이나 읽기 전용 파일이면 타일 오른쪽 위에 자물쇠를 그리고, 툴팁에 이유를 보여 줍니다. */
         static void drawSourceControlBadge( ImDrawList* pDrawList, const float2& topRight, const AssetEntry& entry );
+        /** @brief 직전 항목 위에 포인터가 머물면 버전 관리 표지의 이유를 툴팁으로 보입니다. 표지가 없으면 글이 비어 아무것도 뜨지 않는다. */
+        static void drawSourceControlTooltip( const AssetEntry& entry );
 
     private:
         ContentBrowserViewModel _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
@@ -231,11 +238,14 @@ namespace sw::editor
          * @details 멤버로 두면 용량이 남아 첫 프레임 이후로는 할당이 없다. 포인터이므로 엔트리(`string` 네 개)를 복사하지도 않는다.
          * @warning 모델의 목록이 바뀌면 이 포인터들은 무효가 된다. 그래서 프레임마다 다시 채운다.
          */
-        vector<const AssetEntry*>               _listVisibleEntry;
-        EditorThumbnailCache                    _thumbnailCache;
+        vector<const AssetEntry*> _listVisibleEntry;
+        EditorThumbnailCache      _thumbnailCache;
+        /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대가 바뀌면 비운다. */
+        unordered_map<string, string>           _mapPreviewPath;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         string                                  _renameBuffer; ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
         float32                                 _tileSize;
+        uint32                                  _previewPathGeneration;  /**< `_mapPreviewPath` 를 채운 종류 등록의 세대 */
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         uint32                                  _visibleSubAssetCount;   /**< 지난 그리기에서 보인 하위 에셋 수. 감시 값이 읽는다 */
