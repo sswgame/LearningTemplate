@@ -84,6 +84,12 @@ namespace sw
         static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
         static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
     };
+
+    /** @brief 걸린 버퍼(PBO · 간접 인자 · 정점 · 인덱스) 안의 바이트 오프셋을 GL 이 포인터 자리에 받는 인자로 바꿉니다. */
+    inline void* toGlBufferOffset( uint64 offsetBytes )
+    {
+        return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) );
+    }
 } // namespace sw
 
 namespace sw

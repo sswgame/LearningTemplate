@@ -3,6 +3,7 @@
  * @brief 산 bindless 번호의 디스크립터를 다시 쓸 때, 프레임 링 슬롯마다의 디스크립터 사본에 그 슬롯의 차례에 한 번씩 쓰도록 예약합니다(감사 R-6).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
@@ -27,13 +28,7 @@ namespace sw
         {
             for ( vector<RHIDescriptorIndex>& listPending : _arrPending )
             {
-                bool bKnown{ false };
-                for ( const RHIDescriptorIndex pending : listPending )
-                {
-                    bKnown = bKnown || pending == index;
-                }
-                if ( bKnown == false )
-                    listPending.push_back( index );
+                (void)VectorUtil::addUnique( listPending, index );
             }
         }
 

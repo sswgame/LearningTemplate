@@ -54,25 +54,15 @@ namespace sw
         // 2) 이번 프레임에 그린 창 — endFrame 이 신호 · 표시한 뒤 비운다
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 이 창을 그린다고 적습니다. 처음 적었으면 true 입니다(이미 적혔으면 false). */
-        bool markUsedThisFrame( TSwapChain& swapChain )
-        {
-            if ( isUsedThisFrame( swapChain ) )
-                return false;
-            _listFrame.push_back( &swapChain );
-            return true;
-        }
-        bool                       isUsedThisFrame( const TSwapChain& swapChain ) const { return std::find( _listFrame.begin(), _listFrame.end(), &swapChain ) != _listFrame.end(); }
+        bool                       markUsedThisFrame( TSwapChain& swapChain ) { return VectorUtil::addUnique( _listFrame, &swapChain ); }
+        bool                       isUsedThisFrame( const TSwapChain& swapChain ) const { return VectorUtil::contains( _listFrame, &swapChain ); }
         const vector<TSwapChain*>& getFrameList() const { return _listFrame; }
         void                       clearFrame() { _listFrame.clear(); }
 
         // ------------------------------------------------------------------------------
         // 3) 다음 프레임에 다시 만들 창 — 프레임 중간에 GPU 를 비우지 않는다
         // ------------------------------------------------------------------------------
-        void markRebuild( TSwapChain& swapChain )
-        {
-            if ( std::find( _listRebuild.begin(), _listRebuild.end(), &swapChain ) == _listRebuild.end() )
-                _listRebuild.push_back( &swapChain );
-        }
+        void                       markRebuild( TSwapChain& swapChain ) { (void)VectorUtil::addUnique( _listRebuild, &swapChain ); }
         const vector<TSwapChain*>& getRebuildList() const { return _listRebuild; }
         void                       clearRebuild() { _listRebuild.clear(); }
 

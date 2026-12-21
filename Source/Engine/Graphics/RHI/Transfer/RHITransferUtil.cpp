@@ -6,9 +6,6 @@
 
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
-#include <chrono>
-#include <thread>
-
 namespace sw
 {
     namespace

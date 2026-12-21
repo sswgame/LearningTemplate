@@ -198,16 +198,8 @@ namespace sw
         template <typename RetireFn>
         void retireAll( RetireFn&& retire )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            uint64            doneSerial{ 0 };
-            while ( _listEntry.empty() == false )
-            {
-                doneSerial = _listEntry.front()._serial;
-                retire( _listEntry.front()._probe );
-                _listEntry.pop_front();
-            }
-            if ( doneSerial != 0 )
-                _serials.advanceWatermark( doneSerial );
+            (void)retireDone( []( Probe& )
+            { return true; }, std::forward<RetireFn>( retire ) );
         }
 
         /** @brief 아직 끝나지 않은 제출 수입니다. */
