@@ -10,7 +10,6 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
-#include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -54,36 +53,6 @@ namespace sw
             detail.appendFormat( pFormat, args... );
             return unexpected( Error{ ErrorKind::InvalidArgument, pMessage, detail.view() } );
         }
-
-        /**
-         * @brief 월드 좌표 표면(지형)을 프레임 로컬 평면으로 묻는 어댑터입니다. 로컬 (u, v) 를 월드로 옮겨 묻고 높이 · 법선을 프레임 로컬로 되돌린다.
-         * @details 소품 영역이 씬 컴포넌트 기준이면 지형은 월드라 그대로 물으면 엉뚱한 자리를 읽고 높이가 프레임 y 만큼 어긋난다.
-         */
-        class FramedPlacementSurface final : public IPlacementSurface
-        {
-        public:
-            FramedPlacementSurface( const IPlacementSurface& worldSurface, const float4x4& frameToWorld )
-                : _worldSurface{ worldSurface }
-                , _frameToWorld{ frameToWorld }
-                , _worldToFrame{ frameToWorld.inverse() }
-            {
-            }
-
-            [[nodiscard]] bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override
-            {
-                const float3 world = float3::transform( float3::fromHorizontal( planePosition ), _frameToWorld );
-                if ( _worldSurface.sampleSurface( float2{ world._x, world._z }, outSample ) == false )
-                    return false;
-                outSample._height = float3::transform( float3{ world._x, outSample._height, world._z }, _worldToFrame )._y;
-                outSample._normal = float3::transformVector( outSample._normal, _worldToFrame ).normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
-                return true;
-            }
-
-        private:
-            const IPlacementSurface& _worldSurface;
-            float4x4                 _frameToWorld;
-            float4x4                 _worldToFrame;
-        };
     } // namespace
 } // namespace sw
 
@@ -117,11 +86,6 @@ namespace sw
     {
         outListPlacement.clear();
         const PropScatterSettings& settings = params._settings;
-        if ( settings._mode == PropScatterMode::Rules )
-        {
-            computeRulePlacements( params, nullptr, outListPlacement );
-            return;
-        }
         if ( settings._spacing <= 0.0f || params._listModel.empty() )
             return;
         GameRandom    random{ settings._seed };
@@ -173,37 +137,6 @@ namespace sw
             const float32 rightX = regionMax._x - random.nextFloat() * settings._inwardJitter;
             const float32 rightZ = z + random.nextFloat() * settings._alongJitter;
             plant( params, float3{ rightX, regionMin._y, rightZ }, random, outListPlacement );
-        }
-    }
-
-    void PropScatterPlacement::computeRulePlacements( const PropScatterParams& params, const IPlacementSurface* pSurface, vector<PropScatterPlacement>& outListPlacement )
-    {
-        outListPlacement.clear();
-        if ( params._listModel.empty() )
-            return;
-        vector<float32> listWeight;
-        listWeight.reserve( params._listModel.size() );
-        for ( const PropScatterModel& model : params._listModel )
-        {
-            listWeight.push_back( model._weight );
-        }
-        const PropScatterSettings& settings = params._settings;
-        AABB2D                     region;
-        region._min = float2{ settings._regionMin._x, settings._regionMin._z };
-        region._max = float2{ settings._regionMax._x, settings._regionMax._z };
-        // 표면이 없으면 영역 y 의 평면이다 — 마스크 모양 · 높이 필터가 놓을 높이를 그대로 본다.
-        const FlatPlacementSurface flat( settings._regionMin._y );
-        vector<PlacementInstance>  listInstance;
-        PlacementScatter::scatter( settings._rule, region, pSurface != nullptr ? pSurface : &flat, params._listMaskShape, listWeight, listInstance );
-        outListPlacement.reserve( listInstance.size() );
-        for ( const PlacementInstance& instance : listInstance )
-        {
-            PropScatterPlacement placement;
-            placement._position   = float3{ instance._planePosition._x, instance._height, instance._planePosition._y };
-            placement._scale      = instance._scale;
-            placement._yaw        = instance._yaw;
-            placement._modelIndex = instance._entryIndex;
-            outListPlacement.push_back( placement );
         }
     }
 
@@ -282,20 +215,7 @@ namespace sw
         const PropScatterParams      params = makeParams();
         // 이 오브젝트에 씬 컴포넌트가 있으면 영역은 그 기준이다 — 하위 레벨로 얹은 씬의 장식이 얹은 자리에 선다. 없으면 월드 좌표다.
         SceneComponent* const pFrame = pOwner->getPrimarySceneComponent();
-        // 규칙 모드는 영역 가운데 아래의 지형을 표면으로 읽는다(없으면 영역 y 의 평면). 지형은 월드라 프레임 영역이면 가운데를 월드로 옮겨 찾고 프레임 평면으로 묻는다.
-        const float4x4          frameToWorld = pFrame != nullptr ? pFrame->getWorldMatrix() : float4x4::Identity;
-        const float3            worldCenter  = float3::transform( ( params._settings._regionMin + params._settings._regionMax ) * 0.5f, frameToWorld );
-        const TerrainComponent* pTerrain     = params._settings._mode == PropScatterMode::Rules ? TerrainComponent::findTerrainAt( *pManager, worldCenter._x, worldCenter._z ) : nullptr;
-        if ( pTerrain != nullptr )
-        {
-            const TerrainPlacementSurface terrain( pTerrain->getHeightfield() );
-            const FramedPlacementSurface  framed( terrain, frameToWorld );
-            PropScatterPlacement::computeRulePlacements( params, pFrame != nullptr ? static_cast<const IPlacementSurface*>( &framed ) : &terrain, listPlacement );
-        }
-        else
-        {
-            PropScatterPlacement::computePlacements( params, listPlacement ); // 지형 없는 규칙 모드는 영역 y 의 평면으로 돈다
-        }
+        PropScatterPlacement::computePlacements( params, listPlacement );
         _listSpawned.reserve( listPlacement.size() );
         const hashed_string propName( _propName.c_str() );
         for ( const PropScatterPlacement& placement : listPlacement )
