@@ -16,21 +16,19 @@ namespace sw
                 return fieldName.size() == prefix.size() + key.size() + kBindlessIndexFieldSuffix.size() && fieldName.substr( 0, prefix.size() ) == prefix &&
                        fieldName.substr( prefix.size(), key.size() ) == key && fieldName.substr( prefix.size() + key.size() ) == kBindlessIndexFieldSuffix;
             };
-            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+            EngineTextureRole role{};
+            if ( tryFindEnumIf( [&isFieldOf]( EngineTextureRole candidate )
+            { return isFieldOf( kBindlessIndexFieldPrefix, string_view( getEnumName( candidate ) ) ); }, role ) )
             {
-                if ( isFieldOf( kBindlessIndexFieldPrefix, string_view( getEnumName( role ) ) ) )
-                {
-                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ) };
-                    return true;
-                }
+                outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ) };
+                return true;
             }
-            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+            EngineStructuredBuffer buffer{};
+            if ( tryFindEnumIf( [&isFieldOf]( EngineStructuredBuffer candidate )
+            { return isFieldOf( string_view{}, string_view( kEngineStructuredBufferNames[candidate] ) ); }, buffer ) )
             {
-                if ( isFieldOf( string_view{}, string_view( kEngineStructuredBufferNames[buffer] ) ) )
-                {
-                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) };
-                    return true;
-                }
+                outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) };
+                return true;
             }
             return false;
         }
