@@ -161,13 +161,8 @@ namespace sw
                 const Target target = findTarget( entry, pObject, nullptr ); // 컴포넌트 명령은 오브젝트를 꼭 받았다
                 if ( target._problem.empty() == false )
                     return DevCommandFailure::make( target._problem );
-                // 오브젝트 이름을 뗄 때만 뒤쪽 사본을 만든다(서브시스템 · 정적 명령은 인자 목록을 그대로 넘긴다).
-                vector<string> listTail;
-                if ( first > 0 )
-                    listTail.assign( listArgument.begin() + static_cast<ptrdiff_t>( first ), listArgument.end() );
-                const vector<string>&   listCallArgument = first > 0 ? listTail : listArgument;
                 ReflectedValue          returned;
-                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listCallArgument, &returned );
+                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &returned, first );
                 if ( result != ReflectCallResult::Ok )
                     return DevCommandFailure::make( makeProblem( "%#: %#", entry._name, getEnumName( result ) ) );
                 return DevCommandReply::fromReflectedReturn( entry._name, returned );

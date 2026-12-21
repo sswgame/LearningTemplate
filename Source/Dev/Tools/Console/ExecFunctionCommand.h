@@ -21,9 +21,9 @@ namespace sw
     struct SW_DEV_TOOLS_API ExecFunctionCommand
     {
         /**
-         * @brief @p object 의 컴포넌트에서 `Exec` 메서드 @p functionName 을 찾아 인자 글로 부릅니다. 여러 컴포넌트에 있으면 목록의 첫 컴포넌트다.
+         * @brief @p object 의 컴포넌트에서 `Exec` 메서드 @p functionName 을 찾아 인자 글로 부릅니다(@p listArgument 앞 @p firstArgument 개는 건너뛴다). 여러 컴포넌트에 있으면 목록의 첫 컴포넌트다.
          * @return 부른 메서드와 반환값 글. 그런 메서드가 없거나 인자가 틀리거나 메서드가 bool false 를 돌려주면 까닭을 담은 실패다.
          */
-        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> run( GameObject& object, string_view functionName, const vector<string>& listArgument );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> run( GameObject& object, string_view functionName, const vector<string>& listArgument, size_t firstArgument = 0 );
     };
 } // namespace sw

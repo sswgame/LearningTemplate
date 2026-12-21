@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/Automation/AutomationScratch.h"
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
+#include "Dev/Engine/Automation/IAutomationStepContext.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Input/RawInputEvent.h"
@@ -118,7 +119,7 @@ namespace sw
         {
             return step.readProperties<TParams>().transform( []( const TParams& ) {} );
         }
-        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). */
+        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). 프레임마다 도는 대기 함수는 `readHeldProperties` 를 쓴다. */
         template <typename TParams>
         [[nodiscard]] TParams readValidatedProperties() const
         {
@@ -132,6 +133,30 @@ namespace sw
         /** @brief 꼭 있어야 하는 속성입니다. 없으면 그 이름이 대상인 `NotFound` 오류입니다(값은 nullptr 이 아니다). */
         [[nodiscard]] expected<const string*> requireAttribute( string_view name ) const;
     };
+
+    /** @brief `readHeldProperties` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
+    template <typename TParams>
+    struct AutomationHeldProperties final : IAutomationStepState
+    {
+        TParams _params{};
+    };
+
+    /**
+     * @brief 프레임마다 도는 대기 함수(`AutomationStepHoldFunction`)가 읽는 검사 지난 속성입니다. 붙잡는 동안 한 번만 풀고 단계 상태로 지닌다(`readValidatedProperties` 는 부를 때마다 푼다).
+     * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 단계가 놓이면(`holdUntilReady` 가 Run) 무효다.
+     */
+    template <typename TParams>
+    [[nodiscard]] const TParams& readHeldProperties( IAutomationStepContext& context, const AutomationStep& step )
+    {
+        IAutomationStepState* pState = context.findHeldStepState( step );
+        if ( pState == nullptr )
+        {
+            unique_ptr<AutomationHeldProperties<TParams>> pHeld = make_unique<AutomationHeldProperties<TParams>>();
+            pHeld->_params                                      = step.readValidatedProperties<TParams>();
+            pState                                              = &context.setHeldStepState( step, std::move( pHeld ) );
+        }
+        return static_cast<AutomationHeldProperties<TParams>*>( pState )->_params;
+    }
 } // namespace sw
 
 namespace sw
