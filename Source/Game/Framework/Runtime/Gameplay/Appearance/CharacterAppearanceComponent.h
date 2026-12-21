@@ -305,18 +305,19 @@ namespace sw
         /** @brief 스폰한 부품 하나입니다. */
         struct SpawnedPart
         {
-            GameObjectHandle _object{};
-            hashed_string    _owner{};
-            hashed_string    _partName{};
-            hashed_string    _asset{};
-            hashed_string    _material{}; ///< 부품이 입은 머티리얼(비면 메시 · 프리팹의 것). 바뀌면 다른 부품이다
-            uint32           _partIndex{ 0 };
-            uint32           _holderUnit{ AppearanceSocketRig::kNoUnit }; ///< 붙은 유닛(몸이면 0). 몸이면 포즈마다 위치를 고친다
-            uint8            _bSocketPart{ SW_TRUE };                     ///< 소켓에 붙는 부품인지 여부(아니면 몸을 따르는 스킨드 부품)
-            uint8            _bPooled{ SW_FALSE };                        ///< 프리팹에서 스폰한 소켓 부품이라 거둘 때 부품 풀에 쉰다(단단한 조각 · 스프라이트는 아니다)
-            uint8            _bBaked{ SW_FALSE };                         ///< 베이크한 메시(체형 · 피팅)를 그린다 — 다시 조립하는 동안 숨기지 않는다
-            uint8            _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_listSection` 은 병합한 메시를 건 뒤에 생긴다
-            uint8            _bShown{ SW_TRUE };                          ///< 지난 `applyVisibility` 가 보이게 했다 — 숨겼다 다시 보이면 리그 시뮬레이션을 다시 시작한다
+            GameObjectHandle            _object{};
+            hashed_string               _owner{};
+            hashed_string               _partName{};
+            hashed_string               _asset{};
+            hashed_string               _material{}; ///< 부품이 입은 머티리얼(비면 메시 · 프리팹의 것). 바뀌면 다른 부품이다
+            uint32                      _partIndex{ 0 };
+            uint32                      _holderUnit{ AppearanceSocketRig::kNoUnit }; ///< 붙은 유닛(몸이면 0). 몸이면 포즈마다 위치를 고친다
+            ResolvedAppearancePlacement _placement{};                                ///< 이번 해석의 소켓 · 오프셋(`attachSocketParts` 가 푼다) — 포즈마다 도는 `refreshSocketTransforms` 가 다시 풀지 않는다
+            uint8                       _bSocketPart{ SW_TRUE };                     ///< 소켓에 붙는 부품인지 여부(아니면 몸을 따르는 스킨드 부품)
+            uint8                       _bPooled{ SW_FALSE };                        ///< 프리팹에서 스폰한 소켓 부품이라 거둘 때 부품 풀에 쉰다(단단한 조각 · 스프라이트는 아니다)
+            uint8                       _bBaked{ SW_FALSE };                         ///< 베이크한 메시(체형 · 피팅)를 그린다 — 다시 조립하는 동안 숨기지 않는다
+            uint8                       _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_listSection` 은 병합한 메시를 건 뒤에 생긴다
+            uint8                       _bShown{ SW_TRUE };                          ///< 지난 `applyVisibility` 가 보이게 했다 — 숨겼다 다시 보이면 리그 시뮬레이션을 다시 시작한다
             /**
              * @brief 부품의 구간 컴포넌트입니다. 합친 부품은 조각마다 하나(몸 오브젝트에 붙는다 — `<Section>` 이 없으면 하나), 합치지 않은 스킨드 부품은 둘째 `<Section>` 부터 하나씩
              *        (부품 오브젝트에 붙는다 — 구간 머티리얼만 바뀌면 다시 만들지 않고 이것을 고친다).

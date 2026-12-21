@@ -136,12 +136,24 @@ namespace sw
 
     bool AppearanceSocketRig::computePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
-        const SocketID socketID = _table.findFirstActiveSocket( vector_reference<const hashed_string>( placement._listSocket ) );
-        float4x4       socketInUnit;
-        if ( tryComputeSocketTransform( socketID, bodyBones, socketInUnit, outUnitIndex ) == false )
+        return tryComputeResolvedPlacement( resolvePlacement( placement ), bodyBones, outInUnit, outUnitIndex );
+    }
+
+    ResolvedAppearancePlacement AppearanceSocketRig::resolvePlacement( const AppearancePlacement& placement ) const
+    {
+        ResolvedAppearancePlacement resolved;
+        resolved._socket = _table.findFirstActiveSocket( vector_reference<const hashed_string>( placement._listSocket ) );
+        resolved._offset = makePlacementTransform( placement );
+        return resolved;
+    }
+
+    bool AppearanceSocketRig::tryComputeResolvedPlacement( const ResolvedAppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
+    {
+        float4x4 socketInUnit;
+        if ( tryComputeSocketTransform( placement._socket, bodyBones, socketInUnit, outUnitIndex ) == false )
             return false;
         // 행벡터 규약이므로 배치 오프셋이 소켓 공간에서 먼저 적용된다.
-        outInUnit = makePlacementTransform( placement ) * socketInUnit;
+        outInUnit = placement._offset * socketInUnit;
         return true;
     }
 

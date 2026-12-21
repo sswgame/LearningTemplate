@@ -74,6 +74,17 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct ResolvedAppearancePlacement
+     * @brief 배치(`AppearancePlacement`)를 한 해석에서 고른 소켓과 오프셋 행렬로 풀어 둔 값입니다. 둘 다 소켓 테이블을 다시 짓기 전에는 변하지 않아, 포즈마다 도는 갱신이
+     *        소켓 후보 이름을 다시 찾고 오프셋의 삼각함수 · TRS 를 다시 만들지 않게 한다.
+     */
+    struct ResolvedAppearancePlacement
+    {
+        SocketID _socket{ kInvalidSocketID }; ///< 켜진 첫 소켓(없으면 무효)
+        float4x4 _offset{ float4x4::Identity };
+    };
+
+    /**
      * @class AppearanceSocketRig
      * @brief 해석된 외형 하나의 소켓 테이블과 유닛 본 배열입니다. `rebuild` 가 테이블을 다시 만들고, `computePlacement` 가 부품의 위치를 계산합니다.
      */
@@ -102,6 +113,10 @@ namespace sw
          * @return 켜진 후보가 없으면 false 입니다.
          */
         bool computePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
+        /** @brief 배치의 소켓 후보 · 오프셋을 이번 테이블 기준으로 풉니다. 테이블을 다시 짓(`rebuild`)기 전까지 `tryComputeResolvedPlacement` 에 쓴다. */
+        [[nodiscard]] ResolvedAppearancePlacement resolvePlacement( const AppearancePlacement& placement ) const;
+        /** @brief `computePlacement( AppearancePlacement )` 와 같은 결과를 푼 배치로 냅니다(소켓 이름 찾기 · 오프셋 행렬 만들기 없음). */
+        [[nodiscard]] bool tryComputeResolvedPlacement( const ResolvedAppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const;
         /**
          * @brief 이름(접두어 포함)의 소켓을 그 소켓이 속한 유닛 공간의 변환으로 계산합니다. 월드는 부르는 쪽이 그 유닛 하나의 월드 행렬을 곱해 낸다.
          * @details 유닛 전체의 월드 목록을 받지 않는다. 쓰는 것은 소켓의 유닛 하나뿐이고, 애니메이션 알림 틱에서도 불려 목록을 지으면 부를 때마다 할당한다.
