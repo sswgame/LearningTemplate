@@ -65,7 +65,12 @@ namespace sw
                 return &*element;
         }
 
-        /** @brief `project` 가 앞의 원소와 같은 값을 내는 첫 원소입니다(제곱 시간). `findDuplicate` · `findDuplicateBy` 의 공용 루프. */
+        /**
+         * @brief `project` 가 앞의 원소와 같은 값을 내는 첫 원소입니다(제곱 시간). `findDuplicate` · `findDuplicateBy` 의 공용 루프.
+         * @details shortcut: 키에 `operator<` · hash 를 요구하지 않으려 제곱 시간이다. 호출처(`findDuplicate` · `findDuplicateBy` · `hasLaterDuplicateBy`)는 모두 로드 ·
+         *          `validateRead` · 상태 읽기 · 설정 setter · 에디터 원문이 바뀔 때뿐이고 N 은 저장한 정의 · 상태 목록 길이(수십 ~ 수백, 가장 큰 쪽이 카탈로그 한 그룹의 행 수)다.
+         *          틱 · 프레임 경로에서 부르거나 N 이 수천을 넘으면 `unordered_set` 이나 `sortUnique` 로 올린다.
+         */
         template <typename TVector, typename TProject>
         [[nodiscard]] static const typename TVector::value_type* findDuplicateProjected( const TVector& list, TProject project )
         {

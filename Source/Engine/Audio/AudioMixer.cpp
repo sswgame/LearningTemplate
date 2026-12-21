@@ -81,8 +81,8 @@ namespace sw
             {
                 Send send;
                 send._targetIndex = desc.findBusIndex( sendDesc._bus ).value(); // 위 validate 가 모르는 센드 대상을 거른다
-                send._levelDb     = sendDesc._levelDb;
-                send._gain        = AudioMath::dbToLinear( sendDesc._levelDb );
+                send._targetGain  = AudioMath::dbToLinear( sendDesc._levelDb );
+                send._gain        = send._targetGain;
                 send._bPreFader   = sendDesc._bPreFader;
                 bus._listSend.push_back( send );
             }
@@ -143,7 +143,7 @@ namespace sw
         {
             if ( send._targetIndex == targetBusIndex )
             {
-                send._levelDb = levelDb;
+                send._targetGain = AudioMath::dbToLinear( levelDb );
                 return true;
             }
         }
@@ -259,9 +259,8 @@ namespace sw
             {
                 if ( send._bPreFader == false )
                     continue;
-                const float32 targetGain = AudioMath::dbToLinear( send._levelDb );
-                accumulateBus( busIndex, input, send._targetIndex, send._gain, targetGain );
-                send._gain = targetGain;
+                accumulateBus( busIndex, input, send._targetIndex, send._gain, send._targetGain );
+                send._gain = send._targetGain;
             }
 
             // 페이더: 지난 블록의 게인에서 이번 목표까지 샘플마다 램프한다(지퍼 잡음 없음).
@@ -288,9 +287,8 @@ namespace sw
             {
                 if ( send._bPreFader )
                     continue;
-                const float32 sendTarget = AudioMath::dbToLinear( send._levelDb );
-                accumulateBus( busIndex, input, send._targetIndex, send._gain, sendTarget );
-                send._gain = sendTarget;
+                accumulateBus( busIndex, input, send._targetIndex, send._gain, send._targetGain );
+                send._gain = send._targetGain;
             }
 
             if ( bus._parentIndex.has_value() )
