@@ -304,11 +304,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved       : 6;
 
     private:
-        /** @brief 시각 계약을 `readHourOfDay` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct HourOfDayPort final : IHourOfDaySource
-        {
-            [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override;
-        };
-        HourOfDayPort _hourOfDayPort;
+        HourOfDayPort<FarmGameModeComponent> _hourOfDayPort;
     };
 } // namespace sw

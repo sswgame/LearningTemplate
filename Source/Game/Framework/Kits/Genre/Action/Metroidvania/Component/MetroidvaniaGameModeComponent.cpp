@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -125,12 +126,8 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::populateTerrain()
     {
-        string text;
-        for ( const string& row : _listTerrainRow )
-        {
-            text += row;
-            text += '\n';
-        }
+        string text = StringUtil::join( _listTerrainRow, "\n" );
+        text += '\n'; // 줄마다 줄바꿈으로 끝난다
         if ( _listTerrainRow.empty() || _terrain.loadFromDetachedText( text, MetroidvaniaGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f } ) == false )
         {
             SW_LOG_ERROR_ID( "Metroidvania.TerrainUnreadable", "Metroidvania game mode: the scene has no readable terrain rows - the game does not open" );
@@ -214,19 +211,8 @@ namespace sw
             return false;
         const MetroidvaniaPlayerCommand queued = _command;
         _command                               = command;
-        _command._bJumpPressed                 = static_cast<uint8>( command._bJumpPressed | queued._bJumpPressed );
-        _command._bDashPressed                 = static_cast<uint8>( command._bDashPressed | queued._bDashPressed );
-        _command._bAttackPressed               = static_cast<uint8>( command._bAttackPressed | queued._bAttackPressed );
-        _command._bParryPressed                = static_cast<uint8>( command._bParryPressed | queued._bParryPressed );
-        _command._bUsePressed                  = static_cast<uint8>( command._bUsePressed | queued._bUsePressed );
-        _command._bFlaskPressed                = static_cast<uint8>( command._bFlaskPressed | queued._bFlaskPressed );
-        _command._bCharmPressed                = static_cast<uint8>( command._bCharmPressed | queued._bCharmPressed );
+        _command.mergeQueuedPresses( queued );
         return true;
-    }
-
-    bool MetroidvaniaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MetroidvaniaGameModeComponent>( *this, offsetof( MetroidvaniaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MetroidvaniaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

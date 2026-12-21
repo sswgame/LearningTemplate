@@ -29,4 +29,17 @@ namespace sw
         /** @brief 지금까지 번 결과 값을 @p outListValue 뒤에 더합니다(비우지 않는다). */
         virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const = 0;
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `collectMinigameResult` 로 결과 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IMinigameResultSource, _port )` 와
+     *        `MinigameResultPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct MinigameResultPort final : IMinigameResultSource
+    {
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override
+        {
+            getPortOwner<TOwner, IMinigameResultSource>( *this ).collectMinigameResult( outListValue );
+        }
+    };
 } // namespace sw

@@ -144,6 +144,8 @@ namespace sw
         /** @brief 기반 몸에 적용할 설정을 만듭니다. 활공이면 낙하 속도 상한과 중력을 줄인 설정입니다. */
         PlatformerSettings makeMotorSettings( bool bGlide ) const;
         void               setGlide( bool bGlide );
+        /** @brief 활공 중이면 접습니다(다른 모드로 들어가기 전에 부른다). */
+        void               leaveGlide();
         [[nodiscard]] bool tryAttachGrapple( const ActionTerrainGrid& terrain );
         [[nodiscard]] bool tryEnterDrill( const ActionTerrainGrid& terrain, const ActionBodyInput& input );
         void               updateGrapple( const PlatformTileMap& map, const ActionBodyInput& input, float32 deltaTime );

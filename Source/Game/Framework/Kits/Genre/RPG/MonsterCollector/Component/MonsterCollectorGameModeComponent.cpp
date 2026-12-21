@@ -122,11 +122,6 @@ namespace sw
         return float2::getDistanceSquared( _playerPosition, _restPosition ) <= _useRadius * _useRadius;
     }
 
-    bool MonsterCollectorGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MonsterCollectorGameModeComponent>( *this, offsetof( MonsterCollectorGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool MonsterCollectorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );

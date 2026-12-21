@@ -22,15 +22,12 @@ namespace sw
         REFLECT_BODY();
         REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
 
-        /** @brief 피해를 받으면 `R` 을 적는 포트입니다. */
-        struct HitReceiverPort final : IHitReceiver
-        {
-            void receiveHit( const HitInfo& /*hit*/ ) override { getPortOwner<HitReceiverTestComponent>( *this, offsetof( HitReceiverTestComponent, _hitReceiverPort ) )._order.push_back( 'R' ); }
-        };
+        string                                    _order;
+        Subscription                              _hitSubscription;
+        HitReceiverPort<HitReceiverTestComponent> _hitReceiverPort;
 
-        string          _order;
-        Subscription    _hitSubscription;
-        HitReceiverPort _hitReceiverPort;
+        /** @brief 피해를 받으면 `R` 을 적습니다(포트가 넘긴다). */
+        void receiveHit( const HitInfo& /*hit*/ ) { _order.push_back( 'R' ); }
 
         /** @brief 반응(맞음 사건)을 받으면 `E` 를 적습니다. */
         void handleHit( const HitInfo& /*hit*/ ) { _order.push_back( 'E' ); }

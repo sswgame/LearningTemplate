@@ -17,11 +17,8 @@ namespace sw
     void ArenaMeleeStrikeAbility::activateAbility( const AbilityEventData* pTriggerEvent )
     {
         (void)pTriggerEvent;
-        if ( commitAbility() == false )
-        {
-            cancelAbility();
+        if ( commitOrCancelAbility() == false )
             return;
-        }
 
         AbilitySystemComponent*       pAbilitySystem = getAbilitySystem();
         const ArenaGameModeComponent* pGameMode      = pAbilitySystem != nullptr ? ArenaGameModeComponent::findForUnit( *pAbilitySystem ) : nullptr;
@@ -66,11 +63,8 @@ namespace sw
     void ArenaProjectileAbility::activateAbility( const AbilityEventData* pTriggerEvent )
     {
         (void)pTriggerEvent;
-        if ( commitAbility() == false )
-        {
-            cancelAbility();
+        if ( commitOrCancelAbility() == false )
             return;
-        }
 
         AbilitySystemComponent*       pAbilitySystem = getAbilitySystem();
         const ArenaGameModeComponent* pGameMode      = pAbilitySystem != nullptr ? ArenaGameModeComponent::findForUnit( *pAbilitySystem ) : nullptr;
@@ -102,11 +96,8 @@ namespace sw
     void ArenaDashAbility::activateAbility( const AbilityEventData* pTriggerEvent )
     {
         (void)pTriggerEvent;
-        if ( commitAbility() == false )
-        {
-            cancelAbility();
+        if ( commitOrCancelAbility() == false )
             return;
-        }
 
         const hashed_string dashEffect = getNameParameter( "dashEffect" );
         if ( dashEffect.empty() == false )

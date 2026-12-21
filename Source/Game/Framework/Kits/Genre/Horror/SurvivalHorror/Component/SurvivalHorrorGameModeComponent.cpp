@@ -377,11 +377,6 @@ namespace sw
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }
 
-    bool SurvivalHorrorGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const SurvivalHorrorGameModeComponent>( *this, offsetof( SurvivalHorrorGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool SurvivalHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );

@@ -92,11 +92,6 @@ namespace sw
 
     GameModeComponent::~GameModeComponent() = default;
 
-    void GameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const GameModeComponent>( *this, offsetof( GameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void GameModeComponent::onBeginPlay()
     {
         Component::onBeginPlay();

@@ -58,7 +58,9 @@ namespace sw
         // ---- 읽기(클라이언트 모듈) ----
         const RTSSimulation& getWorld() const override { return _match.getWorld(); }
         const SkirmishMatch& getMatch() const { return _match; }
-        bool                 isLocalPlayerHuman() const override { return _match.isHumanPlayer( getLocalPlayer() ); }
+        /** @brief `IBehaviorTreeDebugSource` 포트의 몸통입니다 — 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 @p outList 에 더합니다. 행동 트리 창이 `findInterface` 로 찾는다. */
+        void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const;
+        bool isLocalPlayerHuman() const override { return _match.isHumanPlayer( getLocalPlayer() ); }
         /** @brief 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
         FUNCTION( Watch = "Skirmish.UnitCount", Tooltip = "Units and buildings of both players" )
         optional<uint32> findUnitCount() const;
@@ -110,21 +112,6 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 내놓는 포트입니다(`REFLECT_INTERFACE`). 행동 트리 창이 `findInterface` 로 찾는다. */
-        class CommanderDebugSource final : public IBehaviorTreeDebugSource
-        {
-        public:
-            explicit CommanderDebugSource( const SkirmishGameModeComponent& owner )
-                : _owner{ owner }
-            {
-            }
-            void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const override;
-
-        private:
-            const SkirmishGameModeComponent& _owner;
-        };
-
-    private:
         PROPERTY( Category = "Data", DisplayName = "Commander Tree", Tooltip = "Behavior tree (.bt.xml) of the computer opponent; its task names are the rts.* tasks of the RTS kit" )
         AssetRef<BehaviorTreeAsset> _commanderTreePath;
         PROPERTY( Category = "Map", DisplayName = "Map", Tooltip = "Ground, player starts and first units of the match; required" )
@@ -134,8 +121,8 @@ namespace sw
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
         GameSpeedRange _speedRange{};
 
-        BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
-        CommanderDebugSource             _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
+        BoundAssetRef<BehaviorTreeAsset>                       _pCommanderTree;
+        BehaviorTreeDebugSourcePort<SkirmishGameModeComponent> _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
         PROPERTY( CustomState )
         SkirmishMatch _match;
         PROPERTY( Transient )

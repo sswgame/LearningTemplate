@@ -26,21 +26,6 @@ namespace sw
             static constexpr uint32  kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
             static constexpr float32 kEvenChance   = 0.5f;
             static constexpr float32 kMinDirection = 1.0e-3f;
-
-            /** @brief 두 입력의 누름을 합칩니다(@p latest 의 이동 · 사격 · 부유는 그대로 이긴다). */
-            static MechInput mergePresses( const MechInput& queued, const MechInput& latest )
-            {
-                MechInput merged   = latest;
-                merged._bDash      = static_cast<uint8>( latest._bDash | queued._bDash );
-                merged._bJump      = static_cast<uint8>( latest._bJump | queued._bJump );
-                merged._bMelee     = static_cast<uint8>( latest._bMelee | queued._bMelee );
-                merged._bSpecial   = static_cast<uint8>( latest._bSpecial | queued._bSpecial );
-                merged._bTransform = static_cast<uint8>( latest._bTransform | queued._bTransform );
-                merged._bLockOn    = static_cast<uint8>( latest._bLockOn | queued._bLockOn );
-                if ( latest._skillSlot < 0 )
-                    merged._skillSlot = queued._skillSlot;
-                return merged;
-            }
         };
     } // namespace
 
@@ -138,7 +123,9 @@ namespace sw
     {
         if ( isAcceptingInput() == false )
             return false;
-        _command = MechArenaGameModeComponentInternal::mergePresses( _command, input );
+        const MechInput queued = _command;
+        _command               = input;
+        _command.mergeQueuedPresses( queued );
         return true;
     }
 
@@ -183,11 +170,6 @@ namespace sw
             return nullopt;
         const MechPilot* const pPilot = _world->findPilot( kPlayer );
         return pPilot != nullptr ? pPilot->_state : MechPilotState::Waiting;
-    }
-
-    bool MechArenaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MechArenaGameModeComponent>( *this, offsetof( MechArenaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MechArenaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

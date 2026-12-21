@@ -42,4 +42,14 @@ namespace sw
         /** @brief 지금 도는 실행기를 @p outList 에 더합니다(비우지 않는다). 실행기 포인터는 다음 틱까지만 유효하다. */
         virtual void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const = 0;
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `collectBehaviorTreeRunners` 로 실행기 목록 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IBehaviorTreeDebugSource, _port )` 와
+     *        `BehaviorTreeDebugSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct BehaviorTreeDebugSourcePort final : IBehaviorTreeDebugSource
+    {
+        void collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const override { getPortOwner<TOwner, IBehaviorTreeDebugSource>( *this ).collectBehaviorTreeRunners( outList ); }
+    };
 } // namespace sw

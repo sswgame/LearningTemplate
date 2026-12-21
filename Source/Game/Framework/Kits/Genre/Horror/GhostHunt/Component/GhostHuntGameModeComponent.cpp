@@ -326,11 +326,6 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, getCoins() );
     }
 
-    bool GhostHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const GhostHuntGameModeComponent>( *this, offsetof( GhostHuntGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool GhostHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );

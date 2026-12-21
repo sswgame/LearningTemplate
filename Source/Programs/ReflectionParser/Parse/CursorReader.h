@@ -65,7 +65,7 @@ namespace sw
          *          멈춰 팩토리가 생기지 않는다. 정규 타입(canonical)은 별칭을 벗긴 레코드 타입이다.
          */
         static CXCursor getBaseClassDeclaration( CXCursor baseSpecifier );
-        /** @brief @p record 의 기반 지정자마다 `getBaseClassDeclaration` 한 선언입니다(적힌 순서). 풀리지 않는 기반은 뺀다. */
+        /** @brief @p record 의 기반 지정자마다 `getBaseClassDeclaration` 한 선언입니다(적힌 순서). 풀리지 않는 기반은 뺀다. 자식이 없는 묵시적 템플릿 인스턴스는 템플릿 본체의 기반을 준다. */
         static vector<CXCursor> collectBaseDeclarations( CXCursor record );
 
         /**

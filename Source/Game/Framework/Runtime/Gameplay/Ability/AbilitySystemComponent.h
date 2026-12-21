@@ -164,6 +164,8 @@ namespace sw
          *          체력이 없는 주인은 건너뛴다. 틱 중이면 틱 직후에 건다(`applyGameplayEffectSpecToTarget`).
          */
         void receiveHit( const HitInfo& hit );
+        /** @brief 이동 제약을 태그(`State.MoveBlocked` · `State.JumpBlocked`)와 속성(`MoveSpeedScale`)에서 계산해 돌려줍니다(이동기가 `IMovementConstraintSource` 포트로 읽는다, `MovementConstraint::read`). */
+        [[nodiscard]] MovementConstraint readMovementConstraint() const;
 
         void onBeginPlay() override;
         void onEndPlay() override;
@@ -659,23 +661,8 @@ namespace sw
         uint8 _bShowDamageNumbers : 1;
 
     private:
-        /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct HealthSourcePort final : IHealthSource
-        {
-            HealthReading getHealthReading() const override;
-        };
-        HealthSourcePort _healthSourcePort;
-        /** @brief 맞음 피해를 주인의 `receiveHit` 으로 넘기는 포트입니다(`CharacterRayHit::deliverHit` 가 찾는다). */
-        struct HitReceiverPort final : IHitReceiver
-        {
-            void receiveHit( const HitInfo& hit ) override;
-        };
-        HitReceiverPort _hitReceiverPort;
-        /** @brief 이동 제약을 태그(`State.MoveBlocked` · `State.JumpBlocked`)와 속성(`MoveSpeedScale`)에서 계산해 이동기에 내는 포트입니다(`MovementConstraint::read` 가 찾는다). */
-        struct MovementConstraintPort final : IMovementConstraintSource
-        {
-            MovementConstraint readMovementConstraint() const override;
-        };
-        MovementConstraintPort _movementConstraintPort;
+        HealthSourcePort<AbilitySystemComponent>       _healthSourcePort;       ///< `REFLECT_INTERFACE` 포트
+        HitReceiverPort<AbilitySystemComponent>        _hitReceiverPort;        ///< `REFLECT_INTERFACE` 포트(`CharacterRayHit::deliverHit` 가 찾는다)
+        MovementConstraintPort<AbilitySystemComponent> _movementConstraintPort; ///< `REFLECT_INTERFACE` 포트
     };
 } // namespace sw

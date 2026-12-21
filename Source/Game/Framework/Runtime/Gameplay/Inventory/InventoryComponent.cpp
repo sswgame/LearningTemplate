@@ -90,17 +90,4 @@ namespace sw
             return;
         io.end();
     }
-
-    ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
-    {
-        // 열리기 전 가방은 없어서 자리가 없다.
-        optional<Inventory>& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        return addItemToBag( bag.findValue(), item, count );
-    }
-
-    ItemGrantResult InventoryComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
-    {
-        optional<Inventory>& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        return addStackToBag( bag.findValue(), stack );
-    }
 } // namespace sw
