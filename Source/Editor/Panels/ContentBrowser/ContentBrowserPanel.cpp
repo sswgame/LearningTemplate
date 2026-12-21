@@ -287,6 +287,11 @@ namespace sw::editor
     void ContentBrowserPanel::drawAssetContextMenu( const AssetEntry& entry )
     {
         // 항목은 `asset.*` 명령이다(이 파일의 등록 줄). 대상 id 는 에셋 id 의 에셋 페이로드 id 다(끌기와 같은 한 형식).
+        // 메뉴가 열리는 때는 마우스가 이 항목 위일 때(`EditorInputGUI::drawContextMenu` 의 `isOverSubject`)와 열린 메뉴를 그릴 때뿐이다.
+        // 그 밖에는 보이는 카드마다 프레임마다 선택 경로를 에셋 id 로 풀고 id 표를 찾지 않는다.
+        const bool bHovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup );
+        if ( bHovered == false && ImGui::IsPopupOpen( "AssetCtx" ) == false )
+            return;
         EditorContextMenuSubject subject{};
         subject._pPopupID  = "AssetCtx";
         subject._kind      = EditorCommandTargetKind::Asset;
