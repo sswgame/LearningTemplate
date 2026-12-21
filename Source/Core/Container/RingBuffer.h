@@ -165,14 +165,23 @@ namespace sw
         {
             static_assert( kFixed == false, "a fixed-capacity RingBuffer is sized by its type" );
             _arrItem.assign( capacity, T{} );
+            _capacity = capacity;
             clear();
         }
 
         /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. 꺼진 링(실행 중 용량 0)은 넣지 않습니다. */
         void push( const T& item )
         {
-            if ( getCapacity() > 0 )
-                _arrItem[allocateSlot()] = item;
+            const uint32 capacity = getCapacity();
+            if ( capacity == 0 )
+                return;
+            if ( _count == capacity ) // 가득 찬 지연선: 가장 오래된 칸을 덮고 시작을 민다
+            {
+                _arrItem.data()[_head] = item;
+                _head                  = wrap( _head + 1 );
+                return;
+            }
+            _arrItem.data()[allocateSlot()] = item;
         }
         void push( T&& item )
         {
@@ -231,15 +240,24 @@ namespace sw
         T& operator[]( uint32 index )
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrItem[wrap( _head + index )];
+            return _arrItem.data()[wrap( _head + index )]; // 슬롯은 위 검사와 `wrap` 이 이미 지켰다 — 컨테이너의 두 번째 검사 · 레이스 탐지를 거치지 않는다
         }
         const T& operator[]( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _count );
-            return _arrItem[wrap( _head + index )];
+            return _arrItem.data()[wrap( _head + index )];
         }
-        T&       front() { return ( *this )[0]; }
-        const T& front() const { return ( *this )[0]; }
+        /** @brief 가장 오래된 값입니다(슬롯 `_head` 를 바로 읽는다 — 샘플마다 도는 오디오 지연선의 핫 패스라 `operator[]` 의 범위 검사 · 접기를 거치지 않는다). */
+        T& front()
+        {
+            SW_ASSERT( _count > 0 );
+            return _arrItem.data()[_head];
+        }
+        const T& front() const
+        {
+            SW_ASSERT( _count > 0 );
+            return _arrItem.data()[_head];
+        }
         T&       back() { return ( *this )[_count - 1]; }
         const T& back() const { return ( *this )[_count - 1]; }
 
@@ -258,7 +276,7 @@ namespace sw
             if constexpr ( kFixed )
                 return TCapacity;
             else
-                return static_cast<uint32>( _arrItem.size() );
+                return _capacity; // 컨테이너의 `size()` 는 레이스 탐지를 거쳐 샘플마다 부르면 비싸다
         }
 
         iterator       begin() { return { this, 0 }; }
@@ -299,8 +317,9 @@ namespace sw
 
     private:
         Storage _arrItem;
-        uint32  _head;  ///< 가장 오래된 값의 슬롯
-        uint32  _count; ///< 들어 있는 값의 수
+        uint32  _head;                  ///< 가장 오래된 값의 슬롯
+        uint32  _count;                 ///< 들어 있는 값의 수
+        uint32  _capacity{ TCapacity }; ///< 용량(실행 중 용량은 `initialize` 가 정한다)
     };
 
     /**
