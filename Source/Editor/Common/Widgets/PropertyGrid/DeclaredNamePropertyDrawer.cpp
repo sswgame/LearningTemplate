@@ -31,8 +31,9 @@ namespace sw::editor
     template <typename TName>
     bool DeclaredNameCombo<TName>::draw( const utf8* pID, string_view current, TName& outPicked )
     {
-        const uint32 comboID = ImGui::GetID( pID );
-        const string currentText{ current };
+        const uint32                           comboID = ImGui::GetID( pID );
+        fixed_string<constant::buffer::kMax64> currentText; // 표시 글이라 길면 잘려도 된다(칸마다 프레임마다 힙 글을 짓지 않는다)
+        currentText.assignTruncated( current );
         ImGui::SetNextItemWidth( -1.0f );
         const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : currentText.c_str() );
         if ( combo.isOpen() == false )
@@ -195,14 +196,14 @@ namespace sw::editor
             bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
             {
                 const EditorIDScope idScope( row._propName.c_str() );
-                const string        current = findCurrentName( row );
+                const utf8*         pCurrent = findCurrentName( row );
                 if ( row._bReadOnly != SW_FALSE )
                 {
-                    ImGui::TextUnformatted( current.c_str() );
+                    ImGui::TextUnformatted( pCurrent );
                     return true;
                 }
                 TName picked{};
-                if ( _combo.draw( "##name", current, picked ) == false )
+                if ( _combo.draw( "##name", string_view{ pCurrent }, picked ) == false )
                     return true;
                 const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
                 model.setPropertyText( row._rowID, picked.isValid() ? string{ picked.getString() } : string{}, undoLabel.c_str() );
@@ -210,13 +211,13 @@ namespace sw::editor
             }
 
         private:
-            /** @brief 지금 값의 철자입니다. 내장 값 행(`TagID`)은 값 사본을, 글 행(`FlagName`)은 값 글을 읽는다. 빈 이름이면 빈 글입니다. */
-            static string findCurrentName( const PropertyValueRow& row )
+            /** @brief 지금 값의 철자입니다. 내장 값 행(`TagID`)은 값 사본을, 글 행(`FlagName`)은 값 글을 읽는다. 빈 이름이면 빈 글입니다. 글은 선언 표나 행이 쥐어 이 프레임 동안 산다(칸마다 프레임마다 복사하지 않는다). */
+            static const utf8* findCurrentName( const PropertyValueRow& row )
             {
                 const TName* pValue = row._value.getStoredSize() == sizeof( TName ) ? row._value.getPointer<TName>() : nullptr;
                 if ( pValue == nullptr )
-                    return row._valueText;
-                return pValue->isValid() ? string{ pValue->getString() } : string{};
+                    return row._valueText.c_str();
+                return pValue->isValid() ? pValue->getString() : "";
             }
 
         private:
