@@ -839,14 +839,14 @@ namespace sw::editor
 
         const InputMapViewModel::ReplayView replay   = _document.gatherReplayView();
         const bool                          bPlaying = _document.isReplayPlaying();
-        drawRecordControls( bPlaying );
+        drawRecordControls( replay, bPlaying );
 
         ImGui::Separator();
 
         // 재생 제어. 재생은 리플레이를 붙이는 것이고, 일시정지는 그 프레임으로 seekTo 하는 것이다(상태를 재현한 뒤 분리한다). 탐색도 seekTo 다.
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "PlaybackControlsTotalFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ).addDecimal( "totalDuration", static_cast<float64>( replay._totalDuration ), 2 ) ).c_str() );
         const uint32 currentFrame = _document.getReplayCurrentFrame();
-        drawPlaybackControls( bPlaying, currentFrame );
+        drawPlaybackControls( replay, bPlaying, currentFrame );
 
         if ( replay._bHasCurrentFrame )
         {
@@ -857,10 +857,9 @@ namespace sw::editor
         }
     }
 
-    void InputMapPanel::drawRecordControls( bool bPlaying )
+    void InputMapPanel::drawRecordControls( const InputMapViewModel::ReplayView& replay, bool bPlaying )
     {
         // 녹화 제어
-        const InputMapViewModel::ReplayView replay = _document.gatherReplayView();
         if ( replay._bRecording )
         {
             {
@@ -880,7 +879,7 @@ namespace sw::editor
         }
     }
 
-    void InputMapPanel::drawPlaybackControls( bool bPlaying, uint32 currentFrame )
+    void InputMapPanel::drawPlaybackControls( const InputMapViewModel::ReplayView& replay, bool bPlaying, uint32 currentFrame )
     {
         if ( bPlaying )
         {
@@ -892,7 +891,6 @@ namespace sw::editor
         }
         else
         {
-            const InputMapViewModel::ReplayView replay = _document.gatherReplayView();
             if ( replay._bRecording == false && replay._frameCount > 0 )
             {
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "▶ Play Replay" } ) )

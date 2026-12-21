@@ -233,8 +233,21 @@ namespace sw::editor
         void drawPropertyList();
 
     private:
+        /** @brief CPU 구 미리보기의 꼭짓점 하나입니다(단위 원 안의 자리와 셰이딩한 색). */
+        struct PreviewVertex
+        {
+            float32 _nx;
+            float32 _ny;
+            ImU32   _color;
+        };
+
+    private:
         MaterialViewModel                      _model;
-        fixed_string<constant::buffer::kMax64> _propertyFilter; ///< 프로퍼티 검색 글(이름 · 표시 이름 부분 일치)
+        fixed_string<constant::buffer::kMax64> _propertyFilter;      ///< 프로퍼티 검색 글(이름 · 표시 이름 부분 일치)
+        MaterialPreviewInputs                  _previewInputs;       ///< `_listPreviewVertex` 를 셈한 때의 입력
+        vector<PreviewVertex>                  _listPreviewVertex;   ///< 구 미리보기 꼭짓점(비어 있으면 아직 셈하지 않았다)
+        float32                                _previewRedMinusBlue; ///< 같은 입력의 평균 (R - B)
+        MaterialProperty                       _editedProperty;      ///< 프로퍼티 목록이 행마다 위젯으로 고치는 사본(`drawPropertyList` 안에서만 쓴다)
     };
 
 } // namespace sw::editor
@@ -262,6 +275,11 @@ namespace sw::editor
     MaterialPanel::MaterialPanel()
         : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
+        , _propertyFilter{}
+        , _previewInputs{}
+        , _listPreviewVertex{}
+        , _previewRedMinusBlue{ 0.0f }
+        , _editedProperty{}
     {
         _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
@@ -334,8 +352,9 @@ namespace sw::editor
             if ( source._bHidden == SW_TRUE || filter.matchesAny( { source._name, source._displayName } ) == false )
                 continue;
             // 위젯은 프로퍼티 사본을 고친다 — 사본에 쓰는 것은 모델 연산이다(되돌리기 이름 · 알림도 모델이 정한다, 감사 E-16)
-            MaterialProperty        edited = source;
-            MaterialProperty* const pProp  = &edited;
+            MaterialProperty& edited      = _editedProperty; // 멤버에 대입해 글 · 목록 저장 공간을 행마다 다시 쓴다(지역 사본은 행 × 프레임마다 할당한다)
+            edited                        = source;
+            MaterialProperty* const pProp = &edited;
             ++shownCount;
             const EditorIDScope idScope( static_cast<int32>( propIndex ) );
             // 값 칸 휠클릭 = 기본값으로(R10) — 되돌리기 단추와 같은 조건 · 같은 모델 연산이다.
@@ -381,9 +400,33 @@ namespace sw::editor
         constexpr int32 kRingCount    = 20;
         constexpr int32 kSegmentCount = 48;
 
-        const MaterialPreviewInputs inputs      = MaterialPreviewInputs::makeFromProperties( _model.getMaterial().getProperties() );
-        const float32               side        = kPreviewSide.toScreen();
-        const ImVec2                minPosition = ImGui::GetCursorScreenPos();
+        // 꼭짓점 색 961 개와 평균 (R - B) 는 입력(기본색 · 방출 · 거칠기 · 금속성)이 바뀐 프레임에만 셈한다 — 셰이딩은 꼭짓점마다 sqrt · pow 가 든다.
+        const MaterialPreviewInputs inputs = MaterialPreviewInputs::makeFromProperties( _model.getMaterial().getProperties() );
+        if ( _listPreviewVertex.empty() || inputs != _previewInputs )
+        {
+            _previewInputs = inputs;
+            _listPreviewVertex.clear();
+            _listPreviewVertex.reserve( static_cast<size_t>( 1 + kRingCount * kSegmentCount ) );
+            const auto addVertex = [&]( float32 nx, float32 ny )
+            {
+                const float3 color = MaterialPreviewInputs::shadePoint( inputs, nx, ny );
+                _listPreviewVertex.push_back( PreviewVertex{ nx, ny, EditorColorUtil::toImU32( Color{ color._x, color._y, color._z, 1.0f } ) } );
+            };
+            addVertex( 0.0f, 0.0f );
+            for ( int32 ring = 1; ring <= kRingCount; ++ring )
+            {
+                // 가장자리일수록 촘촘하게 — 빛이 꺾이는 테두리가 매끈하다.
+                const float32 ringRatio = MathUtil::sin( static_cast<float32>( ring ) / static_cast<float32>( kRingCount ) * MathUtil::kHalfPi ) * 0.999f;
+                for ( int32 segment = 0; segment < kSegmentCount; ++segment )
+                {
+                    const float32 angle = static_cast<float32>( segment ) / static_cast<float32>( kSegmentCount ) * MathUtil::kTwoPi;
+                    addVertex( MathUtil::cos( angle ) * ringRatio, MathUtil::sin( angle ) * ringRatio );
+                }
+            }
+            _previewRedMinusBlue = MaterialPreviewInputs::computeMeanRedMinusBlue( inputs );
+        }
+        const float32 side        = kPreviewSide.toScreen();
+        const ImVec2  minPosition = ImGui::GetCursorScreenPos();
         EditorWidgets::dummy( EditorSize::measured( side, side ) );
         EditorAutomationMarks::record( "material.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "PreviewTip" ) );
@@ -393,29 +436,14 @@ namespace sw::editor
         const ImVec2  center( minPosition.x + side * 0.5f, minPosition.y + side * 0.5f );
         pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ), 4.0f );
 
-        auto toColor = [&inputs]( float32 nx, float32 ny )
-        {
-            const float3 color = MaterialPreviewInputs::shadePoint( inputs, nx, ny );
-            return EditorColorUtil::toImU32( Color{ color._x, color._y, color._z, 1.0f } );
-        };
-
         const ImVec2 whiteUV    = ImGui::GetFontTexUvWhitePixel();
         const int32  vtxCount   = 1 + kRingCount * kSegmentCount;
         const int32  indexCount = 3 * kSegmentCount + 6 * kSegmentCount * ( kRingCount - 1 );
         pDrawList->PrimReserve( indexCount, vtxCount );
         const ImDrawIdx baseIndex = static_cast<ImDrawIdx>( pDrawList->_VtxCurrentIdx );
-        pDrawList->PrimWriteVtx( center, whiteUV, toColor( 0.0f, 0.0f ) );
-        for ( int32 ring = 1; ring <= kRingCount; ++ring )
+        for ( const PreviewVertex& vertex : _listPreviewVertex )
         {
-            // 가장자리일수록 촘촘하게 — 빛이 꺾이는 테두리가 매끈하다.
-            const float32 ringRatio = MathUtil::sin( static_cast<float32>( ring ) / static_cast<float32>( kRingCount ) * MathUtil::kHalfPi ) * 0.999f;
-            for ( int32 segment = 0; segment < kSegmentCount; ++segment )
-            {
-                const float32 angle = static_cast<float32>( segment ) / static_cast<float32>( kSegmentCount ) * MathUtil::kTwoPi;
-                const float32 nx    = MathUtil::cos( angle ) * ringRatio;
-                const float32 ny    = MathUtil::sin( angle ) * ringRatio;
-                pDrawList->PrimWriteVtx( ImVec2( center.x + nx * radius, center.y + ny * radius ), whiteUV, toColor( nx, ny ) );
-            }
+            pDrawList->PrimWriteVtx( ImVec2( center.x + vertex._nx * radius, center.y + vertex._ny * radius ), whiteUV, vertex._color );
         }
         for ( int32 segment = 0; segment < kSegmentCount; ++segment )
         {
@@ -440,7 +468,7 @@ namespace sw::editor
             }
         }
 
-        _model.recordPreviewDrawn( MaterialPreviewInputs::computeMeanRedMinusBlue( inputs ) );
+        _model.recordPreviewDrawn( _previewRedMinusBlue );
     }
 
     void MaterialPanel::populatePreviewScene( Scene& scene )
