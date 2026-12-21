@@ -670,6 +670,12 @@ namespace sw
                 return {};
             }
 
+            /** @brief 디스크 파일(원본 · 스테이징) 항목입니다. 경로 해시는 팩 항목 경로에서 낸다. */
+            [[nodiscard]] static PackItem makeFileItem( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
+            {
+                return PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} };
+            }
+
             /** @brief 쿠커가 지어 담는 파일(정체성 · 머티리얼 태그 색인) 항목입니다. */
             [[nodiscard]] static PackItem makeGeneratedItem( string_view fileName, const string& text )
             {
@@ -1109,8 +1115,6 @@ namespace sw
             [[nodiscard]] static bool collectDomainItems( const PackConfig& config, const PackCookParams& params, const string& domain, const PackSelection& selection, DomainListing& outListing )
             {
                 const AbsolutePath stagedDir = params._cookedDir.join( domain );
-                const auto         addItem   = [&outListing]( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
-                { outListing._listItem.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} } ); };
 
                 vector<PackSourceFile> listSource;
                 if ( collectDomainSources( params._contentRoot, domain, listSource ) == false )
@@ -1118,7 +1122,7 @@ namespace sw
                 for ( const PackSourceFile& source : listSource )
                 {
                     if ( ContainerUtil::contains( selection._setReferencedExcluded, source._assetID ) )
-                        outListing._listReferencedExcluded.push_back( PackItem{ PackStreamWriter::makePathHash( source._pathInPack ), source._pathInPack, source._absPath, PackItemSource::Source, {} } );
+                        outListing._listReferencedExcluded.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                     if ( PackCooker::shouldIncludeFile( source._domainPath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
                     // 산출물은 스테이징에만 있다. 소스 트리에 남은 것은 낡은 쿠킹 잔재이고, Dev 런타임이 소스가 없을 때 그것으로 물러나 실패를 가리므로 넣지 않는다.
@@ -1129,7 +1133,7 @@ namespace sw
                     }
                     if ( ContainerUtil::contains( selection._setIncluded, source._assetID ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
-                    addItem( source._pathInPack, source._absPath, PackItemSource::Source );
+                    outListing._listItem.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                 }
 
                 vector<AbsolutePath> listStagedFile;
@@ -1159,7 +1163,7 @@ namespace sw
                         outListing._strippedVariant.add( relativePath );
                         continue;
                     }
-                    addItem( relativePath, absPath, PackItemSource::Staged );
+                    outListing._listItem.push_back( makeFileItem( relativePath, absPath, PackItemSource::Staged ) );
                 }
                 return true;
             }

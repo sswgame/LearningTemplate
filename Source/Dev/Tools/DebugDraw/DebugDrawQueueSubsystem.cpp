@@ -260,17 +260,14 @@ namespace sw
         // 반 크기가 0 인 축이 있으면 사각형 하나다(2D). 위 · 아래 면이 겹치고 세로 모서리는 길이가 0 이라 선 넷만 남긴다.
         const float3  arrAxis[]  = { axisX, axisY, axisZ };
         const float32 arrHalf[]  = { halfExtent._x, halfExtent._y, halfExtent._z };
-        float3        arrEdge[2] = {};
+        float3        arrEdge[3] = {};
         uint32        edgeCount  = 0;
         for ( uint32 axisIndex = 0; axisIndex < 3; ++axisIndex )
         {
-            if ( MathUtil::abs( arrHalf[axisIndex] ) > DebugDrawQueueSubsystemInternal::kDegenerateLength && edgeCount < 2 )
+            if ( MathUtil::abs( arrHalf[axisIndex] ) > DebugDrawQueueSubsystemInternal::kDegenerateLength )
                 arrEdge[edgeCount++] = arrAxis[axisIndex];
         }
-        const bool bFlat = MathUtil::abs( halfExtent._x ) <= DebugDrawQueueSubsystemInternal::kDegenerateLength ||
-                           MathUtil::abs( halfExtent._y ) <= DebugDrawQueueSubsystemInternal::kDegenerateLength ||
-                           MathUtil::abs( halfExtent._z ) <= DebugDrawQueueSubsystemInternal::kDegenerateLength;
-        if ( bFlat )
+        if ( edgeCount < 3 )
         {
             const float3 arrCorner[] = { center - arrEdge[0] - arrEdge[1], center + arrEdge[0] - arrEdge[1], center + arrEdge[0] + arrEdge[1],
                                          center - arrEdge[0] + arrEdge[1] };

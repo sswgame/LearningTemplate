@@ -672,6 +672,8 @@ namespace sw
             return {};
         }
 
+        constexpr const utf8* kRecordUsage = "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]";
+
         /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
         DevCommandResult runTrace( const vector<string>& listArgument )
         {
@@ -713,7 +715,7 @@ namespace sw
             if ( word == ProfilerTraceExport::CommandWord::Record )
             {
                 if ( listArgument.size() < 2 )
-                    return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
+                    return DevCommandFailure::make( kRecordUsage );
                 AbsolutePath                            recordPath;
                 uint32                                  budget       = 0;
                 const expected<void, DevCommandFailure> recordedRead = readNumberOrPathArguments( listArgument, 2, budget, recordPath );
@@ -723,7 +725,7 @@ namespace sw
                 Duration   length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
                 const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
                 if ( bNoPositiveSeconds || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
-                    return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
+                    return DevCommandFailure::make( kRecordUsage );
                 return ProfilerTraceExport::startRecording( *pProfiler, length, recordPath, ProfilerTraceExport::getProcessName(), budget );
             }
             AbsolutePath                            path;
@@ -744,9 +746,10 @@ namespace sw
                                                const vector<string>& listSlotName, const ProfilerTraceMeta& meta )
     {
         // 이벤트 하나가 한 줄 100 바이트 안팎이다 — 한 번에 잡아 큰 캡처에서 버퍼를 몇 번씩 옮기지 않는다.
-        constexpr size_t kBytesPerEvent = 128;
-        const size_t     eventCount     = computeEventRange( listThread )._eventCount + listThread.size() + listFrameBegin.size() + meta._listMarker.size() + meta._listFlow.size() * 2 + 2;
-        string           json;
+        constexpr size_t      kBytesPerEvent = 128;
+        const TraceEventRange range          = computeEventRange( listThread ); // 사건 전체를 훑으므로 한 번만 센다
+        const size_t          eventCount     = range._eventCount + listThread.size() + listFrameBegin.size() + meta._listMarker.size() + meta._listFlow.size() * 2 + 2;
+        string                json;
         json.reserve( eventCount * kBytesPerEvent );
         JSONWriter  writer{ json };
         const int64 pid = meta._processID;
@@ -755,7 +758,7 @@ namespace sw
         Internal::writeHeader( writer, meta, pid );
         Internal::writeThreadEvents( writer, listThread, listSlotName, pid );
         if ( meta._bTruncated ) // 예산을 넘어 뒤가 잘렸다 — 뷰어에서도 보이게 전역 표식을 마지막 시각에 둔다
-            writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, computeEventRange( listThread )._endNanos );
+            writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, range._endNanos );
 
         for ( const ProfilerTraceMarker& marker : meta._listMarker )
         {

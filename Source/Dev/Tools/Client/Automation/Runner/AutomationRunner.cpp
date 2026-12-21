@@ -286,9 +286,7 @@ namespace sw
             _startSceneLoad = sceneManager.requestLoadFuture( _startScenePath, SceneLoadKind::Travel );
             if ( _startSceneLoad.isValid() == false )
             {
-                StringBuilder<constant::buffer::kMax256> reason;
-                reason.appendFormat( "the start scene '%#' could not be requested", _startScenePath );
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+                finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "the start scene '%#' could not be requested", _startScenePath ) );
                 return true;
             }
             SW_LOG_INFO_ID( "Automation.OpeningStartScene", "[Scenario] %#: opening the start scene %#", _scenario.getName().c_str(), _startScenePath.c_str() );
@@ -299,9 +297,7 @@ namespace sw
             return true;
         if ( progress == SceneLoadProgress::Failed )
         {
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "the start scene '%#' failed to load (see the log)", _startScenePath );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "the start scene '%#' failed to load (see the log)", _startScenePath ) );
             return true;
         }
         if ( progress == SceneLoadProgress::Loaded )
@@ -685,9 +681,7 @@ namespace sw
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
         if ( frameCount <= policy->_advanceDrawnFrames )
@@ -906,19 +900,11 @@ namespace sw
                 const QuitRequestSubsystem& quitRequest  = engine::getSubsystem<QuitRequestSubsystem>();
                 const int32                 quitExitCode = quitRequest.isRequested() ? static_cast<int32>( quitRequest.getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
-                {
-                    StringBuilder<constant::buffer::kMax256> failure;
-                    failure.appendFormat( "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode );
-                    finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, failure.view(), {} ) );
-                }
+                    finish( AutomationRunResult::failedFormat( AutomationFailureKind::Assertion, "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode ) );
                 else if ( now <= *_run._exitDeadline )
-                {
                     finish( AutomationRunResult::passed() );
-                }
                 else
-                {
                     finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window closed after the ExpectExitWithin deadline", {} ) );
-                }
             }
             else
             {
@@ -1098,11 +1084,7 @@ namespace sw
             _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         // 시한은 `AutomationTimeLimits` 한 곳에 있다(저장 검증은 쉬는 기계에서 몇 초, 빌드가 겹치면 30 초를 넘긴다).
         if ( now - _run._clockHoldStart > AutomationTimeLimits::kClockHoldTimeout )
-        {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) );
-            finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, textBuilder.view(), {} ) );
-        }
+            finish( AutomationRunResult::failedFormat( AutomationFailureKind::WaitTimeout, "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) ) );
         return true;
     }
 
