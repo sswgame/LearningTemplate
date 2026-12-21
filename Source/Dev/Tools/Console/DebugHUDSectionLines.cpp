@@ -3,7 +3,6 @@
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"

@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -61,7 +60,7 @@ namespace sw
                 }
                 if ( bExpectedFound == false )
                     reply.appendFormat( " - %# is not among them", listArgument[2] );
-                return reply.okIf( bExpectedFound );
+                return DevCommandReply::okOrFailure( bExpectedFound, reply.toString() );
             }
 
             /** @brief `matswitch <머티리얼> <스위치> <0|1>` — 캐시에 든 머티리얼의 런타임 스위치를 바꿉니다. 시나리오가 런타임 퍼뮤테이션 전환(물체가 사라지지 않는다)을 확인할 때 쓴다. */

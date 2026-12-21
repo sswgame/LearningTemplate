@@ -2,7 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"

@@ -9,7 +9,6 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskArgs.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -225,7 +224,7 @@ namespace sw::editor
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "undo coverage: checked %# skipped %# failed %#", checked, skipped, failed );
                 SW_LOG_INFO_ID( "Editor.UndoCoverageResult", "%#", reply.toString() );
-                return reply.okIf( failed == 0 && checked > 0 );
+                return DevCommandReply::okOrFailure( failed == 0 && checked > 0, reply.toString() );
             }
 
             // ------------------------------------------------------------------------------
@@ -389,7 +388,7 @@ namespace sw::editor
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "property undo coverage: checked %# unchanged %# failed %#", count._checked, count._unchanged, count._failed );
                 SW_LOG_INFO_ID( "Editor.UndoCoveragePropertyResult", "%#", reply.toString() );
-                return reply.okIf( count._failed == 0 && count._checked > 0 );
+                return DevCommandReply::okOrFailure( count._failed == 0 && count._checked > 0, reply.toString() );
             }
 
             /**

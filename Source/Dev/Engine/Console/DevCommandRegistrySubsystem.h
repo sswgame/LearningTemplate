@@ -119,14 +119,6 @@ namespace sw
             return *this;
         }
 
-        /** @brief 지은 답 글이 성공 답이거나 실패 까닭인 명령용입니다. @p bSucceeded 가 아니면 같은 글이 `DevCommandFailure::make` 의 실패다. */
-        [[nodiscard]] expected<DevCommandReply, DevCommandFailure> okIf( bool bSucceeded ) const
-        {
-            if ( bSucceeded )
-                return *this;
-            return DevCommandFailure::make( _text );
-        }
-
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
         [[nodiscard]] string_view toString() const { return _text; }
 
