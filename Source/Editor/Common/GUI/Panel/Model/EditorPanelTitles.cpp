@@ -10,7 +10,6 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include <algorithm>
@@ -31,7 +30,7 @@ namespace sw::editor
         const EditorPanelTitles* findRow( const utf8* pTitle )
         {
             PanelTitlesState& state    = getEditorState<PanelTitlesState>();
-            const uint32      revision = LocalizedText::getRevision();
+            const uint32      revision = EditorDataLocalization::getRevision();
             if ( state._bLoaded == SW_FALSE || state._revision != revision )
             {
                 EditorPanelTitleTable table;

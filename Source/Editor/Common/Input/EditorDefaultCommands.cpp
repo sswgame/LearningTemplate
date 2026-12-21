@@ -26,6 +26,7 @@
 #include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
+#include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -444,7 +445,7 @@ namespace sw::editor
     void EditorCommandGUI::syncWithRegistry()
     {
         const EditorDefaultCommandsInternal::GUIState& guiState     = getEditorState<EditorDefaultCommandsInternal::GUIState>();
-        const uint32                                   textRevision = LocalizedText::getRevision();
+        const uint32                                   textRevision = EditorDataLocalization::getRevision();
         const bool                                     bSynced      = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration() == guiState._syncedGeneration && textRevision == guiState._syncedTextRevision;
         if ( bSynced == false )
             registerDefaults();
@@ -459,7 +460,7 @@ namespace sw::editor
         registry.clear();
         EditorDefaultCommandsInternal::GUIState& guiState = getEditorState<EditorDefaultCommandsInternal::GUIState>();
         guiState._syncedGeneration                        = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
-        guiState._syncedTextRevision                      = LocalizedText::getRevision();
+        guiState._syncedTextRevision                      = EditorDataLocalization::getRevision();
 
         // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
         EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();

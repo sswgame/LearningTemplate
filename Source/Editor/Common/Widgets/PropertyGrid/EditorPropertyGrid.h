@@ -15,14 +15,13 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
+#include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
-
-#include "Engine/Localization/LocalizedText.h"
 
 namespace sw
 {

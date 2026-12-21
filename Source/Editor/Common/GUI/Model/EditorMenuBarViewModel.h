@@ -11,11 +11,11 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include "Engine/Base/Module/IModuleCompiler.h"
-#include "Engine/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

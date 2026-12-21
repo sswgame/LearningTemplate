@@ -93,7 +93,7 @@ namespace sw::editor
 
     bool PropertyGridFavorites::containsMethod( const TypeInfo& type, const FunctionInfo& method ) const
     {
-        // 키 길이는 타입 이름 + 메서드 이름이라 버퍼를 넘지 않는다(인자 슬롯 키도 같은 버퍼 크기다).
+        // StringBuilder 는 스택 칸이 모자라면 힙으로 넘어가 글이 잘리지 않는다(잘린 키가 다른 키와 맞는 일이 없다).
         StringBuilder<constant::buffer::kMax512> key;
         key.appendFormat( "%#.%#", PropertyGridFavoritesInternal::findMethodOwner( type, method )._name.c_str(), method._name.c_str() );
         return contains( key.view() );
