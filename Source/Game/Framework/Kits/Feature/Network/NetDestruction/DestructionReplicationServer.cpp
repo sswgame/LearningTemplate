@@ -566,6 +566,7 @@ namespace sw
 {
     DestructionReplicationClient::DestructionReplicationClient()
         : _listEntry{}
+        , _listPoseScratch{}
         , _settings{}
         , _stats{}
         , _writer{}
@@ -790,10 +791,11 @@ namespace sw
 
     bool DestructionReplicationClient::handlePose( BitReader& reader, bool bRest )
     {
-        using Internal                             = DestructionReplicationInternal;
-        const NetObjectID                    netID = reader.readVarUint();
-        const uint32                         tick  = reader.readVarUint<uint32>();
-        vector<pair<uint32, RigidTransform>> listPose;
+        using Internal                                 = DestructionReplicationInternal;
+        const NetObjectID                     netID    = reader.readVarUint();
+        const uint32                          tick     = reader.readVarUint<uint32>();
+        vector<pair<uint32, RigidTransform>>& listPose = _listPoseScratch;
+        listPose.clear();
         while ( reader.hasFailed() == false && reader.readBool() )
         {
             // 보내는 쪽은 예산(`kPoseMessageBudget` 바이트)에서 끊고 자세 하나가 1 바이트를 넘는다 — 그보다 많으면 깨진 것이다.
@@ -811,11 +813,14 @@ namespace sw
         observeTick( tick );
         Entry* pEntry = findEntry( netID );
         if ( pEntry == nullptr )
-            return true; // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
+            return true;        // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
+        size_t trackCursor = 0; // 서버가 덩어리를 트랙과 같은 순서로 싣는다 — 앞 트랙의 다음 칸부터 본다(자세마다 전체를 훑으면 덩어리 수의 제곱이다)
         for ( const pair<uint32, RigidTransform>& received : listPose )
         {
             const uint32 groupID = received.first;
-            ChunkTrack*  pTrack  = VectorUtil::findBy<&ChunkTrack::_groupID>( pEntry->_listChunk, groupID );
+            ChunkTrack*  pTrack  = trackCursor < pEntry->_listChunk.size() && pEntry->_listChunk[trackCursor]._groupID == groupID
+                                     ? &pEntry->_listChunk[trackCursor]
+                                     : VectorUtil::findBy<&ChunkTrack::_groupID>( pEntry->_listChunk, groupID );
             if ( pTrack == nullptr && pEntry->_listChunk.size() >= kMaxChunkTrackCount )
             {
                 ++_stats._overflowCount; // 그룹 번호는 서버가 준 값이다 — 번호마다 트랙을 새로 만들지 않는다
@@ -828,6 +833,7 @@ namespace sw
                 pTrack->_groupID = groupID;
                 pTrack->_poseBuffer.initialize( Internal::kMaxPoseSample );
             }
+            trackCursor = static_cast<size_t>( pTrack - pEntry->_listChunk.data() ) + 1;
             // 틱 순서로 끼워 넣는다. 멈춤 확정은 다른 채널로 오므로 앞질러 도착할 수 있다. 같은 틱이면 멈춤 쪽이 이기고, 넘치면 가장 오래된 표본을 버린다.
             pTrack->_poseBuffer.insert( tick, received.second, bRest );
         }

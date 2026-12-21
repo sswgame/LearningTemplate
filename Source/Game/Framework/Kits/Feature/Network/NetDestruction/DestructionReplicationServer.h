@@ -422,13 +422,14 @@ namespace sw
         [[nodiscard]] bool sendSnapshotRequest( const Entry& entry );
 
     private:
-        vector<Entry>               _listEntry;
-        DestructionReplicationDesc  _settings;
-        DestructionReplicationStats _stats;
-        NetMessageWriter            _writer;
-        INetPeers*                  _pHost;
-        GameObjectManager*          _pManager;
-        NetClock*                   _pWorldClock; ///< 월드의 서버 시계(빌린 것)
-        NetRenderClock              _renderClock; ///< 덩어리를 그리는 서버 틱의 시계. 흐른 시간으로 서버 틱을 추정하고(받은 가장 새 틱 + 지연까지) 보간 지연을 뺀 값이며 뒤로 가지 않는다. 표본 간격은 등록한 오브젝트 중 가장 긴 자세 간격이다
+        vector<Entry>                        _listEntry;
+        vector<pair<uint32, RigidTransform>> _listPoseScratch; ///< `handlePose` 가 메시지마다 읽은 자세 — 용량을 메시지 사이에 재사용한다(게임 스레드 하나만 쓴다)
+        DestructionReplicationDesc           _settings;
+        DestructionReplicationStats          _stats;
+        NetMessageWriter                     _writer;
+        INetPeers*                           _pHost;
+        GameObjectManager*                   _pManager;
+        NetClock*                            _pWorldClock; ///< 월드의 서버 시계(빌린 것)
+        NetRenderClock                       _renderClock; ///< 덩어리를 그리는 서버 틱의 시계. 흐른 시간으로 서버 틱을 추정하고(받은 가장 새 틱 + 지연까지) 보간 지연을 뺀 값이며 뒤로 가지 않는다. 표본 간격은 등록한 오브젝트 중 가장 긴 자세 간격이다
     };
 } // namespace sw
