@@ -380,15 +380,11 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
     const ShaderBindingLayout layout        = Util::makeSingleStage( reflection );
-    const auto                findMember    = [&layout]( const utf8* pField )
-    {
-        const ShaderEngineCbMember* pMember = Util::findCbMember( layout, pField );
-        SW_REQUIRE_NOT_NULL( pMember );
-        return pMember;
-    };
+    const auto                findMember    = [&layout]( const utf8* pField ) { return Util::findCbMember( layout, pField ); };
     const auto expectTexture = [&findMember]( const utf8* pField, EngineTextureRole role )
     {
         const ShaderEngineCbMember* pMember = findMember( pField );
+        SW_REQUIRE_NOT_NULL( pMember );
         SW_REQUIRE_TRUE( pMember->_autoIndexTexture.has_value() );
         SW_EXPECT_TRUE( *pMember->_autoIndexTexture == role );
         SW_EXPECT_FALSE( pMember->_autoIndexBuffer.has_value() );
@@ -396,11 +392,17 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     const auto expectBuffer = [&findMember]( const utf8* pField, EngineStructuredBuffer buffer )
     {
         const ShaderEngineCbMember* pMember = findMember( pField );
+        SW_REQUIRE_NOT_NULL( pMember );
         SW_REQUIRE_TRUE( pMember->_autoIndexBuffer.has_value() );
         SW_EXPECT_TRUE( *pMember->_autoIndexBuffer == buffer );
         SW_EXPECT_FALSE( pMember->_autoIndexTexture.has_value() );
     };
-    const auto expectNone = [&findMember]( const utf8* pField ) { SW_EXPECT_FALSE( findMember( pField )->isAutoIndex() ); };
+    const auto expectNone = [&findMember]( const utf8* pField )
+    {
+        const ShaderEngineCbMember* pMember = findMember( pField );
+        SW_REQUIRE_NOT_NULL( pMember );
+        SW_EXPECT_FALSE( pMember->isAutoIndex() );
+    };
 
     expectTexture( "g_ShadowMapIndex", EngineTextureRole::ShadowMap );
     expectBuffer( "g_SwPrevInstanceWorldsIndex", EngineStructuredBuffer::PreviousInstanceWorlds ); // 구조 버퍼의 칸 — 레지스트리는 열거자로 찾는다
