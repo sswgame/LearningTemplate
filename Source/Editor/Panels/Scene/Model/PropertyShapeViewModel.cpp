@@ -294,7 +294,7 @@ namespace sw::editor
                     if ( field._pSequence == nullptr )
                     {
                         // 구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)는 그 칸 자리에서 형식의 선언을 돈다.
-                        visitDeclarations( *field._pListDecl, prop.getRawPointer( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
+                        visitDeclarations( session.collectDeclarations( *field._pFieldType ), prop.getRawPointer( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
                         continue;
                     }
                     const void* pList = prop.getRawPointer( pInstance );
@@ -303,7 +303,7 @@ namespace sw::editor
                     const size_t count = field._pSequence->getSize( pList );
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        visitDeclarations( *field._pListDecl, field._pSequence->getElementConst( pList, index ), frame, PropertyShapeOwner{ prop._name, static_cast<uint32>( index ) }, visit );
+                        visitDeclarations( session.collectDeclarations( *field._pFieldType ), field._pSequence->getElementConst( pList, index ), frame, PropertyShapeOwner{ prop._name, static_cast<uint32>( index ) }, visit );
                     }
                 }
             }
@@ -868,9 +868,8 @@ namespace sw::editor
             const TypeInfo* pFieldType = registry.findType( pSequence != nullptr ? prop._container._elementTypeName : prop._typeName );
             if ( pFieldType == nullptr )
                 continue;
-            const vector<PropertyShapeInfo>& listDecl = collectDeclarations( *pFieldType );
-            if ( listDecl.empty() == false )
-                listField.push_back( PropertyShapeNestedField{ &prop, pSequence, &listDecl } );
+            if ( collectDeclarations( *pFieldType ).empty() == false )
+                listField.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
         }
         return _mapNestedField[&type] = std::move( listField );
     }

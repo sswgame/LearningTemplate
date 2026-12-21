@@ -199,8 +199,8 @@ namespace sw::editor
     struct PropertyShapeNestedField
     {
         const PropertyInfo*              _pProperty{ nullptr };
-        const ISequenceContainerWrapper* _pSequence{ nullptr }; ///< 구조체 시퀀스면 그 래퍼, 구조체 칸 하나면 nullptr
-        const vector<PropertyShapeInfo>* _pListDecl{ nullptr }; ///< 칸(또는 원소) 형식의 선언 — `_mapDeclaration` 안을 가리킨다
+        const ISequenceContainerWrapper* _pSequence{ nullptr };  ///< 구조체 시퀀스면 그 래퍼, 구조체 칸 하나면 nullptr
+        const TypeInfo*                  _pFieldType{ nullptr }; ///< 칸(또는 원소) 형식 — 선언은 쓸 때 `collectDeclarations` 로 찾는다(표 안 포인터는 삽입이 표를 옮기면 낡는다)
     };
 
     /**
