@@ -526,7 +526,7 @@ namespace sw
         /** @brief 컬러(및 깊이) 패스를 시작합니다. 열지 못하면 false 를 반환하며, 그때는 그리지도 닫지도 않습니다(`beginColorPassMrt` 도 같습니다). 클리어 색은 타깃 첨부의 선언입니다. */
         bool beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad, RHIRenderPassLoadOp depthLoad );
         /**
-         * @brief MRT 컬러 패스를 시작합니다. 타깃마다 클리어 색은 그 첨부의 선언입니다(`getTargetClearColor`).
+         * @brief MRT 컬러 패스를 시작합니다. 타깃마다 클리어 색은 그 첨부의 선언입니다(풀이 든 `_ops._clearColor`).
          * @return 열었으면 true 입니다. 컬러 타깃 이름 중 이번 프레임에 없는 것이 있으면 열지 않고 false 를 반환하며 오류를 한 번 남깁니다.
          *         없는 첨부의 핸들 0 은 무효라 RHI 가 패스를 열지 않고 알리지만, 어느 첨부가 없는지는 여기서 알린다.
          */
@@ -696,6 +696,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 뷰와 첨부(FrameRecorder.cpp)
         // ------------------------------------------------------------------------------
+        /** @brief 이번 프레임에 그릴 추가 뷰가 하나라도 있으면 true 입니다(프레임 그래프 기록 뒤에 정해진다 — 컬링이 못 돌린 뷰는 `_bRenderThisFrame` 이 내려간다). */
+        bool hasExtraViewToRender() const;
         /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputKind 인 것을 그리고 그린 수를 돌려줍니다. */
         uint32 renderExtraViewsOfKind( IRHIDevice* pDevice, RenderViewOutputKind outputKind );
         /** @brief 모든 뷰를 낸 뒤 프레임 끝 타임스탬프를 자기 리스트에 써서 제출합니다. 시계가 이번 프레임을 재지 않으면 아무것도 하지 않습니다. */
@@ -720,11 +722,6 @@ namespace sw
         bool markAttachmentCleared( const hashed_string& key );
         /** @brief 이번 프레임의 클리어 기록을 비웁니다. 프레임 시작에 부릅니다. */
         void resetClearedAttachments();
-        /**
-         * @brief 패스 타깃의 클리어 색입니다. 파이프라인 XML 의 첨부 선언(풀이 든 값)이 원본이고, 풀에 없는 이름(백버퍼)은 렌더러의 클리어 색입니다.
-         * @details 호출부가 기본값을 넘기지 않는다 — 패스마다 적던 기본값이 선언과 갈라지는 길을 형식으로 막는다.
-         */
-        float4 getTargetClearColor( const hashed_string& attachmentName ) const;
         /**
          * @brief 트랜지언트 텍스처와 그 SRV 를 한 번의 조회로 찾습니다. 없으면 빈 값입니다.
          * @details 이름 하나로 둘 다 필요한 곳(registerPassTexture)이 패스마다 여러 번 돈다. 조회를 한 번만 하므로 해시도 한 번이다.

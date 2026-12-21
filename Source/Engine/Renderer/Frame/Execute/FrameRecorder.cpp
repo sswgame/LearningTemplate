@@ -286,10 +286,15 @@ namespace sw
         _pCmd = nullptr;
 
         // 주 시점이 읽는 렌더 텍스처(CCTV 모니터)를 먼저 그린다. 주 시점의 패스 시드는 추가 뷰가 덮어쓰므로 보존해 둔다.
-        _state._mainSeedScratch = _state._frameContext;
+        // 시드 사본은 값 목록 · 레지스트리를 통째로 복사한다 — 그릴 추가 뷰가 없는 프레임(대부분)은 세 번 모두 건너뛴다.
+        // 그릴 뷰는 프레임 그래프 기록(컬링이 준비 못 한 뷰를 뺀다)이 끝나면 정해지고 이 사이에 바뀌지 않는다.
+        const bool bHasExtraView = hasExtraViewToRender();
+        if ( bHasExtraView )
+            _state._mainSeedScratch = _state._frameContext;
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
         // 주 시점의 시드와 클리어 기록으로 돌아온다(추가 뷰가 자기 값을 덮어썼다).
-        _state._frameContext = _state._mainSeedScratch;
+        if ( bHasExtraView )
+            _state._frameContext = _state._mainSeedScratch;
         _bHasExecutedDepthPrepass.store( 0 );
 
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
@@ -308,7 +313,8 @@ namespace sw
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
         // 호스트 타깃 뷰(에디터 씬 뷰)는 자기 RT 에 그린다. 이번 프레임에 그린 렌더 텍스처(CCTV)를 읽을 수 있도록 마지막에 그린다.
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ViewportTarget );
-        _state._frameContext = _state._mainSeedScratch;
+        if ( bHasExtraView )
+            _state._frameContext = _state._mainSeedScratch;
         writeFrameEndTimestamp( pDevice );
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
@@ -330,6 +336,16 @@ namespace sw
         pCmd->beginCommandList();
         _state._gpuFrameClock.writeFrameEnd( *pCmd );
         pDevice->executeCommandList( pCmd->closeCommandList() );
+    }
+
+    bool FrameRecorder::hasExtraViewToRender() const
+    {
+        for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
+        {
+            if ( _state._listView[viewIndex]->_bRenderThisFrame != SW_FALSE )
+                return true;
+        }
+        return false;
     }
 
     uint32 FrameRecorder::renderExtraViewsOfKind( IRHIDevice* pDevice, RenderViewOutputKind outputKind )
@@ -710,15 +726,6 @@ namespace sw
     void FrameRecorder::resetClearedAttachments()
     {
         activePool().resetCleared();
-    }
-
-    float4 FrameRecorder::getTargetClearColor( const hashed_string& attachmentName ) const
-    {
-        // 첨부의 클리어 색은 파이프라인 XML 의 선언 하나가 원본이다(풀이 할당할 때 선언 값을 든다). 패스마다 코드가 따로 적던
-        // 기본값(뎁스 1, 노멀 0.5 · 0.5 · 1, SSAO 흰색)은 선언과 갈라질 수 있어 지웠다. 풀에 없는 이름은 백버퍼(`kRHIBackBufferTexture`)이고,
-        // 백버퍼의 클리어 색은 렌더러의 클리어 색(파이프라인 칸 `_backBufferClearColor`) 하나다.
-        const TransientAttachmentPool::Attachment& attachment = activePool().find( attachmentName );
-        return attachment._texture != nullptr ? attachment._ops._clearColor : _state._clearColor;
     }
 
     const TransientAttachmentPool::Attachment& FrameRecorder::findTransientAttachment( const hashed_string& name ) const
@@ -1231,15 +1238,18 @@ namespace sw
             // 컴퓨트로 쓰고 읽는 첨부(UAV · UAV 읽기) — 앞 레벨의 UAV 쓰기 뒤면(`_bUAVBarrier`) 상태는 그대로이고 텍스처 UAV 배리어로 기다린다.
             if ( barrier._access == RenderGraphAccess::UnorderedAccess || barrier._access == RenderGraphAccess::UnorderedAccessRead )
             {
-                const RHITextureHandle texture = activePool().findOwnTexture( barrier._resource );
-                if ( texture != nullptr && barrier._bUAVBarrier != 0 )
+                const TransientAttachmentPool::Attachment* const pOwn = activePool().findOwn( barrier._resource );
+                if ( pOwn != nullptr && pOwn->_texture != nullptr )
                 {
-                    cmd.uavBarrierTexture( texture );
-                    ++uavBarrierCount;
-                }
-                else if ( texture != nullptr )
-                {
-                    listTransition.push_back( RHITextureTransition{ texture, RHITextureState::UnorderedAccess } );
+                    if ( barrier._bUAVBarrier != 0 )
+                    {
+                        cmd.uavBarrierTexture( pOwn->_texture );
+                        ++uavBarrierCount;
+                    }
+                    else
+                    {
+                        listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::UnorderedAccess } );
+                    }
                 }
                 continue;
             }
@@ -1253,20 +1263,20 @@ namespace sw
                     listTransition.push_back( RHITextureTransition{ kRHIBackBufferTexture, RHITextureState::RenderTarget } );
                     continue;
                 }
-                const RHITextureHandle texture = activePool().findOwnTexture( barrier._resource );
-                if ( texture == nullptr )
+                const TransientAttachmentPool::Attachment* const pOwn = activePool().findOwn( barrier._resource );
+                if ( pOwn == nullptr || pOwn->_texture == nullptr )
                     continue;
                 // 힙에 겹쳐 놓은 텍스처는 같은 바이트의 앞 텍스처 일이 끝난 뒤에 쓴다(앨리어싱 배리어). 묶음보다 먼저 낸다 — 앨리어싱 시작이 내용을 버린 뒤에 첫 쓰기 전이가 온다.
                 // 쓰기 전이마다 내도 맞다 — 첫 쓰기만 골라내는 표를 두지 않는다.
-                if ( activePool().isPlaced( barrier._resource ) )
-                    levelContext._pCommandList->beginTextureAlias( texture );
-                listTransition.push_back( RHITextureTransition{ texture, RHITextureState::RenderTarget } );
+                if ( pOwn->_bPlaced != 0 )
+                    levelContext._pCommandList->beginTextureAlias( pOwn->_texture );
+                listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::RenderTarget } );
             }
             else if ( bShaderRead )
             {
-                const RHITextureHandle texture = activePool().findOwnTexture( barrier._resource );
-                if ( texture != nullptr )
-                    listTransition.push_back( RHITextureTransition{ texture, RHITextureState::ShaderResource } );
+                const TransientAttachmentPool::Attachment* const pOwn = activePool().findOwn( barrier._resource );
+                if ( pOwn != nullptr && pOwn->_texture != nullptr )
+                    listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::ShaderResource } );
             }
         }
         _graphTransitionCount += static_cast<uint32>( listTransition.size() + _levelBufferTransitions.getPending().size() ) + uavBarrierCount;

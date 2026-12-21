@@ -166,12 +166,6 @@ namespace sw
          */
         bool allocatePlaced( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, const RHIAttachmentOps& ops, RenderResolutionSpace space, uint32 resolutionDivisor, uint64 heapBytes,
                              uint64 offsetBytes );
-        /** @brief 그 이름으로 만든 첨부가 힙에 겹쳐 놓였으면 true 입니다(별칭은 주인을 따른다). */
-        bool isPlaced( const hashed_string& name ) const
-        {
-            const auto it = _mapAttachment.find( name );
-            return it != _mapAttachment.end() && it->second._bPlaced != 0;
-        }
         /**
          * @brief 이름의 첨부(텍스처 + SRV)입니다. 원본을 가리키는 이름(`forward`)은 원본의 첨부입니다. 없으면 빈 값입니다.
          * @details 풀 안 원소의 참조라 값 복사가 없다. `allocate*` · `release*` · `clear` 가 맵을 바꾸면 못 쓰니 그 사이에 쥐지 않는다(기록 · 읽기 구간에서만 쓴다).
@@ -179,8 +173,11 @@ namespace sw
         const Attachment& find( const hashed_string& name ) const;
         /** @brief 이름의 텍스처 핸들입니다. 원본을 가리키는 이름은 원본의 핸들입니다. 없으면 0 입니다. */
         RHITextureHandle findTexture( const hashed_string& name ) const;
-        /** @brief 이름이 가리키는 원본을 따라가지 않고 그 이름으로 만든 텍스처 핸들입니다(그래프 배리어용 — 원본의 상태는 원본 이름의 배리어가 맡는다). 없으면 0 입니다. */
-        RHITextureHandle findOwnTexture( const hashed_string& name ) const;
+        /**
+         * @brief 이름이 가리키는 원본을 따라가지 않고 그 이름으로 만든 첨부입니다(그래프 배리어용 — 원본의 상태는 원본 이름의 배리어가 맡는다). 없으면 nullptr 입니다.
+         * @details 텍스처 핸들과 힙 배치 여부(`_bPlaced`)를 해시 한 번으로 함께 읽는다. 참조 수명은 `find` 와 같다.
+         */
+        const Attachment* findOwn( const hashed_string& name ) const;
         /** @brief 그 이름으로 만든 첨부가 있는지 반환합니다(원본을 가리키는지와 상관없다). */
         bool contains( const hashed_string& name ) const { return _mapAttachment.find( name ) != _mapAttachment.end(); }
 

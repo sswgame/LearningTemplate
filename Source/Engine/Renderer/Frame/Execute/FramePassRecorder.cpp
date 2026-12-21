@@ -1222,9 +1222,10 @@ namespace sw
 
     bool FramePassRecorder::canRunLateOcclusion() const
     {
+        // 장면 깊이를 옮길 수 있는지(`canCopySceneDepth`)는 부르는 쪽(`registerViewGraphResources`)이 같은 주 시점으로 이미 본다 — 여기서 풀을 다시 찾지 않는다.
         const FrameViewTarget& mainView = _state.getMainView();
         return _bLatePhasePending != 0 && _pDevice != nullptr && _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != nullptr && isCullViewReady( mainView._cullSlot, mainView._cullInput ) &&
-               _occludedOrders._uav != kInvalidDescriptorIndex && _lateCullCb.isValid() && canCopySceneDepth( mainView );
+               _occludedOrders._uav != kInvalidDescriptorIndex && _lateCullCb.isValid();
     }
 
     void FramePassRecorder::registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB )
