@@ -264,11 +264,12 @@ namespace sw::editor
                 continue;
             }
             pPanel->setOpen( true );
-            ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
+            const string windowID = EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
+            ImGui::SetWindowFocus( windowID.c_str() );
             if ( request._bFloat == false )
                 continue;
             // 메인 뷰포트 밖의 창은 ImGui 가 제 OS 창으로 띄운다(렌더러가 RHI 스왑체인을 단다). 패널은 앞 프레임에 그려져 있어야 한다.
-            ImGuiWindow* const pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() );
+            ImGuiWindow* const pWindow = ImGui::FindWindowByName( windowID.c_str() );
             if ( pWindow == nullptr )
             {
                 SW_LOG_ERROR_ID( "Editor.FloatPanelNotDrawn", "Float panel request: panel '%#' has not been drawn yet - open it a frame earlier", request._panelID.c_str() );
@@ -317,10 +318,11 @@ namespace sw::editor
             }
         }
 
-        if ( ImGui::IsPopupOpen( "##UnsavedSceneAction" ) == false )
-            EditorInputGUI::openPopup( "##UnsavedSceneAction" );
+        constexpr const utf8* kPopupID = "##UnsavedSceneAction";
+        if ( ImGui::IsPopupOpen( kPopupID ) == false )
+            EditorInputGUI::openPopup( kPopupID );
 
-        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedSceneAction", pMessage );
+        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( kPopupID, pMessage );
         if ( choice != EditorUnsavedChoice::None )
             EditorMenuBarViewModel::requestUnsavedSceneChoice( choice );
     }

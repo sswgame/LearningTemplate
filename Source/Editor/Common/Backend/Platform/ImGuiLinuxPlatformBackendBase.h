@@ -54,6 +54,12 @@ namespace sw::editor
         /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
         static unique_ptr<IImGuiPlatformBackend> createX11();
 
+        /**
+         * @brief `PlatformInputEvent::_button` 순서(DOM — 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로)의 단추 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다.
+         * @details X11 은 제 단추 번호를 이 순서로 옮긴 뒤 부른다 — 어느 ImGui 버튼이 어느 단추인지는 이 표 하나가 안다.
+         */
+        [[nodiscard]] static int32 mapButton( uint8 button );
+
         GenericWindow* getWindow() const { return _pWindow; }
         /** @brief 마지막으로 건 ImGui 커서(`ImGuiMouseCursor`)입니다. 아직 걸지 않았으면 `ImGuiMouseCursor_COUNT` 입니다. */
         int32 getAppliedMouseCursor() const { return _appliedCursor; }

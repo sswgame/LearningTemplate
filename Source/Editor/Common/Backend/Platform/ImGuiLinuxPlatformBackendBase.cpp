@@ -83,6 +83,12 @@ namespace sw::editor
         pDrawList->AddLine( ImVec2( position.x, rectEnd.y - 1.0f ), ImVec2( rectEnd.x, rectEnd.y - 1.0f ), textColor );
     }
 
+    int32 ImGuiLinuxPlatformBackendBase::mapButton( uint8 button )
+    {
+        static constexpr int32 kArrImGuiMouseButton[]{ ImGuiMouseButton_Left, ImGuiMouseButton_Middle, ImGuiMouseButton_Right, kImGuiMouseBack, kImGuiMouseForward };
+        return button < SW_COUNT_OF( kArrImGuiMouseButton ) ? kArrImGuiMouseButton[button] : -1;
+    }
+
     float32 ImGuiLinuxPlatformBackendBase::getDPIScale() const
     {
         if ( _pWindow == nullptr )

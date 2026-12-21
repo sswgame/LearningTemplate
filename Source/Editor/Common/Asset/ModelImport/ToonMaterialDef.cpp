@@ -44,6 +44,37 @@ namespace sw::editor
                 Vrm0MtoonTextureParams _texture;
             };
 
+            /** @brief `VrmMtoon1Params` 색 칸과 `ToonMaterialDef` 색 칸의 짝입니다(스키마의 색은 숫자 셋이고 알파는 1). 읽기 전 초기값 복사와 읽은 뒤 되돌려 담기가 이 표 하나를 돈다. */
+            struct Mtoon1ColorLink
+            {
+                float3 VrmMtoon1Params::* _pParam;
+                float4 ToonMaterialDef::* _pDef;
+            };
+            /** @brief `VrmMtoon1Params` 실수 칸과 `ToonMaterialDef` 실수 칸의 짝입니다. */
+            struct Mtoon1FloatLink
+            {
+                float32 VrmMtoon1Params::* _pParam;
+                float32 ToonMaterialDef::* _pDef;
+            };
+            static constexpr Mtoon1ColorLink kArrMtoon1ColorLink[] = {
+                {  &VrmMtoon1Params::_shadeColorFactor,   &ToonMaterialDef::_shadeColor},
+                {      &VrmMtoon1Params::_matcapFactor,  &ToonMaterialDef::_matcapColor},
+                {    &VrmMtoon1Params::_rimColorFactor,     &ToonMaterialDef::_rimColor},
+                {&VrmMtoon1Params::_outlineColorFactor, &ToonMaterialDef::_outlineColor},
+            };
+            static constexpr Mtoon1FloatLink kArrMtoon1FloatLink[] = {
+                {            &VrmMtoon1Params::_shadingShiftFactor,             &ToonMaterialDef::_shadingShift},
+                {            &VrmMtoon1Params::_shadingToonyFactor,             &ToonMaterialDef::_shadingToony},
+                {          &VrmMtoon1Params::_rimLightingMixFactor,           &ToonMaterialDef::_rimLightingMix},
+                {         &VrmMtoon1Params::_rimFresnelPowerFactor,          &ToonMaterialDef::_rimFresnelPower},
+                {                 &VrmMtoon1Params::_rimLiftFactor,                  &ToonMaterialDef::_rimLift},
+                {            &VrmMtoon1Params::_outlineWidthFactor,             &ToonMaterialDef::_outlineWidth},
+                {      &VrmMtoon1Params::_outlineLightingMixFactor,       &ToonMaterialDef::_outlineLightingMix},
+                { &VrmMtoon1Params::_uvAnimationScrollXSpeedFactor,  &ToonMaterialDef::_uvAnimationScrollXSpeed},
+                { &VrmMtoon1Params::_uvAnimationScrollYSpeedFactor,  &ToonMaterialDef::_uvAnimationScrollYSpeed},
+                {&VrmMtoon1Params::_uvAnimationRotationSpeedFactor, &ToonMaterialDef::_uvAnimationRotationSpeed},
+            };
+
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
             template <typename TParams>
             static void appendFieldKey( const TParams& params, const void* pField, string_view source, string_view suffix, vector<string>* pOutListIgnored )
@@ -362,40 +393,29 @@ namespace sw::editor
         }
         // 키가 없으면 `ToonMaterialDef` 의 초기값이다(그 값이 VRMC_materials_mtoon 스키마의 기본값). 틀린 값은 `JSONFields` 가 키 이름과 함께 알리고, 모르는 키는 무시 목록에 간다.
         VrmMtoon1Params params;
-        params._shadeColorFactor               = float3{ desc._shadeColor._x, desc._shadeColor._y, desc._shadeColor._z };
-        params._matcapFactor                   = float3{ desc._matcapColor._x, desc._matcapColor._y, desc._matcapColor._z };
-        params._rimColorFactor                 = float3{ desc._rimColor._x, desc._rimColor._y, desc._rimColor._z };
-        params._outlineColorFactor             = float3{ desc._outlineColor._x, desc._outlineColor._y, desc._outlineColor._z };
-        params._shadingShiftFactor             = desc._shadingShift;
-        params._shadingToonyFactor             = desc._shadingToony;
-        params._rimLightingMixFactor           = desc._rimLightingMix;
-        params._rimFresnelPowerFactor          = desc._rimFresnelPower;
-        params._rimLiftFactor                  = desc._rimLift;
-        params._outlineWidthFactor             = desc._outlineWidth;
-        params._outlineLightingMixFactor       = desc._outlineLightingMix;
-        params._uvAnimationScrollXSpeedFactor  = desc._uvAnimationScrollXSpeed;
-        params._uvAnimationScrollYSpeedFactor  = desc._uvAnimationScrollYSpeed;
-        params._uvAnimationRotationSpeedFactor = desc._uvAnimationRotationSpeed;
+        for ( const Internal::Mtoon1ColorLink& link : Internal::kArrMtoon1ColorLink )
+        {
+            const float4& color  = desc.*link._pDef;
+            params.*link._pParam = float3{ color._x, color._y, color._z };
+        }
+        for ( const Internal::Mtoon1FloatLink& link : Internal::kArrMtoon1FloatLink )
+        {
+            params.*link._pParam = desc.*link._pDef;
+        }
         const expected<void> paramsRead =
             ModelImportJSON::overlayExternal( mtoon, "VRMC_materials_mtoon", context, params, pOutListIgnored,
                                               { "specVersion", "transparentWithZWrite", "renderQueueOffsetNumber", "giEqualizationFactor", "outlineWidthMode", "shadeMultiplyTexture",
                                                 "matcapTexture", "shadingShiftTexture", "rimMultiplyTexture", "outlineWidthMultiplyTexture", "uvAnimationMaskTexture" } );
         if ( paramsRead.has_value() == false )
             return unexpected( paramsRead.error() );
-        desc._shadeColor               = float4{ params._shadeColorFactor, 1.0f };
-        desc._matcapColor              = float4{ params._matcapFactor, 1.0f };
-        desc._rimColor                 = float4{ params._rimColorFactor, 1.0f };
-        desc._outlineColor             = float4{ params._outlineColorFactor, 1.0f };
-        desc._shadingShift             = params._shadingShiftFactor;
-        desc._shadingToony             = params._shadingToonyFactor;
-        desc._rimLightingMix           = params._rimLightingMixFactor;
-        desc._rimFresnelPower          = params._rimFresnelPowerFactor;
-        desc._rimLift                  = params._rimLiftFactor;
-        desc._outlineWidth             = params._outlineWidthFactor;
-        desc._outlineLightingMix       = params._outlineLightingMixFactor;
-        desc._uvAnimationScrollXSpeed  = params._uvAnimationScrollXSpeedFactor;
-        desc._uvAnimationScrollYSpeed  = params._uvAnimationScrollYSpeedFactor;
-        desc._uvAnimationRotationSpeed = params._uvAnimationRotationSpeedFactor;
+        for ( const Internal::Mtoon1ColorLink& link : Internal::kArrMtoon1ColorLink )
+        {
+            desc.*link._pDef = float4{ params.*link._pParam, 1.0f };
+        }
+        for ( const Internal::Mtoon1FloatLink& link : Internal::kArrMtoon1FloatLink )
+        {
+            desc.*link._pDef = params.*link._pParam;
+        }
         // 셰이딩 시프트 텍스처는 shadingShiftTextureInfo(index · textureCoord · scale)다.
         const JSONValue                            shiftTexture = mtoon.get( "shadingShiftTexture" );
         const pair<string_view, optional<uint32>*> arrTexture[] = {
