@@ -350,16 +350,19 @@ namespace sw
                 outReply._result = ServiceStoreResult::NotFound;
                 if ( pScoreSet == nullptr )
                     break;
-                const vector<CacheScoredMember> listRanked = makeRanking( *pScoreSet );
-                for ( size_t rankIndex = 0; rankIndex < listRanked.size(); ++rankIndex )
-                {
-                    if ( listRanked[rankIndex]._member != request._member )
-                        continue;
-                    outReply._result  = ServiceStoreResult::Ok;
-                    outReply._integer = static_cast<int64>( rankIndex );
-                    outReply._score   = listRanked[rankIndex]._score;
+                const auto targetIt = pScoreSet->_mapMemberToScore.find( request._member );
+                if ( targetIt == pScoreSet->_mapMemberToScore.end() )
                     break;
+                // 순위는 `makeRanking` 순서(점수 내림차순, 같은 점수는 멤버 내림차순)에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
+                int64 rank = 0;
+                for ( const auto& [member, score] : pScoreSet->_mapMemberToScore )
+                {
+                    const bool bAhead = score > targetIt->second || ( score == targetIt->second && member > targetIt->first );
+                    rank += bAhead ? 1 : 0;
                 }
+                outReply._result  = ServiceStoreResult::Ok;
+                outReply._integer = rank;
+                outReply._score   = targetIt->second;
                 break;
             }
             case CacheOperation::ScoreRange:

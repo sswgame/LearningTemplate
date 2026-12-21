@@ -264,8 +264,6 @@ namespace sw
                 if ( bParsed && entryTime > cutoff )
                     return ServiceStoreResult::Ok; // 시각 순이다. 여기부터는 아직 기간 안이다
                 ++outReport._scannedCount;
-                const string previous = cursor;
-                cursor                = entry._key;
                 if ( bParsed == false )
                 {
                     // 색인 형식이 틀린 줄이다. 데이터가 아니라 색인이므로 지워도 잃는 것이 없고, 남기면 앞자리를 막는다
@@ -274,6 +272,7 @@ namespace sw
                     const ServiceStoreResult dropped = ServiceCommitRunner::commitOnce( connection, drop );
                     if ( dropped != ServiceStoreResult::Ok && dropped != ServiceStoreResult::Conflict )
                         return dropped;
+                    cursor = entry._key;
                     continue;
                 }
                 bool                     bEntryDone = true;
@@ -281,10 +280,8 @@ namespace sw
                 if ( expired != ServiceStoreResult::Ok && expired != ServiceStoreResult::Conflict )
                     return expired; // Conflict 는 다음 회차가 맨 앞에서 다시 본다
                 if ( expired == ServiceStoreResult::Ok && bEntryDone == false )
-                {
-                    cursor = previous; // 묶음이 한 쪽보다 크다. 같은 줄을 다시 읽어 이어서 지운다(지운 만큼 줄었으므로 끝난다)
-                    break;
-                }
+                    break; // 묶음이 한 쪽보다 크다. 커서를 옮기지 않고 같은 줄을 다시 읽어 이어서 지운다(지운 만큼 줄었으므로 끝난다)
+                cursor = entry._key;
             }
         }
         return ServiceStoreResult::Ok;

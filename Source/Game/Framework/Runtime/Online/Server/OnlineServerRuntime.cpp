@@ -359,7 +359,7 @@ namespace sw
         _bInitialized = SW_TRUE; // 실패해도 `shutdown` 이 만든 것까지 정리한다
         Parts& parts  = *_parts;
 
-        parts._config          = settings._config;
+        parts._config          = std::move( settings._config ); // 이 뒤로 설정은 `parts._config` 만 읽는다(`settings` 는 저장소 · 전송 · TLS 칸만 쓴다)
         parts._pHealthRegistry = settings._pHealthRegistry;
         if ( parts._pHealthRegistry != nullptr )
             parts._healthCheckIndex = parts._pHealthRegistry->registerCheck( kHealthCheckName, true );

@@ -71,7 +71,7 @@ namespace sw
             const ReadEntry* const pRead = bKey && write._expectedVersion == ServiceRecord::kAnyVersion ? findRead( write._table, write._key ) : nullptr;
             if ( pRead != nullptr )
                 copy._expectedVersion = pRead->_version; // 읽고 덮어쓰는 쓰기 — 그사이 남이 바꿨으면 다시 읽는다
-            conditioned.addWrite( copy );
+            conditioned.addWrite( std::move( copy ) );
         }
         for ( const ReadEntry& entry : _listRead )
         {

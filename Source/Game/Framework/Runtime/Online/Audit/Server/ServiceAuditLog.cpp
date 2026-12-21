@@ -188,7 +188,7 @@ namespace sw
             ServiceWrite guarded     = change;
             guarded._expectedVersion = current._version; // 읽은 판을 조건으로 — 그사이 바뀌었으면 다시 한다
             ServiceTransaction transaction;
-            transaction.addWrite( guarded );
+            transaction.addWrite( std::move( guarded ) );
             ServiceAuditLog::stageEntry( transaction, _auditEntry, _auditUnique.getHigh(), _auditUnique.getLow() );
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Conflict )
