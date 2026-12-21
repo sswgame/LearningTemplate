@@ -153,6 +153,21 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 탈퇴(`RequestDeletion`)의 요청입니다. 비밀번호가 있는 계정은 현재 비밀번호를 다시 보내야 하고(세션 토큰만으로는 지우지 않는다), 게스트 · 외부 로그인만 있는 계정은 비워 보낸다.
+     * @details 비밀번호 상한은 `SecretText::kMaxWireSize` 이다. 본문이 없던 요청에 칸이 생겼으므로 온라인 스키마 해시가 바뀐다 — 옛 빌드의 클라이언트는 접속 때 거절된다.
+     */
+    REFLECT()
+    struct AccountDeletionRequest
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        SecretText _password{};
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 로그인, 게스트 로그인, 외부 로그인, 재접속, 연동, 탈퇴의 응답입니다. 결과와 발급 결과를 담으며, 실패하면 결과와 이유 필드만 의미가 있습니다. */
     REFLECT()
     struct AccountGrantReply
@@ -281,7 +296,7 @@ namespace sw
         using IssueGameTicket = Method<MethodName::IssueGameTicket, AccountGameTicketRequest, AccountTicketReply, OnlineMethodFlag::IdempotentIssue>;      ///< 서버 id 문자열을 받아 티켓 64바이트, 비밀 32바이트, 시한을 돌려준다
         using UnlinkPlatform  = Method<MethodName::UnlinkPlatform, AccountProviderRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using ListLinks       = Method<MethodName::ListLinks, OnlineNoBody, AccountLinkReply, OnlineMethodFlag::ReadOnly>;
-        using RequestDeletion = Method<MethodName::RequestDeletion, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using RequestDeletion = Method<MethodName::RequestDeletion, AccountDeletionRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 비밀번호가 있는 계정은 현재 비밀번호를 받는다
         using CancelDeletion  = Method<MethodName::CancelDeletion, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using IssueLoginNonce = Method<MethodName::IssueLoginNonce, OnlineNoBody, AccountNonceReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>; ///< 외부 로그인 전에 받는 한 번 쓰는 nonce
         using Revoked         = Push<PushName::Revoked, AccountRevokedPush>;                                                                                           ///< 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다

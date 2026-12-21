@@ -185,8 +185,12 @@ namespace sw
         void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
-        /** @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. */
-        void requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
+        /**
+         * @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다.
+         * @details 비밀번호가 있는 계정은 @p password 를 다시 확인한다(세션 토큰만 훔쳐도 계정을 지우지 못하게). 로그인과 같은 시도 창(`acceptCredentialAttempt`)과 해시 줄을 지나므로
+         *          @p clientKey 는 로그인과 같은 단위다. 틀리면 `WrongCredentials` 이다. 비밀번호가 없는 계정(게스트 · 외부 로그인만)은 확인할 비밀이 없어 @p password 를 보지 않는다.
+         */
+        void requestDeletion( const LoginSessionToken& token, const SecretText& password, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         void cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 예약 시각이 지난 탈퇴 계정을 @p maxCount 개까지 지웁니다. 예약 작업이 분마다 부르며 완료는 없습니다. */
         void deleteDueAccounts( UnixMilliseconds now, int32 maxCount );
@@ -271,6 +275,11 @@ namespace sw
          * @details 그 (이름, 주소) 의 낯익은 곳 표지가 있으면 `login/familiar-account/`, 없으면 `login/account/` 를 센다(Microsoft Entra 스마트 잠금). 표지를 읽지 못하면 `kUnavailable` 이다.
          */
         void acceptAccountAttempt( const PasswordHashAdmission& admission, LoginGrant&& grant, uint64 requestTag, LoginCallInput&& input );
+        /**
+         * @brief 이미 있는 비밀번호를 확인하는 요청(로그인 · 탈퇴 재인증)의 시도 창을 차례로 세고, 모두 허용이면 해시를 맡깁니다. @p nameKey 는 정규화한 이름 키이고 규칙 밖 이름이면 비어 있습니다.
+         * @details 주소 짧은 창 · 긴 창 → (이름, 주소) 쌍 → 주소 → 계정 창 순서다. 거절은 `input._operation` 의 완료로 쌓는다.
+         */
+        void acceptCredentialAttempt( uint64 clientKey, const string& nameKey, LoginGrant&& grant, LoginCallInput&& input );
         /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
         void submitLoginNonce( uint64 requestTag );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
@@ -306,8 +315,8 @@ namespace sw
         /** @brief 세션 토큰만 싣는 요청을 맡깁니다. */
         void submitTokenCall( LoginOperation operation, const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /**
-         * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
-         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`).
+         * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동 · 탈퇴 재인증)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
+         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`). 탈퇴 재인증: 읽기(`readDeletionChallenge`) → 해시 → 커밋(`requestDeletion`).
          */
         bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
         /** @brief 로그인의 읽기 단계를 맡깁니다. */

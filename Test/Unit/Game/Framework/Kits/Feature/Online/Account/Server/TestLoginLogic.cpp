@@ -635,6 +635,73 @@ SW_TEST_CASE( LoginLogicTest, GameTicketNeedsLiveSession )
     SW_EXPECT_TRUE( rig.take( 52 )._result != LoginResult::Ok );
 }
 
+/**
+ * @brief [LoginLogicTest] 비밀번호가 있는 계정의 탈퇴는 비밀번호를 다시 확인한다 — 빈 값 · 틀린 값은 WrongCredentials 이고 세션이 산다. 맞는 값만 예약하고 세션을 끊는다. 해시는 작업 풀에서만 돈다
+ * @details 변이: 서비스가 읽기 단계를 건너뛰고 토큰만으로 맡기면(`submitTokenCall`) 저장 규칙이 증명 없음으로 거절해 맞는 비밀번호도 WrongCredentials 가 된다.
+ */
+SW_TEST_CASE( LoginLogicTest, DeletionReauthenticatesWithThePassword )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const LoginGrant      grant = rig.signIn( "alice" );
+
+    const auto deleteWith = [&rig, &grant]( const SecretText& password, uint64 tag )
+    {
+        rig._service.requestDeletion( grant._token, password, kClientKey, kNow, tag );
+        return rig.take( tag );
+    };
+    SW_EXPECT_TRUE( deleteWith( SecretText{}, 60 )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( deleteWith( "wrong pass!", 61 )._result == LoginResult::WrongCredentials );
+    rig._service.validateSession( grant._token, kNow, 62 );
+    SW_EXPECT_TRUE( rig.take( 62 )._result == LoginResult::Ok ); // 거절은 세션을 끊지 않았다
+
+    const LoginCompletion deleted = deleteWith( "password123", 63 );
+    SW_EXPECT_TRUE( deleted._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( deleted._grant._deletionDue > kNow );
+    rig._service.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), 64 );
+    SW_EXPECT_TRUE( rig.take( 64 )._result != LoginResult::Ok );
+    SW_EXPECT_EQUAL( 0, rig._hasher._offWorkerCount.load() );
+}
+
+/**
+ * @brief [LoginLogicTest] 탈퇴 재인증의 틀린 비밀번호도 로그인과 같은 (이름, 주소) 쌍 창을 센다 — 훔친 세션으로 비밀번호를 추측해도 로그인 시도와 합쳐 상한을 넘으면 kRateLimited 이고, 맞는 비밀번호도 막힌다
+ * @details 변이: 탈퇴가 시도 창을 거치지 않으면 상한 없이 추측할 수 있다.
+ */
+SW_TEST_CASE( LoginLogicTest, DeletionGuessesShareTheLoginAttemptWindow )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const LoginGrant      grant          = rig.signIn( "alice" );
+    const int32           maxFailedCount = rig._service.getSettings()._maxFailedCount;
+    uint64                tag            = 70;
+    for ( int32 attempt = 0; attempt < maxFailedCount; ++attempt )
+    {
+        rig._service.requestDeletion( grant._token, "wrong pass!", kClientKey, kNow, tag );
+        SW_EXPECT_TRUE( rig.take( tag )._result == LoginResult::WrongCredentials );
+        ++tag;
+    }
+    rig._service.requestDeletion( grant._token, "password123", kClientKey, kNow, tag );
+    SW_EXPECT_TRUE( rig.take( tag )._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kRateLimited ) ); // 같은 창이라 로그인도 막힌다
+}
+
+/** @brief [LoginLogicTest] 게스트(비밀번호 없음)는 비밀번호 없이 세션만으로 탈퇴한다 — 지울 권리를 막지 않는다. 해시는 돌지 않는다 */
+SW_TEST_CASE( LoginLogicTest, GuestDeletionNeedsNoPassword )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const uint8           arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 3, 2, 1 };
+    rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey, kNow, 80 );
+    const LoginCompletion guest = rig.take( 80 );
+    SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
+
+    rig._service.requestDeletion( guest._grant._token, SecretText{}, kClientKey, kNow, 81 );
+    const LoginCompletion deleted = rig.take( 81 );
+    SW_EXPECT_TRUE( deleted._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( deleted._grant._deletionDue > kNow );
+    SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
+}
+
 /** @brief [LoginLogicTest] 저장소 실패: 로그인은 StoreUnavailable 이고 접속 테이블이 그대로다. 제공자 이름 규칙 · 겹침은 등록에서 거절한다 */
 SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
 {

@@ -515,7 +515,7 @@ SW_TEST_CASE( AccountClientTest, LogoutAndDeletionDropTheToken )
 
     rig.logIn();
     rig._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    (void)rig._account.requestDeletion();
+    (void)rig._account.requestDeletion( "password123" );
     SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
     SW_EXPECT_FALSE( rig._account.isLoggedIn() );
     SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );

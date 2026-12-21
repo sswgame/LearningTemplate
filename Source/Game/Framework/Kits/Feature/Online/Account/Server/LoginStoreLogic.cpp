@@ -344,6 +344,33 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
+            /**
+             * @brief 이름 키 @p nameKey 의 계정을 읽어 @p hashResult 의 해시가 맞는지 봅니다(비밀번호 로그인과 탈퇴 재인증이 같이 쓴다).
+             * @details 계산한 해시는 솔트 · 매개변수에만 달렸다. @p challenge 가 해시한 값과 계정의 것이 다르면(그사이 비밀번호 · 매개변수가 바뀌었다) @p outbHashStale 을 켜고 `kUnavailable` 이다.
+             *          틀린 시도는 계정에 쓰지 않는다. 시도 셈은 서비스가 해시 전에 센다(계정을 잠그면 이름만 아는 남이 본인을 막는다).
+             */
+            static LoginServiceResult readVerifiedAccount( IServiceStoreConnection& connection, const string& nameKey, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult,
+                                                           ServiceRecord& outRaw, AccountRecord& outAccount, bool& outbHashStale )
+            {
+                const ServiceStoreResult readResult = connection.readRecord( getAccountTable(), nameKey, outRaw );
+                if ( readResult == ServiceStoreResult::NotFound )
+                    return LoginResult::WrongCredentials; // 해시하는 사이 계정이 지워졌다
+                if ( readResult != ServiceStoreResult::Ok )
+                    return LoginServiceResult::fail( OnlineError::kUnavailable );
+                if ( decodeAccount( outRaw, outAccount ) == false )
+                    return LoginServiceResult::fail( OnlineError::kUnavailable );
+                const PasswordHashParams& asked       = challenge._hashParams;
+                const bool                bSameInputs = outAccount.getHashParams() == asked._params && Memory::compare( outAccount._arrSalt, asked._arrSalt, LoginConstant::kSaltSize ) == 0;
+                if ( bSameInputs == false )
+                {
+                    outbHashStale = true;
+                    return LoginServiceResult::fail( OnlineError::kUnavailable );
+                }
+                if ( SecureUtil::equalsConstantTime( hashResult._arrHash, outAccount._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
+                    return LoginResult::WrongCredentials;
+                return LoginResult::Ok;
+            }
+
             /** @brief 계정의 외부 연결(제공자에서 주체 다이제스트로 가는 맵)을 읽습니다. */
             static ServiceStoreResult listAccountLinks( IServiceStoreConnection& connection, uint64 accountID, vector<ServiceRecord>& outListLink )
             {
@@ -507,14 +534,19 @@ namespace sw
 
     LoginServiceResult LoginStoreLogic::readLoginChallenge( string_view loginName, PasswordHashChallenge& outChallenge )
     {
-        using Internal = LoginStoreLogicInternal;
-        outChallenge   = PasswordHashChallenge{};
+        outChallenge = PasswordHashChallenge{};
         // 없는 이름도 설정 매개변수와 빈 솔트로 해시를 한 번 치른다. 있는 이름과 비용 · 걸린 시간이 같아야 계정 열거가 안 된다.
         outChallenge._hashParams._params = _settings._passwordHashParams;
         if ( normalizeLoginName( loginName, outChallenge._nameKey ) == false )
             return LoginResult::Ok;
+        return readAccountChallenge( outChallenge );
+    }
+
+    LoginServiceResult LoginStoreLogic::readAccountChallenge( PasswordHashChallenge& inoutChallenge )
+    {
+        using Internal = LoginStoreLogicInternal;
         ServiceRecord            accountRaw;
-        const ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountTable(), outChallenge._nameKey, accountRaw );
+        const ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountTable(), inoutChallenge._nameKey, accountRaw );
         if ( readResult == ServiceStoreResult::NotFound )
             return LoginResult::Ok;
         if ( readResult != ServiceStoreResult::Ok )
@@ -522,9 +554,33 @@ namespace sw
         Internal::AccountRecord account;
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        outChallenge._hashParams    = account.getHashInput();
-        outChallenge._bKnownAccount = SW_TRUE;
-        outChallenge._bRehash       = account.getHashParams() != _settings._passwordHashParams ? SW_TRUE : SW_FALSE;
+        inoutChallenge._hashParams    = account.getHashInput();
+        inoutChallenge._bKnownAccount = SW_TRUE;
+        inoutChallenge._bRehash       = account.getHashParams() != _settings._passwordHashParams ? SW_TRUE : SW_FALSE;
+        return LoginResult::Ok;
+    }
+
+    LoginServiceResult LoginStoreLogic::readDeletionChallenge( const LoginSessionToken& token, UnixMilliseconds now, PasswordHashChallenge& outChallenge )
+    {
+        using Internal                   = LoginStoreLogicInternal;
+        outChallenge                     = PasswordHashChallenge{};
+        outChallenge._hashParams._params = _settings._passwordHashParams;
+        AccountIdentity          identity;
+        const LoginServiceResult state = validateSession( token, now, identity );
+        if ( state != LoginResult::Ok )
+            return state;
+        Internal::ProfileRecord profile;
+        if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
+            return LoginServiceResult::fail( OnlineError::kUnavailable );
+        if ( profile._nameKey.empty() )
+            return LoginResult::Ok; // 비밀번호가 없는 계정(게스트 · 외부 로그인만)이다 — 세션이 곧 증거라 확인할 비밀이 없다
+        outChallenge._nameKey                  = profile._nameKey;
+        const LoginServiceResult challengeRead = readAccountChallenge( outChallenge );
+        if ( challengeRead != LoginResult::Ok )
+            return challengeRead;
+        if ( outChallenge._bKnownAccount == SW_FALSE )
+            return LoginServiceResult::fail( OnlineError::kUnavailable ); // 프로필은 이름이 있다는데 비밀번호 레코드가 없다 — 어긋난 저장소이므로 확인 없이 지우지 않는다
+        outChallenge._bRehash = SW_FALSE;                                 // 지울 계정이라 새 솔트로 다시 해시하지 않는다
         return LoginResult::Ok;
     }
 
@@ -540,26 +596,12 @@ namespace sw
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Login", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
+            // 같은 솔트 · 매개변수면 계산한 해시를 그대로 쓰고, 다르면 해시 단계부터 다시 한다(`outbHashStale`)
             ServiceRecord            accountRaw;
-            const ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountTable(), nameKey, accountRaw );
-            if ( readResult == ServiceStoreResult::NotFound )
-                return LoginResult::WrongCredentials; // 해시하는 사이 계정이 지워졌다
-            if ( readResult != ServiceStoreResult::Ok )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-            Internal::AccountRecord account;
-            if ( Internal::decodeAccount( accountRaw, account ) == false )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-            // 계산한 해시는 솔트 · 매개변수에만 달렸다 — 같으면 그대로 쓰고, 다르면(그사이 비밀번호 · 매개변수가 바뀌었다) 해시 단계부터 다시 한다.
-            const PasswordHashParams& asked       = challenge._hashParams;
-            const bool                bSameInputs = account.getHashParams() == asked._params && Memory::compare( account._arrSalt, asked._arrSalt, LoginConstant::kSaltSize ) == 0;
-            if ( bSameInputs == false )
-            {
-                outbHashStale = true;
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-            }
-            // 틀린 시도는 계정에 쓰지 않는다. 시도 셈은 서비스가 해시 전에 (이름, 주소) 쌍으로 센다(계정을 잠그면 이름만 아는 남이 본인을 막는다).
-            if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
-                return LoginResult::WrongCredentials;
+            Internal::AccountRecord  account;
+            const LoginServiceResult verified = Internal::readVerifiedAccount( _connection, nameKey, challenge, hashResult, accountRaw, account, outbHashStale );
+            if ( verified != LoginResult::Ok )
+                return verified;
 
             const LoginServiceResult sanction = evaluateSanction( account._accountID, now, outGrant );
             if ( sanction != LoginResult::Ok )
@@ -1033,10 +1075,11 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, UnixMilliseconds& outDue )
+    LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, UnixMilliseconds& outDue, bool& outbHashStale )
     {
         using Internal = LoginStoreLogicInternal;
         outDue         = UnixMilliseconds{ 0 };
+        outbHashStale  = false;
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
@@ -1046,6 +1089,18 @@ namespace sw
             Internal::ProfileRecord profile;
             if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
+            // 비밀번호가 있는 계정은 세션 토큰만으로 지우지 않는다. 훔친 세션이 계정을 지우지 못하게 로그인과 같은 해시 확인을 요구한다(OWASP: 민감한 변경 앞의 재인증).
+            // 증명이 없거나 틀리면 `WrongCredentials` 이고, 확인한 해시가 낡았으면 `outbHashStale` 이다.
+            if ( profile._nameKey.empty() == false )
+            {
+                if ( proof.isPresent() == false )
+                    return LoginResult::WrongCredentials;
+                ServiceRecord            accountRaw;
+                Internal::AccountRecord  account;
+                const LoginServiceResult verified = Internal::readVerifiedAccount( _connection, profile._nameKey, *proof._pChallenge, *proof._pHashResult, accountRaw, account, outbHashStale );
+                if ( verified != LoginResult::Ok )
+                    return verified;
+            }
             const uint64 profileVersion = profile._version;
             if ( profile._deletionDue == UnixMilliseconds{} )
                 profile._deletionDue = now + _settings._deletionGrace;

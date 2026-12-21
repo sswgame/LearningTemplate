@@ -182,12 +182,11 @@ namespace sw
             _pLoginLogic->listLinks( *pToken, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const AccountDeletionRequest& request )
     {
-        (void)request;
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
-            _pLoginLogic->requestDeletion( *pToken, context._now, call._callID );
+            _pLoginLogic->requestDeletion( *pToken, request._password, context._remoteKey, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request )

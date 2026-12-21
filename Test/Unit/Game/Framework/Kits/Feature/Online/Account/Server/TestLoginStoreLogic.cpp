@@ -136,6 +136,20 @@ namespace
             bool                     bHashStale = false;
             return logic.passwordLogin( challenge, hashResult, now, outGrant, bHashStale );
         }
+
+        /** @brief 탈퇴 예약의 세 단계(읽기 → 해시 → 커밋)를 차례로 합니다. 비밀번호가 없는 계정은 읽기가 알려 주고 해시를 하지 않는다. */
+        LoginServiceResult requestDeletion( const LoginSessionToken& token, string_view password, UnixMilliseconds& outDue, UnixMilliseconds now = kNow )
+        {
+            LoginStoreResult         result;
+            LoginStoreLogic          logic( database, crypto, settings, ticketAuthority, result );
+            PasswordHashChallenge    challenge;
+            const LoginServiceResult read = logic.readDeletionChallenge( token, now, challenge );
+            if ( read != LoginResult::Ok )
+                return read;
+            const PasswordHashResult hashResult = hashChallenge( challenge, password );
+            bool                     bHashStale = false;
+            return logic.requestDeletion( token, PasswordProof{ &challenge, &hashResult }, now, outDue, bHashStale );
+        }
     };
 } // namespace
 
@@ -318,7 +332,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         UnixMilliseconds outDue{ 0 };
-        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNow, outDue ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", outDue ) == LoginResult::Ok );
         SW_EXPECT_TRUE( due == outDue );
         AccountIdentity identity;
         SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok ); // 예약이 세션을 끊었다
@@ -359,6 +373,96 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
 }
 
 /**
+ * @brief [LoginStoreLogicTest] 비밀번호가 있는 계정의 탈퇴는 세션 토큰만으로 되지 않는다. 증명이 없거나 틀리면 WrongCredentials 이고 세션 · 예약은 그대로이며, 맞는 비밀번호만 예약한다
+ * @details 변이: 저장 규칙이 `profile._nameKey` 를 보지 않으면 증명 없는 호출이 Ok 가 된다. 틀린 해시를 견주지 않으면 틀린 비밀번호가 Ok 가 된다.
+ */
+SW_TEST_CASE( LoginStoreLogicTest, DeletionNeedsThePasswordOfAPasswordAccount )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Nina_16", "correct horse" ) == LoginResult::Ok );
+    LoginGrant grant;
+    SW_REQUIRE_TRUE( fixture.login( "Nina_16", "correct horse", grant ) == LoginResult::Ok );
+
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    UnixMilliseconds due{ 0 };
+    bool             bHashStale = true;
+    SW_EXPECT_TRUE( logic.requestDeletion( grant._token, PasswordProof{}, kNow, due, bHashStale ) == LoginResult::WrongCredentials ); // 증명이 없다
+    SW_EXPECT_FALSE( bHashStale );
+    SW_EXPECT_TRUE( fixture.requestDeletion( grant._token, "wrong horse", due ) == LoginResult::WrongCredentials );
+    SW_EXPECT_EQUAL( int64{ 0 }, due.count() );
+    AccountIdentity identity;
+    SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow, identity ) == LoginResult::Ok ); // 거절은 세션을 끊지 않았다
+
+    SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) == LoginResult::Ok );
+    SW_EXPECT_EQUAL( ( kNow + fixture.settings._deletionGrace ).count(), due.count() );
+    SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok );
+}
+
+/** @brief [LoginStoreLogicTest] 확인한 해시가 낡았으면(그사이 비밀번호의 솔트가 바뀌었다) 탈퇴를 예약하지 않고 outbHashStale 로 알린다 — 부른 쪽이 읽기부터 다시 한다 */
+SW_TEST_CASE( LoginStoreLogicTest, DeletionAfterSaltChangeAsksForANewHash )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Omar_17", "correct horse" ) == LoginResult::Ok );
+    LoginGrant grant;
+    SW_REQUIRE_TRUE( fixture.login( "Omar_17", "correct horse", grant ) == LoginResult::Ok );
+
+    LoginStoreResult         result;
+    LoginStoreLogic          logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    PasswordHashChallenge    challenge;
+    const LoginServiceResult read = logic.readDeletionChallenge( grant._token, kNow, challenge );
+    SW_REQUIRE_TRUE( read == LoginResult::Ok );
+    SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
+    PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
+    challenge._hashParams._arrSalt[0] = static_cast<uint8>( ~challenge._hashParams._arrSalt[0] ); // 읽은 뒤 계정의 솔트가 바뀐 셈이다
+    UnixMilliseconds due{ 0 };
+    bool             bHashStale = false;
+    SW_EXPECT_TRUE( logic.requestDeletion( grant._token, PasswordProof{ &challenge, &hashResult }, kNow, due, bHashStale ) != LoginResult::Ok );
+    SW_EXPECT_TRUE( bHashStale );
+    SW_EXPECT_EQUAL( int64{ 0 }, due.count() );
+}
+
+/**
+ * @brief [LoginStoreLogicTest] 비밀번호가 없는 계정(게스트)은 세션만으로 탈퇴한다(지울 권리). 읽기는 비밀번호가 없다고 알리고 해시가 필요 없으며, 증명이 없어도 예약된다
+ * @details 사용자 결정이 아니라 상용 서비스 기준: Apple 은 앱 안 계정 삭제를 요구하고, 게스트에는 다시 확인할 비밀이 없다. 장치 비밀을 가진 쪽이 곧 세션을 연 쪽이다.
+ */
+SW_TEST_CASE( LoginStoreLogicTest, GuestDeletesWithItsSession )
+{
+    Fixture          fixture;
+    const uint8      arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 4, 5, 6 };
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    LoginGrant       grant;
+    SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, grant ) == LoginResult::Ok );
+
+    PasswordHashChallenge challenge;
+    SW_REQUIRE_TRUE( logic.readDeletionChallenge( grant._token, kNow, challenge ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( challenge._bKnownAccount == SW_FALSE ); // 확인할 비밀번호가 없다
+    UnixMilliseconds due{ 0 };
+    bool             bHashStale = false;
+    SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, PasswordProof{}, kNow, due, bHashStale ) == LoginResult::Ok );
+    SW_EXPECT_EQUAL( ( kNow + fixture.settings._deletionGrace ).count(), due.count() );
+}
+
+/**
+ * @brief [LoginStoreLogicTest] 탈퇴 재인증의 읽기도 세션을 확인한다 — 끝난 세션은 문제를 주지 않는다
+ */
+SW_TEST_CASE( LoginStoreLogicTest, DeletionChallengeNeedsALiveSession )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Pia_18", "correct horse" ) == LoginResult::Ok );
+    LoginGrant grant;
+    SW_REQUIRE_TRUE( fixture.login( "Pia_18", "correct horse", grant ) == LoginResult::Ok );
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    SW_REQUIRE_TRUE( logic.logout( grant._token, kNow ) == LoginResult::Ok );
+    PasswordHashChallenge challenge;
+    SW_EXPECT_TRUE( logic.readDeletionChallenge( grant._token, kNow, challenge ) != LoginResult::Ok );
+    UnixMilliseconds due{ 0 };
+    SW_EXPECT_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) != LoginResult::Ok );
+}
+
+/**
  * @brief [LoginStoreLogicTest] 탈퇴 대기열 · 탈퇴 뒤 훅 대기열의 머리에 처리할 수 없는 항목(깨진 키)이 상한만큼 있어도 뒤의 계정을 지우고 훅을 부른다
  * @details 변이: 앞 `maxCount` 개만 읽으면(옛 코드) 상한 1 의 회차를 깨진 키가 채워 계정을 영영 지우지 못하고 훅도 부르지 않는다.
  */
@@ -372,10 +476,8 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
     SW_REQUIRE_TRUE( fixture.login( "Kim_13", "correct horse", grant ) == LoginResult::Ok );
     const UnixMilliseconds due = kNow + fixture.settings._deletionGrace;
     {
-        LoginStoreResult result;
-        LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         UnixMilliseconds outDue{ 0 };
-        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNow, outDue ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", outDue ) == LoginResult::Ok );
     }
     // 저장소 키 글자(`ServiceTransaction::isValidKey`) 가운데 `-` 는 16 진 키보다 앞에 놓이고, 16 진으로 읽히지 않는다
     ServiceTransaction stuck;
@@ -416,10 +518,8 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedAfterDeleteHookRunsAgainForDeletedAccou
     LoginGrant grant;
     SW_REQUIRE_TRUE( fixture.login( "Mona_15", "correct horse", grant ) == LoginResult::Ok );
     {
-        LoginStoreResult result;
-        LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         UnixMilliseconds due{ 0 };
-        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNow, due ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) == LoginResult::Ok );
     }
 
     FakeAfterDeleteAccount raised; // 처음 부른 계정에 Conflict 를 낸다

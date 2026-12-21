@@ -72,7 +72,8 @@ namespace sw
         uint64 issueGameTicket( string_view serverID );
         uint64 unlinkPlatform( string_view provider );
         uint64 listLinks();
-        uint64 requestDeletion();
+        /** @brief 탈퇴를 예약합니다. 비밀번호가 있는 계정은 현재 비밀번호 @p password 를 서버가 다시 확인하고(틀리면 `WrongCredentials`), 게스트 · 외부 로그인만 있는 계정은 빈 값을 줍니다. */
+        uint64 requestDeletion( const SecretText& password );
         uint64 cancelDeletion();
         /** @brief 외부 로그인(OIDC)에 쓸 서버 발급 nonce 를 받습니다. 답의 `_loginNonce` 를 제공자 인증 요청에 싣고, 받은 ID 토큰과 함께 `토큰|nonce` 티켓으로 `platformLogin` 합니다. */
         uint64 issueLoginNonce();

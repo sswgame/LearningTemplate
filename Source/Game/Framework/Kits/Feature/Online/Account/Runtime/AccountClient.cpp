@@ -135,9 +135,9 @@ namespace sw
         return call<AccountMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::ListLinks>, &AccountClient::onLinkReply, this ) );
     }
 
-    uint64 AccountClient::requestDeletion()
+    uint64 AccountClient::requestDeletion( const SecretText& password )
     {
-        return call<AccountMethod::RequestDeletion>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::RequestDeletion>, &AccountClient::onGrantReply, this ) );
+        return call<AccountMethod::RequestDeletion>( AccountDeletionRequest{ password }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::RequestDeletion>, &AccountClient::onGrantReply, this ) );
     }
 
     uint64 AccountClient::cancelDeletion()
