@@ -1641,7 +1641,7 @@ namespace sw
         // 번짐은 몸 동작 컴포넌트의 실행 상태다(해석 순서 — 층 목록이 바뀌면 그쪽이 새로 시작한다). 없으면 번짐 없이 굽는다.
         const CharacterBodyDynamicsComponent*             pDynamics = pOwner->getComponent<CharacterBodyDynamicsComponent>();
         const vector_reference<const SkinLayerSmearState> listSmear = pDynamics != nullptr ? vector_reference<const SkinLayerSmearState>( pDynamics->getSmearStates() ) : vector_reference<const SkinLayerSmearState>{};
-        _skinBake.apply( pOwner->getHandle().objectID(), listLayer, listSmear, _skinBakeResolution, *pInstance );
+        _skinBake.apply( pOwner->getHandle().objectID(), _state.getResolvedSerial(), listLayer, listSmear, _skinBakeResolution, *pInstance );
     }
 
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )

@@ -153,7 +153,7 @@ namespace sw
         return bReady;
     }
 
-    void SkinLayerBakeBinding::apply( uint64 ownerKey, vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const SkinLayerSmearState> listSmear, uint32 resolution, MaterialInstance& instance )
+    void SkinLayerBakeBinding::apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const SkinLayerSmearState> listSmear, uint32 resolution, MaterialInstance& instance )
     {
         using Internal       = SkinLayerBakeInternal;
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
@@ -181,7 +181,19 @@ namespace sw
         {
             listSmearRevision[index] = syncSmearTexture( *pCache, ownerKey, index, listSmear[index] );
         }
-        const uint64 key = computeStackKey( listLayer, listSmearRevision, basePath, resolution, ownerKey );
+        KeyCache&  cache    = _keyCache;
+        const bool bKeyHeld = cache._bValid == SW_TRUE && cache._resolvedSerial == resolvedSerial && cache._ownerKey == ownerKey && cache._resolution == resolution && cache._basePath == basePath && cache._listSmearRevision == listSmearRevision;
+        if ( bKeyHeld == false )
+        {
+            cache._key               = computeStackKey( listLayer, listSmearRevision, basePath, resolution, ownerKey );
+            cache._ownerKey          = ownerKey;
+            cache._resolvedSerial    = resolvedSerial;
+            cache._resolution        = resolution;
+            cache._basePath          = basePath;
+            cache._listSmearRevision = listSmearRevision;
+            cache._bValid            = SW_TRUE;
+        }
+        const uint64 key = cache._key;
 
         // 1) 맡긴 굽기가 그려졌으면 머티리얼을 새 결과로 바꾼다 — 그 전에는 옛 결과를 그린다.
         const bool bPendingSubmitted = _pending._key != 0 && _pending._bSubmitted == SW_TRUE;

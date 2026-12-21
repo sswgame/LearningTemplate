@@ -27,11 +27,17 @@ namespace sw
 {
     AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
         : _listUnlocked{}
+        , _mapWatchers{}
         , _statSubscription{}
         , _unlockMulticast{}
         , _catalog{ catalog }
         , _platform{ platform }
     {
+        const vector<AchievementDef>& listAchievement = catalog.getAchievements();
+        for ( uint32 index = 0; index < static_cast<uint32>( listAchievement.size() ); ++index )
+        {
+            _mapWatchers[listAchievement[index]._statID].push_back( index );
+        }
         _statSubscription = stats.registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &AchievementTracker::onStatChanged, this ) );
     }
 
@@ -72,11 +78,14 @@ namespace sw
         using Internal = AchievementTrackerInternal;
         if ( _platform.setStat( change._id.c_str(), PlayerStats::toCount( change._newValue ) ) == false )
             SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _platform.getStoreName(), change._id.c_str() );
-        for ( const AchievementDef& achievement : _catalog.getAchievements() )
+        const auto itWatchers = _mapWatchers.find( change._id );
+        if ( itWatchers == _mapWatchers.end() )
+            return;
+        const vector<AchievementDef>& listAchievement = _catalog.getAchievements();
+        for ( const uint32 index : itWatchers->second )
         {
-            const bool bWatched     = achievement._statID == change._id;
-            const bool bStillLocked = bWatched && isUnlocked( achievement._id ) == false;
-            if ( bStillLocked && Internal::isPastThreshold( change._kind, change._newValue, achievement._threshold ) )
+            const AchievementDef& achievement = listAchievement[index];
+            if ( isUnlocked( achievement._id ) == false && Internal::isPastThreshold( change._kind, change._newValue, achievement._threshold ) )
                 unlock( achievement );
         }
     }
